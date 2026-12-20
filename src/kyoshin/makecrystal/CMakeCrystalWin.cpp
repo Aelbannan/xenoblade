@@ -27,7 +27,8 @@ CMakeCrystalWin::CMakeCrystalWin(u32 arg4, u32 arg5)
 
 CMakeCrystalWin::~CMakeCrystalWin() {}
 
-extern "C" void mkCrystalBuildWin(){}
+// Retail 0x80214464 (0x390): builds the window subobjects. Not yet decompiled.
+void CMakeCrystalWin::mkCrystalBuildWin() {}
 
 // Retail 0x802147F4: tear down the crystal window. Removes the render
 // callback from the owning scene, releases all four subobjects, flags the
@@ -375,21 +376,11 @@ void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
             field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
             mModelDisp.CleanupFiles();
 
-            // Rebuild the crystal box
-            // MWCC assigns stack slots in reverse declaration order, so the
-            // CModelDispMakeCrystal temp (retail +0x8) is declared last.
-            u8 boxTemp[0x1508];    // CMCCrystalBox temp at +0x2DE0
-            u8 dispTemp[0x2DD8];   // CModelDispMakeCrystal temp at +0x8
-            __ct__13CMCCrystalBoxFUc(reinterpret_cast<CMCCrystalBox*>(boxTemp), 0);
-            mCrystalBox = *reinterpret_cast<const CMCCrystalBox*>(boxTemp);
-            reinterpret_cast<CMCCrystalBox*>(boxTemp)->CMCCrystalBox::~CMCCrystalBox();
+            // Rebuild the crystal box and the model display from fresh
+            // temporaries (constructed, copied in, destroyed).
+            mCrystalBox = CMCCrystalBox(0);
             mCrystalBox.initCrystalBoxResources();
-
-            // Rebuild the model display the same way (temp constructed with
-            // the owning scene, copied in, destroyed).
-            __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), mScene);
-            mModelDisp = *reinterpret_cast<const CModelDispMakeCrystal*>(dispTemp);
-            reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
+            mModelDisp = CModelDispMakeCrystal(mScene);
             mModelDisp.InitFiles();
             mTitleAHelp.layoutHelpRow(0x30);
         } else {

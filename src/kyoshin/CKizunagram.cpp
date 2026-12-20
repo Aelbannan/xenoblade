@@ -930,7 +930,7 @@ bool CKizunaLine::buildKizEntryPanes() {
     u32 texTag = 0x74696d67;
     u32 tintColor = 0x777777ff;
 
-    for (; i < 0x10; i++) {
+    for (; i < 0x10; i++, sKizRowCursor = sKizRowCursor + 1) {
         u16 cnt = sKizRowCursor;
         if (cnt >= limit) {
             return true;
@@ -938,7 +938,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         u16 id = cnt + 0x65;
         u16 curId = (this->field3D == 0) ? (u16)CtrlObjectParam_GetWorkTailValue() : 0;
         if (curId == id) {
-            goto next;
+            continue;
         }
         {
             u32 tinted = 0;
@@ -947,11 +947,11 @@ bool CKizunaLine::buildKizEntryPanes() {
             }
             u16 unlockId = BdatGetU16Direct(mgr, "rlt_meet", id);
             if (CtrlRemote_TouchBitByArg(unlockId + 0xa20) == 0) {
-                goto next;
+                continue;
             }
             char* nameStr = BdatGetPtrDirect(mgr, "rlt_face", id);
             if (strcmp(nameStr, "") == 0) {
-                goto next;
+                continue;
             }
             u32 texName =
                 (u32)MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
@@ -993,8 +993,6 @@ bool CKizunaLine::buildKizEntryPanes() {
                 }
             }
         }
-    next:
-        sKizRowCursor = sKizRowCursor + 1;
     }
     return false;
 }

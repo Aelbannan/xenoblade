@@ -54,7 +54,7 @@ public:
     u8* mArchiveFP; // 0x27C
     u8* mSomeFP; // 0x280
     u8* mAnotherFP; // 0x284
-    u32 mSomeValue; // 0x288
+    void* mSomeValue; // 0x288
     u32 mSomeValue2; // 0x28C
     u32 mSomeValue3; // 0x290
     u32 mSomeValue4; // 0x294

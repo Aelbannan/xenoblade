@@ -1530,9 +1530,7 @@ void CMenuArtsSelect::func_80104454() {
                 ->SetVisible(false);
         }
         playUISound(84);
-        goto end_body;
-    }
-    if (b0) {
+    } else if (b0) {
         // next-art scan
         cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         s8 idx = (s8)(unk324 + 1);
@@ -1604,9 +1602,7 @@ void CMenuArtsSelect::func_80104454() {
                 ->SetVisible(false);
         }
         playUISound(84);
-        goto end_body;
-    }
-    if (bX) {
+    } else if (bX) {
         // use/confirm flow
         s32 listIdx = unk324;
         if (listIdx == 4) {
@@ -1614,113 +1610,106 @@ void CMenuArtsSelect::func_80104454() {
         } else if (listIdx >= 4) {
             listIdx--;
         }
-        if (isSlotAvailable(listIdx) != 0) goto useFail;
-        if (checkSlotUsable(listIdx) != 0) goto useFail;
-        if (checkArtUsable() != 0) goto useFail;
-
-        if (unk324 == 4 && unk328 == 4) {
+        // Use-confirm gate: the slot and art must be usable, the talent art
+        // needs a full arts gauge (except characters 5 and 7), and the talent
+        // use check must pass; any failure plays the reject sound.
+        bool usable = isSlotAvailable(listIdx) == 0 && checkSlotUsable(listIdx) == 0 &&
+                      checkArtUsable() == 0;
+        if (usable && unk324 == 4 && unk328 == 4) {
             void* pl = cf::CfGameManager::getPlayer(0);
             if (pl != NULL) {
                 u8 v = (u8)(reinterpret_cast<cf::CfObjectModel*>(pl)->unk8C_3);
-                if (v == 5 || v == 7) {
-                    /* ok */
-                } else {
+                if (v != 5 && v != 7) {
                     void* mgr = CtrlObjectParam_GetCharEntry(v);
                     void* sub = (char*)mgr + 0x17C;
                     f32 val = reinterpret_cast<cf::CActorParam*>(sub)->CActorParam_getArtsGauge();
-                    if (val == 100.0f) {
-                        /* ok */
-                    } else {
-                        goto useFail;
-                    }
+                    if (val != 100.0f) usable = false;
                 }
             } else {
-                goto useFail;
+                usable = false;
             }
         }
-        if (checkTalentUse() != 0) goto useFail;
+        if (usable && checkTalentUse() != 0) usable = false;
 
-        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
-        s32 q3 = unk324;
-        if (q3 > 4) q3--;
-        ArtsParamInfo* p =
-            reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, q3));
-        if (unk324 != 4 && isArtsSpecialKind((const u8*)p) != 0) {
-            unk330 = 0;
-            if (hasArtsGauge((u8*)p) != 0) {
-                cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
-                for (s32 i = 0; i < 3; i++) {
-                    if (cfg->ids.arr1[i] == (s32)actor->mField3F28) continue;
-                    void* obj = findObjB28ById(cfg->ids.arr1[i]);
-                    if (reinterpret_cast<cf::CActorParam*>(obj)->CActorParam_getHp() > 0.0f) {
-                        unk330 = i;
-                        break;
-                    }
-                }
-            }
-            unk8C->GetRootPane()->SetVisible(false);
-            playUISound(95);
-            unk298 = 5;
-            if (EneSt_GetSingleton() != NULL) {
-                ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->setByte41((u8)unk330);
-                ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->activate();
-            }
-            if (BpsStateSingletonToInt() != NULL) {
-                ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->setFlag((u8)unk330);
-                ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->activate();
-            }
-            goto end_body;
-        }
-
-        if (unk324 == 4) {
-            u8 t[5] = {0, 0, 1, 6, 5};
-            s8 sv = (s8)t[unk328];
-            unk7C = 0;
-            unk7D = sv;
-            unk7E = -1;
-            unk320 = 0;
-            if (sv == 6) {
-                if (getPTGaugeWord() != 0) PTGaugeTickSP();
-            }
-            if (unk328 == 2) unk348 = 1;
-            if (unk328 == 4) {
-                bool atEnd = true;
-                if (lbl_eu_80663F20 != NULL) {
-                    for (s32 i = 0; i < 9; i++) {
-                        nw4r::lyt::AnimTransform* a = lbl_eu_80663F20->unk1DC[i];
-                        if (a->GetFrame() !=
-                            (f32)(u16)a->GetFrameSize() - 1.0f) {
-                            atEnd = false;
+        if (!usable) {
+            playUISound(5);
+        } else {
+            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+            s32 q3 = unk324;
+            if (q3 > 4) q3--;
+            ArtsParamInfo* p =
+                reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, q3));
+            if (unk324 != 4 && isArtsSpecialKind((const u8*)p) != 0) {
+                unk330 = 0;
+                if (hasArtsGauge((u8*)p) != 0) {
+                    cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
+                    for (s32 i = 0; i < 3; i++) {
+                        if (cfg->ids.arr1[i] == (s32)actor->mField3F28) continue;
+                        void* obj = findObjB28ById(cfg->ids.arr1[i]);
+                        if (reinterpret_cast<cf::CActorParam*>(obj)->CActorParam_getHp() > 0.0f) {
+                            unk330 = i;
                             break;
                         }
                     }
                 }
-                if (!atEnd) {
-                    for (s32 i = 0; i < 9; i++) {
-                        nw4r::lyt::AnimTransform* a = lbl_eu_80663F20->unk1DC[i];
-                        a->SetFrame((f32)(u16)a->GetFrameSize() - 1.0f);
-                    }
+                unk8C->GetRootPane()->SetVisible(false);
+                playUISound(95);
+                unk298 = 5;
+                if (EneSt_GetSingleton() != NULL) {
+                    ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->setByte41((u8)unk330);
+                    ((CPcSelectCursor*)((u8*)EneSt_GetSingleton() + 0x7E4))->activate();
                 }
+                if (BpsStateSingletonToInt() != NULL) {
+                    ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->setFlag((u8)unk330);
+                    ((CPcSelectCursor01*)((u8*)BpsStateSingletonToInt() + 0x7CC))->activate();
+                }
+            } else {
+                if (unk324 == 4) {
+                    u8 t[5] = {0, 0, 1, 6, 5};
+                    s8 sv = (s8)t[unk328];
+                    unk7C = 0;
+                    unk7D = sv;
+                    unk7E = -1;
+                    unk320 = 0;
+                    if (sv == 6) {
+                        if (getPTGaugeWord() != 0) PTGaugeTickSP();
+                    }
+                    if (unk328 == 2) unk348 = 1;
+                    if (unk328 == 4) {
+                        bool atEnd = true;
+                        if (lbl_eu_80663F20 != NULL) {
+                            for (s32 i = 0; i < 9; i++) {
+                                nw4r::lyt::AnimTransform* a = lbl_eu_80663F20->unk1DC[i];
+                                if (a->GetFrame() !=
+                                    (f32)(u16)a->GetFrameSize() - 1.0f) {
+                                    atEnd = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!atEnd) {
+                            for (s32 i = 0; i < 9; i++) {
+                                nw4r::lyt::AnimTransform* a = lbl_eu_80663F20->unk1DC[i];
+                                a->SetFrame((f32)(u16)a->GetFrameSize() - 1.0f);
+                            }
+                        }
+                    }
+                } else {
+                    s32 q4 = unk324;
+                    if (q4 > 4) q4--;
+                    unk7C = 1;
+                    unk7D = (s8)q4;
+                    unk7E = -1;
+                }
+                playUISound(95);
+                unk298 = 4;
+                unk8C->SetAnimationEnable(unk94, false);
+                unk8C->SetAnimationEnable(unk90, true);
+                unk90->SetFrame(0.0f);
+                unk8C->Animate(0);
             }
-        } else {
-            s32 q4 = unk324;
-            if (q4 > 4) q4--;
-            unk7C = 1;
-            unk7D = (s8)q4;
-            unk7E = -1;
         }
-        playUISound(95);
-        unk298 = 4;
-        unk8C->SetAnimationEnable(unk94, false);
-        unk8C->SetAnimationEnable(unk90, true);
-        unk90->SetFrame(0.0f);
-        unk8C->Animate(0);
-        goto end_body;
     }
-    goto end_body;
-
-useFail:
-    playUISound(5);
 end_body:
     advanceAnimTransform(unk94, 1.0f);
 }

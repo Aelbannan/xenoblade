@@ -61,6 +61,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
+#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"  // ModelDispEquip_SetActParamParent
 
 // Typified wave7: retail .data color table (8 rows of 3 bytes; struct + use
 // site already exist in the hpp: `sCrystalColorTable->c`).
@@ -101,7 +102,6 @@ int sprintf(char*, const char*, ...);
 
 
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
-void ModelDispEquip_SetActParamParent(void*, void*);
 void ScnCamPointAt(void*, void*, void*);
 
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
@@ -2553,9 +2553,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->initAnimState();
         reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8)->attachAnimObj(sub->field_00, sub->field_04, handle);
         sub->mAnim.field0C |= 0x160;
-        ModelDispEquip_SetActParamParent(reinterpret_cast<u8*>(sub) + 0x8,
-                      this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
-                           : reinterpret_cast<void*>(this));
+        ModelDispEquip_SetActParamParent(&sub->mAnim, this);
         static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
         static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
         sub->field_00->vfunc48(objs->field_be0);
@@ -2644,10 +2642,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, f5a4);
         sub->mAnim.field0C |= 0x160;
-        ModelDispEquip_SetActParamParent(
-            subp + 0x8,
-            this ? reinterpret_cast<void*>(reinterpret_cast<u8*>(this) + 4)
-                 : reinterpret_cast<void*>(this));
+        ModelDispEquip_SetActParamParent(&sub->mAnim, this);
         static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
         static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
         sub->field_00->vfunc48(

@@ -500,141 +500,140 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
 void CEquipItemGrid::sortEIBGridByPage() {
     sortEIBGridByCat(this->cat);
     u8 page = (u8)CItemBlock_getFlag120EC(this->cat);
-    // Category dispatch first
-    // page dispatches with the cat-2 body laid out first (retail body order).
-    if ((u32)(this->cat - 4) <= 4) goto cat48;
-    if ((int)this->cat == 2) goto cat2;
-    if ((int)this->cat == 3) goto cat3;
-    goto done;
-cat2:
-    sortEIBByFlags();
-    switch (page) {
-    case 0:
-        sortEIBByNameMode(1);
-        break;
-    case 1:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
-        sortEIBByNameMode(1);
-        break;
+    switch (this->cat) {
     case 2:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
-        sortEIBByAttLev(); sortEIBByNameMode(1);
-        break;
-    case 3:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
-        sortEIBByGrdRate(); sortEIBByNameMode(1);
-        break;
-    case 4:
-        sortEIBByProg(); sortEIBByVf30(); sortEIBFlagDesc();
-        sortEIBByNameMode(1);
-        break;
-    case 5:
-        sortEIBByProg(); sortEIBByVf30(); sortEIBFlagAsc();
-        sortEIBByNameMode(1);
-        break;
-    case 6:
-        sortEIBByCount();
-        break;
-    }
-    goto done;
-cat48:
-    sortEIBByFlags();
-    switch (page) {
-    case 0:
-        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
-        break;
-    case 1:
-        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmEth();
-        break;
-    case 2:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
-        sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
-        break;
-    case 3:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
-        sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
-        break;
-    case 4:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
-        sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
-        break;
-    case 5:
-        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-        sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBByVf30();
-        sortEIBByEvaRate();
-        break;
-    case 6:
-        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-        sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagDesc();
-        break;
-    case 7:
-        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
-        sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagAsc();
-        break;
-    case 8:
-    case 9:
-        sortEIBByCount();
-        break;
-    }
-    goto done;
-cat3:
-    switch (page) {
-    case 0:
         sortEIBByFlags();
-        break;
-    case 1:
-        sortEIBByVf90(); sortEIBGridByCat(cat); sortEIBByVf08();
-        break;
-    case 2:
-        sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(0); sortEIBBySkillAttach(1);
-        break;
-    case 3:
-        sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBBySkillAttach(1); sortEIBBySkillAttach(0); sortEIBBySkillAttach(2);
+        switch (page) {
+        case 0:
+            sortEIBByNameMode(1);
+            break;
+        case 1:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBByNameMode(1);
+            break;
+        case 2:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBByAttLev(); sortEIBByNameMode(1);
+            break;
+        case 3:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
+            sortEIBByGrdRate(); sortEIBByNameMode(1);
+            break;
+        case 4:
+            sortEIBByProg(); sortEIBByVf30(); sortEIBFlagDesc();
+            sortEIBByNameMode(1);
+            break;
+        case 5:
+            sortEIBByProg(); sortEIBByVf30(); sortEIBFlagAsc();
+            sortEIBByNameMode(1);
+            break;
+        case 6:
+            sortEIBByCount();
+            break;
+        }
         break;
     case 4:
-        sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        break;
     case 5:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(1);
-        break;
     case 6:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(2);
-        break;
     case 7:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(3);
-        break;
     case 8:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(4);
+        sortEIBByFlags();
+        switch (page) {
+        case 0:
+            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            break;
+        case 1:
+            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmEth();
+            break;
+        case 2:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
+            break;
+        case 3:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
+            break;
+        case 4:
+            sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+            sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
+            break;
+        case 5:
+            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+            sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBByVf30();
+            sortEIBByEvaRate();
+            break;
+        case 6:
+            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+            sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagDesc();
+            break;
+        case 7:
+            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+            sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagAsc();
+            break;
+        case 8:
+        case 9:
+            sortEIBByCount();
+            break;
+        }
         break;
-    case 9:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(5);
-        break;
-    case 10:
-        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
-        sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBBySkillCategory(6);
-        break;
-    case 11:
-        sortEIBByCount();
+    case 3:
+        switch (page) {
+        case 0:
+            sortEIBByFlags();
+            break;
+        case 1:
+            sortEIBByVf90(); sortEIBGridByCat(cat); sortEIBByVf08();
+            break;
+        case 2:
+            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(0); sortEIBBySkillAttach(1);
+            break;
+        case 3:
+            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBBySkillAttach(1); sortEIBBySkillAttach(0); sortEIBBySkillAttach(2);
+            break;
+        case 4:
+            sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            break;
+        case 5:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(1);
+            break;
+        case 6:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(2);
+            break;
+        case 7:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(3);
+            break;
+        case 8:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(4);
+            break;
+        case 9:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(5);
+            break;
+        case 10:
+            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
+            sortEIBBySkillCategory(6);
+            break;
+        case 11:
+            sortEIBByCount();
+            break;
+        }
         break;
     }
-    goto done;
-done: ;
 }
 
 CEquipItemData* copyEIBItemRet(CEquipItemData* dst, const CEquipItemData* src) {

@@ -9,6 +9,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
+#include "kyoshin/cf/CTaskREvent.hpp"  // evtIsActiveSeq
 // --- CTTask<CUIBattleManager> out-of-line specializations ---
 // The canonical declared-only template emits no bodies; these explicit
 // specializations produce the retail standalone Move/Draw/dtor symbols.
@@ -89,25 +90,16 @@ struct CUIBattleInitProcess {
     u32 callbacks[6]; // 0x3C-0x53 - two null-pmf triples
 };
 
-extern "C" {
 void* UIBattleArtsSelectHandle;
-extern u32 __ptmf_null[3];
 u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
 
 class CMenuPTGauge;
 
-void BpsStateFlag7C9Set();
+// Defined with C linkage in kyoshin/menu/CMenuBattlePlayerState.cpp (no owner-header declaration yet).
+extern "C" void BpsStateFlag7C9Set();
 
-int evtIsActiveSeq();
-int func_801042A4();
-int func_801042B4();
-
-// Family-canonical form - must match CfObjectPc.hpp / CAIAction.hpp /
-// code_802B8A3C.hpp (see the 10197 note in CTaskGame.hpp).
-
-}
 CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
 void* BpsStateSingletonToInt();
 int CMainMenu_IsOpen();

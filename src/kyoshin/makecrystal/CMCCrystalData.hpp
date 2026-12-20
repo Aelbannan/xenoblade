@@ -2,15 +2,7 @@
 
 #include <types.h>
 
-// First word of a CItem_kindPtr item record (packed id word; >>20 is the
-// sub-category).
-struct CMCCrystalItemObj {
-    u32 word0;   // 0x00 packed id word: item code (bits 20-31), type (bits 16-19)
-    u8 field04;  // 0x04
-    u8 field05;  // 0x05
-    u8 field06;  // 0x06
-    u8 field07;  // 0x07 flags in bits 0-1
-};
+struct CItemData;
 
 // One crystal-state entry (item index + selected flag). The default ctor is
 // the inlined clear the CMCCrystalData ctor runs over the array; operator= is
@@ -38,7 +30,7 @@ public:
     void nextPage();
     void prevPage();
     u16 getSubCategory(u8 idx);
-    CMCCrystalItemObj* getItemObject(u8 idx);
+    CItemData* getItemObject(u8 idx);
 
     // Defined in CMCCrystalBox.cpp (retail 0x80215710..0x80215A48).
     char* getItemName(int idx);

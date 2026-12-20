@@ -59,8 +59,8 @@ void QstData::Refresh() {
                 kindClass = 2;
             }
             u32 v = SearchThresholdIdx(i);
-            u32 tbl = gQuestBdatTables[v];
-            u32 res = BdatGetU8Direct((const void*)tbl, &lbl_eu_80509AB4[0], i);
+            void* tbl = gQuestBdatTables[v];
+            u32 res = BdatGetU8Direct(tbl, &lbl_eu_80509AB4[0], i);
             if ((res & 0xff) == 2) continue;
             u32 showFlag = (res & 0xff) == 1;
             if (kindClass == 3) showFlag = 0;

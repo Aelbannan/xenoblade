@@ -268,13 +268,11 @@ public:
 };
 
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
-extern "C" u8 sCrystalProbState[0x8]; // name-guess: crystal-probability state bytes at sbss 0x80664718
+extern u8 sCrystalProbState[0x8]; // name-guess: crystal-probability state bytes at sbss 0x80664718
 void initCrystalData(u8* p); // clears the sCrystalProbState bytes (defined after the sinit that calls it)
 // Color table: rows of 3 bytes, indexed by character state - 1.
 struct CMCryColorRow { u8 c[3]; };
-extern "C" const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
+extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
 
 
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
@@ -290,9 +288,6 @@ extern "C" void CItemData_callVf0C(void* item, u8 flag);
 // member ctors in the sub-object headers would mangle differently).
 // (removed unused premangled __ct__17UnkClass_8045F564Fv / __as__17UnkClass_8045F564)
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
-// (line-neutral)
-extern "C" size_t strlen(const char* s);
-extern "C" char* strcpy(char* dst, const char* src);
 // Defined in CMenuItem.cpp with C++ linkage.
 unsigned long ItemMenu_IsPresent();
 

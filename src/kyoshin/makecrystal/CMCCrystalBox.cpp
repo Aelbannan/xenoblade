@@ -42,7 +42,6 @@ unsigned long gpCrystalBoxSkillBdat;
 #include <math.h>
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 struct CItemExt;
-extern "C" CItemExt* CItem_kindPtr(u32 kind, s16 idx); // canonical: kyoshin/cf/CItem.hpp
 
 // ---------------------------------------------------------------------------
 // CMCCrystalData (retail 0x802152E0..0x80215710, formerly the code_80213488
@@ -84,12 +83,12 @@ void CMCCrystalData::collectByTarget(u8 target) {
     int total = (int)CItemBlock_countKindSlots(category);
     u16 i = 0;
     while ((u16)i < total) {
-        CMCCrystalItemObj* obj =
-            (CMCCrystalItemObj*)CItem_kindPtr(category, (s16)i);
-        if (obj != 0 && obj->word0 != 0) {
+        CItemData* obj =
+            (CItemData*)CItem_kindPtr(category, (s16)i);
+        if (obj != 0 && obj->field_00 != 0) {
                 CItemImpl* inst =
-                    CItem_initItemImplInstances((CItemData*)obj);
-            u32 rid = inst->getRank((CItemData*)obj);
+                    CItem_initItemImplInstances(obj);
+            u32 rid = inst->getRank(obj);
             if (target == (u16)rid) {
                 u16 n = count;
                 count = n + 1;
@@ -152,22 +151,22 @@ void CMCCrystalData::prevPage() {
 u16 CMCCrystalData::getSubCategory(u8 idx) {
     u16 adj = (u16)(idx + current * 30);
     if (adj < count) {
-        CMCCrystalItemObj* obj =
-            (CMCCrystalItemObj*)CItem_kindPtr(category, entries[adj].id);
+        CItemData* obj =
+            (CItemData*)CItem_kindPtr(category, entries[adj].id);
         if (obj != 0) {
-            u32 v = obj->word0;
+            u32 v = obj->field_00;
             if (v != 0) return v >> 20;
         }
     }
     return 0;
 }
 
-CMCCrystalItemObj* CMCCrystalData::getItemObject(u8 idx) {
+CItemData* CMCCrystalData::getItemObject(u8 idx) {
     u16 adj = (u16)(idx + current * 30);
     if (adj < count) {
-        CMCCrystalItemObj* obj =
-            (CMCCrystalItemObj*)CItem_kindPtr(category, entries[adj].id);
-        if (obj != 0 && obj->word0 != 0) return obj;
+        CItemData* obj =
+            (CItemData*)CItem_kindPtr(category, entries[adj].id);
+        if (obj != 0 && obj->field_00 != 0) return obj;
     }
     return 0;
 }
@@ -186,7 +185,7 @@ void CMCCrystalBox::refreshCrystalBoxName() {
     updateCrystalBoxRows();
     setCrystalNameLabel();
     rebuildCrystalSortMenu();
-    func_8021A8EC(&this->crystalInfo);
+    this->crystalInfo.isActive();
 }
 
 // Retail 0x8021A2B8: set the current crystal's name label and mirrored info.
@@ -194,14 +193,14 @@ void CMCCrystalBox::refreshCrystalBoxName() {
 void CMCCrystalBox::setCrystalNameLabel() {
     // Declared first so MWCC claims r31 for q (first-declared -> highest
     // saved register), matching retail's {d:r29, idx:r30, q:r31}.
-    CMCCrystalItemObj* q;
+    CItemData* q;
     u16 p;
     u8 idx = this->cursorCol + (u8)this->cursorRow * 10;
     CMCCrystalData* d = &this->data;
     char* name = d->getItemName(idx);
     LayoutSetTextBoxFmtValue(this->mLayout,
                   sMakeCrystalStrings + 0x18e, name, 0);
-    if (func_8021A8EC(&this->crystalInfo) != 0) {
+    if (this->crystalInfo.isActive() != 0) {
         if ((s8)this->cursorRow < 3) {
             // Retail evaluates MakeCrystal_GetItemObject before MakeCrystal_GetSubCategory and keeps
             // the object pointer result in a saved register across the second
@@ -223,10 +222,10 @@ char* CMCCrystalData::getItemName(int v) {
     int cur = current;
     u16 adj = (u16)(v + cur * 30);          // row-scaled index
     if ((u32)adj < count) {
-        void* obj = CItem_kindPtr(category, entries[adj].id);
-        if (obj != 0 && *(void**)obj != 0) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
-            const char* itemName = inst->getName((CItemData*)obj);
+        CItemData* obj = (CItemData*)CItem_kindPtr(category, entries[adj].id);
+        if (obj != 0 && obj->field_00 != 0) {
+            CItemImpl* inst = CItem_initItemImplInstances(obj);
+            const char* itemName = inst->getName(obj);
             sprintf(name, sMakeCrystalStrings, itemName);
             return name;
         }
@@ -250,11 +249,6 @@ void CMCCrystalData::swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b) {
     b->flag = a_hi;
 }
 
-// TU-local head view of a CItemExt record (see cf/CItem.hpp): packed word at
-// +0x00, category flag byte at +0x07. This TU sees only the stale void*
-// CItem_kindPtr decl, so the view names the two compared fields (same bytes).
-struct CrystalItemHead { u32 word00; u16 key04; u8 _pad06; u8 flag07; };
-
 // Retail 0x802157E8: bubble-sort the crystal-state entries.
 void CMCCrystalData::sortIdOrder() {
     // Declaration order steers MWCC's saved-register homes toward the retail
@@ -266,8 +260,8 @@ void CMCCrystalData::sortIdOrder() {
     CMCCrystalDataEntry* pa;
     u32 a;
     CMCCrystalDataEntry* pb;
-    void* o1;
-    void* o2;
+    CItemData* o1;
+    CItemData* o2;
     u32 b;
 
     for (i = 0; i < count - 1; i++) {
@@ -275,20 +269,20 @@ void CMCCrystalData::sortIdOrder() {
         for (j = 0; j < count - 1 - i; j++) {
             pa = &entries[j];
             pb = &entries[j + 1];
-            o1 = CItem_kindPtr(9, pa->id);
-            o2 = CItem_kindPtr(9, pb->id);
+            o1 = (CItemData*)CItem_kindPtr(9, pa->id);
+            o2 = (CItemData*)CItem_kindPtr(9, pb->id);
             // Retail loads *o2 before *o1 and keeps (*o2)>>20 live across
             // the first category call; a's home doubles as that temp.
-            a = ((const CrystalItemHead*)o2)->word00 >> 20;
-            BdatGetItemId(((const CrystalItemHead*)o1)->word00 >> 20);
+            a = o2->mWord.mId;
+            BdatGetItemId(o1->mWord.mId);
             BdatGetItemId(a);
             a = IsSkillItem(o1);
             b = IsSkillItem(o2);
             // A non-zero boxed getter zeroes that side's key.
-            if ((u16)CItem_initItemImplInstances((CItemData*)o1)->isCylinder((CItemData*)o1) != 0) {
+            if ((u16)CItem_initItemImplInstances(o1)->isCylinder(o1) != 0) {
                 a = 0;
             }
-            if ((u16)CItem_initItemImplInstances((CItemData*)o2)->isCylinder((CItemData*)o2) != 0) {
+            if ((u16)CItem_initItemImplInstances(o2)->isCylinder(o2) != 0) {
                 b = 0;
             }
             if (a != 0 || b != 0) {
@@ -299,7 +293,7 @@ void CMCCrystalData::sortIdOrder() {
             } else {
                 // Both keys zero: fall back to the entry flag byte's bits
                 // 2..7 (shift+mask folds to one rlwinm).
-                                if ((u32)((((const CrystalItemHead*)o1)->flag07 >> 2) & 0x3F) > (u32)((((const CrystalItemHead*)o2)->flag07 >> 2) & 0x3F)) {
+                                if (o1->mByte7.mAtr > o2->mByte7.mAtr) {
                     swapEntry(pa, pb);
                     swapped = 1;
                 }
@@ -321,10 +315,10 @@ void CMCCrystalData::sortKeyOrder() {
             CMCCrystalDataEntry* pb = &entries[i + 1];
             // Retail keeps obj1 in a saved register across the second call
             // and loads both %+4 keys only after both resolves.
-            void* obj1 = CItem_kindPtr(9, pa->id);
-            void* obj2 = CItem_kindPtr(9, pb->id);
-            u32 av = ((const CrystalItemHead*)obj1)->key04;
-            u32 bv = ((const CrystalItemHead*)obj2)->key04;
+            CItemExt* obj1 = CItem_kindPtr(9, pa->id);
+            CItemExt* obj2 = CItem_kindPtr(9, pb->id);
+            u32 av = obj1->field_04;
+            u32 bv = obj2->field_04;
             if (av > bv) {
                 swapEntry(pa, pb);
                 swapped = 1;
@@ -497,7 +491,7 @@ void CMCCrystalBox::teardownCrystalBox() {
 
 int CMCCrystalBox::isCrystalBoxReady() {
     if (this->sortMenu.IsReady() == 0) return 0;
-    if (func_8021A8EC(&this->crystalInfo) == 0) return 0;
+    if (this->crystalInfo.isActive() == 0) return 0;
     if (this->mScrollBar.isVisible() == 0) return 0;
     if (this->sysWin.isReady() != 0) return this->ready;
     return 0;
@@ -1061,7 +1055,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
             (a0 == 8 || getCrystalSelTopCount() != 0 ||
              this->data.allFlagsSet() != 0)) {
             // scan #1: walk the 10 rows x 30 columns for the selected slot
-            void* sel = (void*)selTable->getSelectEntry();
+            CItemData* sel = selTable->getSelectEntry();
             CMCCrystalData* d = &this->data;
             u8 cur = (u8)d->current;
             u8 last = (u8)((u8)(cur + 1) - 1);
@@ -1094,7 +1088,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
                 this->active = 0;
             } else {
                 // scan #2: same search for the a0 != 0 fallback
-                void* sel = (void*)selTable->getSelectEntry();
+                CItemData* sel = selTable->getSelectEntry();
             CMCCrystalData* d = &this->data;
             u8 cur = (u8)d->current;
             u8 last = (u8)((u8)(cur + 1) - 1);
@@ -1134,7 +1128,7 @@ void CMCCrystalBox::advanceCrystalBoxSortMenu(int a) {
 // Retail 0x80217940: return the 8-slot selection-table word selected by the
 // header (count byte at +0x20, head index at +0x29, slot index byte at
 // 0x20+head). Used by the crystal-scan in advanceCrystalBoxSortMenu.
-int CMCCrystalSelTable::getSelectEntry() {
+CItemData* CMCCrystalSelTable::getSelectEntry() {
     if (mCount == 0) return 0;
     return mItems[mOrder[mTop - 1]];
 }
@@ -1166,18 +1160,18 @@ void CMCCrystalSelTable::buildIdList() {
 
     // The head's first 8 words are the placed item pointers.
     for (u8 i = 0; i < 8; i++) {
-        void* item = (void*)mItems[i];
+        CItemData* item = mItems[i];
         if (item == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             // Call the virtual directly on the returned instance pointer:
             // retail never names the facade temp (it would claim a
             // callee-saved register).
-            u32 id = CItem_initItemImplInstances((CItemData*)item)
+            u32 id = CItem_initItemImplInstances(item)
                          ->getSlotSkillId((CItemData*)item, j);
             if ((u16)id == 0) continue;
             // Raw 32-bit result: retail folds it into the count unmasked.
             s32 cnt =
-                CItem_initItemImplInstances((CItemData*)item)->getSlotSkillValue((CItemData*)item, j);
+                CItem_initItemImplInstances(item)->getSlotSkillValue((CItemData*)item, j);
             int found = 0;
             // u8 bounds replicate retail's masked counters (n==0 still runs
             // the (u8)(n-1) == 0xFF sort passes harmlessly).
@@ -1236,7 +1230,7 @@ void CMCCrystalSelTable::buildIdList() {
 
 void CMCCrystalBox::handleCrystalBoxConfirm()
 {
-    CMCCrystalItemObj* item;
+    CItemData* item;
     CMCCrystalData* data;
     u8 idx;
     u8 sel;
@@ -1311,7 +1305,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
         if (this->data.getFlag(idx) != 0) {
             if (item != 0 && table->mCount != 0) {
                 for (u8 i = 0; i < 8; i++) {
-                    if (table->mItems[i] == (unsigned long)item) {
+                    if (table->mItems[i] == item) {
                         table->mItems[i] = 0;
                         u8 slot = i;
                         table->mCount--;
@@ -1336,7 +1330,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
             if (item != 0 && table->mCount < 8) {
                 for (u8 i = 0; i < 8; i++) {
                     if (table->mItems[i] == 0) {
-                        table->mItems[i] = (unsigned long)item;
+                        table->mItems[i] = item;
                         u8 slot = i;
                         u8 top = table->mTop;
                         table->mCount++;
@@ -1388,7 +1382,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     // nm:r25, sa:r24, sb:r23.
     u8 count;
     CMCCrystalSelTable* tb;
-    unsigned long wk;
+    CItemData* wk;
     u8 ii;
     u8 jj;
     u16 nm;
@@ -1409,12 +1403,12 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     tb = &this->mSelTable;
     for (ii = 0; ii < 8; ii++) {
         wk = tb->getItem((u8)ii);
-        if (wk == 0 || *(unsigned long*)wk == 0) continue;
+        if (wk == 0 || wk->field_00 == 0) continue;
         for (jj = 0; jj < 4; jj++) {
-            CItemImpl* inst = CItem_initItemImplInstances((CItemData*)wk);
-            nm = (u16)inst->getSlotSkillId((CItemData*)wk, (u8)jj);
+            CItemImpl* inst = CItem_initItemImplInstances(wk);
+            nm = (u16)inst->getSlotSkillId(wk, (u8)jj);
             if (nm == 0) continue;
-            u16 flag = (u8)inst->getSlotSkillValue((CItemData*)wk, (u8)jj);
+            u16 flag = (u8)inst->getSlotSkillValue(wk, (u8)jj);
             int found = 0;
             for (u8 k = 0; k < count; k++) {
                 if (sortTable[k].m0 == nm) {
@@ -1431,9 +1425,9 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     }
 
     // Bubble-sort the sort table by quantity (descending).
-    wk = (unsigned long)((u8)count - 1);
-    for (nm = 0; nm < (u8)wk; nm++) {
-        for (jj = 0; jj < (unsigned int)(wk - (u8)nm); jj++) {
+    u32 last = (u8)count - 1;
+    for (nm = 0; nm < (u8)last; nm++) {
+        for (jj = 0; jj < (unsigned int)(last - (u8)nm); jj++) {
             if (sortTable[jj].m2 < sortTable[jj + 1].m2) {
                 sa = &sortTable[jj];
                 sb = &sortTable[jj + 1];
@@ -1454,16 +1448,16 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     // each placed item's slot-0x10 virtual.
     for (ii = 0; ii < 8; ii++) {
         wk = tb->getItem((u8)ii);
-        if (wk == 0 || *(unsigned long*)wk == 0) continue;
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)wk);
-        mParamTable.mItemId = (u8)inst->getRank((CItemData*)wk);
+        if (wk == 0 || wk->field_00 == 0) continue;
+        CItemImpl* inst = CItem_initItemImplInstances(wk);
+        mParamTable.mItemId = (u8)inst->getRank(wk);
         break;
     }
     for (ii = 0; ii < 8; ii++) {
         wk = tb->getItem((u8)ii);
-        if (wk == 0 || *(unsigned long*)wk == 0) continue;
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)wk);
-        inst->clear((CItemData*)wk);
+        if (wk == 0 || wk->field_00 == 0) continue;
+        CItemImpl* inst = CItem_initItemImplInstances(wk);
+        inst->clear(wk);
     }
 
     return &mParamTable;
@@ -1472,7 +1466,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
 // Table lookup used by the 8-slot selection loop (placeCrystalBoxSlots). Retail calls
 // it out-of-line; keep it non-inlined so the caller emits `bl getSelectTableWord`
 // instead of the compiler eliminating the read chain.
-unsigned long CMCCrystalSelTable::getItem(unsigned int idx) {
+CItemData* CMCCrystalSelTable::getItem(unsigned int idx) {
     if (idx >= 8) {
         return 0;
     }
@@ -1804,16 +1798,9 @@ void CMCCrystalBox::onCrystalAnimResetState3() {
 // same helper the ctor uses at +0x1480), copies the scratch into the
 // page-slot tables, and enters the visible state.
 void CMCCrystalBox::loadCrystalBoxArchive() {
-    // First two gates short-circuit; the BDAT gate uses the goto-body /
-    // goto-end split (CCol6System::cbRenderBefore precedent) for retail's
-    // [cmp][bne body][b exit][body] layout.
-    if (this->mLayout == 0) goto end;
-    if (this->mArcAcc1 == 0) goto end;
-    if (gpCrystalBoxSkillBdat != 0) goto reload;
-    goto end;
-end:
-    return;
-reload:;
+    if (this->mLayout == 0 || this->mArcAcc1 == 0 || gpCrystalBoxSkillBdat == 0) {
+        return;
+    }
     BuildSlotItemLists(1);
     initCrystalPageLabels();
     this->data.collectByTarget(this->field_14EC[(s8)this->pageIndex]);
@@ -1829,20 +1816,20 @@ reload:;
 // publish it into the box. When the slot holds an item, its kind picks the
 // message id; otherwise the crystal id is looked up through the BDAT table.
 // stmw r27 frame is the -O4,s shape (unit flag).
-void CMCCrystalBox::setCrystalSlotTexture(u16 id, unsigned int* item, u8 i) {
+void CMCCrystalBox::setCrystalSlotTexture(u16 id, CItemData* item, u8 i) {
     // Retail materialises the null-checked item into a saved register via a
     // conditional move (cmpwi on the param reg + mr/li pair) before the gate.
-    unsigned int* it = item != 0 ? item : 0;
+    CItemData* it = item != 0 ? item : 0;
     const char* msg = 0;
     if (it != 0) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
-        if ((u16)inst->isCylinder((CItemData*)it) == 0) {
+        CItemImpl* inst = CItem_initItemImplInstances(it);
+        if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0) {
                 msg = (const char*) this->mArcAcc1
                           ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0);
             } else {
                 const char* m = 0;
-                switch ((((const CrystalItemHead*)it)->flag07 >> 2) & 0x3F) {
+                switch (it->mByte7.mAtr) {
                 case 4: m = MakeTplNameSysFile(0x144); break;
                 case 5: m = MakeTplNameSysFile(0x145); break;
                 case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1860,7 +1847,7 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, unsigned int* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch ((((const CrystalItemHead*)it)->flag07 >> 2) & 0x3F) {
+            switch (it->mByte7.mAtr) {
             case 4: m = MakeTplNameSysFile(0x144); break;
             case 5: m = MakeTplNameSysFile(0x145); break;
             case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1904,18 +1891,18 @@ void CMCCrystalBox::setCrystalSlotTexture(u16 id, unsigned int* item, u8 i) {
 
 // Retail 0x8021928C: mirror of setCrystalSlotTexture with the countdown pane label
 // at a different offset. stmw r27 frame is the -O4,s shape (unit flag).
-void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, unsigned int* item, u8 i) {
-    unsigned int* it = item != 0 ? item : 0;
+void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i) {
+    CItemData* it = item != 0 ? item : 0;
     const char* msg = 0;
     if (it != 0) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
-        if ((u16)inst->isCylinder((CItemData*)it) == 0) {
+        CItemImpl* inst = CItem_initItemImplInstances(it);
+        if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0) {
                 msg = (const char*) this->mArcAcc1
                           ->GetResource(0x74696D67, MakeTplNameSysFile(0x155), 0);
             } else {
                 const char* m = 0;
-                switch ((((const CrystalItemHead*)it)->flag07 >> 2) & 0x3F) {
+                switch (it->mByte7.mAtr) {
                 case 4: m = MakeTplNameSysFile(0x144); break;
                 case 5: m = MakeTplNameSysFile(0x145); break;
                 case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1933,7 +1920,7 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, unsigned int* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch ((((const CrystalItemHead*)it)->flag07 >> 2) & 0x3F) {
+            switch (it->mByte7.mAtr) {
             case 4: m = MakeTplNameSysFile(0x144); break;
             case 5: m = MakeTplNameSysFile(0x145); break;
             case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1976,9 +1963,8 @@ void CMCCrystalBox::setCrystalSlotTexAlt(u16 id, unsigned int* item, u8 i) {
 }
 
 // Item-kind check: vtable word bits 16-19 == 9 and byte at +7 has flag 1.
-int isCrystalKindGem(void* item) {
-    u32 word = ((const CrystalItemHead*)item)->word00;
-    return ((word >> 16) & 0xF) == 9 && (u32)(((const CrystalItemHead*)item)->flag07 & 3) == 1;
+int isCrystalKindGem(CItemData* item) {
+    return item->mWord.mKind == 9 && item->mByte7.mState == 1;
 }
 
 // Retail 0x80219628: resolve the message texture for a crystal slot, then
@@ -1986,17 +1972,17 @@ int isCrystalKindGem(void* item) {
 // item state picks the "in box" vs "not yet" message sets; a placed item's
 // sub-count drives the capacity label. stmw r26 frame is the -O4,s shape
 // (unit flag).
-void CMCCrystalBox::setCrystalSlotCapacity(u16 id, unsigned int* item, u8 i) {
-    unsigned int* it = item != 0 ? item : 0;
+void CMCCrystalBox::setCrystalSlotCapacity(u16 id, CItemData* item, u8 i) {
+    CItemData* it = item != 0 ? item : 0;
     const char* msg = 0;
     if (it != 0) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
-        if ((u16)inst->isCylinder((CItemData*)it) == 0) {
+        CItemImpl* inst = CItem_initItemImplInstances(it);
+        if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0 || isCrystalKindGem(it) != 0 ||
-                ((((const CrystalItemHead*)it)->word00 >> 16) & 0xF) == 9) {
+                it->mWord.mKind == 9) {
                 const char* m = 0;
-                switch ((u16)CItem_initItemImplInstances((CItemData*)it)
-                            ->getRank((CItemData*)it)) {
+                switch ((u16)CItem_initItemImplInstances(it)
+                            ->getRank(it)) {
                 case 1: m = MakeTplNameSysFile(0x191); break;
                 case 2: m = MakeTplNameSysFile(0x190); break;
                 case 3: m = MakeTplNameSysFile(0x18f); break;
@@ -2013,8 +1999,8 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, unsigned int* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch ((u16)CItem_initItemImplInstances((CItemData*)it)
-                        ->getRank((CItemData*)it)) {
+            switch ((u16)CItem_initItemImplInstances(it)
+                        ->getRank(it)) {
             case 1: m = MakeTplNameSysFile(0x19c); break;
             case 2: m = MakeTplNameSysFile(0x19b); break;
             case 3: m = MakeTplNameSysFile(0x19a); break;
@@ -2055,8 +2041,8 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, unsigned int* item, u8 i) {
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
         const char* cap = 0;
         if (it != 0) {
-            u32 cnt = CItem_initItemImplInstances((CItemData*)it)
-                          ->getRank((CItemData*)it);
+            u32 cnt = CItem_initItemImplInstances(it)
+                          ->getRank(it);
             cap = BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd,
                                 30 - ((u8)cnt - 1));
         }
@@ -2067,17 +2053,17 @@ void CMCCrystalBox::setCrystalSlotCapacity(u16 id, unsigned int* item, u8 i) {
 
 // Retail 0x80219A64: mirror of setCrystalSlotCapacity with the two countdown pane
 // labels at different offsets. stmw r26 frame is the -O4,s shape (unit flag).
-void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, unsigned int* item, u8 i) {
-    unsigned int* it = item != 0 ? item : 0;
+void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i) {
+    CItemData* it = item != 0 ? item : 0;
     const char* msg = 0;
     if (it != 0) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
-        if ((u16)inst->isCylinder((CItemData*)it) == 0) {
+        CItemImpl* inst = CItem_initItemImplInstances(it);
+        if ((u16)inst->isCylinder(it) == 0) {
             if (IsSkillItem(it) != 0 || isCrystalKindGem(it) != 0 ||
-                ((((const CrystalItemHead*)it)->word00 >> 16) & 0xF) == 9) {
+                it->mWord.mKind == 9) {
                 const char* m = 0;
-                switch ((u16)CItem_initItemImplInstances((CItemData*)it)
-                            ->getRank((CItemData*)it)) {
+                switch ((u16)CItem_initItemImplInstances(it)
+                            ->getRank(it)) {
                 case 1: m = MakeTplNameSysFile(0x191); break;
                 case 2: m = MakeTplNameSysFile(0x190); break;
                 case 3: m = MakeTplNameSysFile(0x18f); break;
@@ -2094,8 +2080,8 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, unsigned int* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch ((u16)CItem_initItemImplInstances((CItemData*)it)
-                        ->getRank((CItemData*)it)) {
+            switch ((u16)CItem_initItemImplInstances(it)
+                        ->getRank(it)) {
             case 1: m = MakeTplNameSysFile(0x19c); break;
             case 2: m = MakeTplNameSysFile(0x19b); break;
             case 3: m = MakeTplNameSysFile(0x19a); break;
@@ -2136,8 +2122,8 @@ void CMCCrystalBox::setCrystalSlotCapAlt(u16 id, unsigned int* item, u8 i) {
         PaneSetTexPaletteByName(this->mLayout, (const char*)buf, (TPLPalette*)((char*)msg));
         const char* cap = 0;
         if (it != 0) {
-            u32 cnt = CItem_initItemImplInstances((CItemData*)it)
-                          ->getRank((CItemData*)it);
+            u32 cnt = CItem_initItemImplInstances(it)
+                          ->getRank(it);
             cap = BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd,
                                 30 - ((u8)cnt - 1));
         }
@@ -2194,8 +2180,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
     }
     for (u8 i = 0; i < 0x1E; i++) {
         u16 v = d->getSubCategory(i);
-        unsigned int* obj =
-            reinterpret_cast<unsigned int*>(d->getItemObject(i));
+        CItemData* obj = d->getItemObject(i);
         setCrystalSlotTexture(v, obj, i);
         setCrystalSlotCapacity(v, obj, i);
         u8 i1 = i + 1;
@@ -2220,7 +2205,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
                     u8 j = 0;
                     do {
                         CItemImpl* inst =
-                            CItem_initItemImplInstances((CItemData*)obj);
+                            CItem_initItemImplInstances(obj);
                         if (id2 == (u16)inst->getSlotSkillId((CItemData*)obj, j)) {
                             found = true;
                             break;
@@ -2272,10 +2257,10 @@ void CMCCrystalBox::placeCrystalBoxSlots() {
     CMCCrystalSelTable* selTable = &this->mSelTable;
     unsigned int i;
     for (i = 0; i < 8; i++) {
-        unsigned int* item = (unsigned int*)selTable->getItem((unsigned char)i);
+        CItemData* item = selTable->getItem((unsigned char)i);
         unsigned int raw;
         if (item != 0) {
-            raw = item[0] >> 20;
+            raw = item->mWord.mId;
         } else {
             raw = 0;
         }
@@ -2406,7 +2391,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     u8 i;
     u8 j;
     u8 k;
-    void* obj;
+    CItemData* obj;
     CItemImpl* inst;
     u16 id;
     int qty;
@@ -2419,16 +2404,16 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     // Merge items from all 8 page slots (this+0x1480 sub-table).
     slots = &this->mSelTable;
     for (j = 0; j < 8; j++) {
-        obj = (void*)slots->getItem(j);
-        if (obj == 0 || *(void**)obj == 0) {
+        obj = slots->getItem(j);
+        if (obj == 0 || obj->field_00 == 0) {
             continue;
         }
         for (k = 0; k < 4; k++) {
-            inst = CItem_initItemImplInstances((CItemData*)obj);
-            id = (u16)inst->getSlotSkillId((CItemData*)obj, k);
+            inst = CItem_initItemImplInstances(obj);
+            id = (u16)inst->getSlotSkillId(obj, k);
             if (id != 0) {
-                inst = CItem_initItemImplInstances((CItemData*)obj);
-                qty = (int)inst->getSlotSkillValue((CItemData*)obj, k);
+                inst = CItem_initItemImplInstances(obj);
+                qty = (int)inst->getSlotSkillValue(obj, k);
                 // Merge into an existing record with the same id, else append.
                 found = 0;
                 for (u8 m = 0; m < count; m++) {
@@ -2453,14 +2438,14 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         u8 idx = this->cursorCol + this->cursorRow * 10;
         if (d->getFlag(idx) == 0) {
             obj = d->getItemObject(idx);
-            if (obj != 0 && *(void**)obj != 0) {
+            if (obj != 0 && obj->field_00 != 0) {
                 flag = 1;
                 for (k = 0; k < 4; k++) {
-                    inst = CItem_initItemImplInstances((CItemData*)obj);
-                    id = (u16)inst->getSlotSkillId((CItemData*)obj, k);
+                    inst = CItem_initItemImplInstances(obj);
+                    id = (u16)inst->getSlotSkillId(obj, k);
                     if (id != 0) {
-                        inst = CItem_initItemImplInstances((CItemData*)obj);
-                        qty = (int)inst->getSlotSkillValue((CItemData*)obj, k);
+                        inst = CItem_initItemImplInstances(obj);
+                        qty = (int)inst->getSlotSkillValue(obj, k);
                         found = 0;
                         for (u8 m = 0; m < count; m++) {
                             if (table[m].m0 == id) {
@@ -2724,7 +2709,7 @@ s32 CMCCrystalBox::getCrystalSelTopCount() {
     u8 z;
     u8 n;
     CMCCrystalSelTable* tableBase;
-    void* item;
+    CItemData* item;
     u8 j;
 
     // n is cleared before the zero-fill pass (retail's li r30,0 precedes the
@@ -2738,15 +2723,15 @@ s32 CMCCrystalBox::getCrystalSelTopCount() {
 
     tableBase = &this->mSelTable;
     for (z = 0; z < 8; z++) {
-        item = (void*)tableBase->getItem(z);
-        if (item == NULL || *(u32*)item == 0) continue;
+        item = tableBase->getItem(z);
+        if (item == NULL || item->field_00 == 0) continue;
         for (j = 0; j < 4; j++) {
             u16 id =
-                (u16)CItem_initItemImplInstances((CItemData*)item)->getSlotSkillId((CItemData*)item, j);
+                (u16)CItem_initItemImplInstances(item)->getSlotSkillId(item, j);
             if (id > 0) {
                 // Raw 32-bit result folded into the halfword stores.
-                s32 cnt = CItem_initItemImplInstances((CItemData*)item)
-                              ->getSlotSkillValue((CItemData*)item, j);
+                s32 cnt = CItem_initItemImplInstances(item)
+                              ->getSlotSkillValue(item, j);
                 int found = 0;
                 for (u8 q = 0; q < n; q++) {
                     if (pairs[q].id == id) {

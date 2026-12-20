@@ -98,11 +98,9 @@ void CMCCrystalInfo::Teardown() {
     mMemRegion2.deleteRegion();
 }
 
-// Converted to inline member function in header
-// Out-of-line C-linkage copy so the retail func_8021A8EC symbol pairs
-// (lbz r3,80(r3): mIsActive at +0x50).
-extern "C" u8 func_8021A8EC(const CMCCrystalInfo* info) {
-    return info->mIsActive;
+// Retail 0x8021A8EC (lbz r3,80(r3): mIsActive at +0x50).
+int CMCCrystalInfo::isActive() const {
+    return mIsActive;
 }
 
 void CMCCrystalInfo::OpenFromClosed() {
@@ -144,8 +142,8 @@ void CMCCrystalInfo::PlayAnim3B() {
         return BindAnim3();
     }
 }
-void CMCCrystalInfo::ShowItem(u16 arg4, CMCCrystalItemObj* item) {
-    CMCCrystalItemObj* p;
+void CMCCrystalInfo::ShowItem(u16 arg4, CItemData* item) {
+    CItemData* p;
     if (item != 0) {
         p = item;
     } else {
@@ -153,17 +151,17 @@ void CMCCrystalInfo::ShowItem(u16 arg4, CMCCrystalItemObj* item) {
     }
     u32 val;
     if (p != 0) {
-        val = p->word0 >> 20;
+        val = p->field_00 >> 20;
     } else {
         val = arg4;
     }
     int code = BdatGetItemType(val & 0xFFFF);
-    if (p != 0 && p->word0 != 0) {
+    if (p != 0 && p->field_00 != 0) {
         // Type nibble lives at bits 16-19; crystal type 9 with sub-flag 2/3
         // forces the crystal display path.
-        u32 type = (p->word0 >> 16) & 0xF;
-        if ((type == 9 && (u32)(p->field07 & 3) == 2) ||
-            (type == 9 && (u32)(p->field07 & 3) == 3))
+        u32 type = (p->field_00 >> 16) & 0xF;
+        if ((type == 9 && (u32)(p->field_07 & 3) == 2) ||
+            (type == 9 && (u32)(p->field_07 & 3) == 3))
             code = 9;
     }
     // Type 9 (crystal) routes to the crystal slot fill; otherwise clear them.
@@ -331,10 +329,10 @@ void CMCCrystalInfo::RewindAnim3() {
 }
 
 // Build the crystal-slot display buffers.
-CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CMCCItemHandle* item)
+CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CItemData* item)
 {
     CrystalItemBuf buf;
-    CMCCItemHandle* item2;
+    CItemData* item2;
     if (item != 0) {
         item2 = item;
     } else {
@@ -342,19 +340,19 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CMCCItemHandle* item)
     }
     BdatGetItemType(data);
     BdatGetItemId(data);
-    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item2);
-    buf.count = (u8)inst->getRank((CItemData*)item2);
+    CItemImpl* inst = CItem_initItemImplInstances(item2);
+    buf.count = (u8)inst->getRank(item2);
     buf.str = BdatTouchStringCell("MNU_item", "name",
                                    0x1e - (buf.count - 1));
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
-        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item2);
-        s32 n = (s32)(u16)inst2->getSlotSkillId((CItemData*)item2, (u8)i);
+        CItemImpl* inst2 = CItem_initItemImplInstances(item2);
+        s32 n = (s32)(u16)inst2->getSlotSkillId(item2, (u8)i);
         if (n > 0) {
             buf.names[buf.storedEntryCount] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", (u16)n);
-            CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)item2);
-            buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue((CItemData*)item2, (u8)i);
+            CItemImpl* inst3 = CItem_initItemImplInstances(item2);
+            buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue(item2, (u8)i);
             buf.storedEntryCount++;
         }
     }
@@ -362,7 +360,7 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CMCCItemHandle* item)
 }
 
 // Fill the crystal slot texts from the item's crystal entries.
-void CMCCrystalInfo::ShowSlots(u16 arg2, CMCCItemHandle* item) {
+void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
     char buf[0x20];
     ClearTexts();
     CrystalItemBuf slots = BuildItemBuf(arg2, item);

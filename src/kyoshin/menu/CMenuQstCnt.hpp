@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
 
 namespace nw4r { namespace lyt {
     class Layout;
@@ -90,7 +91,6 @@ u32 PTNotice_IsActive_3C10();
 
 extern "C" int isQuestLogMenuActive();
 extern "C" u32 gmPauseFlags;
-extern "C" u32 gQuestBdatTables[];
 extern "C" char lbl_eu_80509AB4[];
 int QstCnt_HasInstance_6B94();
 CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);

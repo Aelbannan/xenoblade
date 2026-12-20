@@ -49,6 +49,7 @@ public:
     };
 
     int mkCrystalIsBusyState();
+    void mkCrystalBuildWin();
     void mkCrystalTeardown();
     void mkCrystalTick();
     u32 mkCrystalGetFlag4361();

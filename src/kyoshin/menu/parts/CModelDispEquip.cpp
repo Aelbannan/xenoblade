@@ -17,7 +17,6 @@
 //  CModelDispEquip::BuildDisplay / CModelDispEquip::StepIdleBuildOrTick)
 void ModelDispEquip_ClearFileSlot(FileSlot* ptr);
 // (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
-extern "C" void ModelDispEquip_SetActParamParent(CActParamAnim* anim, u32 val);
 void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d);
 
 // ============================================================
@@ -135,14 +134,14 @@ void CModelDispEquip::StepStateDispatch() {
 // ============================================================
 // Reset the equip display: drain the 9 slot + model file jobs, free loaded
 // slot buffers and the model arc buffer, then mark the state-21 flag.
-extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* equip) {
+void CModelDispEquip::ResetDisplay() {
     CDeviceVI::waitForDrawDone();
     for (u8 i = 0; i < 9; i++) {
-        closeFileHandle(&equip->fileSlots[i].handle);
+        closeFileHandle(&fileSlots[i].handle);
     }
-    equip->TeardownHolder(&equip->actParamHolder);
+    TeardownHolder(&actParamHolder);
     for (u8 i = 0; i < 9; i++) {
-        FileSlot* slot = &equip->fileSlots[i];
+        FileSlot* slot = &fileSlots[i];
         if (slot->flag != 0) {
             slot->data = 0;
             slot->flag = 0;
@@ -151,17 +150,17 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* equip) {
             slot->data = 0;
         }
     }
-    closeFileHandle(&equip->modelFileHandle);
-    u8* md = equip->modelData;
+    closeFileHandle(&modelFileHandle);
+    u8* md = modelData;
     if (md != NULL) {
         EffSched_LookupB(gEffectSystem, md);
-        u8* md2 = equip->modelData;
+        u8* md2 = modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
-            equip->modelData = NULL;
+            modelData = NULL;
         }
     }
-    equip->state21 = 1;
+    state21 = 1;
 }
 
 // ============================================================
@@ -425,12 +424,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                     writeVec3f(&EquipV3().w, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
-                // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default
-                // is the object itself, not null.
-                u32 parentArg = reinterpret_cast<u32>(this);
-                if (this != 0)
-                    parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 4);
-                ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
+                ModelDispEquip_SetActParamParent(&holder->actParam, this);
                 *(EquipV3*)&this->colorR = EquipV3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
@@ -492,10 +486,10 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
 // us-80202078 | ModelDispEquip_SetActParamParent
 // ============================================================
 // Retail always calls this (never inlines it).
-extern "C" void ModelDispEquip_SetActParamParent(CActParamAnim* anim, u32 val) {
+void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
     // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
-    anim->field04 = val;
-    anim->mData.mField24 = val;
+    anim->field04 = reinterpret_cast<u32>(listener);
+    anim->mData.mField24 = reinterpret_cast<u32>(listener);
 }
 
 // ============================================================
@@ -696,12 +690,7 @@ void CModelDispEquip::BuildEquipModel() {
     setAnimSubPos((CActParamAnim*)&holder->actParam, (const CActParamAnimData3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
     holder->actParam.field0C |= 0x160;
-    // Copy-then-adjust shape (retail cmpwi/mr/beq/addi): default is `this`
-    // itself, not null.
-    u32 parentArg = reinterpret_cast<u32>(this);
-    if (this != 0)
-        parentArg = reinterpret_cast<u32>(reinterpret_cast<u8*>(this) + 4);
-    ModelDispEquip_SetActParamParent(&holder->actParam, parentArg);
+    ModelDispEquip_SetActParamParent(&holder->actParam, this);
     writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
     // Word-copy gives retail's lwz/stw color schedule (float assigns would
     // emit lfs/stfs). f8 is interleaved mid-copy like retail.
@@ -1099,7 +1088,7 @@ void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
 // us-80203174 | CModelDispEquip::SetEquipSlot
 // ============================================================
 void CModelDispEquip::SetEquipSlot(s32 val) {
-    ModelDispEquip_ResetDisplay(this);
+    ResetDisplay();
     if (val >= 0)
         equipSlot = val;
     state21 = 0;
@@ -1109,7 +1098,7 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
 // us-802031b8 | CModelDispEquip::NextEquipSlot
 // ============================================================
 void CModelDispEquip::NextEquipSlot() {
-    ModelDispEquip_ResetDisplay(this);
+    ResetDisplay();
     equipSlot += 1;
     if (equipSlot >= code80135FDC_getByte_64077())
         equipSlot = 0;
@@ -1120,7 +1109,7 @@ void CModelDispEquip::NextEquipSlot() {
 // us-80203214 | CModelDispEquip::PrevEquipSlot
 // ============================================================
 void CModelDispEquip::PrevEquipSlot() {
-    ModelDispEquip_ResetDisplay(this);
+    ResetDisplay();
     if (--equipSlot < 0)
         equipSlot = code80135FDC_getByte_64077() - 1;
     state21 = 0;

@@ -6497,3 +6497,7 @@ compiles byte-exact. Land it together with the unified shake-state type
 
 ## CVM (2026-12-20) CCharVoiceMan node-append copies - parked
 - ~47 sites hand-write the voice-list append (tail->mNext, head + mHeadOffset = (u32)node - (u32)&mArena[0], tail). Routing them all through the existing `static inline appendVoiceNode` makes MWCC (-inline auto) stop inlining it TU-wide (bl calls, ~40 ✓ lost), so retail cannot have used one inline function for all of them; routing a single site keeps it inline but swaps registers (65%). Likely a macro or per-site code in retail; left as is. The 40 `(u32)ptr` casts in the offset expression need some cast in any spelling.
+
+## 2026-12-21 — smell floor = retail-faithful shapes (user decision)
+
+Any smell that reflects the real retail source shape is the floor, not work to do: e.g. `#pragma` controls, inline asm the original used, `void*` in allocator/file/OS APIs, casts the retail code genuinely contains. Workers leave these in place with a one-line reason in their batch notes; never hide them from the scanner. Progress is measured against the cleanable remainder.

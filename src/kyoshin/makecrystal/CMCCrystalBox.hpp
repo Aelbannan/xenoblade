@@ -77,12 +77,12 @@ public:
     }
     ~CMCCrystalSelTable() {}
 
-    unsigned long getItem(unsigned int idx);
-    int getSelectEntry();
+    CItemData* getItem(unsigned int idx);
+    CItemData* getSelectEntry();
     void release();
     void buildIdList();
 
-    unsigned long mItems[8];   // +0x00 placed item records
+    CItemData* mItems[8];      // +0x00 placed item records
     u8  mCount;                // +0x20
     s8  mOrder[8];             // +0x21 placement order (item slot per step)
     u8  mTop;                  // +0x29 placement steps
@@ -146,10 +146,10 @@ public:
     void onCrystalAnimToState14();
     void onCrystalAnimResetState3();
     void loadCrystalBoxArchive();
-    void setCrystalSlotTexture(u16 id, unsigned int* item, u8 i);
-    void setCrystalSlotTexAlt(u16 id, unsigned int* item, u8 i);
-    void setCrystalSlotCapacity(u16 id, unsigned int* item, u8 i);
-    void setCrystalSlotCapAlt(u16 id, unsigned int* item, u8 i);
+    void setCrystalSlotTexture(u16 id, CItemData* item, u8 i);
+    void setCrystalSlotTexAlt(u16 id, CItemData* item, u8 i);
+    void setCrystalSlotCapacity(u16 id, CItemData* item, u8 i);
+    void setCrystalSlotCapAlt(u16 id, CItemData* item, u8 i);
     void updateCrystalBoxRows();
     void rebuildCrystalSortMenu();
     void placeCrystalBoxSlots();
@@ -278,14 +278,13 @@ public:
 // Previously declared inline in each TU as pseudo-imports; kept here as real
 // imports. The names ARE the retail symbol names - keep verbatim.
 // Returns the destination pointer (retail reuses it as a call argument).
-extern "C" int func_8021A8EC(void*);
-extern "C" char sMakeCrystalStrings[];
+extern char sMakeCrystalStrings[];
 
 extern unsigned long gpCrystalBoxSkillBdat;
 // Selection-table helpers on the +0x1480 box-head scratch (not CMCCrystalBox).
 // Crystal-slot refresh callbacks (defined in this TU).
 // Item-kind check (defined in this TU).
-extern "C" int isCrystalKindGem(void*);
+int isCrystalKindGem(CItemData* item);
 // Message-resource / text helpers shared with the other kyoshin menu TUs.
 extern "C" void copyVEC3(void*, const void*);
 

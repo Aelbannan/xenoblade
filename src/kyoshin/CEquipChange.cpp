@@ -1572,9 +1572,8 @@ void CEquipChange::AdvanceScreen() {
     case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnApplyToStA(); break;
     case EQUIP_CHANGE_STATE_APPLY_ANIM: OnAnim40ToSt3(); break;
     default:
-        goto tail;
+        break;
     }
-tail:
     ((nw4r::lyt::Layout*)field_34)->Animate(0);
     mCur14.Update();
     mCur15.Update();

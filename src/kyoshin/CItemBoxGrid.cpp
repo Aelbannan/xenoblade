@@ -408,13 +408,11 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                                 break;
                             }
                         }
-                        goto entry_done;
+                        goto entry_done;  // leaves both the sub-id and sub-category scans
                     }
                 }
             }
-            goto entry_done;
-        }
-        if (2 <= cat && cat <= 8) {
+        } else if (2 <= cat && cat <= 8) {
             if (ownerIdx) {
                 u32 ownerTbl;
                 switch (cat) {
@@ -430,7 +428,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                     *(s16*)entry = -1;
                     count = field_2800;
                     field_2800 = count - 1;
-                    goto check_next;
+                    continue;
                 }
             }
             u8 partyIdx;
@@ -450,7 +448,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                     if ((pn & 0xFF) > 8) entry[3] = 1;
                     entry[2] = 1;
                     entry[8] = 1;
-                    goto entry_done;
+                    break;
                 }
             }
         }
@@ -471,7 +469,6 @@ entry_done:
                 entry[6] = (u8)this->mArtsBookItems.HasSlotIdMatch(shortKind & 0xFFFF);
             }
         }
-check_next:;
     }
     // Update grid metadata
     if (field_2802 != cat) {
@@ -692,58 +689,55 @@ CItemData* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
 // the equipment-slot scan (slot count via vt+0x30, free-slot probe via
 // vt+0x40, equipped-state fetch via vt+0x2C); category 3 collapses the cell's
 // state byte to a boolean. -O4,s merges the r29-r31 saves into
-// retail's stmw prologue; all failure paths share one return-0 block at end.
+// retail's stmw prologue; every failure path reaches the shared return 0.
 s32 CItemBoxGridFull::CheckCellState(u16 idx) {
     s8 base = (s8)this->field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset >= this->field_2800) goto fail;
-
-    CItemBoxGridEntry* entry = &this->entries[offset];
-    CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, entry->id);
-    if (!obj || !obj->field_00) goto fail;
-
-    // Category dispatch: the equipment scan is shared by cats 2 and 4-8;
-    // cats 9 and default share the plain-fail value.
-    switch (this->field_2802) {
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
-        // Equipment categories: count slots; if none are visible report the
-        // cell state flag, otherwise scan for empty-but-equipped slots.
-        {
-            u8 n = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
-            if (n != 0) {
-                // Scan slots for ones that are free (-1) but whose equipped
-                // state object reports the equipped flag.
-                for (u8 j = 0; j < n; j++) {
-                    if ((s16)CItem_initItemImplInstances(obj)->getSlotGemId(obj, j) == -1) {
-                        void* res =
-                            CItem_initItemImplInstances(obj)->getSlotGem(obj, j);
-                        if (res && (((CItemBoxSlotState*)res)->state & 1)) return -3;
+    if (offset < this->field_2800) {
+        CItemBoxGridEntry* entry = &this->entries[offset];
+        CItemData* obj = (CItemData*)CItem_kindPtr(this->field_2802, entry->id);
+        if (obj && obj->field_00) {
+            // Category dispatch: the equipment scan is shared by cats 2 and 4-8;
+            // cats 9 and default share the plain-fail value.
+            switch (this->field_2802) {
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
+                // Equipment categories: count slots; if none are visible report the
+                // cell state flag, otherwise scan for empty-but-equipped slots.
+                {
+                    u8 n = (u8)CItem_initItemImplInstances(obj)->getSlotNum(obj);
+                    if (n != 0) {
+                        // Scan slots for ones that are free (-1) but whose equipped
+                        // state object reports the equipped flag.
+                        for (u8 j = 0; j < n; j++) {
+                            if ((s16)CItem_initItemImplInstances(obj)->getSlotGemId(obj, j) == -1) {
+                                void* res =
+                                    CItem_initItemImplInstances(obj)->getSlotGem(obj, j);
+                                if (res && (((CItemBoxSlotState*)res)->state & 1)) return -3;
+                            }
+                        }
+                        return -2;
                     }
+                    // marked cell: -1, otherwise 0.
+                    return (s8)(entry->mFlag0 ? -1 : 0);
                 }
-                return -2;
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
+                // marked cell: -1, otherwise 0.
+                return (s8)(entry->mFlag0 ? -1 : 0);
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
+                return 0;
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_10:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
+            case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
+                return (s8)obj->field_06;
             }
-            // marked cell: -1, otherwise 0.
-            return (s8)(entry->mFlag0 ? -1 : 0);
         }
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
-        // marked cell: -1, otherwise 0.
-        return (s8)(entry->mFlag0 ? -1 : 0);
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
-        return 0;
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_10:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
-    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
-        return (s8)obj->field_06;
-    default:
-        goto fail;
     }
-fail:
     return 0;
 }
 
@@ -891,33 +885,32 @@ void CItemBoxGridFull::InitGridItems() {
 
 // Format the item name of the cell at page*0x1e+idx into the buffer at
 // +0x2805 and return it (0 when the cell is empty/invalid). -O4,s
-// merges the r29-r31 saves into retail's stmw prologue; the shared fail
-// block reproduces retail's single return-0 fall-through into the epilogue.
+// merges the r29-r31 saves into retail's stmw prologue; both guards fall
+// through to the single return 0 before the epilogue.
 u32 CItemBoxGridFull::FormatCellName(u32 idx) {
     s8 base = (s8)field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset >= field_2800) goto fail;
+    if (offset < field_2800) {
+        u8 cat = field_2802;
+        s16 val = entries[offset].id;
+        CItemData* obj = (CItemData*)CItem_kindPtr(cat, val);
+        if (obj && obj->field_00) {
+            CItemImpl* inst = CItem_initItemImplInstances(obj);
+            const char* name = inst->getName(obj);
 
-    u8 cat = field_2802;
-    s16 val = entries[offset].id;
-    CItemData* obj = (CItemData*)CItem_kindPtr(cat, val);
-    if (!obj || !obj->field_00) goto fail;
+            sprintf((char*)field_2805, "%s", name);
 
-    CItemImpl* inst = CItem_initItemImplInstances(obj);
-    const char* name = inst->getName(obj);
+            if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
+                CItemImpl* inst2 = CItem_initItemImplInstances(obj);
+                u32 count = inst2->getRank(obj);
+                u8 b = (u8)count;
+                u32 r = (u32)BdatTouchStringCell("MNU_item", "name", (u32)(0x1e - (b - 1)));
+                sprintf((char*)field_2805, "%s%s", (char*)field_2805, r);
+            }
 
-    sprintf((char*)field_2805, "%s", name);
-
-    if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
-        CItemImpl* inst2 = CItem_initItemImplInstances(obj);
-        u32 count = inst2->getRank(obj);
-        u8 b = (u8)count;
-        u32 r = (u32)BdatTouchStringCell("MNU_item", "name", (u32)(0x1e - (b - 1)));
-        sprintf((char*)field_2805, "%s%s", (char*)field_2805, r);
+            return (u32)field_2805;
+        }
     }
-
-    return (u32)field_2805;
-fail:
     return 0;
 }
 
@@ -928,98 +921,99 @@ fail:
 // the stack and indexed by the item's vtable+0x08 byte).
 char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     u16 offset = (u16)((s8)field_2804 * 0x1e + idx);
-    if (offset >= field_2800) goto fail;
-    CItemData* item = (CItemData*)CItem_kindPtr(field_2802, *(s16*)((u8*)this + offset * 0xa));
-    if (item == NULL || item->field_00 == 0) goto fail;
+    if (offset < field_2800) {
+        CItemData* item = (CItemData*)CItem_kindPtr(field_2802, *(s16*)((u8*)this + offset * 0xa));
+        if (item != NULL && item->field_00 != 0) {
 
-    if (IsSkillItem(item)) {
-        CItemImpl* inst = CItem_initItemImplInstances(item);
-        u32 v = inst->isCylinder(item);
-        int sel = 0x9d;
-        if ((u16)v != 0) sel = 0x9e;
-        char* msg = BdatTouchStringCell("MNU_item", "name", sel);
-        sprintf((char*)field_2825, "%s", msg);
-    } else if (item->IsKind9State3()) {
-        char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
-        sprintf((char*)field_2825, "%s", msg);
-    } else if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
-        void* skills = ::cf::CfBdat::spBtlSkillListFileData;
-        u16 skill = CItem_initItemImplInstances(item)->getSkillId(item);
-        u8 rank = CItem_initItemImplInstances(item)->getRank(item);
-        char tailBuf[0x80];
-        char buf[0x20];
-        char tmp[0x20];
-        sprintf(buf, "%d", CItem_initItemImplInstances(item)->getSkillValue(item));
-        u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
-        sprintf((char*)field_2825, "%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
-        u8 is_jp = 1;
-        if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
-        char* scan = (char*)field_2825;
-        while (*scan) {
-            if (*scan == '$') {
-                memset(tmp, 0, sizeof(tmp));
-                switch (*++scan) {
-                case '1':
-                    scan++;
-                    switch (fmt) {
-                        case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                        case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
-                        case 3:
-                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+            if (IsSkillItem(item)) {
+                CItemImpl* inst = CItem_initItemImplInstances(item);
+                u32 v = inst->isCylinder(item);
+                int sel = 0x9d;
+                if ((u16)v != 0) sel = 0x9e;
+                char* msg = BdatTouchStringCell("MNU_item", "name", sel);
+                sprintf((char*)field_2825, "%s", msg);
+            } else if (item->IsKind9State3()) {
+                char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
+                sprintf((char*)field_2825, "%s", msg);
+            } else if (field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
+                void* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                u16 skill = CItem_initItemImplInstances(item)->getSkillId(item);
+                u8 rank = CItem_initItemImplInstances(item)->getRank(item);
+                char tailBuf[0x80];
+                char buf[0x20];
+                char tmp[0x20];
+                sprintf(buf, "%d", CItem_initItemImplInstances(item)->getSkillValue(item));
+                u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
+                sprintf((char*)field_2825, "%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+                u8 is_jp = 1;
+                if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
+                char* scan = (char*)field_2825;
+                while (*scan) {
+                    if (*scan == '$') {
+                        memset(tmp, 0, sizeof(tmp));
+                        switch (*++scan) {
+                        case '1':
+                            scan++;
+                            switch (fmt) {
+                                case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
+                                case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
+                                case 3:
+                                    if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                                    else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                                    break;
+                                case 4:
+                                    if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                                    else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                                    break;
+                            }
                             break;
-                        case 4:
-                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                        case '2': {
+                            // The rank's percent column.
+                            const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
+                                                       "percent_B", "percent_A", "percent_S" };
+                            scan++;
+                            u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
+                            if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
+                            else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
                             break;
+                        }
+                        }
+                        // Splice the text over the two-char tag: back up the tail,
+                        // write the text, then restore the tail after it.
+                        u32 len = 0;
+                        const char* p = tmp;
+                        s8 b;
+                        do {
+                            b = (s8)*p;
+                            len++;
+                            p++;
+                        } while (b != 0);
+                        sprintf(tailBuf, "%s", scan);
+                        scan -= 2;
+                        sprintf(scan, "%s", tmp);
+                        scan += len - 1;
+                        sprintf(scan, "%s", tailBuf);
+                    } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
+                        scan += 2;
+                    } else {
+                        scan += 1;
                     }
-                    break;
-                case '2': {
-                    // The rank's percent column.
-                    const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
-                                               "percent_B", "percent_A", "percent_S" };
-                    scan++;
-                    u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
-                    if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
-                    else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
-                    break;
                 }
-                }
-                // Splice the text over the two-char tag: back up the tail,
-                // write the text, then restore the tail after it.
-                u32 len = 0;
-                const char* p = tmp;
-                s8 b;
-                do {
-                    b = (s8)*p;
-                    len++;
-                    p++;
-                } while (b != 0);
-                sprintf(tailBuf, "%s", scan);
-                scan -= 2;
-                sprintf(scan, "%s", tmp);
-                scan += len - 1;
-                sprintf(scan, "%s", tailBuf);
-            } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
-                scan += 2;
             } else {
-                scan += 1;
+                // itemBoxGrid_shopItemTypeTable/0C are single pointer variables (not arrays):
+                // retail loads 0C first, then overrides with 08 when the category is
+                // in range or exactly 2.
+                u32 table = itemBoxGrid_shopSkillTable;
+                if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 ||
+                    field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON) table = itemBoxGrid_shopItemTypeTable;
+                u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
+                                      item->field_00 >> 20);
+                char* s = BdatGetPtrDirect((const void*)table, "comment", v);
+                sprintf((char*)field_2825, "%s", s);
             }
+            return (char*)field_2825;
         }
-    } else {
-        // itemBoxGrid_shopItemTypeTable/0C are single pointer variables (not arrays):
-        // retail loads 0C first, then overrides with 08 when the category is
-        // in range or exactly 2.
-        u32 table = itemBoxGrid_shopSkillTable;
-        if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 ||
-            field_2802 == CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON) table = itemBoxGrid_shopItemTypeTable;
-        u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
-                              item->field_00 >> 20);
-        char* s = BdatGetPtrDirect((const void*)table, "comment", v);
-        sprintf((char*)field_2825, "%s", s);
     }
-    return (char*)field_2825;
-fail:
     return NULL;
 }
 
@@ -2671,9 +2665,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         mSortMenu.CursorUp();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
-        goto sound_and_return;
-    }
-    if (field_544) {
+    } else if (field_544) {
         // Tab scan: walk left from the current column, wrapping to 3, until
         // a non-empty slot is found or we come back to the start.
         void* arr = p + 0x288;
@@ -2688,9 +2680,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         u32 tmp[3];
         CopyTabSlotVec(tmp, (u16*)arr, (u8)((s8)field_545 * 4 + (u8)field_546));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
-        goto sound_and_return;
-    }
-    if (field_528) {
+    } else if (field_528) {
         if (field_527 == 1) {
             if (!mNumSelect.IsIdle()) return;
             u32 entry;
@@ -2713,9 +2703,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
             ExWin_CopyPanePair(temp, &mExchangeWin, field_529);
             mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
         }
-        goto sound_and_return;
-    }
-    if (field_527 == 4) {
+    } else if (field_527 == 4) {
         // Row left, wrapping through the -2 sentinel.
         CItemBoxGridFull* grid = &mGrid;
         field_525 -= 1;
@@ -2726,9 +2714,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         }
         UpdateCursors();
         RefreshSelectedCellText();
-        goto sound_and_return;
-    }
-    {
+    } else {
         CItemBoxGridFull* grid = &mGrid;
         field_525 -= 1;
         if (field_525 < -1) {
@@ -2737,7 +2723,6 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         UpdateCursors();
         RefreshSelectedCellText();
     }
-sound_and_return:
     playUISound(1);
 }
 
@@ -2806,9 +2791,7 @@ void CItemBoxGrid::GridMoveCursorRight() {
         mSortMenu.CursorDown();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
-        goto sound_and_return2;
-    }
-    if (field_544) {
+    } else if (field_544) {
         // Tab scan: walk right from the current column, wrapping every 4,
         // until a non-empty slot is found or we come back to the start.
         s8 idx = field_546 + 1;
@@ -2823,9 +2806,7 @@ void CItemBoxGrid::GridMoveCursorRight() {
         u32 buf14[3];
         CopyTabSlotVec(buf14, (u16*)sub, (u32)(u8)((s8)field_545 * 4 + field_546));
         mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf14));
-        goto sound_and_return2;
-    }
-        if (field_528) {
+    } else if (field_528) {
             if (field_527 == 1) {
                 if (!mNumSelect.IsIdle()) return;
                 sub = p + 0x54c;
@@ -2840,7 +2821,6 @@ void CItemBoxGrid::GridMoveCursorRight() {
                 mNumSelect.CountDown();
                 mNumSelect.SetCount(field_529);
                 mNumSelect.SetTotal(field_529 * ((CItemBoxGridFull*)(sub))->GetCellSellPrice((u16)entry));
-                goto sound_and_return2;
             } else if (field_527 == 2) {
                 if (!mExchangeWin.getField27()) return;
                 u8 val = field_529 + 1;
@@ -2849,11 +2829,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
                 u32 buf08[3];
                 ExWin_CopyPanePair(buf08, &mExchangeWin, field_529);
                 mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf08));
-                goto sound_and_return2;
             }
-            goto sound_and_return2;
-        }
-        if (field_527 == 4) {
+    } else if (field_527 == 4) {
             // Row right, wrapping through the -2 sentinel.
             CItemBoxGridFull* grid = &mGrid;
             u8 val = field_525 + 1;
@@ -2866,16 +2843,13 @@ void CItemBoxGrid::GridMoveCursorRight() {
             }
             UpdateCursors();
             RefreshSelectedCellText();
-            goto sound_and_return2;
-        }
-        {
-            field_525 = field_525 + 1;
-            u8 max = (u8)mGrid.LookupIndexedByte();
-            if (field_525 >= max) field_525 = -1;
-            UpdateCursors();
-            RefreshSelectedCellText();
-        }
-sound_and_return2:
+    } else {
+        field_525 = field_525 + 1;
+        u8 max = (u8)mGrid.LookupIndexedByte();
+        if (field_525 >= max) field_525 = -1;
+        UpdateCursors();
+        RefreshSelectedCellText();
+    }
     playUISound(1);
 }
 
@@ -3135,27 +3109,26 @@ void CItemBoxGrid::OpenSortMenu() {
 }
 
 // -O4,s: retail keeps the stmw r30 / lmw r30 block save.
-// Mirrors retail's label structure: guard failures branch to the bare exit,
-// handled arms fall into the single shared r4-check tail (keeps MWCC from
-// duplicating the tail per return path).
+// Guard failures return; the field_528/field_544/sort arms share the single
+// r4-check tail at the end.
 void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     if (mSysWin4AC.isOpened()) {
-        if (!mSysWin4AC.isActive()) goto exit;
+        if (!mSysWin4AC.isActive()) return;
         mSysWin4AC.advancePhase3();
         mCur18.SetVisible(0);
         this->field_540 = 1;
         this->field_58 = 0x17;
-        goto exit;
+        return;
     }
     if (mSysWin4E8.isOpened()) {
-        if (!mSysWin4E8.isActive()) goto exit;
+        if (!mSysWin4E8.isActive()) return;
         mSysWin4E8.advancePhase3();
         mCur07.SetVisible(0);
         this->field_58 = 0x14;
-        goto exit;
+        return;
     }
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
-        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) goto exit;
+        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
         UpdateCursors();
         mCur07.SetVisible(1);
         mCur18.SetVisible(0);
@@ -3165,10 +3138,10 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         this->field_528 = 0;
         // retail inlines the r4-check tail here (copy 1 of 3)
         if (!confirmed) playUISound(6);
-        goto exit;
+        return;
     }
     if (mPresentWin.isActive()) {
-        if (!mPresentWin.isSettled()) goto exit;
+        if (!mPresentWin.isSettled()) return;
         if (mPresentWin.isBusy()) {
             mPresentWin.advanceState();
             this->field_58 = 0x11;
@@ -3189,32 +3162,28 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         }
         // tail copy 2
         if (!confirmed) playUISound(6);
-        goto exit;
+        return;
     }
     if (this->field_528) {
         if (this->field_527 == 1) {
-            if (!mNumSelect.IsIdle()) goto exit;
-            if ((s32)this->field_58 != 0x19) goto exit;
+            if (!mNumSelect.IsIdle()) return;
+            if ((s32)this->field_58 != 0x19) return;
             mNumSelect.Close();
             this->field_58 = 0x1a;
         } else if (this->field_527 == 2) {
-            if (!mExchangeWin.getField27()) goto exit;
+            if (!mExchangeWin.getField27()) return;
             mExchangeWin.ExWin_RequestClose();
             this->field_58 = 0x0e;
             mCur07.SetVisible(1);
             mCur18.SetVisible(0);
             UpdateCursors();
         }
-        goto check_tail;
-    }
-    if (this->field_544) {
+    } else if (this->field_544) {
         this->field_544 = 0;
         mCur07.SetVisible(1);
         mCur18.SetVisible(0);
-        goto check_tail;
-    }
-    if (mSortMenu.IsOpen()) {
-        if (!mSortMenu.IsIdle()) goto exit;
+    } else if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle()) return;
         UpdateCursors();
         mCur18.SetVisible(0);
         mSortMenu.Close();
@@ -3222,10 +3191,8 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         this->field_525 = -2;
         UpdateCursors();
     }
-check_tail:
     // tail copy 3 (shared by the field_528/field_544/final arms)
     if (!confirmed) playUISound(6);
-exit:;
 }
 
 
@@ -4154,11 +4121,8 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                         0x74696d67, "mf00_com00_dmy.tpl", 0);
                 }
             }
-        } else {
-            goto done;
         }
     }
-done:
     if (!msgId) {
         if (kind) {
             u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon_base", kind);
@@ -4270,8 +4234,6 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
                         0x74696d67, "mf00_com00_dmy.tpl", 0);
                 }
             }
-        } else {
-            goto done_item;
         }
     }
 done_item:

@@ -262,12 +262,11 @@ void* MakeCrystalGetWinData() {
 }
 
 // BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
-extern "C" void mkCrystalBuildWin(void*);
 
 // Init the +0x60 sub-object when it reports active, then set the +0x43E4 flag.
 void CMenuMakeCrystal::MakeCrystalInitWin() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
-        mkCrystalBuildWin(&mCrystalWin);
+        mCrystalWin.mkCrystalBuildWin();
         mField43E4 = CMenuMakeCrystal::MAKE_CRYSTAL_STATE_1;
     }
 }

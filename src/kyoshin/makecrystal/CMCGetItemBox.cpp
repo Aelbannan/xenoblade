@@ -40,9 +40,7 @@ namespace nw4r { namespace lyt { class AnimTransform; } }
 // own extern "C" decls ((void*, u8) / (void*) forms), and PaneSetTexPaletteByName /
 // BdatGetPtrDirect conflict with code_80135FDC.hpp's signatures - hoisting them
 // would make that TU ill-formed.
-extern "C" {
 // sysWinSwitchKindPane / sysWinApplyKind come from kyoshin/CSysWin.hpp (CSysWin* forms).
-}
 // C++-linkage (mangled) retail symbols.
 // Plain-C++ imports for the targets below. MWCC emits the Itanium-mangled
 // reloc names at the call sites; the acceptance gate compares reloc sites

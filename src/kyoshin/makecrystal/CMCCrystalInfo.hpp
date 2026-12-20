@@ -10,9 +10,6 @@
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
 
-// Opaque item-object handle. `void*` is banned by TU lint; a typedef of
-// void keeps MWCC's mangled form (`Pv`) and emitted bytes identical.
-typedef void CMCCItemHandle;
 
 
 
@@ -50,7 +47,7 @@ public:
     void PlayAnim4();
     void PlayAnim3A();
     void PlayAnim3B();
-    void ShowItem(u16 arg4, CMCCrystalItemObj* item);
+    void ShowItem(u16 arg4, CItemData* item);
     void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
     void ClearSlots();
     void AlignPane(CMCCrystalInfo* other, u32 paneIdx);
@@ -61,8 +58,8 @@ public:
     void StepAnim4();
     void StepAnim3();
     void RewindAnim3();
-    CrystalItemBuf BuildItemBuf(u32 data, CMCCItemHandle* item);
-    void ShowSlots(u16 arg2, CMCCItemHandle* item);
+    CrystalItemBuf BuildItemBuf(u32 data, CItemData* item);
+    void ShowSlots(u16 arg2, CItemData* item);
     void ClearTexts();
     void BindIntro();
     void BindMain();
@@ -84,7 +81,7 @@ public:
     /* 0x48 */ u8 mEnabled;                // Set when layout is ready; gates proc/draw
     /* 0x4C */ s32 mState;                 // State (0=inactive, 1/2/4-8=active steps)
     /* 0x50 */ u8 mIsActive;               // Active flag; set when layout initialised
-    u8 func_8021A8EC() const { return mIsActive; }
+    int isActive() const;
     /* 0x51 */ u8 mField51;                // Cleared when state transitions from 0->1
     /* 0x52 */ s16 mUnk52[4];              // not touched by this class's code (copied by
     /* 0x5A */ s16 mUnk5A[4];              // CMCCrystalBox's implicit assignment)

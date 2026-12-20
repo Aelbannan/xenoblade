@@ -174,10 +174,10 @@ public:
 int   IsSkillItem(void*);
 extern "C" void CItemData_lookupOrAlloc(CItemExt*, int);
 #include "kyoshin/CItemBoxGridApi.hpp"
-// Retail mangled names kept as source names so the reloc matches exactly.
-extern "C" void* sCrystalItemTable;  // unused address anchor - kept void*
-extern "C" void* sCrystalMesTable;  // unused address anchor - kept void*
-extern "C" void* sItemMesTable;  // unused address anchor - kept void*
+// Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).
+extern void* sCrystalItemTable;
+extern void* sCrystalMesTable;
+extern void* sItemMesTable;
 
 // ---------------------------------------------------------------------------
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)

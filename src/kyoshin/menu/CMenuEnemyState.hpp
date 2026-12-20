@@ -10,7 +10,7 @@
 
 // Forward decl: full view is TU-local in CMenuEnemyState.cpp (only the
 // pointer is needed for the memberized EneSt_ScanSlotHighlight declaration).
-struct Actor2Layout;
+namespace cf { class CfObjectActor; }
 
 extern const f32 sEnemyPanelAnimMarker; // .sdata2 anim-state marker value
 
@@ -169,10 +169,10 @@ public:
     void EneSt_HighlightPane(u8* panelData, int which);
     void EneSt_RefreshNameColor(u8* panelData);
     void EneSt_RefreshMenu();
-    void EneSt_ScanSlotHighlight(Actor2Layout* actor2);
+    void EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2);
     void registerPanel(u32 actorId);
     void markUnk54();
     void scalePaneWidths(u8* panelData, f32 v128, f32 v12c);
     void updateIndicator(u8* panelData, f32 v128, f32 v12c);
-    void searchHighlightTexture(u8* panelData, void* actor);
+    void searchHighlightTexture(u8* panelData, cf::CfObjectActor* actor2);
 };

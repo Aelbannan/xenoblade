@@ -231,7 +231,6 @@ namespace cf { class CfObjectMove; }
 // call sites cmpwi the result directly (an u8 return would make MWCC emit a
 // normalizing rlwinm before the compare).
 class CModelDispEquip;
-extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip*);
 
 // C-linkage import for the embedded CEquipChange sub-object used by
 // CPartyStateWin::StateRebuild (retail unmangled name; int return so the retail cmpwi

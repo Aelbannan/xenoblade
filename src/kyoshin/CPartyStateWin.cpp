@@ -445,7 +445,7 @@ void CPartyStateWin::TeardownWindow() {
     mTitleHelp.teardown();
     ModelDispTeardownAll(&mModelDisp);
     termPartyState(&mPartyState);
-    ModelDispEquip_ResetDisplay(&mModelDispEquip);
+    mModelDispEquip.ResetDisplay();
     mEquipChange.CleanupFiles();
     mSysWin.termLayout();
     CScn* scene2 = mScene;
@@ -1001,7 +1001,7 @@ void CPartyStateWin::StateRebuild() {
     if (mTitleHelp.func_801C4124() &&
         mModelDispEquip.GetState20() &&
         mEquipChange.IsActiveFlag()) {
-        ModelDispEquip_ResetDisplay(&mModelDispEquip);
+        mModelDispEquip.ResetDisplay();
         char* name = BdatTouchStringCell("MNU_party", "name", 1);
         mTitleHelp.setNameText(name);
         RefreshTitleHelp();

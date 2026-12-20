@@ -39,7 +39,6 @@
 // Naturally-mangled retail import (findObjectById__Fi).
 extern u32 sSymbolMarkStrings[];
 extern u32 sQuestLogMarkerNames[];
-extern u32 gQuestBdatTables[];
 
 
 
@@ -61,7 +60,7 @@ extern u8 sNw4rAssertAlign32Msg[];
 int SymMark_IsNew(u32 regionBase) {
     (void)regionBase;
     const char* str;
-    u32* tbl;
+    void** tbl;
     tbl = gQuestBdatTables;
     str = (const char*)&sSymbolMarkStrings[0];
     for (u32 rank = 1; rank < 0x1b; rank++) {
@@ -163,7 +162,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         mSomeValue2 = Bdat_GetMaxRow_B1EC(mArchiveFP);
         mSomeValue3 = GetU16PairEntry((u16)mapId);
         mSomeValue = gQuestBdatTables[mapIdx];
-        mSomeValue4 = Bdat_GetMaxRow_B1EC((u8*)mSomeValue) + mSomeValue3;
+        mSomeValue4 = Bdat_GetMaxRow_B1EC(mSomeValue) + mSomeValue3;
     }
     memset(mBuffer, 0, 0x200);
     // Zero both id arrays row-by-row (outer row pointer advances 0x40).
@@ -1027,12 +1026,12 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
         }
         for (u32 j = this->mSomeValue3; j < this->mSomeValue4; j++) {
             u16 id =
-                (u16)BdatGetU16Direct((const void*)this->mSomeValue,
+                (u16)BdatGetU16Direct(this->mSomeValue,
                                    (const char*)&sSymbolMarkStrings[0xa6], j);
             if (id != actorV->unk8C_3) {
                 continue;
             }
-            if (CheckEntryConditions((const char*)(const void*)this->mSomeValue, j) == 0) {
+            if (CheckEntryConditions((const char*)this->mSomeValue, j) == 0) {
                 continue;
             }
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();
@@ -1229,7 +1228,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
                     void* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
-                        goto next_id;
+                        break;
                     }
                     Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1238,7 +1237,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     distV = delta;
                     if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                         distLimit) {
-                        goto next_id;
+                        break;
                     }
                     this->SymMark_Store(markId, pos2, speed, argD, 0);
                 }
@@ -1272,7 +1271,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     u32 markId = kindOk ? 0xa : 9;
                     void* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
-                        goto next_id;
+                        break;
                     }
                     Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1281,7 +1280,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     distV = delta;
                     if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                         distLimit) {
-                        goto next_id;
+                        break;
                     }
                     this->SymMark_Store(markId, pos, 0, 0, 0);
                 }
@@ -1307,7 +1306,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 u32 markId = kindOk ? 0xa : 9;
                 void* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
-                    goto next_id;
+                    break;
                 }
                 Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1316,7 +1315,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
-                    goto next_id;
+                    break;
                 }
                 this->SymMark_Store(markId, &worldPos, 0, 0, 0);
             }
@@ -1348,7 +1347,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 u32 markId = kindOk ? 0xa : 9;
                 void* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
-                    goto next_id;
+                    break;
                 }
                 Vec posB = rawPos;
                 Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
@@ -1358,7 +1357,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
-                    goto next_id;
+                    break;
                 }
                 this->SymMark_Store(markId, &posB, 0, 0, 0);
             }
@@ -1389,7 +1388,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 u32 markId = kindOk ? 0xa : 9;
                 void* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
-                    goto next_id;
+                    break;
                 }
                 Vec posB = recPos;
                 Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
@@ -1399,7 +1398,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
-                    goto next_id;
+                    break;
                 }
                 this->SymMark_Store(markId, &posB, 0, 0, 0);
             }
@@ -1408,7 +1407,6 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         default:
             break;
         }
-    next_id:;
     }
 }
 
@@ -1668,10 +1666,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
     if (!anyAlive) {
         return;
     }
-    if (mFlag6C == 0) {
-        goto restore;
-    }
-    {
+    if (mFlag6C != 0) {
         void* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) {
             return;
@@ -1989,7 +1984,6 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
             }
         }
     }
-restore:
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     if (mLayout != 0) {

@@ -75,6 +75,7 @@ public:
     void StepFadeOut();
     void StepFadeIn();
     void TeardownHolder(CActParamHolder* holder);
+    void ResetDisplay();
     void RearmAnimSlot(void* arg, int index);
     void RearmAnimSlotChecked(void* move, void* arg, int index);
     void SwapPartyEquip(CModelDispParent* parent,
@@ -130,3 +131,7 @@ public:
         MODEL_DISP_EQUIP_STATE_STEP_FADE_IN = 3
     };
 };
+
+// Points an act-param anim at its event listener (both listener words).
+class CActParamAnim;
+void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener);

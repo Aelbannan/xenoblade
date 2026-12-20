@@ -217,7 +217,7 @@ ml::CVec3* spot);
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x2000) &&                          \
-            !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor_)) { \
+            !cf::CBattleManager::getInstance()->listHasValue(actor_)) { \
             (rejected_) = true;                                               \
         }                                                                     \
     } while (false)
@@ -425,7 +425,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
-                !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor)) {
+                !cf::CBattleManager::getInstance()->listHasValue(actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -463,7 +463,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&
-                !cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor)) {
+                !cf::CBattleManager::getInstance()->listHasValue(actor)) {
                 rejected = true;
             }
             if (rejected) {
@@ -1783,7 +1783,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
         bool rejected = false;
         u32 subId = actor->CObjectParam_getSelfObjectId();
         if (subId != spotId ||
-            cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) == 0) {
+            cf::CBattleManager::getInstance()->listHasValue(actor) == 0) {
             rejected = true;
         }
         if (options & 2) {
@@ -1883,7 +1883,7 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             } else {
                 actorId = actor->field_0x74;
                 if (actorId == cand->CObjectParam_getSelfObjectId() &&
-                    cf::CBattleManager::getInstance()->listHasValue((unsigned int)cand) != 0) {
+                    cf::CBattleManager::getInstance()->listHasValue(cand) != 0) {
                     found = true;
                     break;
                 }

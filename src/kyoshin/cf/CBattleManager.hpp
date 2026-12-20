@@ -103,7 +103,7 @@ namespace cf{
         void sendActorEvent(cf::CfObjectActor* arg1);
         void refreshChainEnum();
         void onActorsEmpty();
-        bool listHasValue(unsigned int value);
+        bool listHasValue(cf::CfObjectActor* actor);
         void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
         int getUnk94Count(int key);
         void refreshBattleActors(f32 value, int flags);

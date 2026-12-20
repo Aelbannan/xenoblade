@@ -766,7 +766,7 @@ s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
     if (flag == 0) {
         if ((obj->unk64 & 0x08000000) == 0) {
             if (mgr != 0) {
-                if (mgr->listHasValue((unsigned int)obj) != 0) {
+                if (mgr->listHasValue(obj) != 0) {
                     cf::CActParamAnimGame* anim = obj->mTarget[0];
                     s32 bit = 0;
                     if (anim != 0) {

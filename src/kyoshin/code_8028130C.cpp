@@ -707,7 +707,7 @@ emit:
 // ---------------------------------------------------------------------------
 void SysWinLog_GateOwner(cf::CfObjectActor* owner) {
     if ((owner->unk64 & 4) != 0) {
-        if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)owner) != 0) {
+        if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
             SysWinLog_DriveCounters((cf::CActorParam*)owner->CActorParam_getCopyParam(), 0);
         }
     }

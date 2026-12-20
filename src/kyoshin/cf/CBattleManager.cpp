@@ -1162,11 +1162,11 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
     resetEnumeratedBattleActors();
 }
 
-// True when value is an actor in mActorList1 (the battle participants).
-bool cf::CBattleManager::listHasValue(unsigned int value) {
+// True when actor is in mActorList1 (the battle participants).
+bool cf::CBattleManager::listHasValue(cf::CfObjectActor* actor) {
     _reslist_node<CfObjectActor*>* sentinel = mActorList1.mStartNodePtr;
     _reslist_node<CfObjectActor*>* current = sentinel->mNext;
-    while (current != sentinel && (unsigned int)current->mItem != value)
+    while (current != sentinel && current->mItem != actor)
         current = current->mNext;
     return current != sentinel;
 }

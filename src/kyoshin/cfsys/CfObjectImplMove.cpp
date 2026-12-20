@@ -1218,7 +1218,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
                     dispatchItemLoad(ac2, 0x10);
                     goto tail;
                 }
-                if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)ac2) == 0) {
+                if (cf::CBattleManager::getInstance()->listHasValue(ac2) == 0) {
                     cf::CfObjectActor* ac3 = mActor;
                     if ((ac3->unk3374 & 8) == 0) {
                         u32 v1d = *ac3->CActorState::unk4->getStateData();

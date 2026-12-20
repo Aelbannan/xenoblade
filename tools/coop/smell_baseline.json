@@ -2770,7 +2770,6 @@
    "goto_count": 2,
    "memset_this": 1,
    "ptr_pun_deref": 4,
-   "ptr_to_int_cast": 1,
    "reinterpret_cast": 27,
    "void_ptr": 8
   },
@@ -3131,7 +3130,6 @@
    "c_style_ptr_cast": 1,
    "cpp_undef": 4,
    "ptr_arith": 2,
-   "ptr_to_int_cast": 4,
    "reinterpret_cast": 20,
    "void_ptr": 1
   },
@@ -3359,7 +3357,6 @@
   },
   "src/kyoshin/cf/CtrlPc.cpp": {
    "c_style_ptr_cast": 1,
-   "ptr_to_int_cast": 1,
    "reinterpret_cast": 4,
    "void_ptr": 5
   },
@@ -3936,7 +3933,7 @@
    "c_style_ptr_cast": 8,
    "goto_count": 9,
    "ptr_arith": 2,
-   "ptr_to_int_cast": 4,
+   "ptr_to_int_cast": 3,
    "reinterpret_cast": 4,
    "void_ptr": 15
   },
@@ -3962,7 +3959,7 @@
    "c_style_ptr_cast": 10,
    "cpp_undef": 2,
    "goto_count": 1,
-   "ptr_to_int_cast": 7,
+   "ptr_to_int_cast": 6,
    "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {
@@ -4032,7 +4029,7 @@
    "goto_count": 49,
    "pseudo_member": 5,
    "ptr_arith": 34,
-   "ptr_to_int_cast": 4,
+   "ptr_to_int_cast": 3,
    "reg_local": 19,
    "reinterpret_cast": 6,
    "void_ptr": 82
@@ -4110,7 +4107,6 @@
    "extern_c_nonlbl_def": 4,
    "goto_count": 3,
    "pre_include_define": 2,
-   "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/code_8028130C.hpp": {
@@ -4288,7 +4284,6 @@
    "extern_cpp_decl": 1,
    "goto_count": 3,
    "pre_include_define": 2,
-   "ptr_to_int_cast": 4,
    "reg_local": 1,
    "reinterpret_cast": 3,
    "void_ptr": 2

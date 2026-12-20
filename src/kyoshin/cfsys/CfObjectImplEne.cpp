@@ -274,7 +274,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
             cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->GetSlotEntryAt(i)));
             if (p == 0) continue;
             if (p == mActor) continue;
-            if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;
+            if (cf::CBattleManager::getInstance()->listHasValue(p) != 0) continue;
             if (p->mSubObj98 == 0) continue;
             if (p->mTarget[0] == 0) continue;
             cf::CBattleManager::getInstance()->registerBattleActor(p);
@@ -294,7 +294,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
     if (mActor->CActorParam_isBattleLocked() != 0) goto fail;
     if (mActor->unk3374 & 0x800) goto fail;
-    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)mActor) == 0) goto fail;
+    if (cf::CBattleManager::getInstance()->listHasValue(mActor) == 0) goto fail;
 
     cf::CfObjectActor* enemy = MapFx_ResolveOwner(
         findObjectById((int)mActor->CObjectParam_getSelfObjectId()));

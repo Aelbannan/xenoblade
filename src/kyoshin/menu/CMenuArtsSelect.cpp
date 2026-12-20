@@ -1194,7 +1194,7 @@ void CMenuArtsSelect::func_80104454() {
                 // Retail funnels both guard failures into one shared
                 // playUISound(5) tail (no early sound calls here).
                 if (testActorStatus(actor, &v11, 11) != 0 &&
-                    (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
+                    (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                      ((v18 = *actor->CActorState::unk4->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (unk328) {
                 case 0:
@@ -1213,7 +1213,7 @@ void CMenuArtsSelect::func_80104454() {
                     unk328 = 2;
                     cf::CObjectState* sub4 = actor->CActorState::unk4;
                     int v29 = *sub4->getStateData();
-                    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
+                    if (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 3;
                     }
@@ -1312,7 +1312,7 @@ void CMenuArtsSelect::func_80104454() {
                 int v18;
                 // Same shared-tail funnel as the b1 block.
                 if (testActorStatus(actor, &v11, 11) != 0 &&
-                    (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
+                    (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                      ((v18 = *actor->CActorState::unk4->getStateData()), testActorStatus(actor, &v18, 18) != 0))) {
                     switch (unk328) {
                 case 0:
@@ -1331,7 +1331,7 @@ void CMenuArtsSelect::func_80104454() {
                     unk328 = 0;
                     cf::CObjectState* sub4 = actor->CActorState::unk4;
                     int v29 = *sub4->getStateData();
-                    if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)actor) != 0 ||
+                    if (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 1;
                     }

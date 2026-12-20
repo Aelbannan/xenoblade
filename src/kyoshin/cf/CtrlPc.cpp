@@ -219,7 +219,7 @@ void cf::CtrlPc::updateInput() {
         player()->CBattleState_isStatusActive(6) == 0 &&
         player()->CBattleState_isStatusActive(0xCD) == 0 &&
         obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
-        cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) != 0) {
+        cf::CBattleManager::getInstance()->listHasValue(obj) != 0) {
         player()->setStateBitMask(0x100);
     }
 

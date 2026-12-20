@@ -950,7 +950,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                     obj->CActorParam_addHate((u8*)mActor, 10.0f,
                                0.0f, 0.0f);
                 }
-                if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)obj) == 0) {
+                if (cf::CBattleManager::getInstance()->listHasValue(obj) == 0) {
                     obj->setStateBitMask(0x100);
                 }
                 u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};

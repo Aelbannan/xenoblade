@@ -6542,11 +6542,16 @@ land it on its own with a snapshot refresh.
 
 - **CfGameManager region ctors: resolved.** The block was that a real `new (CfRes_getHeapHandle()) cf::CfObjectImplX`
   calls `__nw__FUlUl` out of line, while the old tree called `mtl::MemManager::allocate` inline. The reslist round made the
-  four MemManager handle operators real out-of-line functions (`__nw__FUlUl` at 0x804373F4 is retail's own symbol), so
-  the out-of-line call is the retail shape. The hand ctors `__ct__80080254/80080338/800814BC/800815A4/80081B80` are now
+  four MemManager handle operators real out-of-line functions. The byte evidence is that retail calls a separate 0x24-byte
+  function at 0x804373F4, and every caller null-checks the result and then calls the ctor. Its name, `__nw__FUlUl`
+  (formerly `allocate__Q23mtl10MemManagerFUlUl`), is our identification, not a retail symbol. A new-expression gives that
+  shape exactly. The hand ctors `__ct__80080254/80080338/800814BC/800815A4/80081B80` are now
   the compiler-emitted `cf::CfObjectImplWalker/Pc/Npc/Obj/Ene()` (all ✓). The Unk*Object views, the `DEFINE_POD_DTOR`
   weak dtor copies and the hand `__vt__` externs are gone. The four callers went from ◇ to ✓, and .data gained 240 identical bytes.
-- **`CBattleManager::listHasValue(unsigned int)`: retail-faithful floor, not blocked.** The retail symbol is
-  `listHasValue__Q22cf14CBattleManagerFUi`, so the parameter really is `unsigned int`. Retyping it to `CfObjectActor*` would
-  change the mangled name. The `(unsigned int)actor` casts at the ~20 call sites (CMenuArtsSelect, CfObjectEnumList, CtrlPc,
-  CfObjectImplMove/Pc/Ene, CPartsChange, code_800B06A4, code_8028130C) are the retail call shape and stay as smell floor.
+- **`CBattleManager::listHasValue`: retyped to `(cf::CfObjectActor*)`.** An earlier note here called `(unsigned int)` the retail
+  floor. That was wrong. `listHasValue__Q22cf14CBattleManagerFUi` was our own name, introduced in 0c5687b86 (before that it was
+  `CBattleMan_ListHasValue__FPvUi`, also ours), so it was never retail evidence. Game-code symbols here are decomp names, not
+  retail evidence. The list holds CfObjectActor* and every caller passes an actor, so the function is now
+  `listHasValue(cf::CfObjectActor*)` and the ~20 `(unsigned int)` caller casts are gone. The object code is byte-identical
+  (pointer and u32 compares both lower to cmplw); the gate showed no losses.
+  Lesson: check `git log -S` on a mangled name before treating its parameter types as retail evidence.

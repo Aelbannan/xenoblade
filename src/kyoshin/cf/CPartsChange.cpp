@@ -1758,7 +1758,7 @@ void cf::CPartsChangeMan::RemoveBattleEntry(cf::CfObjectActor* obj) {
                 for (int i = 0; i < 16; i++) {
                     cf::CfObjectActor* member = PcActorOf(slot->mSlots[i][0]);
                     if (member == 0) continue;
-                    if (battle != 0 && battle->listHasValue((u32)member) && obj != member) continue;
+                    if (battle != 0 && battle->listHasValue(member) && obj != member) continue;
                     bool memberEngaged = isActorEngaged(member);
                     CfPartsElem4C* elem = findActorElem(member);
                     if (elem != 0) {

@@ -28,15 +28,13 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
 // Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
-cf::CtrlEnemy::CtrlEnemy(void* parent) : CtrlAct(parent) {
-    __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(&mSub84, this);
+cf::CtrlEnemy::CtrlEnemy(void* parent) : CtrlAct(parent), mMove(this) {
     field_0x80 = (cf::CfObjectActor*)MapFx_ResolveOwner(parent);
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
-    // Destroy the +0x84 enemy move-controller sub-object (retail
-    // CtrlMoveEne_ForwardBaseRefresh, the base unlink trampoline).
-    CtrlMoveEne_ForwardBaseRefresh(&mSub84);
+    // Release the +0x84 move controller's pooled move node.
+    mMove.releaseMoveNode();
 }
 
 // Retail CtrlEnemy_UnkFunc_8008772C (0x80088104): reset the +0x04 flag word,
@@ -91,7 +89,7 @@ void cf::CtrlEnemy::decideAction() {
     actor = this->field_0x80;
     if (actor->unk3374 & 0x2000) goto fail;
 fail:
-    ((cf::CtrlMoveEne*)&this->mSub84)->updateBattleMove();
+    this->mMove.updateBattleMove();
     this->mField14 = 0.0f;
     goto end;
 gateOk:
@@ -127,7 +125,7 @@ L_88408:
     actor = this->field_0x80;
     w28 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w28, 0x3) != 0) goto end;
-    CtrlMoveEne_UpdateBattleAI(&this->mSub84);
+    this->mMove.UpdateBattleAI();
     goto end;
 L_88468:
     actor = this->field_0x80;
@@ -135,12 +133,12 @@ L_88468:
     if (testActorStatus(actor, &w24, 0x3) == 0) goto L_88600;
     // Action re-selection: keep the current target while a new one resolves.
     kept = 0;
-    if (((cf::CtrlMoveEne*)&this->mSub84)->consumeTargetResolve() != 0) {
-        enemy = this->field_0x1E0;
+    if (this->mMove.consumeTargetResolve() != 0) {
+        enemy = this->mMove.mLatchedActorId;
         kept = 1;
         goto L_8854C;
     }
-    if (this->field_0x200 & 0x9000) goto L_8854C;
+    if (this->mMove.mStateFlags & 0x9000) goto L_8854C;
     enemy = this->field_0x80->CObjectParam_getSelfObjectId();
     if (enemy != 0) goto L_8852C;
     enemy = CtrlEnemy_UnkFunc_80087EEC(this);
@@ -151,7 +149,7 @@ L_88518:
     enemy = CtrlEnemy_UnkFunc_80088620(this);
 L_8852C:
     if (enemy == 0) goto L_8854C;
-    if (((cf::CtrlMoveEne*)&this->mSub84)->tryLatchTargetActor(enemy) != 0) kept = 1;
+    if (this->mMove.tryLatchTargetActor(enemy) != 0) kept = 1;
 L_8854C:
         if (gmGameFlags & 0x2000) {
             if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
@@ -166,7 +164,7 @@ L_8854C:
             }
             goto L_886DC;
         }
-        ((cf::CtrlMoveEne*)&this->mSub84)->dispatchMoveHook();
+        this->mMove.dispatchMoveHook();
         goto L_886DC;
 L_88600:
     actor = this->field_0x80;
@@ -186,7 +184,7 @@ L_88600:
     if (testActorStatus(actor, &w18, 0x800) != 0) goto L_886D4;
     this->updateActMain();
 L_886D4:
-    CtrlMoveEne_UpdateBattleAI(&this->mSub84);
+    this->mMove.UpdateBattleAI();
 L_886DC:
     actor = this->field_0x80;
     w14 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
@@ -253,7 +251,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         getUnk80664658()->mFlags & 0x20000) {
         return 0;
     }
-    if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(
+    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(
             0x1000) != 0) {
         return 0;
     }
@@ -399,7 +397,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
 // the sub-object slot-0xAC position feeds filterInRange first.
 int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
     if (ctrlEnemy->field_0x80->CActorParam_UnkVirtualFunc115() == 0) return 0;
-    if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(0x1000) !=
+    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) !=
         0) {
         return 0;
     }
@@ -433,30 +431,26 @@ int CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* ctrlEnemy) {
 int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) {
     if (gate != 0) {
         *outFlag = 0;
-        aimMoveTarget((cf::CtrlMoveBase*)&this->mSub84, out, src, flag);
+        this->mMove.aimMove(out, src, flag);
         return 1;
     }
-    return moveBaseSeekTo((cf::CtrlMoveBase*)&this->mSub84, out, outFlag, src, flag);
+    return this->mMove.seekTo(out, outFlag, src, flag);
 }
 
 int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
-    return cachedMoveReq((cf::CtrlMoveBase*)mSub84, out, (void*)pos, 30.0f);
+    return mMove.requestCachedRoute(out, pos, 30.0f);
 }
 
 int cf::CtrlEnemy::faceTargetVec(ml::CVec3* out) {
-    return moveBaseSway((cf::CtrlMoveBase*)mSub84, out);
+    return mMove.swayMove(out);
 }
 
 int cf::CtrlEnemy::probeTargetReset(ml::CVec3* out, int flag) {
-    return moveBaseRoute((cf::CtrlMoveBase*)mSub84, out, flag);
+    return mMove.followRoute(out, flag);
 }
 
 int cf::CtrlEnemy::checkBlockedProbe(ml::CVec3* out) {
-    return moveBaseScnCmd((cf::CtrlMoveBase*)mSub84);
-}
-
-int CBattleManager_CheckUnk84Flag(cf::CBattleManager* mgr, u32 mask) {
-    return (mgr->unk84 & mask) != 0;
+    return mMove.dispatchScnCmd();
 }
 
 

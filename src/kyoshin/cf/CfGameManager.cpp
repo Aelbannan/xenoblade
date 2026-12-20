@@ -380,11 +380,6 @@ union UnkWordFloat {
     float value;
 };
 
-struct UnkFlags84Data {
-    u8 field_0x0[0x84];
-    u32 flags_0x84;
-};
-
 struct UnkLinkedNode {
     UnkLinkedNode* next;
 };
@@ -4921,13 +4916,6 @@ void cf::CfGameManager::resetBattlePresentation() {
     }
     gmGameFlags |= 0x100000;
     gmPauseFlags |= 0x20;
-}
-
-
-void setPartyMaskFlag(UnkFlags84Data* data, u32 mask,
-                                                        bool enable) {
-    if (enable) data->flags_0x84 |= mask;
-    else data->flags_0x84 &= ~mask;
 }
 
 

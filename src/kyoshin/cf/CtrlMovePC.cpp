@@ -47,8 +47,6 @@ struct MoveFnTable {
 // ---- external runtime / engine symbols (exact retail names) ----
 extern "C" {
 
-// CtrlMoveBase helpers.
-void moveBaseUnlink(CtrlMovePC* self);
 
 // ptmf runtime.
 extern int (CtrlMovePC::*const __ptmf_null)();
@@ -92,10 +90,10 @@ extern const f32 lbl_eu_80667C40;    // 36.0f
 CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
 
     mStateFunc = __ptmf_null;
-    maskMoveBaseFlags((void*)this);
+    this->clearMoveFlags();
 
     mStateFunc = lbl_eu_80532B60;
-    moveBaseUnlink(this);
+    this->releaseWalkNode();
 
     mFlags4C = 0x80000000u;
     mFlags50 = 0;
@@ -148,7 +146,7 @@ void cf::CtrlMovePC::releaseTaskReset() {
         }
         mTask = 0;
     }
-    moveBaseUnlink(this);
+    this->releaseWalkNode();
 }
 
 // ============================================================================
@@ -203,7 +201,7 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
         mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
         f32 c = mObject->CfObject_getMoveHeadAngle();
         mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
-        setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, lbl_eu_80667B68);
+        this->setFacing((const ml::CVec3*)&mVec90, lbl_eu_80667B68);
     } else {
         mStateFunc = lbl_eu_80532C98;
         mpDataPtr->field_0x14 = lbl_eu_80667B60;
@@ -226,7 +224,7 @@ int cf::CtrlMovePC::counterFacingUpdate() {
             mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
             f32 b = mObject->CfObject_getMoveHeadAngle();
             mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
-            setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, lbl_eu_80667B68);
+            this->setFacing((const ml::CVec3*)&mVec90, lbl_eu_80667B68);
             return 0;
         }
     }
@@ -290,9 +288,9 @@ static inline void releaseTask(CtrlMovePC* s) {
 // ============================================================================
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
-        maskMoveBaseFlags(this);
+        this->clearMoveFlags();
         mStateFunc = lbl_eu_80532B78;
-        moveBaseUnlink(this);
+        this->releaseWalkNode();
         mFlags4C = 0x80000000u;
         mFlags50 = 0;
 
@@ -318,9 +316,9 @@ void cf::CtrlMovePC::condFullReset(int flag) {
 // ============================================================================
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
     if (mFlags4C & 0x00800000u) {        // rlwinm. bit 8
-        maskMoveBaseFlags(this);
+        this->clearMoveFlags();
         mStateFunc = lbl_eu_80532B84;
-        moveBaseUnlink(this);
+        this->releaseWalkNode();
         mFlags4C = 0x80000000u;
         mFlags50 = 0;
 
@@ -355,7 +353,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     mPlayer = static_cast<cf::CfObjectActor*>(p0);
     if ((mFlags4C & 0x100u) != 0) {
     // --- one-shot reset ---
-    maskMoveChildFlags((maskMoveChildFlags_obj*)this);
+    this->clearNodeFlags();
     if (mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
@@ -616,7 +614,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
         sub2->field3F4 = ml::CVec3::zero.y;
         sub2->field3F8 = ml::CVec3::zero.z;
     }
-    maskMoveChildFlags((maskMoveChildFlags_obj*)this);
+    this->clearNodeFlags();
     if (mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
@@ -680,7 +678,7 @@ int cf::CtrlMovePC::updateWalk() {
                     ml::CVec3 spot = *mObject->CfObject_getPosVector()
                                      + off;
                     mVecC0 = spot;
-                    if (moveBaseRoute(this, &spot, 1) != 0) {
+                    if (this->followRoute(&spot, 1) != 0) {
                         mFlags4C = (mFlags4C | 0x60000000u) & ~0x10000u;
                         goalPtr = &mVecC0;
                     }
@@ -758,7 +756,7 @@ int cf::CtrlMovePC::updateWalk() {
                                   &probe, &dest, 0, 0, &sEneColiProbeBuffer) != 0) {
                     continue;
                 }
-                if (moveBaseRoute(this, &dest, 1) == 0) {
+                if (this->followRoute(&dest, 1) == 0) {
                     continue;
                 }
                 // Spot committed: arm the walk-request flags and stop scanning.
@@ -860,11 +858,11 @@ int cf::CtrlMovePC::updateWalk() {
 
     if (mFlags4C & 0x01000000u) {
         mFlags4C &= ~0x01000000u;
-        if (moveBaseUpdate((cf::CfObjectMove*)this, &mVec90, goalPtr, 0, 0) != 0) {
+        if (this->updateMove(&mVec90, goalPtr, 0, 0) != 0) {
             return 1;
         }
     } else {
-        if (moveBaseUpdate((cf::CfObjectMove*)this, &mVec90, goalPtr, 1, 1) != 0) {
+        if (this->updateMove(&mVec90, goalPtr, 1, 1) != 0) {
             return 1;
         }
     }
@@ -1188,7 +1186,7 @@ int cf::CtrlMovePC::updateApproach() {
                 spd = 0.0f;
             }
 
-            setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, spd);
+            this->setFacing((const ml::CVec3*)&mVec90, spd);
             return 0;
         }
     } else {
@@ -1197,7 +1195,7 @@ int cf::CtrlMovePC::updateApproach() {
             f32 ang = probeGoalAngle();
             mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * ang);
             mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * ang);
-            setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, 0.20000000298023224f);
+            this->setFacing((const ml::CVec3*)&mVec90, 0.20000000298023224f);
             return 0;
         }
         mArr124[4] = 0;
@@ -1227,7 +1225,7 @@ int cf::CtrlMovePC::updateTop() {
 
     if ((mFlags4C & 0x800000u) == 0) {
         mFlags4C |= 0x00800000u;
-        maskMoveChildFlags((maskMoveChildFlags_obj*)this);
+        this->clearNodeFlags();
         if (mTask != 0) {
             void* gm = cf::CfGameManager::getGameSubManager();
             if (gm != 0) {
@@ -1934,7 +1932,7 @@ int cf::CtrlMovePC::steerToGoal() {
         }
         mVec90.x = right.x * inv2 + mVec90.x;
         mVec90.z = right.z * inv2 + mVec90.z;
-        setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, spd);
+        this->setFacing((const ml::CVec3*)&mVec90, spd);
         return 0;
     }
 
@@ -2000,9 +1998,9 @@ int cf::CtrlMovePC::updateFollow() {
                                     reinterpret_cast<nw4r::math::VEC3*>(op2),
                                     reinterpret_cast<nw4r::math::VEC3*>(&goal));
                 ml::CVec3 out(delta);
-                if (moveBaseRoute(this, &out, 1) != 0) {
-                    moveBaseChase(this, &mVec90, &out);
-                    setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, 0.20000000298023224f);
+                if (this->followRoute(&out, 1) != 0) {
+                    this->chaseTarget(&mVec90, &out);
+                    this->setFacing((const ml::CVec3*)&mVec90, 0.20000000298023224f);
                     return 0;
                 }
             } else if (bestLen < 2.200000047683716f) {
@@ -2217,7 +2215,7 @@ int cf::CtrlMovePC::updateReposition() {
         sub2->field3F4 = ml::CVec3::zero.y;
         sub2->field3F8 = ml::CVec3::zero.z;
     }
-    maskMoveChildFlags((maskMoveChildFlags_obj*)this);
+    this->clearNodeFlags();
     if (mTask != 0) {
         void* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
@@ -2287,9 +2285,9 @@ void cf::CtrlMovePC::tickState() {
                                 if (ScnRes_EntryFlagThunk_E5A4(0x400, 0) != 0) {
                                     ml::CVec3 scaled = *vp * -1.0f;
                                     *vp = scaled;
-                                    moveBaseLerp(this, vp);
+                                    this->lerpVelocity(vp);
                                     mVec90 = *vp;
-                                    setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, 1.0f);
+                                    this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
                                     flag = 0;
                                 }
                             }
@@ -2335,7 +2333,7 @@ void cf::CtrlMovePC::tickState() {
             ml::CVec3* pos = mObject->CfObject_getPosVector();
             ml::CVec3 delta = *pos - mVec78;
             ml::CVec3 deltaArg = delta;
-            moveBaseChase(this, &mVec90, &deltaArg);
+            this->chaseTarget(&mVec90, &deltaArg);
 
             ml::CVec3 scaled = mVec90 * 0.800000011920929f;
             ml::CVec3 scaledCopy = scaled;
@@ -2353,7 +2351,7 @@ void cf::CtrlMovePC::tickState() {
                 }
             }
             if (blocked != 0) {
-                setMoveFacing((cf::CtrlMoveBase*)this, (const ml::CVec3*)&mVec90, 0.20000000298023224f);
+                this->setFacing((const ml::CVec3*)&mVec90, 0.20000000298023224f);
                 mArr124[13] = 0;
                 mFlags4C &= ~0x40u;
                 flag = 0;
@@ -2562,7 +2560,7 @@ void cf::CtrlMovePC::updatePairFollow() {
             mArr124[16] = h + 1;
             continue;
         }
-        if (moveBaseRoute(this, &out, 0) == 0) {
+        if (this->followRoute(&out, 0) == 0) {
             mArr124[16] = h + 1;
             continue;
         }

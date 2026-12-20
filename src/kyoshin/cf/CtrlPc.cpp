@@ -730,24 +730,24 @@ int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate) {
     if (gate != 0) {
         *outFlag = 0;
-        aimMoveTarget(&mMovePc, out, src, flag);
+        mMovePc.aimMove(out, src, flag);
         return 1;
     }
-    return moveBaseSeekTo(&mMovePc, out, outFlag, src, flag);
+    return mMovePc.seekTo(out, outFlag, src, flag);
 }
 
 // Move-base delegates on the embedded CtrlMovePC (retail 0x800991C4..0x800991E0).
 int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
-    return cachedMoveReq(&mMovePc, out, (void*)pos, 30.0f);
+    return mMovePc.requestCachedRoute(out, pos, 30.0f);
 }
 int cf::CtrlPc::faceTargetVec(ml::CVec3* out) {
-    return moveBaseSway(&mMovePc, out);
+    return mMovePc.swayMove(out);
 }
 int cf::CtrlPc::probeTargetReset(ml::CVec3* out, int flag) {
-    return moveBaseRoute(&mMovePc, out, flag);
+    return mMovePc.followRoute(out, flag);
 }
 int cf::CtrlPc::checkBlockedProbe(ml::CVec3* out) {
-    return moveBaseScnCmd(&mMovePc);
+    return mMovePc.dispatchScnCmd();
 }
 
 // Retail 0x800991E8 (CtrlPc_MatchArtsSelection): returns 1 when the player's

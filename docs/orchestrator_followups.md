@@ -6192,7 +6192,10 @@ compiles byte-exact. Land it together with the unified shake-state type
   string literals. Commands end in a single 0, because an 8-byte `{..,0,0}` array is 8-aligned
   and moves the next record. Definition order reproduces the retail .sdata2/.rodata layout.
 - `BattleEndSpVoiceShutdownCmd` (was `lbl_eu_80668DB0`) is global with retail size 8. A 7-byte
-  object left `create` at ≈ reloc drift.
+  object left `create` at ≈ reloc drift. It is the one record written as a string literal
+  (`[8] = "\x05\x0F\x04\x0E\x07\x0E"`): it must stay global to keep the retail reloc name,
+  and an `extern` numeric array counts as `byte_blob`. Making it a `static` numeric array would need
+  a local-scope symbol in symbols.txt; not tried.
 - MC10 first landed a `const void*` table plus 3 hex-escaped literals, under a
   `raw_hex_escape_str` allowance. The smell ratchet then failed (`void*` 1 → 37, `hex-esc-str`
   0 → 3), so MC11 replaced it with the char-array form above.
@@ -6202,3 +6205,27 @@ compiles byte-exact. Land it together with the unified shake-state type
   non-static and section-attributed arrays still count (tests in `test_land_gate.py`). A
   whole-tree measure of the ledgered tree showed no other unit's `byte_blob` changed. The snapshot
   was refreshed with the new scanner before MC11.
+
+## 2026-12-20 MC12: CtrlMoveEne / CtrlEnemy / CtrlMoveBase memberized
+
+- CtrlMoveEne 0x4C-0x5F is per-state storage (heading angle / pursuit-flee rate block /
+  move-list goal + flags), modelled as an anonymous union of the three state structs; all
+  `*(T*)((u8*)this + off)` puns removed. `CtrlMoveEne_UpdateBattleAI` is the member
+  `UpdateBattleAI()`.
+- CtrlEnemy embeds a real `CtrlMoveEne mMove` at +0x84 (0x1A0 bytes, so it ends at the
+  0x224 allocation size). The old `field_0x1E0` / `field_0x200` were mMove.mLatchedActorId /
+  mMove.mStateFlags. The ctor member-initialises it (no premangled ctor call). The 4-byte
+  dtor trampoline is `CtrlMoveEne::releaseMoveNode()` (a tail call cannot be a real
+  MWCC dtor, which always tests `this` and the delete flag).
+- CBattleManager slots 0x1C/0x28 (`setPartyMaskFlag`, `CheckUnk84Flag`) are inline virtuals
+  defined in CBattleManager.hpp; retail emits them in the first calling TU (CfGameManager /
+  CtrlEnemy), same as the CActorParam inline virtuals. The free-function stand-ins and the
+  `UnkFlags84Data` / `CBattleManagerSlot28` views are gone.
+- The 16 `moveBase*` helpers are CtrlMoveBase members (updateMove, seekTo, aimMove,
+  syncPosition, releaseWalkNode, clearMoveFlags, setFacing, chaseTarget, lerpVelocity,
+  clearNodeFlags, setNodeSpeed, requestCachedRoute, swayMove, followRoute, dispatchScnCmd,
+  queryWalkPair). The two node-view helpers write the real walk-node fields (mFlags /
+  mSpeed). The three pre-existing near-misses (updateMove/seekTo/swayMove) are byte-identical
+  to the free-function form.
+- bans.py ptr_to_int_cast: float locals count as scalars (`(s32)rate` with `f32 rate`), so
+  a same-named pointer param elsewhere no longer flags a float->int conversion.

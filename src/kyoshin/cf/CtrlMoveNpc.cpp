@@ -62,9 +62,6 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
 
 // Movement base helpers / npc move helpers (unmangled global symbols).
-void moveBaseUpdate(CtrlMoveNpc* ths, const ml::CVec3* a, const ml::CVec3* b,
-                   int c, int d);
-void moveBaseUnlink(CtrlMoveNpc* ths);
 int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 
 
@@ -134,7 +131,7 @@ extern "C" void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, 
         ths->mApproachSpeed = (v < 0.1f) ? 0.1f : (v > 1.0f) ? 1.0f : v;
     }
 
-    maskMoveChildFlags((maskMoveChildFlags_obj*)(cf::CtrlMoveBase*)ths);
+    ths->clearNodeFlags();
     ths->mVelocity = ml::CVec3::zero;
     ths->mStateFunc = *reinterpret_cast<int (CtrlMoveNpc::*const*)()>(sNpcMoveInitialStateFunc);
 }
@@ -246,8 +243,8 @@ void tickNpcMove(CtrlMoveNpc* ths) {
         }
 
         v2.set(0.0f, 0.0f, 0.0f);
-        moveBaseUpdate(ths, &v2, &ths->mTargetPos, 1, 0);
-        setMoveFacing((cf::CtrlMoveBase*)ths, &v2, speed);
+        ths->updateMove(&v2, &ths->mTargetPos, 1, 0);
+        ths->setFacing(&v2, speed);
         if (VecMath_CircleOverlapXZ(pos, &ths->mTargetPos, speed, 0.2f) == 0) {
             return;
         }
@@ -260,10 +257,10 @@ void tickNpcMove(CtrlMoveNpc* ths) {
         ths->mpDataPtr->commitHeadAngle(
                       ths->mHeadAngleDeg * ml::deg2rad);
         ths->mStateFunc = __ptmf_null;
-        moveBaseUnlink(ths);
+        ths->releaseWalkNode();
     } else {
         ths->mStateFunc = __ptmf_null;
-        moveBaseUnlink(ths);
+        ths->releaseWalkNode();
     }
 }
 }

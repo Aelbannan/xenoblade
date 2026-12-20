@@ -8,6 +8,8 @@
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "monolib/scn/UnkClass_8047D2AC.hpp"
 
+union CVoicePos;
+
 namespace cf {
 
     class CfObject; // real owner of position slot at +0xAC (CfObject_getPosVector)
@@ -27,6 +29,25 @@ namespace cf {
     class CtrlMoveBase {
     public:
         CtrlMoveBase(void* dataPtr);
+
+        // Steering helpers shared by the PC/NPC/enemy move controllers. The
+        // walk node at +0x30 is created lazily from the game manager's pool.
+        int updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround);
+        int seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int lerp);
+        void aimMove(ml::CVec3* dst, const ml::CVec3* src, int lerp);
+        void syncPosition();
+        void releaseWalkNode();
+        void clearMoveFlags();
+        void setFacing(const ml::CVec3* vec, f32 speed);
+        void chaseTarget(ml::CVec3* dst, const ml::CVec3* src);
+        void lerpVelocity(ml::CVec3* dir);
+        void clearNodeFlags();
+        void setNodeSpeed(f32 speed);
+        int requestCachedRoute(ml::CVec3* out, const ::CVoicePos* voicePos, f32 range);
+        int swayMove(ml::CVec3* out);
+        int followRoute(const ml::CVec3* src, int stepMode);
+        int dispatchScnCmd();
+        int queryWalkPair(ml::CVec3* out);
 
         ml::CVec3 field_0x00;    // 0x00
         ml::CVec3 mPosition;     // 0x0C
@@ -71,14 +92,3 @@ extern f32 lbl_eu_8066AF20;
 // Canonical declarations for the free helpers defined in CtrlMoveBase.cpp.
 // Forward declarations keep the caller TUs independent of the defining TU's
 // private view types.
-namespace ml { struct CVec3; }
-struct maskMoveChildFlags_obj;
-
-void moveBaseSyncVel(cf::CtrlMoveBase* self);
-void maskMoveBaseFlags(void* self);
-void setMoveFacing(cf::CtrlMoveBase* self, const ml::CVec3* vec, f32 speed);
-void maskMoveChildFlags(maskMoveChildFlags_obj* self);
-void writeMoveSlotFloat(void* obj, f32 value);
-int moveBaseScnCmd(cf::CtrlMoveBase* self);
-int moveBaseQuery(cf::CtrlMoveBase* self, ml::CVec3* out);
-int moveBaseRoute(cf::CtrlMoveBase* self, const ml::CVec3* src, int flag);

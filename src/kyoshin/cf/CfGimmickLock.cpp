@@ -453,7 +453,7 @@ void cf::CfGimmickLock::Activate() {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->CfObject_getCurrentTarget();
                 if (target != 0) {
-                    ((cf::CtrlMoveEne*)static_cast<cf::CtrlEnemy*>(target)->mSub84)->markActiveSteady();
+                    static_cast<cf::CtrlEnemy*>(target)->mMove.markActiveSteady();
                 }
             }
         }

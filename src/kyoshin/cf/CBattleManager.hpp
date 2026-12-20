@@ -71,7 +71,7 @@ namespace cf{
         CBattleManager();
         virtual ~CBattleManager(); //0x8
         virtual void FactoryEvent2(CfObject* obj); //0x10
-        virtual void setPartyMaskFlag(u32 r4, u32 r5); //0x1C
+        virtual void setPartyMaskFlag(u32 mask, u32 enable); //0x1C
         virtual void CBattleMan_ClearStateMask(u32 mask); //0x20
         virtual void CBattleMan_ZeroStateMask(); //0x24
         virtual s32 CheckUnk84Flag(u32 mask); //0x28
@@ -191,6 +191,13 @@ namespace cf{
 
 // The old CBattleManagerSlot28 view is gone: vtable slot 0x28 is the real
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
+// Inline virtual: retail emits it in the first calling TU (CtrlEnemy).
+// Inline virtual: retail emits it in the first calling TU (CfGameManager).
+inline void cf::CBattleManager::setPartyMaskFlag(u32 mask, u32 enable) {
+    if (enable) unk84 |= mask;
+    else unk84 &= ~mask;
+}
+inline s32 cf::CBattleManager::CheckUnk84Flag(u32 mask) { return (unk84 & mask) != 0; }
 
 // Per-frame battle-manager update (retail-unmangled updateBattleManager).
 

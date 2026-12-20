@@ -6,6 +6,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 #include "kyoshin/cf/CtrlAct.hpp"
+#include "kyoshin/cf/CtrlMoveEne.hpp"
 
 namespace ml {
 struct CVec3;
@@ -29,7 +30,7 @@ struct CtrlEnemySubFlag {
 };
 
 // Enemy action controller: the CtrlAct whose aim/probe slots forward to the
-// embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x204.
+// embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x224.
 class CtrlEnemy : public CtrlAct {
 public:
     CtrlEnemy(void* parent);
@@ -46,11 +47,7 @@ public:
 
     u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
     CfObjectActor* field_0x80;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
-    u8 mSub84[0x1E0 - 0x84];         // 0x84 move-controller sub-object (CtrlMoveEne)
-    int field_0x1E0;                 // 0x1E0 (kept target actor id)
-    u8 _pad1E4[0x200 - 0x1E4];       // 0x1E4-0x1FF
-    u32 field_0x200;                 // 0x200 (flags)
-    u8 _pad204[0x224 - 0x204];       // 0x204-0x223 (CfObjectMove allocates 0x224)
+    CtrlMoveEne mMove;               // 0x84-0x223 embedded enemy move controller (CfObjectMove allocates 0x224)
 };
 
 } // namespace cf
@@ -61,17 +58,9 @@ void* findObjectById(int id);       // findObjectById__Fi
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
-void __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(void* self, cf::CtrlEnemy* parent);  // +0x84 sub-object ctor (CtrlMoveEne::CtrlMoveEne(CtrlEnemy*); free-function owner ctor cannot member-init it yet)
-void CtrlMoveEne_ForwardBaseRefresh(void* self);                 // +0x84 sub-object dtor (blr)
-int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
-void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,
-                   const ml::CVec3* src, int flag);
-int moveBaseSeekTo(cf::CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
-                  const ml::CVec3* src, int flag);
 // getInstance__Q22cf14CBattleManagerFv is declared by
 // kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).
 // CfGameManager::getInstance / getPlayer are declared by kyoshin/cf/CfGameManager.hpp.
-void CtrlMoveEne_UpdateBattleAI(void* sub);
 }
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

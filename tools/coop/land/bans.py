@@ -243,8 +243,9 @@ def _indexed_static_const_table(name: str, prefix: str, code: str, decl_at: int)
     subscript (`name[i]`), or named whole as a record (`{ sIds, sCmd, 0 }`,
     `p = sTbl`), where the array decays to a pointer to its first byte.
 
-    Address-of forms (`&blob[0xC]`, `&blob`) are byte offsets into or the
-    base of a dumped range, so they never count as a by-name use.
+    Address-of, cast and pointer-arithmetic forms (`&blob[0xC]`, `&blob`,
+    `(u32)blob`, `blob + 0xC`) are offsets into or the base of a dumped range,
+    so they never count as a by-name use.
     """
     if name.startswith("lbl_") or _BLOB_ATTR.search(prefix) or not _STATIC_CONST.search(prefix):
         return False
@@ -255,8 +256,12 @@ def _indexed_static_const_table(name: str, prefix: str, code: str, decl_at: int)
             continue
         if code[:u.start()].rstrip().endswith("&"):
             continue
-        if not u.group(1) and code[:u.start()].rstrip().endswith("sizeof("):
-            continue
+        if not u.group(1):
+            before = code[:u.start()].rstrip()
+            after = code[u.end():].lstrip()
+            # `sizeof(blob)`, `(u32)blob`, `blob + 0xC`: size or offset of a dumped range
+            if before.endswith(("sizeof(", ")")) or after.startswith(("+", "-")):
+                continue
         return True
     return False
 
@@ -591,12 +596,20 @@ _REINT_TO_INT_CAST = re.compile(r"\breinterpret_cast\s*<\s*" + _INT_CAST_TY + r"
 _IDENT_TO_INT_CAST = re.compile(r"\(\s*" + _INT_CAST_TY + r"\s*\)\s*([A-Za-z_]\w*)\b(?!\s*(?:\(|->|\.|\[))")
 
 
+# Float locals are scalars too (`(s32)rate` with `f32 rate`): a float->int conversion is
+# not a pointer cast, even when a same-named `f32* rate` parameter exists elsewhere.
+_FLOAT_DECL = re.compile(
+    r"(?:^|[;{},(\n])\s*(?:const\s+|volatile\s+|static\s+|register\s+)*"
+    r"(?:f32|f64|float|double)\s+([A-Za-z_]\w*)\s*(?=[;=,)\n])")
+
+
 def _ptr_to_int_cast(code: str) -> int:
     hits = len(_ADDR_TO_INT_CAST.findall(code)) + len(_REINT_TO_INT_CAST.findall(code))
     cands = list(_IDENT_TO_INT_CAST.finditer(code))
     if not cands:
         return hits
     scalar_names = {m.group(1) for m in _SCALAR_DECL.finditer(code)}
+    scalar_names |= {m.group(1) for m in _FLOAT_DECL.finditer(code)}
     ptr_names = {m.group(1) for m in _PTR_DECL.finditer(code)}
     for m in cands:
         nm = m.group(1)

@@ -39,13 +39,6 @@ struct CBattleManagerViewPc {
     s16 mField20C8;          // 0x20C8 chain/timer state (signed)
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int moveBaseSway(cf::CtrlMoveBase* self, ml::CVec3* out);
-extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst,
-                              const ml::CVec3* src, int flag);
-extern "C" int moveBaseSeekTo(cf::CtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
-                             const ml::CVec3* src, int flag);
-extern "C" int cachedMoveReq(cf::CtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
 // CfObjEnumList stack-holder helpers (retail C-ABI names).
 // CBattleManager singleton + actor-id query helper (retail C-ABI names).
 // Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.

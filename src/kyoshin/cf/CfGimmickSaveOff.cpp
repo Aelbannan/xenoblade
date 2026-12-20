@@ -61,7 +61,7 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
         while (entry != list->mStartNodePtr) {
             cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->CfObject_getCurrentTarget());
             if (target != NULL) {
-                ((cf::CtrlMoveEne*)target->mSub84)->markActiveSteady();
+                target->mMove.markActiveSteady();
             }
             entry = entry->mNext;
         }

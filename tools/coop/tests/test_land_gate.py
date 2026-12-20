@@ -248,11 +248,15 @@ class BanTests(unittest.TestCase):
             "u32 set1[1] = { (u32)&baseBlob };\n"
             "static const u8 sizedOnly[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
             "int n = sizeof(sizedOnly);\n"
+            "static const u8 plusBlob[0x20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "const u8* q = plusBlob + 0xC;\n"
+            "static const u8 castBlob[0x20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "u32 set2[1] = { (u32)castBlob };\n"
             "int h(int i) {\n"
             "    return extTbl[i] + mutTbl[i] + lbl_eu_80500000[i] + secTbl[i];\n"
             "}\n"
         )
-        self.assertEqual(bans.count(bad)["byte_blob"], 9)
+        self.assertEqual(bans.count(bad)["byte_blob"], 11)
 
     def test_section_identical_parse(self):
         self.assertEqual(section_identical("100 bytes identical (align 8 vs 8) + 0x4 retail link tail padding"), 104)

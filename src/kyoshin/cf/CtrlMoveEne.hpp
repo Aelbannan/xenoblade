@@ -39,12 +39,25 @@ public:
     // Battle-move (re)initialisation (vtable slot 2; was CtrlMoveEne_InitBattleMove).
     virtual void initMove();
 
-    f32 field_0x4C;                    // 0x4C move-sub heading word / rate-flag word
-    u32 field_0x50;                    // 0x50 bdat-derived state word
-    u32 field_0x54;                    // 0x54 timer/state word
-    u16 field_0x58;                    // 0x58 flags / entry count
-    u16 mCurrMoveEntryIndex;     // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
-    u32 field_0x5C;                    // 0x5C dispatch index / wander seed
+    // 0x4C-0x5F: per-state storage. The heading state keeps an angle, the
+    // pursuit/flee states a flag word, rate selector, timer, rate and probe
+    // radius, and the move-list states a goal position plus list flags.
+    union {
+        f32 mHeading;                  // 0x4C heading state: move-head angle
+        struct {
+            u32 mRateFlags;            // 0x4C pursuit/flee flags (1/2 flee turn, 4/8 pursuit restart)
+            u32 mRateSel;              // 0x50 sRateSelectors index
+            u32 mRateTimer;            // 0x54 frames left at the current rate
+            f32 mRate;                 // 0x58 move rate (setMoveFacing)
+            f32 mProbeRadius;          // 0x5C ProbeApproachPoint radius
+        };
+        struct {
+            ml::CVec3 mGoalPos;        // 0x4C move-list goal position
+            u16 mListFlags;            // 0x58 move-list state flags
+            u16 mCurrMoveEntryIndex;   // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
+            u32 mListSel;              // 0x5C sRateSelectors index / wander seed
+        };
+    };
     union {
         f32 field_0x60;                 // 0x60 wander radius / battle speed (float states)
         u32 mStepTimer;                 // 0x60 name-guess: move-list / gimmick-scan step timer
@@ -52,7 +65,13 @@ public:
     };
     f32 field_0x64;                    // 0x64 turn target / smoothed speed
     f32 field_0x68;                    // 0x68 turn current / latched arts speed
-    f32 field_0x6C;                    // 0x6C turn target / wander timer word
+    union {
+        f32 field_0x6C;                // 0x6C move-list rate (sRateSelectors output)
+        struct {
+            s16 mWanderTimer;          // 0x6C name-guess: state-machine wander countdown
+            s16 mWanderHaltTimer;      // 0x6E name-guess: state-machine halt countdown
+        };
+    };
     u16 field_0x70;                    // 0x70 flags
     u16 field_0x72;                    // 0x72 gate
     s16 field_0x74;                    // 0x74 timer
@@ -134,6 +153,10 @@ public:
     int ProbeApproachPoint(ml::CVec3* out, CtrlMoveEne* other, f32 f1, f32 f2, int arg);
     void CheckActorState(void* obj, int active, u32 keep);
     void dispatchMoveHook();
+    // Per-frame battle-AI update (CtrlEnemy calls it on its +0x84 move controller).
+    void UpdateBattleAI();
+    // Release the pooled move node (CtrlEnemy::~CtrlEnemy).
+    void releaseMoveNode();
     void updateBattleMove();
     int tryLatchTargetActor(int arg);
     void markActiveSteady();
@@ -487,10 +510,6 @@ extern "C" long __ptmf_test(void* ptmf);
 // ctrlAct* helpers are declared in the owning kyoshin/cf/CtrlAct.hpp.
 // Per-frame move helpers (CtrlMoveBase.cpp / CtrlMoveNpc.cpp): moveBaseUpdate
 // computes the approach direction, setMoveFacing commits a velocity.
-extern "C" int moveBaseUpdate(cf::CtrlMoveEne* self, ml::CVec3* out,
-                             const ml::CVec3* src, int flagA, int flagB);
-extern "C" void moveBaseChase(cf::CtrlMoveEne* self, ml::CVec3* out,
-                              const ml::CVec3* src);
 // Circular gimmick-object list accessor (CfGimmick.cpp) and battle-event
 // helper (CfObjectImpl.cpp); testActorStatus queries an actor word (CfAct.cpp).
 // Icon-display helper (CActParamAnim.cpp).
@@ -524,8 +543,6 @@ extern "C" void* CPartsChange_ResolveLinkedObj(void);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
 extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
-extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
-                              int flag);
 // CtrlMoveEne_CheckKeepMoving call sites:
 // refresh (retail C-ABI names; getAnimModelId is declared in CtrlNpc.hpp).
 // setAnimPosVec is declared in include/kyoshin/cf/CfGameManager.hpp
@@ -533,7 +550,6 @@ extern "C" void aimMoveTarget(cf::CtrlMoveBase* self, ml::CVec3* dst, const ml::
 extern "C" void CPartsChange_ClearElemTimerForObj(void* self);
 // CtrlMoveEne_StepMoveList call site: direction-commit helper (CtrlMoveBase.cpp) and the
 // C runtime rand() used for the turn jitter.
-extern "C" void moveBaseLerp(void* self, ml::CVec3* vec);
 extern "C" int rand(void);
 // CtrlMoveEne_UpdateBattleAI call sites: battle-object helpers, the CfGameManager /
 // CBattleManager singletons and the parts/actor lookups (retail names).

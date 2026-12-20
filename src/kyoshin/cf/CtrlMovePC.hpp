@@ -102,9 +102,6 @@ struct CfBase30Obj {
 // C-linkage imports used by this TU (retail names, defined in CtrlMoveBase).
 extern "C" {
 void PSVECNormalize(const Vec* a, Vec* b);
-int  moveBaseUpdate(void* self, ml::CVec3* out, ml::CVec3* pos, int a, int b);
-void moveBaseChase(cf::CtrlMovePC* self, ml::CVec3* a, const ml::CVec3* b);
-void moveBaseLerp(cf::CtrlMovePC* self, ml::CVec3* v);
 
 // Additional engine helpers (retail C names).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

@@ -309,6 +309,11 @@ class TestNewAuditBans(unittest.TestCase):
             "    u32 c = reinterpret_cast<u32>(table);\n"
             "    u32 ok = (u32)x;\n"
             "}\n"
+            "void (*sSel)(u32* timer, f32* rate);\n"
+            "void g() {\n"
+            "    f32 rate = 1.0f;\n"
+            "    s32 okf = (s32)rate;\n"
+            "}\n"
         )
         self.assertEqual(n("ptr_to_int_cast", src), 3)
 

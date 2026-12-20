@@ -60,8 +60,6 @@ extern "C" {
     // concurrent rename, so spell the (u32,u32) form locally (identical
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    void setTrackedTarget(UnkClass_805764CC*, void*, int, float);
-    void gmWalkByType();
     void setMonoFlag(int);
     void CollObjSetResIdPathName(void*, const char*, const char*);
     void CollObjSetResIdPairName(void*, int, int, const char*);
@@ -856,8 +854,7 @@ int eventEnd(VMThread* pThread) {
 // --- delAttr (us-8004975c) ---
 int delAttr(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    vmArgIntGet(2, arg);
-    gmWalkByType();
+    gmWalkByType(vmArgIntGet(2, arg));
     return 0;
 }
 
@@ -1563,7 +1560,7 @@ int setDispOffArea(VMThread* vmThread) {
         // (xoris/lis 0x4330/stw/stw/lfd/fsubs); its magic pools as a TU-local
         // The compiler pools that magic once per TU (MWCC_CASES 7i/fsub-rule).
         UnkClass_805764CC* box = getInstance();
-        setTrackedTarget(box, obj, 1, areaId);
+        box->setTrackedTarget(obj, 1, areaId);
     }
 
     return 0;

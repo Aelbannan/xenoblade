@@ -10,6 +10,8 @@
 namespace cf {
 class CfObject;
 class CfObjectActor;
+class CfObjectEne;
+class CfObjectMove;
 }
 class UnkClass_805764CC;
 cf::CfObject* findObjectById(int id);
@@ -30,10 +32,25 @@ bool probeReadyLists();
 void setMgrFixStrName(const char* name);
 void bindPadSubobjects(u32 enable);
 // Manager teardown / release-and-refresh sequence (singleton driven).
-void teardownGameMgr(UnkClass_805764CC* mgr);
 void runMgrTeardownSeq();
 // Run the per-object item hook over the lists for `itemId`.
 void walkListByItemId(u32 itemId, u32 frame);
+// Set (on != 0) or clear `mask` in the event-sequence flag word.
+void gflagSetOrClear(int mask, int on);
+// gflagSetOrClear(8, on), forced off while flag bit 6 is set.
+void maybeNullThenFlag(int on);
+// Destroy and reallocate the tbox pool (reslist at +0xC48).
+void rebuildTboxPool();
+// Drop the tbox pool entry whose id matches obj (no-op for null).
+void removeTboxById(cf::CfObject* obj);
+// The parts-change work slot of an enemy's spawn id (field_0x45c0).
+void* lookupCA0By45C0(cf::CfObjectEne* ene);
+// Relay sub-B0 slot 0x28 on every party/enemy object of `type` (type >= 0).
+void triggerObjsByType(s32 type);
+// Walk the manager's reslists for objects of `type`.
+void gmWalkByType(u32 type);
+// Per-frame object-list tick for the player (flag gates the unk18 rewind path).
+void gmDispatchPair(cf::CfObjectMove* player, int flag);
 
 // Object-list heads of the manager's reslists.
 cf::CfObject* firstReslistB28();
@@ -46,6 +63,12 @@ cf::CfObject* firstReslistBE8();
 cf::CfObject* firstReslistC08();
 // Object-list successors: each returns the entry after obj in its list
 // (the gm list walk is gmInsertObject).
+cf::CfObject* gmInsertObject(cf::CfObject* obj);
+// Reset the parts-change record of spawn id `id`.
+void gmNotifyCA0(u32 id);
+// Release a managed object (camera targets, resource refs, list membership).
+// Callers hand in CfObject-derived objects through several untyped views.
+void gmFileObject(void* obj);
 cf::CfObject* nextReslistB28(cf::CfObject* obj);
 cf::CfObject* nextReslistB48(cf::CfObject* obj);
 cf::CfObject* nextReslistBE8(cf::CfObject* obj);

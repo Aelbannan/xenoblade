@@ -3,10 +3,8 @@
 #include <types.h>
 
 // Lean public header for kyoshin/code_80135FDC: the BDAT cell readers and the
-// string helpers of that unit. Single canonical declaration of each helper --
-// do NOT re-declare these anywhere else (C linkage: a second declaration with
-// different parameter types is a hard "illegal function overloading" error).
-// Retail names are unmangled (C linkage).
+// string helpers of that unit (C++ linkage). Single canonical declaration of
+// each helper -- do NOT re-declare these anywhere else.
 //
 //   table  = BDAT table name (resolved through getFP)
 //   bdat   = already-loaded BDAT file pointer
@@ -18,7 +16,6 @@
 // local of the same narrow width (getEIBProgress, CArtsInfo_CalcDmg52/53,
 // QstLogInfo_UpdateClearReasonPane); a conversion to a wider local or a cast
 // at the call extends at receipt instead.
-extern "C" {
 
 // --- cells read through a table name ---
 u8 BdatGetU8ByTableKey(const char* table, const char* column, u32 row);
@@ -40,5 +37,3 @@ void SjisDotToCommaEU(char* str);
 int SplitStringTrim(char* src, char delim, char** outTokens);
 int SplitWStringTrim(u16* src, u16 delim, u16** outTokens);
 void WcsToUpperInPlace(u16* str);
-
-} // extern "C"

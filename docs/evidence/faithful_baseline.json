@@ -127,7 +127,7 @@
   "hdr/src/kyoshin/IUIWindow.hpp": 0,
   "hdr/src/kyoshin/KyoshinHeap.hpp": 0,
   "hdr/src/kyoshin/QstData.hpp": 0,
-  "hdr/src/kyoshin/UnkClass_805764CC.hpp": 1,
+  "hdr/src/kyoshin/UnkClass_805764CC.hpp": 0,
   "hdr/src/kyoshin/action/CActInput.hpp": 0,
   "hdr/src/kyoshin/action/CActParamAnimForeign.hpp": 0,
   "hdr/src/kyoshin/cf/CArtsSet.hpp": 0,

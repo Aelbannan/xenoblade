@@ -851,7 +851,7 @@ namespace cf {
         mActorList2.reserve(heapIndex, 8);
         mActorList3.reserve(heapIndex, 56);
         mBattleEventList.reserve(heapIndex, 4);
-        registerFactoryEvent(::getInstance(), this);
+        ::getInstance()->registerFactoryEvent(this);
         // Retail tail of the ctor: zero the trailing f32 timer slot.
         mVision.unk26238 = 0.0f;
     }
@@ -876,7 +876,7 @@ namespace cf {
         // Deregister from the holder. MWCC emits the vptr store from the
         // virtual destructor declaration (retail symbol
         // __vt__Q22cf14CBattleManager).
-        unlinkFactoryById(::getInstance(), this);
+        ::getInstance()->unlinkFactoryById(this);
     }
 
 CBattleManager* CBattleManager::getInstance() {

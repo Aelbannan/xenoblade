@@ -3,6 +3,7 @@
 // must declare it instead of defining it inline.
 #define ISCN_RENDER_OUT_OF_LINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>
+#include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
@@ -1168,7 +1169,7 @@ void CTaskGame::moveResetFx() {
         noopGameEffTask();
     }
     Selector_GetInstance()->resetState();
-    teardownGameMgr(::getInstance());
+    ::getInstance()->teardownGameMgr();
     mMoveFunc = &CTaskGame::moveIdle;
     unk68 |= 0x10;
 }

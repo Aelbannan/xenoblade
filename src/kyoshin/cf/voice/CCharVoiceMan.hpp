@@ -64,7 +64,6 @@ extern "C" long __ptmf_test(void* ptmf);
 typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 class UnkClass_805764CC;
-extern "C" void unlinkFactoryById(UnkClass_805764CC* owner, cf::IFactoryEvent* event);
 extern "C" u8  visionSharedStateFlags;
 extern "C" u16 gmGlobalFlag42;
 int CCharVoiceMan_EnqueueFaintVoice(cf::CfObjectActor* actor);

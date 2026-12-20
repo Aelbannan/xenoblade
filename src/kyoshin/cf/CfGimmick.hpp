@@ -147,7 +147,6 @@ struct CfGimmickObject : public cf::CfObject {
 
 // Cross-TU callees (resolved via the retail symbol map).
 class UnkClass_805764CC;
-void removeManagedObject(UnkClass_805764CC* self, void* target);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
@@ -196,8 +195,6 @@ extern "C" CfGimmickChecker jumptable_eu_80535830[];
 extern "C" f32 gGimmickFixedRotationAngle;
 
 extern "C" void ObjPoint_SetName_13FC(void* obj, const char* name, int arg);
-// Create/attach a gimmick object (C-ABI, unmangled): manager first, then flags.
-extern "C" CfGimmickObject* spawnMaskedObject(void* mgr, int a, int b, int c);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
 // Shared message format buffer (retail .data, absolute-address access).

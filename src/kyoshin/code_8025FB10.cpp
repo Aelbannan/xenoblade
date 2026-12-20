@@ -22,17 +22,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 
-namespace {
-
-extern "C" {
-
-// textStateFontLayer / textStateTagProcessor are defined in this TU near
-// TextState_Init; they are not imported from another translation unit.
-
-}
-
-} // namespace
-
 // ---------------------------------------------------------------------------
 // Shared object layouts for this TU's accessor functions.
 // ---------------------------------------------------------------------------
@@ -383,7 +372,7 @@ MMAX:
 
 // us-802623b0 - like IdTable_SumValues but stores the sum through the
 // third argument and returns whether the sum is non-zero.
-extern "C" bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum) {
+bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* outSum) {
     s32 sum = 0;
     if (obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CPcKizunaSlotEntry* rec;
@@ -470,7 +459,7 @@ extern "C" bool IdTable_GetSum(cf::CActorParamStatusTable* obj, int index, s32* 
 // us-80262664 - dual accessor.  Stores the +0x08 sum chain total for
 // the ID through outSum, and (only when that sum is non-zero) the +0x10
 // float max through outFloat; returns whether the float max is non-zero.
-extern "C" bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat) {
+bool IdTable_QuerySumFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, f32* outFloat) {
     s32 sum;
     if (!(obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         sum = 0;
@@ -677,7 +666,7 @@ FSTORE:
 // us-80262bb8 - dual accessor.
 // the ID through out1, and (only when that sum is non-zero) the +0x0C
 // halfword max through out2; returns whether the second total is non-zero.
-extern "C" bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax) {
+bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax) {
     s32 sum = 0;
     if (obj->idBits[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CPcKizunaSlotEntry* rec;
@@ -843,7 +832,7 @@ extern "C" bool IdTable_GetSumMax(cf::CActorParamStatusTable* obj, int index, s3
 // for the ID through outSum, then (when non-zero) the +0x0C halfword max
 // through outMax, then (when non-zero) the +0x10 float max through outFloat;
 // returns whether the float max is non-zero.
-extern "C" bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
+bool IdTable_QuerySumMaxFloat(cf::CActorParamStatusTable* obj, int index, s32* outSum, s32* outMax,
                    f32* outFloat) {
     s32 sum;
     s32 max;

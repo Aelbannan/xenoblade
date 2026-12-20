@@ -67,21 +67,6 @@ const Sdata2_CCharVoiceManTail sdata2_CCharVoiceManTail = { 30.0f, 0.0f };
 #define lbl_eu_80668C7C sdata2_CCharVoiceMan.f5
 #define lbl_eu_80668C80 sdata2_CCharVoiceManTail.c30
 
-// Global-scope free functions matching the retail C names: MWCC mangles a
-// global no-arg getInstance() to getInstance__Fv and a global
-// registerFactoryEvent(void*, cf::IFactoryEvent*) to
-// registerFactoryEvent__FPvPQ22cf13IFactoryEvent, so the ctor/dtor call relocs emit
-// the exact retail symbols (declaring them as UnkClass_805764CC members would
-// mangle with the class prefix). getInstance is already declared
-// `extern void* getInstance()` by kyoshin/cf/object/CAIAction.hpp in the
-// include chain; B8804 gets its own global decl here. unlinkFactoryById is the
-// bare extern "C" retail symbol (0x800B91FC) used by the destructor.
-void registerFactoryEvent(void* owner, cf::IFactoryEvent* event);
-// These were previously provided by the CAIAction.hpp include chain (dropped
-// to avoid a duplicate getInstance__Q22cf14CBattleManagerFv declaration);
-// plain C++ linkage mangles them to the retail names getInstance__Fv /
-// CBattleMan_FetchVisionObj__FPv (symbol-map mapped).
-extern UnkClass_805764CC* getInstance();
 
 // include chain; C++ linkage mangles to the retail names).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -110,12 +95,12 @@ namespace cf{
         mPendingActorId = 0;
         mPendingActionId = 0;
         UnkClass_805764CC* classPtr = getInstance();
-        registerFactoryEvent(classPtr, (cf::IFactoryEvent*)this);
+        classPtr->registerFactoryEvent(this);
     }
 
     CCharVoiceMan::~CCharVoiceMan(){
         UnkClass_805764CC* classPtr = getInstance();
-        unlinkFactoryById(classPtr, (cf::IFactoryEvent*)this);
+        classPtr->unlinkFactoryById(this);
     }
 }
 

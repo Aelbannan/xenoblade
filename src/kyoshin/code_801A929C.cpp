@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue
 #include "monolib/math/CVec3.hpp"
@@ -151,8 +152,6 @@ union SndConv {
 class CScn;
 
 CScn* CfRes_getScene();
-float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
-                               const ml::CVec3& c, float* outT, ml::CVec3* out);
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {

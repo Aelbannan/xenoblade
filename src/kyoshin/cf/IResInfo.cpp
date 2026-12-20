@@ -5,6 +5,7 @@
 #include <new>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -34,7 +35,6 @@ extern "C" {
     u32 Tok_GetPrefix(const char* str);
 
     void walkReslistBE8vt(void*);
-    void triggerObjsByType(void);
     void EffSched_LookupA(void*, void*);
     void EffSched_LookupB(void*, void*);
 
@@ -744,7 +744,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                             u32 id = self->field_0x30;
                             u32 n = id + 0x10000;
                             if ((u16)(n - 0x59) <= 7) {
-                                triggerObjsByType();
+                                triggerObjsByType(id);
                             }
                             if (self->field_0x00 & 0x800) {
                                 CfSoundMan_StopSlotByMode(self->field_0x32 + 5, -1, 0);
@@ -792,7 +792,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
         u32 id = self->field_0x30;
         u32 n = id + 0x10000;
         if ((u16)(n - 0x59) <= 7) {
-            triggerObjsByType();
+            triggerObjsByType(id);
         }
         self->data = 0;
         self->field_0x1C = 0;

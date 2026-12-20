@@ -56,7 +56,6 @@ class IUIWindow;
 // Imports with unmangled retail symbols (owning TUs: CCol6System, CtrlRemote,
 // CUICfManager, ocBdat).
 extern "C" {
-void InitCol6LodTables();
 void CtrlRemote_SetSharedBit(u32 index, u32 value);
 int CUICfManager_isUIBusy();
 // Character-table row count (setLastTalkNpc).

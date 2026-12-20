@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
@@ -99,7 +100,6 @@
 // No owner header yet for these unmangled helpers.
 extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
-extern "C" void gmFileObject(void* object);
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 
@@ -128,7 +128,6 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 extern u8 gSoundSystemInitFlag;
 void loadLayoutScales();
 class UnkClass_805764CC;
-extern "C" void setTrackedTarget(UnkClass_805764CC* gmObj, void* target, int flag, float value);
 
 // data globals referenced by the target bodies (defined in other TUs)
 extern u16 gmGlobalFlag46;
@@ -844,7 +843,6 @@ void cfResNopValueSink(u32 value);
 
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
-extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
 extern "C" float lbl_eu_8066656C;
 
 extern "C" float lbl_eu_8066653C;
@@ -869,8 +867,6 @@ extern "C" void* getInstance__Fv();
 void walkReslistByMask(void* object, u32 mask);
 // Party-change manager notifies (owner: include/kyoshin/code_800B06A4.hpp,
 // which this TU cannot include whole).
-void notifyObjCA0D48(UnkClass_805764CC* mgr);
-void notifyObjCA0810(UnkClass_805764CC* mgr);
 // Animation-target position reset (owner: CActParamAnimGame.cpp).
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 
@@ -880,7 +876,6 @@ void UIBattleReleaseAll();
 
 int CTaskGame_hasLoadScreen();
 
-extern "C" void gmFileObject(void* object);
 
 extern "C" u32 gEventSequenceFlags;
 
@@ -964,7 +959,6 @@ extern u16 gNandTeardownFlag;
 // 0x1000, 0x400000, 0x40000|0x8000, 0x2000000|0x400; E28 0x1000000, 0x200,
 // 0x8000000.
 void NpcMove_ClearRowBmp();
-extern "C" void gmNotifyCA0(void* object);
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*fn)(), int);
 // (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
@@ -3632,7 +3626,7 @@ cf::CfCam* cf::CfGameManager::getActiveCameraObject() {
 }
 
 
-void cf::CfGameManager::resetFieldState(int popId) { gmNotifyCA0((void*)popId); }
+void cf::CfGameManager::resetFieldState(int popId) { gmNotifyCA0(popId); }
 
 
 void cf::CfGameManager::syncFieldAndBattle(const char* name) {
@@ -4560,8 +4554,8 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         UnkClass_805764CC* world = ::getInstance();
         if (world != nullptr) {
             walkReslistByMask(world, 4);
-            notifyObjCA0810(world);
-            notifyObjCA0D48(world);
+            world->notifyObjCA0810();
+            world->notifyObjCA0D48();
         }
         if (getUnk80664658() != nullptr) {
             GimSpawnAll(getUnk80664658());
@@ -5115,7 +5109,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
         }
     }
 
-    setTrackedTarget(::getInstance(), 0, 0, 0.0f);
+    ::getInstance()->setTrackedTarget(0, 0, 0.0f);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (!lookupWorkAtAddr(player)) {
         player = nullptr;

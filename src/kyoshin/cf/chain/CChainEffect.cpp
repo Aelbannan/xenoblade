@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -60,7 +61,7 @@ scan:
                         goto next_node;
                     }
                 }
-                removeManagedObject(getInstance(), item);
+                getInstance()->removeManagedObject(item);
                 matched = 1;
                 goto check;
             }
@@ -135,7 +136,7 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
             effect->unk4->setTargetObj_(NULL);
             effect->unk4->setChildB59__(1);
         } else {
-            removeManagedObject(getInstance(), effect->unk4);
+            getInstance()->removeManagedObject(effect->unk4);
         }
         effect->unk4 = 0;
         effect->unk8 = 0;

@@ -43,12 +43,6 @@ extern float sVecMathBoxFaceOffsets[4];
 extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, CView* c);
 // Copy the 12-byte header / info block of scene-resource entry [index].
 
-// Closest-point-on-segment helper: retail exports this with C linkage
-// (unmangled symbol), so the definition below must be extern "C" too or the
-// call-site reloc name drifts from retail.
-float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
-                              const ml::CVec3& c, float* outT, ml::CVec3* out);
-
 void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {
     // Lazily fill the random-angle offset table (element 0 stays untouched).
     if (sRandomAngleTableInit == 0) {
@@ -376,7 +370,7 @@ float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVe
     return t;
 }
 
-extern "C" int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
+int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
                   float radius) {
     // Segment-vs-sphere probe: raise the object position's Y by each of three
     // table offsets (1.0/1.7/0.1) and test the closest point on segment ab
@@ -459,7 +453,7 @@ int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, 
     return dist2 <= (r1 + r2) * (r1 + r2);
 }
 
-extern "C" int VecMath_PushOutCircleXZ(cf::CfObject* self, nw4r::math::VEC3* point, float radius, ml::CVec3* out) {
+int VecMath_PushOutCircleXZ(cf::CfObject* self, nw4r::math::VEC3* point, float radius, ml::CVec3* out) {
     // Radius test against the object's position (raised 1 unit), pushing the
     // point out to the sphere boundary when it is inside and out is given.
     ml::CVec3 d;
@@ -530,7 +524,7 @@ extern "C" int VecMath_PushOutCircleXZ(cf::CfObject* self, nw4r::math::VEC3* poi
     return cond;
 }
 
-extern "C" bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2) {
+bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2) {
     // Sphere-vs-sphere (XZ) push-apart helper. Returns whether the two circles
     // overlap; when they do and out is non-null, out = a pushed to the far
     // side of b along the (normalised) centre-to-centre direction.
@@ -662,7 +656,7 @@ int VecMath_PushOutSphere(cf::CfObject* self, ml::CVec3* point, float radius, ml
     return cond;
 }
 
-extern "C" int VecMath_PushOutCylinder(cf::CfObject* self, const ml::CVec3& point, ml::CVec3* out, float radius,
+int VecMath_PushOutCylinder(cf::CfObject* self, const ml::CVec3& point, ml::CVec3* out, float radius,
                   float h) {
     // Cylinder test: true when the raised center (pos + (0,1,0)) is within the
     // horizontal radius of point's XZ position AND point's Y is within h of the
@@ -764,7 +758,7 @@ void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::
     }
 }
 
-extern "C" int VecMath_PushOutBoxMtx(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
+int VecMath_PushOutBoxMtx(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
                   ml::CVec3* out) {
     // AABB test: the raised center d = pos + (0,1,0) (optionally transformed by
     // mat) is clamped into the box [a-0.5, b+0.5]; if the clamp moved it, the
@@ -996,7 +990,7 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
         draw.end();
     }
 }
-extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c, float f, float g) {
+int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
     // Push b up along the +Y capsule axis until the segment probe against c
     // misses, snapping to the probe object's height reference when it does.
     *b = *a;
@@ -1011,7 +1005,7 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
     ml::CVec3 d2c;
     ml::CVec3 d1;      // b - tmp68
     ml::CVec3 d1c;
-    int result = ScnRes_VertRayForward_E398(b, (int)(uintptr_t)c, 0, 0, -f, g);
+    int result = ScnRes_VertRayForward_E398(b, filter, 0, 0, -f, g);
     if (result != 0) {
         ScnRes_CopyEntryHead(&tmp68, 0);
         ScnRes_CopyEntryMid(&tmp74, 0);
@@ -1046,12 +1040,12 @@ extern "C" int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, ml::CVec3* c,
     return ret;
 }
 
-int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, s32 flags, float f1, float f2) {
+int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
     // Axis-aligned capsule/segment ground probe (X-axis variant of
-    // VecMath_GroundProbeDown): raise arg2, probe the scene twice, then pick the closer
+    // VecMath_GroundProbeDown): raise out, probe the scene twice, then pick the closer
     // reference height and walk the segment against the probe object.
-    *arg2 = *self;
-    arg2->y += 1.5f;
+    *out = *pos;
+    out->y += 1.5f;
     ml::CVec3 tmp80;
     ml::CVec3 tmp74(0.0f, 1e+05f, 0.0f);
     ml::CVec3 tmp68(0.0f, -1e+05f, 0.0f);
@@ -1063,17 +1057,17 @@ int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, s32 flags, f
     ml::CVec3 d2c;
     ml::CVec3 d1;
     ml::CVec3 d1c;
-    int result1 = ScnRes_VertRayForward_E398(arg2, flags, 0, 0, f1, f2);
+    int result1 = ScnRes_VertRayForward_E398(out, flags, 0, 0, f1, f2);
     if (result1 != 0) {
         ScnRes_CopyEntryHead(&tmp74, 0);
         ScnRes_CopyEntryMid(&tmp80, 0);
     }
-    int result2 = ScnRes_VertRayForward_E398(arg2, flags, 0, 0, -f1, f2);
+    int result2 = ScnRes_VertRayForward_E398(out, flags, 0, 0, -f1, f2);
     if (result2 != 0) {
         ScnRes_CopyEntryHead(&tmp68, 0);
         ScnRes_CopyEntryMid(&tmp80, 0);
     }
-    if (ml::math::abs(tmp74.y - self->y) < ml::math::abs(tmp68.y - self->y) && result1 != 0) {
+    if (ml::math::abs(tmp74.y - pos->y) < ml::math::abs(tmp68.y - pos->y) && result1 != 0) {
         tmp68 = tmp74;
     }
     // Single-exit form: retail materialises the default result (1) before
@@ -1081,30 +1075,30 @@ int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, s32 flags, f
     int ret = 1;
     if (result2 != 0 || result1 != 0) {
         tmp44.set(0.0f, -f1, 0.0f);
-        nw4r::math::VEC3Add(tAdd, *arg2, tmp44);
+        nw4r::math::VEC3Add(tAdd, *out, tmp44);
         tmp50.set(tAdd);
-        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)arg2, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
+        if (ColiQuerySegment(sEneColiProbe, (const nw4r::math::VEC3*)out, (const nw4r::math::VEC3*)&tmp50, 1, 0) != 0) {
             tmp5c.set(sEneColiProbe->mAabbMin[0], sEneColiProbe->mAabbMin[1],
                       sEneColiProbe->mAabbMin[2]);
             // Distance to the probe object first, then to the reference hit
             // point; each paired-single result is copied out before the next.
-            nw4r::math::VEC3Sub(d2, *arg2, tmp5c);
+            nw4r::math::VEC3Sub(d2, *out, tmp5c);
             d2c.set(d2);
-            nw4r::math::VEC3Sub(d1, *arg2, tmp68);
+            nw4r::math::VEC3Sub(d1, *out, tmp68);
             d1c.set(d1);
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {
-                arg2->y = 0.2f + sEneColiProbe->mAabbMin[1];
+                out->y = 0.2f + sEneColiProbe->mAabbMin[1];
             } else {
-                arg2->y = tmp68.y;
+                out->y = tmp68.y;
             }
             ret = 0;
         } else {
-            arg2->y = tmp68.y;
+            out->y = tmp68.y;
         }
     } else {
-        arg2->y = self->y;
+        out->y = pos->y;
         ret = 0;
     }
     return ret;

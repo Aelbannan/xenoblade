@@ -175,7 +175,6 @@ namespace cf { class CfObjectMove; }
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
 int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
-extern "C" void maybeNullThenFlag(int arg);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 

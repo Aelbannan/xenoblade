@@ -592,9 +592,6 @@ struct Func4CA0Sub {
     u32 field_4EC;                   // bit 18 tested ((v >> 18) & 1)
 };
 
-namespace cf { class CfObjectEne; }
-// The parts-change work slot of an enemy's spawn id (field_0x45c0).
-extern "C" void* lookupCA0By45C0(cf::CfObjectEne* ene);
 
 // Object walked by findObjB28ById / findObjB48ById (u16 id at +0x8C).
 struct B8B94Obj {
@@ -761,6 +758,7 @@ public:
     void clearCounters();
     u32 getCount();
     u32 getSize();
+    u32 workBufSize();
     cf::CfObject** getRingElem(u32 index);
     u8 unk0[0x4C];
     // name-guess: offset-named members (local to this object, which is
@@ -793,12 +791,53 @@ public:
     u32 unkB00;
     u32 unkB04;
 };
+struct SpeedSortBuffer;
+class IB7Arg;
+class IB8FC4Player;
 class UnkClass_805764CC {
 public:
     reslist<cf::CfObject*> mObjList; // 0x00 (retail member: ~ passes -1)
     UnkClass_805764CC();
     ~UnkClass_805764CC();
     static UnkClass_805764CC* getInstance();
+    // Factory-event registry (the IFactoryEvent pool list at 0xC80).
+    void registerFactoryEvent(cf::IFactoryEvent* event);
+    void unlinkFactoryById(cf::IFactoryEvent* event);
+    void* spawnMaskedObject(u32 mask,
+                    const CfSpawnRecord* payload, u32 arg);
+    void notifyObjCA0D48();
+    void notifyObjCA0810();
+    void setTrackedTarget(cf::CfObject* target, int flag, float value);
+    void teardownGameMgr();
+    void removeManagedObject(void* objv);
+    void buildSingleton();
+    void gatherSpeedEntries(IB8FC4Player* anchor, reslist<cf::CfObject*>* list,
+                   SpeedSortBuffer* listSrc, float speed);
+    void applyProximitySpeed(void* partner,
+                              reslist<cf::CfObject*>* list, int flag, float limit);
+    void ensureFactoryPool();
+    void resetSubManagers();
+    void notifyObjCA0(u32 id);
+    void setCA0ScaleFloat();
+    void tickPadSubobjects();
+    void releasePadObjects();
+    void notifyObjCFCccc();
+    void tickMineSubobject();
+    void walkReslistByName(const char* name);
+    void rebuildReslistC28();
+    void clearAllReslists();
+    void tickSpeedPass(IB8FC4Player* arg);
+    void syncPlayerSubMgr();
+    cf::CfObject* findWorkById(int id);
+    void factoryEventNopA();
+    void factoryEventNopB();
+    void fileObjIntoReslist(cf::CfObject* obj);
+    void reloadMatchingItems(reslist<cf::CfObject*>* list);
+    void processSortedBuffer(SpeedSortBuffer* buf);
+    void tickObjectLists(IB8FC4Player* arg, int other);
+    u32 fileObjectIntoPools(cf::CfObject* obj);
+    s32 scanAcquireTarget(IB7Arg* arg);
+    void fillReslistC28(int id);
 
     u32 get_u32_04();
     u32 get_u32_18();
@@ -1049,8 +1088,6 @@ extern "C" void* func_80062D44(s32 id);
 extern "C" void func_80066714(int flag);
 // Flat constructors/dtor called from the spawner (retail symbol names).
 extern "C" void __ct__Q22cf11CfObjectEffFv(void* obj);
-extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
-                                const CfSpawnRecord* payload, u32 arg);
 
 // Slot 21 (+0x54): failure teardown hook used when a spawned npc/pc cannot
 // be given a resource slot.
@@ -1293,8 +1330,6 @@ u16 CfObjectMove_getSubB0FieldC(void* obj);
 // Circular object-list accessors (defined in this unit's retail span).
 cf::CfObject* resetMgrReslist();
 void gflagNandMask(int mask);
-void factoryEventNopA(UnkClass_805764CC* mgr);
-void factoryEventNopB(UnkClass_805764CC* mgr);
 void gmCallInit1954();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
@@ -1302,20 +1337,13 @@ cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
 cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-void resetSubManagers(UnkClass_805764CC* mgr);
 void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
 void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
 void gflagClearMask(int mask);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
-void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
-extern "C" cf::CfObject* gmInsertObject(void* obj);
-extern "C" void gmNotifyCA0(void* obj);
 void* mapKindToSpawn(void* record, u32 arg);
-extern "C" void gmFileObject(void* obj);
-cf::CfObject* findWorkById(UnkClass_805764CC* mgr, int arg);
-void gflagSetOrClear(int arg, void* ptr);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
@@ -1328,17 +1356,10 @@ void allocNodePool(reslist<cf::CfObject*>* list, unsigned long handle, s32 count
 void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);
 void allocEventPool(void* obj, unsigned long handle, unsigned long count);
-extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 arg1,
-                                const CfSpawnRecord* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
 void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
-void notifyObjCA0D48(UnkClass_805764CC* mgr);
-void notifyObjCA0810(UnkClass_805764CC* mgr);
-void tickMineSubobject(UnkClass_805764CC* mgr);
-void notifyObjCFCccc(UnkClass_805764CC* mgr);
-void releasePadObjects(UnkClass_805764CC* mgr);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
@@ -1998,7 +2019,6 @@ extern "C" void func_8004CB80(void* dst, void* a, void* b);
 void refreshCamItems(void* owner);
 extern "C" void func_80067DB4();
 extern "C" void func_8004CF00();
-s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
 extern "C" void func_800B9C14(void* obj);
 extern "C" void func_80068358(void* obj);
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -2013,16 +2033,11 @@ extern "C" s32 func_80198400(void* voice, u32 key);
 extern "C" void func_80197B4C(void* container, int flag);
 extern "C" void func_80197BA4(void* container, int a, int b);
 
-void removeManagedObject(UnkClass_805764CC* owner, void* obj);
-void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other);
-void applyProximitySpeed(UnkClass_805764CC* mgr, void* partner,
-                              reslist<cf::CfObject*>* list, int flag, float limit);
 u32 checkAudibleDistance(int modeScale, float scale, const B47Vec3* posA,
                              const B47Vec3* posB, int modeFade, int modeNear,
                              float* outDist, u8* outHit);
 u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj);
 
 // Spawned object interface used by scanTboxByXY.
 class IDispB7410 {
@@ -2200,11 +2215,8 @@ u32 CfRes_getHeapHandle();
 
 // Manager list / pool helpers (this unit).
 void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
-void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf::CfObject*>* list, SpeedSortBuffer* listSrc, float speed);
 void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
 void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
-void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list);
-void tickPadSubobjects(UnkClass_805764CC* mgr);
 void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 namespace cf { class CfObjectTbox; }
 void setObjField720(cf::CfObjectTbox* obj, u32 val);

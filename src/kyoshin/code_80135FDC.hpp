@@ -22,8 +22,8 @@
 
 class CScn;
 
-// All definitions in code_80135FDC.cpp are C-linkage (extern "C"); their
-// single canonical declarations live in the lean headers below.
+// The single canonical declarations of this unit's functions live in the
+// lean headers below.
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"

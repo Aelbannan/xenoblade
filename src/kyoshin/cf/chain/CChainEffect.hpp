@@ -65,8 +65,8 @@ extern "C" {
 
 
 }
-void removeManagedObject(class UnkClass_805764CC* self, void* target);
 void* CollObjHasFlag64Bit5(void* param);
+class UnkClass_805764CC;
 // Plain global C++ callee (retail symbol getInstance__Fv); canonical
 // declaration lives in the owning code_800B06A4.hpp.
 UnkClass_805764CC* getInstance(void);

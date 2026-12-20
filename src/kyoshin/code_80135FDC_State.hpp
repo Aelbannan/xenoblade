@@ -18,6 +18,10 @@ class CFileHandle;
 // that extend at receipt convert explicitly.
 // --- menu state flags (gMenuStateMain..80664080) ---
 void MenuStateInitFlags();
+// Col6 (colony 6) LOD character tables (script createCol6Init).
+void InitCol6LodTables();
+// Reveal every minimap area bit of map `v` (1..0x1D).
+void SetMapAllBits(u32 v);
 void MenuStateSet64058();
 void MenuStateClear6405A();
 void MenuStateSet6405A();

@@ -24,7 +24,6 @@
 // (CtrlObjectParam_GetSlotTableBase is declared in include/functions.hpp as `extern "C" int*`.)
 // Unprototyped-style import shared by two callers in this TU.
 extern "C" void CamMan_ProjectToScreen(void* out, void* pose, const void* in);
-extern "C" void* lookupCA0By45C0(void);
 int sprintf(char*, const char*, ...);
 // Retail linker name is the already-mangled C++ symbol.
 
@@ -2102,7 +2101,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
     if (lastObj != NULL) {
         sub = getEffOwner__(reinterpret_cast<cf::CfObject*>(lastObj));
         if (sub != NULL) {
-            list = lookupCA0By45C0();
+            list = lookupCA0By45C0(sub);
             if (list != NULL) {
                 // Wide counter (retail cmplwi r30,0x10), truncated to u8 only
                 // at the call site (clrlwi).

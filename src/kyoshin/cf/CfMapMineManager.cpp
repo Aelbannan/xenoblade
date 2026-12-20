@@ -1,5 +1,6 @@
 // CfMapMineManager - mine-point management (field collection points)
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -209,7 +210,7 @@ int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
     }
 
     MineNameBuf name;
-    void* obj = spawnMaskedObject(getInstance(), 0x4000, 0, 0);
+    void* obj = getInstance()->spawnMaskedObject(0x4000, 0, 0);
     if (obj != 0) {
         pt->mObj4 = obj;
 

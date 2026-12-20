@@ -15,6 +15,7 @@
 #include <nw4r/db/db_assert.h>
 #include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
 #include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
@@ -258,13 +259,6 @@ void cf::CfObjectModel::CfObject_syncMoveTarget(const ml::CVec3* vec) {
     this->mPos = *vec;
 }
 
-// Collision/ground-query helpers used by UnkVirtualFunc25 below (retail ABI:
-// ScnRes_VertRayForward_E398 takes four GPR args plus two FP args; VecMath_GroundProbeDown takes a
-// probe vector, result vector, filter word and two floats).
-// ScnRes_VertRayForward_E398/BE4B4/BE4E0 come from CActParamAnim.hpp (retail ABI: four
-// GPR args plus two FP args on the probe).
-extern "C" int VecMath_GroundProbeDown(const ml::CVec3* pos, ml::CVec3* out, int filter,
-                             float f, float g);
 
 // Base ground-snap entry point (slot +0xB4). Selects a collision filter word from bits 30/29 of
 // +0x64, probes downward from the position, optionally re-probes from a

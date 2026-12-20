@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <cstring>
 #include "kyoshin/cf/CfNandManager.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 
@@ -214,7 +215,6 @@ namespace cf { struct CfGameManager {
 
 extern "C" void loadReloadInfo(void* p);
 void mineLoadFromSave(u8* rec);
-extern "C" void rebuildTboxPool();
 CfNandNameRoot* getReslistC48();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

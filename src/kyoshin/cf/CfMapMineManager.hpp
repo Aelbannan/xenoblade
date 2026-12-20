@@ -35,7 +35,7 @@ extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
 int lookupWorkAtAddr(void* obj);
-extern "C" void gmFileObject(void* obj);
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 extern "C" void CItemData_enableFamFlag(void* item);
@@ -47,8 +47,6 @@ extern "C" void* CItemData_lookupOrAlloc(void* item, int v);
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
-extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
-                                   const CfSpawnRecord* payload, u32 arg);
 extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
 int CMainMenu_IsOpen();
 

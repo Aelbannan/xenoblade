@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "kyoshin/cf/CfGimmick.hpp"
+#include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGameImports.hpp"   // getInstance (UnkClass_805764CC)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -662,7 +663,7 @@ int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
 CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     ml::CVec3 pos;
     char buf[0x40];
-    CfGimmickObject* obj = spawnMaskedObject(getInstance(), 0x4000, 0, 0);
+    CfGimmickObject* obj = static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
     if (obj != 0) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
@@ -690,7 +691,7 @@ CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const m
 
 void CfGimmickReg::UnregisterSpawnedObject() {
     if (field_00) {
-        removeManagedObject(getInstance(), field_00);
+        getInstance()->removeManagedObject(field_00);
         field_00 = 0;
     }
 }
@@ -796,7 +797,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
         // check, keeping one shared return path for both guard fails.
         f32 lenSq = VEC3LenSq(&diff);
         if (lenSq > radiusSq && field_00 != 0) {
-            removeManagedObject(getInstance(), field_00);
+            getInstance()->removeManagedObject(field_00);
             field_00 = 0;
         }
         return;
@@ -833,7 +834,7 @@ defaultName:
         name = (const char*)gGimmickFallbackName;
 resolvedName:;
 
-    CfGimmickObject* obj = spawnMaskedObject(getInstance(), 0x4000, 0, 0);
+    CfGimmickObject* obj = static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
         CfGimmickObject* result;
         if (obj == 0) {
             result = 0;

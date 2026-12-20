@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
+#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"

@@ -46,7 +46,6 @@ union BdatCell {
 };
 
 extern "C" {
-int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, int c, float d, float e);
 void* Bdat_GetTable_AA34();
 
 u32 Bdat_GetMaxRow_B1EC(void* p);

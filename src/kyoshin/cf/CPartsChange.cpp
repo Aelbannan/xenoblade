@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical isResourceFlagSet decl
 #include "kyoshin/cf/CfSoundMan.hpp"     // real CfSoundMan::playActorSound
 #include "monolib/math/Random.hpp"       // real ml::math::mtRand
@@ -370,7 +371,6 @@ int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
 void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 
 int lookupWorkAtAddr(void* addr);
-extern "C" void gmFileObject(void* addr);
 
 // Walk the party-change list at this+0xA80C: for each node whose slot
 // table has bit0 set, resolve up to 16 object ids through findObjectById,
@@ -637,8 +637,6 @@ void cf::CPartsChangeMan::LoadBdatTables() {
 // VecMath_PushApartCircles into a scratch vector that is accumulated on success.
 // The gimmick list returned by getReslistB48 is a real reslist of
 // cf::CfObject pointers (the CfObjectMove sub-object base).
-extern "C" int VecMath_PushApartCircles(const ml::CVec3* a, const ml::CVec3* b, f32 c, f32 d, ml::CVec3* out);
-extern "C" int VecMath_GroundProbeDown(ml::CVec3* pos, ml::CVec3* out, int filter, f32 depth, f32 slope);
 
 int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32 f1) {
     *out = ml::CVec3::zero;
@@ -651,7 +649,7 @@ int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32
         ++it;
         f32 a = item->CfObject_getObjScale();
         ml::CVec3* p = item->CfObject_getPosVector();
-        if (VecMath_PushApartCircles(pos, p, f1, a, &tmp) != 0) {
+        if (VecMath_PushApartCircles(*pos, *p, &tmp, f1, a)) {
             nw4r::math::VEC3Add(*out, *out, tmp);
             count++;
         }

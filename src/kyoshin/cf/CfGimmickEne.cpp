@@ -21,7 +21,6 @@
 extern "C" {
 void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
-extern "C" CScn* Scn_GetCurrentScene();
 }
 void* getScnHandle();
 void* getScnRoot45C(CScn* self);

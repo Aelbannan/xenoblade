@@ -281,7 +281,7 @@ cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getArtsDataBlock() {
 // Item BDAT column lookup for the record's family row (kyoshin/cf/CItem.cpp).
 
 u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
-    return CItemData_lookupBdatCol(item, col);
+    return item->lookupBdatCol(col);
 }
 
 

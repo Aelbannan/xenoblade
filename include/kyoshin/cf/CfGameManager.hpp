@@ -177,7 +177,7 @@ public:
     void clearTempTextBuffer();
     void notifyObjectMapChange();
     void func_8007D84C();
-    void* getResetDataPtr();
+    static void* getResetDataPtr();
     bool loadBdatTableCache(u32 first, u32 second);
     static void func_8007DCB8();
     static u32 getBdatEntryColumn(u32 row, u32 column);

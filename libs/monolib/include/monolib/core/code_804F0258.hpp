@@ -50,6 +50,22 @@ struct DrawQuad {
 };
 
 class CScn;
+struct CDrawCtx;
+namespace ml { struct CMat34; }
+
+// Texture scroll pair read by getTexMtx (the gradient quad passes its UV
+// origin).
+struct TexScaleParam {
+    f32 x; // 0x00
+    f32 y; // 0x04
+};
+
+// .bss tables defined in code_804EE558.cpp, filled lazily here.
+extern f32 sMarkerGradientRamp[12];
+extern f32 sDefaultDrawQuad[4];
+extern f32 sTexScaleParams[4];
+extern f32 sTexScaleMatrix[12];
+extern f32 sTexScaleOutput[4];
 
 // Marker / overlay draw entry points (code_804F0258.cpp).
 void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
@@ -59,3 +75,21 @@ void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const TexDr
 void blitTexQuad(CScn* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha, f32 alphaMax,
                  void* material, TexMtxSrc* mtxSrc);
 void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material, TexMtxSrc* mtxSrc);
+
+// Direct-FIFO quad workers.
+void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const f32* gradDir,
+                  const f32* uvOrigin, const f32* color, int boundFlag, int flag,
+                  TexMtxSrc* mtxCtx, u8 mode);
+void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const f32* rgba,
+                     s32 boundFlag, TexMtxSrc* mtxSrc, f32 alpha, f32 alphaMax);
+void drawTexQuad(s32 texMap, CDrawCtx* draw, const DrawQuad* quad, s16 mode, TexMtxSrc* ctx);
+
+// GX projection / texture-matrix state helpers.
+void DbgSetTevSwapMode(s32 mode);
+void DbgCopyCamProj(Mtx44 mtx, CScn* scene);
+void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top);
+ml::CMat34* getTexMtx(int update, TexScaleParam* params);
+void DbgSetPerspectiveProj(CScn* src);
+void DbgPushPerspective(Mtx mtx);
+void pushProjMtx(s32 update, f32 bottom, f32 top);
+void DbgPushOrtho(Mtx mtx);

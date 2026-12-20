@@ -16,25 +16,6 @@ namespace cf { class CActParamAnimGame; }
 struct CfVf218Result;
 struct CfBoundObj;
 
-// Event object reached via CfObjectImplMoveSubObj::field_0x98 (CfObjectImplMove::syncEffectState):
-// vtable slot 0x88 is dispatched with a u32 argument; slot 0x4c (f17) returns
-// a float compared against lbl_eu_80666C88 by CfObjectImplMove::driveRequest.
-class CfMoveEventObj {
-public:
-    virtual void* f00();   virtual void* f01();   virtual void* f02();   virtual void* f03();
-    virtual void* f04();   virtual void* f05();   virtual void* f06();   virtual void* f07();
-    virtual void notify(const char* msg, int flag); // index 8 -> vtable 0x28
-    virtual void* f09();   virtual void* f10();   virtual void* f11();
-    virtual void* f12();   virtual void* f13();   virtual void* f14();   virtual void* f15();
-    virtual void* f16();   virtual f32 f17();    // index 17 -> vtable 0x4c (returns float)
-    virtual void* f18();   virtual void* f19();   virtual void* f20();
-    virtual void setTalkLevel(f32 level); // index 21 -> vtable 0x5c
-    virtual void* f22();   virtual void* f23();   virtual void* f24();   virtual void* f25();
-    virtual void* f26();   virtual void* f27();   virtual void* f28();   virtual void* f29();
-    virtual void* f30();   virtual void* f31();
-    virtual void vfn88(u32 a);    // index 32 -> vtable 0x88
-};
-
 // Battle-state block behind CActorParam_UnkStruct1::unk50 (getBattleStats): kind byte at +0x43,
 // count byte at +0x44.
 struct CfMoveBattleState {
@@ -58,112 +39,6 @@ struct CfMoveParam {
 // 3-component float vector.
 struct CfMoveVec3f {
     f32 x, y, z;
-};
-
-// Float/word bit-cast pair for word-copying float values (stfs->lwz->stw).
-union CfMoveFloatBits {
-    f32 f;
-    u32 w;
-};
-
-// u32 word-pair / f64 view for MWCC's 0x43300000 int->float conversion
-// (CfMapEffectManager.hpp convention): subtract the named sdata2 magic double
-// lbl_eu_80666C90 so the pool reloc matches retail instead of an MWCC @N.
-union CfMoveF64Conv {
-    u32 w[2];
-    f64 d;
-};
-
-// Position object returned by driver vtable slot 0x128 (CfObjectImplMove::driveRequest reads
-// float fields at +0xC, +0x1C, +0x2C).
-struct CfMovePosObj {
-    u8 _00_0B[0xc];               // 0x00-0x0b
-    f32 field_0xC;                // 0xc
-    u8 _10_1B[0x0C];              // 0x10-0x1b
-    f32 field_0x1C;               // 0x1c
-    u8 _20_2B[0x0C];              // 0x20-0x2b
-    f32 field_0x2C;               // 0x2c
-};
-
-// Object attached at CfObjectImplMove::mLinkEff (CfObjectImplMove::resetFull clears a
-// flag word at +0xb0 and sets bit 0x40 of the word at +0x68).
-struct CfMoveField1CObj {
-    u8 _00_67[0x68];              // 0x00-0x67
-    u32 field_0x68;               // 0x68 (flag word)
-    u8 _6C_AF[0xb0 - 0x6c];       // 0x6c-0xaf
-    u32 field_0xB0;               // 0xb0 (cleared on reset)
-};
-
-// Event/effect state block bound at actor +0x3F60 (embedded sub-object's
-// +0xc4 pointer). Fields read by CfObjectImplMove::repositionEffect / CfObjectImplMove::groundProbeB.
-struct CfMoveEvt60 {
-    u8 _00_0B[0xc];               // 0x00-0x0b
-    u32 field_0xC;                // 0xc (flag word; bit 30 probed)
-    u8 _10_E7[0x2e8 - 0x10];
-    f32 field_2E8;                // 0x2e8 (effect scale source)
-    u8 _2EC_97[0x39c - 0x2ec];
-    f32 field_39C;                // 0x39c
-    u8 _3A0_C3[0x3c4 - 0x3a0];
-    f32 field_3C4;                // 0x3c4
-    u8 _3C8_43[0x444 - 0x3c8];
-    f32 field_444;                // 0x444
-    u8 _448_B[0x4ac - 0x448];
-    s32 field_4AC;                // 0x4ac (state id)
-    u8 _4B0_B[0x4ec - 0x4b0];
-    u32 field_4EC;                // 0x4ec (flag word)
-    u8 _4F0_F7[0x4f8 - 0x4f0];    // 0x4f0-0x4f7
-    f32 field_4F8;                // 0x4f8 (elapsed timer)
-    f32 field_4FC;                // 0x4fc
-    u8 _500_531[0x532 - 0x500];
-    s16 field_532;                // 0x532 (drain percent)
-    u8 _534_75F[0x760 - 0x534];
-    f32 field_760;                // 0x760 (presentation position)
-    f32 field_764;                // 0x764
-    f32 field_768;                // 0x768
-};
-
-// Game-manager effect-object view: slot 0x9c takes a position vector, slot
-// 0xbc takes a 3-float angle triple.
-class CfMoveMgrEfView {
-public:
-    virtual void* g00(); virtual void* g01(); virtual void* g02(); virtual void* g03();
-    virtual void* g04(); virtual void* g05(); virtual void* g06(); virtual void* g07();
-    virtual void* g08(); virtual void* g09(); virtual void* g10(); virtual void* g11();
-    virtual void* g12(); virtual void* g13(); virtual void* g14(); virtual void* g15();
-    virtual void* g16(); virtual void* g17(); virtual void* g18(); virtual void* g19();
-    virtual void* g20(); virtual void* g21(); virtual void* g22(); virtual void* g23();
-    virtual void* g24(); virtual void* g25(); virtual void* g26(); virtual void* g27();
-    virtual void* g28(); virtual void* g29(); virtual void* g30(); virtual void* g31();
-    virtual void* g32(); virtual void* g33(); virtual void* g34(); virtual void* g35();
-    virtual void* g36();
-    virtual void vfn9C(CfMoveVec3f* vec);      // offset 0x9c
-    virtual void* g38(); virtual void* g39(); virtual void* g40(); virtual void* g41();
-    virtual void* g42(); virtual void* g43(); virtual void* g44();
-    virtual void vfBC(f32* angs);               // offset 0xbc
-};
-
-// Event object behind the embedded sub-object's +0x98 registration slot
-// (actor +0x3f34), as dispatched by CfObjectImplMove::presentEffect: slots 0x40/0x44 manage the
-// cached effect handle, the +0x7a4 flag word gates the query, +0x14ac is a
-// fallback result object, and +0x760..0x768 is a presentation position triple.
-class CfMoveEvt98 {
-public:
-    virtual void* p00(); virtual void* p01(); virtual void* p02(); virtual void* p03();
-    virtual void* p04(); virtual void* p05(); virtual void* p06(); virtual void* p07();
-    virtual void* p08(); virtual void* p09(); virtual void* p10(); virtual void* p11();
-    virtual void* p12();
-    virtual ml::CMat34* findBone(const char* name); // index 13 -> vtable 0x3C (bone world matrix)
-    virtual ml::CMat34* vf40(u32 joint);       // index 14 -> vtable 0x40 (joint matrix)
-    virtual u32 vf44(const char* name);        // index 15 -> vtable 0x44 (joint index, -1 if none)
-
-    u8 _04_75F[0x760 - 0x04];         // 0x04-0x75f
-    f32 field_760;                    // 0x760 (presentation position)
-    f32 field_764;                    // 0x764
-    f32 field_768;                    // 0x768
-    u8 _76C_7A3[0x7a4 - 0x76c];       // 0x76c-0x7a3
-    u32 field_0x7A4;                  // 0x7a4 (flag word; bit 30 probed)
-    u8 _7A8_14AB[0x14ac - 0x7a8];     // 0x7a8-0x14ab
-    u32 field_0x14AC;                 // 0x14ac (fallback result object)
 };
 
 // Contact parameter block handed to CfObjectImplMove::groundProbeB.
@@ -236,12 +111,6 @@ struct CfMoveCd460Arg {
 struct CfMoveCd460Target {
     u8 _00_3A7[0x3a8];
     CfMoveVec3f pos;                // 0x3a8
-};
-
-// Scene pose block returned by CScn::findCamera(scene, -1) (position at +0x10c).
-struct CfMoveCd460Pose {
-    u8 _00_10B[0x10c];
-    CfMoveVec3f pos;                // 0x10c
 };
 
 // Retail float constants (sdata2 pool) used by CfObjectImplMove::driveRequest.

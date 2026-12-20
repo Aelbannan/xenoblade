@@ -142,3 +142,7 @@ public:
     u8 unk_3EA[0x3EC - 0x3EA]; //0x3EA
 }; // size = 0x3EC
 
+// Current-scene slot (CScn.cpp).
+void Scn_SetCurrentScene(CScn* scene);
+CScn* Scn_GetCurrentScene();
+

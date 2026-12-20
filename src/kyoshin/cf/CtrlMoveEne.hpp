@@ -209,7 +209,5 @@ cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id);
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// CActParamAnim helpers (C-linkage definitions in CActParamAnim.cpp).
-extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).

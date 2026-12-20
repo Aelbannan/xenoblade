@@ -23,6 +23,8 @@ struct EffectScene;
 
 // Real C++ entry points defined in code_804CC2B8.cpp.
 void EffFxInitStructLinks(EffectScene* self);
+// Release a pool scene (dtk placeholder name __dt__804CC2E4; not a destructor).
+void EffFxReleaseScene(EffectScene* scene);
 void EffFxRenderDispatch(EffectNode* self, void* arg);
 void EffFxEmptyStub();
 
@@ -41,12 +43,6 @@ void SchedNode_ReleaseHandle(s16 index);
 u32 SchedNode_CountTotal(void);
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);
 extern "C" void noopAnimVec3(void*);
-// Layout-bind helpers (core/code_804EE558.cpp).
-extern "C" void lytBindRefreshPlayer(CLytBind* bind);
-extern "C" void lytBindRefreshMatrix(CLytBind* bind, EffectScene* node);
-extern "C" void lytBindRefreshTrans(CLytBind* bind, EffectScene* node);
-extern "C" void lytBindSetupForPane(CLytBind* bind, CSchedule* sched, s32 type, u8* data, BOOL flag);
-extern "C" u32 lytBindCanResolveTarget(CLytBind* bind);
 extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 

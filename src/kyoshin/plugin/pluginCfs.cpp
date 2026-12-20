@@ -1306,7 +1306,7 @@ int equipItem(VMThread* vmThread) {
                     // Empty equip: refresh the inventory entry's item view
                     CItem_initItemImplInstances(invSlot)->clear(invSlot);
                 } else {
-                    CItemData_initFromFamily(invSlot, itemId & 0xFFFF, 1);
+                    invSlot->initFromFamily(itemId & 0xFFFF, 1);
                 }
 
                 for (int k = 0; k < 8; k++) {
@@ -1373,8 +1373,8 @@ int equipWeapon(VMThread* pThread) {
                 // Empty equip: refresh the inventory entry's item view (discarded)
                 CItem_initItemImplInstances(invSlot)->clear(invSlot);
             } else {
-                CItemData_initFromFamily(invSlot, weaponId & 0xFFFF, 1);
-                CItem_reCount((CItemExt*)invSlot);
+                invSlot->initFromFamily(weaponId & 0xFFFF, 1);
+                ((CItemExt*)invSlot)->reCount();
             }
 
             for (int k = 0; k < 8; k++) {

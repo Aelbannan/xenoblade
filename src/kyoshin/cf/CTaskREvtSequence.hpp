@@ -510,7 +510,6 @@ public:
 extern cf::CTaskREvtSequence* spEvtSeqState;
 
 // Sequence factory (this TU): allocate + construct + register under parent.
-cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
 
 // Region-code helper (CTaskEnvironment.cpp): 0/1/2 region code.
 // The owning header clashes with this TU's local Env_* views, so keep the
@@ -546,8 +545,7 @@ void REvtCam_ActivateTasks(int flag);
 void REvtCam_ActivateLodTasks();
 
 // ---- Imports for EvtSeqStartSequence (event-sequence start) ----
-// Base event-name string getter (CTaskREvent.cpp; retail returns the pointer
-// as a u32).
+// Base event-name string getter (CTaskREvent.cpp).
 const char* evtGetBaseNameAddr();
 // Scene alloc-handle getter (CTaskGame.cpp).
 // BGM stream starter (CTaskGame.cpp): volume arrives in f1.

@@ -956,13 +956,13 @@ int setRefreshVal(VMThread* pThread, int handle) {
     return 0;
 }
 
-// Shared tail of lookAt: rotate-or-snap the self object onto the target's
+// Shared tail of lookAt: rotate-or-snap the looking object onto the target's
 // named bone (retail inlines this helper at each call site).
-static void lookAtBone(cf::CfObject* self, cf::CfObject* actor, int snap, const char* name) {
+static void lookAtBone(cf::CfObjectModel* model, cf::CfObject* actor, int snap, const char* name) {
     if (snap) {
-        ((cf::CfObjectModel*)self)->CfObjectModel_snapToBone(actor, name);
+        model->CfObjectModel_snapToBone(actor, name);
     } else {
-        ((cf::CfObjectModel*)self)->CfObjectModel_lookAtBone(actor, name);
+        model->CfObjectModel_lookAtBone(actor, name);
     }
 }
 
@@ -997,34 +997,35 @@ int lookAt(VMThread* pThread, int handle) {
         idx++;
         rotate = vmArgBoolGet(idx, ptr);
     }
-    cf::CfObject* self = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
+    cf::CfObjectMove* mover =
+        static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
     if (targetOC != 0) {
         cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ((OcUnitHandle*)targetOC)->mObjId04);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
         if (actor == NULL) {
             // Target is not an actor: aim straight at its position vector.
             ml::CVec3* pos = target->CfObject_getPosVector();
-            ((cf::CfObjectModel*)self)->CfObjectModel_aimAtPosition(pos);
-        } else if ((((cf::CfObject*)actor)->unk64 & 0x2) || (((cf::CfObject*)actor)->unk64 & 0x8)) {
-            // Talkable/event actor: only look when the self object has a bone
+            mover->CfObjectModel_aimAtPosition(pos);
+        } else if ((actor->unk64 & 0x2) || (actor->unk64 & 0x8)) {
+            // Talkable/event actor: only look when the looking object has a bone
             // target set and the actor owns one of the known attach bones.
-            if (((cf::CfObjectMove*)self)->mTarget[0] != NULL) {
+            if (mover->mTarget[0] != NULL) {
                 if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
-                    lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x3C]);
+                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x3C]);
                 } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
-                    lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x43]);
+                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x43]);
                 } else if (actor->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x4B])) {
-                    lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x4B]);
+                    lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
                 }
             }
         } else {
-            lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x4B]);
+            lookAtBone(mover, actor, snap, &lbl_eu_804FA74C[0x4B]);
         }
-        ((cf::CfObjectModel*)self)->CfObjectModel_setBoneRotate(rotate != 0);
+        mover->CfObjectModel_setBoneRotate(rotate != 0);
     } else {
         // No target: face the default direction via slot 0x1B0 with NULL
         // (no rotate-flag call in this path).
-        ((cf::CfObjectModel*)self)->CfObjectModel_snapToBone(NULL, &lbl_eu_804FA74C[0x3C]);
+        mover->CfObjectModel_snapToBone(NULL, &lbl_eu_804FA74C[0x3C]);
     }
     return 0;
 }
@@ -1824,10 +1825,10 @@ int chkRange(VMThread* pThread, int handle) {
         target = (cf::CfObject*)cf::CfGameManager::getPlayerContainerForCam();
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* self = ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = CollObjLoadResourceTimed((cf::CfObjectColl*)self, target, (ml::CVec3*)0,
+        ok = CollObjLoadResourceTimed(coll, target, (ml::CVec3*)0,
                            lbl_eu_80665D44);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->unk64 & 0x2)) {
@@ -1864,10 +1865,10 @@ int chkEventRange(VMThread* pThread, int handle) {
         target = cf::CfGameManager::getPlayer(0);
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
-    cf::CfObject* self = ArtsSelect_Lookup(ctx, handle);
+    cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = CollObjLoadResourceTimed((cf::CfObjectColl*)self, target, (ml::CVec3*)0,
+        ok = CollObjLoadResourceTimed(coll, target, (ml::CVec3*)0,
                            lbl_eu_80665D44);
         if (!(target->unk64 & 0x2)) {
             ok = 0;

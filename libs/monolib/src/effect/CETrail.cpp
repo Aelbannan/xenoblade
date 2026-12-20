@@ -28,10 +28,6 @@ void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*
 // Cross-TU calls (placeholder symbols; extern "C" keeps retail reloc names)
 // ---------------------------------------------------------------------------
 extern "C" {
-void lytBindSetupForPane(void* link, void* arg, u32 type, void* data, void* unk);
-void lytBindRefreshPlayer(void* link);
-int lytBindCanResolveTarget(void* link);
-void lytBindRefreshTrans(void* link, EffectScene* src);
 
 // EffFxAllocCubicTable is defined at the head of this TU (below).
 
@@ -248,9 +244,9 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
     }
     m_strip.m_verts = verts;
 
-    u8* payloadA;
+    const char* payloadA;
     if (dataA != nullptr) {
-        payloadA = dataA - 8;
+        payloadA = (const char*)(dataA - 8);
     } else {
         payloadA = nullptr;
     }
@@ -260,12 +256,12 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
     } else {
         typeA = 0;
     }
-    lytBindSetupForPane(&m_link0, sched, typeA, payloadA, nullptr);
+    m_link0.setup(sched, typeA, payloadA, false);
 
     if (dataB != nullptr) {
-        lytBindSetupForPane(&m_link1, sched, dataB[0], dataB + 2, nullptr);
+        m_link1.setup(sched, dataB[0], (const char*)(dataB + 2), false);
     } else {
-        lytBindSetupForPane(&m_link1, sched, 0, nullptr, nullptr);
+        m_link1.setup(sched, 0, nullptr, false);
     }
 
     m_158 = flag158;
@@ -294,8 +290,8 @@ CETrail::~CETrail() {
 // Trail_ReleaseLinks: release both link attachments
 // ---------------------------------------------------------------------------
 void Trail_ReleaseLinks(CETrail* t) {
-    lytBindRefreshPlayer(&t->m_link0);
-    lytBindRefreshPlayer(&t->m_link1);
+    t->m_link0.refreshPlayer();
+    t->m_link1.refreshPlayer();
 }
 
 // ---------------------------------------------------------------------------
@@ -367,10 +363,10 @@ static inline ml::CVec3 Trail_MulVec(const Mtx* m, const ml::CVec3& v) {
 }
 
 extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f) {
-    if (lytBindCanResolveTarget(&t->m_link0) == 0) {
+    if (!t->m_link0.canResolveTarget()) {
         return;
     }
-    if (lytBindCanResolveTarget(&t->m_link1) == 0) {
+    if (!t->m_link1.canResolveTarget()) {
         return;
     }
 
@@ -385,9 +381,9 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         break;
     }
     case 1: {
-        lytBindRefreshTrans(&t->m_link0, t->m_bindSrc);
+        t->m_link0.refreshTrans(t->m_bindSrc);
         ml::CVec3 pos0 = t->m_link0.getTrans();
-        lytBindRefreshTrans(&t->m_link1, t->m_bindSrc);
+        t->m_link1.refreshTrans(t->m_bindSrc);
         ml::CVec3 pos1 = t->m_link1.getTrans();
         t->AppendPoint(&pos0, &pos1, color, scale);
         break;
@@ -403,9 +399,9 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
             off.y = 0.0f;
             off.z = 0.0f;
         }
-        lytBindRefreshTrans(&t->m_link0, t->m_bindSrc);
+        t->m_link0.refreshTrans(t->m_bindSrc);
         ml::CVec3 pos0 = t->m_link0.getTrans();
-        lytBindRefreshTrans(&t->m_link1, t->m_bindSrc);
+        t->m_link1.refreshTrans(t->m_bindSrc);
         ml::CVec3 pos1 = t->m_link1.getTrans();
 
         t->AppendPoint(pos0 + off, pos0 - off, *color, *scale);

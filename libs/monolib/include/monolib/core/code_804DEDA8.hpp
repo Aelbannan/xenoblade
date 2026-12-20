@@ -65,6 +65,8 @@ s32 SchedNode_ClaimActivate(const EffSrc3* src);
 struct EffectScene;
 void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src);
 void SchedRes_AllocElemTables(u32 count);
+// Release the arrays SchedRes_AllocElemTables allocated (dtk placeholder name __dt__804DF744).
+void SchedRes_FreeElemTables();
 u8* SchedRes_EntryByIndex(CResEntry* lookup, int index);
 s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, void* key, u32 index);
 s32 SchedRes_FindOrClaim(void* key);

@@ -21,6 +21,8 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <harness_catalog.h>
 #include "monolib/core/CView.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 
 // ---------------------------------------------------------------------------
 // Imports and TU-local views used by the map-layer owner.
@@ -108,30 +110,13 @@ struct UnkBuf8047BB54 {
     u32 field_0x0;        // +0x00 (a - headerSize)
 };
 
-// View frame returned by Scn_HasCamItem; +0x9C is handed to the layer draws,
-// +0x1E0 holds the layer scale.
-struct UnkViewFrame {
-    u8 pad_0x0[0x9C];
-    u8 field_0x9C[0x1E0 - 0x9C];
-    f32 field_0x1E0;
-};
 
-// MPF draw-object vtable mirrors (MWCC vtables carry an 8-byte RTTI header,
-// so declared slot 0 sits at vtable+0x8, slot 1 at vtable+0xC).
-struct MPFDrawVt8 {
-    virtual void vf0(void* arg) = 0;
-};
-struct MPFDrawVtC {
-    virtual void vf0(void* arg) = 0;
-    virtual void vf1(void* arg) = 0;
-};
 
 class CView;
 
 void* getScnRoot45C(CScn* self);
 CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
 
-extern "C" CScn* Scn_GetCurrentScene();
 
 // .sdata2 float for the layer-scale setup (func_8047230C).
 // Draw-description VEC3 buffers handed to mpfRunDescQuery (retail .bss).
@@ -241,15 +226,6 @@ struct MpfCullMark {
     f32 height;
 };
 
-// MPF draw-object vtable mirrors for the two-argument mark-flush virtuals:
-// path C flushes via vtable slot 0 (+0x8), paths A/B via slot 1 (+0xC).
-struct MPFDrawVt8_2 {
-    virtual void vf0(void* arg, u32* slot) = 0;
-};
-struct MPFDrawVtC_2 {
-    virtual void vf0(void* arg, u32* slot) = 0;
-    virtual void vf1(void* arg, u32* slot) = 0;
-};
 
 // .sdata2 constants / bitmask-table pointer / warning strings used below.
 extern const f32 lbl_eu_8066A864;
@@ -356,8 +332,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
                     mark->height = f26 * (distance - f27v);
                     slot[0] += 2;
                     if (slot[0] >= obj->field_0x4[0] - 2) {
-                        void* draw = sMpfDrawObjects[sub->field_0x2];
-                        ((MPFDrawVtC_2*)draw)->vf1(
+                        sMpfDrawObjects[sub->field_0x2]->drawPaired(
                             (u8*)obj->field_0x0 + sub->field_0x18, slot);
                         slot[0] = 1;
                     }
@@ -374,8 +349,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
                                        sMpfCullHeightScale[0];
                         slot[0] += 2;
                         if (slot[0] >= obj->field_0x4[0] - 2) {
-                            void* draw = sMpfDrawObjects[sub->field_0x2];
-                            ((MPFDrawVtC_2*)draw)->vf1(
+                            sMpfDrawObjects[sub->field_0x2]->drawPaired(
                                 (u8*)obj->field_0x0 + sub->field_0x18, slot);
                             slot[0] = 1;
                         }
@@ -385,8 +359,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
                         slot[slot[0]] = view->field_0x4 + j;
                         slot[0] += 1;
                         if (slot[0] >= obj->field_0x4[0]) {
-                            void* draw = sMpfDrawObjects[sub->field_0x2];
-                            ((MPFDrawVt8_2*)draw)->vf0(
+                            sMpfDrawObjects[sub->field_0x2]->draw(
                                 (u8*)obj->field_0x0 + sub->field_0x18, slot);
                             slot[0] = 1;
                         }
@@ -438,32 +411,32 @@ void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
 void UnkClass_8047BB54::initMpfDrawBuffer(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
-    void* vf;
+    CScnItemCamera* cam;
     UnkClass_8047BB54* self =
         (UnkClass_8047BB54*)proc->GetUserData();
     if ((self->field_0x10 & 1) == 0) return;
     if ((self->field_0x10 & 4) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
-    vf = Scn_GetCurrentScene()->findViewCamera(view);
+    cam = Scn_GetCurrentScene()->findViewCamera(view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {
         self->mSub.submitDraw(
             self->field_0xC,
             self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
-        f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
+        f32 f = cam->mFovY;
         UnkDrawObj* obj = getMpfStatus();
         UnkClass_8047BB54::mpfDrawLayerOpa(
             obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            (const f32 (*)[4])((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
+            cam->mTransform.mLocalMat.m, self->field_0x10 & 0x8, f);
     } else {
-        f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
+        f32 f = cam->mFovY;
         UnkDrawObj* obj = getMpfStatus();
         UnkClass_8047BB54::mpfDrawLayerXlu(
             obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
-            (const f32 (*)[4])((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
+            cam->mTransform.mLocalMat.m, self->field_0x10 & 0x8, f);
     }
 }
 
@@ -489,8 +462,7 @@ void UnkClass_8047BB54::mpfDrawLayerXlu(
                 &obj->field_0x4[obj->field_0x4[0] * (i + count) + 1];
             if (slot[0] > 1) {
                 UnkDrawEntry* e = &obj->field_0x10[i];
-                void* draw = sMpfDrawObjects[e->field_0x2];
-                ((MPFDrawVtC_2*)draw)->vf1(
+                sMpfDrawObjects[e->field_0x2]->drawPaired(
                     (u8*)obj->field_0x0 + e->field_0x18, slot);
             }
         }
@@ -535,11 +507,11 @@ void UnkClass_8047BB54::mpfDrawLayerOpa(
     if (desc->field_0x28 && (desc->field_0x30 & 1)) {
         int count = (int)desc->field_0xC;
         for (int i = 0; i < count; i++) {
-            if (obj->field_0x4[obj->field_0x4[0] * i + 1] > 1) {
+            u32* list = &obj->field_0x4[obj->field_0x4[0] * i + 1];
+            if (list[0] > 1) {
                 UnkDrawEntry* e = &obj->field_0x10[i];
                 if (e->field_0x1E & 1) {
-                    void* draw = sMpfDrawObjects[e->field_0x2];
-                    ((MPFDrawVt8*)draw)->vf0((u8*)obj->field_0x0 + e->field_0x18);
+                    sMpfDrawObjects[e->field_0x2]->draw((u8*)obj->field_0x0 + e->field_0x18, list);
                 }
             }
         }

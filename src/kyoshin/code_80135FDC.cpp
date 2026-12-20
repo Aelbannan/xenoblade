@@ -2301,7 +2301,7 @@ void RevealMinimapArea() {
     const u8* tbl = sSjisWordTable;
     if (CtrlRemote_TouchBitByArg(0x20) <= 4) return;
     if ((gmGameFlags & 0x100) == 0) return;
-    ml::CCol4* fade = ((CScn*)gmScene)->getFadeColor();
+    ml::CCol4* fade = gmScene->getFadeColor();
     f32 f = 1.0f - fade->a;
     if (f < 1.0f) return;
 

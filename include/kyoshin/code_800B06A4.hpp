@@ -14,6 +14,7 @@
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
 namespace cf { class CPartsChangeMan; }
+namespace cf { class CfHikariItemManager; }
 namespace cf { class CfObjectMap; }
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -241,7 +242,7 @@ public:
     u32 field_0xCF4;
     float field_0xCF8;
     CGimmickGlobal* field_0xCFC;
-    u32 field_0xD00;
+    cf::CfHikariItemManager* field_0xD00;
     u32 field_0xD04;
     u32 field_0xD08;    // 0xD08..0xD0B
     u16 _pad_D0C;       // 0xD0C..0xD0D
@@ -449,19 +450,9 @@ void setFieldD08Hi(UnkClass_805764CC* mgr);
 // Factory-event queue iterator primitives (retail names).
 
 // Sub-object ctors/dtors driven by func_800B1120 / teardownGameMgr.
-extern "C" void* __ct__cf_CfHikariItemManager(void* obj);
 extern "C" void* func_800AD860__FPv(void* data);
 void CfRes_callFunc_68254();
 
-// Object behind field_0xD00 (the heap cf::CfHikariItemManager built in
-// buildSingleton). Retail tears it down with a virtual `delete` (deleting dtor
-// at vtable +0x8, r4=1); CfHikariItemManager.hpp still models that vptr by
-// hand, so this TU deletes through this polymorphic base view until the real
-// class grows its virtual dtor.
-class IDispD00 {
-public:
-    virtual ~IDispD00();
-};
 
 
 // --- batch targets: us-800b71a4 / us-800b50a4 / us-800b8e40 / us-800b4354 / us-800b379c ---

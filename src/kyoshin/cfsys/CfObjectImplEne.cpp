@@ -8,7 +8,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800B06A4.hpp"  // lookupCA0By45C0
-#include "kyoshin/cf/CPartsChange.hpp"  // CPartsChange_GetSlotEntryAt (real owner)
+#include "kyoshin/cf/CPartsChange.hpp"  // cf::CPartsChangeWorkSlot (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -105,7 +105,7 @@ void cf::CfObjectImplEne::updateState() {
     updatePosition(&mVoice);
     if (mDriver->field_0x90 != 0) {
         if (hasAnyFlags(0x400)) {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->setTalkLevel(0.02f);
+            mDriver->mSubObj98->vfunc5C(0.02f);
         }
     }
     syncTargetArrow(1);
@@ -271,7 +271,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
         BOOL v = mActor->CObjectParam_getSelfObjectId();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
+            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->GetSlotEntryAt(i)));
             if (p == 0) continue;
             if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;
@@ -360,7 +360,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         effect->mRotScaled[0] = *(s32*)&rotScaled[0];
         effect->mRotScaled[1] = *(s32*)&rotScaled[1];
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
-        f32 dt = simGetLeafDist7B0((CScnItemModel*)mActor->mSubObj98);
+        f32 dt = simGetLeafDist7B0(mActor->mSubObj98);
         ((CSchedule*)effect)->Update(dt);
         ((CSchedule*)effect)->ReleaseAllItems();
     }

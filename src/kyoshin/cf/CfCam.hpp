@@ -77,7 +77,6 @@ extern "C" void nopFunc(void*);                     // retail 0x80059C74 (no-op 
 extern "C" int cfCam_isVecNear0(const ml::CVec3* v);
 extern "C" void cfCam_zeroVec3(ml::CVec3* self);
 extern "C" float cfCam_vecLength(const ml::CVec3* v); // CfCam sibling (retail 0x8006C558): `b PSVECMag` tail call
-extern "C" void subVec3f(f32* out, const f32* a, const f32* b); // vec3 subtract out = a - b (retail 0x8004CB80)
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b); // sin wrapper; CfCam call sites pass 2 args (retail 0x8004D2D8)
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
 // frameDriver cross-TU imports (flat retail names).
@@ -115,7 +114,6 @@ extern "C" {
 void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b);      // in-unit (retail 0x800711B0)
 ml::CVec3* normVec3(ml::CVec3* vec);            // retail 0x8004D260 (normalize)
 void scaleVec3f(float* destination, const float* source, float scale); // retail 0x8004BE34
-void addVec3f(float* destination, const float* source);              // retail 0x8004BE10
 f32 sinAnimFIdx(f32 angle);                        // retail 0x8004D300 (SinFIdx wrapper)
 f32 cosAnimFIdx(f32 angle);                        // retail 0x8004D30C (CosFIdx wrapper)
 void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, f32* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
@@ -177,7 +175,6 @@ int cfCam_histCount(const Vec* hist);            // CfCam sibling count (ignores
 void cfCam_copyWordB(u32* dst, const u32* src);         // CfCam sibling word copy (dst, src)
 void cfCam_copyHalf(u16* dst, const u16* src);         // CfCam sibling halfword copy (dst, src)
 
-int testAnimMoveBit(void* x);               // vec helper probe
 void noopAnimQuat(void* v);              // vec helper
 float cfCamTuneScaledVec[3];                 // .bss vec3 (retail 0x80570A2C)
 extern cf::CfCamSaveState cfCamStateBackupBuffer;                   // .bss fallback camera-state buffer

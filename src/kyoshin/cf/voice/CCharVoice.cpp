@@ -21,8 +21,6 @@ extern char*       sVoicePathTemplates[2]; // voice path template pair (path, nu
 // ---------------------------------------------------------------
 extern "C" {
 
-    s32   MenuSnd_QuerySlotLive_89A04(const char*);                        // archive-voice busy check
-    s32   MenuSnd_TryPlayGated_97A0(const char*, float, s32);            // start archive voice
     s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
     void  CfSoundMan_WriteSlotParam(u16, CVoicePos*);                    // update battle sound position
 
@@ -279,7 +277,7 @@ extern "C" bool playGated(cf::CCharVoice* voice, float volume,
         *((char*)((u32)voice->mField34 + (u32)voice) + 0x13) = '0' + c;
         *((char*)((u32)voice->mField34 + (u32)voice) + 0x14) = '0' + d;
 
-        s32 h = MenuSnd_TryPlayGated_97A0(voice->mFileName, sndLevel, 1);
+        s32 h = MenuSnd_TryPlayGated_97A0(voice->mFileName, 1, sndLevel);
         voice->mSoundHandle = h;
 
         if (h != -1) {

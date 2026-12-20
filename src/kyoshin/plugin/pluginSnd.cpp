@@ -13,10 +13,6 @@
 // header declares these yet -- kept as extern "C" like the sibling plugin
 // TUs, e.g. pluginHelp.cpp).
 // ---------------------------------------------------------------------------
-extern "C" {
-    extern s32 MenuSnd_QuerySlotLive_89A04(s32 index);                        // sound-slot busy check
-    extern s32 MenuSnd_TryPlayGated_97A0(const char* name, float vol, s32 flag);  // play archive voice
-}
 
 // Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A
 // u16 flag word is touched by playSeCommon.
@@ -214,7 +210,7 @@ int playVoice(VMThread* pThread) {
     } else {
         buf.clear();
     }
-    MenuSnd_TryPlayGated_97A0(buf.mString, 0.0f, 1);
+    MenuSnd_TryPlayGated_97A0(buf.mString, 1, 0.0f);
     return 0;
 }
 
@@ -247,7 +243,7 @@ int stopVoice(VMThread* pThread) {
 
 // Script command: wait until the currently playing voice has stopped.
 int waitVoice(VMThread* pThread) {
-    if (MenuSnd_QuerySlotLive_89A04(0) == 0) {
+    if (MenuSnd_QuerySlotLive_89A04(nullptr) == 0) {
         vmWaitModeSet(pThread);
     }
     return 0;

@@ -105,6 +105,8 @@ struct MineMsgRing {
     u32 mCapacity;         // 0x48C  (= 16)
 };
 
+struct MineDrop;
+
 namespace cf {
 
 class CfMapMineManager {
@@ -157,7 +159,15 @@ public:
         }
     }
 
+    void ReleasePoints();
+    int FillPointFromRow(u32 rowId, MinePoint* pt, int isNew);
+    int RespawnPoint(MinePoint* pt);
+    int DropItem(MinePoint* pt, MineDrop* item, u8* outFlag);
+    void UpdatePoint(MinePoint* pt);
+    void UpdateMsgRing();
+    void UpdateAll();
     void ScanPoints();
+    void PlayCollectSfx(u32 kind, void* pos);
 
     f32 mTime;                    // 0x000
     reslist<MinePoint> mPoints;   // 0x004  (0x40 bytes -> ends at 0x44)
@@ -166,7 +176,3 @@ public:
 };
 
 }  // namespace cf
-
-// Manager entry points called by the object-manager singleton (retail C linkage).
-extern "C" void mineReleasePoints(cf::CfMapMineManager* self);
-extern "C" void mineUpdateAll(cf::CfMapMineManager* self);

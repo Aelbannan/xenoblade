@@ -95,9 +95,9 @@ CScn::CScn() {
     unk_3E9 = 0;
 }
 
-extern "C" {
-CScn* lbl_eu_80665908;
-}
+// Scene the current draw pass belongs to (set around CScnRootNw4r draws and
+// while a scene runs its work events).
+CScn* sCurrentScene;
 
 void CScn::addRenderCB(IScnRender* cb, u32 prio, u32 flag) {
     mRenderCBs[mRenderCBCount].cb = cb;
@@ -158,7 +158,7 @@ void CScn::Draw() {
             (s16)mCamWork->mCamId);
         if (view == CView::getCurrentView()) {
             if (unk_3E4 == 0) {
-                lbl_eu_80665908 = this;
+                sCurrentScene = this;
 
                 if (unk_3E5 != 0) {
                     if (unk_3E6 != 0) {
@@ -174,7 +174,7 @@ void CScn::Draw() {
                     i += 1;
                 }
 
-                lbl_eu_80665908 = 0;
+                sCurrentScene = 0;
                 unk_3E8 = 1;
                 mRoot->AttachQueued();
             }
@@ -389,10 +389,10 @@ bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();
 }
 void Scn_SetCurrentScene(CScn* scene) {
-    lbl_eu_80665908 = scene;
+    sCurrentScene = scene;
 }
-extern "C" CScn* Scn_GetCurrentScene() {
-    return lbl_eu_80665908;
+CScn* Scn_GetCurrentScene() {
+    return sCurrentScene;
 }
 void CamMan_EvalScript0_B3FC();
 void CamMan_EvalScript_B408();

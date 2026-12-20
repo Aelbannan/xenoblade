@@ -13,6 +13,7 @@
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
+#include "monolib/effect/code_804CC2B8.hpp"  // EffFxInitStructLinks / EffFxReleaseScene
 #include "monolib/effect/code_804DB938.hpp"  // CEVec3LerpPS / CEVec4LerpPS
 
 #include "monolib/math/CVec3.hpp"
@@ -84,13 +85,12 @@ extern void* spEffectNodeWork; // .sbss pointer slot (4 bytes)
 struct CResEntry;
 void SchedRes_ZeroEntry(CResEntry* pEntry);
 
-// Destructor of the static schedule-resource manager (object at 0x804DF068):
-// release the two heap arrays and the MemManager block, then zero the object.
-// extern "C" keeps the symbol/reloc name matching retail (__dt__804DF068).
+// Release one schedule-resource entry (dtk placeholder name __dt__804DF068):
+// free its lookup arrays and the MemManager block, then zero the entry.
 // Definition sits below SchedRes_ReleaseEntries so MWCC's same-TU IPA cannot prove it
 // leaves the pool globals untouched (retail reloads them per iteration).
 struct CResEntry;
-extern "C" void __dt__804DF068(CResEntry* entry);
+void SchedRes_ReleaseEntry(CResEntry* entry);
 
 // Lookup-table object shared by SchedRes_LookupKeyIndexed / SchedRes_ResetAnimViaTable / SchedRes_FindValueByKey
 // (SchedRes_EntryByIndex reads the same object's res-table pointer at +0x10).
@@ -122,7 +122,7 @@ struct SchedResData {
 
 // One 0x18-byte schedule-resource entry: the bound resource data (key at
 // 0x04) plus the lookup tables built from its chunk chain by
-// __dt__804DEDCC: {value,key} node pairs at 0x08, model ResFiles at 0x0C and
+// SchedRes_BindEntry: {value,key} node pairs at 0x08, model ResFiles at 0x0C and
 // the res-table chunk at 0x10.
 struct CResEntry {
     u8 mField00;                     // 0x00
@@ -302,7 +302,7 @@ void* SchedRes_AllocEntries(u32 size, u32 count) {
 }
 
 #pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink __dt__804DEDCC and break extab-gate
+#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
 void SchedRes_ZeroEntry(CResEntry* pEntry) {
     pEntry->mField00 = 0;
     pEntry->mCount = 0;
@@ -314,16 +314,14 @@ void SchedRes_ZeroEntry(CResEntry* pEntry) {
 }
 #pragma pop
 
-// Element destructor placeholder: retail callers test a nonzero
-// "destroyed" result. extern "C" keeps the symbol/reloc name matching
-// retail (__dt__804DEDCC); definition sits below SchedRes_FindOrClaim so MWCC's
-// same-TU IPA cannot inline it into the free-slot scan.
-// Resource-chain manager (retail symbol __dt__804DEDCC): allocates the
+// Bind a resource to an entry (dtk placeholder name __dt__804DEDCC; not a
+// destructor). The definition sits below SchedRes_FindOrClaim so MWCC's
+// same-TU IPA cannot inline it into the free-slot scan. Allocates the
 // entry's node/index arrays from the resource descriptor's count bytes,
 // walks the chunked resource chain at entry+0x20 building free lists,
 // then conditionally tears down. Returns 0 only on full teardown.
 struct SchedResData;
-extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit);
+int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit);
 
 // True when a live entry in the `n`-entry table `p` already holds `key`
 // (retail inlines this scan as a bool-returning helper: li 1 / li 0 + test).
@@ -352,7 +350,7 @@ s32 SchedRes_FindOrClaim(void* key) {
     flagBit = (u32)(-flagBit | flagBit) >> 31;
     for (s32 i = 0; i < n; i++, p++) {
         if (p->mKey == 0) {
-            if (__dt__804DEDCC(p, (SchedResData*)key, (u32)flagBit) != 0) {
+            if (SchedRes_BindEntry(p, (SchedResData*)key, (u32)flagBit) != 0) {
                 sSchedResLiveCount[0]++;
                 return 1;
             }
@@ -363,7 +361,7 @@ s32 SchedRes_FindOrClaim(void* key) {
 }
 
 #pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink __dt__804DEDCC and break extab-gate
+#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
 // Free the entry's lookup arrays and, while the MEM1 heap is active, its
 // resource block; then clear every field (same stores as SchedRes_ZeroEntry).
 static inline void SchedRes_FreeEntry(CResEntry* entry) {
@@ -397,7 +395,7 @@ static inline void SchedRes_FreeEntry(CResEntry* entry) {
 // = res table, 3 = node, 4 = model ResFile, optionally followed by a type-5
 // chunk that is skipped). An entry that ends up with nothing to look up is
 // freed again; returns 1 only when it was kept.
-extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) {
+int SchedRes_BindEntry(CResEntry* entry, SchedResData* res, u32 flagBit) {
     if (res == NULL) {
         return 0;
     }
@@ -485,7 +483,7 @@ s32 SchedRes_ReleaseEntries(void* key) {
                 (u32)(-p->mHeapFlag | p->mHeapFlag) >>
                         31 ==
                     flagBit) {
-                __dt__804DF068(p);
+                SchedRes_ReleaseEntry(p);
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
                 }
@@ -499,7 +497,7 @@ s32 SchedRes_ReleaseEntries(void* key) {
                 (u32)(-e->mHeapFlag | e->mHeapFlag) >>
                         31 ==
                     flagBit) {
-                __dt__804DF068(e);
+                SchedRes_ReleaseEntry(e);
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
                 }
@@ -512,8 +510,8 @@ s32 SchedRes_ReleaseEntries(void* key) {
 
 // Definition moved below SchedRes_ReleaseEntries (see prototype above).
 #pragma push
-#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink __dt__804DEDCC and break extab-gate
-extern "C" void __dt__804DF068(CResEntry* entry) {
+#pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink SchedRes_BindEntry and break extab-gate
+void SchedRes_ReleaseEntry(CResEntry* entry) {
     SchedRes_FreeEntry(entry);
 }
 #pragma pop
@@ -591,8 +589,8 @@ void SchedRes_AllocElemTables(u32 count) {
 }
 
 
-// Release the schedule-resource arrays (element dtor).
-void __dt__804DF744() {
+// Release the schedule-resource element arrays (dtk placeholder name __dt__804DF744).
+void SchedRes_FreeElemTables() {
     CSchedElem14* p1 = spSchedElemArray;
     sSchedElemArray = 0;
     if (p1) {
@@ -641,8 +639,6 @@ extern CEffectPool sEffectPool;
 
 // Effect-node pool at sEffectNodePool (node stride 0x338), looked up via
 // SchedNode_FetchByIndex(index). Cross-TU callers treat nodes as EffectNode*.
-// Effect-node initializer (effect/code_804CC2B8.cpp).
-void EffFxInitStructLinks(EffectScene* self);
 
 struct CEffectNodePool {
     EffectScene* mBase;    // 0x00: node array
@@ -987,9 +983,6 @@ s32 SchedNode_ClaimActivate(const EffSrc3* src) {
     return node->mIndex;
 }
 
-// Import: effect-node pool element destructor (monolib/src/effect/
-// code_804CC2B8.cpp, retail symbol __dt__804CC2E4).
-extern "C" void __dt__804CC2E4(EffectScene* node);
 
 // Release-by-index worker (s32 pool index; see SchedItem_ReleaseIndex).
 static void SchedNode_ReleaseIndex(s32 index) {
@@ -998,7 +991,7 @@ static void SchedNode_ReleaseIndex(s32 index) {
     }
     if (sEffectNodePool.mCount > index) {
         sEffectNodePool.mLastHandle = index;
-        __dt__804CC2E4(&sEffectNodePool.mBase[index]);
+        EffFxReleaseScene(&sEffectNodePool.mBase[index]);
         if (sEffectNodePool.mField08 > 0) {
             sEffectNodePool.mField08--;
         }

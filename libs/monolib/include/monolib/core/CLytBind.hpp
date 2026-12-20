@@ -2,27 +2,55 @@
 
 #include <types.h>
 #include "monolib/math/CMat34.hpp"
+#include "monolib/math/CVec3.hpp"
 
-// Layout/anim bind object (0x48 bytes). Binds a transform source (a layout
-// pane or an anim player) and caches the resolved matrix. Driven by the
-// lytBind* helpers in core/code_804EE558.cpp (which still carries a private
-// copy of this layout); embedded twice in every effect object
-// (CEffectObj::mLink0 / mLink1).
-struct CBindPane;
-struct CAnim;        // anim resource (virtual interface, core/code_804F0258.cpp)
-struct CAnimPlayer;  // resolved anim player (core/code_804F0258.cpp)
+class IEffectAct;
+struct CSchedule;
+struct EffectScene;
+namespace nw4r {
+namespace math {
+struct MTX34;
+} // namespace math
+} // namespace nw4r
 
-// Animation player reference embedded in the bind object (0x0C bytes); same
-// layout as the one driven by DbgBindAnimPlayer/attachAnim (code_804F0258).
+// Effect-act joint reference (0x0C): an effect act, the joint name it is
+// looked up by (IEffectAct::EffectActNw4rFindActGated) and the resolved joint
+// matrix. The out-of-line ctor and the four helpers are core/code_804F0258.cpp
+// (retail keeps them together right after DbgZeroTriple's address).
 struct CAnimPlayerRef {
-    CAnim* mAnim;         // 0x00
-    u32 mId;              // 0x04
-    CAnimPlayer* mPlayer; // 0x08
+    CAnimPlayerRef();
+
+    void bind(IEffectAct* act, const char* name);
+    void attach(IEffectAct* act);
+    bool getRotMtx(nw4r::math::MTX34* out);
+    s32 getPos(ml::CVec3* out) const;
+
+    IEffectAct* mAct;         // 0x00
+    const char* mName;        // 0x04
+    nw4r::math::MTX34* mMtx;  // 0x08
 };
 
+// Layout/effect bind object (0x48 bytes). Binds a transform source - its
+// schedule's world matrix, the scene camera, an explicit EffectScene matrix or
+// an effect-act joint - according to a type code and caches the resolved
+// matrix. Driven by the helpers in core/code_804EE558.cpp; embedded twice in
+// every effect object (CEffectObj::mLink0 / mLink1) and trail (CETrail), once
+// in EffectScene.
 struct CLytBind {
+    CLytBind() {}
+
+    void setup(CSchedule* sched, s32 type, const char* name, bool flag);
+    void refreshPlayer();
+    void refreshMatrix(EffectScene* src);
+    void refreshTrans(EffectScene* src);
+    bool canResolveTarget();
+
+    // Translation column of the bound matrix. Trail_UpdateGeom loads it z, y, x
+    // (CVec3 ctor arguments, evaluated right to left) into one by-value result.
+    ml::CVec3 getTrans() const { return ml::CVec3(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]); }
+
     s32 mType;              // 0x00
-    CBindPane* mPane;       // 0x04
+    CSchedule* mSchedule;   // 0x04
     u8 mFlag;               // 0x08
     u8 mPad09[3];
     CAnimPlayerRef mPlayer; // 0x0C

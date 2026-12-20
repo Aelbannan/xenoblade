@@ -4,31 +4,32 @@
 #include "monolib/monolib_types.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/work/CWorkThread.hpp"
+#include "monolib/math/CRect16.hpp"
 
 class CProc;
 class CView;
 class CDesktop;
 class CViewFrame;
 
-// name-guess: CViewRootPool (no RTTI; retail dtor us 0x80444A1C resets mUsed/mList).
+// name-guess: CViewRootPool. Fixed 32-entry ring of scissor rects (same
+// layout as CMsgParamRing: inline storage, array pointer, front, size,
+// capacity). No RTTI; retail dtor us 0x80444A1C resets mSize/mFront.
 struct CViewRootPool {
     CViewRootPool(u32 capacity);
     ~CViewRootPool() {
-        mUsed = 0;
-        mList = nullptr;
+        mSize = 0;
+        mFront = 0;
     }
 
-    bool empty() const { return mUsed == 0; }
-    void pop() { if (!empty()) --mUsed; }
+    bool empty() const { return mSize == 0; }
+    void pop() { if (!empty()) --mSize; }
 
-    _reslist_node<CWorkThread*> mSentinel;
-    u8 pad0[0x100 - sizeof(_reslist_node<CWorkThread*>)];
-    _reslist_node<CWorkThread*>* mStartNodePtr;
-    _reslist_node<CWorkThread*>* mList;
-    u32 mUsed;
+    ml::CRect16 mEntries[0x20];
+    ml::CRect16* mArrayPtr;
+    s32 mFront;
+    u32 mSize;
     s32 mCapacity;
 };
-
 class CViewRoot : public CWorkThread {
 public:
     inline CViewRoot(const char* pName, CWorkThread* pParent);
@@ -50,6 +51,7 @@ public:
     static void renderView();
     static CView* getFullScreenView();
     static CView* getView(WORK_ID id);
+    static CView* getRootView(CView* view);
     void pushScissorRects(void* a, void* b, void* c);
     void popScissorRects();
 
@@ -66,4 +68,3 @@ public:
     void pushScissorRects(void* b, void* c);
 };
 
-extern "C" void cacheScissor__8CGXCacheFPvPvPv(void* self, void* a, void* b, void* c);

@@ -58,6 +58,8 @@ public:
     void setZCompareMD(int param1, int param2);
     void setZWriteMode(int param1, int param2);
     void setAlphaBlend(int param1, int param2);
+    void setZCompLoc(int param1, int param2);
+    void setColorUpdate(int param1, int param2);
     void setTevColorNo(const ml::CCol4& color, int flag);
     void setTevColorTx(const ml::CCol4& color, int flag);
     void setDirectColA(int param);

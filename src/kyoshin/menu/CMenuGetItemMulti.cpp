@@ -2460,7 +2460,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 u32 nib = (entry->field_00 >> 16) & 0xF;
                 u16 cat = nib != 0 ? nib : BdatGetItemType(id);
                 if (GetItemMulti_CanStoreItem(id, cat)) {
-                    CItemData_lookupOrAlloc((CItemData*)entry, 0);
+                    ((CItemData*)entry)->lookupOrAlloc(0);
                     mVisibleEntries[i] = 0;
                     UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
                 }
@@ -2521,7 +2521,7 @@ void CMenuGetItemMulti::PruneEntries() {
             return;
         }
         if (mPaneVisible[(s8)mMaxVisibleItems] == 0) {
-            CItemData_lookupOrAlloc((CItemData*)entry, 0);
+            ((CItemData*)entry)->lookupOrAlloc(0);
             mVisibleEntries[(s8)mMaxVisibleItems] = 0;
             UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
             RefreshList();

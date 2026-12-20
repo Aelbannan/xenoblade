@@ -4,7 +4,6 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"  // MenuSnd_SilenceByName_8986C
-extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index);
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"

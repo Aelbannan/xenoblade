@@ -31,7 +31,7 @@ extern "C" long __ptmf_test(void* ptmf);
 struct CfNandEvent {
     u32 mWord;    // 0x0: payload word
     u32 mTag;     // 0x4: event tag
-    u32 mPayload; // 0x8 (copied to CfNandPendingEvent::mPayload by NandFlushEvts)
+    void* mPayload; // 0x8: data buffer (copied to CfNandPendingEvent::mPayload by NandFlushEvts)
     u16 mType;    // 0xC (copied to CfNandPendingEvent::mType)
     u8  mSubtype; // 0xE (copied to CfNandPendingEvent::mSubtype; save-slot index in the file name)
     u8  mFlag;    // 0xF (copied to CfNandPendingEvent::mFlag)
@@ -42,7 +42,7 @@ struct CfNandEvent {
 
     // Full-field ctor: lets a call argument materialize directly into the
     // by-value parameter's invisible-reference slot.
-    CfNandEvent(u32 w, u32 tag, u32 payload, u16 type, u8 subtype, u8 flag)
+    CfNandEvent(u32 w, u32 tag, void* payload, u16 type, u8 subtype, u8 flag)
         : mWord(w), mTag(tag), mPayload(payload), mType(type), mSubtype(subtype),
           mFlag(flag) {}
 };
@@ -76,7 +76,7 @@ struct CfNandEventQueue {
 struct CfNandPendingEvent {
     u32 mCb;      // 0x170: raw callback dispatched when nonzero
     u32 mTag;     // 0x174
-    u32 mPayload; // 0x178
+    void* mPayload; // 0x178: data buffer of the pending event (save block / dir list)
     u16 mType;    // 0x17C (aliases CfNandManager::field_17C)
     u8  mSubtype; // 0x17E (aliases field_17E)
     u8  mFlag;    // 0x17F (aliases field_17F)
@@ -180,7 +180,7 @@ namespace cf{
 
         // Push one 0x10-byte request onto the manager's event ring.
         // Returns false when the manager has not been created yet.
-        int queueEvent(u32 word, u32 tag, u32 payload, u16 type, u8 subtype, u8 flag) {
+        int queueEvent(u32 word, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
             if (this == 0) return 0;
             CfNandEvent* slot = &mEventQueue.mRingBase[
                 (mEventQueue.mHead + mEventQueue.mTail) % mEventQueue.mSize];

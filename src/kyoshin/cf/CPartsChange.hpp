@@ -130,6 +130,7 @@ struct CPartsChangeWorkSlot {
     bool hasActor();
     CfObjectActor* ResolveLinkedObj();
     CfObjectActor* GetEnemySlotAt(u32 idx);
+    u32 GetSlotEntryAt(unsigned long idx);  // object id of slot idx
     int FindVoiceIndex(u32 key);
 
     /* 0x00 */ u32 mSlots[16][2];
@@ -401,4 +402,3 @@ public:
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 void CPartsChange_SetLoadFlag(int arg);
-void* CPartsChange_GetSlotEntryAt(void* mgr, unsigned long idx);

@@ -119,7 +119,7 @@ const ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevPos() const {
     return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mPrevPos;
 }
 
-const ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevRot() const {
+ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevRot() const {
     return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mPrevRot;
 }
 

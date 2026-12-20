@@ -13,6 +13,8 @@
 #include "monolib/effect/CERand.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/core/code_804F0258.hpp"
+#include "monolib/core/CLytBind.hpp"
+#include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -22,57 +24,26 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // === .sbss size=0x28 align=8 (zero-fill globals owned by this TU) ===
 // A68-A74: last emitted marker screen position (written by recordMarkerPos).
-extern "C" f32 sMarkerTailX = 0;
-extern "C" f32 sMarkerTailY = 0;
-extern "C" f32 sMarkerTrailX = 0;
-extern "C" f32 sMarkerTrailY = 0;
+f32 sMarkerTailX = 0;
+f32 sMarkerTailY = 0;
+f32 sMarkerTrailX = 0;
+f32 sMarkerTrailY = 0;
 // Retail object spans 8 bytes; only the leading flag byte is accessed.
-extern "C" u8 sGradientRampInitFlag[8] = {0};
+u8 sGradientRampInitFlag[8] = {0};
 // Retail layout: A80 is an 8-byte align-8 object and A8A spans 6 bytes; the
 // code only ever touches the leading flag byte.
-extern "C" u8 sDefaultQuadInitFlag[8] __attribute__((aligned(8))) = {0}; // gradient table init flag (+retail tail pad)
-extern "C" u8 sTexScaleInitFlag = 0; // tex-scale param table init flag
-extern "C" u8 sDefaultMatrixInitFlag = 0;
+u8 sDefaultQuadInitFlag[8] __attribute__((aligned(8))) = {0}; // gradient table init flag (+retail tail pad)
+u8 sTexScaleInitFlag = 0; // tex-scale param table init flag
+u8 sDefaultMatrixInitFlag = 0;
 // Retail A8A is a 6-byte object (flag + 5 anonymous tail bytes); MWCC
 // force-aligns any >=2-byte .sbss object to 4, so the tail is modeled as
 // separate 1-byte globals (CLODCacheManagerS retail-tail recipe).
-extern "C" u8 sCacheViewInitFlag = 0;   // cache view init flag
-extern "C" u8 lbl_eu_80665A8B_pad = 0;
-extern "C" u8 lbl_eu_80665A8C_pad = 0;
-extern "C" u8 lbl_eu_80665A8D_pad = 0;
-extern "C" u8 lbl_eu_80665A8E_pad = 0;
-extern "C" u8 lbl_eu_80665A8F_pad = 0;
-
-
-
-extern "C" {
-
-
-void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32* rgba,
-                   s32 boundFlag, const void* mtxSrc, f32 alpha, f32 alphaMax);
-void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
-                   TexMtxSrc* ctx);
-void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top);
-void pushProjMtx(s32 update, f32 bottom, f32 top);
-void DbgSetTevSwapMode(s32 mode);
-// Gradient-shaded textured quad emitter worker (called from drawGradBands).
-// Defined below, after its helpers.
-void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos,
-                   const f32* gradDir, const f32* uvOrigin, const f32* color,
-                   int boundFlag, int flag, TexMtxSrc* mtxCtx, u8 mode);
-struct TexScaleParam;
-ml::CMat34* getTexMtx(int update, TexScaleParam* params);
-void DbgSetPerspectiveProj(CScn* src);
-
-
-// .bss tables shared with code_804EE558.cpp (defined there).
-extern f32 sMarkerGradientRamp[12];
-extern f32 sDefaultDrawQuad[4];
-extern f32 sTexScaleParams[4];
-extern f32 sTexScaleMatrix[12];
-extern f32 sTexScaleOutput[4];
-}
-
+u8 sCacheViewInitFlag = 0;   // cache view init flag
+u8 lbl_eu_80665A8B_pad = 0;
+u8 lbl_eu_80665A8C_pad = 0;
+u8 lbl_eu_80665A8D_pad = 0;
+u8 lbl_eu_80665A8E_pad = 0;
+u8 lbl_eu_80665A8F_pad = 0;
 
 // GX cache device state: signed viewport extents at +0x4bc/+0x4be feed the
 // gradient aspect-ratio computation in emitGradQuad.
@@ -564,9 +535,8 @@ static inline u32 floatBits(f32 f) {
 // The FIFO pointer is deliberately non-volatile: retail relies on MWCC being
 // free to schedule the word/byte stores (they all target the same FIFO window
 // and hardware consumes them in issue order).
-void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32* rgba,
-                   s32 boundFlag, const void* mtxSrc, f32 alpha, f32 alphaMax) {
-    CDrawCtx* draw = static_cast<CDrawCtx*>(drawCtx);
+void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const f32* rgba,
+                     s32 boundFlag, TexMtxSrc* mtxSrc, f32 alpha, f32 alphaMax) {
     const f32 zero = 0.0f;
 
     // Framebuffer dims: height first, then width, each via its own
@@ -701,7 +671,7 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     if (mtxSrc == NULL) {
         GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x3c, GX_FALSE, 0x7d);
     } else {
-        TexMtxSrc* ctx = (TexMtxSrc*)mtxSrc;
+        TexMtxSrc* ctx = mtxSrc;
         const f32 zc = 0.0f;
         ctx->mMtx[0][0] = ctx->mScale.x;
         ctx->mMtx[0][1] = zc;
@@ -779,110 +749,60 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     }
 }
 
-void DbgZeroTriple(void* obj) {
-    u32* words = (u32*)obj;
-    words[2] = 0;
-    words[0] = 0;
-    words[1] = 0;
+CAnimPlayerRef::CAnimPlayerRef() {
+    mMtx = NULL;
+    mAct = NULL;
+    mName = NULL;
 }
 
-// Animation-player handle: the bound anim object, its id, and the player
-// (world matrix) that v13() fetches for that id.
-struct CAnim;
-// The player is a 4x4 row-major matrix; its translation column
-// ([0][3], [1][3], [2][3]) is the position getPos() copies out.
-struct CAnimPlayer {
-    f32 m[4][4];
-};
-
-struct CAnimPlayerRef {
-    CAnim* mAnim;         // 0x00
-    u32 mId;              // 0x04
-    CAnimPlayer* mPlayer; // 0x08
-};
-
-// Virtual dispatch target: v_i at vptr offset 8+4*i (MWCC RTTI header, the
-// retail vptr points at the symbol start). Only slots 13 (0x3c) and 23
-// (0x64) are actually called from this TU.
-struct CAnim {
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual void v7() = 0;
-    virtual void v8() = 0;
-    virtual void v9() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual CAnimPlayer* v13(u32 id) = 0; // vptr + 0x3c: fetch player for id
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual bool v22() = 0; // vptr + 0x60: anim update/validity check
-    virtual bool v23() = 0; // vptr + 0x64: player availability check
-};
-
-extern "C" void DbgBindAnimPlayer(CAnimPlayerRef* player, CAnim* anim, u32 id) {
-    player->mAnim = anim;
-    player->mId = id;
-    player->mPlayer = 0;
-    if (anim != 0 && id != 0) {
-        if (anim->v23()) {
-            player->mPlayer = player->mAnim->v13(player->mId);
+void CAnimPlayerRef::bind(IEffectAct* act, const char* name) {
+    mAct = act;
+    mName = name;
+    mMtx = NULL;
+    if (act != NULL && name != NULL) {
+        if (act->EffectActNw4rHasDirectAct()) {
+            mMtx = mAct->EffectActNw4rFindActGated(mName);
         }
     }
 }
 
-extern "C" void attachAnim(CAnimPlayerRef* self, CAnim* anim) {
-    if (self->mAnim != anim) {
-        u32 id = self->mId;
-        self->mAnim = anim;
-        self->mPlayer = 0;
-        if (anim != 0 && id != 0 && anim->v23()) {
-            self->mPlayer = self->mAnim->v13(self->mId);
+void CAnimPlayerRef::attach(IEffectAct* act) {
+    if (mAct != act) {
+        const char* name = mName;
+        mAct = act;
+        mMtx = NULL;
+        if (act != NULL && name != NULL && act->EffectActNw4rHasDirectAct()) {
+            mMtx = mAct->EffectActNw4rFindActGated(mName);
         }
     }
-    if (self->mPlayer == 0 && self->mAnim != 0 && self->mId != 0) {
-        if (self->mAnim->v23()) {
-            self->mPlayer = self->mAnim->v13(self->mId);
+    if (mMtx == NULL && mAct != NULL && mName != NULL) {
+        if (mAct->EffectActNw4rHasDirectAct()) {
+            mMtx = mAct->EffectActNw4rFindActGated(mName);
         }
     }
 }
-
-// nw4r math/db helpers (retail plain symbols).
-
-
 
 // The FSqrt warning strings live in CActParamAnim's retail .data pool; local
 // string literals here would add a new .rodata section to this TU.
 
 namespace nw4r {
 namespace math {
-struct MTX34;
 MTX34* MTX34RotAxisFIdx(MTX34* pMtx, const VEC3* pAxis, f32 fidx);
 } // namespace math
 } // namespace nw4r
 
-// Extract the rotation axis/angle of the bound player's world matrix into
-// `out`, renormalizing degenerate basis columns first. The copy target is a
-// flat 12-float block addressed by column (mat[i], mat[4+i], mat[8+i]).
-extern "C" bool getAnimRotMtx(CAnimPlayerRef* self, nw4r::math::MTX34* out) {
-    if (self->mPlayer == 0) return false;
+// Rotation of the bound joint matrix as an axis/angle MTX34, renormalizing
+// degenerate basis columns first (when the act reports itself in range). The
+// copy target is a flat 12-float block addressed by column (mat[i], mat[4+i],
+// mat[8+i]).
+bool CAnimPlayerRef::getRotMtx(nw4r::math::MTX34* out) {
+    if (mMtx == NULL) return false;
 
     f32 angle;
     ml::CVec3 axis;
-    if (self->mAnim->v22()) {
+    if (mAct->EffectActNw4rCheckRange()) {
         f32 mat[12];
-        CAnimPlayer* p = self->mPlayer;
+        nw4r::math::MTX34* p = mMtx;
         for (int i = 0; i < 3; i++) {
             ml::CVec3 col;
             col.x = p->m[0][i];
@@ -907,16 +827,16 @@ extern "C" bool getAnimRotMtx(CAnimPlayerRef* self, nw4r::math::MTX34* out) {
         }
         reinterpret_cast<ml::CMat34*>(&mat)->getRotAxis(axis, &angle);
     } else {
-        reinterpret_cast<ml::CMat34*>(self->mPlayer)->getRotAxis(axis, &angle);
+        reinterpret_cast<ml::CMat34*>(mMtx)->getRotAxis(axis, &angle);
     }
     nw4r::math::MTX34RotAxisFIdx(out, axis, 40.743664f * angle);
     return true;
 }
 
-extern "C" s32 getAnimPos(const CAnimPlayerRef* player, ml::CVec3* out) {
-    if (player->mPlayer == 0) return 0;
-    const CAnimPlayer* p = player->mPlayer;
-    // Translation column of the player's world matrix.
+s32 CAnimPlayerRef::getPos(ml::CVec3* out) const {
+    if (mMtx == NULL) return 0;
+    const nw4r::math::MTX34* p = mMtx;
+    // Translation column of the joint matrix.
     f32 z = p->m[2][3];
     f32 y = p->m[1][3];
     f32 x = p->m[0][3];
@@ -1024,9 +944,8 @@ void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material,
 // FIFO. mode < 0 draws an untextured gradient quad; mode >= 0 draws a
 // textured quad whose second texcoord either uses the shared matrix (ctx ==
 // NULL) or a transform rebuilt in place from ctx's source floats.
-void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
-                   TexMtxSrc* ctx) {
-    CDrawCtx* draw = static_cast<CDrawCtx*>(drawCtx);
+void drawTexQuad(s32 texMap, CDrawCtx* draw, const DrawQuad* quad, s16 mode,
+                 TexMtxSrc* ctx) {
     // Two distinct zero locals: MWCC keeps both live in f31/f29 across the
     // whole body and uses them for the register-sourced FIFO stores.
     const f32 zA = 0.0f;
@@ -1162,95 +1081,6 @@ void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
         }
     }
 }
-void drawTexQuad(s32 texMap, void* drawCtx, const void* quadData, s32 mode,
-                   const void* mtxSrc) {
-    CDrawCtx* draw = static_cast<CDrawCtx*>(drawCtx);
-    const DrawQuad* quad = static_cast<const DrawQuad*>(quadData);
-    const f32 zero = 0.0f;
-
-    GXRenderModeObj* rmode = CDeviceVI::getRenderModeObj();
-    f32 fbH = (f32)(rmode->efbHeight);
-    f32 fbW = (f32)(rmode->fbWidth);
-    pushProjMtx(1, fbH, fbW);
-
-    Mtx mtxId;
-    PSMTXIdentity(mtxId);
-    GXLoadPosMtxImm(mtxId, 0);
-    GXSetCurrentMtx(0);
-
-    GXTexObj* tex = draw->mTexObj;
-    GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
-    GXSetZMode(GX_FALSE, (GXCompare)7, GX_FALSE);
-    GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, GX_LO_CLEAR);
-    GXLoadTexObj(tex, (GXTexMapID)texMap);
-
-    if (mode < 0) {
-        // Untextured gradient path: tint comes from the quad position scaled
-        // by the ramp constant, packed to bytes.
-        GXColor col;
-        col.r = (u8)(s32)(quad->x * 255.0f);
-        col.g = (u8)(s32)(quad->y * 255.0f);
-        col.b = (u8)(s32)(quad->z * 255.0f);
-        col.a = (u8)(s32)(quad->field_0xc * 255.0f);
-
-        GXSetNumTexGens(1);
-        GXSetNumTevStages(1);
-        ml::CMat34* texMtx = getTexMtx(1, NULL);
-        GXLoadTexMtxImm(texMtx->m, 0x1e, GX_MTX_2x4);
-        GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
-        GXSetNumChans(1);
-        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, (GXColorSrc)1, (GXColorSrc)0, GX_LIGHT_NULL,
-                      GX_DF_NONE, (GXAttnFn)2);
-        GXSetChanMatColor(GX_COLOR0A0, col);
-        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, (GXTexMapID)texMap, GX_COLOR0A0);
-        GXSetTevOp(GX_TEVSTAGE0, (GXTevMode)0);
-
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGB8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_CLR0, GX_INDEX8);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
-
-        GXBegin((GXPrimitive)0xA0, GX_VTXFMT0, 5);
-        // Vertex 1
-        WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero;
-        WGPIPE.f = fbH; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = 1.0f;
-        // Vertex 2
-        WGPIPE.f = zero; WGPIPE.f = fbW; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = 1.0f;
-        WGPIPE.f = fbH; WGPIPE.f = fbW; WGPIPE.f = zero; WGPIPE.f = zero;
-        // Vertex 3
-        WGPIPE.f = 1.0f; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero;
-        WGPIPE.f = fbH; WGPIPE.f = zero;
-        // Vertex 4
-        WGPIPE.f = 1.0f; WGPIPE.f = 1.0f; WGPIPE.f = zero; WGPIPE.f = fbW;
-        WGPIPE.f = zero; WGPIPE.f = fbH; WGPIPE.f = zero;
-        // Vertex 5
-        WGPIPE.f = 1.0f; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero;
-    }
-
-    // Common/textured path: reconfigure and emit the textured quad strip.
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGB8, 0);
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_CLR0, GX_INDEX8);
-    GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-    GXSetVtxDesc(GX_VA_TEX1, mode < 0 ? GX_NONE : GX_DIRECT);
-
-    GXBegin((GXPrimitive)0xA0, GX_VTXFMT0, 5);
-    WGPIPE.f = zero; WGPIPE.f = zero;
-    WGPIPE.f = zero; WGPIPE.f = zero; WGPIPE.f = zero;
-    WGPIPE.f = fbH; WGPIPE.f = zero;
-    WGPIPE.f = 1.0f;
-    WGPIPE.f = zero; WGPIPE.f = fbW;
-    WGPIPE.f = zero;
-    WGPIPE.f = 1.0f;
-    WGPIPE.f = fbH; WGPIPE.f = fbW;
-    WGPIPE.f = 1.0f; WGPIPE.f = 1.0f;
-}
-
 // Swap-mode tables indexed by mode: rows are swap table entries 0-3.
 void DbgSetTevSwapMode(s32 mode) {
     switch (mode) {
@@ -1281,7 +1111,7 @@ void DbgSetTevSwapMode(s32 mode) {
     }
 }
 
-extern "C" void DbgCopyCamProj(Mtx44 mtx, CScn* scene) {
+void DbgCopyCamProj(Mtx44 mtx, CScn* scene) {
     scene->copyProjMtx(mtx, -1);
 }
 
@@ -1316,11 +1146,6 @@ void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top) {
 // Cached texture-matrix builder: converts the GX cache viewport state into a
 // 2x4 texture transform. Refreshed only when `update` is set and the GX cache
 // has finished flushing; falls back to the identity matrix otherwise.
-struct TexScaleParam {
-    f32 x; // 0x00
-    f32 y; // 0x04
-};
-
 ml::CMat34* getTexMtx(int update, TexScaleParam* params) {
     if (sDefaultMatrixInitFlag == 0) sDefaultMatrixInitFlag = 1;
     if (sTexScaleInitFlag == 0) {
@@ -1709,7 +1534,7 @@ void DbgSetPerspectiveProj(CScn* src) {
     GXSetProjection(m, GX_PERSPECTIVE);
 }
 
-extern "C" void DbgPushPerspective(Mtx mtx){ GXSetProjection(mtx, GX_PERSPECTIVE); }
+void DbgPushPerspective(Mtx mtx){ GXSetProjection(mtx, GX_PERSPECTIVE); }
 
 // Projection updater (see getProjMatrix): refreshes the texture-scale table
 // when the cache view is valid, then builds and uploads an ortho projection
@@ -1747,4 +1572,4 @@ void pushProjMtx(s32 update, f32 bottom, f32 top) {
     GXSetProjection(m, GX_ORTHOGRAPHIC);
 }
 
-extern "C" void DbgPushOrtho(Mtx mtx){ GXSetProjection(mtx, GX_ORTHOGRAPHIC); }
+void DbgPushOrtho(Mtx mtx){ GXSetProjection(mtx, GX_ORTHOGRAPHIC); }

@@ -13,6 +13,7 @@
 #include <math.h>                           // tan
 #include "monolib/util/MemManager.hpp"      // mtl::MemManager::deallocate
 #include "monolib/math/Random.hpp"          // ml::math::mtRand
+#include "monolib/math/Utility.hpp"         // ml::degToRad / ml::sin
 #include "monolib/device/CDeviceFile.hpp"   // CDeviceFile::cancel
 #include <nw4r/g3d/g3d_scnobj.h>            // nw4r::g3d::ScnGroup (Remove at vtable+0x3C)
 #include "monolib/work/CEventFile.hpp"   // CEventFile (global) - file-event record
@@ -116,13 +117,8 @@ struct LODTexGroup {
 };
 
 
-// updateLodFrame per-type update constants (.sdata2 pool).
-extern f64 lbl_eu_8066A6E0;   // 2^52 double magic (u8 -> double conversion)
-extern const f32 lbl_eu_8066A6D8;   // scale divisor
-extern const f32 lbl_eu_8066A6C0;   // 0.0f LOD distance constant
 // One-time-initialised global scale: the byte flag gates the division
-// c11 / sLodScaleDivisor, whose result is cached in LodMemCachedScale.
-extern f32 lbl_eu_8066A70C;
+// 1.0f / sLodScaleDivisor, whose result is cached in LodMemCachedScale.
 
 
 // Recovered LODMemMan field layout.  The shared header only exposes opaque
@@ -403,7 +399,6 @@ struct LODMemManLayout {
 
 // Scene / view helpers defined in other monolib TUs.  Retail kept the plain
 // unmangled names; C linkage forces the verbatim names at the call sites.
-extern "C" CScn* Scn_GetCurrentScene();
 u32 getScnRootPtr(CScn* memMan);
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* memMan, u32 idx);
 void* getScnRoot44C(CScn* memMan);
@@ -652,7 +647,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
 
     // Per-element init pass.  The float constants are scoped to this pass:
     // retail loads them fresh here (f27 = 0.0f, f26 = 2^52 magic).
-    const f32 cZero = lbl_eu_8066A6C0;
+    f32 cZero = 0.0f;
     for (int i = 0; i < (int)bh->field_0x34; i++) {
         LODElem20* rec = field_0x4 + i;
         LODElem48* e = field_0x90 + i;
@@ -696,24 +691,17 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // constants are (re)loaded at block entry in retail order:
     // f26=E8, f27=C4, f30=C0, f31=D8, f28=D0, f29=C8.
     if (field_0xA4 != 0) {
-        const f32 cScale = 0.001f;
-        const f32 cZero2 = lbl_eu_8066A6C0;
-        const f32 cDiv = lbl_eu_8066A6D8;
-        const f64 kMul = 0.004;
-        const f64 kBase = 1.2000000476837158;
         LODDesc74* d = field_0x9C;
         LODOut48* o = (LODOut48*)field_0xC;
         for (int di = 0; di < field_0xA4; di++, d++) {
             int n1000 = (int)d->field_0x44 * 1000;
             for (int j = 0; j < d->field_0x4; j++, o++) {
                 if (d->field_0x24 & 1) {
-                    o->field_0x40 =
-                        (f32)(cScale * (f64)(u32)ml::math::mtRand(n1000));
-                    o->field_0x3C = (f32)(kBase -
-                                          kMul * (f64)(u32)ml::math::mtRand(100));
+                    o->field_0x40 = 0.001f * ml::math::mtRand(n1000);
+                    o->field_0x3C = 1.2f - 0.004 * ml::math::mtRand(100);
                 } else {
-                    o->field_0x40 = cZero2;
-                    o->field_0x3C = cDiv;
+                    o->field_0x40 = 0.0f;
+                    o->field_0x3C = 1.0f;
                 }
             }
         }
@@ -756,11 +744,11 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // Tail: reset the distance/scale state and enable flags 1|2.  Retail
     // reloads both constants here (the loop-scoped copies have died).
     u32 fl = field_0x6C | 6;
-    mFloat_7C = lbl_eu_8066A6D8;
+    mFloat_7C = 1.0f;
     field_0x70 = 0;
-    field_0xC8 = lbl_eu_8066A6C0;
-    field_0xC4 = lbl_eu_8066A6C0;
-    field_0xC0 = lbl_eu_8066A6C0;
+    field_0xC8 = 0.0f;
+    field_0xC4 = 0.0f;
+    field_0xC0 = 0.0f;
     field_0xBE = 0;
     field_0x6C = fl;
 }
@@ -828,8 +816,8 @@ void LOD::UnkClass_8046D144::resetFrameFields() {
     // first f0 consumer (+0x7C) issue a cycle before the first word store,
     // pulling it ahead of the word stores.)
     f32 v0, v1;
-    v1 = lbl_eu_8066A6C0;
-    v0 = lbl_eu_8066A6D8;
+    v1 = 0.0f;
+    v0 = 1.0f;
     field_0x4 = 0;
     field_0xC = 0;
     mCount_18 = 0;
@@ -1059,12 +1047,11 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
               + field_0x34 * field_0x34;
     field_0x38 = 1.0f / lenSq;
 
-    f32 ang = ((scale * ml::deg2rad) * 0.5f) * 40.743664f;
-    f32 s = nw4r::math::SinFIdx(ang);
+    f32 s = ml::math::sin(0.5f * ml::math::degToRad(scale));
     field_0x74 = 2.0f * s;
-    if (s - scale > 0.0f) {
-        f32 tv = tan((((s - scale) * ml::deg2rad) * 40.743664f)
-                     * 0.024543693f);
+    f32 rest = 90.0f - scale;
+    if (rest > 0.0f) {
+        f32 tv = nw4r::math::TanRad(ml::math::degToRad(rest));
         f32 t = 1.0f / tv;
         field_0x78 = nw4r::math::FSqrt(t * t + 1.0f);
     } else {
@@ -1300,7 +1287,7 @@ bool LOD::UnkClass_8046D144::isElementFlagClear(int task) {
 void LOD::UnkClass_8046D144::setElementLodLevel(int task, f32 f1) {
     LODMemManLayout* l = (LODMemManLayout*)this;
     if (!(l->field_0x6C & 1)) return;
-    u16 v = (u16)(s32)(lbl_eu_8066A70C * f1);
+    u16 v = (u16)(s32)(255.0f * f1);
     LODElem48* p48 = l->field_0x90;
     LODElem20* p20 = l->field_0x4;
     int i = 0;
@@ -1332,7 +1319,7 @@ void LOD::UnkClass_8046D144::configureShrinkTargets(f32 val, int task, int flag)
         if (l->field_0x54 != 0) *(u32*)l->field_0x54 |= 0x10;
         if (l->field_0x58 != 0) *(u32*)l->field_0x58 |= 0x10;
     }
-    f32 zero = lbl_eu_8066A6C0;
+    f32 zero = 0.0f;
     // Reloaded after the aliasing |0x10 stores above.
     flags = l->field_0x6C & ~0x600u;
     l->field_0x6C = flags;
@@ -1486,7 +1473,7 @@ f32 LOD::UnkClass_8046D144::getElementScale(int task) {
             p20++;
         }
     }
-    return lbl_eu_8066A6C0;
+    return 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -1650,7 +1637,7 @@ f32 LOD::UnkClass_8046D144::getElementCachedValue(int task) {
             p20++;
         }
     }
-    return lbl_eu_8066A6C0;
+    return 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -1695,10 +1682,10 @@ void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 f1) {
     } else {
         l->field_0x6C &= ~0x100;
     }
-    if (f1 != lbl_eu_8066A6C0) {
-        l->field_0x84 = lbl_eu_8066A6D8 / f1;
+    if (f1) {
+        l->field_0x84 = 1.0f / f1;
     } else {
-        l->field_0x84 = lbl_eu_8066A6D8;
+        l->field_0x84 = 1.0f;
     }
 }
 
@@ -1785,7 +1772,7 @@ static inline f32 LODVecLenSq(const LODVec3f* v);
 // speculatively hoists them into prologue saved regs.  scheduling-off pins
 // advances to program order and stops the hoist.
 void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
-    const f32 cZero = lbl_eu_8066A6C0;
+    f32 cZero = 0.0f;
     LODVec3f delta;
     LODVec3f work;
     for (int i = 0; i < value; i++, data += 4) {
@@ -1895,10 +1882,10 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
     if (field_0xA4 == 0) {
         return;
     }
-    const f32 cZero = lbl_eu_8066A6C0;
-    const f32 cAng = ml::deg2rad;
-    const f32 cFIdx = 40.743664f;
-    const f32 cOne = lbl_eu_8066A6D8;
+    f32 cZero = 0.0f;
+    f32 cAng = ml::deg2rad;
+    f32 cFIdx = 40.743664f;
+    f32 cOne = 1.0f;
     LODOutRec* out = (LODOutRec*)field_0xC;
     LODVec3f delta;
     LODVec3f work;
@@ -2493,14 +2480,9 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
     if (countA4 == 0) return;
     LODDesc74* desc = field_0x9C;
     LODOut48* out = (LODOut48*)field_0xC;
-    union {
-        double d;
-        u32 w[2];
-    } c;
     nw4r::math::VEC3 tmp;
-    f64 magic = lbl_eu_8066A6E0;
     f32 c0 = 0.1f;
-    f32 c11 = lbl_eu_8066A6D8;
+    f32 c11 = 1.0f;
     f32 c9 = 255.0f;
     f32 c6 = 360.0f;
     double scale = LodMemCachedScale;
@@ -2517,11 +2499,8 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
             if (!(desc->field_0x24 & 1)) {
                 f32 v;
                 if (d48->field_0x44 & 2) {
-                    // Integer byte parameter -> double via the 0x4330_0000
-                    // exponent trick, scaled and folded into the element value.
-                    c.w[1] = d48->field_0x46;
-                    c.w[0] = 0x43300000u;
-                    v = (f32)(c.d - magic) * c0 * field_0x80 + out->field_0x40;
+                    // Byte parameter, scaled and folded into the element value.
+                    v = d48->field_0x46 * c0 * field_0x80 + out->field_0x40;
                 } else {
                     v = field_0x80 + out->field_0x40;
                 }

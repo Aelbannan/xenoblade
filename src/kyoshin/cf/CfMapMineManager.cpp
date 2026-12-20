@@ -85,9 +85,9 @@ void mineResetAll() {
 // ---------------------------------------------------------------------------
 // mineReleasePoints - release every point's scene objects and reset state.
 // ---------------------------------------------------------------------------
-extern "C" void mineReleasePoints(CfMapMineManager* self) {
-    MineNode* n = self->mPoints.mStartNodePtr->mNext;
-    while (n != self->mPoints.mStartNodePtr) {
+void CfMapMineManager::ReleasePoints() {
+    MineNode* n = mPoints.mStartNodePtr->mNext;
+    while (n != mPoints.mStartNodePtr) {
         if (n->mItem.mObj0 != 0) {
             if (lookupWorkAtAddr(n->mItem.mObj0) != 0) {
                 gmFileObject(n->mItem.mObj0);
@@ -107,12 +107,12 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
 
     MineSoundTimer t;
 
-    self->mMsgs.mCount = 0;
-    self->mMsgs.mReadIdx = 0;
-    for (MineSoundTimer* snd = self->mSnd; snd != &self->mSnd[16]; snd++) {
+    mMsgs.mCount = 0;
+    mMsgs.mReadIdx = 0;
+    for (MineSoundTimer* snd = mSnd; snd != &mSnd[16]; snd++) {
         *snd = t;
     }
-    self->mTime = 0.0f;
+    mTime = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,7 +120,7 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
 // Returns (rowValue18 != 0).
 // ---------------------------------------------------------------------------
 
-int mineFillPointFromRow(CfMapMineManager* self, u32 rowId, MinePoint* pt,
+int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt,
                              int isNew) {
     BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
     const char* cols = lbl_eu_80508424;
@@ -195,7 +195,7 @@ struct MineNameBuf {
     u32 mLen;
 };
 
-int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
+int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     if (pt->mArea1E != (u8)gmGlobalFlag42 ||
         pt->mAreaSub1F != (u8)gmGlobalFlag44) {
         return 0;
@@ -279,7 +279,7 @@ void mineSnapshotActivePoints(u8* out) {
 // ---------------------------------------------------------------------------
 // minePlayCollectSfx - play a collection sound effect based on drop kind.
 // ---------------------------------------------------------------------------
-void minePlayCollectSfx(CfMapMineManager* mgr, u32 kind, void* pos) {
+void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
     int sfx = 0;
     if (kind == 4) sfx = 0xB;
     else if (kind == 5) sfx = 0xC;
@@ -300,7 +300,7 @@ void minePlayCollectSfx(CfMapMineManager* mgr, u32 kind, void* pos) {
 // ---------------------------------------------------------------------------
 // mineUpdatePoint - per-point update: timers, respawn, LOD registration.
 // ---------------------------------------------------------------------------
-void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
+void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     // Read the current area/sub ids before taking the frame delta, as in
     // the original update routine.
     u32 sub = gmGlobalFlag44;
@@ -348,20 +348,20 @@ void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
             }
         }
     }
-    mineRespawnPoint(self, pt);
+    RespawnPoint(pt);
 }
 
 // ---------------------------------------------------------------------------
 // mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
-void mineUpdateMsgRing(CfMapMineManager* mgr) {
+void CfMapMineManager::UpdateMsgRing() {
     f32 dt = CfRes_getScene()->getFrameDelta();
 
     int changed = 0;
-    s32 cnt = mgr->mMsgs.mCount;
+    s32 cnt = mMsgs.mCount;
     for (s32 i = 0; i < cnt; i++) {
         MineMsg* slot =
-            &mgr->mMsgs.mBase[(mgr->mMsgs.mReadIdx + i) % mgr->mMsgs.mCapacity];
+            &mMsgs.mBase[(mMsgs.mReadIdx + i) % mMsgs.mCapacity];
         if (slot->mTime >= 0.0f) {
             slot->mTime -= dt;
             if (slot->mTime < sMineZeroD) {
@@ -375,17 +375,17 @@ void mineUpdateMsgRing(CfMapMineManager* mgr) {
         // Pop the oldest entry: the read cursor selects the slot to hand
         // back, then advances by one modulo the ring capacity.
         MineMsg* oldSlot =
-            &mgr->mMsgs.mBase[mgr->mMsgs.mReadIdx % mgr->mMsgs.mCapacity];
+            &mMsgs.mBase[mMsgs.mReadIdx % mMsgs.mCapacity];
         CUICfManager_queueGetItemMenuById((u32)(uintptr_t)oldSlot);
         // The expiring slot is addressed from a fresh read of the cursor.
-        s32 cap = mgr->mMsgs.mCapacity;
-        s32 count = mgr->mMsgs.mCount;
-        s32 rd = mgr->mMsgs.mReadIdx;
+        s32 cap = mMsgs.mCapacity;
+        s32 count = mMsgs.mCount;
+        s32 rd = mMsgs.mReadIdx;
         s32 next = rd + 1;
         s32 rem = next % cap;
-        mgr->mMsgs.mCount = count - 1;
-        mgr->mMsgs.mReadIdx = rem;
-        MineMsg* msg = &mgr->mMsgs.mBase[rd];
+        mMsgs.mCount = count - 1;
+        mMsgs.mReadIdx = rem;
+        MineMsg* msg = &mMsgs.mBase[rd];
         MineMsg old(*msg);
     }
 }
@@ -420,7 +420,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
         n->mItem.mFlags &= ~0x00060000u;
         if (n->mItem.mTimer14 > 0.0f ||
             ((n->mItem.mFlags >> 8) & 0xFF) == 0) {
-            mineUpdatePoint(mgr, &n->mItem);
+            mgr->UpdatePoint(&n->mItem);
         } else if (area != n->mItem.mArea1E || sub != n->mItem.mAreaSub1F) {
             ;
         } else {
@@ -521,9 +521,9 @@ void CfMapMineManager::ScanPoints() {
         }
 
         if (found != 0) {
-            mineFillPointFromRow(this, row, &found->mItem, 0);
+            FillPointFromRow(row, &found->mItem, 0);
             if (found->mItem.mTimer14 < ml::epsilon) {
-                mineRespawnPoint(this, &found->mItem);
+                RespawnPoint(&found->mItem);
                 if ((found->mItem.mFlags & 0x00010000) != 0) {
                     u32 g = gmGameFlags;
                     CTaskLOD::setLODParam(
@@ -554,8 +554,8 @@ void CfMapMineManager::ScanPoints() {
                 }
             }
         } else {
-            if (mineFillPointFromRow(this, row, &tmp, 1) != 0) {
-                mineRespawnPoint(this, &tmp);
+            if (FillPointFromRow(row, &tmp, 1) != 0) {
+                RespawnPoint(&tmp);
                 mPoints.push_back(tmp);
             }
         }
@@ -576,7 +576,7 @@ struct MineDrop {
     u8 mPad17[0x34 - 0x17];
 };
 
-int mineDropItem(CfMapMineManager* self, MinePoint* pt,
+int CfMapMineManager::DropItem(MinePoint* pt,
                              MineDrop* item, u8* outFlag) {
     if (sMineNameInitialized == 0) {
         sMineNameLength = strlen(sMineItemNameScratch) - 1;
@@ -594,7 +594,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
         return 0;
     }
 
-    CItemData_enableFamFlag((CItemData*)item, rowVal);
+    ((CItemData*)item)->enableFamFlag(rowVal);
     CItemImpl* impl = CItem_initItemImplInstances((CItemData*)item);
     impl->setup((CItemData*)item);
 
@@ -634,7 +634,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     if (cap > kind && gmGlobalFlag42 == 4) {
         kind = cap;
     }
-    CItemData_callVf0C((CItemData*)item, kind);
+    ((CItemData*)item)->setRank(kind);
 
     int rangeIdx = ((pt->mFlags >> 16) & 1) * 2 + *outFlag;
     u8 lo = sMineRangeBounds[rangeIdx * 2];
@@ -710,13 +710,13 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
 // ---------------------------------------------------------------------------
 // mineUpdateAll - top-level update: timers, nearest point, collection input.
 // ---------------------------------------------------------------------------
-extern "C" void mineUpdateAll(CfMapMineManager* self) {
+void CfMapMineManager::UpdateAll() {
     MineNode* nearest;
-    CfMapMineManager* mgr = self;
+    CfMapMineManager* mgr = this;
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
 
-    mineUpdateMsgRing(mgr);
+    UpdateMsgRing();
     f32 dt = CfRes_getScene()->getFrameDelta();
     const f32 zero = 0.0f;
     const f64 zeroD = sMineZeroD;
@@ -784,9 +784,9 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     u8 dropFlag = 0;
     drop.mField04 = 0;
     drop.mHead00 = 0;
-    if (mineDropItem(mgr, &nearest->mItem, &drop, &dropFlag) == 0) return;
+    if (DropItem(&nearest->mItem, &drop, &dropFlag) == 0) return;
 
-    if (CItemData_lookupOrAlloc((CItemData*)&drop, 0) == 0) {
+    if (((CItemData*)&drop)->lookupOrAlloc(0) == 0) {
         const char* cols = lbl_eu_80508424;
         u32 msg = getBdatStringColumnValue(
             (BdatFilePointer*)getFP(cols + 0x77), cols + 0x4E, 0x1B);
@@ -840,7 +840,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     }
 
     mgr->mTime = 60.0f;
-    minePlayCollectSfx(mgr, drop.mKind07 & 0x3F, &nearest->mItem.mPosX);
+    PlayCollectSfx(drop.mKind07 & 0x3F, &nearest->mItem.mPosX);
     cf::CfSoundMan::playActorSound(0, 0x3C, 0, 0, 0.6f);
 
     // Register a one-shot sound timer in the first free slot.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 struct CfHikariItemRecord;
@@ -13,13 +14,16 @@ class CScn;
 u32 CfRes_getAllocHandle();
 
 namespace cf {
-class CfHikariItemManager {
+// Render callback registered with gmScene. Retail vtable
+// __vt__Q22cf19CfHikariItemManager: [RTTI, 0, ~CfHikariItemManager, cbRenderBefore];
+// the RTTI base list names IScnRender.
+class CfHikariItemManager : public IScnRender {
 public:
     CfHikariItemManager();
-    ~CfHikariItemManager();
-    void cbRenderBefore(CScn* scene);
+    virtual ~CfHikariItemManager();
+    virtual void cbRenderBefore(CScn* scene);
 
-    /* 0x00 */ u32 field_00;                        // manual vptr (sHikariResFileBuf)
+    /* 0x00 vptr (IScnRender) */
     /* 0x04 */ ::CfHikariItemRecord* records[0x40]; // 0x40 record pointers
     /* 0x104 */ u8 unk104[0x1104 - 0x104];
     /* 0x1104 */ u32 mActiveSlotBits[4];             // name-guess: 0x80-slot liveness bitfield (slot>>5 index)
@@ -33,7 +37,7 @@ public:
 
 // Real C++ entry points defined in this TU (retail mangles these names).
 void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemRecord* target);
-void hikariSetFlagBit1(void* manager);
+void hikariSetFlagBit1(cf::CfHikariItemManager* manager);
 void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
 
 // ---------------------------------------------------------------------------

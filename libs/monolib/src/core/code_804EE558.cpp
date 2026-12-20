@@ -17,6 +17,10 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MathConstants.hpp"
+#include "monolib/core/code_804F0258.hpp"
+#include "monolib/core/CLytBind.hpp"
+#include "monolib/core/CSchedule.hpp"
+#include "monolib/effect/EffectScene.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/effect/code_804DB938.hpp"
@@ -39,12 +43,6 @@ extern void* cacheInstance__9CDeviceGX;
 extern void CERotEulerZXY(void* dst, void* src);
 extern void CERotYMatrix(void* dst, void* src, float f);
 extern void CERotZMatrix(void* mtx, float angle);
-extern void DbgBindAnimPlayer(void* player, void* anim, u32 id);
-extern void attachAnim(void* player, void* anim);
-extern void getAnimRotMtx(void* player, void* mtx);
-extern void getAnimPos(void* player, void* vec);
-extern Mtx* getTexMtx(u32 a, u32 b);
-void pushProjMtx(s32 update, f32 bottom, f32 top);
 
 } // extern "C"
 
@@ -62,12 +60,13 @@ ml::CVec3 sMarkerFanVertexColors[10] = {
     ml::CVec3(1.0f, 0.0f, 0.0f),
     ml::CVec3(0.5f, 0.5f, 0.0f),
 };
-// [.bss] 0x806617C0-0x80661850 (0x90 = 144B): remaining zero-fill blocks.
-float sMarkerGradientRamp[12];
-float sDefaultDrawQuad[4];
-float sTexScaleParams[4];
-float sTexScaleMatrix[12];
-float sTexScaleOutput[4];
+// [.bss] 0x806617C0-0x80661850 (0x90 = 144B): remaining zero-fill blocks
+// (filled lazily by code_804F0258).
+f32 sMarkerGradientRamp[12];
+f32 sDefaultDrawQuad[4];
+f32 sTexScaleParams[4];
+f32 sTexScaleMatrix[12];
+f32 sTexScaleOutput[4];
 
 namespace {
 
@@ -99,69 +98,6 @@ inline float gradLookup(const CGradEntry* table, float deg) {
     float frac = deg - (float)n;
     return table[idx].base + frac * table[idx].slope;
 }
-
-// Pane the bind object attaches to.
-struct CBindAnim {
-    virtual void slot0();
-    virtual void slot1();
-    virtual void slot2();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual void slot9();
-    virtual void slot10();
-    virtual void slot11();
-    // Slot 12 (vtable+0x38) is the matrix getter the anim-source cases call.
-    virtual void* getMtx();
-    virtual void* getPos();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual void* slot20();
-};
-
-struct CBindPane {
-    u8 mPad00[0x10];
-    CScn* mScene;  // 0x10 owning scene
-    CBindAnim* mAnimA;  // 0x14
-    CBindAnim* mAnimB;  // 0x18
-    u8 mPad1C[0x44];
-    ml::CMat34 mWorldMtx; // 0x60
-};
-
-// Explicit matrix source (type 6): matrix lives at 0x1DC.
-struct CBindSource {
-    u8 mPad[0x1DC];
-    ml::CMat34 mMtx; // 0x1DC
-};
-
-// Animation player reference embedded in the bind object (0x0C, 0xC bytes).
-struct CAnimPlayerRef {
-    void* mAnim;   // 0x0
-    u32 mId;       // 0x4
-    void* mPlayer; // 0x8
-
-    void init(void* anim, u32 id) { DbgBindAnimPlayer(this, anim, id); }
-    void update(void* anim) { attachAnim(this, anim); }
-    void getMtx(ml::CMat34* mtx) { getAnimRotMtx(this, mtx); }
-    void getPos(ml::CVec3* pos) { getAnimPos(this, pos); }
-};
-
-// The bind/track object itself (0x48 bytes).
-struct CLytBind {
-    s32 mType;             // 0x00
-    CBindPane* mPane;      // 0x04
-    u8 mFlag;              // 0x08
-    u8 mPad09[3];
-    CAnimPlayerRef mPlayer; // 0x0C; its mPlayer is the bind field at 0x14
-    ml::CMat34 mMtx;       // 0x18
-};
 
 // Optional texture-matrix source passed to the marker draw.
 struct CMarkerMtxSrc {
@@ -196,183 +132,183 @@ void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& siz
 float clampMarkerFan(ml::CVec3* verts);
 void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors);
 
-// lytBindSetupForPane: set up the bind object for a pane.
-extern "C" void lytBindSetupForPane(CLytBind* bind, CBindPane* pane, s32 type, u32 id, u8 flag) {
-    bind->mType = type;
-    bind->mPane = pane;
-    bind->mFlag = flag;
-    bind->mMtx = ml::CMat34::identity;
+// Set up the bind for a schedule: type code, joint name (act-joint types).
+void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
+    mType = type;
+    mSchedule = sched;
+    mFlag = flag;
+    mMtx = ml::CMat34::identity;
     switch (type) {
     case 0x1A:
-        bind->mPlayer.init(pane->mAnimA, id);
+        mPlayer.bind(sched->field_0x14, name);
         break;
     case 0x1B:
-        bind->mPlayer.init(pane->mAnimB, id);
+        mPlayer.bind(sched->field_0x18, name);
         break;
     default:
-        bind->mPlayer.init(NULL, 0);
+        mPlayer.bind(NULL, NULL);
         break;
     }
 }
 
-// lytBindRefreshPlayer: refresh the animation player binding.
-extern "C" void lytBindRefreshPlayer(CLytBind* bind) {
-    switch (bind->mType) {
+// Re-attach the joint reference to the schedule's current effect act.
+void CLytBind::refreshPlayer() {
+    switch (mType) {
     case 0x1A:
-        if (bind->mPane->mAnimA == NULL) {
+        if (mSchedule->field_0x14 == NULL) {
             return;
         }
-        bind->mPlayer.update(bind->mPane->mAnimA);
+        mPlayer.attach(mSchedule->field_0x14);
         return;
     case 0x1B:
-        if (bind->mPane->mAnimB == NULL) {
+        if (mSchedule->field_0x18 == NULL) {
             return;
         }
-        bind->mPlayer.update(bind->mPane->mAnimB);
+        mPlayer.attach(mSchedule->field_0x18);
         return;
     default:
         return;
     }
 }
 
-// lytBindRefreshMatrix: rebuild the world matrix from the bound source,
+// Rebuild the world matrix from the bound source,
 // preserving the current translation.
-extern "C" void lytBindRefreshMatrix(CLytBind* bind, CBindSource* src) {
-    ml::CVec3 translation(bind->mMtx.m[0][3], bind->mMtx.m[1][3], bind->mMtx.m[2][3]);
+void CLytBind::refreshMatrix(EffectScene* src) {
+    ml::CVec3 translation(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]);
 
-    bind->mMtx = ml::CMat34::identity;
+    mMtx = ml::CMat34::identity;
 
-    switch (bind->mType) {
+    switch (mType) {
     case 0:
     case 16:
     case 17:
-        bind->mMtx = bind->mPane->mWorldMtx;
+        mMtx = mSchedule->mMatrix;
         break;
     case 6:
         if (src != NULL) {
-            bind->mMtx = src->mMtx;
+            mMtx = src->field_0x1dc;
         }
         break;
     case 11: {
-        if (bind->mFlag == 0) {
-            CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
-            CERotEulerZXY(&bind->mMtx, (u8*)obj + 0x118);
+        if (mFlag == 0) {
+            CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
+            CERotEulerZXY(&mMtx, (u8*)obj + 0x118);
         } else {
-            CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
-            CERotYMatrix(&bind->mMtx, obj, *(float*)((u8*)obj + 0x11C));
+            CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
+            CERotYMatrix(&mMtx, obj, *(float*)((u8*)obj + 0x11C));
         }
         break;
     }
     case 21: {
-        CBindAnim* obj = bind->mPane->mAnimA;
+        IEffectAct* obj = mSchedule->field_0x14;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&bind->mMtx, static_cast<Vec*>(obj->getMtx()));
+        CERotEulerXYZ(&mMtx, *obj->EffectActNw4rGetPrevRot());
         break;
     }
     case 22: {
-        CBindAnim* obj = bind->mPane->mAnimB;
+        IEffectAct* obj = mSchedule->field_0x18;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&bind->mMtx, static_cast<Vec*>(obj->getMtx()));
+        CERotEulerXYZ(&mMtx, *obj->EffectActNw4rGetPrevRot());
         break;
     }
     case 26:
-        if (bind->mPane->mAnimA != NULL) {
-            bind->mPlayer.getMtx(&bind->mMtx);
+        if (mSchedule->field_0x14 != NULL) {
+            mPlayer.getRotMtx(mMtx);
         }
         break;
     case 27:
-        if (bind->mPane->mAnimB != NULL) {
-            bind->mPlayer.getMtx(&bind->mMtx);
+        if (mSchedule->field_0x18 != NULL) {
+            mPlayer.getRotMtx(mMtx);
         }
         break;
     default:
         break;
     }
 
-    bind->mMtx.replaceTranslation(translation);
+    mMtx.replaceTranslation(translation);
 }
 
-// lytBindRefreshTrans: rebuild the translation from the bound source.
-extern "C" void lytBindRefreshTrans(CLytBind* bind, CBindSource* src) {
-    ml::CVec3 pos(bind->mMtx.m[0][3], bind->mMtx.m[1][3], bind->mMtx.m[2][3]);
+// Rebuild the translation from the bound source.
+void CLytBind::refreshTrans(EffectScene* src) {
+    ml::CVec3 pos(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]);
 
-    u32 mt = bind->mType;
+    u32 mt = mType;
     switch (mt) {
     case 0:
     case 16:
     case 17: {
-        const ml::CMat34* m = &bind->mPane->mWorldMtx;
+        const ml::CMat34* m = &mSchedule->mMatrix;
         pos.set(m->m[0][3], m->m[1][3], m->m[2][3]);
         break;
     }
     case 6:
         if (src != NULL) {
-            const ml::CMat34* m = &src->mMtx;
+            const ml::CMat34* m = &src->field_0x1dc;
             pos.set(m->m[0][3], m->m[1][3], m->m[2][3]);
         }
         break;
     case 11: {
-        CScnItemCamera* obj = bind->mPane->mScene->findCamera(-1);
+        CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
         const float* v = (const float*)((u8*)obj + 0x10C);
         pos.set(v[0], v[1], v[2]);
         break;
     }
     case 21: {
-        CBindAnim* obj = bind->mPane->mAnimA;
+        IEffectAct* obj = mSchedule->field_0x14;
         if (obj != NULL) {
-            const float* v = (const float*)obj->getPos();
-            pos.set(v[0], v[1], v[2]);
+            const ml::CVec3* v = obj->EffectActNw4rGetPrevPos();
+            pos.set(v->x, v->y, v->z);
         }
         break;
     }
     case 22: {
-        CBindAnim* obj = bind->mPane->mAnimB;
+        IEffectAct* obj = mSchedule->field_0x18;
         if (obj != NULL) {
-            const float* v = (const float*)obj->getPos();
-            pos.set(v[0], v[1], v[2]);
+            const ml::CVec3* v = obj->EffectActNw4rGetPrevPos();
+            pos.set(v->x, v->y, v->z);
         }
         break;
     }
     case 26:
-        if (bind->mPane->mAnimA != NULL) {
-            bind->mPlayer.getPos(&pos);
+        if (mSchedule->field_0x14 != NULL) {
+            mPlayer.getPos(&pos);
         }
         break;
     case 27:
-        if (bind->mPane->mAnimB != NULL) {
-            bind->mPlayer.getPos(&pos);
+        if (mSchedule->field_0x18 != NULL) {
+            mPlayer.getPos(&pos);
         }
         break;
     default:
         break;
     }
 
-    bind->mMtx.m[0][3] = pos.x;
-    bind->mMtx.m[1][3] = pos.y;
-    bind->mMtx.m[2][3] = pos.z;
+    mMtx.m[0][3] = pos.x;
+    mMtx.m[1][3] = pos.y;
+    mMtx.m[2][3] = pos.z;
 }
 
-// lytBindCanResolveTarget: check whether the bind object can resolve a target.
-extern "C" u32 lytBindCanResolveTarget(CLytBind* bind) {
-    switch (bind->mType) {
+// Whether the bind can resolve its target (act-joint types need the joint).
+bool CLytBind::canResolveTarget() {
+    switch (mType) {
     case 0x1A:
-        if (bind->mPane->mAnimA != NULL && bind->mPlayer.mPlayer == NULL) {
-            return 0;
+        if (mSchedule->field_0x14 != NULL && mPlayer.mMtx == NULL) {
+            return false;
         }
         break;
     case 0x1B:
-        if (bind->mPane->mAnimB != NULL && bind->mPlayer.mPlayer == NULL) {
-            return 0;
+        if (mSchedule->field_0x18 != NULL && mPlayer.mMtx == NULL) {
+            return false;
         }
         break;
     default:
         break;
     }
-    return bind->mPane != NULL ? 1 : 0;
+    return mSchedule != NULL;
 }
 
 // drawScreenMarker: high-level marker draw entry point.
@@ -505,8 +441,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
     if (flag < 0) {
         GXSetNumTexGens(1);
         GXSetNumTevStages(1);
-        Mtx* texMtx = getTexMtx(1, 0);
-        GXLoadTexMtxImm((const float(*)[4])texMtx, GX_TEXMTX0, GX_MTX_2x4);
+        ml::CMat34* texMtx = getTexMtx(1, NULL);
+        GXLoadTexMtxImm(texMtx->m, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE,
                           0x7D);
         GXSetNumChans(1);
@@ -534,8 +470,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
         if (mtxSrc == NULL) {
             GXSetNumTexGens(2);
             GXSetNumTevStages(2);
-            Mtx* texMtx = getTexMtx(1, 0);
-            GXLoadTexMtxImm((const float(*)[4])texMtx, GX_TEXMTX0, GX_MTX_2x4);
+            ml::CMat34* texMtx = getTexMtx(1, NULL);
+            GXLoadTexMtxImm(texMtx->m, GX_TEXMTX0, GX_MTX_2x4);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE,
                               0x7D);
             GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY, GX_FALSE,
@@ -543,8 +479,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
         } else {
             GXSetNumTexGens(2);
             GXSetNumTevStages(2);
-            Mtx* texMtx = getTexMtx(1, 0);
-            GXLoadTexMtxImm((const float(*)[4])texMtx, GX_TEXMTX0, GX_MTX_2x4);
+            ml::CMat34* texMtx = getTexMtx(1, NULL);
+            GXLoadTexMtxImm(texMtx->m, GX_TEXMTX0, GX_MTX_2x4);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE,
                               0x7D);
             // setScale + replaceTranslation folded inline so every zero is the

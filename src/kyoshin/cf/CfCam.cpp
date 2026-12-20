@@ -654,11 +654,10 @@ void cf::CfCamFollow::nopC1C8() {
 }
 // Retail CfCamFollow::setClear1D4: set/clear the 0x1D4 flag word by flag argument.
 void cf::CfCamFollow::setClear1D4(u32 mask, int flag) {
-    u32* word = reinterpret_cast<u32*>(reinterpret_cast<char*>(this) + 0x1D4);
     if (flag != 0)
-        *word |= mask;
+        unk1D4 |= mask;
     else
-        *word &= ~mask;
+        unk1D4 &= ~mask;
 }
 cf::CActParamAnimGame* cf::CfObjectMove::getAnimTarget() { return mTarget[0]; }
 int cf::CActParamAnimGame::testBit0530() { return field530 & 1; }
@@ -688,7 +687,7 @@ void cfCam_mtxGetTrans(float* dst, const float* src) {
 }
 // Retail CfCamFollow::andcUnk1D4: clear bits of the 0x1D4 flag word.
 void cf::CfCamFollow::andcUnk1D4(u32 mask) {
-    *reinterpret_cast<u32*>(reinterpret_cast<char*>(this) + 0x1D4) &= ~mask;
+    unk1D4 &= ~mask;
 }
 // cfCam_getFollowSrc: follow-camera source-vector derivation. When the follow
 // target handle at +0x164 is present (and passes the lookupWorkAtAddr /
@@ -887,7 +886,7 @@ void cf::CfCamFollow::resetCamEntry(int flag) {
 }
 // Retail CfCamFollow::zero1D4Word: zero the 0x1D4 flag word.
 void cf::CfCamFollow::zero1D4Word() {
-    *reinterpret_cast<u32*>(reinterpret_cast<char*>(this) + 0x1D4) = 0;
+    unk1D4 = 0;
 }
 // CfCamFollow::frameUpdate: follow-camera per-frame update (retail 0x8006CE24). Picks a
 // desired camera position based on the mode flags (cutscene source / stick
@@ -2488,7 +2487,7 @@ void cf::CfCamFollow::decayCamHeading(const ml::CVec3* dir, float input) {
     angles.x = wrapAnglePi(heading + scaleByGlobal(this->unk21C));
 
     cfCam_buildOffset(&out, this, dir, reinterpret_cast<const f32*>(&angles), unk244);
-    copyVec3Words(reinterpret_cast<u8*>(this) + 0x28, &out);
+    copyVec3Words(&mEye, &out);
 }
 // CfCamFollow::rampFollowY: follow-distance ramp. flag != 0 ramps unk1DC up by
 // lbl_eu_80666368 toward the lbl_eu_806662F8 cap; flag == 0 decays toward 0

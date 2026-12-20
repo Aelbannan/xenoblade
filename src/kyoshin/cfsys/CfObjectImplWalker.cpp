@@ -580,7 +580,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         if (mgr->vf174() < 1.0f) return;
         if (!(mgr->flags2 & 0x100000)) return;
         if (mgr->flags2 & 0x6000) return;
-        if (((CScn*)gmScene)->isFadeInDone() == 0) return;
+        if (gmScene->isFadeInDone() == 0) return;
         if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
         if (static_cast<cf::CtrlNpc*>(mgr->t110())->isActive() != 0) return;
         if (isQuestLogMenuActive() != 0) return;
@@ -721,7 +721,7 @@ void cf::CfObjectImplWalker::noopDC() {
             if (src->battleSubObject == 0) goto L3ADC;
             if (src->t164() == 0) goto L3ADC;
             if (src->subObject == 0) goto L3ADC;
-            if (((CScn*)gmScene)->isFadeInDone() == 0) goto L3ADC;
+            if (gmScene->isFadeInDone() == 0) goto L3ADC;
             // Target found: run the target-query checks to decide the hook.
             cf::CfObjectActor* bo = mActor;
             u32 v1 = *bo->CActorState::unk4->getStateData();
@@ -1113,7 +1113,6 @@ void cf::CfObjectImplWalker::tryStartBattle() {
 // Enemy-side battle arts state machine: scans the fight-capable actor list
 // for a free talk source, then advances the bdat-driven battle step counter
 // (field_388) through its six states. Returns 1 when a step was taken.
-extern "C" u32 __cvt_fp2unsigned(double);
 int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
     // Resolve the global actor and its talk-source manager.
     void* tbl98;

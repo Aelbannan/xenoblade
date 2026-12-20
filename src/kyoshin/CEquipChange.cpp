@@ -1505,7 +1505,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
     }
     u32 w = res->field_00;
     u16 h = res->field_04;
-    CItem_initSlot((CItemData*)&sEquipChangeWorkItem, row, ((u32)h >> 16) & 0xFFF, (w >> 22) & 7);
+    ((CItemData*)&sEquipChangeWorkItem)->initSlot(row, ((u32)h >> 16) & 0xFFF, (w >> 22) & 7);
     CItemImpl* impl2 = CItem_initItemImplInstances((CItemData*)&sEquipChangeWorkItem);
     impl2->setSkillValue((CItemData*)&sEquipChangeWorkItem, (s16)((w >> 11) & 0x7FF));
     return (CItemData*)&sEquipChangeWorkItem;

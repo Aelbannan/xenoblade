@@ -480,6 +480,11 @@ extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
 extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" f32 cosAnimFIdx(f32 angle);
+extern "C" void addVec3f(f32* dst, const f32* src);              // dst += src
+extern "C" void subVec3f(f32* out, const f32* a, const f32* b);    // out = a - b
+extern "C" u32 testAnimMoveBit(const CActParamAnim* anim);
+// Copies the vector's words into the anim's +0x3C0 triplet.
+extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);
 void storeObjVec3(void* dstObj, const f32* srcVec);
 Vec* crossVec3(const Vec* lhs, Vec* out, const Vec* rhs); // returns out = lhs x rhs
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);

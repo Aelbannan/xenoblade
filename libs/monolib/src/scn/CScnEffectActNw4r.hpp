@@ -38,7 +38,7 @@ public:
     virtual const ml::CMat34* EffectActNw4rGetLocalMat() const;
     virtual const ml::CMat34* EffectActNw4rGetLocalMatInv() const;
     virtual const ml::CVec3* EffectActNw4rGetPrevPos() const;
-    virtual const ml::CVec3* EffectActNw4rGetPrevRot() const;
+    virtual ml::CVec3* EffectActNw4rGetPrevRot() const;
     virtual nw4r::math::MTX34* EffectActNw4rFindActGated(const char* name) const;
     virtual ml::CVec3 EffectActNw4rGetActPos(const char* name) const;
     virtual nw4r::math::MTX34* EffectActNw4rFindActById(u32 id) const;

@@ -72,3 +72,8 @@ extern "C" void MenuSnd_SetSeVolPush_95F4(float value);
 extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);
+// 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
+extern "C" s32 MenuSnd_QuerySlotLive_89A04(const char* name);
+// Play the named sound in a free SE slot unless a scene or the flag gate
+// refuses; returns the slot, 0 when refused, -1 when the play failed.
+extern "C" s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol);

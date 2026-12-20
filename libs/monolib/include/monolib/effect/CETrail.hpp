@@ -4,14 +4,11 @@
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
+#include "monolib/core/CLytBind.hpp"
 #include "monolib/util/reslist.hpp"
 
 struct CSchedule;
 struct EffectScene;
-
-// Out-of-line zeroing ctor of the 3-word sub-object at +0xC of a link
-// attachment (code_804F0258.cpp).
-void DbgZeroTriple(void* obj);
 
 // Trail strip vertex (0x1C). The empty ctor is defined out of line: retail
 // array-news the vertices through __construct_new_array with it.
@@ -26,18 +23,6 @@ struct CETrailVertex {
     u8 m_pad19[3];
 };
 
-// Bone/link attachment (0x48), bound through the lytBind* helpers.
-struct CETrailLink {
-    CETrailLink() { DbgZeroTriple(m_0C); }
-
-    // Translation column of the bound matrix. Trail_UpdateGeom loads it z, y, x
-    // (CVec3 ctor arguments, evaluated right to left) into one by-value result.
-    ml::CVec3 getTrans() const { return ml::CVec3(m_mtx[0][3], m_mtx[1][3], m_mtx[2][3]); }
-
-    u8 m_pad00[0xC];
-    u32 m_0C[3];     // 0x0C
-    Mtx m_mtx;       // 0x18, refreshed by lytBindRefreshTrans
-};
 
 // Strip geometry (0x90, CETrail+0x38). Its ctor runs after the member
 // vector arrays are built: retail clears m_buffer/m_verts after their loops.
@@ -93,10 +78,10 @@ public:
 
     reslist<POINT> m_points;  // 0x000
     CETrailStrip m_strip;     // 0x038
-    CETrailLink m_link0;      // 0x0C8
-    CETrailLink m_link1;      // 0x110
+    CLytBind m_link0;         // 0x0C8
+    CLytBind m_link1;         // 0x110
     u8 m_158;                 // 0x158
-    EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for lytBindRefreshTrans (callers pass none)
+    EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for CLytBind::refreshTrans (callers pass none)
     s32 m_mode;               // 0x160 (signed: UpdateGeom's switch uses cmpwi)
     ml::CVec4 m_color;        // 0x164
     ml::CVec4 m_scale;        // 0x174

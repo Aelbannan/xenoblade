@@ -34,14 +34,8 @@ class CEventFile;
 
 namespace cf {
 class CTaskREvent;
+class CTaskREvtSequence;
 }
-
-// Object pointed at by cf::CTaskREvent::field_0xB0; only byte +0x39 is touched
-// (evtTeardownActive clears it to 1 while tearing an event down).
-struct CEventMgrB0 {
-    u8 field_0x00[0x39];
-    u8 field_0x39;          // +0x39 byte flag
-};
 
 // 32-slot event data table filled by evtInitDataTable: 8 rows of 5 bytes at
 // +0x000 (32 x 0x28, set to 1) and 8 words at +0x500 (32 x 0x20, zeroed),
@@ -51,17 +45,6 @@ struct CEventDataTable {
     u32 mWords[32][8];       // +0x500 (32 x 0x20)
     u8 mFlags900[32];        // +0x900
     u16 mIds920[32];         // +0x920
-};
-
-// Event-file view consumed by cf::CTaskREvent::OnFileEvent. The
-// shared monolib CEventFile only declares the head/tail; this TU reads the
-// mid fields (type, handle, packed word, data buffer).
-struct CTaskREventFileEvent {
-    s32 field_00;           // +0x00 event type (1 = data loaded)
-    CFileHandle* field_04;  // +0x04 owning file handle
-    u8 field_08[0xC - 0x08];
-    const char* field_0C;   // +0x0C file path (XOR key source)
-    struct CTaskREventDataBuf* field_10;  // +0x10 loaded-data buffer
 };
 
 // Loaded event-data buffer walked by OnFileEvent: entries start at +0x08
@@ -106,7 +89,7 @@ inline CEventCharBlob* evtCharBlob() {
 }
 
 // Data symbols (retail linker names - global scope, no extern "C" needed)
-extern const char* gpEventBaseName; // base event-name string (evtGetBaseNameAddr returns it as u32)
+extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
 extern u16 gmGlobalFlag42; // OnFileEvent expected event-id halfword
 extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
@@ -182,7 +165,6 @@ void CTaskGame_setStreamVol(float v);
 extern "C" int CTaskGame_isStreamPaused();
 u32 EvtSeqGetSharedState();
 void EvtSeqSetBgmGateFlag(int arg);
-CEventMgrB0* EvtSeqCreateTask(CProcess* parent, const char* name);
 u8* getGlobalSda();
 
 namespace cf{
@@ -222,7 +204,7 @@ namespace cf{
         volatile u32 field_0x6C;    //0x06C
         CInfoCf mInfoCf;            //0x070 settings singleton (0x14 bytes)
         CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
-        CEventMgrB0* field_0xB0;    //0x0B0 gate object (null-checked by viBeginFrame)
+        CTaskREvtSequence* field_0xB0;    //0x0B0 running event sequence task (null-checked by viBeginFrame)
         char mNameBuf[0x100];       //0x0B4 event-name string buffer (length in field_0x1B4)
         u32 field_0x1B4;            //0x1B4
         u32 field_0x1B8;            //0x1B8

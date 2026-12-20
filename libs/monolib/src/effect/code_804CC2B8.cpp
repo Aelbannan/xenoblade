@@ -393,7 +393,7 @@ struct EffTargetXform {
 
 class CFBC8Target {
 public:
-    // MWCC emits slot index k at vtable byte offset 4k+8 (see __dt__804CC2E4's
+    // MWCC emits slot index k at vtable byte offset 4k+8 (see EffFxReleaseScene's
     // +8 release slot), so the retail offsets below are index-2.
     virtual void unk08();
     virtual void unk0C();
@@ -449,7 +449,7 @@ static inline bool EffFxSceneCanDraw(EffectScene* scene) {
         if (!((SceneFlagBits*)&scene->field_0x06)->b10) return false;
     }
     if (!((SceneFlagBits*)&scene->field_0x06)->b11) return false;
-    if (!lytBindCanResolveTarget(&scene->mBind)) return false;
+    if (!scene->mBind.canResolveTarget()) return false;
     return true;
 }
 
@@ -637,9 +637,9 @@ void EffFxInitStructLinks(EffectScene* scene) {
     scene->field_0x334 = 0;
 }
 
-// Retail linker name __dt__804CC2E4 (unmangled C symbol); defined as a free
-// function so the object emits the exact retail name.
-extern "C" void __dt__804CC2E4(EffectScene* scene) {
+// Release the scene's schedule item, virtual object, trail light and extra
+// block, then mark the slot free (dtk placeholder name __dt__804CC2E4).
+void EffFxReleaseScene(EffectScene* scene) {
     void* saved = scene->field_0x32c;
     if (saved != 0) {
         scene->mSchedule->field_0x10->releaseItem((IEffectAct*)saved);
@@ -687,7 +687,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     out->field_0x190.x = 0.0f;
     out->field_0x190.y = 0.0f;
     out->field_0x190.z = 1.0f;
-    *(ml::CMat34*)out->field_0x1dc = ml::CMat34::identity;
+    out->field_0x1dc = ml::CMat34::identity;
 
     // Eight anim blocks built from the sub-object's resource pointers.
     out->mSpline.InitRandDir14(out->field_0x0c->mSplineData,
@@ -789,9 +789,9 @@ void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
     this->field_0xc4 = EffFxMtxMulVec(inv, src->field_0x0c);
     CEffectObj* sub = this->field_0x0c;
     u8* pf = sub->mSplineData;
-    u8* c = pf ? pf - 8 : 0;
+    const char* c = pf ? (const char*)(pf - 8) : 0;
     s32 b = pf ? *(pf - 0x10) : 0;
-    lytBindSetupForPane(&this->mBind, this->mSchedule, b, c, 0);
+    this->mBind.setup(this->mSchedule, b, c, false);
     this->field_0xb8 = ml::CVec3::zero;
     this->field_0x06 = (u16)(this->field_0x06 | 0x800);
 }
@@ -1115,11 +1115,11 @@ void EffectScene::EffFxAccumSubObjDir(Vec* p1) {
     u8 r = pf ? *(volatile u8*)(pf - 0xf) : 0;
     if (this->field_0x18 <= lbl_eu_8066B0DC) r = 0;
     if (this->field_0x10 <= lbl_eu_8066B0D8) r = 3;
-    lytBindRefreshPlayer(&this->mBind);
+    this->mBind.refreshPlayer();
     if (r != 0) {
         node = SchedNode_FetchByIndex((s16)this->field_0x04);
-        if (r & 2) lytBindRefreshMatrix(&this->mBind, node);
-        if (r & 1) lytBindRefreshTrans(&this->mBind, node);
+        if (r & 2) this->mBind.refreshMatrix(node);
+        if (r & 1) this->mBind.refreshTrans(node);
     }
     f32 gain = this->mSpline.mValue * this->field_0x18;
     if (gain == lbl_eu_8066B0DC) return;
@@ -1248,7 +1248,7 @@ void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     this->EffFxComputeInheritDir(&stackB, type);
     this->EffFxUpdateLightColor(&this->field_0x1cc, p1);
     ((SceneFlagBits*)&this->field_0x06)->b10 = this->field_0x1d8 != lbl_eu_8066B0DC;
-    this->EffFxSetupMatrixPair(&this->field_0x19c.mtx, &this->field_0x1dc, type, p1,
+    this->EffFxSetupMatrixPair(&this->field_0x19c.mtx, &this->field_0x1dc.mtx, type, p1,
                   &stackA.mtx, &stackB);
     if (this->field_0x32c) {
         this->EffFxApplySceneMatrix((CFBC8Target*)this->field_0x32c, &this->field_0x19c, &stackB, (const f32*)&this->field_0x1cc, (this->mSchedule)->GetField5C() != 0);

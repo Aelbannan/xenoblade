@@ -21,7 +21,6 @@
 extern "C" {
 int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
-void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
 }
 #include "kyoshin/cf/CtrlActApi.hpp"

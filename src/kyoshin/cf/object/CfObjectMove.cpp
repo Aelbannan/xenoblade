@@ -182,7 +182,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
             }
             if (static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect() != 0) {
                 if (this->mSubObj98 != 0) {
-                    if (((CScnItemModel*)this->mSubObj98)->vfunc4C() > 0.9f) {
+                    if (this->mSubObj98->vfunc4C() > 0.9f) {
                         scaleHi = 1;
                     }
                 }
@@ -258,7 +258,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     if (sub != 0 && this->mFieldC0 != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mSubObj38)->getCharEffect();
-            r->detachBySubId((CScnItemModel*)this->mSubObj98);
+            r->detachBySubId(this->mSubObj98);
         }
     }
     this->CfObjectModel::CfObjectModel_releaseModelSub();
@@ -299,7 +299,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
     // Base +0x17C (Model's empty releaseModelList), called non-virtually.
     this->CfObjectModel::CfObjectModel_releaseModelList();
     this->CfObjectMove_dropMoveRequest();
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfResObj_noop24();
+    this->mSubObjB0->CfResObj_noop24();
 }
 } // namespace cf
 
@@ -329,7 +329,7 @@ namespace cf {
 void cf::CfObjectMove::CfObjectMove_dropMoveRequest() {
     // Forward to the +0xB0 sub-object's vtable slot +0x44, then clear the
     // two resource-request fields (retail stores 0 to +0x6DC / +0x6E0).
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_noop44();
+    mSubObjB0->CfResObj_noop44();
     mField6DC = 0;
     mField6E0 = 0;
 }
@@ -362,7 +362,7 @@ void cf::CfObjectMove::attachMoveRegion() {
     u32 flags = mFlags68;
     mFlags68 = (flags & ~0x4000u) | 0x00102000u;
     if (mSubObj98 != 0) {
-        simSetFlag2OnTree((CScnItemModel*)mSubObj98, 1);
+        simSetFlag2OnTree(mSubObj98, 1);
     }
     if (sEneColiProbe != 0) {
         sEneColiProbe->AppendNode(&mColi);
@@ -406,7 +406,7 @@ void cf::CfObjectMove::resetMoveSpeed() {
 
 namespace cf {
 void cf::CfObjectMove::setSubB0ScaledRate(float v) {
-    cf::CfResImpl* o = (cf::CfResImpl*)(mSubObjB0);
+    cf::CfResImpl* o = mSubObjB0;
     o->field_04 = 30.0f * v;
 }
 } // namespace cf
@@ -599,7 +599,7 @@ void cf::CfObjectMove::tickSpeed() {
         }
     }
     this->mField718 = v;
-    reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc48(v);
+    this->mSubObj98->vfunc48(v);
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mSubObj38);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
@@ -799,12 +799,12 @@ void cf::CfObjectMove::initAnimTarget() {
             // Both model pointers are loaded before the virtual dispatch and
             // stay live across it (retail colours them into r28/r29).
             CScnItemAnim* field6D4 = this->mField6D4;
-            CScnItemModel* sub98 = reinterpret_cast<CScnItemModel*>(this->mSubObj98);
+            CScnItemModel* sub98 = this->mSubObj98;
             void* anim = ((cf::CfObjectModel*)this)->CfObjectModel_getAnimState();
             this->mTarget[0]->attachAnimObj(sub98, field6D4, (u32)anim);
             this->mTarget[0]->pushAnimNode(this->field_0x9C, reinterpret_cast<ActParamStackNode*>(this->field_0x94));
         } else {
-            this->mTarget[0]->attachAnimObj(reinterpret_cast<CScnItemModel*>(this->mSubObj98), this->field_0x9C, (u32)this->field_0x94);
+            this->mTarget[0]->attachAnimObj(this->mSubObj98, this->field_0x9C, (u32)this->field_0x94);
         }
     }
     u32 f68 = this->mFlags68;
@@ -857,7 +857,7 @@ void cf::CfObjectMove::initAnimTarget() {
     if ((this->mFlags68 & 0x2000000) != 0) {
         ((cf::CfObject*)this)->CfObject_setMoveReadyFlag(1);
     }
-    simSetLeafDist7B0((CScnItemModel*)this->mSubObj98, 1.0f);
+    simSetLeafDist7B0(this->mSubObj98, 1.0f);
     // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
     // identical virtual dispatch to CfObject_syncModelRate).
     this->CfObject_syncModelRate(this->field_A0);
@@ -872,7 +872,7 @@ void cf::CfObjectMove::initAnimTarget() {
         }
         if (this->mSubObj98 != 0) {
             if (bit14 != 0) {
-                ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
+                this->mSubObj98->vfunc50(1);
                 CScnItemModelNw4r* sub = this->mSubObj98;
                 if (sub != 0) {
                     IScnPolyShadow* p = sub->mPolyShadow;
@@ -881,16 +881,16 @@ void cf::CfObjectMove::initAnimTarget() {
                     }
                 }
             } else {
-                ((CScnItemModel*)this->mSubObj98)->vfunc50(0);
+                this->mSubObj98->vfunc50(0);
             }
         }
     }
     if ((this->mFlags68 & 0x20000) == 0) {
         if (this->mSubObj98 != 0) {
-            if (((CScnItemModel*)this->mSubObj98)->vfunc54() != 0) {
+            if (this->mSubObj98->vfunc54() != 0) {
                 this->mFlags68 |= 0x20000;
                 if (this->mSubObj98 != 0) {
-                    ((CScnItemModel*)this->mSubObj98)->vfunc50(1);
+                    this->mSubObj98->vfunc50(1);
                     CScnItemModelNw4r* sub = this->mSubObj98;
                     if (sub != 0) {
                         IScnPolyShadow* p = sub->mPolyShadow;
@@ -911,15 +911,15 @@ void cf::CfObjectMove::initAnimTarget() {
     }
     u32 moveMode = this->mMode6C9.mid4;
     if (moveMode != 5) {
-        reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfunc64(moveMode);
+        this->mSubObj98->vfunc64(moveMode);
     }
     this->setPointEnabled((this->mFlags68 >> 11) & 1);
     if (this->kindBit1() != 0 || this->kindBit3() != 0) {
-        ((CScnItemModel*)this->mSubObj98)->vfunc9C(0, 0);
+        this->mSubObj98->vfunc9C(0, 0);
     } else if (this->kindBit2() != 0) {
-        ((CScnItemModel*)this->mSubObj98)->vfunc9C(1, 0);
+        this->mSubObj98->vfunc9C(1, 0);
     } else if (this->kindBit7() != 0) {
-        ((CScnItemModel*)this->mSubObj98)->vfunc9C(2, 0);
+        this->mSubObj98->vfunc9C(2, 0);
         const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow);
         u8 b = *s;
         if ((b & 0x2) != 0) {
@@ -990,7 +990,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
         }
     }
     if (mSubObj98 != 0) {
-        simSetFlag1Tree((CScnItemModel*)mSubObj98, 1);
+        simSetFlag1Tree(mSubObj98, 1);
     }
 }
 
@@ -1610,7 +1610,7 @@ void cf::CfObjectMove::setModelDisplayFlag(int flag) {
     }
     if (mSubObj98 != 0) {
         if (flag != 0) {
-            reinterpret_cast<CScnItemModel*>(mSubObj98)->vfunc50(1);
+            mSubObj98->vfunc50(1);
             CScnItemModelNw4r* sub = mSubObj98;
             if (sub != 0) {
                 IScnPolyShadow* p = sub->mPolyShadow;
@@ -1619,7 +1619,7 @@ void cf::CfObjectMove::setModelDisplayFlag(int flag) {
                 }
             }
         } else {
-            reinterpret_cast<CScnItemModel*>(mSubObj98)->vfunc50(0);
+            mSubObj98->vfunc50(0);
         }
     }
 }
@@ -1848,7 +1848,7 @@ void cf::CfObjectMove::releaseVoiceHandle() {
 
 
 // retail: lwz r3,0xB0(r3); lhz r3,0xC(r3); blr
-u16 CfObjectMove_getSubB0FieldC(void* moveObj) { return ((cf::CfResImpl*)((cf::CfObjectMove*)moveObj)->mSubObjB0)->field_0C; }
+u16 CfObjectMove_getSubB0FieldC(void* moveObj) { return ((cf::CfObjectMove*)moveObj)->mSubObjB0->field_0C; }
 
 namespace cf {
 
@@ -1856,7 +1856,7 @@ namespace cf {
 // Retail CfObjectMove::setSubB0FieldC: store to the +0xB0 sub-object's +0xC halfword.
 // (Old setSubFieldC method body moved verbatim onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldC(unsigned short val) {
-    cf::CfResImpl* ptr = (cf::CfResImpl*)mSubObjB0;
+    cf::CfResImpl* ptr = mSubObjB0;
     ptr->field_0C = val;
 }
 } // namespace cf
@@ -1865,7 +1865,7 @@ namespace cf {
 
 // Retail CfObjectMove::getSubB0FieldA: sign-extended load of the +0xB0 sub-object's +0xA
 // halfword. (Old getSubFieldA method body moved onto the retail name.)
-int cf::CfObjectMove::getSubB0FieldA() { return ((cf::CfResImpl*)mSubObjB0)->field_0A; }
+int cf::CfObjectMove::getSubB0FieldA() { return mSubObjB0->field_0A; }
 } // namespace cf
 
 namespace cf {
@@ -1873,7 +1873,7 @@ namespace cf {
 // Retail CfObjectMove::setSubB0FieldA: store to the +0xB0 sub-object's +0xA halfword.
 // (Old setSubFieldA method body moved onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldA(short val) {
-    cf::CfResImpl* ptr = (cf::CfResImpl*)mSubObjB0;
+    cf::CfResImpl* ptr = mSubObjB0;
     ptr->field_0A = val;
 }
 } // namespace cf
@@ -1882,7 +1882,7 @@ namespace cf {
 
 // Retail CfObjectMove::getSubB0FieldE: sign-extended load of the +0xB0 sub-object's +0xE
 // halfword. (Old getSubFieldE method body moved onto the retail name.)
-int cf::CfObjectMove::getSubB0FieldE() { return ((cf::CfResImpl*)mSubObjB0)->field_0E; }
+int cf::CfObjectMove::getSubB0FieldE() { return mSubObjB0->field_0E; }
 } // namespace cf
 
 namespace cf {
@@ -1890,7 +1890,7 @@ namespace cf {
 // Retail CfObjectMove::setSubB0FieldE: store to the +0xB0 sub-object's +0xE halfword.
 // (Old setSubFieldE method body moved onto the retail name.)
 void cf::CfObjectMove::setSubB0FieldE(short val) {
-    cf::CfResImpl* ptr = (cf::CfResImpl*)mSubObjB0;
+    cf::CfResImpl* ptr = mSubObjB0;
     ptr->field_0E = val;
 }
 } // namespace cf
@@ -1898,14 +1898,14 @@ void cf::CfObjectMove::setSubB0FieldE(short val) {
 namespace cf {
 
 int cf::CfObjectMove::CfObject_isMoveActiveNow() {
-    return reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->ResObj_IsInUse_C860();
+    return this->mSubObjB0->ResObj_IsInUse_C860();
 }
 } // namespace cf
 
 namespace cf {
 
 int cf::CfObjectMove::CfObject_forwardSubObject() {
-    return reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfObjectMove_relaySubB0Slot14();
+    return this->mSubObjB0->CfObjectMove_relaySubB0Slot14();
 }
 } // namespace cf
 
@@ -1916,7 +1916,7 @@ namespace cf {
 
 // Slot 0x144: forwards to CfResObjImpl::ResObj_SetWork_CD68 (slot +0x30).
 void cf::CfObjectMove::CfObject_setAnimSlotEntry(u32 idx, u32 value) {
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->ResObj_SetWork_CD68(idx, value);
+    this->mSubObjB0->ResObj_SetWork_CD68(idx, value);
 }
 } // namespace cf
 
@@ -1924,7 +1924,7 @@ namespace cf {
 
 // Slot 0x148: forwards to CfResObjImpl::ResObj_GetWork_CCBC (slot +0x34).
 u32 cf::CfObjectMove::CfObject_getSlotBits(u32 idx) {
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->ResObj_GetWork_CCBC(idx);
+    this->mSubObjB0->ResObj_GetWork_CCBC(idx);
 }
 } // namespace cf
 
@@ -1936,8 +1936,8 @@ void cf::CfObjectMove::CfObject_refreshSubB0() {
     // +0x10 (Shift-padded view: the vptr sits at object+0x10). Retail
     // reloads mSubObjB0 for each call, so keep the two calls as separate
     // member accesses rather than a cached pointer.
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->ResObj_DispatchState_CCE0();
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfResObj_noop10();
+    this->mSubObjB0->ResObj_DispatchState_CCE0();
+    this->mSubObjB0->CfResObj_noop10();
 }
 } // namespace cf
 
@@ -1945,7 +1945,7 @@ void cf::CfObjectMove::CfObject_refreshSubB0() {
 // out-of-line copy was dead-stripped in retail, but it places the weak
 // CfResImpl::CfResObj_false38 right after CfResObj_noop10.
 void cf::CfObjectMove::relaySubB0Slot38() {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_false38();
+    mSubObjB0->CfResObj_false38();
 }
 
 namespace cf {
@@ -1961,7 +1961,7 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
     if (index < 2) {
         if (moveObj->mField6F8[index] != 0) {
             if (moveObj->mSubObj98 != 0) {
-                reinterpret_cast<CScnItemModel*>(moveObj->mSubObj98)->vfuncC8((CScnItemModel*)moveObj->mField6F8[index]);
+                moveObj->mSubObj98->vfuncC8((CScnItemModel*)moveObj->mField6F8[index]);
             }
             cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38);
             if (sub38 != 0) {
@@ -2024,7 +2024,7 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
 namespace cf {
 
 void* cf::CfObjectMove::CfObjectModel_checkTargetNode(void* arg) {
-    return (void*)reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfResObj_unk48((u32)arg);
+    return (void*)this->mSubObjB0->CfResObj_unk48((u32)arg);
 }
 } // namespace cf
 
@@ -2053,7 +2053,7 @@ namespace cf {
 int cf::CfObjectMove::CfObject_clearAnimEntry(u32 arg) {
     CfObjectModel_releaseModelList();
     field_0x94 = 0;
-    return reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_unk4C(arg);
+    return mSubObjB0->CfResObj_unk4C(arg);
 }
 } // namespace cf
 
@@ -2061,7 +2061,7 @@ int cf::CfObjectMove::CfObject_clearAnimEntry(u32 arg) {
 // out-of-line copy was dead-stripped in retail, but it places the weak
 // CfResImpl::CfResObj_unk3C right after CfResObj_unk4C.
 void cf::CfObjectMove::relaySubB0Slot3C(u32 id, u32 flag) {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_unk3C(id, flag);
+    mSubObjB0->CfResObj_unk3C(id, flag);
 }
 
 // Look up a bdat column (offset 0x7 into the column-name table) for the
@@ -2093,7 +2093,7 @@ u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
 namespace cf {
 
 void cf::CfObjectMove::relaySubB0Slot40(int arg) {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_noop40(arg);
+    mSubObjB0->CfResObj_noop40(arg);
 }
 } // namespace cf
 
@@ -2214,9 +2214,9 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
     if (result > 0) {
         if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
             if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
-                reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC8((CScnItemModel*)this->mField6F8[index]);
+                this->mSubObj98->vfuncC8((CScnItemModel*)this->mField6F8[index]);
             }
-            reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC4((CScnItemModel*)this->mField6F8[index], (const char*)value, 0);
+            this->mSubObj98->vfuncC4((CScnItemModel*)this->mField6F8[index], (const char*)value, 0);
         }
     }
     this->field_70C[index] = (u16)result;
@@ -2227,44 +2227,44 @@ namespace cf {
 // Retail symbol is a bcctr thunk that leaves the caller's r4/r5/r6/f1/f2 live
 // into CfResObjImpl::ResObj_NotifySound_C888 (slot +0x54).
 void cf::CfObjectMove::relaySubB0Slot54(int a, int b, int c, float f1, float f2) {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->ResObj_NotifySound_C888(a, b, c, f1, f2);
+    mSubObjB0->ResObj_NotifySound_C888(a, b, c, f1, f2);
 }
 } // namespace cf
 
 namespace cf {
 extern "C" void CfObjectMove_relaySubB0Slot58(cf::CfObjectMove* moveObj, int arg2, int arg3) {
-    reinterpret_cast<cf::CfResImpl*>(moveObj->mSubObjB0)->CfResObj_noop58(arg2, arg3);
+    moveObj->mSubObjB0->CfResObj_noop58(arg2, arg3);
 }
 } // namespace cf
 
 // Slot +0x5C relay: nothing calls it, so retail dead-stripped it, but it
 // places the weak CfResImpl::CfResObj_unk5C right after CfResObj_noop58.
 void cf::CfObjectMove::relaySubB0Slot5C(int arg2, int arg3, int arg4) {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_unk5C(arg2, arg3, arg4);
+    mSubObjB0->CfResObj_unk5C(arg2, arg3, arg4);
 }
 
 namespace cf {
 int cf::CfObjectMove::relaySubB0Slot60() {
-    return reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->ResObj_PollActive_C950();
+    return mSubObjB0->ResObj_PollActive_C950();
 }
 } // namespace cf
 
 namespace cf {
 void cf::CfObjectMove::relaySubB0Slot28() {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_noop28();
+    mSubObjB0->CfResObj_noop28();
 }
 } // namespace cf
 
 namespace cf {
 void cf::CfObjectMove::relaySubB0Slot2C() {
-    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_noop2C();
+    mSubObjB0->CfResObj_noop2C();
 }
 } // namespace cf
 
 
 namespace cf {
 u32 cf::CfObjectMove::relaySubB0Slot68() {
-    return reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_true68();
+    return mSubObjB0->CfResObj_true68();
 }
 } // namespace cf
 

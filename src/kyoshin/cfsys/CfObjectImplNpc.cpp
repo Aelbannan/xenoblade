@@ -3,6 +3,7 @@
 #include "kyoshin/cfsys/CfObjectImplNpc.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // NPC-kind move implementation: a CfObjectImplMove with the NPC effect table
 // at +0x68 and a talk-level index at +0x368.
@@ -50,7 +51,7 @@ void cf::CfObjectImplNpc::updateState()
         if (mDriver->field_0x90 != 0) {
             s16 idx = mTalkIndex;
             if (idx >= 0) {
-                ((CfMoveEventObj*)mDriver->mSubObj98)->setTalkLevel(sNpcTalkValues[idx]);
+                mDriver->mSubObj98->vfunc5C(sNpcTalkValues[idx]);
             }
             if ((mDriver->unk64 & 0x80000000) != 0) {
                 updatePosition(&mVoice);
@@ -73,7 +74,7 @@ void cf::CfObjectImplNpc::startDispatch()
     Tok_Unpack(mDriver->mTarget70, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->notify("core", 0);
+            mDriver->mSubObj98->vfunc28("core", 0);
         }
     }
 }

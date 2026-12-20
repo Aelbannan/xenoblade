@@ -66,12 +66,6 @@ struct SlotPair8 {
     u32 id;
     u32 data;
 };
-// Pointer-first view of an 8-byte slot pair (exact layout): the entry
-// GetSlotEntryAt indexes holds its object link in the first word.
-struct SlotPtr8 {
-    void* ptr;  // 0x00
-    u32 data;   // 0x04
-};
 // Actor slot table: 16 SlotPair8 entries, live-count words at +0x94/+0xA0/+0xA2.
 struct ActorSlotTable {
     SlotPair8 slots[16];
@@ -108,13 +102,10 @@ extern s16 sPartsChangeLoadState;
 // Pose floor constant (0.0f; name-guess, .sdata2 0x80667AD4).
 extern const f32 sPartsChangeZeroF;
 
-// C-linkage imports whose owners still define them extern "C".
-extern "C" {
-u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-void awardCollectCount(void* mgr);
-int isCollepediaId(void* mgr);
-void fireLvUpMode2(void* p);
-}
+// C-linkage import from CMenuLvUp.cpp (menu-owned, defined extern "C";
+// getBdatStringColumnValue and the award helpers come from ocBdat.hpp /
+// CfAward.hpp).
+extern "C" void fireLvUpMode2(void* p);
 
 // The element whose row id matches (none for id 0). Defined here so MWCC
 // inlines the scan at the call sites below (retail keeps a real call only
@@ -2065,8 +2056,8 @@ int cf::CPartsChangeWorkSlot::FindVoiceIndex(u32 key) {
     return -1;
 }
 
-void* CPartsChange_GetSlotEntryAt(void* slots, unsigned long idx) {
-    return reinterpret_cast<SlotPtr8*>(slots)[idx].ptr;
+u32 cf::CPartsChangeWorkSlot::GetSlotEntryAt(unsigned long idx) {
+    return mSlots[idx][0];
 }
 
 cf::CfObjectActor* cf::CPartsChangeWorkSlot::GetEnemySlotAt(u32 idx) {

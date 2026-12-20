@@ -5,10 +5,6 @@
 #include "monolib/lib.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
-// CViewRoot::getRootView is defined in CViewRoot.cpp as a C-linkage free
-// function (retail symbol getRootView__9CViewRootFP5CView); the read-only
-// CViewRoot.hpp only stubs a no-arg member form.
-extern "C" CView* getRootView__9CViewRootFP5CView(CView* view);
 // CGXCache ring command-2 cache update (retail updateCmd2Color__8CGXCacheFv);
 // the read-only CGXCache.hpp omits it.
 // CDeviceFile work-thread detach (retail setParent__11CDeviceFileFP11CWorkThread);
@@ -206,7 +202,7 @@ extern "C" CProc* getCurrentProc__8CDesktopFv(){
         return nullptr;
     }
 
-    CView* rootView = getRootView__9CViewRootFP5CView(view);
+    CView* rootView = CViewRoot::getRootView(view);
     if(rootView == nullptr){
         return nullptr;
     }

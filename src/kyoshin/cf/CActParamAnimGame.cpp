@@ -78,7 +78,6 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* actor) {
 }
 
 extern "C" {
-void setAnimPosVec(void*, const ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 
 }

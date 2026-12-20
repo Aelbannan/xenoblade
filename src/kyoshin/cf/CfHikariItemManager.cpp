@@ -8,7 +8,6 @@ extern unsigned long sHikariSparkleCount;
 extern unsigned long sHikariGradQuadCount;
 extern u32 sHikariStateData[4];
 extern ml::CMat44 sHikariGradientRows;
-extern char sHikariResFileBuf[];
 extern const char lbl_eu_80513580[];
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
@@ -32,10 +31,9 @@ extern const char lbl_eu_80513580[];
 // The ResFile alignment panic mirrors the retail clrlwi. gate: the ResFile is
 // constructed (word store) before the check, then Init() runs.
 cf::CfHikariItemManager::CfHikariItemManager() {
-    this->field_00 = (u32)sHikariResFileBuf;
     this->field_1194 = 0;
     this->field_1198 = 0;
-    gmScene->addRenderCB((IScnRender*)this, 1, 0);
+    gmScene->addRenderCB(this, 1, 0);
 
     StaticDataHandle handle;
     if (CLibStaticData::getStaticFileData(lbl_eu_80513580, &handle, 0)) {
@@ -80,13 +78,10 @@ cf::CfHikariItemManager::CfHikariItemManager() {
     this->field_11A0 = 0;
 }
 
-// (us-802b523c): deleting destructor.  Manual vptr store (retail
-// sHikariResFileBuf), then delete all 0x40 records, zero the +0x1104 scratch
+// (us-802b523c): deleting destructor.  Delete all 0x40 records, zero the +0x1104 scratch
 // region and the counter block, and deregister the render callback.  The
 // nested `if` replicates the MWCC double-null-check shape around the dtor call.
 cf::CfHikariItemManager::~CfHikariItemManager() {
-    this->field_00 = (u32)sHikariResFileBuf;
-
     for (int i = 0; i < 0x40; i++) {
         if (this->records[i] != NULL) {
             if (this->records[i] != NULL) {
@@ -103,7 +98,7 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
     this->field_11A0 = 0;
     this->field_1194 = 0;
 
-    gmScene->removeRenderCB((IScnRender*)this);
+    gmScene->removeRenderCB(this);
 }
 
 // (us-802b5304): allocate a 0x44-byte Hikari item record, initialize
@@ -159,8 +154,8 @@ void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemReco
     manager->records[manager->field_1198] = NULL;
 }
 
-void hikariSetFlagBit1(void* manager) {
-    ((cf::CfHikariItemManager*)manager)->field_1194 |= 2;
+void hikariSetFlagBit1(cf::CfHikariItemManager* manager) {
+    manager->field_1194 |= 2;
 }
 // (us-802b5488): reset the manager - delete every record, clear the
 // +0x1104 scratch region and zero the counter block.  Same cleanup tail as the
@@ -1092,13 +1087,10 @@ ml::CMat44 sHikariGradientRows(
     200.0f, 250.0f, 255.0f, 255.0f);
 
 // absorb: retail data (generated)
-__declspec(section ".rodata") char lbl_eu_80513568[0x18] = {0x63, 0x66, 0x3a, 0x3a, 0x43, 0x66, 0x48, 0x69, 0x6b, 0x61, 0x72, 0x69, 0x49, 0x74, 0x65, 0x6d, 0x4d, 0x61, 0x6e, 0x61, 0x67, 0x65, 0x72, 0x00};
 __declspec(section ".rodata") const char lbl_eu_80513580[0x7] = {0x48, 0x49, 0x4b, 0x41, 0x52, 0x49, 0x00};
 const float sHikariRecordColorStops[4] = {21.0f, 40.0f, 0.0476190485f, 0.0526315793f};
 const float sHikariSparkleColorStops[4] = {10.0f, 40.0f, 0.1f, 0.0333333351f};
 __declspec(section ".rodata") float sHikariGradQuadColorStops[4] = {10.0f, 40.0f, 0.1f, 0.0333333351f};
-__declspec(section ".data") char sHikariResFileBuf[0x10] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-__declspec(section ".data") char sCfHikariItemNameBuf[0x10] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 const float lbl_eu_80668ED0 = 1.0f;
 __declspec(section ".sdata2") double lbl_eu_80668EF0 = 4503601774854144;
 const float lbl_eu_80668EF8 = 0.0f;

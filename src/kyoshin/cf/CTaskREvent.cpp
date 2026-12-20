@@ -21,6 +21,7 @@
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -126,7 +127,7 @@ float evtCalcStreamVolume() {
     return 0.01f * (float)(s32)gStreamVolumeLevel;
 }
 
-u32 evtGetBaseNameAddr() { return (u32)gpEventBaseName; }
+const char* evtGetBaseNameAddr() { return gpEventBaseName; }
 
 u32 evtGetManagerAddr() { return (u32)gEventMgr; }
 void setAutoSleep(u32 arg) {
@@ -343,7 +344,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     }
     gEventMgr->field_0x1BC = 0;
     gEventMgr->field_0xB0 =
-        EvtSeqCreateTask(reinterpret_cast<CProcess*>(gEventMgr), path);
+        EvtSeqCreateTask(gEventMgr, path);
     // Remainder nested under the positive gate test: retail branches beq
     // straight to the shared return-0 block when the spawn failed.
     if (gEventMgr->field_0xB0 != 0) {
@@ -442,9 +443,9 @@ void evtTeardownActive() {
         v = 0;
     }
     if (v == 0) return;
-    CEventMgrB0* p = mgr->field_0xB0;
+    cf::CTaskREvtSequence* p = mgr->field_0xB0;
     if (p != 0) {
-        p->field_0x39 = 1;
+        p->SetRemove();
         gEventMgr->field_0xB0 = 0;
         gEventMgr->field_0x1D0 = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     }
@@ -565,9 +566,9 @@ void cf::CTaskREvent::Term() {
             flag = 0;
         }
         if (flag != 0) {
-            CEventMgrB0* gate = mgr->field_0xB0;
-            if (gate != 0) {
-                gate->field_0x39 = 1;
+            CTaskREvtSequence* seq = mgr->field_0xB0;
+            if (seq != 0) {
+                seq->SetRemove();
                 gEventMgr->field_0xB0 = 0;
                 gEventMgr->field_0x1D0 = EVENT_FILE_STATE_IDLE;
             }
@@ -1119,7 +1120,7 @@ body:
         int v = CTaskGame_getStreamPos();
         if (CDeviceVI::isTvFormatPal()) v += 2;
         if (EvtSeqGetCounter104() < v) {
-            if (EvtSeqCheckWalkGate(reinterpret_cast<u8*>(this->field_0xB0)) != 0) {
+            if (EvtSeqCheckWalkGate(this->field_0xB0) != 0) {
                 int d = v - EvtSeqGetCounter104();
                 if (d > 0x3c) d = 0x3c;
                 CGame::setTaskManagerUpdateCount((u32)d);
@@ -1138,18 +1139,17 @@ body:
 // event bit, a miss clears it and notifies the game manager. Non-load events
 // just build the base event-name string.
 bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
-    CTaskREventFileEvent* ev = reinterpret_cast<CTaskREventFileEvent*>(pEventFile);
     const char* s;
     // Nested under the handle-equality check so MWCC sinks the single
     // "return 0" to the function tail (matches retail layout).
     // found is declared (zeroed) before the flag stores so its 0 constant
     // is reused for field_0x1C4 / field_0x1D0 writes.
-    if (ev->field_04 == this->field_0x1C4) {
+    if (pEventFile->mFileHandle == this->field_0x1C4) {
         this->field_0x1C4 = 0;
-        if (ev->field_00 == 1) {
-            EvtSeqXorSeqBuffer(ev->field_0C,
-                               reinterpret_cast<EvtC450Buf*>(ev->field_10), 0x8000);
-            CTaskREventDataBuf* buf = ev->field_10;
+        if (pEventFile->unk0 == 1) {
+            EvtSeqXorSeqBuffer(pEventFile->mName,
+                               static_cast<EvtC450Buf*>(pEventFile->field_10), 0x8000);
+            CTaskREventDataBuf* buf = static_cast<CTaskREventDataBuf*>(pEventFile->field_10);
             // Zeroed here so MWCC re-emits the constant after the call
             // (retail keeps the 0 live in the same register across the walk).
             CTaskREventDataEntry* found = 0;

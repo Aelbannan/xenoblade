@@ -224,6 +224,8 @@ bool CViewRoot::isInitialized() {
             || ((const CViewRoot*)ring)->mState == THREAD_STATE_RUN);
 }
 
+// A pooled ml::CRect16 read/written as its two words (pos, size): retail
+// loads both words into registers before the ring-slot store.
 struct PoolPair { u32 w0; u32 w1; };
 
 // Three inline signed ring pushes (divw/mullw/subf shape); fields are always
@@ -247,55 +249,49 @@ void CViewRoot::pushScissorRects(void* b, void* c) {
     {
         u32 w00;
         u32 w01;
-        sum = *(s32*)&root->mPool0.mList + root->mPool0.mUsed;
+        sum = root->mPool0.mFront + root->mPool0.mSize;
         q = sum / root->mPool0.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool0.mStartNodePtr);
+        base = reinterpret_cast<u32*>(root->mPool0.mArrayPtr);
         dst = base + (sum - q * root->mPool0.mCapacity) * 2;
         w01 = static_cast<PoolPair*>(a)->w1;
         w00 = static_cast<PoolPair*>(a)->w0;
         dst[0] = w00;
         dst[1] = w01;
     }
-    root->mPool0.mUsed = root->mPool0.mUsed + 1;
+    root->mPool0.mSize = root->mPool0.mSize + 1;
 
     root = CViewRoot::spInstance;
     {
         u32 w10;
         u32 w11;
-        sum = *(s32*)&root->mPool1.mList + root->mPool1.mUsed;
+        sum = root->mPool1.mFront + root->mPool1.mSize;
         q = sum / root->mPool1.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool1.mStartNodePtr);
+        base = reinterpret_cast<u32*>(root->mPool1.mArrayPtr);
         dst = base + (sum - q * root->mPool1.mCapacity) * 2;
         w11 = static_cast<PoolPair*>(b)->w1;
         w10 = static_cast<PoolPair*>(b)->w0;
         dst[0] = w10;
         dst[1] = w11;
     }
-    root->mPool1.mUsed = root->mPool1.mUsed + 1;
+    root->mPool1.mSize = root->mPool1.mSize + 1;
 
     root = CViewRoot::spInstance;
     root = CViewRoot::spInstance;
     {
         u32 w20;
         u32 w21;
-        sum = *(s32*)&root->mPool2.mList + root->mPool2.mUsed;
+        sum = root->mPool2.mFront + root->mPool2.mSize;
         q = sum / root->mPool2.mCapacity;
-        base = reinterpret_cast<u32*>(root->mPool2.mStartNodePtr);
+        base = reinterpret_cast<u32*>(root->mPool2.mArrayPtr);
         dst = base + (sum - q * root->mPool2.mCapacity) * 2;
         w21 = static_cast<PoolPair*>(c)->w1;
         w20 = static_cast<PoolPair*>(c)->w0;
         dst[0] = w20;
         dst[1] = w21;
     }
-    root->mPool2.mUsed = root->mPool2.mUsed + 1;
+    root->mPool2.mSize = root->mPool2.mSize + 1;
 
-    cacheScissor__8CGXCacheFPvPvPv(CDeviceGX::getCacheInstance(), a, b, c);
-}
-
-static PoolPair* poolPairAt(CViewRootPool* pool, u32 logicalIndex) {
-    PoolPair* base = reinterpret_cast<PoolPair*>(pool->mStartNodePtr);
-    u32 slot = (*(u32*)&pool->mList + logicalIndex) % (u32)pool->mCapacity;
-    return &base[slot];
+    CDeviceGX::getCacheInstance()->cacheScissor(a, b, c);
 }
 
 void CViewRoot::popScissorRects() {
@@ -314,42 +310,40 @@ void CViewRoot::popScissorRects() {
     }
 
     // Pop one entry off each pool ring.
-    if (rootA->mPool0.mUsed != 0) {
-        rootA->mPool0.mUsed = rootA->mPool0.mUsed - 1;
+    if (rootA->mPool0.mSize != 0) {
+        rootA->mPool0.mSize = rootA->mPool0.mSize - 1;
     }
     CViewRoot* rootB = spInstance;
-    if (rootB->mPool2.mUsed != 0) {
-        rootB->mPool2.mUsed = rootB->mPool2.mUsed - 1;
+    if (rootB->mPool2.mSize != 0) {
+        rootB->mPool2.mSize = rootB->mPool2.mSize - 1;
     }
     CViewRoot* rootC = spInstance;
-    if (rootC->mPool1.mUsed != 0) {
-        rootC->mPool1.mUsed = rootC->mPool1.mUsed - 1;
+    if (rootC->mPool1.mSize != 0) {
+        rootC->mPool1.mSize = rootC->mPool1.mSize - 1;
     }
 
     CViewRoot* root = spInstance;
-    if (root->mPool0.mUsed == 0) {
+    if (root->mPool0.mSize == 0) {
         return;
     }
-    if (root->mPool1.mUsed == 0) {
+    if (root->mPool1.mSize == 0) {
         return;
     }
-    if (root->mPool2.mUsed == 0) {
+    if (root->mPool2.mSize == 0) {
         return;
     }
 
     // Ring-slot addresses of the newest entry in each pool.
-    sum0 = *(u32*)&root->mPool0.mList + root->mPool0.mUsed;
+    sum0 = root->mPool0.mFront + root->mPool0.mSize;
     slot0 = (sum0 - 1) % root->mPool0.mCapacity;
-    sum1 = *(u32*)&root->mPool1.mList + root->mPool1.mUsed;
+    sum1 = root->mPool1.mFront + root->mPool1.mSize;
     slot1 = (sum1 - 1) % root->mPool1.mCapacity;
-    sum2 = *(u32*)&root->mPool2.mList + root->mPool2.mUsed;
+    sum2 = root->mPool2.mFront + root->mPool2.mSize;
     slot2 = (sum2 - 1) % root->mPool2.mCapacity;
 
-    cacheScissor__8CGXCacheFPvPvPv(
-        CDeviceGX::getCacheInstance(),
-        &reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr)[slot0],
-        &reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr)[slot1],
-        &reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr)[slot2]);
+    CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[slot0],
+        &root->mPool1.mArrayPtr[slot1],
+        &root->mPool2.mArrayPtr[slot2]);
 }
 
 void CViewRoot::updateViewRoot() {
@@ -371,18 +365,16 @@ void CViewRoot::updateViewRoot() {
 
     // Ring-slot addresses: (list + used - 1) % capacity * sizeof(Pair)
     // past each pool's node array start.
-    sum0 = *(u32*)&root->mPool0.mList + root->mPool0.mUsed;
+    sum0 = root->mPool0.mFront + root->mPool0.mSize;
     slot0 = (sum0 - 1) % root->mPool0.mCapacity;
-    sum1 = *(u32*)&root->mPool1.mList + root->mPool1.mUsed;
+    sum1 = root->mPool1.mFront + root->mPool1.mSize;
     slot1 = (sum1 - 1) % root->mPool1.mCapacity;
-    sum2 = *(u32*)&root->mPool2.mList + root->mPool2.mUsed;
+    sum2 = root->mPool2.mFront + root->mPool2.mSize;
     slot2 = (sum2 - 1) % root->mPool2.mCapacity;
 
-    cacheScissor__8CGXCacheFPvPvPv(
-        CDeviceGX::getCacheInstance(),
-        &reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr)[slot0],
-        &reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr)[slot1],
-        &reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr)[slot2]);
+    CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[slot0],
+        &root->mPool1.mArrayPtr[slot1],
+        &root->mPool2.mArrayPtr[slot2]);
 }
 
 void CViewRoot::setCurrent(CView* view) {
@@ -788,9 +780,9 @@ void CViewRoot::renderView() {
 
 CViewRootPool::CViewRootPool(u32 capacity) {
     mCapacity = capacity;
-    mStartNodePtr = &mSentinel;
-    mUsed = 0;
-    mList = NULL;
+    mArrayPtr = mEntries;
+    mSize = 0;
+    mFront = 0;
 }
 
 CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
@@ -855,39 +847,39 @@ bool CViewRoot::wkStandbyLogin() {
     if (root != nullptr) {
         // Pool0 and pool1 both receive rect1; pool2 receives rect2.
         // Signed sum/quotient decomposition gives retail's divw/mullw/subf.
-        sum = *(s32*)&root->mPool0.mList + root->mPool0.mUsed;
+        sum = root->mPool0.mFront + root->mPool0.mSize;
         q = sum / root->mPool0.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr) +
+        dst = reinterpret_cast<PoolPair*>(root->mPool0.mArrayPtr) +
               (sum - q * root->mPool0.mCapacity);
         w1 = *(u32*)&rect1.mSize;
         w0 = *(u32*)&rect1.mPos;
         dst[0].w0 = w0;
         dst[0].w1 = w1;
-        root->mPool0.mUsed = root->mPool0.mUsed + 1;
+        root->mPool0.mSize = root->mPool0.mSize + 1;
 
         root = spInstance;
-        sum = *(s32*)&root->mPool1.mList + root->mPool1.mUsed;
+        sum = root->mPool1.mFront + root->mPool1.mSize;
         q = sum / root->mPool1.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr) +
+        dst = reinterpret_cast<PoolPair*>(root->mPool1.mArrayPtr) +
               (sum - q * root->mPool1.mCapacity);
         w1 = *(u32*)&rect1.mSize;
         w0 = *(u32*)&rect1.mPos;
         dst[0].w0 = w0;
         dst[0].w1 = w1;
-        root->mPool1.mUsed = root->mPool1.mUsed + 1;
+        root->mPool1.mSize = root->mPool1.mSize + 1;
 
         root = spInstance;
-        sum = *(s32*)&root->mPool2.mList + root->mPool2.mUsed;
+        sum = root->mPool2.mFront + root->mPool2.mSize;
         q = sum / root->mPool2.mCapacity;
-        dst = reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr) +
+        dst = reinterpret_cast<PoolPair*>(root->mPool2.mArrayPtr) +
               (sum - q * root->mPool2.mCapacity);
         w1 = *(u32*)&rect2.mSize;
         w0 = *(u32*)&rect2.mPos;
         dst[0].w0 = w0;
         dst[0].w1 = w1;
-        root->mPool2.mUsed = root->mPool2.mUsed + 1;
+        root->mPool2.mSize = root->mPool2.mSize + 1;
 
-        cacheScissor__8CGXCacheFPvPvPv(CDeviceGX::getCacheInstance(), &rect1, &rect1, &rect2);
+        CDeviceGX::getCacheInstance()->cacheScissor(&rect1, &rect1, &rect2);
     }
 
     return CWorkThread::wkStandbyLogin();
@@ -919,11 +911,9 @@ bool CViewRoot::wkStandbyLogout() {
 
             // Ring-slot addresses of the newest entry in each pool
             // ((list + used - 1) % capacity), computed inline in the call.
-            cacheScissor__8CGXCacheFPvPvPv(
-                CDeviceGX::getCacheInstance(),
-                &reinterpret_cast<PoolPair*>(root->mPool0.mStartNodePtr)[(*(s32*)&root->mPool0.mList + (s32)root->mPool0.mUsed - 1) % root->mPool0.mCapacity],
-                &reinterpret_cast<PoolPair*>(root->mPool1.mStartNodePtr)[(*(s32*)&root->mPool1.mList + (s32)root->mPool1.mUsed - 1) % root->mPool1.mCapacity],
-                &reinterpret_cast<PoolPair*>(root->mPool2.mStartNodePtr)[(*(s32*)&root->mPool2.mList + (s32)root->mPool2.mUsed - 1) % root->mPool2.mCapacity]);
+            CDeviceGX::getCacheInstance()->cacheScissor(&root->mPool0.mArrayPtr[(root->mPool0.mFront + (s32)root->mPool0.mSize - 1) % root->mPool0.mCapacity],
+                &root->mPool1.mArrayPtr[(root->mPool1.mFront + (s32)root->mPool1.mSize - 1) % root->mPool1.mCapacity],
+                &root->mPool2.mArrayPtr[(root->mPool2.mFront + (s32)root->mPool2.mSize - 1) % root->mPool2.mCapacity]);
         }
 
 wkStandbyLogout_base:
@@ -934,90 +924,25 @@ wkStandbyLogout_base:
 }
 
 
-// Retail emits the out-of-line copy of the header-inline CView::convertToView
-// in this TU (0x804452B0); call sites keep inlining the class-body version.
-extern "C" CView* convertToView__5CViewFP11CWorkThread(CWorkThread* pThread) {
-    if (pThread == nullptr) {
+// Walk up the view's parent chain to the view whose parent is the desktop
+// (NULL when the chain reaches the CViewRoot singleton). MWCC inlines the
+// recursion three levels deep; the innermost CView::convertToView stays an
+// out-of-line call, which is why its weak copy is emitted in this TU.
+// Retail inlines the recursion exactly three levels (four CDesktop::getView
+// calls, 0x1AC bytes); this TU's -ipa off build otherwise unrolls eight.
+#pragma push
+#pragma inline_depth(3)
+CView* CViewRoot::getRootView(CView* view) {
+    if (spInstance == nullptr) {
         return nullptr;
     }
-
-    int type = pThread->mType;
-
-    // Check if the thread's type is in the CView range.
-    if (CWorkThread::THREAD_CVIEW > type || type >= CWorkThread::THREAD_CVIEW_MAX) {
-        return nullptr;
-    }
-    return static_cast<CView*>(pThread);
-}
-
-// Walk up view's parent chain (retail unrolls the walk 3x then recurses) to
-// find a "root" view that is neither the CViewRoot singleton nor the desktop.
-// Level 0 tests the raw mParent; each later level converts the candidate
-// through the inlined CView::convertToView range check first.
-// Walk up view's parent chain (retail unrolls the walk 3x then recurses) to
-// find a "root" view that is neither the CViewRoot singleton nor the desktop.
-// Level 0 tests the raw mParent; each later level converts the candidate
-// through the inlined CView::convertToView range check first. Keeping the
-// preamble reads in a named `parent` local while re-reading self->mParent
-// bare at the conversion reproduces retail's cached-load/post-call-reload
-// pairing (a fully-bare form over-CSEs into a single load).
-// KNOWN GAP vs retail: MWCC colors {param-copy, parent} as {r31, r30}
-// (retail: {r30, r31}) and stages iteration null-returns in r3 instead of
-// r31; the final convertToView/recursion pair is also inlined where retail
-// keeps out-of-line bl calls.
-extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
-    CWorkThread* parent;
-    CView* cur;
-    CView* cand;
-    CViewRoot* root = CViewRoot::spInstance;
-
-    if (root == nullptr) {
-        return nullptr;
-    }
-    parent = self->mParent;
-    if (root == (CViewRoot*)parent) {
+    CWorkThread* parent = view->mParent;
+    if (spInstance == (CViewRoot*)parent) {
         return nullptr;
     }
     if (CDesktop::getView() == (CView*)parent) {
-        return self;
+        return view;
     }
-
-    cur = CView::convertToView(self->mParent);
-
-    if (CViewRoot::spInstance == nullptr) {
-        return nullptr;
-    }
-    if (CViewRoot::spInstance == (CViewRoot*)(cur->mParent)) {
-        return nullptr;
-    }
-    if (CDesktop::getView() == (CView*)(cur->mParent)) {
-        return cur;
-    }
-    cand = CView::convertToView(cur->mParent);
-
-    if (CViewRoot::spInstance == nullptr) {
-        return nullptr;
-    }
-    if (CViewRoot::spInstance == (CViewRoot*)(cand->mParent)) {
-        return nullptr;
-    }
-    if (CDesktop::getView() == (CView*)(cand->mParent)) {
-        return cand;
-    }
-    cur = cand;
-    cand = CView::convertToView(cand->mParent);
-
-    if (CViewRoot::spInstance == nullptr) {
-        return nullptr;
-    }
-    if (CViewRoot::spInstance == (CViewRoot*)(cand->mParent)) {
-        return nullptr;
-    }
-    if (CDesktop::getView() == (CView*)(cand->mParent)) {
-        return cand;
-    }
-    cur = cand;
-
-    return getRootView__9CViewRootFP5CView(
-        convertToView__5CViewFP11CWorkThread(cur->mParent));
+    return getRootView(CView::convertToView(view->mParent));
 }
+#pragma pop

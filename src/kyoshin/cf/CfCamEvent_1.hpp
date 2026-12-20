@@ -176,48 +176,6 @@ struct CfCamDataTable {
     ml::CVec3 eLook;   // 0x40 - e_lookx/y/z
     u32 _pad4C;   // retail .bss 0x50 (struct 0x4C + 4 pad)
 };
-// Integer word region of a shake-table element used by CamEvtAdvanceShake's
-// base-anchor copy: retail copies the x0/x4/x8 words with lwz/stw (GPR
-// moves, bit patterns), so this element region carries them as u32.
-struct CfCamShakeElemRaw {
-    u32 x0;      // +0x00
-    u32 x4;      // +0x04
-    u32 x8;      // +0x08
-    u16 id;      // +0x0C
-    u16 c;       // +0x0E
-    u16 d;       // +0x10
-};
-
-// ── WIP scaffolding (CamEvtAdvanceShake / CamEvtSolveAimPair) ───────────────────────
-// Shake-table element/state region used by the shake-advance reconstruction.
-// Offsets confirmed from retail CamEvtAdvanceShake: elems at +0x00 (0x14 stride,
-// id at +0x0C, waveform kind c at +0x0E), base anchor at +0x154..0x15C
-// (copied as integer words), spline-method word at +0x160 (read with lha),
-// flag_active at +0x162, flag_finish at +0x164, element count (s16) at
-// +0x166, current index (s16) at +0x168, running value at +0x170 and end
-// value at +0x174. The same code runs against the manager's three shake
-// tables (0x7C / 0x1F4 / 0x36C) through this shared region layout.
-struct CfCamShakeState {
-    CfCamShakeElemRaw elems[16];  // +0x00
-    u8  _140[0x154 - 0x140];      // +0x140
-    u32 baseX;                    // +0x154 - bit pattern (spline output)
-    u32 baseY;                    // +0x158
-    u32 baseZ;                    // +0x15C
-    s16 splineMethod;              // +0x160 - spline method (0/1/2)
-    u8  flag_active;              // +0x162
-    u8  flag_demo;              // +0x163 - demo shake-unwrap flag (same offset gated on cfCamEventDataTable.h00 in stepShake/advanceEvent)
-    u8  flag_finish;              // +0x164
-    u8  field_0x165;              // +0x165
-    s16 count;                    // +0x166 - element count
-    s16 index;                    // +0x168 - current element index
-    u8  _16A[0x170 - 0x16A];      // +0x16A
-    f32 val;                      // +0x170 - running value
-    f32 end;                      // +0x174 - end value
-};
-
-
-
-
 // 9-word float block used by the CamEvtUpdateFrame rotation recurrence; kept as
 // a struct so the composition steps compile to GPR block copies.
 struct CamEventMtx {
@@ -238,10 +196,6 @@ struct CamEventVecSrc {
 
 
 
-// Defined in this TU (retail unmangled free functions; the extern "C"
-// declarations keep call relocs unmangled while the .cpp defines them as
-// plain C++ bodies). Forward-declared for the cross-referencing bodies.
-extern "C" int CamEvtAdvanceShake(CfCamShakeState* self, int mode);
 #include <nw4r/math/math_triangular.h>
 using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -280,10 +234,6 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a,
                                u16 c1, u16 c2, u8 s0, u8 s1);
 u32   CfRes_getAllocHandle(void);
 using nw4r::math::SinFIdx;
-extern "C" void VecMath_CatmullRom(f32* out, CfCamEventElem* a, CfCamEventElem* b,
-                              CfCamEventElem* c, CfCamEventElem* d, f32 t);
-extern "C" void VecMath_LerpVec(f32* out, CfCamEventElem* a, CfCamEventElem* b,
-                              f32 t);
 
 
 #include "kyoshin/cf/CfCamEventApi.hpp"

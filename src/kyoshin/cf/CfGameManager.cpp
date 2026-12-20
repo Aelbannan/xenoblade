@@ -537,7 +537,6 @@ struct Unk80EE4Data {
 
 
 // The +0xC4 move target (a cf::CActParamAnimGame).
-extern "C" u32 testAnimMoveBit(const CActParamAnim* gmObj);
 // Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
 
 void loadLayoutScales();
@@ -745,11 +744,6 @@ DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectEneFv)
 
 
 extern "C" void cfCam_zeroVec3(ml::CVec3* out);
-extern "C" f32 cosAnimFIdx(f32 angle);
-extern "C" f32 sinAnimFIdx(f32 angle);
-extern "C" void* writeVec3f(void* out, f32 x, f32 y, f32 z);
-extern "C" void* copyVec3Words(void* out, const void* src);
-extern "C" void addVec3f(void* a, const void* b);
 
 
 Unk80EE4Data* gmSpawnMask8000();
@@ -854,7 +848,6 @@ void walkReslistByMask(void* object, u32 mask);
 // Party-change manager notifies (owner: include/kyoshin/code_800B06A4.hpp,
 // which this TU cannot include whole).
 // Animation-target position reset (owner: CActParamAnimGame.cpp).
-extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 
 int UIBattleHasPendingLoads();
 void UIBattleReleaseAll();
@@ -2360,7 +2353,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                                         owner[0] = 0;
                                         owner[1] = 0;
                                         s16 gemIndex;
-                                        CItemExt* rec = CItemData_lookupOrAlloc(stash, &gemIndex);
+                                        CItemExt* rec = stash->lookupOrAlloc(&gemIndex);
                                         CItem_initItemImplInstances(stash)->clear(stash);
                                         if (rec == nullptr || gemIndex == -1) {
                                             cf::CfGameManager::syncItemGroups();
@@ -2974,7 +2967,7 @@ void cf::CfGameManager::func_8008064C(cf::CfObject* gmObj, s32 mode, void* out) 
         ml::CVec3 offset;
         copyVec3Words(out, writeVec3f(&offset, lbl_eu_80666548 * sinAnimFIdx(angle), 0.0f, z));
     }
-    addVec3f(out, gmObj->CfObject_getPosVector());
+    addVec3f(static_cast<f32*>(out), &gmObj->CfObject_getPosVector()->x);
 }
 
 cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3* value, u32 unused, float amount) {

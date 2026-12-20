@@ -14,6 +14,7 @@
 
 void SchedList_StepBoth(f32);
 #include "monolib/effect/code_804CC2B8.hpp"
+#include "monolib/core/code_804F0258.hpp"
 #include <revolution/MTX.h>
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -95,8 +96,6 @@ extern "C" {
 
 
 
-void DbgCopyCamProj(Mtx44 mtx, CScn* scene);
-void getProjMatrix(void* obj, int flag, f32 w, f32 h);
 
 
 void cerandRandDir(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
@@ -128,9 +127,6 @@ inline f32 s32ToF_b0b0(u32 v) {
 // Cross-TU imports + in-TU C-linkage declarations (retail symbol names -
 // extern "C" keeps the unmangled reloc names; the definitions further down
 // inherit this linkage so their symbols match the retail names).
-// __dt__804DF744 is a C++ free function (mangled __Fv); see the declaration
-// below the C-linkage block.
-void __dt__804DF744();
 
 // ScheduleList.cpp (C++ linkage).
 void __ct__804E4B64(int arg);
@@ -143,8 +139,6 @@ extern "C" {
 void EffCtl_EmptyStub84(void* scene);
 
 // (memberized: EffFxInitNodeHead -> EffectNode::EffFxInitNodeHead; declaration moved into class EffectNode)
-void DbgPushPerspective(void* mtx);
-void DbgPushOrtho(void* mtx);
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
 void CEBuildSinCos(void);
 
@@ -276,8 +270,8 @@ void EffRoot_InitDefaults(CEffectObj* obj) {
 // of flags1 clear and bit 11 set; skips the render when bit 7 is set on
 // either the effect or its owning schedule.
 void CEffectObj::EffRender_PassNoHide() {
-    if (lytBindCanResolveTarget(&this->mLink0) == 0) return;
-    if (lytBindCanResolveTarget(&this->mLink1) == 0) return;
+    if (!this->mLink0.canResolveTarget()) return;
+    if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
@@ -290,8 +284,8 @@ void CEffectObj::EffRender_PassNoHide() {
 // EffRender_PassHideSet: mirror of EffRender_PassNoHide - render only when the bit-7 hide
 // flag is clear on both the effect and its owning schedule.
 void CEffectObj::EffRender_PassHideSet() {
-    if (lytBindCanResolveTarget(&this->mLink0) == 0) return;
-    if (lytBindCanResolveTarget(&this->mLink1) == 0) return;
+    if (!this->mLink0.canResolveTarget()) return;
+    if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
@@ -463,8 +457,8 @@ void EffRender_PassFirst(EffectRoot* root) {
 // (): retail calls it via bl (different original TU), but
 // -ipa file would inline this same-cpp body into EffRender_PassFirst.
 void EffRender_PassBase(CEffectObj* obj) {
-    if (lytBindCanResolveTarget(&obj->mLink0) == 0) return;
-    if (lytBindCanResolveTarget(&obj->mLink1) == 0) return;
+    if (!obj->mLink0.canResolveTarget()) return;
+    if (!obj->mLink1.canResolveTarget()) return;
     u16 flags = obj->flags1;
     if (obj->mObjFlags.mBit10) return;
     if (obj->mObjFlags.mTypeSet) return;
@@ -513,8 +507,8 @@ void EffRender_PassSecond(EffectRoot* root) {
 // flags1 has bit 5 set and bit 10 clear. Kept outlined ()
 // like EffRender_PassBase - retail calls it via bl.
 void EffRender_PassFlag5(CEffectObj* obj) {
-    if (lytBindCanResolveTarget(&obj->mLink0) == 0) return;
-    if (lytBindCanResolveTarget(&obj->mLink1) == 0) return;
+    if (!obj->mLink0.canResolveTarget()) return;
+    if (!obj->mLink1.canResolveTarget()) return;
     u16 flags = obj->flags1;
     if (obj->mObjFlags.mBit10) return;
     if (!obj->mObjFlags.mTypeSet) return;
@@ -586,7 +580,7 @@ void EffSys_ResetAlpha(EffectRoot* root) {
 // flag is set, then mark the alloc handle invalid.
 void EffSys_Teardown(EffectRoot* root) {
     if (root->mFlags.mDirty) {
-        __dt__804DF744();
+        SchedRes_FreeElemTables();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_EmptyStub8C();
@@ -731,13 +725,13 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
         this->mObjFlags.mSelect = 3;
     }
 
-    lytBindSetupForPane(&this->mLink0, sched,
+    this->mLink0.setup(sched,
                   this->mAnimAData ? this->mAnimAData[-0x10] : 0,
-                  this->mAnimAData ? this->mAnimAData - 8 : 0,
+                  this->mAnimAData ? (const char*)(this->mAnimAData - 8) : 0,
                   this->mType == 0xe);
-    lytBindSetupForPane(&this->mLink1, sched,
+    this->mLink1.setup(sched,
                   this->mAnimBData ? this->mAnimBData[-0x10] : 0,
-                  this->mAnimBData ? this->mAnimBData - 8 : 0,
+                  this->mAnimBData ? (const char*)(this->mAnimBData - 8) : 0,
                   this->mType == 0xe);
 
     u8* slots2 = this->mSlotsData;
@@ -1289,10 +1283,10 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const Mtx* m1,
 
 // EffSys_RebindSceneLinks: update both scene-bind links (0x4c and 0x94) for a scene
 // change. The per-link state is a flag byte 0xd before the bound entry
-// blob (mAnimAData / mAnimBData): forced to 3 when `force` is set, bit 1 selects lytBindRefreshMatrix, bit 0 selects lytBindRefreshTrans, and
+// blob (mAnimAData / mAnimBData): forced to 3 when `force` is set, bit 1 selects CLytBind::refreshMatrix, bit 0 selects CLytBind::refreshTrans, and
 // a non-positive mFrameDelta clears the second link's state. Returns 1 when
 // both links resolve.
-// node is the pooled chain element whose matrix the lytBind refresh helpers read (cf. EffFxAccumSubObjDir in code_804CC2B8.cpp).
+// node is the pooled chain element whose matrix the CLytBind refresh helpers read (cf. EffFxAccumSubObjDir in code_804CC2B8.cpp).
 s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
     s32 state;
     u8* bound = this->mAnimAData;
@@ -1302,9 +1296,9 @@ s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
         state = 0;
     }
     if (force != 0) state = 3;
-    lytBindRefreshPlayer(&this->mLink0);
-    if (state & 2) lytBindRefreshMatrix(&this->mLink0, node);
-    if (state & 1) lytBindRefreshTrans(&this->mLink0, node);
+    this->mLink0.refreshPlayer();
+    if (state & 2) this->mLink0.refreshMatrix(node);
+    if (state & 1) this->mLink0.refreshTrans(node);
 
     bound = this->mAnimBData;
     if (bound != 0) {
@@ -1314,12 +1308,12 @@ s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
     }
     if (this->mFrameDelta <= 0.0f) state = 0;
     if (force != 0) state = 3;
-    lytBindRefreshPlayer(&this->mLink1);
-    if (state & 2) lytBindRefreshMatrix(&this->mLink1, node);
-    if (state & 1) lytBindRefreshTrans(&this->mLink1, node);
+    this->mLink1.refreshPlayer();
+    if (state & 2) this->mLink1.refreshMatrix(node);
+    if (state & 1) this->mLink1.refreshTrans(node);
 
     s32 result = 0;
-    if (lytBindCanResolveTarget(&this->mLink0) != 0 && lytBindCanResolveTarget(&this->mLink1) != 0) {
+    if (this->mLink0.canResolveTarget() && this->mLink1.canResolveTarget()) {
         result = 1;
     }
     return result;

@@ -13,7 +13,7 @@
 #include <nw4r/g3d/res/g3d_resmdl.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 #include <nw4r/db/db_assert.h>
-#include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
+#include "kyoshin/cf/CfResImpl.hpp"  // complete type for delete below
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -68,7 +68,7 @@ cf::CfObjectModel::~CfObjectModel() {
         // The +0xB0 resource is a CfRes-family impl (vptr at +0x10,
         // deleting dtor at slot +0x08); delete emits the retail li r4,1
         // + virtual dispatch, and its null guard is retail's second beq.
-        delete reinterpret_cast<cf::CfResTboxImpl*>(mSubObjB0);
+        delete mSubObjB0;
         mSubObjB0 = 0;
     }
 }
@@ -508,7 +508,7 @@ void* cf::CfObjectModel::CObjectParam_getParamPtr() {
 // when there is no sub-object (retail tail-calls the sub-object's slot).
 void* cf::CfObjectModel::CfObjectModel_getModelName() {
     if (this->mSubObj98 != 0) {
-        return (void*)reinterpret_cast<CScnItemModel*>(this->mSubObj98)->getModelNameStr();
+        return (void*)this->mSubObj98->getModelNameStr();
     }
     return lbl_eu_804FC548;
 }

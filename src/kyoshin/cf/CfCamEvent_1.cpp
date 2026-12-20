@@ -123,8 +123,8 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
         if (cfCamEventManagerPtr->slots[idx] == 0) {
             CfCamEventManager* g = cfCamEventManagerPtr;
             g->tab0.flag_active = 0;
-            g->shake[0].field_0x162 = 0;
-            g->shake[1].field_0x162 = 0;
+            g->shake[0].flag_active = 0;
+            g->shake[1].flag_active = 0;
             CfCamEventManager* g2 = cfCamEventManagerPtr;
             cf::CfCam* p = g2->slots[idx];
             if (p != 0) {
@@ -258,20 +258,20 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
 // a waveform type (c: 1 = bell, 2 = bump, 4 = sine, 3 = clamp-sine); the
 // table carries a running value that is interpolated between element ids.
 // The same code serves the manager's three shake tables (0x7C / 0x1F4 /
-// 0x36C) through the shared CfCamShakeState region layout.
-int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
-    u8 active = self->flag_active;
-    self->flag_finish = 0;
+// 0x36C) through the shared CfCamEventShake region layout.
+int CfCamEventShake::advance(int mode) {
+    u8 active = flag_active;
+    flag_finish = 0;
     int result = (active != 0) ? 1 : 0;
 
     // Without an active flag we only proceed if forced and there is data.
-    if (!active && (mode == 0 || self->count <= 0))
+    if (!active && (mode == 0 || count <= 0))
         goto done;
 
     {
     int startedFinished = 0;
-    if (0.0f == self->val) {
-        self->flag_finish = 1;
+    if (0.0f == val) {
+        flag_finish = 1;
         startedFinished = 1;
     }
 
@@ -284,22 +284,22 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
         delta = 1.0f;
     }
 
-    if (self->flag_active)
-        self->val += delta;
+    if (flag_active)
+        val += delta;
 
     // Hand off to the next element once its id point is reached.
-    int nxt = self->index + 1;
-    if (nxt < self->count && self->val >= (f32)self->elems[nxt].id) {
-        self->flag_finish = 1;
-        self->index = (s16)nxt;
+    int nxt = index + 1;
+    if (nxt < count && val >= (f32)elems[nxt].id) {
+        flag_finish = 1;
+        index = (s16)nxt;
     }
 
     // Snap to the end value and clear the run when it is exceeded.
-    if (self->val >= self->end - 0.001f) {
-        self->val = self->end;
-        self->flag_active = 0;
+    if (val >= end - 0.001f) {
+        val = end;
+        flag_active = 0;
         if (startedFinished == 0)
-            self->flag_finish = 0;
+            flag_finish = 0;
     }
 
     // Finished: copy the trailing element's origin into the base anchor.
@@ -307,13 +307,10 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
     // which is 0 - distinct from the entry `result`. The first element word
     // is loaded with the indexed form, then the pointer is materialised for
     // the remaining two; stores go baseY first, then baseX, then baseZ.)
-    u8 act = self->flag_active;
+    u8 act = flag_active;
     if (act == 0) {
         int ret = act != 0;
-        CfCamShakeElemRaw* e = &self->elems[self->count - 1];
-        self->baseY = e->x4;
-        self->baseX = e->x0;
-        self->baseZ = e->x8;
+        base = elems[count - 1].pos;
         return ret;
     }
 
@@ -321,22 +318,22 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
     // then shape the result with the waveform selected by the element type.
     // The element pointers are cached up front (retail keeps &elems[cur] /
     // &elems[mid] live across the waveform calls in saved registers).
-    int cur = self->index;
+    int cur = index;
     int prev = (cur == 0) ? 0 : (cur - 1);
     int mid = cur + 1;
-    int next = (cur < self->count - 2) ? (cur + 2) : (cur + 1);
-    CfCamEventElem* eCur = (CfCamEventElem*)&self->elems[cur];
-    CfCamEventElem* eMid = (CfCamEventElem*)&self->elems[mid];
+    int next = (cur < count - 2) ? (cur + 2) : (cur + 1);
+    CfCamEventElem* eCur = &elems[cur];
+    CfCamEventElem* eMid = &elems[mid];
 
     f32 t = 0.0f;
     f32 span = (f32)(s32)(eMid->id - eCur->id);
     if (span > 0.0f)
-        t = (self->val - (f32)eCur->id) / span;
+        t = (val - (f32)eCur->id) / span;
 
     // Shape the interpolation parameter with the selected waveform. Retail
     // recomputes the element address for the `c` read (mulli/add/lhz) and
     // emits the case dispatch with an explicit default branch to the join.
-    u16 kind = self->elems[cur].c;
+    u16 kind = elems[cur].c;
     switch (kind) {
     case 1:
         t = 1.0f +
@@ -367,16 +364,16 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
         break;
     }
 
-    // Fill the base anchor using the selected spline method. The shaped
+    // Fill the base anchor using the selected spline method (the table keeps
+    // plain SDK Vec storage; the VecMath helpers take ml::CVec3). The shaped
     // interpolation parameter is passed as the trailing float argument
     // (retail keeps it in f1 across the waveform dispatch).
-    if (self->splineMethod == 1) {
-        VecMath_CatmullRom((f32*)&self->baseX, (CfCamEventElem*)&self->elems[prev],
-                      eCur, eMid,
-                      (CfCamEventElem*)&self->elems[next], t);
-    } else if (self->splineMethod == 0 || self->splineMethod == 2) {
-        VecMath_LerpVec((f32*)&self->baseX, eCur,
-                      eMid, t);
+    if (splineMethod == 1) {
+        VecMath_CatmullRom((ml::CVec3*)&base, (ml::CVec3&)elems[prev].pos,
+                           (ml::CVec3&)eCur->pos, (ml::CVec3&)eMid->pos,
+                           (ml::CVec3&)elems[next].pos, t);
+    } else if (splineMethod == 0 || splineMethod == 2) {
+        VecMath_LerpVec((ml::CVec3*)&base, (ml::CVec3&)eCur->pos, (ml::CVec3&)eMid->pos, t);
     }
     }
 
@@ -406,12 +403,12 @@ CfCamEventManager::CfCamEventManager() {
     tab0.flag_active = 0;
     tab0.flag_finish = 0;
     tab0.count = 0;
-    tab0.field_0x168 = 0;
-    for (CfCamEventShakeUnit* u = shake; u < &shake[2]; u++) {
-        u->field_0x162 = 0;
-        u->field_0x164 = 0;
-        u->field_0x166 = 0;
-        u->field_0x168 = 0;
+    tab0.index = 0;
+    for (CfCamEventShake* u = shake; u < &shake[2]; u++) {
+        u->flag_active = 0;
+        u->flag_finish = 0;
+        u->count = 0;
+        u->index = 0;
     }
     cfCamEventManagerPtr = this;
     memset(this, 0, 0xc);
@@ -869,9 +866,9 @@ static inline void camEventAnglePair(ml::CVec3* o1, ml::CVec3* o2,
         dstW->w[1] = wy;
         dstW->w[2] = srcW->w[2];
         f32 len = (f32)sqrt((f64)(d.x * d.x + d.z * d.z));
-        dst2->x0 = 0.024543693f * Atan2FIdx(d.y, len);
-        dst2->x4 = 0.024543693f * Atan2FIdx(d.z, d.x);
-        dst2->x8 = 0.0f;
+        dst2->pos.x = 0.024543693f * Atan2FIdx(d.y, len);
+        dst2->pos.y = 0.024543693f * Atan2FIdx(d.z, d.x);
+        dst2->pos.z = 0.0f;
         VecMath_WrapAnglesPi((ml::CVec3*)dst2);
         // Second stack copy of the difference: PSVECMag takes its address,
         // so the epsilon checks below read back through memory.
@@ -886,14 +883,14 @@ static inline void camEventAnglePair(ml::CVec3* o1, ml::CVec3* o2,
             mag = 0.0f;
         else
             mag = PSVECMag(dm);
-        dst2->x8 = mag;
+        dst2->pos.z = mag;
     } else {
-        dst1->x0 = o1->x;
-        dst1->x4 = o1->y;
-        dst1->x8 = o1->z;
-        dst2->x0 = o2->x;
-        dst2->x4 = o2->y;
-        dst2->x8 = o2->z;
+        dst1->pos.x = o1->x;
+        dst1->pos.y = o1->y;
+        dst1->pos.z = o1->z;
+        dst2->pos.x = o2->x;
+        dst2->pos.y = o2->y;
+        dst2->pos.z = o2->z;
     }
 }
 
@@ -937,7 +934,7 @@ int CfCamEventManager::advanceEvent() {
                       (u8)((field_0x48 & 2) != 0),
                       (u8)((field_0x48 & 0x10000) != 0));
         camEventAnglePair(&o1, &o2, &tab0.elems[idx],
-                          &shake[0].u.elems[idx]);
+                          &shake[0].elems[idx]);
         return 1;
     }
 
@@ -947,7 +944,7 @@ int CfCamEventManager::advanceEvent() {
                       (u8)((field_0x48 & 2) != 0),
                       (u8)((field_0x48 & 0x10000) != 0));
         camEventAnglePair(&o1, &o2, &tab0.elems[idx],
-                          &shake[0].u.elems[idx]);
+                          &shake[0].elems[idx]);
         idx++;
     }
     CamEvtSolveAimPair(&o1, &o2, (cf::CfObjectActor*)sa, (cf::CfObjectActor*)sb, &v[2], &v[3],
@@ -955,30 +952,30 @@ int CfCamEventManager::advanceEvent() {
                   (u8)((field_0x48 & 2) != 0),
                   (u8)((field_0x48 & 0x10000) != 0));
     camEventAnglePair(&o1, &o2, &tab0.elems[idx],
-                      &shake[0].u.elems[idx]);
+                      &shake[0].elems[idx]);
     idx++;
     if (field_0x48 & 0x40) {
         cf::CfCam* s0 = slots[0];
         ml::CVec3* va = s0->getFollowPos();
         ml::CVec3* vb = s0->getTargetPos();
         camEventAnglePair(vb, va, &tab0.elems[idx],
-                          &shake[0].u.elems[idx]);
+                          &shake[0].elems[idx]);
     }
 
     // Shake the follow elements toward their predecessors when the demo
     // flag is up and the unit's own flag is armed.
-    if (cfCamEventDataTable.h00 != 0 && shake[0].field_0x163 != 0) {
-        s16 count = shake[0].field_0x166;
-        CfCamEventElem* e = shake[0].u.elems + 1;
+    if (cfCamEventDataTable.h00 != 0 && shake[0].flag_demo != 0) {
+        s16 count = shake[0].count;
+        CfCamEventElem* e = shake[0].elems + 1;
         for (int i = 1; i < count; i++, e++) {
-            f32 cur = e->x4;
-            f32 prev = (e - 1)->x4;
+            f32 cur = e->pos.y;
+            f32 prev = (e - 1)->pos.y;
             f32 d = cur - prev;
             if ((f32)__fabs((f64)d) >= ml::pi) {
                 if (d > 0.0f)
-                    e->x4 = cur - ml::tau;
+                    e->pos.y = cur - ml::tau;
                 else
-                    e->x4 = cur + ml::tau;
+                    e->pos.y = cur + ml::tau;
             }
         }
     }
@@ -1158,30 +1155,30 @@ void* CfCamEventManager::setupFollowCam(int unk34,
         u32 flags = field_0x50 & 0xFFFEFFFFu;
         field_0x40 = 0;
         field_0x50 = flags;
-        tab0.field_0x160 = 1;
+        tab0.splineMethod = 1;
         tab0.count = 0;
-        tab0.field_0x168 = 0;
+        tab0.index = 0;
         tab0.field_0x16C = 0.5f;
-        tab0.field_0x170 = 0.0f;
-        tab0.field_0x174 = 0.0f;
+        tab0.val = 0.0f;
+        tab0.end = 0.0f;
         tab0.flag_active = 0;
         tab0.flag_finish = 0;
-        shake[0].field_0x160 = 1;
-        shake[0].field_0x166 = 0;
-        shake[0].field_0x168 = 0;
+        shake[0].splineMethod = 1;
+        shake[0].count = 0;
+        shake[0].index = 0;
         shake[0].field_0x16C = 0.5f;
-        shake[0].field_0x170 = 0.0f;
-        shake[0].field_0x174 = 0.0f;
-        shake[0].field_0x162 = 0;
-        shake[0].field_0x164 = 0;
-        shake[1].field_0x160 = 1;
-        shake[1].field_0x166 = 0;
-        shake[1].field_0x168 = 0;
+        shake[0].val = 0.0f;
+        shake[0].end = 0.0f;
+        shake[0].flag_active = 0;
+        shake[0].flag_finish = 0;
+        shake[1].splineMethod = 1;
+        shake[1].count = 0;
+        shake[1].index = 0;
         shake[1].field_0x16C = 0.5f;
-        shake[1].field_0x170 = 0.0f;
-        shake[1].field_0x174 = 0.0f;
-        shake[1].field_0x162 = 0;
-        shake[1].field_0x164 = 0;
+        shake[1].val = 0.0f;
+        shake[1].end = 0.0f;
+        shake[1].flag_active = 0;
+        shake[1].flag_finish = 0;
         field_0x3E = (s16)unk34;
     }
 
@@ -1279,7 +1276,7 @@ void* CfCamEventManager::setupFollowCam(int unk34,
 
     // Shake tail (same busy/flag logic as CamEvtStepShk).
     tab0.flag_active = 1;
-    tab0.field_0x163 = 0;
+    tab0.flag_demo = 0;
 
     int busy = 0;
     if (cfCamEventManagerPtr != 0) {
@@ -1288,53 +1285,53 @@ void* CfCamEventManager::setupFollowCam(int unk34,
     }
 
     if (busy) {
-        shake[0].field_0x162 = 1;
+        shake[0].flag_active = 1;
         u16 demo = cfCamEventDataTable.h00;
         u8 on = (demo != 0);
-        shake[0].field_0x163 = on;
+        shake[0].flag_demo = on;
         if (on) {
             int i = 1;
-            CfCamEventElem* e = shake[0].u.elems + 1;
-            for (; i < shake[0].field_0x166; i++, e++) {
-                f32 cur = e->x4;
-                f32 prev = (e - 1)->x4;
+            CfCamEventElem* e = shake[0].elems + 1;
+            for (; i < shake[0].count; i++, e++) {
+                f32 cur = e->pos.y;
+                f32 prev = (e - 1)->pos.y;
                 f32 d = cur - prev;
                 if ((f32)__fabs((f64)d) >= ml::pi) {
                     if (d > 0.0f)
-                        e->x4 = cur - ml::tau;
+                        e->pos.y = cur - ml::tau;
                     else
-                        e->x4 = cur + ml::tau;
+                        e->pos.y = cur + ml::tau;
                 }
             }
         }
     } else {
         if (field_0x47) {
-            shake[0].field_0x162 = 1;
-            shake[0].field_0x163 = 0;
+            shake[0].flag_active = 1;
+            shake[0].flag_demo = 0;
         } else {
-            shake[0].field_0x162 = 1;
-            shake[0].field_0x163 = 1;
+            shake[0].flag_active = 1;
+            shake[0].flag_demo = 1;
             int i = 1;
-            CfCamEventElem* e = shake[0].u.elems + 1;
-            for (; i < shake[0].field_0x166; i++, e++) {
-                f32 cur = e->x4;
-                f32 prev = (e - 1)->x4;
+            CfCamEventElem* e = shake[0].elems + 1;
+            for (; i < shake[0].count; i++, e++) {
+                f32 cur = e->pos.y;
+                f32 prev = (e - 1)->pos.y;
                 f32 d = cur - prev;
                 if ((f32)__fabs((f64)d) >= ml::pi) {
                     if (d > 0.0f)
-                        e->x4 = cur - ml::tau;
+                        e->pos.y = cur - ml::tau;
                     else
-                        e->x4 = cur + ml::tau;
+                        e->pos.y = cur + ml::tau;
                 }
             }
         }
     }
 
     if (field_0x50 & 0x10000) {
-        shake[1].field_0x162 = 0;
+        shake[1].flag_active = 0;
     } else {
-        shake[1].field_0x162 = 1;
-        shake[1].field_0x163 = 0;
+        shake[1].flag_active = 1;
+        shake[1].flag_demo = 0;
     }
     return (void*)1;
 }
@@ -1512,30 +1509,30 @@ u32 CfCamEventManager::start(u32 first, u32 second,
     f32 f18 = 0.5f;
     field_0x40 = 0;
     field_0x50 &= 0xFFFEFFFFu;
-    tab0.field_0x160 = (u16)second;
+    tab0.splineMethod = (u16)second;
     tab0.count = 0;
-    tab0.field_0x168 = 0;
+    tab0.index = 0;
     tab0.field_0x16C = f18;
-    tab0.field_0x170 = f1C;
-    tab0.field_0x174 = f1C;
+    tab0.val = f1C;
+    tab0.end = f1C;
     tab0.flag_active = 0;
     tab0.flag_finish = 0;
-    shake[0].field_0x160 = (u16)second;
-    shake[0].field_0x166 = 0;
-    shake[0].field_0x168 = 0;
+    shake[0].splineMethod = (u16)second;
+    shake[0].count = 0;
+    shake[0].index = 0;
     shake[0].field_0x16C = f18;
-    shake[0].field_0x170 = f1C;
-    shake[0].field_0x174 = f1C;
-    shake[0].field_0x162 = 0;
-    shake[0].field_0x164 = 0;
-    shake[1].field_0x160 = (u16)second;
-    shake[1].field_0x166 = 0;
-    shake[1].field_0x168 = 0;
+    shake[0].val = f1C;
+    shake[0].end = f1C;
+    shake[0].flag_active = 0;
+    shake[0].flag_finish = 0;
+    shake[1].splineMethod = (u16)second;
+    shake[1].count = 0;
+    shake[1].index = 0;
     shake[1].field_0x16C = f18;
-    shake[1].field_0x170 = f1C;
-    shake[1].field_0x174 = f1C;
-    shake[1].field_0x162 = 0;
-    shake[1].field_0x164 = 0;
+    shake[1].val = f1C;
+    shake[1].end = f1C;
+    shake[1].flag_active = 0;
+    shake[1].flag_finish = 0;
     field_0x3E = (s16)first;
     field_0x34 = fifth;
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
@@ -1665,28 +1662,28 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
         s16 cnt0 = tab0.count;
         if (cnt0 < 0x10) {
             CfCamEventElem* e = &tab0.elems[cnt0];
-            e->x0 = p5->x;
-            e->x4 = p5->y;
-            e->x8 = p5->z;
+            e->pos.x = p5->x;
+            e->pos.y = p5->y;
+            e->pos.z = p5->z;
             e->id = id;
             e->c = (u16)p7;
             e->d = (u16)p8;
             if (cnt0 == 0) {
-                tab0.baseX = p5->x;
-                tab0.baseY = p5->y;
-                tab0.baseZ = p5->z;
+                tab0.base.x = p5->x;
+                tab0.base.y = p5->y;
+                tab0.base.z = p5->z;
             }
             tab0.count = cnt0 + 1;
-            tab0.field_0x174 = (f32)id;
+            tab0.end = (f32)id;
         }
 
         // table1 (0x1F4) - shake unit 0 element array
-        s16 cnt1 = shake[0].field_0x166;
+        s16 cnt1 = shake[0].count;
         if (cnt1 < 0x10) {
-            CfCamEventElem* e = &shake[0].u.elems[cnt1];
-            e->x0 = sv.x;
-            e->x4 = sv.y;
-            e->x8 = sv.z;
+            CfCamEventElem* e = &shake[0].elems[cnt1];
+            e->pos.x = sv.x;
+            e->pos.y = sv.y;
+            e->pos.z = sv.z;
             e->id = id;
             e->c = (u16)p7;
             e->d = (u16)p8;
@@ -1694,33 +1691,33 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
                 // Retail stores baseY first, then baseX, then baseZ here.
                 f32 bx = sv.x;
                 f32 by = sv.y;
-                shake[0].u.tab.baseY = by;
-                shake[0].u.tab.baseX = bx;
-                shake[0].u.tab.baseZ = sv.z;
+                shake[0].base.y = by;
+                shake[0].base.x = bx;
+                shake[0].base.z = sv.z;
             }
-            shake[0].field_0x166 = cnt1 + 1;
-            shake[0].field_0x174 = (f32)id;
+            shake[0].count = cnt1 + 1;
+            shake[0].end = (f32)id;
         }
 
         // table2 (0x36C): stores the (p1, 1, 1) constant triplet. Retail
         // materializes the triple in a stack temp, then GPR-copies it.
-        s16 cnt2 = shake[1].field_0x166;
+        s16 cnt2 = shake[1].count;
         f32 c2[3] = { p1, 0.0f, 0.0f };
         if (cnt2 < 0x10) {
-            CfCamEventElem* e = &shake[1].u.tab.elems[cnt2];
-            e->x0 = c2[0];
-            e->x4 = c2[1];
-            e->x8 = c2[2];
+            CfCamEventElem* e = &shake[1].elems[cnt2];
+            e->pos.x = c2[0];
+            e->pos.y = c2[1];
+            e->pos.z = c2[2];
             e->id = id;
             e->c = (u16)p7;
             e->d = 0;
             if (cnt2 == 0) {
-                shake[1].u.tab.baseX = c2[0];
-                shake[1].u.tab.baseY = c2[1];
-                shake[1].u.tab.baseZ = c2[2];
+                shake[1].base.x = c2[0];
+                shake[1].base.y = c2[1];
+                shake[1].base.z = c2[2];
             }
-            shake[1].field_0x166 = cnt2 + 1;
-            shake[1].field_0x174 = (f32)id;
+            shake[1].count = cnt2 + 1;
+            shake[1].end = (f32)id;
         }
     } else if (state == 8) {
         if (field_0x47 != 0) {
@@ -1729,54 +1726,54 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
             s16 cnt0 = tab0.count;
             if (cnt0 < 0x10) {
                 CfCamEventElem* e = &tab0.elems[cnt0];
-                e->x0 = aimVec->x;
-                e->x4 = aimVec->y;
-                e->x8 = aimVec->z;
+                e->pos.x = aimVec->x;
+                e->pos.y = aimVec->y;
+                e->pos.z = aimVec->z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
                 if (cnt0 == 0) {
-                    tab0.baseX = aimVec->x;
-                    tab0.baseY = aimVec->y;
-                    tab0.baseZ = aimVec->z;
+                    tab0.base.x = aimVec->x;
+                    tab0.base.y = aimVec->y;
+                    tab0.base.z = aimVec->z;
                 }
                 tab0.count = cnt0 + 1;
-                tab0.field_0x174 = (f32)id;
+                tab0.end = (f32)id;
             }
-            s16 cnt1 = shake[0].field_0x166;
+            s16 cnt1 = shake[0].count;
             if (cnt1 < 0x10) {
-                CfCamEventElem* e = &shake[0].u.elems[cnt1];
-                e->x0 = p5->x;
-                e->x4 = p5->y;
-                e->x8 = p5->z;
+                CfCamEventElem* e = &shake[0].elems[cnt1];
+                e->pos.x = p5->x;
+                e->pos.y = p5->y;
+                e->pos.z = p5->z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
                 if (cnt1 == 0) {
-                    shake[0].u.tab.baseX = p5->x;
-                    shake[0].u.tab.baseY = p5->y;
-                    shake[0].u.tab.baseZ = p5->z;
+                    shake[0].base.x = p5->x;
+                    shake[0].base.y = p5->y;
+                    shake[0].base.z = p5->z;
                 }
-                shake[0].field_0x166 = cnt1 + 1;
-                shake[0].field_0x174 = (f32)id;
+                shake[0].count = cnt1 + 1;
+                shake[0].end = (f32)id;
             }
-            s16 cnt2 = shake[1].field_0x166;
+            s16 cnt2 = shake[1].count;
             f32 c2[3] = { p1, 0.0f, 0.0f };
             if (cnt2 < 0x10) {
-                CfCamEventElem* e = &shake[1].u.tab.elems[cnt2];
-                e->x0 = c2[0];
-                e->x4 = c2[1];
-                e->x8 = c2[2];
+                CfCamEventElem* e = &shake[1].elems[cnt2];
+                e->pos.x = c2[0];
+                e->pos.y = c2[1];
+                e->pos.z = c2[2];
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
                 if (cnt2 == 0) {
-                    shake[1].u.tab.baseX = c2[0];
-                    shake[1].u.tab.baseY = c2[1];
-                    shake[1].u.tab.baseZ = c2[2];
+                    shake[1].base.x = c2[0];
+                    shake[1].base.y = c2[1];
+                    shake[1].base.z = c2[2];
                 }
-                shake[1].field_0x166 = cnt2 + 1;
-                shake[1].field_0x174 = (f32)id;
+                shake[1].count = cnt2 + 1;
+                shake[1].end = (f32)id;
             }
         } else {
             // One-shot clear path: table0 gets the raw r6 vector, table1 the
@@ -1801,26 +1798,26 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
             s16 cnt0 = tab0.count;
             if (cnt0 < 0x10) {
                 CfCamEventElem* e = &tab0.elems[cnt0];
-                e->x0 = aimVec->x;
-                e->x4 = aimVec->y;
-                e->x8 = aimVec->z;
+                e->pos.x = aimVec->x;
+                e->pos.y = aimVec->y;
+                e->pos.z = aimVec->z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
                 if (cnt0 == 0) {
-                    tab0.baseX = aimVec->x;
-                    tab0.baseY = aimVec->y;
-                    tab0.baseZ = aimVec->z;
+                    tab0.base.x = aimVec->x;
+                    tab0.base.y = aimVec->y;
+                    tab0.base.z = aimVec->z;
                 }
                 tab0.count = cnt0 + 1;
-                tab0.field_0x174 = (f32)id;
+                tab0.end = (f32)id;
             }
-            s16 cnt1 = shake[0].field_0x166;
+            s16 cnt1 = shake[0].count;
             if (cnt1 < 0x10) {
-                CfCamEventElem* e = &shake[0].u.elems[cnt1];
-                e->x0 = out.x;
-                e->x4 = out.y;
-                e->x8 = out.z;
+                CfCamEventElem* e = &shake[0].elems[cnt1];
+                e->pos.x = out.x;
+                e->pos.y = out.y;
+                e->pos.z = out.z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
@@ -1828,30 +1825,30 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
                     // Retail stores baseY first, then baseX, then baseZ here.
                     f32 bx = out.x;
                     f32 by = out.y;
-                    shake[0].u.tab.baseY = by;
-                    shake[0].u.tab.baseX = bx;
-                    shake[0].u.tab.baseZ = out.z;
+                    shake[0].base.y = by;
+                    shake[0].base.x = bx;
+                    shake[0].base.z = out.z;
                 }
-                shake[0].field_0x166 = cnt1 + 1;
-                shake[0].field_0x174 = (f32)id;
+                shake[0].count = cnt1 + 1;
+                shake[0].end = (f32)id;
             }
-            s16 cnt2 = shake[1].field_0x166;
+            s16 cnt2 = shake[1].count;
             f32 c2[3] = { p1, 0.0f, 0.0f };
             if (cnt2 < 0x10) {
-                CfCamEventElem* e = &shake[1].u.tab.elems[cnt2];
-                e->x0 = c2[0];
-                e->x4 = c2[1];
-                e->x8 = c2[2];
+                CfCamEventElem* e = &shake[1].elems[cnt2];
+                e->pos.x = c2[0];
+                e->pos.y = c2[1];
+                e->pos.z = c2[2];
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = 0;
                 if (cnt2 == 0) {
-                    shake[1].u.tab.baseX = c2[0];
-                    shake[1].u.tab.baseY = c2[1];
-                    shake[1].u.tab.baseZ = c2[2];
+                    shake[1].base.x = c2[0];
+                    shake[1].base.y = c2[1];
+                    shake[1].base.z = c2[2];
                 }
-                shake[1].field_0x166 = cnt2 + 1;
-                shake[1].field_0x174 = (f32)id;
+                shake[1].count = cnt2 + 1;
+                shake[1].end = (f32)id;
             }
         }
     } else if (state == 0xA) {
@@ -1876,26 +1873,26 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
         s16 cnt0 = tab0.count;
         if (cnt0 < 0x10) {
             CfCamEventElem* e = &tab0.elems[cnt0];
-            e->x0 = aimVec->x;
-            e->x4 = aimVec->y;
-            e->x8 = aimVec->z;
+            e->pos.x = aimVec->x;
+            e->pos.y = aimVec->y;
+            e->pos.z = aimVec->z;
             e->id = id;
             e->c = (u16)p7;
             e->d = 0;
             if (cnt0 == 0) {
-                tab0.baseX = aimVec->x;
-                tab0.baseY = aimVec->y;
-                tab0.baseZ = aimVec->z;
+                tab0.base.x = aimVec->x;
+                tab0.base.y = aimVec->y;
+                tab0.base.z = aimVec->z;
             }
             tab0.count = cnt0 + 1;
-            tab0.field_0x174 = (f32)id;
+            tab0.end = (f32)id;
         }
-        s16 cnt1 = shake[0].field_0x166;
+        s16 cnt1 = shake[0].count;
         if (cnt1 < 0x10) {
-            CfCamEventElem* e = &shake[0].u.elems[cnt1];
-            e->x0 = out.x;
-            e->x4 = out.y;
-            e->x8 = out.z;
+            CfCamEventElem* e = &shake[0].elems[cnt1];
+            e->pos.x = out.x;
+            e->pos.y = out.y;
+            e->pos.z = out.z;
             e->id = id;
             e->c = (u16)p7;
             e->d = 0;
@@ -1903,30 +1900,30 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
                 // Retail stores baseY first, then baseX, then baseZ here.
                 f32 bx = out.x;
                 f32 by = out.y;
-                shake[0].u.tab.baseY = by;
-                shake[0].u.tab.baseX = bx;
-                shake[0].u.tab.baseZ = out.z;
+                shake[0].base.y = by;
+                shake[0].base.x = bx;
+                shake[0].base.z = out.z;
             }
-            shake[0].field_0x166 = cnt1 + 1;
-            shake[0].field_0x174 = (f32)id;
+            shake[0].count = cnt1 + 1;
+            shake[0].end = (f32)id;
         }
-        s16 cnt2 = shake[1].field_0x166;
+        s16 cnt2 = shake[1].count;
         f32 c2[3] = { p1, 0.0f, 0.0f };
         if (cnt2 < 0x10) {
-            CfCamEventElem* e = &shake[1].u.tab.elems[cnt2];
-            e->x0 = c2[0];
-            e->x4 = c2[1];
-            e->x8 = c2[2];
+            CfCamEventElem* e = &shake[1].elems[cnt2];
+            e->pos.x = c2[0];
+            e->pos.y = c2[1];
+            e->pos.z = c2[2];
             e->id = id;
             e->c = (u16)p7;
             e->d = 0;
             if (cnt2 == 0) {
-                shake[1].u.tab.baseX = c2[0];
-                shake[1].u.tab.baseY = c2[1];
-                shake[1].u.tab.baseZ = c2[2];
+                shake[1].base.x = c2[0];
+                shake[1].base.y = c2[1];
+                shake[1].base.z = c2[2];
             }
-            shake[1].field_0x166 = cnt2 + 1;
-            shake[1].field_0x174 = (f32)id;
+            shake[1].count = cnt2 + 1;
+            shake[1].end = (f32)id;
         }
     } else {
         // Default states: only append while the global cam state is inside
@@ -1968,26 +1965,26 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
             s16 cnt0 = tab0.count;
             if (cnt0 < 0x10) {
                 CfCamEventElem* e = &tab0.elems[cnt0];
-                e->x0 = t0.x;
-                e->x4 = t0.y;
-                e->x8 = t0.z;
+                e->pos.x = t0.x;
+                e->pos.y = t0.y;
+                e->pos.z = t0.z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = (u16)p8;
                 if (cnt0 == 0) {
-                    tab0.baseX = t0.x;
-                    tab0.baseY = t0.y;
-                    tab0.baseZ = t0.z;
+                    tab0.base.x = t0.x;
+                    tab0.base.y = t0.y;
+                    tab0.base.z = t0.z;
                 }
                 tab0.count = cnt0 + 1;
-                tab0.field_0x174 = (f32)id;
+                tab0.end = (f32)id;
             }
-            s16 cnt1 = shake[0].field_0x166;
+            s16 cnt1 = shake[0].count;
             if (cnt1 < 0x10) {
-                CfCamEventElem* e = &shake[0].u.elems[cnt1];
-                e->x0 = t1.x;
-                e->x4 = t1.y;
-                e->x8 = t1.z;
+                CfCamEventElem* e = &shake[0].elems[cnt1];
+                e->pos.x = t1.x;
+                e->pos.y = t1.y;
+                e->pos.z = t1.z;
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = (u16)p8;
@@ -1995,30 +1992,30 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
                     // Retail stores baseY first, then baseX, then baseZ here.
                     f32 bx = t1.x;
                     f32 by = t1.y;
-                    shake[0].u.tab.baseY = by;
-                    shake[0].u.tab.baseX = bx;
-                    shake[0].u.tab.baseZ = t1.z;
+                    shake[0].base.y = by;
+                    shake[0].base.x = bx;
+                    shake[0].base.z = t1.z;
                 }
-                shake[0].field_0x166 = cnt1 + 1;
-                shake[0].field_0x174 = (f32)id;
+                shake[0].count = cnt1 + 1;
+                shake[0].end = (f32)id;
             }
-            s16 cnt2 = shake[1].field_0x166;
+            s16 cnt2 = shake[1].count;
             f32 c2[3] = { p1, 0.0f, 0.0f };
             if (cnt2 < 0x10) {
-                CfCamEventElem* e = &shake[1].u.tab.elems[cnt2];
-                e->x0 = c2[0];
-                e->x4 = c2[1];
-                e->x8 = c2[2];
+                CfCamEventElem* e = &shake[1].elems[cnt2];
+                e->pos.x = c2[0];
+                e->pos.y = c2[1];
+                e->pos.z = c2[2];
                 e->id = id;
                 e->c = (u16)p7;
                 e->d = (u16)p8;
                 if (cnt2 == 0) {
-                    shake[1].u.tab.baseX = c2[0];
-                    shake[1].u.tab.baseY = c2[1];
-                    shake[1].u.tab.baseZ = c2[2];
+                    shake[1].base.x = c2[0];
+                    shake[1].base.y = c2[1];
+                    shake[1].base.z = c2[2];
                 }
-                shake[1].field_0x166 = cnt2 + 1;
-                shake[1].field_0x174 = (f32)id;
+                shake[1].count = cnt2 + 1;
+                shake[1].end = (f32)id;
             }
         }
     }
@@ -2030,7 +2027,7 @@ void CfCamEventManager::pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec,
 // copies of the loop).
 void CfCamEventManager::stepShake() {
     tab0.flag_active = 1;
-    tab0.field_0x163 = 0;
+    tab0.flag_demo = 0;
 
     // Degenerate advance over tab0 kept from the original source (the same
     // broken pointer-vs-count comparison as CamEvtDeadStp): the table pointer
@@ -2040,14 +2037,14 @@ void CfCamEventManager::stepShake() {
         CfCamEventElem* e = (CfCamEventElem*)this;
         f32 step = ml::tau;
         while ((s32)e < (s32)tab0.count) {
-            f32 cur = e->x4;
-            f32 d = cur - (e - 1)->x4;
+            f32 cur = e->pos.y;
+            f32 d = cur - (e - 1)->pos.y;
             f32 ad = (f32)__fabs((f64)d);
             if (ad >= step) {
                 if (ad > step)
-                    e->x4 = cur - step;
+                    e->pos.y = cur - step;
                 else
-                    e->x4 = cur + step;
+                    e->pos.y = cur + step;
             }
         }
     }
@@ -2062,20 +2059,20 @@ void CfCamEventManager::stepShake() {
 
     if (busy) {
         // Demo-mode flag drives the shake update.
-        shake[0].field_0x162 = 1;
+        shake[0].flag_active = 1;
         u8 on = (cfCamEventDataTable.h00 != 0);
-        shake[0].field_0x163 = on;
+        shake[0].flag_demo = on;
         if (on) {
             int i = 1;
-            CfCamEventElem* e = shake[0].u.elems + 1;
-            for (; i < shake[0].field_0x166; i++, e++) {
-                f32 cur = e->x4;
-                f32 d = cur - (e - 1)->x4;
+            CfCamEventElem* e = shake[0].elems + 1;
+            for (; i < shake[0].count; i++, e++) {
+                f32 cur = e->pos.y;
+                f32 d = cur - (e - 1)->pos.y;
                 if ((f32)__fabs((f64)d) >= ml::pi) {
                     if (d > 0.0f)
-                        e->x4 = cur - ml::tau;
+                        e->pos.y = cur - ml::tau;
                     else
-                        e->x4 = cur + ml::tau;
+                        e->pos.y = cur + ml::tau;
                 }
             }
         }
@@ -2083,31 +2080,31 @@ void CfCamEventManager::stepShake() {
         // When not busy, field_0x47 decides whether to shake; the advance
         // loop is shared between the two arms (retail duplicates its body).
         if (field_0x47) {
-            shake[0].field_0x162 = 1;
-            shake[0].field_0x163 = 0;
+            shake[0].flag_active = 1;
+            shake[0].flag_demo = 0;
         } else {
-            shake[0].field_0x162 = 1;
-            shake[0].field_0x163 = 1;
+            shake[0].flag_active = 1;
+            shake[0].flag_demo = 1;
         }
         int iNB = 1;
-        CfCamEventElem* eNB = shake[0].u.elems + 1;
-        for (; iNB < shake[0].field_0x166; iNB++, eNB) {
-            f32 cur = eNB->x4;
-            f32 d = cur - (eNB - 1)->x4;
+        CfCamEventElem* eNB = shake[0].elems + 1;
+        for (; iNB < shake[0].count; iNB++, eNB) {
+            f32 cur = eNB->pos.y;
+            f32 d = cur - (eNB - 1)->pos.y;
             if ((f32)__fabs((f64)d) >= ml::pi) {
                 if (d > 0.0f)
-                    eNB->x4 = cur - ml::tau;
+                    eNB->pos.y = cur - ml::tau;
                 else
-                    eNB->x4 = cur + ml::tau;
+                    eNB->pos.y = cur + ml::tau;
             }
         }
     }
 
     if (field_0x50 & 0x10000) {
-        shake[1].field_0x162 = 0;
+        shake[1].flag_active = 0;
     } else {
-        shake[1].field_0x162 = 1;
-        shake[1].field_0x163 = 0;
+        shake[1].flag_active = 1;
+        shake[1].flag_demo = 0;
     }
 }
 
@@ -2124,7 +2121,7 @@ void CfCamEventManager::stepShake() {
 // unless a caller-convention trick is ever found; body is otherwise identical.
 void CamEvtDeadStp(f32 step, CfCamEventShakeElem* e) {
     while ((s32)e < (s32)e->count) {
-        f32 d = (f32)__fabs((f64)(e->x4 - ((CfCamEventElem*)e - 1)->x4));
+        f32 d = (f32)__fabs((f64)(e->x4 - ((CfCamEventElem*)e - 1)->pos.y));
         if (d >= step) {
             if (d > step)
                 e->x4 -= step;
@@ -2140,7 +2137,7 @@ bool CfCamEventManager::isShakeActive() {
     // The manager's three shake states are contiguous 0x178-byte blocks from
     // tab0. A walking-pointer 3-state loop unrolls to the branchy checks and
     // materializes tab0+1 (0x1F4) after the first folded flag read.
-    CfCamEventShakeTable* p = &tab0;
+    CfCamEventShake* p = &tab0;
     for (int i = 0; i < 3; i++) {
         if (p->flag_active != 0) return true;
         p++;
@@ -2190,7 +2187,7 @@ int CfCamEventManager::updateFrame() {
     }
 
     // Unit-1 active flag (0x4CE); survives to the tail scalar push.
-    int flag = (shake[1].field_0x162 != 0);
+    int flag = (shake[1].flag_active != 0);
 
     // Busy early-out: hand the whole advance to CamEvtAdvanceBusy.
     if (cfCamEventManagerPtr != 0) {
@@ -2199,13 +2196,13 @@ int CfCamEventManager::updateFrame() {
     }
 
     // Advance the three shake tables.
-    CfCamEventShakeUnit* u0 = &shake[0];
-    CamEvtAdvanceShake((CfCamShakeState*)&tab0, 0);
-    CamEvtAdvanceShake((CfCamShakeState*)u0, 0);
-    CamEvtAdvanceShake((CfCamShakeState*)&shake[1], 0);
+    CfCamEventShake* u0 = &shake[0];
+    tab0.advance(0);
+    u0->advance(0);
+    shake[1].advance(0);
 
     // Busy word: either unit 0's finish flag or the table-0 finish flag.
-    int result = (u0->field_0x164 != 0) || (tab0.flag_finish != 0);
+    int result = (u0->flag_finish != 0) || (tab0.flag_finish != 0);
 
     cf::CfCam* adv = dyn;
     s16 state = field_0x3E;
@@ -2213,22 +2210,22 @@ int CfCamEventManager::updateFrame() {
         // Normalize the unit-0 base anchor, then push it (and the table-0
         // base anchor) into the dynamic object's vector setters.
         ml::CVec3 v;
-        v.x = u0->u.tab.baseX;
-        v.y = u0->u.tab.baseY;
-        v.z = u0->u.tab.baseZ;
+        v.x = u0->base.x;
+        v.y = u0->base.y;
+        v.z = u0->base.z;
         VecMath_WrapAnglesPi(&v);
-        adv->setPos(reinterpret_cast<ml::CVec3*>(&tab0.baseX));
+        adv->setPos(reinterpret_cast<ml::CVec3*>(&tab0.base));
         adv->setDir(&v);
     } else if (state == 8) {
         if (field_0x47 != 0) {
                 // One-shot: table-0 base into slot 2, unit-0 base into slot 1.
                 ml::CVec3 a, b;
-                a.x = tab0.baseX;
-                a.y = tab0.baseY;
-                a.z = tab0.baseZ;
-                b.x = u0->u.tab.baseX;
-                b.y = u0->u.tab.baseY;
-                b.z = u0->u.tab.baseZ;
+                a.x = tab0.base.x;
+                a.y = tab0.base.y;
+                a.z = tab0.base.z;
+                b.x = u0->base.x;
+                b.y = u0->base.y;
+                b.z = u0->base.z;
                 adv->setPos(&b);
                 adv->setLookat(&a);
         } else {
@@ -2237,14 +2234,14 @@ int CfCamEventManager::updateFrame() {
             // baseY); the offset magnitude is |unit-0 baseZ|. Each step folds
             // a fresh sin/cos pair into the running 9-float block; the base
             // pair (s1,c1) stays live across both steps.
-            f32 Vx = tab0.baseX;
-            f32 Vy = tab0.baseY;
-            f32 Vz = tab0.baseZ;
+            f32 Vx = tab0.base.x;
+            f32 Vy = tab0.base.y;
+            f32 Vz = tab0.base.z;
             f32 k1 = 0.0f;
             f32 half = 1.0f;
-            f32 ax = u0->u.tab.baseX;
-            f32 ay = u0->u.tab.baseY;
-            f32 mag = (f32)__fabs((f64)u0->u.tab.baseZ);
+            f32 ax = u0->base.x;
+            f32 ay = u0->base.y;
+            f32 mag = (f32)__fabs((f64)u0->base.z);
             f32 s1 = SinFIdx(40.743664f * k1);
             f32 c1 = CosFIdx(40.743664f * k1);
             CamEventMtx m;
@@ -2305,14 +2302,14 @@ int CfCamEventManager::updateFrame() {
         }
     } else if (state == 0xA) {
         // Same recurrence as state 8's clear path (retail duplicates it).
-        f32 Vx = tab0.baseX;
-        f32 Vy = tab0.baseY;
-        f32 Vz = tab0.baseZ;
+        f32 Vx = tab0.base.x;
+        f32 Vy = tab0.base.y;
+        f32 Vz = tab0.base.z;
         f32 k1 = 0.0f;
         f32 half = 1.0f;
-        f32 ax = u0->u.tab.baseX;
-        f32 ay = u0->u.tab.baseY;
-        f32 mag = (f32)__fabs((f64)u0->u.tab.baseZ);
+        f32 ax = u0->base.x;
+        f32 ay = u0->base.y;
+        f32 mag = (f32)__fabs((f64)u0->base.z);
         f32 s1 = SinFIdx(40.743664f * k1);
         f32 c1 = CosFIdx(40.743664f * k1);
         CamEventMtx m;
@@ -2372,7 +2369,7 @@ int CfCamEventManager::updateFrame() {
     // One-shot active flag: push the unit-1 base value into the dynamic
     // object's scalar setter.
     if (flag) {
-        adv->setFov(shake[1].u.tab.baseX);
+        adv->setFov(shake[1].base.x);
     }
     return result;
 }
@@ -2391,13 +2388,13 @@ int CfCamEventManager::advanceBusy() {
     int ret = advanceEvent();
     if (flag != 0 && ret == 0) return 0;
 
-    CamEvtAdvanceShake((CfCamShakeState*)&tab0, flag);
-    CamEvtAdvanceShake((CfCamShakeState*)&shake[0], flag);
-    CamEvtAdvanceShake((CfCamShakeState*)&shake[1], flag);
+    tab0.advance(flag);
+    shake[0].advance(flag);
+    shake[1].advance(flag);
 
-    f32 wx = tab0.baseX;
-    f32 wy = tab0.baseY;
-    f32 wz = tab0.baseZ;
+    f32 wx = tab0.base.x;
+    f32 wy = tab0.base.y;
+    f32 wz = tab0.base.z;
 
     // vecB defaults to the table-0 base anchor (staged first, like retail).
     ml::CVec3 vB;
@@ -2407,10 +2404,10 @@ int CfCamEventManager::advanceBusy() {
     if (cfCamEventDataTable.h00 != 0) {
         // Demo mode: fold the unit-0 baseZ magnitude, force z to 1, and run
         // the two-step rotation over the unit-0 base axis.
-        f32 mag = (f32)__fabs((f64)shake[0].u.tab.baseZ);
-        shake[0].u.tab.baseZ = 0.0f;
-        f32 bx = shake[0].u.tab.baseX;
-        f32 by = shake[0].u.tab.baseY;
+        f32 mag = (f32)__fabs((f64)shake[0].base.z);
+        shake[0].base.z = 0.0f;
+        f32 bx = shake[0].base.x;
+        f32 by = shake[0].base.y;
 
         f32 s1 = SinFIdx(40.743664f * 0.0f);
         f32 c1 = CosFIdx(40.743664f * 0.0f);
@@ -2467,25 +2464,25 @@ int CfCamEventManager::advanceBusy() {
     } else {
         // Plain mode: forward both base anchors unchanged.
         vA = vB;
-        vB.set(shake[0].u.tab.baseX, shake[0].u.tab.baseY,
-               shake[0].u.tab.baseZ);
+        vB.set(shake[0].base.x, shake[0].base.y,
+               shake[0].base.z);
     }
 
     cf::CfCam* gm = cf::CfGameManager::getCameraDataBlock();
     cf::CfCamEvent* adv = dynamic_cast<cf::CfCamEvent*>(gm);
     adv->setPos(&vA);
     adv->setLookat(&vB);
-    adv->setFov(shake[1].u.tab.baseX);
+    adv->setFov(shake[1].base.x);
 
     // Finished when either shake table raised its finish flag.
-    return (tab0.flag_finish != 0) || (shake[0].field_0x164 != 0);
+    return (tab0.flag_finish != 0) || (shake[0].flag_finish != 0);
 }
 
 // Stop all three shake tables (clear their active flags).
 void CfCamEventManager::stopShake() {
     tab0.flag_active = 0;
-    shake[0].field_0x162 = 0;
-    shake[1].field_0x162 = 0;
+    shake[0].flag_active = 0;
+    shake[1].flag_active = 0;
 }
 
 // Forward shake state to the shared handler if the global cam state is alive.

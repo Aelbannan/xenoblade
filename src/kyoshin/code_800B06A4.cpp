@@ -53,7 +53,6 @@ void UnkClass_800B0AD8::clearCounters() {
     unkAFC = 0;
 }
 
-extern "C" void subVec3f(f32* out, const f32* a, const f32* b);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 
@@ -239,10 +238,10 @@ void UnkClass_805764CC::resetSubManagers() {
         GimTeardownAll(field_0xCFC);
     }
     if (field_0xD00 != 0) {
-        hikariResetManagerRecords(reinterpret_cast<cf::CfHikariItemManager*>(field_0xD00));
+        hikariResetManagerRecords(field_0xD00);
     }
     if (field_0xCAC != 0) {
-        mineReleasePoints(field_0xCAC);
+        field_0xCAC->ReleasePoints();
     }
 }
 
@@ -453,13 +452,13 @@ void UnkClass_805764CC::releasePadObjects() {
         mValueItemManager->tryPickupMapItem();
     }
     if (field_0xD00 != 0) {
-        hikariSetFlagBit1((void*)field_0xD00);
+        hikariSetFlagBit1(field_0xD00);
     }
 }
 void UnkClass_805764CC::notifyObjCFCccc(){if (field_0xCFC){GimSpawnAll(field_0xCFC);}}
 void notifyObjCFC5b4(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimUpdateGlobal(mgr->field_0xCFC, obj);}}
 // TEST_FUNC_205C
-void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mineUpdateAll(mgr->field_0xCAC);}}
+void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mgr->field_0xCAC->UpdateAll();}}
 void init_20B4(){}
 // us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
 // is set, drive mineScanPoints with it.
@@ -982,10 +981,8 @@ cf::CfObject* firstReslistBE8();
 // us-800b82c0: while the effect system is up, every effect in the BE8 pool
 // (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
 // released resource (IResInfo passes the entry's +0x10 handle).
-// getResetDataPtr ignores `this` and retail leaves r3 = bound: retail declares
-// it static, but CfGameManager.hpp (out of bucket) still has it as a member.
 extern "C" void walkReslistBE8vt(void* bound) {
-    if (((cf::CfGameManager*)bound)->getResetDataPtr() == 0) {
+    if (cf::CfGameManager::getResetDataPtr() == 0) {
         return;
     }
     cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(firstReslistBE8());
@@ -3085,7 +3082,7 @@ void UnkClass_805764CC::buildSingleton() {
     field_0xCFC = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) CGimmickGlobal;
 
     field_0xD00 =
-        (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
+        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
 
     field_0xCAC =
         new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
@@ -3139,7 +3136,7 @@ void UnkClass_805764CC::teardownGameMgr() {
         field_0xCFC = 0;
     }
     if (field_0xD00 != 0) {
-        delete (IDispD00*)field_0xD00;
+        delete field_0xD00;
         field_0xD00 = 0;
     }
 

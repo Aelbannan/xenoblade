@@ -199,7 +199,7 @@ struct CFileHandle {
     void init(int);
     CFileHandle* setup1(const char* pPath, u32 size, IWorkEvent* pEvent);
     CFileHandle* setup2(const char* pPath, u32 size, IWorkEvent* pEvent);
-    void destroy(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
+    void destroy(u32 size = 0, u32 align = 0, int allocSize = 0);
     void addFallbackHandle(unsigned long);
     int advanceReadProgress(int);
 };
@@ -623,7 +623,7 @@ void CFileHandle::addFallbackHandle(unsigned long param) {
     }
 }
 
-void CFileHandle::destroy(u32 size, u32 param_5, int param_6) {
+void CFileHandle::destroy(u32 size, u32 align, int allocSize) {
     switch (field_0x00) {
     case 0:
     case 2: {
@@ -659,24 +659,24 @@ void CFileHandle::destroy(u32 size, u32 param_5, int param_6) {
                 handle = mtl::MemManager::getHandleMEM2();
             }
         }
-        // Round up to a param_5 boundary, then allocate from head or tail
+        // Round up to a align boundary, then allocate from head or tail
         // depending on flag bit 1 of field_0x58.
         bool useTail = ((field_0x58 >> 2) & 1) != 0;
         mtl::MemManager::setOptimalAlloc(useTail);
         if (field_0x58 & 2) {
-            void* pBlock = mtl::MemManager::allocate_tail(handle, size, param_5);
+            void* pBlock = mtl::MemManager::allocate_tail(handle, size, align);
             field_0x3C = size;
             field_0x04 = (u32)pBlock;
             field_0x08 = (u32)pBlock;
             field_0x0C =
-                (size % param_5 != 0) ? size + param_5 - size % param_5 : size;
+                (size % align != 0) ? size + align - size % align : size;
         } else {
-            void* pBlock = mtl::MemManager::allocate_head(handle, size, param_5);
+            void* pBlock = mtl::MemManager::allocate_head(handle, size, align);
             field_0x3C = size;
             field_0x04 = (u32)pBlock;
             field_0x08 = (u32)pBlock;
             field_0x0C =
-                (size % param_5 != 0) ? size + param_5 - size % param_5 : size;
+                (size % align != 0) ? size + align - size % align : size;
         }
         if (field_0x04 == 0) {
             field_0x58 |= 8;
@@ -692,20 +692,20 @@ void CFileHandle::destroy(u32 size, u32 param_5, int param_6) {
         mtl::MemManager::setOptimalAlloc(useTail);
         if (field_0x58 & 2) {
             void* pBlock = mtl::MemManager::allocate_tail(
-                (mtl::ALLOC_HANDLE)field_0x14, size, param_5);
+                (mtl::ALLOC_HANDLE)field_0x14, size, align);
             field_0x3C = size;
             field_0x04 = (u32)pBlock;
             field_0x08 = (u32)pBlock;
             field_0x0C =
-                (size % param_5 != 0) ? size + param_5 - size % param_5 : size;
+                (size % align != 0) ? size + align - size % align : size;
         } else {
             void* pBlock = mtl::MemManager::allocate_head(
-                (mtl::ALLOC_HANDLE)field_0x14, size, param_5);
+                (mtl::ALLOC_HANDLE)field_0x14, size, align);
             field_0x3C = size;
             field_0x04 = (u32)pBlock;
             field_0x08 = (u32)pBlock;
             field_0x0C =
-                (size % param_5 != 0) ? size + param_5 - size % param_5 : size;
+                (size % align != 0) ? size + align - size % align : size;
         }
         if (field_0x04 == 0) {
             field_0x58 |= 8;
@@ -717,7 +717,7 @@ void CFileHandle::destroy(u32 size, u32 param_5, int param_6) {
     }
     case 1:
         field_0x3C = size;
-        field_0x0C = param_6;
+        field_0x0C = allocSize;
         break;
     }
 }

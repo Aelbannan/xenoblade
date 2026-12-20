@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getInstance (owner)
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
@@ -71,7 +72,7 @@ void cf::CfObjectImplMove::resetFull() {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && actor->mSubObj98 != 0) {
         void* src = static_cast<CfObjectImplEffectIntf*>(this);
-        simRemoveWordFromBuf((CScnItemModel*)actor->mSubObj98, (u32)src);
+        simRemoveWordFromBuf(actor->mSubObj98, (u32)src);
     }
     if (getCharEffect() != 0) {
         getCharEffect()->detachAllSlots();
@@ -532,20 +533,20 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
 void cf::CfObjectImplMove::noopDC() {}
 
 inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
-    CfMoveEvt98* model = (CfMoveEvt98*)mActor->mSubObj98;
+    CScnItemModelNw4r* model = mActor->mSubObj98;
     if (model == nullptr) {
         return nullptr;
     }
-    if ((model->field_0x7A4 & 0x40000000) == 0) {
+    if ((model->flags7A4 & 0x40000000) == 0) {
         return nullptr;
     }
     if (mField20 == 0xFFFFFFFF) {
-        mField20 = model->vf44(name);
+        mField20 = model->vfunc44(name);
     }
     if (mField20 == 0xFFFFFFFF) {
         return nullptr;
     }
-    return ((CfMoveEvt98*)mActor->mSubObj98)->vf40(mField20);
+    return (ml::CMat34*)mActor->mSubObj98->vfunc40(mField20);
 }
 
 // Move-effect update driver. While the bound event (+0x3F60) runs and the
@@ -578,8 +579,8 @@ void cf::CfObjectImplMove::repositionEffect() {
                 pos.z = src->z;
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
-                    CfMoveEvt98* model = (CfMoveEvt98*)mDriver->mSubObj98;
-                    if (model != nullptr && (model->field_0x7A4 & 0x40000000) != 0) {
+                    CScnItemModelNw4r* model = mDriver->mSubObj98;
+                    if (model != nullptr && (model->flags7A4 & 0x40000000) != 0) {
                         mtx = (ml::CMat34*)model->field_0x14AC;
                     }
                 }
@@ -698,8 +699,8 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    CfMoveEventObj* evt = (CfMoveEventObj*)mDriver->mSubObj98;
-    if (evt != nullptr && evt->f17() > 0.9f) {
+    CScnItemModelNw4r* evt = mDriver->mSubObj98;
+    if (evt != nullptr && evt->vfunc4C() > 0.9f) {
         return;
     }
     u8 mode = param->field_0xA;    // scratch r3 (born first, dies before calls)
@@ -797,7 +798,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
             return;
         }
         u32 handle = mDriver->field_0x74;
-        f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
+        f32 vol = gmScene->getFadeColor()->a;
         CfSoundMan_PlayActorParam(0, snd, (u8*)(uintptr_t)handle,
             1.0f - vol, 30.0f);
         break;
@@ -1012,7 +1013,7 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
     }
     ml::CMat34* bone = nullptr;
     if (param->boneName[0] != '\0' && drv->mSubObj98 != 0) {
-        bone = ((CfMoveEvt98*)drv->mSubObj98)->findBone(param->boneName);
+        bone = (ml::CMat34*)drv->mSubObj98->vfunc3C(param->boneName);
     }
     u32 linked;
     switch ((u32)param->mode) {
@@ -1020,7 +1021,7 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
         return;
     case 2: {
         mDriver->relaySubB0Slot54(param->soundId, param->relayId, 0,
-            0.01f * param->volume * (1.0f - ((CScn*)gmScene)->getFadeColor()->a), range);
+            0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
         return;
     }
     case 0:
@@ -1033,11 +1034,11 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
     if (bone != nullptr) {
         ml::CVec3 pos = bone->getTranslation();
         CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
-            0.01f * param->volume * (1.0f - ((CScn*)gmScene)->getFadeColor()->a), range);
+            0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
     } else {
         u8* handle = (u8*)mDriver->field_0x74;
         CfSoundMan_PlayActorParam(linked, param->soundId, handle,
-            0.01f * param->volume * (1.0f - ((CScn*)gmScene)->getFadeColor()->a), range);
+            0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
     }
 }
 
@@ -1047,12 +1048,12 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
 // scale), fade a shake scale from 1 down to 0 across the threshold band and
 // fire the camera shake with the parameter block's vectors scaled by it.
 void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
-    CfMoveEvt60* evt = (CfMoveEvt60*)mActor->mSubObj98;
+    CScnItemModelNw4r* evt = mActor->mSubObj98;
     if (evt == nullptr) {
         return;
     }
 
-    CfMoveCd460Pose* pose = (CfMoveCd460Pose*)gmScene->findCamera(-1);
+    CScnItemCamera* pose = gmScene->findCamera(-1);
 
     // Position delta between the actor and the scene pose: VEC3Sub lowers to
     // the inlined PS kernel; the components are then re-stored through a
@@ -1062,14 +1063,14 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
     Vec* pMag = (Vec*)&magIn;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
                         (nw4r::math::VEC3*)&((CfMoveCd460Target*)src)->pos,
-                        (nw4r::math::VEC3*)&pose->pos);
+                        (nw4r::math::VEC3*)&pose->mTransform.mPrevPos);
     pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
     f32 dist = PSVECMag(pMag);
 
     f32 thresh = param->field_40;
     if (0.0f == thresh) {
-        CfMoveEvt60* cur = (CfMoveEvt60*)mActor->mSubObj98;
-        thresh = lbl_eu_80666C68 * cur->field_2E8;
+        CScnItemModelNw4r* cur = mActor->mSubObj98;
+        thresh = lbl_eu_80666C68 * cur->value2E8;
     }
     if (dist > thresh) {
         return;
@@ -1641,9 +1642,9 @@ void cf::CfObjectImplMove::startDispatch() {
             return;
         }
         if (hasAnyFlags(0x200) != 0) {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(1);
+            mDriver->mSubObj98->vfunc88(1);
         } else {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(hasAnyFlags(0x100));
+            mDriver->mSubObj98->vfunc88(hasAnyFlags(0x100));
         }
     } else {
         toggleObjectMask8(0x100, 0);
@@ -1651,9 +1652,9 @@ void cf::CfObjectImplMove::startDispatch() {
             return;
         }
         if (hasAnyFlags(0x200) != 0) {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(1);
+            mDriver->mSubObj98->vfunc88(1);
         } else {
-            ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(hasAnyFlags(0x100));
+            mDriver->mSubObj98->vfunc88(hasAnyFlags(0x100));
         }
     }
 }
@@ -1668,10 +1669,10 @@ void cf::CfObjectImplMove::syncEffectState(bool param) {
         return;
     }
     if (hasAnyFlags(0x200) != 0) {
-        ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(1);
+        mDriver->mSubObj98->vfunc88(1);
     } else {
         u32 state = hasAnyFlags(0x100);
-        ((CfMoveEventObj*)mDriver->mSubObj98)->vfn88(state);
+        mDriver->mSubObj98->vfunc88(state);
     }
 }
 
@@ -1702,8 +1703,8 @@ void cf::CfObjectImplMove::presentEffect() {
     ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
     // No live joint: fall back to the event's stored result object.
     if (mtx == nullptr) {
-        CfMoveEvt98* fb = (CfMoveEvt98*)mDriver->mSubObj98;
-        if ((fb->field_0x7A4 & 0x40000000) != 0) {
+        CScnItemModelNw4r* fb = mDriver->mSubObj98;
+        if ((fb->flags7A4 & 0x40000000) != 0) {
             mtx = (ml::CMat34*)fb->field_0x14AC;
         }
     }
@@ -1735,12 +1736,12 @@ void cf::CfObjectImplMove::presentEffect() {
     cf::CfObjectEff* mgr =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
     mgr->CfObject_setMoveTargetVec(&vec);
-    CfMoveEvt98* evp = (CfMoveEvt98*)mDriver->mSubObj98;
-    f32 epos[4] = {evp->field_760, evp->field_764, evp->field_768,
+    CScnItemModelNw4r* evp = mDriver->mSubObj98;
+    f32 epos[4] = {evp->mEnvLight.mAmbMul.x, evp->mEnvLight.mAmbMul.y, evp->mEnvLight.mAmbMul.z,
         lbl_eu_80666C64};
     mgr->setChildV40__(epos);
     if (flag == 0) {
-        f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
+        f32 vol = gmScene->getFadeColor()->a;
         CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
             30.0f);
     }
@@ -1817,14 +1818,14 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         cf::CfObjectEff* mgr =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
         mgr->CfObject_setMoveTargetVec(&world);
-        CfMoveEvt98* evt = (CfMoveEvt98*)mDriver->mSubObj98;
-        f32 epos[4] = {evt->field_760, evt->field_764, evt->field_768,
+        CScnItemModelNw4r* evt = mDriver->mSubObj98;
+        f32 epos[4] = {evt->mEnvLight.mAmbMul.x, evt->mEnvLight.mAmbMul.y, evt->mEnvLight.mAmbMul.z,
             lbl_eu_80666C64};
         mgr->setChildV40__(epos);
         if (sMoveImplEffectCooldown != 0) {
             return;
         }
-        f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
+        f32 vol = gmScene->getFadeColor()->a;
         u32 handle = mDriver->field_0x74;
         CfSoundMan_PlayActorParam(0, 0xce, (u8*)(uintptr_t)handle,
             0.3f * (1.0f - vol), 30.0f);
@@ -1973,15 +1974,15 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
                           1.0f - (axd + azd));
         }
         mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
-        CfMoveEvt98* evt2 = (CfMoveEvt98*)mDriver->mSubObj98;
-        f32 epos2[4] = {evt2->field_760, evt2->field_764, evt2->field_768,
+        CScnItemModelNw4r* evt2 = mDriver->mSubObj98;
+        f32 epos2[4] = {evt2->mEnvLight.mAmbMul.x, evt2->mEnvLight.mAmbMul.y, evt2->mEnvLight.mAmbMul.z,
             lbl_eu_80666C64};
         mgr->setChildV40__(epos2);
     }
 
     // Tail: tiered impact sound.
     if ((int)sndId >= 0 && sMoveImplEffectCooldown == 0) {
-        f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
+        f32 vol = gmScene->getFadeColor()->a;
         u32 handle = mDriver->field_0x74;
         CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
             0.3f * (1.0f - vol), 30.0f);
@@ -2037,7 +2038,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     ScnRes_CopyEntryMid(&nrm, 0);
 
     f32 scale =
-        ((CfMoveEvt60*)mDriver->mSubObj98)->field_2E8;   // f26
+        mDriver->mSubObj98->value2E8;   // f26
     f32 timer = mDriver->mTarget[0]->field4F8;
     // NOTE: retail only initializes t on the short-timer path; the long path
     // reads the stack slot stale and adds its offsets to garbage.
@@ -2054,9 +2055,9 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
             return;
         mgr->CfObject_setMoveTargetVec(&world);
         f32 epos[4];
-        epos[0] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_760;
-        epos[1] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_764;
-        epos[2] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_768;
+        epos[0] = mDriver->mSubObj98->mEnvLight.mAmbMul.x;
+        epos[1] = mDriver->mSubObj98->mEnvLight.mAmbMul.y;
+        epos[2] = mDriver->mSubObj98->mEnvLight.mAmbMul.z;
         epos[3] = 1.0f;
         mgr->setChildV40__(epos);
         if ((mDriver->unk64 & 0x10) != 0) {
@@ -2181,9 +2182,9 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
             }
             mgr->CfObject_setRotVec(reinterpret_cast<const ml::CVec3*>(angs));
             f32 epos[4];
-            epos[0] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_760;
-            epos[1] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_764;
-            epos[2] = ((CfMoveEvt98*)mDriver->mSubObj98)->field_768;
+            epos[0] = mDriver->mSubObj98->mEnvLight.mAmbMul.x;
+            epos[1] = mDriver->mSubObj98->mEnvLight.mAmbMul.y;
+            epos[2] = mDriver->mSubObj98->mEnvLight.mAmbMul.z;
             epos[3] = 1.0f;
             mgr->setChildV40__(epos);
             if ((mDriver->unk64 & 0x10) != 0) {
@@ -2206,7 +2207,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     if (sMoveImplEffectCooldown != 0)
         return;
     u32 handle = mDriver->field_0x74;
-    f32 vol = ((CScn*)gmScene)->getFadeColor()->a;
+    f32 vol = gmScene->getFadeColor()->a;
     CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
                   0.3f * (1.0f - vol),
                   30.0f);

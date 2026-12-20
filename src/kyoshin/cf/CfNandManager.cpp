@@ -1132,7 +1132,7 @@ bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
 // over the same 0x9C80-byte payload.
 void NandVerifyBlk(void* manager, u16 type, u8* ok, s32* result) {
     if (*ok != 0) {
-        CfNandSaveBlock* block = (CfNandSaveBlock*)((cf::CfNandManager*)manager)->mPending.mPayload;
+        CfNandSaveBlock* block = static_cast<CfNandSaveBlock*>(((cf::CfNandManager*)manager)->mPending.mPayload);
         u32 magic = block->magic;
         if (magic == 0x444D4D59) {
             *ok = 0;
@@ -1189,7 +1189,7 @@ void NandDispatchPendingEvent(void* manager) {
             NandVerifyBlk(manager, type, &ok, &result);
         } else if (mgr->mPending.mType == 18) {
             if (ok != 0) {
-                if (*(u32*)mgr->mPending.mPayload != 0x444D4D59) {
+                if (static_cast<CfNandSaveBlock*>(mgr->mPending.mPayload)->magic != 0x444D4D59) {
                     mgr->field_184 = mgr->field_184 + 1;
                 }
             } else {
@@ -1207,7 +1207,7 @@ void NandDispatchPendingEvent(void* manager) {
             if (ok != 0) {
                 u8 sub = mgr->mPending.mSubtype;
                 u32 count = gNandDirEntryCount;
-                u8* list = (u8*)mgr->mPending.mPayload;
+                u8* list = static_cast<u8*>(mgr->mPending.mPayload);
                 ml::FixStr<32> name;
                 if (sub != 0) {
                     name.format(kNandSaveNameFormat, sNandSaveFileStem, sub);
@@ -1269,12 +1269,12 @@ void NandDispatchPendingEvent(void* manager) {
         if (mgr->mPending.mCb != 0) {
             if (ok != 0) {
                 if (type == 1 || type == 2) {
-                    if (NandCheckSave((void*)mgr->mPending.mPayload) == 0) {
+                    if (NandCheckSave(mgr->mPending.mPayload) == 0) {
                         ok = 0;
                         result = 3;
                     }
                 } else if (type == 8) {
-                    if (NandCheckSave((void*)mgr->mPending.mPayload) == 0) {
+                    if (NandCheckSave(mgr->mPending.mPayload) == 0) {
                         result = 3;
                         ok = 0;
                         mgr->mEventQueue.mTail = 0;
@@ -1401,7 +1401,7 @@ void NandFlushEvts(void* manager) {
                 gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
-            mgr->mPending.mPayload = (u32)buf;
+            mgr->mPending.mPayload = buf;
             nand.load(fileName.c_str(), buf, ev.mTag);
         } else if (type == 9 || type == 10) {
             if (gpCfNandManager->mImageBuf == 0) {
@@ -1409,14 +1409,14 @@ void NandFlushEvts(void* manager) {
                 gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
-            mgr->mPending.mPayload = (u32)buf;
+            mgr->mPending.mPayload = buf;
             nand.loadBanner(buf, ev.mTag);
         } else if (type == 17) {
             gNandDirEntryCount = 0;
-            mgr->mPending.mPayload = (u32)sNandDirEntryBuffer;
+            mgr->mPending.mPayload = sNandDirEntryBuffer;
             nand.readdir((char*)sNandDirEntryBuffer, 0x200, (u32*)&gNandDirEntryCount);
         } else if (type == 3 || type == 18) {
-            nand.load(fileName.c_str(), (void*)mgr->mPending.mPayload, ev.mTag);
+            nand.load(fileName.c_str(), mgr->mPending.mPayload, ev.mTag);
         } else if (type == 32) {
             if (ev.mTag != 0) {
                 ev.mTag = 0xFFFFFFFF;
@@ -1492,7 +1492,7 @@ void NandFlushEvts(void* manager) {
                         nand.saveBanner(&CNandData::instance().mNandBanner);
                     } else {
                         u8* buf = gpCfNandManager->mImageBuf;
-                        mgr->mPending.mPayload = (u32)buf;
+                        mgr->mPending.mPayload = buf;
                         if (type == 11) {
                             nand.save(fileName.c_str(), buf, ev.mTag, 0, 0x34);
                         } else if (type == 12 && (gmPauseFlags & 0x200000) == 0) {
@@ -1593,7 +1593,7 @@ extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32)) {
 // Register a heap-buffer request with the manager: clear the buffer first.
 int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8)) {
     memset(buf, 0, 0xA000);
-    return gpCfNandManager->queueEvent((u32)cb, 0xA000, (u32)buf, 3, (u8)slot, 0);
+    return gpCfNandManager->queueEvent((u32)cb, 0xA000, buf, 3, (u8)slot, 0);
 }
 
 // Queue a load check for one save slot.
@@ -1643,7 +1643,7 @@ int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     int result = 0;
     for (u8 slot = 1; slot <= 3; slot++) {
         result = gpCfNandManager->queueEvent(
-            (u32)cb, 0x80, (u32)(sNandDirEntryBuffer + (slot - 1) * 0x80),
+            (u32)cb, 0x80, sNandDirEntryBuffer + (slot - 1) * 0x80,
             0x12, slot, 0);
 
     }

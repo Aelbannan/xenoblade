@@ -1858,7 +1858,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
             CFileHandle* h = this->field_0xB8;
             this->field_0xC0 = static_cast<UnkFileHeader*>(h->getData());
             EvtSeqXorSeqBuffer(ev->mName,
-                reinterpret_cast<EvtC450Buf*>(ev->field_10), 0x800);
+                static_cast<EvtC450Buf*>(ev->field_10), 0x800);
         }
         this->field_0xB8 = 0;
         return true;
@@ -1867,7 +1867,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
         if (ev->unk0 == 1) {
             this->field_0x5C |= 0x2;
             EvtSeqXorSeqBuffer(ev->mName,
-                reinterpret_cast<EvtC450Buf*>(ev->field_10), 0xFFFFFFFF);
+                static_cast<EvtC450Buf*>(ev->field_10), 0xFFFFFFFF);
             s32 lang = CDeviceSC::getLanguage();
             if ((u8)lang > 5) {
                 lang = 1;
@@ -2750,8 +2750,7 @@ u32 EvtSeqGetStateBit19() {
     return (p->field_0x5C >> 19) & 1;
 }
 
-int EvtSeqCheckWalkGate(u8* gate) {
-    cf::CTaskREvtSequence* p = reinterpret_cast<cf::CTaskREvtSequence*>(gate);
+int EvtSeqCheckWalkGate(cf::CTaskREvtSequence* p) {
     UnkStateTable_D0* table;
     u32 f100;
     u32 entry;

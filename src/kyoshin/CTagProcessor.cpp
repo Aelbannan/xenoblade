@@ -1800,7 +1800,7 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
             if (msg->field_824 >= 3.0f) {
                 if (msg->field_824 < 10.0f) {
                     if (MenuStateCheck64064or30() == 0 &&
-                        MenuSnd_QuerySlotLive_89A04(0) != 0 && msg->field_804 != 0 &&
+                        MenuSnd_QuerySlotLive_89A04(nullptr) != 0 && msg->field_804 != 0 &&
                         member != 0)
                         member->v58(0, 0);
                     msg->field_824 = 20.0f;
@@ -1826,7 +1826,7 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
         }
         if (v == -2) {
             // Unconditional skip once the voice slot is free.
-            if (MenuSnd_QuerySlotLive_89A04(0) != 0) {
+            if (MenuSnd_QuerySlotLive_89A04(nullptr) != 0) {
                 msg->field_824 = 0.0f;
                 msg->field_810 += 2;
                 msg->field_820 += 2;

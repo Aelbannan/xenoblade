@@ -77,7 +77,7 @@ struct EffectScene {
     f32 field_0x1d0;         // 0x1d0
     f32 field_0x1d4;         // 0x1d4
     f32 field_0x1d8;         // 0x1d8
-    Mtx field_0x1dc;         // 0x1dc..0x20c
+    ml::CMat34 field_0x1dc;  // 0x1dc..0x20c explicit bind matrix (CLytBind type 6)
     // Anim records driven by the node tick (EffFxAccumNodeWeight); see
     // CSchedAnimItem.hpp for the record layouts.
     CSchedAnimSpline mSpline;   // 0x20c: emitter path (mSplineData)

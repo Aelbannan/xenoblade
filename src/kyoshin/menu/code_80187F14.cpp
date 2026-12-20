@@ -456,19 +456,19 @@ static inline s32 findSlotByName(const char* path) {
     return -1;
 }
 
-extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index) {
-    if (index == 0) {
+extern "C" s32 MenuSnd_QuerySlotLive_89A04(const char* name) {
+    if (name == nullptr) {
         // Busy if any SE slot (2..4) still holds a live handle.
-        SoundSlot* s2 = sptr(2);
+        MenuSndManager* b = gmSubManager60;
+        SoundSlot* s2 = b != nullptr ? &b->mSlots[2] : nullptr;
         if (s2 != nullptr && (u32)s2->live.handle != 0xFFFFFFFF) return 0;
-        SoundSlot* s3 = sptr(3);
+        SoundSlot* s3 = b != nullptr ? &b->mSlots[3] : nullptr;
         if (s3 != nullptr && (u32)s3->live.handle != 0xFFFFFFFF) return 0;
-        SoundSlot* s4 = sptr(4);
+        SoundSlot* s4 = b != nullptr ? &b->mSlots[4] : nullptr;
         if (s4 != nullptr && (u32)s4->live.handle != 0xFFFFFFFF) return 0;
     } else {
-        // index is really a sound-name string here: format it into a full
-        // path and search the slots for a live match.
-        const char* name = (const char*)index;
+        // Format the name into a full path and search the slots for a live
+        // match.
         ml::FixStr<64> str;
         bool hasDot = strstr(name, ".") != nullptr;
         bool hasSlash = strstr(name, "/") != nullptr;
@@ -805,16 +805,16 @@ void MenuSnd_PushSlotVolume_896C(s32 index, u32 type, float f1, float f2) {
     if (s != nullptr) MenuSnd_SetSlotVolume_88488(s, type, f1, vol, f2);
 }
 
-extern "C" s32 MenuSnd_TryPlayGated_97A0(s32 wantId, s32 type, float f1) {
+extern "C" s32 MenuSnd_TryPlayGated_97A0(const char* name, s32 type, float vol) {
     if (cf::CfGameManager::isSceneActive()) return 0;
     // Two explicit volatile loads (retail emits both up front).
     // Bit 22 (0x400000) set and bit 18 (0x40000) clear -> refuse.
     u32 flagsA = *(volatile u32*)&gmGameFlags;  // canonical decl: CfGameManagerData.hpp (non-volatile)
     u32 flagsB = gmGameFlags;
     if ((flagsA & 0x400000) != 0 && (flagsB & 0x40000) == 0) return 0;
-    if (MenuSnd_QuerySlotLive_89A04(wantId) == 0) return 0;
+    if (MenuSnd_QuerySlotLive_89A04(name) == 0) return 0;
     s32 slot = MenuSnd_FindFreeSlot_87C8(type, 2, 4);
-    if (MenuSnd_RequestPlay_88B80(slot, (const char*)wantId, f1, 1.0f, 0) != 0) return slot;
+    if (MenuSnd_RequestPlay_88B80(slot, name, vol, 1.0f, 0) != 0) return slot;
     return -1;
 }
 void func_80189F20() {}

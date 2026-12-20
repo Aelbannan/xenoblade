@@ -273,6 +273,17 @@ struct CItemData {
     }
 
     struct CItemExt* findFreeRec(s32* pStride, s16* pOut);
+
+    // Record helpers (CItem.cpp).
+    u32 lookupBdatCol(const char* colName);
+    // Set the rank through the item's CItemImpl.
+    void setRank(u32 rank);
+    // (Re)initialize from a family id with a stack count.
+    void initFromFamily(u32 family, u32 count);
+    void initKind9Rec(u16 id);
+    void enableFamFlag(u32 family);
+    struct CItemExt* lookupOrAlloc(s16* pOut);
+    void initSlot(u32 family, u32 row, u16 kind);
 };
 
 // Item extension block (52 bytes): packed item word at 0x00, 8-byte sub
@@ -301,8 +312,8 @@ struct CItemExt {
     s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
     void clearSlotGems();
     CItemRec* slotRec(s32 idx);
-    // (line-neutral pad for -ipa file)
-    // (line-neutral pad for -ipa file)
+    // Recount the gem slots from the family's "jwl_slot" column.
+    void reCount();
 
     /* 0x00 */ union {
         u32 field_00;
@@ -538,7 +549,6 @@ namespace cf { struct CtrlObjectParamEquipStats; }
 // Item record / slot helpers (CItem.cpp).
 void CItem_lookupItemIdColumns(BdatFileData* h, u32 row);
 void CItem_lookupNameColumns(BdatFileData* h, u32 row);
-u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName);
 void CItemBlock_addSlotCount(u32 x);
 s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
 // Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
@@ -546,6 +556,4 @@ void CItemBlock_free();
 extern "C" void __dt__801570F0();
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 void CItem_rerankAllKinds();
-// (Re)initialize an item record from its family with a stack count.
-void CItemData_initFromFamily(CItemData* rec, u32 family, u32 count);
 

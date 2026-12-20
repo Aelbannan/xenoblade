@@ -4884,7 +4884,7 @@ void CItemBoxGrid::DispatchItemEvt(CItemData* item, int count) {
         CItem_initItemImplInstances(item)->clear(item);
     } else {
         u32 w = item->field_00;
-        CItemData_initFromFamily(item, w >> 20, count);
+        item->initFromFamily(w >> 20, count);
     }
 }
 

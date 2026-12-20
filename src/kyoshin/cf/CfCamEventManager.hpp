@@ -10,73 +10,37 @@ struct CamEventVecSrc;
 struct CamEventTargetInfo;
 namespace cf { class CfObjectActor; }
 
-// Single element of the manager's internal shake table (0x14 bytes each,
-// element 0 base sits at manager offset 0x1F8). Only +0x04 is used for the
-// shake update; the rest of the stride is padding.
+// Shake-table element (0x14 bytes): a key position, its time point and
+// waveform kind. The position is a plain SDK Vec: the manager ctor carries
+// no element-array construction, and the base-anchor copy is a POD struct
+// copy (retail GPR word moves, y stored before x).
 struct CfCamEventElem {
-    f32 x0;       // +0x00
-    f32 x4;       // +0x04 - value that gets shaken toward the previous element
-    f32 x8;       // +0x08
-    u16 id;       // +0x0C - time point
-    u16 c;        // +0x0E - waveform kind (1=bell, 2=bump, 4=sine, 3=clamp-sine)
-    u16 d;        // +0x10
+    Vec pos;       // +0x00 - key value (pos.y is the one wrapped by the demo shake)
+    u16 id;        // +0x0C - time point
+    u16 c;         // +0x0E - waveform kind (1=bell, 2=bump, 4=sine, 3=clamp-sine)
+    u16 d;         // +0x10 - marker word
 };
 
-// Shake table payload (0x160 bytes): elements start AT the base (no count
-// word - the count lives in the enclosing state at +0x166), followed by the
-// base anchor triplet at +0x154. The union payload of CfCamEventShakeUnit and
-// the manager's tab0 state both start with this shape.
-struct CfCamEventTable {
-    CfCamEventElem elems[16];    // +0x00
-    u8  _140[0x154 - 0x140];     // +0x140 gap (padding before the base anchor)
-    f32 baseX;                   // +0x154
-    f32 baseY;                   // +0x158
-    f32 baseZ;                   // +0x15C
-};
+// 0x178-byte shake state; the manager embeds three (tab0 at 0x7C, shake[0]
+// at 0x1F4, shake[1] at 0x36C). Elements start at +0x00, the interpolated
+// base anchor sits at +0x154, followed by the run state. advance() steps one
+// frame for all three.
+struct CfCamEventShake {
+    int advance(int mode);
 
-// Full 0x178-byte shake state as embedded at the manager's tab0 (0x7C):
-// table payload + the tail flags/counts/values at +0x160..+0x178. Same
-// layout as CfCamEventShakeUnit and CfCamShakeState; the manager's legacy
-// field_0x1DC/0x1DE/0x1E2/... names map onto this tail.
-struct CfCamEventShakeTable {
-    CfCamEventElem elems[16];    // +0x00
-    u8  _140[0x154 - 0x140];     // +0x140 gap
-    f32 baseX;                   // +0x154
-    f32 baseY;                   // +0x158
-    f32 baseZ;                   // +0x15C
-    u16 field_0x160;             // +0x160 (abs 0x1DC) - spline method word
-    u8  flag_active;             // +0x162 (abs 0x1DE)
-    u8  field_0x163;             // +0x163 (abs 0x1DF)
-    u8  flag_finish;             // +0x164 (abs 0x1E0)
-    u8  field_0x165;             // +0x165 (abs 0x1E1)
-    s16 count;                   // +0x166 (abs 0x1E2) - shake element count
-    s16 field_0x168;             // +0x168 (abs 0x1E4)
-    f32 field_0x16C;             // +0x16C (abs 0x1E8)
-    f32 field_0x170;             // +0x170 (abs 0x1EC)
-    f32 field_0x174;             // +0x174 (abs 0x1F0)
-};
-
-// 0x178-byte shake unit; two instances at manager 0x1F4 / 0x36C. Unit 0
-// carries the 16-entry shake-table element array at +0x00; unit 1 carries a
-// full CfCamEventTable (count first) at +0x00. Both units share the tail
-// fields at +0x160..+0x174 (u16 id, flag bytes, s16 counts, f32 triplet) -
-// the manager ctor clears +0x162..+0x168 in a 0x178-stride loop.
-struct CfCamEventShakeUnit {
-    union {
-        CfCamEventElem elems[16];   // +0x00 - unit0: shake table 1 elements
-        CfCamEventTable tab;        // +0x00 - unit1: shake table 2
-        u8 _raw[0x160];             // +0x00 opaque payload
-    } u;
-    u16 field_0x160;   // +0x160 (abs 0x354 / 0x4CC)
-    u8  field_0x162;   // +0x162 (abs 0x356 / 0x4CE)
-    u8  field_0x163;   // +0x163 (abs 0x357 / 0x4CF)
-    u8  field_0x164;   // +0x164 (abs 0x358 / 0x4D0)
-    u8  field_0x165;   // +0x165 (abs 0x359 / 0x4D1)
-    s16 field_0x166;   // +0x166 (abs 0x35A / 0x4D2) shake element count
-    s16 field_0x168;   // +0x168 (abs 0x35C / 0x4D4)
-    f32 field_0x16C;   // +0x16C (abs 0x360 / 0x4D8)
-    f32 field_0x170;   // +0x170 (abs 0x364 / 0x4DC)
-    f32 field_0x174;   // +0x174 (abs 0x368 / 0x4E0)
+    CfCamEventElem elems[16];    // +0x000
+    u8  _140[0x154 - 0x140];     // +0x140
+    Vec base;                    // +0x154 - interpolated anchor (spline output)
+    s16 splineMethod;            // +0x160 - 0 / 2 = lerp, 1 = Catmull-Rom (read with lha)
+    u8  flag_active;             // +0x162
+    u8  flag_demo;               // +0x163 - demo unwrap flag (gated on cfCamEventDataTable.h00)
+    u8  flag_finish;             // +0x164
+    u8  field_0x165;             // +0x165
+    s16 count;                   // +0x166 - element count
+    s16 index;                   // +0x168 - current element index
+    f32 field_0x16C;             // +0x16C
+    f32 val;                     // +0x170 - running value
+    f32 end;                     // +0x174 - end value
 };
 
 // Camera-event manager (0x4E4), owned by cf::CfGameManager (+0xB4) and
@@ -136,11 +100,11 @@ public:
     ml::CVec3 field_0x60;       // 0x60
     ml::CVec3 field_0x6C;       // 0x6C
     f32 field_0x78;     // 0x78
-    CfCamEventShakeTable tab0;  // 0x7C - full 0x178 shake state (table payload
+    CfCamEventShake tab0;  // 0x7C - full 0x178 shake state (table payload
                                 // + tail flags/counts). The state tail doubles
                                 // as the legacy field_0x1DC/0x1DE/0x1E2/...
                                 // region of the manager.
-    CfCamEventShakeUnit shake[2];  // 0x1F4 - units at 0x1F4 / 0x36C
+    CfCamEventShake shake[2];  // 0x1F4 - units at 0x1F4 / 0x36C
 };
 
 extern CfCamEventManager* cfCamEventManagerPtr;

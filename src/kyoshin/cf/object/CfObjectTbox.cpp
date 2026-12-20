@@ -22,7 +22,7 @@ cf::CfObjectTbox::CfObjectTbox() {
     // slot +0x08); delete emits the retail li r4,1 + virtual dispatch, and
     // its null guard is retail's second beq (single cmpwi, two beqs).
     if (mSubObjB0 != 0) {
-        delete (CfResTboxImpl*)mSubObjB0;
+        delete mSubObjB0;
         mSubObjB0 = 0;
     }
     field_734 = 1;

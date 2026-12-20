@@ -1269,10 +1269,10 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     mEffCylinder.setNumber(v);
     CMCCrystalParamTable* entries = mEntries;
     CItemExt item;
-    CItem_initKind9Rec((CItemData*)&item, 1);
+    ((CItemData*)&item)->initKind9Rec(1);
     (CItem_initItemImplInstances((CItemData*)&item))->setup((CItemData*)&item);
     (CItem_initItemImplInstances((CItemData*)&item))->setCylinder((CItemData*)&item, 1);
-    CItemData_callVf0C((CItemData*)&item, entries->mItemId);
+    ((CItemData*)&item)->setRank(entries->mItemId);
     for (u8 i = 0; i < 4; i++) {
         (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, i, 0);
         (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, i, 0);
@@ -2141,7 +2141,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     } else {
         tier = ch;
     }
-    CItem_initSlot((CItemData*)&item, idx, n, tier);
+    ((CItemData*)&item)->initSlot(idx, n, tier);
     (CItem_initItemImplInstances((CItemData*)&item))->setSkillId((CItemData*)&item, n);
     void* g2 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 first = 0;

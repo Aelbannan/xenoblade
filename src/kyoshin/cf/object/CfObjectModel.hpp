@@ -23,6 +23,8 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 // the id-table lookup.
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 
+namespace cf { class CfResImpl; }
+
 namespace cf {
     // Sub-object at CfObjectModel+0x98: flag words read by CfModel_GetFlag7A8
     // (bit 0 of field_7A8) and CfObject_isVisibleFlag (bit 1 of field_7A4).
@@ -110,7 +112,7 @@ namespace cf {
         CScnItemAnim* field_0x9C;    // 0x9C-0x9F: anim item (initMcaFile result)
         float field_A0;              // 0xA0-0xA3
         ml::CVec3 mMoveRates;        // 0xA4 approach/speed/factor
-        void* mSubObjB0;             // 0xB0-0xB3
+        cf::CfResImpl* mSubObjB0;    // 0xB0-0xB3 resource impl (CfResObjImpl/CfResPcImpl/CfResReloadImpl/CfResTboxImpl)
         cf::CfObjectModel* field_B4; // 0xB4 (source object stored by bindModelTo)
         const char* field_B8;        // 0xB8 (name/fallback label stored by bindModelTo)
         u8 field_BC;          // 0xBC

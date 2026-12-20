@@ -80,8 +80,6 @@ struct CGXCacheScissorArea {
 
 
 
-// Unmangled monolib callees (retail C-linkage names).
-void Scn_SetCurrentScene(CScn* scene);
 // (CamMan_RefreshCurrentCamera is the CScnCameraMan member refreshCurrentCamera)
 void LightManInvokeLightV3(CScnLightMan* man);
 bool FogManIsFogEnabled(CScnFogMan* self);

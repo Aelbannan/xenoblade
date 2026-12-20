@@ -1075,7 +1075,8 @@ ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src) {
     return out;
 }
 
-extern "C" void setAnimPosVec(CActParamAnim* anim, const u32* srcVec) {
+extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos) {
+    const u32* srcVec = reinterpret_cast<const u32*>(pos);
     reinterpret_cast<u32&>(anim->field3C0) = srcVec[0];
     reinterpret_cast<u32&>(anim->field3C4) = srcVec[1];
     reinterpret_cast<u32&>(anim->field3C8) = srcVec[2];

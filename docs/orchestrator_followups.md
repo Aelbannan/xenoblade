@@ -928,6 +928,14 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   CfCamFollow has a real constructor (not tried yet).
 - Next: an inliner trace for Wii/1.1 (the detour hooks only register allocation/scheduling) or a
   retail TU elsewhere that shows the pattern with a known source.
+- 2026-12-21 retry (w4 cfevt b27, after the CItem/CTaskREvent/CActParamAnim typing): the blocker is the
+  compiler mechanism, not missing types, so the extra typing does not unblock it. Two new theories
+  refuted with standalone probes on the unit's exact flags (`-O4,p -ipa file -inline noauto`, Wii/1.1):
+  (1) "the region's callers precede the inline definitions in source": an inline member defined
+  after its caller is still expanded under `-ipa file`, so source order cannot explain the
+  out-of-line getInstance/queueCameraRequest calls; (2) "a compiler-builtin placement new":
+  there is none (`new (p) T` with no `operator new(size_t, void*)` declared is error 10248).
+  Still parked; the next useful step is still an inliner trace.
 
 ## reslist hand specializations (FQ-084/FQ-020), 2026-12-06
 

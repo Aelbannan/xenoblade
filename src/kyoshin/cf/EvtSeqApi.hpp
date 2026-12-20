@@ -3,6 +3,8 @@
 #include <types.h>
 
 class CScnItemAnim;
+class CProcess;
+namespace cf { class CTaskREvtSequence; }
 struct EvtC450Buf;
 
 // Defined in kyoshin/cf/CTaskREvtSequence.cpp. C++ linkage: these signatures
@@ -17,7 +19,8 @@ void EvtSeqClearStateBit9();
 u32 EvtSeqGetC4FlagBit1();
 void EvtSeqSetStateBit18(bool flag);
 u32 EvtSeqGetStateBit19();
-int EvtSeqCheckWalkGate(u8* gate);
+cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
+int EvtSeqCheckWalkGate(cf::CTaskREvtSequence* seq);
 
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim);
 int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);

@@ -150,7 +150,6 @@ void CScnEnvLgtData::ClearLights() {
 // ---------------------------------------------------------------------------
 void CScnEnvLgtData::onUpdate() {}
 
-extern "C" CScn* Scn_GetCurrentScene();
 
 // Pushes the ambient colour and the eight light objects into the G3D state,
 // then picks the scene light-ring mode from the env flags / lerp speed.

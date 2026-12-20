@@ -680,9 +680,9 @@ void CfMapItemManager::tryPickupMapItem() {
         // must fail to abort the pick-up.
         pv = 1;
         cf::CActorState* po = (cf::CActorState*)loader;
-        u32 flagv = *(u32*)((cf::CObjectState*)po->unk4)->getStateData();
+        u32 flagv = *((cf::CObjectState*)po->unk4)->getStateData();
         if (!testActorStatus(loader, &flagv, 3)) {
-            flagv = *(u32*)((cf::CObjectState*)po->unk4)->getStateData();
+            flagv = *((cf::CObjectState*)po->unk4)->getStateData();
             if (!testActorStatus(loader, &flagv, 4)) pv = 0;
         }
         if (pv != 0) pick = (CfMapItem*)1;
@@ -714,7 +714,7 @@ void CfMapItemManager::tryPickupMapItem() {
     } else {
         // Event-driven respawn: read the timer column and arm the record.
         CUICfManager_queueGetItemMenuNarrowed(kind);
-        u8 secs = (u8)getBdatStringColumnValue((void*)::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
+        u8 secs = (u8)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (secs != 0) {
             rec->field_14 = 0;
             rec->handle = 0;

@@ -218,7 +218,7 @@ void cf::CtrlObjectParamEquipStats::refresh(u32 index, cf::CtrlObjectParamEntry*
     }
     if (artsId != 0) {
         if (index == 5) {
-            void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData);
+            void* bdat = ::cf::CfBdat::spItmWpnListFileData;
             char* col = lbl_eu_804FBCB0;
             // Every column result passes through one reusable word and is
             // narrowed on read (retail stw-home + typed reload shape).
@@ -328,7 +328,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(u32 index, s32 value) {
         if (index == 5 && field_00 == 1) {
             u32 newSlot = reinterpret_cast<cf::CtrlObjectParamItemWord*>(item)->word0 >> 20;
             const char* strBase = lbl_eu_804FBCB0;
-            void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData);
+            void* bdat = ::cf::CfBdat::spItmWpnListFileData;
             u32 col1 = getBdatStringColumnValue(bdat, &strBase[0x58], oldSlot);
             u32 col2 = getBdatStringColumnValue(bdat, &strBase[0x58], newSlot);
             if ((u8)col1 != (u8)col2) {
@@ -842,11 +842,11 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
                 2.0f * (ml::pi / 3.0f));
             u32 v98 = getBdatStringColumnValue(bdat, &strBase[0x98], field_00);
             mParam.CActorParam_setStatByte((u8)v98);
-            *reinterpret_cast<u16*>(mParam.CActorParam_getBattleHitFlags()) |= 7;
+            *mParam.CActorParam_getBattleHitFlags() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
                 u32 v = getBdatStringColumnValue(
-                    reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData), &strBase[0x58], field_02[5]);
+                    ::cf::CfBdat::spItmWpnListFileData, &strBase[0x58], field_02[5]);
                 if ((u8)v == 1) rowType = 12;
             }
             cf::CActorParam* view =
@@ -901,11 +901,11 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             record->field_56 = (u8)vF1;
             u32 vF9 = getBdatStringColumnValue(bdat, &strBase[0xF9], field_00);
             record->field_57 = (u8)vF9;
-            *reinterpret_cast<u16*>(mParam.CActorParam_getBattleHitFlags()) |= 7;
+            *mParam.CActorParam_getBattleHitFlags() |= 7;
             int rowType = field_00;
             if (rowType == 4) {
                 u32 v = getBdatStringColumnValue(
-                    reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData), &strBase[0x58], field_02[5]);
+                    ::cf::CfBdat::spItmWpnListFileData, &strBase[0x58], field_02[5]);
                 if ((u8)v == 1) rowType = 12;
             }
             cf::CActorParam* view =
@@ -1065,7 +1065,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
             mParam.CActorParam_getArtsSlotIds());
         data[5] = 0;
     } else {
-        void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData);
+        void* bdat = ::cf::CfBdat::spItmWpnListFileData;
         int loop = 0;
         do {
             if (loop >= 3) {
@@ -1412,7 +1412,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     const char* strBase = lbl_eu_804FBCB0;
     void* fp = getFP(&strBase[0x101]);
     u16 rowKey = field_02[5];
-    void* itemBdat = reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData);
+    void* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
     u32 colv = getBdatStringColumnValue(itemBdat, &strBase[0x58], rowKey);
     u8 rowIdx = *(const u8*)&colv;   // memory round-trip (retail stw/lbz)
     // Snapshot the two slot offset tables through walking bases (retail
@@ -2158,7 +2158,7 @@ int cf::CtrlObjectParamEntry::getRowColumnByte() {
     // column value is truncated to a byte via a memory round-trip (retail
     // stw r3,8(sp); lbz r3,8(sp)) -- deref-of-storage, not a cast (the cast
     // folds to rlwinm).
-    u32 v = getBdatStringColumnValue(reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData),
+    u32 v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
                                      &lbl_eu_804FBCB0[0x58], field_02[5]);
     return *(const u8*)&v;
 }

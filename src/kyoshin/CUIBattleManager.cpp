@@ -294,7 +294,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xfd;
                 retCreate96B8 =
-                    BtlDmg_Create((CProcess*)CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+                    BtlDmg_Create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreate96B8 != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;
@@ -380,7 +380,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xdf;
                 retCreateB0E0C =
-                    battleCommuCreateRegister((CProcess*)CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+                    battleCommuCreateRegister(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateB0E0C != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;

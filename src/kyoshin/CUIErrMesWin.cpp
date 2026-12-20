@@ -72,7 +72,7 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+    mSysWin.drawLayout(&drawInfo);
 }
 
 // ErrWin_Create (us-802b7864) - CUIErrMesWin singleton creator. Returns 0 when the window already
@@ -107,7 +107,7 @@ void CUIErrMesWin::markReady() {
 void CUIErrMesWin::loadText() {
     CUIErrMesWin* win = this;
     char* msg = BdatTouchStringCell(lbl_eu_805135E0, lbl_eu_805135E0 + 0xb, win->field_0x9E);
-    win->mSysWin.setKindContent(reinterpret_cast<char*>(msg), 0);
+    win->mSysWin.setKindContent(msg, 0);
     win->mSysWin.applyKind(win->field_0xA0);
     win->mSysWin.openPhase1();
     win->field_0x9C = 3;
@@ -236,11 +236,11 @@ extern "C" int ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, int actorA,
     if (voiceId <= 0) return 0;
 
     // Query the attacker's arts-state word and gate on it.
-    u32 val = *(u32*)static_cast<cf::CObjectState*>(hA->cf::CActorState::unk4)->getStateData();
+    u32 val = *static_cast<cf::CObjectState*>(hA->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
-    RequestVoicePlayback((cf::CfObjectMove*)static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
+    RequestVoicePlayback(static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
     return 0;
 }
 
@@ -255,8 +255,8 @@ int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::Cf
     if (!(b->unk64 & 0x2)) return -1;
     if (!(c->unk64 & 0x2)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
-    int x = HpVoice_MapSubState((cf::CfObjectActor*)b);
-    int y = HpVoice_MapSubState((cf::CfObjectActor*)c);
+    int x = HpVoice_MapSubState(b);
+    int y = HpVoice_MapSubState(c);
     if (x == 1 && y == 3) return 0x900;
     if (x == 1 && y == 2) return 0x901;
     if (x == 1 && y == 4) return 0x902;

@@ -559,7 +559,7 @@ void CfGimmick_SetGlobalFlagC0042() {
 
 void CfGimmick_SetGlobalFlagC0002() {
     CGimmickGlobal* p = getUnk80664658();
-    *(u32*)&p->mFlags |= 0x000C0002;
+    p->mFlags |= 0x000C0002;
 }
 
 void CfGimmick_SetGlobalFlag8008() {
@@ -903,7 +903,7 @@ int CfGimmick_CheckerCylinderLocal(CfGimmickCollider* collider, const ml::CVec3*
     nw4r::math::VEC3 diff = *(const nw4r::math::VEC3*)center - *(const nw4r::math::VEC3*)point;
     if (VEC3LenSq(&diff) <= collider->distance) {
         Vec tmp;
-        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, (Vec*)&tmp);
+        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
         // Right addend first keeps retail's z-load-first schedule.
         if (tmp.x * tmp.x + tmp.z * tmp.z <= collider->extents[0] * collider->extents[0]) {
             if (collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)
@@ -937,7 +937,7 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
     // like retail (.L_8020C9BC).
     if (VEC3LenSq(&diff) <= collider->distance) {
         Vec tmp;
-        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, (Vec*)&tmp);
+        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
         // Retail tests the local-space extents in x, z, y order, fneg-ing each
         // half-extent for the lower bound.
         if (collider->extents[0] >= tmp.x && -collider->extents[0] <= tmp.x &&

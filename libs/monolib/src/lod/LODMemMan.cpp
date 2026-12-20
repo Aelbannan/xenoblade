@@ -631,7 +631,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
         if (words & 1) {
             words++;
         }
-        field_0x9C = (LODDesc74*)((u8*)field_0xA0 + words * 2);
+        field_0x9C = (LODDesc74*)(field_0xA0 + words * 2);
         field_0xA4 = bh->field_0x6C;
 
         // Retail sums every descriptor's element count.  The count is read
@@ -665,8 +665,8 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     // middle u32 arguments.
     this->mMemMan.allocSecondaryBuffers(
         bh->field_0x34, bh->field_0x1C,
-        total, accArg, (u8**)&field_0x4, (u8**)&field_0x8,
-        (u8**)&field_0xC, (u8**)&field_0xB0);
+        total, accArg, (u8**)&field_0x4, &field_0x8,
+        (&field_0xC), (u8**)&field_0xB0);
     this->mMemMan.adjustBufferOffsets(
         bh->field_0x34, bh->field_0x1C, bh->field_0x14);
 
@@ -705,7 +705,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
             if (field_0x10 == 0) {
                 field_0x10 = rec;
             } else {
-                ((LODElem20*)field_0x14)->field_0x16 = i;
+                field_0x14->field_0x16 = i;
             }
             field_0x14 = rec;
             rec->field_0x0 |= 0x10000;
@@ -756,13 +756,13 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     CScn* scene = (CScn*)mView_1C;
     u32 sz1;
     field_0xA8 = nw4r::g3d::ScnProc::Construct(
-        (MEMAllocator*)getScnRoot45C(scene), &sz1, 
+        getScnRoot45C(scene), &sz1, 
         (nw4r::g3d::ScnProc::DrawProc)&LOD::UnkClass_8046D144::dispatchViewUpdate,
         true, false, 0);
     ((LODScnProcUD*)field_0xA8)->mUserData = this;
     u32 sz2;
     field_0xAC = nw4r::g3d::ScnProc::Construct(
-        (MEMAllocator*)getScnRoot45C(scene), &sz2, 
+        getScnRoot45C(scene), &sz2, 
         (nw4r::g3d::ScnProc::DrawProc)&LOD::LODMemMan::handleViewUpdate,
         false, true, 0);
     ((LODScnProcUD*)field_0xAC)->mUserData = this;
@@ -897,7 +897,7 @@ void LOD::UnkClass_8046D144::teardownG3dObjects(int param) {
     LOD::UnkClass_8046D144* memMan = this;
     LODMemManLayout* l = (LODMemManLayout*)memMan;
     if (l->field_0xA8) {
-        nw4r::g3d::ScnGroup* group = (nw4r::g3d::ScnGroup*)getScnGroupChild((CScn*)l->mView_1C, 7);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)l->mView_1C, 7);
         if (group->Size() != 0) {
             group->Remove((nw4r::g3d::ScnObj*)l->field_0xA8);
         }
@@ -905,7 +905,7 @@ void LOD::UnkClass_8046D144::teardownG3dObjects(int param) {
         l->field_0xA8 = 0;
     }
     if (l->field_0xAC) {
-        nw4r::g3d::ScnGroup* group = (nw4r::g3d::ScnGroup*)getScnGroupChild((CScn*)l->mView_1C, 8);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild((CScn*)l->mView_1C, 8);
         if (group->Size() != 0) {
             group->Remove((nw4r::g3d::ScnObj*)l->field_0xAC);
         }
@@ -966,7 +966,7 @@ void LOD::UnkClass_8046D144::updateLodTick() {
         LODCacheBuf58* buf = (LODCacheBuf58*)field_0x5C;
         LOD::CLODCacheManagerS::initLodTables((u8*)buf + buf->field_0x58);
         LodDrawRecords18 = (u8*)field_0x94;
-        sLodCacheTailFlag = (u8*)field_0x5C;
+        sLodCacheTailFlag = field_0x5C;
         if (field_0x10 != 0) {
             // Walk the index-linked element chain until the sentinel.
             int idx = field_0x10->field_0x1A;
@@ -1111,7 +1111,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
         // Publish the buffer/time bookkeeping globals.
         LodDistanceLimit = ((field_0xB8 * 60) + field_0xBA) * 60
                         + field_0xBC;
-        sLodCacheTailFlag = (u8*)field_0x5C;
+        sLodCacheTailFlag = field_0x5C;
         LodObjectIndex = field_0x68;
     }
 

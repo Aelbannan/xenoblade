@@ -30,7 +30,7 @@ UNKWORD CHelp_Talk::isTriggered() {
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        u32* ret = (u32*)static_cast<CObjectState*>(voice->CActorState::unk4)->getStateData();
+        u32* ret = voice->CActorState::unk4->getStateData();
         u32 localVal = *ret;
 
         if (testActorStatus(voice, &localVal, 1) != 0) {

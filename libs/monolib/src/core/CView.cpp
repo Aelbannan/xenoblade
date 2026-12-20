@@ -1832,7 +1832,7 @@ int CView::CView_UnkVirtualFunc9(CWorkThread* pThread) {
 u8 CView::getSplitFrameFlag() {
     void* split = this->unk45C;
     if (split != nullptr) {
-        return *reinterpret_cast<u8*>(static_cast<u8*>(split) + 8);
+        return *(static_cast<u8*>(split) + 8);
     }
     return 0;
 }

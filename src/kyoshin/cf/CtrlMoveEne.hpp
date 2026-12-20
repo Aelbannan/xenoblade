@@ -289,7 +289,7 @@ public:
 
     // Movement rate over the rate scale (callers check the scale first).
     f32 getRateRatio() {
-        f32 scale = *(f32*)CfObject_getMoveRateScale();
+        f32 scale = *CfObject_getMoveRateScale();
         return *CfObjectMove_getMovementRate() / scale;
     }
 };

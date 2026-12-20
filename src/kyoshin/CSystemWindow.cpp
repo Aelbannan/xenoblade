@@ -86,7 +86,7 @@ void CSystemWindow::Move() {
         // Window just became ready: load strings and start animation.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_STATE_WAIT_ACTIVE;
-            mSysWin.setKindContent(reinterpret_cast<char*>(&mStr1[0]), reinterpret_cast<char*>(&mStr2[0]));
+            mSysWin.setKindContent(&mStr1[0], &mStr2[0]);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
         }
@@ -135,7 +135,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+    mSysWin.drawLayout(&drawInfo);
 }
 
 // Creates the singleton CSystemWindow on the work heap and registers it as a
@@ -320,7 +320,7 @@ void SysWinSelectHandleInput(CSysWinSelect* window) {
         window->mCursorSel = (u8)(window->mCursorSel - 1);
         if ((s8)window->mCursorSel < 0) window->mCursorSel = 1;
         nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, window->mCursorSel);
+        CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, window->mCursorSel);
         window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     } else if (down != 0) {
@@ -328,7 +328,7 @@ void SysWinSelectHandleInput(CSysWinSelect* window) {
         window->mCursorSel = (u8)(window->mCursorSel + 1);
         if ((s8)window->mCursorSel > 1) window->mCursorSel = 0;
         nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, window->mCursorSel);
+        CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, window->mCursorSel);
         window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     }

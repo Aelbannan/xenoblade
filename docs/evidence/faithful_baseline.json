@@ -422,7 +422,7 @@
   "main/kyoshin/cf/CtrlPc": 10,
   "main/kyoshin/cf/CtrlRemote": 16,
   "main/kyoshin/cf/IResInfo": 3,
-  "main/kyoshin/cf/chain/CChain": 9,
+  "main/kyoshin/cf/chain/CChain": 6,
   "main/kyoshin/cf/chain/CChainActorList": 26,
   "main/kyoshin/cf/chain/CChainCombo": 1,
   "main/kyoshin/cf/chain/CChainTime": 14,

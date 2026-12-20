@@ -1554,7 +1554,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
     a->SetLineSpace(2.0f);
 
     f32 meas[2];  // +0x30 measured {x, y} from the layout step
-    TagProcMeasureText(meas, (nw4r::lyt::TextBox*)a, buf);
+    TagProcMeasureText(meas, a, buf);
     meas[1] = 16.0f * meas[1];
     f32 pos2[2];  // +0x28 clamped cursor position
     pos2[0] = meas[0];
@@ -1566,7 +1566,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
         memset(str, 0, sizeof(str));
         wcscpy(str, c->GetStringBuffer());
         f32 size[2];  // +0x10 measured name width/height
-        TagMeasureTextWidth(size, msg, (nw4r::lyt::TextBox*)c, str);
+        TagMeasureTextWidth(size, msg, c, str);
         dim[0] = size[0];
         dim[1] = size[1];
         f32 maxX = 44.0f + size[0];
@@ -2055,7 +2055,7 @@ u16* CTagCodeShop::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
     TagParam p;
-    long val = wcstol((const wchar_t*)str, &endptr, 10);
+    long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_SHOP, (u16)val);
     copyTagParam((u8*)prm, (const u8*)&p);
     return buf;
@@ -2074,7 +2074,7 @@ u16* CTagCodeExchange::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
 // set its +1 flag, and return the ret pointer (retail keeps a1/a3 phantom).
 u16* CTagCodeTailOff::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     TagParam* ret = (TagParam*)buf;
-    TagParam* target = (TagParam*)prm;
+    TagParam* target = prm;
     TagParam tmp;
     TagParamInitCode(&tmp, TagParam::TAG_PARAM_CODE_SELECTOR);
     copyTagParam((u8*)target, (const u8*)&tmp);
@@ -2087,7 +2087,7 @@ u16* CTagCodePresent::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
     TagParam p;
-    long val = wcstol((const wchar_t*)str, &endptr, 10);
+    long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_PRESENT, (u16)val);
     copyTagParam((u8*)prm, (const u8*)&p);
     return buf;
@@ -2115,7 +2115,7 @@ u16* CTagCodeQuest::v14(u16* buf, const wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace((u16*)str);
     wchar_t* endptr = 0;
     TagParam p;
-    long val = wcstol((const wchar_t*)str, &endptr, 10);
+    long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_QUEST, (u16)val);
     copyTagParam((u8*)prm, (const u8*)&p);
     return buf;
@@ -2152,7 +2152,7 @@ u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
         initTagParam(&q, TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
         copyTagParam((u8*)dst, (const u8*)&q);
     }
-    return (u16*)ret;
+    return ret;
 }
 
 // Tag-code writer (code 7): split the arg string on '/', record each token's length,
@@ -2244,7 +2244,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4
     tw->MoveCursorX(w1);
     rect->right = rect->left + w1;
     rect->SetHeight(tw->GetFontHeight());
-    ctx->str = (const wchar_t*)(s1 + lenLo);
+    ctx->str = (s1 + lenLo);
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
@@ -2423,7 +2423,7 @@ u16* CTagCodePos::v14(u16* ret, const wchar_t* str, TagParam* dst) {
     copyTagParam((u8*)dst, (const u8*)&p);
     dst->field_03 = v;
     dst->field_01 |= 0x2;
-    return (u16*)ret;
+    return ret;
 }
 
 // Tag-code writer (code 8): uppercase the arg string, pick a value from the
@@ -2446,7 +2446,7 @@ u16* CTagCodeType::v14(u16* ret, const wchar_t* str, TagParam* dst) {
     copyTagParam((u8*)dst, (const u8*)&p);
     dst->field_02 = v;
     dst->field_01 |= 0x4;
-    return (u16*)ret;
+    return ret;
 }
 
 // Tag-code writer (code 0xB): split the arg string on ':', uppercase token 0 and map

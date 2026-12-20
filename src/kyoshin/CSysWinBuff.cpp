@@ -150,7 +150,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+    mSysWin.drawLayout(&drawInfo);
     // Scope-exit dtor is auto-emitted as the retail direct
     // `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit
     // `drawInfo.~DrawInfo()` would ALSO emit a virtual-dispatched call.

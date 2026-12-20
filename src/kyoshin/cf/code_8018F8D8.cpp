@@ -937,7 +937,7 @@ float CfCmd_GetThreshold() { return 2.5f; }
 // +0x4 sub-object's slot-0x30 getter, then test it against `gate` via
 // testActorStatus. Inlined by MWCC at every retail call site.
 static int probeGate90940(FuncActorRef* actor, u32 gate) {
-    u32* ret = (u32*)reinterpret_cast<cf::CObjectState*>(actor->stateWordSubObject)
+    u32* ret = reinterpret_cast<cf::CObjectState*>(actor->stateWordSubObject)
                    ->getStateData();
     u32 val = *ret;
     return testActorStatus(actor, &val, gate);

@@ -185,7 +185,7 @@ static OrderConfigEntry* resolveFromGimmickList() {
     reslist<cf::CfObject*>* glist = getReslistB48();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
-        u32 val = *(u32*)static_cast<cf::CObjectState*>(gh->cf::CActorState::unk4)->getStateData();
+        u32 val = *static_cast<cf::CObjectState*>(gh->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(gh, &val, 0x803) != 0) {
             OrderConfigEntry* e = findOrderConfig(gh);
             if (e != NULL) {

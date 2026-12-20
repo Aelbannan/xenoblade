@@ -322,10 +322,9 @@ void CfObjectActor::CActorParam_addGauge(int delta) {
     } else if ((s16)sum > max) {
         unk160C = (u16)max;
     }
-    u32* idPtr = reinterpret_cast<u32*>(
-        reinterpret_cast<cf::CObjectState*>(
+    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
             reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData());
+            ->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, (int*)&id, 0x802) != 0) {
         // MWCC evaluates == right-to-left: retail calls 0x178 first, 0x174 second.
@@ -348,10 +347,9 @@ void CfObjectActor::CActorParam_addSecondGauge(int delta) {
     } else if ((s16)sum > max) {
         unk1614 = (u16)max;
     }
-    u32* idPtr = reinterpret_cast<u32*>(
-        reinterpret_cast<cf::CObjectState*>(
+    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
             reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData());
+            ->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, (int*)&id, 0x802) != 0) {
         s16 cur2 = unk1614;
@@ -373,10 +371,9 @@ void CfObjectActor::CActorParam_addSecondGauge(int delta) {
 
 void CfObjectActor::CActorParam_UnkVirtualFunc6(int val) {
     this->cf::CActorParam::CActorParam_UnkVirtualFunc6(val);
-    u32* idPtr = reinterpret_cast<u32*>(
-        reinterpret_cast<cf::CObjectState*>(
+    u32* idPtr = reinterpret_cast<cf::CObjectState*>(
             reinterpret_cast<cf::CActorState*>(this)->unk4)
-            ->getStateData());
+            ->getStateData();
     u32 id = *idPtr;
     if (testActorStatus(this, (int*)&id, 0x1c) != 0) {
         setAnimModeArgs(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject

@@ -71,12 +71,12 @@ void cf::CtrlPad::updateAim() {
     cf::CfObjectSelectorData* g = Selector_GetInstance();
     vh = (cf::CfObjectMove*)findObjectById((int)g->mPrimary.mResult);
     p = player();
-    v1 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v1 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) {
         return;
     }
     p = player();
-    v2 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v2 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v2, 2) != 0) {
         return;
     }
@@ -147,7 +147,7 @@ void cf::CtrlPad::updateAim() {
         }
     }
     p = player();
-    v3 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v3 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v3, 3) != 0) {
         aimOff = 1;
         aimOn = 0;
@@ -224,25 +224,25 @@ void cf::CtrlPc::updateInput() {
     }
     // Both probes must fail to pass (retail ORs the two results; the first
     // result stays live across the second fetch).
-    v1 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    v1 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     ok4 = testActorStatus(pl, &v1, 4);
     pl = player();
-    v2 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    v2 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if ((ok4 | testActorStatus(pl, &v2, 3)) == 0) {
         goto probe100;
     }
     pl = player();
-    v3 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    v3 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &v3, 0x4000) != 0 ||
         player()->CBattleState_isStatusActive(6) != 0 ||
         player()->CBattleState_isStatusActive(0xCD) != 0) {
         goto probe100;
     }
-    v4 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
+    v4 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
     if (testActorStatus(obj, &v4, 0x803) == 0) {
         goto probe100;
     }
-    v5 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
+    v5 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
     if (testActorStatus(obj, &v5, 0x800000) != 0) {
         goto probe100;
     }
@@ -253,9 +253,9 @@ void cf::CtrlPc::updateInput() {
 
 probe100:
     if (player()->checkStateFlags(0x100) != 0) {
-        v6 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
+        v6 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
         if (testActorStatus(obj, &v6, 0x803) != 0) {
-            v7 = *(u32*)((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
+            v7 = *((cf::CObjectState*)obj->CActorState::unk4)->getStateData();
             if (testActorStatus(obj, &v7, 0x1F) == 0 && player()->CActorParam_isBattleLocked() == 0) {
                 mField4 |= 4;
             }
@@ -264,7 +264,7 @@ probe100:
 
     pl = player();
     if (pl->mTarget[0] != 0) {
-        v8 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+        v8 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
         if (testActorStatus(pl, &v8, 0x1A) != 0) {
             // Lock-on target: snapshot its y position once the flag is set.
             cf::CActParamAnimGame* t = player()->mTarget[0];
@@ -286,7 +286,7 @@ probe100:
 
     pl = player();
     if (pl != 0) {
-        v9 = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+        v9 = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
         if (testActorStatus(pl, &v9, 0x803) != 0) {
             decideAction();
             parseActEntry();
@@ -323,16 +323,16 @@ void cf::CtrlPc::decideAction() {
         goto fail;
     }
     p = player();
-    v1 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v1 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) goto fail;
     p = player();
-    v2 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v2 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v2, 8) != 0) goto fail;
     p = player();
-    v3 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v3 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v3, 0x4000) != 0) goto fail;
     p = player();
-    v4 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v4 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v4, 0x1D) != 0) goto fail;
     if (player()->CBattleState_isStatusActive(0xF) != 0 ||
         player()->CBattleState_isStatusActive(9) != 0) {
@@ -358,15 +358,15 @@ void cf::CtrlPc::decideAction() {
         return;
     }
     p = player();
-    v5 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v5 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v5, 5) != 0) {
         mField14 = lbl_eu_80666720;
     } else {
         p = player();
-        v6 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+        v6 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &v6, 0x800) == 0) {
             cf::CfObjectPc* p3 = obj;
-            v7 = *(u32*)((cf::CObjectState*)p3->CActorState::unk4)->getStateData();
+            v7 = *((cf::CObjectState*)p3->CActorState::unk4)->getStateData();
             if (testActorStatus(p3, &v7, 0x802) != 0) {
                 player()->setStateBitMask(0x200);
                 return;
@@ -375,7 +375,7 @@ void cf::CtrlPc::decideAction() {
         }
     }
     p = player();
-    v8 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v8 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
         player()->CBattleState_isStatusActive(6) != 0 ||
         player()->CBattleState_isStatusActive(0xCD) != 0) {
@@ -384,13 +384,13 @@ void cf::CtrlPc::decideAction() {
     {
         // Any of the three actor-id probes set routes into the voice sync.
         p = player();
-        v9 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+        v9 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &v9, 3) == 0) {
             p = player();
-            v10 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+            v10 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
             if (testActorStatus(p, &v10, 6) == 0) {
                 p = player();
-                v11 = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                v11 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
                 if (testActorStatus(p, &v11, 0x806) == 0) {
                     return;
                 }
@@ -499,12 +499,12 @@ void cf::CtrlPc::updateBattleState() {
         }
 
         p = player();
-        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
+        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
         p = player();
         if ((p->mTarget[0]->field0C & 2) == 0) goto clear;
-        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
+        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
         p = player();
-        { u32 v = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
+        { u32 v = *((cf::CObjectState*)p->CActorState::unk4)->getStateData(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
         player()->mTarget[0]->field4EC |= 8;
         return;
     clear:
@@ -552,30 +552,30 @@ int cf::CtrlPc::isPadIdle() {
     // Each probe uses its own stack word (retail keeps them at distinct
     // offsets).
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
     return 0;
 usable:
     if (player()->CBattleState_isStatusActive(0xF) != 0) {
         return 0;
     }
     pl = player();
-    { u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
+    { u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
     pl = player();
-    u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     return testActorStatus(pl, &v, 2) == 0;
 }
 

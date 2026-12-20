@@ -1363,10 +1363,10 @@ void CCol6System::cbRenderBefore(CScn*) {
     if (mFlagA1 == 0) {
         drawLayout(mLayout, &drawInfo, 0, 1);
         mCur1.DrawLayout(&drawInfo);
-        mSysWin1.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+        mSysWin1.drawLayout(&drawInfo);
         mCur2.DrawLayout(&drawInfo);
     }
-    mSysWin2.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+    mSysWin2.drawLayout(&drawInfo);
 }
 
 // col6SysCreate - item-box system-window factory (same shape as

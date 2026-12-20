@@ -621,7 +621,7 @@ void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const cha
         // Resolve the name through the source object; fall back to the retail
         // placeholder label (+1) when the lookup reports failure. The lookup
         // takes the cached target (r31), not the incoming r5.
-        if (static_cast<cf::CfObject*>(other)->CfObject_findNodeMatrix(target) == nullptr) {
+        if (other->CfObject_findNodeMatrix(target) == nullptr) {
             target = reinterpret_cast<const char*>(&lbl_eu_804FC548[1]);
         }
 

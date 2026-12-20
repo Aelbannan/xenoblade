@@ -138,7 +138,7 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
     int gated;
     if (!(handle->unk64 & 2)) {
         gated = 0;
-    } else if (HpVoice_MapSubState((cf::CfObjectActor*)handle) != 1) {
+    } else if (HpVoice_MapSubState(handle) != 1) {
         gated = 0;
     } else {
         int st = handle->mTarget[0]->owner08->field18;
@@ -381,7 +381,7 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
     // returns a node whose leading word is captured into the frame local.
     u32 captured =
-        *(u32*)static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4)->getStateData();
+        *static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(handle, &captured, 0x803) == 0)
         return NULL;
 

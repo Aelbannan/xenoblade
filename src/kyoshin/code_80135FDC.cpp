@@ -159,29 +159,29 @@ u8 GetCollectedFlagByte(u32 idx) {
 // requested width/sign: u8 / u16 / s16 / s8.
 u8 BdatGetU8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
-                                            (const char*)column, (s32)key);
+    u32 result = (getBdatStringColumnValue)(getFP(tableName),
+                                            column, (s32)key);
     return *(u8*)&result;
 }
 
 u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
-                                            (const char*)column, (s32)key);
+    u32 result = (getBdatStringColumnValue)(getFP(tableName),
+                                            column, (s32)key);
     return *(u16*)&result;
 }
 
 s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
-                                            (const char*)column, (s32)key);
+    u32 result = (getBdatStringColumnValue)(getFP(tableName),
+                                            column, (s32)key);
     return *(s16*)&result;
 }
 
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     Bdat_GetTable_AA34((const char*)tableName);
-    u32 result = (getBdatStringColumnValue)(getFP((const char*)tableName),
-                                            (const char*)column, (s32)key);
+    u32 result = (getBdatStringColumnValue)(getFP(tableName),
+                                            column, (s32)key);
     // Retail spills the cell value to the stack and re-reads it sign-extended.
     s32 byte = *(s8*)&result;
     return (s8)byte;
@@ -202,7 +202,7 @@ u8 BdatGetU8Direct(const void* bdat, const char* column, int row) {
 u16 BdatGetU16Direct(const void* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
     Bdat_GetTable_AA34((const char*)bdat);
-    u32 result = (getBdatStringColumnValue)((void*)bdat, (const char*)column, row);
+    u32 result = (getBdatStringColumnValue)((void*)bdat, column, row);
     return *(u16*)&result;
 }
 
@@ -2323,7 +2323,7 @@ void RevealMinimapArea() {
     u32 name = t1.w[flag];
     if (name == 0) return;
     void* fp = getFP((const char*)name);
-    u8 n = (u8)Bdat_GetMaxRow_B1EC((void*)fp);
+    u8 n = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     const char* colName = "height";
     u8 idx = 0;
@@ -2366,7 +2366,7 @@ void RevealMinimapArea() {
                 u32 p = t2.w[j];
                 if (p != 0) {
                     void* fp2 = getFP((const char*)p);
-                    sum += Bdat_GetMaxRow_B1EC((void*)fp2) * 0x240;
+                    sum += Bdat_GetMaxRow_B1EC(fp2) * 0x240;
                 }
             }
             sum += baseOff;
@@ -2379,7 +2379,7 @@ void RevealMinimapArea() {
                     u32 p = t3.w[j];
                     if (p != 0) {
                         void* fp2 = getFP((const char*)p);
-                        sum2 += Bdat_GetMaxRow_B1EC((void*)fp2) * 0x240;
+                        sum2 += Bdat_GetMaxRow_B1EC(fp2) * 0x240;
                     }
                 }
                 sum2 += baseOff;
@@ -2421,12 +2421,12 @@ extern "C" void SetMapAllBits(u32 v) {
         u32 p = table.w[i - 1];
         if (p != 0) {
             void* fp = getFP((const char*)p);
-            sum += Bdat_GetMaxRow_B1EC((void*)fp) * 0x240;
+            sum += Bdat_GetMaxRow_B1EC(fp) * 0x240;
         }
     }
     u32 last = v - 1;
     void* fp = getFP((const char*)table.w[last]);
-    int n = Bdat_GetMaxRow_B1EC((void*)fp);
+    int n = Bdat_GetMaxRow_B1EC(fp);
     for (int j = 0; j < n; j++) {
         u32 base = sum + (u32)j * 0x240;
         for (u16 k = 0; k < 0x240; k++) {
@@ -2538,7 +2538,7 @@ void TryRevealMapArea(u8 v) {
         return;
     } else if (v <= 0x1D) {
         void* fp = getFP("landmarklist");
-        int n = Bdat_GetMaxRow_B1EC((void*)fp);
+        int n = Bdat_GetMaxRow_B1EC(fp);
         u8 count = 0;
         u8 good = 0;
         for (int i = 1; i <= n; i++) {

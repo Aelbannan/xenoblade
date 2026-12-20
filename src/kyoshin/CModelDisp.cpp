@@ -340,7 +340,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[0] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
-                        reinterpret_cast<const char*>(((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0)), 0);
+                        ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(0), 0);
                 }
             }
             if (actor->flags & 0x2000) {
@@ -349,7 +349,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[1] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],
-                        reinterpret_cast<const char*>(((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1)), 0);
+                        ((cf::CfObjectMove*)&actor->move[0])->getBdatNameCol7(1), 0);
                 }
             }
             if (actor->flags & 0x20000 &&

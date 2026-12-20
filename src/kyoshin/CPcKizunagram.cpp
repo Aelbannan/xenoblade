@@ -266,17 +266,17 @@ void KizunagramRefreshRows(CPcKizunagram* pKizunagram) {
                     visible = true;
                 }
                 int id = e8 + 1;
-                char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
                 nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, visible);
                 if (visible != 0) {
                     u32 tex = (u32)pKizunagram->mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
-                char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
                 nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
                 if (p2 != 0) setPaneVisible(p2, 0);
-                char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
                 nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
                 if (p3 != 0) setPaneVisible(p3, 0);
             }
@@ -293,13 +293,13 @@ void KizunagramRefreshRows(CPcKizunagram* pKizunagram) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
                 int id = (e8 & 0xff) + 1;
-                char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
                 nw4r::lyt::Pane* p = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, 0);
-                char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
                 nw4r::lyt::Pane* p2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
                 if (p2 != 0) setPaneVisible(p2, 0);
-                char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
                 nw4r::lyt::Pane* p3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
                 if (p3 != 0) setPaneVisible(p3, 0);
             }
@@ -331,7 +331,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
         u16 val = (u16)CtrlRemote_TouchBitByArg(e8 + 0x29);
         id = e8 + 1;
 
-        char* str1 = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+        char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
         if (isPaneVisible(pane) == 0) continue;
@@ -354,7 +354,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
         u32 tex1 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
-        char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+        char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
         const char* s2 = 0;
         if (val < 0xbb8) {
             if (val < 0x7d0)
@@ -376,7 +376,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
             if (pane2 != 0) setPaneVisible(pane2, 1);
         }
 
-        char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+        char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
         nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
         if (pane3 != 0) setPaneVisible(pane3, 1);
@@ -424,7 +424,7 @@ void KizunagramStepRow(CPcKizunagram* pKizunagram, u32 arg) {
 // Target a text pane by name, then move the cursor so it sits over the row
 void KizunagramPlaceCursor(CPcKizunagram* pKizunagram) {
     char* path =
-        (char*)BdatTouchStringCell("JNL_PCrelatelist", "pain1", (s8)pKizunagram->mField28 + 1);
+        BdatTouchStringCell("JNL_PCrelatelist", "pain1", (s8)pKizunagram->mField28 + 1);
     nw4r::lyt::Pane* pane1 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
         pKizunagram->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -479,7 +479,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
         val = (u16)CtrlRemote_TouchBitByArg((e8 & 0xff) + 0x29);
         id = (u8)e8 + 1;
 
-        char* str1 = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+        char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
         if (isPaneVisible(pane) == 0) continue;
@@ -506,7 +506,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
         // Second panel: build its resource name from a value-dependent format.
         // Each range chooses a distinct format string; the val>=0x2711 range
         // skips the sprintf entirely (falls straight to the resource fetch).
-        char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+        char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
         char buf2[0x20];
         if (val < 0xbb8) {
             if (val < 0x7d0) {
@@ -530,7 +530,7 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* pKizunagram, u32 value) {
             if (pane2 != 0) setPaneVisible(pane2, 1);
         }
 
-        char* str3 = (char*)BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+        char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
         nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
         if (pane3 != 0) setPaneVisible(pane3, 1);

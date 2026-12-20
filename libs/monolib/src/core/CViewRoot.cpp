@@ -1019,5 +1019,5 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
     cur = cand;
 
     return getRootView__9CViewRootFP5CView(
-        (CView*)convertToView__5CViewFP11CWorkThread(cur->mParent));
+        convertToView__5CViewFP11CWorkThread(cur->mParent));
 }

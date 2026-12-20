@@ -856,7 +856,7 @@ void ChainCounter_Drain(cf::CChainCounter* counter) {
 // Copies the owner's arts-param tuning values into the 3x8 slot table and
 // marks it enabled.
 void ChainMusic_SaveSlots(cf::CChainMusic* music, cf::CfObjectActor* owner){
-    cf::CArtsSet* arts = reinterpret_cast<cf::CfObjectActor*>(owner)->CActorParam_getArtsSet();
+    cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
     float fallback = lbl_eu_80668A80[0];
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
@@ -875,7 +875,7 @@ void ChainMusic_SaveSlots(cf::CChainMusic* music, cf::CfObjectActor* owner){
 // and clears the enable flag.
 void ChainMusic_RestoreSlots(cf::CChainMusic* music, cf::CfObjectActor* owner){
     if (music->mEnabled == 0) return;
-    cf::CArtsSet* arts = reinterpret_cast<cf::CfObjectActor*>(owner)->CActorParam_getArtsSet();
+    cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {

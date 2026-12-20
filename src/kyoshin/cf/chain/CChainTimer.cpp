@@ -239,11 +239,11 @@ void cf::CChainState::Tmr_Advance() {
     cf::CfGameManager::resetBattleGauge();
 
     cf::CfObjectActor* o1 = this->field_4;
-    u32 id1 = *(u32*)static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
+    u32 id1 = *static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o1, (int*)&id1, 0x4000) == 0)
         dispatchItemLoad(this->field_4, 0x4000);
     cf::CfObjectActor* o2 = this->field_8;
-    u32 id2 = *(u32*)static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
+    u32 id2 = *static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o2, (int*)&id2, 0x4000) == 0)
         dispatchItemLoad(this->field_8, 0x4000);
 
@@ -438,14 +438,14 @@ int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
 // (vtable 0x158/0x15c timers).
 int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     if (obj->CActorParam_isBattleLocked() != 0) return 0;
-    u32 id1 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+    u32 id1 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(obj, (int*)&id1, 0x803) == 0) return 0;
-    u32 id2 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+    u32 id2 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(obj, (int*)&id2, 0x1a) != 0) return 0;
     if (obj->unk8C_3 == 5) {
         if (obj->CBattleState_isStatusActive(0xf0) != 0) return 0;
         if (obj->CBattleState_isStatusActive(0xf1) != 0) return 0;
-        u32 id3 = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+        u32 id3 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(obj, (int*)&id3, 0xb) != 0) return 0;
         f32 a = obj->CActorParam_getArtsGauge();
         f32 b = obj->CActorParam_UnkVirtualFunc50();

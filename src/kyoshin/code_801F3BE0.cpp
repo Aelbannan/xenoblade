@@ -407,7 +407,7 @@ void GimSetVisionResumeDist(CGimmickGlobal* gimmickGlobal, f32 value) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         obj = static_cast<cf::CfObjectActor*>(*it);
-        u32 local = *(u32*)static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
+        u32 local = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(obj, (int*)&local, 3) == 0)
             obj->CfObject_pushRefreshValue(value);
         ++it;

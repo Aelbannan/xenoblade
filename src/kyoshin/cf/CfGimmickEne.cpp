@@ -262,7 +262,7 @@ void CfGimmickEne::waitArts() {
     }
     if (testFlag(0x40)) {
         actor = mActor;
-        u32 id = *(u32*)reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
+        u32 id = *reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
         if (testActorStatus(actor, &id, 10)) {
             return;
         }
@@ -274,7 +274,7 @@ void CfGimmickEne::waitArts() {
         }
     } else {
         actor = mActor;
-        u32 id = *(u32*)reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
+        u32 id = *reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
         if (testActorStatus(actor, &id, 10)) {
             CArtsParam* arts = (CArtsParam*)mActor->CActorParam_getBattleStats()->unk50;
             if (arts != 0 && (arts->unk78 & 0x40000000) && mArts == arts) {

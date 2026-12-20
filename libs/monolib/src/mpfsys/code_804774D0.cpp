@@ -347,7 +347,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     sDispListPtrTableBase = base + *(u32*)(base + *(u32*)(base + 0x1C));
     sBillboardCornerTable = (Vec*)(base + *(u32*)(base + *(u32*)(base + 0x24)));
     sBillboardTexCoordTable = (u16*)(base + *(u32*)(base + *(u32*)(base + 0xC)));
-    *(u32*)&MpfTevEntryTable = (u32)(base + *(u32*)(base + *(u32*)(base + 0x2C)));
+    MpfTevEntryTable = (u32)(base + *(u32*)(base + *(u32*)(base + 0x2C)));
     sBillboardProbeScaleA = 1.0f / lenSq2;
     // FOV: tan of the scaled half-angle; its scaled store lands right after
     // the call, ahead of GXClearVtxDesc (retail schedule).

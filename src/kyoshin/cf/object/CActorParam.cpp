@@ -623,14 +623,14 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
         self->unk2A80 =
             (u32)reinterpret_cast<cf::CObjectParam*>(self->unk15DC)->CObjectParam_getSelfObjectId();
     }
-    u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F;
+    u32 t = *reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F;
     switch (t) {
     case 3:
     case 4:
     case 8:
     case 0xE:
     case 5:
-        if ((*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) != 8) {
+        if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) != 8) {
             advanceItemTimer((CfMapItem*)&self->unk3358, f30);
         }
         break;
@@ -642,8 +642,8 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
         reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->setStateBitMask3();
     }
     self->CActorParam_resetArtsStatus(0);
-    if ((*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 1 ||
-        (*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 2) {
+    if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 1 ||
+        (*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 2) {
         return;
     }
     self->CActorParam_updateHateEntries(f30);
@@ -670,11 +670,11 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
         self->CActorParam_getGaugeRateB() != 0.0f &&
         !self->CBattleState_isStatusActive(0xF)) {
         u32 t3;
-        if ((*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 6 ||
-            (*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 0x12) {
+        if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 6 ||
+            (*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 0x12) {
             goto secondBlock;
         }
-        t3 = *(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F;
+        t3 = *reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F;
         if (t3 == 9 || t3 == 0xA || t3 == 0xB) {
         secondBlock:
             if (self->CActorParam_getSecondGaugeMax() == self->CActorParam_getSecondGauge()) {
@@ -722,7 +722,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
             if (!flag) {
                 if (e->unk20 > 0.0f) {
                     if (e->unk0C == 0x10) {
-                        u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData());
+                        u32 t = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData();
                         if ((t & 0x3F) == 0x16) goto unk20_done;
                         if (this->CBattleState_isStatusActive(0xF) || this->CBattleState_isStatusActive(9)) goto unk20_done;
                     }
@@ -734,7 +734,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
 unk20_done:
         if (e->unk28 > 0.0f) {
             if (e->unk0C == 0x10) {
-                u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData());
+                u32 t = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData();
                 if ((t & 0x3F) == 0x16) goto unk28_done;
                 if (this->CBattleState_isStatusActive(0xF) || this->CBattleState_isStatusActive(9)) goto unk28_done;
             }
@@ -1053,7 +1053,7 @@ unk28_done:
                 }
                 cf::CfObjectMove* move =
                     (cf::CfObjectMove*)this->CBattleState_getOwner();
-                if (move) bindIndexedEffect(code, static_cast<cf::CfObjectMove*>(move));
+                if (move) bindIndexedEffect(code, move);
                 if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
             }
@@ -1139,7 +1139,7 @@ unk28_done:
                 void* p = this->CBattleState_getOwner();
                 if (!p) break;
                 if (this->unk3374 & 0x40000) {
-                    u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData());
+                    u32 t = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData();
                     if ((t & 0x3F) == 0x16) break;
                 }
                 {
@@ -1350,7 +1350,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
         float f26 = 0.0f;
         int gm = cf::CfGameManager::getCurrentSlotIndex();
         int bLT = ratio >= 0.5f && ratio <= ratioCap;
-        u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(CActorState::unk4)->getStateData());
+        u32 t = *reinterpret_cast<cf::CObjectState*>(CActorState::unk4)->getStateData();
         int combat = ((t & 0x3F) == 6);
         if (combat == 0) combat = ((t & 0x3F) == 7);
         if (combat == 0) combat = ((t & 0x7C0) == 448);
@@ -2311,11 +2311,11 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
             if (!arts->getArtsSlotRC(artsRow, artsCol)) continue;
             cf::CArtsSet* arts2 = this->CActorParam_getArtsSet();
             cf::CAttackParam* p = arts2->getArtsParamRC2(artsRow, artsCol);
-            u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F;
+            u32 t = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F;
             if (t == 0x16 || t == 0x17 || t == 0xF) {
                 // no unk7C decay for these actor states
             } else {
-                u32 t2 = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F;
+                u32 t2 = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F;
                 if (t2 != 0x18 && !this->CBattleState_isStatusActive(0xF)) {
                     switch (p->unk48) {
                     case 0xD5: case 0x11E: case 0x107: case 0xFA:
@@ -2863,8 +2863,8 @@ bool cf::CActorParam::CActorParam_isBattleLocked() {
     // shared true-return (retail beq/beq/cmpli-bne layout); as a bare return
     // the final operand becomes a cntlzw bool idiom instead.
     if ((this->CActorParam_getHp() <= 0.0f)
-        || ((*(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F) == 0x1C)
-        || ((*(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F) == 0x1E)) {
+        || ((*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 0x1C)
+        || ((*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 0x1E)) {
         return true;
     }
     return false;

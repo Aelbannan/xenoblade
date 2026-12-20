@@ -75,7 +75,7 @@ void pageDownPartySelect(CPartyState* partyState) {
     } else {
         partyState->mPartySelectIndex = 2;
     }
-    refreshPartyCursor((CPartyState*)partyState);
+    refreshPartyCursor(partyState);
     playUISound(1);
 }
 
@@ -101,7 +101,7 @@ void pageUpPartySelect(CPartyState* partyState) {
     } else {
         partyState->mPartySelectIndex = 1;
     }
-    refreshPartyCursor((CPartyState*)partyState);
+    refreshPartyCursor(partyState);
     playUISound(1);
 }
 
@@ -270,7 +270,7 @@ void finishPartyIntroAnim(CPartyState* partyState) {
         partyState->mPanelState = 3;
         partyState->mIsPartyIdle = 1;
         partyState->mCur22.SetVisible(1);
-        refreshPartyCursor((CPartyState*)partyState);
+        refreshPartyCursor(partyState);
     }
 }
 
@@ -321,7 +321,7 @@ void stepPartySelectBack(CPartyState* partyState) {
     } else {
         partyState->mPartySelectIndex = (u8)(cur - 1);
     }
-    refreshPartyCursor((CPartyState*)partyState);
+    refreshPartyCursor(partyState);
     playUISound(1);
 }
 
@@ -711,7 +711,7 @@ void stepPartySelectFwd(CPartyState* partyState) {
             partyState->mPartySelectIndex = 3;
         }
     }
-    refreshPartyCursor((CPartyState*)partyState);
+    refreshPartyCursor(partyState);
     playUISound(1);
 }
 

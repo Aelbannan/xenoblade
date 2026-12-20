@@ -692,7 +692,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         void* data2 = fh2->getData();
         CBdat::setBdatEntry(2, data2);
         Bdat_GetTable_AA34();
-        sKizunaTalkBdatData = (void*)getFP("JNL_kizunalist");
+        sKizunaTalkBdatData = getFP("JNL_kizunalist");
         rebuildTalkList();
         this->mBdatHandle = NULL;
         return 1;

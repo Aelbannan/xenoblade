@@ -154,7 +154,7 @@ void CfObjectNpc::CObjectParam_UnkVirtualFunc4() {
         fp, "move_speed", unk8C_3);
     static_cast<cf::CfObject*>(this)->CfObject_setMoveScale(
         (f32)*(u8*)&col11 /
-        *(f32*)static_cast<cf::CfObject*>(this)->CfObject_getMoveRateScale());
+        *static_cast<cf::CfObject*>(this)->CfObject_getMoveRateScale());
 
     // Fade column (+0x1C): halfword payload divided by the fade-scale factor.
     u32 col1c = getBdatStringColumnValue(

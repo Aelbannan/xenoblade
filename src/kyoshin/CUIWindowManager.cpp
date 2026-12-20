@@ -436,7 +436,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 (const char*)sQuestWindowText, id - 0x220) == 2) {
             return;
         }
-        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)CUIWindowManager::spInstance->mChildCTestProcess,
+        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode(CUIWindowManager::spInstance->mChildCTestProcess,
                                         CUIWindowManager::spInstance->mScene, 1, 0, 0, 0);
         questWin = winRet;
         if (winRet == 0) {
@@ -489,7 +489,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)inst->mChildCTestProcess,
+        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode(inst->mChildCTestProcess,
                                         inst->mScene, 2, 0, 0, 0);
         plainWin = winRet;
         if (winRet == 0) {
@@ -555,7 +555,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode((CProcess*)inst->mChildCTestProcess,
+        u32 winRet = (u32)MenuUpdate_SpawnProcessForMode(inst->mChildCTestProcess,
                                         inst->mScene, 2, 0, 0, 0);
         talkWin = winRet;
         if (winRet == 0) {
@@ -610,7 +610,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         // lookup runs even when the singleton/window is absent.
         CUIWindowManager* inst = CUIWindowManager::spInstance;
         if (inst != NULL) {
-            u32 winRet = (u32)createLandTelop((CProcess*)inst->mChildCTestProcess,
+            u32 winRet = (u32)createLandTelop(inst->mChildCTestProcess,
                                             inst->mScene,
                                             (u16)(id - 0x20c8), 0);
             slotWin = winRet;

@@ -1717,7 +1717,7 @@ void cf::CfObjectImplMove::presentEffect() {
 
     cf::CfObjectMove* sub = mDriver;
     cf::CActParamAnimGame* e60 =
-        ((cf::CfObjectMove*)sub)->mTarget[0];
+        sub->mTarget[0];
     u32 flag = 0;      // set when the shake counter is positive
     u32 kind = 0x2e;   // default effect id
     u32 sndId = 0xd9;  // default impact sound

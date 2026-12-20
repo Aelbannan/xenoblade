@@ -219,7 +219,7 @@ void cf::CAIAction::resetEntries() {
 }
 // Probe the actor's state tag (state sub-object vt 0x30) against `id`.
 static inline long aiProbeStatus(cf::CfObjectActor* actor, u32 id) {
-    u32 tag = *(u32*)actor->CActorState::unk4->getStateData();
+    u32 tag = *actor->CActorState::unk4->getStateData();
     return testActorStatus(actor, &tag, id);
 }
 
@@ -2825,13 +2825,13 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                         if ((u8)obj->getAngleState(mOwner) != 2) e->field_18 |= 0x70;
                         break;
                     case 25:
-                        if (*(u16*)obj->CActorParam_getBattleHitFlags() & 1) e->field_18 |= 0x70;
+                        if (*obj->CActorParam_getBattleHitFlags() & 1) e->field_18 |= 0x70;
                         break;
                     case 26:
-                        if (*(u16*)obj->CActorParam_getBattleHitFlags() & 4) e->field_18 |= 0x70;
+                        if (*obj->CActorParam_getBattleHitFlags() & 4) e->field_18 |= 0x70;
                         break;
                     case 27:
-                        if (*(u16*)obj->CActorParam_getBattleHitFlags() & 2) e->field_18 |= 0x70;
+                        if (*obj->CActorParam_getBattleHitFlags() & 2) e->field_18 |= 0x70;
                         break;
                     case 60:
                         if ((int)(obj->CActorParam_getActorLevel() - mOwner->CActorParam_getActorLevel()) < arg[i])

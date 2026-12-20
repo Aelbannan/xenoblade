@@ -1244,7 +1244,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
                 ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
                 if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
                     (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                    reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
+                    moveSub->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                     mStateFlags |= 1;
                 }
@@ -1296,7 +1296,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(want);
         if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
             (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-            reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
+            moveSub->setAnimModeArgs(3, 0, -1, 1);
             ((cf::CfObject*)moveSub)->setStateBitFlag(4);
             mStateFlags |= 1;
         }
@@ -1928,7 +1928,7 @@ void cf::CtrlMoveEne::initMove() {
             CfPartsElem4C* p = CPartsChange_GetActorTable()->FindPartsElem(reinterpret_cast<cf::CfObjectActor*>(obj));
             if (p != 0 && (p->mFlags24 & 0xB0) != 0) {
                 self->mStateFlags |= 0x10000;
-                u8 b24 = *(u8*)((u8*)p + 0x24);
+                u8 b24 = *((u8*)p + 0x24);
                 if ((b24 & 0x10) != 0) view->mPartsMode = 1;
                 else if ((b24 & 0x20) != 0) view->mPartsMode = 2;
                 else view->mPartsMode = 3;
@@ -2041,7 +2041,7 @@ check:
             CScnItemModelNw4r* p98 = sub->mSubObj98;
             if (sub->mTarget[0] != 0 && p98 != 0 &&
                 (p98->flags7A4 & 0x10000u) == 0) {
-                reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
+                sub->setAnimModeArgs(3, 0, -1, 1);
                 ((cf::CfObject*)sub)->setStateBitFlag(4);
                 this->mStateFlags |= 1;
             }
@@ -2141,7 +2141,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
                 ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
                 if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
                     (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                    reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
+                    moveSub->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                     this->mStateFlags |= 1;
                 }
@@ -2165,7 +2165,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
             ((cf::CfObject*)moveSub)->CfObject_setMoveHeadAngle(ang);
             if (moveSub->mTarget[0] != 0 && moveSub->mSubObj98 != 0 &&
                 (moveSub->mSubObj98->flags7A4 & 0x10000u) == 0) {
-                reinterpret_cast<cf::CfObjectMove*>(moveSub)->setAnimModeArgs(3, 0, -1, 1);
+                moveSub->setAnimModeArgs(3, 0, -1, 1);
                 ((cf::CfObject*)moveSub)->setStateBitFlag(4);
                 this->mStateFlags |= 1;
             }
@@ -3393,7 +3393,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
             (sub->mSubObj98->flags7A4 & 0x10000) ==
                 0) {
-            reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
+            sub->setAnimModeArgs(3, 0, -1, 1);
             ((cf::CfObject*)sub)->setStateBitFlag(4);
             this->mStateFlags |= 1;
         }
@@ -3545,7 +3545,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 if (sub->mTarget[0] != 0 && sub->mSubObj98 != 0 &&
                     (sub->mSubObj98->flags7A4 &
                      0x10000) == 0) {
-                    reinterpret_cast<cf::CfObjectMove*>(sub)->setAnimModeArgs(3, 0, -1, 1);
+                    sub->setAnimModeArgs(3, 0, -1, 1);
                     ((cf::CfObject*)sub)->setStateBitFlag(4);
                     this->mStateFlags |= 1;
                 }
@@ -3708,7 +3708,7 @@ void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
             f32 denom = *sub->CfObject_getMoveRateScale();
-            result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
+            result = *sub->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
         }
@@ -3721,7 +3721,7 @@ void cf::CtrlMoveEne::RateSelectDuel50(u32* out1, f32* out2) {
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
             f32 denom = *sub->CfObject_getMoveRateScale();
-            result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
+            result = *sub->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
         }
@@ -3742,7 +3742,7 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
         if (div) {
             cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
             f32 denom = *sub->CfObject_getMoveRateScale();
-            result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
+            result = *sub->CfObjectMove_getMovementRate() / denom;
         } else {
             result = 0.0f;
         }
@@ -3758,7 +3758,7 @@ void cf::CtrlMoveEne::RateSelectTriple5A3C(u32* out1, f32* out2) {
             if (div) {
                 cf::CtrlMoveEneSub* sub = (cf::CtrlMoveEneSub*)this->mpDataPtr->mPosObj;
                 f32 denom = *sub->CfObject_getMoveRateScale();
-                result = *((cf::CtrlMoveEneSub*)sub)->CfObjectMove_getMovementRate() / denom;
+                result = *sub->CfObjectMove_getMovementRate() / denom;
             } else {
                 result = 0.0f;
             }

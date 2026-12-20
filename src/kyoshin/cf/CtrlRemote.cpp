@@ -511,7 +511,7 @@ float cf::CActorParam::CActorParam_UnkVirtualFunc106() { return unk17E4.field_5C
 static int probePlayerCtrl(cf::CtrlPc* self, u32* out, int gate)
 {
     cf::CfObjectActor* p = self->player();
-    *out = *(u32*)((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    *out = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
     return testActorStatus(p, out, gate);
 }
 
@@ -1105,7 +1105,7 @@ void cf::CtrlRemote::menuComboSweep()
         return;
     }
     cf::CfObjectActor* pl = player();
-    u32 v = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    u32 v = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &v, 0x803) == 0) {
         return;
     }
@@ -1336,7 +1336,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     }
 
     cf::CfObjectActor* pl = player();
-    gateVal = *(u32*)((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
+    gateVal = *((cf::CObjectState*)pl->CActorState::unk4)->getStateData();
     if (testActorStatus(pl, &gateVal, 0xA) != 0) {
         return;
     }

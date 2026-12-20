@@ -109,12 +109,12 @@ char* eneScaleColumn = "ene1Scale";
 // runs the CfObjectMove subobject's CfObject_runMoveUpdate (UVF4 / +0x60).
 void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     // unk4 = Move subobject (this+0x3E9C); +0x30 = CObjectState::UVF11.
-    u32 wordA = *(u32*)reinterpret_cast<cf::CObjectState*>(
+    u32 wordA = *reinterpret_cast<cf::CObjectState*>(
         reinterpret_cast<cf::CActorState*>(this)->unk4)
         ->getStateData();
     u32 wordB;
     if (testActorStatus((void*)this, (int*)&wordA, 0x803) == 0 &&
-        ((wordB = *(u32*)reinterpret_cast<cf::CObjectState*>(
+        ((wordB = *reinterpret_cast<cf::CObjectState*>(
               reinterpret_cast<cf::CActorState*>(this)->unk4)
               ->getStateData()),
          testActorStatus((void*)this, (int*)&wordB, 0xE)) == 0) {
@@ -144,7 +144,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0)
         goto defaultPath;
     {
-        u32 wordC = *(u32*)reinterpret_cast<cf::CObjectState*>(
+        u32 wordC = *reinterpret_cast<cf::CObjectState*>(
             reinterpret_cast<cf::CActorState*>(this)->unk4)
             ->getStateData();
         if (testActorStatus(this, &wordC, 0x1) != 0)

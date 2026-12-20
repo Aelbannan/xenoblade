@@ -404,7 +404,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
         // Registered marker lists (per-row pane-name table).
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
             list = &self->mLayout0C->GetRootPane()->FindPaneByName(
-                (const char*)sMiniMapCleanupPaneNames[i], true)->GetChildList();
+                sMiniMapCleanupPaneNames[i], true)->GetChildList();
             it = list->GetBeginIter();
             lay = self->mLayout0C;
             while (it != list->GetEndIter()) {
@@ -485,7 +485,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
     releaseArcResourceAccessor(self->mAccessor);
     (&self->m824)->deleteRegion();
     (&self->m834)->deleteRegion();
-    closeFileHandle((CFileHandle**)&self->mSub.mFileHandle);
+    closeFileHandle(&self->mSub.mFileHandle);
     if (self->mSub.mData != NULL) {
         mtl::MemManager::deallocate(self->mSub.mData);
         self->mSub.mData = NULL;
@@ -528,7 +528,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
         sMiniMapFrameCounter = 0;
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
             nw4r::lyt::Pane::PaneList& clist =
-                self->m0C->GetRootPane()->FindPaneByName((const char*)sMiniMapCleanupPaneNames[i], true)->GetChildList();
+                self->m0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true)->GetChildList();
             for (nw4r::lyt::Pane::PaneList::Iterator it = clist.GetBeginIter(); it != clist.GetEndIter();) {
                 nw4r::lyt::Pane::PaneList::Iterator next = it;
                 ++next;
@@ -2090,7 +2090,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
             pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
             pane->SetName(buf);
             pane->SetTranslate(nw4r::math::VEC3(zero, zero, zero));
-            PaneSetVtxColorAll(pane, -1);            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetVisible(true);
+            PaneSetVtxColorAll(pane, -1);            pane->SetVisible(true);
         }
         if (pane == 0) continue;
         this->mMarkerPanes[0][n] = pane;
@@ -2373,7 +2373,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
     nw4r::lyt::Pane* tblMgr = *(nw4r::lyt::Pane**)((u8*)view->mLayout + 0x10);
     nw4r::lyt::Pane* clockPane = (nw4r::lyt::Pane*)tblMgr->FindPaneByName("txt_scene", true);
     if (clockPane != NULL) {
-        reinterpret_cast<nw4r::lyt::Pane*>(clockPane)->SetVisible(true);
+        clockPane->SetVisible(true);
     }
 
     // Player height band: first row whose threshold exceeds the player's y.
@@ -2582,18 +2582,18 @@ void MiniMapRebuildGimmickPanes(void* self) {
             if (clockPane == NULL) {
                 kind = 5;
             } else {
-                reinterpret_cast<nw4r::lyt::Pane*>(clockPane)->SetVisible(true);
+                clockPane->SetVisible(true);
             }
         }
 
         // Skip if a pane with this name already exists under the root.
         nw4r::lyt::Pane* root = (nw4r::lyt::Pane*)view->mMarkerParentPane;
-        if (((nw4r::lyt::Pane*)root)->FindPaneByName(buf, true) != NULL) continue;
+        if (root->FindPaneByName(buf, true) != NULL) continue;
 
         nw4r::lyt::Pane* pane = NULL;
         f32 zero = 0.0f;
         if (kind != 0) {
-            char* texName = (char*)MakeIconTplName(kind);
+            char* texName = MakeIconTplName(kind);
             TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
             if (tpl == NULL) {
                 kind = 0;
@@ -2602,7 +2602,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
                 pane->SetName(buf);
                 pane->SetTranslate(nw4r::math::VEC2(zero, zero));
                 PaneSetVtxColorAll(pane, -1);
-                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetVisible(true);
+                pane->SetVisible(true);
             }
         }
         if (pane == NULL) continue;

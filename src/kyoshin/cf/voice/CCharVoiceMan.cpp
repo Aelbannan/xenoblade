@@ -109,12 +109,12 @@ namespace cf{
         mBattleActive = 0;
         mPendingActorId = 0;
         mPendingActionId = 0;
-        UnkClass_805764CC* classPtr = (UnkClass_805764CC*)getInstance();
+        UnkClass_805764CC* classPtr = getInstance();
         registerFactoryEvent(classPtr, (cf::IFactoryEvent*)this);
     }
 
     CCharVoiceMan::~CCharVoiceMan(){
-        UnkClass_805764CC* classPtr = (UnkClass_805764CC*)getInstance();
+        UnkClass_805764CC* classPtr = getInstance();
         unlinkFactoryById(classPtr, (cf::IFactoryEvent*)this);
     }
 }

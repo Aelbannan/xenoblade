@@ -154,7 +154,7 @@ void CKizunaCur::setCurPanePhase(u32 a) {
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
             mField08->GetRootPane()->FindPaneByName(paneNames[i], true);
-        setPaneVisible((nw4r::lyt::Pane*)res, (u32)(i == a));
+        setPaneVisible(res, (u32)(i == a));
     }
 }
 
@@ -196,8 +196,8 @@ CKizunaLine::~CKizunaLine() {}
 void CKizunaLine::buildKizLineLayout() {
     char nameBuf[0x20];
 
-    buildLayout(&field0C, (nw4r::lyt::ArcResourceAccessor*)((nw4r::lyt::ArcResourceAccessor*)field4), "mf40_kiz_line.brlyt");
-    bindLayoutAnimTransform(field0C, &field10, (nw4r::lyt::ArcResourceAccessor*)((nw4r::lyt::ArcResourceAccessor*)field4), "mf40_kiz_line_scale1.brlan");
+    buildLayout(&field0C, ((nw4r::lyt::ArcResourceAccessor*)field4), "mf40_kiz_line.brlyt");
+    bindLayoutAnimTransform(field0C, &field10, ((nw4r::lyt::ArcResourceAccessor*)field4), "mf40_kiz_line_scale1.brlan");
 
     // Bind the device font to the layout's root pane.
     nw4r::lyt::Pane* rootPane =
@@ -381,7 +381,7 @@ void CKizunaLine::buildKizLineLayout() {
         msg = "mf40_kiz_pc00.tpl";
     }
 
-    void* msgTex = ((nw4r::lyt::ArcResourceAccessor*)field4)->GetResource(0x74696D67, (const char*)msg, 0);
+    void* msgTex = ((nw4r::lyt::ArcResourceAccessor*)field4)->GetResource(0x74696D67, msg, 0);
     if (msgTex != 0) {
         PaneSetTexPaletteByName(field0C, "pic_pc", (TPLPalette*)msgTex);
     }
@@ -468,7 +468,7 @@ void CKizunaLine::buildKizLineLayout() {
         sprintf(nameBuf, "mapicon_%02d", (u8)k);
         nw4r::lyt::Pane* visPane =
             (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
-        if (isPaneVisible((nw4r::lyt::Pane*)visPane)) {
+        if (isPaneVisible(visPane)) {
             u32 prog = CtrlRemote_TouchBitByArg((u8)k + 0x21);
             const char* texTag = NULL;
             if (prog < 2000) {
@@ -483,7 +483,7 @@ void CKizunaLine::buildKizLineLayout() {
                 texTag = "mf40_kiz_pclin_a.tpl";
             }
             if (texTag != NULL) {
-                void* tpl = ((nw4r::lyt::ArcResourceAccessor*)field4)->GetResource(0x74696D67, (const char*)texTag, 0);
+                void* tpl = ((nw4r::lyt::ArcResourceAccessor*)field4)->GetResource(0x74696D67, texTag, 0);
                 if (tpl != 0) {
                     sprintf(nameBuf, "pc_map%02d", (u8)k);
                     PaneSetTexPaletteByName(field0C, (const char*)nameBuf, (TPLPalette*)tpl);
@@ -493,7 +493,7 @@ void CKizunaLine::buildKizLineLayout() {
                 sprintf(nameBuf, "pic_est%02d_m%02d", (u8)(d + 1), (u8)k);
                 nw4r::lyt::Pane* pane =
                     (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
-                setPaneVisible((nw4r::lyt::Pane*)pane,
+                setPaneVisible(pane,
                               prog - d * 2000 >= 2000);
             }
         }
@@ -899,7 +899,7 @@ void CKizunaLine::lineCountUp() {
     nw4r::lyt::Pane* res =
         this->field0C->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
-    setPaneVisible((nw4r::lyt::Pane*)res, 1);
+    setPaneVisible(res, 1);
 }
 
 // Update pass: while the +0x08 child is live, advance the anim at +0x0C unless

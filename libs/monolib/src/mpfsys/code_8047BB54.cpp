@@ -416,7 +416,7 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
 // when present, otherwise allocate a fresh sizeA+sizeB block and lay out the
 // header. A failed allocation falls back to the full destructor.
 extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
-    UnkClass_8047BB54* layout = (UnkClass_8047BB54*)self;
+    UnkClass_8047BB54* layout = self;
     if (UnkClass_8047BB54::spInstance) {
         layout->field_0x14 = UnkClass_8047BB54::spInstance;
     } else {

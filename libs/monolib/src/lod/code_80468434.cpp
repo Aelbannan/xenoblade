@@ -814,7 +814,7 @@ s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* self) {
         u8 flag = 0;
         u8* p = self + *(u32*)(self + LodObjectIndex * 4 + 0x1c);
         for (s32 i = 0; i < n; i++) {
-            p = (u8*)sLodCullFuncTable[*p](p, &flag);
+            p = sLodCullFuncTable[*p](p, &flag);
         }
         return flag;
     }

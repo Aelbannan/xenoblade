@@ -467,7 +467,7 @@ void CREvtModelMap::setVisible(int visible)
             mgr->setMapVisible(visible);
         }
         if (getGlobalSda()) {
-            u8* sda = (u8*)getGlobalSda();
+            u8* sda = getGlobalSda();
             sda[0xA8] = visible;
         }
         gmScene->mFogMan->field_0x28 = visible;

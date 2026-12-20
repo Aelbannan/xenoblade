@@ -1179,7 +1179,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
     while (slot != 0) {
         if (((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange()) {
             s32 layer = slot->field_0xc;
-            MPFBillItem* item = (MPFBillItem*)&itemBase[layer]; 
+            MPFBillItem* item = &itemBase[layer]; 
             if (!(sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31)))) {
                 f32 f1 = item->field_0x30;
                 f32 f26;
@@ -1206,7 +1206,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                     if (limit <= *counter && pendingA == 0 && pendingB == 0) {
                         return;
                     }
-                    mpfsys::MPFDrawDisplayList::scanBillboard((MPFBillItem*)item, arena, &countA, &countB);
+                    mpfsys::MPFDrawDisplayList::scanBillboard(item, arena, &countA, &countB);
                     prevLayer = layer;
                     u32 fv = item->flags;
                     u32 altEntry = (fv & 1) ? 0 : 1;   // odd flag word selects the alternate entry
@@ -2241,7 +2241,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     for (i = 0; i < count; i++) {
         cellIdx = sMpfsysDrawState->field_0x2E12;
         doneMask = 0;
-        for (k = 0; k < (u32)((MPFDrawNode*)d->field_0x4)->field_0x4; k++) {
+        for (k = 0; k < (u32)d->field_0x4->field_0x4; k++) {
             // Cells outside the current round-robin slot are only touched in
             // multi-cell mode (mask bit alone).
             if (cellIdx == (s32)k || flagA != 0) {
@@ -2249,7 +2249,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
                 if (sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31))) {
                     // Due for regeneration: advance the round-robin index.
                     s16 next = (s16)(sMpfsysDrawState->field_0x2E12 + 1);
-                    if (next >= (s32)((MPFDrawNode*)d->field_0x4)->field_0x4) {
+                    if (next >= (s32)d->field_0x4->field_0x4) {
                         next = 0;
                     }
                     sMpfsysDrawState->field_0x2E12 = next;
@@ -2292,19 +2292,19 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
         cfg->field_0x8 = (u16)((flags & ~0xFFFFu) | 4);
         cfg->field_0x4 = 0;
         entries += cfg->field_0xc * sizeof(MPFDispEntryFull);
-        d->field_0x2C = d->field_0x28 + ((MPFDrawNode*)d->field_0x4)->field_0x4 * 0x300;
+        d->field_0x2C = d->field_0x28 + d->field_0x4->field_0x4 * 0x300;
         this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x4,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x4 * 0xcc0);
     } else {
         cfg->field_0x8 = (u16)(flags | 3);
         cfg->field_0x0 = 0;
-        d->field_0x2C = d->field_0x28 + ((MPFDrawNode*)d->field_0x4)->field_0x4 * 0x900;
+        d->field_0x2C = d->field_0x28 + d->field_0x4->field_0x4 * 0x900;
         this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x0,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x0 * 0xcc0);
     }
-    DCStoreRange((void*)d->field_0x2C, ((MPFDrawNode*)d->field_0x4)->field_0x4 * 0x600);
+    DCStoreRange((void*)d->field_0x2C, d->field_0x4->field_0x4 * 0x600);
 }
 
 } // extern "C"

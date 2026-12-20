@@ -75,13 +75,13 @@ void cf::CtrlEnemy::decideAction() {
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) goto fail;
     actor = this->field_0x80;
-    w34 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w34 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w34, 0x1) != 0) goto fail;
     actor = this->field_0x80;
-    w30 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w30 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w30, 0x8) != 0) goto fail;
     actor = this->field_0x80;
-    w2C = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w2C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w2C, 0x18) != 0) goto fail;
     if (this->field_0x80->CBattleState_isStatusActive(0xf) != 0) goto fail;
     if (this->field_0x80->CBattleState_isStatusActive(0x10) != 0) goto fail;
@@ -123,13 +123,13 @@ L_8839C:
 L_88408:
     if (this->handleActKind() == 0) goto L_88468;
     actor = this->field_0x80;
-    w28 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w28 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w28, 0x3) != 0) goto end;
     this->mMove.UpdateBattleAI();
     goto end;
 L_88468:
     actor = this->field_0x80;
-    w24 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w24 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w24, 0x3) == 0) goto L_88600;
     // Action re-selection: keep the current target while a new one resolves.
     kept = 0;
@@ -168,26 +168,26 @@ L_8854C:
         goto L_886DC;
 L_88600:
     actor = this->field_0x80;
-    w20 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w20 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w20, 0x5) != 0) {
         this->mField14 = 0.0f;
         goto L_886D4;
     }
     actor = this->field_0x80;
-    w1C = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w1C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w1C, 0x19) != 0) {
         this->mField14 = 4.0f;
         goto L_886D4;
     }
     actor = this->field_0x80;
-    w18 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w18 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w18, 0x800) != 0) goto L_886D4;
     this->updateActMain();
 L_886D4:
     this->mMove.UpdateBattleAI();
 L_886DC:
     actor = this->field_0x80;
-    w14 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w14 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w14, 0x4000) != 0) goto L_88744;
     if (this->field_0x80->CBattleState_isStatusActive(0x6) != 0) goto L_88744;
     if (this->field_0x80->CBattleState_isStatusActive(0xcd) == 0) goto L_8874C;
@@ -195,13 +195,13 @@ L_88744:
     this->mField14 = 0.0f;
 L_8874C:
     actor = this->field_0x80;
-    w10 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w10 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w10, 0x3) != 0) goto L_887F4;
     actor = this->field_0x80;
-    w0C = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w0C = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w0C, 0x6) != 0) goto L_887F4;
     actor = this->field_0x80;
-    w08 = *(u32*)reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+    w08 = *reinterpret_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
     if (testActorStatus(actor, &w08, 0x806) == 0) goto end;
 L_887F4:
     if (this->field_0x80->checkStateFlags(0x4) == 0) goto end;
@@ -335,7 +335,7 @@ int CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         }
         sub = static_cast<cf::CfObjectMove*>(obj);
         if (sub != cf::CfGameManager::getPlayer(0)) {
-            cmdWord = *(u32*)reinterpret_cast<cf::CObjectState*>(obj->CActorState::unk4)->getStateData();
+            cmdWord = *reinterpret_cast<cf::CObjectState*>(obj->CActorState::unk4)->getStateData();
             if (testActorStatus(obj, &cmdWord, 0x802) != 0) {
                 continue;
             }

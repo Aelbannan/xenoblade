@@ -344,10 +344,10 @@ void UI::CPassiveSkillInfo::init() {
         setLayoutTextBoxFont(mpLayout, "txt_value05", textVal);
     }
     mpLayout->SetAnimationEnable(
-        reinterpret_cast<nw4r::lyt::AnimTransform*>(mpAnimTrans1), 0);
+        mpAnimTrans1, 0);
     mpLayout->SetAnimationEnable(mpAnimTrans2, 0);
     mpLayout->SetAnimationEnable(
-        reinterpret_cast<nw4r::lyt::AnimTransform*>(mpAnimTrans0), 1);
+        mpAnimTrans0, 1);
     mpLayout->Animate(0);
     mpLayout->UnbindAllAnimation();
     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06",
@@ -379,7 +379,7 @@ void UI::CPassiveSkillInfo::init() {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x87);
     char* texName = MakeTplNameSysFile(msgId);
-    TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
+    TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
     if (res != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", res);
         // Hoist the texture dimension reads ahead of the pane lookup so they
@@ -430,14 +430,14 @@ void UI::CPassiveSkillInfo::dispatch() {
         info->stepToState0();
         break;
     case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_ADVANCE:
-        (reinterpret_cast<UI::CPassiveSkillInfo*>(info))->stepToState3();
+        info->stepToState3();
         break;
     case UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_REWIND:
-        (reinterpret_cast<UI::CPassiveSkillInfo*>(info))->stepToState3Alt();
+        info->stepToState3Alt();
         break;
     }
     info->mpLayout->Animate(0);
-    (reinterpret_cast<UI_PassiveSkillInit*>(&info->mInit))->step();
+    info->mInit.step();
 }
 
 // Draw the skill-info cursor: early-return shape per retail -- bail before drawing
@@ -525,12 +525,12 @@ void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
-    TPLPalette* res1 = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text1, 0);
+    TPLPalette* res1 = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text1, 0);
     if (res1 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face02", res1);
     }
     char* text2 = MakeTplNameSysFile(v2);
-    TPLPalette* res2 = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text2, 0);
+    TPLPalette* res2 = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text2, 0);
     if (res2 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face01", res2);
     }
@@ -683,14 +683,14 @@ void UI::CPassiveSkillLine::refreshSkillCell(int state, int id,
             LayoutSetTextBoxFmtValue(field_8, "txt_exp07", t18, 0);
             TPLPalette* res = 0;
             switch (spId) {
-            case 0: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
-            case 1: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
-            case 2: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
-            case 3: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
-            case 4: res = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
+            case 0: res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0); break;
+            case 1: res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0); break;
+            case 2: res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0); break;
+            case 3: res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0); break;
+            case 4: res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0); break;
             }
             if (res != 0) {
-                PaneSetTexPaletteByName(field_8, "pic_kizicon", (TPLPalette*)res);
+                PaneSetTexPaletteByName(field_8, "pic_kizicon", res);
                 setPaneVisible(field_8->GetRootPane()->FindPaneByName("pic_kizicon", true), 1);
             }
             LayoutSetTextBoxFmtValue(field_8, "txt_exp06", "", 0);
@@ -1181,9 +1181,9 @@ void UI::CPassiveSkillLine::update() {
     field_8->Animate(0);
     field_18->Animate(0);
     mInfo.dispatch();
-    (reinterpret_cast<UI::CPassiveSkillCur*>(&mSlotCur))->stepAnim();
+    mSlotCur.stepAnim();
     if (mpSysWin != 0) {
-        reinterpret_cast<CSysWin*>(mpSysWin)->dispatchPhase();
+        mpSysWin->dispatchPhase();
     }
     mCur.Update();
 }
@@ -1208,14 +1208,14 @@ void UI::CPassiveSkillLine::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
     mInfo.draw(drawInfo);
     if (mInfo.mInit.field_18 == 0 && mpSysWin != 0 &&
-        reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() == 0 &&
+        mpSysWin->isOpened() == 0 &&
         mSlotCur.mpLayout != 0) {
         drawLayout(mSlotCur.mpLayout, drawInfo, 0, 1);
     }
     if (mpSysWin != 0) {
-        reinterpret_cast<CSysWin*>(mpSysWin)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
-        if (reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() != 0 &&
-            reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
+        mpSysWin->drawLayout(drawInfo);
+        if (mpSysWin->isOpened() != 0 &&
+            mpSysWin->isActive() != 0) {
             mCur.DrawLayout(drawInfo);
         }
     }
@@ -1243,7 +1243,7 @@ void UI::CPassiveSkillLine::teardown() {
         field_8 = 0;
     }
     (mInfo).releaseBoth();
-    (reinterpret_cast<UI::CPassiveSkillCur*>(&mSlotCur)->releaseLayout());
+    mSlotCur.releaseLayout();
     mCur.cleanup();
 }
 
@@ -1376,7 +1376,7 @@ void UI::CPassiveSkillLine::incCharIdx() {
     if ((s8)v >= (u8)fresh) {
         line->field_F3 = 0;
     }
-    (reinterpret_cast<UI_PassiveSkillInit*>(&line->mInfo.mInit))->triggerPane14();
+    line->mInfo.mInit.triggerPane14();
     line->field_F5 = 0;
     line->field_F6 = 0;
     line->refreshNameTex();
@@ -1403,7 +1403,7 @@ void UI::CPassiveSkillLine::decCharIdx() {
     if ((s8)remaining < 0) {
         field_F3 = (u8)(fresh - 1);
     }
-    (reinterpret_cast<UI_PassiveSkillInit*>(&mInfo.mInit)->triggerPane10());
+    mInfo.mInit.triggerPane10();
     field_F5 = 0;
     field_F6 = 0;
     refreshNameTex();
@@ -1421,15 +1421,15 @@ void UI::CPassiveSkillLine::decCharIdx() {
 // play the UI SFX 1.
 void UI::CPassiveSkillLine::cursorDown() {
     UI::CPassiveSkillLine* line = this;
-    if (line->mpSysWin != 0 && reinterpret_cast<CSysWin*>(line->mpSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(line->mpSysWin)->isActive() != 0) {
+    if (line->mpSysWin != 0 && line->mpSysWin->isOpened() != 0) {
+        if (line->mpSysWin->isActive() != 0) {
             u8 v = (u8)(line->field_11D - 1);
             line->field_11D = v;
             if ((s8)v < 0) {
                 line->field_11D = 1;
             }
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), reinterpret_cast<CSysWin*>(line->mpSysWin), line->field_11D);
+            CSysWin::getPaneScreenPos((&pos), line->mpSysWin, line->field_11D);
             line->mCur.setRootPaneTranslate(&pos);
             playUISound(1);
         }
@@ -1464,15 +1464,15 @@ void UI::CPassiveSkillLine::cursorDown() {
 // incrementing counters; the +0x11D cursor selector wraps to 0 past 1, the
 // state-5 counter past 5, and the 0xC/0xF counters past 4.
 void UI::CPassiveSkillLine::cursorUp() {
-    if (mpSysWin != 0 && reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
+    if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
+        if (mpSysWin->isActive() != 0) {
             u8 v = (u8)(field_11D + 1);
             field_11D = v;
             if ((s8)v >= 2) {
                 field_11D = 0;
             }
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), reinterpret_cast<CSysWin*>(mpSysWin), field_11D);
+            CSysWin::getPaneScreenPos((&pos), mpSysWin, field_11D);
             mCur.setRootPaneTranslate(&pos);
             playUISound(1);
         }
@@ -1513,7 +1513,7 @@ void UI::CPassiveSkillLine::cursorUp() {
 void UI::CPassiveSkillLine::cursorRight() {
     UI::CPassiveSkillLine* line = this;
     CSysWin* syswin = line->mpSysWin;
-    if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
+    if (syswin != 0 && syswin->isOpened() != 0) {
         return;
     }
     if (line->field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
@@ -1623,7 +1623,7 @@ void UI::CPassiveSkillLine::cursorRight() {
 // plays on every path except the syswin-armed early return.
 void UI::CPassiveSkillLine::cursorLeft() {
     CSysWin* syswin = mpSysWin;
-    if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
+    if (syswin != 0 && syswin->isOpened() != 0) {
         return;
     }
     if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
@@ -1731,7 +1731,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
 // (CPassiveSkillLine::enterState3) close path and play the shared UI SFX 109 on either.
 void UI::CPassiveSkillLine::closeDispatch() {
     CSysWin* syswin = mpSysWin;
-    if (syswin != 0 && reinterpret_cast<CSysWin*>(syswin)->isOpened() != 0) {
+    if (syswin != 0 && syswin->isOpened() != 0) {
         return;
     }
     if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
@@ -1761,8 +1761,8 @@ void UI::CPassiveSkillLine::closeDispatch() {
 //   15 - confirm on the selected grid cell: push the acquisition messages
 //        (item-category 0x85/0x84 variants) or mark the skill learned.
 void UI::CPassiveSkillLine::handleInput() {
-    if (mpSysWin != 0 && reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
+    if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
+        if (mpSysWin->isActive() != 0) {
             if ((s8)field_11D == 0) {
                 syncEquipState();
                 if (field_11E == 0) {
@@ -1773,7 +1773,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
                     s8 fe = (s8)field_FE;
                     u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
-                    ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+                    (charSkills)->KizunagramStoreWorkEntry(row, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
                     CPcKizunaSlotEntry* slot = &charSkills->charSlots[row].entries[fe + 1];
                     slot->byte14 |= 1;
                     SysWinLog_ScanSegmentSlots(charSkills);
@@ -1799,7 +1799,7 @@ void UI::CPassiveSkillLine::handleInput() {
                                 freeFlag = (slot->byte14 & 1) == 0;
                                 if (freeFlag != 0 && costLo != 0) {
                                     field_11F = 0;
-                                    ((cf::CActorParamStatusTable*)charSkills)->KizunagramClearChartEntry(row, fe + 1);
+                                    (charSkills)->KizunagramClearChartEntry(row, fe + 1);
                                     slot->byte14 |= 1;
                                     updateSkillTabs();
                                     refreshLearnGrid();
@@ -1822,7 +1822,7 @@ void UI::CPassiveSkillLine::handleInput() {
                 playUISound(6);
             }
             mCur.SetVisible(0);
-            reinterpret_cast<CSysWin*>(mpSysWin)->advancePhase3();
+            mpSysWin->advancePhase3();
         }
         return;
     }
@@ -1835,7 +1835,7 @@ void UI::CPassiveSkillLine::handleInput() {
             playUISound(5);
             return;
         }
-        ((cf::CActorParamStatusTable*)charSkills)->SetActiveSlot((s8)field_F5);
+        (charSkills)->SetActiveSlot((s8)field_F5);
         updateSkillTabs();
         playUISound(0x12);
         return;
@@ -1884,16 +1884,16 @@ void UI::CPassiveSkillLine::handleInput() {
                                            "name", 0x1c);
                 char* msgC = BdatTouchStringCell("MNU_passive",
                                            "name", 0x1d);
-                reinterpret_cast<CSysWin*>(mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
-                reinterpret_cast<CSysWin*>(mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
-                reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(mpSysWin))->applyKind(0);
-                reinterpret_cast<CSysWin*>(mpSysWin)->openPhase1();
+                mpSysWin->setKindContent(msgA, 0);
+                mpSysWin->setTwoTextValues(msgB, msgC);
+                mpSysWin->applyKind(0);
+                mpSysWin->openPhase1();
                 mCur.SetVisible(0);
                 playUISound(3);
                 return;
             }
             field_11F = 0;
-            ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+            (charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
             CPcKizunaSlotEntry* slot2 = &charSkills->charSlots[skillId].entries[fe + 1];
             slot2->byte14 |= 1;
             SysWinLog_ScanSegmentSlots(charSkills);
@@ -1903,7 +1903,7 @@ void UI::CPassiveSkillLine::handleInput() {
         }
         // Empty slot: acquire without the message flow.
         field_11F = 0;
-        ((cf::CActorParamStatusTable*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+        (charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, field_F8 + field_F7 * 5 + (f4 - 1) * 0x19 + 1);
         slot->byte14 |= 1;
         SysWinLog_ScanSegmentSlots(charSkills);
         enterStateA();
@@ -1918,11 +1918,11 @@ void UI::CPassiveSkillLine::handleInput() {
 // syswin down; otherwise a menu in state 15 runs the state-15 helper and plays the
 // same sound.
 void UI::CPassiveSkillLine::learnedClose() {
-    if (mpSysWin != 0 && reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
+    if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
+        if (mpSysWin->isActive() != 0) {
             playUISound(6);
             mCur.SetVisible(0);
-            reinterpret_cast<CSysWin*>(mpSysWin)->advancePhase3();
+            mpSysWin->advancePhase3();
         }
     } else {
         if (field_E8 == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED) {
@@ -1958,7 +1958,7 @@ void UI::CPassiveSkillLine::learnedClose() {
 void CPassiveSkillLine_confirmAcquire(void* rawObj) {
     UI::CPassiveSkillLine* obj = static_cast<UI::CPassiveSkillLine*>(rawObj);
     if (obj->mpSysWin != 0) {
-        if (reinterpret_cast<CSysWin*>(obj->mpSysWin)->isOpened() != 0) {
+        if (obj->mpSysWin->isOpened() != 0) {
             return;
         }
     }
@@ -2021,10 +2021,10 @@ void CPassiveSkillLine_confirmAcquire(void* rawObj) {
             obj->field_11F = 0;
             break;
         }
-        reinterpret_cast<CSysWin*>(obj->mpSysWin)->setKindContent(reinterpret_cast<char*>(msgA), 0);
-        reinterpret_cast<CSysWin*>(obj->mpSysWin)->setTwoTextValues(reinterpret_cast<char*>(msgB), reinterpret_cast<char*>(msgC));
-        reinterpret_cast<CSysWin*>(static_cast<CSysWin*>(obj->mpSysWin))->applyKind(0);
-        reinterpret_cast<CSysWin*>(obj->mpSysWin)->openPhase1();
+        obj->mpSysWin->setKindContent(msgA, 0);
+        obj->mpSysWin->setTwoTextValues(msgB, msgC);
+        obj->mpSysWin->applyKind(0);
+        obj->mpSysWin->openPhase1();
         obj->mCur.SetVisible(0);
         break;
     }
@@ -2036,15 +2036,15 @@ void UI::CPassiveSkillLine::syswinAdvance() {
     if (mpSysWin == 0) {
         return;
     }
-    if (reinterpret_cast<CSysWin*>(mpSysWin)->isOpened() == 0) {
+    if (mpSysWin->isOpened() == 0) {
         return;
     }
-    if (reinterpret_cast<CSysWin*>(mpSysWin)->isActive() == 0) {
+    if (mpSysWin->isActive() == 0) {
         return;
     }
     playUISound(6);
     mCur.SetVisible(0);
-    reinterpret_cast<CSysWin*>(mpSysWin)->advancePhase3();
+    mpSysWin->advancePhase3();
 }
 
 void UI::CPassiveSkillLine::maybeEnterState2() {
@@ -2272,7 +2272,7 @@ void UI::CPassiveSkillLine::stepStateC() {
 // byte, mark +0x11D, build the cursor target position from the syswin and
 // move the embedded CCur18 cursor there, then quiet the cursor.
 void UI::CPassiveSkillLine::closeMoveCur() {
-    if (mpSysWin != 0 && reinterpret_cast<CSysWin*>(mpSysWin)->isActive() != 0) {
+    if (mpSysWin != 0 && mpSysWin->isActive() != 0) {
         if (field_11E == 1) {
             field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_ENTER_C;
         } else {
@@ -2280,7 +2280,7 @@ void UI::CPassiveSkillLine::closeMoveCur() {
         }
         field_11D = 1;
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), reinterpret_cast<CSysWin*>(mpSysWin), 1);
+        CSysWin::getPaneScreenPos((&pos), mpSysWin, 1);
         mCur.setRootPaneTranslate(&pos);
         mCur.SetVisible(1);
     }
@@ -2403,7 +2403,7 @@ void UI::CPassiveSkillLine::refreshNameTex() {
     u8 idDown = GetCollectedFlagByte((u8)down);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", id);
     char* text = MakeTplNameSysFile(msgId);
-    u32 resU = (u32)(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)
+    u32 resU = (u32)(mArg
                          ->GetResource(0x74696d67, text, 0));
     if (resU != 0) {
         TPLPalette* res = (TPLPalette*)resU;
@@ -2428,10 +2428,10 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 id = GetCollectedFlagByte(field_F3);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, bufTab, 0);
+        TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, bufTab, 0);
         if (res != 0) {
             sprintf(bufTab, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(field_8, (const char*)bufTab, (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_8, (const char*)bufTab, res);
         }
     }
     field_F9 = 0;
@@ -2444,9 +2444,9 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 v = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxA);
     if (CtrlRemote_TouchBitByArg((u8)v + 0x3509) != 0) {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis02", (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_8, "pic_bis02", res);
         }
         for (u8 i = 0; i < 5; i++) {
             setPaneVisible(cells[3][i].mpLayout->GetRootPane(), 1);
@@ -2454,9 +2454,9 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         field_F9 = 1;
     } else {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis02", (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_8, "pic_bis02", res);
         }
         for (u8 i = 0; i < 5; i++) {
             setPaneVisible(cells[3][i].mpLayout->GetRootPane(), 0);
@@ -2465,9 +2465,9 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", (u8)idxB);
     if (CtrlRemote_TouchBitByArg(v2 + 0x3509) != 0) {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis03", (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_8, "pic_bis03", res);
         }
         for (u8 i = 0; i < 5; i++) {
             setPaneVisible(cells[4][i].mpLayout->GetRootPane(), 1);
@@ -2475,9 +2475,9 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         field_FA = 1;
     } else {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis03", (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_8, "pic_bis03", res);
         }
         for (u8 i = 0; i < 5; i++) {
             setPaneVisible(cells[4][i].mpLayout->GetRootPane(), 0);
@@ -2509,39 +2509,39 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             TPLPalette* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2b == 1) {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)buf, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(field_8, (const char*)buf, res2);
             }
             u32 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", (u8)gridIdx);
             char* text = MakeTplNameSysFile((u16)msgId);
-            TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, text, 0);
+            TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, text, 0);
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)buf, (TPLPalette*)res3);
+                PaneSetTexPaletteByName(field_8, (const char*)buf, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, buf, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, buf, 1);
@@ -2654,16 +2654,16 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     field_F4 = entry2;
     u32 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry2);
     char* text = MakeTplNameSysFile((u16)msgId);
-    TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
+    TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
     if (res != 0) {
-        PaneSetTexPaletteByName(field_8, "pic_fc_pt00", (TPLPalette*)res);
+        PaneSetTexPaletteByName(field_8, "pic_fc_pt00", res);
     }
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufA, "mf20_skl01_pc%02dcat%02d.tpl", entry2, i);
-        TPLPalette* res2 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, bufA, 0);
+        TPLPalette* res2 = (TPLPalette*)mArg->GetResource(0x74696d67, bufA, 0);
         if (res2 != 0) {
             sprintf(bufA, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(field_8, (const char*)bufA, (TPLPalette*)res2);
+            PaneSetTexPaletteByName(field_8, (const char*)bufA, res2);
         }
     }
     field_FB = 0;
@@ -2674,31 +2674,31 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     u8 vv = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", r0);
     if (CtrlRemote_TouchBitByArg((u8)vv + 0x3509) != 0) {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 1);
-        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis02", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(field_8, "pic_bis02", res3);
         }
         field_FB = 1;
     } else {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat04", true), 0);
-        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis02", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(field_8, "pic_bis02", res3);
         }
     }
     u8 vv2 = BdatGetU8Direct((const void*)gpPassiveSkillValueBdat, "flag", nextRow);
     if (CtrlRemote_TouchBitByArg(vv2 + 0x3509) != 0) {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 1);
-        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis03", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(field_8, "pic_bis03", res3);
         }
         field_FC = 1;
     } else {
         setPaneVisible(field_8->GetRootPane()->FindPaneByName("nul_cat05", true), 0);
-        TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
+        TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0);
         if (res3 != 0) {
-            PaneSetTexPaletteByName(field_8, "pic_bis03", (TPLPalette*)res3);
+            PaneSetTexPaletteByName(field_8, "pic_bis03", res3);
         }
     }
     cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry((u8)entry2)->mStatusTable;
@@ -2725,39 +2725,39 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             TPLPalette* res2 = 0;
             if (word == 0) {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0); break;
                 }
             } else if (v2 == 1) {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                 }
             }
             if (res2 != 0) {
                 sprintf(bufB, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)bufB, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(field_8, (const char*)bufB, res2);
             }
             u32 msgId2 = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
             char* text2 = MakeTplNameSysFile((u16)msgId2);
-            TPLPalette* res3 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, text2, 0);
+            TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, text2, 0);
             if (res3 != 0) {
                 sprintf(bufB, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)bufB, (TPLPalette*)res3);
+                PaneSetTexPaletteByName(field_8, (const char*)bufB, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, bufB, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
@@ -2777,16 +2777,16 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             setPaneVisible(pane6, (u32)(word == 0));
             TPLPalette* res4 = 0;
             switch (v1) {
-            case 1: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
-            case 2: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
-            case 3: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
-            case 4: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
-            case 5: res4 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
+            case 1: res4 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0); break;
+            case 2: res4 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0); break;
+            case 3: res4 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0); break;
+            case 4: res4 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0); break;
+            case 5: res4 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0); break;
             }
             if (res4 != 0) {
                 nw4r::lyt::Pane* pane2 = field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (pane2 != 0) {
-                    PaneSetTexPaletteByName(field_8, (const char*)bufB, (TPLPalette*)res4);
+                    PaneSetTexPaletteByName(field_8, (const char*)bufB, res4);
                     GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, bufB, 0);
                     GXColorS10 fs1 = fs0;
                     GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
@@ -2818,9 +2818,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", rowP1, i);
                 nw4r::lyt::Pane* pane5 = field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (found != 0) {
-                    TPLPalette* res5 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
+                    TPLPalette* res5 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0);
                     if (res5 != 0) {
-                        PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res5)));
+                        PaneSetTexPalette(pane5, res5);
                         CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
                         CColorS10 c2(0x48, 0x3a, 0x21, 0);
                         PaneMatSetTevColors(pane5, &c2, &c1);
@@ -2848,9 +2848,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     if (remaining >= (s32)(u16)(u16)costId) {
                         nw4r::lyt::Pane* pane6b = field_8->GetRootPane()->FindPaneByName(bufB, true);
                         if (isPaneVisible(pane6b) == 0) {
-                            TPLPalette* res6 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
+                            TPLPalette* res6 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0);
                             if (res6 != 0) {
-                                PaneSetTexPalette(pane6b, (TPLPalette*)(reinterpret_cast<u32>(res6)));
+                                PaneSetTexPalette(pane6b, res6);
                                 CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
                                 CColorS10 c2(0xff, 0xff, 0xfa, 0);
                                 PaneMatSetTevColors(pane6b, &c2, &c1);
@@ -2858,9 +2858,9 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                             field_104[row * 5 + i - 1] = 1;
                         }
                     } else {
-                        TPLPalette* res7 = (TPLPalette*)(TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
+                        TPLPalette* res7 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0);
                         if (res7 != 0) {
-                            PaneSetTexPalette(pane5, (TPLPalette*)(reinterpret_cast<u32>(res7)));
+                            PaneSetTexPalette(pane5, res7);
                             CColorS10 c1(0xff, 0xff, 0xfa, 0xff);
                             CColorS10 c2(0xaa, 0x19, 0x19, 0);
                             PaneMatSetTevColors(pane5, &c2, &c1);
@@ -2903,10 +2903,10 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
         setPaneVisible(field_18->GetRootPane()->FindPaneByName(buf, true), 1);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
         char* text = MakeTplNameSysFile(msgId);
-        TPLPalette* res = (TPLPalette*)(TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
+        TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slot);
-            PaneSetTexPaletteByName(field_18, (const char*)buf, (TPLPalette*)res);
+            PaneSetTexPaletteByName(field_18, (const char*)buf, res);
         }
         u8 row = table[entry - 1];
         CPcKizunaSlot* rec = &charSkills->charSlots[row];
@@ -2920,52 +2920,52 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
             TPLPalette* res3;
             if ((slotPtr->byte14 & 1) == 0) {
                 switch (v) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0); break;
                 }
-                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             } else if (slotPtr->word != 0) {
                 u8 v2 = BdatGetU8Direct((const void*)gpPassiveSkillBdat, "target", slotPtr->word);
                 if (v2 == 1) {
                     switch (v) {
-                    case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
-                    case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
-                    case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
-                    case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
-                    case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
+                    case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0); break;
+                    case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0); break;
+                    case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0); break;
+                    case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0); break;
+                    case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0); break;
                     }
                 } else if (v2 == 2) {
                     switch (v) {
-                    case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
-                    case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
-                    case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
-                    case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
-                    case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
+                    case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0); break;
+                    case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0); break;
+                    case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0); break;
+                    case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0); break;
+                    case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0); break;
                     }
                 }
                 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", slotPtr->word);
                 text = MakeTplNameSysFile(msgId);
-                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, text, 0);
+                res3 = (TPLPalette*)mArg->GetResource(0x74696d67, text, 0);
             } else {
                 switch (v) {
-                case 1: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
-                case 2: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
-                case 3: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
-                case 4: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
-                case 5: res2 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
+                case 1: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0); break;
+                case 2: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0); break;
+                case 3: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0); break;
+                case 4: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0); break;
+                case 5: res2 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0); break;
                 }
-                res3 = (TPLPalette*)reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(mArg)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+                res3 = (TPLPalette*)mArg->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(field_18, (const char*)buf, (TPLPalette*)res2);
+                PaneSetTexPaletteByName(field_18, (const char*)buf, res2);
             }
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(field_18, (const char*)buf, (TPLPalette*)res3);
+                PaneSetTexPaletteByName(field_18, (const char*)buf, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_18, buf, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_18, buf, 1);
@@ -3566,7 +3566,7 @@ void UI::CPassiveSkill::teardown() {
     closeFileHandle((CFileHandle**)&obj->field_1C);
     obj->field_24 = 0;
     obj->mLine.teardown();
-    reinterpret_cast<CSysWin*>(&obj->mSysWin)->termLayout();
+    obj->mSysWin.termLayout();
     releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)obj->field_20);
     obj->field_20 = 0;
     obj->mUnk8.deleteRegion();
@@ -3785,7 +3785,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
             "CPassiveSkill", 0);
         Class_8045F858 guard(&mUnk8);
         CFileHandle* fh = (CFileHandle*)field_18;
-        u8* buf = (u8*)fh->mData;
+        u8* buf = fh->mData;
         fh->mData = 0;
         mtl::MemManager::setMemInitFlag(false);
         field_20 = (u32)CLibLayout::createArcResourceAccessor();
@@ -3793,7 +3793,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
             buf, "arc");
 
         mLine = UI::CPassiveSkillLine((nw4r::lyt::ArcResourceAccessor*)field_20);
-        (reinterpret_cast<UI::CPassiveSkillLine*>(&mLine))->rebuildLayouts();
+        mLine.rebuildLayouts();
         this->learnAllSkills();
         field_18 = 0;
         mUnk8.validateHeap();
@@ -3802,7 +3802,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
 
     if (field_1C == handle) {
         CFileHandle* fh2 = (CFileHandle*)field_1C;
-        u8* data = (u8*)fh2->mData;
+        u8* data = fh2->mData;
         fh2->mData = 0;
         CBdat::setBdatEntry(2, data);
         Bdat_GetTable_AA34();

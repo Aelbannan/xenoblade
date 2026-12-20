@@ -453,11 +453,11 @@ void refreshQuestContent(CQuestWindow* self) {
     const void* questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
 
     self->mRewardExp =
-        (BdatGetU16Direct((const void*)questRow, &base[0xb5], questId) & 0xFFFF) * 10;
+        (BdatGetU16Direct(questRow, &base[0xb5], questId) & 0xFFFF) * 10;
     self->mRewardMoney =
-        (BdatGetU16Direct((const void*)questRow, &base[0xc0], questId) & 0xFFFF) * 10;
-    self->mRewardMesKind = BdatGetU8Direct((const void*)questRow, &base[0xcd], questId);
-    u8 v = BdatGetU8Direct((const void*)questRow, &base[0xa2], questId);
+        (BdatGetU16Direct(questRow, &base[0xc0], questId) & 0xFFFF) * 10;
+    self->mRewardMesKind = BdatGetU8Direct(questRow, &base[0xcd], questId);
+    u8 v = BdatGetU8Direct(questRow, &base[0xa2], questId);
     if (v == 1) {
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0xd8], true), 0);
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0xe1], true), 0);
@@ -489,7 +489,7 @@ void refreshQuestContent(CQuestWindow* self) {
             CtrlRemote_SetSharedBit(questId + 0x220, 1);
         }
     }
-    self->mForce = BdatGetU8Direct((const void*)questRow, &base[0x144], questId);
+    self->mForce = BdatGetU8Direct(questRow, &base[0x144], questId);
     char* s;
     if (self->mReportOnly != 0) {
         s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x38);
@@ -499,8 +499,8 @@ void refreshQuestContent(CQuestWindow* self) {
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x154], s, 0);
     s = BdatGetPtrDirect(questRow, &base[0x15d], questId);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x163], s, 0);
-    u32 v172 = BdatGetU16Direct((const void*)questRow, &base[0x172], questId);
-    s = (char*)GetBdatNameByNumId(
+    u32 v172 = BdatGetU16Direct(questRow, &base[0x172], questId);
+    s = GetBdatNameByNumId(
         BdatGetPtrDirect((const void*)::cf::CfBdat::spFldNpcListFileData, &base[0x88], v172 & 0xFFFF));
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x179], s, 0);
     s = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x182], questId);
@@ -513,7 +513,7 @@ void refreshQuestContent(CQuestWindow* self) {
             cur = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x195], questId);
         }
     } else {
-        if (BdatGetU8Direct((const void*)questRow, &base[0x1a0], questId) != 0) {
+        if (BdatGetU8Direct(questRow, &base[0x1a0], questId) != 0) {
             cur = BdatGetPtrDirect((const void*)self->mQuestFileDataPtr, &base[0x1ad], questId);
         } else {
             cur = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x34);
@@ -527,7 +527,7 @@ void refreshQuestContent(CQuestWindow* self) {
         if (CtrlObjectParam_GetWorkField50() == questId) {
             CtrlObjectParam_SetWorkField50(0);
         }
-        u8 vcd = BdatGetU8Direct((const void*)questRow, &base[0xcd], questId);
+        u8 vcd = BdatGetU8Direct(questRow, &base[0xcd], questId);
         if (vcd == 1) {
             s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x33);
             LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], s, 0);
@@ -550,7 +550,7 @@ void refreshQuestContent(CQuestWindow* self) {
                 } else {
                     sprintf(buf, &base[0x1ea], i + 1);
                 }
-                u32 v30 = BdatGetU16Direct((const void*)questRow, buf, questId);
+                u32 v30 = BdatGetU16Direct(questRow, buf, questId);
                 if ((v30 & 0xFFFF) != 0) {
                     u16 v22 = BdatGetItemType(v30 & 0xFFFF);
                     u16 v5 = BdatGetItemId(v30 & 0xFFFF);
@@ -573,7 +573,7 @@ void refreshQuestContent(CQuestWindow* self) {
                         buf2.format(&base[0x212], cur);
                     }
                     LayoutSetTextBoxFmtValue(self->mLayout, buf, buf2.mString, 0);
-                    ((u16*)&self->mRewardItemId0)[self->mRewardItemCount] = (u16)v30;
+                    (&self->mRewardItemId0)[self->mRewardItemCount] = (u16)v30;
                     self->mRewardItemCount = self->mRewardItemCount + 1;
                 }
                 if (i == 0) {
@@ -584,7 +584,7 @@ void refreshQuestContent(CQuestWindow* self) {
             } while (i < 3);
         }
     } else {
-        u8 vcd = BdatGetU8Direct((const void*)questRow, &base[0xcd], questId);
+        u8 vcd = BdatGetU8Direct(questRow, &base[0xcd], questId);
         if (vcd == 3) {
             s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x32);
             LayoutSetTextBoxFmtValue(self->mLayout, &base[0x1b7], s, 0);
@@ -605,7 +605,7 @@ void refreshQuestContent(CQuestWindow* self) {
             char buf3[0x20];
             do {
                 sprintf(buf3, &base[0x1ea], i + 1);
-                u32 v31 = BdatGetU16Direct((const void*)questRow, buf3, questId);
+                u32 v31 = BdatGetU16Direct(questRow, buf3, questId);
                 if ((v31 & 0xFFFF) != 0) {
                     u16 v30 = BdatGetItemType(v31 & 0xFFFF);
                     u16 v5 = BdatGetItemId(v31 & 0xFFFF);
@@ -682,13 +682,13 @@ void refreshQuestContent(CQuestWindow* self) {
             } else {
                 sprintf(buf4, &base[0x289], i + 1);
             }
-            u32 v27 = BdatGetU16Direct((const void*)questRow, buf4, questId);
+            u32 v27 = BdatGetU16Direct(questRow, buf4, questId);
             if (flg != 0) {
                 sprintf(buf4, &base[0x298], i + 1);
             } else {
                 sprintf(buf4, &base[0x2a6], i + 1);
             }
-            u8 v2 = BdatGetU8Direct((const void*)questRow, (const char*)buf4, questId);
+            u8 v2 = BdatGetU8Direct(questRow, (const char*)buf4, questId);
             if ((v27 & 0xFFFF) != 0) {
                 CtrlRemote_SetSharedBit((v27 & 0xFFFF) + 0x608, v2);
             }
@@ -698,9 +698,9 @@ void refreshQuestContent(CQuestWindow* self) {
                 } else {
                     sprintf(buf4, &base[0x2c0]);
                 }
-                u32 v30 = BdatGetU16Direct((const void*)questRow, buf4, questId);
+                u32 v30 = BdatGetU16Direct(questRow, buf4, questId);
                 u8 v27b = (u8)BdatGetRankByName(
-                    BdatGetU16Direct((const void*)questRow, &base[0x172], questId) & 0xFFFF);
+                    BdatGetU16Direct(questRow, &base[0x172], questId) & 0xFFFF);
                 if ((v30 & 0xFFFF) != 0) {
                     s32 v21 = (s32)(v27b & 0xFF) + 0x21;
                     s32 v4 = (s32)CtrlRemote_TouchBitByArg((u32)v21) + (v30 & 0xFFFF);

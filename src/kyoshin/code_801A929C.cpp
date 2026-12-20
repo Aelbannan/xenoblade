@@ -255,7 +255,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
                                                     m1C);
         m2C = h;
-        SndSlotRef* slot = (SndSlotRef*)CfSoundMan_TouchSlotById((u16)h);
+        SndSlotRef* slot = CfSoundMan_TouchSlotById((u16)h);
         if (slot != NULL && slot->mSound != NULL) {
             slot->mSound->SetPlayerPriority(0x50);
         }

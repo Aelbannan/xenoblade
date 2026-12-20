@@ -60,7 +60,7 @@ scan:
                         goto next_node;
                     }
                 }
-                removeManagedObject((UnkClass_805764CC*)getInstance(), item);
+                removeManagedObject(getInstance(), item);
                 matched = 1;
                 goto check;
             }
@@ -135,7 +135,7 @@ void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, i
             effect->unk4->setTargetObj_(NULL);
             effect->unk4->setChildB59__(1);
         } else {
-            removeManagedObject((UnkClass_805764CC*)getInstance(), effect->unk4);
+            removeManagedObject(getInstance(), effect->unk4);
         }
         effect->unk4 = 0;
         effect->unk8 = 0;

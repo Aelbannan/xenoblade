@@ -593,7 +593,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
             return 0;
         }
         u32 flagLen = CtrlRemote_GetFixedSize1214((void*)0);
-        memcpy((u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)CtrlRemote_GetSharedBufPtr(), image->flagData, flagLen);
+        memcpy((u8*)CtrlRemote_GetSharedBufPtr(), image->flagData, flagLen);
         gCfNandRestoredEventFlag = image->slot[0x66];
         live = CtrlRemote_GetFileEventIds();
         memcpy(live, image->workHead, 0x41F0);
@@ -699,7 +699,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
     }
 
     u32 flagLen = CtrlRemote_GetFixedSize1214((void*)0);
-    memcpy((u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)(u8*)CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
+    memcpy((u8*)CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
     live = CtrlRemote_GetFileEventIds();
     memcpy(live, v1->workHead, 0x41F0);
     src = (CfNandWorkEntrySrc*)&live->entries[1];

@@ -1729,7 +1729,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
                 cf::CfObjectActor* obj = mActor;
                 cf::CfObjectMove* me = obj;
                 if (cf::CfGameManager::getPlayer(0) ==
-                    reinterpret_cast<cf::CfObjectMove*>(me)) {
+                    me) {
                     mActor->setStateBitMask(0x200);
                 }
             }

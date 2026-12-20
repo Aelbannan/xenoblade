@@ -433,7 +433,7 @@ void CfObjectEff::createEffect() {
             this->mChildEff = static_cast<CSchedule*>(
                 EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, this->unk8C_3 - 1, work, 0));
         }
-        this->mField98 = static_cast<u8*>(bdat);
+        this->mField98 = bdat;
         if (this->mChildEff != 0) {
             this->CfObject_setMoveTargetVec(
                 &this->mPos);

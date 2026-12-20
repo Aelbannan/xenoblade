@@ -153,7 +153,7 @@ void freeEvtMemPtr(u8* ptr) {
 // ============================================================================
 u8* getEvtMemSlot(u32 idx) {
     // Reads slot [idx] from the pointer array that begins at ptr1 (+0x10).
-    return ((u8**)&cf::CREvtMem::sInstance->ptr1)[idx];
+    return ((&cf::CREvtMem::sInstance->ptr1))[idx];
 }
 
 // [.sbss] 0x80664260-0x80664268 (8B): event-memory singleton pointer + 4

@@ -337,7 +337,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     }
     if ((u32)target != actorKey) return;
     if (mHead.field_3 != 0) return;
-    ((cf::CChain*)mirror)->mChainCombo.update((cf::CfObjectActor*)target);
+    ((cf::CChain*)mirror)->mChainCombo.update(target);
     if (mHead.field_8 == 0) return;
     cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
     cf::CAttackParam* arts = holder->unk50;
@@ -407,7 +407,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
     // Tail: register the combo once, then mark the next actor index from the
     // arts-holder's count byte.
     if (mHead.field_3 == 0) {
-        mChainCombo.payout((cf::CfObjectActor*)target);
+        mChainCombo.payout(target);
     }
     mHead.field_3 = 1;
     cf::CActorParam_UnkStruct1* holder = target->CActorParam_getMoveRecord();
@@ -1226,7 +1226,7 @@ void cf::CChain::AdvanceChainLink() {
     mHead.field_6 = 1;
     mHead.field_A = 0;
     mHead.field_10 = 0;
-    *(f32*)&mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
+    mHead.field_14 = actor->unk0->CfObject_getMoveHeadAngle();
     mChainTimer1.unk0 = 0x96;
     runKey = actor->getRunKey();
     for (i = 0, p = (cf::CChainActor**)this; i < (int)v->mChainMember.mCount;
@@ -1267,11 +1267,11 @@ void cf::CChain::TryExtend() {
         // decide whether the extension continues (state-1 err-mes register) or
         // resets (state-2 register). The timer check falls through into the
         // reset block when expired (retail shares the store sequence).
-        f32 gauge = *(f32*)&mHead.field_14;
-        *(f32*)&mHead.field_14 =
+        f32 gauge = mHead.field_14;
+        mHead.field_14 =
             actor->unk0->CfObject_getMoveHeadAngle();
         if (actor->checkVoice() != 0) {
-            if (*(f32*)&mHead.field_14 == gauge) {
+            if (mHead.field_14 == gauge) {
                 goto resetExt;
             }
         }
@@ -1410,14 +1410,14 @@ int cf::CChain::TryActivateChain(u32 param) {
     }
     if (param == 0) {
         u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = (u8*)player - 0x3e9c;
+        if (player != 0) player = player - 0x3e9c;
         param = (u32)player;
     }
     if (param == 0) return 0;
     u32 target = param;
     if (param == 0) {
         u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = (u8*)player - 0x3e9c;
+        if (player != 0) player = player - 0x3e9c;
         target = (u32)player;
     }
     int result;
@@ -1481,7 +1481,7 @@ int cf::CChain::TryActivateChain(u32 param) {
 int cf::CChain::CheckActivateReady(u32 param) {
     if (param == 0) {
         u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = (u8*)player - 0x3e9c;
+        if (player != 0) player = player - 0x3e9c;
         param = (u32)player;
     }
     if (param == 0) return 0;

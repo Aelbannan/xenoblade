@@ -408,7 +408,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf8) == 0 &&
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf) == 0 &&
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0x10) == 0) {
-                u32 val = *(u32*)reinterpret_cast<cf::CObjectState*>(a->CActorState::unk4)->getStateData();
+                u32 val = *reinterpret_cast<cf::CObjectState*>(a->CActorState::unk4)->getStateData();
                 if (testActorStatus(a, (int*)&val, 0x18) == 0 && a->CActorParam_isBattleLocked() != 0) {
                     result |= 0x80;
                 }

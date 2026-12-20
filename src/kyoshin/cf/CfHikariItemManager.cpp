@@ -547,8 +547,8 @@ CfHikariItemRecord* hikariInitFreshRecord(CfHikariItemRecord* record, u16 value)
     *(f32*)&record->field_00 = zero;
     *(f32*)&record->field_04 = zero;
     *(f32*)&record->field_08 = zero;
-    *(f32*)&record->field_0C = zero;
-    *(f32*)&record->field_10 = zero;
+    record->field_0C = zero;
+    record->field_10 = zero;
     record->field_14 = zero;
     record->field_18 = zero;
     record->field_42 = 0;

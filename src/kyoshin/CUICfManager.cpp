@@ -1066,7 +1066,7 @@ extern "C" CUICfManager* CUICfManager_createInstance(CProcess* pParent, CScnNw4r
     CUICfManager* mgr = new (CWorkThreadSystem::getWorkMem()) CUICfManager(pScene, mHandle);
     CUICfManager::spInstance = mgr;
     mgr->Regist(pParent, false);
-    return (CUICfManager*)CUICfManager::spInstance;
+    return CUICfManager::spInstance;
 }
 
 // CUICfManager_queueMoveBaseMenu (us-80134244): teardown/create of the base menu for Move's
@@ -1623,12 +1623,12 @@ CMenuFade* CUICfManager_queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, 
 
 extern "C" void CUICfManager_setTimeout30() {
     if (CUICfManager::spInstance != 0) {
-        static_cast<CUICfManager*>(CUICfManager::spInstance)->setTimeout30();
+        CUICfManager::spInstance->setTimeout30();
     }
 }
 
 extern "C" void CUICfManager_setFlagState(int value) {
-    CUICfManager* base = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* base = CUICfManager::spInstance;
     CUICfManager* reload;
     if (base == NULL) {
         return;
@@ -1638,35 +1638,35 @@ extern "C" void CUICfManager_setFlagState(int value) {
     } else {
         base->mClearFlag = 1;
     }
-    reload = (CUICfManager*)CUICfManager::spInstance;
+    reload = CUICfManager::spInstance;
     reload->mFlags = 0;
 }
 
 nw4r::ut::PackedFont* getPackedFont() {
-    CUICfManager* m = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : m->getPackedFont60();
 }
 
 // retail: lwz r3,CUICfManager::spInstance; cmpi r3,0; beq -> 0; addi r3,r3,0x9C
 // returns the process sub-object at +0x9C, or null when the process is absent.
 extern "C" nw4r::ut::PackedFont* CUICfManager_getPackedFont9C() {
-    CUICfManager* m = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) return 0;
     return m->getPackedFont9C();
 }
 
 extern "C" nw4r::ut::PackedFont* CUICfManager_getPackedFontD8() {
-    CUICfManager* m = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : m->getPackedFontD8();
 }
 
 extern "C" nw4r::lyt::ArcResourceAccessor* CUICfManager_getArcResourceAccessor() {
-    CUICfManager* m = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : static_cast<nw4r::lyt::ArcResourceAccessor*>(m->getArcResourceAccessor());
 }
 
 int CUICfManager_tryResetSlots() {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1674,7 +1674,7 @@ int CUICfManager_tryResetSlots() {
 }
 
 int CUICfManager_claimSlotByTemplate(CItemFour* src) {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1683,7 +1683,7 @@ int CUICfManager_claimSlotByTemplate(CItemFour* src) {
 }
 
 int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1693,7 +1693,7 @@ int CUICfManager_claimSlotByIds(u16 a1, u16 a2, u16 a3, u16 a4, u16 a5) {
 }
 
 int CUICfManager_claimSlotByIdState(u16 id, u32 state) {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1702,7 +1702,7 @@ int CUICfManager_claimSlotByIdState(u16 id, u32 state) {
 }
 
 int CUICfManager_claimSlotFormatted(const char* str) {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1711,7 +1711,7 @@ int CUICfManager_claimSlotFormatted(const char* str) {
 }
 
 int CUICfManager_claimSlotByTwoIds(const char* str1, const char* str2) {
-    CUICfManager* m = static_cast<CUICfManager*>(CUICfManager::spInstance);
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == 0) {
         return 0;
     }
@@ -1722,7 +1722,7 @@ int CUICfManager_claimSlotByTwoIds(const char* str1, const char* str2) {
 // CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe: an open window,
 // or any init slot not free (state 7).
 extern "C" int CUICfManager_isUIBusy() {
-    CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* inst = CUICfManager::spInstance;
     if (inst == NULL) {
         return 0;
     }
@@ -1737,7 +1737,7 @@ extern "C" int CUICfManager_isUIBusy() {
 }
 
 extern "C" int CUICfManager_hasInUseSlot() {
-    CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* inst = CUICfManager::spInstance;
     if (inst == 0) {
         return 0;
     }
@@ -1754,7 +1754,7 @@ extern "C" int CUICfManager_hasInUseSlot() {
 }
 
 extern "C" void CUICfManager_setMessageWindowVisible(u8 value) {
-    CUICfManager* m = (CUICfManager*)CUICfManager::spInstance;
+    CUICfManager* m = CUICfManager::spInstance;
     if (m == NULL)
         return;
     m->setFieldC8C(value);

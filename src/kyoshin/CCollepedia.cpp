@@ -584,7 +584,7 @@ char* clpGetEntryStr(CLPCatalog* self_, u32 arg1, u32 arg2) {
     if (val == 0) return nullptr;
     u8 b = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg1].mCells[arg2].mState;
     if (b == 1) return nullptr;
-    return (char*)BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
+    return BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
 }
 
 // us-8025658c
@@ -600,7 +600,7 @@ char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
 
     u16 check = self_->mPageTable.mPages[self_->mCurrentPage].mRows[arg2].mCells[arg3].mKind;
     if (CtrlObjectParam_GetStateBitFlag(check) != 0) {
-        return (char*)BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
+        return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }
     return NULL;
 }
@@ -863,7 +863,7 @@ void clpDrawWindow(CCollepedia* this_, nw4r::lyt::DrawInfo* drawInfo) {
     }
     
     this_->mCur07.DrawLayout(drawInfo);
-    this_->mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+    this_->mSysWin.drawLayout(drawInfo);
     this_->mCur18.DrawLayout(drawInfo);
 }
 
@@ -1311,8 +1311,8 @@ void clpEnterDetail(CCollepedia* this_) {
 
     this_->field_49 = 9;
 
-    char* str = (char*)BdatTouchStringCell("MNU_collect", "name", 0x12);
-    this_->mSysWin.setKindContent(reinterpret_cast<char*>(str), 0);
+    char* str = BdatTouchStringCell("MNU_collect", "name", 0x12);
+    this_->mSysWin.setKindContent(str, 0);
     this_->mSysWin.applyKind(1);
     this_->mSysWin.openPhase1();
 
@@ -1344,8 +1344,8 @@ void clpOpenComplete(CCollepedia* this_) {
 
     this_->field_49 = 0xD;
 
-    char* str = (char*)BdatTouchStringCell("MNU_collect", "name", 0x13);
-    this_->mSysWin.setKindContent(reinterpret_cast<char*>(str), 0);
+    char* str = BdatTouchStringCell("MNU_collect", "name", 0x13);
+    this_->mSysWin.setKindContent(str, 0);
     this_->mSysWin.applyKind(1);
     this_->mSysWin.openPhase1();
 

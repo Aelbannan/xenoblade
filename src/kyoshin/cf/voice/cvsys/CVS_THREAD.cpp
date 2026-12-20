@@ -235,7 +235,7 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         sub = equip->unk77 + 0x10;
     }
     bool loud = true;
-    if ((cf::CfObjectMove*)actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
+    if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;
     }
     if (HpVoice_MapSubState(actor) == 1) {
@@ -296,7 +296,7 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
 
 extern "C" int SelectBattleVoice(cf::CfObjectActor* actor) {
     bool loud = true;
-    if ((cf::CfObjectMove*)actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
+    if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;
     }
     int mode = HpVoice_MapSubState(actor);

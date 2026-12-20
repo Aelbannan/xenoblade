@@ -200,7 +200,7 @@ case0:
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 170.0f) {
@@ -237,12 +237,12 @@ case1:
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 90.0f;
@@ -263,7 +263,7 @@ case2:
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 130.0f) {
@@ -294,12 +294,12 @@ case3:
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
-                              reinterpret_cast<nw4r::lyt::Pane*>(pane0));
+                              pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 70.0f;

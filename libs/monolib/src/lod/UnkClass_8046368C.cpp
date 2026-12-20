@@ -178,13 +178,13 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88) {
     LodGlobal* g = &sLodGlobalVecA;
 
-    LodDrawRecords18 = (u8*)records78;
+    LodDrawRecords18 = records78;
     *(LodMtxCopy*)g->mtx28 = *(const LodMtxCopy*)input;
-    LodObjectRecords = (u8*)records84;
-    LodTexCoordArray = (u8*)texBase70;
-    LodColorArray = (u8*)clrBase74;
+    LodObjectRecords = records84;
+    LodTexCoordArray = texBase70;
+    LodColorArray = clrBase74;
     LodMatrixRecordBase = (LOD::LodDirEntry*)matsAC;
-    LodDrawRecords48 = (u8*)records7C;
+    LodDrawRecords48 = records7C;
     LodMatrixIndexTable = val88;
     LodMatrixDataTable = val8C;
 

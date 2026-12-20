@@ -269,7 +269,7 @@ void CSkipTimerTick(CSkipTimer* timer) {
     }
     timer->mLayout2->Animate(0);
     CSkipTimer2DriveState(&timer->mSkipTimer2);
-    reinterpret_cast<CSysWin*>(&timer->mSysWin)->dispatchPhase();
+    (&timer->mSysWin)->dispatchPhase();
 }
 
 void CSkipTimerDraw(CSkipTimer* timer, nw4r::lyt::DrawInfo* drawInfo) {
@@ -279,8 +279,8 @@ void CSkipTimerDraw(CSkipTimer* timer, nw4r::lyt::DrawInfo* drawInfo) {
         drawLayout(reinterpret_cast<nw4r::lyt::Layout*>(timer->mSkipTimer2.mField18),
                    drawInfo, 0, 1);
     }
-    reinterpret_cast<CSysWin*>(&timer->mSysWin)->drawLayout(
-        reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+    (&timer->mSysWin)->drawLayout(
+        drawInfo);
 }
 
 void CSkipTimerTeardown(CSkipTimer* timer) {
@@ -294,12 +294,12 @@ void CSkipTimerTeardown(CSkipTimer* timer) {
     CSkipTimer2Reset(&timer->mSkipTimer2);
     releaseArcResourceAccessor(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(timer->mLayout));
     timer->mLayout = 0;
-    reinterpret_cast<CSysWin*>(&timer->mSysWin)->termLayout();
+    (&timer->mSysWin)->termLayout();
     timer->mMemRegion.deleteRegion();
 }
 
 int CSkipTimerIsReady(CSkipTimer* timer) {
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isReady() != 0) {
+    if ((&timer->mSysWin)->isReady() != 0) {
         return timer->mField2A;
     }
     return 0;
@@ -319,7 +319,7 @@ int isSkipActive(CSkipTimer* timer) {
 
 void CSkipTimerNextKey(CSkipTimer* timer) {
     if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) return;
+    if ((&timer->mSysWin)->isOpened() != 0) return;
     s16 t = timer->mField2C + 1;
     timer->mField2C = t;
     if (t > 0x17) timer->mField2C = 0;
@@ -329,7 +329,7 @@ void CSkipTimerNextKey(CSkipTimer* timer) {
 
 void CSkipTimerPrevKey(CSkipTimer* timer) {
     if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) return;
+    if ((&timer->mSysWin)->isOpened() != 0) return;
     s16 t = timer->mField2C - 1;
     timer->mField2C = t;
     if (t < 0) timer->mField2C = 0x17;
@@ -355,11 +355,11 @@ void CSkipTimerLeaveSkip(CSkipTimer* timer) {
 
 void CSkipTimerConfirmSkip(CSkipTimer* timer) {
     if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isActive() == 0) return;
+    if ((&timer->mSysWin)->isOpened() != 0) {
+        if ((&timer->mSysWin)->isActive() == 0) return;
         timer->mField29 = CSkipTimer::SKIP_STATE_LOCK_SKIP;
         timer->mField2B = 0;
-        reinterpret_cast<CSysWin*>(&timer->mSysWin)->advancePhase3();
+        (&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
                                          (u32)(u16)timer->mField2E, 1);
         if (CMainMenu_GetInstancePtr() != 0) {
@@ -370,20 +370,20 @@ void CSkipTimerConfirmSkip(CSkipTimer* timer) {
         timer->mField29 = CSkipTimer::SKIP_STATE_ACTIVATE_UI;
         timer->mField2B = 0;
         char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
-        reinterpret_cast<CSysWin*>(&timer->mSysWin)->setKindContent(reinterpret_cast<char*>(msg), 0);
-        reinterpret_cast<CSysWin*>(&timer->mSysWin)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&timer->mSysWin)->openPhase1();
+        (&timer->mSysWin)->setKindContent(msg, 0);
+        (&timer->mSysWin)->applyKind(1);
+        (&timer->mSysWin)->openPhase1();
         playUISound(3);
     }
 }
 
 void CSkipTimerEngageSkip(CSkipTimer* timer) {
     if (timer->mField29 != CSkipTimer::SKIP_STATE_HOLD) return;
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isActive() == 0) return;
+    if ((&timer->mSysWin)->isOpened() != 0) {
+        if ((&timer->mSysWin)->isActive() == 0) return;
         timer->mField29 = CSkipTimer::SKIP_STATE_LOCK_SKIP;
         timer->mField2B = 0;
-        reinterpret_cast<CSysWin*>(&timer->mSysWin)->advancePhase3();
+        (&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
                                          (u32)(u16)timer->mField2E, 1);
         if (CMainMenu_GetInstancePtr() != 0) {
@@ -397,7 +397,7 @@ void CSkipTimerEngageSkip(CSkipTimer* timer) {
 }
 
 int CSkipTimerIsEngaged(CSkipTimer* timer) {
-    if (reinterpret_cast<CSysWin*>(&timer->mSysWin)->isOpened() != 0) {
+    if ((&timer->mSysWin)->isOpened() != 0) {
         return 1;
     }
     return timer->mActive;
@@ -434,13 +434,13 @@ void CSkipTimer::OnReverseDone() {
 }
 
 void CSkipTimer::ActivateSkipUI() {
-    if (reinterpret_cast<CSysWin*>(&this->mSysWin)->isActive() == 0) return;
+    if ((&this->mSysWin)->isActive() == 0) return;
     this->mField29 = CSkipTimer::SKIP_STATE_HOLD;
     this->mField2B = 1;
 }
 
 void CSkipTimer::LockSkipButton() {
-    if (reinterpret_cast<CSysWin*>(&this->mSysWin)->isActive() == 0) return;
+    if ((&this->mSysWin)->isActive() == 0) return;
     this->mField2B = 1;
     this->mActive = 1;
 }

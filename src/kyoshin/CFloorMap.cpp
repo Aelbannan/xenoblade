@@ -124,7 +124,7 @@ void CFloorCur::initLayout() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mpLayout->GetRootPane()->FindPaneByName("nul_curs01", 1)->SetVisible(false);
@@ -154,7 +154,7 @@ void CFloorMarker::initLayout() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
@@ -175,7 +175,7 @@ void CLandCur::initLayout() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
@@ -195,7 +195,7 @@ void CTargetCur::initLayout() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
@@ -225,7 +225,7 @@ void CFloorMapCursor::Init() {
     // Font bind onto the loaded layout's root pane.
     nw4r::lyt::Pane* rootPane = mData->GetRootPane();
     IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mData));
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    u32 fontResult = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     // Read the floor-row pane's two material colours; the found-floor colours
@@ -460,7 +460,7 @@ void CFloorMapCursor::RefreshFloorRows() {
         fi--;
         e->mFloorId = i;
         e->mHeight = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);
-        e->mName = (char*)BdatGetPtrDirect((const void*)spFloorDataTable, "floorname", i);
+        e->mName = BdatGetPtrDirect((const void*)spFloorDataTable, "floorname", i);
         e->mRowCount = 0;
     }
 
@@ -585,7 +585,7 @@ void CFloorMapCursor::RebuildMarkers() {
         e->pos.x = (f32)BdatGetS16Direct((const void*)fp, "posX", i);
         e->pos.y = (f32)BdatGetS16Direct((const void*)fp, "posY", i);
         e->pos.z = (f32)BdatGetS16Direct((const void*)fp, "posZ", i);
-        e->name = (char*)BdatGetPtrDirect((const void*)fp, "name", i);
+        e->name = BdatGetPtrDirect((const void*)fp, "name", i);
 
         // Marker is always shown for entry 0 or when either global gimmick
         // flag is set; otherwise only while the current scroll position lies
@@ -982,7 +982,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     sprintf(buf, "pic_land%d", idx);
 
     nw4r::lyt::Pane* pic = CreateMarkerPicture(0xE, work.x, work.y, -1, buf);
-    pane->FindPaneByName("ico_land", true)->AppendChild((nw4r::lyt::Pane*)pic);
+    pane->FindPaneByName("ico_land", true)->AppendChild(pic);
 }
 
 nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
@@ -1101,18 +1101,18 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
     if (!iconId) return NULL;
     if (!paneName) return NULL;
 
-    char* result = (char*)BdatTouchStringCell("SYS_iconlist", "filename_1", iconId);
+    char* result = BdatTouchStringCell("SYS_iconlist", "filename_1", iconId);
 
     char buf[0x20];
     sprintf(buf, "%s.tpl", result);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = (nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
     TPLPalette* picture = (TPLPalette*)accessor->GetResource(0x74696d67, buf, NULL);
 
     if (!picture) return NULL;
 
-    nw4r::lyt::Pane* pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(static_cast<TPLPalette*>(picture));
-    nw4r::lyt::Pane* pane = static_cast<nw4r::lyt::Pane*>(pic);
+    nw4r::lyt::Pane* pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(picture);
+    nw4r::lyt::Pane* pane = pic;
     pane->SetName(paneName);
 
     pane->SetTranslate(nw4r::math::VEC3(x, y, 0.0f));
@@ -1212,7 +1212,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = pane->FindPaneByName("ico_mapjump", 1);
-        pane2->AppendChild((nw4r::lyt::Pane*)picture);
+        pane2->AppendChild(picture);
     }
 }
 
@@ -1305,7 +1305,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x10, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = pane->FindPaneByName("ico_mine", 1);
-        pane2->AppendChild((nw4r::lyt::Pane*)picture);
+        pane2->AppendChild(picture);
     }
 }
 
@@ -1398,7 +1398,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0xC, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = pane->FindPaneByName("ico_shop", 1);
-        pane2->AppendChild((nw4r::lyt::Pane*)picture);
+        pane2->AppendChild(picture);
     }
 }
 
@@ -1493,7 +1493,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
 
         nw4r::lyt::Pane* pane2 = pane->FindPaneByName("ico_elevator", 1);
-        pane2->AppendChild((nw4r::lyt::Pane*)picture);
+        pane2->AppendChild(picture);
     }
 }
 
@@ -1543,7 +1543,7 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
 
         sprintf(buf, "pic_npc_b%d", npc);
         nw4r::lyt::Pane* picture = CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
-        pane->FindPaneByName("ico_kizuna", 1)->AppendChild((nw4r::lyt::Pane*)picture);
+        pane->FindPaneByName("ico_kizuna", 1)->AppendChild(picture);
     }
 }
 
@@ -2008,7 +2008,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
 
             // Word-wise copy of the marker position so the projection reads
             // it back through frame slots like retail.
-            nw4r::math::VEC3 work = *(nw4r::math::VEC3*)&vec;
+            nw4r::math::VEC3 work = vec;
             f32 dz = (work.z / denom) * 1.5f;
             f32 dx = (work.x / denom) * 1.5f;
             work.x = pos.x + dx;
@@ -2063,7 +2063,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     mapPos.y = origin.y - dy;
     mapPos.z = 0.0f;
 
-    nw4r::lyt::Pane* picPane = (nw4r::lyt::Pane*)CreateMarkerPicture(2, 0.0f, 0.0f, -1, "pic_cam");
+    nw4r::lyt::Pane* picPane = CreateMarkerPicture(2, 0.0f, 0.0f, -1, "pic_cam");
 
     // Stand the camera picture on the holder's origin.
     nw4r::lyt::Size size = picPane->GetSize();
@@ -2133,7 +2133,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     mapPos.x = origin.x + dx;
     mapPos.y = origin.y - dy;
     mapPos.z = 0.0f;
-    nw4r::lyt::Pane* pic = (nw4r::lyt::Pane*)CreateMarkerPicture(1, mapPos.x, mapPos.y, -1, "pic_pc");
+    nw4r::lyt::Pane* pic = CreateMarkerPicture(1, mapPos.x, mapPos.y, -1, "pic_pc");
     pane->FindPaneByName("ico_pc", true)->AppendChild(pic);
 
     // Turn the marker to the player's facing.
@@ -2591,7 +2591,7 @@ void CFloorMap::Draw(nw4r::lyt::DrawInfo* drawInfo) {
             }
             if (!cond) {
                 s8 idx = (s8)p->mCursor.field_09;
-                if (*(u8*)((u8*)p + idx * 0x30C + 0x514)) {
+                if (*((u8*)p + idx * 0x30C + 0x514)) {
                     if (p->mCursor.mLandCur.mpLayout && p->mCursor.mLandCur.mVisible)
                         drawLayout(p->mCursor.mLandCur.mpLayout, drawInfo, 0, 1);
                 }
@@ -3151,7 +3151,7 @@ void CFloorMap::SetPaneFlag(u32 arg2) {
         ptr->GetRootPane()->FindPaneByName(
         "nul_arw00", 1);
     {
-        *(u8*)((u8*)result + 0xBB) = (*(u8*)((u8*)result + 0xBB) & 0xFE) | (u8)arg2;
+        *((u8*)result + 0xBB) = (*((u8*)result + 0xBB) & 0xFE) | (u8)arg2;
     }
 }
 

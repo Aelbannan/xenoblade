@@ -372,11 +372,11 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
     // (retail keeps it in f1 across the waveform dispatch).
     if (self->splineMethod == 1) {
         VecMath_CatmullRom((f32*)&self->baseX, (CfCamEventElem*)&self->elems[prev],
-                      (CfCamEventElem*)eCur, (CfCamEventElem*)eMid,
+                      eCur, eMid,
                       (CfCamEventElem*)&self->elems[next], t);
     } else if (self->splineMethod == 0 || self->splineMethod == 2) {
-        VecMath_LerpVec((f32*)&self->baseX, (CfCamEventElem*)eCur,
-                      (CfCamEventElem*)eMid, t);
+        VecMath_LerpVec((f32*)&self->baseX, eCur,
+                      eMid, t);
     }
     }
 
@@ -2606,7 +2606,7 @@ void CamEvtProgramEventCam(int idx) {
             // with them at table index 1.
             CamEventVecSrc snap;
             slotSnapRaw(snap, slot0);
-            m->dispatchState(0, 1, (CamEventVecSrc*)&snap, 0);
+            m->dispatchState(0, 1, &snap, 0);
         }
         angle = getColH(mgr, "startFrame", idx);
     }
@@ -2721,7 +2721,7 @@ void CamEvtProgramEventCam(int idx) {
             // Feed the freshly blended vectors into the pose solver.
             CamEventVecSrc snap;
             slotSnapRaw(snap, slot0);
-            m->dispatchState((u16)angle, 4, (CamEventVecSrc*)&snap, 0);
+            m->dispatchState((u16)angle, 4, &snap, 0);
         }
     } else {
         cf::CfGameManager::isEffectReady((u32)(u16)angle,

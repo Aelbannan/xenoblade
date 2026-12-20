@@ -332,7 +332,7 @@ void CSaveLoad::update() {
         break;
     case SAVE_LOAD_STATE_6:
         // Second window finished: drop back to the selection state
-        if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive() != 0) {
+        if ((&mSysWinD4)->isActive() != 0) {
             mState = SAVE_LOAD_STATE_3;
         }
         break;
@@ -355,9 +355,9 @@ void CSaveLoad::update() {
     mLayout->Animate(0);
     mCur.update();
     mScrollBar.UpdateDispatch();
-    reinterpret_cast<CSysWin*>(&mSysWin98)->dispatchPhase();
+    (&mSysWin98)->dispatchPhase();
     mCur40.Update();
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->dispatchPhase();
+    (&mSysWinD4)->dispatchPhase();
     mSub.update();
 }
 
@@ -369,14 +369,14 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
     mScrollBar.draw(drawInfo);
 
     // Cursor pane is only drawn while both windows are idle
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() == 0 && reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() == 0 &&
+    if ((&mSysWin98)->isOpened() == 0 && (&mSysWinD4)->isOpened() == 0 &&
         mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_5) {
         mCur.draw(drawInfo);
     }
 
-    reinterpret_cast<CSysWin*>(&mSysWin98)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+    (&mSysWin98)->drawLayout(drawInfo);
     mCur40.DrawLayout(drawInfo);
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+    (&mSysWinD4)->drawLayout(drawInfo);
 
     if (mSub.mLayout != nullptr) {
         drawLayout(mSub.mLayout, drawInfo, 0, 1);
@@ -414,9 +414,9 @@ void CSaveLoad::reset() {
     
     mCur.destroy();
     mScrollBar.Teardown();
-    reinterpret_cast<CSysWin*>(&mSysWin98)->termLayout();
+    (&mSysWin98)->termLayout();
     mCur40.cleanup();
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->termLayout();
+    (&mSysWinD4)->termLayout();
     mSub.destroy();
     mMemRegion.deleteRegion();
     gCSaveLoadInstance = nullptr;
@@ -424,8 +424,8 @@ void CSaveLoad::reset() {
 
 int CSaveLoad::isReady() {
     if (!mScrollBar.isVisible()) return 0;
-    if (!reinterpret_cast<CSysWin*>(&mSysWin98)->isReady()) return 0;
-    if (!reinterpret_cast<CSysWin*>(&mSysWinD4)->isReady()) return 0;
+    if (!(&mSysWin98)->isReady()) return 0;
+    if (!(&mSysWinD4)->isReady()) return 0;
     if (!mData.isReady()) return 0;
     if (mSub.mShown != 0) return 0;
     return mReady;
@@ -437,8 +437,8 @@ int CSaveLoad::getIdle() { return mIdle; }
 // or mSub.mShown if both windows are idle
 int CSaveLoad::isBusy() {
     if (mState != SAVE_LOAD_STATE_3) return 1;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return 1;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return 1;
+    if ((&mSysWin98)->isOpened() != 0) return 1;
+    if ((&mSysWinD4)->isOpened() != 0) return 1;
     return mSub.mShown;
 }
 
@@ -478,11 +478,11 @@ void CSaveLoad::close() {
 // Decrements cursor position with wrap-around logic for both rows and columns.
 void CSaveLoad::curUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
+    if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
+    if ((&mSysWin98)->isOpened() != 0) {
+        if ((&mSysWin98)->isActive() == 0) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
         u8 val = mConfirmCursor - 1;
@@ -534,11 +534,11 @@ normalPath:
 // Increments cursor position with wrap-around logic.
 void CSaveLoad::curDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
+    if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
+    if ((&mSysWin98)->isOpened() != 0) {
+        if ((&mSysWin98)->isActive() == 0) return;
         
         u8 val = mConfirmCursor + 1;
         mConfirmCursor = val;
@@ -587,8 +587,8 @@ updatePath:
 // with underflow handling. Otherwise reset cursor to 0.
 void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
+    if ((&mSysWin98)->isOpened() != 0) return;
+    if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if ((s32)gSaveSlotCount >= 3) {
@@ -616,8 +616,8 @@ void CSaveLoad::pageUp() {
 // Page-down / advance the save-slot cursor by one entry (wraps every 3 rows).
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
+    if ((&mSysWin98)->isOpened() != 0) return;
+    if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if ((s32)gSaveSlotCount >= 3) {
@@ -656,24 +656,24 @@ void CSaveLoad::confirm() {
     char* s2;
     char* s3;
 
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() != 0) {
+    if ((&mSysWin98)->isOpened() != 0) {
+        if ((&mSysWin98)->isActive() != 0) {
             if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
                 playUISound(6);
                 mDeleteMode = 0;
             }
-            reinterpret_cast<CSysWin*>(&mSysWin98)->advancePhase3();
+            (&mSysWin98)->advancePhase3();
             mCur40.SetVisible(0);
             mState = SAVE_LOAD_STATE_7;
         }
         return;
     }
 
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive() != 0) {
-            reinterpret_cast<CSysWin*>(&mSysWinD4)->advancePhase3();
+    if ((&mSysWinD4)->isOpened() != 0) {
+        if ((&mSysWinD4)->isActive() != 0) {
+            (&mSysWinD4)->advancePhase3();
             mState = SAVE_LOAD_STATE_9;
             if (mDeleteMode != 0) {
                 mDeleteMode = 0;
@@ -688,28 +688,28 @@ void CSaveLoad::confirm() {
     if (mData.getSlot(mCursorRow) == 0) goto noCursor;
 
     if (mLoadMode != 0) {
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x43);
-        s2 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x44);
-        s3 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x45);
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
+        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
+        s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
         goto common;
     }
 
-    s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x33);
-    s2 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x34);
-    s3 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x35);
+    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
+    s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
+    s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
     goto common;
 
 noCursor:
     if (mLoadMode != 0) return;
-    s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x38);
-    s2 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x39);
-    s3 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
+    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
+    s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
+    s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
 
 common:
-    reinterpret_cast<CSysWin*>(&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-    reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
-    reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
+    (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+    (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
+    (&mSysWin98)->applyKind(0);
+    (&mSysWin98)->openPhase1();
     mConfirmCursor = 1;
     mState = SAVE_LOAD_STATE_6;
     playUISound(3);
@@ -718,10 +718,10 @@ common:
 // Handle window close event: if the first syswin is active and ready,
 // close it, reset the sub-object state, and update status fields
 void CSaveLoad::cancel() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() == 0) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
+    if ((&mSysWin98)->isOpened() == 0) return;
+    if ((&mSysWin98)->isActive() == 0) return;
 
-    reinterpret_cast<CSysWin*>(&mSysWin98)->advancePhase3();
+    (&mSysWin98)->advancePhase3();
     mCur40.SetVisible(0);
 
     mState = SAVE_LOAD_STATE_7;
@@ -734,18 +734,18 @@ int CSaveLoad::getDone() { return mDone; }
 // Open the delete-confirm window for the selected slot.
 void CSaveLoad::openDel() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return;
+    if ((&mSysWin98)->isOpened() != 0) return;
+    if ((&mSysWinD4)->isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     if (mData.getSlot(mCursorRow) == 0) return;
 
     char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
     char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
     char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
-    reinterpret_cast<CSysWin*>(&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-    reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
-    reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
+    (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+    (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
+    (&mSysWin98)->applyKind(0);
+    (&mSysWin98)->openPhase1();
     mConfirmCursor = 1;
     mDeleteMode = 1;
     mState = SAVE_LOAD_STATE_6;
@@ -759,8 +759,8 @@ void CSaveLoad::openDel() {
 // 0x6B = ready (has cursor, mLoadMode != 0) - CSLData::getSlot returns > 0
 u8 CSaveLoad::getHelpKind() {
     if (mState != SAVE_LOAD_STATE_3) return 0;
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) return 0;
-    if (reinterpret_cast<CSysWin*>(&mSysWinD4)->isOpened() != 0) return 0;
+    if ((&mSysWin98)->isOpened() != 0) return 0;
+    if ((&mSysWinD4)->isOpened() != 0) return 0;
     if (mSub.mShown != 0) return 0;
 
     u8 kind;
@@ -807,7 +807,7 @@ void CSaveLoad::tickCloseA() {
 }
 
 void CSaveLoad::tickConf() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() != 0) {
+    if ((&mSysWin98)->isActive() != 0) {
         mState = SAVE_LOAD_STATE_3;
         mCur40.SetVisible(1);
         refresh();
@@ -817,7 +817,7 @@ void CSaveLoad::tickConf() {
 // Handle save/load operation execution (state 5).
 // Checks window state, cursor status, and dispatches to delete/load/save logic.
 void CSaveLoad::execOp() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isActive() == 0) return;
+    if ((&mSysWin98)->isActive() == 0) return;
 
     mState = SAVE_LOAD_STATE_3;
     if ((s8)mConfirmCursor != 0) return;
@@ -830,7 +830,7 @@ void CSaveLoad::execOp() {
         DevFile_SetByteA9(0);
         CLibHbm::setHbmStopFlag(true);
 
-        char* msgText = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x52);
+        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x52);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -840,7 +840,7 @@ void CSaveLoad::execOp() {
         gSaveLoadOperation = 0;
     } else if (mLoadMode != 0) {
         // Load path
-        char* msgText = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x46);
+        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x46);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -865,7 +865,7 @@ void CSaveLoad::execOp() {
         DevFile_SetByteA9(0);
         CLibHbm::setHbmStopFlag(true);
 
-        char* msgText = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x36);
+        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x36);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -879,7 +879,7 @@ void CSaveLoad::execOp() {
 }
 
 void CSaveLoad::finish() {
-    if (!reinterpret_cast<CSysWin*>(&mSysWinD4)->isActive()) return;
+    if (!(&mSysWinD4)->isActive()) return;
 
     if (mLoadMode == 0) goto setError3;
     if (mField12D == 0) goto setError3;
@@ -933,21 +933,21 @@ void CSaveLoad::tickWindow() {
         if (val == 2) goto win55;
         goto clear12E;
 win54:
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
+        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+        (&mSysWinD4)->applyKind(1);
+        (&mSysWinD4)->openPhase1();
         goto clear12E;
 win55:
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
+        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+        (&mSysWinD4)->applyKind(1);
+        (&mSysWinD4)->openPhase1();
         goto clear12E;
 threeString:
         // 3-string path: update syswin 0x98 with strings
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x56);
-        s2 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x59);
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
+        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
         // Statement-form selection keeps MWCC branchy (cmpi/li/beq/li), matching retail
         int msgIdx;
         if (mLoadMode != 0)
@@ -955,12 +955,12 @@ threeString:
         else
             msgIdx = 0x57;
         // Single call site
-        s3 = (char*)BdatTouchStringCell("MNU_sysmes", "name",
+        s3 = BdatTouchStringCell("MNU_sysmes", "name",
                                   msgIdx);
-        reinterpret_cast<CSysWin*>(&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        reinterpret_cast<CSysWin*>(&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-        reinterpret_cast<CSysWin*>(&mSysWin98)->applyKind(0);
-        reinterpret_cast<CSysWin*>(&mSysWin98)->openPhase1();
+        (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+        (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
+        (&mSysWin98)->applyKind(0);
+        (&mSysWin98)->openPhase1();
         mConfirmCursor = 1;
         mDeleteMode = 1;
         mState = SAVE_LOAD_STATE_6;
@@ -973,19 +973,19 @@ clear12E:
         CWorkSystem::setSaveLoadInvalidReset(false);
         DevFile_SetByteA9(1);
         CLibHbm::setHbmStopFlag(false);
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
+        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+        (&mSysWinD4)->applyKind(1);
+        (&mSysWinD4)->openPhase1();
         playUISound(0x7A);
         return;
     }
 
     if (mLoadMode != 0) {
-        s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x47);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
+        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+        (&mSysWinD4)->applyKind(1);
+        (&mSysWinD4)->openPhase1();
         gSelectedSaveSlot = (u32)(s8)mCursorRow;
         mField12D = 1;
         playUISound(0x28);
@@ -999,10 +999,10 @@ clear12E:
     CWorkSystem::setSaveLoadInvalidReset(false);
     DevFile_SetByteA9(1);
     CLibHbm::setHbmStopFlag(false);
-    s1 = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x37);
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->applyKind(1);
-    reinterpret_cast<CSysWin*>(&mSysWinD4)->openPhase1();
+    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
+    (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
+    (&mSysWinD4)->applyKind(1);
+    (&mSysWinD4)->openPhase1();
     gSelectedSaveSlot = (u32)(s8)mCursorRow;
     playUISound(0x28);
 }
@@ -1030,10 +1030,10 @@ void CSaveLoad::enAnimB() {
 
 // Refresh cursor/button display state for the save/load screen.
 void CSaveLoad::refresh() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin98)->isOpened() != 0) {
+    if ((&mSysWin98)->isOpened() != 0) {
         // Window open: refresh the L/R button highlight on the cursor object
         char btnBuf[0xC];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(btnBuf), reinterpret_cast<CSysWin*>(&mSysWin98), mConfirmCursor);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(btnBuf), &mSysWin98, mConfirmCursor);
         mCur40.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(btnBuf));
     } else {
         char numBuf[0x18];
@@ -1053,10 +1053,10 @@ void CSaveLoad::refresh() {
 // Gets localized strings, sets up text elements, buttons, and scrollbar
 // for each save slot based on slot data (or empty if no data).
 void CSaveLoad::renderSlots() {
-    char* str4a = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
-    char* str4b = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
-    char* str4c = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
-    char* str4d = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
+    char* str4a = BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
+    char* str4b = BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
+    char* str4c = BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
+    char* str4d = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
 
     // Retail calls getLanguage separately for each flag.
     u32 isJapanese = (CDeviceSC::getLanguage() == 0);
@@ -1203,7 +1203,7 @@ void CSaveLoad::renderSlots() {
                         setPaneVisible(pane, 1u);
                     }
                     // Look up the award icon texture and attach it
-                    char* iconName = (char*)MakeTplNameSysFile(
+                    char* iconName = MakeTplNameSysFile(
                         (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", (u8)rec));
                     void* awardRes =
                         ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
@@ -1225,13 +1225,13 @@ void CSaveLoad::renderSlots() {
             char* slotIndicator;
             // NOTE: retail reloads the +0x66 class byte for each test (no cached local).
             if (slotData->mClassFlag != 0) {
-                slotIndicator = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x53);
+                slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x53);
             } else {
                 slotIndicator = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u16)charResult);
             }
 
             if (slotData->mClassIndex != 0 && charResult == 1) {
-                slotIndicator = (char*)BdatTouchStringCell("MNU_sysmes", "name", 0x30);
+                slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x30);
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);

@@ -553,7 +553,7 @@ void CfSoundSlot::updateSlot() {
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&tmp,
                                 (nw4r::math::VEC3*)&slot->field_0x08,
                                 (nw4r::math::VEC3*)&cam->mTransform.mPrevPos);
-            diff = *(CfSoundPos3*)&tmp;
+            diff = tmp;
             f32 distSq = tmp.x * tmp.x + tmp.z * tmp.z;
             f32 len = nw4r::math::FSqrt(distSq);
             if (len >= slot->field_0x18 ||

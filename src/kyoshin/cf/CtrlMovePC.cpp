@@ -806,19 +806,19 @@ void cf::CtrlMovePC::func_8019A9C4() {
     int condC = 1;   // r31
     {
         u32 q;
-        q = *(u32*)objW->CActorState::unk4->getStateData();
+        q = *objW->CActorState::unk4->getStateData();
         int hit10a = testActorStatus(objW, (int*)&q, 0xa);
         if (hit10a == 0) {
-            q = *(u32*)objW->CActorState::unk4->getStateData();
+            q = *objW->CActorState::unk4->getStateData();
             if (testActorStatus(objW, (int*)&q, 0x9) != 0) {
                 condC = 0;
             }
         }
-        q = *(u32*)objW->CActorState::unk4->getStateData();
+        q = *objW->CActorState::unk4->getStateData();
         if (testActorStatus(objW, (int*)&q, 0x1a) != 0) {
             condA = 0;
         } else {
-            q = *(u32*)objW->CActorState::unk4->getStateData();
+            q = *objW->CActorState::unk4->getStateData();
             if (testActorStatus(objW, (int*)&q, 0x19) == 0 && condC != 0) {
                 condB = 1;
             }
@@ -2075,8 +2075,8 @@ int cf::CtrlMovePC::updateReposition() {
     mArr124[1] = 0;
     mArr124[0] = 0;
     mArr124[17] = 30;
-    mVecA8 = *(ml::CVec3*)&goal;
-    mVecD8 = *(ml::CVec3*)&goal;
+    mVecA8 = goal;
+    mVecD8 = goal;
 
     // Reset the embedded move object: query handle, apply facing angle and
     // state, then clear the move-sub velocity.

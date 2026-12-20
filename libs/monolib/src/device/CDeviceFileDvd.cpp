@@ -235,7 +235,7 @@ void CDeviceFileDvd::cancelCurrent() {
     } else if (*(s32*)(job + 0x50) != 0x44) {
         job = 0;
     }
-    if (*(u8*)((u8*)CDeviceFileDvd::spInstance + 0x1D0) != 0) {
+    if (*((u8*)CDeviceFileDvd::spInstance + 0x1D0) != 0) {
         DVDClose(reinterpret_cast<DVDFileInfo*>(job + 0x214));
     }
     CDeviceFile::removeFileJob(reinterpret_cast<CDeviceFileJob*>(job));

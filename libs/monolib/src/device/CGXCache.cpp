@@ -1274,7 +1274,7 @@ void CGXCache::resetGXFull() {
     GXSetDispCopyGamma(cache->unk50C);
 
     // cmd 3 payload word is the clear z value; cmd 2 payload is the color.
-    zTex = *(u32*)unk4.getCmdPayload(3);
+    zTex = *unk4.getCmdPayload(3);
     pCol = (ml::CCol4*)unk4.getCmdPayload(2);
     gxCol.r = (u8)(255.0f * pCol->r);
     gxCol.g = (u8)(255.0f * pCol->g);
@@ -1296,7 +1296,7 @@ void CGXCache::resetGXFull() {
     *(u32*)&cache->rect4B0[2] = *(u32*)&stack4A8[2];
     // Ternary between identical forms of the same address reproduces
     // retail's addic./bne/addi artifact.
-    stackScissor = stack4A8 ? (s16*)&stack4A8[0] : stack4A8;
+    stackScissor = stack4A8 ? (&stack4A8[0]) : stack4A8;
 
     deltaPair[0] = cache->rect4A8[0] - cache->rect4B0[0];
     deltaPair[1] = cache->rect4A8[1] - cache->rect4B0[1];

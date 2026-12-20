@@ -87,7 +87,7 @@ bool CViewFrame::render() {
         bool expand = false;
         CView* owner = mOwner;
         CView* view = owner->mFrame.mOwner;
-        ml::CRect16* r = (ml::CRect16*)&rect;
+        ml::CRect16* r = &rect;
         // Direct stores keep the 0x230/232/1c8/1ca read order.
         r->mPos.x = view->mFrame.mContentX;
         r->mPos.y = view->mFrame.mContentY;

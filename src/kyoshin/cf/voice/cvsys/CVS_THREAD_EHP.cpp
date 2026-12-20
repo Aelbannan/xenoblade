@@ -356,7 +356,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
     // yields the category value used by the testActorStatus gate.
     cf::CObjectState* subobj = static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4);
-    u32 value = *(u32*)subobj->getStateData();
+    u32 value = *subobj->getStateData();
     if (testActorStatus(handle, &value, 0x803) == 0) {
         return NULL;
     }
@@ -406,12 +406,12 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     // Walk the enemy list; items are the actors' CfObjectMove bases.
     list = getReslistB48();
     for (it = list->begin(); it != list->end(); ++it) {
-        handle = (cf::CfObjectActor*)static_cast<cf::CfObjectActor*>(*it);
+        handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->CActorParam_isBattleLocked() == 0) {
             // Category check through the actor's +0x04 Move sub-object
             // (CObjectState::getStateData, +0x30).
             cf::CObjectState* subobj = static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4);
-            u32 value = *(u32*)subobj->getStateData();
+            u32 value = *subobj->getStateData();
             if (testActorStatus(handle, &value, 0x803) != 0) {
                 played = 1;
                 break;

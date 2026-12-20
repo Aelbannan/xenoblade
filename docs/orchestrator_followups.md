@@ -6478,3 +6478,11 @@ compiles byte-exact. Land it together with the unified shake-state type
   CTaskGameCf.cpp include code_80135FDC_State.hpp).
 - Reviewed raises: header void* rises where memberizing moved declarations into class headers (EffectNode,
   EffectScene, CArtsParam.hpp); ScnData_Fwd* keep retail's unused r3 slot as void*.
+
+## 2026-12-20 — pointer identity casts (RC1)
+
+- New tool `tools/coop/faithful/redundant_casts.py`: clang-tidy `readability-redundant-casting` over
+  compile_commands.json, applying only pointer-typed fixes (scalar identity casts can change MWCC codegen and are
+  never applied). 783 casts removed in TUs no helper owned this round; gate PASS.
+- One exception found: `*(u32*)&gmGameFlags` in CHelpManager (isHelpPopupReady/updateHelpManager) is load-bearing
+  (✓ -> ✗ without it); kept. Treat `*(T*)&global` puns as suspect when the gate rejects.

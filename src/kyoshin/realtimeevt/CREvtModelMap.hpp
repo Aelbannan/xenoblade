@@ -44,14 +44,7 @@ struct CREvtModelMapNameInfo {
 // Self dispatch now via CREvtModel virtuals (setVisible/onEvent/reset)
 // on the real class tree.
 
-// Creature-list node (circular list whose head lives at CfGameManager +0x04):
-// link at +0x00, creature object at +0x08 (real vtable has 0x158/0x160).
 #include "kyoshin/cf/CfGimmick.hpp"
-struct CCreatureNode {
-    CCreatureNode* next;   // +0x00
-    u8 _pad[4];            // +0x04
-    void* obj;      // +0x08
-};
 
 // Emote model is a CScnItemModel (real owner of 0xB4 vfuncB4 and +0x7A8
 // flags7A8).

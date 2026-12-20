@@ -50,9 +50,6 @@ struct CMenuPauseTexObj {
 // func_800853C8 is declared as a non-static member in CfGameManager.hpp;
 // the call needs that declaration fixed first. The other imports that used
 // to sit here were unused; the live calls use their real headers.
-extern "C" {
-    void func_800853C8__Q22cf13CfGameManagerFv();
-}
 
 CMenuPause::~CMenuPause() {}
 
@@ -280,7 +277,7 @@ void Pause_HandleExitInput(CMenuPause* p) {
     }
     if (first) {
         MenuStateClear64064();
-        func_800853C8__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::func_800853C8();
         CfSoundMan_PlayRequest(0, 3, 0, 0.6f);
         CfSoundMan_PlayRequest(0, 0xe, 0, 0.6f);
         p->mState = 3;

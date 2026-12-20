@@ -49,7 +49,6 @@ extern const float lbl_eu_80665FEC;
 
 // Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
 class CVirtualLightObj2;
-extern "C" unsigned int getControllerWordA3BC__Q22cf13CfGameManagerFv();
 void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* ctrl, int flag);
 void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* ctrl, int flag);
 void scnLgtBindLightArg(CScnEnvLgtCtrlResList* ctrl, void* arg);

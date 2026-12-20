@@ -102,7 +102,6 @@ VMArg* vmArrayGet(VMThread* pThread, VMArg* pArray, int index);
 // placeholder signatures).
 void* Bdat_GetTable_AA34(void);
 unsigned int UIWin_GetTimer();
-bool isPlayerInEventRange__Q22cf13CfGameManagerFv(int arg);
 
 #ifdef __cplusplus
 }

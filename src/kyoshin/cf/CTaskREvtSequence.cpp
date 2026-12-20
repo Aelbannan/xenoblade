@@ -31,6 +31,8 @@
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 // CfGameManager::func_80086B5C (static) is called by EvtSeqPublishIdHalfwords.
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 // CDeviceFile::readFile (static) is called by EvtSeqBeginFileRead.
 #include "monolib/device/CDeviceFile.hpp"
 // CDeviceVI::getTargetFramerate (static) is called by EvtSeqUpdateRealtimeEvents.
@@ -882,35 +884,20 @@ void cf::CTaskREvtSequence::StartSequence() {
     // The container base is node->field_0x8 - 0x3E9C (null maps to 0, so the
     // retail still dispatches through the fixed 0x3E9C page).
     {
-        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
-        UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
-            u8* p = node->field_0x8 ? reinterpret_cast<u8*>(node->field_0x8) -
-                                          0x3E9C
-                                    : 0;
-            EvtSeqResetObj* o =
-                reinterpret_cast<EvtSeqResetObj*>(p + 0x3E9C);
-            o->vf_0x158(0);
-            o->vf_0x1C0(0);
-            EvtSeqFlagsObj* flg =
-                reinterpret_cast<EvtSeqFlagsObj*>(p + 0x3F34 - 0x3E9C);
-            if (flg != 0) {
-                flg->vf_0x84(1);
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+            actor->setPointEnabled(0);
+            actor->CfObjectModel_setModelVisible(0);
+            if (actor->mSubObj98 != 0) {
+                actor->mSubObj98->vfunc84(1);
             }
-            node = node->field_0x0;
         }
     }
     {
-        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList());
-        UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList())->field_0x4) {
-            u8* p = node->field_0x8 ? reinterpret_cast<u8*>(node->field_0x8) -
-                                          0x3E9C
-                                    : 0;
-            EvtSeqResetObj* o =
-                reinterpret_cast<EvtSeqResetObj*>(p + 0x3E9C);
-            o->vf_0x158(0);
-            node = node->field_0x0;
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
+             it != cf::CfGameManager::getGimmickList()->end(); it++) {
+            static_cast<cf::CfObjectActor*>(*it)->setPointEnabled(0);
         }
     }
     // Ready scan over the realtime-event list from the camera slot on: any
@@ -943,16 +930,12 @@ void cf::CTaskREvtSequence::StartSequence() {
         if (flag == 0) {
             // Nothing armed: stop the tasks on the third manager's object
             // list, then reset the minimap system.
-            EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity());
-            UnkNode4594* node = mgr->field_0x4->field_0x0;
-            while (node !=
-                   reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity())->field_0x4) {
-                EvtSeqB10Node* n =
-                    reinterpret_cast<EvtSeqB10Node*>(node->field_0x8);
-                if (n->field_0x98 != 0) {
-                    n->field_0x98->vf_0x80(1);
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
+                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+                cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
+                if (model->mSubObj98 != 0) {
+                    model->mSubObj98->vfunc80(1);
                 }
-                node = node->field_0x0;
             }
             cf::CfMapEffectManager::setPointEnabled(0);
         }
@@ -1663,47 +1646,33 @@ void cf::CTaskREvtSequence::StopSequence() {
     // object list. Container base is node->field_0x8 - 0x3E9C (null maps to
     // 0 so dispatch still happens through the fixed page).
     {
-        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
-        UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
-            u8* p = node->field_0x8
-                        ? reinterpret_cast<u8*>(node->field_0x8) - 0x3E9C
-                        : 0;
-            // Retail recomputes the object address from the container base
-            // before each dispatch - keep these as temporaries, not locals.
-            reinterpret_cast<EvtSeqResetObj*>(p + 0x3E9C)->vf_0x158(1);
-            reinterpret_cast<EvtSeqResetObj*>(p + 0x3E9C)->vf_0x1C0(1);
-            EvtSeqFlagsObj* flg = reinterpret_cast<EvtSeqFlagsObj*>(p + 0x3F34);
-            if (flg != 0) {
-                reinterpret_cast<EvtSeqFlagsObj*>(p + 0x3F34)->vf_0x84(0);
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+            actor->setPointEnabled(1);
+            actor->CfObjectModel_setModelVisible(1);
+            if (actor->mSubObj98 != 0) {
+                actor->mSubObj98->vfunc84(0);
             }
-            node = node->field_0x0;
         }
     }
     // Walk 2: single-step reset over the second manager object list.
     {
-        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList());
-        UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickList())->field_0x4) {
-            u8* p = node->field_0x8
-                        ? reinterpret_cast<u8*>(node->field_0x8) - 0x3E9C
-                        : 0;
-            reinterpret_cast<EvtSeqResetObj*>(p + 0x3E9C)->vf_0x158(1);
-            node = node->field_0x0;
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickList()->begin();
+             it != cf::CfGameManager::getGimmickList()->end(); it++) {
+            static_cast<cf::CfObjectActor*>(*it)->setPointEnabled(1);
         }
     }
     // Stop the tasks on the third list unless presentation mode is armed and
     // the shared event state has bit 16 set.
     if ((gmPauseFlags & 0x01000000) != 0 ||
         (spEvtSeqState->field_0x5C & 0x00010000) == 0) {
-        EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity());
-        UnkNode4594* node = mgr->field_0x4->field_0x0;
-        while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::spawnGimmickEntity())->field_0x4) {
-            EvtSeqB10Node* n = reinterpret_cast<EvtSeqB10Node*>(node->field_0x8);
-            if (n->field_0x98 != 0) {
-                n->field_0x98->vf_0x80(0);
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
+             it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
+            cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
+            if (model->mSubObj98 != 0) {
+                model->mSubObj98->vfunc80(0);
             }
-            node = node->field_0x0;
         }
         cf::CfMapEffectManager::setPointEnabled(1);
     }
@@ -2576,32 +2545,25 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     u32 a0, a1, a2, a3;
     Tok_Unpack(resId, &a0, &a1, &a2, &a3);
     u32 b0, b1, b2, b3;
-    EvtSeqObjList* mgr = reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead());
-    UnkNode4594* node = mgr->field_0x4->field_0x0;
-    while (node != reinterpret_cast<EvtSeqObjList*>(cf::CfGameManager::getGimmickListHead())->field_0x4) {
-        UnkContainer4594* container = (UnkContainer4594*)node->field_0x8;
-        if (container != 0) {
-            u8* cbytes = (u8*)container;
-            cbytes -= 0x3E9C;
-            container = (UnkContainer4594*)cbytes;
-        }
-        UnkObj4594* obj = container->field_0x4594;
-        if (obj != 0) {
-            u32 packed = Tok_ParseFile(obj->vf_0x18());
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+        CScnItemModel* part = actor->mField6F8[0];
+        if (part != 0) {
+            u32 packed = Tok_ParseFile(part->getName());
             Tok_Unpack(packed, &b0, &b1, &b2, &b3);
             if (b1 / 10 == a1 / 10) {
                 return packed;
             }
         }
-        obj = container->field_0x4598;
-        if (obj != 0) {
-            u32 packed = Tok_ParseFile(obj->vf_0x18());
+        part = actor->mField6F8[1];
+        if (part != 0) {
+            u32 packed = Tok_ParseFile(part->getName());
             Tok_Unpack(packed, &b0, &b1, &b2, &b3);
             if (b1 / 10 == a1 / 10) {
                 return packed;
             }
         }
-        node = node->field_0x0;
     }
     // Reuse the b outputs so the frame matches retail (one shared out-buffer
     // for both post-walk unpacks).

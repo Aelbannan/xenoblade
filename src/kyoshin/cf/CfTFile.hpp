@@ -84,8 +84,6 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
 void* Bdat_GetTable_AA34();
 
-u32 getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
-u32 getGlobalPtr640A8__Q22cf13CfGameManagerFv();
 }
 class CScn;
 CScn* CfRes_getScene();

@@ -923,7 +923,6 @@ extern const float lbl_eu_806669DC;
 #include "monolib/math/CVec3.hpp"
 
 // CfGameManager imports (retail mangled names).
-extern "C" u32 isPlayerInEventRange__Q22cf13CfGameManagerFv(void* gm);
 // Imports used by func_800B7AF0.
 extern "C" void func_800ABB9C(void* out, void* item);
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);

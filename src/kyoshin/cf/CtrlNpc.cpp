@@ -980,7 +980,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc) {
     u16 first;
     u16 second;
     cf::CfGameManager::getClockTime(&first, &second);
-    clearControllerState__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::clearControllerState();
     u32 tick = cf::CfGameManager::getFieldD90Value();
 
     if (second < npc->mWindowBegin || second >= npc->mWindowEnd)
@@ -1206,7 +1206,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* npc) {
         npc->mActC6.mPending = 0;
     }
 
-    u32 frames = clearControllerState__Q22cf13CfGameManagerFv();
+    u32 frames = cf::CfGameManager::clearControllerState();
     f32 cap = (f32)(f64)frames;
     if (!(cap > 8.0f)) {
         cap = (f32)(f64)frames;
@@ -1317,7 +1317,7 @@ void CtrlNpcRestartTimerGated(cf::CtrlNpc* npc) {
     u16 id;
     u16 dummy;
     cf::CfGameManager::getClockTime(&id, &dummy);
-    clearControllerState__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::clearControllerState();
     if (id < npc->mWindowBegin || id >= npc->mWindowEnd) {
         npc->mBusyState = 0;
         CtrlNpcRestartMoveTimer(npc);

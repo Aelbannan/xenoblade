@@ -256,7 +256,7 @@ public:
     static void stubEmptyC(int flag);
     // Retail callers pass (0x1000, 0/1); the body is empty.
     static void stubEmptyD(int flag, int enable);
-    void stubEmptyE();
+    static void stubEmptyE(u32 mask);
     // Debug-flag gate (retail returns 0); callers pass a flag mask (8, 0x800).
     static void* getNullPtrC(u32 mask);
     static void processEffectList();
@@ -333,7 +333,7 @@ public:
     static u32 playerHasSkillId(int playerIndex, u32 id);
     static s32 sumPlayerSkillValues(int playerIndex, int id);
     static bool isPlayerReadyForEvent(int playerIndex, bool requireFlag);
-    static bool isPlayerInEventRange();
+    static bool isPlayerInEventRange(int);
     static bool func_80083118(int playerIndex);
     u32 isStateFlag20Set();
     s32 getStateTimer532();
@@ -379,7 +379,7 @@ public:
 
     void clearPartyMaskFlag();
     static void loadPartyResources(u32 value);
-    void func_800853C8();
+    static void func_800853C8();
     static void func_8008566C(u32 mode, const ml::CCol4* color, u32 third);
     static u32 isFadeIdle();
     static int isSceneReadyForInput();
@@ -417,9 +417,9 @@ public:
     static bool isControllerReady();
     static u32 getControllerWordA33C();
     static u32 getControllerWordA37C();
-    void getControllerWordA3BC();
+    static int getControllerWordA3BC();
     static void resetControllerState(int speed);
-    void clearControllerState();
+    static u16 clearControllerState();
     static u32 getFieldD90Value();
     static u32 getCurrentSlotIndex();
     static void setInputMaskByAmount(float amount);

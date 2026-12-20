@@ -9,6 +9,7 @@
 #include <decomp.h>
 #include <math.h>
 #include <string.h>
+#include "kyoshin/cf/CfGameManager.hpp"
 
 // Owner definitions of the file-event / play-clock state (retail .sbss/.sdata).
 // The counter groups keep the retail symbol widths.
@@ -349,8 +350,8 @@ union CfTBdatCell {
 
 int CfT_GetClockTimeByMode(int mode) {
     Bdat_GetTable_AA34();
-    u32 bdat = getGlobalPtr640A8__Q22cf13CfGameManagerFv();
-    int row = (int)getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
+    u32 bdat = cf::CfGameManager::getGlobalPtr640A8();
+    int row = (int)cf::CfGameManager::getGlobalWord64184Dup();
     const char* pSec;
     const char* pMin;
     if (bdat != 0) {

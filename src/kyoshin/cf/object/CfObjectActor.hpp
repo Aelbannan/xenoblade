@@ -44,7 +44,6 @@ extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntr
 
 
 
-extern "C" void* getInstance__Q22cf13CfGameManagerFv(void);
 
 // Cumulative status/chain/arts damage multiplier (CBattleManager.cpp,
 // retail-unmangled). obj = attacker, target = defender, source = move record.

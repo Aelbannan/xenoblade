@@ -157,19 +157,6 @@ struct CActParamAnimGameOwner {
     u32 flags04;
 };
 
-// Game-manager list container returned by getGimmickListHead; the +0x4 word is the list head/sentinel walked by func_8005DB1C.
-struct CActParamAnimGameMgr {
-    u8 _00[4];
-    u32 head;  // +0x4
-};
-
-// Node of the manager list: +0x0 next pointer, +0x8 payload id fed to MapFx_ResolveOwner.
-struct CActParamAnimGameListNode {
-    u32 next;      // +0x0
-    u8 _04[4];
-    void* f08;     // +0x8
-};
-
 // Retail data symbols (global scope: variable names are not mangled).
 // const-qualified so MWCC treats the sdata2 loads as constants and schedules them at retail's hoisted position (see MWCC_CASES SDA-const hoist).
 extern const float lbl_eu_80666040;   // sdata2: 0.0f (field4F8 initializer)

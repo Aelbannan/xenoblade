@@ -6164,3 +6164,19 @@ compiles byte-exact. Land it together with the unified shake-state type
   arrays. The pool label is `@stringBase0` (0x36, data:string_table) and the strings are literals.
   Hexdiff's linked view drops the weak IWorkEvent/IScnRender RTTI names, so the pool lands at
   retail 0x80507C94 only with the corrected split start.
+
+## 2026-12-20 reslist iterators: empty default constructors; gimmick-list walks
+
+- `_reslist_iterator()` / `_reslist_const_iterator()` no longer null `mNode`. Retail
+  `CDeviceFontLayer::CDeviceFontLayer` never stores to +0x1E4 (the replay cursor), and
+  CodeWarrior MSL's list iterators also leave the node uninitialised. Whole-tree measurement
+  showed no other change.
+- `CDeviceFontLayer::mCurIt` is a `reslist<const LAYER_QUE*>::const_iterator`. replayQueue walks
+  the queue with a const_iterator, so the per-case payload reloads come from real source (the
+  `volatile` field of the duplicate `CDeviceFontLayerCmdNode` is gone).
+- The CfGameManager gimmick lists (`getGimmickListHead` / `getGimmickList` / `spawnGimmickEntity`,
+  all `reslist<cf::CfObject*>*`) are walked with iterators in CTaskREvtSequence, CActParamAnimGame,
+  CREvtModelPc and CREvtModelMap. The `node->obj - 0x3E9C` container is `cf::CfObjectActor` (CfObjectMove
+  base at +0x3E9C): +0x3F34 is `mSubObj98`, +0x3F28 is `unk8C_3`, and +0x4594/8 are `mField6F8[0/1]`.
+- The CtrlRemote `void_ptr` ceiling raise (6 to 8, MC4) is for the zlib `zalloc`/`zfree`
+  callbacks, whose `voidpf` signatures come from the real zlib API.

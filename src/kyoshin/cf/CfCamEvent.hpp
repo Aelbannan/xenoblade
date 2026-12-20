@@ -129,7 +129,6 @@ extern "C" void cfCam_andcUnk04(void* self, u32 mask);  // clears bits in the 0x
 u32 CfRes_getHeapHandle();
 
 // Per-frame update imports.
-extern "C" void stubEmptyE__Q22cf13CfGameManagerFv(u32);
 extern "C" void cfCam_nopVirtFloat(void* self, float f);
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
 extern "C" cf::CfObjectMove* func_800BBC0C(void*);

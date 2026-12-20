@@ -11,6 +11,7 @@
 #include <revolution/mtx/vec.h>
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"  // real owner of the +0x4C/+0xAC/+0xC4 link slots
@@ -1260,21 +1261,16 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
     CScnItemModel* obj = mModel;
     if (obj == 0 || obj->mParent != gmScene) return false;
 
-    CActParamAnimGameListNode* node;
     bool found = false;
-    CActParamAnimGameListNode* head =
-        (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head;
-    node = (CActParamAnimGameListNode*)head->next;
-    while (node !=
-           (CActParamAnimGameListNode*)((CActParamAnimGameMgr*)cf::CfGameManager::getGimmickListHead())->head) {
-        void* item = MapFx_ResolveOwner(node->f08);
-        f32 limit = ((cf::CActorParam*)item)->CActorParam_getHp();
-        f32 value = ((cf::CActorParam*)item)->CActorParam_getDamageScale();
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(*it);
+        f32 limit = actor->CActorParam_getHp();
+        f32 value = actor->CActorParam_getDamageScale();
         if (!(0.2f * value < limit)) {
             found = true;
             break;
         }
-        node = (CActParamAnimGameListNode*)node->next;
     }
     if (found) {
         ((void (*)(void*, u32))startAnimDual)(this, type);

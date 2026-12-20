@@ -141,7 +141,7 @@ void CfCamEvent::frameDriver() {
     u8 flagByte;
     u32 evtFlags;
 
-    stubEmptyE__Q22cf13CfGameManagerFv(0x2000);
+    cf::CfGameManager::stubEmptyE(0x2000);
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
     // the follow dispatch once and bail out.

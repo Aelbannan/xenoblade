@@ -131,12 +131,10 @@ CREvtModelMap::~CREvtModelMap()
         }
         CTaskLOD::enableLOD();
         if (mCreatureCount > 0) {
-            CCreatureNode* it;
             s32 i = 0;
-            for (it = ((CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr)->next;
-                 it != (CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr;
-                 it = it->next, i++) {
-                reinterpret_cast<cf::CfObject*>(it->obj)->setPointEnabled(mCreatureState[i] != 0);
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
+                 it != cf::CfGameManager::spawnGimmickEntity()->end(); it++, i++) {
+                (*it)->setPointEnabled(mCreatureState[i] != 0);
             }
         }
         sLoadingGuest = 0;
@@ -400,20 +398,17 @@ void CREvtModelMap::onEvent(u32 visible)
             cf::CfGameManager::getMapEffectManager();
             cf::CfMapEffectManager::setPointEnabled(visible);
         }
-        CCreatureNode* it;
         s32 i = 0;
-        CCreatureNode* head = (CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr;
-        it = head->next;
-        while (it != (CCreatureNode*)cf::CfGameManager::spawnGimmickEntity()->mStartNodePtr) {
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::spawnGimmickEntity()->begin();
+             it != cf::CfGameManager::spawnGimmickEntity()->end(); it++) {
             if (!visible) {
-                int v = reinterpret_cast<cf::CfObject*>(it->obj)->CfObject_checkSubReady();
+                int v = (*it)->CfObject_checkSubReady();
                 mCreatureState[i] = (u8)v;
                 mCreatureCount++;
-                reinterpret_cast<cf::CfObject*>(it->obj)->setPointEnabled(0);
+                (*it)->setPointEnabled(0);
             } else {
-                reinterpret_cast<cf::CfObject*>(it->obj)->setPointEnabled(mCreatureState[i] != 0);
+                (*it)->setPointEnabled(mCreatureState[i] != 0);
             }
-            it = it->next;
             i++;
         }
         if (visible) {

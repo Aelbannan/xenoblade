@@ -69,7 +69,7 @@ public:
 
     //0x0-0x1C4: CWorkThread
     reslist<const LAYER_QUE*> mQueList;         // 0x1C4
-    _reslist_node<const LAYER_QUE*>* mCurNode;  // 0x1E4
+    reslist<const LAYER_QUE*>::const_iterator mCurIt; // 0x1E4 replay cursor
     u8 mDirty;                                  // 0x1E8
     f32 mScaleX;                                // 0x1EC
     f32 mScaleY;                                // 0x1F0

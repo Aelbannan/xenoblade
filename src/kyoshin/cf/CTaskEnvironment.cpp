@@ -294,7 +294,7 @@ void CTaskEnvironment::Move() {
         // Live clock from the game manager: (hour, minute) out-params plus a
         // truncated seconds word.
         cf::CfGameManager::getClockTime(&hourArg, &minuteArg);
-        u32 secArg = getControllerWordA3BC__Q22cf13CfGameManagerFv();
+        u32 secArg = cf::CfGameManager::getControllerWordA3BC();
         SetClock(hourArg, minuteArg, secArg & 0xFFFF);
     } else if (field_0x58 == 0) {
         float delta = 2.0f * mScene->getFrameDelta();

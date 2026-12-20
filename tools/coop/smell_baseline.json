@@ -88,8 +88,8 @@
    "void_ptr": 1
   },
   "include/kyoshin/code_800B06A4.hpp": {
-   "extern_c_nonlbl_decl": 81,
-   "void_ptr": 127
+   "extern_c_nonlbl_decl": 80,
+   "void_ptr": 126
   },
   "include/kyoshin/code_802B9064.hpp": {
    "extern_c_nonlbl_decl": 3
@@ -844,7 +844,7 @@
   },
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
    "c_style_prim_ptr_cast": 13,
-   "c_style_ptr_cast": 16,
+   "c_style_ptr_cast": 11,
    "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 2,
    "self_params": 3,
@@ -2889,7 +2889,7 @@
   },
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
    "c_style_prim_ptr_cast": 10,
-   "c_style_ptr_cast": 36,
+   "c_style_ptr_cast": 30,
    "deref_arith": 4,
    "extern_c_nonlbl_decl": 11,
    "goto_count": 19,
@@ -2899,12 +2899,12 @@
    "reg_local": 8,
    "reinterpret_cast": 11,
    "self_params": 34,
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/cf/CActParamAnimGame.hpp": {
    "extern_c_nonlbl_decl": 1,
    "self_params": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CArtsParam.cpp": {
    "c_style_prim_ptr_cast": 47,
@@ -3053,7 +3053,7 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/CTaskEnvironment.hpp": {
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 16,
    "self_params": 10,
    "void_ptr": 9
   },
@@ -3090,8 +3090,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
-   "c_style_prim_ptr_cast": 68,
-   "c_style_ptr_cast": 42,
+   "c_style_prim_ptr_cast": 67,
+   "c_style_ptr_cast": 40,
    "deref_arith": 4,
    "goto_count": 2,
    "memset_this": 1,
@@ -3100,7 +3100,7 @@
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 25,
    "reg_local": 4,
-   "reinterpret_cast": 291,
+   "reinterpret_cast": 263,
    "void_ptr": 21
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {
@@ -3171,7 +3171,7 @@
    "reinterpret_cast": 5
   },
   "src/kyoshin/cf/CfCamEvent.hpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 8,
    "self_params": 2,
    "void_ptr": 3
   },
@@ -3509,7 +3509,7 @@
    "reg_local": 2
   },
   "src/kyoshin/cf/CfSoundMan.hpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 5
   },
   "src/kyoshin/cf/CfTFile.cpp": {
@@ -3523,7 +3523,7 @@
    "ptr_to_int_cast": 1
   },
   "src/kyoshin/cf/CfTFile.hpp": {
-   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_decl": 12,
    "self_params": 6,
    "void_ptr": 1
   },
@@ -3649,7 +3649,7 @@
    "void_ptr": 5
   },
   "src/kyoshin/cf/CtrlNpc.hpp": {
-   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_decl": 13,
    "reg_local": 1,
    "reinterpret_cast": 1,
    "self_params": 5,
@@ -3847,7 +3847,7 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/chain/CChainTimer.hpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 4,
    "self_params": 2,
    "void_ptr": 4
   },
@@ -3977,8 +3977,8 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 5
+   "extern_c_nonlbl_decl": 3,
+   "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
    "extern_c_nonlbl_decl": 3,
@@ -5041,7 +5041,6 @@
   "src/kyoshin/menu/CMenuPause.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "goto_count": 9,
    "pre_include_define": 1,
@@ -5298,7 +5297,7 @@
    "void_ptr": 66
   },
   "src/kyoshin/plugin/ocUnit.hpp": {
-   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_decl": 11,
    "self_params": 1,
    "void_ptr": 6
   },
@@ -5441,16 +5440,16 @@
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 23,
+   "c_style_ptr_cast": 19,
    "extern_c_nonlbl_decl": 7,
    "goto_count": 2,
    "pre_include_define": 1,
    "ptr_arith": 4,
-   "reinterpret_cast": 10,
+   "reinterpret_cast": 6,
    "void_ptr": 25
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "extern_c_nonlbl_decl": 7,
@@ -5465,8 +5464,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 25,
+   "c_style_ptr_cast": 17,
    "extern_c_nonlbl_decl": 6,
    "extern_cpp_decl": 2,
    "pre_include_define": 1,

@@ -1838,7 +1838,7 @@ int chkRange(VMThread* pThread, int handle) {
                            lbl_eu_80665D44);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->unk64 & 0x2)) {
-            if (isPlayerInEventRange__Q22cf13CfGameManagerFv(0) == false) {
+            if (cf::CfGameManager::isPlayerInEventRange(0) == false) {
                 ok = 0;
             }
         }

@@ -2946,7 +2946,7 @@ void cf::CfGameManager::stubEmptyC(int flag) {}
 
 void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
 
-void cf::CfGameManager::stubEmptyE() {}
+void cf::CfGameManager::stubEmptyE(u32 mask) {}
 
 void* cf::CfGameManager::getNullPtrC(u32 mask) { return nullptr; }
 
@@ -4085,7 +4085,7 @@ bool cf::CfObject::testFlags(u32 mask) const {
     return (mFlags68 & mask) != 0;
 }
 
-bool cf::CfGameManager::isPlayerInEventRange() {
+bool cf::CfGameManager::isPlayerInEventRange(int) {
     bool result = false;
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(
         cf::CfGameManager::getPlayerContainerForCam());
@@ -5522,13 +5522,13 @@ u32 cf::CfGameManager::getControllerWordA33C() { return CfT_FrameCountA(); }
 u32 cf::CfGameManager::getControllerWordA37C() { return CfT_FrameCountB(); }
 
 
-void cf::CfGameManager::getControllerWordA3BC() { CfT_FrameCountC(); }
+int cf::CfGameManager::getControllerWordA3BC() { return CfT_FrameCountC(); }
 
 
 void cf::CfGameManager::resetControllerState(int speed) { CfT_FrameCounterStore(speed); }
 
 
-void cf::CfGameManager::clearControllerState() { CfT_FrameCounterLoad(); }
+u16 cf::CfGameManager::clearControllerState() { return CfT_FrameCounterLoad(); }
 
 
 u32 cf::CfGameManager::getFieldD90Value() { return gCfTEventFrameCounter; }

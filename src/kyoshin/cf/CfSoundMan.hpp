@@ -251,7 +251,6 @@ extern u32 gmPauseFlags;
 
 // Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
 // bind to the retail-unmangled names).
-extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
 u32 SysWinSaveIsCreated();
 u32 isSaveMenuActive();
 u32 ClearMenu_IsPresent();

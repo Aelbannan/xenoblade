@@ -39,14 +39,6 @@ public:
     virtual void* GetSlot9();                         // 0x24 - dispatch-only
 };
 
-// Draw-command list node (reslist-style: next at 0x0, payload at 0x8).
-struct CDeviceFontLayerCmdNode {
-    CDeviceFontLayerCmdNode* mNext; // 0x0
-    u32 mPad4;                      // 0x4
-    // volatile: retail re-loads the payload pointer in every switch case
-    const CDeviceFontLayer::LAYER_QUE* volatile mData; // 0x8
-};
-
 // Glyph texture lookup outputs (GetFontTexture). Packed so the four
 // address-taken outputs occupy one 16-byte stack slot.
 struct GlyphOut {
@@ -549,45 +541,45 @@ void CDeviceFontLayer::replayQueue(int flag) {
     this->mDrawGX.setZCompare(0);
     this->mDrawGX.setZWriteEnable(0);
 
-    CDeviceFontLayerCmdNode* node =
-        (CDeviceFontLayerCmdNode*)this->mQueList.mStartNodePtr->mNext;
+    reslist<const LAYER_QUE*>::const_iterator it = this->mQueList.begin();
     if (this->mDirty) {
-        node = (CDeviceFontLayerCmdNode*)this->mCurNode->mNext;
-        this->mCurNode = (LayerQueNode*)node;
+        it = this->mCurIt;
+        it++;
+        this->mCurIt = it;
     }
-    while (node != (CDeviceFontLayerCmdNode*)this->mQueList.mStartNodePtr) {
-        switch (node->mData->mCmd) {
+    while (it != this->mQueList.end()) {
+        switch ((*it)->mCmd) {
         case 3: {
-            const LAYER_QUE_SCALE* d = static_cast<const LAYER_QUE_SCALE*>(node->mData);
+            const LAYER_QUE_SCALE* d = static_cast<const LAYER_QUE_SCALE*>(*it);
             this->mScaleX = d->mScaleX;
             this->mScaleY = d->mScaleY;
             break;
         }
         case 4:
-            this->mDrawGX.setGXCacheId(static_cast<const LAYER_QUE_ARG*>(node->mData)->mArg);
+            this->mDrawGX.setGXCacheId(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
             break;
         case 1:
-            this->mDrawGX.setCol(static_cast<const LAYER_QUE_COLOR*>(node->mData)->mCol);
+            this->mDrawGX.setCol(static_cast<const LAYER_QUE_COLOR*>(*it)->mCol);
             break;
         case 2:
-            this->mColor = static_cast<const LAYER_QUE_COLOR*>(node->mData)->mCol;
+            this->mColor = static_cast<const LAYER_QUE_COLOR*>(*it)->mCol;
             break;
         case 0: {
-            const LAYER_QUE_TEXT* d = static_cast<const LAYER_QUE_TEXT*>(node->mData);
+            const LAYER_QUE_TEXT* d = static_cast<const LAYER_QUE_TEXT*>(*it);
             drawTextGrid(
                 &this->mDrawGX, this->mFontId, d->mText, d->mX, d->mY,
                 this->mScaleX, this->mScaleY, &this->mColor, this->mFlag1FC);
             break;
         }
         case 5:
-            this->mFontId = static_cast<const LAYER_QUE_ARG*>(node->mData)->mArg;
+            this->mFontId = static_cast<const LAYER_QUE_ARG*>(*it)->mArg;
             break;
         case 6:
-            this->mFlag1FC = static_cast<const LAYER_QUE_ARG*>(node->mData)->mArg != 0;
+            this->mFlag1FC = static_cast<const LAYER_QUE_ARG*>(*it)->mArg != 0;
             break;
         }
-        this->mCurNode = (LayerQueNode*)node;
-        node = node->mNext;
+        this->mCurIt = it;
+        it++;
     }
 
     this->mDirty = 1;

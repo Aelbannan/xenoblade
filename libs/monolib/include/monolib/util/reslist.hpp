@@ -116,7 +116,7 @@ class _reslist_iterator {
     friend class reslist<T>;
     friend class _reslist_const_iterator<T>;
 public:
-    _reslist_iterator() : mNode(nullptr){}
+    _reslist_iterator(){}
     explicit _reslist_iterator(_reslist_node<T>* node) : mNode(node){}
     _reslist_iterator(const _reslist_iterator& other) : mNode(other.mNode){}
 
@@ -169,7 +169,7 @@ template <typename T>
 class _reslist_const_iterator {
     friend class reslist<T>;
 public:
-    _reslist_const_iterator() : mNode(nullptr){}
+    _reslist_const_iterator(){}
     explicit _reslist_const_iterator(_reslist_node<T>* node) : mNode(node){}
     _reslist_const_iterator(const _reslist_iterator<T, T&, T*>& other) : mNode(other.mNode){}
 

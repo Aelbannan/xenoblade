@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // Retail TU .data starts with the ResFile assert-string pool (weak
 // @STRING@ holes from the nw4r inline asserts, 204 bytes): the
@@ -72,30 +73,6 @@ struct CREvtModelPcEvtData {
     /* 0x49 */ u8 _49[0x58 - 0x49];
     /* 0x58 */ u32 mLoadFlags;      // bit0: handle flag 1, bit1: swap heaps
 };
-
-// Gimmick list (circular; head at CfGameManager +0x04). Each node holds the
-// CfObject subobject embedded at +0x3E9C of a character actor.
-struct CREvtModelPcActor {
-    /* 0x0000 */ u8 _00[0x3E9C];
-    /* 0x3E9C */ u8 mObject[0x3F28 - 0x3E9C];
-    /* 0x3F28 */ u16 mCharaId;
-};
-struct CREvtModelPcNode {
-    /* 0x00 */ CREvtModelPcNode* next;
-    /* 0x04 */ u8 _04[4];
-    /* 0x08 */ cf::CfObject* obj;
-};
-struct CREvtModelPcList {
-    /* 0x00 */ u8 _00[4];
-    /* 0x04 */ CREvtModelPcNode* head;
-};
-
-static inline CREvtModelPcActor* actorOf(cf::CfObject* obj) {
-    return obj != 0 ? (CREvtModelPcActor*)((u8*)obj - 0x3E9C) : (CREvtModelPcActor*)obj;
-}
-static inline u32 objToken(cf::CfObject* obj) {
-    return (u32)static_cast<cf::CfObjectModel*>(obj)->mTarget70;
-}
 
 // Packed resource token: kind:5 | chara:7 | variant:10 | slot:10.
 static inline u32 packToken(u32 kind, u32 chara, u32 variant, u32 slot) {
@@ -251,34 +228,31 @@ void CREvtModelPc::loadFiles() {
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
     // is already on the field.
-    CREvtModelPcNode* node;
     int forceLoad = 0;
     if (decB == 3 || decB == 8) {
         forceLoad = reinterpret_cast<UnkEvtListEntry*>(this)->SeqCheckRunGate();
         if (forceLoad == 0) {
-            node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
-            while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
-                u16 id = actorOf(node->obj)->mCharaId;
+            for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+                 it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+                u16 id = static_cast<cf::CfObjectActor*>(*it)->unk8C_3;
                 if ((id == 8 && decB == 3) || (id == 3 && decB == 8)) {
                     forceLoad = 1;
                     break;
                 }
-                node = node->next;
             }
         }
     }
 
     if (decB <= 10) {
         // Find the live party character this model mirrors.
-        CREvtModelPcActor* live = 0;
-        node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
-        while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
-            Tok_Unpack(objToken(node->obj), &objA, &objB, &objC, &objD);
+        cf::CfObjectActor* live = 0;
+        for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+             it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
+            Tok_Unpack((*it)->mTarget70, &objA, &objB, &objC, &objD);
             if (decB == objB && decC == 1) {
-                live = actorOf(node->obj);
+                live = static_cast<cf::CfObjectActor*>(*it);
                 break;
             }
-            node = node->next;
         }
 
         int haveTokens = 0;
@@ -297,11 +271,11 @@ void CREvtModelPc::loadFiles() {
         int skipLoad = 0;
         if (!haveTokens) {
             if (live != 0 && !EvtSeqGetStateBit12()) {
-                mFileHandle[0] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(1);
-                mFileHandle[1] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(2);
-                mFileHandle[2] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(3);
-                mFileHandle[3] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(4);
-                mFileHandle[4] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(5);
+                mFileHandle[0] = live->CfObject_getSlotBits(1);
+                mFileHandle[1] = live->CfObject_getSlotBits(2);
+                mFileHandle[2] = live->CfObject_getSlotBits(3);
+                mFileHandle[3] = live->CfObject_getSlotBits(4);
+                mFileHandle[4] = live->CfObject_getSlotBits(5);
             } else if (decC == 1 && !EvtSeqGetStateBit12()) {
                 if (forceLoad == 0) {
                     cf::CfGameManager::syncFieldData(decB, 0);
@@ -570,16 +544,15 @@ int CREvtModelPc::vfunc_20() {
     u32 entryId, param1, param2, param3;
     Tok_Unpack(((CREvtModelPcEvtData*)mPtr1C)->mToken, &entryId, &param1, &param2, &param3);
 
-    CREvtModelPcNode* node = ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head->next;
-    while (node != ((CREvtModelPcList*)cf::CfGameManager::getGimmickListHead())->head) {
+    for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
+         it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
         u32 objEntryId, objParam1, objParam2, objParam3;
-        Tok_Unpack(objToken(node->obj), &objEntryId, &objParam1, &objParam2, &objParam3);
+        Tok_Unpack((*it)->mTarget70, &objEntryId, &objParam1, &objParam2, &objParam3);
 
         // Already loaded if a live character object matches this request.
         if (param1 == objParam1 && param2 == 1) {
             return 1;
         }
-        node = node->next;
     }
 
     return 6;

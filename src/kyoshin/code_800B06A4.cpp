@@ -4215,7 +4215,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* mgr, IB7Arg* arg) {
     }
 
     float minDistSq = 1e+07f;
-    u32 inEventRange = isPlayerInEventRange__Q22cf13CfGameManagerFv(gm);
+    u32 inEventRange = cf::CfGameManager::isPlayerInEventRange(0);
     void* bestObj = 0;
     int found = 0;
 

@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfPadTask.hpp"               // cf::CfPadTask::setInputDisableTime
 #include "kyoshin/CTagProcessor.hpp"              // CTagProcessor (tag alloc)
 #include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 // Implicit-r3 form: retail call sites that do NOT set r3 (the def in
 // ocBdat.cpp takes no args); header decl is the 1-arg caller-tuned form.
 extern "C" void* Bdat_GetTable_AA34(void);
@@ -123,11 +124,11 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
         u32 fontResult = reinterpret_cast<CQuestWinFontView*>(fontObj)->v7();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
-        char* fontStr = (char*)CUICfManager_getPackedFont9C();
-        if (fontStr != 0) {
-            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x61], (u32)fontStr);
-            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x6c], (u32)fontStr);
-            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x77], (u32)fontStr);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
+            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x61], font9C);
+            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x6c], font9C);
+            setLayoutTextBoxFont(win->mLayout, &lbl_eu_804FEC84[0x77], font9C);
         }
         char* s =
             BdatTouchStringCell(&lbl_eu_804FEC84[0x7f], &lbl_eu_804FEC84[0x88], 3);

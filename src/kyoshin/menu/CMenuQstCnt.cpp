@@ -24,6 +24,7 @@
 
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 extern void playUISound(u32);
 
@@ -96,9 +97,9 @@ void CMenuQstCnt::Init() {
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // First three text fields are filled straight from the message table.
-    setLayoutTextBoxFont(mLayout, "txt_value00", (u32)getPackedFont());
-    setLayoutTextBoxFont(mLayout, "txt_value01", (u32)getPackedFont());
-    setLayoutTextBoxFont(mLayout, "txt_para00", (u32)getPackedFont());
+    setLayoutTextBoxFont(mLayout, "txt_value00", getPackedFont());
+    setLayoutTextBoxFont(mLayout, "txt_value01", getPackedFont());
+    setLayoutTextBoxFont(mLayout, "txt_para00", getPackedFont());
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", 0);

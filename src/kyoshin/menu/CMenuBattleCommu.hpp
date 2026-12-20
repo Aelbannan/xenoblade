@@ -19,56 +19,10 @@ class CProcess;
 namespace nw4r {
 namespace lyt {
 class AnimTransform;
+class Layout;
 class ArcResourceAccessor;
 }
 }
-
-// Minimal view of the object stored at +0x74 (a nw4r::lyt::Layout instance).
-// Retail dispatches vtable +0x08 with flag 1 (the deleting-dtor slot),
-// +0x2C (SetAnimationEnable) and +0x38 (Animate). The filler virtuals pad
-// the intervening layout vtable slots so the real slots land at the retail
-// offsets. A plain virtual call emits no null check (retail Term has none);
-// `delete` would add one.
-class CMenuBattleCommuLayout {
-public:
-    virtual void release(u32 flag);   // +0x08
-    virtual void vf0C();              // +0x0C
-    virtual void vf10();              // +0x10
-    virtual void vf14();              // +0x14
-    virtual void vf18();              // +0x18
-    virtual void vf1C();              // +0x1C
-    virtual void vf20();              // +0x20
-    virtual void vf24();              // +0x24
-    virtual void vf28();              // +0x28
-    virtual void SetAnimationEnable(nw4r::lyt::AnimTransform* anim,
-                                    bool enable);   // +0x2C
-    virtual void vf30();              // +0x30
-    virtual void vf34();              // +0x34
-    virtual void Animate(u32 option = 0);           // +0x38
-};
-
-// Sub-object at actor2+0x04 (CObjectParam family): vtable +0x30 yields a
-// pointer to the actor-id word fed to testActorStatus.
-class CBattleCommuActor2Sub {
-public:
-    virtual void vf08();              // +0x08
-    virtual void vf0C();              // +0x0C
-    virtual void vf10();              // +0x10
-    virtual void vf14();              // +0x14
-    virtual void vf18();              // +0x18
-    virtual void vf1C();              // +0x1C
-    virtual void vf20();              // +0x20
-    virtual void vf24();              // +0x24
-    virtual void vf28();              // +0x28
-    virtual void vf2C();              // +0x2C
-    virtual u32* getActorId();        // +0x30
-};
-
-// Actor/voice-action handle returned by MapFx_ResolveOwner.
-struct CBattleCommuActor2 {
-    u8 _00[0x04];
-    CBattleCommuActor2Sub* mSub04;    // +0x04
-};
 
 // Battle sub-object of the player actor (CfObjectActor family): battle-state
 // machine id/count plus the target/tech sub-object.
@@ -83,15 +37,6 @@ struct CBattleCommuBattleObj {
 struct CBattleCommuSub374 {
     u8 _00[0x3F28];
     u16 mId3F28;                      // +0x3F28 item/tech id
-};
-
-// Minimal view of cf::CfObjectMove for this TU: only the battle sub-object
-// pointer at +0x38 is read.
-namespace cf { class CfObjectImpl; }
-
-struct CBattleCommuPlayer {
-    u8 _00[0x38];
-    cf::CfObjectImpl* mSub38;         // +0x38 (CfObject::mSubObj38)
 };
 
 /*
@@ -112,7 +57,7 @@ public:
 
     CScn* mScene;                   // 0x60: owning scene
     UnkClass_8045F564 mMemRegion;   // 0x64: MEM2 layout region
-    CMenuBattleCommuLayout* mField74; // 0x74: layout object (deleted in Term)
+    nw4r::lyt::Layout* mLayout;     // 0x74: layout (deleted in Term)
     nw4r::lyt::AnimTransform* mField78;  // 0x78: animation layer
     nw4r::lyt::AnimTransform* mField7C;  // 0x7C: animation layer
     nw4r::lyt::AnimTransform* mField80;  // 0x80: animation layer

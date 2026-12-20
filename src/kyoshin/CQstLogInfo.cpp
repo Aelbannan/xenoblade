@@ -16,6 +16,7 @@
 #include "nw4r/lyt/lyt_textBox.h"
 
 #include <stdio.h>
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Compiler-owned quest-log data tables.  The pointer values and their
 // pointee strings are exactly the retail .data/.rodata objects emitted by
@@ -837,11 +838,11 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(rootPane,
             ((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
-        char* questName = (char*)CUICfManager_getPackedFont9C();
-        if (questName != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_gold00", (u32)questName);
-            setLayoutTextBoxFont(mLayout, "txt_gold01", (u32)questName);
-            setLayoutTextBoxFont(mLayout, "txt_exp01", (u32)questName);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_exp01", font9C);
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_gold01",
                       BdatTouchStringCell("MNU_item",

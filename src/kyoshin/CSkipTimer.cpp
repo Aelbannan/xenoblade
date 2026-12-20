@@ -15,6 +15,7 @@
 #include "kyoshin/CMainMenu.hpp"
 
 #include "kyoshin/CUICfManager_Res.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // ============================================================================
 // CSkipTimer2
@@ -47,7 +48,7 @@ void CSkipTimer2RebuildLayout(CSkipTimer2* timer) {
                   "mf85_opt00_clock01_in.brlan");
     CSkipTimer2RebindAnim(timer);
     setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18),
-                  "txt_time", (u32)CUICfManager_getPackedFontD8());
+                  "txt_time", CUICfManager_getPackedFontD8());
     nw4r::lyt::Pane* pane = reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18)
                                 ->GetRootPane()
                                 ->FindPaneByName("txt_time", true);

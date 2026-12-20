@@ -24,13 +24,6 @@ class CEventFile;
 
 namespace nw4r { namespace lyt { class AnimTransform; class ArcResourceAccessor; class Layout; class Pane; } }
 
-// Pane +0x2C is the protected mTranslate VEC3 (lyt_pane.h); mirror it so the
-// crystal-box refresh (updateCrystalBoxRows) can hand the field to copyVEC3.
-struct PaneTranslateMirror {
-    f32 mX;   // +0x2C
-    f32 mY;   // +0x30
-    f32 mZ;   // +0x34
-};
 
 // Transient (crystal id, quantity) pair of the aggregation loops
 // (CMCCrystalSelTable::buildIdList, getCrystalSelTopCount). set is emitted
@@ -78,6 +71,13 @@ public:
     ~CMCCrystalSelTable() {}
 
     CItemData* getItem(unsigned int idx);
+    // Aggregated crystal id at idx (0 past the end).
+    u16 getId(u8 idx) {
+        if (idx >= mIdCount) {
+            return 0;
+        }
+        return mIds[idx];
+    }
     CItemData* getSelectEntry();
     void release();
     void buildIdList();

@@ -24,6 +24,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // name-guess: the BDAT file pointer cached from getFP("MNU_skill") and used
 // by updateCrystalBoxSysWin / loadCrystalBoxArchive (the retail .sbss pointer).
@@ -2142,35 +2143,31 @@ void CMCCrystalBox::updateCrystalBoxRows() {
     // reproduces retail: vec@0x8, buf2@0x18, buf@0x38, cvt temps@0x58/0x60.
     char buf[0x20];
     char buf2[0x20];
-    float vec[3];
     if (active > 1) {
         // Row-count header pane plus the ten per-row number panes.
-        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           sMakeCrystalStrings + 0x137, 1),
                       1);
         for (u8 n = 0; n < 10; n++) {
             sprintf(buf, sMakeCrystalStrings + 0x13e, n + 1);
-            setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+            setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                               buf, 1),
                           n < active);
         }
         setLayoutTextBoxNumber(this->mLayout,
                       sMakeCrystalStrings + 0x14d, (u8)(d->current + 1));
         nw4r::lyt::Pane* pane =
-            ((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+            mLayout->GetRootPane()->FindPaneByName(
                 sMakeCrystalStrings + 0x156, 1);
-        vec[0] = this->sizePaneTranslate.x;
-        vec[1] = this->sizePaneTranslate.y;
-        vec[2] = this->sizePaneTranslate.z;
+        nw4r::math::VEC3 vec = this->sizePaneTranslate;
         // Slide the highlight one row step per selected crystal and up one
         // step per unused row. The signed/unsigned int -> float conversions
         // emit the retail 2^52+2^31 and 2^52 pool words at their first uses.
-        f32 selVal = (f32)(double)((s32)((u8)(d->current + 1) - 1));
-        f32 freeVal = (f32)(double)((u32)(u8)(10 - active));
-        vec[0] = vec[0] + (selVal * 16.0f + freeVal * 16.0f);
-        copyVEC3(&((PaneTranslateMirror*)pane)->mX, vec);
+        vec.x = vec.x + (16.0f * (s32)((u8)(d->current + 1) - 1) + 16.0f * (u32)(u8)(10 - active));
+        // Retail writes the pane's translate in place (copyVEC3 into Pane::mTranslate, +0x2C).
+        copyVEC3(const_cast<nw4r::math::VEC3*>(&pane->GetTranslate()), &vec);
     } else {
-        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           sMakeCrystalStrings + 0x137, 1),
                       0);
     }
@@ -2179,12 +2176,12 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         CItemData* obj = d->getItemObject(i);
         setCrystalSlotTexture(v, obj, i);
         setCrystalSlotCapacity(v, obj, i);
-        u8 i1 = i + 1;
+        int i1 = i + 1;
         sprintf(buf2, sMakeCrystalStrings + 0x164, i1);
         // Unsigned counts: retail compares the slot state with cmplw.
         // Inline slot-state call keeps the result out of a callee-saved
         // register (retail passes it straight through).
-        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1),
                       d->getFlag(i));
         // Grey out slots whose crystal is not among the currently held page
@@ -2195,14 +2192,13 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         if (!cnt2) {
             u8 k = 0;
             while (k < this->mSelTable.mIdCount) {
-                u16 id2 =
-                    (k < this->mSelTable.mIdCount) ? this->mSelTable.mIds[k] : 0;
+                u16 id2 = this->mSelTable.getId(k);
                 if (obj != 0) {
-                    u8 j = 0;
+                    u32 j = 0;
                     do {
                         CItemImpl* inst =
                             CItem_initItemImplInstances(obj);
-                        if (id2 == (u16)inst->getSlotSkillId((CItemData*)obj, j)) {
+                        if (id2 == (u16)inst->getSlotSkillId(obj, (u8)j)) {
                             found = true;
                             break;
                         }
@@ -2214,11 +2210,11 @@ void CMCCrystalBox::updateCrystalBoxRows() {
             }
         }
         sprintf(buf2, sMakeCrystalStrings + 0x170, i1);
-        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1),
                       found);
         sprintf(buf2, sMakeCrystalStrings + 0x17f, i1);
-        setPaneVisible(((LayoutRootPaneView*)mLayout)->mpRootPane->FindPaneByName(
+        setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1),
                       found);
     }
@@ -2796,29 +2792,29 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         nw4r::ut::Font* font = ((IDeviceFontInfo*)fontObj)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
         // Row/column count labels from the two shared counters.
-        u32 cnt = (u32)getPackedFont();
-        if (cnt != 0) {
+        nw4r::ut::PackedFont* font60 = getPackedFont();
+        if (font60 != 0) {
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x14d, cnt);
+                mLayout, sMakeCrystalStrings + 0x14d, font60);
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x12e, cnt);
+                mLayout, sMakeCrystalStrings + 0x12e, font60);
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x365, cnt);
+                mLayout, sMakeCrystalStrings + 0x365, font60);
         }
-        u32 cnt2 = (u32)CUICfManager_getPackedFont9C();
-        if (cnt2 != 0) {
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
             for (u8 i = 1; i <= 30; i++) {
                 sprintf(buf, sMakeCrystalStrings + 0x102, i);
                 setLayoutTextBoxFont(
-                    mLayout, buf, cnt2);
+                    mLayout, buf, font9C);
             }
             for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, sMakeCrystalStrings + 0x11e, i);
                 setLayoutTextBoxFont(
-                    mLayout, buf, cnt2);
+                    mLayout, buf, font9C);
             }
             setLayoutTextBoxFont(
-                mLayout, sMakeCrystalStrings + 0x257, cnt2);
+                mLayout, sMakeCrystalStrings + 0x257, font9C);
         }
 
         playCrystalAnim6();

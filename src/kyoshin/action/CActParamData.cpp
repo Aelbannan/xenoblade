@@ -252,7 +252,7 @@ void setupWithFlagAlt(){}
 void copyParamBlock(){}
 void iterLinkedList(){}
 
-void IActParamEvent::actParamNop0(CModelDispParent*, int, int) {}
+void IActParamEvent::actParamNop0(CActParamAnim*, int, int) {}
 
 int CActParamData::getParamByteSel(u32 sel) {
     if (sel != 0) {
@@ -1082,7 +1082,7 @@ void walkParamType9(ActParamWalkHost* host) {
     goto check;
 body:
     if (rec->mSel08 == 0 && host->mIf24 != 0) {
-        host->mIf24->actParamNop0(reinterpret_cast<CModelDispParent*>(host->mField04),
+        host->mIf24->actParamNop0(reinterpret_cast<CActParamAnim*>(host->mField04),
                                   rec->mByte0A, rec->mByte0B);
     }
 next:
@@ -1313,7 +1313,7 @@ body9:
         if (paramData->mField24 == 0)
             goto advance;
         reinterpret_cast<IActParamEvent*>(paramData->mField24)
-            ->actParamNop0(static_cast<CModelDispParent*>(paramData->mEntry04), rec->mByte0A,
+            ->actParamNop0(static_cast<CActParamAnim*>(paramData->mEntry04), rec->mByte0A,
                            rec->mByte0B);
     }
     goto advance;
@@ -2631,7 +2631,7 @@ int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
     }
     if (actParamShouldFire(host, vals, t)) {
         if (host->mCb24 != 0) {
-            host->mCb24->actParamNop0(static_cast<CModelDispParent*>(host->mObj04),
+            host->mCb24->actParamNop0(static_cast<CActParamAnim*>(host->mObj04),
                                       src->mByte0A, src->mByte0B);
         }
     }

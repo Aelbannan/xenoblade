@@ -3,6 +3,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
+#include <monolib/math/CVec3.hpp>
 
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/work/CTTask.hpp"
@@ -12,7 +13,8 @@
 
 class CProcess;
 class CScn;
-struct SymbolMarkRenderItem;
+class CArrow3D;
+namespace nw4r { namespace lyt { class Layout; } }
 
 struct SymbolMarkEntry {
     u32 kindId;   // 0x00 marker kind id (SymMark_Store id arg; name-guess: evidenced by kindId macro arg and values 5/7/9/10/0x15-0x18)
@@ -67,7 +69,7 @@ public:
     u32 mArray6A8[0x80]; // 0x6A8-0x8A7
     u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
     f32 mIdsBTimer; // 0x8AC (accumulates sMarkStep toward sMarkTimerLimit)
-    SymbolMarkRenderItem* mRenderItem; // 0x8B0
+    CArrow3D* mRenderItem; // 0x8B0
     void SymMark_RebuildEntryBuf();
     void SymMark_RebuildIdsA();
     void SymMark_RebuildIdsB();
@@ -104,13 +106,12 @@ public:
     // 0x54: IScnRender secondary base
     u8* mDataHandle; // 0x58
     u8* mDataPtr; // 0x5C
-    f32 mPosX; // 0x60
-    f32 mPosY; // 0x64
-    f32 mPosZ; // 0x68
+    ml::CVec3 mPos; // 0x60 anchor position (struct-copied from the marked object)
     u8 mFlag6C; // 0x6C
     u8 _pad6D[3]; // 0x6D
-    u8* mLayout; // 0x70
-    u8 _pad74[4]; // 0x74
+    nw4r::lyt::Layout* mLayout; // 0x70
+    u8 mVisible; // 0x74 marker panes shown (mirrors mFlag6C after the unlock test)
+    u8 _pad75[3]; // 0x75
     u8* mAlignedData; // 0x78
 };
 
@@ -161,32 +162,6 @@ extern f32 sMarkSlideMax;
 extern const f64 sS16ToF64Bias;
 
 
-// Object tracked at CMenuSymbolMark+0x8B0: Term flags the byte at +0x39
-// before dropping the pointer.
-// Layout: CProcess base prefix (built by __ct__8CProcessFv), then an
-// IWorkEvent-style vtable at +0x10, the ptmf pairs at +0x3C/+0x48 (cleared to
-// __ptmf_null by Init), a second interface vtable at +0x54, and payload words
-// at +0x70..+0x78 (+0x70 doubles as a state id compared against 0x1A).
-struct SymbolMarkRenderItem {
-    u8 procPrefix[0x10];   // 0x00: CProcess base
-    void* vt10;            // 0x10: interface vtable
-    u8 pad14[0x39 - 0x14];
-    u8 flag39;             // 0x39: flagged by Term before release
-    u8 pad3A[0x3C - 0x3A];
-    u32 ptmfMove[3];       // 0x3C
-    u32 ptmfDraw[3];       // 0x48
-    void* vt54;            // 0x54: second interface vtable
-    u8 pad58[0x60 - 0x58];
-    u32 posX;            // 0x60 (anchor position x, copied as raw word)
-    u32 posY;            // 0x64 (anchor position y, copied as raw word)
-    u32 posZ;            // 0x68 (anchor position z, copied as raw word)
-    u8 liveFlag;         // 0x6C: live flag
-    u8 pad6D[0x70 - 0x6D];
-    u32 state70;           // 0x70 (compared against 0x1A by SymMark_Store)
-    u8 field74;            // 0x74
-    u8 pad75[0x78 - 0x75];
-    u32 field78;           // 0x78 (zeroed by Init)
-};
 
 
 // CDeviceVI is the real monolib class; included above the folded imports.
@@ -195,18 +170,7 @@ struct SymbolMarkRenderItem {
 // Field view over actor objects reached through findObjectById: measured-id
 // halfword at +0x8C, dispatch-kind byte at +0x91, marker name word at +0x74.
 
-// Fixed 0x4C-byte row of the scene menu table; measured-id halfword at 0x1C.
-struct MenuTableRow {
-    u8 pad00[0x1C];
-    u16 measuredId; // measured-id halfword at 0x1C
-    u8 pad1E[0x4C - 0x1E];
-};
 
-// Scene menu table base: row count pinned at +0x9800, rows start at +0x00.
-struct SceneMenuTable {
-    u8 pad00[0x9800];
-    u32 rowCount9800;
-};
 
 // Scene-bound transform block returned by CScn::findCamera(scene, -1):
 // normal-transform matrix at +0x9C and projection rows at +0x118/+0x120.
@@ -218,8 +182,6 @@ struct ScnXformBlock {
     f32 proj120[4];           // +0x120
 };
 
-// Retail imports used by SymMark_AddTouchMark.
-void* CPartsChange_GetLandmarkTable();
 
 // Current map/area id global (read by SymMark_Store's state gate).
 extern u32 gCurFldMapRow;
@@ -249,6 +211,7 @@ struct ScnObjPositions {
 };
 
 #include "kyoshin/cf/CfGameManager.hpp" // getPlayer
+#include "kyoshin/cf/CPartsChange.hpp" // landmark table (CPartsChangeMan)
 
 // Static-file loader (retail CLibStaticData::getStaticFileData).
 struct StaticDataHandle;

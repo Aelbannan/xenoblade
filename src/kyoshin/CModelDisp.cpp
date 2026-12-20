@@ -413,7 +413,7 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
 #pragma push
 #pragma optimize_for_size on
 // Slot rebind scan (ModelDispRebindSlot caller): finds the sub-object whose bound
-// model pointer matches param->modelPtr, enumerates the object list
+// model pointer matches param->mModel, enumerates the object list
 // filtered by the per-slot type table, and rebinds the matched actor's
 // animation slot via ModelDispRebindSlot. Returns after the first match.
 // Defined BEFORE ModelDispRebindSlot and declared noinline so -ipa does not
@@ -423,10 +423,10 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
 __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
                                                    s32 idx, const char* name,
                                                    s32 slotIdx);
-void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) {
+void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &this->mSubs[i];
-        if (sub->mpController == param->modelPtr) {
+        if (sub->mpController == param->mModel) {
             u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[i], 0);
@@ -506,7 +506,7 @@ int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 
 #pragma push
 #pragma optimize_for_size on
-// Scans sub-objects for one whose mpController matches param's modelPtr,
+// Scans sub-objects for one whose mpController matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
 void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
     for (u8 i = 0; i < 3; i++) {

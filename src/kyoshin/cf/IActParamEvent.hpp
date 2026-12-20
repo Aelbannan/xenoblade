@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-struct CModelDispParent;
+class CActParamAnim;
 struct CfMoveParam;
 struct CfMoveCd460Arg;
 struct CfMoveSndParam;
@@ -64,7 +64,7 @@ public:
     // name-guess: slot names/params are inferred from the overriders.
     // Slot 0 is overridden by CModelDisp (scan/rebind) and CModelDispEquip
     // (swap party equip), both taking (parent, kind, sub-index).
-    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
+    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
     // Slots 1-7 (name-guess from the cf::CfObjectImplMove overriders). The
     // first argument is the object that raised the event; the receivers
     // compare it with the anim target they are bound to (CfObjectMove's +0xC4

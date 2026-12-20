@@ -3,8 +3,9 @@
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/math/MTRand.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CUICfManager_Res.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
-extern u32 getPackedFont();
 extern void playUISound(u32);
 extern void incrementEventCounter(u32);
 

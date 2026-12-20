@@ -28,6 +28,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Tab entry accessors are declared in kyoshin/CItemBoxLine.hpp.
 
@@ -595,7 +596,7 @@ extern "C" u32 __cvt_fp2unsigned(double);
 // rank rate for collectables (kind 3) or by 0.2 per jewel slot for
 // equipment (kinds 2..8); kind 9 has no price.
 u32 CIBLTab::calcCountKey(unsigned int item) {
-    void* table = (void*)LookupItemTypeTable(item);
+    BdatFileData* table = LookupItemTypeTable(item);
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     u32 price = 0;
@@ -2399,9 +2400,9 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 // arrays at index i+8 (guarded to 12) and refresh the pane hierarchy.
 // ============================================================================
 void CItemBoxLine::BuildPageData(u32 itemData) {
-    u32 itemId = LookupItemTypeTable(itemData);
+    BdatFileData* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
-    int n = BdatGetU8Direct((const void*)itemId, "jwl_slot", (u16)kind);
+    int n = BdatGetU8Direct(table, "jwl_slot", (u16)kind);
     for (u8 i = 0; i < 3; i++) {
         char nameBuf[0x20];
         ml::FixStr<32> buf;
@@ -2415,7 +2416,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             setPaneVisible(pane, 1);
             u32 tex = 0;
             buf.format("jwl_skill%d", i + 1);
-            u16 v = BdatGetU16Direct((const void*)itemId, (const char*)buf.mString, (u16)kind);
+            u16 v = BdatGetU16Direct(table, (const char*)buf.mString, (u16)kind);
             if (v != 0) {
                 a = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
                 b = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
@@ -2552,11 +2553,11 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
 
         // Seed the seven slot-name textboxes with the line text.
-        char* text = (char*)CUICfManager_getPackedFont9C();
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         for (u8 i = 1; i <= 7; i++) {
             char buf[0x20];
             sprintf(buf, "txt_buyvalue%02d", i);
-            setLayoutTextBoxFont(this->field40, buf, (u32)text);
+            setLayoutTextBoxFont(this->field40, buf, font9C);
         }
         this->field40->SetAnimationEnable(this->field48, false);
         this->field40->SetAnimationEnable(this->field44, true);
@@ -2580,23 +2581,23 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         }
 
         // Bind the line text into the sixteen label panes.
-        char* text2 = (char*)CUICfManager_getPackedFont9C();
-        setLayoutTextBoxFont(this->field40, "txt_value02", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value08", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value09", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value04", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value07", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value22", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value50", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_value51", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_havenum", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num01", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num02", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num03", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num04", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num05", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num06", (u32)text2);
-        setLayoutTextBoxFont(this->field40, "txt_num07", (u32)text2);
+        nw4r::ut::PackedFont* labelFont = CUICfManager_getPackedFont9C();
+        setLayoutTextBoxFont(this->field40, "txt_value02", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value08", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value09", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value04", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value07", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value22", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value50", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_value51", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_havenum", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num01", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num02", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num03", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num04", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num05", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num06", labelFont);
+        setLayoutTextBoxFont(this->field40, "txt_num07", labelFont);
 
         // Per-kind slot name providers (index into the shared name table).
         LayoutSetTextBoxFmtValue(this->field40, "txt_para01",

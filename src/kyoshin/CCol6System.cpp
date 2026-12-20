@@ -16,6 +16,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 // Forward-declare cf::CfGameManager before the include chain pulls in
 // CfGameManager.hpp (its UnkClass_8007DAE0::init declaration references the
 // type before the namespace block that declares it).
@@ -1406,29 +1407,29 @@ void col6SysLayout(CCol6System* sys) {
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // If the font value is present, label all 21 count panes with it.
-    u32 fontVal = (u32)CUICfManager_getPackedFont9C();
-    if (fontVal != 0) {
-        setLayoutTextBoxFont(sys->mLayout, "txt_now02", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_now_val01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_now_val02", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_num01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_num02", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_num03", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_num04", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_gold00", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_gold01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_gold00_01", fontVal);
-        setLayoutTextBoxFont(sys->mLayout, "txt_gold01_01", fontVal);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    if (font9C != 0) {
+        setLayoutTextBoxFont(sys->mLayout, "txt_now02", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_now_val01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_now_val02", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num02", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num03", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_num04", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold00", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val01_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val02_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val03_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val04_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_mat_val05_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold00_01", font9C);
+        setLayoutTextBoxFont(sys->mLayout, "txt_gold01_01", font9C);
     }
 
     // Start the four anims (setAnim at +0x2C) and tick once (+0x38).

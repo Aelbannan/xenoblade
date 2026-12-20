@@ -17,6 +17,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Retail rodata prefix: archive path and pane-position table.
 
@@ -576,23 +577,23 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
-        u32 textVal = (u32)CUICfManager_getPackedFont9C();
-        if (textVal != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_othval02", textVal);
-            setLayoutTextBoxFont(mLayout, "txt_othval03", textVal);
-            setLayoutTextBoxFont(mLayout, "txt_othunit02", textVal);
-            setLayoutTextBoxFont(mLayout, "txt_othval01", textVal);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_othval02", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_othval03", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_othunit02", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_othval01", font9C);
             for (u8 i = 1; i <= 7; i++) {
                 sprintf(buf68, "txt_pc%02dpara704", i);
-                setLayoutTextBoxFont(mLayout, buf68, textVal);
+                setLayoutTextBoxFont(mLayout, buf68, font9C);
                 sprintf(buf68, "txt_pc%02dvalue700", i);
-                setLayoutTextBoxFont(mLayout, buf68, (u32)CUICfManager_getPackedFontD8());
+                setLayoutTextBoxFont(mLayout, buf68, CUICfManager_getPackedFontD8());
                 sprintf(buf68, "txt_pc%02dpara700", i);
-                setLayoutTextBoxFont(mLayout, buf68, (u32)CUICfManager_getPackedFontD8());
+                setLayoutTextBoxFont(mLayout, buf68, CUICfManager_getPackedFontD8());
                 sprintf(buf68, "txt_pc%02dvalue703", i);
-                setLayoutTextBoxFont(mLayout, buf68, textVal);
+                setLayoutTextBoxFont(mLayout, buf68, font9C);
                 sprintf(buf68, "txt_pc%02dvalue704", i);
-                setLayoutTextBoxFont(mLayout, buf68, textVal);
+                setLayoutTextBoxFont(mLayout, buf68, font9C);
             }
         }
         mLayout->SetAnimationEnable(mAnimTrans0, false);

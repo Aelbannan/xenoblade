@@ -6,6 +6,7 @@
 
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -122,8 +123,6 @@ s32 sMiniMapFrameCounter;          // frame counter (periodic cleanup gate)
 extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
 
 
-// ---- cross-TU helpers ----
-void* CPartsChange_GetLandmarkTable();
 
 // ============================================================================
 // MiniMapUpdateMapIcons - CMiniMap marker/map-icon update (retail symbol unmangled).
@@ -310,20 +309,6 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
 // (Body defined below, after the MiniMapSubObj view declaration.)
 // ============================================================================
 
-struct MiniMapCase2Elem {
-    f32 x;                           // 0x00
-    f32 y;                           // 0x04
-    f32 z;                           // 0x08
-    u8 pad0C[0x1C - 0x0C];
-    u16 m1C;                         // 0x1C id
-    u8 pad1E[0x4C - 0x1E];           // stride 76
-};
-
-// Fixed-stride landmark table: 0x200 elements then the count word.
-struct MiniMapCase2Table {
-    MiniMapCase2Elem mElems[0x200];
-    s32 mCount;
-};
 
 
 // Per-row marker-pane teardown (runs when the minimap layout is torn down).
@@ -583,11 +568,11 @@ void MiniMapUpdateMapIcons(CMiniMap* self) {
                         diff2.z = 0.0f;
                         switch (type) {
                         case 2: {
-                            MiniMapCase2Elem* arr = (MiniMapCase2Elem*)CPartsChange_GetLandmarkTable();
-                            s32 count = ((MiniMapCase2Table*)arr)->mCount;
-                            for (MiniMapCase2Elem* el = arr; el < arr + count; el++) {
-                                if (el->m1C != mapId) continue;
-                                f32 objY = el->y;
+                            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+                            s32 count = table->mElemCount;
+                            for (CfPartsElem4C* el = table->mElems; el < table->mElems + count; el++) {
+                                if (el->field_1C != mapId) continue;
+                                f32 objY = el->mPos.y;
                                 u8 rowA = 0;
                                 if (cf::CfObjectMove* player =
                                         cf::CfGameManager::getPlayer(0)) {
@@ -617,7 +602,7 @@ void MiniMapUpdateMapIcons(CMiniMap* self) {
                                     }
                                 }
                                 if (found) {
-                                    ml::CVec3 other = ml::CVec3(el->x, el->y, el->z);
+                                    ml::CVec3 other = ml::CVec3(el->mPos.x, el->mPos.y, el->mPos.z);
                                     ml::CVec3* selfPos =
                                         obj->CfObject_getPosVector();
                                     ml::CVec3 diff = *selfPos - other;
@@ -625,7 +610,7 @@ void MiniMapUpdateMapIcons(CMiniMap* self) {
                                     f32 dy = diff.y;
                                     f32 dz = diff.z;
                                     diff2 = diff;
-                                    sprintf(name2, "pic_pop%d", el->m1C);
+                                    sprintf(name2, "pic_pop%d", el->field_1C);
                                     break;
                                 }
                             }
@@ -2372,24 +2357,24 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         }
         case 3: {
             // Fixed-stride element array (count word at base+0x9800).
-            MiniMapCase2Elem* arr = (MiniMapCase2Elem*)CPartsChange_GetLandmarkTable();
-            s32 count = ((MiniMapCase2Table*)arr)->mCount;
-            for (MiniMapCase2Elem* el = arr; el < arr + count; el++) {
-                if (el->m1C != (u16)dispId) continue;
+            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+            s32 count = table->mElemCount;
+            for (CfPartsElem4C* el = table->mElems; el < table->mElems + count; el++) {
+                if (el->field_1C != (u16)dispId) continue;
                 bool hit = false;
                 for (u32 k = 1; k <= rowCount; k++) {
                     s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                    if ((f64)v > el->y) {
+                    if ((f64)v > el->mPos.y) {
                         if (band == k) hit = true;
                         break;
                     }
                 }
                 if (!hit) break;
                 u32 cnt = view->mLiveRowCount;
-                view->mRowPositions[cnt].x = el->x;
-                view->mRowPositions[cnt].y = el->y;
-                view->mRowPositions[cnt].z = el->z;
-                sprintf(buf, "pic_pop%d", el->m1C);
+                view->mRowPositions[cnt].x = el->mPos.x;
+                view->mRowPositions[cnt].y = el->mPos.y;
+                view->mRowPositions[cnt].z = el->mPos.z;
+                sprintf(buf, "pic_pop%d", el->field_1C);
                 found = true;
                 break;
             }

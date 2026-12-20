@@ -12,6 +12,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
@@ -470,23 +471,23 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         // If a character set is loaded, stamp every text pane with it.
         u8 i;
-        u32 sh = (u32)CUICfManager_getPackedFont9C();
-        if (sh != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_value30", sh);
-            setLayoutTextBoxFont(mLayout, "txt_value31", sh);
-            setLayoutTextBoxFont(mLayout, "txt_value32", sh);
-            setLayoutTextBoxFont(mLayout, "txt_value33", sh);
-            setLayoutTextBoxFont(mLayout, "txt_value34", sh);
-            setLayoutTextBoxFont(mLayout, "txt_para32", sh);
-            setLayoutTextBoxFont(mLayout, "txt_para34", sh);
-            setLayoutTextBoxFont(mLayout, "txt_para36", sh);
-            setLayoutTextBoxFont(mLayout, "txt_para38", sh);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_value31", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_value32", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_value33", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_value34", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_para32", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_para34", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_para36", font9C);
+            setLayoutTextBoxFont(mLayout, "txt_para38", font9C);
             char buf[0x20];
             for (i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, sh);
+                setLayoutTextBoxFont(mLayout, buf, font9C);
                 sprintf(buf, "txt_listpara%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, sh);
+                setLayoutTextBoxFont(mLayout, buf, font9C);
             }
         }
 

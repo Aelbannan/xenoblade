@@ -8,36 +8,12 @@
 #include "monolib/util/reslist.hpp"
 
 #include <nw4r/lyt.h>
+#include <nw4r/ut/ut_PackedFont.h>
 #include <types.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CItem.hpp"
 
-namespace nw4r {
-namespace ut {
-
-// Stub: retail size 0x3C; Destroy returns buffer for MemManager::deallocate.
-// ~PackedFont is declared (defined in nw4r's ut_PackedFont TU) so the
-// CUICfManager dtor emits the retail member-destruction calls.
-class PackedFont {
-public:
-    // Declared-only: the retail CUICfManager ctor emits the member
-    // destruction... construction calls to __ct__Q34nw4r2ut10PackedFontFv;
-    // the body lives in nw4r's ut_PackedFont TU.
-    PackedFont();
-    void* Destroy();
-    ~PackedFont();
-    bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
-                   const char* pName);
-    static u32 GetRequireBufferSize(const void* pResource, const char* pName,
-                                    f32 scale);
-
-private:
-    u8 unk[0x3C];
-};
-
-} // namespace ut
-} // namespace nw4r
 
 
 // --- imports for the free menu-create / probe helpers (CUICfManager.cpp) ---

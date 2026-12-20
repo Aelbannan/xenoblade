@@ -101,7 +101,6 @@ extern const char lbl_eu_80503BFC[];
 extern u32 gmGameFlags;
 
 // Manager-instance globals.
-extern int spPartsLandmarkTable;
 extern unsigned char sPartsChangeEntryActive;
 extern s16 sPartsChangeScratch;
 extern s16 sPartsChangeLoadState;
@@ -292,7 +291,7 @@ cf::CPartsChangeMan::CPartsChangeMan() : mElemCount(0), mNearCount(0) {
     mFieldB270 = 1;
     mFieldB276 = 0xF;
     mFieldB278 = 1;
-    spPartsLandmarkTable = (int)this;
+    spPartsLandmarkTable = this;
     spPartsActorTable = this;
     sPartsChangeEntryActive = 0;
     sPartsChangeLoadState = 0;
@@ -366,7 +365,7 @@ done:;
     }
 }
 
-int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
+cf::CPartsChangeMan* CPartsChange_GetLandmarkTable() { return spPartsLandmarkTable; }
 
 void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 
@@ -1966,7 +1965,7 @@ void cf::CPartsChangeMan::ReleaseEntryWithDrop(cf::CfObjectActor* obj, int silen
     }
 }
 
-int spPartsLandmarkTable;
+cf::CPartsChangeMan* spPartsLandmarkTable;
 cf::CPartsChangeMan* spPartsActorTable;
 unsigned char sPartsChangeEntryActive;
 short sPartsChangeScratch;

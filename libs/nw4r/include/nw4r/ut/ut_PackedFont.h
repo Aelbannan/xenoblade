@@ -41,7 +41,7 @@ public:
 
     bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
                    const char* pName);
-    void Destroy();
+    void* Destroy(); // returns the resource buffer for the caller to free
     static u32 GetRequireBufferSize(const void* pResource, const char* pName,
                                     float scale);
 

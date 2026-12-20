@@ -399,10 +399,10 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
 }
 
 void setLayoutTextBoxFont(
-    nw4r::lyt::Layout* layout, char* name, u32 font) {
+    nw4r::lyt::Layout* layout, char* name, const nw4r::ut::Font* font) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
-        (static_cast<nw4r::lyt::TextBox*>(pane))->SetFont(reinterpret_cast<const nw4r::ut::Font*>(font));
+        (static_cast<nw4r::lyt::TextBox*>(pane))->SetFont(font);
     }
 }
 
@@ -1567,10 +1567,10 @@ u16 BdatGetItemId(u32 row) {
     return result.h;
 }
 
-u32 LookupItemTypeTable(u32 row) {
+BdatFileData* LookupItemTypeTable(u32 row) {
     const char* column = "itemType";
     void* data = ::cf::CfBdat::spItmItemListFileData;
-    u32 result = 0;
+    BdatFileData* result = 0;
     u16 type;
     if (data == NULL) {
         type = 0;
@@ -1581,27 +1581,27 @@ u32 LookupItemTypeTable(u32 row) {
         type = value.h;
     }
     switch (type) {
-    case 0: result = (u32)::cf::CfBdat::spItmNullListFileData; break;
-    case 1: result = (u32)::cf::CfBdat::spItmWpnListFileData; break;
-    case 2: result = (u32)::cf::CfBdat::spBtlSkillListFileData; break;
-    case 3: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 4: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 5: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 6: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 7: result = (u32)::cf::CfBdat::spItmEquipListFileData; break;
-    case 8: result = (u32)::cf::CfBdat::spItmCrystalListFileData; break;
-    case 9: result = (u32)::cf::CfBdat::spItmCollectListFileData; break;
-    case 10: result = (u32)::cf::CfBdat::spItmMaterialListFileData; break;
-    case 11: result = (u32)::cf::CfBdat::spItmValuableListFileData; break;
+    case 0: result = ::cf::CfBdat::spItmNullListFileData; break;
+    case 1: result = ::cf::CfBdat::spItmWpnListFileData; break;
+    case 2: result = ::cf::CfBdat::spBtlSkillListFileData; break;
+    case 3: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 4: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 5: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 6: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 7: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 8: result = ::cf::CfBdat::spItmCrystalListFileData; break;
+    case 9: result = ::cf::CfBdat::spItmCollectListFileData; break;
+    case 10: result = ::cf::CfBdat::spItmMaterialListFileData; break;
+    case 11: result = ::cf::CfBdat::spItmValuableListFileData; break;
     case 12:
-    case 13: result = (u32)::cf::CfBdat::spItmArtsListFileData; break;
+    case 13: result = ::cf::CfBdat::spItmArtsListFileData; break;
     default: break;
     }
     return result;
 }
 
 char* BuildItemNameStr(u32 row) {
-    void* table = (void*)LookupItemTypeTable(row);
+    BdatFileData* table = LookupItemTypeTable(row);
     const char* idColumn = "itemID";
     void* items = ::cf::CfBdat::spItmItemListFileData;
     u16 id;

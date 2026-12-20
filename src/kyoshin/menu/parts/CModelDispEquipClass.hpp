@@ -53,7 +53,7 @@ public:
     CModelDispEquip(u32 somePtr, s32 equipSlot);
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
-    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
+    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
     virtual void dispatchRequest(void* src, const CfMoveReqParam* cmd);
     virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
@@ -79,9 +79,9 @@ public:
     void ResetDisplay();
     void RearmAnimSlot(const char* name, int index);
     void RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* name, int index);
-    void SwapPartyEquip(CModelDispParent* parent,
+    void SwapPartyEquip(CActParamAnim* parent,
                               int kind, int subKind);
-    void SwapWeaponEquip(CModelDispParent* unused,
+    void SwapWeaponEquip(CActParamAnim* unused,
                               int kind, int subKind);
     void SetEquipSlot(s32 val);
     void NextEquipSlot();

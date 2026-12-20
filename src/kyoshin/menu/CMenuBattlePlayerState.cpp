@@ -9,6 +9,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // isSceneLoading has a single canonical declaration in CfGameManager.hpp;
 // code_80135FDC.hpp declares ml::epsilon as u32 (line 188);
@@ -268,9 +269,9 @@ void CMenuBattlePlayerState::Init() {
                 ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
             }
             {
-                u32 fontAccessor = (u32)CUICfManager_getPackedFontD8();
-                setLayoutTextBoxFont(slot.mMainLayout, tbl + 0x233, fontAccessor);
-                setLayoutTextBoxFont(slot.mMainLayout, tbl + 0x23C, fontAccessor);
+                nw4r::ut::PackedFont* fontD8 = CUICfManager_getPackedFontD8();
+                setLayoutTextBoxFont(slot.mMainLayout, tbl + 0x233, fontD8);
+                setLayoutTextBoxFont(slot.mMainLayout, tbl + 0x23C, fontD8);
             }
 
             {
@@ -579,8 +580,7 @@ void CMenuBattlePlayerState::Move() {
 
             slot->mActorByteSnapshot = static_cast<u8>(
                 reinterpret_cast<MenuBpsActorFields*>(actor)->mSnapshotByte);
-            slot->mActorStatusTable = reinterpret_cast<u32>(
-                actor->CActorParam_getStatusTable());
+            slot->mActorStatusTable = actor->CActorParam_getStatusTable();
 
             {
                 u32 statusId = actor->CActorParam_getActorLevel();
@@ -664,9 +664,9 @@ void CMenuBattlePlayerState::Move() {
                     if (player != NULL) {
                         int id = player->CObjectParam_getSelfObjectId();
                         if (id != 0) {
-                            Func800B708C_Ret* handle = reinterpret_cast<Func800B708C_Ret*>(findObjectById(id));
+                            cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {
-                                u32 bits = handle->mFlags;
+                                u32 bits = handle->unk64;
                                 if (bits & 4) {
                                     slot->mDirtyFlag = 1;
                                 }
@@ -973,15 +973,14 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
     if (state == NULL) {
         return;
     }
-    Func800B708C_Ret* handle =
-        reinterpret_cast<Func800B708C_Ret*>(findObjectById(id));
+    cf::CfObject* handle = findObjectById(id);
     if (handle == NULL) {
         return;
     }
-    if ((handle->mFlags & 2) == 0) {
+    if ((handle->unk64 & 2) == 0) {
         return;
     }
-    u8 idxByte = handle->mPartyId & 0xFF;
+    u8 idxByte = handle->unk8C_3 & 0xFF;
     cf::CtrlObjectParamPartyIds party = CtrlObjectParam_GetSlotTableBase()->ids;
 
     for (u8 i = 0; i < 3; i++) {
@@ -997,19 +996,18 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
 // "N_HpGauge_Max" pane size.
 void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
     // state load first: retail keeps it in r5 (result takes r6).
-    MenuBpsActorState* state =
-        reinterpret_cast<MenuBpsActorState*>(slot->mActorStatusTable);
+    cf::CActorParamStatusTable* state = slot->mActorStatusTable;
     u32 result = 0;
     // u32 (not u8) so the found-branch idx*4 keeps the 30-bit slwi mask;
-    // the u8 range is re-derived at the mMaxHpByIndex index site.
-    u32 idx = state->mRowIndex & 0xFF;
-    MenuBpsPartyRow* row = &state->rows[idx];
+    // the u8 range is re-derived at the data888 index site.
+    u32 idx = state->field_0x89C & 0xFF; // active chart slot (placeholder member name, owner rename pending)
+    CPcKizunaSlot* row = &state->slots[idx];
 
     for (u32 i = 1; i < 6; i++) {
         // Named offset keeps the (i&0xFF)<<5 temp in its own register
         // (retail r5) instead of coalescing it with the lwzx dest r0.
         u32 off = (i & 0xFF) * 0x20;
-        if (row->entries[off >> 5].mOccupiedFlag != 0) {
+        if (row->entries[off >> 5].word != 0) {
             continue;
         }
         u8 c = slot->mActorByteSnapshot;
@@ -1034,8 +1032,7 @@ void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
         break;
     }
 
-    s32 maxHp = reinterpret_cast<MenuBpsActorState*>(slot->mActorStatusTable)
-                    ->mMaxHpByIndex[static_cast<u8>(idx)];
+    s32 maxHp = slot->mActorStatusTable->data888[static_cast<u8>(idx)];
     u32 ok = 0;
     f32 hpF = (f32)maxHp;
     f32 resF = (f32)result;
@@ -1240,7 +1237,7 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
         slot->mDrawFlags &= ~0x4u;
         f32 ratio = slot->mTension / slot->mTensionMax;
         nw4r::lyt::Pane* pane =
-            reinterpret_cast<nw4r::lyt::Pane*>(slot->mTensionPane);
+            slot->mTensionPane;
         if (pane != NULL) {
             f32 scaled = 10.0f * ratio;
             f32 widthF = 0.5f * scaled;
@@ -1286,18 +1283,18 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
 
     slot->mPartyGaugeLayout->UnbindAllAnimation();
     slot->mPartyGaugeState = 0xB;
-    reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mFlashAnim)->SetFrame(
+    slot->mFlashAnim->SetFrame(
 0.0f);
     slot->mFlashLayout->GetRootPane()->SetVisible(true);
     slot->mDrawFlags &= ~0x40000000u;
-    reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimHigh)->SetFrame(
+    slot->mTensionAnimHigh->SetFrame(
 0.0f);
-    reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimMid)->SetFrame(
+    slot->mTensionAnimMid->SetFrame(
 0.0f);
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid, false);
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow, false);
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh, true);
-    reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimHigh)->SetFrame(
+    slot->mTensionAnimHigh->SetFrame(
 0.0f);
     slot->mTensionLayout->Animate(0);
     slot->unk248 = 4;
@@ -1357,7 +1354,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         slot->mDrawFlags &= ~4u;
         f32 ratio = slot->mTension / slot->mTensionMax;
         nw4r::lyt::Pane* pane =
-            reinterpret_cast<nw4r::lyt::Pane*>(slot->mTensionPane);
+            slot->mTensionPane;
         if (pane != NULL) {
             f32 scaled = 10.0f * ratio;
             f32 widthF = 0.5f * scaled;
@@ -1402,7 +1399,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                                                                    false);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow,
                                                                    true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimLow)->SetFrame(
+            slot->mTensionAnimLow->SetFrame(
 0.0f);
             slot->mTensionLayout->Animate(0);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow,
@@ -1411,7 +1408,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                                                                    false);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid,
                                                                    true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimMid)->SetFrame(
+            slot->mTensionAnimMid->SetFrame(
 0.0f);
             slot->mTensionLayout->Animate(0);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid,
@@ -1420,7 +1417,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                                                                    false);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh,
                                                                    true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mTensionAnimHigh)->SetFrame(
+            slot->mTensionAnimHigh->SetFrame(
 0.0f);
             slot->mTensionLayout->Animate(0);
             slot->mTensionAnimState = 6;
@@ -1504,7 +1501,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     if (slot->mDrawFlags & 0x40000000) {
         slot->mDrawFlags = slot->mDrawFlags | 0x400;
         if (advanceAnimTransform(slot->mFlashAnim, 1.0f) != 0) {
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mFlashAnim)->SetFrame(
+            slot->mFlashAnim->SetFrame(
 0.0f);
             slot->mDrawFlags = slot->mDrawFlags & ~0x40000000u;
         }

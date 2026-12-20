@@ -772,8 +772,8 @@ void cf::CfObject::CfObject_setPosXZ(float a, float b) {
     mPos.y = c;
 }
 
-extern "C" void CfModel_UpdateBdat() {
-    lookupExwpTag();
+extern "C" int CfModel_UpdateBdat(const char* name) {
+    return lookupExwpTag(name);
 }
 
 extern "C" const char* CfModel_GetBdatString(u16 index) {

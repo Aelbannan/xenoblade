@@ -41,6 +41,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Unit-private imports (shared with code_80231950.cpp): see CMenuArtsSetImports.hpp.
 
@@ -2712,32 +2713,32 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::Font* font =
         static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x1C))->getFont();
     ApplyFontToTxtPanes(pane, font);
-    nw4r::ut::PackedFont* text = CUICfManager_getPackedFont9C();
-    if (text != 0) {
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    if (font9C != 0) {
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x6F, (u32)text);
+                                                lbl_eu_8050AC70 + 0x6F, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x336, (u32)text);
+                                                lbl_eu_8050AC70 + 0x336, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x33F, (u32)text);
+                                                lbl_eu_8050AC70 + 0x33F, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x348, (u32)text);
+                                                lbl_eu_8050AC70 + 0x348, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x351, (u32)text);
+                                                lbl_eu_8050AC70 + 0x351, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x35A, (u32)text);
+                                                lbl_eu_8050AC70 + 0x35A, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x100, (u32)text);
+                                                lbl_eu_8050AC70 + 0x100, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x363, (u32)text);
+                                                lbl_eu_8050AC70 + 0x363, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x36C, (u32)text);
+                                                lbl_eu_8050AC70 + 0x36C, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x375, (u32)text);
+                                                lbl_eu_8050AC70 + 0x375, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x37E, (u32)text);
+                                                lbl_eu_8050AC70 + 0x37E, font9C);
         setLayoutTextBoxFont(field_0x1C,
-                                                lbl_eu_8050AC70 + 0x387, (u32)text);
+                                                lbl_eu_8050AC70 + 0x387, font9C);
     }
     field_0x1C->SetAnimationEnable(field_0x24, 0);
     field_0x1C->SetAnimationEnable(field_0x20, 1);

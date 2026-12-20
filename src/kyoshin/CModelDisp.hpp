@@ -32,7 +32,7 @@ class CModelDisp : public IActParamEvent {
 public:
     CModelDisp(u8* initParam);
     virtual ~CModelDisp();
-    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
+    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
 
     CScn* mInitParam;            // 0x04 - owning scene

@@ -14,6 +14,7 @@
 #pragma push
 #pragma optimize_for_size off
 #include <nw4r/lyt/material.h>
+#include <nw4r/ut/ut_PackedFont.h>
 #pragma pop
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -482,18 +483,11 @@ void CItemBoxInfo::SetNamedText(int index, char* text) {
 
 nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u32 arg2) {
     char buf[0x20];
-    // Declare `first` before `child`: low-degree webs color in reverse birth
-    // order, so child (declared later) colors first into this's dead r30 and
-    // first reuses the pool base's r31 (matches retail r29/r30/r31 layout).
-    nw4r::lyt::Pane* first;
-    nw4r::lyt::Pane* child;
-    nw4r::lyt::Pane* second;
     nw4r::math::VEC3 pos;
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
-    child = ((LayoutRootPaneView*)mpLayout)->mpRootPane;
-    first = child->FindPaneByName("nul_proportion", true);
-    second = child->FindPaneByName(buf, true);
-    ScalePaneWorldPos(&pos, second, first, child);
+    nw4r::lyt::Pane* root = mpLayout->GetRootPane();
+    ScalePaneWorldPos(&pos, root->FindPaneByName(buf, true),
+                      root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
 
@@ -1221,7 +1215,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
         }
     } else {
         // No candidate record: plain item-name list driven by the name table.
-        BdatFileData* obj = (BdatFileData*)LookupItemTypeTable(itemId);
+        BdatFileData* obj = LookupItemTypeTable(itemId);
         u16 cat = BdatGetItemId(itemId);
         int sel = (u8)BdatGetU8Direct(obj, "jwl_slot", cat);
         u32 tag = 0x74696D67;
@@ -3402,48 +3396,48 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
 
         // Seed the label textboxes with the shared text object.
-        char* text = (char*)CUICfManager_getPackedFont9C();
-        setLayoutTextBoxFont(mpLayout, "txt_value02", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value08", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value09", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value04", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value07", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value22", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value50", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value51", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value30", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value31", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value32", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value33", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value34", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_gold01_00", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value700", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value702", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value703", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value704", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value705", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value708", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value710", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value706", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value709", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value712", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value714", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value715", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value716", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value717", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value718", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value719", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value720", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value721", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value722", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value723", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_para704", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_scnd01", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_scnd02", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_scnd03", (u32)text);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value08", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value09", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value04", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value07", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value22", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value50", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value51", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value30", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value31", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value32", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value33", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value34", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_gold01_00", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value700", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value702", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value703", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value704", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value705", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value708", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value710", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value706", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value709", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value712", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value714", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value715", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value716", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value717", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value718", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value719", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value720", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value721", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value722", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value723", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_para704", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_scnd01", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_scnd02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_scnd03", font9C);
 
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -3782,16 +3776,10 @@ void CItemBoxInfo2::SetNamedText(int index, char* text) {
 nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u32 arg2) {
     nw4r::math::VEC3 pos;
     char buf[0x20];
-    // Same declaration-order trick as calcItemBoxPaneVec: `first` before `child`
-    // so child colors into dead this's r30 and first reuses base's r31.
-    nw4r::lyt::Pane* second;
-    nw4r::lyt::Pane* first;
-    nw4r::lyt::Pane* child;
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
-    child = ((LayoutRootPaneView*)mpLayout)->mpRootPane;
-    first = child->FindPaneByName("nul_proportion", true);
-    second = child->FindPaneByName(buf, true);
-    ScalePaneWorldPos(&pos, second, first, child);
+    nw4r::lyt::Pane* root = mpLayout->GetRootPane();
+    ScalePaneWorldPos(&pos, root->FindPaneByName(buf, true),
+                      root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
 void CItemBoxInfo2::OpenPhase1() {
@@ -5702,7 +5690,7 @@ u32 CItemBoxInfo2::GetCondStat2D(u32 arg1) {
 // id==-1 slot only runs the name lookup. Result is clamped by the table cap.
 s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(b);
-    BdatFileData* nameObj = (BdatFileData*)LookupItemTypeTable(d);
+    BdatFileData* nameObj = LookupItemTypeTable(d);
     // u16 local: MWCC saves the raw callee return and re-extracts per
     // argument site (see testItemBox2Equip note).
     u16 nameId = BdatGetItemId((u32)d);
@@ -5840,7 +5828,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u32 c) {
     // resolve (when the slot holds the equipped item) or no indexed entry may
     // be occupied/in-use.
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(b);
-    BdatFileData* nameObj = (BdatFileData*)LookupItemTypeTable(c);
+    BdatFileData* nameObj = LookupItemTypeTable(c);
     // u16 local: MWCC saves the raw callee return (or-copy) and re-extracts
     // (u16) per argument site, matching retail's def-then-per-site rlwinm.
     u16 nameId = BdatGetItemId((u32)c);
@@ -5926,45 +5914,45 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
 
         // Seed the label textboxes with the shared text object.
-        char* text = (char*)CUICfManager_getPackedFont9C();
-        setLayoutTextBoxFont(mpLayout, "txt_value02", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value08", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value09", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value04", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value07", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value22", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value50", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value51", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value30", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value31", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value32", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value33", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value34", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_gold01_00", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value700", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value702", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value703", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value704", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value705", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value708", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value710", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value706", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value709", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value712", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value714", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value715", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value716", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value717", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value718", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value719", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value720", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value721", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value722", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_value723", (u32)text);
-        setLayoutTextBoxFont(mpLayout, "txt_para704", (u32)text);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value08", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value09", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value04", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value07", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value22", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value50", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value51", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value30", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value31", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value32", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value33", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value34", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_gold01_00", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value700", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value702", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value703", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value704", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value705", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value708", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value710", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value706", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value709", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value712", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value714", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value715", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value716", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value717", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value718", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value719", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value720", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value721", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value722", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value723", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_para704", font9C);
 
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);

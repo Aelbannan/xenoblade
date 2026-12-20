@@ -112,7 +112,7 @@ public:
     u8 mPauseItemMenuFlag;// name-guess: +0x201 ctor arg (second ctor: 1); forwarded as the flag6 arg to CMenuItem::create via CUICfManager_queuePauseItemMenu
     u8 field_202[2];
     CFileHandle* mFileHandle;
-    u32 mLoadedFileData;  // name-guess: +0x208 loaded file buffer stolen from mFileHandle in OnFileEvent, freed in Term
+    u8* mLoadedFileData;  // name-guess: +0x208 loaded file buffer stolen from mFileHandle in OnFileEvent, freed in Term
     u8 mSlotCursorActive; // name-guess: +0x20C set when A picks the first filled rank slot; gates slot-grid left/right/down navigation in HandlePad
     u8 mSlotCursorRow;    // name-guess: +0x20D rank-slot cursor row (sel / 4)
     u8 mSlotCursorCol;    // name-guess: +0x20E rank-slot cursor column (sel % 4), scanned left/right
@@ -129,7 +129,7 @@ public:
 extern CMenuGetItemMulti* gpItemMultiInstance;
 
 // Currently-loaded item file buffer pointer (released by Term/GetItemMulti_OnFileEvent).
-extern u32 gpItemMultiSkillBdat;
+extern void* gpItemMultiSkillBdat;
 
 // Item-name font pointer (.sbss, read by GetItemMulti_FillEntryRankPane's item-name lookup).
 
@@ -163,15 +163,6 @@ extern u32 gmPauseFlags;
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// Minimal view of the CfGameManager fields Term's action-source teardown
-// touches (the full class exposes these offsets as byte arrays).
-struct CfGameManagerTermFields {
-    u8 _00[0x64];
-    u32 actionSourceFlags; // +0x64 action-source flags (bit 8 = active)
-    u32 teardownFlags;     // name-guess: +0x68 flags (|= 0x60 on teardown)
-    u8 _6C[0x80 - 0x6C];
-    u32 actionSourceId;    // +0x80 action-source id slot
-};
 
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
 // interacts with are noted on the decl.

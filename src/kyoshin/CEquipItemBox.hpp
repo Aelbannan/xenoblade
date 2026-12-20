@@ -196,11 +196,11 @@ public:
     void eibCloseAnim();
     void eibSysWin1Done();
     void closeEIBSortMenu();
-    void bindEIBCellTexture(u16 kind, void* itemPtr,
+    void bindEIBCellTexture(u16 kind, CItemData* itemPtr,
                                                    u8 i, u32 b7);
     void refreshEIBCellText(s8 v,
                                                    CItemData* item, u8 i);
-    void bindEIBCellIcon(u16 kind, void* item, u8 i);
+    void bindEIBCellIcon(u16 kind, CItemData* item, u8 i);
     void bindEIBCellMark(u8 mode, int num, int flag, u32 show);
     void rebuildEIBPage(int a);
     void updateEIBCursorPos();
@@ -223,13 +223,13 @@ public:
 
     UnkClass_8045F564 mRegion04;              // 0x04
     UnkClass_8045F564 mRegion14;              // 0x14
-    void* field_24;                           // 0x24 file handle 1
-    void* field_28;                           // 0x28 file handle 2
-    void* field_2C;                           // 0x2C file handle 3
+    CFileHandle* field_24;                    // 0x24 file handle 1
+    CFileHandle* field_28;                    // 0x28 file handle 2
+    CFileHandle* field_2C;                    // 0x2C file handle 3
     nw4r::lyt::ArcResourceAccessor* field_30; // 0x30 arc resource accessor
     nw4r::lyt::ArcResourceAccessor* field_34; // 0x34 arc resource accessor
     nw4r::lyt::Layout* field_38;              // 0x38 layout object
-    void* field_3C;                           // 0x3C entry animation transform
+    nw4r::lyt::AnimTransform* field_3C;       // 0x3C entry animation transform
     u8 unk_40;                                // 0x40
     u8 unk_41;                                // 0x41
     u8 unk_42;                                // 0x42

@@ -1659,16 +1659,16 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 3: {
             // Landmark table: scan the 0x4C-byte rows for the row id.
-            CFloorMapLandmarkTable* table = (CFloorMapLandmarkTable*)CPartsChange_GetLandmarkTable();
-            s32 cnt = (s32)table->mCount;
-            CFloorMapCase2Elem* end = table->entries + cnt;
-            for (CFloorMapCase2Elem* e = table->entries; e != end; e++) {
-                if (e->m1C != rowId) continue;
-                foundPos.x = e->x;
-                foundPos.y = e->y;
-                foundPos.z = e->z;
+            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+            s32 cnt = (s32)table->mElemCount;
+            CfPartsElem4C* end = table->mElems + cnt;
+            for (CfPartsElem4C* e = table->mElems; e != end; e++) {
+                if (e->field_1C != rowId) continue;
+                foundPos.x = e->mPos.x;
+                foundPos.y = e->mPos.y;
+                foundPos.z = e->mPos.z;
                 placed = 1;
-                sprintf(buf, "pic_pop%d", e->m1C);
+                sprintf(buf, "pic_pop%d", e->field_1C);
                 break;
             }
             break;
@@ -1883,15 +1883,15 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         switch (id) {
         case 2: {
             // Landmark-table entry: scan the 0x4C-byte rows for the id.
-            CFloorMapLandmarkTable* table = (CFloorMapLandmarkTable*)CPartsChange_GetLandmarkTable();
-            s32 count = (s32)table->mCount;
-            CFloorMapCase2Elem* end = table->entries + count;
-            for (CFloorMapCase2Elem* el = table->entries; el != end; el++) {
-                if (el->m1C != type) continue;
-                vec.x = el->x;
-                vec.y = el->y;
-                vec.z = el->z;
-                sprintf(buf, "pic_pop%d", el->m1C);
+            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+            s32 count = (s32)table->mElemCount;
+            CfPartsElem4C* end = table->mElems + count;
+            for (CfPartsElem4C* el = table->mElems; el != end; el++) {
+                if (el->field_1C != type) continue;
+                vec.x = el->mPos.x;
+                vec.y = el->mPos.y;
+                vec.z = el->mPos.z;
+                sprintf(buf, "pic_pop%d", el->field_1C);
                 break;
             }
             break;

@@ -35,6 +35,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTagProcessor.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 CPlayAwardEntry::CPlayAwardEntry() {
     word0 = 0;
@@ -626,7 +627,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
             CDeviceFont::getFontInfo(1, mLayout20));
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        setLayoutTextBoxFont(mLayout20, "txt_val01", reinterpret_cast<u32>(CUICfManager_getPackedFont9C()));
+        setLayoutTextBoxFont(mLayout20, "txt_val01", CUICfManager_getPackedFont9C());
         this->BindCloseAnims();
         mLayout20->Animate(0);
 

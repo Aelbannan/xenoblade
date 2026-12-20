@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
 #include "kyoshin/CQuestWindow_Pane.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // NOTE: CfBdat.hpp is intentionally NOT included. It declares
 // `extern void* ::cf::CfBdat::spItmWpnListFileData;` while code_80135FDC.hpp declares the same
@@ -740,9 +741,9 @@ void CMCEffCylinder::init() {
     bindLayoutAnimTransform(mLayout, &mAnimTrans10, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimTrans14, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimTrans18, mArcResourceAccessor, "mf10_cry06_chn_out.brlan");
-    u32 ul = (u32)getPackedFont();
-    if(ul) {
-        setLayoutTextBoxFont(mLayout, "txt_num", ul);
+    nw4r::ut::PackedFont* font = getPackedFont();
+    if(font) {
+        setLayoutTextBoxFont(mLayout, "txt_num", font);
     }
     bindInAnim();
     unk1c = 1;

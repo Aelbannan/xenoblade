@@ -6520,3 +6520,12 @@ Menu round 2 typed CMCCrystalBox and moved the shared LayoutRootPaneView reads i
 updateCrystalBoxRows (hard view_struct +6, faithful score 2 -> 8, baseline set by hand). Landed with an
 allowance because Layout::GetRootPane() costs an extra saved register there. Removal is menu round 3
 item 1 (find the real-type source shape with the oracle). Restore the faithful baseline once it lands.
+
+## 2026-12-21 — tag_mismatch scanner artifact (CMenuBattleCommu)
+
+`tag_mismatch_counts` (tools/coop/faithful.py) compares struct/class tags by bare name, ignoring
+namespaces and nesting. nw4r lyt_layout.h has both an unrelated `struct Layout` and
+`class nw4r::lyt::Layout`, and CLODCacheManagerS.cpp has a local `struct Layout`, so any unit that
+forward-declares the real `nw4r::lyt::Layout` counts +1. CMenuBattleCommu landed with an allowance
+and a hand-set faithful baseline (2 -> 3). Tool fix (namespace-aware tag keys) is a measurement change:
+land it on its own with a snapshot refresh.

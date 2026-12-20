@@ -37,6 +37,7 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/CTagProcessorBase.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Retail helper forms used by this TU (kept out of CItemBoxGrid.hpp: owners
 // that also include CItemBoxInfo.hpp declare them with other parameter types).
@@ -1420,7 +1421,7 @@ s32 CItemBoxGridFull::GetShopItemValue(u32 id, CItemData* item) {
     } else if ((u32)(u16)type == 9) {
         // result stays 0
     } else if ((u32)(u16)type >= 2 && (u32)(u16)type <= 8) {
-        BdatFileData* tbl = (BdatFileData*)LookupItemTypeTable(kind & 0xFFFF);
+        BdatFileData* tbl = LookupItemTypeTable(kind & 0xFFFF);
         u16 lookup = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", shortKind & 0xFFFF);
         u32 count;
         if (item) count = (u16)CItem_initItemImplInstances(obj)->getSlotNum(obj);
@@ -4988,17 +4989,17 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     void* font = CDeviceFont::getFontInfo(1, layout);
     nw4r::ut::Font* fontData = static_cast<IDeviceFontInfo*>(font)->getFont();
     ApplyFontToTxtPanes(paneHost, fontData);
-    u32 screenW = (u32)getPackedFont();
-    setLayoutTextBoxFont(layout, "txt_pg00", screenW);
-    setLayoutTextBoxFont(layout, "txt_pg01", screenW);
-    u32 screenH = (u32)CUICfManager_getPackedFont9C();
+    nw4r::ut::PackedFont* font60 = getPackedFont();
+    setLayoutTextBoxFont(layout, "txt_pg00", font60);
+    setLayoutTextBoxFont(layout, "txt_pg01", font60);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     u8 i;
     for (i = 1; i <= 0x1e; i++) {
         char nameBuf[0x20];
         sprintf(nameBuf, "txt_num%02d", i);
-        setLayoutTextBoxFont(layout, nameBuf, screenH);
+        setLayoutTextBoxFont(layout, nameBuf, font9C);
     }
-    setLayoutTextBoxFont(layout, "txt_buyvalue02", screenH);
+    setLayoutTextBoxFont(layout, "txt_buyvalue02", font9C);
     // Initial animation visibility: only the 0x48 transform starts shown.
     (layout)->SetAnimationEnable(field_4C, 0);
     (layout)->SetAnimationEnable(field_50, 0);

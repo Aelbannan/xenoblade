@@ -203,7 +203,7 @@ public:
     virtual void onBattleChange();                   // +0xD4
     virtual void sweepMoveEffects();                 // +0xD8
     virtual void runEffectVirtuals(u32 arg);         // +0xE8
-    virtual void actParamNop0(CModelDispParent* parent, int kind, int index); // +0x0C
+    virtual void actParamNop0(CActParamAnim* parent, int kind, int index); // +0x0C
     virtual void driveRequest(void* src, CfMoveParam* param);       // +0x14
     virtual void dispatchRequest(void* src, const CfMoveReqParam* param); // +0x18
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28

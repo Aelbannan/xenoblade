@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
@@ -25,31 +26,7 @@ struct MenuBpsActorFields {
 };
 
 
-// Layout for handle returned by findObjectById
-struct Func800B708C_Ret {
-    u8 pad_00[0x64];
-    u32 mFlags;    // +0x64: bit flags read by Move()/BpsStateQueueDamage
-    u8 pad_68[0x8C - 0x68];
-    u16 mPartyId;    // +0x8C: low byte = party id matched against the party table
-};
 
-// Target of CMenuBattlePlayerStateSlot::mActorStatusTable (actor vf290 result): party
-// state table with 0xC4-strided per-index rows.
-struct MenuBpsPartyEntry {
-    u32 mOccupiedFlag;            // +0x00: nonzero = occupied
-    u8 pad_04[0x20 - 0x04];
-};
-struct MenuBpsPartyRow {
-    MenuBpsPartyEntry entries[6]; // stride 0x20; BpsStateUpdateHpGauge scans [1..5]
-    u8 pad_C0[0xC4 - 0xC0];       // row stride 0xC4
-};
-struct MenuBpsActorState {
-    MenuBpsPartyRow rows[4]; // +0x00: rows[idx], stride 0xC4
-    u8 pad_310[0x888 - 0x310];
-    s32 mMaxHpByIndex[4];        // +0x888: per-index values (read as s32 in BpsStateUpdateHpGauge)
-    u8 pad_898[0x89C - 0x898];
-    u32 mRowIndex;           // +0x89C: low byte is the row index / party count
-};
 
 // Per-party slot (stride 0x270). Exception table: member array at 0x74, count 3.
 struct CMenuBattlePlayerStateSlot {
@@ -143,7 +120,7 @@ struct CMenuBattlePlayerStateSlot {
     // inline ctor is the whole body of the implicit slot ctor (0x8010BE00).
     CMenuBattleDamageQueue mQueue;
     u8 mActorByteSnapshot; // +0x204: snapshot of actor+0x3f28 (low byte); HP-gauge table index
-    u32 mActorStatusTable; // +0x208: actor status-table pointer (MenuBpsActorState*)
+    cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (CActorParam_getStatusTable)
     u32 mLevel; // +0x20C: actor level snapshot (Txt_Dr_Lv text)
     u32 mHp; // +0x210: current HP
     u32 mMaxHp; // +0x214: current max HP

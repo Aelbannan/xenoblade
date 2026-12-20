@@ -2,6 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
+#include <nw4r/ut/ut_PackedFont.h>
 extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 
 #include "kyoshin/menu/CMenuVision.hpp"
@@ -298,20 +299,20 @@ void CMenuVision::Init() {
         if (i == 1) {
             IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
                 getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1));
-            u32 fontVal = reinterpret_cast<u32>(fontObj->getFont());
+            nw4r::ut::Font* devFont = fontObj->getFont();
 
-            setLayoutTextBoxFont(e.mLayout, "txt_action_u", fontVal);
-            setLayoutTextBoxFont(e.mLayout, "txt_action_o", fontVal);
-            setLayoutTextBoxFont(e.mLayout, "txt_action_l", fontVal);
-            setLayoutTextBoxFont(e.mLayout, "txt_action_r", fontVal);
-            setLayoutTextBoxFont(e.mLayout, "txt_action_00", fontVal);
-            setLayoutTextBoxFont(e.mLayout, "txt_action_01", fontVal);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_u", devFont);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_o", devFont);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_l", devFont);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_r", devFont);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_00", devFont);
+            setLayoutTextBoxFont(e.mLayout, "txt_action_01", devFont);
         } else if (i == 3) {
-            u32 val = (u32)getPackedFont();
-            setLayoutTextBoxFont(e.mLayout, "txt_damage_g", val);
+            nw4r::ut::PackedFont* font = getPackedFont();
+            setLayoutTextBoxFont(e.mLayout, "txt_damage_g", font);
         } else if (i == 5) {
-            u32 val = (u32)getPackedFont();
-            setLayoutTextBoxFont(e.mLayout, "txt_time_num", val);
+            nw4r::ut::PackedFont* font = getPackedFont();
+            setLayoutTextBoxFont(e.mLayout, "txt_time_num", font);
         }
     }
 

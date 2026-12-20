@@ -22,16 +22,6 @@ class DrawInfo;
 } // namespace lyt
 } // namespace nw4r
 
-// Direct read of nw4r::lyt::Layout::mpRootPane (+0x10, protected). A few
-// retail bodies load the root pane without the Layout::GetRootPane() inline's
-// temporaries. The inline renumbers their saved registers (CItemBoxInfo::
-// GetSlotPos r30/r31 swap; CMCCrystalBox::updateCrystalBoxRows gains a saved
-// register and 4 bytes). Use GetRootPane() everywhere else.
-struct LayoutRootPaneView {
-    u8 _00[0x10];
-    nw4r::lyt::Pane* mpRootPane; // +0x10
-};
-
 struct CTagProcessorBase;
 
 // Lean public header for kyoshin/code_80135FDC: the layout / pane / vector
@@ -116,9 +106,7 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo);
 // Advances the frame by `delta`; returns 1 once the last frame is reached.
 u32 advanceAnimTransform(nw4r::lyt::AnimTransform* anim, f32 delta);
 void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor);
-// `font` is a nw4r::ut::Font* passed as a word (retail symbol
-// setLayoutTextBoxFont__FPQ34nw4r3lyt6LayoutPcUl).
-void setLayoutTextBoxFont(nw4r::lyt::Layout* layout, char* name, u32 font);
+void setLayoutTextBoxFont(nw4r::lyt::Layout* layout, char* name, const nw4r::ut::Font* font);
 void setLayoutTextBoxNumber(nw4r::lyt::Layout* layout, char* name, int value);
 
 void LayoutBindAnimResource(nw4r::lyt::Layout* layout, nw4r::lyt::AnimResource** ppAnimRes,

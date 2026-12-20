@@ -21,6 +21,7 @@
 #include <cstdio>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Resolve ml::FixStr<128>::format calls to the explicit specialization that
 // CfScript.cpp defines (retail symbol format__Q22ml10FixStr<128>FPCce).
@@ -1177,25 +1178,25 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         // Bind the loaded font's pane into the layout root. Retail keeps the
         // root pane in a callee-saved register only across these calls.
         u8 i;
-        u32 sh;
-        u32 w;
+        nw4r::ut::PackedFont* font9C;
+        nw4r::ut::PackedFont* font;
         rootPane = this->layout40->GetRootPane();
         ApplyFontToTxtPanes(
             rootPane,
             (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->layout40))->getFont()));
 
-        w = (u32)getPackedFont();
-        setLayoutTextBoxFont(this->layout40, "txt_pg00", w);
-        setLayoutTextBoxFont(this->layout40, "txt_pg01", w);
+        font = getPackedFont();
+        setLayoutTextBoxFont(this->layout40, "txt_pg00", font);
+        setLayoutTextBoxFont(this->layout40, "txt_pg01", font);
 
         // Stamp every item-slot text pane with the loaded character set.
-        sh = (u32)CUICfManager_getPackedFont9C();
+        font9C = CUICfManager_getPackedFont9C();
         for (i = 1; i <= 0x1e; i++) {
             char buf[0x20];
             sprintf(buf, "txt_num%02d", i);
-            setLayoutTextBoxFont(this->layout40, buf, sh);
+            setLayoutTextBoxFont(this->layout40, buf, font9C);
         }
-        setLayoutTextBoxFont(this->layout40, "txt_buyvalue02", sh);
+        setLayoutTextBoxFont(this->layout40, "txt_buyvalue02", font9C);
 
         this->layout40->SetAnimationEnable(this->animTrans2, false);
         this->layout40->SetAnimationEnable(this->animTrans1, true);

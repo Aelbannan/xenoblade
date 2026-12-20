@@ -13,6 +13,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Layout/resource helpers used by this TU (code_80135FDC / CUICfManager).
 // Retail symbol name is a placeholder guess (the call passes -1 in r3).
@@ -246,8 +247,8 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
 
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mpLayout))->getFont());
-        setLayoutTextBoxFont(mpLayout, "txt_value", (u32)CUICfManager_getPackedFont9C());
-        setLayoutTextBoxFont(mpLayout, "txt_total", (u32)CUICfManager_getPackedFont9C());
+        setLayoutTextBoxFont(mpLayout, "txt_value", CUICfManager_getPackedFont9C());
+        setLayoutTextBoxFont(mpLayout, "txt_total", CUICfManager_getPackedFont9C());
 
         mpLayout->UnbindAllAnimation();
         setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true), 0);

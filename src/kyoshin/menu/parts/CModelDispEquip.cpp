@@ -867,10 +867,10 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
 // Stop the previous equipment model and hand the picked name record to
 // CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove::getBdatNameCol11), `kind` 1 the
 // equipment slot (CfObjectMove::getBdatNameCol7); `subKind` picks the slot index.
-void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
+void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &actParamHolder;
-    if (holder->mModel != parent->modelPtr) return;
+    if (holder->mModel != parent->mModel) return;
     // 12-byte filter triple: retail copies it as one struct value (lis/lwzu/
     // lwz/lwz into r6/r5/r4/r0) before storing to the stack slot.
     CModelDispFilterTbl tbl = *(const CModelDispFilterTbl*)equipFilterTriple;
@@ -926,7 +926,7 @@ void CModelDispEquip::SwapPartyEquip(CModelDispParent* parent,
 // Swap the equipment display model for `kind` (0/1) and `subKind` (0/1):
 // look up the weapon's name record via the Bdat column (string table at
 // lbl_eu_80507FF8 + 0x58/0x62) and hand it to CModelDispEquip::RearmAnimSlot.
-void CModelDispEquip::SwapWeaponEquip(CModelDispParent* unused,
+void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
                               int kind, int subKind) {
     cf::CfGameManager::getPlayer(0);
     // arg declared before index so MWCC colors arg=r4, index=r31 like retail.
@@ -980,7 +980,7 @@ void CModelDispEquip::BuildDisplay() {
 // us-80202c94 | CModelDispEquip::actParamNop0 (IActParamEvent slot 0)
 // ============================================================
 // Party slots (0-2) swap the party member's equipment, the rest the weapon.
-void CModelDispEquip::actParamNop0(CModelDispParent* parent, int kind, int index) {
+void CModelDispEquip::actParamNop0(CActParamAnim* parent, int kind, int index) {
     if (equipSlot < 3)
         this->SwapPartyEquip(parent, kind, index);
     else

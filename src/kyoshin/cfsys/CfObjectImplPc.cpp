@@ -516,7 +516,7 @@ void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
 // battle flag is clear, dispatch the command id (0xEA..0xF2 -> action ids)
 // to the battle object's +0x3E9C sub-object (vtable 0x20C), then forward the
 // original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
-void cf::CfObjectImplPc::actParamNop0(CModelDispParent* parent, int arg3, int arg4)
+void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
 {
     if (parent != 0 && (u32)parent != (u32)mActor->mTarget[0]) {
         return;

@@ -16,8 +16,7 @@ class PackedFont;
 // +0xD8). Single canonical declaration of each accessor -- do NOT re-declare
 // these anywhere else. All return 0 while the manager does not exist.
 
-// Retail symbol getPackedFont__Fv (C++ linkage). Callers that hand the font
-// to setLayoutTextBoxFont pass it as a word.
+// getPackedFont__Fv (C++ linkage).
 nw4r::ut::PackedFont* getPackedFont();
 
 extern "C" {

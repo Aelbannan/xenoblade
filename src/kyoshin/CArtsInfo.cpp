@@ -21,6 +21,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Extern declarations for referenced symbols
 
@@ -2168,20 +2169,20 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj1 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout1));
         ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
-        char* lang = (char*)CUICfManager_getPackedFont9C();
-        if (lang != 0) {
-            setLayoutTextBoxFont(mpLayout1, "txt_ap00", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_ap", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value02_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value03_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value04_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value05_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value06_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value07_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value08_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value09_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value10_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout1, "txt_value11_02", (u32)lang);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
+            setLayoutTextBoxFont(mpLayout1, "txt_ap00", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_ap", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value02_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value03_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value04_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value05_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value06_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value07_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value08_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value09_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value10_02", font9C);
+            setLayoutTextBoxFont(mpLayout1, "txt_value11_02", font9C);
         }
         mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
         mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
@@ -2231,17 +2232,17 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(root2,
                       (const nw4r::ut::Font*)((u32)fontObj2->getFont()));
 
-        if (lang != 0) {
-            setLayoutTextBoxFont(mpLayout2, "txt_value02_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value03_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value04_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value05_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value06_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value07_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value08_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value09_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value10_02", (u32)lang);
-            setLayoutTextBoxFont(mpLayout2, "txt_value11_02", (u32)lang);
+        if (font9C != 0) {
+            setLayoutTextBoxFont(mpLayout2, "txt_value02_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value03_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value04_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value05_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value06_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value07_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value08_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value09_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value10_02", font9C);
+            setLayoutTextBoxFont(mpLayout2, "txt_value11_02", font9C);
         }
         mpLayout2->SetAnimationEnable(mpAnimTrans6, false);
         mpLayout2->SetAnimationEnable(mpAnimTrans5, true);

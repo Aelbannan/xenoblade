@@ -33,6 +33,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib.hpp"
 #include "kyoshin/CKizunagram.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // UnkClass_8045F564 is declared in monolib/lib/UnkClass_8045F564.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
@@ -334,14 +335,14 @@ void UI::CPassiveSkillInfo::init() {
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
     ApplyFontToTxtPanes(rootPane, font->getFont());
-    u32 textVal = (u32)CUICfManager_getPackedFont9C();
-    if (textVal != 0) {
-        setLayoutTextBoxFont(mpLayout, "txt_value01", textVal);
-        setLayoutTextBoxFont(mpLayout, "txt_value02", textVal);
-        setLayoutTextBoxFont(mpLayout, "txt_value02_01", textVal);
-        setLayoutTextBoxFont(mpLayout, "txt_value03", textVal);
-        setLayoutTextBoxFont(mpLayout, "txt_value04", textVal);
-        setLayoutTextBoxFont(mpLayout, "txt_value05", textVal);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    if (font9C != 0) {
+        setLayoutTextBoxFont(mpLayout, "txt_value01", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value02_01", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value03", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value04", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_value05", font9C);
     }
     mpLayout->SetAnimationEnable(
         mpAnimTrans1, 0);

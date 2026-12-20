@@ -3,6 +3,7 @@
 #include <types.h>
 
 class CFileHandle;
+struct BdatFileData;
 
 // Lean public header for kyoshin/code_80135FDC: the menu-state flags, the
 // collected/slot lists, the item / BDAT-id lookups and the misc. game-state
@@ -78,7 +79,7 @@ char* MakeIconTplName(u32 row);
 u16 BdatGetItemType(u32 row);
 u16 BdatGetItemId(u32 row);
 // BDAT file of the item's type table (0 when the item table is not loaded).
-u32 LookupItemTypeTable(u32 row);
+BdatFileData* LookupItemTypeTable(u32 row);
 char* BuildItemNameStr(u32 row);
 int BdatGetSexFlag(u32 row);
 u32 MapSexFlagGroup(u32 row);

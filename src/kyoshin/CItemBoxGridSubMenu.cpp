@@ -10,6 +10,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // C-linkage imports for this TU (playUISound__FUl, getPackedFont__Fv,
 // CUICfManager_getArcResourceAccessor,
@@ -46,8 +47,8 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
-    u32 color = (u32)getPackedFont();
-    setLayoutTextBoxFont(mLayout, "txt_point", color);
+    nw4r::ut::PackedFont* font = getPackedFont();
+    setLayoutTextBoxFont(mLayout, "txt_point", font);
 
     mLayout->SetAnimationEnable(mAnimDefault, true);
     mLayout->Animate(0);

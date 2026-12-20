@@ -179,8 +179,9 @@ struct CfObjectModelVec3 {
 extern "C" void TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* obj, CfObjectModelVec3* outA, CfObjectModelVec3* outB);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Function is defined in CfBdat.cpp with C linkage (retail uses unmangled name)
-extern "C" void lookupExwpTag();
+// EXwp attach-tag index for a model name (CfObjectModel.cpp; tail-calls
+// lookupExwpTag). Callers treat <= 0 as "no tag".
+extern "C" int CfModel_UpdateBdat(const char* name);
 // Bdat string-table entry by index (defined in CfObjectModel.cpp).
 extern "C" const char* CfModel_GetBdatString(u16 index);
 

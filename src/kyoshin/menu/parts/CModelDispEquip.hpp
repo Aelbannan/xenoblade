@@ -100,14 +100,6 @@ struct CModelDispCharRecord {
 // CScnItemModel::vfunc28; call sites now use the owning class directly.)
 
 
-// Event source of IActParamEvent::actParamNop0: the CActParamAnim whose +0x3A0
-// mModel must equal the holder's model (CModelDispEquip::SwapPartyEquip's early
-// guard). The interface still names it CModelDispParent (IActParamEvent.hpp and
-// its 3 implementers would need retyping to CActParamAnim*).
-struct CModelDispParent {
-    u8 _00[0x3A0];
-    CScnItemModel* modelPtr; // +0x3A0 CActParamAnim::mModel
-};
 
 // 12-byte filter triple copied by value out of equipFilterTriple in
 // CModelDispEquip::SwapPartyEquip (retail loads it as one struct: lwzu/lwz/lwz).
@@ -149,7 +141,6 @@ extern "C" void ScnCamPointAt(void*, f32, void*, void*);
 
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
-extern "C" int CfModel_UpdateBdat(const char* name);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);

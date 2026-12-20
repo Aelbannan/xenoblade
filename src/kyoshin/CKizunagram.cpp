@@ -17,6 +17,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // mtl::MemManagerF::allocate is a member (this, size, kind); the shared header
 // declares the two-arg caller form used elsewhere, so route this call through
@@ -1403,11 +1404,11 @@ void CKizunaInfo::buildInfoLayout() {
     const nw4r::ut::Font* font =
         static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mField08))->getFont();
     ApplyFontToTxtPanes(rootPane, font);
-    u32 val = (u32)CUICfManager_getPackedFont9C();
-    setLayoutTextBoxFont(mField08, "txt_info03_00", val);
-    setLayoutTextBoxFont(mField08, "txt_info03_02", val);
-    setLayoutTextBoxFont(mField08, "txt_info03_03", val);
-    setLayoutTextBoxFont(mField08, "txt_info06_00", val);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    setLayoutTextBoxFont(mField08, "txt_info03_00", font9C);
+    setLayoutTextBoxFont(mField08, "txt_info03_02", font9C);
+    setLayoutTextBoxFont(mField08, "txt_info03_03", font9C);
+    setLayoutTextBoxFont(mField08, "txt_info06_00", font9C);
     mField08->UnbindAllAnimation();
     LayoutSetTextBoxFmtValue(mField08, "txt_tit01",
                   BdatTouchStringCell("MNU_relate", "name", 0xb), 0);

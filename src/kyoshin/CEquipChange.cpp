@@ -7,6 +7,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 // Out-of-line CCur copy (weak CBaseCur-family operator=, deduped into CMenuShopSell).
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
@@ -1242,14 +1243,14 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
 
         // Seed the label textboxes with the shared text object.
-        char* text = (char*)CUICfManager_getPackedFont9C();
-        if (text != NULL) {
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x55], (u32)text);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x60], (u32)text);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x6A], (u32)text);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x74], (u32)text);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x7E], (u32)text);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x88], (u32)text);
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != NULL) {
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x55], font9C);
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x60], font9C);
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x6A], font9C);
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x74], font9C);
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x7E], font9C);
+            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x88], font9C);
         }
 
         ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);

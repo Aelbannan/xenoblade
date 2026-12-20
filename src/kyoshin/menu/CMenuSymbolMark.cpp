@@ -72,7 +72,7 @@ int SymMark_IsNew(u32 regionBase) {
         for (u16 id = start; id < end; id++) {
             u32 kind = (u8)CtrlRemote_TouchBitByArg(id + 0x220);
             if ((kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) != 0 &&
-                (u8)BdatGetU8Direct((const void*)tbl[SearchThresholdIdx(id)],
+                (u8)BdatGetU8Direct(tbl[SearchThresholdIdx(id)],
                                   str + 0x2f, id) == 1) {
                 return 1;
             }
@@ -201,18 +201,17 @@ mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400,
     mInitialized = 1;
     mScn->addRenderCB(this, 7, 0);
     mUnkClass.validateHeap();
-    SymbolMarkRenderItem* item = (SymbolMarkRenderItem*)mtl::MemManager::allocate(
-        0x7c, (u32)CWorkThreadSystem::getWorkMem());
+    CArrow3D* item = (CArrow3D*)mtl::MemManager::allocate(
+        sizeof(CArrow3D), (u32)CWorkThreadSystem::getWorkMem());
     if (item != 0) {
-        // The render item is a CArrow3D: its CTTask base initializes the
-        // move/draw ptmfs and the compiler installs both interface vtables.
+        // Retail: the CTTask base ctor installs the move/draw ptmfs and both
+        // interface vtables, then the layout/data words are cleared.
         new (item) CArrow3D;
-        item->state70 = 0;
-        item->field78 = 0;
+        item->mLayout = 0;
+        item->mAlignedData = 0;
     }
     mRenderItem = item;
-    reinterpret_cast<CProcess*>(item)->Regist(
-        reinterpret_cast<CProcess*>(GetParent()), false);
+    item->Regist(static_cast<CProcess*>(GetParent()), false);
 }
 
 // ---------- CMenuSymbolMark::Term ----------
@@ -222,7 +221,7 @@ mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400,
 void CMenuSymbolMark::Term() {
     CDeviceVI::waitForDrawDone();
     if (mRenderItem != 0) {
-        mRenderItem->flag39 = 1;
+        mRenderItem->SetRemove();
         mRenderItem = 0;
     }
     mScn->removeRenderCB(this);
@@ -346,7 +345,7 @@ public:
             if (player == 0) {                                                 \
                 continue;                                                      \
             }                                                                  \
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();                 \
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();                 \
             Vec delta;                                                         \
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,                     \
                                 (nw4r::math::VEC3*)ppos,                       \
@@ -473,7 +472,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
     }
     SymbolMarkEntry* entry = &this->mEntries[this->mEntryCount];
     if (id == 7) {
-        cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
+        cf::CfObject* player = cf::CfGameManager::getPlayer(0);
         if (player != 0) {
             Vec* ppos = (Vec*)player->CfObject_getPosVector();
             // PS-kernel subtraction + element copy reproduces the retail
@@ -489,18 +488,18 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
             const char* S = (const char*)&sSymbolMarkStrings[0];
             setLayoutTextBoxNumber((nw4r::lyt::Layout*)entry->layout, (char*)S + 0x14,
                           frames);
-            SymbolMarkRenderItem* item = this->mRenderItem;
-            if (item == 0 || item->state70 == 0) {
+            CArrow3D* item = this->mRenderItem;
+            if (item == 0 || item->mLayout == 0) {
                 return;
             }
             // State gate reads a separate global; the tracked layout pointer
-            // (item->state70) feeds both tail calls directly.
+            // (item->mLayout) feeds both tail calls directly.
             if (gCurFldMapRow == 0x1a) {
-                LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)item->state70, (char*)S + 0x14,
+                LayoutSetTextBoxFmtValue(item->mLayout, (char*)S + 0x14,
                               (char*)S + 0x1b, 0);
                 return;
             }
-            setLayoutTextBoxNumber((nw4r::lyt::Layout*)item->state70, (char*)S + 0x14,
+            setLayoutTextBoxNumber(item->mLayout, (char*)S + 0x14,
                           frames);
             return;
         }
@@ -669,7 +668,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
         if (func_80138574((const char*)archive, id) == 0) {
             continue;
         }
-        if ((u8)BdatGetU8Direct((const void*)archive, &names[0x96], id) == 0) {
+        if ((u8)BdatGetU8Direct(archive, &names[0x96], id) == 0) {
             continue;
         }
         u32 n = this->mBufferCount;
@@ -787,19 +786,21 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
 // item+0x70) and toggle the two marker panes to the resulting bool.
 #define SYMBOL_ITEM_TAIL(selfP, srcExpr)                                       \
     do {                                                                       \
-        SymbolMarkRenderItem* it = (selfP)->mRenderItem;                       \
-        it->liveFlag = 1;                                                       \
+        CArrow3D* it = (selfP)->mRenderItem;                       \
+        it->mFlag6C = 1;                                                       \
+        /* retail word-wise copy (lwz/stw), MWCC_PATTERNS word-wise VEC3 */    \
         const u32* tailSrc = (const u32*)(srcExpr);                            \
         if (tailSrc != 0) {                                                    \
-            it->posX = tailSrc[0];                                          \
-            it->posY = tailSrc[1];                                          \
-            it->posZ = tailSrc[2];                                          \
+            u32* tailDst = (u32*)&it->mPos;                                    \
+            tailDst[0] = tailSrc[0];                                           \
+            tailDst[1] = tailSrc[1];                                           \
+            tailDst[2] = tailSrc[2];                                           \
         }                                                                      \
-        u8 ok = (SymMark_IsNew((u32)&it->state70) == 0);                       \
-        it->liveFlag = ok;                                                      \
-        it->field74 = ok;                                                      \
+        u8 ok = (SymMark_IsNew((u32)&it->mLayout) == 0);                       \
+        it->mFlag6C = ok;                                                      \
+        it->mVisible = ok;                                                      \
         const char* Sb = (const char*)&sSymbolMarkStrings[0];                     \
-        nw4r::lyt::Layout* lay2 = (nw4r::lyt::Layout*)it->state70;             \
+        nw4r::lyt::Layout* lay2 = it->mLayout;             \
         lay2->GetRootPane()->FindPaneByName(Sb + 0x14, true)->SetVisible(ok);  \
         lay2->GetRootPane()->FindPaneByName(Sb + 0x1C, true)->SetVisible(ok);  \
     } while (0)
@@ -811,16 +812,16 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
 
 void CMenuSymbolMark::SymMark_AddTouchMark() {
     const char* S = (const char*)&sSymbolMarkStrings[0];
-    SymbolMarkRenderItem* item = this->mRenderItem;
+    CArrow3D* item = this->mRenderItem;
     // Reset the live flags and hide both marker panes before the re-scan.
-    item->liveFlag = 0;
-    item->field74 = 0;
+    item->mFlag6C = 0;
+    item->mVisible = 0;
     // Re-derive the layout/root pane at every use; nothing spans the calls.
-    ((nw4r::lyt::Layout*)item->state70)
+    item->mLayout
         ->GetRootPane()
         ->FindPaneByName(S + 0x14, true)
         ->SetVisible(false);
-    ((nw4r::lyt::Layout*)item->state70)
+    item->mLayout
         ->GetRootPane()
         ->FindPaneByName(S + 0x1C, true)
         ->SetVisible(false);
@@ -831,11 +832,11 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
     }
     // Only when the current map id matches the archive row for this kind.
     u8 curMap = (u8)gCurFldMapRow;
-    if ((u8)BdatGetU8Direct((const void*)this->mSomeFP, S + 0x9B, kind) != curMap) {
+    if ((u8)BdatGetU8Direct(this->mSomeFP, S + 0x9B, kind) != curMap) {
         return;
     }
-    u8 sw = BdatGetU8Direct((const void*)this->mSomeFP, S + 0x96, kind);
-    u16 meas = BdatGetU16Direct((const void*)this->mSomeFP, S + 0x9F, kind);
+    u8 sw = BdatGetU8Direct(this->mSomeFP, S + 0x96, kind);
+    u16 meas = BdatGetU16Direct(this->mSomeFP, S + 0x9F, kind);
     switch ((u8)sw) {
     case 1: {
         // Live-marker list: first actor without an owned slot claims one and
@@ -871,12 +872,11 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         }
         // Scene menu table: scan fixed rows for a matching measured id; the
         // matched row itself feeds the mark position and anchor snapshot.
-        SceneMenuTable* tbl = (SceneMenuTable*)CPartsChange_GetLandmarkTable();
-        MenuTableRow* rowEnd =
-            (MenuTableRow*)((u8*)tbl + tbl->rowCount9800 * 0x4C);
-        MenuTableRow* row = (MenuTableRow*)tbl;
+        cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+        CfPartsElem4C* rowEnd = table->mElems + table->mElemCount;
+        CfPartsElem4C* row = table->mElems;
         while (row != rowEnd) {
-            u16 id = row->measuredId;
+            u16 id = row->field_1C;
             if (id != (u16)meas) {
                 row++;
                 continue;
@@ -893,8 +893,8 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].nameId = id;
-            this->SymMark_Store(7, (Vec*)row, 0, 0, 0);
-            SYMBOL_ITEM_TAIL(this, row);
+            this->SymMark_Store(7, (Vec*)&row->mPos, 0, 0, 0);
+            SYMBOL_ITEM_TAIL(this, &row->mPos);
             return;
         }
         return;
@@ -1063,11 +1063,11 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                 (nw4r::math::VEC3*)ppos,
                                 (nw4r::math::VEC3*)pos2);
@@ -1132,7 +1132,7 @@ static double SymConvS16ToF64(s16 x, const f64& bias) {
 }
 
 void CMenuSymbolMark::SymMark_SyncBufMarks() {
-    SymbolMarkRenderItem* item = this->mRenderItem;
+    CArrow3D* item = this->mRenderItem;
     // String pool base scoped to the pane-sync block only - retail frees this
     // register afterwards and re-materializes the base inside the id loop.
     const char* sHead = (const char*)&sSymbolMarkStrings[0];
@@ -1140,20 +1140,20 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     // (and hide S+0x14) only while the unlock scan reports a live target.
     // Every FindPaneByName result is consumed immediately - no pane locals
     // survive the block (keeps MWCC's nonvolatile allocation aligned).
-    ((nw4r::lyt::Layout*)item->state70)
+    item->mLayout
         ->GetRootPane()
         ->FindPaneByName(sHead + 0x26, true)
         ->SetVisible(false);
-    if (!((nw4r::lyt::Layout*)item->state70)
+    if (!item->mLayout
              ->GetRootPane()
              ->FindPaneByName(sHead + 0x14, true)
              ->IsVisible()) {
-        if (SymMark_IsNew((u32)&item->state70) != 0) {
-            ((nw4r::lyt::Layout*)item->state70)
+        if (SymMark_IsNew((u32)&item->mLayout) != 0) {
+            item->mLayout
                 ->GetRootPane()
                 ->FindPaneByName(sHead + 0x26, true)
                 ->SetVisible(true);
-            ((nw4r::lyt::Layout*)item->state70)
+            item->mLayout
                 ->GetRootPane()
                 ->FindPaneByName(sHead + 0x14, true)
                 ->SetVisible(false);
@@ -1170,18 +1170,18 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     for (u32 i = 0; i < this->mBufferCount; i++) {
         u32 id = this->mBuffer[i];
         // Per-id dispatch keys out of the archive.
-        u8 key = BdatGetU8Direct((const void*)archive, S + 0x96, id);
+        u8 key = BdatGetU8Direct(archive, S + 0x96, id);
         u16 meas = BdatGetU16Direct(archive, S + 0x9f, id);
         u16 measB = BdatGetU16Direct(archive, S + 0xad, id);
-        void* row = (void*)gQuestBdatTables[SearchThresholdIdx((u16)measB)];
-        u32 kind = (u8)BdatGetU8Direct((const void*)row, S + 0x2f, (u16)measB);
+        void* row = gQuestBdatTables[SearchThresholdIdx((u16)measB)];
+        u32 kind = (u8)BdatGetU8Direct(row, S + 0x2f, (u16)measB);
         bool kindNonzero = kind != 0;
         bool kindOk = false;
         if (!kindNonzero) {
             // Fallback key: retry the kind lookup through the alternate id.
             measB = BdatGetU16Direct(archive, S + 0xb6, id);
             if ((u16)measB != 0) {
-                kind = (u8)BdatGetU8Direct((const void*)row, S + 0x2f, (u16)measB);
+                kind = (u8)BdatGetU8Direct(row, S + 0x2f, (u16)measB);
                 kindNonzero = kind != 0;
                 if (!kindNonzero && CtrlRemote_TouchBitByArg((u16)measB + 0x220) == 0) {
                     kindOk = true;
@@ -1226,11 +1226,11 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     u32 markId = kindOk ? 0xa : 9;
                     nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
                     Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
-                    void* player = cf::CfGameManager::getPlayer(0);
+                    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
                         break;
                     }
-                    Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+                    Vec* ppos = (Vec*)player->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                         (nw4r::math::VEC3*)ppos,
                                         (nw4r::math::VEC3*)pos2);
@@ -1249,15 +1249,15 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             Vec anchor, extent, delta, distV;
             // Scene menu table rows: match on the row's measured-id halfword,
             // the row itself serving as both position source and entry name.
-            MenuTableRow* tbl = (MenuTableRow*)CPartsChange_GetLandmarkTable();
-            MenuTableRow* rowEnd =
-                (MenuTableRow*)((u8*)tbl + ((SceneMenuTable*)tbl)->rowCount9800 * 0x4C);
+            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
+            CfPartsElem4C* tbl = table->mElems;
+            CfPartsElem4C* rowEnd = table->mElems + table->mElemCount;
             for (; tbl != rowEnd; tbl++) {
-                u16 rowId = tbl->measuredId;
+                u16 rowId = tbl->field_1C;
                 if (rowId != (u16)meas) {
                     continue;
                 }
-                Vec* pos = (Vec*)tbl;
+                Vec* pos = (Vec*)&tbl->mPos;
                 if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
@@ -1269,11 +1269,11 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     this->SymMark_Store(5, pos, 0, 0, 0);
                 } else {
                     u32 markId = kindOk ? 0xa : 9;
-                    void* player = cf::CfGameManager::getPlayer(0);
+                    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
                         break;
                     }
-                    Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+                    Vec* ppos = (Vec*)player->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                         (nw4r::math::VEC3*)ppos,
                                         (nw4r::math::VEC3*)pos);
@@ -1304,11 +1304,11 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 this->SymMark_Store(5, &worldPos, 0, 0, 0);
             } else {
                 u32 markId = kindOk ? 0xa : 9;
-                void* player = cf::CfGameManager::getPlayer(0);
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
                     break;
                 }
-                Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+                Vec* ppos = (Vec*)player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                     (nw4r::math::VEC3*)ppos,
                                     (nw4r::math::VEC3*)&worldPos);
@@ -1345,12 +1345,12 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 this->SymMark_Store(5, &posA, 0, 0, 0);
             } else {
                 u32 markId = kindOk ? 0xa : 9;
-                void* player = cf::CfGameManager::getPlayer(0);
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
                     break;
                 }
                 Vec posB = rawPos;
-                Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+                Vec* ppos = (Vec*)player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                     (nw4r::math::VEC3*)ppos,
                                     (nw4r::math::VEC3*)&posB);
@@ -1386,12 +1386,12 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 this->SymMark_Store(5, &posA, 0, 0, 0);
             } else {
                 u32 markId = kindOk ? 0xa : 9;
-                void* player = cf::CfGameManager::getPlayer(0);
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player == 0) {
                     break;
                 }
                 Vec posB = recPos;
-                Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+                Vec* ppos = (Vec*)player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
                                     (nw4r::math::VEC3*)ppos,
                                     (nw4r::math::VEC3*)&posB);
@@ -1436,11 +1436,11 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1470,11 +1470,11 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1504,11 +1504,11 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1538,11 +1538,11 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
             Vec* apos = (Vec*)actorV->CfObject_getPosVector();
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+            Vec* ppos = (Vec*)player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
@@ -1666,16 +1666,16 @@ void CArrow3D::cbRenderBefore(CScn*) {
         return;
     }
     if (mFlag6C != 0) {
-        void* player = cf::CfGameManager::getPlayer(0);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player == 0) {
             return;
         }
         ScnXformBlock* pose = (ScnXformBlock*)gmScene->findCamera(-1);
-        Vec* pos = (Vec*)( (cf::CfObject*)player)->CfObject_getPosVector();
+        Vec* pos = (Vec*)player->CfObject_getPosVector();
         // Player-relative horizontal offset (y ignored by the length test).
-        float dx = pos->x - mPosX;
-        float dy = pos->y - mPosY;
-        float dz = pos->z - mPosZ;
+        float dx = pos->x - mPos.x;
+        float dy = pos->y - mPos.y;
+        float dz = pos->z - mPos.z;
         float lenSq = dx * dx + dz * dz;
         // Spherical angles toward the player (fidx units).
         float norm = lenSq;
@@ -1988,7 +1988,7 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
     if (mLayout != 0) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        drawLayout((nw4r::lyt::Layout*)mLayout,
+        drawLayout(mLayout,
                       &drawInfo, 0, 1);
     }
 }
@@ -2005,7 +2005,7 @@ void CArrow3D::Term() {
     // delete through the Layout type: the retail dispatches vtable slot 2
     // with the deleting flag 1 (polymorphic delete), and the delete's own
     // null-check is the dead second beq (resetEIBCur pattern).
-    nw4r::lyt::Layout* layout = (nw4r::lyt::Layout*)mLayout;
+    nw4r::lyt::Layout* layout = mLayout;
     if (layout) {
         delete layout;
         mLayout = 0;
@@ -2037,9 +2037,9 @@ void CArrow3D::Init() {
     CLibStaticData::getStaticFileData(S, (StaticDataHandle*)&handle, 0);
     mDataHandle = handle;
     mDataPtr = handle;
-    mPosX = sMarkZero;
-    mPosY = sMarkZero;
-    mPosZ = sMarkZero;
+    mPos.x = sMarkZero;
+    mPos.y = sMarkZero;
+    mPos.z = sMarkZero;
     mFlag6C = 0;
     StaticDataObj* sd = (StaticDataObj*)handle;
     if (sd->dataOffset != 0) {
@@ -2050,8 +2050,8 @@ void CArrow3D::Init() {
         }
         mAlignedData = aligned;
     }
-    buildLayout((nw4r::lyt::Layout**)&mLayout, CUICfManager_getArcResourceAccessor(), S);
-    nw4r::lyt::Layout* lay = (nw4r::lyt::Layout*)mLayout;
+    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), S);
+    nw4r::lyt::Layout* lay = mLayout;
     ApplyFontToTxtPanes(lay->GetRootPane(), (const nw4r::ut::Font*)((u32)CUICfManager_getPackedFont9C()));
     LayoutSetTextBoxFmtValue(lay, (char*)S + 0x14, (char*)S + 0x1b, 0);
     lay->GetRootPane()->FindPaneByName(S + 0x14, true)->SetVisible(false);

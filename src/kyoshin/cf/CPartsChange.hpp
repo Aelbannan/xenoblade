@@ -16,6 +16,8 @@ void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
 void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
 // The live manager (spPartsActorTable).
 cf::CPartsChangeMan* CPartsChange_GetActorTable();
+// Landmark lookups (CMenuSymbolMark, CFloorMap, CMiniMap) walk mElems[0..mElemCount).
+cf::CPartsChangeMan* CPartsChange_GetLandmarkTable();
 // Clear the "fired" state of the element with this id.
 void CPartsChange_FireIdEffect(u32 id);
 // Arm and dispatch the element with this id; whether one matched.
@@ -193,6 +195,8 @@ public:
 
 // The live manager (null when none is loaded).
 extern cf::CPartsChangeMan* spPartsActorTable;
+// Second registration of the live manager (read by CPartsChange_GetLandmarkTable).
+extern cf::CPartsChangeMan* spPartsLandmarkTable;
 
 namespace cf {
 

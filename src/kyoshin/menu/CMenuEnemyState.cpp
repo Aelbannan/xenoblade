@@ -10,6 +10,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // Unit-private imports (retail symbol names - keep linkage/signatures verbatim)
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -628,8 +629,8 @@ void CMenuEnemyState::Init() {
     void* fontObj = CDeviceFont::getFontInfo(1, unk74);
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)(reinterpret_cast<cf::CObjectState*>(fontObj)->checkStateFlags8(0)));
 
-    setLayoutTextBoxFont(unk74, "txt_lv00", (u32)CUICfManager_getPackedFontD8());
-    setLayoutTextBoxFont(unk74, "txt_lv01", (u32)CUICfManager_getPackedFontD8());
+    setLayoutTextBoxFont(unk74, "txt_lv00", CUICfManager_getPackedFontD8());
+    setLayoutTextBoxFont(unk74, "txt_lv01", CUICfManager_getPackedFontD8());
 
     unk74->SetAnimationEnable(unk78, true);
     unk78->SetFrame(sEnemyPanelAnimMarker);

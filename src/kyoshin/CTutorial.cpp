@@ -5,6 +5,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/CTutorial.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // name-guess: loaded MNU_ttrl BDAT table pointer; .sbss 0x80664A30 is owned by this TU.
 u32 gTutorialBdatTable;
@@ -327,10 +328,10 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
                              CDeviceFont::getFontInfo(1, mpLayout))->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
-        u32 lang = (u32)getPackedFont();
-        if (lang != 0) {
-            setLayoutTextBoxFont(mpLayout, "txt_pg00", lang);
-            setLayoutTextBoxFont(mpLayout, "txt_pg01", lang);
+        nw4r::ut::PackedFont* font = getPackedFont();
+        if (font != 0) {
+            setLayoutTextBoxFont(mpLayout, "txt_pg00", font);
+            setLayoutTextBoxFont(mpLayout, "txt_pg01", font);
         }
 
         // Start paused on the rewind transform (anim0 enabled, anim1 not).

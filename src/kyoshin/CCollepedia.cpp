@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 // name-guess: 30-entry BDAT category row lookup table owned by this TU.
 static const u16 sClpPageCategoryTable[30] = {
@@ -177,9 +178,9 @@ void clpSetupDetPg(CLPPageInfo* pg) {
     u32 fontHandle = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
 
-    char* tagStr = (char*)CUICfManager_getPackedFont9C();
-    setLayoutTextBoxFont(pg->mpLayout, "txt_sysmes03_00", (u32)tagStr);
-    setLayoutTextBoxFont(pg->mpLayout, "txt_sysmes04_00", (u32)tagStr);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    setLayoutTextBoxFont(pg->mpLayout, "txt_sysmes03_00", font9C);
+    setLayoutTextBoxFont(pg->mpLayout, "txt_sysmes04_00", font9C);
 
     pg->mpLayout->SetAnimationEnable(pg->mpAnimTrans, true);
     pg->mpLayout->Animate(0);
@@ -1604,10 +1605,10 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         u32 fontHandle = (u32)((IDeviceFontInfo*)fontObj)->getFont();
         ApplyFontToTxtPanes(field_38->GetRootPane(), (const nw4r::ut::Font*)fontHandle);
 
-        char* tagStr = (char*)getPackedFont();
-        setLayoutTextBoxFont(field_38, "txt_pg00", (u32)tagStr);
-        setLayoutTextBoxFont(field_38, "txt_pg01", (u32)tagStr);
-        setLayoutTextBoxFont(field_38, "txt_cmp", (u32)tagStr);
+        nw4r::ut::PackedFont* font = getPackedFont();
+        setLayoutTextBoxFont(field_38, "txt_pg00", font);
+        setLayoutTextBoxFont(field_38, "txt_pg01", font);
+        setLayoutTextBoxFont(field_38, "txt_cmp", font);
 
         field_38->SetAnimationEnable(field_40, false);
         field_38->SetAnimationEnable(field_44, false);

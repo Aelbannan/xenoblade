@@ -9,6 +9,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -26,7 +27,7 @@
 CMenuBattleCommu* spMenuBattleCommuInstance = 0;
 
 CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
-    : mScene(scene), mField74(0), mField78(0), mField7C(0), mField80(0),
+    : mScene(scene), mLayout(0), mField78(0), mField7C(0), mField80(0),
       mField84(0), mField88(0), mField8C(0), mField90(0) {}
 
 CMenuBattleCommu::~CMenuBattleCommu() {}
@@ -45,60 +46,60 @@ void CMenuBattleCommu::Init() {
     Class_8045F858 regionGuard(&mMemRegion);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
-    buildLayout(reinterpret_cast<nw4r::lyt::Layout**>(&mField74), accessor,
+    buildLayout(&mLayout, accessor,
                   "mf71_battle95_communi.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField78,
+    bindLayoutAnimTransform(mLayout, &mField78,
                   accessor, "mf71_battle95_communi_in.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField7C,
+    bindLayoutAnimTransform(mLayout, &mField7C,
                   accessor, "mf71_battle95_communi_ripple_in.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField80,
+    bindLayoutAnimTransform(mLayout, &mField80,
                   accessor, "mf71_battle95_communi_ripple_roop.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField84,
+    bindLayoutAnimTransform(mLayout, &mField84,
                   accessor, "mf71_battle95_communi_ripple_out.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField88,
+    bindLayoutAnimTransform(mLayout, &mField88,
                   accessor, "mf71_battle95_communi_out.brlan");
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField8C,
+    bindLayoutAnimTransform(mLayout, &mField8C,
                   accessor, "mf71_battle95_communi_bright_out.brlan");
 
     IDeviceFontInfo* font = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
-    u32 fontHandle = reinterpret_cast<u32>(font->getFont());
+    nw4r::ut::Font* devFont = font->getFont();
 
-    setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
-                  "txt_mess_l", fontHandle);
-    setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
-                  "txt_mess_r", fontHandle);
-    setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
-                  "txt_mess_o", fontHandle);
-    setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
-                  "txt_mess_u", fontHandle);
-    setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
-                  "txt_mess", fontHandle);
+    setLayoutTextBoxFont(mLayout,
+                  "txt_mess_l", devFont);
+    setLayoutTextBoxFont(mLayout,
+                  "txt_mess_r", devFont);
+    setLayoutTextBoxFont(mLayout,
+                  "txt_mess_o", devFont);
+    setLayoutTextBoxFont(mLayout,
+                  "txt_mess_u", devFont);
+    setLayoutTextBoxFont(mLayout,
+                  "txt_mess", devFont);
 
-    mField74->SetAnimationEnable(mField7C, false);
-    mField74->SetAnimationEnable(mField80, false);
-    mField74->SetAnimationEnable(mField84, false);
-    mField74->SetAnimationEnable(mField88, false);
-    mField74->SetAnimationEnable(mField8C, false);
-    mField74->SetAnimationEnable(mField78, true);
+    mLayout->SetAnimationEnable(mField7C, false);
+    mLayout->SetAnimationEnable(mField80, false);
+    mLayout->SetAnimationEnable(mField84, false);
+    mLayout->SetAnimationEnable(mField88, false);
+    mLayout->SetAnimationEnable(mField8C, false);
+    mLayout->SetAnimationEnable(mField78, true);
     mField78->SetFrame(0.0f);
-    mField74->Animate();
+    mLayout->Animate();
 
-    LayoutSetTextBoxFmtValue(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+    LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess_l", "", 0);
-    LayoutSetTextBoxFmtValue(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+    LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess_r", "", 0);
-    LayoutSetTextBoxFmtValue(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+    LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess_o", "", 0);
-    LayoutSetTextBoxFmtValue(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+    LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess_u", "", 0);
-    LayoutSetTextBoxFmtValue(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+    LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess", "", 0);
 
     // Language/party-dependent tag text: the 4CC key 0x74696D67 ("timg")
@@ -108,27 +109,27 @@ void CMenuBattleCommu::Init() {
         char* res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_c00.tpl", 0));
         if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_button_r", (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_button_r", (TPLPalette*)res);
         }
         res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0));
         if (res) {
             TPLPalette* pal = (TPLPalette*)res;
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", pal);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", pal);
+            PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
+            PaneSetTexPaletteByName(mLayout, "pic_line_r01", pal);
         }
     } else {
         char* res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_r00.tpl", 0));
         if (res != 0) {
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_button_r", (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_button_r", (TPLPalette*)res);
         }
         res = static_cast<char*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0));
         if (res) {
             TPLPalette* pal = (TPLPalette*)res;
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r00", pal);
-            PaneSetTexPaletteByName((nw4r::lyt::Layout*)mField74, "pic_line_r01", pal);
+            PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
+            PaneSetTexPaletteByName(mLayout, "pic_line_r01", pal);
         }
     }
 
@@ -145,11 +146,9 @@ void CMenuBattleCommu::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mField74 != 0) {
-        if (mField74 != 0) {
-            mField74->release(1);
-        }
-        mField74 = 0;
+    if (mLayout != 0) {
+        delete mLayout;
+        mLayout = 0;
     }
 
     mMemRegion.deleteRegion();
@@ -171,14 +170,12 @@ void CMenuBattleCommu::Move() {
         return;
     }
 
-    CBattleCommuPlayer* player =
-        reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
-    CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
-    if (actor2 != 0) {
-        u32 id = *actor2->mSub04->getActorId();
-        if (testActorStatus(actor2, &id, 0x803) != 0) {
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    if (actor != 0) {
+        if (actor->hasActorStatus(0x803) != 0) {
             CBattleCommuBattleObj* battle =
-                reinterpret_cast<CBattleCommuBattleObj*>(player->mSub38);
+                reinterpret_cast<CBattleCommuBattleObj*>(player->mSubObj38);
             s32 count = battle->mCount370;
             s32 state = battle->mState36C;
             if (count > 1) {
@@ -190,15 +187,15 @@ void CMenuBattleCommu::Move() {
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1b);
                 sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess", buf, 0);
                 break;
             }
@@ -207,15 +204,15 @@ void CMenuBattleCommu::Move() {
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1c);
                 sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess", buf, 0);
                 break;
             }
@@ -224,15 +221,15 @@ void CMenuBattleCommu::Move() {
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x1d);
                 sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess", buf, 0);
                 break;
             }
@@ -264,15 +261,15 @@ void CMenuBattleCommu::Move() {
                     } else {
                         sprintf(buf, "%s", name);
                     }
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_l", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_r", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_o", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_u", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess", buf, 0);
                 } else {
                     char buf[0x40];
@@ -298,15 +295,15 @@ void CMenuBattleCommu::Move() {
                     } else {
                         sprintf(buf, "%s", name);
                     }
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_l", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_r", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_o", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess_u", buf, 0);
-                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                    LayoutSetTextBoxText(mLayout,
                                   "txt_mess", buf, 0);
                 }
                 break;
@@ -316,15 +313,15 @@ void CMenuBattleCommu::Move() {
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x25);
                 sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess", buf, 0);
                 break;
             }
@@ -333,15 +330,15 @@ void CMenuBattleCommu::Move() {
                 char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                            count + 0x26);
                 sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                LayoutSetTextBoxText(mLayout,
                               "txt_mess", buf, 0);
                 break;
             }
@@ -357,24 +354,24 @@ void CMenuBattleCommu::Move() {
         break;
     case 1:
         if (advanceAnimTransform(mField78, 1.0f)) {
-            mField74->SetAnimationEnable(mField80, false);
-            mField74->SetAnimationEnable(mField84, false);
-            mField74->SetAnimationEnable(mField88, false);
-            mField74->SetAnimationEnable(mField8C, false);
-            mField74->SetAnimationEnable(mField78, false);
-            mField74->SetAnimationEnable(mField7C, true);
+            mLayout->SetAnimationEnable(mField80, false);
+            mLayout->SetAnimationEnable(mField84, false);
+            mLayout->SetAnimationEnable(mField88, false);
+            mLayout->SetAnimationEnable(mField8C, false);
+            mLayout->SetAnimationEnable(mField78, false);
+            mLayout->SetAnimationEnable(mField7C, true);
             mField7C->SetFrame(0.0f);
             mField90 = 2;
         }
         break;
     case 2:
         if (advanceAnimTransform(mField7C, 1.0f)) {
-            mField74->SetAnimationEnable(mField84, false);
-            mField74->SetAnimationEnable(mField88, false);
-            mField74->SetAnimationEnable(mField8C, false);
-            mField74->SetAnimationEnable(mField78, false);
-            mField74->SetAnimationEnable(mField7C, false);
-            mField74->SetAnimationEnable(mField80, true);
+            mLayout->SetAnimationEnable(mField84, false);
+            mLayout->SetAnimationEnable(mField88, false);
+            mLayout->SetAnimationEnable(mField8C, false);
+            mLayout->SetAnimationEnable(mField78, false);
+            mLayout->SetAnimationEnable(mField7C, false);
+            mLayout->SetAnimationEnable(mField80, true);
             mField80->SetFrame(0.0f);
             mField90 = 3;
         }
@@ -384,12 +381,12 @@ void CMenuBattleCommu::Move() {
         break;
     case 4:
         if (advanceAnimTransform(mField84, 1.0f)) {
-            mField74->SetAnimationEnable(mField8C, false);
-            mField74->SetAnimationEnable(mField78, false);
-            mField74->SetAnimationEnable(mField7C, false);
-            mField74->SetAnimationEnable(mField80, false);
-            mField74->SetAnimationEnable(mField84, false);
-            mField74->SetAnimationEnable(mField88, true);
+            mLayout->SetAnimationEnable(mField8C, false);
+            mLayout->SetAnimationEnable(mField78, false);
+            mLayout->SetAnimationEnable(mField7C, false);
+            mLayout->SetAnimationEnable(mField80, false);
+            mLayout->SetAnimationEnable(mField84, false);
+            mLayout->SetAnimationEnable(mField88, true);
             mField88->SetFrame(0.0f);
             mField90 = 5;
         }
@@ -405,7 +402,7 @@ void CMenuBattleCommu::Move() {
         }
         break;
     }
-    mField74->Animate();
+    mLayout->Animate();
 }
 
 // ---------------------------------------------------------------------------
@@ -431,13 +428,11 @@ draw:
         return;
     }
 
-    CBattleCommuPlayer* player =
-        reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
-    CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
-    if (actor2 != 0) {
-        u32 id = *actor2->mSub04->getActorId();
-        if (testActorStatus(actor2, &id, 0x803) != 0) {
-            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    if (actor != 0) {
+        if (actor->hasActorStatus(0x803) != 0) {
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
             if (battle->mField36C == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
                 return;
             }
@@ -448,7 +443,7 @@ draw:
     {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        drawLayout(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        drawLayout(mLayout,
                       &drawInfo, 0, 1);
     }
 }
@@ -485,12 +480,12 @@ void battleCommuDisableAnims() {
         return;
     }
 
-    self->mField74->SetAnimationEnable(self->mField78, false);
-    self->mField74->SetAnimationEnable(self->mField7C, false);
-    self->mField74->SetAnimationEnable(self->mField80, false);
-    self->mField74->SetAnimationEnable(self->mField84, false);
-    self->mField74->SetAnimationEnable(self->mField88, false);
-    self->mField74->SetAnimationEnable(self->mField8C, true);
+    self->mLayout->SetAnimationEnable(self->mField78, false);
+    self->mLayout->SetAnimationEnable(self->mField7C, false);
+    self->mLayout->SetAnimationEnable(self->mField80, false);
+    self->mLayout->SetAnimationEnable(self->mField84, false);
+    self->mLayout->SetAnimationEnable(self->mField88, false);
+    self->mLayout->SetAnimationEnable(self->mField8C, true);
     self->mField8C->SetFrame(0.0f);
     // The virtual calls above may alias the global, so re-read the singleton
     // for the final store (retail reloads it).
@@ -516,19 +511,17 @@ bool battleCommuIsActive() {
 void CMenuBattleCommu::show() {
     char* name;
     u8 value;
-    CBattleCommuPlayer* player =
-        reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
-    CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
-    if (actor2 == 0) {
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    if (actor == 0) {
         return;
     }
-    u32 id = *actor2->mSub04->getActorId();
-    if (testActorStatus(actor2, &id, 0x803) == 0) {
+    if (actor->hasActorStatus(0x803) == 0) {
         return;
     }
 
     CBattleCommuBattleObj* battle =
-        reinterpret_cast<CBattleCommuBattleObj*>(player->mSub38);
+        reinterpret_cast<CBattleCommuBattleObj*>(player->mSubObj38);
     int handled = 0;
     s32 state = battle->mState36C;
     s32 count = battle->mCount370;
@@ -541,15 +534,15 @@ void CMenuBattleCommu::show() {
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1b);
         sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess", buf, 0);
         handled = 1;
         break;
@@ -559,15 +552,15 @@ void CMenuBattleCommu::show() {
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1c);
         sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess", buf, 0);
         handled = 1;
         break;
@@ -577,15 +570,15 @@ void CMenuBattleCommu::show() {
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x1d);
         sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess", buf, 0);
         handled = 1;
         break;
@@ -617,15 +610,15 @@ void CMenuBattleCommu::show() {
             } else {
                 sprintf(buf, "%s", name);
             }
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_l", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_r", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_o", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_u", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess", buf, 0);
         } else {
             char buf[0x40];
@@ -651,15 +644,15 @@ void CMenuBattleCommu::show() {
             } else {
                 sprintf(buf, "%s", name);
             }
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_l", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_r", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_o", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess_u", buf, 0);
-            LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+            LayoutSetTextBoxText(mLayout,
                           "txt_mess", buf, 0);
         }
         handled = 1;
@@ -670,15 +663,15 @@ void CMenuBattleCommu::show() {
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x25);
         sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess", buf, 0);
         handled = 1;
         break;
@@ -688,15 +681,15 @@ void CMenuBattleCommu::show() {
         char* name = BdatTouchStringCell("MNU_kyeassign", "help",
                                    count + 0x26);
         sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+        LayoutSetTextBoxText(mLayout,
                       "txt_mess", buf, 0);
         handled = 1;
         break;
@@ -709,12 +702,12 @@ void CMenuBattleCommu::show() {
     }
 
     // Enable the entry animation and move to state 1.
-    mField74->SetAnimationEnable(mField7C, false);
-    mField74->SetAnimationEnable(mField80, false);
-    mField74->SetAnimationEnable(mField84, false);
-    mField74->SetAnimationEnable(mField88, false);
-    mField74->SetAnimationEnable(mField8C, false);
-    mField74->SetAnimationEnable(mField78, true);
+    mLayout->SetAnimationEnable(mField7C, false);
+    mLayout->SetAnimationEnable(mField80, false);
+    mLayout->SetAnimationEnable(mField84, false);
+    mLayout->SetAnimationEnable(mField88, false);
+    mLayout->SetAnimationEnable(mField8C, false);
+    mLayout->SetAnimationEnable(mField78, true);
     mField78->SetFrame(0.0f);
     playUISound(0x60);
     mField90 = 1;
@@ -730,14 +723,12 @@ void CMenuBattleCommu::advanceAnim80() {
         return;
     }
 
-    CBattleCommuPlayer* player =
-        reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
-    CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
-    if (actor2 != 0) {
-        u32 id = *actor2->mSub04->getActorId();
-        if (testActorStatus(actor2, &id, 0x803) != 0) {
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    if (actor != 0) {
+        if (actor->hasActorStatus(0x803) != 0) {
             int isSpecial = 0;
-            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
             s32 state = battle->mField36C;
             switch (state) {
             case cf::CfObjectImplPc::PC_BATTLE_STATE_1: isSpecial = 1; break;
@@ -752,24 +743,24 @@ void CMenuBattleCommu::advanceAnim80() {
                 return;
             }
             // Normal path: switch to the state-4 animation set.
-            mField74->SetAnimationEnable(mField88, false);
-            mField74->SetAnimationEnable(mField8C, false);
-            mField74->SetAnimationEnable(mField78, false);
-            mField74->SetAnimationEnable(mField7C, false);
-            mField74->SetAnimationEnable(mField80, false);
-            mField74->SetAnimationEnable(mField84, true);
+            mLayout->SetAnimationEnable(mField88, false);
+            mLayout->SetAnimationEnable(mField8C, false);
+            mLayout->SetAnimationEnable(mField78, false);
+            mLayout->SetAnimationEnable(mField7C, false);
+            mLayout->SetAnimationEnable(mField80, false);
+            mLayout->SetAnimationEnable(mField84, true);
             mField84->SetFrame(0.0f);
             mField90 = 4;
             return;
         }
     }
     // No valid actor (or not in battle): same transition.
-    mField74->SetAnimationEnable(mField88, false);
-    mField74->SetAnimationEnable(mField8C, false);
-    mField74->SetAnimationEnable(mField78, false);
-    mField74->SetAnimationEnable(mField7C, false);
-    mField74->SetAnimationEnable(mField80, false);
-    mField74->SetAnimationEnable(mField84, true);
+    mLayout->SetAnimationEnable(mField88, false);
+    mLayout->SetAnimationEnable(mField8C, false);
+    mLayout->SetAnimationEnable(mField78, false);
+    mLayout->SetAnimationEnable(mField7C, false);
+    mLayout->SetAnimationEnable(mField80, false);
+    mLayout->SetAnimationEnable(mField84, true);
     mField84->SetFrame(0.0f);
     mField90 = 4;
 }

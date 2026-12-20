@@ -6,6 +6,7 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/lib/CLibLayout.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 extern "C" {
     void func_80138078(int);
     void CtrlRemote_SetSharedBit(u32, u32);
@@ -1380,34 +1381,34 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
                             CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
     // Japanese-only caption strings applied to fixed pane names
-    char* capJp = (char*)CUICfManager_getPackedFontD8();
-    if (capJp != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_lv01", (u32)capJp);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara01", (u32)capJp);
-        setLayoutTextBoxFont(mLayout, "txt_lv02", (u32)capJp);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara02", (u32)capJp);
-        setLayoutTextBoxFont(mLayout, "txt_lv03", (u32)capJp);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara03", (u32)capJp);
+    nw4r::ut::PackedFont* fontD8 = CUICfManager_getPackedFontD8();
+    if (fontD8 != nullptr) {
+        setLayoutTextBoxFont(mLayout, "txt_lv01", fontD8);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara01", fontD8);
+        setLayoutTextBoxFont(mLayout, "txt_lv02", fontD8);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara02", fontD8);
+        setLayoutTextBoxFont(mLayout, "txt_lv03", fontD8);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara03", fontD8);
     }
 
     // Localized caption strings applied to fifteen fixed pane names
-    char* capLoc = (char*)CUICfManager_getPackedFont9C();
-    if (capLoc != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_tm01_00", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_02", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date01_01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_00", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_02", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date02", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date02_01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_00", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_01", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_02", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date03", (u32)capLoc);
-        setLayoutTextBoxFont(mLayout, "txt_date03_01", (u32)capLoc);
+    nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+    if (font9C != nullptr) {
+        setLayoutTextBoxFont(mLayout, "txt_tm01_00", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm01_01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm01_02", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date01_01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_00", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_02", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date02", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date02_01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_00", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_01", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_02", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date03", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_date03_01", font9C);
     }
 
     enAnimA();

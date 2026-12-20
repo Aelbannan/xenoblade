@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 #include <nw4r/lyt.h>
 #include "kyoshin/CTagProcessorApi.hpp"
 
@@ -492,16 +493,6 @@ struct CFloorMapVec3 {
     f32 z;                                   // +0x08
 };
 
-// 0x4C-byte landmark entry walked by CFloorMapMarkerLayout::PlaceWorldMarker case 2 (CPartsChange_GetLandmarkTable
-// array); the id sits at +0x1C.
-struct CFloorMapCase2Elem {
-    f32 x;                                   // +0x00
-    f32 y;                                   // +0x04
-    f32 z;                                   // +0x08
-    u8 _0C[0x1C - 0x0C];
-    u16 m1C;                                 // +0x1C - id
-    u8 _1E[0x4C - 0x1E];                     // stride 0x4C
-};
 
 // C-linkage name/table lookups used by the marker placement (retail flat names).
 // Retail masks the raw results (rlwinm 24/16) after every call, so these
@@ -509,7 +500,6 @@ struct CFloorMapCase2Elem {
 // (BdatGetU16ByTableKey: only CFloorMap.cpp needs the wider view, so its u32 copy
 // lives TU-local there; the shared decl is the canonical u16 one on
 // code_80135FDC.hpp.)
-void* CPartsChange_GetLandmarkTable();
 
 // C-linkage UI helper imports. buildLayout/bindLayoutAnimTransform keep their retail
 // mangled names through MWCC's natural C++ mangling; the flat-named helpers
@@ -571,10 +561,4 @@ extern void* gQuestBdatTables[0x1C];
 // (Font handles dispatch through IDeviceFontInfo::getFont at +0x24;
 // see monolib/device/CDeviceFont.hpp.)
 
-// Landmark table owned by CPartsChange: 0x200 entries followed by the live
-// entry count (the count word is read by the floor-map marker placement).
-struct CFloorMapLandmarkTable {
-    CFloorMapCase2Elem entries[0x200]; // +0x0000
-    u32 mCount;                        // +0x9800
-};
 

@@ -18,6 +18,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include <nw4r/ut/ut_PackedFont.h>
 
 
 
@@ -583,14 +584,14 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 
         // If a character set is loaded, stamp every crystal-slot text pane
         // (8 slots, two text panes each) with it.
-        u32 sh = (u32)CUICfManager_getPackedFont9C();
-        if (sh != 0) {
+        nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
+        if (font9C != 0) {
             char buf[0x20];
             for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, sh);
+                setLayoutTextBoxFont(mLayout, buf, font9C);
                 sprintf(buf, "txt_listpara%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, sh);
+                setLayoutTextBoxFont(mLayout, buf, font9C);
             }
         }
 

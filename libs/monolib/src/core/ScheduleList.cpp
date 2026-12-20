@@ -7,6 +7,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
+#include "monolib/effect/EffectRoot.hpp"
 
 
 // name-guess: the class names are the retail RTTI strings; the member names
@@ -47,12 +48,9 @@ char    sScheduleListModeFlag = 0;
 
 // Global schedule-list mode flag (bit 12 selects the alternate list) packed
 // with the mem-manager allocation handle at +2 / +4. Defined in another TU;
-// incomplete-array extern keeps MWCC from choosing sda21 (retail uses lis+@l
-// far addressing - see MWCC_CASES §1a).
-extern u16 gEffectSystem[];
 
 static u32 slAllocHandle(void) {
-    return *(u32*)&gEffectSystem[2];
+    return gEffectSystem.allocHandle;
 }
 
 // Compiler-generated ScheduleList ctor installs both vptrs; only the node
@@ -397,7 +395,7 @@ void SchedList_FindBoth(CScn* scene) {
 void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
     SLList* list;
     u32 use54 = 0;
-    if (((gEffectSystem[0] >> 12) & 1) != 0 && p4 == 0) {
+    if (gEffectSystem.mFlags.mResBank && p4 == 0) {
         use54 = 1;
     }
     list = use54 ? sAlternateScheduleList : sMainScheduleList;

@@ -134,6 +134,7 @@
   "libs/monolib/include/monolib/core/CFontLayer.hpp": {
    "void_ptr": 1
   },
+  "libs/monolib/include/monolib/core/CLytBind.hpp": {},
   "libs/monolib/include/monolib/core/CPackItem.hpp": {},
   "libs/monolib/include/monolib/core/CPadManager.hpp": {
    "rn_params": 7,
@@ -152,6 +153,7 @@
   "libs/monolib/include/monolib/core/CRsrcData.hpp": {
    "void_ptr": 4
   },
+  "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {},
   "libs/monolib/include/monolib/core/CSchedule.hpp": {
    "void_ptr": 1
   },
@@ -179,7 +181,7 @@
   },
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {},
   "libs/monolib/include/monolib/core/code_804E36DC.hpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/core/code_804F0258.hpp": {
@@ -240,19 +242,21 @@
   "libs/monolib/include/monolib/effect/CERand.hpp": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
+  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {
    "void_ptr": 10
   },
+  "libs/monolib/include/monolib/effect/EffectRoot.hpp": {},
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {
    "void_ptr": 5
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 11,
    "self_params": 3,
-   "void_ptr": 6
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {
    "void_ptr": 1
@@ -593,14 +597,13 @@
   },
   "libs/monolib/src/coli/code_804B2FF0.cpp": {
    "c_style_ptr_cast": 10,
-   "extern_c_nonlbl_decl": 19,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "pseudo_member": 6,
    "ptr_to_int_cast": 27,
    "reg_local": 1,
-   "self_params": 10,
-   "void_ptr": 4
+   "self_params": 9,
+   "void_ptr": 3
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -689,13 +692,12 @@
    "reinterpret_cast": 6
   },
   "libs/monolib/src/core/CView.cpp": {
-   "c_style_prim_ptr_cast": 39,
+   "c_style_prim_ptr_cast": 30,
    "c_style_ptr_cast": 8,
-   "goto_count": 96,
-   "ptr_arith": 35,
+   "ptr_arith": 27,
    "ptr_pun_deref": 5,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 29,
+   "reinterpret_cast": 23,
    "void_ptr": 2
   },
   "libs/monolib/src/core/CViewFrame.cpp": {
@@ -724,22 +726,19 @@
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 5,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1,
-   "ptr_pun_deref": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 84,
+   "c_style_prim_ptr_cast": 77,
    "c_style_ptr_cast": 51,
-   "deref_arith": 1,
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 6,
+   "extern_cpp_decl": 5,
    "ptr_arith": 3,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 4,
-   "self_params": 2,
-   "void_ptr": 9
+   "reinterpret_cast": 1,
+   "self_params": 1,
+   "void_ptr": 8
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -853,7 +852,7 @@
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 13,
+   "c_style_ptr_cast": 12,
    "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 3,
@@ -861,9 +860,8 @@
    "void_ptr": 8
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 6
+   "extern_c_nonlbl_decl": 1,
+   "void_ptr": 3
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},
   "libs/monolib/src/effect/code_804C8684.cpp": {
@@ -871,28 +869,25 @@
    "extern_cpp_decl": 1
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
-   "c_style_prim_ptr_cast": 46,
-   "c_style_ptr_cast": 97,
-   "extern_c_nonlbl_decl": 19,
-   "extern_c_nonlbl_def": 19,
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 12,
+   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_def": 14,
    "extern_cpp_decl": 3,
-   "goto_count": 6,
-   "pseudo_member": 5,
-   "ptr_to_int_cast": 5,
-   "reg_local": 5,
-   "reinterpret_cast": 4,
-   "self_params": 3,
-   "void_ptr": 14
+   "ptr_to_int_cast": 3,
+   "reg_local": 2,
+   "self_params": 2,
+   "void_ptr": 7
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
-   "c_style_prim_ptr_cast": 53,
-   "c_style_ptr_cast": 101,
-   "extern_c_nonlbl_decl": 7,
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 64,
+   "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
-   "ptr_arith": 2,
-   "ptr_pun_deref": 17,
-   "void_ptr": 18
+   "ptr_arith": 1,
+   "ptr_pun_deref": 10,
+   "void_ptr": 16
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -1000,7 +995,7 @@
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 6,
    "extern_cpp_decl": 8,
-   "goto_count": 6,
+   "goto_count": 3,
    "ptr_arith": 10,
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 7,
@@ -1011,7 +1006,6 @@
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 10,
    "extern_c_nonlbl_def": 1,
-   "goto_count": 8,
    "ptr_arith": 1,
    "ptr_pun_deref": 3,
    "reg_local": 10,
@@ -1186,11 +1180,11 @@
    "self_params": 2
   },
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
-   "c_style_prim_ptr_cast": 54,
+   "c_style_prim_ptr_cast": 53,
    "c_style_ptr_cast": 60,
-   "extern_c_nonlbl_decl": 26,
+   "extern_c_nonlbl_decl": 24,
    "extern_cpp_decl": 8,
-   "goto_count": 2,
+   "goto_count": 1,
    "pseudo_member": 7,
    "ptr_arith": 3,
    "ptr_to_int_cast": 1,
@@ -1284,7 +1278,6 @@
    "c_style_ptr_cast": 26,
    "extern_c_nonlbl_decl": 11,
    "extern_c_nonlbl_def": 10,
-   "goto_count": 2,
    "pre_include_define": 1,
    "pseudo_member": 13,
    "ptr_arith": 1,
@@ -1346,8 +1339,8 @@
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
    "c_style_prim_ptr_cast": 15,
    "c_style_ptr_cast": 100,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
    "goto_count": 6,
    "ptr_arith": 5,
@@ -1409,11 +1402,11 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_prim_ptr_cast": 40,
-   "c_style_ptr_cast": 63,
+   "c_style_prim_ptr_cast": 39,
+   "c_style_ptr_cast": 61,
    "deref_arith": 4,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 5,
+   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_def": 3,
    "ptr_arith": 8,
    "ptr_to_int_cast": 4,
    "void_ptr": 23
@@ -3253,11 +3246,11 @@
    "c_style_prim_ptr_cast": 10,
    "c_style_ptr_cast": 23,
    "ptr_arith": 1,
-   "reinterpret_cast": 7
+   "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
-   "extern_c_nonlbl_decl": 9,
-   "void_ptr": 6
+   "extern_c_nonlbl_decl": 7,
+   "void_ptr": 4
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
    "c_style_prim_ptr_cast": 10,
@@ -6870,6 +6863,14 @@
    "to": 2,
    "date": "2026-12-21",
    "reason": "W4CORE2: extern C declarations moved into their owner header (reclassification, tree void* total down 22); lookupCA0By45C0 work slot and gmFileObject untyped-view param are queued for core2 round 2"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/code_804CC2B8.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 10,
+   "to": 11,
+   "date": "2026-12-21",
+   "reason": "W4MONO: one extern C prototype moved from a .cpp local declaration into its owner header (net-zero move, tree extC total down 77); kyoshin-side EffectRoot C++ conversion is queued for mono round 2"
   }
  ]
 }

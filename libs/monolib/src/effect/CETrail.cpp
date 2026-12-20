@@ -11,6 +11,7 @@
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/effect/CETrail.hpp"
+#include "monolib/effect/EffectRoot.hpp"
 
 // ---------------------------------------------------------------------------
 // External vtables / constants / globals (absolute DOL addresses)
@@ -18,11 +19,6 @@
 extern "C" {
 
 
-struct CETrailHeapInfo {
-    u32 m_00;
-    mtl::ALLOC_HANDLE m_handle; // 0x4
-};
-extern u32 gEffectSystem[];
 
 
 void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
@@ -66,13 +62,12 @@ struct Node2Control {
 // Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
 extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
-    MemManGlob* mg = (MemManGlob*)gEffectSystem;
-    u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
+    u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
     u32 req = (u32)count << 4;
     f32* buf;
     if (req <= max) {
         buf = (f32*)mtl::MemManager::allocate_array(
-            req, (mtl::ALLOC_HANDLE)mg->field_0x04);
+            req, gEffectSystem.allocHandle);
     } else {
         buf = 0;
     }
@@ -232,7 +227,7 @@ CETrail::CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, b
     if (count < 2) {
         count = 2;
     }
-    m_points.reserve(gEffectSystem[1], count);
+    m_points.reserve(gEffectSystem.allocHandle, count);
     m_points.clear();
 
     DELETE_ARRAY(m_strip.m_verts);
@@ -243,8 +238,8 @@ CETrail::CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, b
 
     CETrailVertex* verts;
     if (segCount * sizeof(CETrailVertex) * (count * 2) <=
-        mtl::MemManager::getMaxAllocSize(gEffectSystem[1])) {
-        verts = new (gEffectSystem[1]) CETrailVertex[segCount * count * 2];
+        mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
+        verts = new (gEffectSystem.allocHandle) CETrailVertex[segCount * count * 2];
     } else {
         verts = nullptr;
     }

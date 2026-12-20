@@ -17,7 +17,7 @@
 // Entry points defined in code_804CC2B8.cpp.
 void EffFxUpdateNodeToneLight(void* nodeptr, f32 f);
 void EffFxResetPlacerColors();
-void EffFxAccumNodeWeight(EffectStruct* effectStruct);
+void EffFxAccumNodeWeight(EffectScene* scene);
 
 
 // Target 5: us-804d80d4
@@ -146,7 +146,7 @@ void EffectNode::EffFxProcessNodeChain() {
     }
     f32 lim = 0.0f;
     while (node) {
-        EffFxAccumNodeWeight((EffectStruct*)(void*)node);
+        EffFxAccumNodeWeight((EffectScene*)node);
         if (this->field_0x04 >= 0) {
             this->field_0x00 = this->field_0x02;
             this->field_0x02 = this->field_0x04;

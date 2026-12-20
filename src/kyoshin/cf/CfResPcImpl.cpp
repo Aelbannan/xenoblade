@@ -990,7 +990,7 @@ void cf::CfResPcImpl::open() {
         field_08++;
         field_00->CfObjectMove_flushEffectSlots();
         mtl::MemManager::setMemInitFlag(false);
-        CScnItemModel* obj98 = reinterpret_cast<CScnItemModel*>(field_00->mSubObj98);
+        CScnItemModelNw4r* obj98 = field_00->mSubObj98;
         if ((field_00->field_0x6C & 0x1000) && field_00->mField6F8[0] == 0) {
             field_00->mField700 = (nw4r::g3d::ResFileData*)(entry_d->field_0x2C)->getResourceBase(entry_d, slot);
             if (((cf::CfResPc700Obj*)field_00->mField700)->field_00 != 0) {
@@ -1006,7 +1006,7 @@ void cf::CfResPcImpl::open() {
                     if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[0], cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]), 0) == 0) {
                         field_00->CfObjectMove_releaseSlotById(0);
                     } else {
-u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
+const char* bdat = cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
                         scnImN4SetShadowNd(obj98, bdat, 1);
                         if (slot <= 10) {
                             scnImN4StampShadNd(obj98, bdat, table[slot].field_00, table[slot].field_04);
@@ -1033,7 +1033,7 @@ u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[0]);
                     if (obj98->vfuncC4((CScnItemModel*)field_00->mField6F8[1], cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]), 0) == 0) {
                         field_00->CfObjectMove_releaseSlotById(1);
                     } else {
-u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
+const char* bdat2 = cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
                         scnImN4SetShadowNd(obj98, bdat2, 1);
                         if (slot <= 10) {
                             scnImN4StampShadNd(obj98, bdat2, table[slot].field_00, table[slot].field_04);

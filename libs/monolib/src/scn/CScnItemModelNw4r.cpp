@@ -1749,7 +1749,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
 // (align 0x20). The +0x7A4 0x800000 flag mirrors the ResFile bind result.
 // Returns the new model, or 0 when busy / out of pool space / the file is
 // invalid.
-extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileData,
+CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param, u32 enable, int index, u32 flags) {
     bool bound;
     mtl::ALLOC_HANDLE handle;
@@ -1809,7 +1809,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileDat
 // scene-item pool. The +0x7A4 0x800000 flag mirrors the ResFile bind result;
 // +0x7A8 bit 9 is raised on the new model. Returns the new model, or 0 when
 // busy / out of pool space / the file is invalid.
-extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileData* resFileData,
+CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
     CScnItemModelNw4r* model;
     if (self->unk_3E4 != 0) {
@@ -2681,7 +2681,7 @@ void CScnItemModelNw4r::vfunc78(CScnItemModel* parent) {
 // pair; clearing resets the matching entry's id. The +0x7A4 0x10000000 flag
 // reflects whether any entry is active (the set path re-checks `enable`,
 // matching retail's kept redundant test).
-extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
+void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {
@@ -2734,8 +2734,8 @@ extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u
 // derived from the node via (u16)(100.0f * scaleA/B). No-op when
 // the node is absent; the second null test is retail's redundant validity
 // assert reusing the first compare's CR flags.
-extern "C" void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
-                              f32 scaleA, f32 scaleB) {
+void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
+                        f32 scaleA, f32 scaleB) {
     nw4r::g3d::ResMdl mdl(model->field_0x146C);
     nw4r::g3d::ResNode node = mdl.GetResNode(name);
     if (node.ptr() == 0) {

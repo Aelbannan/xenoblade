@@ -1177,10 +1177,10 @@ void LOD::UnkClass_8046D144::setLodScaleAndRefresh(float f1) {
     LOLDBufHdr* buf = (LOLDBufHdr*)field_0x5C;
     u32 i = 0;
     while (i < buf->field_0x34) {
-        if (!(p48->field_0x44 & 8)) goto next;
-        if ((field_0x98[p48->field_0x47].field_0x0 & 3) == 0) goto next;
-        p20->field_0x1D = ScnData_FwdB80CC(getScnHandle(), p48->field_0x40);
-    next:
+        if ((p48->field_0x44 & 8) &&
+            (field_0x98[p48->field_0x47].field_0x0 & 3) != 0) {
+            p20->field_0x1D = ScnData_FwdB80CC(getScnHandle(), p48->field_0x40);
+        }
         i++;
         p20++;
         p48++;
@@ -1938,7 +1938,7 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
                     LOD::LODMemMan::bindResMdl(
                         (LOD::UnkClass_8046D144*)&this->mG3dMgr, (CScn*)mView_1C,
                         tbl->field_0x0, idx, (const f32*)ed);
-                    goto next_elem;
+                    break;
                 } else if (tbl->mFlags & 0x8000) {
                     // ResFile slot path; on failure keep scanning types.
                     if (LOD::LODMemMan::acquireResFileSlot(
@@ -2056,7 +2056,6 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
                 }
                 break;
             }
-        next_elem:;
         }
     }
 }
@@ -2973,7 +2972,8 @@ struct LODChild188 {
 // used-mask.  The slot's four direction words are stored as raw float bits
 // (the scale multiplies all but the last), the slot record is handed to
 // LightCtlInitGXLight, and the done-mask bit is set before the slot index advances.
-// (retail keeps the kind test as two compares; the goto chain reproduces it.)
+// (retail keeps the kind test as two compares: ||, switch and int-local forms
+// all range-fold to subi/cmplwi; the != && skip form inverts the block order.)
 // ---------------------------------------------------------------------------
 void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, CLight* light, const Mtx mtx, int index) {
     LODChildRec* child = (LODChildRec*)((u8*)memMan + index * 0x28c);

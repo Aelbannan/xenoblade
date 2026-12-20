@@ -225,8 +225,6 @@ int CfRes_tryRefreshByBits(int a, int b);
 // C-ABI imports used by CfResPcImpl_open / CfResPcImpl_reload (defined in IResInfo.cpp /
 // CfGameManager.cpp / the model layer). extern "C" keeps the call-site relocs
 // at the plain retail names.
-extern "C" u32 scnImN4SetShadowNd(void* obj, u32 bdat, u32 arg);
-extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
 class CScn;
 CScn* CfRes_getScene();

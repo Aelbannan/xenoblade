@@ -90,6 +90,9 @@ public:
     void update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 f1);
     void blendStep(int flag);
     float getFade();
+    // Light pool: claim / release one of the 128 mCLights records through mLightSlots.
+    CLight* allocSlot();
+    void freeSlot(CLight* slot);
     u32 getEnabled();
 
     CScn* mScene;                   // +0x04 owning scene (ctor arg)
@@ -103,9 +106,9 @@ public:
     f32 field_0xAC[4];              // +0xAC (blend current)
     f32 field_0xBC;                 // +0xBC (blend factor)
     CLight* mCLights;               // +0xC0 (delete[]'d by the dtor)
-    u32* mExtraAlloc;               // +0xC4 (deallocated by the dtor; 128 u32 slots)
+    CLight** mLightSlots;           // +0xC4 128 live-light handles into mCLights (deallocated by the dtor)
     nw4r::g3d::LightObj* mLightObjs;  // +0xC8 (delete[]'d by the dtor)
-    u32 valueCC;                    // +0xCC (slot bound in CScnVirtualLight::update)
+    u32 mSlotCount;                 // +0xCC live handles in mLightSlots (slot bound in CScnVirtualLight::update)
     u8 enabled;                     // +0xD0 (armed flag, set to 1 by the ctor)
     u8 _D1[3];                      // +0xD1
     f32 valueD4;                    // +0xD4

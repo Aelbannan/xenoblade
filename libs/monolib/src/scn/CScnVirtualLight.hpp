@@ -215,20 +215,3 @@ extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
 // CScnVirtualLight dtor.
 extern "C" void* __dt__reslist_CVirtualLightObj(void* obj, int mode);
 
-// One slot of the virtual-light pool (0x40-byte stride). Content is opaque
-// here; the pool only allocates/frees whole slots.
-struct CScnVirtualLightPoolSlot {
-    u8 data[0x40];
-};
-
-// Pool backing CScnVirtualLight's 128-slot light array (the object CETrail
-// passes as CResHolder::m_res / light allocation source): record array
-// (+0xC0, 0x40-byte stride), parallel handle array (+0xC4) and slot count
-// (+0xCC). scnVlAllocSlot allocates a free slot, scnVlFreeSlot frees one.
-struct CScnVirtualLightPool {
-    u8 _00[0xC0];
-    CScnVirtualLightPoolSlot* mRecords;  // +0xC0
-    CScnVirtualLightPoolSlot** mHandles; // +0xC4
-    u8 _C8[0x04];
-    u32 mCount;                          // +0xCC
-};

@@ -238,9 +238,36 @@ struct CViewVtC4If {
 // proven zero tail padding).
 CView* CView::sCurrentView;
 
+inline u32 CView::isSplitView() const {
+    u32 hasView1;
+    u32 hasView2;
+
+    hasView2 = 0;
+    hasView1 = 0;
+    if (unk45C != nullptr && unk45C->getView1() != nullptr) {
+        hasView1 = 1;
+    }
+    if (hasView1 != 0 && unk45C->getView2() != nullptr) {
+        hasView2 = 1;
+    }
+    return hasView2;
+}
+
+inline CView* CView::getSplitView1() const {
+    return (unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr)
+               ? unk45C->getView1()
+               : nullptr;
+}
+
+inline CView* CView::getSplitView2() const {
+    return (unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr)
+               ? unk45C->getView2()
+               : nullptr;
+}
+
 // Keep the not-yet-decompiled wkStandbyLogout check-timeout message alive.
 
-ml::CCol4 lbl_8065A0C8(0.4f, 0.5f, 0.6f, 1.0f);
+ml::CCol4 CView::sSplitBorderColor(0.4f, 0.5f, 0.6f, 1.0f);
 
 ml::CCol4 CView::sFrameColor = ml::CCol4::white;
 
@@ -631,181 +658,174 @@ void CView::updateMsg() {
     s32 capS;
     CViewMsgTemplate* slotMsg;
 
-    goto updateMsg_check;
+    while (!mContextMsg.empty()) {
+        entry = &mContextMsg.front();
+        tag = entry->command;
 
-updateMsg_loop:
-    entry = &mContextMsg.front();
-    tag = entry->command;
-
-    // No explicit range guard: tags > 7 match no case and fall through to
-    // updateMsg_advance, and MWCC's table-jump lowering emits the retail
-    // single cmpli/bc guard on its own (an explicit if duplicates it).
-    switch (tag) {
-        case 0: {
-            // Attach WORK_ID to mWorkIDList; fan-out dual ring msgs to child views.
-            u32 msgItem = entry->wid;
-            {
-                _reslist_node<WORK_ID>* sentinel238 = mWorkIDList.mStartNodePtr;
-                _reslist_node<WORK_ID>* node238 = sentinel238->mNext;
-                while (node238 != sentinel238) {
-                    if (node238->mItem == msgItem) {
-                        break;
+        // No explicit range guard: tags > 7 match no case and fall through to
+        // the pop, and MWCC's table-jump lowering emits the retail
+        // single cmpli/bc guard on its own (an explicit if duplicates it).
+        switch (tag) {
+            case 0: {
+                // Attach WORK_ID to mWorkIDList; fan-out dual ring msgs to child views.
+                u32 msgItem = entry->wid;
+                {
+                    _reslist_node<WORK_ID>* sentinel238 = mWorkIDList.mStartNodePtr;
+                    _reslist_node<WORK_ID>* node238 = sentinel238->mNext;
+                    while (node238 != sentinel238) {
+                        if (node238->mItem == msgItem) {
+                            break;
+                        }
+                        node238 = node238->mNext;
                     }
-                    node238 = node238->mNext;
+                    if (node238 == sentinel238) {
+                        reinterpret_cast<reslist<u32>*>(&mWorkIDList)->push_back(msgItem);
+                    }
                 }
-                if (node238 == sentinel238) {
-                reinterpret_cast<reslist<u32>*>(&mWorkIDList)->push_back(msgItem);
-            }
 
-            parentSnap = mParent;
-            if (CViewRoot::getInstance() == parentSnap) {
-                parentView = nullptr;
-            } else {
-                parentView = mParent;
+                parentSnap = mParent;
+                if (CViewRoot::getInstance() == parentSnap) {
+                    parentView = nullptr;
+                } else {
+                    parentView = mParent;
+                    if (parentView == nullptr) {
+                        parentView = nullptr;
+                    } else if ((s32)parentView->mType < 0x30) {
+                        parentView = nullptr;
+                    } else if ((s32)parentView->mType >= 0x35) {
+                        parentView = nullptr;
+                    }
+                }
+
                 if (parentView == nullptr) {
-                    parentView = nullptr;
-                } else if ((s32)parentView->mType < 0x30) {
-                    parentView = nullptr;
-                } else if ((s32)parentView->mType >= 0x35) {
-                    parentView = nullptr;
+                    break;
                 }
-            }
 
-            if (parentView == nullptr) {
-                goto updateMsg_advance;
-            }
+                workThread = CWorkUtil::getWorkThread(entry->wid);
+                childSentinel = (void**)mChildren.mStartNodePtr;
+                childNode = (void**)childSentinel[0];
+                while (childNode != childSentinel) {
+                    childThread = (CWorkThread*)childNode[2];
+                    childView = CView::convertToView(childThread);
+                    if (childView != nullptr) {
+                        // Fan-out tag 0 (attach the child-facing work ID) then
+                        // tag 1 (attach the thread pointer), seeding each ring
+                        // slot's payload from the prologue templates.
+                        tag0 = 0;
+                        flag = 3;
+                        tag1 = 1;
+                        workId = workThread->mWorkID;
 
-            workThread = CWorkUtil::getWorkThread(entry->wid);
-            childSentinel = (void**)mChildren.mStartNodePtr;
-            childNode = (void**)childSentinel[0];
-            while (childNode != childSentinel) {
-                childThread = (CWorkThread*)childNode[2];
-                childView = CView::convertToView(childThread);
-                if (childView != nullptr) {
-                    // Fan-out tag 0 (attach the child-facing work ID) then
-                    // tag 1 (attach the thread pointer), seeding each ring
-                    // slot's payload from the prologue templates.
-                    tag0 = 0;
-                    flag = 3;
-                    tag1 = 1;
-                    workId = workThread->mWorkID;
-
-                    childView->mContextMsg.enqueue(0);
-                    childView->mContextMsg.last().unk23 = 3;
-                    childView->mContextMsg.last().wid = workThread->mWorkID;
-                    childView->mContextMsg.enqueue(1);
-                    childView->mContextMsg.last().unk23 = 3;
-                    childView->mContextMsg.last().wid = (u32)workThread;
-                }
-                childNode = (void**)childNode[0];
-            }
-            break;
-        }
-        }
-        case 1: {
-            // Attach the event to mEventList; fan-out tag-1 msgs to child views.
-            u32 msgItem = entry->wid;
-            {
-                _reslist_node<void*>* sentinel258 = reinterpret_cast<_reslist_node<void*>*>(mEventList.mStartNodePtr);
-                _reslist_node<void*>* node258 = sentinel258->mNext;
-                while (node258 != sentinel258) {
-                    if ((u32)(uintptr_t)node258->mItem == msgItem) {
-                        break;
+                        childView->mContextMsg.enqueue(0);
+                        childView->mContextMsg.last().unk23 = 3;
+                        childView->mContextMsg.last().wid = workThread->mWorkID;
+                        childView->mContextMsg.enqueue(1);
+                        childView->mContextMsg.last().unk23 = 3;
+                        childView->mContextMsg.last().wid = (u32)workThread;
                     }
-                    node258 = node258->mNext;
+                    childNode = (void**)childNode[0];
                 }
-                if (node258 == sentinel258) {
-                    reinterpret_cast<reslist<void*>*>(&mEventList)->push_back(
-                        *reinterpret_cast<void**>(&msgItem));
-                }
+                break;
             }
+            case 1: {
+                // Attach the event to mEventList; fan-out tag-1 msgs to child views.
+                u32 msgItem = entry->wid;
+                {
+                    _reslist_node<void*>* sentinel258 = reinterpret_cast<_reslist_node<void*>*>(mEventList.mStartNodePtr);
+                    _reslist_node<void*>* node258 = sentinel258->mNext;
+                    while (node258 != sentinel258) {
+                        if ((u32)(uintptr_t)node258->mItem == msgItem) {
+                            break;
+                        }
+                        node258 = node258->mNext;
+                    }
+                    if (node258 == sentinel258) {
+                        reinterpret_cast<reslist<void*>*>(&mEventList)->push_back(
+                            *reinterpret_cast<void**>(&msgItem));
+                    }
+                }
 
-            parentSnap = mParent;
-            if (CViewRoot::getInstance() == parentSnap) {
-                parentView = nullptr;
-            } else {
-                parentView = mParent;
+                parentSnap = mParent;
+                if (CViewRoot::getInstance() == parentSnap) {
+                    parentView = nullptr;
+                } else {
+                    parentView = mParent;
+                    if (parentView == nullptr) {
+                        parentView = nullptr;
+                    } else if ((s32)parentView->mType < 0x30) {
+                        parentView = nullptr;
+                    } else if ((s32)parentView->mType >= 0x35) {
+                        parentView = nullptr;
+                    }
+                }
+
                 if (parentView == nullptr) {
-                    parentView = nullptr;
-                } else if ((s32)parentView->mType < 0x30) {
-                    parentView = nullptr;
-                } else if ((s32)parentView->mType >= 0x35) {
-                    parentView = nullptr;
+                    break;
                 }
-            }
 
-            if (parentView == nullptr) {
-                goto updateMsg_advance;
-            }
+                msgItem = entry->wid;
+                childSentinel = (void**)mChildren.mStartNodePtr;
+                childNode = (void**)childSentinel[0];
+                while (childNode != childSentinel) {
+                    childThread = (CWorkThread*)childNode[2];
+                    childView = CView::convertToView(childThread);
+                    if (childView != nullptr) {
+                        // Fan-out tag 1 (attach the event pointer) with the
+                        // case-1 template payload.
+                        tag1 = 1;
+                        flag = 3;
+                        tag0 = 0;
 
-            msgItem = entry->wid;
-            childSentinel = (void**)mChildren.mStartNodePtr;
-            childNode = (void**)childSentinel[0];
-            while (childNode != childSentinel) {
-                childThread = (CWorkThread*)childNode[2];
-                childView = CView::convertToView(childThread);
-                if (childView != nullptr) {
-                    // Fan-out tag 1 (attach the event pointer) with the
-                    // case-1 template payload.
-                    tag1 = 1;
-                    flag = 3;
-                    tag0 = 0;
-
-                    childView->mContextMsg.enqueue(1);
-                    childView->mContextMsg.last().unk23 = 3;
-                    childView->mContextMsg.last().wid = msgItem;
-                }
-                childNode = (void**)childNode[0];
-            }
-            break;
-        }
-        case 2: {
-            // Remove WORK_ID from mWorkIDList.
-            u32 msgItem = entry->wid;
-            {
-                _reslist_node<WORK_ID>* sentinel238 =
-                    mWorkIDList.mStartNodePtr;
-                _reslist_node<WORK_ID>* node238 = sentinel238->mNext;
-                while (node238 != sentinel238) {
-                    _reslist_node<WORK_ID>* next238 = node238->mNext;
-                    if (node238->mItem == msgItem) {
-                        node238->mPrev->mNext = next238;
-                        next238->mPrev = node238->mPrev;
-                        node238->mNext = nullptr;
+                        childView->mContextMsg.enqueue(1);
+                        childView->mContextMsg.last().unk23 = 3;
+                        childView->mContextMsg.last().wid = msgItem;
                     }
-                    node238 = next238;
+                    childNode = (void**)childNode[0];
                 }
+                break;
             }
-            break;
-        }
-        case 3:
-            unk278 |= 0x3;
-            break;
-        case 4:
-            unk278 |= 0x4;
-            break;
-        case 5:
-            unk278 &= ~0x4;
-            break;
-        case 6:
-            CViewRoot::setCurrent(this);
-            break;
-        case 7:
-            if (entry->wid == 0) {
-                unk278 |= 0x20;
-            } else {
-                unk278 &= ~0x20;
+            case 2: {
+                // Remove WORK_ID from mWorkIDList.
+                u32 msgItem = entry->wid;
+                {
+                    _reslist_node<WORK_ID>* sentinel238 =
+                        mWorkIDList.mStartNodePtr;
+                    _reslist_node<WORK_ID>* node238 = sentinel238->mNext;
+                    while (node238 != sentinel238) {
+                        _reslist_node<WORK_ID>* next238 = node238->mNext;
+                        if (node238->mItem == msgItem) {
+                            node238->mPrev->mNext = next238;
+                            next238->mPrev = node238->mPrev;
+                            node238->mNext = nullptr;
+                        }
+                        node238 = next238;
+                    }
+                }
+                break;
             }
-            break;
-        }
+            case 3:
+                unk278 |= 0x3;
+                break;
+            case 4:
+                unk278 |= 0x4;
+                break;
+            case 5:
+                unk278 &= ~0x4;
+                break;
+            case 6:
+                CViewRoot::setCurrent(this);
+                break;
+            case 7:
+                if (entry->wid == 0) {
+                    unk278 |= 0x20;
+                } else {
+                    unk278 &= ~0x20;
+                }
+                break;
+            }
 
-    updateMsg_advance:
         mContextMsg.pop();
-
-    updateMsg_check:
-        if (!mContextMsg.empty()) {
-            goto updateMsg_loop;
-        }
+    }
 }
 
 void CView::wkUpdate() {
@@ -821,59 +841,12 @@ void CView::wkUpdate() {
 
     updateMsg();
 
-    {
-        u32 hasView1a;
-        u32 hasView2a;
-
-        hasView2a = 0;
-        hasView1a = 0;
-        if (unk45C == nullptr) {
-            goto wkUpdate_no_apply;
-        }
-        if (unk45C->getView1() == nullptr) {
-            goto wkUpdate_no_apply;
-        }
-        hasView1a = 1;
-
-    wkUpdate_no_apply:
-        if (hasView1a == 0) {
-            goto wkUpdate_apply_check;
-        }
-        if (unk45C->getView2() == nullptr) {
-            goto wkUpdate_apply_check;
-        }
-        hasView2a = 1;
-
-    wkUpdate_apply_check:
-        if (hasView2a != 0) {
-            ((CSplitFrame*)unk45C)->apply();
-        }
+    if (isSplitView()) {
+        ((CSplitFrame*)unk45C)->apply();
     }
 
-    if (mChildren.empty() && mWorkIDList.empty()) {
-        hasView2 = 0;
-        hasView1 = 0;
-        if (unk45C == nullptr) {
-            goto wkUpdate_no_setevent_check;
-        }
-        if (unk45C->getView1() == nullptr) {
-            goto wkUpdate_no_setevent_check;
-        }
-        hasView1 = 1;
-
-    wkUpdate_no_setevent_check:
-        if (hasView1 == 0) {
-            goto wkUpdate_setevent;
-        }
-        if (unk45C->getView2() == nullptr) {
-            goto wkUpdate_setevent;
-        }
-        hasView2 = 1;
-
-    wkUpdate_setevent:
-        if (hasView2 == 0) {
-            wkSetEvent(EVT_NONE);
-        }
+    if (mChildren.empty() && mWorkIDList.empty() && !isSplitView()) {
+        wkSetEvent(EVT_NONE);
     }
 }
 
@@ -963,74 +936,23 @@ void CView::renderView() {
 
     sortChildViews();
 
+    // Cross-root check: when another view owns the full screen and both views
+    // have attached works, a view whose works belong to a different process
+    // root (and whose priority is >= 7) skips its own clear/scissor/render.
     crossRootFlag = 0;
     fullScreenView = CViewRoot::getFullScreenView();
-
-    if ((fullScreenView->unk278 & 0x2) != 0) {
-        goto renderView_after_cross;
+    if ((fullScreenView->unk278 & 0x2) == 0 && fullScreenView != this &&
+        mWorkIDList.size() != 0 && fullScreenView->mWorkIDList.size() != 0) {
+        CProc* fullScreenRoot = CProc::pssGetRoot(
+            CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->mWorkIDList.front())));
+        thisRoot = CProc::pssGetRoot(
+            CProc::convertToProc(CWorkUtil::getWorkThread(mWorkIDList.front())));
+        if (fullScreenRoot != thisRoot && thisRoot != nullptr && (s32)unk460 >= 7) {
+            crossRootFlag = 1;
+        }
     }
+
     if (fullScreenView == this) {
-        goto renderView_after_cross;
-    }
-
-    listStart = mWorkIDList.mStartNodePtr;
-    listLen = 0;
-    listNode = listStart->mNext;
-    goto renderView_count_this_check;
-renderView_count_this_body:
-    listNode = listNode->mNext;
-    listLen = listLen + 1;
-renderView_count_this_check:
-    if (listNode != listStart) {
-        goto renderView_count_this_body;
-    }
-    if (listLen == 0) {
-        goto renderView_after_cross;
-    }
-
-    listStart = reinterpret_cast<_reslist_node<WORK_ID>*>(fullScreenView->mWorkIDList.mStartNodePtr);
-    listLen = 0;
-    listNode = listStart->mNext;
-    goto renderView_count_fs_check;
-renderView_count_fs_body:
-    listNode = listNode->mNext;
-    listLen = listLen + 1;
-renderView_count_fs_check:
-    if (listNode != listStart) {
-        goto renderView_count_fs_body;
-    }
-    if (listLen == 0) {
-        goto renderView_after_cross;
-    }
-
-    crossRootFlag = (u32)CProc::pssGetRoot(CProc::convertToProc(
-        CWorkUtil::getWorkThread(listStart->mNext->mItem)));
-
-    listStart = mWorkIDList.mStartNodePtr;
-    thisRoot = CProc::pssGetRoot(CProc::convertToProc(
-        CWorkUtil::getWorkThread(listStart->mNext->mItem)));
-
-    {
-        CProc* fullScreenRoot = (CProc*)crossRootFlag;
-        crossRootFlag = 0;
-        if (fullScreenRoot == thisRoot) {
-            goto renderView_after_cross;
-        }
-        if (thisRoot == nullptr) {
-            goto renderView_after_cross;
-        }
-        if ((s32)unk460 < 7) {
-            goto renderView_after_cross;
-        }
-        crossRootFlag = 1;
-    }
-
-renderView_after_cross:
-    if (fullScreenView != this) {
-        goto renderView_after_cache_color;
-    }
-
-    {
         ml::CCol4 cacheColor;
         // Retail: lfs scale->f4, z, y, x; fmuls b; lfs w; fmuls g/r; stfs a,r,g,b
         float scale = mAlpha;
@@ -1045,139 +967,41 @@ renderView_after_cross:
         CDeviceGX::getCacheInstance()->updateCmd2Color(cacheColor, 0);
     }
 
-renderView_after_cache_color:
     home30 = mFrame.getFrame2ViewOffset();
     savedSizeX = mRectData.mViewSize.x;
     savedSizeY = mRectData.mViewSize.y;
     yAccum = mFrame.mContentY;
-    parentThread = mParent;
-
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_y_accum_check;
-    }
-    parentView = CView::convertToView(mParent);
-    goto renderView_y_accum_check;
-
-renderView_y_accum_body:
-    home30 = parentView->mFrame.getFrame2ViewOffset();
-    yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContentY + home30.y));
-    parentThread = parentView->mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_y_accum_check;
-    }
-    parentView = CView::convertToView(parentView->mParent);
-
-renderView_y_accum_check:
-    if (parentView != nullptr) {
-        goto renderView_y_accum_body;
+    for (parentView = updateViewState(); parentView != nullptr;
+         parentView = parentView->updateViewState()) {
+        home30 = parentView->mFrame.getFrame2ViewOffset();
+        yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContentY + home30.y));
     }
     home08.y = yAccum;
 
     home34 = mFrame.getFrame2ViewOffset();
     home28 = mFrame.getFrame2ViewOffset();
 
-    invalidRect = 0;
     viewRect.mPos.y = (s16)(mFrame.mContentY + home28.y);
     viewRect.mPos.x = (s16)(mFrame.mContentX + home28.x);
     viewRect.mSize.x = mRectData.mViewSize.x;
     viewRect.mSize.y = mRectData.mViewSize.y;
-    if (mRectData.mViewSize.x <= 0) {
-        goto renderView_mark_invalid;
-    }
-    if (mRectData.mViewSize.y > 0) {
-        goto renderView_after_size_gate1;
-    }
-renderView_mark_invalid:
-    invalidRect = 1;
-renderView_after_size_gate1:
-    if (invalidRect != 0) {
-        goto renderView_tail;
-    }
-
-    invalidRect = 0;
-    if (savedSizeX <= 0) {
-        goto renderView_mark_invalid2;
-    }
-    if (savedSizeY > 0) {
-        goto renderView_after_size_gate2;
-    }
-renderView_mark_invalid2:
-    invalidRect = 1;
-renderView_after_size_gate2:
-    if (invalidRect != 0) {
-        goto renderView_tail;
-    }
-
-    {
-        u32 maxSizeBad;
-
-        maxSizeBad = 0;
-        if (mRectData.mBoundsSize.x > 0) {
-            goto renderView_after_max_gate;
-        }
-        if (mRectData.mBoundsSize.y > 0) {
-            goto renderView_after_max_gate;
-        }
-        maxSizeBad = 1;
-    renderView_after_max_gate:
-        if (maxSizeBad != 0) {
-            goto renderView_tail;
-        }
-    }
-
-    if (crossRootFlag != 0) {
-        goto renderView_scissor_setup;
-    }
-
-    {
-        u32 hasView2a;
-        u32 hasView1a;
-
-        hasView2a = 0;
-        hasView1a = 0;
-        if (unk45C == nullptr) {
-            goto renderView_clear_no_view1;
-        }
-        if (unk45C->getView1() == nullptr) {
-            goto renderView_clear_no_view1;
-        }
-        hasView1a = 1;
-    renderView_clear_no_view1:
-        if (hasView1a == 0) {
-            goto renderView_clear_split_check;
-        }
-        if (unk45C->getView2() == nullptr) {
-            goto renderView_clear_split_check;
-        }
-        hasView2a = 1;
-    renderView_clear_split_check:
-        if (hasView2a != 0) {
-            goto renderView_scissor_setup;
-        }
-
-        flags278 = unk278;
-        if ((flags278 & 1) != 0) {
-            goto renderView_scissor_setup;
-        }
-
-        colorUpdateOff = (flags278 >> 2) & 1;
-        {
+    if (mRectData.mViewSize.x > 0 && mRectData.mViewSize.y > 0 &&
+        savedSizeX > 0 && savedSizeY > 0 &&
+        (mRectData.mBoundsSize.x > 0 || mRectData.mBoundsSize.y > 0)) {
+        if (crossRootFlag == 0 && !isSplitView() && (unk278 & 1) == 0) {
+            // Clear the view rect (colour writes masked when bit 2 is set).
+            colorUpdateOff = (unk278 >> 2) & 1;
             CDrawGX draw;
             draw.setZCompare(0);
             draw.setZWriteEnable(1);
             if (colorUpdateOff != 0) {
                 GXSetColorUpdate(GX_FALSE);
-                goto renderView_clear_begin;
-            }
-            {
+            } else {
                 ml::CCol4 clearColor;
                 clearColor = *reinterpret_cast<ml::CCol4*>(&unk444);
                 clearColor.a *= mAlpha;
                 draw.setCol(clearColor);
             }
-        renderView_clear_begin:
             draw.setGXCacheId(mGXCacheId);
             draw.begin(PRIM_QUADS, 1);
             home30 = mFrame.getFrame2ViewOffset();
@@ -1191,314 +1015,122 @@ renderView_after_size_gate2:
                 GXSetColorUpdate(GX_TRUE);
             }
         }
-    }
 
-renderView_scissor_setup:
-    if (crossRootFlag != 0) {
-        goto renderView_works_or_children;
-    }
+        if (crossRootFlag == 0) {
+            // Screen-space rect of this view (offsets accumulated up the parents).
+            home18 = mFrame.getFrame2ViewOffset();
+            accumRect.mPos.y = (s16)(mFrame.mContentY + home18.y);
+            accumRect.mPos.x = (s16)(mFrame.mContentX + home18.x);
+            accumRect.mSize.x = mRectData.mViewSize.x;
+            accumRect.mSize.y = mRectData.mViewSize.y;
+            accumX = mFrame.mContentX;
+            accumY = mFrame.mContentY;
+            for (parentView = updateViewState(); parentView != nullptr;
+                 parentView = parentView->updateViewState()) {
+                home14 = parentView->mFrame.getFrame2ViewOffset();
+                accumX += (s16)(parentView->mFrame.mContentX + home14.x);
+                accumY += (s16)(parentView->mFrame.mContentY + home14.y);
+            }
+            home18 = mFrame.getFrame2ViewOffset();
+            accumRect.mPos.x = (s16)(accumX + home18.x);
+            accumRect.mPos.y = (s16)(accumY + home18.y);
 
-    home18 = mFrame.getFrame2ViewOffset();
-    accumRect.mPos.y = (s16)(mFrame.mContentY + home18.y);
-    accumRect.mPos.x = (s16)(mFrame.mContentX + home18.x);
-    accumRect.mSize.x = mRectData.mViewSize.x;
-    accumRect.mSize.y = mRectData.mViewSize.y;
+            home08 = mFrame.getFrame2ViewOffset();
+            parentAccumX = mFrame.mContentX;
+            parentAccumY = mFrame.mContentY;
+            parentAccumRect.mPos.x = (s16)(mFrame.mContentX + home08.x);
+            parentAccumRect.mPos.y = (s16)(mFrame.mContentY + home08.y);
+            parentAccumRect.mSize.x = mRectData.mViewSize.x;
+            parentAccumRect.mSize.y = mRectData.mViewSize.y;
+            for (parentView = updateViewState(); parentView != nullptr;
+                 parentView = parentView->updateViewState()) {
+                home14 = parentView->mFrame.getFrame2ViewOffset();
+                parentAccumX += (s16)(parentView->mFrame.mContentX + home14.x);
+                parentAccumY += (s16)(parentView->mFrame.mContentY + home14.y);
+            }
+            home08 = mFrame.getFrame2ViewOffset();
+            parentAccumRect.mPos.x = (s16)(parentAccumX + home08.x);
+            parentAccumRect.mPos.y = (s16)(parentAccumY + home08.y);
 
-    accumX = mFrame.mContentX;
-    accumY = mFrame.mContentY;
+            // Scissor source: the split-frame pane rect when the parent is
+            // split, otherwise this view's own rect.
+            frameParent = updateViewState();
+            if (frameParent != nullptr && frameParent->isSplitView()) {
+                CView* splitView1 = frameParent->getSplitView1();
+                if (splitView1 == this) {
+                    CSplitFrame::getScissorRect1(scissorSrc, frameParent->unk45C);
+                } else {
+                    CSplitFrame::getScissorRect2(scissorSrc, frameParent->unk45C);
+                }
+            } else {
+                home14 = mFrame.getFrame2ViewOffset();
+                scissorSrc.mPos.y = (s16)(mFrame.mContentY + home14.y);
+                scissorSrc.mPos.x = (s16)(mFrame.mContentX + home14.x);
+                scissorSrc.mSize.x = mRectData.mViewSize.x;
+                scissorSrc.mSize.y = mRectData.mViewSize.y;
+            }
 
-    parentThread = mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_xy_accum_check;
-    }
-    parentView = CView::convertToView(mParent);
-    goto renderView_xy_accum_check;
-
-renderView_xy_accum_body:
-    home14 = parentView->mFrame.getFrame2ViewOffset();
-    accumX += (s16)(parentView->mFrame.mContentX + home14.x);
-    accumY += (s16)(parentView->mFrame.mContentY + home14.y);
-    parentThread = parentView->mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_xy_accum_check;
-    }
-    parentView = CView::convertToView(parentView->mParent);
-
-renderView_xy_accum_check:
-    if (parentView != nullptr) {
-        goto renderView_xy_accum_body;
-    }
-
-    home18 = mFrame.getFrame2ViewOffset();
-    accumRect.mPos.x = (s16)(accumX + home18.x);
-    accumRect.mPos.y = (s16)(accumY + home18.y);
-
-    home08 = mFrame.getFrame2ViewOffset();
-    parentAccumX = mFrame.mContentX;
-    parentAccumY = mFrame.mContentY;
-    parentAccumRect.mPos.x = (s16)(mFrame.mContentX + home08.x);
-    parentAccumRect.mPos.y = (s16)(mFrame.mContentY + home08.y);
-    parentAccumRect.mSize.x = mRectData.mViewSize.x;
-    parentAccumRect.mSize.y = mRectData.mViewSize.y;
-
-    parentThread = mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_parent_accum_check;
-    }
-    parentView = CView::convertToView(mParent);
-    goto renderView_parent_accum_check;
-
-renderView_parent_accum_body:
-    home14 = parentView->mFrame.getFrame2ViewOffset();
-    parentAccumX += (s16)(parentView->mFrame.mContentX + home14.x);
-    parentAccumY += (s16)(parentView->mFrame.mContentY + home14.y);
-    parentThread = parentView->mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        parentView = nullptr;
-        goto renderView_parent_accum_check;
-    }
-    parentView = CView::convertToView(parentView->mParent);
-
-renderView_parent_accum_check:
-    if (parentView != nullptr) {
-        goto renderView_parent_accum_body;
-    }
-
-    home08 = mFrame.getFrame2ViewOffset();
-    parentAccumRect.mPos.x = (s16)(parentAccumX + home08.x);
-    parentAccumRect.mPos.y = (s16)(parentAccumY + home08.y);
-
-    parentThread = mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        frameParent = nullptr;
-        goto renderView_frame_parent_ready;
-    }
-    frameParent = CView::convertToView(mParent);
-
-renderView_frame_parent_ready:
-    if (frameParent == nullptr) {
-        goto renderView_local_scissor;
-    }
-
-    {
-        u32 hasView2b;
-        u32 hasView1b;
-
-        hasView2b = 0;
-        hasView1b = 0;
-        if (frameParent->unk45C == nullptr) {
-            goto renderView_fp_no_view1;
+            scissorOut.mPos.x = parentAccumRect.mPos.x;
+            scissorOut.mPos.y = parentAccumRect.mPos.y;
+            scissorOut.mSize.x = scissorSrc.mSize.x;
+            scissorOut.mSize.y = scissorSrc.mSize.y;
+            insetRect.mPos.x = mRectData.mScrollX;
+            insetRect.mPos.y = mRectData.mScrollY;
+            insetRect.mSize.x = mRectData.mBoundsSize.x;
+            insetRect.mSize.y = mRectData.mBoundsSize.y;
+            pushScissorRects__9CViewRootFPvPv(&accumRect, &scissorOut, &insetRect);
         }
-        if (frameParent->unk45C->getView1() == nullptr) {
-            goto renderView_fp_no_view1;
+
+        if (crossRootFlag == 0 && !isSplitView()) {
+            // Render this view and every attached work.
+            sCurrentView = this;
+            if (isRunning()) {
+                wkRender();
+            }
+            for (reslist<WORK_ID>::iterator it = mWorkIDList.begin(); it != mWorkIDList.end(); ++it) {
+                attachWork = CWorkUtil::getWorkThread(*it);
+                if (attachWork != nullptr) {
+                    sCurrentView = this;
+                    if (attachWork != this && (attachWork->isRunning() || attachWork->isException())) {
+                        attachWork->wkRender();
+                    }
+                }
+            }
+            sCurrentView = nullptr;
+            CDeviceGX::getCacheInstance()->resetGXStateA();
+            CViewRoot::updateViewRoot();
+            (static_cast<CFontLayer*>(this))->replayQueue(1);
         }
-        hasView1b = 1;
-    renderView_fp_no_view1:
-        if (hasView1b == 0) {
-            goto renderView_fp_split_check;
+
+        for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+            childView = CView::convertToView(*it);
+            childView->renderView();
         }
-        if (frameParent->unk45C->getView2() == nullptr) {
-            goto renderView_fp_split_check;
+
+        for (reslist<WORK_ID>::iterator it = mWorkIDList.begin(); it != mWorkIDList.end(); ++it) {
+            attachWork = CWorkUtil::getWorkThread(*it);
+            if (attachWork != nullptr) {
+                sCurrentView = this;
+                if (attachWork != this && attachWork->isRunning()) {
+                    attachWork->wkRenderAfter();
+                }
+            }
         }
-        hasView2b = 1;
-    renderView_fp_split_check:
-        if (hasView2b != 0) {
-            goto renderView_parent_split_scissor;
+        sCurrentView = nullptr;
+        CDeviceGX::getCacheInstance()->resetGXStateA();
+        CViewRoot::updateViewRoot();
+        (static_cast<CFontLayer*>(this))->replayQueue(1);
+
+        if (crossRootFlag == 0) {
+            popScissorRects__9CViewRootFv();
         }
     }
 
-renderView_local_scissor:
-    home14 = mFrame.getFrame2ViewOffset();
-    scissorSrc.mPos.y = (s16)(mFrame.mContentY + home14.y);
-    scissorSrc.mPos.x = (s16)(mFrame.mContentX + home14.x);
-    scissorSrc.mSize.x = mRectData.mViewSize.x;
-    scissorSrc.mSize.y = mRectData.mViewSize.y;
-    goto renderView_scissor_ready;
-
-renderView_parent_split_scissor:
-    {
-        u32 hasView2c;
-        u32 hasView1c;
-        CView* splitView1;
-
-        hasView2c = 0;
-        hasView1c = 0;
-        if (frameParent->unk45C == nullptr) {
-            goto renderView_fp2_no_view1;
-        }
-        if (frameParent->unk45C->getView1() == nullptr) {
-            goto renderView_fp2_no_view1;
-        }
-        hasView1c = 1;
-    renderView_fp2_no_view1:
-        if (hasView1c == 0) {
-            goto renderView_fp2_split_check;
-        }
-        if (frameParent->unk45C->getView2() == nullptr) {
-            goto renderView_fp2_split_check;
-        }
-        hasView2c = 1;
-    renderView_fp2_split_check:
-        if (hasView2c == 0) {
-            splitView1 = nullptr;
-            goto renderView_split_which;
-        }
-        splitView1 = frameParent->unk45C->getView1();
-    renderView_split_which:
-        if (splitView1 == this) {
-            CSplitFrame::getScissorRect1(scissorSrc, frameParent->unk45C);
-            goto renderView_scissor_ready;
-        }
-        CSplitFrame::getScissorRect2(scissorSrc, frameParent->unk45C);
-        goto renderView_scissor_ready;
-    }
-
-renderView_scissor_ready:
-    scissorOut.mPos.x = parentAccumRect.mPos.x;
-    scissorOut.mPos.y = parentAccumRect.mPos.y;
-    scissorOut.mSize.x = scissorSrc.mSize.x;
-    scissorOut.mSize.y = scissorSrc.mSize.y;
-    insetRect.mPos.x = mRectData.mScrollX;
-    insetRect.mPos.y = mRectData.mScrollY;
-    insetRect.mSize.x = mRectData.mBoundsSize.x;
-    insetRect.mSize.y = mRectData.mBoundsSize.y;
-    pushScissorRects__9CViewRootFPvPv(&accumRect, &scissorOut, &insetRect);
-
-renderView_works_or_children:
-    if (crossRootFlag != 0) {
-        goto renderView_children;
-    }
-
-    hasView2 = 0;
-    hasView1 = 0;
-    if (unk45C == nullptr) {
-        goto renderView_wk_no_view1;
-    }
-    if (unk45C->getView1() == nullptr) {
-        goto renderView_wk_no_view1;
-    }
-    hasView1 = 1;
-renderView_wk_no_view1:
-    if (hasView1 == 0) {
-        goto renderView_wk_split_check;
-    }
-    if (unk45C->getView2() == nullptr) {
-        goto renderView_wk_split_check;
-    }
-    hasView2 = 1;
-renderView_wk_split_check:
-    if (hasView2 != 0) {
-        goto renderView_children;
-    }
-
-    sCurrentView = this;
-
-    if (isRunning()) {
-        wkRender();
-    }
-
-    attachNode = (void**)mWorkIDList.mStartNodePtr;
-    attachNode = (void**)*attachNode;
-    goto renderView_attach_wk_check;
-
-renderView_attach_wk_body:
-    attachWork = CWorkUtil::getWorkThread(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
-    if (attachWork == nullptr) {
-        goto renderView_attach_wk_next;
-    }
-    sCurrentView = this;
-    if (attachWork == this) {
-        goto renderView_attach_wk_next;
-    }
-
-    if (attachWork->isRunning()) {
-        goto renderView_attach_do_render_inline;
-    }
-    if (!attachWork->isException()) {
-        goto renderView_attach_wk_next;
-    }
-renderView_attach_do_render_inline:
-    attachWork->wkRender();
-
-renderView_attach_wk_next:
-    attachNode = (void**)*attachNode;
-
-renderView_attach_wk_check:
-    if (attachNode != (void**)mWorkIDList.mStartNodePtr) {
-        goto renderView_attach_wk_body;
-    }
-
-    sCurrentView = nullptr;
-    CDeviceGX::getCacheInstance()->resetGXStateA();
-    CViewRoot::updateViewRoot();
-    (static_cast<CFontLayer*>(this))->replayQueue(1);
-
-renderView_children:
-    childNode = reinterpret_cast<_reslist_node<CWorkThread*>*>(mChildren.mStartNodePtr);
-    childNode = reinterpret_cast<_reslist_node<CWorkThread*>*>(childNode->mNext);
-    goto renderView_child_check;
-
-renderView_child_body:
-    childView = CView::convertToView(childNode->mItem);
-    childView->renderView();
-    childNode = childNode->mNext;
-
-renderView_child_check:
-    if (childNode != reinterpret_cast<_reslist_node<CWorkThread*>*>(mChildren.mStartNodePtr)) {
-        goto renderView_child_body;
-    }
-
-    attachNode = (void**)mWorkIDList.mStartNodePtr;
-    attachNode = (void**)*attachNode;
-    goto renderView_attach_after_check;
-
-renderView_attach_after_body:
-    attachWork = CWorkUtil::getWorkThread(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
-    if (attachWork == nullptr) {
-        goto renderView_attach_after_next;
-    }
-    sCurrentView = this;
-    if (attachWork == this) {
-        goto renderView_attach_after_next;
-    }
-
-    if (attachWork->isRunning()) {
-        attachWork->wkRenderAfter();
-    }
-
-renderView_attach_after_next:
-    attachNode = (void**)*attachNode;
-
-renderView_attach_after_check:
-    if (attachNode != (void**)mWorkIDList.mStartNodePtr) {
-        goto renderView_attach_after_body;
-    }
-
-    sCurrentView = nullptr;
-    CDeviceGX::getCacheInstance()->resetGXStateA();
-    CViewRoot::updateViewRoot();
-    (static_cast<CFontLayer*>(this))->replayQueue(1);
-
-    if (crossRootFlag == 0) {
-        popScissorRects__9CViewRootFv();
-    }
-
-renderView_tail:
     if (crossRootFlag != 0) {
         return;
     }
 
-    parentThread = mParent;
-    if (CViewRoot::getInstance() == parentThread) {
-        frameParent = nullptr;
-        goto renderView_frame_call;
-    }
-    frameParent = CView::convertToView(mParent);
-
-renderView_frame_call:
+    frameParent = updateViewState();
     // Keep frameParent live in r4 by passing as extra param to render
     ((void(*)(CViewFrame*, CView*))render__10CViewFrameFv)(&mFrame, frameParent);
 }
@@ -1522,14 +1154,9 @@ void CView::setDisp(bool show, bool dropCurrent) {
 // True when this view is neither the root current nor under it (inactive chrome).
 bool CView::hasCurrent() const {
     bool result = false;
-    if (CViewRoot::isCurrent(this)) {
-        goto done;
+    if (!CViewRoot::isCurrent(this) && !CViewRoot::isCurrentChild(this, CViewRoot::getCurrent())) {
+        result = true;
     }
-    if (CViewRoot::isCurrentChild(this, CViewRoot::getCurrent())) {
-        goto done;
-    }
-    result = true;
-done:
     return result;
 }
 
@@ -1539,55 +1166,16 @@ done:
 // Residual: 78.4% due to the retail prologue interleave (lwz unk45C hoisted
 // before the callee-save stores), a known high-level-C++ cap.
 s16 CView::getSplitLine() {
-    u32 hasView2;
-    u32 hasView1;
-
-    hasView2 = 0;
-    hasView1 = 0;
-    if (unk45C != nullptr) {
-        if (unk45C->getView1() != nullptr) {
-            hasView1 = 1;
-        }
-    }
-    if (hasView1 != 0) {
-        if (unk45C->getView2() != nullptr) {
-            hasView2 = 1;
-        }
-    }
-    if (hasView2 != 0) {
+    if (isSplitView()) {
         return unk45C->getSplitLine();
     }
     return 0;
 }
 
 void CView::setSplitLine(s16 line) {
-    u32 hasView2;
-    u32 hasView1;
-
-    hasView2 = 0;
-    hasView1 = 0;
-    if (unk45C == nullptr) {
-        goto setSplitLine_no_view1;
+    if (isSplitView()) {
+        ((CSplitFrame*)unk45C)->setSplitLine(line);
     }
-    if (unk45C->getView1() == nullptr) {
-        goto setSplitLine_no_view1;
-    }
-    hasView1 = 1;
-
-setSplitLine_no_view1:
-    if (hasView1 == 0) {
-        goto setSplitLine_no_view2;
-    }
-    if (unk45C->getView2() == nullptr) {
-        goto setSplitLine_no_view2;
-    }
-    hasView2 = 1;
-
-setSplitLine_no_view2:
-    if (hasView2 == 0) {
-        return;
-    }
-    ((CSplitFrame*)unk45C)->setSplitLine(line);
 }
 
 CView::~CView() {
@@ -1633,7 +1221,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     unk46A = 0;
 
     mFrame.mFrameColor = sFrameColor;
-    mFrame.mColor28 = lbl_8065A0C8;
+    mFrame.mColor28 = sSplitBorderColor;
 }
 // us-8044bfc0: walks the work-event list at +0x60 (head node stored at
 // +0x60, nodes are {next; +8 = item}; circular - terminates when the walk
@@ -1704,37 +1292,13 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
 
     // Pane 1: three-way guard into saved-reg flags, ternary select of pane 1,
     // test, then recompute the guard and the pane for the dispatch itself.
-    CView* pane1 =
-        (this->unk45C != nullptr &&
-         this->unk45C->getView1() != nullptr &&
-         this->unk45C->getView2() != nullptr)
-            ? this->unk45C->getView1()
-            : nullptr;
-    if (pane1 != nullptr) {
-        CView* target1 =
-            (this->unk45C != nullptr &&
-             this->unk45C->getView1() != nullptr &&
-             this->unk45C->getView2() != nullptr)
-                ? this->unk45C->getView1()
-                : nullptr;
-        reinterpret_cast<CViewVtB4If*>(target1)->fnB4((IWorkEvent*)pThread);
+    if (getSplitView1() != nullptr) {
+        reinterpret_cast<CViewVtB4If*>(getSplitView1())->fnB4((IWorkEvent*)pThread);
     }
 
     // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
-    CView* pane2 =
-        (this->unk45C != nullptr &&
-         this->unk45C->getView1() != nullptr &&
-         this->unk45C->getView2() != nullptr)
-            ? this->unk45C->getView2()
-            : nullptr;
-    if (pane2 != nullptr) {
-        CView* target2 =
-            (this->unk45C != nullptr &&
-             this->unk45C->getView1() != nullptr &&
-             this->unk45C->getView2() != nullptr)
-                ? this->unk45C->getView2()
-                : nullptr;
-        reinterpret_cast<CViewVtB4If*>(target2)->fnB4((IWorkEvent*)pThread);
+    if (getSplitView2() != nullptr) {
+        reinterpret_cast<CViewVtB4If*>(getSplitView2())->fnB4((IWorkEvent*)pThread);
     }
 
     // Final hop: forward the event to this view's own virtual slot 0xB8.
@@ -1756,37 +1320,13 @@ bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
     // Pane 1: retail computes the three-way guard into saved-reg flags,
     // selects pane 1 through a ternary, tests it, then recomputes the guard
     // and the pane for the dispatch itself.
-    CView* pane1 =
-        (this->unk45C != nullptr &&
-         this->unk45C->getView1() != nullptr &&
-         this->unk45C->getView2() != nullptr)
-            ? this->unk45C->getView1()
-            : nullptr;
-    if (pane1 != nullptr) {
-        CView* target1 =
-            (this->unk45C != nullptr &&
-             this->unk45C->getView1() != nullptr &&
-             this->unk45C->getView2() != nullptr)
-                ? this->unk45C->getView1()
-                : nullptr;
-        reinterpret_cast<CViewVtB8If*>(target1)->fnB8(event);
+    if (getSplitView1() != nullptr) {
+        reinterpret_cast<CViewVtB8If*>(getSplitView1())->fnB8(event);
     }
 
     // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
-    CView* pane2 =
-        (this->unk45C != nullptr &&
-         this->unk45C->getView1() != nullptr &&
-         this->unk45C->getView2() != nullptr)
-            ? this->unk45C->getView2()
-            : nullptr;
-    if (pane2 != nullptr) {
-        CView* target2 =
-            (this->unk45C != nullptr &&
-             this->unk45C->getView1() != nullptr &&
-             this->unk45C->getView2() != nullptr)
-                ? this->unk45C->getView2()
-                : nullptr;
-        reinterpret_cast<CViewVtB8If*>(target2)->fnB8(event);
+    if (getSplitView2() != nullptr) {
+        reinterpret_cast<CViewVtB8If*>(getSplitView2())->fnB8(event);
     }
 
     return 1;
@@ -1817,19 +1357,7 @@ u8 CView::getSplitFrameFlag() {
 // us-8043CEAC: split-frame view checks with explicit flags -- each condition
 // crosses a subsequent call, so the results live in saved regs in retail.
 CView* CView::checkSplitActive() {
-    s32 flag2 = 0;
-    s32 flag1 = 0;
-    if (this->unk45C != nullptr) {
-        if (this->unk45C->getView1() != nullptr) {
-            flag1 = 1;
-        }
-    }
-    if (flag1 != 0) {
-        if (this->unk45C->getView2() != nullptr) {
-            flag2 = 1;
-        }
-    }
-    if (flag2 != 0) {
+    if (isSplitView()) {
         return this->unk45C->getView2();
     }
     return nullptr;
@@ -1837,20 +1365,9 @@ CView* CView::checkSplitActive() {
 
 // us-8043CAFC: like CEAC -- returns whether BOTH split-frame views exist.
 s32 CView::hasSplitViews() const {
-    s32 flag2 = 0, flag1 = 0;
-    if (this->unk45C != nullptr && this->unk45C->getView1() != nullptr) {
-        flag1 = 1;
-    }
-    if (flag1 != 0) {
-        if (this->unk45C->getView2() != nullptr) {
-            flag2 = 1;
-        }
-    }
-    return flag2;
+    return isSplitView();
 }
 
-// us-8043DF3C: single-step parent walk (CVIEW_WALK_NEXT shape, no loop).
-static CView* CView_toView(CWorkThread* thread);
 
 // us-8043E46C: walker that accumulates each ancestor's content origin + view
 // offset straight into rect (no tail-offset application, no size stores).
@@ -1868,7 +1385,7 @@ void CView::accumRectToView(ml::CRect& rect, CView* other) {
     if (CViewRoot::getInstance() == parentSnap) {
         cur = nullptr;
     } else {
-        cur = CView_toView(other->mParent);
+        cur = convertToView(other->mParent);
     }
     while (cur != nullptr) {
         ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
@@ -1881,7 +1398,7 @@ void CView::accumRectToView(ml::CRect& rect, CView* other) {
         if (CViewRoot::getInstance() == parentSnap) {
             cur = nullptr;
         } else {
-            cur = CView_toView(parentSnap);
+            cur = convertToView(parentSnap);
         }
     }
 }
@@ -1889,6 +1406,9 @@ void CView::accumRectToView(ml::CRect& rect, CView* other) {
 // CLib/CViewRoot init guards are static class members (monolib headers).
 #include "monolib/lib/CLib.hpp"
 
+// The parent as a view (nullptr when the parent is the view root). Small and
+// defined early in the TU, so MWCC inlines it into the later parent walks
+// (renderView, the *RectToView family).
 CView* CView::updateViewState() {
     CWorkThread* parentSnap;
     CView* cur;
@@ -1896,7 +1416,7 @@ CView* CView::updateViewState() {
     if (CViewRoot::getInstance() == parentSnap) {
         cur = nullptr;
     } else {
-        cur = CView_toView(this->mParent);
+        cur = convertToView(this->mParent);
     }
     return cur;
 }
@@ -1906,41 +1426,35 @@ CView* CView::updateViewState() {
 // then forwards to the CWorkThread base login. Bit set skips straight to the
 // base call.
 bool CView::wkStandbyLogin() {
-    if (!CLib::isInitialized()) {
-        goto login_fail;
-    }
-    if (!CViewRoot::isInitialized()) {
-        goto login_fail;
-    }
-    if ((this->unk278 & 8) == 0) {
-        // Inlined CMsgParam<10> ring write with the retail load ordering:
-        // the base field load sits between the index sum and the payload
-        // homes, which the plain enqueue() call cannot reproduce.
-        volatile CMsgParamEntry msg;
-        s32 capSigned = (s32)mContextMsg.mRing.mCapacity;
-        s32 sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
-        u8* volatile& baseRef = reinterpret_cast<u8* volatile&>(mContextMsg.mRing.mArrayPtr);
-        u8* entry = baseRef + (u32)(sumSigned % capSigned) * 0x24u;
-        *(u32*)entry = 6; // tag 6
-        *(u32*)(entry + 0x4) = msg.wid;
-        *(u32*)(entry + 0x8) = msg.unk8;
-        *(u32*)(entry + 0xC) = msg.unkC;
-        *(u32*)(entry + 0x10) = msg.unk10;
-        *(u32*)(entry + 0x14) = msg.unk14;
-        *(u32*)(entry + 0x18) = msg.unk18;
-        *(u32*)(entry + 0x1C) = msg.unk1C;
-        *(u16*)(entry + 0x20) = (u16)msg.unk20;
-        entry[0x22] = msg.unk22;
-        entry[0x23] = 0;
+    if (CLib::isInitialized() && CViewRoot::isInitialized()) {
+        if ((this->unk278 & 8) == 0) {
+            // Inlined CMsgParam<10> ring write with the retail load ordering:
+            // the base field load sits between the index sum and the payload
+            // homes, which the plain enqueue() call cannot reproduce.
+            volatile CMsgParamEntry msg;
+            s32 capSigned = (s32)mContextMsg.mRing.mCapacity;
+            s32 sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
+            u8* volatile& baseRef = reinterpret_cast<u8* volatile&>(mContextMsg.mRing.mArrayPtr);
+            CMsgParamEntry* entry = (CMsgParamEntry*)(baseRef + (u32)(sumSigned % capSigned) * sizeof(CMsgParamEntry));
+            entry->command = 6;
+            entry->wid = msg.wid;
+            entry->unk8 = msg.unk8;
+            entry->unkC = msg.unkC;
+            entry->unk10 = msg.unk10;
+            entry->unk14 = msg.unk14;
+            entry->unk18 = msg.unk18;
+            entry->unk1C = msg.unk1C;
+            entry->unk20 = msg.unk20;
+            entry->unk22 = msg.unk22;
+            entry->unk23 = 0;
 
-        u32 writeIdx = mContextMsg.mRing.mSize + 1;
-        u32 prevIdx = writeIdx - 1;
-        mContextMsg.mRing.mSize = writeIdx;
-        mContextMsg.mRing.field6 = prevIdx;
+            u32 writeIdx = mContextMsg.mRing.mSize + 1;
+            u32 prevIdx = writeIdx - 1;
+            mContextMsg.mRing.mSize = writeIdx;
+            mContextMsg.mRing.field6 = prevIdx;
+        }
+        return this->CWorkThread::wkStandbyLogin();
     }
-    return this->CWorkThread::wkStandbyLogin();
-
-login_fail:
     return false;
 }
 
@@ -1978,37 +1492,19 @@ void CView::fitRectToView(ml::CRect& rect, CView* other) {
 
 // View-type filter used by the walkers -- retail uses the inline
 // CView::convertToView predicate (rejects type < THREAD_CVIEW or >= MAX).
-static CView* CView_toView(CWorkThread* thread) {
-    return CView::convertToView(thread);
-}
-
-#define CVIEW_WALK_NEXT(cur, parentSnap)                                       \
-    if (CViewRoot::getInstance() == (parentSnap)) {                         \
-        (cur) = nullptr;                                                       \
-    } else {                                                                   \
-        (cur) = CView_toView((cur)->mParent);                                  \
-    }
-
 // us-80440f24: accumulated content origin + final frame's view-offset size.
 void CView::clipRectToView(ml::CRect& rect, CView* other) {
-    CWorkThread* parentSnap;
     CView* cur;
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
     ml::CRect16 tailOff;
-    parentSnap = other->mParent;
 
-    if (CViewRoot::getInstance() == parentSnap) {
-        cur = nullptr;
-    } else {
-        cur = CView_toView(other->mParent);
-    }
+    cur = other->updateViewState();
     while (cur != nullptr) {
         ml::CPnt16 pos = cur->mFrame.getViewPos();
         x += pos.x;
-        parentSnap = cur->mParent;
         y += pos.y;
-        CVIEW_WALK_NEXT(cur, parentSnap);
+        cur = cur->updateViewState();
     }
 
     CViewFrame_ComputeContentRect(&tailOff, &other->mFrame);
@@ -2021,23 +1517,16 @@ void CView::clipRectToView(ml::CRect& rect, CView* other) {
 // us-80441044: accumulated content origin offset by this frame's own view
 // offset (position only, no size).
 void CView::adjustRectForView(ml::CRect& rect, CView* other) {
-    CWorkThread* parentSnap;
     CView* cur;
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
-    parentSnap = other->mParent;
 
-    if (CViewRoot::getInstance() == parentSnap) {
-        cur = nullptr;
-    } else {
-        cur = CView_toView(other->mParent);
-    }
+    cur = other->updateViewState();
     while (cur != nullptr) {
         ml::CPnt16 pos = cur->mFrame.getViewPos();
         x += pos.x;
-        parentSnap = cur->mParent;
         y += pos.y;
-        CVIEW_WALK_NEXT(cur, parentSnap);
+        cur = cur->updateViewState();
     }
 
     ml::CPnt16 tail = other->mFrame.getFrame2ViewOffset();
@@ -2050,7 +1539,6 @@ void CView::adjustRectForView(ml::CRect& rect, CView* other) {
 // us-80441164: provisional rect from this frame's offsets and view size,
 // then the walk recomputes the absolute origin.
 void CView::applyRectToView(ml::CRect& rect, CView* other) {
-    CWorkThread* parentSnap;
     CView* cur;
     ml::CPnt16 initOff = other->mFrame.getFrame2ViewOffset();
     s16 py = other->mFrame.mContentY + initOff.y;
@@ -2063,21 +1551,14 @@ void CView::applyRectToView(ml::CRect& rect, CView* other) {
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
 
-    parentSnap = other->mParent;
-
-    if (CViewRoot::getInstance() == parentSnap) {
-        cur = nullptr;
-    } else {
-        cur = CView_toView(other->mParent);
-    }
+    cur = other->updateViewState();
     while (cur != nullptr) {
         ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
         s16 dx = cur->mFrame.mContentX + off.x;
         x += dx;
-        parentSnap = cur->mParent;
         s16 dy = cur->mFrame.mContentY + off.y;
         y += dy;
-        CVIEW_WALK_NEXT(cur, parentSnap);
+        cur = cur->updateViewState();
     }
 
     ml::CPnt16 tailOff = other->mFrame.getFrame2ViewOffset();
@@ -2090,23 +1571,16 @@ void CView::applyRectToView(ml::CRect& rect, CView* other) {
 // us-804412c0: like 8043E7CC but the size is shrunk by the view insets and
 // the origin shifted by the left/top insets.
 void CView::insetRectToView(ml::CRect& rect, CView* other) {
-    CWorkThread* parentSnap;
     CView* cur;
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
-    parentSnap = other->mParent;
 
-    if (CViewRoot::getInstance() == parentSnap) {
-        cur = nullptr;
-    } else {
-        cur = CView_toView(other->mParent);
-    }
+    cur = other->updateViewState();
     while (cur != nullptr) {
         ml::CPnt16 pos = cur->mFrame.getViewPos();
         x += pos.x;
-        parentSnap = cur->mParent;
         y += pos.y;
-        CVIEW_WALK_NEXT(cur, parentSnap);
+        cur = cur->updateViewState();
     }
 
     // The origin is the accumulated content origin plus this frame's view

@@ -266,18 +266,11 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
     LodGlobal* g = &sLodGlobalVecA;
 
-    if (!(LodStateFlags & 0x4)) {
-        goto update;
+    if ((LodStateFlags & 0x4) && LodMatrixCacheSlot == slot &&
+        LodMatrixCachePtr == mtx) {
+        return;
     }
-    if (LodMatrixCacheSlot != slot) {
-        goto update;
-    }
-    if (LodMatrixCachePtr != mtx) {
-        goto update;
-    }
-    return;
 
-update:
     u8* record = (u8*)LodMatrixRecordBase + slot * 0xB4;
     Mtx work[3];
     PSMTXConcat(g->mtx58, *mtx, work[0]);
@@ -394,32 +387,8 @@ void setLodFadeScalars(f32 a, f32 b, f32 c) {
 // ===========================================================================
 s32 LOD::UnkClass_8046368C::isRangeActive(const LOD::LodDrawHeader* obj) {
     if (obj->field_0x24 & 0x2) {
-        s32 lim;
-        if ((s32)obj->start * 60 <= (s32)obj->field_0x20 * 60) {
-            goto ordered;
-        }
-
-        lim = LodDistanceLimit;
-        if ((s32)obj->start * 60 <= lim) {
-            return 1;
-        }
-        if ((s32)obj->field_0x20 * 60 < lim) {
-            goto return_zero;
-        }
-        return 1;
-
-ordered:
-        lim = LodDistanceLimit;
-        if ((s32)obj->start * 60 > lim) {
-            goto return_zero;
-        }
-        if ((s32)obj->field_0x20 * 60 < lim) {
-            goto return_zero;
-        }
-        return 1;
-
-return_zero:
-        return 0;
+        return isLodRangeStraddlesLimit((s32)obj->start * 60,
+                                        (s32)obj->field_0x20 * 60);
     }
     return 1;
 }
@@ -546,31 +515,27 @@ s32 getLodFadeRatio(s32 a, u32 b) {
 s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
     s32 lim = LodDistanceLimit;
 
-    if (a <= b) {
-        goto ordered;
-    }
-
-    if (a <= lim) {
-        if (da != 0 && a + da > lim) {
-            s32 over = a + da - lim;
-            setLodFadeAlpha(255 - (over * 255) / da);
+    if (a > b) {
+        if (a <= lim) {
+            if (da != 0 && a + da > lim) {
+                s32 over = a + da - lim;
+                setLodFadeAlpha(255 - (over * 255) / da);
+            } else {
+                LOD::UnkClass_804645CC::resetLodFlags();
+            }
+            return 0;
+        }
+        if (b < lim) {
+            return 1;
+        }
+        if (db != 0 && b - db < lim) {
+            s32 under = b - lim;
+            setLodFadeAlpha((under * 255) / db);
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
         return 0;
     }
-    if (b < lim) {
-        return 1;
-    }
-    if (db != 0 && b - db < lim) {
-        s32 under = b - lim;
-        setLodFadeAlpha((under * 255) / db);
-    } else {
-        LOD::UnkClass_804645CC::resetLodFlags();
-    }
-    return 0;
-
-ordered:
     if (a > lim) {
         return 1;
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/effect/CEffectObj.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 
 // Forward declarations needed for the C-linkage import signatures
@@ -33,11 +34,7 @@ extern "C" void CERotEulerXYZ(void* mtx, const void* params);
 void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
 void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
-extern "C" s32 EffObj_GetPriority(CEffectObj* obj);
-extern "C" void EffObj_Update(CEffectObj* obj, f32 delta);
 void EffSys_AdvanceChain(CEffectObj* obj);
-extern "C" void EffFrame_Update(CEffectObj* obj);
-extern "C" void EffObj_StepNode(CEffectObj* obj);
 
 // ScheduleList callbacks / lookup
 extern "C" void SchedList_DropBoth(CSchedule* sched);

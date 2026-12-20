@@ -6,13 +6,6 @@
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/reslist.hpp"
 
-// Effect-system singleton head (gEffectSystem): the allocation handle
-// sits at +0x4.
-struct MemManGlob {
-    u32 field_0x00;
-    const void* field_0x04;
-};
-
 // Out-of-line zeroing ctor of the 3-word sub-object at +0xC of a link
 // attachment (code_804F0258.cpp).
 void DbgZeroTriple(void* obj);

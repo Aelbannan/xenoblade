@@ -73,7 +73,7 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene) {
         this->mCLights[i].setObj(&this->mLightObjs[i]);
         i++;
     } while (i < 0x80);
-    this->mExtraAlloc = (u32*)mtl::MemManager::allocate_head(this->value08, 0x200, 4);
+    this->mLightSlots = (CLight**)mtl::MemManager::allocate_head(this->value08, 0x200, 4);
     initLights();
 }
 
@@ -122,7 +122,7 @@ CScnVirtualLight::~CScnVirtualLight() {
         delete[] mLightObjs;
         mLightObjs = nullptr;
     }
-    mtl::MemManager::deallocate(mExtraAlloc);
+    mtl::MemManager::deallocate(mLightSlots);
     mtl::MemManager::erase(value08);
     __dt__reslist_CVirtualLightObj(&res_6C, -1);
     __dt__reslist_CVirtualLightObj(&res_4C, -1);
@@ -387,7 +387,7 @@ void scnVlSetIntens(CScnVirtualLightData* lightData, float val) { lightData->val
 
 // Forward decls for the reslist item-insert helpers (defined below; the
 // scnVlCopyValue / scnVlInsertItem wrappers reference them).
-extern "C" CScnVirtualLightNode* scnVlAllocNode(CScnVirtualLightReslist* list, u32 val);
+CScnVirtualLightNode* scnVlAllocNode(CScnVirtualLightReslist* list, u32 val);
 CScnVirtualLightNode* scnVlFindFree(CScnVirtualLightReslist* list);
 void scnVlSetItem(CVirtualLightObj** item, u32 val);
 void scnVlLinkNode(u32* out, CScnVirtualLightData* lightData,
@@ -549,7 +549,7 @@ void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
 // is set, forwards (sub, env) to scnLgtDispatchEnv. Otherwise re-selects each of
 // the four light slots (selectLightSlot) and re-dispatches every node of the
 // reslists into the env (CScnVirtualLight::dispatchNode); then - when the manager is armed
-// (valueCC) - walks the 128-slot light pool and copies nearby lights into the
+// (mSlotCount) - walks the 128-slot light pool and copies nearby lights into the
 // env's per-slot CLight banks (mSlotPtrs/mSlotCounts/mSlotFields). The local
 // declaration order mirrors the retail stack layout (slot banks at sp+0x68..
 // sp+0x38, then the four reslist-walk value/copy/end triples descending).
@@ -602,7 +602,7 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
         }
         resetLightSlotIndex(env);
     }
-    if (valueCC != 0) {
+    if (mSlotCount != 0) {
         u32* p58;
         u32* p68;
         u32* p48;
@@ -623,26 +623,26 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
         // AA74 literal is used directly at its single use site
         int j = 0;
         for (;;) {
-            if (mExtraAlloc[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)mExtraAlloc[j]) != 0) {
+            if (mLightSlots[j] != 0) {
+                if (scnVlTestArmed((CScnVirtualLightData*)mLightSlots[j]) != 0) {
                     p58 = &slotCounts[0];
                     p68 = &slotFields[0];
                     p48 = &slotPtrs[0];
                     for (int i = 0; i < 4; i++) {
                         if ((s32)*p68 < (s32)*p58) {
-                            if (scnVlTestFlags((CScnVirtualLightData*)mExtraAlloc[j],
+                            if (scnVlTestFlags((CScnVirtualLightData*)mLightSlots[j],
                                               1u << i) != 0) {
                                 noopAnimVec3(&v38);
                                 Vec* camPos =
                                     scnVlGetOff10C((void*)cam);
                                 scnVlVecSub((Vec*)scnVlGetPad04(
-                                                  (CScnVirtualLightData*)mExtraAlloc[j]),
+                                                  (CScnVirtualLightData*)mLightSlots[j]),
                                               (Vec*)&v38, camPos);
                                 f32 dist2 = cfCam_vecLenSq(&v38);
-                                range = scnVlGetRange((CScnVirtualLightData*)mExtraAlloc[j]);
+                                range = scnVlGetRange((CScnVirtualLightData*)mLightSlots[j]);
                                 if (range * range >= dist2) {
                                     ((CLight*)(*p48 + *p68 * 64))->copy(
-                                        (const CLight*)mExtraAlloc[j]);
+                                        mLightSlots[j]);
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
                                         ((CLight*)(*p48 + *p68 * 64))->scaleColor(
@@ -662,7 +662,7 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
                     }
                 }
                 slotCount++;
-                if (slotCount >= (int)valueCC) break;
+                if (slotCount >= (int)mSlotCount) break;
             }
             j++;
             if (j >= 0x80) break;
@@ -730,7 +730,7 @@ void scnVlSetSlotFld(void* env, u32 val, u32 idx) { *(u32*)((u8*)env + idx*4 + 0
 // Retail CScnVirtualLight::update: per-frame virtual-light update. Applies the pooled
 // light data (`data`) with the given position/fade inputs, then - when the
 // pool's flag is clear - pushes the environment's slots into the scene data
-// (exportSlotLights). Finally walks the 128 light-handle slots (mExtraAlloc):
+// (exportSlotLights). Finally walks the 128 light-handle slots (mLightSlots):
 // every armed slot within range of `vec` gets a CLight record from the
 // data's light array (0x40 stride, at most 8), with distance-based intensity
 // falloff toward AA74 * range.
@@ -752,7 +752,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
             exportSlotLights((CLightEnv*)p, data, 0);
         }
     }
-    if (valueCC != 0) {
+    if (mSlotCount != 0) {
         // Declaration order drives callee-saved coloring (first -> highest):
         // retail colors dst>step>count>i>j descending.
         int step;
@@ -774,20 +774,20 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         i = 0;
         j = 0;
         while (true) {
-            if (mExtraAlloc[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)mExtraAlloc[j]) != 0 &&
-                    scnVlTestFlags((CScnVirtualLightData*)mExtraAlloc[j],
+            if (mLightSlots[j] != 0) {
+                if (scnVlTestArmed((CScnVirtualLightData*)mLightSlots[j]) != 0 &&
+                    scnVlTestFlags((CScnVirtualLightData*)mLightSlots[j],
                                   (u32)step) != 0 &&
                     count < 8) {
                     noopAnimVec3(&v8);
                     scnVlVecSub((Vec*)scnVlGetPad04(
-                                      (CScnVirtualLightData*)mExtraAlloc[j]),
+                                      (CScnVirtualLightData*)mLightSlots[j]),
                                   (Vec*)&v8, (const Vec*)vec);
                     f32 dist2 = cfCam_vecLenSq(&v8);
                     f32 range = f1 + scnVlGetRange(
-                                         (CScnVirtualLightData*)mExtraAlloc[j]);
+                                         (CScnVirtualLightData*)mLightSlots[j]);
                     if (range * range >= dist2) {
-                        dst->copy((const CLight*)mExtraAlloc[j]);
+                        dst->copy(mLightSlots[j]);
                         f32 scaled = f31v * range;
                         if (scaled * scaled < dist2) {
                             dst->scaleColor((range - safeFSqrt(dist2)) /
@@ -800,7 +800,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
                     }
                 }
                 i++;
-                if (i >= (int)valueCC) break;
+                if (i >= (int)mSlotCount) break;
             }
             j++;
             if (j >= 0x80) break;
@@ -904,14 +904,14 @@ float scnVlGetSpotA(void* lightData) { return ((CScnVirtualLightData*)lightData)
 
 // Allocate a free slot from the 128-slot light pool: find the first handle
 // slot whose pointer is null, link it to the record array entry and bump the
-// slot count, returning the handle (retail scnVlAllocSlot). The member
-// re-reads in the success path (mHandles / mCount) mirror the retail loads.
-extern "C" CScnVirtualLightPoolSlot* scnVlAllocSlot(CScnVirtualLightPool* pool) {
+// slot count, returning the handle. The member
+// re-reads in the success path (mLightSlots / mSlotCount) mirror the retail loads.
+CLight* CScnVirtualLight::allocSlot() {
     for (int i = 0; i < 128; i++) {
-        if (pool->mHandles[i] == 0) {
-            pool->mHandles[i] = &pool->mRecords[i];
-            pool->mCount++;
-            return pool->mHandles[i];
+        if (mLightSlots[i] == 0) {
+            mLightSlots[i] = &mCLights[i];
+            mSlotCount++;
+            return mLightSlots[i];
         }
     }
     return 0;
@@ -919,17 +919,17 @@ extern "C" CScnVirtualLightPoolSlot* scnVlAllocSlot(CScnVirtualLightPool* pool) 
 
 // Free a pool slot: find the handle that points at `slot`, reset the light
 // (LightCtlSetAttnMode), clear the handle and decrement the slot count, clamped at
-// 0. The mHandles base reload every iteration mirrors the retail aliasing
-// loads around the bl (retail scnVlFreeSlot).
-extern "C" void scnVlFreeSlot(CScnVirtualLightPool* pool, CScnVirtualLightPoolSlot* slot) {
+// 0. The mLightSlots base reload every iteration mirrors the retail aliasing
+// loads around the bl.
+void CScnVirtualLight::freeSlot(CLight* slot) {
     for (int i = 0; i < 128; i++) {
-        if (pool->mHandles[i] == slot) {
-            ((CLight*)slot)->setAttnMode(0);
-            pool->mHandles[i] = 0;
-            u32 count = pool->mCount - 1;
-            pool->mCount = count;
+        if (mLightSlots[i] == slot) {
+            slot->setAttnMode(0);
+            mLightSlots[i] = 0;
+            u32 count = mSlotCount - 1;
+            mSlotCount = count;
             if ((s32)count < 0) {
-                pool->mCount = 0;
+                mSlotCount = 0;
             }
         }
     }
@@ -1099,8 +1099,8 @@ void CScnVirtualLight::reset(int arg) {
         }
         scnVlClearThunk(&res_6C);
 
-        valueCC = 0;
-        memset(mExtraAlloc, 0, 0x200);
+        mSlotCount = 0;
+        memset(mLightSlots, 0, 0x200);
         return;
     }
 

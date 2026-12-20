@@ -17,9 +17,6 @@
 #include <nw4r/db/db_assert.h>
 
 // sColiWalkState (CColiManCall) is defined in CTaskColiManager.cpp.
-// C-linkage retail import (declared at global scope so MWCC emits the name
-// unmangled; the definition lives in the sibling coli unit).
-extern "C" void ColiTranslatePoints(void* self);
 
 
 // Model resource holder: nw4r ResMdl handle at +0x146C (node-table source).
@@ -58,11 +55,6 @@ struct CNameRef {
 
 // Shared node-name table base (retail loads the pointer via sda21).
 extern char* g_coliSpecTable;
-
-// C-linkage spelling for the dispatch-table participants (retail symbol
-// names; the definitions below adopt this linkage).
-extern "C" void ColiFindNodePair(CColiCapsuleNode*, const char*, const CModelRes*,
-                              const CNameRef*);
 
 // ---------------------------------------------------------------------------
 // ColiFindNodePair: scan the model's node table for up to two node names - the
@@ -119,9 +111,6 @@ struct CColiSphere {
     f32 radius;   //0x10
 };
 
-// Dispatch-table participants (bounds expansion family).
-extern "C" void ColiExpandSphere(CColiSphere*);
-
 void ColiExpandSphere(CColiSphere* p) {
     // Expand the box's max corner by the sphere's radius and the min
     // corner by the same radius, one axis at a time. The radius temp
@@ -150,7 +139,6 @@ struct CColiEllipsoid {
     f32 radiusY;   //0x14
 };
 
-extern "C" void Coli_ExpandEllipsoid(CColiEllipsoid*);
 
 void Coli_ExpandEllipsoid(CColiEllipsoid* p) {
     if (g_coliBounds->max[0] < p->x + p->radiusXZ) {
@@ -186,7 +174,6 @@ struct CColiCapsule {
     f32 radius;            //0x28
 };
 
-extern "C" void ColiExpandCapsule(CColiCapsule*);
 
 void ColiExpandCapsule(CColiCapsule* p) {
     for (int i = 0; i < 3; i++) {
@@ -234,7 +221,6 @@ struct CColiBoundsPoint {
     f32 radius;         //0x70
 };
 
-extern "C" void Coli_ExpandPoint(CColiBoundsPoint*);
 
 void Coli_ExpandPoint(CColiBoundsPoint* p) {
     // Per-check radius temp: retail reloads it at the top of every check.
@@ -268,8 +254,6 @@ struct CColiBoundsPoint2 {
     f32 radius;         //0x64
 };
 
-extern "C" void ColiExpandPoint(CColiBoundsPoint2*);
-extern "C" void Coli_ExpandGlobalBox();
 
 void ColiExpandPoint(CColiBoundsPoint2* p) {
     // Widen the box along each axis with the point's radius. As in the
@@ -348,13 +332,6 @@ struct CColiSphereOb {
     f32 pos[3];   //0x4
     f32 radius;   //0x10
 };
-
-// Dispatch-table participants (node lookup + transform/bounds family).
-extern "C" void Coli_FindNodeByName(CColiHead*, const char*, const CModelRes*);
-extern "C" void ColiSetSphereMtx(CColiSphereOb*, const CColiMgr*, const Vec*);
-extern "C" void ColiUpdateMtxNode(CColiMtxNode*, const CColiMgr*,
-                              const CColiSphereOb*);
-extern "C" void ColiXformRigid(CColiXformShape*, const CColiMgr*, const CColiRigid*);
 
 // ---------------------------------------------------------------------------
 // Coli_FindNodeByName: scan the model's node table for the node named `name` and
@@ -514,13 +491,6 @@ struct CColiPosVec {
     Vec v;   //0xC
 };
 
-// Dispatch-table participants (ellipsoid family).
-extern "C" void Coli_FindNodeRecord(CColiHead*, const char*, const CModelRes*,
-                              const CColiPosVec*);
-extern "C" void ColiSetEllipsoid(CColiEllipsoidOb*, const CColiMgr*, const Vec*);
-extern "C" void ColiXformEllipsoid(CColiEllipsoidOb*, const CColiMgr*,
-                              const CColiPosVec*);
-
 // ---------------------------------------------------------------------------
 // Coli_FindNodeRecord: node-lookup sibling of Coli_FindNodeByName - records the matched
 // node's matrix id into the shared master-node index and folds a source
@@ -553,11 +523,6 @@ extern "C" void Coli_ShiftMtxHist(CColiHead* hd, CColiMtxOut* dst, CColiMgr* mgr
 }
 
 
-extern "C" void ColiUpdateCapsule(CColiCapsuleNode*, const CColiMgr*,
-                              const CColiRigid*);
-extern "C" void ColiSetCapsulePos(CColiCapsuleNode*, const CColiMgr*, const Vec*);
-extern "C" void ColiXformFixed(const CColiXformShape*, const CColiMgr*,
-                              const CColiPosVec*);
 
 // ---------------------------------------------------------------------------
 // ColiUpdateCapsule: update a capsule collision node. Concat the source (root or
@@ -780,8 +745,6 @@ struct CColiSphereSeed {
     f32 val;    //0xC
 };
 
-extern "C" void ColiXformSphere(CColiSphereOb*, const CColiMgr*,
-                              const CColiSphereSeed*);
 
 void ColiXformSphere(CColiSphereOb* self, const CColiMgr* mgr,
                    const CColiSphereSeed* other) {

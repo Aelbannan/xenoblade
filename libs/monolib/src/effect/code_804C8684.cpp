@@ -6,6 +6,7 @@
 #include <harness_catalog.h>
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "monolib/effect/EffectRoot.hpp"
 
 static ml::CCol4 sEffInitColor0(1.0f, 0.0f, 0.0f, 0.8f);
 static ml::CCol4 sEffInitColor1(1.0f, 1.0f, 1.0f, 0.8f);
@@ -33,6 +34,6 @@ extern "C" void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src) {
 
 // name-guess: the shared effect-system work object (0x88 B), driven by
 // CTaskGameEff (EffSys_*) and read by the schedule/trail/resource code.
-u8 gEffectSystem[136];
+EffectRoot gEffectSystem;
 // [.sbss] 0x806659A0-0x806659A8 (8B)
 EffCtlFlagState sEffCtlFlagState;  // sbss byte 0 + word 1

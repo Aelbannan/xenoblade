@@ -3,6 +3,8 @@
 #include <types.h>
 #include "monolib/effect/EffectNode.hpp"
 
+struct CEffectObj; // effect object (monolib/effect/CEffectObj.hpp)
+
 // Forward declarations
 struct CSchedule;
 struct ScheduleEntry;
@@ -44,32 +46,4 @@ struct CItemEntry {
     s16 mSlotIndex; // 0x0A: referenced slot index (negative = none)
     u8 _pad0C[0x0A]; // 0x0C
 };                  // size 0x16
-
-// Effect-object state word at +0x1c (PPC bitfields allocate from the MSB).
-struct EffObjFlags {
-    u16 mAlive:1;     // 0x8000
-    u16 mActive:1;    // 0x4000
-    u16 mBit13:1;     // 0x2000
-    u16 mSigned:1;    // 0x1000 arg7 >= 0
-    u16 mEmitType:1;  // 0x0800 emitter type 0x10..0x14 (direct-priority path)
-    u16 mBit10:1;     // 0x0400
-    u16 mSelect:2;    // 0x0300 blob +0x08
-    u16 mBlob0E:1;    // 0x0080 blob +0x0e
-    u16 mBlob0F:1;    // 0x0040 blob +0x0f
-    u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
-    u16 mLow:5;
-};
-
-// Effect object (pool at lbl_eu_80661728, stride 0x22C), looked up via
-// SchedFx_FetchByHandle(handle).
-struct CEffectObj {
-    u8 _pad00[0x14];
-    f32 mFrameDelta; // 0x14: name-guess: frame fraction passed to the node-chain step
-    u8 _pad18[4];    // 0x18
-    EffObjFlags mObjFlags; // 0x1C
-    s16 mPoolSlot;  // 0x1E pool index of the claimed effect slot (negative = free)
-    s16 mField20;   // 0x20: parent slot handle
-    EffectNode mNodeHead; // 0x24: embedded node-chain head; field_0x0a is at 0x2E
-    u8 _pad40[0x22C - 0x40]; // 0x40..0x22C
-};
 

@@ -5,25 +5,17 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec4.hpp"
+#include "monolib/core/CSchedAnimItem.hpp"
+#include "monolib/core/CLytBind.hpp"
 
 // Master effect/scene object (0x338 bytes; the node pool in code_804DEDA8 is
 // allocated in 0x338 strides). Field offsets are recovered from the retail
 // accesses in code_804CC2B8 / code_804C8718.
 
-struct SceneSubObj;
+struct CEffectObj;
+struct CSchedule;
 struct SrcMtx;       // source packet (code_804CC2B8.cpp)
 class CFBC8Target;   // EffFxApplySceneMatrix target (code_804CC2B8.cpp)
-
-// Flags byte after each animation-processor block pointer (MSB first).
-union AnimProcFlags {
-    u8 raw;
-    struct {
-        u8 active : 1;
-        u8 mode : 2;
-        u8 rest : 5;
-    };
-    bool isActive() const { return active; }
-};
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
 // MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
@@ -44,17 +36,10 @@ struct SceneFlagBits {
     u16 : 1;       // bit 0
 };
 
-// Region at scene+0xdc: two vectors followed by the transform matrix used by
-// the layout-bind helpers.
-struct SceneSubLater {
-    Vec field_0x00;          // 0xdc
-    Vec field_0x0c;          // 0xe8
-    Mtx field_0x18;          // 0xf4
-};
 
 struct EffectScene {
-    u16 field_0x00;
-    u16 field_0x02;
+    s16 mIndex;              // 0x00: pool index, stamped on claim (-1 = free)
+    s16 field_0x02;
     union {
         struct {
             s16 field_0x04;
@@ -70,10 +55,10 @@ struct EffectScene {
             u32 : 14;
         };
     };
-    u32 field_0x08;
-    SceneSubObj* field_0x0c; // pointer to a sub-object
+    CSchedule* mSchedule;    // 0x08: owning schedule
+    CEffectObj* field_0x0c; // effect object the node was spawned from
     f32 field_0x10;          // 0x10 scene time
-    u32 field_0x14;
+    f32 field_0x14;          // 0x14 time scale (randomized by the tone table)
     f32 field_0x18;
     f32 field_0x1c ALIGN(4); // fade countdown; aligned: retail compiles its readers without the IR optimizer
     u8 pad_0x20[0xa0 - 0x20];
@@ -82,7 +67,7 @@ struct EffectScene {
     ml::CVec3 field_0xb8;    // 0xb8,0xbc,0xc0 (CVec3: PS-vector accumulate target)
     ml::CVec3 field_0xc4;    // 0xc4,0xc8,0xcc
     ml::CVec3 field_0xd0;    // 0xd0,0xd4,0xd8
-    SceneSubLater field_0xdc; // 0xdc..0x124 layout vectors + matrix
+    CLytBind mBind;          // 0xdc: spline-path bind (mMtx = bind transform)
     ml::CVec3 field_0x124;   // 0x124,0x128,0x12c
     ml::CMat34 field_0x130;  // 0x130..0x160 local matrix
     ml::CMat34 field_0x160;  // 0x160..0x190 target matrix
@@ -93,64 +78,16 @@ struct EffectScene {
     f32 field_0x1d4;         // 0x1d4
     f32 field_0x1d8;         // 0x1d8
     Mtx field_0x1dc;         // 0x1dc..0x20c
-    f32 field_0x20c;       // CSchedAnimItem frame: light-processor block A
-    AnimProcFlags field_0x210;
-    u8 pad_0x211[0x21c - 0x211];
-    ml::CVec3 field_0x21c;   // 0x21c,0x220,0x224
-    u8 pad_0x228[0x234 - 0x228];
-    f32 field_0x234;         // 0x234
-    f32 field_0x238;       // CSchedAnimItem frame: light-processor block B
-    AnimProcFlags field_0x23c;
-    u8 pad_0x23d[0x248 - 0x23d];
-    f32 field_0x248;
-    f32 field_0x24c;       // CSchedAnimItem frame: light-processor block C
-    AnimProcFlags field_0x250;
-    u8 pad_0x251[0x258 - 0x251];
-    s16 field_0x258;
-    s16 field_0x25a;
-    f32 field_0x25c;       // CSchedAnimItem frame: light-processor block D
-    AnimProcFlags field_0x260; // 0x260 block D flags: mode bit 1/2 = scroll texture A/B
-    u8 pad_0x261[0x268 - 0x261];
-    ml::CVec4 field_0x268;   // 0x268 texture scroll: xy = texgen 0, zw = texgen 1
-    f32 field_0x278;           // CSchedAnimItem frame: 0x278 tone-copy dest / processor block
-    AnimProcFlags field_0x27c;
-    u8 field_0x27d;
-    u8 field_0x27e;
-    u8 field_0x27f;
-    f32 field_0x280;
-    ml::CVec3 field_0x284;
-    ml::CVec3 field_0x290;
-    ml::CVec3 field_0x29c;             // 0x29c..0x2a4
-    f32 field_0x2a8;           // CSchedAnimItem frame: 0x2a8 anim block (CSchedAnimItem::InitPosDir target)
-    AnimProcFlags field_0x2ac;              // 0x2ac gate byte (CSchedAnimItem::AdvanceQuad block)
-    u8 field_0x2ad;
-    u8 field_0x2ae;
-    u8 field_0x2af;
-    f32 field_0x2b0;
-    f32 field_0x2b4;
-    ml::CVec3 field_0x2b8;
-    ml::CVec3 field_0x2c4;
-    ml::CVec3 field_0x2d0;       // rotation (radians) for EffFxSetupAxisRotation
-    ml::CVec3 field_0x2dc;
-    f32 field_0x2e8;             // CSchedAnimItem frame: 0x2e8 tone-copy dest 2 / processor input
-    AnimProcFlags field_0x2ec;
-    u8 field_0x2ed;
-    u8 field_0x2ee;
-    u8 field_0x2ef;
-    u8 pad_0x2f0[0x2f4 - 0x2f0];
-    u32 field_0x2f4;
-    u32 field_0x2f8;
-    u32 field_0x2fc;
-    u32 field_0x300;
-    u32 field_0x304;
-    f32 field_0x308;
-    f32 field_0x30c;
-    f32 field_0x310;           // CSchedAnimItem frame: processor block E
-    AnimProcFlags field_0x314;   // 0x314 flags for processor block E
-    u8 pad_0x315[0x31c - 0x315];
-    f32 field_0x31c;             // 0x31c
-    f32 field_0x320;
-    f32 field_0x324;
+    // Anim records driven by the node tick (EffFxAccumNodeWeight); see
+    // CSchedAnimItem.hpp for the record layouts.
+    CSchedAnimSpline mSpline;   // 0x20c: emitter path (mSplineData)
+    CSchedAnimScalar mScalar;   // 0x238: scalar channel (mScalarData)
+    CSchedAnimSlots mSlots;     // 0x24c: texture slots A/B (mSlotsData)
+    CSchedAnimQuad mQuad;       // 0x25c: texture scroll, xy = texgen 0, zw = texgen 1
+    CSchedAnimRandVec mRandVec; // 0x278: copied from the effect object when its blob is static
+    CSchedAnimPosDir mPosDir;   // 0x2a8: mPos = rotation (radians) for EffFxSetupAxisRotation
+    CSchedAnimColor mColor;     // 0x2e8
+    CSchedAnimScale mScale;     // 0x310
     void* field_0x328;
     void* field_0x32c;
     void* field_0x330;

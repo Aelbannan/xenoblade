@@ -310,14 +310,11 @@ void CScnFilterIteratorReslist::IterList_destroy() { __dt__8049D18C(this); }
 // ownership flag is clear and the array is non-null.
 extern "C" void __dt__8049D18C(CScnFilterIteratorReslist* list) {
     ScnFilterIterList_clear(list);
-    if (list->field_0x1C != 0)
-        goto done;
-    if (list->mList == 0)
-        goto done;
-    if (list->mList != 0)
-        operator delete[]((char*)list->mList - 16);
-    list->mList = 0;
-done:
+    if (list->field_0x1C == 0 && list->mList != 0) {
+        if (list->mList != 0)
+            operator delete[]((char*)list->mList - 16);
+        list->mList = 0;
+    }
     list->mCapacity = 0;
 }
 

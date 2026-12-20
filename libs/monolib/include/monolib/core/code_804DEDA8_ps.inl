@@ -8,7 +8,7 @@
  * The retail tint step dequantises the item's RGBA bytes (+0x1C) two at a
  * time through GQR2 (the OS u8 fast-cast quantiser), multiplies each pair by
  * the item's rate quad (+0x0C) and, when given, by the caller's tint colour,
- * and stores the pairs into a float colour. CSchedAnimItem::AdvanceColor10 (target
+ * and stores the pairs into a float colour. CSchedAnimColor::AdvanceColor10 (target
  * us-804e6ef8) lerps four u16 colour channels at entry +0x04 toward the
  * frame-span element using GQR3 u16 pair loads, ps_sub and ps_madds0 with the
  * scalar rate, then quantises each pair to u8 through GQR2 into the item's
@@ -33,7 +33,7 @@
 // clang-format off
 
 // out = bytes(item+0x1C) * rate(item+0x0C) * tint, as two RGBA pairs.
-static inline void SchedAnim_TintMulPS(register const CSchedAnimItem* item,
+static inline void SchedAnim_TintMulPS(register const CSchedAnimColor* item,
                                        register const ml::CCol4* tint,
                                        register ml::CCol4* out) {
     register f32 mul;
@@ -56,7 +56,7 @@ static inline void SchedAnim_TintMulPS(register const CSchedAnimItem* item,
 }
 
 // out = bytes(item+0x1C) * rate(item+0x0C), as two RGBA pairs.
-static inline void SchedAnim_RateMulPS(register const CSchedAnimItem* item,
+static inline void SchedAnim_RateMulPS(register const CSchedAnimColor* item,
                                        register ml::CCol4* out) {
     register f32 rate;
     register f32 col;
@@ -77,7 +77,7 @@ static inline void SchedAnim_RateMulPS(register const CSchedAnimItem* item,
 static inline void SchedAnim_AdvanceColor10PS(register const CEntryColor10* a,
                                               register const CEntryColor10* b,
                                               register f32 rate,
-                                              CSchedAnimItem* item) {
+                                              CSchedAnimColor* item) {
     u8 tmp[4];
     register u8* ptmp = tmp;
     register f32 vb, va;
@@ -98,10 +98,10 @@ static inline void SchedAnim_AdvanceColor10PS(register const CEntryColor10* a,
         lbz c2, 0(ptmp)
         lbz c3, 1(ptmp)
     }
-    item->mByte1C = c0;
-    item->mByte1D = c1;
-    item->mByte1E = c2;
-    item->mByte1F = c3;
+    item->mKey.mRgba.r = c0;
+    item->mKey.mRgba.g = c1;
+    item->mKey.mRgba.b = c2;
+    item->mKey.mRgba.a = c3;
 }
 
 // clang-format on
@@ -109,28 +109,28 @@ static inline void SchedAnim_AdvanceColor10PS(register const CEntryColor10* a,
 #else
 
 // Scalar fallbacks (PC / NONMATCHING builds).
-static inline void SchedAnim_TintMulPS(const CSchedAnimItem* item, const ml::CCol4* tint,
+static inline void SchedAnim_TintMulPS(const CSchedAnimColor* item, const ml::CCol4* tint,
                                        ml::CCol4* out) {
-    out->r = item->mByte1C * item->mField0C * tint->r;
-    out->g = item->mByte1D * item->mField10 * tint->g;
-    out->b = item->mByte1E * item->mField14 * tint->b;
-    out->a = item->mByte1F * item->mField18 * tint->a;
+    out->r = item->mKey.mRgba.r * item->mKey.mRate.r * tint->r;
+    out->g = item->mKey.mRgba.g * item->mKey.mRate.g * tint->g;
+    out->b = item->mKey.mRgba.b * item->mKey.mRate.b * tint->b;
+    out->a = item->mKey.mRgba.a * item->mKey.mRate.a * tint->a;
 }
 
-static inline void SchedAnim_RateMulPS(const CSchedAnimItem* item, ml::CCol4* out) {
-    out->r = item->mByte1C * item->mField0C;
-    out->g = item->mByte1D * item->mField10;
-    out->b = item->mByte1E * item->mField14;
-    out->a = item->mByte1F * item->mField18;
+static inline void SchedAnim_RateMulPS(const CSchedAnimColor* item, ml::CCol4* out) {
+    out->r = item->mKey.mRgba.r * item->mKey.mRate.r;
+    out->g = item->mKey.mRgba.g * item->mKey.mRate.g;
+    out->b = item->mKey.mRgba.b * item->mKey.mRate.b;
+    out->a = item->mKey.mRgba.a * item->mKey.mRate.a;
 }
 
 static inline void SchedAnim_AdvanceColor10PS(const CEntryColor10* a,
                                               const CEntryColor10* b, f32 rate,
-                                              CSchedAnimItem* item) {
-    item->mByte1C = (u8)(a->mChannel[0] + rate * (b->mChannel[0] - a->mChannel[0]));
-    item->mByte1D = (u8)(a->mChannel[1] + rate * (b->mChannel[1] - a->mChannel[1]));
-    item->mByte1E = (u8)(a->mChannel[2] + rate * (b->mChannel[2] - a->mChannel[2]));
-    item->mByte1F = (u8)(a->mChannel[3] + rate * (b->mChannel[3] - a->mChannel[3]));
+                                              CSchedAnimColor* item) {
+    item->mKey.mRgba.r = (u8)(a->mChannel[0] + rate * (b->mChannel[0] - a->mChannel[0]));
+    item->mKey.mRgba.g = (u8)(a->mChannel[1] + rate * (b->mChannel[1] - a->mChannel[1]));
+    item->mKey.mRgba.b = (u8)(a->mChannel[2] + rate * (b->mChannel[2] - a->mChannel[2]));
+    item->mKey.mRgba.a = (u8)(a->mChannel[3] + rate * (b->mChannel[3] - a->mChannel[3]));
 }
 
 #endif

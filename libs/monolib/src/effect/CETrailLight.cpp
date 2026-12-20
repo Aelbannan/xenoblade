@@ -11,6 +11,7 @@
 
 #include <harness_catalog.h>
 #include "monolib/scn/CLight.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
 
 extern "C" {
 struct FogData {
@@ -55,8 +56,6 @@ extern u8 sSceneIsActiveRoot[4];
 }
 
 extern "C" {
-void* scnVlAllocSlot(void* res);
-void scnVlFreeSlot(void* res, void* slot);
 // Scene-root accessor (see CScnMem.cpp); single-argument signature keeps
 // MWCC's IPA register info intact so r4/r5 constants survive across the calls.
 void* getScnRootSlot10(void* scene);
@@ -73,7 +72,7 @@ struct ScnRoot {
 
 struct CResHolder {
     u8 m_pad00[0x5C];
-    void* m_res; // 0x5C
+    CScnVirtualLight* m_res; // 0x5C light pool owner
 };
 
 struct CETrailLightParam;
@@ -98,7 +97,7 @@ struct CETrailLightParam {
 // ---------------------------------------------------------------------------
 CETrailLight* CETrailLight::Init(CResHolder* parent) {
     this->m_parent = parent;
-    this->m_light = (CLight*)scnVlAllocSlot(parent->m_res);
+    this->m_light = parent->m_res->allocSlot();
     if (this->m_light == nullptr) {
         return this;
     }
@@ -113,7 +112,7 @@ CETrailLight* CETrailLight::Init(CResHolder* parent) {
 // ---------------------------------------------------------------------------
 CETrailLight::~CETrailLight() {
     if (m_light != nullptr) {
-        scnVlFreeSlot(m_parent->m_res, m_light);
+        m_parent->m_res->freeSlot(m_light);
         m_light = nullptr;
     }
 }

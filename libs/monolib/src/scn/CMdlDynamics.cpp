@@ -463,7 +463,7 @@ u32 MdlDyn_InitIdBuffer(u8* bufData, u32 a, u32 b);
 void MdlDyn_AppendWord(u8* bufData, const void* src);
 u32 MdlDyn_InitLinkBuffer(u8* bufData, u32 a, u32 b);
 void MdlDyn_StoreLensHolder(u8* lensData, const void* src);
-extern "C" void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc);
+void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc);
 CMdlDynElem* __dt__804EA0E8(CMdlDynElem* elem, s32 freeIt);
 
 // us-804eeed4: builds one 0xB0 dynamic-model element from the shape node's
@@ -1123,7 +1123,7 @@ void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
 void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
-extern "C" u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer);
+u8* MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer);
 u8* MdlDyn_GetAnchorEnd(u8* bufData);
 u32 MdlDyn_IsEnabled(CScnItemModel* model);
 u32 MdlDyn_IsSuspended(CScnItemModel* model);
@@ -1154,7 +1154,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
 
     // Pass 1: matrices[slot n]^-1 -> element local matrix, for kind-1 elements
     // of the dynamics' own 0x98-stride anchor array (buf18).
-    u8* it98 = (u8*)MdlDyn_GetAnchorBase(&this->buf18);
+    u8* it98 = MdlDyn_GetAnchorBase(&this->buf18);
     while (it98 != MdlDyn_GetAnchorEnd((u8*)&this->buf18)) {
         if (((CMdlDynElem98*)it98)->field_0x94 == 1) {
             nw4r::g3d::ResMdl mdl(
@@ -1551,7 +1551,7 @@ void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
     }
 }
 
-u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer) { return (u32)buffer->field_0x0; }
+u8* MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer) { return buffer->field_0x0; }
 
 u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)(bufData + 4) * 0x98; }
 
@@ -1604,21 +1604,19 @@ s32 CMdlDynamics::pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
     // (naive `>=` gives fcmpo+cror+bne).
     if (lenSq < radius * radius) {
         f32 len = sqrt(lenSq); // frsp on assignment
-        if (len == lbl_eu_8066B3D0) {
-            goto fail;
+        if (len != lbl_eu_8066B3D0) {
+            diff *= lbl_eu_8066B3D4 / len;
+
+            ml::CVec3 orig;
+            orig = *(ml::CVec3*)pos;
+            // Project radially onto the sphere surface and store through pos.
+            *(ml::CVec3*)pos = *(ml::CVec3*)pos + diff * radius;
+
+            *(ml::CVec3*)out =
+                (*(ml::CVec3*)pos - orig) * 0.7f;
+            return 1;
         }
-        diff *= lbl_eu_8066B3D4 / len;
-
-        ml::CVec3 orig;
-        orig = *(ml::CVec3*)pos;
-        // Project radially onto the sphere surface and store through pos.
-        *(ml::CVec3*)pos = *(ml::CVec3*)pos + diff * radius;
-
-        *(ml::CVec3*)out =
-            (*(ml::CVec3*)pos - orig) * 0.7f;
-        return 1;
     }
-fail:
     return 0;
 }
 

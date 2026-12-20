@@ -25,7 +25,7 @@ struct CScheduleFlags {
     u16 b10 : 1; // 0x0400: destroy request (Init flags_a)
     u16 b9 : 1;  // 0x0200: Init flags_b
     u16 b8 : 1;  // 0x0100: paused
-    u16 : 1;
+    u16 b7 : 1;  // 0x0080: hidden (effect render passes split on it)
     u16 b6 : 1;  // 0x0040: set by SchedEntry_ResolveElem on a 0xFF channel byte
     u16 : 6;
 };
@@ -77,6 +77,8 @@ struct CSchedule {
     virtual ~CSchedule();
     int Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, u8* field_0x10_ptr);
     int RebuildHandles();
+    u32 GetField5C() const; // out of line in code_804CC2B8
+    bool HasScale() const { return field_0x00.b11; }
     void ReleaseHandles();
     void Update(f32 dt);
     void StepEntries(f32 delta);

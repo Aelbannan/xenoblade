@@ -154,6 +154,7 @@ int CSchedule::RebuildHandles() {
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/core/CScheduleItem.hpp"
+#include "monolib/effect/CEffectObj.hpp"
 #include "monolib/core/code_804E36DC.hpp"
 
 

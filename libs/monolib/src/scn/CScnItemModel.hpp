@@ -203,8 +203,12 @@ u32 scn80496HasChild1Node(CScn80496B0C* self);
 // (defined in CScnItemModelNw4r.cpp): BuildByIdx builds model `index` of the
 // ResFile with draw `param` and model `flags` (bit 0 = enable); CreateModel
 // builds model 0 with fixed flags 0x11.
-extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
-                                                u32 enable, int index, u32 flags);
+CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
+                                     u32 enable, int index, u32 flags);
+CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
+// Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
+void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
+void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);
 // Attach / couple a sub-model built from `data` to `itemModel` (CScnItemModel.cpp).
 extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
 extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* anim, int index, u32 c,
@@ -212,7 +216,6 @@ extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* anim, int 
 extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* anim, int index,
                                    u32 c, s32 f);
 u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
-extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
 
 void* simGetLeafActData(void* object);
 

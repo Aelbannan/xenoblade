@@ -438,12 +438,12 @@ char* CIBLTab::formatDisplayName(u16 index) {
     if (sel == 3) {
         BdatGetItemType(f0);
         u16 kind = BdatGetItemId(f0);
-        u8 n = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", f0);
-        u8 pct = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, sItemBoxLinePercentColumns[n], kind);
+        u8 n = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", f0);
+        u8 pct = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, sItemBoxLinePercentColumns[n], kind);
         ml::FixStr<32> partName(true);
         partName.format("%s", BdatTouchStringCell("MNU_shop", "name", n));
-        u8 sub = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "rvs_type", kind);
-        char* base = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "rvs_caption", kind);
+        u8 sub = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", kind);
+        char* base = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "rvs_caption", kind);
         strB8.format("%s", base);
         // Only some languages keep the full-width decoration around $-parts.
         int full = 1;
@@ -504,7 +504,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
         if ((u8)(sel + 0xfc) > 5 && sel != 2) {
             table = gItemBoxLineMnuItemMesATable;
         }
-        u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment", f0);
+        u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", f0);
         char* name = BdatGetPtrDirect((const void*)table, "comment", v);
         strB8.format("%s", name);
     }
@@ -676,13 +676,13 @@ CItemBoxLine::~CItemBoxLine() {}
 // and finally dispatch the syswin's last vtable slot (index 32) to finish.
 // ============================================================================
 void CItemBoxLine::LoadFiles() {
-    field24 = (u32)CDeviceFile::readFile(
+    field24 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/ItemBoxLine.arc", this, 0, 0);
-    field28 = (u32)CDeviceFile::readFile(
+    field28 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
-    field2C = (u32)CDeviceFile::readCommonArchiveFile(
+    field2C = CDeviceFile::readCommonArchiveFile(
         (u32)KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this, 0, 0);
-    field30 = (u32)CDeviceFile::readFile(
+    field30 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
     mInfo2.LoadFiles();
     mNumSel.LoadFiles();
@@ -762,10 +762,10 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 void CItemBoxLine::UnloadFiles() {
     CBdat::getEntry(2);
     CBdat::getEntry(5);
-    closeFileHandle(reinterpret_cast<CFileHandle**>(&field24));
-    closeFileHandle(reinterpret_cast<CFileHandle**>(&field28));
-    closeFileHandle(reinterpret_cast<CFileHandle**>(&field2C));
-    closeFileHandle(reinterpret_cast<CFileHandle**>(&field30));
+    closeFileHandle(&field24);
+    closeFileHandle(&field28);
+    closeFileHandle(&field2C);
+    closeFileHandle(&field30);
     field4C = 0;
     if (field34 != 0) {
         mtl::MemManager::deallocate(field34);
@@ -831,12 +831,12 @@ void CItemBoxLine::OpenLine() {
 }
 
 void CItemBoxLine::PushTabByte(unsigned char val) {
-    unsigned char n = reinterpret_cast<unsigned char*>(this)[0x63];
+    unsigned char n = tabCount;
     if (n >= 9) {
         return;
     }
     tabEntries[n] = val;
-    reinterpret_cast<unsigned char*>(this)[0x63] = n + 1;
+    tabCount = n + 1;
 }
 
 void CItemBoxLine::TabNext() {
@@ -1432,13 +1432,13 @@ void CItemBoxLine::ShowDetailWin() {
 void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
-        u32 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon_base", arg2);
-        result = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
+        u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", arg2);
+        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
         if (result == 0) {
-            result = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+            result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        result = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+        result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
     }
     if (result != 0) {
         char buf[0x20];
@@ -1450,13 +1450,13 @@ void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
 void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
-        u32 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon", arg2);
-        result = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
+        u32 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", arg2);
+        result = (u32)field3C->GetResource(0x74696d67, MakeTplNameSysFile((u16)v), 0);
         if (result == 0) {
-            result = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+            result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        result = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+        result = (u32)field38->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
     }
     if (result != 0) {
         char buf[0x20];
@@ -1478,7 +1478,7 @@ void CItemBoxLine::FormatName(u32 arg4, s8 arg5, u32 arg6) {
     str.clear();
     u8 sel = (u8)BdatGetItemType(arg4);
     if (sel == 3 || sel == 9) {
-        u8 v = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", arg4);
+        u8 v = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", arg4);
         char* name = BdatTouchStringCell("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
         PaneMatSetTevColorsByName(field40, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
@@ -1527,12 +1527,12 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
         case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource('timg', buf, 0);
+        tex = (u32)field3C->GetResource('timg', buf, 0);
         if (tex == 0) {
-            tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource('timg', "mf00_com00_dmy.tpl", 0);
+            tex = (u32)field38->GetResource('timg', "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource('timg', "mf00_com00_dmy.tpl", 0);
+        tex = (u32)field38->GetResource('timg', "mf00_com00_dmy.tpl", 0);
     }
     if (tex != 0) {
         char nameB[0x20];
@@ -1594,7 +1594,7 @@ void CItemBoxLine::RebuildTabList() {
         setPaneVisible(field40->GetRootPane()->FindPaneByName(nameA, true), visA);
         setPaneVisible(field40->GetRootPane()->FindPaneByName(nameB, true), visB);
         if (unk64[i] == 0) {
-            u32 tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(0x74696d67, "mf02_box00_tabemp.tpl", 0);
+            u32 tex = (u32)field38->GetResource(0x74696d67, "mf02_box00_tabemp.tpl", 0);
             if (tex != 0) {
                 PaneSetTexPaletteByName(field40, (const char*)nameB, (TPLPalette*)tex);
             }
@@ -2301,16 +2301,16 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
     setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value51", true), 1);
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
-    u8 rank = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
+    u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
     LayoutSetTextBoxFmtValue(field40, "txt_value50",
                              BdatTouchStringCell("MNU_item", "name", 30 - (rank - 1)), 0);
-    u16 max = BdatGetU16Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "max", cat);
+    u16 max = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", cat);
     char* stack = BdatTouchStringCell("MNU_shop", "name", 15);
     // Gems that cannot stack show no stack label.
     LayoutSetTextBoxFmtValue(field40, "txt_value51", max == 1 ? "" : stack, 0);
     LayoutSetTextBoxFmtValue(field40, "txt_para51",
-                             BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", cat), 0);
-    u8 attach = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", cat);
+                             BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", cat), 0);
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", cat);
     LayoutSetTextBoxFmtValue(field40, "txt_para52", BdatTouchStringCell("MNU_item", "name", attach + 21), 0);
     nw4r::lyt::Pane* anchor =
         field40->GetRootPane()->FindPaneByName("txt_para51", true);
@@ -2344,7 +2344,7 @@ void CItemBoxLine::ShowPageTabs(u32 itemData) {
     char* name2;
     if (0x1a == v2) {        name2 = BdatTouchStringCell("MNU_collect", "name", 0x14);
     } else {
-        name2 = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", v2);
+        name2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", v2);
     }
     LayoutSetTextBoxFmtValue(field40, "txt_value61", name2, 0);
 }
@@ -2416,37 +2416,37 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             buf.format("jwl_skill%d", i + 1);
             u16 v = BdatGetU16Direct(table, (const char*)buf.mString, (u16)kind);
             if (v != 0) {
-                a = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
-                b = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
+                a = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
+                b = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
                 void* skills = ::cf::CfBdat::spBtlSkillListFileData;
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
                 case 0:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
                     break;
                 case 4:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys01.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys01.tpl", 0);
                     break;
                 case 5:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys02.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys02.tpl", 0);
                     break;
                 case 6:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys03.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys03.tpl", 0);
                     break;
                 case 7:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys04.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys04.tpl", 0);
                     break;
                 case 8:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys05.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys05.tpl", 0);
                     break;
                 case 9:
-                    tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys06.tpl", 0);
+                    tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys06.tpl", 0);
                     break;
                 }
                 buf.format("%s", BuildItemNameStr(v));
                 kindV = BdatGetItemId(v);
             } else {
-                tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
+                tex = (u32)field3C->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
                 buf.format("%s",
                            BdatTouchStringCell("MNU_item", "name", 0x2a));
             }
@@ -2527,24 +2527,24 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
 // the common-arc branch re-attaches its accessor and refreshes the tab list;
 // the bdat/scratch branches register their buffers with the CBdat system.
 bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
-    if (this->field24 == (u32)evt->mFileHandle) {
+    if (this->field24 == evt->mFileHandle) {
         mRegion04.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
         Class_8045F858 host(&mRegion04);
-        void* data = ((CFileHandle*)this->field24)->getData();
+        void* data = this->field24->getData();
         mtl::MemManager::setMemInitFlag(false);
         this->field54 = new (CLibLayout::getAllocHandle()) CTagProcessor();
         nw4r::lyt::ArcResourceAccessor* acc =
             CLibLayout::createArcResourceAccessor();
         this->field38 = acc;
         acc->Attach(data, "arc");
-        buildLayout(&this->field40, (nw4r::lyt::ArcResourceAccessor*)this->field38,
+        buildLayout(&this->field40, this->field38,
                       "mf02_box01_boxsh.brlyt");
         bindLayoutAnimTransform(this->field40, &this->field44,
-                      (nw4r::lyt::ArcResourceAccessor*)this->field38,
+                      this->field38,
                       "mf02_box01_boxsh_in.brlan");
         bindLayoutAnimTransform(this->field40, &this->field48,
-                      (nw4r::lyt::ArcResourceAccessor*)this->field38,
+                      this->field38,
                       "mf02_box01_boxsh_info_in.brlan");
         nw4r::lyt::Pane* root = this->field40->GetRootPane();
         IDeviceFontInfo* fontObj = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->field40);
@@ -2664,10 +2664,10 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         this->mCur88 = CCur18(CUICfManager_getArcResourceAccessor());
         this->mCur88.initLayout();
 
-        this->mCurA0 = CIBLTabCur((nw4r::lyt::ArcResourceAccessor*)this->field38);
+        this->mCurA0 = CIBLTabCur(this->field38);
         this->mCurA0.initLayout();
 
-        this->mCurB8 = CSubCur((nw4r::lyt::ArcResourceAccessor*)this->field38);
+        this->mCurB8 = CSubCur(this->field38);
         ((CBaseCur*)&this->mCurB8)->initLayout();
 
         this->mCurB8.ShowTwoSubPanes(0);
@@ -2676,11 +2676,11 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mRegion04.validateHeap();
         return true;
     }
-    if (this->field28 == (u32)evt->mFileHandle) {
+    if (this->field28 == evt->mFileHandle) {
         mRegion14.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
         Class_8045F858 host2(&mRegion14);
-        CFileHandle* fh28 = (CFileHandle*)this->field28;
+        CFileHandle* fh28 = this->field28;
         u8* data28 = (u8*)fh28->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 =
@@ -2692,8 +2692,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mRegion14.validateHeap();
         return true;
     }
-    if (this->field2C == (u32)evt->mFileHandle) {
-        CFileHandle* fh2C = (CFileHandle*)this->field2C;
+    if (this->field2C == evt->mFileHandle) {
+        CFileHandle* fh2C = this->field2C;
         u8* data2C = (u8*)fh2C->getData();
         Bdat_GetTable_AA34();
         void* fpA = getFP("MNU_item_mes_a");
@@ -2708,8 +2708,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         this->field2C = 0;
         return true;
     }
-    if (this->field30 == (u32)evt->mFileHandle) {
-        CFileHandle* fh30 = (CFileHandle*)this->field30;
+    if (this->field30 == evt->mFileHandle) {
+        CFileHandle* fh30 = this->field30;
         u8* data30 = (u8*)fh30->getData();
         this->field34 = data30;
         Bdat_GetTable_AA34();

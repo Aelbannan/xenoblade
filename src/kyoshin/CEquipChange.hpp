@@ -83,11 +83,11 @@ public:
 
     UnkClass_8045F564 mRegion04;              // 0x04
     UnkClass_8045F564 mRegion14;              // 0x14
-    u32 field_24;                             // 0x24 - file handle 1
-    u32 field_28;                             // 0x28 - file handle 2
+    CFileHandle* field_24;                             // 0x24 - file handle 1
+    CFileHandle* field_28;                             // 0x28 - file handle 2
     nw4r::lyt::ArcResourceAccessor* field_2C; // 0x2C - arc resource accessor
-    u32 field_30;                             // 0x30 - second arc resource accessor
-    u32 field_34;                             // 0x34 - layout
+    nw4r::lyt::ArcResourceAccessor* field_30;                             // 0x30 - second arc resource accessor
+    nw4r::lyt::Layout* field_34;                             // 0x34 - layout
     nw4r::lyt::AnimTransform* field_38;       // 0x38
     nw4r::lyt::AnimTransform* field_3C;       // 0x3C
     nw4r::lyt::AnimTransform* field_40;       // 0x40
@@ -164,7 +164,7 @@ extern CColorS10 sEquipCursorColorA1;
 extern CColorS10 sEquipCursorColorB1;
 
 // Global equip-page flag (sdata), cleared by CEquipChange::CleanupFiles.
-extern u32 sEquipChangeAccessor;
+extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 // Palette source (16 u32 colours) and string pool used by CEquipChange::RefreshCursorPos and
 // the bind-file loader CEquipChange::LoadBindFiles.

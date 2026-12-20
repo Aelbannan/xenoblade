@@ -114,23 +114,6 @@ class CScnItemCamera;
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
 
-// Overlay of the CScnItemCamera fields used by the screen-projection helper
-// CamMan_ProjectToScreen: view matrix at +0xCC, a 13-float coefficient block at +0x150
-// (three plane rows plus one trailing float), s16 screen offsets at +0x1D8,
-// and the aspect/near-plane tail.
-struct CScnItemCameraProject {
-    u8 _00[0xCC];
-    Mtx mViewMtx;      // +0xCC - camera-space transform
-    u8 _FC[0x54];
-    f32 mProj[13];     // +0x150 .. +0x180
-    u8 _184[0x54];
-    s16 mOffsetX;      // +0x1D8
-    s16 mOffsetY;      // +0x1DA
-    u8 _1DC[0xC];
-    f32 mAspect;       // +0x1E8
-    f32 mNearZ;        // +0x1EC
-};
-
 // Volatile view of the CScnItemCamera frustum tail: volatile reads pin the
 // depth loads at their program position (top of CamMan_BuildPerspective) so MWCC parks
 // them in f31/f30 across the width-scale call, like retail's prologue. The

@@ -20,6 +20,7 @@
 #include "kyoshin/code_800B06A4.hpp"
 #include "monolib/core/CView.hpp"       // real CView viewport/frame members
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 // Forward decl (was pulled in via CfCam.hpp, which now conflicts with this
 // TU's extern "C" declarations of MapFx_ResolveOwner/func_800BBC0C).
@@ -131,10 +132,6 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     runEnumObjects(field_3034, field_3038);
 }
 
-// C-linkage imports (retail flat names).
-extern "C" {
-int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
-}
 
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
 ml::CVec3* spot);
@@ -847,7 +844,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
         return;
     }
     CView* vf = field_303C->getView(0);
-    void* pose = field_303C->findCamera(0);
+    CScnItemCamera* pose = field_303C->findCamera(0);
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < mObjList.mCount; i++) {
@@ -872,12 +869,12 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
             tmp.y = src->y;
             tmp.z = src->z;
         } else {
-            ml::CVec3* src = reinterpret_cast<ml::CVec3*>(obj->CfObject_getPosVector());
+            ml::CVec3* src = obj->CfObject_getPosVector();
             tmp.x = src->x;
             tmp.y = src->y;
             tmp.z = src->z;
         }
-        CamMan_ProjectToScreen(&p->mScreenPos, pose, &tmp);
+        CamMan_ProjectToScreen(&p->mScreenPos, pose, tmp);
         p->field_18 |= 1;
     }
 
@@ -936,7 +933,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
     if (count == 0) {
         return;
     }
-    void* pose = scene->findCamera(0);
+    CScnItemCamera* pose = scene->findCamera(0);
     CView* vf = scene->getView(0);
     s16 border = -20;   // screen-space border, live across the whole loop
 
@@ -975,7 +972,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         bool keep = false;
         for (int k = 0; k < 2; k++) {
             // View-space transform lands in p->mScreenPos.x/0C/10.
-            int ret = CamMan_ProjectToScreen(&p->mScreenPos, pose, &t[k]);
+            int ret = CamMan_ProjectToScreen(&p->mScreenPos, pose, t[k]);
             p->field_18 |= 1;
             keep = ret != 0;
             if (keep) {

@@ -426,12 +426,12 @@ void CActParamData::flushParamPair(u32 sel) {
     if (blk[5] == 0) {
         return;
     }
-    if (paramData->mField24 == 0) {
+    if (paramData->mEvent == 0) {
         return;
     }
-    u32 tick = static_cast<CActParamAnim*>(paramData->mEntry04)->getAnimTick();
-    reinterpret_cast<IActParamEvent*>(paramData->mField24)
-        ->driveTransition(static_cast<ActParamData388*>(paramData->mEntry04), blk[3], blk[5], blk[2],
+    u32 tick = paramData->mOwner->getAnimTick();
+    paramData->mEvent
+        ->driveTransition(paramData->mOwner, blk[3], blk[5], blk[2],
                           tick);
 }
 
@@ -875,9 +875,9 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
 // Full initializer for the parameter data object: resets every sub-object
 // field to its default constant, clears the short table to -1, zeroes the
 // inline record area, then optionally registers the first key/node pair.
-void CActParamData::initActParamData(void* entry, void* obj, CScnItemAnim* anim,
+void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim,
                                      ActParamStackNode* node) {
-    this->mEntry04 = entry;
+    this->mOwner = entry;
     unlinkParamRecs(anim, reinterpret_cast<CActParamRecStream*>(node));
 
     // Sub-object A defaults
@@ -952,7 +952,7 @@ void CActParamData::initActParamData(void* entry, void* obj, CScnItemAnim* anim,
     this->mFloat14 = 22.0f;
     this->mField1C = -1;
     this->mField20 = -1;
-    this->mField24 = 0;
+    this->mEvent = 0;
     this->mCount210 = 0;
     this->mNode0C = 0;
     this->mNode08 = 0;
@@ -1005,11 +1005,11 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
     prevA = curA;
     this->mSubA.mFloat54 = arg1;
     u32 countA = this->mSubA.mField5C + 1;
-    ActParamData388* entryA = static_cast<ActParamData388*>(this->mEntry04);
+    CActParamAnim* entryA = this->mOwner;
     this->mSubA.mField5C = countA;
-    float incA = entryA->mFloat388;
+    float incA = entryA->field388;
     this->mSubA.mFloat68 = this->mSubA.mFloat68 + incA;
-    if (static_cast<CActParamAnim*>(this->mObj10)->calcAnimBlendWeight(0)) {
+    if (this->mObj10->calcAnimBlendWeight(0)) {
         this->mSubA.mField60 = this->mSubA.mField60 + 1;
     }
     u8 fireA;
@@ -1035,12 +1035,12 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
     prevB = curB;
     this->mSubB.mFloat54 = arg2;
     u32 countB = this->mSubB.mField5C + 1;
-    ActParamData388* entryB = static_cast<ActParamData388*>(this->mEntry04);
+    CActParamAnim* entryB = this->mOwner;
     this->mSubB.mField5C = countB;
-    float incB = entryB->mFloat388;
+    float incB = entryB->field388;
     this->mSubB.mFloat68 = this->mSubB.mFloat68 + incB;
 
-    if (static_cast<CActParamAnim*>(this->mObj10)->calcAnimBlendWeight(1)) {
+    if (this->mObj10->calcAnimBlendWeight(1)) {
         this->mSubB.mField60 = this->mSubB.mField60 + 1;
     }
     u8 fireB;
@@ -1173,16 +1173,16 @@ check:
     u32 field20 = isB ? this->mSubB.mField20 : this->mSubA.mField20;
     u32 field74 = isB ? this->mSubB.mField74 : this->mSubA.mField74;
     if (field1C != 0) {
-        if (static_cast<CActParamAnim*>(this->mObj10)->dispatchAnimSlot(isB, field1C)) {
+        if (this->mObj10->dispatchAnimSlot(isB, field1C)) {
             return 1;
         }
     } else if (field20 != 0) {
-        if (static_cast<CActParamAnim*>(this->mObj10)->dispatchAnimSlot(isB, field20)) {
+        if (this->mObj10->dispatchAnimSlot(isB, field20)) {
             return 1;
         }
     }
     if (field74 != 0) {
-        if (static_cast<CActParamAnim*>(this->mObj10)->checkDelayedAnim()) {
+        if (this->mObj10->checkDelayedAnim()) {
             return 1;
         }
     }
@@ -1267,7 +1267,7 @@ body9:
         double val = cvt.d - base;
         if (zero == val) {
             // The callback returns the replacement time value.
-            val = static_cast<CActParamAnim*>(paramData->mEntry04)->getAttachedAnimRate();
+            val = paramData->mOwner->getAttachedAnimRate();
         }
         int en = 1;
         int arm = 1;
@@ -1275,7 +1275,7 @@ body9:
         if (val <= member->mFloat54) {
             int h = 0;
             if (val > member->mFloat50) {
-                if (static_cast<ActParamData388*>(paramData->mEntry04)->mFloat388 >
+                if (paramData->mOwner->field388 >
                     zero) {
                     h = 1;
                 }
@@ -1288,8 +1288,7 @@ body9:
             if (val == member->mFloat54) {
                 int h = 0;
                 if (val == member->mFloat50) {
-                    if (static_cast<ActParamData388*>(paramData->mEntry04)
-                            ->mFloat388 > zero) {
+                    if (paramData->mOwner->field388 > zero) {
                         h = 1;
                     }
                 }
@@ -1310,10 +1309,10 @@ body9:
         }
         if (en == 0)
             goto advance;
-        if (paramData->mField24 == 0)
+        if (paramData->mEvent == 0)
             goto advance;
-        reinterpret_cast<IActParamEvent*>(paramData->mField24)
-            ->actParamNop0(static_cast<CActParamAnim*>(paramData->mEntry04), rec->mByte0A,
+        paramData->mEvent
+            ->actParamNop0(paramData->mOwner, rec->mByte0A,
                            rec->mByte0B);
     }
     goto advance;
@@ -1328,7 +1327,7 @@ bodyF:
         double val = cvt.d - base;
         if (zero == val) {
             // The callback returns the replacement time value.
-            val = static_cast<CActParamAnim*>(paramData->mEntry04)->getAttachedAnimRate();
+            val = paramData->mOwner->getAttachedAnimRate();
         }
         int en;
         if (member->mFloat50 <= zero &&
@@ -1341,8 +1340,7 @@ bodyF:
             if (val <= member->mFloat54) {
                 hit = 0;
                 if (val > member->mFloat50) {
-                    if (static_cast<ActParamData388*>(paramData->mEntry04)
-                            ->mFloat388 > zero) {
+                    if (paramData->mOwner->field388 > zero) {
                         hit = 1;
                     }
                 }
@@ -1355,8 +1353,7 @@ bodyF:
                 if (val == member->mFloat54) {
                     int h = 0;
                     if (val == member->mFloat50) {
-                        if (static_cast<ActParamData388*>(paramData->mEntry04)
-                                ->mFloat388 > zero) {
+                        if (paramData->mOwner->field388 > zero) {
                             h = 1;
                         }
                     }
@@ -1381,10 +1378,10 @@ bodyF:
                     goto advance;
             }
         }
-        if (paramData->mField24 == 0)
+        if (paramData->mEvent == 0)
             goto advance;
-        reinterpret_cast<IActParamEvent*>(paramData->mField24)
-            ->dispatchRequest(paramData->mEntry04, reinterpret_cast<CfMoveReqParam*>(rec));
+        paramData->mEvent
+            ->dispatchRequest(paramData->mOwner, reinterpret_cast<CfMoveReqParam*>(rec));
     }
     goto advance;
 body14:
@@ -1448,22 +1445,22 @@ void CActParamData::walkParamBlkB() {
 int CActParamData::evalParamTiming(ActParamD3CMember* member,
                                    ActParamD3CTimeRec* rec, int gate) {
     CActParamData* paramData = this;
-    if (paramData->mField24 == 0) {
+    if (paramData->mEvent == 0) {
         return 0;
     }
     if (rec->mTime08 == 0 && rec->mTime0A == 0) {
         // No time data: choose between the two anim-side state queries.
-        if (static_cast<CActParamAnim*>(paramData->mEntry04)->checkAnimDist(0)) {
-            reinterpret_cast<IActParamEvent*>(paramData->mField24)->matchIdSetRegion(
-                paramData->mEntry04, 0);
+        if (paramData->mOwner->checkAnimDist(0)) {
+            paramData->mEvent->matchIdSetRegion(
+                paramData->mOwner, 0);
             return 1;
         }
-        if (static_cast<CActParamAnim*>(paramData->mEntry04)->callAttachFn(0) == 0 && gate == 0) {
+        if (paramData->mOwner->callAttachFn(0) == 0 && gate == 0) {
             // Shared no-fire exit with phase B below (retail .L_80055B14).
             goto noFire;
         }
-        reinterpret_cast<IActParamEvent*>(paramData->mField24)->matchIdSetRegion(
-            paramData->mEntry04, 1);
+        paramData->mEvent->matchIdSetRegion(
+            paramData->mOwner, 1);
         return 1;
     }
 
@@ -1480,7 +1477,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
         double t = cvt.d - 4503599627370496.0;
         if (t == lbl_eu_80665F80) {
             // The callback returns the replacement time value.
-            t = static_cast<CActParamAnim*>(paramData->mEntry04)->getAttachedAnimRate();
+            t = paramData->mOwner->getAttachedAnimRate();
         }
         if (member->mFloat50 <= 0.0f &&
             member->mFloat54 >= 8.0f) {
@@ -1491,8 +1488,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
             int hit = 0;
             if (t <= member->mFloat54) {
                 if (t > member->mFloat50) {
-                    if (static_cast<ActParamData388*>(paramData->mEntry04)
-                            ->mFloat388 > 0.0f) {
+                    if (paramData->mOwner->field388 > 0.0f) {
                         hit = 1;
                     }
                 }
@@ -1501,8 +1497,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
                 int g3 = 0;
                 if (t == member->mFloat54) {
                     if (t == member->mFloat50) {
-                        if (static_cast<ActParamData388*>(paramData->mEntry04)
-                                ->mFloat388 > 0.0f) {
+                        if (paramData->mOwner->field388 > 0.0f) {
                             g3 = 1;
                         }
                     }
@@ -1516,8 +1511,8 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
             }
         }
         if (fire != 0) {
-            reinterpret_cast<IActParamEvent*>(paramData->mField24)->matchIdSetRegion(
-                paramData->mEntry04, 0);
+            paramData->mEvent->matchIdSetRegion(
+                paramData->mOwner, 0);
             return 1;
         }
     }
@@ -1528,7 +1523,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
     double t2 = cvt.d - 4503599627370496.0;
     if (t2 == lbl_eu_80665F80) {
         // The callback returns the replacement time value.
-        t2 = static_cast<CActParamAnim*>(paramData->mEntry04)->getAttachedAnimRate();
+        t2 = paramData->mOwner->getAttachedAnimRate();
     }
     fire = 1;
     int hit = 1;
@@ -1539,7 +1534,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
         int g2 = 0;
         if (t2 <= member->mFloat54) {
             if (t2 > member->mFloat50) {
-                if (static_cast<ActParamData388*>(paramData->mEntry04)->mFloat388 >
+                if (paramData->mOwner->field388 >
                     0.0f) {
                     g2 = 1;
                 }
@@ -1549,8 +1544,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
             int g3 = 0;
             if (t2 == member->mFloat54) {
                 if (t2 == member->mFloat50) {
-                    if (static_cast<ActParamData388*>(paramData->mEntry04)
-                            ->mFloat388 > 0.0f) {
+                    if (paramData->mOwner->field388 > 0.0f) {
                         if (member->mField58 < 1) {
                             g3 = 1;
                         }
@@ -1569,7 +1563,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
         }
     }
     if (fire != 0) {
-        reinterpret_cast<IActParamEvent*>(paramData->mField24)->matchIdSetRegion(paramData->mEntry04,
+        paramData->mEvent->matchIdSetRegion(paramData->mOwner,
                                                                     1);
         return 1;
     }
@@ -1993,26 +1987,26 @@ int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDat
 // value t fires when it lies in (start, end] while the owner's rate is
 // positive, or on the first hit exactly at a zero-length start == end point.
 // ============================================================
-static inline float actParamRate388(ActParamHost5* host) {
-    return static_cast<ActParamData388*>(host->mObj04)->mFloat388;
+static inline float actParamRate388(CActParamData* host) {
+    return host->mOwner->field388;
 }
-static inline bool actParamPastStart(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamPastStart(CActParamData* host, ActParamVals5* vals, float t) {
     return t > vals->mFloat50 && actParamRate388(host) > 0.0f;
 }
-static inline bool actParamInWindow(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamInWindow(CActParamData* host, ActParamVals5* vals, float t) {
     return t <= vals->mFloat54 && actParamPastStart(host, vals, t);
 }
-static inline bool actParamAtStart(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamAtStart(CActParamData* host, ActParamVals5* vals, float t) {
     return t == vals->mFloat50 && actParamRate388(host) > 0.0f;
 }
-static inline bool actParamAtPoint(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamAtPoint(CActParamData* host, ActParamVals5* vals, float t) {
     return t == vals->mFloat54 && actParamAtStart(host, vals, t);
 }
-static inline bool actParamFirstHit(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamFirstHit(CActParamData* host, ActParamVals5* vals, float t) {
     return actParamAtPoint(host, vals, t) && vals->mField58 < 1;
 }
 
-static inline bool actParamShouldFire(ActParamHost5* host, ActParamVals5* vals, float t) {
+static inline bool actParamShouldFire(CActParamData* host, ActParamVals5* vals, float t) {
     if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
         return false;
     }
@@ -2026,19 +2020,19 @@ static inline bool actParamShouldFire(ActParamHost5* host, ActParamVals5* vals, 
 // Open: retail also reads src->mShort08 on the not-fired path (lhz/cmpwi
 // with both branches to the return); the source shape is unknown.
 // ============================================================
-int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb18(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        t = host->mOwner->getAttachedAnimRate();
     }
     if (!actParamShouldFire(host, vals, t)) {
         return 0;
     }
-    if (host->mCb24 != 0) {
-        host->mCb24->dispatchRequest(host->mObj04, reinterpret_cast<CfMoveReqParam*>(src));
+    if (host->mEvent != 0) {
+        host->mEvent->dispatchRequest(host->mOwner, reinterpret_cast<CfMoveReqParam*>(src));
     }
     return 0;
 }
@@ -2049,14 +2043,14 @@ int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
 // invoke a callback object; instead the mask word at src+0x0C is OR-ed into
 // (byte src+0x0A nonzero) or ANDC-ed out of the flag word at vals+0x00.
 // ============================================================
-int applyParamMask(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int applyParamMask(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     if (vals->mField14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
-            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+            t = host->mOwner->getAttachedAnimRate();
         }
         if (actParamShouldFire(host, vals, t)) {
             u8 set = src->mByte0A;
@@ -2156,20 +2150,20 @@ int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CAct
 // object's driveTransition with the source word, vals+0x14/+0x0C and the
 // owner's anim tick.
 // ============================================================
-int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb28(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     if (vals->mField14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
-            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+            t = host->mOwner->getAttachedAnimRate();
         }
         if (actParamShouldFire(host, vals, t)) {
-            host->mCb24->driveTransition(
-                static_cast<ActParamData388*>(host->mObj04), src->mWord0C,
+            host->mEvent->driveTransition(
+                host->mOwner, src->mWord0C,
                 vals->mField14, vals->mField0C,
-                static_cast<CActParamAnim*>(host->mObj04)->getAnimTick());
+                host->mOwner->getAnimTick());
         }
     }
     return 0;
@@ -2180,17 +2174,17 @@ int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
 // Bit-3-gated threshold check gated on vals+0x14: on fire it forwards the
 // node name at src+0x0C and the flag byte at src+0x0A to the owner model.
 // ============================================================
-int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamTimed(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     if (vals->mField14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
-            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+            t = host->mOwner->getAttachedAnimRate();
         }
         if (actParamShouldFire(host, vals, t)) {
-            CScnItemModel* model = static_cast<CActParamAnim*>(host->mObj04)->mModel;
+            CScnItemModel* model = host->mOwner->mModel;
             if (model != NULL) {
                 model->vfunc28(src->mName0C, src->mByte0A != 0);
             }
@@ -2204,10 +2198,10 @@ int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
 // the record-chain walkers. Unimplemented slot ranges default to the generic
 // handlers actParamZero3 (table1) / actParamZero0 (table2).
 // Defined further down in this TU.
-int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamCb0C(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb0C(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
 
 void CActParamData::initParamStatics() {
     ActParamTbl1Fn* t1 = (ActParamTbl1Fn*)sActParamTbl1;
@@ -2567,17 +2561,17 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
 // Bit-3-gated threshold check: notify the data object once, then decide
 // via range/edge tests whether to fire the host's callback.
 // ============================================================
-int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        t = host->mOwner->getAttachedAnimRate();
     }
     if (actParamShouldFire(host, vals, t)) {
-        if (host->mCb24 != 0) {
-            host->mCb24->onBattleEntry(host->mObj04);
+        if (host->mEvent != 0) {
+            host->mEvent->onBattleEntry(host->mOwner);
         }
     }
     return 0;
@@ -2589,67 +2583,67 @@ int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
 // vt+0x14 (with src), vt+0x1C (with src), vt+0x0C (two bytes from src),
 // and vt+0x20 (with src, gated on vals+0x14 being set).
 // ============================================================
-int evalParamCb0C(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb0C(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        t = host->mOwner->getAttachedAnimRate();
     }
     if (actParamShouldFire(host, vals, t)) {
-        if (host->mCb24 != 0) {
-            host->mCb24->driveRequest(host->mObj04, reinterpret_cast<CfMoveParam*>(src));
+        if (host->mEvent != 0) {
+            host->mEvent->driveRequest(host->mOwner, reinterpret_cast<CfMoveParam*>(src));
         }
     }
     return 0;
 }
 
-int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        t = host->mOwner->getAttachedAnimRate();
     }
     if (actParamShouldFire(host, vals, t)) {
-        if (host->mCb24 != 0) {
-            host->mCb24->driveMoveSounds(host->mObj04, reinterpret_cast<CfMoveSndParam*>(src));
+        if (host->mEvent != 0) {
+            host->mEvent->driveMoveSounds(host->mOwner, reinterpret_cast<CfMoveSndParam*>(src));
         }
     }
     return 0;
 }
 
-int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     float t = src->mShort08;
     if (lbl_eu_80665F80 == t) {
-        t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+        t = host->mOwner->getAttachedAnimRate();
     }
     if (actParamShouldFire(host, vals, t)) {
-        if (host->mCb24 != 0) {
-            host->mCb24->actParamNop0(static_cast<CActParamAnim*>(host->mObj04),
+        if (host->mEvent != 0) {
+            host->mEvent->actParamNop0(host->mOwner,
                                       src->mByte0A, src->mByte0B);
         }
     }
     return 0;
 }
 
-int evalParamFloat(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamFloat(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
     if (vals->mField14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
-            t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
+            t = host->mOwner->getAttachedAnimRate();
         }
         if (actParamShouldFire(host, vals, t)) {
-            if (host->mCb24 != 0) {
-                host->mCb24->triggerCamShake(host->mObj04, reinterpret_cast<CfMoveCd460Arg*>(src));
+            if (host->mEvent != 0) {
+                host->mEvent->triggerCamShake(host->mOwner, reinterpret_cast<CfMoveCd460Arg*>(src));
             }
         }
     }

@@ -18,6 +18,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "monolib/device/CDeviceVI.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 
 // Unknown per-entry object, deleted via virtual dispatch (vtable+8, flag 1).
 // Only the virtual-dtor shape is required -- the real class lives in the
@@ -118,15 +119,6 @@ public:
     u32 field_0x64;                                 // +0x64
 };
 
-// Opaque view of the CScn::findCamera(scene, -1) camera/pose block (retail reads
-// the two anchor VEC3s at +0x10c and +0x138).
-struct MenuLvUpPose {
-    u8 _00[0x10c];
-    nw4r::math::VEC3 field_0x10c; // +0x10c
-    u8 _118[0x138 - 0x118];
-    nw4r::math::VEC3 field_0x138; // +0x138
-};
-
 // Position components read from the actor->vfn12C(0x64) result (0x10-byte
 // stride: +0x0c / +0x1c / +0x2c).
 struct MenuLvUpObjPos {
@@ -138,9 +130,6 @@ struct MenuLvUpObjPos {
     f32 field_0x2c; // +0x2c
 };
 
-// Unmangled import (defined in monolib's CScnCameraMan.cpp).
-extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
-                                       const nw4r::math::VEC3* in);
 void CCharVoiceMan_PlayLevelUpVoice(int id);
 
 
@@ -516,7 +505,7 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
 
     // MWCC allocates locals in reverse declaration order to ascending slots:
     // screen +0x44, world +0x38, a +0x2c, b +0x20, c +0x14, anchorPos +0x8.
-    nw4r::math::VEC3 screen;
+    ml::CVec3 screen;
     nw4r::math::VEC3 world;
     nw4r::math::VEC3 a;
     nw4r::math::VEC3 b;
@@ -553,19 +542,19 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         world.y = src->y;
         world.z = src->z;
 
-        MenuLvUpPose* pose = (MenuLvUpPose*)mScene->findCamera(-1);
+        CScnItemCamera* pose = mScene->findCamera(-1);
         CamMan_ProjectToScreen(&screen, pose, &world);
         screen.x -= 320.0f;
         screen.y -= 224.0f;
         screen.y *= -1.0f;
         screen.z = 0.0f;
 
-        a.x = pose->field_0x10c.x;
-        a.y = pose->field_0x10c.y;
-        a.z = pose->field_0x10c.z;
-        b.x = pose->field_0x138.x;
-        b.y = pose->field_0x138.y;
-        b.z = pose->field_0x138.z;
+        a.x = pose->mTransform.mPrevPos.x;
+        a.y = pose->mTransform.mPrevPos.y;
+        a.z = pose->mTransform.mPrevPos.z;
+        b.x = pose->mCamParam0;
+        b.y = pose->mCamParam1;
+        b.z = pose->mCamParam2;
         c = *actor->vfnAC();
         if (CheckViewAngle60(&a, &b, &c) == 0) {
             entry->mGrowLayout->GetRootPane()->SetVisible(false);
@@ -573,8 +562,8 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         }
     }
 
-    entry->mGrowLayout->GetRootPane()->SetTranslate(screen);
-    entry->mShrinkLayout->GetRootPane()->SetTranslate(screen);
+    entry->mGrowLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
+    entry->mShrinkLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 }
 
 // ---------------------------------------------------------------------------

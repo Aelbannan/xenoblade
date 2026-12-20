@@ -43,7 +43,7 @@ extern u32 sQuestLogMarkerNames[];
 
 
 // Scene pose block comes from the typed view in the header
-// (ScnXformBlock, returned by CScn::findCamera).
+// (the CScnItemCamera returned by CScn::findCamera).
 // Panic/format string blobs.
 extern u8 sG3dResfileAcFileName[];
 extern u8 sNw4rAssertAlign32Msg[];
@@ -340,16 +340,16 @@ public:
             }                                                                  \
             this->mEntries[count].nameId = name;                                \
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100); \
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();                                  \
+            ml::CVec3* pos = actorV->CfObject_getPosVector();                                  \
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                    \
             if (player == 0) {                                                 \
                 continue;                                                      \
             }                                                                  \
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();                 \
+            ml::CVec3* ppos = player->CfObject_getPosVector();                 \
             Vec delta;                                                         \
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,                     \
-                                (nw4r::math::VEC3*)ppos,                       \
-                                (nw4r::math::VEC3*)pos);                        \
+                                *ppos,                       \
+                                *pos);                        \
             Vec dist = delta;                                                  \
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&dist) < distLimit) { \
                 this->SymMark_Store((kindId), pos, speed, (argD), 0);           \
@@ -466,7 +466,7 @@ CMenuSymbolMark* CMenuSymbolMark::create(CProcess* parent, CScn* scene) {
 // special kinds, update via SymMark_Place, build the pane name string and
 // bind its texture before storing the entry. Id 7 instead just re-frames the
 // next entry's layout animation from the player distance.
-void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE) {
+void CMenuSymbolMark::SymMark_Store(u32 id, ml::CVec3* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE) {
     if (this->mEntryCount >= 0x10) {
         return;
     }
@@ -474,12 +474,12 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
     if (id == 7) {
         cf::CfObject* player = cf::CfGameManager::getPlayer(0);
         if (player != 0) {
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             // PS-kernel subtraction + element copy reproduces the retail
             // psq_l/ps_sub block and the stfs copy before PSVECMag.
             nw4r::math::VEC3 delta;
-            nw4r::math::VEC3Sub(&delta, (const nw4r::math::VEC3*)pos,
-                                (const nw4r::math::VEC3*)ppos);
+            nw4r::math::VEC3Sub(&delta, *pos,
+                                *ppos);
             Vec diff;
             diff.x = delta.x;
             diff.y = delta.y;
@@ -508,7 +508,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
         id == 0x10 || (id - 0x15) <= 3) {
         entry->flag2 = 1;
     }
-    SymMark_Place(entry, (nw4r::math::VEC3*)pos,
+    SymMark_Place(entry, *pos,
                   posSample, argE);
     // String pool base materialized again only after the projection helper.
     const char* S = (const char*)&sSymbolMarkStrings[0];
@@ -543,7 +543,7 @@ void CMenuSymbolMark::SymMark_Place(
 // pointer slot, so MWCC reloads it for each store group (matches retail).
 #define SYM_ROOT_PANE() (((nw4r::lyt::Layout*)entry->layout)->GetRootPane())
     nw4r::math::VEC3 worldPos;
-    nw4r::math::VEC3 screen;
+    ml::CVec3 screen;
     nw4r::math::VEC3 t;
     nw4r::math::VEC3 posTmp;
     nw4r::math::VEC3 edge;
@@ -555,7 +555,7 @@ void CMenuSymbolMark::SymMark_Place(
         world = &posTmp;
     }
     worldPos = *world;
-    ScnXformBlock* pose = (ScnXformBlock*)mScn->findCamera(-1);
+    CScnItemCamera* pose = mScn->findCamera(-1);
     if (posSrc == 0) {
         if (flag != 0) {
             worldPos.y += sMarkFarYOffset;
@@ -577,7 +577,7 @@ void CMenuSymbolMark::SymMark_Place(
         t.x = sMarkStep;
         t.y = sMarkStep;
         t.z = sMarkZero;
-        VEC3TransformNormal(&t, (const nw4r::math::MTX34*)&pose->mtx9C, &t);
+        VEC3TransformNormal(&t, pose->mTransform.mLocalMat, &t);
         edge = worldPos + t;
         CamMan_ProjectToScreen(&screen, pose, &edge);
         f32 scaleX = sMarkStep / __fabs(screen.x - t.x);
@@ -590,7 +590,7 @@ void CMenuSymbolMark::SymMark_Place(
         SYM_ROOT_PANE()->SetSRTElement(1, worldPos.y);
         SYM_ROOT_PANE()->SetSRTElement(2, worldPos.z);
         nw4r::math::VEC3 sc =
-            *reinterpret_cast<const nw4r::math::VEC3*>(&pose->proj118[0]) *
+            *static_cast<const nw4r::math::VEC3*>(pose->mTransform.mPrevRot) *
             baseScale;
         SYM_ROOT_PANE()->SetSRTElement(3, sc.x);
         SYM_ROOT_PANE()->SetSRTElement(4, sc.y);
@@ -744,7 +744,7 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         return;
     }
     reslist<cf::CfObject*>* list = getReslistBC8();
-    Vec* pos;
+    ml::CVec3* pos;
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
          node = node->mNext) {
         cf::CfObjectModel* obj = static_cast<cf::CfObjectModel*>(node->mItem);
@@ -759,18 +759,17 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         }
         // Anchor position of the object (vtable slot 0xAC); the scene bounds
         // query runs inside the loop, after the position is captured.
-        pos = (Vec*)((cf::CfObject*)obj)->CfObject_getPosVector();
-        ScnObjPositions* scn =
-            (ScnObjPositions*)this->mScn->findCamera(-1);
+        pos = ((cf::CfObject*)obj)->CfObject_getPosVector();
+        CScnItemCamera* scn = this->mScn->findCamera(-1);
         Vec extent;
         Vec anchor;
-        anchor.x = scn->posX;
-        anchor.y = scn->posY;
-        anchor.z = scn->posZ;
-        extent.x = scn->extX;
-        extent.y = scn->extY;
-        extent.z = scn->extZ;
-        if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, (const nw4r::math::VEC3*)pos) == 0) {
+        anchor.x = scn->mTransform.mPrevPos.x;
+        anchor.y = scn->mTransform.mPrevPos.y;
+        anchor.z = scn->mTransform.mPrevPos.z;
+        extent.x = scn->mCamParam0;
+        extent.y = scn->mCamParam1;
+        extent.z = scn->mCamParam2;
+        if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, *pos) == 0) {
             continue;
         }
         this->mArray6A8[this->mIdsBCount++] = obj->field_0x74;
@@ -859,7 +858,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* pos = actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
             return;
@@ -893,7 +892,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
                 return;
             }
             this->mEntries[count].nameId = id;
-            this->SymMark_Store(7, (Vec*)&row->mPos, 0, 0, 0);
+            this->SymMark_Store(7, &row->mPos, 0, 0, 0);
             SYMBOL_ITEM_TAIL(this, &row->mPos);
             return;
         }
@@ -931,7 +930,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* pos = actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 0, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
             return;
@@ -963,7 +962,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* pos = actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
             return;
@@ -995,7 +994,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* pos = actorV->CfObject_getPosVector();
             this->SymMark_Store(7, pos, speed, 1, 0);
             SYMBOL_ITEM_TAIL(this, actorV->CfObject_getPosVector());
             return;
@@ -1034,16 +1033,15 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             if (CheckEntryConditions((const char*)this->mSomeValue, j) == 0) {
                 continue;
             }
-            Vec* pos = (Vec*)actorV->CfObject_getPosVector();
-            ScnObjPositions* scn =
-                (ScnObjPositions*)this->mScn->findCamera(-1);
-            anchor.x = scn->posX;
-            anchor.y = scn->posY;
-            anchor.z = scn->posZ;
-            extent.x = scn->extX;
-            extent.y = scn->extY;
-            extent.z = scn->extZ;
-            if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, (const nw4r::math::VEC3*)pos) == 0) {
+            ml::CVec3* pos = actorV->CfObject_getPosVector();
+            CScnItemCamera* scn = this->mScn->findCamera(-1);
+            anchor.x = scn->mTransform.mPrevPos.x;
+            anchor.y = scn->mTransform.mPrevPos.y;
+            anchor.z = scn->mTransform.mPrevPos.z;
+            extent.x = scn->mCamParam0;
+            extent.y = scn->mCamParam1;
+            extent.z = scn->mCamParam2;
+            if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, *pos) == 0) {
                 continue;
             }
             // Skip if this actor already owns an entry slot (isNew: 0 on
@@ -1062,15 +1060,15 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* pos2 = actorV->CfObject_getPosVector();
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                (nw4r::math::VEC3*)ppos,
-                                (nw4r::math::VEC3*)pos2);
+                                *ppos,
+                                *pos2);
             scratch = delta;
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&scratch) >=
                 distLimit) {
@@ -1093,14 +1091,14 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
 // query CheckViewAngle60 against the world point.
 #define SYM_IN_SCENE_BOUNDS(scnPose, posPtr)                                   \
     ({                                                                          \
-        ScnObjPositions* scnQ = (ScnObjPositions*)(scnPose);                     \
+        CScnItemCamera* scnQ = (scnPose);                                         \
         Vec ancQ, extQ;                                                          \
-        ancQ.x = scnQ->posX;                                                     \
-        ancQ.y = scnQ->posY;                                                     \
-        ancQ.z = scnQ->posZ;                                                     \
-        extQ.x = scnQ->extX;                                                     \
-        extQ.y = scnQ->extY;                                                     \
-        extQ.z = scnQ->extZ;                                                     \
+        ancQ.x = scnQ->mTransform.mPrevPos.x;                                                     \
+        ancQ.y = scnQ->mTransform.mPrevPos.y;                                                     \
+        ancQ.z = scnQ->mTransform.mPrevPos.z;                                                     \
+        extQ.x = scnQ->mCamParam0;                                                     \
+        extQ.y = scnQ->mCamParam1;                                                     \
+        extQ.z = scnQ->mCamParam2;                                                     \
         CheckViewAngle60((const nw4r::math::VEC3*)&ancQ, (const nw4r::math::VEC3*)&extQ, (const nw4r::math::VEC3*)(posPtr)) != 0;                            \
     })
 
@@ -1210,7 +1208,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (actorV->unk8C_3 != (u16)meas) {
                     continue;
                 }
-                Vec* pos = (Vec*)actorV->CfObject_getPosVector();
+                ml::CVec3* pos = actorV->CfObject_getPosVector();
                 if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
@@ -1225,15 +1223,15 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 } else {
                     u32 markId = kindOk ? 0xa : 9;
                     nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-                    Vec* pos2 = (Vec*)actorV->CfObject_getPosVector();
+                    ml::CVec3* pos2 = actorV->CfObject_getPosVector();
                     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                     if (player == 0) {
                         break;
                     }
-                    Vec* ppos = (Vec*)player->CfObject_getPosVector();
+                    ml::CVec3* ppos = player->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                        (nw4r::math::VEC3*)ppos,
-                                        (nw4r::math::VEC3*)pos2);
+                                        *ppos,
+                                        *pos2);
                     distV = delta;
                     if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                         distLimit) {
@@ -1257,7 +1255,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (rowId != (u16)meas) {
                     continue;
                 }
-                Vec* pos = (Vec*)&tbl->mPos;
+                ml::CVec3* pos = &tbl->mPos;
                 if (!SYM_IN_SCENE_BOUNDS(this->mScn->findCamera(-1), pos)) {
                     continue;
                 }
@@ -1273,10 +1271,10 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                     if (player == 0) {
                         break;
                     }
-                    Vec* ppos = (Vec*)player->CfObject_getPosVector();
+                    ml::CVec3* ppos = player->CfObject_getPosVector();
                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                        (nw4r::math::VEC3*)ppos,
-                                        (nw4r::math::VEC3*)pos);
+                                        *ppos,
+                                        *pos);
                     distV = delta;
                     if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                         distLimit) {
@@ -1291,8 +1289,8 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         case 4: {
             Vec anchor, extent, delta, distV;
             // Gimmick world position resolved by measured id.
-            Vec worldPos;
-            bdatGetPosXYZ(&worldPos, (u16)meas);
+            ml::CVec3 worldPos;
+            bdatGetPosXYZ(worldPos, (u16)meas);
             if (SYM_ENTRY_DUP(this, id)) {
                 break;
             }
@@ -1308,10 +1306,10 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (player == 0) {
                     break;
                 }
-                Vec* ppos = (Vec*)player->CfObject_getPosVector();
+                ml::CVec3* ppos = player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                    (nw4r::math::VEC3*)ppos,
-                                    (nw4r::math::VEC3*)&worldPos);
+                                    *ppos,
+                                    worldPos);
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
@@ -1332,7 +1330,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             if (CtrlRemote_TouchBitByArg(id + 0x2b9c) != 0) {
                 break;
             }
-            Vec rawPos;
+            ml::CVec3 rawPos;
             rawPos.x = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xd6, id), convBias);
             rawPos.y = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xdb, id), convBias);
             rawPos.z = SymConvS16ToF64(BdatGetS16Direct(fp, S + 0xe0, id), convBias);
@@ -1341,7 +1339,8 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             this->mEntries[this->mEntryCount].nameId = id;
             if (kindNonzero) {
-                Vec posA = rawPos;
+                ml::CVec3 posA;
+                posA = rawPos;
                 this->SymMark_Store(5, &posA, 0, 0, 0);
             } else {
                 u32 markId = kindOk ? 0xa : 9;
@@ -1349,11 +1348,12 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (player == 0) {
                     break;
                 }
-                Vec posB = rawPos;
-                Vec* ppos = (Vec*)player->CfObject_getPosVector();
+                ml::CVec3 posB;
+                posB = rawPos;
+                ml::CVec3* ppos = player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                    (nw4r::math::VEC3*)ppos,
-                                    (nw4r::math::VEC3*)&posB);
+                                    *ppos,
+                                    posB);
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
@@ -1373,7 +1373,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 break;
             }
             CGimmickVec3 rec = *GimFindPosByRow(getUnk80664658(), (u16)id);
-            Vec recPos;
+            ml::CVec3 recPos;
             recPos.x = rec.x;
             recPos.y = rec.y;
             recPos.z = rec.z;
@@ -1382,7 +1382,8 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             this->mEntries[this->mEntryCount].nameId = id;
             if (kindNonzero) {
-                Vec posA = recPos;
+                ml::CVec3 posA;
+                posA = recPos;
                 this->SymMark_Store(5, &posA, 0, 0, 0);
             } else {
                 u32 markId = kindOk ? 0xa : 9;
@@ -1390,11 +1391,12 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
                 if (player == 0) {
                     break;
                 }
-                Vec posB = recPos;
-                Vec* ppos = (Vec*)player->CfObject_getPosVector();
+                ml::CVec3 posB;
+                posB = recPos;
+                ml::CVec3* ppos = player->CfObject_getPosVector();
                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                    (nw4r::math::VEC3*)ppos,
-                                    (nw4r::math::VEC3*)&posB);
+                                    *ppos,
+                                    posB);
                 distV = delta;
                 if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&distV) >=
                     distLimit) {
@@ -1435,17 +1437,17 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* apos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* apos = actorV->CfObject_getPosVector();
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                (nw4r::math::VEC3*)ppos,
-                                (nw4r::math::VEC3*)apos);
+                                *ppos,
+                                *apos);
             scratch = delta;
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&scratch) >=
                 distLimit) {
@@ -1469,17 +1471,17 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* apos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* apos = actorV->CfObject_getPosVector();
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                (nw4r::math::VEC3*)ppos,
-                                (nw4r::math::VEC3*)apos);
+                                *ppos,
+                                *apos);
             scratch = delta;
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&scratch) >=
                 distLimit) {
@@ -1503,17 +1505,17 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* apos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* apos = actorV->CfObject_getPosVector();
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                (nw4r::math::VEC3*)ppos,
-                                (nw4r::math::VEC3*)apos);
+                                *ppos,
+                                *apos);
             scratch = delta;
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&scratch) >=
                 distLimit) {
@@ -1537,17 +1539,17 @@ void CMenuSymbolMark::SymMark_AddKindMarks() {
             }
             this->mEntries[count].nameId = name;
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100);
-            Vec* apos = (Vec*)actorV->CfObject_getPosVector();
+            ml::CVec3* apos = actorV->CfObject_getPosVector();
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player == 0) {
                 continue;
             }
-            Vec* ppos = (Vec*)player->CfObject_getPosVector();
+            ml::CVec3* ppos = player->CfObject_getPosVector();
             Vec delta;
             Vec scratch;
             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&delta,
-                                (nw4r::math::VEC3*)ppos,
-                                (nw4r::math::VEC3*)apos);
+                                *ppos,
+                                *apos);
             scratch = delta;
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&scratch) >=
                 distLimit) {
@@ -1670,8 +1672,8 @@ void CArrow3D::cbRenderBefore(CScn*) {
         if (player == 0) {
             return;
         }
-        ScnXformBlock* pose = (ScnXformBlock*)gmScene->findCamera(-1);
-        Vec* pos = (Vec*)player->CfObject_getPosVector();
+        CScnItemCamera* pose = gmScene->findCamera(-1);
+        ml::CVec3* pos = player->CfObject_getPosVector();
         // Player-relative horizontal offset (y ignored by the length test).
         float dx = pos->x - mPos.x;
         float dy = pos->y - mPos.y;
@@ -1684,7 +1686,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
                     nw4r::math::Atan2FIdx(dy, norm); // elevation
         float azim = sArrowAngleScale * nw4r::math::Atan2FIdx(dx, -dz);
         // Wrap the azimuth into (-2pi, 2pi] around the scene heading.
-        float roll = -azim - (ml::pi + pose->proj120[1]);
+        float roll = -azim - (ml::pi + pose->mTransform.mLocalQuat.z);
         if (roll >= ml::pi) {
             roll -= ml::tau;
         }
@@ -1707,8 +1709,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         fv.x = 0.0f;
         fv.y = 0.0f;
         fv.z = 1.0f;
-        VEC3TransformNormal(&fv, (const nw4r::math::MTX34*)&pose->mtx9C[0],
-                            &fv);
+        VEC3TransformNormal(&fv, pose->mTransform.mLocalMat, &fv);
         fv.y = 0.0f;
         float fLen = fv.x * fv.x + fv.z * fv.z;
         if (fLen == 0.0f) {
@@ -1720,7 +1721,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         if (dot < 0.0f) {
             yaw = -yaw;
         }
-        yaw += pose->proj118[0];
+        yaw += pose->mTransform.mPrevRot.x;
         // Clamp the cosine into the acos domain.
         const float loBound = sMarkSlideRate;
         if (dot < loBound) {

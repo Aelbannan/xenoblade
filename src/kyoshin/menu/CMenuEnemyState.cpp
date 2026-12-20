@@ -23,8 +23,6 @@
 // later plain redeclaration inherit it (same signature).
 // Enemy-menu helpers used by the panel/cursor functions (retail unmangled).
 // (CtrlObjectParam_GetSlotTableBase is declared in include/functions.hpp as `extern "C" int*`.)
-// Unprototyped-style import shared by two callers in this TU.
-extern "C" void CamMan_ProjectToScreen(void* out, void* pose, const void* in);
 int sprintf(char*, const char*, ...);
 // Retail linker name is the already-mangled C++ symbol.
 
@@ -429,8 +427,8 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         // Stack-home order (posTmp=0x08, tmp=0x14, out=0x20, pos=0x2c) comes
         // from this declaration order under MWCC's reverse-allocation packing.
         nw4r::math::VEC3 pos;
-        nw4r::math::VEC3 out;
-        nw4r::math::VEC3 tmp;
+        ml::CVec3 out;
+        ml::CVec3 tmp;
         nw4r::math::VEC3 posTmp;
         const nw4r::math::VEC3* src;
         nw4r::math::MTX34* r = target->CfObject_getPosSample(0x64);
@@ -470,11 +468,11 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
         out.x = out.x - (sdata2_MESPool.fF0);
         // Retail retains this copy: &pos escaped into CamMan_ProjectToScreen above, so
         // MWCC cannot prove pos dead and emits the word-wise copy block.
-        pos = out;
+        pos = *static_cast<nw4r::math::VEC3*>(out);
         if (out.y > (sdata2_MESPool.fFC)) {
             out.y = (sdata2_MESPool.fFC);
             ml::CVec3* tmpPos = target->CfObject_getPosVector();
-            CamMan_ProjectToScreen(&tmp, pose, tmpPos);
+            CamMan_ProjectToScreen(&tmp, pose, *tmpPos);
             tmp.y = (tmp.y - (sdata2_MESPool.fF4)) * (sdata2_MESPool.fF8) - (sdata2_MESPool.f00);
             f32 sel = (tmp.y >= out.y) ? tmp.y : out.y;
             if (sel > out.y) {
@@ -483,7 +481,7 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
                 }
             }
         }
-        arrow->SetTranslate(out);
+        arrow->SetTranslate(*static_cast<nw4r::math::VEC3*>(out));
     }
 }
 
@@ -1333,7 +1331,7 @@ void CMenuEnemyState::markUnk54() {
 // root pane (and layout2/unk74 panes when panelType != 0).
 void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC3* pa, nw4r::math::VEC3* pb) {
     CScnItemCamera* pose = this->unk60->findCamera(-1);
-    nw4r::math::VEC3 v;
+    ml::CVec3 v;
     CamMan_ProjectToScreen(&v, pose, pa);
     panel->animMarker = v.z;
 
@@ -1355,7 +1353,7 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
         // Retail keeps the added temp and the projection dest as two distinct
         // stack homes (elementwise copy between them).
         nw4r::math::VEC3 sum = *pa + t;
-        nw4r::math::VEC3 out;
+        ml::CVec3 out;
         CamMan_ProjectToScreen(&out, pose, &sum);
         f32 scaleX = (sdata2_MESPool.fE8) / fabsf(v.x - t.x);
         f32 scaleY = (sdata2_MESPool.fE8) / fabsf(v.y - t.y);
@@ -1406,7 +1404,7 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
         if (vy > (sdata2_MESPool.f20)) {
             vy = (sdata2_MESPool.f20);
             v.y = vy;
-            nw4r::math::VEC3 tmp;
+            ml::CVec3 tmp;
             CamMan_ProjectToScreen(&tmp, pose, pb);
             tmp.y = (tmp.y - (sdata2_MESPool.fF4)) * (sdata2_MESPool.fF8) - (sdata2_MESPool.f24);
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
@@ -1418,7 +1416,7 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
         if (vy > (sdata2_MESPool.fFC)) {
             vy = (sdata2_MESPool.fFC);
             v.y = vy;
-            nw4r::math::VEC3 tmp;
+            ml::CVec3 tmp;
             CamMan_ProjectToScreen(&tmp, pose, pb);
             tmp.y = (tmp.y - (sdata2_MESPool.fF4)) * (sdata2_MESPool.fF8) - (sdata2_MESPool.f00);
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
@@ -1430,7 +1428,7 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
         if (vy > (sdata2_MESPool.f20)) {
             vy = (sdata2_MESPool.f20);
             v.y = vy;
-            nw4r::math::VEC3 tmp;
+            ml::CVec3 tmp;
             CamMan_ProjectToScreen(&tmp, pose, pb);
             tmp.y = (tmp.y - (sdata2_MESPool.fF4)) * (sdata2_MESPool.fF8) - (sdata2_MESPool.f24);
             if (v.y < (tmp.y >= v.y ? tmp.y : v.y)) {
@@ -1440,10 +1438,10 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
         }
     }
 
-    panel->layout1->GetRootPane()->SetTranslate(v);
+    panel->layout1->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(v));
     if (panel->panelType != 0) {
-        panel->layout2->GetRootPane()->SetTranslate(v);
-        this->unk74->GetRootPane()->SetTranslate(v);
+        panel->layout2->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(v));
+        this->unk74->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(v));
     }
 }
 

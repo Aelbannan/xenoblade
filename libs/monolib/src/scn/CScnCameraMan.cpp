@@ -392,7 +392,7 @@ void CamMan_EvalScript_B408() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
 // using the aspect ratio, the VI width scale, and the s16 screen offsets.
 // NOTE (byte-matching): locals are declared so MWCC's reverse-declaration
 // slot assignment yields the retail stack layout (v lowest, conversions last).
-extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* item, ml::CVec3* pos) {
+BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos) {
     ml::CVec3 dir;
     ml::CVec3 result;
     ml::CVec3 v;
@@ -400,7 +400,7 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
     out->y = -500.0f;
     out->z = -500.0f;
 
-    PSMTXMultVec(item->mViewMtx, (Vec*)pos, (Vec*)&v);
+    PSMTXMultVec(item->mTransform.mLocalMatInv.mtx, *pos, v);
 
     // Points in front of the camera have negative z; the body runs when the
     // point is at or beyond the near plane.
@@ -408,13 +408,13 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
     dir.y = v.y;
     dir.z = v.z;
 
-    bool ret;
+    BOOL ret;
     if (v.z >= -item->mNearZ) {
-        return false;
+        return FALSE;
     }
     // Materializing the return flag up front lets MWCC hoist li r3,1 above
     // the getWidthScale call like retail.
-    ret = true;
+    ret = TRUE;
 
     f32 inv = 1.0f / v.z;
     dir.z = inv;
@@ -423,20 +423,20 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
 
     // Three plane rows (dot with the z-divided camera-space point);
     // parentheses pin MWCC's multiply/fma association to retail's.
-    const f32* m = item->mProj;
-    result.z = m[12] + (inv * m[11] + (dir.x * m[9] + dir.y * m[10]));
-    result.y = m[8] + (inv * m[7] + (dir.x * m[5] + dir.y * m[6]));
-    result.x = m[4] + (inv * m[3] + (dir.x * m[1] + dir.y * m[2]));
+    const f32 (*m)[4] = item->mProjMtx;
+    result.z = m[2][3] + (inv * m[2][2] + (dir.x * m[2][0] + dir.y * m[2][1]));
+    result.y = m[1][3] + (inv * m[1][2] + (dir.x * m[1][0] + dir.y * m[1][1]));
+    result.x = m[0][3] + (inv * m[0][2] + (dir.x * m[0][0] + dir.y * m[0][1]));
     *out = result;
 
     // Read once up front: MWCC parks the aspect in f31 across getWidthScale.
-    f32 aspect = item->mAspect;
+    f32 aspect = item->mAspectRatio;
     f32 sx = aspect * CDeviceVI::getWidthScale();
     out->x = out->x / sx;
-    out->y = item->mAspect * out->y;
+    out->y = item->mAspectRatio * out->y;
 
-    out->x = (1.0f + (-out->x)) * (0.5f * (f32)(s16)item->mOffsetX);
-    out->y = (1.0f + out->y) * (0.5f * (f32)(s16)item->mOffsetY);
+    out->x = (1.0f + (-out->x)) * (0.5f * (f32)(s16)item->mViewportWidth);
+    out->y = (1.0f + out->y) * (0.5f * (f32)(s16)item->mViewportHeight);
     return ret;
 }
 

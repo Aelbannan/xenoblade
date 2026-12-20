@@ -9,6 +9,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/IUICf.hpp"
 
 class CProcess;
@@ -78,7 +79,7 @@ public:
     void SymMark_AddKindMarks();
     void SymMark_SyncBufMarks();
     void SymMark_AddRangeMarks();
-    void SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE);
+    void SymMark_Store(u32 id, ml::CVec3* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE);
     void SymMark_Place(SymbolMarkEntry* entry, nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
 };
 
@@ -172,16 +173,6 @@ extern const f64 sS16ToF64Bias;
 
 
 
-// Scene-bound transform block returned by CScn::findCamera(scene, -1):
-// normal-transform matrix at +0x9C and projection rows at +0x118/+0x120.
-struct ScnXformBlock {
-    u8 pad00[0x9C];
-    f32 mtx9C[12];            // +0x9C
-    u8 padCC[0x118 - 0xCC];
-    f32 proj118[4];           // +0x118
-    f32 proj120[4];           // +0x120
-};
-
 
 // Current map/area id global (read by SymMark_Store's state gate).
 extern u32 gCurFldMapRow;
@@ -197,18 +188,6 @@ struct PtmfTriple {
 
 // CfActorView pad deleted: use cf::CfObject / cf::CfObjectMove for 0xAC/0x12C/0x160 and CfObjectMove extended 0x228, and cf::CActorParam for 0x128 hp gate
 
-// Scene-bound object view used by SymMark_RebuildIdsB: two world-space positions
-// (anchor at +0x10C, extent at +0x138) fed to CheckViewAngle60.
-struct ScnObjPositions {
-    u8 pad00[0x10C];
-    f32 posX;  // +0x10C
-    f32 posY;  // +0x110
-    f32 posZ;  // +0x114
-    u8 pad118[0x138 - 0x118];
-    f32 extX;  // +0x138
-    f32 extY;  // +0x13C
-    f32 extZ;  // +0x140
-};
 
 #include "kyoshin/cf/CfGameManager.hpp" // getPlayer
 #include "kyoshin/cf/CPartsChange.hpp" // landmark table (CPartsChangeMan)
@@ -257,10 +236,6 @@ struct ArrowDLEntry {
     u32 flags;      // 0x0C: bit0 selects the per-entry Z mode (second pass)
 };
 
-// Owner: monolib CScnCameraMan.cpp (C symbol). Bdat_GetTable_AA34 /
-// Bdat_GetMaxRow_B1EC are declared in CMenuSymbolMark.cpp's import block.
-extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, ScnXformBlock* pose,
-                                       const nw4r::math::VEC3* in);
 
 // Naturally mangled retail helpers (global scope: no extern "C" needed).
 void* getFP(const char* name);

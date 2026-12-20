@@ -474,7 +474,7 @@ void updateTalkWindow(CTalkWindow* self) {
     // last) takes the top region (+0x178..+0x274), then world down to sy2
     // (+0x16c..+0xc). Indices 0..7 = pane1-B1..B4, pane2-B1..B4.
     nw4r::math::VEC3 world;    // 0x16c
-    nw4r::math::VEC3 screen;   // 0x160
+    ml::CVec3 screen;          // 0x160
     nw4r::math::VEC3 trans1;   // 0x154
     nw4r::math::VEC3 trans2;   // 0x148
     nw4r::math::VEC3 tmp;      // 0x13c
@@ -510,13 +510,13 @@ void updateTalkWindow(CTalkWindow* self) {
     world.z = wsrc->z;
 
     // Project the world anchor through the scene camera into screen space.
-    CTalkWinPose* pose = (CTalkWinPose*)self->mScene->findCamera(-1);
+    CScnItemCamera* pose = self->mScene->findCamera(-1);
     CamMan_ProjectToScreen(&screen, pose, &world);
 
     screen.z = 0.0f;
     screen.x = screen.x - 320.0f;
     screen.y = (screen.y - 224.0f) * -1.0f;
-    world = screen;  // pre-clamp copy (dx uses world.x later)
+    world = *static_cast<nw4r::math::VEC3*>(screen);  // pre-clamp copy (dx uses world.x later)
 
     nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->
         FindPaneByName(TalkWinPagePaneName[self->mPageIndex], 1);
@@ -531,7 +531,7 @@ void updateTalkWindow(CTalkWindow* self) {
     if (self->mPagePosIndex != 0) {
         // Override the projected position with the page-position table entry.
         table = TalkWinPagePos[self->mPagePosIndex];
-        screen = table;
+        *static_cast<nw4r::math::VEC3*>(screen) = table;
     }
 
     // Clamp the projected point inside the pane bounds (expanded forms match
@@ -555,7 +555,7 @@ void updateTalkWindow(CTalkWindow* self) {
         screen.y += 50.0f;
     }
 
-    self->mLayout->GetRootPane()->SetTranslate(screen);
+    self->mLayout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
     dx = world.x - screen.x;
     if (-200.0f <= world.x && world.x <= 200.0f) {
         dx = 0.0f;

@@ -111,42 +111,38 @@ public:
     u8  field_0x28;
 };
 
-// Object constructed by __ct__802319AC: leading words up to 0x1C, byte state
-// 0x20-0x27, a word at 0x28, and a table 0x2C-0x12B with 0x12C-0x12E flags.
+// Arts-table widget (CMenuArtsSet +0x174, 0x130 bytes), constructed by __ct__802319AC with
+// the menu's label layout, arc accessor and scroll bar. Two layout drivers at 0x08/0x14
+// (AnimTransforms 0x0C/0x10 and 0x18/0x1C), a signed row cursor 0x20/0x21 (top row + offset),
+// phase state 0x22-0x25, the character slot at 0x26, and 16 rows of 16 bytes at 0x2C.
+// The ArtsTable* / ArtsTableLayout* helpers all operate on this object.
 class SArts319AC {
 public:
-    SArts319AC(u32 a, u32 b, u32 c);
+    SArts319AC(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor, CScrollBar* scrollBar);
     ~SArts319AC();
-    u32 field_0x00;
-    u32 field_0x04;
-    u32 field_0x08;
-    u32 field_0x0C;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8  field_0x20;
-    u8  field_0x21;
-    u8  field_0x22;
-    u8  field_0x23;
-    u8  field_0x24;
-    u8  field_0x25;
-    u8  field_0x26;
-    u32 field_0x28;
-    u32 mTable[0x40];     // 0x2C-0x12B (16-byte rows; retail copies as word loop)
+    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
+    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
+    nw4r::lyt::Layout* field_0x08;               // 0x08 layout driver 1
+    nw4r::lyt::AnimTransform* field_0x0C;        // 0x0C
+    nw4r::lyt::AnimTransform* field_0x10;        // 0x10
+    nw4r::lyt::Layout* field_0x14;               // 0x14 layout driver 2
+    nw4r::lyt::AnimTransform* field_0x18;        // 0x18
+    nw4r::lyt::AnimTransform* field_0x1C;        // 0x1C
+    s8  field_0x20;       // 0x20 top row
+    s8  field_0x21;       // 0x21 cursor offset
+    u8  field_0x22;       // 0x22 enabled
+    u8  field_0x23;       // 0x23 busy
+    u8  field_0x24;       // 0x24 phase (layout in/out)
+    u8  field_0x25;       // 0x25 twin phase
+    u8  field_0x26;       // 0x26 character slot
+    // 0x27: alignment padding, kept unnamed so the struct assign skips it
+    CScrollBar* field_0x28;   // 0x28 scroll bar (CScrollBar::PlaceThumb)
+    u8 mTable[0x100];     // 0x2C-0x12B (16 rows of 16 bytes)
     u8  field_0x12C;
-    u8  field_0x12D;
-    u8  field_0x12E;
+    u8  field_0x12D;      // 0x12D busy-panes toggle
+    u8  field_0x12E;      // 0x12E visible
 };
 
-// Signed variant whose 0x20/0x21 bytes are tested with sign-extend
-// compares in ArtsTable_isAtTop.
-class SArts3270C {
-public:
-    char _pad[0x20];
-    s8 field_0x20;
-    s8 field_0x21;
-};
 
 // Object with a word at 0x1C and flags at 0x28/0x30 (CMenuArtsSet_markLayoutsReady).
 class SArts35108 {
@@ -160,26 +156,6 @@ public:
 };
 
 
-// 2-byte-cursor + arts table object used by ArtsTable_getSelectedId. The arts table
-// is an array of 16-byte rows starting at 0x2C (0x100 bytes = 16 rows),
-// indexed by (field_0x20 + field_0x21) << 4.
-class SArts322BC {
-public:
-    char _pad_00[0x20];
-    s8 field_0x20;
-    s8 field_0x21;
-    u8  field_0x22;
-    u8  field_0x23;
-    u8  field_0x24;
-    u8  field_0x25;
-    u8  field_0x26;
-    u8  field_0x27;
-    u8* field_0x28;     // 0x28 scrollbar/table object (CScrollBar::PlaceThumb this)
-    u8 mTable[0x100];   // 0x2C-0x12B
-    u8 field_0x12C;     // 0x12C
-    u8 field_0x12D;     // 0x12D
-    u8 field_0x12E;     // 0x12E
-};
 
 // AnimTransform driver used by CMenuArtsSet_finishCloseAnim.
 class SArts3506C {
@@ -192,21 +168,6 @@ public:
     u8 field_0x31;      // 0x31
 };
 
-// Cursor/state object used by ArtsTable_resetCursor (and ArtsTableCursor_refresh/80232C78,
-// which read the 0x00/0x08/0x14 pointers and the 0x20 cursor).
-class SArts327B0 {
-public:
-    nw4r::lyt::Layout* field_0x00;   // 0x00 label layout
-    char _pad_04[0x08 - 0x04];
-    nw4r::lyt::Layout* field_0x08;          // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;          // 0x14
-    char _pad_18[0x20 - 0x18];
-    s8 field_0x20;                  // 0x20 cursor
-    u8 field_0x21;                  // 0x21
-    char _pad_22[0x28 - 0x22];
-    u8* field_0x28;                 // 0x28
-};
 
 // Object with two layouts at 0x08/0x14 plus byte state at
 // 0x20/0x21/0x27. ArtsBusyPane_toggle toggles the busy flag at 0x27 and drives
@@ -235,17 +196,6 @@ public:
     nw4r::lyt::Layout* field_0x14;     // 0x14
 };
 
-// Object with two layouts at 0x08/0x14 and a flag at 0x12D
-// (ArtsTable_toggleBusyPanes toggles the flag and drives both root panes).
-class SArts32888 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;      // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;      // 0x14
-    char _pad_18[0x12D - 0x18];
-    u8 field_0x12D;             // 0x12D
-};
 
 
 
@@ -297,7 +247,7 @@ public:
 // accessor at 0x04, two layout drivers at 0x08/0x14 (each parking panes via
 // SetAnimationEnable/Animate; panes found via the root pane), and AnimTransforms at
 // 0x0C/0x10/0x18/0x1C. Word-compatible with the SArtsSub8022FA58 /
-// SArts327B0 prefixes the tail calls cast back to.
+// arts-table (SArts319AC) prefixes the tail calls cast back to.
 class SArts304C4 {
 public:
     u32 field_0x00;
@@ -702,12 +652,14 @@ struct SArtsCharData24 {
 // Same-TU cursor/state helpers (retail unmangled names; definitions below).
 u8 artsReadSelId(SArtsSub8022FA58* self);
 u8 artsAvailFlag(SArtsSub8022FA58* self);
-u8 ArtsTable_getSelectedId(SArts322BC* self);
-u8 ArtsTable_getRowValue(SArts322BC* self, int key);
-u16 artsGetRowPct(SArts322BC* self, int key);
-void ArtsTable_bumpUsage(SArts322BC* self, int key);
-void ArtsTableCursor_refresh(SArts327B0* self);
-void artsRenderRow(SArts327B0* self);
+u8 ArtsTable_getSelectedId(SArts319AC* self);
+u8 ArtsTable_getRowValue(SArts319AC* self, int key);
+u16 artsGetRowPct(SArts319AC* self, int key);
+void ArtsTable_bumpUsage(SArts319AC* self, int key);
+void ArtsTableCursor_refresh(SArts319AC* self);
+void artsRenderRow(SArts319AC* self);
+void ArtsTableLayout_runLayoutOut(SArts319AC* table);
+void ArtsTableLayout_runTwinLayoutOut(SArts319AC* table);
 int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
 int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
 
@@ -725,15 +677,15 @@ int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
 // Scroll-bar teardown (CMenuArtsSet_teardown).
 void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
 void ArtsLayout_runTwinLayoutIn(SArts31648* self);
-void ArtsTableLayout_runLayoutIn(SArts3150C* self);
-void ArtsTableLayout_runTwinLayoutIn(SArts31648* self);
+void ArtsTableLayout_runLayoutIn(SArts319AC* self);
+void ArtsTableLayout_runTwinLayoutIn(SArts319AC* self);
 void ArtsLayout_runLayoutOut(SArts31480* self);
 void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
-void ArtsTableLayout_advancePhases(SArts306F0* obj148);
+void ArtsTableLayout_advancePhases(SArts319AC* obj148);
 // Arts-table row-check (defined in this TU): returns 1 when the row for key
 // (-1 = current cursor row) has state byte 4 with a clear +8 flag, or state
 // byte 7 with a clear +9 flag.
-int ArtsTable_isRowSelectable(SArts322BC* self, int key);
+int ArtsTable_isRowSelectable(SArts319AC* self, int key);
 void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
 // CMenuArtsSet sub-object release (CMenuArtsSet_teardown).
 void ArtsLayoutPair_releaseSlots(SArts3066C* self);
@@ -742,12 +694,12 @@ void ArtsLayoutPair_releaseSlots(SArts3066C* self);
 void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val);
 // Same-TU release helpers kept out-of-line for retail bl parity.
 void ArtsLayoutPair_release(SArts2FDF4* self);
-void ArtsTableLayout_release(SArts3066C* self);
+void ArtsTableLayout_release(SArts319AC* self);
 
 // CMenuArtsSet state-machine / teardown / driver entry points (defined in
 // code_80231950.cpp).
 void ArtsCharList_build(SArtsSub8022FA58* self);
-void ArtsTable_pageUp(SArts322BC* self);
+void ArtsTable_pageUp(SArts319AC* self);
 void ArtsLayout_runLayoutIn(SArts3150C* self);
 
 // code_80135FDC helpers (retail C symbols; local decls because

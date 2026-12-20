@@ -158,8 +158,6 @@ struct CTalkActorId {
 };
 
 
-// Opaque CScn::findCamera(scene, -1) pose block passed to CamMan_ProjectToScreen.
-struct CTalkWinPose;
 
 namespace cf { class CfObjectMove; }
 
@@ -170,13 +168,12 @@ extern "C" {
 void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
-void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,
-                   const nw4r::math::VEC3* in);
 }
 void updateTalkWindow(CTalkWindow* self);
 
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
 

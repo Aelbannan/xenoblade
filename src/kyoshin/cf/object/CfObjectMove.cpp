@@ -834,7 +834,7 @@ void cf::CfObjectMove::initAnimTarget() {
             ((::CActParamAnim*)this->mTarget[0])->field434 = 0.5f * y;
             void* c4b = this->mTarget[0];
             ((cf::CActParamAnimGame*)c4b)->field04 = (u32)this->mSubObj38;
-            ((cf::CActParamAnimGame*)c4b)->mData.mField24 = (u32)this->mSubObj38;
+            ((cf::CActParamAnimGame*)c4b)->mData.mEvent = this->mSubObj38;
             if ((this->unk64 & 0x100) != 0) {
                 ((cf::CActParamAnimGame*)this->mTarget[0])->field504 = 0.1f;
                 ((cf::CActParamAnimGame*)this->mTarget[0])->field50C = 0.4f;
@@ -971,9 +971,9 @@ void cf::CfObjectMove::ensureAnimTargets() {
                 mTarget[i + 1] = obj;
                 obj->field378 = i;
                 cf::CActParamAnimGame* ta = mTarget[i + 1];
-                u32 sub = (u32)mSubObj38;
-                ta->field04 = sub;
-                ta->mData.mField24 = sub;
+                cf::CfObjectImpl* sub = mSubObj38;
+                ta->field04 = (u32)sub;
+                ta->mData.mEvent = sub;
                 mTarget[i + 1]->field4F4 = (cf::CActParamAnimGameLink*)this;
             }
             if (mTarget[i + 1] != 0) {

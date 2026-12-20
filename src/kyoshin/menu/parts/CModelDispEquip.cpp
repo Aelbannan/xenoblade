@@ -489,7 +489,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
 void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
     // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
     anim->field04 = reinterpret_cast<u32>(listener);
-    anim->mData.mField24 = reinterpret_cast<u32>(listener);
+    anim->mData.mEvent = listener;
 }
 
 // ============================================================

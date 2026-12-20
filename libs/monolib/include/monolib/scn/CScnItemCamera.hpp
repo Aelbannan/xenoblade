@@ -80,6 +80,11 @@ public:
     // end: 0x2B8
 };
 
+// Projects world-space `pos` through `item` into screen space (x/y in pixels);
+// FALSE (and out = -500) when the point is in front of the near plane.
+// Defined in monolib/src/scn/CScnCameraMan.cpp.
+BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos);
+
 // Camera helpers defined in monolib/src/scn/CScnItemCamera.cpp.
 void ScnCamDepthUp(CScnItemCamera* self);
 void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx);

@@ -83,15 +83,15 @@ public:
     CActParamHitEffect* getLiveParamPtr();
 
     // +0x00: vtable
-    void* mEntry04;                 // 0x04: float-source entry (threshold at +0x388)
+    CActParamAnim* mOwner;          // 0x04: owning anim (frame step at CActParamAnim::field388)
     void* mNode08;                  // 0x08
     void* mNode0C;                  // 0x0C: linked node chain head
-    void* mObj10;                   // 0x10: callback interface object (vt+0x1C/0x80/0xC4)
+    CActParamAnim* mObj10;          // 0x10: callback anim (vt+0x1C/0x80/0xC4)
     float mFloat14;                 // 0x14
     void* mPtr18;                   // 0x18: optional entry pointer (float getters)
     s32 mField1C;                   // 0x1C: anim slot (-1 = none; CActParamAnim switchSubAnim)
     s32 mField20;                   // 0x20: anim slot (-1 = none; CActParamAnim dispatchAnimSlot)
-    u32 mField24;                   // 0x24
+    IActParamEvent* mEvent;         // 0x24: event receiver (owner's CfObjectImpl)
     u32 mField28;                   // 0x28
     u32 mField2C;                   // 0x2C
     u32 mWords30[(0x1D0 - 0x30) / 4];  // 0x30-0x1CF: inline record area
@@ -141,7 +141,7 @@ public:
     int takeAnimBit18();
     int testAnimBit16();
     // Full reset; optionally registers the first anim/stream pair.
-    void initActParamData(void* entry, void* obj, CScnItemAnim* anim, ActParamStackNode* node);
+    void initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim, ActParamStackNode* node);
     int evalParamRecord(void* data, int sel, u32 gate);
     void updateParamFloats(float arg1, float arg2);
     int walkParamContext(CActParamDataSub* ctx);
@@ -390,19 +390,6 @@ int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActPar
 // (now CActParamData::getParamFloatByName member above)
 
 // ---- evalParamBase ----
-// The object at host+0x04 is the owning CActParamAnim: its vt+0x14 slot is
-// CActParamAnim::getAttachedAnimRate and its threshold float sits at 0x388.
-struct ActParamData388 {
-    u8 _pad00[0x388];
-    volatile float mFloat388;      // 0x388 threshold compared against F80
-                                   // volatile: retail reloads it per test site
-};
-struct ActParamHost5 {
-    u8 _pad00[4];
-    void* mObj04;                  // 0x04: owning CActParamAnim (ActParamData388 view)
-    u8 _pad08[0x24 - 0x08];
-    IActParamEvent* mCb24;         // 0x24: event receiver (CActParamData::mField24)
-};
 struct ActParamVals5 {
     u32 mField00;                  // 0x00: flag mask updated on fire (applyParamMask)
     u8 _pad04[8];
@@ -429,7 +416,7 @@ struct ActParamSrc5 {
         char mName0C[4];           // 0x0C: node name (evalParamTimed; may run past 4)
     };
 };
-int evalParamBase(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
 
 // ---- walkParamType9 walker ----
 // Record with a halfword selector at 0x08 and bytes at 0x0A/0x0B (type 9).
@@ -489,20 +476,20 @@ void walkParamType9(ActParamWalkHost* host);
 
 // evalParamTimed: like evalParamCb18 but gated on vals+0x14 and firing invokes
 // the cb object held at obj04+0x3a0 (vt+0x28) with the time word pointer.
-int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals,
+int evalParamTimed(u32 flags, CActParamData* host, ActParamVals5* vals,
                   ActParamSrc5* src);
 // evalParamCb18: like evalParamBase but the range test clears the fire flag
 // instead of setting it, and firing invokes the cb object's vt+0x18.
-int evalParamCb18(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb18(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
 
 // applyParamMask: like evalParamCb18 but firing applies src+0x0C as a set/clear
 // mask on vals+0x00 (selected by the byte at src+0x0A) instead of a callback.
-int applyParamMask(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
+int applyParamMask(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
 
 // evalParamCb0C: like evalParamBase but
-int evalParamCb14(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamByte(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamFloat(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamFloat(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
 
 // ---- walkParamRecords walker ----
 // Record walked by walkParamRecords.

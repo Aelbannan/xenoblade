@@ -147,7 +147,7 @@ void CMenuBattleDamage::Move() {
 
         // MWCC allocates locals in reverse declaration order to ascending
         // slots: screen +0x20, world +0x14, tmp +0x08.
-        nw4r::math::VEC3 screen; // 0x20
+        ml::CVec3 screen;        // 0x20
         nw4r::math::VEC3 world;  // 0x14
         nw4r::math::VEC3 tmp;    // 0x08 (vfn12C strided components)
         screen.y = e.mScreenY;
@@ -174,7 +174,7 @@ void CMenuBattleDamage::Move() {
                 world.y += one;
             }
 
-            CMenuBattleDamagePose* pose = (CMenuBattleDamagePose*)mScn->findCamera(-1);
+            CScnItemCamera* pose = mScn->findCamera(-1);
             CamMan_ProjectToScreen(&screen, pose, &world);
 
             screen.z = zero;
@@ -202,7 +202,7 @@ void CMenuBattleDamage::Move() {
             anim = e.mAnim3;
         }
 
-        layout->GetRootPane()->SetTranslate(screen);
+        layout->GetRootPane()->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         if (e.mLifetime >= zero) {
             // Count down the popup lifetime.
@@ -390,7 +390,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
     nw4r::math::VEC3 tmp;    // 0x10 (vfn12C strided components)
     nw4r::math::VEC3 world;  // 0x1c
-    nw4r::math::VEC3 screen; // 0x28
+    ml::CVec3 screen;        // 0x28
     screen.x = 0.0f;
     screen.y = 0.0f;
     screen.z = 0.0f;
@@ -419,7 +419,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             world.y += 1.0f;
         }
 
-        CMenuBattleDamagePose* pose = (CMenuBattleDamagePose*)this->mScn->findCamera(-1);
+        CScnItemCamera* pose = this->mScn->findCamera(-1);
         CamMan_ProjectToScreen(&screen, pose, &world);
 
         screen.y = (screen.y - 224.0f) * -1.0f;
@@ -446,7 +446,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         char buf8[0x8]; // 0x08 sprintf scratch
 
         nw4r::lyt::Pane* pane = e.mLayout0->GetRootPane();
-        pane->SetTranslate(screen);
+        pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         switch (this->mDamageType) {
         case CMenuBattleDamage::BATTLE_DAMAGE_TYPE_HIT:
@@ -604,7 +604,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
     } else {
         nw4r::lyt::Pane* pane = e.mLayout1->GetRootPane();
-        pane->SetTranslate(screen);
+        pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         // Pick the label text for the small layout by flag bits.
         const char* text = getTelopString(value);

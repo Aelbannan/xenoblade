@@ -53,12 +53,12 @@ CEquipChange::CEquipChange()
 // Retail frame is the -O4,s stmw/lmw pair.
 void CEquipChange::LoadFiles() {
     const char* path = lbl_eu_80508168;
-    field_24 = (u32)CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+    field_24 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                                 path, this, 0, 0);
-    CDeviceFile::setHandleFlag1((CFileHandle*)field_24);
-    field_28 = (u32)CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+    CDeviceFile::setHandleFlag1(field_24);
+    field_28 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                                 path + 0x18, this, 0, 0);
-    CDeviceFile::setHandleFlag1((CFileHandle*)field_28);
+    CDeviceFile::setHandleFlag1(field_28);
     mItemBoxInfo.LoadFiles();
     mEquipItemBox.loadEIBFiles();
 }
@@ -134,9 +134,9 @@ void CEquipChange::CloseScreen() {
         mCur15.SetVisible(0);
         mSubCur.SetVisible(0);
         mItemBoxInfo.Close();
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 1);
+        field_34->SetAnimationEnable(field_3C, 0);
+        field_34->SetAnimationEnable(field_40, 0);
+        field_34->SetAnimationEnable(field_38, 1);
         playUISound(6);
     }
 }
@@ -380,9 +380,9 @@ void CEquipChange::ConfirmSelect() {
             return;
     }
     // .L_80204B14: reset the three layout slot animations and close the cursors.
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 1);
+    field_34->SetAnimationEnable(field_3C, 0);
+    field_34->SetAnimationEnable(field_38, 0);
+    field_34->SetAnimationEnable(field_40, 1);
     field_48 = EQUIP_CHANGE_STATE_CONFIRM_ANIM;
     field_4D = 0;
     mCur14.SetVisible(0);
@@ -424,7 +424,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(2, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -440,7 +440,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(4, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -456,7 +456,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(5, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -472,7 +472,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(6, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -488,7 +488,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(7, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -504,7 +504,7 @@ int CEquipChange::RunMainFlow() {
         void* item = CItem_kindPtr(8, id);
         if (item != NULL && *(u32*)item != 0) {
             u32 word = *(u32*)item;
-            u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
+            u8 v = (u8)BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_80508168[0x34], word >> 20);
             u32 isOne = v - 1;
             isOne = (isOne == 0) ? 1u : 0u;
             if (isOne && CtrlRemote_TouchBitByArg(0x3508) == 0)
@@ -704,9 +704,9 @@ u32 CEquipChange::GetBoxTailByte() {
 void CEquipChange::OnAnim38ToSt2() {
     if (advanceAnimTransform(field_38, lbl_eu_806682A8) == 0)
         return;
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 1);
+    field_34->SetAnimationEnable(field_40, 0);
+    field_34->SetAnimationEnable(field_38, 0);
+    field_34->SetAnimationEnable(field_3C, 1);
     field_48 = EQUIP_CHANGE_STATE_OPEN_ANIM;
 }
 
@@ -730,9 +730,9 @@ void CEquipChange::OnAnim3CToSt3() {
 void CEquipChange::OnAnim3CToSt5() {
     if (AnimRewindFrame(field_3C, lbl_eu_806682A8) == 0)
         return;
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
-    ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 1);
+    field_34->SetAnimationEnable(field_3C, 0);
+    field_34->SetAnimationEnable(field_40, 0);
+    field_34->SetAnimationEnable(field_38, 1);
     field_48 = EQUIP_CHANGE_STATE_CLOSE_ANIM_B;
 }
 
@@ -832,15 +832,15 @@ void CEquipChange::RefreshCursorPos() {
     // register across the calls).
     CEquipColorPair scale;
     nw4r::lyt::Pane* pane =
-        ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName((const char*)palette.word[field_98], true);
+        field_34->GetRootPane()->FindPaneByName((const char*)palette.word[field_98], true);
     AccumPaneWorldPos(&pos, pane);
 
-    pane = ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x3E, true);
+    pane = field_34->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x3E, true);
     scale = ((const CPaneScaleView*)pane)->mScale;
     pos.x *= *(const float*)&scale.a;
     pos.y *= *(const float*)&scale.b;
 
-    pane = ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x46, true);
+    pane = field_34->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x46, true);
     *(float*)&scale.a = pane->GetScale().x;
     *(float*)&scale.b = pane->GetScale().y;
     pos.x *= *(const float*)&scale.a;
@@ -927,7 +927,7 @@ void CEquipChange::RebuildCursorList() {
     catItems[4] = CItem_kindPtr(8, w8);
 
     char* base = lbl_eu_80508168;
-    nw4r::lyt::Layout* layout = (nw4r::lyt::Layout*)field_34;
+    nw4r::lyt::Layout* layout = field_34;
     LayoutSetTextBoxFmtValue(layout, &base[0x55], &base[0x5f], 0);
     LayoutSetTextBoxFmtValue(layout, &base[0x60], &base[0x5f], 0);
     LayoutSetTextBoxFmtValue(layout, &base[0x6a], &base[0x5f], 0);
@@ -953,7 +953,7 @@ void CEquipChange::RebuildCursorList() {
             sprintf(imageName1, &base[0xd2], i);
             sprintf(paneName1, &base[0xdf], i);
             nw4r::lyt::Pane* pane =
-                ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName(paneName1, true);
+                field_34->GetRootPane()->FindPaneByName(paneName1, true);
             setPaneVisible(pane, 1);
             texRes = field_2C->GetResource(0x74696D67, &base[0xec], NULL);
             if ((u8)i < equipped) {
@@ -974,28 +974,28 @@ void CEquipChange::RebuildCursorList() {
                             &base[0xff], &base[0x108], 0x1E - (((packed >> 22) & 7) - 1));
                         char* nm = BdatGetPtrDirect(tbl, &base[0x108], tmp.field_00);
                         sprintf(textBuf1, &base[0x10d], nm, lbl);
-                        u8 code = BdatGetU8Direct((const void*)tbl, &base[0x112], tmp.field_00);
+                        u8 code = BdatGetU8Direct(tbl, &base[0x112], tmp.field_00);
                         switch (code) {
                         case 0:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x11b], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x11b], NULL);
                             break;
                         case 4:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x131], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x131], NULL);
                             break;
                         case 5:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x147], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x147], NULL);
                             break;
                         case 6:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x15d], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x15d], NULL);
                             break;
                         case 7:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x173], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x173], NULL);
                             break;
                         case 8:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x189], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x189], NULL);
                             break;
                         case 9:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x19f], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x19f], NULL);
                             break;
                         default:
                             break;
@@ -1022,28 +1022,28 @@ void CEquipChange::RebuildCursorList() {
                             CItem_initItemImplInstances((CItemData*)item)->getSkillId((CItemData*)item);
                         void* tbl = lbl_eu_806640D8_arr[cat - 1];
                         u8 code =
-                            BdatGetU8Direct((const void*)tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
+                            BdatGetU8Direct(tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
                         switch (code) {
                         case 0:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x11b], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x11b], NULL);
                             break;
                         case 4:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x131], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x131], NULL);
                             break;
                         case 5:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x147], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x147], NULL);
                             break;
                         case 6:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x15d], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x15d], NULL);
                             break;
                         case 7:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x173], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x173], NULL);
                             break;
                         case 8:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x189], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x189], NULL);
                             break;
                         case 9:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x19f], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x19f], NULL);
                             break;
                         default:
                             break;
@@ -1073,7 +1073,7 @@ void CEquipChange::RebuildCursorList() {
         sprintf(imageName2, &base[0xd2], i + 3);
         sprintf(paneName3, &base[0xdf], i + 3);
         nw4r::lyt::Pane* pane =
-            ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName(paneName3, true);
+            field_34->GetRootPane()->FindPaneByName(paneName3, true);
         setPaneVisible(pane, 1);
         texRes = field_2C->GetResource(0x74696D67, &base[0xec], NULL);
         void* item = catItems[i];
@@ -1109,28 +1109,28 @@ void CEquipChange::RebuildCursorList() {
                             &base[0xff], &base[0x108], 0x1E - (((packed >> 22) & 7) - 1));
                         char* nm = BdatGetPtrDirect(tbl, &base[0x108], tmp.field_00);
                         sprintf(textBuf2, &base[0x10d], nm, lbl);
-                        u8 code = BdatGetU8Direct((const void*)tbl, &base[0x112], tmp.field_00);
+                        u8 code = BdatGetU8Direct(tbl, &base[0x112], tmp.field_00);
                         switch (code) {
                         case 0:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x11b], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x11b], NULL);
                             break;
                         case 4:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x131], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x131], NULL);
                             break;
                         case 5:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x147], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x147], NULL);
                             break;
                         case 6:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x15d], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x15d], NULL);
                             break;
                         case 7:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x173], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x173], NULL);
                             break;
                         case 8:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x189], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x189], NULL);
                             break;
                         case 9:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x19f], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x19f], NULL);
                             break;
                         default:
                             break;
@@ -1159,28 +1159,28 @@ void CEquipChange::RebuildCursorList() {
                             CItem_initItemImplInstances((CItemData*)item2)->getSkillId((CItemData*)item2);
                         void* tbl = lbl_eu_806640D8_arr[cat - 1];
                         u8 code =
-                            BdatGetU8Direct((const void*)tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
+                            BdatGetU8Direct(tbl, &base[0x112], BdatGetItemId(iconRow & 0xFFFF));
                         switch (code) {
                         case 0:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x11b], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x11b], NULL);
                             break;
                         case 4:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x131], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x131], NULL);
                             break;
                         case 5:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x147], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x147], NULL);
                             break;
                         case 6:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x15d], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x15d], NULL);
                             break;
                         case 7:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x173], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x173], NULL);
                             break;
                         case 8:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x189], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x189], NULL);
                             break;
                         case 9:
-                            texRes = ((nw4r::lyt::ArcResourceAccessor*)field_30)->GetResource(0x74696D67, &base[0x19f], NULL);
+                            texRes = field_30->GetResource(0x74696D67, &base[0x19f], NULL);
                             break;
                         default:
                             break;
@@ -1222,66 +1222,66 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
     void* scratch;
     char* base;
     void* data;
-    if (field_24 == (u32)file->mFileHandle) {
+    if (field_24 == file->mFileHandle) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         base = lbl_eu_80508168;
         mRegion04.createRegion(memHandle,
                                                  0xE000, &base[0x1ED], 1);
         Class_8045F858 host(&mRegion04);
-        CFileHandle* handle = (CFileHandle*)field_24;
+        CFileHandle* handle = field_24;
         data = handle->getData();
         mtl::MemManager::setMemInitFlag(false);
         field_2C = CLibLayout::createArcResourceAccessor();
         field_2C->Attach(data, &base[0x1FA]);
-        buildLayout((nw4r::lyt::Layout**)&field_34, field_2C, &base[0x1FE]);
-        bindLayoutAnimTransform((nw4r::lyt::Layout*)field_34, &field_38, field_2C, &base[0x20E]);
-        bindLayoutAnimTransform((nw4r::lyt::Layout*)field_34, &field_3C, field_2C, &base[0x221]);
-        bindLayoutAnimTransform((nw4r::lyt::Layout*)field_34, &field_40, field_2C, &base[0x239]);
-        nw4r::lyt::Pane* root = ((nw4r::lyt::Layout*)field_34)->GetRootPane();
+        buildLayout(&field_34, field_2C, &base[0x1FE]);
+        bindLayoutAnimTransform(field_34, &field_38, field_2C, &base[0x20E]);
+        bindLayoutAnimTransform(field_34, &field_3C, field_2C, &base[0x221]);
+        bindLayoutAnimTransform(field_34, &field_40, field_2C, &base[0x239]);
+        nw4r::lyt::Pane* root = field_34->GetRootPane();
         void* fontObj = CDeviceFont::getFontInfo(
-            1, (nw4r::lyt::Layout*)field_34);
+            1, field_34);
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
 
         // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         if (font9C != NULL) {
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x55], font9C);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x60], font9C);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x6A], font9C);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x74], font9C);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x7E], font9C);
-            setLayoutTextBoxFont((nw4r::lyt::Layout*)field_34, &base[0x88], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x55], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x60], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x6A], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x74], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x7E], font9C);
+            setLayoutTextBoxFont(field_34, &base[0x88], font9C);
         }
 
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_3C, 0);
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_40, 0);
-        ((nw4r::lyt::Layout*)field_34)->SetAnimationEnable(field_38, 1);
-        ((nw4r::lyt::Layout*)field_34)->Animate(0);
+        field_34->SetAnimationEnable(field_3C, 0);
+        field_34->SetAnimationEnable(field_40, 0);
+        field_34->SetAnimationEnable(field_38, 1);
+        field_34->Animate(0);
 
         // Cursor colour palette: read both highlight pairs off the pane and
         // copy them into the sdata2 colour tables, propagating the alpha
         // halves to the paired entries.
         // Retail materializes the full symbol address here (fresh lis/addi),
         // not the cached base pointer.
-        scratch = ((nw4r::lyt::Layout*)field_34)->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x60, true);
+        scratch = field_34->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x60, true);
         GXColorS10 color = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, (u32)0);
         CopyVec4s(&sEquipCursorSrcColorA, &color);
         color = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, (u32)1);
         CopyVec4s(&sEquipCursorSrcColorB, &color);
         // Alpha halves propagate to the paired colour entries; retail keeps
         // each table address in its own register (pointer locals).
-        char* colA = (char*)&sEquipCursorSrcColorA;
-        char* colB = (char*)&sEquipCursorSrcColorB;
-        s16 alpha0 = *(s16*)(colA + 6);
-        char* dstA = (char*)&sEquipCursorColorA0;
-        char* dstC = (char*)&sEquipCursorColorA1;
-        s16 alpha1 = *(s16*)(colB + 6);
-        char* dstB = (char*)&sEquipCursorColorB0;
-        char* dstD = (char*)&sEquipCursorColorB1;
-        *(s16*)(dstA + 6) = alpha0;
-        *(s16*)(dstB + 6) = alpha1;
-        *(s16*)(dstC + 6) = alpha0;
-        *(s16*)(dstD + 6) = alpha1;
+        CColorS10* colA = &sEquipCursorSrcColorA;
+        CColorS10* colB = &sEquipCursorSrcColorB;
+        s16 alpha0 = colA->a;
+        CColorS10* dstA = &sEquipCursorColorA0;
+        CColorS10* dstC = &sEquipCursorColorA1;
+        s16 alpha1 = colB->a;
+        CColorS10* dstB = &sEquipCursorColorB0;
+        CColorS10* dstD = &sEquipCursorColorB1;
+        dstA->a = alpha0;
+        dstB->a = alpha1;
+        dstC->a = alpha0;
+        dstD->a = alpha1;
 
         // Build each cursor from a stack temporary, copy it into place, run
         // its reset hook, then advance to the next one. Retail reloads the
@@ -1301,20 +1301,20 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mRegion04.validateHeap();
         return true;
     }
-    if (field_28 == (u32)file->mFileHandle) {
+    if (field_28 == file->mFileHandle) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         base = lbl_eu_80508168;
         mRegion14.createRegion(memHandle,
                                                  0x100, &base[0x250], 1);
         Class_8045F858 host(&mRegion14);
-        CFileHandle* handle = (CFileHandle*)field_28;
+        CFileHandle* handle = field_28;
         scratch = handle->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
-        field_30 = (u32)acc;
+        field_30 = acc;
         acc->Attach(scratch, &base[0x1FA]);
         // Cache the second accessor in the global equip-page flag slot.
-        sEquipChangeAccessor = (u32)field_30;
+        sEquipChangeAccessor = field_30;
         MaybeRebuild();
         field_28 = 0;
         mRegion14.validateHeap();
@@ -1355,9 +1355,9 @@ void CEquipChange::RefreshCategory(u8 cat) {
     int cur3a = MapCursorToSlot();
     if ((u8)cur38 == 3) {
         int flag = 0;
-        u8* obj = (u8*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
+        cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         if ((u8)cur3a <= 3) {
-            s16 id = *(s16*)(obj + 0x26);
+            s16 id = obj->equip.items[5];
             if (id == -1) {
                 field_98 = 0;
             } else {
@@ -1375,11 +1375,11 @@ void CEquipChange::RefreshCategory(u8 cat) {
             }
         } else {
             int idx = (u8)cur3a - 4;
-            ids[0] = *(s16*)(obj + 0x1c);
-            ids[1] = *(s16*)(obj + 0x1e);
-            ids[2] = *(s16*)(obj + 0x20);
-            ids[3] = *(s16*)(obj + 0x22);
-            ids[4] = *(s16*)(obj + 0x24);
+            ids[0] = obj->equip.items[0];
+            ids[1] = obj->equip.items[1];
+            ids[2] = obj->equip.items[2];
+            ids[3] = obj->equip.items[3];
+            ids[4] = obj->equip.items[4];
             catWord = *(u32*)&lbl_eu_806682A0[2 * idx];
             catByte = lbl_eu_806682A4[2 * idx];
             s16 id = ids[idx];
@@ -1575,7 +1575,7 @@ void CEquipChange::AdvanceScreen() {
     default:
         break;
     }
-    ((nw4r::lyt::Layout*)field_34)->Animate(0);
+    field_34->Animate(0);
     mCur14.Update();
     mCur15.Update();
     mSubCur.Update();
@@ -1589,7 +1589,7 @@ void CEquipChange::AdvanceScreen() {
 void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
     if (field_44 == 0)
         return;
-    drawLayout((nw4r::lyt::Layout*)field_34, drawInfo, 0, 1);
+    drawLayout(field_34, drawInfo, 0, 1);
     if (mSubCur.BothSubPanesOn() == 0) {
         mCur14.DrawLayout(drawInfo);
         mCur15.DrawLayout(drawInfo);
@@ -1607,22 +1607,22 @@ void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
 // accessors and the 0x04 memory region, reset the three cursors, and close
 // the item info window + box.
 void CEquipChange::CleanupFiles() {
-    closeFileHandle((CFileHandle**)&field_24);
-    closeFileHandle((CFileHandle**)&field_28);
+    closeFileHandle(&field_24);
+    closeFileHandle(&field_28);
     // Retail hoists the field_34 load above the field_44 store and reuses the
     // loaded pointer across the guarded destroy call - keeping it in a local
     // pins it to a volatile reg instead of forcing a second callee-saved.
-    void* layout = (void*)field_34;
+    nw4r::lyt::Layout* layout = field_34;
     field_44 = 0;
     if (layout != 0) {
         // Layout deleting destructor (vtable +0x08, delete flag in r4)
         // via plain delete (same shape as CItemBoxInfo::closeItemBox1).
-        delete (nw4r::lyt::Layout*)layout;
+        delete layout;
         field_34 = 0;
     }
     sEquipChangeAccessor = 0;
     releaseArcResourceAccessor(field_2C);
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)field_30);
+    releaseArcResourceAccessor(field_30);
     mRegion04.deleteRegion();
     mCur14.cleanup();
     mCur15.cleanup();

@@ -1224,9 +1224,9 @@
   },
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 15,
+   "c_style_ptr_cast": 14,
    "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 1
   },
@@ -2016,15 +2016,14 @@
    "goto_count": 4
   },
   "src/kyoshin/CEquipChange.cpp": {
-   "c_style_prim_ptr_cast": 33,
-   "c_style_ptr_cast": 56,
+   "c_style_prim_ptr_cast": 20,
+   "c_style_ptr_cast": 52,
    "extern_cpp_decl": 1,
-   "ptr_arith": 12,
    "ptr_pun_deref": 6,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 2,
    "reg_local": 2,
    "reinterpret_cast": 1,
-   "void_ptr": 24
+   "void_ptr": 23
   },
   "src/kyoshin/CEquipChange.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2126,12 +2125,12 @@
   },
   "src/kyoshin/CItemBoxLine.cpp": {
    "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 11,
+   "c_style_ptr_cast": 7,
    "extern_c_nonlbl_decl": 3,
    "extern_cpp_decl": 18,
    "goto_count": 9,
    "reg_local": 3,
-   "reinterpret_cast": 12,
+   "reinterpret_cast": 6,
    "void_ptr": 9
   },
   "src/kyoshin/CItemBoxLine.hpp": {
@@ -2276,7 +2275,7 @@
   },
   "src/kyoshin/CPassiveSkill.cpp": {
    "c_style_prim_ptr_cast": 15,
-   "c_style_ptr_cast": 95,
+   "c_style_ptr_cast": 93,
    "extern_c_nonlbl_decl": 1,
    "pre_include_define": 1,
    "pseudo_member": 1,
@@ -2469,7 +2468,7 @@
   },
   "src/kyoshin/CTalkWindow.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 3,
    "extern_c_nonlbl_def": 1,
    "goto_count": 4,
    "reinterpret_cast": 22,
@@ -2477,7 +2476,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CTalkWindow.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "self_params": 4
   },
   "src/kyoshin/CTaskEnvironment.hpp": {},
@@ -2680,11 +2679,11 @@
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 30,
    "reg_local": 1,
-   "reinterpret_cast": 102,
-   "void_ptr": 25
+   "reinterpret_cast": 95,
+   "void_ptr": 24
   },
   "src/kyoshin/action/CActParamData.hpp": {
-   "void_ptr": 28
+   "void_ptr": 24
   },
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -3156,11 +3155,10 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
    "cpp_undef": 4,
-   "extern_c_nonlbl_decl": 1,
    "ptr_arith": 2,
    "ptr_to_int_cast": 4,
-   "reinterpret_cast": 21,
-   "void_ptr": 4
+   "reinterpret_cast": 20,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {
    "void_ptr": 1
@@ -3720,6 +3718,7 @@
    "pseudo_member": 3,
    "ptr_arith": 1,
    "ptr_pun_deref": 5,
+   "ptr_to_int_cast": 1,
    "reg_local": 1,
    "reinterpret_cast": 45,
    "void_ptr": 11
@@ -4314,14 +4313,13 @@
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "goto_count": 3,
    "pre_include_define": 2,
    "ptr_to_int_cast": 4,
    "reg_local": 1,
    "reinterpret_cast": 3,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuArtsSelect.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -4352,15 +4350,13 @@
   },
   "src/kyoshin/menu/CMenuBattleCommuApi.hpp": {},
   "src/kyoshin/menu/CMenuBattleDamage.cpp": {
-   "c_style_ptr_cast": 6,
+   "c_style_ptr_cast": 4,
    "extern_c_nonlbl_def": 2,
    "goto_count": 4,
    "pre_include_define": 1,
    "reinterpret_cast": 1
   },
-  "src/kyoshin/menu/CMenuBattleDamage.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuBattleDamage.hpp": {},
   "src/kyoshin/menu/CMenuBattleDamageQueue.hpp": {
    "void_ptr": 2
   },
@@ -4404,13 +4400,12 @@
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "c_style_ptr_cast": 13,
    "const_cast": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 17,
    "pre_include_define": 1,
    "ptr_pun_deref": 7,
    "reinterpret_cast": 38,
-   "void_ptr": 10
+   "void_ptr": 9
   },
   "src/kyoshin/menu/CMenuEnemyState.hpp": {},
   "src/kyoshin/menu/CMenuFade.cpp": {},
@@ -4487,8 +4482,7 @@
    "reg_local": 2
   },
   "src/kyoshin/menu/CMenuLvUp.cpp": {
-   "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_decl": 1,
+   "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 3,
    "extern_cpp_decl": 1,
    "goto_count": 1,
@@ -4597,18 +4591,17 @@
   "src/kyoshin/menu/CMenuSkipTimer.hpp": {},
   "src/kyoshin/menu/CMenuSymbolMark.cpp": {
    "c_style_prim_ptr_cast": 23,
-   "c_style_ptr_cast": 37,
+   "c_style_ptr_cast": 5,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 23,
    "memset_this": 1,
    "ptr_arith": 8,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 9,
+   "reinterpret_cast": 8,
    "self_params": 2,
    "void_ptr": 8
   },
   "src/kyoshin/menu/CMenuSymbolMark.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "reg_local": 3,
    "void_ptr": 2
   },
@@ -4679,7 +4672,7 @@
   },
   "src/kyoshin/menu/code_80231950.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 87,
+   "c_style_ptr_cast": 40,
    "deref_arith": 1,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
@@ -4688,8 +4681,7 @@
    "pseudo_member": 1,
    "ptr_arith": 6,
    "ptr_pun_deref": 8,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 12,
+   "reinterpret_cast": 4,
    "void_ptr": 6
   },
   "src/kyoshin/menu/code_80272AD8.cpp": {
@@ -4706,9 +4698,9 @@
    "c_style_ptr_cast": 23,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
-   "ptr_to_int_cast": 4,
+   "ptr_to_int_cast": 3,
    "reg_local": 3,
-   "reinterpret_cast": 17,
+   "reinterpret_cast": 16,
    "void_ptr": 2
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
@@ -7058,6 +7050,14 @@
    "to": 1,
    "date": "2026-12-21",
    "reason": "W5RESLIST: testFlagMask declaration moved from the flattened CScnFilterMan helpers into a shared header (net-zero move); the shared flag-word header with zeroFirstWord/clearFlagMask is queued for reslist round 2"
+  },
+  {
+   "tu": "src/kyoshin/cf/object/CfObjectMove.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-21",
+   "reason": "W4MENU4: the (u32)mSubObj38 conversion already existed; typing the local as cf::CfObjectImpl* makes it visible to the scanner. CActParamAnim field04 is a u32 slot (typing it inlines ModelDispEquip_SetActParamParent, so retail stores the pointer as an integer)."
   }
  ]
 }

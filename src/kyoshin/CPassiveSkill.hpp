@@ -276,9 +276,9 @@ public:
 
     u8 _pad4[0x4];               // +0x004..0x007
     UnkClass_8045F564 mUnk8;     // +0x008 - embedded mem-region class (0x10 bytes)
-    u32 field_18;                // +0x018
-    u32 field_1C;                // +0x01C
-    u32 field_20;                // +0x020
+    CFileHandle* field_18;                // +0x018
+    CFileHandle* field_1C;                // +0x01C
+    nw4r::lyt::ArcResourceAccessor* field_20;                // +0x020
     u8 field_24;                 // +0x024
     u8 field_25;                 // +0x025
     u8 field_26;                 // +0x026

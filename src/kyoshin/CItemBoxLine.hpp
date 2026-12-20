@@ -154,10 +154,10 @@ public:
 
     UnkClass_8045F564 mRegion04;        // +0x04: layout scratch region
     UnkClass_8045F564 mRegion14;        // +0x14: second scratch region
-    u32 field24;                                // +0x24: loaded file handle (item-box line arc)
-    u32 field28;                                // +0x28: loaded file handle
-    u32 field2C;                                // +0x2C: common-archive file handle
-    u32 field30;                                // +0x30: loaded file handle
+    CFileHandle* field24;                                // +0x24: loaded file handle (item-box line arc)
+    CFileHandle* field28;                                // +0x28: loaded file handle
+    CFileHandle* field2C;                                // +0x2C: common-archive file handle
+    CFileHandle* field30;                                // +0x30: loaded file handle
     u8* field34;                                // +0x34: owned scratch buffer (MemManager::deallocate)
     nw4r::lyt::ArcResourceAccessor* field38; // +0x38: common-archive resource accessor
     nw4r::lyt::ArcResourceAccessor* field3C; // +0x3C: item-line archive resource accessor

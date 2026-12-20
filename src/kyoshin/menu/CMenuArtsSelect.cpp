@@ -124,8 +124,7 @@ extern char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps
 
 
 
-// Retail C-linkage import (unmangled; owner monolib CScnCameraMan.cpp).
-extern "C" void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* pos);
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
@@ -1845,7 +1844,7 @@ void CMenuArtsSelect::handleConfirm() {
     if (unk31C <= 1) return;
     if (actor == NULL) return;
 
-    void* pose = mScn->findCamera(-1);
+    CScnItemCamera* pose = mScn->findCamera(-1);
     cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
 
     s32 listIdx = unk324;
@@ -1875,11 +1874,9 @@ void CMenuArtsSelect::handleConfirm() {
         if (hasGauge) {
             if (entryId == actor->unk8C_3) continue;
         }
-        nw4r::math::VEC3* pos =
-            (nw4r::math::VEC3*)mv->CfObject_getPosVector();
-        f32 d;
-        CamMan_ProjectToScreen(&d, pose, pos);
-        dist[count] = d;
+        ml::CVec3 d;
+        CamMan_ProjectToScreen(&d, pose, *mv->CfObject_getPosVector());
+        dist[count] = d.x;
         order[count] = static_cast<u8>(i);
         count++;
     }

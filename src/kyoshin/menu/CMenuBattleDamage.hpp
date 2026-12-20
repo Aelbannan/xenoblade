@@ -7,6 +7,7 @@
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -198,10 +199,6 @@ struct CMenuBattleDamageObjPos {
     f32 mPosZ; // +0x2c
 };
 
-// Opaque view of the CScn::findCamera(scene, -1) camera/pose block (only passed
-// through to CamMan_ProjectToScreen in this unit).
-struct CMenuBattleDamagePose;
-
 // Cast-only mirror of the font object returned by
 // CDeviceFont::getFontInfo. With RTTI on, MWCC
 // places two hidden slots before the first declared virtual, so the 8th
@@ -228,10 +225,6 @@ extern CMenuBattleDamage* spBattleDamageMenu;
 // Owner: CBattleState.cpp (bdat "name" column of the buff list).
 const char* getTelopString(int index);
 
-// Owner: monolib CScnCameraMan.cpp (C symbol; its definition takes
-// ml::CVec3*/CScnItemCameraProject*, and other units declare their own views).
-extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
-                                       const nw4r::math::VEC3* in);
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
 extern char lbl_eu_804FD524[];

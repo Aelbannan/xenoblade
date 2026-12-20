@@ -714,7 +714,7 @@ void LOD::UnkClass_804645CC::setupLodTev(UNKTYPE* recPtr) {
 #include "monolib/lod/code_804645CC.hpp"
 
 namespace LOD {
-struct UnkClass_8046368C;
+class UnkClass_8046368C;
 struct UnkClass_80466348 {
     u8 field_0x0;   // ambient color R
     u8 field_0x1;   // ambient color G

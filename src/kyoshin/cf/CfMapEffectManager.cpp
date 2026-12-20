@@ -33,7 +33,7 @@ extern u16 gCfTCalendarDay;                   // sdata: play-clock / BGM frame c
 float gMapEffectFlashScale = 10.0f;
 // name-guess: sdata pointer initialised to "signal1"; byte 6 is rewritten with
 // '0'+i to form the per-frame BDAT column name signal1..signal8.
-char* gMapEffectColumnName = (char*)"signal1";
+char* gMapEffectColumnName = "signal1";
 
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 

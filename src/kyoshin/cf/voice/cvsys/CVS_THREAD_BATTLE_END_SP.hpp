@@ -24,8 +24,8 @@ public:
     // TryRequestVoice (retail plays IDs 0xCE4..).
     enum { VOICE_ID_BIAS = 0xCE4 };
 
-    CVS_THREAD_BATTLE_END_SP(int n, const u32* cmd, cf::CfObjectActor** active)
-        : count(n), cmdString((char*)cmd) {
+    CVS_THREAD_BATTLE_END_SP(int n, const char* cmd, cf::CfObjectActor** active)
+        : count(n), cmdString(cmd) {
         for (int k = 0; k < n; k++) {
             slots[k] = active[k];
         }
@@ -42,7 +42,7 @@ public:
 
     cf::CfObjectActor* slots[3];  // 0x20: active voice slots
     s32 count;               // 0x2C: number of active slots
-    char* cmdString;         // 0x30: current command string
+    const char* cmdString;   // 0x30: current command string
 };
 
 } // namespace cf

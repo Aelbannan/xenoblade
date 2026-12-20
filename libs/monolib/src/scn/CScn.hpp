@@ -44,7 +44,7 @@ struct ScnCamParams {
 };
 
 
-class CScnItemBig;
+struct CScnItemBig;
 class CLight;
 class CVirtualLightObj;
 namespace nw4r { namespace g3d { class LightObj; } }

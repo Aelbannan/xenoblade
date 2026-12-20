@@ -4,7 +4,7 @@
 #include <monolib/math/CVec3.hpp>
 #include "monolib/util/reslist.hpp"
 
-struct CNameSource;
+class CNameSource;
 namespace cf { class CfObjectActor; class CfObjectEne; }
 
 // Queue a parts-change spawn for `id` into `slot` (CPartsChange.cpp).

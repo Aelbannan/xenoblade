@@ -12,7 +12,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 
-struct CEventFile;
+class CEventFile;
 
 // Retail exports the save-image presence test as a plain C function; this is
 // its single owner declaration (defined in CfNandManager.cpp).

@@ -17,7 +17,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CVec3.hpp"
 
-struct CFileHandle;  // monolib/device/CFileHandle.hpp
+class CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
 
 // The four display sub-objects of the chart. Each is a small polymorphic class

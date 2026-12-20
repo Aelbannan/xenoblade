@@ -41,4 +41,4 @@ public:
     static CDeviceFileDvd* spInstance; // retail .sbss symbol spInstance__14CDeviceFileDvd
 };
 
-struct CFileHandle;
+class CFileHandle;

@@ -813,16 +813,16 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
     u16 v1 = BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
-    rec.category = (u8)BdatGetU8Direct((const void*)global, (char*)"memory_type", v2);
+    rec.category = (u8)BdatGetU8Direct((const void*)global, "memory_type", v2);
     // count stays u32: retail keeps the raw call result (r28) and masks at
     // each (u8)count use (loop mask hoisted to r29).
-    u8 count = BdatGetU8Direct((const void*)global, (char*)"pc_type", v2);
+    u8 count = BdatGetU8Direct((const void*)global, "pc_type", v2);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 a = (u8)GetCollectedFlagByte((u8)i);
         rec.selected[(u8)i] = a == (u8)count;
     }
-    u8 key = BdatGetU8Direct((const void*)global, (char*)"get_arts", v2);
-    u8 val = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", (u8)key);
+    u8 key = BdatGetU8Direct((const void*)global, "get_arts", v2);
+    u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
@@ -3160,7 +3160,7 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
         }
     }
     // cap is u16: retail clrlwi's the call result and compares signed.
-    u16 cap = (u16)BdatGetU16Direct((char*)::cf::CfBdat::spBtlSkillListFileData, (char*)"max", category);
+    u16 cap = (u16)BdatGetU16Direct((char*)::cf::CfBdat::spBtlSkillListFileData, "max", category);
     if ((s32)cap < (s32)result) result = cap;
     return result;
 }
@@ -4108,16 +4108,16 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
     u16 v1 = BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
-    rec.category = (u8)BdatGetU8Direct((const void*)global, (char*)"memory_type", v2);
+    rec.category = (u8)BdatGetU8Direct((const void*)global, "memory_type", v2);
     // count stays u32: retail keeps the raw call result (r28) and masks at
     // each (u8)count use (loop mask hoisted to r29).
-    u8 count = BdatGetU8Direct((const void*)global, (char*)"pc_type", v2);
+    u8 count = BdatGetU8Direct((const void*)global, "pc_type", v2);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 a = (u8)GetCollectedFlagByte((u8)i);
         rec.selected[(u8)i] = a == (u8)count;
     }
-    u8 key = BdatGetU8Direct((const void*)global, (char*)"get_arts", v2);
-    u8 val = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", (u8)key);
+    u8 key = BdatGetU8Direct((const void*)global, "get_arts", v2);
+    u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry((u8)count);
     u8 cat = (u8)lookup->getCurrentRowKey();
     rec.flag2 = 0;
@@ -5792,7 +5792,7 @@ s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
             }
         }
     }
-    u16 cap = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, (char*)"max", c);
+    u16 cap = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", c);
     if ((s32)cap < (s32)result) result = cap;
     return result;
 }

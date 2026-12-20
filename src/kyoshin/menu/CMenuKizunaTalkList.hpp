@@ -8,7 +8,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
 
-class CPad;
+struct CPad;
 
 
 /*

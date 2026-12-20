@@ -29,7 +29,7 @@ public:
 
     DECL_WORKTHREAD_CREATE(CWorkSystemPack);
 
-    static bool isPackLoadIdle(UNKWORD r3);
+    static bool isPackLoadIdle(CPackItem* pExcept);
     static bool findPackResource(const char* r3, void* r4, u32* r5);
     static bool arePacksLoaded();
     static bool areArcsReady();

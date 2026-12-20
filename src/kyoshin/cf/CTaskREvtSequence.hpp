@@ -79,7 +79,7 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // object setup helpers (kyoshin/realtimeevt/*.cpp). The third argument is the
 // address of the id-list element (the callees store it into +0x43C/+0x1C
 // etc.).
-struct CREvtMovie;
+class CREvtMovie;
 struct CREvtMovieScript;
 void REvtCam_SetupEvent(CREvtCamera* obj, void* eventData,
                               void* elemAddr);

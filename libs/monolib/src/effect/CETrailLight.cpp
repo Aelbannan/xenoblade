@@ -53,7 +53,7 @@ extern s32 sFogFadeFrames;
 extern u8 sSceneIsActiveRoot[4];
 }
 
-struct CLight; // local layout below; LightCtlSetEnable is a real C++ function
+class CLight; // local layout below; LightCtlSetEnable is a real C++ function
 extern "C" {
 void* scnVlAllocSlot(void* res);
 void scnVlFreeSlot(void* res, void* slot);

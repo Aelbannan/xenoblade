@@ -6,8 +6,8 @@
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/UnkClass_8046A530.hpp"
 
-struct CEventFile;   // global (retail mangles P10CEventFile)
-struct CFileHandle;
+class CEventFile;   // global (retail mangles P10CEventFile)
+class CFileHandle;
 class CScn;
 struct LODViewDesc;   // TU-local view record (LODMemMan.cpp)
 struct LODVec3f;      // TU-local 3-float vector (LODMemMan.cpp)

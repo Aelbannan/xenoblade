@@ -239,19 +239,23 @@ _STATIC_CONST = re.compile(r"\bstatic\b.*\bconst\b|\bconst\b.*\bstatic\b")
 
 
 def _indexed_static_const_table(name: str, prefix: str, code: str, decl_at: int) -> bool:
-    """`static const` byte table read by name (`name[i]`) on some other line.
+    """`static const` byte table used by name on some other line: read by
+    subscript (`name[i]`), or named whole as a record (`{ sIds, sCmd, 0 }`,
+    `p = sTbl`), where the array decays to a pointer to its first byte.
 
-    Address-of subscripts (`&blob[0xC]`) are byte offsets into a dumped range,
-    so they never count as a by-name read.
+    Address-of forms (`&blob[0xC]`, `&blob`) are byte offsets into or the
+    base of a dumped range, so they never count as a by-name use.
     """
     if name.startswith("lbl_") or _BLOB_ATTR.search(prefix) or not _STATIC_CONST.search(prefix):
         return False
     decl_line = code.rfind("\n", 0, decl_at)
-    use = re.compile(r"(?<![\w.>])" + re.escape(name) + r"\s*\[")
+    use = re.compile(r"(?<![\w.>])" + re.escape(name) + r"(?!\w)(\s*\[)?")
     for u in use.finditer(code):
         if code.rfind("\n", 0, u.start()) == decl_line:
             continue
         if code[:u.start()].rstrip().endswith("&"):
+            continue
+        if not u.group(1) and code[:u.start()].rstrip().endswith("sizeof("):
             continue
         return True
     return False

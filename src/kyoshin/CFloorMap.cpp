@@ -464,7 +464,7 @@ void CFloorMapCursor::RefreshFloorRows() {
         fi--;
         e->mFloorId = i;
         e->mHeight = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);
-        e->mName = (char*)BdatGetPtrDirect((const void*)spFloorDataTable, (const char*)"floorname", i);
+        e->mName = (char*)BdatGetPtrDirect((const void*)spFloorDataTable, "floorname", i);
         e->mRowCount = 0;
     }
 
@@ -589,7 +589,7 @@ void CFloorMapCursor::RebuildMarkers() {
         e->pos.x = (f32)BdatGetS16Direct((const void*)fp, "posX", i);
         e->pos.y = (f32)BdatGetS16Direct((const void*)fp, "posY", i);
         e->pos.z = (f32)BdatGetS16Direct((const void*)fp, "posZ", i);
-        e->name = (char*)BdatGetPtrDirect((const void*)fp, (const char*)"name", i);
+        e->name = (char*)BdatGetPtrDirect((const void*)fp, "name", i);
 
         // Marker is always shown for entry 0 or when either global gimmick
         // flag is set; otherwise only while the current scroll position lies

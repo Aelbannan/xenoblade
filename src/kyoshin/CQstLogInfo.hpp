@@ -17,8 +17,8 @@
 extern char lbl_eu_8050A0B4[];  // quest-log string pool (split1 .rodata)
 extern char* sQstLogTplNames[];  // quest TPL-name table (30 entries, split1 .data)
 
-struct CFileHandle;
-struct CEventFile;
+class CFileHandle;
+class CEventFile;
 class CQstLogInfo;
 
 // C-linkage imports used by CQstLogInfo::LoadCommonArchive (retail names are unmangled).

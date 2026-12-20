@@ -8,7 +8,7 @@
 #include "monolib/work/CEventFile.hpp"
 
 namespace nw4r { namespace lyt { class Layout; class AnimTransform; class DrawInfo; class ArcResourceAccessor; } }
-struct CFileHandle;
+class CFileHandle;
 
 /* Map selection UI widget (retail RTTI "CMapSel", IWorkEvent base). Shows a
    10-row list of the maps the player may jump to.

@@ -17,144 +17,138 @@
 extern "C" int labs(int n);
 
 
-// Command-list table scanned by create() (see the .cpp).
-extern u32 BattleEndSpVoiceCommandList[];
-// Shutdown-sentinel command string (retail size 0x8).
-extern const u8 lbl_eu_80668DB0[8];
+// Voice command tables scanned by create(). Each set is a NULL-terminated
+// array: [0] is the id record (byte 0 = required active count, bytes
+// 1..count = expected voice IDs), [1..] are candidate command strings
+// (trigger/param byte pairs, 0-terminated). The records are emitted in
+// definition order: up to 8 bytes in .sdata2, longer ones in .rodata.
+// BattleEndSpVoiceShutdownCmd is the command create() rejects by address
+// while the factory gate is up.
+static const char sSet00_Ids[] = { 2, 1, 2 };
+static const char sSet00_Cmd1[] = { 1, 1, 2, 1, 0 };
+static const char sSet00_Cmd2[] = { 1, 2, 2, 2, 1, 3, 0 };
+static const char sSet00_Cmd3[] = { 1, 4, 2, 3, 1, 5, 2, 4, 0 };
+static const char sSet01_Ids[] = { 2, 1, 3 };
+static const char sSet01_Cmd1[] = { 1, 6, 3, 1, 0 };
+static const char sSet02_Ids[] = { 3, 1, 2, 3 };
+static const char sSet02_Cmd1[] = { 2, 5, 1, 7, 3, 2, 0 };
+static const char sSet03_Ids[] = { 3, 1, 2, 4 };
+static const char sSet03_Cmd1[] = { 2, 6, 1, 8, 4, 1, 1, 9, 2, -7, 0 };
+static const char sSet04_Ids[] = { 3, 1, 2, 5 };
+static const char sSet04_Cmd1[] = { 2, 8, 5, 1, 2, 9, 1, 10, 0 };
+static const char sSet05_Ids[] = { 3, 1, 2, 6 };
+static const char sSet05_Cmd1[] = { 6, 1, 2, 10, 6, 2, 2, 11, 1, 11, 0 };
+static const char sSet06_Ids[] = { 3, 1, 2, 7 };
+static const char sSet06_Cmd1[] = { 1, 12, 7, 1, 7, 2, 2, 12, 1, 13, 0 };
+static const char sSet07_Ids[] = { 3, 1, 3, 4 };
+static const char sSet07_Cmd1[] = { 4, 2, 3, 3, 1, 14, 3, 4, 1, 15, 3, 5, 0 };
+static const char sSet08_Ids[] = { 3, 1, 3, 5 };
+static const char sSet08_Cmd1[] = { 1, 16, 3, -6, 5, 2, 1, 17, 3, -7, 5, 3, 0 };
+static const char sSet09_Ids[] = { 3, 1, 3, 6 };
+static const char sSet09_Cmd1[] = { 6, 3, 3, 8, 6, 4, 1, 18, 6, 5, 1, 10, 3, -9, 0 };
+static const char sSet10_Ids[] = { 3, 1, 3, 7 };
+static const char sSet10_Cmd1[] = { 1, 19, 3, 10, 7, 3, 1, 20, 3, 9, 7, 4, 0 };
+static const char sSet11_Ids[] = { 3, 1, 4, 5 };
+static const char sSet11_Cmd1[] = { 1, 21, 4, 3, 1, 22, 5, 4, 0 };
+static const char sSet12_Ids[] = { 3, 1, 4, 6 };
+static const char sSet12_Cmd1[] = { 4, 4, 6, 6, 1, 23, 0 };
+static const char sSet13_Ids[] = { 3, 1, 4, 7 };
+static const char sSet13_Cmd1[] = { 1, 24, 4, 3, 1, 22, 7, 5, 0 };
+static const char sSet14_Ids[] = { 3, 1, 5, 6 };
+static const char sSet14_Cmd1[] = { 6, 7, 5, 5, 6, 8, 1, 25, 0 };
+static const char sSet15_Ids[] = { 3, 1, 5, 7 };
+static const char sSet15_Cmd1[] = { 7, 6, 1, 26, 5, 6, 0 };
+static const char sSet16_Ids[] = { 3, 1, 6, 7 };
+static const char sSet16_Cmd1[] = { 6, 9, 7, 7, 1, 27, 0 };
+static const char sSet17_Ids[] = { 2, 3, 5 };
+static const char sSet17_Cmd1[] = { 2, 13, 5, 7, 0 };
+static const char sSet18_Ids[] = { 3, 2, 3, 4 };
+static const char sSet18_Cmd1[] = { 4, 5, 3, 11, 2, 14, 4, 6, 2, 15, 3, 12, 0 };
+static const char sSet19_Ids[] = { 3, 2, 3, 5 };
+static const char sSet19_Cmd1[] = { 2, 16, 5, 8, 3, 13, 0 };
+static const char sSet20_Ids[] = { 3, 2, 3, 6 };
+static const char sSet20_Cmd1[] = { 6, 10, 3, 14, 2, 17, 6, 11, 2, 18, 3, 15, 0 };
+static const char sSet21_Ids[] = { 3, 2, 3, 7 };
+static const char sSet21_Cmd1[] = { 2, 19, 3, 16, 7, 8, 2, 20, 0 };
+static const char sSet22_Ids[] = { 3, 2, 4, 5 };
+static const char sSet22_Cmd1[] = { 2, 21, 4, 7, 5, 9, 2, 22, 0 };
+static const char sSet23_Ids[] = { 3, 2, 4, 6 };
+static const char sSet23_Cmd1[] = { 2, 23, 6, 12, 4, 8, 0 };
+static const char sSet24_Ids[] = { 3, 2, 4, 7 };
+static const char sSet24_Cmd1[] = { 2, 24, 7, 9, 4, 9, 0 };
+static const char sSet25_Ids[] = { 3, 2, 5, 6 };
+static const char sSet25_Cmd1[] = { 2, 25, 5, 10, 6, 13, 5, 11, 0 };
+static const char sSet26_Ids[] = { 3, 2, 5, 7 };
+static const char sSet26_Cmd1[] = { 2, 26, 5, 12, 7, 10, 2, 27, 0 };
+static const char sSet27_Ids[] = { 3, 2, 6, 7 };
+static const char sSet27_Cmd1[] = { 7, 11, 6, 14, 2, 28, 6, 15, 2, 29, 0 };
+static const char sSet28_Ids[] = { 3, 3, 4, 5 };
+static const char sSet28_Cmd1[] = { 4, 10, 3, 17, 5, 13, 0 };
+static const char sSet29_Ids[] = { 3, 3, 4, 6 };
+static const char sSet29_Cmd1[] = { 6, 16, 4, 11, 6, 17, 3, 18, 0 };
+static const char sSet30_Ids[] = { 3, 3, 4, 7 };
+static const char sSet30_Cmd1[] = { 7, 12, 4, 12, 3, 19, 0 };
+static const char sSet31_Ids[] = { 3, 3, 6, 7 };
+static const char sSet31_Cmd1[] = { 7, 13, 6, 18, 3, 20, 0 };
+static const char sSet32_Ids[] = { 3, 4, 5, 6 };
+static const char sSet32_Cmd1[] = { 6, 19, 4, 13, 5, 14, 6, 20, 0 };
+static const char sSet33_Ids[] = { 3, 4, 5, 7 };
+extern const char BattleEndSpVoiceShutdownCmd[8] = "\x05\x0F\x04\x0E\x07\x0E";
+static const char sSet34_Ids[] = { 3, 4, 6, 7 };
+static const char sSet34_Cmd1[] = { 7, 15, 4, 15, 6, 21, 0 };
+static const char sSet35_Ids[] = { 3, 5, 6, 7 };
+static const char sSet35_Cmd1[] = { 6, 22, 7, 16, 6, 23, 5, 16, 0 };
 
-// Retail section reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_BATTLE_END_SP.txt). The factory scans the
-// command-list table BattleEndSpVoiceCommandList (a NULL-terminated array of entry
-// pointers): each entry E is {id-string, command*, ..., NULL} where E[0]
-// points at an .sdata2 id-byte string (byte 0 = required active count,
-// bytes 1..count = expected voice IDs) and E[1..] point at command strings
-// (2-byte trigger/param pairs, NUL-pair terminated) living in .sdata2 or
-// .rodata. lbl_eu_80668DB0 is the shutdown-sentinel command string the
-// factory compares by address. Then come three init-state triples, the
-// 7-word vtable, the trailing typeinfo-base word, and the .sdata typeinfo
-// object ({name, trailing}). The vtable, RTTI, typestr and state PMF
-// constants are emitted by the compiler.
+const char* BattleEndSpVoiceSet00[] = { sSet00_Ids, sSet00_Cmd1, sSet00_Cmd2, sSet00_Cmd3, 0 };
+const char* BattleEndSpVoiceSet01[] = { sSet01_Ids, sSet01_Cmd1, 0 };
+const char* BattleEndSpVoiceSet02[] = { sSet02_Ids, sSet02_Cmd1, 0 };
+const char* BattleEndSpVoiceSet03[] = { sSet03_Ids, sSet03_Cmd1, 0 };
+const char* BattleEndSpVoiceSet04[] = { sSet04_Ids, sSet04_Cmd1, 0 };
+const char* BattleEndSpVoiceSet05[] = { sSet05_Ids, sSet05_Cmd1, 0 };
+const char* BattleEndSpVoiceSet06[] = { sSet06_Ids, sSet06_Cmd1, 0 };
+const char* BattleEndSpVoiceSet07[] = { sSet07_Ids, sSet07_Cmd1, 0 };
+const char* BattleEndSpVoiceSet08[] = { sSet08_Ids, sSet08_Cmd1, 0 };
+const char* BattleEndSpVoiceSet09[] = { sSet09_Ids, sSet09_Cmd1, 0 };
+const char* BattleEndSpVoiceSet10[] = { sSet10_Ids, sSet10_Cmd1, 0 };
+const char* BattleEndSpVoiceSet11[] = { sSet11_Ids, sSet11_Cmd1, 0 };
+const char* BattleEndSpVoiceSet12[] = { sSet12_Ids, sSet12_Cmd1, 0 };
+const char* BattleEndSpVoiceSet13[] = { sSet13_Ids, sSet13_Cmd1, 0 };
+const char* BattleEndSpVoiceSet14[] = { sSet14_Ids, sSet14_Cmd1, 0 };
+const char* BattleEndSpVoiceSet15[] = { sSet15_Ids, sSet15_Cmd1, 0 };
+const char* BattleEndSpVoiceSet16[] = { sSet16_Ids, sSet16_Cmd1, 0 };
+const char* BattleEndSpVoiceSet17[] = { sSet17_Ids, sSet17_Cmd1, 0 };
+const char* BattleEndSpVoiceSet18[] = { sSet18_Ids, sSet18_Cmd1, 0 };
+const char* BattleEndSpVoiceSet19[] = { sSet19_Ids, sSet19_Cmd1, 0 };
+const char* BattleEndSpVoiceSet20[] = { sSet20_Ids, sSet20_Cmd1, 0 };
+const char* BattleEndSpVoiceSet21[] = { sSet21_Ids, sSet21_Cmd1, 0 };
+const char* BattleEndSpVoiceSet22[] = { sSet22_Ids, sSet22_Cmd1, 0 };
+const char* BattleEndSpVoiceSet23[] = { sSet23_Ids, sSet23_Cmd1, 0 };
+const char* BattleEndSpVoiceSet24[] = { sSet24_Ids, sSet24_Cmd1, 0 };
+const char* BattleEndSpVoiceSet25[] = { sSet25_Ids, sSet25_Cmd1, 0 };
+const char* BattleEndSpVoiceSet26[] = { sSet26_Ids, sSet26_Cmd1, 0 };
+const char* BattleEndSpVoiceSet27[] = { sSet27_Ids, sSet27_Cmd1, 0 };
+const char* BattleEndSpVoiceSet28[] = { sSet28_Ids, sSet28_Cmd1, 0 };
+const char* BattleEndSpVoiceSet29[] = { sSet29_Ids, sSet29_Cmd1, 0 };
+const char* BattleEndSpVoiceSet30[] = { sSet30_Ids, sSet30_Cmd1, 0 };
+const char* BattleEndSpVoiceSet31[] = { sSet31_Ids, sSet31_Cmd1, 0 };
+const char* BattleEndSpVoiceSet32[] = { sSet32_Ids, sSet32_Cmd1, 0 };
+const char* BattleEndSpVoiceSet33[] = { sSet33_Ids, BattleEndSpVoiceShutdownCmd, 0 };
+const char* BattleEndSpVoiceSet34[] = { sSet34_Ids, sSet34_Cmd1, 0 };
+const char* BattleEndSpVoiceSet35[] = { sSet35_Ids, sSet35_Cmd1, 0 };
 
-// Packing helpers: MWCC 8-aligns file-scope objects of 8+ bytes, but the
-// retail tables pack records at 4-byte intervals. Wrapping 8-/16-byte
-// records in align-1 structs recovers the retail layout while keeping every
-// retail label a real symbol (same bytes, same offsets, same names).
-// Blob packing: MWCC 8-aligns file-scope objects of 8+ bytes, but
-// the retail tables pack records at 4-byte intervals (one original
-// byte table per section, sub-labelled by the splitter). The three
-// static blobs below reproduce the retail bytes contiguously;
-// .data entries address records via blob+offset (same linked
-// address the retail per-record reloc resolves to).
-
-// sdata2 records lbl_eu_80668CB8..lbl_eu_80668DAC (offsets +0x0..+0xF7)
-__declspec(section ".sdata2") static const u8 sdata2blob1[0xF8] = {
-    0x02, 0x01, 0x02, 0x00, 0x01, 0x01, 0x02, 0x01, 0x00, 0x00, 0x00, 0x00,
-    0x01, 0x02, 0x02, 0x02, 0x01, 0x03, 0x00, 0x00, 0x02, 0x01, 0x03, 0x00,
-    0x01, 0x06, 0x03, 0x01, 0x00, 0x00, 0x00, 0x00, 0x03, 0x01, 0x02, 0x03,
-    0x02, 0x05, 0x01, 0x07, 0x03, 0x02, 0x00, 0x00, 0x03, 0x01, 0x02, 0x04,
-    0x03, 0x01, 0x02, 0x05, 0x03, 0x01, 0x02, 0x06, 0x03, 0x01, 0x02, 0x07,
-    0x03, 0x01, 0x03, 0x04, 0x03, 0x01, 0x03, 0x05, 0x03, 0x01, 0x03, 0x06,
-    0x03, 0x01, 0x03, 0x07, 0x03, 0x01, 0x04, 0x05, 0x03, 0x01, 0x04, 0x06,
-    0x04, 0x04, 0x06, 0x06, 0x01, 0x17, 0x00, 0x00, 0x03, 0x01, 0x04, 0x07,
-    0x03, 0x01, 0x05, 0x06, 0x03, 0x01, 0x05, 0x07, 0x07, 0x06, 0x01, 0x1A,
-    0x05, 0x06, 0x00, 0x00, 0x03, 0x01, 0x06, 0x07, 0x06, 0x09, 0x07, 0x07,
-    0x01, 0x1B, 0x00, 0x00, 0x02, 0x03, 0x05, 0x00, 0x02, 0x0D, 0x05, 0x07,
-    0x00, 0x00, 0x00, 0x00, 0x03, 0x02, 0x03, 0x04, 0x03, 0x02, 0x03, 0x05,
-    0x02, 0x10, 0x05, 0x08, 0x03, 0x0D, 0x00, 0x00, 0x03, 0x02, 0x03, 0x06,
-    0x03, 0x02, 0x03, 0x07, 0x03, 0x02, 0x04, 0x05, 0x03, 0x02, 0x04, 0x06,
-    0x02, 0x17, 0x06, 0x0C, 0x04, 0x08, 0x00, 0x00, 0x03, 0x02, 0x04, 0x07,
-    0x02, 0x18, 0x07, 0x09, 0x04, 0x09, 0x00, 0x00, 0x03, 0x02, 0x05, 0x06,
-    0x03, 0x02, 0x05, 0x07, 0x03, 0x02, 0x06, 0x07, 0x03, 0x03, 0x04, 0x05,
-    0x04, 0x0A, 0x03, 0x11, 0x05, 0x0D, 0x00, 0x00, 0x03, 0x03, 0x04, 0x06,
-    0x03, 0x03, 0x04, 0x07, 0x07, 0x0C, 0x04, 0x0C, 0x03, 0x13, 0x00, 0x00,
-    0x03, 0x03, 0x06, 0x07, 0x07, 0x0D, 0x06, 0x12, 0x03, 0x14, 0x00, 0x00,
-    0x03, 0x04, 0x05, 0x06, 0x03, 0x04, 0x05, 0x07,
-};
-extern const u8 lbl_eu_80668DB0[8] = { 0x05, 0x0F, 0x04, 0x0E, 0x07, 0x0E, 0x00, 0x00 };
-// sdata2 records lbl_eu_80668DB8..lbl_eu_80668DC4 (retail +0x100..+0x10F)
-__declspec(section ".sdata2") static const u8 sdata2blob2[0x10] = {
-    0x03, 0x04, 0x06, 0x07, 0x07, 0x0F, 0x04, 0x0F, 0x06, 0x15, 0x00, 0x00,
-    0x03, 0x05, 0x06, 0x07,
-};
-
-// rodata command-string records lbl_eu_805109D0..lbl_eu_80510AE4 (retail +0x0..+0x11F)
-static const u8 rodatablob[0x120] = {
-    0x01, 0x04, 0x02, 0x03, 0x01, 0x05, 0x02, 0x04, 0x00, 0x00, 0x00, 0x00,
-    0x02, 0x06, 0x01, 0x08, 0x04, 0x01, 0x01, 0x09, 0x02, 0xF9, 0x00, 0x00,
-    0x02, 0x08, 0x05, 0x01, 0x02, 0x09, 0x01, 0x0A, 0x00, 0x00, 0x00, 0x00,
-    0x06, 0x01, 0x02, 0x0A, 0x06, 0x02, 0x02, 0x0B, 0x01, 0x0B, 0x00, 0x00,
-    0x01, 0x0C, 0x07, 0x01, 0x07, 0x02, 0x02, 0x0C, 0x01, 0x0D, 0x00, 0x00,
-    0x04, 0x02, 0x03, 0x03, 0x01, 0x0E, 0x03, 0x04, 0x01, 0x0F, 0x03, 0x05,
-    0x00, 0x00, 0x00, 0x00, 0x01, 0x10, 0x03, 0xFA, 0x05, 0x02, 0x01, 0x11,
-    0x03, 0xF9, 0x05, 0x03, 0x00, 0x00, 0x00, 0x00, 0x06, 0x03, 0x03, 0x08,
-    0x06, 0x04, 0x01, 0x12, 0x06, 0x05, 0x01, 0x0A, 0x03, 0xF7, 0x00, 0x00,
-    0x01, 0x13, 0x03, 0x0A, 0x07, 0x03, 0x01, 0x14, 0x03, 0x09, 0x07, 0x04,
-    0x00, 0x00, 0x00, 0x00, 0x01, 0x15, 0x04, 0x03, 0x01, 0x16, 0x05, 0x04,
-    0x00, 0x00, 0x00, 0x00, 0x01, 0x18, 0x04, 0x03, 0x01, 0x16, 0x07, 0x05,
-    0x00, 0x00, 0x00, 0x00, 0x06, 0x07, 0x05, 0x05, 0x06, 0x08, 0x01, 0x19,
-    0x00, 0x00, 0x00, 0x00, 0x04, 0x05, 0x03, 0x0B, 0x02, 0x0E, 0x04, 0x06,
-    0x02, 0x0F, 0x03, 0x0C, 0x00, 0x00, 0x00, 0x00, 0x06, 0x0A, 0x03, 0x0E,
-    0x02, 0x11, 0x06, 0x0B, 0x02, 0x12, 0x03, 0x0F, 0x00, 0x00, 0x00, 0x00,
-    0x02, 0x13, 0x03, 0x10, 0x07, 0x08, 0x02, 0x14, 0x00, 0x00, 0x00, 0x00,
-    0x02, 0x15, 0x04, 0x07, 0x05, 0x09, 0x02, 0x16, 0x00, 0x00, 0x00, 0x00,
-    0x02, 0x19, 0x05, 0x0A, 0x06, 0x0D, 0x05, 0x0B, 0x00, 0x00, 0x00, 0x00,
-    0x02, 0x1A, 0x05, 0x0C, 0x07, 0x0A, 0x02, 0x1B, 0x00, 0x00, 0x00, 0x00,
-    0x07, 0x0B, 0x06, 0x0E, 0x02, 0x1C, 0x06, 0x0F, 0x02, 0x1D, 0x00, 0x00,
-    0x06, 0x10, 0x04, 0x0B, 0x06, 0x11, 0x03, 0x12, 0x00, 0x00, 0x00, 0x00,
-    0x06, 0x13, 0x04, 0x0D, 0x05, 0x0E, 0x06, 0x14, 0x00, 0x00, 0x00, 0x00,
-    0x06, 0x16, 0x07, 0x10, 0x06, 0x17, 0x05, 0x10, 0x00, 0x00, 0x00, 0x00,
-};
-
-u32 BattleEndSpVoiceSet00[5] = { (u32)&sdata2blob1[0x0], (u32)&sdata2blob1[0x4], (u32)&sdata2blob1[0xC], (u32)&rodatablob[0x0], 0 };
-u32 BattleEndSpVoiceSet01[3] = { (u32)&sdata2blob1[0x14], (u32)&sdata2blob1[0x18], 0 };
-u32 BattleEndSpVoiceSet02[3] = { (u32)&sdata2blob1[0x20], (u32)&sdata2blob1[0x24], 0 };
-u32 BattleEndSpVoiceSet03[3] = { (u32)&sdata2blob1[0x2C], (u32)&rodatablob[0xC], 0 };
-u32 BattleEndSpVoiceSet04[3] = { (u32)&sdata2blob1[0x30], (u32)&rodatablob[0x18], 0 };
-u32 BattleEndSpVoiceSet05[3] = { (u32)&sdata2blob1[0x34], (u32)&rodatablob[0x24], 0 };
-u32 BattleEndSpVoiceSet06[3] = { (u32)&sdata2blob1[0x38], (u32)&rodatablob[0x30], 0 };
-u32 BattleEndSpVoiceSet07[3] = { (u32)&sdata2blob1[0x3C], (u32)&rodatablob[0x3C], 0 };
-u32 BattleEndSpVoiceSet08[3] = { (u32)&sdata2blob1[0x40], (u32)&rodatablob[0x4C], 0 };
-u32 BattleEndSpVoiceSet09[3] = { (u32)&sdata2blob1[0x44], (u32)&rodatablob[0x5C], 0 };
-u32 BattleEndSpVoiceSet10[3] = { (u32)&sdata2blob1[0x48], (u32)&rodatablob[0x6C], 0 };
-u32 BattleEndSpVoiceSet11[3] = { (u32)&sdata2blob1[0x4C], (u32)&rodatablob[0x7C], 0 };
-u32 BattleEndSpVoiceSet12[3] = { (u32)&sdata2blob1[0x50], (u32)&sdata2blob1[0x54], 0 };
-u32 BattleEndSpVoiceSet13[3] = { (u32)&sdata2blob1[0x5C], (u32)&rodatablob[0x88], 0 };
-u32 BattleEndSpVoiceSet14[3] = { (u32)&sdata2blob1[0x60], (u32)&rodatablob[0x94], 0 };
-u32 BattleEndSpVoiceSet15[3] = { (u32)&sdata2blob1[0x64], (u32)&sdata2blob1[0x68], 0 };
-u32 BattleEndSpVoiceSet16[3] = { (u32)&sdata2blob1[0x70], (u32)&sdata2blob1[0x74], 0 };
-u32 BattleEndSpVoiceSet17[3] = { (u32)&sdata2blob1[0x7C], (u32)&sdata2blob1[0x80], 0 };
-u32 BattleEndSpVoiceSet18[3] = { (u32)&sdata2blob1[0x88], (u32)&rodatablob[0xA0], 0 };
-u32 BattleEndSpVoiceSet19[3] = { (u32)&sdata2blob1[0x8C], (u32)&sdata2blob1[0x90], 0 };
-u32 BattleEndSpVoiceSet20[3] = { (u32)&sdata2blob1[0x98], (u32)&rodatablob[0xB0], 0 };
-u32 BattleEndSpVoiceSet21[3] = { (u32)&sdata2blob1[0x9C], (u32)&rodatablob[0xC0], 0 };
-u32 BattleEndSpVoiceSet22[3] = { (u32)&sdata2blob1[0xA0], (u32)&rodatablob[0xCC], 0 };
-u32 BattleEndSpVoiceSet23[3] = { (u32)&sdata2blob1[0xA4], (u32)&sdata2blob1[0xA8], 0 };
-u32 BattleEndSpVoiceSet24[3] = { (u32)&sdata2blob1[0xB0], (u32)&sdata2blob1[0xB4], 0 };
-u32 BattleEndSpVoiceSet25[3] = { (u32)&sdata2blob1[0xBC], (u32)&rodatablob[0xD8], 0 };
-u32 BattleEndSpVoiceSet26[3] = { (u32)&sdata2blob1[0xC0], (u32)&rodatablob[0xE4], 0 };
-u32 BattleEndSpVoiceSet27[3] = { (u32)&sdata2blob1[0xC4], (u32)&rodatablob[0xF0], 0 };
-u32 BattleEndSpVoiceSet28[3] = { (u32)&sdata2blob1[0xC8], (u32)&sdata2blob1[0xCC], 0 };
-u32 BattleEndSpVoiceSet29[3] = { (u32)&sdata2blob1[0xD4], (u32)&rodatablob[0xFC], 0 };
-u32 BattleEndSpVoiceSet30[3] = { (u32)&sdata2blob1[0xD8], (u32)&sdata2blob1[0xDC], 0 };
-u32 BattleEndSpVoiceSet31[3] = { (u32)&sdata2blob1[0xE4], (u32)&sdata2blob1[0xE8], 0 };
-u32 BattleEndSpVoiceSet32[3] = { (u32)&sdata2blob1[0xF0], (u32)&rodatablob[0x108], 0 };
-u32 BattleEndSpVoiceSet33[3] = { (u32)&sdata2blob1[0xF4], (u32)&lbl_eu_80668DB0, 0 };
-u32 BattleEndSpVoiceSet34[3] = { (u32)&sdata2blob2[0x0], (u32)&sdata2blob2[0x4], 0 };
-u32 BattleEndSpVoiceSet35[3] = { (u32)&sdata2blob2[0xC], (u32)&rodatablob[0x114], 0 };
-
-u32 BattleEndSpVoiceCommandList[37] = {
-    (u32)&BattleEndSpVoiceSet00, (u32)&BattleEndSpVoiceSet01, (u32)&BattleEndSpVoiceSet02,
-    (u32)&BattleEndSpVoiceSet03, (u32)&BattleEndSpVoiceSet04, (u32)&BattleEndSpVoiceSet05,
-    (u32)&BattleEndSpVoiceSet06, (u32)&BattleEndSpVoiceSet07, (u32)&BattleEndSpVoiceSet08,
-    (u32)&BattleEndSpVoiceSet09, (u32)&BattleEndSpVoiceSet10, (u32)&BattleEndSpVoiceSet11,
-    (u32)&BattleEndSpVoiceSet12, (u32)&BattleEndSpVoiceSet13, (u32)&BattleEndSpVoiceSet14,
-    (u32)&BattleEndSpVoiceSet15, (u32)&BattleEndSpVoiceSet16, (u32)&BattleEndSpVoiceSet17,
-    (u32)&BattleEndSpVoiceSet18, (u32)&BattleEndSpVoiceSet19, (u32)&BattleEndSpVoiceSet20,
-    (u32)&BattleEndSpVoiceSet21, (u32)&BattleEndSpVoiceSet22, (u32)&BattleEndSpVoiceSet23,
-    (u32)&BattleEndSpVoiceSet24, (u32)&BattleEndSpVoiceSet25, (u32)&BattleEndSpVoiceSet26,
-    (u32)&BattleEndSpVoiceSet27, (u32)&BattleEndSpVoiceSet28, (u32)&BattleEndSpVoiceSet29,
-    (u32)&BattleEndSpVoiceSet30, (u32)&BattleEndSpVoiceSet31, (u32)&BattleEndSpVoiceSet32,
-    (u32)&BattleEndSpVoiceSet33, (u32)&BattleEndSpVoiceSet34, (u32)&BattleEndSpVoiceSet35,
+const char** BattleEndSpVoiceCommandList[] = {
+    BattleEndSpVoiceSet00, BattleEndSpVoiceSet01, BattleEndSpVoiceSet02,
+    BattleEndSpVoiceSet03, BattleEndSpVoiceSet04, BattleEndSpVoiceSet05,
+    BattleEndSpVoiceSet06, BattleEndSpVoiceSet07, BattleEndSpVoiceSet08,
+    BattleEndSpVoiceSet09, BattleEndSpVoiceSet10, BattleEndSpVoiceSet11,
+    BattleEndSpVoiceSet12, BattleEndSpVoiceSet13, BattleEndSpVoiceSet14,
+    BattleEndSpVoiceSet15, BattleEndSpVoiceSet16, BattleEndSpVoiceSet17,
+    BattleEndSpVoiceSet18, BattleEndSpVoiceSet19, BattleEndSpVoiceSet20,
+    BattleEndSpVoiceSet21, BattleEndSpVoiceSet22, BattleEndSpVoiceSet23,
+    BattleEndSpVoiceSet24, BattleEndSpVoiceSet25, BattleEndSpVoiceSet26,
+    BattleEndSpVoiceSet27, BattleEndSpVoiceSet28, BattleEndSpVoiceSet29,
+    BattleEndSpVoiceSet30, BattleEndSpVoiceSet31, BattleEndSpVoiceSet32,
+    BattleEndSpVoiceSet33, BattleEndSpVoiceSet34, BattleEndSpVoiceSet35,
     0,
 };
 
@@ -191,19 +185,19 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 
     // Search the command-list table for an entry that matches the active set.
     // Each table entry E is a NULL-terminated array of pointers:
-    //   E[0]       -> id-byte string (byte 0 = required active count,
+    //   E[0]       -> id record (byte 0 = required active count,
     //                 bytes 1..count = expected voice IDs)
     //   E[1..len]  -> candidate command strings
     //   E[len+1]   -> NULL terminator
     // Assignment-in-condition shares the table load between the NULL test
     // and the body (retail reuses the tested word as the entry pointer).
-    const u32* cmdString = NULL;
-    const u32* work;
-    const u32* entry;
+    const char* cmdString = NULL;
+    const char*** work;
+    const char** entry;
     for (work = BattleEndSpVoiceCommandList;
-         (entry = (const u32*)*work) != NULL;
+         (entry = *work) != NULL;
          work++) {
-        const char* ids = (const char*)entry[0];
+        const char* ids = entry[0];
         if ((s8)ids[0] != count) {
             continue;
         }
@@ -232,16 +226,16 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 
         // Count the command pointers (terminated by a NULL entry).
         // Reload the table entry like retail; walk and pick share that word.
-        const u32* base = (const u32*)*work;
-        const u32* w = base;
+        const char** base = *work;
+        const char** w = base;
         int len = 0;
         while (w[1] != 0) {
             w++;
             len++;
         }
         // Pick a random command string from the entry.
-        const u32* pick = base + ml::math::mtRand(len);
-        cmdString = (const u32*)pick[1];
+        const char** pick = base + ml::math::mtRand(len);
+        cmdString = pick[1];
         break;
     }
 
@@ -249,7 +243,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         return NULL;
     }
     // The shutdown sentinel forces a NULL result when the factory gate is up.
-    if (HpVoice_SeqBelow94() != 0 && cmdString == (const u32*)&lbl_eu_80668DB0) {
+    if (HpVoice_SeqBelow94() != 0 && cmdString == BattleEndSpVoiceShutdownCmd) {
         return NULL;
     }
 

@@ -84,7 +84,7 @@ void CSimpleEveTalkWin::Init() {
         texName = "mf00_com00_btn00_anim00.tpl";
     TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
-        PaneSetTexPaletteByName(mLayout, (const char*)"pic_cursor00", tex);
+        PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
 
     if (mField68 != 0) {
@@ -319,7 +319,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         texName = "mf00_com00_btn00_anim00.tpl";
     TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
-        PaneSetTexPaletteByName(owner->mLayout, (const char*)"pic_cursor00", tex);
+        PaneSetTexPaletteByName(owner->mLayout, "pic_cursor00", tex);
     }
 
     if (owner->mField68 != 0) {

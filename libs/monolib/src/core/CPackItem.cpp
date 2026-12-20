@@ -128,7 +128,7 @@ void CPackItem::update(){
         if(mPackHeader == nullptr) return;
 
         if(mIsAhxAdxFile){
-            if(CWorkSystemPack::isPackLoadIdle((u32)this) == 0) return;
+            if(CWorkSystemPack::isPackLoadIdle(this) == 0) return;
             u32 bufferSize = ((mPackHeader->mFiles + 1) * 2 + 0x11a) & ~3;
             mAhxAdxBuffer = (u8*)mtl::MemManager::allocate_head(CWorkThreadSystem::getWorkMem(), bufferSize, 4);
             ADXF_LoadPartitionNw(mAdxPartitionId, mPkbFilename.c_str(), nullptr, mAhxAdxBuffer);

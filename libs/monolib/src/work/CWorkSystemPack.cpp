@@ -8,57 +8,9 @@
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkSystemPack.hpp"
+#include "monolib/core/CPackItem.hpp"
+#include "monolib/core/CArcItem.hpp"
 #include "monolib/device/CDeviceFileCri.hpp" // canonical DevFile_SubstLangPath C++ decl
-
-// ---------------------------------------------------------------------------
-// CPackItem (monolib/core/CPackItem.hpp): load-state field at 0x78, base name
-// at 0x4, and the member calls used below (isNotLoaded / update / lookupFile /
-// the vtable+8 virtual used by removePackFile). The class is only ever used
-// through pointers in this TU, so no vtable is emitted here.
-// ---------------------------------------------------------------------------
-class CPackItem {
-public:
-    CPackItem(const char* name, int partitionId, int langOverride);
-    virtual ~CPackItem();              // vtable+0
-    virtual bool func_0x4();           // vtable+4
-    virtual bool func_0x8(int flag);   // vtable+8
-    bool isNotLoaded();
-    void update();
-    bool lookupFile(const char* filename, char** outPkbPath, u32* outEntryId,
-                    u32* outIndex, u32* outFileId);
-
-    char mBaseName[32];                // 0x4
-    u8 pad_0x24[0x64 - 0x24];          // 0x24..0x64: vtable + fields above partition id
-    int mAdxPartitionId;               // 0x64
-    u8 pad_0x68[0x78 - 0x68];
-    s32 mLoadState;                    // 0x78 - CPackItem::LoadState
-    u8 pad_0x7C[0x8C - 0x7C];          // 0x7C..0x8C (sizeof(CPackItem) == 0x8C)
-};
-
-// CArcItem (monolib/core/CArcItem.hpp): local mirror exposing only the members
-// this TU uses (load-state field at 0x2C, vtable+8 destroy hook, ctor).
-struct CArcItem {
-    CArcItem(const char* pFilename);
-    virtual ~CArcItem();              // vtable+0
-    virtual bool func_0x4();          // vtable+4
-    virtual bool func_0x8(int flag);  // vtable+8
-    void updateLoadState();
-    bool findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutLength);
-    u8 pad_4[0x2C - 0x4];
-    int unk2C;                        // 0x2C - CArcItem load state (2 = ready)
-};
-
-// Cast-only destroy-hook interface: the retail vtable+8 slot is a destroy
-// hook. Under -RTTI on the FIRST declared virtual lands at +8 (two hidden
-// RTTI slots precede it), so this minimal one-virtual interface reproduces
-// the retail `lwz r12, 8(r12)` dispatch that CPackItem/CArcItem's own
-// {dtor, func_0x4, func_0x8} layout would push to +16.
-struct CPackItemDestroyHook {
-    virtual bool destroy(int flag);    // vtable+8
-};
-struct CArcItemDestroyHook {
-    virtual bool destroy(int flag);    // vtable+8
-};
 
 // Work-system singleton pointer (.sbss).
 // Pack work-memory region handle (.sdata) and pack string table (.rodata).
@@ -200,7 +152,7 @@ extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPk
     node = sentinel->mNext;
     while (node != sentinel) {
         item = node->mItem;
-        bool diff = strcmp(item->mBaseName, pName) != 0;
+        bool diff = strcmp(item->mBaseName.c_str(), pName) != 0;
         if (!diff) {
             return item->lookupFile(pFile, outPkbPath, outEntryId,
                                     outIndex, outFileId);
@@ -240,10 +192,9 @@ s32 findPackFileId(const char* pName, const char* pPath) {
 // folds this small helper into findPackFileId below.
 bool CWorkSystemPack::findPackResource(const char* pName, void* pOut, u32* pFileId) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    u8* head = (u8*)sys->mArcList.mStartNodePtr;
-    u8* first = *(u8**)head;
-    if (first != head) {
-        return ((ArcItemListNode*)first)->mItem->findFileEntry(pName, (void**)pOut, pFileId);
+    ArcItemList::iterator it = sys->mArcList.begin();
+    if (it != sys->mArcList.end()) {
+        return (*it)->findFileEntry(pName, (void**)pOut, pFileId);
     }
     return false;
 }
@@ -253,10 +204,8 @@ bool CWorkSystemPack::findPackResource(const char* pName, void* pOut, u32* pFile
 bool CWorkSystemPack::areArcsReady() {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     if (sys == 0) return false;
-    u8* head = (u8*)sys->mArcList.mStartNodePtr;
-    u8* n = *(u8**)head;
-    for (; n != head; n = *(u8**)n) {
-        if (((ArcItemListNode*)n)->mItem->unk2C != 2) return false;
+    for (ArcItemList::iterator it = sys->mArcList.begin(); it != sys->mArcList.end(); it++) {
+        if ((*it)->unk2C != 2) return false;
     }
     return true;
 }
@@ -301,9 +250,7 @@ bool CWorkSystemPack::wkStandbyLogout() {
     while (node != mPackList.mStartNodePtr) {
         CPackItem* item = node->mItem;
         if (item != 0) {
-            if (item != 0) {
-                ((CPackItemDestroyHook*)item)->destroy(1);
-            }
+            delete item;
             node->mItem = 0;
         }
         node = node->mNext;
@@ -313,9 +260,7 @@ bool CWorkSystemPack::wkStandbyLogout() {
     while (anode != mArcList.mStartNodePtr) {
         CArcItem* aitem = anode->mItem;
         if (aitem != 0) {
-            if (aitem != 0) {
-                ((CArcItemDestroyHook*)aitem)->destroy(1);
-            }
+            delete aitem;
             anode->mItem = 0;
         }
         anode = anode->mNext;
@@ -347,7 +292,7 @@ int hasPackFile(const char* pName) {
     sentinel = sys->mPackList.mStartNodePtr;
     node = sentinel->mNext;
     while (node != sentinel) {
-        bool match = strcmp(node->mItem->mBaseName, pName) == 0;
+        bool match = strcmp(node->mItem->mBaseName.c_str(), pName) == 0;
         if (match) {
             return 1;
         }
@@ -362,12 +307,10 @@ extern "C" void removePackFile(const char* pName) {
     PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
     PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
     while (it != end) {
-        bool neq = strcmp((*it)->mBaseName, pName) != 0;
+        bool neq = strcmp((*it)->mBaseName.c_str(), pName) != 0;
         if (!neq) {
             if ((*it) != 0) {
-                if ((*it) != 0) {
-                    ((CPackItemDestroyHook*)(*it))->destroy(1);
-                }
+                delete *it;
                 (*it) = 0;
             }
             sWorkSystemPackInstance->mPackList.erase(it);
@@ -379,7 +322,7 @@ extern "C" void removePackFile(const char* pName) {
 
 // Returns false if any pack item other than pExcept is currently mid-load
 // (LOAD_STATE_LOADING_AHX_ADX_FILE == 2).
-bool CWorkSystemPack::isPackLoadIdle(int pExcept) {
+bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
     CPackItem* item;
     PackItemListNode* sentinel;
     PackItemListNode* node;
@@ -388,7 +331,7 @@ bool CWorkSystemPack::isPackLoadIdle(int pExcept) {
     node = sentinel->mNext;
     while (node != sentinel) {
         item = node->mItem;
-        if ((u32)item != (u32)pExcept && item->mLoadState == 2) return false;
+        if (item != pExcept && item->mLoadState == 2) return false;
         node = node->mNext;
     }
     return true;

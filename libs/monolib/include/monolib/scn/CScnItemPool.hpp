@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-struct CScnItem;
+class CScnItem;
 class CScnItemPool;
 
 // Canonical C++ declarations for helpers defined in CScnItemPool.cpp.

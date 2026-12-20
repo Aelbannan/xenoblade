@@ -6,7 +6,7 @@
 
 // CDeviceFile helpers (declared here to keep the includes minimal; the
 // retail names are C++ member symbols).
-struct CDeviceFileJob;
+class CDeviceFileJob;
 class CDeviceFile {
 public:
     static void removeFileJob(CDeviceFileJob* pJob);

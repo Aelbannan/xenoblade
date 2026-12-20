@@ -379,7 +379,7 @@ char* CfRes_strcatAppend(char* buffer, const char* suffix);
 // Packed-token formatter (kyoshin/code_800AA008.cpp) - retail C symbol name.
 extern "C" u32 Tok_GetPrefix(const char* str);
 
-struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
+class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 
 // Destroying destructor of the embedded resource storage (defined with C

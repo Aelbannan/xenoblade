@@ -6168,9 +6168,8 @@ compiles byte-exact. Land it together with the unified shake-state type
 ## 2026-12-20 reslist iterators: empty default constructors; gimmick-list walks
 
 - `_reslist_iterator()` / `_reslist_const_iterator()` no longer null `mNode`. Retail
-  `CDeviceFontLayer::CDeviceFontLayer` never stores to +0x1E4 (the replay cursor), and
-  CodeWarrior MSL's list iterators also leave the node uninitialised. Whole-tree measurement
-  showed no other change.
+  `CDeviceFontLayer::CDeviceFontLayer` never stores to +0x1E4 (the replay cursor). The gate
+  passed with CDeviceFontLayer's other 16 ✓ identical.
 - `CDeviceFontLayer::mCurIt` is a `reslist<const LAYER_QUE*>::const_iterator`. replayQueue walks
   the queue with a const_iterator, so the per-case payload reloads come from real source (the
   `volatile` field of the duplicate `CDeviceFontLayerCmdNode` is gone).
@@ -6180,3 +6179,26 @@ compiles byte-exact. Land it together with the unified shake-state type
   base at +0x3E9C): +0x3F34 is `mSubObj98`, +0x3F28 is `unk8C_3`, and +0x4594/8 are `mField6F8[0/1]`.
 - The CtrlRemote `void_ptr` ceiling raise (6 to 8, MC4) is for the zlib `zalloc`/`zfree`
   callbacks, whose `voidpf` signatures come from the real zlib API.
+
+## 2026-12-20 MC10/MC11: CVS_THREAD_BATTLE_END_SP voice tables are per-record arrays
+
+- The three `sdata2blob1`/`sdata2blob2`/`rodatablob` dumps and the `(u32)&blob[off]` sets
+  (110 `ptr_to_int_cast`) are now named records in `const char*` sets. Each record is a
+  `static const char` array: an id record (count, then `count` voice ids, no terminator) and
+  command strings (trigger/param byte pairs plus one 0). Retail `create()` reads the id record as
+  bytes `[0]` and `[1..count]`, so char data in a `const char*` table is the retail-faithful
+  form.
+- Record sizes come from the bytes: count-3 id records are 4 bytes with no NUL, so they cannot be
+  string literals. Commands end in a single 0, because an 8-byte `{..,0,0}` array is 8-aligned
+  and moves the next record. Definition order reproduces the retail .sdata2/.rodata layout.
+- `BattleEndSpVoiceShutdownCmd` (was `lbl_eu_80668DB0`) is global with retail size 8. A 7-byte
+  object left `create` at ≈ reloc drift.
+- MC10 first landed a `const void*` table plus 3 hex-escaped literals, under a
+  `raw_hex_escape_str` allowance. The smell ratchet then failed (`void*` 1 → 37, `hex-esc-str`
+  0 → 3), so MC11 replaced it with the char-array form above.
+- `tools/coop/land/bans.py` `byte_blob`: a `static const` byte array named whole on another line
+  (decaying to a pointer, as in a pointer-table initializer) is now semantic data, like the
+  existing by-subscript exemption. `&blob[off]`, `&blob`, `sizeof(blob)`, `lbl_` names,
+  non-static and section-attributed arrays still count (tests in `test_land_gate.py`). A
+  whole-tree measure of the ledgered tree showed no other unit's `byte_blob` changed. The snapshot
+  was refreshed with the new scanner before MC11.

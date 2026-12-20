@@ -3,9 +3,9 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
 
-struct CEventFile;
-struct CFileHandle;
-struct CScn;
+class CEventFile;
+class CFileHandle;
+class CScn;
 struct LODElemList;
 class CLight;
 

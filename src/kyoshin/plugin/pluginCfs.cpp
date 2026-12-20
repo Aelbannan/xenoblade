@@ -32,7 +32,7 @@
 // at every call. This int-param extern "C" overload resolves instead for
 // integer arguments (approved reloc-name fix, PLAN.md 17.6).
 
-struct UnkClass_805764CC;
+class UnkClass_805764CC;
 
 // ============================================================================
 // External declarations (called functions not declared in included headers)

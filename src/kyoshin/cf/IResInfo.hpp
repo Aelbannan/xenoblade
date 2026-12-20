@@ -5,7 +5,7 @@
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
+class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 struct ResEntry {
     u8 _00[4];

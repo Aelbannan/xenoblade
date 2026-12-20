@@ -9,7 +9,7 @@
 // blocks.
 
 class CScnItemCamera;
-class CPad;
+struct CPad;
 namespace nw4r { namespace math { struct VEC3; } }
 
 // 48-byte / 12-word camera data block copied whole by cfCam_copyBlock48.

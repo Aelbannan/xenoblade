@@ -1018,7 +1018,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
                               item->field_00 >> 20);
         char* s = BdatGetPtrDirect((const void*)table, "comment", v);
-        sprintf((char*)field_2825, (const char*)"%s", s);
+        sprintf((char*)field_2825, "%s", s);
     }
     return (char*)field_2825;
 fail:
@@ -2134,10 +2134,10 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 w1 = ((CItemBoxItem*)obj1)->mWord;
             tbl= (u32)::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct((const void*)tbl, (const char*)"pc_type", (u16)BdatGetItemId(w1 >> 20));
+            u8 c1 = BdatGetU8Direct((const void*)tbl, "pc_type", (u16)BdatGetItemId(w1 >> 20));
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u32 tbl2= (u32)::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct((const void*)tbl2, (const char*)"pc_type", (u16)BdatGetItemId(w2 >> 20));
+            u8 c2 = BdatGetU8Direct((const void*)tbl2, "pc_type", (u16)BdatGetItemId(w2 >> 20));
             if (c1 <= c2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -3327,7 +3327,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 u32 teachState = getPresentRankB(&mPresentWin);
                 if ((u8)teachState == 1) {
                     u32 table= (u32)::cf::CfBdat::spItmCollectListFileData;
-                    if ((BdatGetU8Direct((const void*)table, (const char*)"type",
+                    if ((BdatGetU8Direct((const void*)table, "type",
                                        BdatGetItemId(kind & 0xFFFF) & 0xFFFF) & 0xFF) == 7) {
                         incrementEventCounter(0x87);
                     }
@@ -3337,7 +3337,7 @@ void CItemBoxGrid::func_801CCAF0() {
                     if ((*(u32*)item >> 20) == 0x775) incrementEventCounter(0x8a);
                 } else if ((u8)teachState == 5) {
                     u32 table= (u32)::cf::CfBdat::spItmCollectListFileData;
-                    if ((BdatGetU8Direct((const void*)table, (const char*)"type",
+                    if ((BdatGetU8Direct((const void*)table, "type",
                                        BdatGetItemId(kind & 0xFFFF) & 0xFFFF) & 0xFF) == 2) {
                         incrementEventCounter(0x8b);
                     }
@@ -3346,7 +3346,7 @@ void CItemBoxGrid::func_801CCAF0() {
                     if ((u8)teachState == 1) incrementEventCounter(0x89);
                 } else if ((u8)teachType == 6) {
                     u32 table= (u32)::cf::CfBdat::spItmCollectListFileData;
-                    if ((BdatGetU8Direct((const void*)table, (const char*)"type",
+                    if ((BdatGetU8Direct((const void*)table, "type",
                                        BdatGetItemId(kind & 0xFFFF) & 0xFFFF) & 0xFF) == 5) {
                         incrementEventCounter(0x8d);
                     }
@@ -3407,7 +3407,7 @@ void CItemBoxGrid::func_801CCAF0() {
             }
             if (!(((CItemBoxGridFull*)(sub))->GetCellKind((u16)entry) & 0xFFFF)) return;
             field_58 = 0x12;
-            u32 msg = (u32)BdatTouchStringCell((const char*)"MNU_item", "name", 0xa1);
+            u32 msg = (u32)BdatTouchStringCell("MNU_item", "name", 0xa1);
             mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
             mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
             mSysWin4E8.applyKind(1);
@@ -3474,7 +3474,7 @@ void CItemBoxGrid::func_801CCAF0() {
             mNumSelect.SetTotal(field_529 * ((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry));
             if (sub->GetCellFlag1(entry)) {
                 field_58 = 0x12;
-                u32 msg2 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x17);
+                u32 msg2 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x17);
                 mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                 mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg2), 0);
                 mSysWin4E8.applyKind(1);
@@ -3484,7 +3484,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 void* item2 = ((CItemBoxGridFull*)(sub))->GetCellItemPtr((u16)entry);
                 if (((*(u32*)item2 >> 16) & 0xF) == 2) {
                     field_58 = 0x12;
-                    u32 msg3 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x16);
+                    u32 msg3 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x16);
                     mSysWin4E8.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
                     mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg3), 0);
                     mSysWin4E8.applyKind(1);
@@ -3492,9 +3492,9 @@ void CItemBoxGrid::func_801CCAF0() {
                     mCur07.SetVisible(0);
                 } else {
                     field_58 = 0x15;
-                    u32 msg4 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x13);
-                    u32 msg5 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x14);
-                    u32 msg6 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x15);
+                    u32 msg4 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x13);
+                    u32 msg5 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x14);
+                    u32 msg6 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x15);
                     mSysWin4AC.setKindContent(reinterpret_cast<char*>(msg4), 0);
                     mSysWin4AC.setTwoTextValues(reinterpret_cast<char*>(msg5), reinterpret_cast<char*>(msg6));
                     mSysWin4AC.applyKind(0);
@@ -3508,9 +3508,9 @@ void CItemBoxGrid::func_801CCAF0() {
                     u32 k12 = ((CItemBoxGridFull*)(sub))->GetCellKind((u16)entry);
                     if (IsItemTeachable(k12 & 0xFFFF)) {
                         field_58 = 0x15;
-                        u32 msg7 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x19);
-                        u32 msg8 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x14);
-                        u32 msg9 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x15);
+                        u32 msg7 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x19);
+                        u32 msg8 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x14);
+                        u32 msg9 = (u32)BdatTouchStringCell("MNU_shop", "name", 0x15);
                         mSysWin4AC.setKindContent(reinterpret_cast<char*>(msg7), 0);
                         mSysWin4AC.setTwoTextValues(reinterpret_cast<char*>(msg8), reinterpret_cast<char*>(msg9));
                         mSysWin4AC.applyKind(0);
@@ -3554,7 +3554,7 @@ void CItemBoxGrid::func_801CCAF0() {
                 u32 v1 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(field_52E, 0, field_52A);
                 u32 v2 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue((u16)kind, item, field_52A);
                 if (v1 > v2) return;
-                u16 nVal = BdatGetU16Direct((void*)::cf::CfBdat::spFldNpcListFileData, (const char*)"present", field_52A);
+                u16 nVal = BdatGetU16Direct((void*)::cf::CfBdat::spFldNpcListFileData, "present", field_52A);
                 u32 test = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(nVal, 0, 0);
                 s8 leftover = (s8)count;
                 s32 neg = -((s32)(v2 - v1) < (s32)test);
@@ -3588,7 +3588,7 @@ void CItemBoxGrid::func_801CCAF0() {
             u32 kind = ((CItemBoxGridFull*)(sub))->GetCellKind((u16)(u8)(field_524 + field_525 * 10));
             if (!(kind & 0xFFFF)) return;
             char fmtBuf[0x28];
-            sprintf(fmtBuf, (const char*)"%s", BuildItemNameStr(field_52E));
+            sprintf(fmtBuf, "%s", BuildItemNameStr(field_52E));
             mExchangeWin.ExWin_SetTwoTexts(fmtBuf, (char*)BuildItemNameStr(kind & 0xFFFF));
             mExchangeWin.ExWin_RequestOpen();
             field_528 = 1;
@@ -3880,7 +3880,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         u32 nameIdx = BdatGetU8Direct((const void*)tbl, "pc_type", kindShort & 0xFFFF);
         u32 paramVal = BdatGetU8Direct((const void*)tbl, "get_arts", kindShort & 0xFFFF);
 
-        tbl = BdatGetU8ByTableKey((const char*)"pc_arts", "idx", paramVal & 0xFF);
+        tbl = BdatGetU8ByTableKey("pc_arts", "idx", paramVal & 0xFF);
         char* msg = (char*)BdatTouchStringCell("pc_arts", "name", paramVal & 0xFF);
         char* subMsg = 0;   // optional second dialog line
         u32 showDetail = 0;
@@ -4448,8 +4448,8 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         char buf1[32];
         char buf2[32];
         int tabNum = (u8)i + 1;
-        sprintf(buf1, (const char*)"pic_tbbcon%02d", tabNum);
-        sprintf(buf2, (const char*)"pic_tbbcof%02d", tabNum);
+        sprintf(buf1, "pic_tbbcon%02d", tabNum);
+        sprintf(buf2, "pic_tbbcof%02d", tabNum);
         isCurTab = false;
         bool isOtherTab = false;
         u8 cat = field_62[(u8)i];
@@ -4523,22 +4523,22 @@ void CItemBoxGrid::RebuildGridUI() {
     rows = ((CItemBoxGridFull*)(sub))->CalcGridRowCount();
     if ((u8)rows > 1) {
         void* pane = field_44->GetRootPane();
-        nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName((char*)"nul_pg", 1);
+        nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName("nul_pg", 1);
         setPaneVisible(ret, 1);
         u32 visRows = rows & 0xFF;
         u8 i;
         for (i = 0; i < 10; i++) {
             char buf[32];
-            sprintf(buf, (char*)"pic_pghole%02d", i + 1);
+            sprintf(buf, "pic_pghole%02d", i + 1);
             void* pane2 = field_44->GetRootPane();
             nw4r::lyt::Pane* ret2 = ((nw4r::lyt::Pane*)pane2)->FindPaneByName(buf, 1);
             // visible while i < visRows (borrow trick)
             setPaneVisible(ret2, ((u32)i - visRows) >> 31);
         }
         u8 pageDisp = (u8)(sub->field_2804 + 1);
-        setLayoutTextBoxNumber(field_44, (char*)"txt_pg00", pageDisp);
+        setLayoutTextBoxNumber(field_44, "txt_pg00", pageDisp);
         void* pane3 = field_44->GetRootPane();
-        void* ret3 = ((nw4r::lyt::Pane*)pane3)->FindPaneByName((char*)"pic_pghole_on", 1);
+        void* ret3 = ((nw4r::lyt::Pane*)pane3)->FindPaneByName("pic_pghole_on", 1);
         float v[3];
         v[0] = mPageHoleBasePos.x;
         v[1] = mPageHoleBasePos.y;
@@ -4563,13 +4563,13 @@ void CItemBoxGrid::RebuildGridUI() {
         copyVEC3((u8*)&((nw4r::lyt::Pane*)ret3)->GetTranslate(), v);
     } else {
         void* pane = field_44->GetRootPane();
-        nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName((char*)"nul_pg", 1);
+        nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName("nul_pg", 1);
         setPaneVisible(ret, 0);
     }
     u8 i;
     for (i = 0; i < 3; i++) {
         char buf[32];
-        sprintf(buf, (char*)"pic_hole%02d", i + 1);
+        sprintf(buf, "pic_hole%02d", i + 1);
         void* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName(buf, 1);
         if (ret) {
@@ -4605,16 +4605,16 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     s8 idx = (s8)(field_524 + field_525 * 10);
     if (row == -1) {
         char* val = (char*)GetCatLabelMsg();
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", val, 0);
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(field_44, "txt_name", val, 0);
+        LayoutSetTextBoxFmtValue(field_44, "txt_comment", "", 0);
     } else if (row == -2) {
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", (char*)"", 0);
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(field_44, "txt_name", "", 0);
+        LayoutSetTextBoxFmtValue(field_44, "txt_comment", "", 0);
     } else {
         char* name = (char*)((CItemBoxGridFull*)(sub))->FormatCellName((u16)(u8)idx);
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", name, 0);
+        LayoutSetTextBoxFmtValue(field_44, "txt_name", name, 0);
         char* str = ((CItemBoxGridFull*)(sub))->FormatCellItemName((u16)(u8)idx);
-        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", str, *(u32*)(p + 0x5c));
+        LayoutSetTextBoxFmtValue(field_44, "txt_comment", str, *(u32*)(p + 0x5c));
     }
     u32 qty;
     if (field_527 == 2) {
@@ -4632,8 +4632,8 @@ void CItemBoxGrid::RefreshSelectedCellText() {
             qty = 0;
     }
     char buf[0x30];
-    sprintf(buf, (const char*)"%d%s", qty, (char*)BdatTouchStringCell("MNU_item", "name", 3));
-    LayoutSetTextBoxText(field_44, (char*)"txt_buyvalue02", buf, 0);
+    sprintf(buf, "%d%s", qty, (char*)BdatTouchStringCell("MNU_item", "name", 3));
+    LayoutSetTextBoxText(field_44, "txt_buyvalue02", buf, 0);
     if (mInfo.GetState()) {
         u32 kind2;
         if (field_525 > -1) {
@@ -5020,11 +5020,11 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
     u32 bdat= (u32)::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(kind);
     u16 shortKind = BdatGetItemId(kind);
-    u8 flag = BdatGetU8Direct((const void*)bdat, (const char*)"memory_type", (u16)shortKind);
+    u8 flag = BdatGetU8Direct((const void*)bdat, "memory_type", (u16)shortKind);
     u8 v;
-    u8 charId = BdatGetU8Direct((const void*)bdat, (const char*)"pc_type", (u16)shortKind);
-    u8 unk = BdatGetU8Direct((const void*)bdat, (const char*)"get_arts", (u16)shortKind);
-    v = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx", unk);
+    u8 charId = BdatGetU8Direct((const void*)bdat, "pc_type", (u16)shortKind);
+    u8 unk = BdatGetU8Direct((const void*)bdat, "get_arts", (u16)shortKind);
+    v = BdatGetU8ByTableKey("pc_arts", "idx", unk);
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(charId);
     u8 row = (u8)lookup->getCurrentRowKey();
     cf::CtrlObjectParamArtsState* entry = &lookup->artsRows[row].arts[v];
@@ -5079,25 +5079,25 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     arcRes->Attach(fileBuf, "arc");
     buildLayout(&field_44, arcRes, "mf02_box01_box.brlyt");
     nw4r::lyt::Layout* layout = field_44;
-    bindLayoutAnimTransform(layout, &field_48, arcRes, (char*)"mf02_box01_box_in.brlan");
-    bindLayoutAnimTransform(layout, &field_4C, arcRes, (char*)"mf02_box01_box_in_info.brlan");
-    bindLayoutAnimTransform(layout, &field_50, arcRes, (char*)"mf02_box01_box_slct.brlan");
+    bindLayoutAnimTransform(layout, &field_48, arcRes, "mf02_box01_box_in.brlan");
+    bindLayoutAnimTransform(layout, &field_4C, arcRes, "mf02_box01_box_in_info.brlan");
+    bindLayoutAnimTransform(layout, &field_50, arcRes, "mf02_box01_box_slct.brlan");
     // Pane lookups go through the layout's root pane.
     nw4r::lyt::Pane* paneHost = layout->GetRootPane();
     void* font = CDeviceFont::getFontInfo(1, layout);
     void* fontData = ((IDeviceFontInfo*)font)->getFont();
     ApplyFontToTxtPanes(paneHost, (const nw4r::ut::Font*)((u32)fontData));
     u32 screenW = (u32)getPackedFont();
-    setLayoutTextBoxFont(layout, (char*)"txt_pg00", screenW);
-    setLayoutTextBoxFont(layout, (char*)"txt_pg01", screenW);
+    setLayoutTextBoxFont(layout, "txt_pg00", screenW);
+    setLayoutTextBoxFont(layout, "txt_pg01", screenW);
     u32 screenH = (u32)CUICfManager_getPackedFont9C();
     u8 i;
     for (i = 1; i <= 0x1e; i++) {
         char nameBuf[0x20];
-        sprintf(nameBuf, (const char*)"txt_num%02d", i);
+        sprintf(nameBuf, "txt_num%02d", i);
         setLayoutTextBoxFont(layout, nameBuf, screenH);
     }
-    setLayoutTextBoxFont(layout, (char*)"txt_buyvalue02", screenH);
+    setLayoutTextBoxFont(layout, "txt_buyvalue02", screenH);
     // Initial animation visibility: only the 0x48 transform starts shown.
     (layout)->SetAnimationEnable(field_4C, 0);
     (layout)->SetAnimationEnable(field_50, 0);
@@ -5105,14 +5105,14 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     layout->Animate(0);
     BuildSlotItemLists(0);
     // Bind the tag processor to the message pane.
-    void* tpPane = paneHost->FindPaneByName((char*)"txt_comment", 1);
+    void* tpPane = paneHost->FindPaneByName("txt_comment", 1);
     if (tpPane != NULL) ((nw4r::lyt::TextBox*)tpPane)->SetTagProcessor((nw4r::ut::WideTagProcessor*)field_5C);
     // Window title / caption strings.
     char* msgA = BdatTouchStringCell("MNU_item", "name", 5);
-    LayoutSetTextBoxFmtValue(layout, (char*)"txt_buyvalue01", msgA, 0);
+    LayoutSetTextBoxFmtValue(layout, "txt_buyvalue01", msgA, 0);
     char* msgB = BdatTouchStringCell("MNU_item", "name", 4);
-    LayoutSetTextBoxFmtValue(layout, (char*)"txt_soattit", msgB, 0);
-    LayoutSetTextBoxFmtValue(layout, (char*)"txt_soat01", (char*)"", 0);
+    LayoutSetTextBoxFmtValue(layout, "txt_soattit", msgB, 0);
+    LayoutSetTextBoxFmtValue(layout, "txt_soat01", "", 0);
     // Mode-dependent help texture.
     const char* modeStr = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     u16 msgKey = BdatGetU16ByTableKey("MNU_kyeassign", modeStr, 0x49);
@@ -5120,8 +5120,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     void* sysWin = CUICfManager_getArcResourceAccessor();
     void* texRes = ((nw4r::lyt::ArcResourceAccessor*)sysWin)->GetResource(0x74696D67, (const char*)msgId, 0);
     if (texRes != NULL) {
-        PaneSetTexPaletteByName(layout, (const char*)"pic_soatbtn", (TPLPalette*)texRes);
-        void* pane2 = paneHost->FindPaneByName((char*)"pic_soatbtn", 1);
+        PaneSetTexPaletteByName(layout, "pic_soatbtn", (TPLPalette*)texRes);
+        void* pane2 = paneHost->FindPaneByName("pic_soatbtn", 1);
         if (pane2 != NULL) {
             CibgTexMat* mat = *(CibgTexMat**)((u8*)texRes + 8);
             CibgTexData* tex = *(CibgTexData**)mat->field_00;
@@ -5132,15 +5132,15 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     // Hide the icons that do not apply to this box mode.
     if (field_527 != 1) {
-        nw4r::lyt::Pane* iconPane = paneHost->FindPaneByName((char*)"txt_buyvalue01", 1);
+        nw4r::lyt::Pane* iconPane = paneHost->FindPaneByName("txt_buyvalue01", 1);
         setPaneVisible(iconPane, 0);
         if (field_527 != 2) {
-            nw4r::lyt::Pane* iconPane2 = paneHost->FindPaneByName((char*)"txt_buyvalue02", 1);
+            nw4r::lyt::Pane* iconPane2 = paneHost->FindPaneByName("txt_buyvalue02", 1);
             setPaneVisible(iconPane2, 0);
         }
     }
     // Snapshot the cursor pane's initial translation.
-    void* posPane = paneHost->FindPaneByName((char*)"pic_pghole10", 1);
+    void* posPane = paneHost->FindPaneByName("pic_pghole10", 1);
     copyVEC3(&mPageHoleBasePos, (u8*)&((nw4r::lyt::Pane*)posPane)->GetTranslate());
     // Snapshot both cursor colour states into the global colour tables.
     GXColorS10 colA = PaneMatGetS16QuadByName(layout, "pic_tbbcof01", 0);
@@ -5179,7 +5179,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     initPresentWin(p + 0x468, *(void**)(p + 0x3c));
     mSubMenu.GridSubMenu_InitLayout(field_3C);
     // Group colour snapshot for the grid cells.
-    void* grpPane = paneHost->FindPaneByName((char*)"txt_num01", 1);
+    void* grpPane = paneHost->FindPaneByName("txt_num01", 1);
     if (grpPane != NULL) {
         GXColorS10 gcolA = PaneMatGetS16Quad((nw4r::lyt::Pane*)grpPane, 0);
         CopyVec4s(&itemBoxGrid_shopLabelNeutralTop, &gcolA);
@@ -5193,11 +5193,11 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         itemBoxGrid_shopValueSelectedBottom.a = gBW;
     }
     char* msgD = BdatTouchStringCell("MNU_item", "name", 7);
-    LayoutSetTextBoxFmtValue(layout, (char*)"txt_button00", msgD, 0);
+    LayoutSetTextBoxFmtValue(layout, "txt_button00", msgD, 0);
     if (field_527 != 4) {
-        nw4r::lyt::Pane* iconPane3 = paneHost->FindPaneByName((char*)"nul_button", 1);
+        nw4r::lyt::Pane* iconPane3 = paneHost->FindPaneByName("nul_button", 1);
         setPaneVisible(iconPane3, 0);
-        LayoutSetTextBoxFmtValue(layout, (char*)"txt_button00", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_button00", "", 0);
     }
     // Mode 2 (party members): the first member with the relevant skill gets
     // a highlight fade-in driven by PaneMatSetTevColorsByName with inline colour blocks.
@@ -5219,7 +5219,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             ColPairBlk caCol;
             caCol.lo = 0;
             caCol.hi = (u32)(u16)cA.a << 16;
-            PaneMatSetTevColorsByName(layout, (char*)"txt_buyvalue02", (const GXColorS10*)&caCol, (const GXColorS10*)&cbCol);
+            PaneMatSetTevColorsByName(layout, "txt_buyvalue02", (const GXColorS10*)&caCol, (const GXColorS10*)&cbCol);
             break;
         }
     }

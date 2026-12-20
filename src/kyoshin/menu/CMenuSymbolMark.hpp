@@ -250,7 +250,7 @@ struct ScnObjPositions {
 #include "kyoshin/cf/CfGameManager.hpp" // getPlayer
 
 // Static-file loader (retail CLibStaticData::getStaticFileData).
-class StaticDataHandle;
+struct StaticDataHandle;
 class CLibStaticData {
 public:
     static bool getStaticFileData(const char* path, StaticDataHandle* out,

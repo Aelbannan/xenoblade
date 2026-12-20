@@ -558,7 +558,7 @@ void CfScriptManager::resetScripts() {
 // "cf::CfScript" and its base descriptor are emitted from the real class.
 // --- .sdata (retail 0x18) ---
 __declspec(section ".sdata") __attribute__((used, aligned(8)))
-char* cf::CfScriptManager::spDirPointer = (char*)"/script/jp/";  // name-guess: pointer to the script directory string
+char* cf::CfScriptManager::spDirPointer = "/script/jp/";  // name-guess: pointer to the script directory string
 __declspec(section ".sdata") __attribute__((used))
 
 // (retail sh_size 0x18 over 0x12 content; same tail-fill idiom as

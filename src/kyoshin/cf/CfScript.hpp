@@ -6,7 +6,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
-struct CFileHandle;
+class CFileHandle;
 
 // Retail data labels (.data/.sdata) used by the cf script manager.  Declared
 // at global scope so MWCC keeps the retail names unmangled (no extern "C"

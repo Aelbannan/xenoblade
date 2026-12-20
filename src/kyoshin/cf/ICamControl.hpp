@@ -43,7 +43,7 @@
 
 #include <types.h>
 
-class CPad;
+struct CPad;
 
 namespace cf {
 

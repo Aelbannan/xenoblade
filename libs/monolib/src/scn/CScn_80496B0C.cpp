@@ -19,7 +19,7 @@
 // with the non-const .data definitions below, so it is not pulled in.
 // Host scene item-anim object (TU-local layout view): +0x04 is the scene.
 // Host scene item-anim object (TU-local layout view): +0x04 is the scene.
-struct CScn;
+class CScn;
 struct CScnItemAnim {
     char field_0x0[4];
     CScn* scn;

@@ -10,7 +10,7 @@
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
-struct CFileHandle;
+class CFileHandle;
 class CEventFile;
 struct CModelDispObj;
 class CScnItemAnim;

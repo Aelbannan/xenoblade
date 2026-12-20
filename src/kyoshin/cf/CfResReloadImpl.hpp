@@ -27,7 +27,7 @@ namespace cf { class CfObjectModel; }  // CfModel_ReattachTrg operand
 namespace cf {
 
 // Forward decl (needed by the vtable struct below).
-struct CfResReloadImpl;
+class CfResReloadImpl;
 struct CfResLookupEntry;
 
 // Sub-object at parent +0xC4 (CfObject-derived); the flag words at +0x0C and

@@ -547026,7 +547026,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CWorkSystemPack::isPackLoadIdle(int)",
-      "symbol": "isPackLoadIdle__15CWorkSystemPackFi",
+      "symbol": "isPackLoadIdle__15CWorkSystemPackFP9CPackItem",
       "address": "0x804E23E8",
       "size": "0x54",
       "unit": "monolib/src/work/CWorkSystemPack",

@@ -226,6 +226,11 @@ class BanTests(unittest.TestCase):
             "    return kTag[i];\n"
             "}\n"
             "}\n"
+            # Whole records named in a pointer table (CVS_THREAD_BATTLE_END_SP
+            # voice sets: id record + command strings, read as bytes).
+            "static const char sSet00_Ids[] = { 2, 1, 2 };\n"
+            "static const char sSet00_Cmd1[] = { 1, 1, 2, 1, 0 };\n"
+            "const char* set00[] = { sSet00_Ids, sSet00_Cmd1, 0 };\n"
         )
         self.assertEqual(bans.count(ok)["byte_blob"], 0)
         # Still blobs: never indexed, not static, not const, lbl_ name,
@@ -239,11 +244,15 @@ class BanTests(unittest.TestCase):
             '__declspec(section ".rodata") static const u8 secTbl[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n'
             "static const u8 offBlob[0x20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
             "u32 set0[2] = { (u32)&offBlob[0x0], (u32)& offBlob[0xC] };\n"
+            "static const u8 baseBlob[0x20] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "u32 set1[1] = { (u32)&baseBlob };\n"
+            "static const u8 sizedOnly[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};\n"
+            "int n = sizeof(sizedOnly);\n"
             "int h(int i) {\n"
             "    return extTbl[i] + mutTbl[i] + lbl_eu_80500000[i] + secTbl[i];\n"
             "}\n"
         )
-        self.assertEqual(bans.count(bad)["byte_blob"], 7)
+        self.assertEqual(bans.count(bad)["byte_blob"], 9)
 
     def test_section_identical_parse(self):
         self.assertEqual(section_identical("100 bytes identical (align 8 vs 8) + 0x4 retail link tail padding"), 104)

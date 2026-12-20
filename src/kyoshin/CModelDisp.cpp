@@ -289,10 +289,10 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 }
             }
             h->field_0x04 = initMcaFile(self->mInitParam, (u8*)actor->mcaData,
-                                          (char*)"BBB");
+                                          "BBB");
             h->field_0x08 = initMcaFile(
                 self->mInitParam,
-                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), (char*)"FFF");
+                static_cast<u8*>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()), "FFF");
             reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
             h->actParam.attachAnimObj((CScnItemModel*)h->field_0x00, h->field_0x08, reinterpret_cast<u32>(reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimState()));
             h->actParam.pushAnimNode(h->field_0x04, reinterpret_cast<ActParamStackNode*>(actor->mcaData));

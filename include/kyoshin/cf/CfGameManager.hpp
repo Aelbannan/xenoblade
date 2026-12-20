@@ -9,7 +9,7 @@
 #include "monolib/mpfsys/code_8047BB54.hpp"
 
 template <typename T> class reslist;
-class CPad;
+struct CPad;
 struct CfSpawnRecord;
 struct CItemData;
 struct CItemRec;
@@ -22,7 +22,7 @@ class CfCamEventManager;
 struct CfResBuffer;
 class CtrlWork;
 class CSysWinBuff;
-class Unk80EE4Data;
+struct Unk80EE4Data;
 class UnkClass_800817BC;
 struct Unk87588Data;
 struct Unk81CA0Data;

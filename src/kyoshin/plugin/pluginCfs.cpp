@@ -55,7 +55,6 @@ extern "C" {
     // re-declarations with different types trip MWCC 10197.
 
     void CItem_clearCharSubSlot(int, int, void*);
-    void CItemData_initFromFamily(void*, int, int);
     void CItem_reCount(void*);
     void updateReloadFloat(int);
     void seedReloadTmr(int);
@@ -1325,11 +1324,10 @@ int equipItem(VMThread* vmThread) {
             else if (slot == 5) type = 2;
 
             if (1 <= charId && charId <= 11) {
-                void* invSlot = CItemBlock_getKindSlot(type, charId, 0);
+                CItemData* invSlot = static_cast<CItemData*>(CItemBlock_getKindSlot(type, charId, 0));
                 if (itemId == 0) {
                     // Empty equip: refresh the inventory entry's item view
-                    CItem_initItemImplInstances((CItemData*)invSlot)
-                        ->clear((CItemData*)invSlot);
+                    CItem_initItemImplInstances(invSlot)->clear(invSlot);
                 } else {
                     CItemData_initFromFamily(invSlot, itemId & 0xFFFF, 1);
                 }
@@ -1393,10 +1391,10 @@ int equipWeapon(VMThread* pThread) {
 
         if (charId >= 1 && charId <= 11) {
             int syncId;
-            void* invSlot = CItemBlock_getKindSlot(2, charId, 0);
+            CItemData* invSlot = static_cast<CItemData*>(CItemBlock_getKindSlot(2, charId, 0));
             if (weaponId == 0) {
                 // Empty equip: refresh the inventory entry's item view (discarded)
-                CItem_initItemImplInstances((CItemData*)invSlot)->clear((CItemData*)invSlot);
+                CItem_initItemImplInstances(invSlot)->clear(invSlot);
             } else {
                 CItemData_initFromFamily(invSlot, weaponId & 0xFFFF, 1);
                 CItem_reCount(invSlot);

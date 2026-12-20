@@ -66,3 +66,6 @@ public:
         MAP_SELECT_SC_STATE_DONE = 7
     };
 }; // size: 0x3410
+
+// Map-select (SC) singleton factory, queued by CUICfManager_queueWorldMapMenu.
+CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg);

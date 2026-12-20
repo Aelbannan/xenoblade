@@ -28,7 +28,7 @@ class CQstLogInfo;
 
 // Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
 // these manglings).
-extern u32 gQuestBdatTables[];  // quest-name table (split1 .rodata)
+extern void* gQuestBdatTables[0x1C];  // per-table quest Bdat pointers (CfBdat.cpp)
 // Pane helpers (retail unmangled).
 
 // BDAT text / name helpers (retail unmangled).

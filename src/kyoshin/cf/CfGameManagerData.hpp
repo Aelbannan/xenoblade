@@ -17,6 +17,13 @@ struct CVec3;
 extern CScn* gmScene;
 extern u32 gmGameFlags;
 
+// Tests gmGameFlags through a const view; a const-qualified load is never
+// CSE'd with plain reads of the word, so callers keep retail's separate load.
+inline bool gmTestGameFlags(u32 mask) {
+    const u32& flags = gmGameFlags;
+    return (flags & mask) != 0;
+}
+
 // CfGameManager mode-flag word (.sbss; sda21 access).
 extern u32 gmPauseFlags;
 

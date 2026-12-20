@@ -159,7 +159,7 @@ void CMenuFade::cbRenderBefore(CScn*) {
 // Factory: build and register the single fade menu under `parent`. When one is
 // already running, retarget it to fade out (recomputing the fade-out step) and
 // return NULL.
-extern "C" CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
+CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != NULL) {
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();

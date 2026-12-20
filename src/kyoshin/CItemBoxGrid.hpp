@@ -352,7 +352,7 @@ public:
     void UpdateCursors();
     void func_801D0BD8();
     void UnequipPartyItem(int kind, int id);
-    void DispatchItemEvt(void* item, int eventType);
+    void DispatchItemEvt(void* item, int count);
     u32 GetCatLabelMsg();
     u32 IsItemTeachable(u32 kind);
     void ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt);
@@ -421,8 +421,6 @@ public:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
-// pointer-arg form, matching every call site here directly - no cast needed.
-extern "C" void CItemData_initFromFamily(void*, u32);
 void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
 extern "C" void CItemBlock_setFlag120EC(u8, u32);

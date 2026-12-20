@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
@@ -165,7 +166,7 @@ extern u32 gQuestWindowRefCount;
 
 // Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to
 // BdatGetU8Direct (closeQuestWindow).
-extern u32 gQuestBdatTables[];
+extern void* gQuestBdatTables[0x1C];  // per-table quest Bdat pointers (CfBdat.cpp)
 
 // Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to getFP
 // (onQuestFileEvent stores the file pointer at +0xD0).
@@ -253,8 +254,6 @@ void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
-int UIWin_CreateCol6Check();
-void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);
 
 void CItemBlock_setCount(s32 value);
 

@@ -156,7 +156,7 @@ CMenuMapSelectSC* CMenuMapSelectSC::sInstance;
 // Create the world-map (SC) singleton: returns 0 when it already exists,
 // otherwise allocates the object (0x3410 bytes), constructs it in place, stores
 // the singleton and registers it as a CProcess child of `parent`.
-extern "C" CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) {
+CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) {
     if (CMenuMapSelectSC::sInstance != 0) {
         return 0;
     }

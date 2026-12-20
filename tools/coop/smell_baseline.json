@@ -2075,7 +2075,7 @@
   "src/kyoshin/CCol6Invite.hpp": {},
   "src/kyoshin/CCol6System.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 5,
+   "c_style_ptr_cast": 6,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "pre_include_define": 2,
@@ -2085,13 +2085,13 @@
    "void_ptr": 1
   },
   "src/kyoshin/CCol6System.hpp": {
-   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_decl": 12,
    "void_ptr": 3
   },
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "c_style_prim_ptr_cast": 18,
-   "c_style_ptr_cast": 9,
+   "c_style_ptr_cast": 10,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 3,
@@ -2101,7 +2101,7 @@
    "void_ptr": 9
   },
   "src/kyoshin/CCollepedia.hpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 5,
    "self_params": 10,
    "void_ptr": 5
   },
@@ -2182,7 +2182,7 @@
   },
   "src/kyoshin/CItemBoxGrid.cpp": {
    "c_style_prim_ptr_cast": 133,
-   "c_style_ptr_cast": 224,
+   "c_style_ptr_cast": 225,
    "deref_arith": 5,
    "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 5,
@@ -2193,7 +2193,7 @@
    "void_ptr": 87
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
-   "extern_c_nonlbl_decl": 25,
+   "extern_c_nonlbl_decl": 24,
    "void_ptr": 16
   },
   "src/kyoshin/CItemBoxGridSubMenu.cpp": {
@@ -2441,7 +2441,7 @@
   },
   "src/kyoshin/CQstLogInfo.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "src/kyoshin/CQstLogList.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -2454,7 +2454,8 @@
    "void_ptr": 2
   },
   "src/kyoshin/CQstLogList.hpp": {
-   "extern_c_nonlbl_decl": 1
+   "extern_c_nonlbl_decl": 1,
+   "void_ptr": 1
   },
   "src/kyoshin/CQuestWindow.cpp": {
    "c_style_prim_ptr_cast": 10,
@@ -2464,11 +2465,11 @@
    "ptr_to_int_cast": 3,
    "reinterpret_cast": 4,
    "self_params": 3,
-   "void_ptr": 2
+   "void_ptr": 3
   },
   "src/kyoshin/CQuestWindow.hpp": {
-   "extern_c_nonlbl_decl": 17,
-   "void_ptr": 2
+   "extern_c_nonlbl_decl": 15,
+   "void_ptr": 3
   },
   "src/kyoshin/CQuestWindowApi.hpp": {},
   "src/kyoshin/CQuestWindow_Pane.hpp": {},
@@ -2728,20 +2729,19 @@
    "void_ptr": 9
   },
   "src/kyoshin/CUICfManager.cpp": {
-   "c_style_prim_ptr_cast": 29,
-   "c_style_ptr_cast": 192,
-   "extern_c_nonlbl_decl": 20,
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 14,
+   "extern_c_nonlbl_decl": 14,
    "extern_c_nonlbl_def": 25,
-   "goto_count": 199,
+   "goto_count": 40,
    "pre_include_define": 1,
-   "pseudo_member": 2,
-   "ptr_arith": 11,
-   "ptr_to_int_cast": 18,
-   "reinterpret_cast": 72,
-   "void_ptr": 10
+   "ptr_arith": 2,
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 5,
+   "void_ptr": 1
   },
   "src/kyoshin/CUICfManager.hpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 9,
    "hand_libc_extern": 1,
    "void_ptr": 6
   },
@@ -2923,7 +2923,7 @@
    "c_style_prim_ptr_cast": 36,
    "c_style_ptr_cast": 112,
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 32,
+   "extern_c_nonlbl_def": 31,
    "extern_cpp_decl": 1,
    "goto_count": 7,
    "pseudo_member": 10,
@@ -4225,7 +4225,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 9,
    "rn_params": 1,
    "self_params": 7,
    "void_ptr": 6
@@ -4745,7 +4745,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuCollepedia.cpp": {
-   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "self_params": 1
   },
@@ -4770,7 +4769,6 @@
    "void_ptr": 5
   },
   "src/kyoshin/menu/CMenuFade.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2
   },
   "src/kyoshin/menu/CMenuFade.hpp": {},
@@ -4797,7 +4795,9 @@
    "pre_include_define": 1,
    "reinterpret_cast": 3
   },
-  "src/kyoshin/menu/CMenuGetItem.hpp": {},
+  "src/kyoshin/menu/CMenuGetItem.hpp": {
+   "extern_c_nonlbl_decl": 3
+  },
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 51,
@@ -4881,7 +4881,6 @@
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "reinterpret_cast": 4
   },
@@ -4953,7 +4952,7 @@
   "src/kyoshin/menu/CMenuQuestLog.cpp": {
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuQuestLog.hpp": {
@@ -5192,12 +5191,12 @@
   },
   "src/kyoshin/plugin/pluginCfs.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 8,
-   "extern_c_nonlbl_decl": 21,
+   "c_style_ptr_cast": 4,
+   "extern_c_nonlbl_decl": 20,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "ptr_to_int_cast": 2,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "src/kyoshin/plugin/pluginCfs.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -6683,6 +6682,70 @@
    "to": 8,
    "date": "2026-12-20",
    "reason": "CtrlRemote_AllocZeroed/FreeBuffer are zlib zalloc/zfree callbacks; the real zlib 1.2.3 signatures take voidpf opaque (and return/free voidpf), replacing fake CtrlRemote*/u8* params and the UnkClass_80460C34Ctx overlay with a real z_stream"
+  },
+  {
+   "tu": "src/kyoshin/CCol6System.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 5,
+   "to": 6,
+   "date": "2026-12-20",
+   "reason": "CItemData_initFromFamily now has one canonical C++ declaration matching its CItem.cpp definition (CItemData*, u32, u32) instead of per-TU void*/u16/2-arg variants; this caller holds the record as CItemExt*/void* (duplicate item-record view, fold pending), so the one conversion moved from a lying prototype to the call site"
+  },
+  {
+   "tu": "src/kyoshin/CCollepedia.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 9,
+   "to": 10,
+   "date": "2026-12-20",
+   "reason": "CItemData_initFromFamily now has one canonical C++ declaration matching its CItem.cpp definition (CItemData*, u32, u32) instead of per-TU void*/u16/2-arg variants; this caller holds the record as CItemExt*/void* (duplicate item-record view, fold pending), so the one conversion moved from a lying prototype to the call site"
+  },
+  {
+   "tu": "src/kyoshin/CItemBoxGrid.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 224,
+   "to": 225,
+   "date": "2026-12-20",
+   "reason": "CItemData_initFromFamily now has one canonical C++ declaration matching its CItem.cpp definition (CItemData*, u32, u32) instead of per-TU void*/u16/2-arg variants; this caller holds the record as CItemExt*/void* (duplicate item-record view, fold pending), so the one conversion moved from a lying prototype to the call site; DispatchItemEvt's int param is the stack count (retail forwards r5 unchanged)"
+  },
+  {
+   "tu": "src/kyoshin/CQstLogInfo.hpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-20",
+   "reason": "gQuestBdatTables is declared as the pointer table it is (void*, as defined in CfBdat.cpp) instead of u32 + casts at the use sites; the single canonical declaration in CfBdat.hpp is blocked while code_80228DE4.cpp (pending edits by another session) still reads it as u32 via CMenuQstCnt.hpp"
+  },
+  {
+   "tu": "src/kyoshin/CQstLogList.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-20",
+   "reason": "gQuestBdatTables is declared as the pointer table it is (void*, as defined in CfBdat.cpp) instead of u32 + casts at the use sites; the single canonical declaration in CfBdat.hpp is blocked while code_80228DE4.cpp (pending edits by another session) still reads it as u32 via CMenuQstCnt.hpp"
+  },
+  {
+   "tu": "src/kyoshin/CQuestWindow.hpp",
+   "metric": "void_ptr",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-20",
+   "reason": "gQuestBdatTables is declared as the pointer table it is (void*, as defined in CfBdat.cpp) instead of u32 + casts at the use sites; the single canonical declaration in CfBdat.hpp is blocked while code_80228DE4.cpp (pending edits by another session) still reads it as u32 via CMenuQstCnt.hpp"
+  },
+  {
+   "tu": "src/kyoshin/CQuestWindow.cpp",
+   "metric": "void_ptr",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-20",
+   "reason": "gQuestBdatTables is declared as the pointer table it is (void*, as defined in CfBdat.cpp) instead of u32 + casts at the use sites; the single canonical declaration in CfBdat.hpp is blocked while code_80228DE4.cpp (pending edits by another session) still reads it as u32 via CMenuQstCnt.hpp; refreshQuestContent keeps the row as const void* (Bdat getters take const void*) instead of u32 + 8 casts"
+  },
+  {
+   "tu": "src/kyoshin/menu/CMenuGetItem.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-20",
+   "reason": "CMenuGetItem_CreateSingle/Variant/Multi declarations moved from a local extern \"C\" block in CUICfManager.cpp into the owner header (typed CMenuGetItem* returns); the definitions in CMenuGetItem.cpp (pending edits by another session) keep C linkage until that file can take the C++-linkage rename done for the other menu factories (CU6)"
   }
  ]
 }

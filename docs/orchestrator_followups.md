@@ -6392,3 +6392,30 @@ compiles byte-exact. Land it together with the unified shake-state type
   - Fog colour components are `/ 255.0f`, not hand-written u32→double conversions.
   - The `sqrt` calls are `(f32)sqrt(x)`, which gives `bl sqrt; frsp` and keeps the literals single precision.
 - The CfResInstance +0x80/+0xBC/+0xF8/+0x134 anchors are typed `UnkRes866A0` (each 0x30 bytes, inside its 0x3C slot). The getters return the member address with no cast.
+- CUICfManager menu queues: each `CUICfManager_queue*Menu` is `spInstance` null check → gates →
+  factory → `reslist<IUICf*>& queue = spInstance->mEventQueue; queue.insert(queue.end(), menu)`.
+  - Retail's stack slot for the created menu is the converted `IUICf*` temporary bound to
+    `insert(iterator, const T&)`. The factories return derived pointers, so by-value `push_back`
+    can't reproduce it.
+  - Move's flag ladder calls these helpers. KeyAssign/SymbolMark/BattleMode/LvUp are reconstructed
+    dead-stripped helpers that get auto-inlined (`-inline auto -ipa file`).
+  - Flag reads go through the `getFlags() const` accessor. Wii CSE never merges a const-qualified
+    load with plain loads, so each `mFlags &= ~bit` reloads as in retail.
+  - The `gmGameFlags` tests use `gmTestGameFlags(mask)` (CfGameManagerData.hpp, const view) for
+    retail's two separate loads.
+  - The tail is natural reslist iterator loops; the compiler does the 8x unroll of the erase loop.
+  OPEN: the unrolled erase schedule (retail does not hoist the `pending[k+1]` loads over the node
+  stores).
+- Menu factories with fabricated flat names now have C++ linkage (mangled symbols) and one header
+  declaration each: createQuestLogMenu, createFadeMenu, MapSelectSCCreate,
+  CollepediaCreateSingleton, UIWin_CreateItemMulti, CItemData_initFromFamily.
+  - `CItemData_initFromFamily(CItemData*, u32 family, u32 count)`: CItemBoxGrid::DispatchItemEvt
+    forwards its int param as the count (retail leaves r5 untouched), so the 2-arg prototype was
+    wrong.
+  OPEN (reviewed ceiling raises 2026-12-20):
+  - CMenuGetItem_Create* stay extern "C" until CMenuGetItem.cpp (another session's pending edits)
+    can take the rename.
+  - `gQuestBdatTables` gets one `BdatFileData*` declaration in CfBdat.hpp once code_80228DE4.cpp
+    stops reading it as u32.
+  - CItemExt/CItemData are duplicate item-record views. Folding them removes the `(CItemData*)`
+    casts at the CItemData_initFromFamily call sites.

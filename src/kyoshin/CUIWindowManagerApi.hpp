@@ -8,6 +8,11 @@
 // whose include closure cannot take the full owner header include this
 // instead; the declaration here is identical to the owner copy.
 
+class IUIWindow;
+
+// Item-multi window factory (CUIWindowManager.cpp); the 9th argument is a byte flag.
+IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u8);
+
 // Item-availability query row (0x2A bytes), indexed by arg1 in CFlagBuffer::queryItemAvail.
 struct CItemQueryRow {
     CItemQueryRow() { memset(this, 0, sizeof(CItemQueryRow)); }

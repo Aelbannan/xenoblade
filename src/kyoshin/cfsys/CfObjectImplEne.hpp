@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -48,7 +49,6 @@ struct CEffectInst {
 };
 
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
-void UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32 a8, u32 a9);
 }
 void* CfRes_getInstPtr224();
 void CfObjectMove_setRegionAttached(void* obj, int flag);

@@ -126,7 +126,7 @@ void CMenuCollepedia::cbRenderBefore(CScn*) {
 // Factory: refuse if an instance already exists, otherwise construct it in the
 // work memory, record it as the singleton, register it under `registParent`
 // and return the stored instance.
-extern "C" CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene) {
+CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene) {
     if (spCollepediaInstance != nullptr) {
         return nullptr;
     }

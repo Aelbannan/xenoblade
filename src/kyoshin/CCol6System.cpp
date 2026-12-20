@@ -1704,7 +1704,7 @@ void CCol6System::SyncBoxSlot_0EE4(s32 arg) {
                 CItem_initItemImplInstances((CItemData*)item);
             inst->clear((CItemData*)item);
         } else {
-            CItemData_initFromFamily(item, id2, (u32)(count - v));
+            CItemData_initFromFamily((CItemData*)item, id2, (u32)(count - v));
         }
     }
 }

@@ -4970,13 +4970,13 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
 }
 
 // Handle item event dispatch.
-void CItemBoxGrid::DispatchItemEvt(void* item, int eventType) {
+void CItemBoxGrid::DispatchItemEvt(void* item, int count) {
     if (!item) return;
-    if (eventType < 1) {
+    if (count < 1) {
         CItem_initItemImplInstances((CItemData*)item)->clear((CItemData*)item);
     } else {
         u32 w = ((CItemBoxItem*)item)->mWord;
-        CItemData_initFromFamily(item, w >> 20);
+        CItemData_initFromFamily((CItemData*)item, w >> 20, count);
     }
 }
 

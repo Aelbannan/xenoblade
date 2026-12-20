@@ -599,6 +599,8 @@ typedef cf::ItemImpl CItemImpl;
 // Canonical declaration from the definition in kyoshin/cf/CItem.cpp; this
 // unity header reaches it without pulling in all of CItem.hpp.
 CItemImpl* CItem_initItemImplInstances(CItemData* gmObj);
+// (Re)initialize an item record from its family with a stack count (CItem.cpp).
+void CItemData_initFromFamily(CItemData* rec, u32 family, u32 count);
 extern "C" void func_8009DB28(void* data, u32 index);
 extern "C" void func_8009D790_full(void* data, u32 index);
 extern "C" void func_80141D48(void* dst, void* src, u8 value);

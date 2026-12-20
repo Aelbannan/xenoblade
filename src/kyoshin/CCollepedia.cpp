@@ -498,7 +498,7 @@ void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
         CItemImpl* itemInst = CItem_initItemImplInstances((CItemData*)res);
         itemInst->clear((CItemData*)res);
     } else {
-        CItemData_initFromFamily((void*)res, itemId, remaining);
+        CItemData_initFromFamily((CItemData*)res, itemId, remaining);
     }
 
     clpUpdateProg(self_);

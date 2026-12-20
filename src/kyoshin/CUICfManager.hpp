@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/IFlagEvent.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work.hpp"
 #include "monolib/util/reslist.hpp"
@@ -82,7 +83,6 @@ bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2);
-extern "C" IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u8);
 IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
 IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
@@ -224,6 +224,7 @@ public:
     int isWorldMapBusy();
 
     void setTimeout30() { unk120 = 30; }
+    u16 getFlags() const { return mFlags; }
     void setFlagState(bool value) {
         if (value) {
             mMarkFlag = 1;
@@ -241,15 +242,6 @@ public:
     nw4r::ut::PackedFont* getPackedFont60() { return &mPackedFont60; }
     nw4r::ut::PackedFont* getPackedFont9C() { return &mPackedFont9C; }
     nw4r::ut::PackedFont* getPackedFontD8() { return &mPackedFontD8; }
-    int prepareMenus() {
-        if (mArcResourceAccessor == 0) {
-            mFlags |= 0x4;
-            return 0;
-        }
-        mFlags &= 0xfffb;
-        mFlags |= 0x8 | 0x10 | 0x20 | 0x40 | 0x80;
-        return 0;
-    }
 
 private:
     friend int CUICfManager_prepareMenus();
@@ -278,29 +270,51 @@ public:
 }; // size = 0xC94
 
 // Canonical C++ declarations for this unit's exported free functions.
-u32 CUICfManager_queueQuestLogMenu(u32 arg);
-u32 CUICfManager_queueBaseMenuItem();
-u32 CUICfManager_queueFactoryMenu(u32 param, f32 value);
-u32 CUICfManager_queueShopBuyMenu(u32 param);
-u32 CUICfManager_queueShopSellMenu();
-u32 CUICfManager_queuePTStateMenu();
+class CMenuArtsSet;
+class CMenuCollepedia;
+class CMenuGCItem;
+class CMenuGameClear;
+class CMenuGetItem;
+class CMenuItem;
+class CMenuKizunaTalkList;
+class CMenuKizunagram;
+class CMenuMakeCrystal;
+class CMenuMapSelect;
+class CMenuMapSelectSC;
+class CMenuOption;
+class CMenuPTState;
+class CMenuPassiveSkill;
+class CMenuPause;
+class CMenuPlayAward;
+class CMenuQuestLog;
+class CMenuSave;
+class CMenuShopBuy;
+class CMenuShopSell;
+class CMenuTutorialList;
+class CMenuZeal;
+CMenuQuestLog* CUICfManager_queueQuestLogMenu(u32 arg);
+CMenuItem* CUICfManager_queueBaseMenuItem();
+CMenuZeal* CUICfManager_queueFactoryMenu(u32 param, f32 value);
+CMenuShopBuy* CUICfManager_queueShopBuyMenu(u32 param);
+CMenuShopSell* CUICfManager_queueShopSellMenu();
+CMenuPTState* CUICfManager_queuePTStateMenu();
 extern "C" void CUICfManager_setTimeout30();
-u32 CUICfManager_queueMakeCrystalMenu();
-u32 CUICfManager_queueArtsSetMenu();
-u32 CUICfManager_queueMapSelectMenu();
-u32 CUICfManager_queueWorldMapMenu();
-u32 CUICfManager_queuePauseMenu();
-u32 CUICfManager_queueCollepediaMenu();
-u32 CUICfManager_queueKizunagramMenu(u32 arg);
-u32 CUICfManager_queuePassiveSkillMenu();
-u32 CUICfManager_queuePlayAwardMenu();
-u32 CUICfManager_queueKizunaTalkMenu();
-u32 CUICfManager_queueSaveMenu(u32 arg0, u32 arg1);
-u32 CUICfManager_queueGCItemMenu(u32 arg);
-u32 CUICfManager_queueOptionMenu(u32 arg);
-u32 CUICfManager_queueTutorialListMenu(u32 arg);
-u32 CUICfManager_queueGameClearMenu();
-u32 CUICfManager_queueGetItemMenuNarrowed(u32 arg);
-u32 CUICfManager_queueGetItemMenuById(u32 arg);
-u32 CUICfManager_queueMultiGetItemMenu(u32 arg);
+CMenuMakeCrystal* CUICfManager_queueMakeCrystalMenu();
+CMenuArtsSet* CUICfManager_queueArtsSetMenu();
+CMenuMapSelect* CUICfManager_queueMapSelectMenu();
+CMenuMapSelectSC* CUICfManager_queueWorldMapMenu();
+CMenuPause* CUICfManager_queuePauseMenu();
+CMenuCollepedia* CUICfManager_queueCollepediaMenu();
+CMenuKizunagram* CUICfManager_queueKizunagramMenu(u32 arg);
+CMenuPassiveSkill* CUICfManager_queuePassiveSkillMenu();
+CMenuPlayAward* CUICfManager_queuePlayAwardMenu();
+CMenuKizunaTalkList* CUICfManager_queueKizunaTalkMenu();
+CMenuSave* CUICfManager_queueSaveMenu(u32 arg0, u32 arg1);
+CMenuGCItem* CUICfManager_queueGCItemMenu(u32 arg);
+CMenuOption* CUICfManager_queueOptionMenu(u32 arg);
+CMenuTutorialList* CUICfManager_queueTutorialListMenu(u32 arg);
+CMenuGameClear* CUICfManager_queueGameClearMenu();
+CMenuGetItem* CUICfManager_queueGetItemMenuNarrowed(u32 arg);
+CMenuGetItem* CUICfManager_queueGetItemMenuById(u32 arg);
+CMenuGetItem* CUICfManager_queueMultiGetItemMenu(u32 arg);
 int CUICfManager_tryResetSlots();

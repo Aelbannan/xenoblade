@@ -164,7 +164,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
 // ---------------------------------------------------------------------------
 // CProcess::Regist is declared in monolib/work/CProcess.hpp.
 
-extern "C" CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2) {
+CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2) {
     if (spQuestLogMenuInstance[0] != 0) {
         return 0;
     }

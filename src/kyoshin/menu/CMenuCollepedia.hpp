@@ -58,7 +58,11 @@ public:
         COLLEPEDIA_STATE_MARK_CLOSING = 3,
         COLLEPEDIA_STATE_CLOSED = 4
     };
+
 };
+
+// Singleton factory (us-8013C8F0 region): NULL when an instance already exists.
+CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 

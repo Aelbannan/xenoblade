@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <types.h>
@@ -195,13 +196,11 @@ void clpSetPageVis(CCollepedia* self);
 u32 GetItemMulti_IsActiveFlag();
 extern "C" u32 CItem_sumFamilyByte6(u16);
 extern "C" const double lbl_eu_80668818;
-extern "C" void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);
 extern "C" char* gpClpCollectMsgTable;
 extern "C" void* gpClpItemMsgTable;
 extern "C" u32 CtrlObjectParam_GetStateBitFlag(u16);
 // CCur per-frame update
 
-extern "C" void CItemData_initFromFamily(void*, u16, u32);
 
 #include "kyoshin/KyoshinHeap.hpp"
 

@@ -1485,7 +1485,7 @@ extern "C" u32 CItem_sumFamilyByte6(u32 family) {
 // via CItem_resolveFamilyBdat, clear a kind-sized record, pack the family/kind/row
 // ids into the record word, restore the u16 at +0x04, then dispatch on the
 // kind to set the +0x06 count byte and refresh the category impl state.
-extern "C" void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u32 a, u32 b) {
+void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u32 a, u32 b) {
     u16 kind;
     u16 row;
     CItem_resolveFamilyBdat(a, &kind, &row);

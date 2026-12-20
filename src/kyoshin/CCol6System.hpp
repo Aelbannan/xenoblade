@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CUIWindowManagerApi.hpp"
 
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -171,11 +172,9 @@ extern "C" {
 // CCur.cpp
 
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
-void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);     // CUICfManager.cpp
 
 void CItemBlock_setCount(s32);                                             // CItemBoxInfo.cpp
 u32 CItem_sumFamilyByte6(u16);                                              // CItemBoxInfo.cpp
-void CItemData_initFromFamily(void*, u16, u32);                                 // CItemBoxInfo.cpp
 // CItem_initItemImplInstances is declared extern "C" by
 // include/kyoshin/cf/CfGameManager.hpp (pulled in via harness_catalog); a
 // local redeclaration here would mangle and trip MWCC 10197.

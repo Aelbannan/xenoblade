@@ -420,7 +420,7 @@ struct UnkKizunaAccBA38 {
 
 
 extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
-extern "C" void copyVEC2(void*, const void*);
+extern "C" void copyVEC2(float* dst, const float* src);
 extern "C" void copyVEC3(void* dst, const void* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* obj, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);

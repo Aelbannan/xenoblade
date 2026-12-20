@@ -71,3 +71,8 @@ public:
     /* 0x2AF */ u8 mField_2AF;             // single/variant: 1
     /* 0x2B0 */ u16 mField_2B0;
 }; // size: 0x2B4
+
+// Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
+extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg);
+extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg);
+extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);

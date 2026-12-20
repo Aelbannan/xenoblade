@@ -123,3 +123,6 @@ extern u32 gmPauseFlags;
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
 // Frame counter post-increment helper (code_80135FDC.cpp).
+
+// Quest-log menu factory (us-8011d7bc), queued by CUICfManager_queueQuestLogMenu.
+CMenuQuestLog* createQuestLogMenu(CProcess* owner, CProcess* parent, u32 arg2);

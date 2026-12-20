@@ -141,4 +141,4 @@ extern u32 sSelectedQuestId;      // current quest id (.sbss)
 extern u32 sSelectedQuestIndex;      // current quest index (.sbss)
 extern u32 sSelectedQuestResource;      // current quest resource (.sbss)
 extern u32 sQuestLogPaneColor;   // quest pane vertex colour
-extern u32 gQuestBdatTables[];    // quest name table (split1 .rodata)
+extern void* gQuestBdatTables[0x1C];  // per-table quest Bdat pointers (CfBdat.cpp)

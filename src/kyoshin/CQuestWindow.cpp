@@ -450,7 +450,7 @@ void closeQuestWindow(QuestWinObj* self) {
 void refreshQuestContent(CQuestWindow* self) {
     if (self->mpArcAccessor == 0 || self->mQuestFileDataPtr == 0) return;
     u32 questId = self->mQuestId;
-    u32 questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
+    const void* questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
 
     self->mRewardExp =
         (BdatGetU16Direct((const void*)questRow, &base[0xb5], questId) & 0xFFFF) * 10;
@@ -497,7 +497,7 @@ void refreshQuestContent(CQuestWindow* self) {
         s = BdatTouchStringCell(&base[0x14a], &base[0x88], 0x2e);
     }
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x154], s, 0);
-    s = BdatGetPtrDirect((const void*)questRow, &base[0x15d], questId);
+    s = BdatGetPtrDirect(questRow, &base[0x15d], questId);
     LayoutSetTextBoxFmtValue(self->mLayout, &base[0x163], s, 0);
     u32 v172 = BdatGetU16Direct((const void*)questRow, &base[0x172], questId);
     s = (char*)GetBdatNameByNumId(

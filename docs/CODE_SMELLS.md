@@ -22,7 +22,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | inline asm / `register` | 120 |
 | rN-named params | 115 |
 | rN/fN-named locals | 453 |
-| goto | 1881 |
+| goto | 1606 |
 | member functions written as free `Owner_name(Owner*)` functions | 267 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 4094 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 4334 |
@@ -87,7 +87,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | pseudo-member | 145 |
 | extC-decl | 87 |
 | ptr-pun | 86 |
-| goto | 84 |
+| goto | 83 |
 | ptr-arith | 83 |
 | extCpp-decl | 64 |
 | const-cast | 47 |
@@ -794,7 +794,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/object/CActorParam.cpp | 2 | 1 | 0 | 16 | 18 | 24 | 6 | 0 | 0 | 29 | 17 | 2 | 41 | 2 | 67 | 3 | 0 | 4 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 25 | 7 |
 | src/kyoshin/cf/object/CActorParam.hpp | 0 | 0 | 0 | 1 | 25 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorState.hpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CBattleState.cpp | 3 | 0 | 0 | 0 | 6 | 6 | 0 | 0 | 0 | 0 | 275 | 0 | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 |
+| src/kyoshin/cf/object/CBattleState.cpp | 3 | 0 | 0 | 0 | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 |
 | src/kyoshin/cf/object/CBattleState.hpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CObjectParam.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CObjectState.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -25374,7 +25374,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "delete_void_ptr": 0,
   "extern_c_nonlbl_decl": 3,
   "extern_cpp_decl": 0,
-  "goto_count": 275,
   "hand_libc_extern": 2,
   "hand_vptr_call": 0,
   "init_side_effect": 0,

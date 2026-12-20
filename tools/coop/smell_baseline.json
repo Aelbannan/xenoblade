@@ -3764,7 +3764,6 @@
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "c_style_prim_ptr_cast": 18,
    "extern_c_nonlbl_decl": 3,
-   "goto_count": 275,
    "hand_libc_extern": 2,
    "memset_this": 1,
    "ptr_arith": 6,

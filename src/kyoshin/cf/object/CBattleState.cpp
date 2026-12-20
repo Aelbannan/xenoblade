@@ -587,8 +587,8 @@ void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* ar
 // init, kind-based routing through vfunc1/2 helpers + sound/event dispatch,
 // then slot scan + copy/accumulate for entries sharing the same id/keys.
 //
-// getEnterStatusKind is the same cmpwi/beq/bge tree as isBattleEventKind3, returning
-// the raw kind (0/1/2/3). Force-inlined so r3 stays the id at each site
+// getEnterStatusKind: the status-id classifier (kind 0/1/2/3) behind every isBattle*Kind*
+// predicate and CBattleState_isStatusActive (one cmpwi/beq/bge tree per use). Force-inlined so r3 stays the id at each site
 // (auto-inline refuses the tree as too large).
 #pragma inline_max_size(10000)
 #pragma inline_max_total_size(100000)
@@ -701,27 +701,16 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
         UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
     } else {
         // -- Branch B ------------------------------------------------
-        if (getEnterStatusKind(arg->unk0C) == 0) {
+        if (getEnterStatusKind(arg->unk0C) == 0 && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
-            if (!(flags & 0x800)) {
-                if (arg->unk2E != 0 && !(flags & 2) && !(flags & 0x400)) {
-                    goto after_dispatch;
-                }
-                {
-                    u8* obj = (u8*)this->CBattleState_getOwner();
-                    BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 1);
-                    UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-                    goto after_dispatch;
-                }
+            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
+                u8* obj = (u8*)this->CBattleState_getOwner();
+                BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 1);
+                UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
             }
-        }
-
-        if (getEnterStatusKind(arg->unk0C) == 1) {
+        } else if (getEnterStatusKind(arg->unk0C) == 1 && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
-            if (!(flags & 0x800)) {
-                if (arg->unk2E != 0 && !(flags & 2) && !(flags & 0x400)) {
-                    goto after_dispatch;
-                }
+            if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
                 if (flags & 0x20000) {
                     u8* obj = (u8*)this->CBattleState_getOwner();
                     BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 0x20);
@@ -730,11 +719,8 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
                     BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 2);
                 }
                 UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
-                goto after_dispatch;
             }
-        }
-
-        if (getEnterStatusKind(arg->unk0C) == 3) {
+        } else if (getEnterStatusKind(arg->unk0C) == 3) {
             if (!(arg->unk30 & 0x800)) {
                 u8* obj = (u8*)this->CBattleState_getOwner();
                 BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 1);
@@ -743,7 +729,6 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
         }
     }
 
-after_dispatch:
     {
         u32 entryId = arg->unk0C;
 
@@ -946,73 +931,20 @@ void cf::CBattleState::CBattleState_addStagingEntry(cf::CBattleStateEntry* arg) 
 // cmpwi/beq/bge decision tree as CBattleState_applyEventEntry (kind 0/1/2/3)
 // and returns (kind == 3) via the branchless subi/cntlzw/srwi boolify.
 bool isBattleEventKind3(int value) {
-    int result;
-
-    switch (value) {
-    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-    case 0xf7: case 0x11e: case 0x12d:
-        result = 0;
-        break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-    case 0xe0: case 0xe1: case 0xe2: case 0x117:
-        result = 1;
-        break;
-    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-        result = 3;
-        break;
-    default:
-        result = 2;
-        break;
-    }
-    return result == 3;
+    return getEnterStatusKind(value) == 3;
 }
-bool isBattleStatusKind1(int value) { int result; switch (value) { case 2: case 3: case 39: case 51: case 52: case 54: case 68: case 69: case 88: case 89: case 90: case 91: case 92: case 95: case 147: case 206: case 207: case 208: case 209: case 210: case 211: case 236: case 247: case 286: case 301: result = 0; break; case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 42: case 43: case 60: case 61: case 82: case 83: case 84: case 85: case 86: case 87: case 101: case 102: case 103: case 104: case 105: case 220: case 223: case 224: case 225: case 226: case 279: result = 1; break; case 234: case 237: case 238: case 239: case 240: case 241: case 242: case 243: case 244: case 245: case 246: case 248: case 249: case 250: case 251: case 252: case 253: case 254: case 256: case 257: case 258: case 262: case 265: case 266: case 267: case 268: case 273: case 274: case 275: case 276: case 277: case 278: result = 3; break; default: result = 2; break; } return result == 1; }
+bool isBattleStatusKind1(int value) { return getEnterStatusKind(value) == 1; }
 // isBattleEventKind1: r3 = status id. Ids 0xf/0x10 return 0 immediately (retail
 // subi/cmplwi/bgt guard); everything else is classified through the same
 // cmpwi/beq/bge decision tree as isBattleEventKind3 (kind 0/1/2/3) and the result
 // is (kind == 1) via the branchless subi/cntlzw/srwi boolify.
 bool isBattleEventKind1(int value) {
-    int result;
-
     if (value - 0xf <= 1u) {
         return 0;
     }
-
-    switch (value) {
-    case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45:
-    case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93:
-    case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec:
-    case 0xf7: case 0x11e: case 0x12d:
-        result = 0;
-        break;
-    case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-    case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b:
-    case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf:
-    case 0xe0: case 0xe1: case 0xe2: case 0x117:
-        result = 1;
-        break;
-    case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3:
-    case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc:
-    case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a:
-    case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116:
-        result = 3;
-        break;
-    default:
-        result = 2;
-        break;
-    }
-    return result == 1;
+    return getEnterStatusKind(value) == 1;
 }
-bool isBattleStatusKind0(int value) { int result; switch (value) { case 2: case 3: case 0x27: case 0x33: case 0x34: case 0x36: case 0x44: case 0x45: case 0x58: case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5f: case 0x93: case 0xce: case 0xcf: case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xec: case 0xf7: case 0x11e: case 0x12d: result = 0; break; case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 0x2a: case 0x2b: case 0x3c: case 0x3d: case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57: case 0x65: case 0x66: case 0x67: case 0x68: case 0x69: case 0xdc: case 0xdf: case 0xe0: case 0xe1: case 0xe2: case 0x117: result = 1; break; case 0xea: case 0xed: case 0xee: case 0xef: case 0xf0: case 0xf1: case 0xf2: case 0xf3: case 0xf4: case 0xf5: case 0xf6: case 0xf8: case 0xf9: case 0xfa: case 0xfb: case 0xfc: case 0xfd: case 0xfe: case 0x100: case 0x101: case 0x102: case 0x106: case 0x109: case 0x10a: case 0x10b: case 0x10c: case 0x111: case 0x112: case 0x113: case 0x114: case 0x115: case 0x116: result = 3; break; default: result = 2; break; } return result == 0; }
+bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == 0; }
 bool isBattleStatusValid(unsigned int value) { return value - 0x125u <= 5u; }
 void cf::CBattleState::CBattleState_UnkVirtualFunc19() {}
 cf::CfObjectActor* cf::CBattleState::CBattleState_getOwner() { return 0; }
@@ -1313,700 +1245,68 @@ void cf::CBattleState::CBattleState_clearStatusId(u32 id) {
 // from classifyBattleCommand.)
 int cf::CBattleState::CBattleState_isStatusActive(u32 id) {
     int i;
-    u32 one;
 
-    if (id < 0x12f) {
-        goto simple_test;
-    }
-
-    switch (id) {
-    case 0x131:
-        goto case131;
-    case 0x132:
-        goto case132;
-    case 0x133:
-    case 0x134:
-    case 0x135:
-    case 0x136:
-    case 0x137:
-    case 0x138:
-        goto case133_138;
-    case 0x139:
-    case 0x13a:
-    case 0x13b:
-    case 0x13c:
-    case 0x13d:
-    case 0x13e:
-        goto case139_13E;
-    case 0x13f:
-    case 0x140:
-    case 0x141:
-    case 0x142:
-    case 0x143:
-    case 0x144:
-        goto case13F_144;
-    default:
-        goto ret0;
-    }
-
-case131:
-    // kind(i) == 0 and bit i set. No call in this loop: retail keeps a
-    // count-controlled mtctr/bdnz loop (i in r7, one in r6).
-    one = 1;
-    for (i = 1; i < 0x12f; i++) {
-        int kind;
-        u32 bitPos;
-
-        if (i >= 0xd4)
-            goto A5;
-        if (i >= 0x3e)
-            goto A4;
-        if (i >= 0x2c)
-            goto A3;
-        if (i == 0x27)
-            goto Akind0;
-        if (i >= 0x27)
-            goto A2;
-        if (i >= 4)
-            goto A1;
-        if (i >= 2)
-            goto Akind0;
-        goto Akind2;
-    A1:
-        if (i >= 0x14)
-            goto Akind2;
-        goto Akind1;
-    A2:
-        if (i >= 0x2a)
-            goto Akind1;
-        goto Akind2;
-    A3:
-        if (i == 0x36)
-            goto Akind0;
-        if (i >= 0x36)
-            goto A3b;
-        if (i >= 0x35)
-            goto Akind2;
-        if (i >= 0x33)
-            goto Akind0;
-        goto Akind2;
-    A3b:
-        if (i >= 0x3c)
-            goto Akind1;
-        goto Akind2;
-    A4:
-        if (i == 0x5f)
-            goto Akind0;
-        if (i >= 0x5f)
-            goto A4b;
-        if (i >= 0x52)
-            goto A4c;
-        if (i >= 0x46)
-            goto Akind2;
-        if (i >= 0x44)
-            goto Akind0;
-        goto Akind2;
-    A4c:
-        if (i >= 0x5d)
-            goto Akind2;
-        if (i >= 0x58)
-            goto Akind0;
-        goto Akind1;
-    A4b:
-        if (i == 0x93)
-            goto Akind0;
-        if (i >= 0x93)
-            goto A4d;
-        if (i >= 0x6a)
-            goto Akind2;
-        if (i >= 0x65)
-            goto Akind1;
-        goto Akind2;
-    A4d:
-        if (i >= 0xce)
-            goto Akind0;
-        goto Akind2;
-    A5:
-        if (i >= 0x103)
-            goto A5b;
-        if (i == 0xeb)
-            goto Akind2;
-        if (i >= 0xeb)
-            goto A5c;
-        if (i >= 0xdf)
-            goto A5d;
-        if (i == 0xdc)
-            goto Akind1;
-        goto Akind2;
-    A5d:
-        if (i >= 0xea)
-            goto Akind3;
-        if (i >= 0xe3)
-            goto Akind2;
-        goto Akind1;
-    A5c:
-        if (i == 0xf7)
-            goto Akind0;
-        if (i >= 0xf7)
-            goto A5e;
-        if (i >= 0xed)
-            goto Akind3;
-        goto Akind0;
-    A5e:
-        if (i == 0xff)
-            goto Akind2;
-        goto Akind3;
-    A5b:
-        if (i == 0x117)
-            goto Akind1;
-        if (i >= 0x117)
-            goto A5f;
-        if (i >= 0x109)
-            goto A5g;
-        if (i == 0x106)
-            goto Akind3;
-        goto Akind2;
-    A5g:
-        if (i >= 0x111)
-            goto Akind3;
-        if (i >= 0x10d)
-            goto Akind2;
-        goto Akind3;
-    A5f:
-        if (i == 0x12d)
-            goto Akind0;
-        if (i >= 0x12d)
-            goto Akind2;
-        if (i == 0x11e)
-            goto Akind0;
-        goto Akind2;
-
-    Akind0:
-        kind = 0;
-        goto Akind_done;
-    Akind1:
-        kind = 1;
-        goto Akind_done;
-    Akind3:
-        kind = 3;
-        goto Akind_done;
-    Akind2:
-        kind = 2;
-    Akind_done:
-
-        if (kind == 0) {
-            bitPos = i & 0x1F;
-            if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
-                return 1;
-            }
-        }
-    }
-    goto ret0;
-
-case132:
-    one = 1;
-    for (i = 1; i < 0x12f; i++) {
-        int kind;
-        u32 bitPos;
-
-        if (i >= 0xd4)
-            goto B5;
-        if (i >= 0x3e)
-            goto B4;
-        if (i >= 0x2c)
-            goto B3;
-        if (i == 0x27)
-            goto Bkind0;
-        if (i >= 0x27)
-            goto B2;
-        if (i >= 4)
-            goto B1;
-        if (i >= 2)
-            goto Bkind0;
-        goto Bkind2;
-    B1:
-        if (i >= 0x14)
-            goto Bkind2;
-        goto Bkind1;
-    B2:
-        if (i >= 0x2a)
-            goto Bkind1;
-        goto Bkind2;
-    B3:
-        if (i == 0x36)
-            goto Bkind0;
-        if (i >= 0x36)
-            goto B3b;
-        if (i >= 0x35)
-            goto Bkind2;
-        if (i >= 0x33)
-            goto Bkind0;
-        goto Bkind2;
-    B3b:
-        if (i >= 0x3c)
-            goto Bkind1;
-        goto Bkind2;
-    B4:
-        if (i == 0x5f)
-            goto Bkind0;
-        if (i >= 0x5f)
-            goto B4b;
-        if (i >= 0x52)
-            goto B4c;
-        if (i >= 0x46)
-            goto Bkind2;
-        if (i >= 0x44)
-            goto Bkind0;
-        goto Bkind2;
-    B4c:
-        if (i >= 0x5d)
-            goto Bkind2;
-        if (i >= 0x58)
-            goto Bkind0;
-        goto Bkind1;
-    B4b:
-        if (i == 0x93)
-            goto Bkind0;
-        if (i >= 0x93)
-            goto B4d;
-        if (i >= 0x6a)
-            goto Bkind2;
-        if (i >= 0x65)
-            goto Bkind1;
-        goto Bkind2;
-    B4d:
-        if (i >= 0xce)
-            goto Bkind0;
-        goto Bkind2;
-    B5:
-        if (i >= 0x103)
-            goto B5b;
-        if (i == 0xeb)
-            goto Bkind2;
-        if (i >= 0xeb)
-            goto B5c;
-        if (i >= 0xdf)
-            goto B5d;
-        if (i == 0xdc)
-            goto Bkind1;
-        goto Bkind2;
-    B5d:
-        if (i >= 0xea)
-            goto Bkind3;
-        if (i >= 0xe3)
-            goto Bkind2;
-        goto Bkind1;
-    B5c:
-        if (i == 0xf7)
-            goto Bkind0;
-        if (i >= 0xf7)
-            goto B5e;
-        if (i >= 0xed)
-            goto Bkind3;
-        goto Bkind0;
-    B5e:
-        if (i == 0xff)
-            goto Bkind2;
-        goto Bkind3;
-    B5b:
-        if (i == 0x117)
-            goto Bkind1;
-        if (i >= 0x117)
-            goto B5f;
-        if (i >= 0x109)
-            goto B5g;
-        if (i == 0x106)
-            goto Bkind3;
-        goto Bkind2;
-    B5g:
-        if (i >= 0x111)
-            goto Bkind3;
-        if (i >= 0x10d)
-            goto Bkind2;
-        goto Bkind3;
-    B5f:
-        if (i == 0x12d)
-            goto Bkind0;
-        if (i >= 0x12d)
-            goto Bkind2;
-        if (i == 0x11e)
-            goto Bkind0;
-        goto Bkind2;
-
-    Bkind0:
-        kind = 0;
-        goto Bkind_done;
-    Bkind1:
-        kind = 1;
-        goto Bkind_done;
-    Bkind3:
-        kind = 3;
-        goto Bkind_done;
-    Bkind2:
-        kind = 2;
-    Bkind_done:
-
-        if (kind == 1) {
-            bitPos = i & 0x1F;
-            if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
-                return 1;
-            }
-        }
-    }
-    goto ret0;
-
-case133_138:
-    // No kind check: only the bdat column value match gates the bit test.
-    // The id - 0x139 target is hoisted before the loop (retail r29).
-    {
-        one = 1;
-        for (i = 1; i < 0x12f; i++) {
-            union {
-                u32 w;
-                u8 b;
-            } u;
-                u32 bitPos;
-
-            u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((id - 0x139) == (u32)(u.b - 4)) {
-                bitPos = i & 0x1F;
-                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
+    if (id >= 0x12f) {
+        switch (id) {
+        case 0x131:
+            for (i = 1; i < 0x12f; i++) {
+                if (getEnterStatusKind(i) == 0 && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
                     return 1;
                 }
             }
-        }
-    }
-    goto ret0;
-
-case139_13E:
-    one = 1;
-    for (i = 1; i < 0x12f; i++) {
-        int kind;
-        union {
-            u32 w;
-            u8 b;
-        } u;
-        u32 bitPos;
-
-        if (i >= 0xd4)
-            goto C5;
-        if (i >= 0x3e)
-            goto C4;
-        if (i >= 0x2c)
-            goto C3;
-        if (i == 0x27)
-            goto Ckind0;
-        if (i >= 0x27)
-            goto C2;
-        if (i >= 4)
-            goto C1;
-        if (i >= 2)
-            goto Ckind0;
-        goto Ckind2;
-    C1:
-        if (i >= 0x14)
-            goto Ckind2;
-        goto Ckind1;
-    C2:
-        if (i >= 0x2a)
-            goto Ckind1;
-        goto Ckind2;
-    C3:
-        if (i == 0x36)
-            goto Ckind0;
-        if (i >= 0x36)
-            goto C3b;
-        if (i >= 0x35)
-            goto Ckind2;
-        if (i >= 0x33)
-            goto Ckind0;
-        goto Ckind2;
-    C3b:
-        if (i >= 0x3c)
-            goto Ckind1;
-        goto Ckind2;
-    C4:
-        if (i == 0x5f)
-            goto Ckind0;
-        if (i >= 0x5f)
-            goto C4b;
-        if (i >= 0x52)
-            goto C4c;
-        if (i >= 0x46)
-            goto Ckind2;
-        if (i >= 0x44)
-            goto Ckind0;
-        goto Ckind2;
-    C4c:
-        if (i >= 0x5d)
-            goto Ckind2;
-        if (i >= 0x58)
-            goto Ckind0;
-        goto Ckind1;
-    C4b:
-        if (i == 0x93)
-            goto Ckind0;
-        if (i >= 0x93)
-            goto C4d;
-        if (i >= 0x6a)
-            goto Ckind2;
-        if (i >= 0x65)
-            goto Ckind1;
-        goto Ckind2;
-    C4d:
-        if (i >= 0xce)
-            goto Ckind0;
-        goto Ckind2;
-    C5:
-        if (i >= 0x103)
-            goto C5b;
-        if (i == 0xeb)
-            goto Ckind2;
-        if (i >= 0xeb)
-            goto C5c;
-        if (i >= 0xdf)
-            goto C5d;
-        if (i == 0xdc)
-            goto Ckind1;
-        goto Ckind2;
-    C5d:
-        if (i >= 0xea)
-            goto Ckind3;
-        if (i >= 0xe3)
-            goto Ckind2;
-        goto Ckind1;
-    C5c:
-        if (i == 0xf7)
-            goto Ckind0;
-        if (i >= 0xf7)
-            goto C5e;
-        if (i >= 0xed)
-            goto Ckind3;
-        goto Ckind0;
-    C5e:
-        if (i == 0xff)
-            goto Ckind2;
-        goto Ckind3;
-    C5b:
-        if (i == 0x117)
-            goto Ckind1;
-        if (i >= 0x117)
-            goto C5f;
-        if (i >= 0x109)
-            goto C5g;
-        if (i == 0x106)
-            goto Ckind3;
-        goto Ckind2;
-    C5g:
-        if (i >= 0x111)
-            goto Ckind3;
-        if (i >= 0x10d)
-            goto Ckind2;
-        goto Ckind3;
-    C5f:
-        if (i == 0x12d)
-            goto Ckind0;
-        if (i >= 0x12d)
-            goto Ckind2;
-        if (i == 0x11e)
-            goto Ckind0;
-        goto Ckind2;
-
-    Ckind0:
-        kind = 0;
-        goto Ckind_done;
-    Ckind1:
-        kind = 1;
-        goto Ckind_done;
-    Ckind3:
-        kind = 3;
-        goto Ckind_done;
-    Ckind2:
-        kind = 2;
-    Ckind_done:
-
-        if (kind == 0) {
-            u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((id - 0x139) == (u32)(u.b - 4)) {
-                bitPos = i & 0x1F;
-                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
+            break;
+        case 0x132:
+            for (i = 1; i < 0x12f; i++) {
+                if (getEnterStatusKind(i) == 1 && ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
                     return 1;
                 }
             }
-        }
-    }
-    goto ret0;
-
-case13F_144:
-    one = 1;
-    for (i = 1; i < 0x12f; i++) {
-        int kind;
-        union {
-            u32 w;
-            u8 b;
-        } u;
-        u32 bitPos;
-
-        if (i >= 0xd4)
-            goto D5;
-        if (i >= 0x3e)
-            goto D4;
-        if (i >= 0x2c)
-            goto D3;
-        if (i == 0x27)
-            goto Dkind0;
-        if (i >= 0x27)
-            goto D2;
-        if (i >= 4)
-            goto D1;
-        if (i >= 2)
-            goto Dkind0;
-        goto Dkind2;
-    D1:
-        if (i >= 0x14)
-            goto Dkind2;
-        goto Dkind1;
-    D2:
-        if (i >= 0x2a)
-            goto Dkind1;
-        goto Dkind2;
-    D3:
-        if (i == 0x36)
-            goto Dkind0;
-        if (i >= 0x36)
-            goto D3b;
-        if (i >= 0x35)
-            goto Dkind2;
-        if (i >= 0x33)
-            goto Dkind0;
-        goto Dkind2;
-    D3b:
-        if (i >= 0x3c)
-            goto Dkind1;
-        goto Dkind2;
-    D4:
-        if (i == 0x5f)
-            goto Dkind0;
-        if (i >= 0x5f)
-            goto D4b;
-        if (i >= 0x52)
-            goto D4c;
-        if (i >= 0x46)
-            goto Dkind2;
-        if (i >= 0x44)
-            goto Dkind0;
-        goto Dkind2;
-    D4c:
-        if (i >= 0x5d)
-            goto Dkind2;
-        if (i >= 0x58)
-            goto Dkind0;
-        goto Dkind1;
-    D4b:
-        if (i == 0x93)
-            goto Dkind0;
-        if (i >= 0x93)
-            goto D4d;
-        if (i >= 0x6a)
-            goto Dkind2;
-        if (i >= 0x65)
-            goto Dkind1;
-        goto Dkind2;
-    D4d:
-        if (i >= 0xce)
-            goto Dkind0;
-        goto Dkind2;
-    D5:
-        if (i >= 0x103)
-            goto D5b;
-        if (i == 0xeb)
-            goto Dkind2;
-        if (i >= 0xeb)
-            goto D5c;
-        if (i >= 0xdf)
-            goto D5d;
-        if (i == 0xdc)
-            goto Dkind1;
-        goto Dkind2;
-    D5d:
-        if (i >= 0xea)
-            goto Dkind3;
-        if (i >= 0xe3)
-            goto Dkind2;
-        goto Dkind1;
-    D5c:
-        if (i == 0xf7)
-            goto Dkind0;
-        if (i >= 0xf7)
-            goto D5e;
-        if (i >= 0xed)
-            goto Dkind3;
-        goto Dkind0;
-    D5e:
-        if (i == 0xff)
-            goto Dkind2;
-        goto Dkind3;
-    D5b:
-        if (i == 0x117)
-            goto Dkind1;
-        if (i >= 0x117)
-            goto D5f;
-        if (i >= 0x109)
-            goto D5g;
-        if (i == 0x106)
-            goto Dkind3;
-        goto Dkind2;
-    D5g:
-        if (i >= 0x111)
-            goto Dkind3;
-        if (i >= 0x10d)
-            goto Dkind2;
-        goto Dkind3;
-    D5f:
-        if (i == 0x12d)
-            goto Dkind0;
-        if (i >= 0x12d)
-            goto Dkind2;
-        if (i == 0x11e)
-            goto Dkind0;
-        goto Dkind2;
-
-    Dkind0:
-        kind = 0;
-        goto Dkind_done;
-    Dkind1:
-        kind = 1;
-        goto Dkind_done;
-    Dkind3:
-        kind = 3;
-        goto Dkind_done;
-    Dkind2:
-        kind = 2;
-    Dkind_done:
-
-        if (kind == 1) {
-            u.w = getBdatStringColumnValue(
-                ::cf::CfBdat::spBtlBuffListFileData, "elem", i);
-            if ((id - 0x13f) == (u32)(u.b - 4)) {
-                bitPos = i & 0x1F;
-                if ((one << bitPos) & this->unk15AC[(u32)i >> 5]) {
+            break;
+        case 0x133:
+        case 0x134:
+        case 0x135:
+        case 0x136:
+        case 0x137:
+        case 0x138:
+            for (i = 1; i < 0x12f; i++) {
+                if (id - 0x139 == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
                     return 1;
                 }
             }
+            break;
+        case 0x139:
+        case 0x13a:
+        case 0x13b:
+        case 0x13c:
+        case 0x13d:
+        case 0x13e:
+            for (i = 1; i < 0x12f; i++) {
+                if (getEnterStatusKind(i) == 0 &&
+                    id - 0x139 == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
+        case 0x13f:
+        case 0x140:
+        case 0x141:
+        case 0x142:
+        case 0x143:
+        case 0x144:
+            for (i = 1; i < 0x12f; i++) {
+                if (getEnterStatusKind(i) == 1 &&
+                    id - 0x13f == classifyBattleCommand(i) - 4u &&
+                    ((1u << (i & 0x1F)) & this->unk15AC[(u32)i >> 5])) {
+                    return 1;
+                }
+            }
+            break;
         }
+        return 0;
     }
-    /* falls through to ret0 (retail has no branch here) */
-
-ret0:
-    return 0;
-
-simple_test:
-    {
-        u32 bitPos = id & 0x1F;
-        return ((1u << bitPos) & this->unk15AC[id >> 5]) != 0;
-    }
+    return ((1u << (id & 0x1F)) & this->unk15AC[id >> 5]) != 0;
 }
 
 // absorb: split1 retail data sections

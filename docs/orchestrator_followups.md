@@ -6489,3 +6489,8 @@ compiles byte-exact. Land it together with the unified shake-state type
 - SC1 (2026-12-20): `redundant_casts.py --scalar` removed the scalar identity casts in unowned TUs; five files
   where they were load-bearing were reverted whole (CCol6System, CPartyState, CPcKizunagram extab, CItem
   refreshSlots, CView insetRectToView) -- those casts change MWCC codegen (narrowing/extension decisions) and stay.
+
+## FB10 (2026-12-20) code_8025FB10 IdTable ladders - parked
+- `IdTable_WalkToLast` written as plain recursion (`if (p->pField18) return IdTable_WalkToLast(p->pField18); return p;`) is ✓ on its own (MWCC self-inlines 4 levels + tail branch), but MWCC then auto-inlines it (deferred, even when defined after) into the six callers, adding 4 levels to their hand-written ladders: SumValues/MaxValueC/MaxValue10/QuerySumFloat/QuerySumMaxFloat lose ✓.
+- A caller written as a bare `IdTable_WalkToLast(rec)` gives 4 inlined levels + call; retail has 16 + call. `#pragma inline_depth(8/16/32)`, an `inline` keyword and a static inline recursive wrapper all leave it at 4.
+- Kept the nested-if WalkToLast and the 16-level goto ladders. Open question: what source makes the callers 16 deep (maybe a 12-level written ladder + the 4-level inline, or a different inline-recursion limit); try `mwcc-tools` inline trace before rewriting.

@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 
 // Forward declarations needed for the C-linkage import signatures
 struct CSchedule;
@@ -30,7 +31,6 @@ struct UnkStruct_804E36DC {
 // Scene/view helpers (other TUs)
 
 // Effect system helpers (monolib/src/core/code_804DEDA8, effect TUs)
-extern "C" void CERotEulerXYZ(void* mtx, const void* params);
 void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
 void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup

@@ -1883,7 +1883,6 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
 // the id at +0x73C, the Tbox copy, and a per-row sound.
 s32 CItem_rollBoxContents(u32 row, u32 flag);
 void evictTboxOverflow();
-cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, f32 val);
 void copyTboxFromObj(void* arg);
 // Sound played for each box roll result (name-guess).
 u16 sPartsChangeDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
@@ -1910,7 +1909,7 @@ void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f
     *(u8*)sPartsChangeEntryActive = 0;
     if (n == 0) return;
     evictTboxOverflow();
-    cf::CfObjectTbox* actor = spawnVoiceActor((void*)(size_t)n, (void*)row, pos, ang);
+    cf::CfObjectTbox* actor = spawnVoiceActor(n, row, pos, ang);
     ml::CVec3 vec;
     vec.x = pos->x;
     vec.y = pos->y + 0.1f;

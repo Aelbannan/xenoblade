@@ -109,7 +109,7 @@ namespace cf {
         virtual void CfObject_releaseMoveTargets();                     //0x68
         virtual void CfObject_UnkVirtualFunc7(const ml::CVec3* vec);                        //0x6C
         virtual int CfObject_isMoveActiveNow();                        //0x74
-        virtual void CfObject_forwardSubObject();                       //0x78
+        virtual int CfObject_forwardSubObject();                        //0x78
         virtual void CfObject_refreshSubB0();                           //0x80
         virtual int CfObject_queryTargetState();                        //0x84
         virtual void CfObject_pushRefreshValue(float value);            //0x88

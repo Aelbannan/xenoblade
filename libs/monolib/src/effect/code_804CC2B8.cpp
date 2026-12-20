@@ -257,7 +257,7 @@ static inline f32 EffResParamF(const u8* res, int ofs, f32 dflt) {
 // Tilt to the ground under the node: cast a ray down from `pos` and aim the
 // matrix along the hit surface. FALSE when the sub-object has no ground
 // alignment set up or the ray hits nothing.
-static inline BOOL EffFxAlignToGround(const CEffectObj* sub, Vec* pos, Mtx* out) {
+static inline BOOL EffFxAlignToGround(const CEffectObj* sub, Vec* pos, ml::CMat34* out) {
     if (sub->mPosDirData == NULL) return FALSE;
     if (sub->mRandVecData == NULL) return FALSE;
     if (EffResParam(sub->mPosDirData, -0x1a, 0) == 0) return FALSE;
@@ -1349,9 +1349,9 @@ void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
         f32 pitch = atan2f(p3->y, len);
         v.z = 0.0f;
         v.x = -pitch;
-        Mtx m2;
+        ml::CMat34 m2;
         CERotEulerXYZ(&m2, &v);
-        EffFxPreConcat(out, m2);
+        EffFxPreConcat(out, m2.mtx);
         break;
     }
     case 5: {
@@ -1365,9 +1365,9 @@ void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
         f32 pitch = atan2f(p3->y, len);
         v.z = 0.0f;
         v.x = -pitch;
-        Mtx m2;
+        ml::CMat34 m2;
         CERotEulerXYZ(&m2, v);
-        EffFxPreConcat(out, m2);
+        EffFxPreConcat(out, m2.mtx);
         break;
     }
     }
@@ -1442,7 +1442,7 @@ void EffectScene::EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1,
     if (fb.mEmitType) {
         type = fb.mBit10 ? 8 : 2;
     }
-    Mtx ground;
+    ml::CMat34 ground;
     BOOL grounded = EffFxAlignToGround(this->field_0x0c, p1, &ground);
     Mtx camBasis;
     BOOL faceCamera = EffFxCameraBasis(this, type, camBasis);
@@ -1498,9 +1498,9 @@ void EffectScene::EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1,
         PSMTXConcat(*spA, *a, tmp);
         *(MtxCopy*)a = *(MtxCopy*)&tmp;
     }
-    if (grounded && !EffFxMtxIsIdentity(ground)) {
+    if (grounded && !EffFxMtxIsIdentity(ground.mtx)) {
         Mtx tmp;
-        PSMTXConcat(ground, *a, tmp);
+        PSMTXConcat(ground.mtx, *a, tmp);
         *(MtxCopy*)a = *(MtxCopy*)&tmp;
     }
     if (faceCamera) {

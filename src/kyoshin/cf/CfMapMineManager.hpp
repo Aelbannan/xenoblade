@@ -38,12 +38,9 @@ int lookupWorkAtAddr(void* obj);
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
-extern "C" void CItemData_enableFamFlag(void* item);
-extern "C" void CItemData_callVf0C(void* item, u16 v);
-extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void* CItemData_lookupOrAlloc(void* item, int v);
+#include "kyoshin/cf/CItemBlockApi.hpp"
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
@@ -169,3 +166,7 @@ public:
 };
 
 }  // namespace cf
+
+// Manager entry points called by the object-manager singleton (retail C linkage).
+extern "C" void mineReleasePoints(cf::CfMapMineManager* self);
+extern "C" void mineUpdateAll(cf::CfMapMineManager* self);

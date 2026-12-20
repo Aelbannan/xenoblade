@@ -27,6 +27,6 @@ int EvtSeqGetCounter100();
 u32 EvtSeqIsSlotIndexFour();
 int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
-u32 EvtSeqResolveListEntryAddr(int idx);
+void* EvtSeqResolveListEntryAddr(int idx);
 u32 EvtSeqResolvePackedResId(u32 resId);
 void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);

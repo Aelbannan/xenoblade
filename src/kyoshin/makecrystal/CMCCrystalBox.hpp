@@ -252,7 +252,6 @@ u16 CItemBlock_getFlag120EC(int);
 // mangled name (cf::CfGameManager::isClassicController comes from its header).
 // C++ linkage so MWCC mangles to the retail getPackedFont__Fv.
 extern "C" void* Bdat_GetTable_AA34();   // matches code_801862C0.hpp's declaration
-extern "C" u32 CItemBlock_countKindSlots(u8);
 
 // State-machine anim-completion callbacks (defined in this TU; retail symbols
 // are unmangled). extern "C" first declaration keeps the switch call relocs
@@ -273,4 +272,4 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 
 // initCrystalBoxResources (ctor-style copy-init) imports.
 #include "kyoshin/KyoshinHeap.hpp"
-extern "C" void CItemBlock_setFlag120EC(u8, u32);
+#include "kyoshin/cf/CItemBlockApi.hpp"

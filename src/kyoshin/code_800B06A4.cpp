@@ -1,4 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/code_800B06A4
@@ -13,7 +14,7 @@
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/IUIWindow.hpp"
@@ -52,14 +53,10 @@ void UnkClass_800B0AD8::clearCounters() {
     unkAFC = 0;
 }
 
-extern "C" void subVec3f(void* out, void* a, void* b);
+extern "C" void subVec3f(f32* out, const f32* a, const f32* b);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
-int CollObjTestResIdReady(void* item);
-void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* obj);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
-extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 
-extern "C" void mineUpdateAll(unsigned long a, void* b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -211,17 +208,16 @@ void gmResetSubMgrs() {
 }
 
 // us-800b9df0 - spawnObjFromRes
-cf::CfObjectMap* spawnObjFromRes(cf::CfObject* obj) {
+cf::CfObjectMap* spawnObjFromRes(u32 token) {
     CfSpawnRecord rec;
     rec.clear();
-    rec.setW04((u32)obj);
+    rec.setW04(token);
     return static_cast<cf::CfObjectMap*>(getInstance()->spawnMaskedObject(0x200, &rec, 0));
 }
 
 // us-800b23f8 - resetSubManagers
 // Reset pass over the singleton: copy the default float, then release each
 // optional sub-object (each null-guarded) with its own teardown entry point.
-extern "C" void mineReleasePoints(u32 obj);
 void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
 int reslistCount(void* list);
@@ -312,72 +308,6 @@ void clearReslistLinks(void* list) {
 reslist<cf::TboxInfo>* getReslistC48();
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
 
-// Game-manager/player-like object whose status callback is at vtable slot
-// 0x1D (+0x74); used by syncPlayerSubMgr.
-class IDispB74 {
-public:
-    virtual void unk00();
-    virtual void unk01();
-    virtual void unk02();
-    virtual void unk03();
-    virtual void unk04();
-    virtual void unk05();
-    virtual void unk06();
-    virtual void unk07();
-    virtual void unk08();
-    virtual void unk09();
-    virtual void unk0A();
-    virtual void unk0B();
-    virtual void unk0C();
-    virtual void unk0D();
-    virtual void unk0E();
-    virtual void unk0F();
-    virtual void unk10();
-    virtual void unk11();
-    virtual void unk12();
-    virtual void unk13();
-    virtual void unk14();
-    virtual void unk15();
-    virtual void unk16();
-    virtual void unk17();
-    virtual void unk18();
-    virtual void unk19();
-    virtual void unk1A();
-    virtual bool unk1D();   // vtable +0x74 (compiler pads 2 slots)
-};
-
-// Object created by spawnVoiceActor: the final dispatch on the owner goes to
-// vtable slot 0x1C (+0x70) with the freshly constructed child.
-class IDispB970C {
-public:
-    virtual void unk00();
-    virtual void unk01();
-    virtual void unk02();
-    virtual void unk03();
-    virtual void unk04();
-    virtual void unk05();
-    virtual void unk06();
-    virtual void unk07();
-    virtual void unk08();
-    virtual void unk09();
-    virtual void unk0A();
-    virtual void unk0B();
-    virtual void unk0C();
-    virtual void unk0D();
-    virtual void unk0E();
-    virtual void unk0F();
-    virtual void unk10();
-    virtual void unk11();
-    virtual void unk12();
-    virtual void unk13();
-    virtual void unk14();
-    virtual void unk15();
-    virtual void unk16();
-    virtual void unk17();
-    virtual void unk18();
-    virtual void unk19();
-    virtual void unk1C(void* child);   // vtable +0x70 (compiler pads 2 slots)
-};
 // us-800b7bfc - fetch the node list, run the teardown dtor, then
 // pass (list, handle, 0x14) to the binder helper. CfRes_getAllocHandle is declared
 // via the TU-wide extern (see line 59 family).
@@ -525,13 +455,13 @@ void UnkClass_805764CC::releasePadObjects() {
 void UnkClass_805764CC::notifyObjCFCccc(){if (field_0xCFC){GimSpawnAll(field_0xCFC);}}
 void notifyObjCFC5b4(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCFC){GimUpdateGlobal(mgr->field_0xCFC, obj);}}
 // TEST_FUNC_205C
-void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mineUpdateAll(mgr->field_0xCAC, obj);}}
+void notifyObjCAC(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCAC){mineUpdateAll(mgr->field_0xCAC);}}
 void init_20B4(){}
 // us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
 // is set, drive mineScanPoints with it.
 void UnkClass_805764CC::tickMineSubobject() {
     if (cf::CfGameManager::getEffectFlagState() && field_0xCAC) {
-        ((cf::CfMapMineManager*)field_0xCAC)->ScanPoints();
+        field_0xCAC->ScanPoints();
     }
 }
 u32 UnkClass_805764CC::get_u32_04(){return (u32)mObjList.mStartNodePtr;}
@@ -594,25 +524,25 @@ u32 shift_u32_hi8(u32 val){return (val >> 16) & 0xFF;}
 // shorter side (front shift advances the head, back shift does not).
 // Field reads stay spelled out through `self` so retail's per-iteration
 // reloads of afc/af8/b04 (invalidated by the buf stores) are reproduced.
-void ringInsertSorted(UnkClass_800B0AD8* ring, UnkClass_805764CC** item_ptr, void* flagOut) {
+void ringInsertSorted(UnkClass_800B0AD8* ring, cf::CfObject** item_ptr, void* flagOut) {
     (void)flagOut;
     u32 count = ring->unkB00;
 
     if (count == 0) {
         // Empty ring: drop the item straight into the head slot.
-        ((UnkClass_805764CC**)ring->unkAF8)[ring->unkAFC] = *item_ptr;
+        ring->unkAF8[ring->unkAFC] = *item_ptr;
         ring->unkB00 += 1;
     } else {
         // head/item/cap/buf are store-free here, so retail caches them.
         u32 head = ring->unkAFC;
-        UnkClass_805764CC* item = *item_ptr;
+        cf::CfObject* item = *item_ptr;
         u32 total = head + count;
         u32 cap = ring->unkB04;
-        UnkClass_805764CC** buf = (UnkClass_805764CC**)ring->unkAF8;
+        cf::CfObject** buf = ring->unkAF8;
         u32 lastIdx = (total - 1) % cap;
 
         // Append fast path: new key >= last element's key.
-        if (((B7AF0Obj*)buf[lastIdx])->field74 <= ((B7AF0Obj*)item)->field74) {
+        if (buf[lastIdx]->field_0x74 <= item->field_0x74) {
             buf[total % cap] = item;
             ring->unkB00 += 1;
         } else {
@@ -625,8 +555,7 @@ void ringInsertSorted(UnkClass_800B0AD8* ring, UnkClass_805764CC** item_ptr, voi
                     s32 mid = range / 2;
                     u32 probe = lo + mid;
                     u32 idx = (head + probe) % cap;
-                    if (((B7AF0Obj*)buf[idx])->field74 <
-                        ((B7AF0Obj*)(*item_ptr))->field74) {
+                    if (buf[idx]->field_0x74 < (*item_ptr)->field_0x74) {
                         lo = probe + 1;
                         range -= mid + 1;
                     } else {
@@ -640,22 +569,22 @@ void ringInsertSorted(UnkClass_800B0AD8* ring, UnkClass_805764CC** item_ptr, voi
                 // (frees the slot just below the insertion point).
                 for (s32 i = 0; i < (s32)lo; i++) {
                     u32 src = (ring->unkAFC + i) % ring->unkB04;
-                    UnkClass_805764CC* v = ((UnkClass_805764CC**)ring->unkAF8)[src];
-                    ((UnkClass_805764CC**)ring->unkAF8)[(src - 1) % ring->unkB04] = v;
+                    cf::CfObject* v = ring->unkAF8[src];
+                    ring->unkAF8[(src - 1) % ring->unkB04] = v;
                 }
                 ring->unkAFC = (ring->unkAFC - 1) % ring->unkB04;
             } else {
                 // Back-shift (lo, count-1] up one slot.
                 for (s32 i = count - 1; i > (s32)lo; i--) {
                     u32 src = (ring->unkAFC + i) % ring->unkB04;
-                    UnkClass_805764CC* v = ((UnkClass_805764CC**)ring->unkAF8)[src];
-                    ((UnkClass_805764CC**)ring->unkAF8)[(src + 1) % ring->unkB04] = v;
+                    cf::CfObject* v = ring->unkAF8[src];
+                    ring->unkAF8[(src + 1) % ring->unkB04] = v;
                 }
             }
 
             u32 pos = ring->unkAFC + lo;
             ring->unkB00 += 1;
-            ((UnkClass_805764CC**)ring->unkAF8)[pos % ring->unkB04] = *item_ptr;
+            ring->unkAF8[pos % ring->unkB04] = *item_ptr;
         }
     }
 }
@@ -713,9 +642,9 @@ void walkReslistByMask(void* object, u32 mask) {
     CfReslistNode* headCell = (CfReslistNode*)((reslist<cf::CfObject*>*)object)->mStartNodePtr;
     CfReslistNode* cur = (CfReslistNode*)headCell->mNext;
     while (cur != (CfReslistNode*)((reslist<cf::CfObject*>*)object)->mStartNodePtr) {
-        B7AF0Obj* data = (B7AF0Obj*)((CfReslistNode*)cur->mItem);
+        cf::CfObject* data = static_cast<cf::CfObject*>(cur->mItem);
         cur = (CfReslistNode*)cur->mNext;
-        if (mask & data->flags64) {
+        if (mask & data->unk64) {
             ((UnkClass_805764CC*)object)->removeManagedObject(data);
         }
     }
@@ -723,14 +652,14 @@ void walkReslistByMask(void* object, u32 mask) {
 // us-800b4be4: same walk over the reslist at self+0xBCC, matching payloads
 // whose type id (field_0x94) is 5 and whose low 16 bits of field_0x9C equal
 // the search value.
-void walkReslistByType(void* object, u32 value) {
-    CfReslistNode* headCell = (CfReslistNode*)((UnkClass_805764CC*)object)->field_0xBC8.mStartNodePtr;
+void UnkClass_805764CC::walkReslistByType(u32 value) {
+    CfReslistNode* headCell = (CfReslistNode*)field_0xBC8.mStartNodePtr;
     CfReslistNode* cur = (CfReslistNode*)headCell->mNext;
-    while (cur != (CfReslistNode*)((UnkClass_805764CC*)object)->field_0xBC8.mStartNodePtr) {
-        B7AF0Obj* data = (B7AF0Obj*)((CfReslistNode*)cur->mItem);
+    while (cur != (CfReslistNode*)field_0xBC8.mStartNodePtr) {
+        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(cur->mItem);
         cur = (CfReslistNode*)cur->mNext;
-        if (data->type94 == 5 && (s32)value == (s32)(u16)data->field9C) {
-            ((UnkClass_805764CC*)object)->removeManagedObject(data);
+        if (data->field_0x94 == 5 && (s32)value == (s32)(u16)data->field_0x9C) {
+            removeManagedObject(data);
         }
     }
 }
@@ -743,12 +672,12 @@ void UnkClass_805764CC::walkReslistByName(const char* name) {
     CfReslistNode* cur = ((CfReslistNode*)field_0xBC8.mStartNodePtr)->mNext;
 
     while (cur != (CfReslistNode*)field_0xBC8.mStartNodePtr) {
-        B7AF0Obj* data = (B7AF0Obj*)cur->mItem;
+        cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(cur->mItem);
         cur = cur->mNext;
 
-        if (data->type94 == 2) {
-            if (name == NULL || strcmp(data->name120, name) == 0) {
-                removeManagedObject((cf::CfObject*)data);
+        if (data->field_0x94 == 2) {
+            if (name == NULL || strcmp(data->mNames[0].c_str(), name) == 0) {
+                removeManagedObject(data);
             }
         }
     }
@@ -820,32 +749,28 @@ int testMode15F0Range(cf::CfObjectEne* ene) {
 int testMode15F0Eq(cf::CfObjectEne* ene, u32 val){return (ene->unk15F0 == val) ? 1 : 0;}
 void init_4B88(){}
 // Target us-800b559c: hudCtrlSlot46
-// Battle-state gate: pass when the object's slot-0xAF callback reports set or
-// the 0x3F08 bit-4 flag is on; otherwise require the battle manager to be up,
-// this to be in the battle list, and the sub-record's bit 18 before firing
-// the slot-0x46 float callback.
-s32 hudCtrlSlot46(Func4CA0Obj* obj) {
-    // Battle-state gate: returns 0 when the slot-0xAF callback reports set or
-    // the +0x3F08 bit-4 flag is on; otherwise requires the battle manager,
-    // membership via CBattleManager::listHasValue, and the sub-record's bit 18 before firing
-    // the slot-0x46 float callback and returning 1.
+s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
+    // Battle-state gate: returns 0 when the enemy is battle-locked or the
+    // +0x6C bit-27 flag is on; otherwise requires the battle manager,
+    // membership via CBattleManager::listHasValue, and the anim game's bit 18
+    // before zeroing the HP (CActorParam_setHp) and returning 1.
     s32 flag;
     cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
     flag = 0;
-    if (obj->unkAF() != 0 || (obj->field_3F08 & 0x08000000) != 0) {
+    if (obj->CActorParam_isBattleLocked() != 0 || (obj->field_0x6C & 0x08000000) != 0) {
         flag = 1;
     }
     if (flag == 0) {
-        if ((obj->field_3F00 & 0x08000000) == 0) {
+        if ((obj->unk64 & 0x08000000) == 0) {
             if (mgr != 0) {
-if (mgr->listHasValue((unsigned int)obj) != 0) {
-                    Func4CA0Sub* sub = (Func4CA0Sub*)obj->field_3F60;
+                if (mgr->listHasValue((unsigned int)obj) != 0) {
+                    cf::CActParamAnimGame* anim = obj->mTarget[0];
                     s32 bit = 0;
-                    if (sub != 0) {
-                        bit = (sub->field_4EC >> 18) & 1;
+                    if (anim != 0) {
+                        bit = (anim->field4EC >> 18) & 1;
                     }
                     if (bit != 0) {
-                        obj->unk46(0.0f);
+                        obj->CActorParam_setHp(0.0f);
                         return 1;
                     }
                 }
@@ -959,7 +884,7 @@ u32 UnkClass_800B0AD8::getCount(){return unkB00;}
 u32 UnkClass_800B0AD8::getSize(){return unkB04;}
 cf::CfObject** UnkClass_800B0AD8::getRingElem(u32 index){
     u32 start = unkAFC; u32 count = unkB04;
-    cf::CfObject** base = (cf::CfObject**)unkAF8; return &base[(start + index) % count];
+    cf::CfObject** base = unkAF8; return &base[(start + index) % count];
 }
 void sub_mainReset(){reslistFirstItem(&getInstance()->mObjList);}
 void init_7058(){}
@@ -1050,17 +975,19 @@ cf::CfObject* insertReslistC08(cf::CfObject* obj) {
 }
 void init_79A4(){}
 cf::CfObject* firstReslistBE8();
-// us-800b82c0: while the game manager is active, iterate the object chain
-// starting at firstReslistBE8(), invoking virtual slot 0x67 (vtable + 0x19C)
-// with the singleton as argument; nextReslistBE8 yields the next entry.
-extern "C" void walkReslistBE8vt(UnkClass_805764CC* mgr) {
-    if (((cf::CfGameManager*)mgr)->getResetDataPtr() == 0) {
+// us-800b82c0: while the effect system is up, every effect in the BE8 pool
+// (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
+// released resource (IResInfo passes the entry's +0x10 handle).
+// getResetDataPtr ignores `this` and retail leaves r3 = bound: retail declares
+// it static, but CfGameManager.hpp (out of bucket) still has it as a member.
+extern "C" void walkReslistBE8vt(void* bound) {
+    if (((cf::CfGameManager*)bound)->getResetDataPtr() == 0) {
         return;
     }
-    IDispB79A4* node = (IDispB79A4*)firstReslistBE8();
-    while (node != 0) {
-        node->unk67(mgr);
-        node = (IDispB79A4*)nextReslistBE8((cf::CfObject*)node);
+    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(firstReslistBE8());
+    while (eff != 0) {
+        eff->detachBoundO_(static_cast<u8*>(bound));
+        eff = static_cast<cf::CfObjectEff*>(nextReslistBE8(eff));
     }
 }
 void init_7A18(){}
@@ -1246,7 +1173,7 @@ int lookupWorkAtAddr(void* addr) {
         return 0;
     }
 
-    u32 val = ((B7AF0Obj*)addr)->field74;
+    u32 val = static_cast<cf::CfObject*>(addr)->field_0x74;
     return inst->findWorkById(val) != 0;
 }
 // us-800b92e8 - lookupCA0ById
@@ -1301,13 +1228,13 @@ cf::CfObjectActor* findObjB28ById(s32 id) {
         return 0;
     }
     UnkClass_805764CC::getInstance();
-    B8B94Obj* obj = (B8B94Obj*)firstReslistB28();
+    cf::CfObject* obj = firstReslistB28();
     while (obj != 0) {
-        if (id == obj->field_8C) {
+        if (id == obj->unk8C_3) {
             return MapFx_ResolveOwner(obj);
         }
         UnkClass_805764CC::getInstance();
-        obj = (B8B94Obj*)nextReslistB28((cf::CfObject*)obj);
+        obj = nextReslistB28(obj);
     }
     return 0;
 }
@@ -1317,14 +1244,14 @@ cf::CfObjectActor* findObjB48ById(s32 id) {
         return 0;
     }
     UnkClass_805764CC::getInstance();
-    B8B94Obj* obj = (B8B94Obj*)firstReslistB48();
+    cf::CfObject* obj = firstReslistB48();
     while (obj != 0) {
         // Operand order (id first) matches retail's cmpw r26, r0.
-        if (id == obj->field_8C) {
+        if (id == obj->unk8C_3) {
             return MapFx_ResolveOwner(obj);
         }
         UnkClass_805764CC::getInstance();
-        obj = (B8B94Obj*)nextReslistB48((cf::CfObject*)obj);
+        obj = nextReslistB48(obj);
     }
     return 0;
 }
@@ -1409,7 +1336,8 @@ void* mapKindToSpawn(const CfSpawnRecord* record, u32 arg) {
     case 16:
     case 17: mask = 0x800020; break;
     }
-    return getInstance()->spawnMaskedObject(mask, record, arg);
+    // The impl handle arrives as a word through CfGameManager's spawn API.
+    return getInstance()->spawnMaskedObject(mask, record, reinterpret_cast<cf::CfObjectImpl*>(arg));
 }
 // us-800ba178: build a scratch spawn record on the stack, seed it from
 // the three arguments, then hand it to
@@ -1822,8 +1750,6 @@ void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
     list->mCapacity = count;
 }
 
-// CfGameManager / player objects whose status callback lives at vtable
-// slot 0x1D (+0x74).
 bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
 
@@ -1833,15 +1759,15 @@ void CPartsChange_SetLoadFlag(int arg);
 // ready; bail out early on the scene-blockers, otherwise tear down and rebuild
 // the optional sub-objects (with the E24-bit18 shortcut restarting the reload).
 void UnkClass_805764CC::syncPlayerSubMgr() {
-    IDispB74* mgrObj = (IDispB74*)cf::CfGameManager::getGameSubManager();
-    IDispB74* player = (IDispB74*)cf::CfGameManager::getPlayer(0);
+    cf::CfObjectMap* mgrObj = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
         CPartsChange_SetLoadFlag(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         field_0xD0E = 0;
         return;
     }
-    if (mgrObj == 0 || player == 0 || !mgrObj->unk1D() || !player->unk1D()) {
+    if (mgrObj == 0 || player == 0 || !mgrObj->CfObject_isMoveActiveNow() || !player->CfObject_isMoveActiveNow()) {
         field_0xD0E = 0;
         return;
     }
@@ -1952,15 +1878,15 @@ void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count) {
 }
 
 // Imports for spawnVoiceActor (voice/actor spawn path).
-void copyObjVec724(void* obj, const ml::CVec3* arg);
+void copyObjVec724(cf::CfObjectTbox* obj, const ml::CVec3* src);
 
-// us-800b9fe0 - store arg at +0x734
-void setObjField734(void* obj, void* arg) {
-    static_cast<cf::CfObjectTbox*>(obj)->field_734 = (u32)arg;
+// us-800b9fe0 - store the box tag at +0x734
+void setObjField734(cf::CfObjectTbox* obj, u32 tag) {
+    obj->field_734 = tag;
 }
-// us-800b9ffc - store low 16 bits of arg at +0x738
-void setObjField738(void* obj, void* arg) {
-    static_cast<cf::CfObjectTbox*>(obj)->field_738 = (u16)(u32)arg;
+// us-800b9ffc - store the row id (low 16 bits) at +0x738
+void setObjField738(cf::CfObjectTbox* obj, u32 row) {
+    obj->field_738 = row;
 }
 
 // us-800b9e98 - spawnVoiceActor
@@ -1968,15 +1894,15 @@ void setObjField738(void* obj, void* arg) {
 // scratch record via the CfGameManager setters, create the object through
 // spawnMaskedObject (mask 0x100), populate its fields, heap-construct a 0x7c-byte
 // child and hand it to the owner's vtable slot 0x1C.
-cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
-    u32 resA = CfRes_packFourFields(6, 0x53, 0, (u32)tag);
-    u32 resB = CfRes_packFourFields(0xa, 0x53, 0, (u32)tag);
+cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle) {
+    u32 resA = CfRes_packFourFields(6, 0x53, 0, tag);
+    u32 resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
     CfSpawnRecord rec;
     rec.clear();
     rec.setW04(resA);
     rec.setW00(resB);
     UnkClass_805764CC* inst = getInstance();
-    cf::CfObject* obj = (cf::CfObject*)inst->spawnMaskedObject(0x100, &rec, 0);
+    cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->spawnMaskedObject(0x100, &rec, 0));
     if (obj != 0) {
         setObjField734(obj, tag);
         // Results land in saved regs unmasked; the (u16) zero-extension is
@@ -1984,19 +1910,19 @@ cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) 
         u16 w, v;
         w = getGlobalU16_3E44();
         v = getGlobalU16_3E42();
-        static_cast<cf::CfObjectTbox*>(obj)->set_u8_73A(v, w);
-        setObjField720(static_cast<cf::CfObjectTbox*>(obj), obj->get_u32_74());
-        setObjField738(obj, argB);
-        copyObjVec724(obj, (const ml::CVec3*)argC);
-        static_cast<cf::CfObjectTbox*>(obj)->set_float_730(val);
+        obj->set_u8_73A(v, w);
+        setObjField720(obj, obj->get_u32_74());
+        setObjField738(obj, row);
+        copyObjVec724(obj, pos);
+        obj->set_float_730(angle);
         unsigned long handle = (unsigned long)CfRes_getHeapHandle();
         void* child = mtl::MemManager::allocate(0x7c, handle);
         if (child != 0) {
             child = __ct__800B970C(child);
         }
-        ((IDispB970C*)obj)->unk1C(child);
+        obj->CfObject_setImpl(static_cast<cf::CfObjectImpl*>(child));
     }
-    return (cf::CfObjectTbox*)obj;
+    return obj;
 }
 // us-800b7c40 - removeTboxById
 // Iterate the TboxInfo reslist at singleton->field_0xC48; for each node whose
@@ -2119,7 +2045,7 @@ void gmWalkByMask(void* arg) {
 // us-800b9d88 - gmWalkByType
 // Fetch the singleton and forward (singleton, arg) to walkReslistByType.
 void gmWalkByType(u32 type) {
-    walkReslistByType(getInstance(), type);
+    getInstance()->walkReslistByType(type);
 }
 // us-800b9dbc - gmWalkByName
 // Fetch the singleton and forward (singleton, name) to walkReslistByName.
@@ -2207,16 +2133,16 @@ void refreshPartyStatus() {
         s32 slotVal = ids->arr2[i];
         if (0 >= slotVal) continue;
         if (13 < slotVal) continue;
-        B83ACCharObj* chr = (B83ACCharObj*)CtrlObjectParam_GetCharEntry((u16)slotVal);
-        u32 src = *(u32*)((B83ACSrc180*)chr->field_180)->unk0C();
-        if (testActorStatus(&chr->m17c, &src, 0x1c) != 0 || chr->m17c.unk74() <= threshold) {
-            chr->m17c.unk2D(1);
-            chr->m17c.unk2E();
-            chr->m17c.unk30();
-        } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
-            chr->m184.unk05(0x35);
+        cf::CtrlObjectParamEntry* chr = CtrlObjectParam_GetCharEntry((u16)slotVal);
+        u32 src = *chr->mParam.cf::CActorState::unk4->getStateData();
+        if (testActorStatus(&chr->mParam, &src, 0x1c) != 0 || chr->mParam.CActorParam_getHp() <= threshold) {
+            chr->mParam.CActorParam_resetActorState(1);
+            chr->mParam.CActorParam_setupActorState();
+            chr->mParam.CActorParam_refreshBattleStatus();
+        } else if (chr->mParam.CBattleState_isStatusActive(0x35) == 0) {
+            chr->mParam.CBattleState_setBattleParam(0x35);
         }
-        reinterpret_cast<cf::CActorParam*>(&chr->m17c)->CActorParam_updateTick(1, CfRes_getScene()->getFrameDelta());
+        chr->mParam.CActorParam_updateTick(1, CfRes_getScene()->getFrameDelta());
     }
 }
 
@@ -2267,8 +2193,8 @@ void refreshPartyStatus() {
         field_0xD08 = c; \
     } while (0)
 
-void* UnkClass_805764CC::spawnMaskedObject(u32 mask,
-                    const CfSpawnRecord* payload, u32 arg) {
+cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
+                    const CfSpawnRecord* payload, cf::CfObjectImpl* impl) {
     cf::CfObject* obj = 0;
     ResInfoTable* res = CfRes_getInstanceField();
     u32 w00 = 0;
@@ -2542,8 +2468,7 @@ void* UnkClass_805764CC::spawnMaskedObject(u32 mask,
         obj->unk64 = mask;
         fileObjectIntoPools(obj);
         obj->mTarget70 = w04;
-        // The impl handle arrives as a word through spawnFromRecord/mapKindToSpawn.
-        obj->CfObject_initialize((cf::CfObjectImpl*)arg);
+        obj->CfObject_initialize(impl);
 
         for (FactoryEventIter it = FactoryEventIter::begin(field_0xC80);
              it != FactoryEventIter::end(field_0xC80); ++it) {
@@ -2776,7 +2701,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
                 // The enemy owning this CfObjectMove base (+0x3e9c).
                 cf::CfObjectEne* ctrl = static_cast<cf::CfObjectEne*>(cfObj);
                 int slotBusy = 0;
-                if (((IDispB4CA0*)ctrl)->unkAF() != 0 ||
+                if (ctrl->CActorParam_isBattleLocked() != 0 ||
                     ctrl->testObj6Cbit27() != 0) {
                     slotBusy = 1;
                 }
@@ -2799,7 +2724,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
                     goto loop_end;
                 }
             bc8:
-                slotBusy = (int)hudCtrlSlot46((Func4CA0Obj*)ctrl);
+                slotBusy = hudCtrlSlot46(ctrl);
                 if (slotBusy != 0) {
                     goto loop_end;
                 }
@@ -2923,7 +2848,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
                     if (obj->getSubModel() == 0) {
                         goto loop_end;
                     }
-                    reinterpret_cast<CScnItemModel*>(obj->getSubModel())->vfunc88(0);  // first base of CScnItemModelNw4r; its header clashes (CERotEulerXYZ) with code_804CC2B8.hpp
+                    obj->getSubModel()->vfunc88(0);
                     goto loop_end;
                 }
                 if (f17n > 2.0f) {
@@ -3001,30 +2926,29 @@ void scanTboxByXY() {
          tboxIterStep(&nextCur, &cursor, 0)) {
         // Retail re-reads the current entry through tboxIterItem once per test;
         // each failed guard continues to the iterator advance.
-        if (*(u32*)tboxIterItem(&cursor) != 0) {
+        if (static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_00 != 0) {
             continue;
         }
-        if ((u16)langA != ((B7410Node*)tboxIterItem(&cursor))->field_1A) {
+        if ((u16)langA != static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_1A) {
             continue;
         }
-        if ((u16)langB != ((B7410Node*)tboxIterItem(&cursor))->field_1B) {
+        if ((u16)langB != static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_1B) {
             continue;
         }
         {
-            B7410Node* nVol = (B7410Node*)tboxIterItem(&cursor);
-            B7410Node* nTag = (B7410Node*)tboxIterItem(&cursor);
-            B7410Node* nId = (B7410Node*)tboxIterItem(&cursor);
-            B7410Node* nSrc = (B7410Node*)tboxIterItem(&cursor);
-            IDispB7410* obj = (IDispB7410*)spawnVoiceActor(
-                (void*)nSrc->field_14, (void*)(u32)nId->field_18,
-                nTag->field_04, nVol->field_10);
+            cf::TboxInfo* nVol = static_cast<cf::TboxInfo*>(tboxIterItem(&cursor));
+            cf::TboxInfo* nPos = static_cast<cf::TboxInfo*>(tboxIterItem(&cursor));
+            cf::TboxInfo* nRow = static_cast<cf::TboxInfo*>(tboxIterItem(&cursor));
+            cf::TboxInfo* nTag = static_cast<cf::TboxInfo*>(tboxIterItem(&cursor));
+            cf::CfObjectTbox* obj = spawnVoiceActor(nTag->field_14, nRow->field_18,
+                                                    &nPos->field_04, nVol->field_10);
             // Retail uses the spawn result without a null guard.
-            obj->unk39(((B7410Node*)tboxIterItem(&cursor))->field_04);
-            obj->unk49(((B7410Node*)tboxIterItem(&cursor))->field_10);
-            obj->unk55(1.5f);
-            ((cf::CfObject*)obj)->maskField_6C(0x20000000, 1);
-            ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
-            *(void**)tboxIterItem(&cursor) = (void*)((cf::CfObject*)obj)->get_u32_74();
+            obj->CfObject_setMoveTargetVec(&static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_04);
+            obj->CfObject_setMoveHeadAngle(static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_10);
+            obj->CfObject_setObjScale(1.5f);
+            obj->maskField_6C(0x20000000, 1);
+            obj->setMoveSpeedGated(20.0f);
+            static_cast<cf::TboxInfo*>(tboxIterItem(&cursor))->field_00 = obj->get_u32_74();
         }
     }
 }
@@ -3100,11 +3024,11 @@ void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
 }
 SortEntryF* sortBufIdentity(void* buf) { return (SortEntryF*)buf; }
 // Inlined by probeReadyLists once per list (retail emits four copies).
-static inline bool listReady45A0(void* list) {
-    CfReslistNode* cur = ((CfReslistNode*)*(u32*)((u8*)list + 4))->mNext;
-    while (cur != *(CfReslistNode**)((u8*)list + 4)) {
-        B45A0ObjView* data = (B45A0ObjView*)cur->mItem;
-        if ((data->field_64 & 0x10000) != 0 && !data->vf1D()) {
+static inline bool listReady45A0(reslist<cf::CfObject*>* list) {
+    _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
+    while (cur != list->mStartNodePtr) {
+        cf::CfObject* data = cur->mItem;
+        if ((data->unk64 & 0x10000) != 0 && !data->CfObject_isMoveActiveNow()) {
             return false;
         }
         cur = cur->mNext;
@@ -3160,7 +3084,7 @@ void UnkClass_805764CC::buildSingleton() {
         (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfHikariItemManager;
 
     field_0xCAC =
-        (u32)new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
+        new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapMineManager;
 
     field_0xD0E = 0;
     field_0xD10 = 0;
@@ -3172,10 +3096,10 @@ void UnkClass_805764CC::buildSingleton() {
     gflag_setBits__FUl(1);
     ensureFactoryPool();
 
-    // Drain the IFactoryEvent queue, invoking slot 5 on each entry.
+    // Drain the IFactoryEvent queue, invoking FactoryEvent3 on each entry.
     for (FactoryEventIter it = FactoryEventIter::begin(field_0xC80);
          it != FactoryEventIter::end(field_0xC80); ++it) {
-        ((IFeEventBase*)*it)->vf05();
+        (*it)->FactoryEvent3();
     }
 }
 
@@ -3191,7 +3115,7 @@ cf::CfValueItemManager::CfValueItemManager() {}
 #pragma dont_inline on
 void UnkClass_805764CC::teardownGameMgr() {
     if (field_0xCAC != 0) {
-        delete (cf::CfMapMineManager*)field_0xCAC;
+        delete field_0xCAC;
         field_0xCAC = 0;
     }
     if (mValueItemManager != nullptr) {
@@ -3242,10 +3166,10 @@ void UnkClass_805764CC::teardownGameMgr() {
     field_0xC48.destroy();
     gflagClearAll();
 
-    // Drain the queue firing slot 6, then destroy the queue list.
+    // Drain the queue firing FactoryEvent4, then destroy the queue list.
     for (FactoryEventIter it = FactoryEventIter::begin(field_0xC80);
          it != FactoryEventIter::end(field_0xC80); ++it) {
-        ((IFeEventBase*)*it)->vf06();
+        (*it)->FactoryEvent4();
     }
     __dt__800B18CC((reslist<cf::CfObject*>*)&field_0xC80);
 }
@@ -3278,19 +3202,19 @@ int scanBattleReady() {
     // Sentinel re-read from the list header every iteration; the cursor
     // advance sits at the single continue-target (retail label .L_800B988C).
     while (cur != *(CfReslistNode**)((u8*)list + 4)) {
-        B8D5CObj* obj = (B8D5CObj*)getEffOwner__((cf::CfObject*)cur->mItem);
+        cf::CfObjectEne* obj = getEffOwner__(static_cast<cf::CfObject*>(cur->mItem));
         if (obj == 0) {
             goto advance;
         }
-        if (((obj->field_3F04 & 0x40) != 0) || ((obj->field_3F04 & 0x20) != 0)) {
+        if (((obj->mFlags68 & 0x40) != 0) || ((obj->mFlags68 & 0x20) != 0)) {
             goto advance;
         }
-        if (obj->field_3E9C.vf1C() != 0) {
+        if (obj->CfObject_isMoveActiveNow() != 0) {
             goto advance;
         }
         // Type-id gate: stages preset their stage flag to 1 and clear it when
         // every earlier stage failed and the id doesn't match this stage.
-        u32 v = obj->field_15F0;
+        s32 v = obj->unk15F0;
         int s6 = 1;
         int s7 = 1;
         int s8 = 1;
@@ -3307,32 +3231,32 @@ int scanBattleReady() {
         if (s8 == 0) {
             // Not in battle: require the flag triple, a clean validator and
             // an empty 3F60 pointer to report success.
-            if ((obj->field_3F08 & 0x40000000) != 0) {
+            if ((obj->field_0x6C & 0x40000000) != 0) {
                 goto advance;
             }
-            if ((obj->field_3F04 & 0x100000) == 0) {
+            if ((obj->mFlags68 & 0x100000) == 0) {
                 goto advance;
             }
-            if ((obj->field_3F08 & 1) == 0) {
+            if ((obj->field_0x6C & 1) == 0) {
                 goto advance;
             }
-            if (obj->field_3E9C.vf58() != 0) {
+            if (obj->CfObject_checkSubReady() != 0) {
                 goto advance;
             }
-            if (obj->field_3F60 != 0) {
+            if (obj->mTarget[0] != 0) {
                 goto advance;
             }
             return 0;
         } else {
             // In battle: run reset + validate; on validator success compare
             // the slot-0x5B float against the threshold.
-            if (obj->field_3E9C.vf1D() != 0) {
+            if (obj->CfObject_forwardSubObject() != 0) {
                 goto advance;
             }
-            if (obj->field_3E9C.vf58() == 0) {
+            if (obj->CfObject_checkSubReady() == 0) {
                 return 0;
             }
-            if (threshold == obj->field_3E9C.vf5B()) {
+            if (threshold == obj->CfObject_getProgressLow()) {
                 goto advance;
             }
             return 0;
@@ -3354,70 +3278,51 @@ int scanBattleReady() {
 // us-800b71a4 / us-800b50a4 / us-800b8e40 / us-800b4354 / us-800b379c
 
 // us-800b71a4 - applyProximitySpeed
-// OPEN ITEM: best 105 mismatch / 91 structural / 628B (+4), reloc drift 15.
-// Progress this pass (banked was 121/100): (1) float consts now color like
-// retail (limit=f26, zero=f27, rangeK=f29, gainK=f30, one=f31) - consts must
-// stay as raw lbl_eu_* uses at their use sites, NOT pre-loop locals;
-// (2) isGlobalCamFlagSet decl switched to C++ linkage in code_800B06A4.hpp so the
-// call reloc mangles to isGlobalCamFlagSet__Fi; (3) loop MUST be the rotated
-// while-form below - retail enters via `b` to the bottom test block, and only
-// `while (F900(&outer, (u32*)(F8F4(&end,list), &end)))` reproduces it (plain
-// for(;;)+break emits no entry branch and shifts every reloc by +4).
-// Residuals: (a) prologue still spills stfd/psq_st BEFORE addi r11,r1,0x40
-// (retail after); psq_st words differ (GC/3.0a5.2 field layout? hexdiff shows
-// W=1,qr3 vs W=0,qr0); (b) TWO extra instrs between the second unk2B() bctrl
-// and bl subVec3f (drift starts +0x144) - likely stw/lwz spill of the
-// objPos temp because decomp's apply lands in r31 (reg_mapping li*rd 29->31),
-// blocking objPos from r31; hoisting `int apply = 1` above the loop was tried
-// and REGRESSED (li moved to prologue, shifting init block - keep assignment
-// inside the loop); swapping partnerPos/objPos eval order changed NOTHING
-// (byte-identical output, MWCC normalizes); next lever: find source shape that
-// colors apply=r29 while keeping li r29,1 in-loop, or inspect hexdiff --asm; (c) GPR targets:
-// retail r26=partner r27=list r28=flag r29=apply r30=obj r31=objPos. Entries are filtered (busy check
-// via testObj64bit16, resource-flag 0x100); with flag==0 the object's slot-0x174
-// level gates a CfObjectMove::setMoveSpeedGated boost; otherwise the partner distance drives a
-// fade toward the shared cap before CfObjectMove_setRegionAttached commits the result.
+// Entries are skipped while busy (testObj64bit16) or while the global cam flag
+// 0x1000000 is set. With flag==0 an object flagged 0x100000 whose progress-high
+// level (slot 0x174) is above zero gets a CfObjectMove::setMoveSpeedGated boost;
+// otherwise the XZ distance to the partner fades the model rate (slots
+// 0x168/0x16C) inside the 2.0 ramp before CfObjectMove_setRegionAttached
+// commits the result. The distance buffer is a plain Vec: under dont_inline an
+// ml::CVec3 local emits an out-of-line ctor call that retail lacks.
+// Residual: apply/objPos colour swapped (retail apply=r29, objPos=r31);
+// declaration order and eval order were tried without effect.
 #pragma dont_inline on
-void UnkClass_805764CC::applyProximitySpeed(void* partner,
+void UnkClass_805764CC::applyProximitySpeed(cf::CfObject* partner,
                               reslist<cf::CfObject*>* list, int flag, float limit) {
     int apply;
-    u8 distBuf[0x10];
+    Vec delta;
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         cf::CfObject* obj = *it;
         it++;
-        if (obj->testObj64bit16() == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x100) != 0) {
+        if (obj->testObj64bit16() == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x1000000) == 0) {
             apply = 1;
             if (flag == 0) {
                 // Level gate: only boost objects above the zero level.
-                if (obj->testObj68mask(0x10) != 0) {
-                    float level = ((IB68Obj*)obj)->unk5D();
-                    if (level > 0.0f) {
-                        ((cf::CfObjectMove*)obj)->setMoveSpeedGated(20.0f);
-                    } else {
-                        apply = 0;
-                    }
+                if (obj->testObj68mask(0x100000) != 0 && obj->CfObject_getProgressHigh() > 0.0f) {
+                    static_cast<cf::CfObjectMove*>(obj)->setMoveSpeedGated(20.0f);
                 } else {
                     apply = 0;
                 }
             } else if (partner != 0) {
-                void* objPos = ((IB68Obj*)obj)->unk2B();
-                void* partnerPos = ((IB68Obj*)partner)->unk2B();
-                subVec3f(distBuf, partnerPos, objPos);
-                float dist = cfCam_xzLength(reinterpret_cast<const ml::CVec3*>(distBuf));
+                ml::CVec3* objPos = obj->CfObject_getPosVector();
+                ml::CVec3* partnerPos = partner->CfObject_getPosVector();
+                subVec3f(&delta.x, &partnerPos->x, &objPos->x);
+                float dist = cfCam_xzLength(reinterpret_cast<const ml::CVec3*>(&delta));
                 if (dist < limit) {
                     apply = 0;
-                    if (obj->testObj68mask(0xC00) == 0 && obj->testObj68mask(0x10) != 0) {
+                    if (obj->testObj68mask(0xC00) == 0 && obj->testObj68mask(0x100000) != 0) {
                         float gap = limit - dist;
-                        if (gap < 2.0f) {
+                        if (gap <= 2.0f) {
                             // Inside the range ramp: fade volume down from one.
                             float fade = 0.5f * (2.0f - gap);
                             if (fade < 0.0f) {
                                 fade = 0.0f;
                             }
-                            ((IB68Obj*)obj)->unk5A(1.0f - fade);
-                        } else if (((IB68Obj*)obj)->unk5B() < 1.0f) {
-                            ((IB68Obj*)obj)->unk5A(1.0f);
+                            obj->CfObject_syncModelRate(1.0f - fade);
+                        } else if (obj->CfObject_getProgressLow() < 1.0f) {
+                            obj->CfObject_syncModelRate(1.0f);
                         }
                     }
                 }
@@ -3455,18 +3360,18 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
     cur = ((CfReslistNode*)*(u32*)((u8*)this + 4))->mNext;
     while (cur != *(CfReslistNode**)((u8*)this + 4)) {
         CfReslistNode* prev = cur;
-        B8524Data* data = (B8524Data*)cur->mItem;
+        cf::CfObject* data = static_cast<cf::CfObject*>(cur->mItem);
         cur = cur->mNext;
         u32 key = 0;
         if (cur != *(CfReslistNode**)((u8*)this + 4)) {
-            key = *(u32*)((u8*)cur->mItem + 0x74);
+            key = static_cast<cf::CfObject*>(cur->mItem)->field_0x74;
         }
 
-        if ((data->flags64 & 0x200) != 0 || gmActive != 0) {
-            u32 f68 = data->flags68;
+        if ((data->unk64 & 0x200) != 0 || gmActive != 0) {
+            u32 f68 = data->mFlags68;
             if ((f68 & 0x40) == 0) {
-                if ((data->flags64 & 0x4) == 0 || other == 0) {
-                    data->unk18();
+                if ((data->unk64 & 0x4) == 0 || other == 0) {
+                    data->CfObject_runMoveUpdate();
                     // When the next entry's key lookup fails, rewind the
                     // cursor so the (unchanged) node is visited again.
                     if (key != 0 && findWorkById((int)key) == 0) {
@@ -3474,32 +3379,32 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
                     }
                 }
             } else {
-                if ((f68 & 0x20) != 0 && (data->flags64 & 0x100) != 0 &&
-                    data->field_C4 != 0) {
-                    ((CActParamAnim*)data->field_C4)->tickAnimFrame();
+                if ((f68 & 0x20) != 0 && (data->unk64 & 0x100) != 0 &&
+                    static_cast<cf::CfObjectMove*>(data)->mTarget[0] != 0) {
+                    static_cast<cf::CfObjectMove*>(data)->mTarget[0]->tickAnimFrame();
                 }
-                data->unk19();
+                data->CfObject_updateMoveRate();
             }
         }
 
-        if ((data->flags68 & 0x20) != 0) {
-            B8524Sub* sub = (B8524Sub*)func_800BBC0C((cf::CfObject*)data);
-            if (sub == 0 || sub->field98 == 0) {
+        if ((data->mFlags68 & 0x20) != 0) {
+            cf::CfObjectMove* sub = func_800BBC0C(data);
+            if (sub == 0 || sub->mSubObj98 == 0) {
                 // Clear everything except bits 4..6 of the flag word.
-                data->flags68 = data->flags68 & 0x70;
-            } else if ((sub->field68 & 0x800) != 0) {
+                data->mFlags68 = data->mFlags68 & 0x70;
+            } else if ((sub->mFlags68 & 0x800) != 0) {
                 // Leave the flags untouched.
-            } else if (((IB68Obj*)sub)->unk5B() < one) {
-                ((cf::CfObjectMove*)sub)->setMoveSpeed(20.0f);
+            } else if (sub->CfObject_getProgressLow() < one) {
+                sub->setMoveSpeed(20.0f);
             } else {
-                data->flags68 = data->flags68 & 0x70;
+                data->mFlags68 = data->mFlags68 & 0x70;
             }
-        } else if ((data->flags68 & 0x40) != 0) {
+        } else if ((data->mFlags68 & 0x40) != 0) {
             // Notify every queued factory event about this object, then remove it.
             CfReslistNode* qHead = (CfReslistNode*)field_0xC80.mStartNodePtr;
             CfReslistNode* q = qHead->mNext;
             while (q != (CfReslistNode*)field_0xC80.mStartNodePtr) {
-                ((IQItem4*)q->mItem)->unk04(data);
+                static_cast<cf::IFactoryEvent*>(q->mItem)->FactoryEvent2(data);
                 q = q->mNext;
             }
             removeManagedObject(data);
@@ -3510,10 +3415,10 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
     if (gflagGateMask8()) {
         maybeNullThenFlag(1);
     }
-    void* probe = firstReslistBA8();
+    cf::CfObject* probe = firstReslistBA8();
     if (probe != 0) {
-        if (((IDispB74*)probe)->unk1D()) {
-            scanAcquireTarget((IB7Arg*)arg);
+        if (probe->CfObject_isMoveActiveNow()) {
+            scanAcquireTarget(arg);
         }
     }
     syncPlayerSubMgr();
@@ -3536,17 +3441,11 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
 }
 
 // us-800b4354 - removeManagedObject
-// OPEN ITEM: 145 mismatch / 107 structural / 38 reg_swap (closest of batch).
-// Residuals: (a) obj spilled at sp+0x10, retail sp+0x8 - reorder address-taken
-// locals so &obj materializes first; (b) mgr kept in r31/r30 vs retail r28 -
-// declaration order of mgr/base/i drives coloring; (c) vtable loads show
-// +8 drift (lwz 104 vs 96) - verify IDispB3A88Mgr pad count is exactly 23.
 // Remove an object: clear it from the game manager and its three sub-managers,
 // run the type-specific teardown (id lookup / voice-key release), notify every
 // queued factory event, then re-file the object into the matching reslists.
 #pragma dont_inline on
-void UnkClass_805764CC::removeManagedObject(void* objv) {
-    cf::CfObject* obj = (cf::CfObject*)objv;
+void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
@@ -3575,7 +3474,7 @@ void UnkClass_805764CC::removeManagedObject(void* objv) {
         // Recover the enclosing container (obj sits at +0x3E9C within it).
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
         int flag = 0;
-        if (((IDispB4CA0*)obj)->unkAF() != 0 || obj->testObj6Cbit27() != 0) {
+        if (container->CActorParam_isBattleLocked() != 0 || obj->testObj6Cbit27() != 0) {
             flag = 1;
         }
         if (flag == 0) {
@@ -3594,13 +3493,13 @@ void UnkClass_805764CC::removeManagedObject(void* objv) {
     // Drain the factory-event queue, firing each payload's remove callback.
     for (FactoryEventIter it = FactoryEventIter::begin(field_0xC80);
          it != FactoryEventIter::end(field_0xC80); ++it) {
-        ((IQItem4*)*it)->unk04(obj);
+        (*it)->FactoryEvent2(obj);
     }
     unlinkMatchingNode(this, obj);
     fileObjIntoReslist(obj);
     removeRingEntry(&field_0x20, &obj);
     if (obj != 0) {
-        ((IDispObj54*)obj)->unk15(1);
+        delete obj;
     }
 }
 
@@ -3646,7 +3545,7 @@ u32 UnkClass_805764CC::fileObjectIntoPools(cf::CfObject* obj) {
     // Register in the sorted ring buffer, then route into the reslists.
     // Single-exit else-if chain matches retail's shared return tail.
     flag = 0;
-    ringInsertSorted(&field_0x20, (UnkClass_805764CC**)&obj, &flag);
+    ringInsertSorted(&field_0x20, &obj, &flag);
     if (obj->getBit1_64()) {
         poolInsertThunk(&field_0xB28, obj);
     } else if (obj->testObj64bit8()) {
@@ -3676,7 +3575,7 @@ u32 UnkClass_805764CC::fileObjectIntoPools(cf::CfObject* obj) {
 s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr) {
     s32 idx;
     for (idx = ring->unkB00 - 1; idx >= 0; idx--) {
-        cf::CfObject** buf = (cf::CfObject**)ring->unkAF8;
+        cf::CfObject** buf = ring->unkAF8;
         if (buf[(ring->unkAFC + idx) % ring->unkB04] == *itemPtr) {
             goto found;
         }
@@ -3692,8 +3591,8 @@ found:
         // advance the head past the freed low slot.
         for (s32 i = idx - 1; i >= 0; i--) {
             u32 src = (ring->unkAFC + i) % ring->unkB04;
-            ((cf::CfObject**)ring->unkAF8)[(src + 1) % ring->unkB04] =
-                ((cf::CfObject**)ring->unkAF8)[src];
+            ring->unkAF8[(src + 1) % ring->unkB04] =
+                ring->unkAF8[src];
         }
         ring->unkAFC = (ring->unkAFC + 1) % ring->unkB04;
     } else {
@@ -3701,8 +3600,8 @@ found:
         for (u32 j = idx; j < ring->unkB00; j++) {
             u32 cap = ring->unkB04;
             u32 dst = (ring->unkAFC + j) % cap;
-            cf::CfObject* val = ((cf::CfObject**)ring->unkAF8)[(dst + 1) % cap];
-            ((cf::CfObject**)ring->unkAF8)[dst] = val;
+            cf::CfObject* val = ring->unkAF8[(dst + 1) % cap];
+            ring->unkAF8[dst] = val;
         }
     }
     return idx;
@@ -3932,7 +3831,7 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
 // object matching the caller's acquisition request and drive the global
 // event flags / sequence counters accordingly.
 // extern "C": retail exports this entry under the unmangled name.
-s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
+s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     u32 flags = gmGameFlags;
     u8 b64 = 0, b63 = 0, b62 = 0, b61 = 0;
     int flagR20 = 0;
@@ -3963,7 +3862,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
     u32 sp68 = cf::CfGameManager::isSceneActive();
     u32 sp6C = gm->isSceneReadyForInput();
 
-    if (arg == 0 || !arg->p1D()) {
+    if (arg == 0 || !arg->CfObject_isMoveActiveNow()) {
         return 0;
     }
     if ((gmGameFlags & 0x80) == 0) {   // retail reloads the flag word here
@@ -3977,50 +3876,44 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
     void* list = getReslistBC8();
     CfReslistNode* sentinel = *(CfReslistNode**)((u8*)list + 4);
     CfReslistNode* node = sentinel->mNext;
-    ml::CVec3 accum = ml::CVec3::zero;
+    ml::CVec3 accum;
+    accum.setZero();
     u8 b60 = 0;
 
-    // Battle-manager range gate: objects whose extra byte sits in [1,0x18]
-    // suppress acquisition candidates.
-    void* bm = cf::CBattleManager::getInstance();
-    if (bm != 0) {
-        struct BMFlagView {
-            u8 _pad00[0x1AA];
-            u8 flag1AA;
-        };
-        u8 f = ((BMFlagView*)bm)->flag1AA;
-        b60 = (1 <= f && f <= 0x18) ? 1 : 0;
+    // A running chain attack suppresses acquisition candidates.
+    if (cf::CBattleManager::getInstance() != 0) {
+        b60 = cf::CBattleManager::getInstance()->isChainActive();
     }
 
     // Optional payload refresh: copy an oversized 0x803-byte span seeded with
     // the child record's leading word.
-    void* rec = MapFx_ResolveOwner(arg);
-    void* statusObj = 0;
+    cf::CfObjectActor* rec = MapFx_ResolveOwner(arg);
+    s32 statusObj;
     if (rec != 0) {
-        IB7ArgChild* child = *(IB7ArgChild**)((u8*)rec + 4);
-        u32 word = *(u32*)child->p0C();
-        statusObj = (void*)(unsigned long)testActorStatus(rec, &word, 0x803);
+        u32 word = *static_cast<cf::CObjectState*>(rec->cf::CActorState::unk4)->getStateData();
+        statusObj = testActorStatus(rec, &word, 0x803);
+    } else {
+        statusObj = 0;
     }
 
     float minDistSq = 1e+07f;
     u32 inEventRange = cf::CfGameManager::isPlayerInEventRange(0);
-    void* bestObj = 0;
+    cf::CfObjectColl* bestObj = 0;
     int found = 0;
 
     while (node != *(CfReslistNode**)((u8*)list + 4)) {
-        B7AF0Obj* item = (B7AF0Obj*)((CfReslistNode*)node->mItem);
-        if ((item->flags64 & 0x4000) == 0) {
-            cf::CfObject* obj = (cf::CfObject*)item;
-            ml::CVec3 pos = *obj->CfObject_getPosVector();
+        cf::CfObjectColl* item = static_cast<cf::CfObjectColl*>(node->mItem);
+        if ((item->unk64 & 0x4000) == 0) {
+            ml::CVec3 pos = *item->CfObject_getPosVector();
             int keep = 1;
-            s32 t = item->type94;
+            s32 t = item->field_0x94;
             if (t == 4) {
                 if (inEventRange == 0) {
                     keep = 0;
                 }
             } else if (t == 5) {
                 keep = 0;
-                if ((u16)item->field9C == 1) {
+                if ((u16)item->field_0x9C == 1) {
                     if (CollObjLoadResourceTimed(item, arg, 0, 0.0f)) {
                         minDistSq = 0.0f;
                         bestObj = item;
@@ -4028,16 +3921,9 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
                         flagR19 = 1;
                     } else {
                         if (statusObj == 0 && CollObjLoadResourceTimed(item, arg, 0, 75.0f)) {
-                            ml::CVec3 pa = *obj->CfObject_getPosVector();
-                            B47Vec3 pb = *arg->unk2A();
-                            float dx = pa.x - pb.x;
-                            float dy = pa.y - pb.y;
-                            float dz = pa.z - pb.z;
-                            // Retail squares z first then folds x in via
-                            // fmadd; y is computed by the paired-single diff
-                            // but never squared.
-                            float d = dz * dz + dx * dx;
-                            (void)dy;
+                            ml::CVec3 diff = *arg->CfObject_getPosVector() - *item->CfObject_getPosVector();
+                            // Horizontal (XZ) distance: y is never squared.
+                            float d = diff.z * diff.z + diff.x * diff.x;
                             if (d < minDistSq) {
                                 minDistSq = d;
                                 bestObj = item;
@@ -4058,27 +3944,27 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
             int ab = CollObjLoadResourceTimed(item, arg, 0, 0.0f);
             if (keep != 0 && ab != 0) {
                 b64 = 1;
-                u32 f9c = item->field9C;
-                s32 ty = item->type94;
+                u32 f9c = item->field_0x9C;
+                s32 ty = item->field_0x94;
                 if (ty == 3) {
                     if (eligible == 0) {
                         cf::CfGameManager::func_8008372C(
-                            item->name120, item->name134, item->field74);
+                            item->mNames[0].c_str(), item->mNames[1].c_str(), item->field_0x74);
                     }
                     b62 = 1;
                 }
-                ty = item->type94;
+                ty = item->field_0x94;
                 if (ty == 4 && eligible == 0 && sp68 == 0 && inEventRange != 0 && found == 0) {
-                    if ((item->flags68 & 0x80000) == 0) {
-                        item->flags68 |= 0x80000;
-                        if ((item->h158 & 0x300) == 0) {
+                    if ((item->mFlags68 & 0x80000) == 0) {
+                        item->mFlags68 |= 0x80000;
+                        if ((item->field_0x158 & 0x300) == 0) {
                             CtrlRemote_SetSharedBit(0x3f, f9c >> 16);
                         }
                         if (CollObjTestResIdReady(item) != 0) {
                             UIWin_Create44EE4Win(f9c >> 16, 1);
                         } else {
                             CollObjSetResIdReady(item, 1);
-                            if ((item->h158 & 0x200) != 0) {
+                            if ((item->field_0x158 & 0x200) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
                                 u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;
                                 cf::CfGameManager::setEventManagerValue(0x61, n);
@@ -4093,7 +3979,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
                                 } else if (n == 0x96) {
                                     cf::CfGameManager::queueEventId(0x65);
                                 }
-                                if ((item->h158 & 0x400) != 0) {
+                                if ((item->field_0x158 & 0x400) != 0) {
                                     n = cf::CfGameManager::getEventValue40(0x66) + 1;
                                     cf::CfGameManager::setEventManagerValue(0x66, n);
                                     if (n == 1) {
@@ -4127,12 +4013,12 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
                         }
                     } else if (ty == 1) {
                         if (gate69 == 0 && gate13 == 0) {
-                            void* out30;
-                            CollObjLerpVecPair((ml::CVec3*)&out30, (cf::CfObjectColl*)item);
-                            float fv = item->field148;
+                            ml::CVec3 out30;
+                            CollObjLerpVecPair(&out30, item);
+                            float fv = item->field_0x148;
                             cf::CfGameManager::queueSceneEventB(
-                                lo, hi, (u32)(unsigned long)out30,
-                                (u32)(unsigned long)item->name120, fv);
+                                lo, hi, (u32)(unsigned long)&out30,
+                                (u32)(unsigned long)item->mNames[0].c_str(), fv);
                         }
                     } else if (ty == 6) {
                         if (gate69 == 0 && gate13 == 0) {
@@ -4142,36 +4028,34 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
                             // Quirk: retail passes each node's payload as the
                             // probe's second argument on this path.
                             for (CfReslistNode* n2 = sn->mNext; n2 != sn; n2 = n2->mNext) {
-                                if (CollObjLoadResourceTimed(item, n2->mItem, 0, 0.0f)) {
+                                if (CollObjLoadResourceTimed(item, static_cast<cf::CfObject*>(n2->mItem), 0, 0.0f)) {
                                     found = 1;
                                     break;
                                 }
                             }
                             if (!found && (gmGameFlags & 0x400) == 0) {
-                                void* out24;
-                                CollObjLerpVecPair((ml::CVec3*)&out24, (cf::CfObjectColl*)item);
-                                float fv = item->field148;
+                                ml::CVec3 out24;
+                                CollObjLerpVecPair(&out24, item);
+                                float fv = item->field_0x148;
                                 cf::CfGameManager::queueSceneEventC(
-                                    lo, hi, (u32)(unsigned long)out24,
-                                    (u32)(unsigned long)item->name120,
-                                    item->h15C, item->h15A, item->h160, item->h15E,
+                                    lo, hi, (u32)(unsigned long)&out24,
+                                    (u32)(unsigned long)item->mNames[0].c_str(),
+                                    item->field_0x15C, item->field_0x15A, item->field_0x160, item->field_0x15E,
                                     fv);
                             }
                         }
                     }
                 } else {
-                    if ((item->flags68 & 0x10000) != 0) {
+                    if ((item->mFlags68 & 0x10000) != 0) {
                         count++;
-                        accum.x += pos.x;
-                        accum.y += pos.y;
-                        accum.z += pos.z;
+                        accum += pos;
                     }
                 }
             } else {
                 // Rejected candidate: type-4 objects get their trigger bits
                 // masked down to 0x700000 (bits 16-18 kept).
-                if (item->type94 == 4 && ab == 0) {
-                    item->flags68 &= 0x700000;
+                if (item->field_0x94 == 4 && ab == 0) {
+                    item->mFlags68 &= 0x700000;
                 }
             }
         }
@@ -4179,11 +4063,9 @@ s32 UnkClass_805764CC::scanAcquireTarget(IB7Arg* arg) {
     }
 
     if (count > 0) {
-        float recip = 1.0f / (float)count;
-        accum.x *= recip;
-        accum.y *= recip;
-        accum.z *= recip;
-        (void)arg->unk2A();
+        // Move the acquirer to the centroid of the flagged objects.
+        accum /= (float)count;
+        arg->CfObject_syncMoveTarget(&accum);
     }
 
     int fired = 0;
@@ -4242,18 +4124,17 @@ s32 scanBattleObjects() {
     float maxY = 15.0f;
     s32 processed = 0;
     CfReslistNode* cur = *(CfReslistNode**)((u8*)list + 4);
-    B47Vec3 delta;
     for (;;) {
-        B8D5CObj* obj = (B8D5CObj*)getEffOwner__((cf::CfObject*)cur->mItem);
+        cf::CfObjectEne* obj = getEffOwner__(static_cast<cf::CfObject*>(cur->mItem));
         if (obj != 0) {
             processed++;
-            u32 f4 = obj->field_3F04;
+            u32 f4 = obj->mFlags68;
             // Bits 25/26 of the object status word suppress this scan.
             if ((f4 & 0x40) == 0 && (f4 & 0x20) == 0 &&
-                obj->field_3E9C.vf1C() == 0) {
-                // Type cascade over field_15F0 (values 4..8 keep the flags
+                obj->CfObject_isMoveActiveNow() == 0) {
+                // Type cascade over unk15F0 (values 4..8 keep the flags
                 // set; anything else clears them stage by stage).
-                u32 v = obj->field_15F0;
+                s32 v = obj->unk15F0;
                 int nearOk = 1;
                 int c = 1;
                 int b = 1;
@@ -4274,24 +4155,21 @@ s32 scanBattleObjects() {
                     // Proximity check against the player's position:
                     // horizontal (x/z) distance plus an absolute-Y gate.
                     if (player != 0) {
-                        // Component subtract via loop operator so MWCC
-                        // PS-vectorizes into psq_l/ps_sub like retail.
-                        delta = *((B47Vec3*)obj->field_3E9C.unk2B());
-                        delta -= *((B47Vec3*)player->CfObject_getPosVector());
-                        if (delta.v[0] * delta.v[0] + delta.v[2] * delta.v[2] > maxDistSq) {
+                        ml::CVec3 delta = *player->CfObject_getPosVector() - *obj->CfObject_getPosVector();
+                        if (delta.z * delta.z + delta.x * delta.x > maxDistSq) {
                             goto next;
                         }
-                        if ((float)__fabs((double)delta.v[1]) > maxY) {
+                        if ((float)__fabs((double)delta.y) > maxY) {
                             goto next;
                         }
                         // Within range of the player: retail returns 0.
                         return 0;
                     }
-                } else if (obj->field_3E9C.vf1D() == 0 &&
-                           (obj->field_3F08 & 0x2) == 0 &&
-                           (obj->field_3F04 & 0x00100000) != 0 &&
-                           (obj->field_3F08 & 0x1) != 0 &&
-                           obj->field_3E9C.vf58() == 0 && obj->field_3F60 == 0 &&
+                } else if (obj->CfObject_forwardSubObject() == 0 &&
+                           (obj->field_0x6C & 0x2) == 0 &&
+                           (obj->mFlags68 & 0x00100000) != 0 &&
+                           (obj->field_0x6C & 0x1) != 0 &&
+                           obj->CfObject_checkSubReady() == 0 && obj->mTarget[0] == 0 &&
                            processed < 4) {
                     // Object passed its status gates with few processed:
                     // retail returns 0 here as well.
@@ -4348,8 +4226,8 @@ int cf::CfObject::testObj68bit6() { return (mFlags68 >> 6) & 1; }
 void* testCamBit15(void* obj) {
     return (void*)((((CGimmickGlobal*)obj)->mFlags >> 15) & 1);
 }
-void setFieldD08Hi(void* mgr) {
-    ((UnkClass_805764CC*)mgr)->field_0xD08 = 0x10000;
+void setFieldD08Hi(UnkClass_805764CC* mgr) {
+    mgr->field_0xD08 = 0x10000;
 }
 void cf::CfObject::orObj6Cmask(u32 mask) {
     field_0x6C |= mask;
@@ -4423,9 +4301,8 @@ int cf::CfObject::testObj68mask(u32 mask) {
 void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec) {
     buf->mRecords[buf->mCount++] = rec;
 }
-void copyObjVec724(void* obj, const ml::CVec3* src) {
-    cf::CfObjectTbox* vec = (cf::CfObjectTbox*)obj;
-    vec->field_724 = *src;
+void copyObjVec724(cf::CfObjectTbox* obj, const ml::CVec3* src) {
+    obj->field_724 = *src;
 }
 u32 getGlobalU32_40F4() {
     return (u32)::cf::CfBdat::spItmWpnListFileData;
@@ -4457,7 +4334,7 @@ check2:
 // us-800b13a4 - UnkClass_800B0AD8::UnkClass_800B0AD8()
 UnkClass_800B0AD8::UnkClass_800B0AD8() {
     unkB04 = 0x2be;
-    unkAF8 = this;
+    unkAF8 = mRing;
     unkB00 = 0;
     unkAFC = 0;
 }
@@ -4468,12 +4345,11 @@ int cf::CfObject::testObj6Cmask(u32 mask) {
 }
 
 // us-800b7414 - refresh the two proximity lists from the tracked target.
-void refreshCamItems(void* owner) {
+void refreshCamItems(UnkClass_805764CC* mgr) {
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     cf::CfGameManager::updatePlayerContainers(0);
-    UnkClass_805764CC* mgr = (UnkClass_805764CC*)owner;
-    void* partner = findObjectById(mgr->field_0xCF4);
+    cf::CfObject* partner = findObjectById(mgr->field_0xCF4);
     float limit = mgr->field_0xCF8;
     if (partner != 0) {
         mgr->applyProximitySpeed(partner, &mgr->field_0xB48, 1, limit);
@@ -4489,7 +4365,7 @@ void gmCallInit1954() { getInstance()->clearAllReslists(); }
 
 // us-800b9e40 - pack the two ids then spawn the object.
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second) {
-    return spawnObjFromRes((cf::CfObject*)Tok_Pack08(first, second));
+    return spawnObjFromRes(Tok_Pack08(first, second));
 }
 
 // us-800ba1e4 - broadcast the red-mono flag to every enumerated model.

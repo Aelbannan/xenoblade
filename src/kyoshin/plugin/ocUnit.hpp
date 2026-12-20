@@ -16,15 +16,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Forward decls for CollObjLoadResourceTimed's signature (defined in
-// kyoshin/cf/object/CfObjectColl.cpp); that header cannot be included here
-// because it carries its own cf::CfObject declaration.
-namespace cf {
-class CfObjectColl;
-}
-namespace ml {
-struct CVec3;
-}
+#include "kyoshin/cf/object/CfObjectColl.hpp"  // CollObjLoadResourceTimed
 
 // Retail data symbols (other splits): .sdata2 float/double pool constants
 // used by the OC plugin functions. Declared here (header) per repo
@@ -39,9 +31,6 @@ extern const u32 lbl_eu_804FA4C0[6];
 // .sdata2 float constant passed by chkEventRange to CollObjLoadResourceTimed.
 extern const float lbl_eu_80665D44;
 
-// Defined in kyoshin/cf/object/CfObjectColl.cpp (declaration kept here so
-// plugin call sites see one consistent signature).
-extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* obj, ml::CVec3* out, float f1);
 
 // Moves an object to pos with the given angle, relative to its move object.
 // Also defined in CfObjectColl.cpp.

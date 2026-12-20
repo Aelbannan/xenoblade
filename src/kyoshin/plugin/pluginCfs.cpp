@@ -45,7 +45,6 @@ extern f32 sFieldResetFloat;
 // CfObjectColl and monolib code_804BC9EC.
 extern "C" {
     void CTaskGame_setLoadScreen(int, int);
-    void CItem_reCount(void*);
     void updateReloadFloat(int);
     void seedReloadTmr(int);
 
@@ -60,9 +59,6 @@ extern "C" {
     // concurrent rename, so spell the (u32,u32) form locally (identical
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    int  CItem_thunkAllocRecord(int, int);
-    void CItem_consumeFamilyCnt(int, int);
-    int  CItem_sumFamilyByte6(int);
     void ScnData_FwdB7D9C(void*, int);
     void ScnData_FwdB7DD4(void*, int);
 }
@@ -1166,7 +1162,9 @@ int delParty(VMThread* pThread) {
 int addItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgIntGet(2, arg);
-    int result = CItem_thunkAllocRecord(val & 0xFFFF, 1);
+    // Retail tests the record pointer through the int neg/or/srwi idiom
+    // (no bool/compare form of the pointer reproduces it).
+    int result = (int)CItem_thunkAllocRecord(val & 0xFFFF, 1);
     
     VMArg ret;
     ret.type = !((u32)(-result | result) >> 31) + VM_TYPE_TRUE;
@@ -1376,7 +1374,7 @@ int equipWeapon(VMThread* pThread) {
                 CItem_initItemImplInstances(invSlot)->clear(invSlot);
             } else {
                 CItemData_initFromFamily(invSlot, weaponId & 0xFFFF, 1);
-                CItem_reCount(invSlot);
+                CItem_reCount((CItemExt*)invSlot);
             }
 
             for (int k = 0; k < 8; k++) {

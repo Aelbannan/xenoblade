@@ -78,7 +78,7 @@ public:
     virtual void CfObject_syncMoveTarget(const ml::CVec3* vec);                //0xA8
     virtual void CfObject_applyMoveOffset(const ml::CVec3* vec, float amount); //0xB8
 
-    u32 field_0x94;
+    s32 field_0x94;                    // state (signed: retail cmpwi)
     u32 field_0x98;                    // shape kind (selects the CfCollImpl)
     u32 field_0x9C;                    // packed resource id
     ml::CVec3 mSegStart;               // 0xA0 segment / box corner A
@@ -133,6 +133,10 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos,
                                    const ml::CVec3* ext, f32 angle);
 void CollObjPackResIdWords(void* self, u32 a, u32 b);
 void CollObjSetResIdReady(void* self, u32 value);
+bool CollObjTestResIdReady(void* self);
+void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll);
+// Proximity probe against obj (state-dependent shape test, +0x154 timer).
+extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* obj, ml::CVec3* out, float f1);
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).

@@ -63,7 +63,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mType = 0;
 
     // Load the bdat block for the param's effect id and register it
-    void* bdatData = (void*)EvtSeqResolveListEntryAddr(param->mBdatId);
+    void* bdatData = EvtSeqResolveListEntryAddr(param->mBdatId);
     mBdatData = bdatData;
     if (bdatData != 0) {
         EffSched_LookupA(&gEffectSystem, bdatData);

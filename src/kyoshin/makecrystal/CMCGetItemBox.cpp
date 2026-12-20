@@ -715,7 +715,7 @@ u32 CMCGetItemBox::getMCGetItemBoxPageState() {
 void CMCGetItemBox::cacheMCGetItemBoxEntries() {
     CMCItemBoxSub* x = &sub_314;
     for (u32 i = 0; (u32)(u16)i < x->count; i++) {
-        CItemData_lookupOrAlloc(x->getMCItemSubEntry((u16)i), 0);
+        CItemData_lookupOrAlloc((CItemData*)x->getMCItemSubEntry((u16)i), 0);
     }
 }
 

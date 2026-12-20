@@ -68,3 +68,7 @@ void MenuSnd_ResetFadeTargetA_9C70();
 void MenuSnd_ResetFadeTargetB_9C7C();
 extern "C" void MenuSnd_SetMasterAndPush_9510(float value);
 extern "C" void MenuSnd_SetSeVolPush_95F4(float value);
+// C linkage (retail unmangled names).
+extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
+extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);

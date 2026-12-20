@@ -16,6 +16,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 class IUIWindow;
 class IUIWindowSubView; // timer view behind IUIWindow::unk5C (defined in CUIWindowManager.cpp)
@@ -76,7 +77,6 @@ void resetQuestWindow();
 
 
 
-u32 CItem_sumFamilyByte6(u16 value);
 
 // Flag-memory setter (owning TU outside this unit): writes `val` into the
 // flag-memory slot for page id `idx`.
@@ -84,7 +84,6 @@ void CtrlRemote_SetSharedBit(u32 idx, u32 val); // (u32,u32) form: must match Cf
 
 // Consumable-count absorb helper (owning TU: kyoshin/cf/CItem; retail
 // unmangled symbol).
-void CItem_consumeFamilyCnt(unsigned int family, int count);
 
 // array delete (C-ABI import).
 }

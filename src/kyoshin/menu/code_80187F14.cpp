@@ -60,7 +60,6 @@ struct SoundPlayParams {
 void MenuSnd_StopSlot_882AC(SoundSlot*, float, u32);
 void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
 s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float f1, float f2, s32 flag);
-extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);
 
 s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 flag);
 

@@ -196,7 +196,7 @@ static inline u8 CItem_rankTypeOf(u32 id) {
     return BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "rankType", id));
 }
 
-extern "C" void CItem_reCount(CItemExt* rec) {
+void CItem_reCount(CItemExt* rec) {
     rec->mCount = 0;
     if (rec->mWord.mId != 0) {
         u32 cat = rec->mWord.mKind;
@@ -693,7 +693,7 @@ void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     handle = ::cf::CfBdat::spItmDropCrystalListFileData;
     row = (word >> 5) & 0x7FF;
     n = CItem_initItemImplInstances(rec)->getEnemyId(rec);
-    *(u16*)&rec->field_08[8] = 0;
+    rec->mCrystal.mDropRow = 0;
     t1.v = getBdatStringColumnValue(handle, "rank", row);
     CItem_initItemImplInstances(rec)->setRank(rec, t1.b[0]);
     t2.v = getBdatStringColumnValue(handle, "cylinder", row);
@@ -756,7 +756,7 @@ void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
     BdatFileData* handle = ::cf::CfBdat::spBtlSkillListFileData;
     u32 v = (word >> 5) & 0x7FF;
     if (v == 0) v = 1;
-    *(u16*)&rec->field_08[8] = 0;
+    rec->mCrystal.mDropRow = 0;
     CItem_initItemImplInstances(rec)->setRank(rec, 1);
     CItem_initItemImplInstances(rec)->setCylinder(rec, 1);
     rec->field_08[0xE] = 1;
@@ -873,7 +873,7 @@ CItemExt& CItemExt::operator=(const CItemExt& other) {
 }
 
 // Dispatch to the per-category impl's setRank with the passthrough arg.
-extern "C" void CItemData_callVf0C(CItemData* rec, u32 arg) {
+void CItemData_callVf0C(CItemData* rec, u32 arg) {
     CItem_initItemImplInstances(rec)->setRank(rec, arg);
 }
 
@@ -931,7 +931,7 @@ u16 sItemFamFlagTable[6] = {3, 5, 6, 7, 8, 0xB};
 // Enable/disable the family flag for kind v: set (or clear) bit (1<<v) in
 // the word at block+0x12108 when v matches one of the six u16 entries of
 // sItemFamFlagTable. Clearing is unconditional.
-extern "C" void CItem_famFlag(u32 v, u32 set) {
+void CItem_famFlag(u32 v, u32 set) {
     if (v < 1) return;
     if (v > 0xb) return;
     u32 bit = 1u << v;
@@ -1025,7 +1025,7 @@ inline u32 flagTest(u32 m) { return (-m | m) >> 31; }
 
 // Retail symbol is unmangled (C linkage) - the CItem_slotCnt call-site
 // reloc references the plain name.
-extern "C" u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
+u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
     // Bounds guards stay as two separate compares branching to the shared
     // outer exit (retail shape); per-arm casts keep the spItemBlock load
     // inside each arm.
@@ -1058,7 +1058,7 @@ extern "C" u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
 // reads the signed high bytes of the per-slot u16 table at block+0x12038
 // (8 entries per slot); other kinds use CItemBlock_testKindFlag's family-flag lookup
 // for each of the 11 slots.
-extern "C" s32 CItem_slotCnt(u32 kind) {
+s32 CItem_slotCnt(u32 kind) {
     s32 count = 0;
     u32 i = 1;
     do {
@@ -1086,7 +1086,7 @@ unsigned short CItemBlock_getFlag120EC(int index) {
     return ((unsigned short*)(spItemBlock + 0x120EC))[index];
 }
 
-extern "C" void CItemBlock_setFlag120EC(int index, short value) {
+void CItemBlock_setFlag120EC(int index, short value) {
     ((unsigned short*)(spItemBlock + 0x120EC))[index] = value;
 }
 
@@ -1238,7 +1238,7 @@ char* CItemBlock_getKindList(u32 arg, s32* out1, s32* out2) {
     return result;
 }
 
-extern "C" u32 CItemBlock_countKindSlots(u16 arg) {
+u32 CItemBlock_countKindSlots(u16 arg) {
     s32 a, b;
     CItemBlock_getKindList(arg, &a, &b);
     return (u32)a;
@@ -1248,7 +1248,7 @@ extern "C" u32 CItemBlock_countKindSlots(u16 arg) {
 // list base stepped by the stride CItemBlock_getKindList reports. Retail keeps
 // one case per kind (a 14-entry jump table); every case and the default pick
 // the same record index, so all table slots land on the shared step.
-extern "C" __declspec(noinline) CItemExt* CItem_kindPtr(u32 a, s16 b) {
+__declspec(noinline) CItemExt* CItem_kindPtr(u32 a, s16 b) {
     if (b == -1) return 0;
     s32 out1;
     u32 stride;
@@ -1392,7 +1392,7 @@ CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family) {
 // call sites above (MWCC would fold the trivial body). C linkage to match
 // the header declaration (plain-name reloc). The first param is u32 so call
 // sites pass the id unmasked (retail mr, not clrlwi).
-extern "C" __declspec(noinline) void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB) {
+__declspec(noinline) void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB) {
     BdatFileData* handle = ::cf::CfBdat::spItmItemListFileData;
     union { u32 v; u16 h[2]; } t1, t2;
     t1.v = getBdatStringColumnValue(handle, "itemType", v);
@@ -1455,7 +1455,7 @@ u16 CItem_getNameIdFromFam(u16 value) {
 
 // Sum the +6 slot byte over every family-matching record in the item block
 // list returned by CItemBlock_getKindList (list of 52-byte CItemExt records).
-extern "C" u32 CItem_sumFamilyByte6(u32 family) {
+u32 CItem_sumFamilyByte6(u32 family) {
     u32 result = 0;
     if (family != 0) {
         s32 count, stride;
@@ -1489,13 +1489,13 @@ void __declspec(noinline) CItemData_initFromFamily(CItemData* rec, u32 a, u32 b)
     u16 kind;
     u16 row;
     CItem_resolveFamilyBdat(a, &kind, &row);
-    u16 old04 = *(u16*)&rec->field_04;
+    u16 old04 = rec->mHalf04;
     s32 size = CItem_catSize(kind);
     if (rec != 0 && size != 0) {
         memset(rec, 0, (u32)size);
     }
     rec->SetIdent(a, kind, row);
-    *(u16*)&rec->field_04 = old04;
+    rec->mHalf04 = old04;
     if (kind == 1) {
         rec->field_06 = (u8)b;
     } else if (kind == 2) {
@@ -1536,7 +1536,7 @@ void cf::ItemImpl::setEquipPart(CItemData* item, u32 part) {}
 // Initialize a kind-9 item record: clear a size-9 record, pack the family/
 // kind/row ids plus the byte-7 low flags, then refresh the impl state via
 // the vtable methods at 0x58 and 0x0C and set the byte-7 rank bits to 4.
-extern "C" void CItem_initKind9Rec(CItemData* rec, u16 id) {
+void CItem_initKind9Rec(CItemData* rec, u16 id) {
     s32 size = CItem_catSize(9);
     if (rec != 0 && size != 0) {
         memset(rec, 0, (u32)size);
@@ -1552,7 +1552,7 @@ extern "C" void CItem_initKind9Rec(CItemData* rec, u16 id) {
 void cf::ItemImpl::setSkillId(CItemData* item, u16 id) {}
 
 // Enable the family flag: set the byte-7 state bits to 1.
-extern "C" void CItemData_enableFamFlag(CItemData* rec, u32 a) {
+void CItemData_enableFamFlag(CItemData* rec, u32 a) {
     CItemData_initFromFamily(rec, a, 1);
     rec->mByte7.mState = 1;
 }
@@ -1582,7 +1582,7 @@ static inline void CItem_bumpKindRanks() {
 }
 
 
-extern "C" __declspec(noinline) CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2) {
+__declspec(noinline) CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2) {
     *pOut1 = -1;
     *pOut2 = 0;
     if (a == 0) return 0;
@@ -1647,11 +1647,12 @@ void cf::ItemImpl::setup(CItemData* item) {}
 
 void cf::ItemImpl::setSkillValue(CItemData* item, u32 value) {}
 
-// Thunk: forwards to CItem_findOrCreateRec with two stack out-params.
-extern "C" void CItem_thunkAllocRecord(u32 a, u32 b) {
+// Thunk: forwards to CItem_findOrCreateRec with two stack out-params and
+// returns its record (retail callers test and read the r3 result).
+CItemExt* CItem_thunkAllocRecord(u32 a, u32 b) {
     s16 local1;
     u32 local2;
-    CItem_findOrCreateRec(a, &local1, b, &local2);
+    return CItem_findOrCreateRec(a, &local1, b, &local2);
 }
 
 // Find the first free (zero first-word) record in the item-block list for
@@ -1681,7 +1682,7 @@ CItemExt* CItemData::findFreeRec(s32* pStride, s16* pOut) {
 // Look up the BDAT item-name id for the family, resolve the item-block list
 // via CItemBlock_getKindList, and return the first 52-byte record whose packed word
 // matches the family id (or 0 when nothing matches).
-extern "C" CItemExt* CItem_findRecByFamily(u32 family) {
+CItemExt* CItem_findRecByFamily(u32 family) {
     s32 count, stride;
     union {
         u32 v;
@@ -1908,7 +1909,7 @@ void CItem_introSort(u32* base, u32* end, int (*cmp)(u32*, u32*)) {
 // around the last element, recurse on the smaller half and keep looping on
 // the larger half. Uses its own depth counter (sItemIntroSortHalfDepth) and its
 // own recursion target (itself).
-extern "C" void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
+void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
                                         int (**cmp)(u32*, u32*)) {
     while (true) {
         s32 count = end - base;
@@ -2231,7 +2232,7 @@ s32 CItem_rebuildBoxTables() {
 // CItemData_findFreeRec, every family-kind record's rank field is bumped, and the
 // record is copied into the slot. *pOut receives the slot index (or -1 when
 // no record exists); the created record pointer is returned.
-extern "C" CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut) {
+CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut) {
     if (pOut != 0) {
         *pOut = -1;
     }
@@ -2308,7 +2309,7 @@ s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
 // finds the matching record, and consumes one record (bumping the kind-impl
 // state via clear). When the name column is in [0x0A, 0x0D] the record's +6
 // byte caps how many items one record can absorb. Returns the leftover count.
-extern "C" s32 CItem_consumeFamilyCnt(u32 family, s32 count) {
+s32 CItem_consumeFamilyCnt(u32 family, s32 count) {
     if (family == 0) {
         return count;
     }
@@ -2544,7 +2545,7 @@ __declspec(noinline) void CItemSortBuf::buildSortName(u32 a,
 // CItem_catSize(3) when the slot is non-null, then pack the family/kind/
 // row ids into the slot word (bits 20-31 / 16-19 / 5-15 / 2-4) and refresh
 // the per-category impl state via the vtable method at 0x1C.
-extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind) {
+void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind) {
     kind = kind < 1 ? 1 : (kind > 6 ? 6 : kind);
     s32 size = CItem_catSize(3);
     if (rec != 0 && size != 0) {
@@ -2626,15 +2627,18 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, void* c, u32 d) {
         char* col3 = sThreeColColumnC;
         col2[idx] = ch;
         col3[idx] = ch;
-        u32 id = getBdatStringColumnValue(c, col1, a);
-        u32 rate = getBdatStringColumnValue(c, sThreeColColumnB, a);
-        int chance = *(u8*)&rate * 100;
-        u32 slots = getBdatStringColumnValue(c, sThreeColColumnC, a);
+        BdatValue id;
+        id.w = getBdatStringColumnValue(c, col1, a);
+        BdatValue rate;
+        rate.w = getBdatStringColumnValue(c, sThreeColColumnB, a);
+        int chance = rate.b * 100;
+        BdatValue slots;
+        slots.w = getBdatStringColumnValue(c, sThreeColColumnC, a);
         // Retail reads the slot count before rolling.
-        int slotNum = *(u8*)&slots;
+        int slotNum = slots.b;
         int r = ml::math::mtRand(10000);
-        if (*(u16*)&id != 0 && (u32)r < (u32)chance) {
-            CItemData_initFromFamily((CItemData*)&local, *(u16*)&id, 1);
+        if (id.h != 0 && (u32)r < (u32)chance) {
+            CItemData_initFromFamily((CItemData*)&local, id.h, 1);
             CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             CItem_initItemImplInstances((CItemData*)&local)->setSlotNum((CItemData*)&local, (u32)slotNum);
             local.mWord.mLow = d;
@@ -2667,15 +2671,18 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
         char* col3 = sThreeColAltColumnC;
         col2[idx] = ch;
         col3[idx] = ch;
-        u32 id = getBdatStringColumnValue(c, col1, a);
-        u32 rate = getBdatStringColumnValue(c, sThreeColAltColumnB, a);
-        int chance = *(u8*)&rate;
-        u32 slots = getBdatStringColumnValue(c, sThreeColAltColumnC, a);
+        BdatValue id;
+        id.w = getBdatStringColumnValue(c, col1, a);
+        BdatValue rate;
+        rate.w = getBdatStringColumnValue(c, sThreeColAltColumnB, a);
+        int chance = rate.b;
+        BdatValue slots;
+        slots.w = getBdatStringColumnValue(c, sThreeColAltColumnC, a);
         // Retail reads the slot count before rolling.
-        int slotNum = *(u8*)&slots;
+        int slotNum = slots.b;
         int r = ml::math::mtRand(100);
-        if (*(u16*)&id != 0 && r < chance) {
-            CItemData_initFromFamily((CItemData*)&local, *(u16*)&id, 1);
+        if (id.h != 0 && r < chance) {
+            CItemData_initFromFamily((CItemData*)&local, id.h, 1);
             CItem_initItemImplInstances((CItemData*)&local)->setup((CItemData*)&local);
             local.mWord.mLow = d;
             CItem_initItemImplInstances((CItemData*)&local)->setSlotNum((CItemData*)&local, (u32)slotNum);
@@ -2850,7 +2857,7 @@ static inline s32 CItemFour_pickWeighted(const u16* probs) {
 // roll (retrying up to 100 times), roll the matching kind's record
 // (CItem_rollThreeColAlt / CItem_rollThreeCol / CItem_rollTwoColPick / CItem_rollSubColumns), and
 // dedupe the last two records when they share the same family id.
-extern "C" void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 count, u32 row) {
+void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 count, u32 row) {
     BdatFileData* handle = ::cf::CfBdat::spCurDropRarListFileData;
     union {
         u32 v;

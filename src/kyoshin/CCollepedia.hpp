@@ -197,7 +197,6 @@ void clpSetPageVis(CCollepedia* self);
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 u32 GetItemMulti_IsActiveFlag();
-extern "C" u32 CItem_sumFamilyByte6(u16);
 extern "C" const double lbl_eu_80668818;
 extern "C" char* gpClpCollectMsgTable;
 extern "C" void* gpClpItemMsgTable;
@@ -212,6 +211,7 @@ extern "C" void copyVEC3(void*, const void*);
 // Imports used by OnFileEvent / clpBuildPages
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);                     // bdat row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
+#include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" u32 gCurFldMapRow;                          // default category id
 extern "C" void* Bdat_GetTable_AA34();                        // BDAT table unload
 

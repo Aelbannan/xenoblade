@@ -224,8 +224,13 @@ struct CItemData {
         u32 field_00;
         CItemWord mWord;
     };
-    /* 0x04 */ u8 field_04;
-    /* 0x05 */ u8 field_05;
+    /* 0x04 */ union {
+        u16 mHalf04;  // kept across CItemData_initFromFamily's record clear
+        struct {
+            u8 field_04;
+            u8 field_05;
+        };
+    };
     /* 0x06 */ u8 field_06;
     /* 0x07 */ union {
         u8 field_07;
@@ -464,8 +469,6 @@ inline int CItemData::getSkillValue() {
     return CItem_initItemImplInstances(this)->getSkillValue(this);
 }
 
-// Item-slot initializer defined in kyoshin/cf/CItem.cpp.
-extern "C" void CItem_initSlot(CItemData* rec, u32 family, u32 row, u16 kind);
 
 // 68-byte string slot used by CItem_buildSortName's name building: a 0x40-byte
 // string buffer plus a running length (the retail zeroes mStr[0]/mLen at the
@@ -500,47 +503,26 @@ struct CItemPartySlots {
     void refreshSlots();
 };
 
-// Count the zero records in the CItemBlock_getKindList list for arg, minus the
-// randomizer result when the category is in [2,8].
-extern "C" s32 CItemBlock_countEmpty(u32 arg);
 
-// Compact one kind's record list into the out table (retail symbol
-// unmangled - C linkage; the capacity argument is ignored by the callee).
-extern "C" int CItem_compactRecList(u32 arg, s16* out, s32 capacity);
+// Compact one kind's record list into the out table
+// (the capacity argument is ignored by the callee).
+int CItem_compactRecList(u32 arg, s16* out, s32 capacity);
 
-// Item-slot randomizer (size 0x144): counts non-empty slots for kind 3
-// (per-slot u16 high-byte table) or the CItemBlock_testKindFlag family flags.
-// C linkage: retail symbol is unmangled, so the call-site relocs must
-// reference the plain name.
-extern "C" s32 CItem_slotCnt(u32 arg);
 
 // Find a free record in the item-block list for arg (writes the record
-// index to *pOut; retail symbol unmangled - C linkage).
-extern "C" CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family);
+// index to *pOut).
+CItemExt* CItem_freeRec(u32 arg, s16* pOut, u32 family);
 
-// Locate the record whose family id matches (null when none; C linkage).
-extern "C" CItemExt* CItem_findRecByFamily(u32 family);
 
-// Item record lookup by kind + entry id (defined in CItem.cpp; noinline in
-// retail - call sites bl the out-of-line symbol).
-extern "C" __declspec(noinline) CItemExt* CItem_kindPtr(u32 kind, s16 idx);
 
 // Three-element sort helper used by CItem_introSort's median-of-3 pivot
-// selection (retail symbol unmangled - C linkage).
-extern "C" void CItem_sortMedian3(u32* a, u32* b, u32* c, int (**pCmp)(u32*, u32*));
+// selection.
+void CItem_sortMedian3(u32* a, u32* b, u32* c, int (**pCmp)(u32*, u32*));
 
-// Recursive half-sort used by CItem_introSort's introsort loop (retail
-// symbol unmangled - C linkage).
-extern "C" void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
+// Recursive half-sort used by CItem_introSort's introsort loop.
+void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
                               int (**cmp)(u32*, u32*));
 
-// Item-family BDAT resolver (unit-local): returns the BDAT file handle for
-// family id v and writes the kind/row sub-ids into outA/outB. The retail
-// return value is recovered from the CItemRec_lookup8C/CItemRec_twin88b call sites,
-// which pass it straight to getBdatStringColumnValue. C linkage so the
-// call-site reloc uses the plain retail name (PLAN.md §17.6). The first
-// param is u32 so call sites pass the id unmasked (retail mr, not clrlwi).
-extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 
 // Character-data / equip-table helpers (defined in CtrlObjectParam.cpp):
 // resolve the item instance for an equip slot, set an equip-slot entry, and
@@ -562,9 +544,8 @@ s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
 // Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
 void CItemBlock_free();
 extern "C" void __dt__801570F0();
-extern "C" void CItem_famFlag(u32 v, u32 set);
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 void CItem_rerankAllKinds();
 // (Re)initialize an item record from its family with a stack count.
 void CItemData_initFromFamily(CItemData* rec, u32 family, u32 count);
-extern "C" CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2);
+

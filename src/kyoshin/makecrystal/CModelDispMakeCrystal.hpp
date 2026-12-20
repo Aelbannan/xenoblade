@@ -238,8 +238,6 @@ extern const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows ind
 
 // C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::FinalizeCylCount):
 // item-step-list setup and scrollbar refresh.
-extern "C" void CItem_initKind9Rec(void* item, int mode);
-extern "C" void CItemData_callVf0C(void* item, u8 flag);
 // CItem_initItemImplInstances: canonical CItemImpl*(CItemData*) declaration
 // comes from kyoshin/cf/CfGameManager.hpp.
 

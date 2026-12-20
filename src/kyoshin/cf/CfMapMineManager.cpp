@@ -599,7 +599,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
         return 0;
     }
 
-    CItemData_enableFamFlag(item);
+    CItemData_enableFamFlag((CItemData*)item, rowVal);
     CItemImpl* impl = CItem_initItemImplInstances((CItemData*)item);
     impl->setup((CItemData*)item);
 
@@ -639,7 +639,7 @@ int mineDropItem(CfMapMineManager* self, MinePoint* pt,
     if (cap > kind && gmGlobalFlag42 == 4) {
         kind = cap;
     }
-    CItemData_callVf0C(item, kind);
+    CItemData_callVf0C((CItemData*)item, kind);
 
     int rangeIdx = ((pt->mFlags >> 16) & 1) * 2 + *outFlag;
     u8 lo = sMineRangeBounds[rangeIdx * 2];
@@ -791,7 +791,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     drop.mHead00 = 0;
     if (mineDropItem(mgr, &nearest->mItem, &drop, &dropFlag) == 0) return;
 
-    if (CItemData_lookupOrAlloc(&drop, 0) == 0) {
+    if (CItemData_lookupOrAlloc((CItemData*)&drop, 0) == 0) {
         const char* cols = lbl_eu_80508424;
         u32 msg = getBdatStringColumnValue(
             (BdatFilePointer*)getFP(cols + 0x77), cols + 0x4E, 0x1B);

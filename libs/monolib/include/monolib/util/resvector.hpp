@@ -77,9 +77,10 @@ public:
         mCount = 0;
     }
 
-private:
+public:
     T* mArray; //0x0
     u32 mCount; //0x4
+private:
     u32 mSize; //0x8
     u32 mHandle; //0xC
 };

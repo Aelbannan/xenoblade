@@ -3,6 +3,8 @@
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/menu/MenuSndApi.hpp"  // MenuSnd_SilenceByName_8986C
+extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index);
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
@@ -140,8 +142,6 @@ void copyTagParam(u8* dst, const u8* src);  // 12-byte tag-param copy
 
 // Imports defined in other units, still C linkage there:
 // sound-slot busy check / stop voice by name (menu/code_80187F14.cpp),
-extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32 index);
-extern "C" void MenuSnd_SilenceByName_8986C(const char* name, f32 fadeTime);
 // icon animation start (action/CActParamAnim.cpp),
 extern "C" void startAnimSlot(void* w, int a, int b, int c, int d);
 // shared-bit write (cf/CtrlRemote.cpp).

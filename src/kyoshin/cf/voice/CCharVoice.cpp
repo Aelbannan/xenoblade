@@ -23,7 +23,6 @@ extern "C" {
 
     s32   MenuSnd_QuerySlotLive_89A04(const char*);                        // archive-voice busy check
     s32   MenuSnd_TryPlayGated_97A0(const char*, float, s32);            // start archive voice
-    void  MenuSnd_SilenceByName_8986C(const char*, float);                 // stop archive voice
     s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
     void  CfSoundMan_WriteSlotParam(u16, CVoicePos*);                    // update battle sound position
 

@@ -55,7 +55,6 @@ void CtrlRemote_SetSharedBit(u32 v, u32 w);
 
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
-void* CItem_thunkAllocRecord(int v);
 void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 // cf::CfGameManager::getPlayer(int) declared in CfGameManager.hpp.
@@ -67,6 +66,7 @@ int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 extern u32 gmGameFlags;
 
@@ -690,7 +690,7 @@ void CfMapItemManager::tryPickupMapItem() {
 
     CfMapItem* rec = pick = &self->mItems[idx];
     unsigned short kind = rec->field_14;
-    void* helpRow = CItem_thunkAllocRecord(kind);
+    CItemExt* helpRow = CItem_thunkAllocRecord(kind, 1);
     if (helpRow == 0) return;
     if (((*(u32*)helpRow >> 12) & 0xF) == 0xa) {
         cf::CHelpManager::sInstance->mField14 = 1;

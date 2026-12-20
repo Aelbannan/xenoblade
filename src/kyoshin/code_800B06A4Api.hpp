@@ -9,6 +9,7 @@
 
 namespace cf {
 class CfObject;
+class CfObjectTbox;
 class CfObjectActor;
 class CfObjectEne;
 class CfObjectMove;
@@ -19,6 +20,9 @@ struct CVec3;
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 cf::CfObject* findObjectById(int id);
+// Spawn a treasure-box actor (mask 0x100) for box `tag` / row `row` at `pos`
+// facing `angle`.
+cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle);
 // Party (B28) / enemy (B48) actor with spawn id `id` (0 when absent).
 
 // Field countdown / reset timers (.sbss / .sdata2 of this unit).

@@ -172,8 +172,6 @@ extern "C" void* Bdat_GetTable_AA34();                    // bdat refresh (paire
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).
 // Item removal helpers (item sweeps in GetItemMulti_PruneEntries): release an entry
 // and notify the item system.
-extern "C" void CItemData_lookupOrAlloc(CItemExt* entry, u32 flags);
-extern "C" void CItem_thunkAllocRecord(u32 id, u32 flags);
 // Slot-window name source used by GetItemMulti_HandlePad's A-press open (no args).
 // Cursor position + window selection helpers (pad-input handlers).
 // cursor visibility setter

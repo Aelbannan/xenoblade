@@ -837,7 +837,7 @@ ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, i
 // ============================================================
 ResInfoEntry* ResInfoTable::findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal) {
     ResInfoEntry* r = findEntryInRange(id, outIdx, outVal, 0x59, 0x61);
-    if (r == 0) CfRes_orBits_649B4(&flags, 2);
+    if (r == 0) orFlags(2);
     return r;
 }
 
@@ -1154,7 +1154,7 @@ void ResInfoTable::tickIfFlagged() {
 
     if (gflagGateMask8() || (f10 && f40)) {
         flag2 = true;
-        CfRes_orBits_649B4(&flags, 1);
+        orFlags(1);
     }
 
     if (testWordFlag(&flags, 1)) {

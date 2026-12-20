@@ -14,6 +14,7 @@
 #include <nw4r/math.h>
 #include <math.h>
 #include "monolib/math/FloatUtils.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 
 // ---------------------------------------------------------------------------
 // Sin/cos lookup tables: 360 entries of {value, delta} in BSS, built at

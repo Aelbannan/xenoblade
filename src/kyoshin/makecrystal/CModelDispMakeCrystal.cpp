@@ -1269,10 +1269,10 @@ void CModelDispMakeCrystal::FinalizeCylCount() {
     mEffCylinder.setNumber(v);
     CMCCrystalParamTable* entries = mEntries;
     CItemExt item;
-    CItem_initKind9Rec(&item, 1);
+    CItem_initKind9Rec((CItemData*)&item, 1);
     (CItem_initItemImplInstances((CItemData*)&item))->setup((CItemData*)&item);
     (CItem_initItemImplInstances((CItemData*)&item))->setCylinder((CItemData*)&item, 1);
-    CItemData_callVf0C(&item, entries->mItemId);
+    CItemData_callVf0C((CItemData*)&item, entries->mItemId);
     for (u8 i = 0; i < 4; i++) {
         (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkill((CItemData*)&item, i, 0);
         (CItem_initItemImplInstances((CItemData*)&item))->setSlotSkillValue((CItemData*)&item, i, 0);

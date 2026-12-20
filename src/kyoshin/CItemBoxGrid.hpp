@@ -413,7 +413,6 @@ public:
 
 void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
-extern "C" void CItemBlock_setFlag120EC(u8, u32);
 
 
 extern "C" void copyVEC3(void*, const void*);
@@ -426,11 +425,9 @@ int IsSkillItem(void*);
 // Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 u16 CItemBlock_getFlag120EC(int);
-extern "C" u32 CItemBlock_countKindSlots(u8);
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
-extern "C" s32 CItem_slotCnt(u32);
-extern "C" void CItem_thunkAllocRecord(u32, u32);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
 

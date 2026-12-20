@@ -185,6 +185,29 @@ struct ResInfoEntry {
     s16 field_0x36;             // 0x36 - fade counter (lha/sth)
     s16 field_0x38;             // 0x38 - dirty counter (lha)
     s16 field_0x3A;             // 0x3A - availability counter (lha)
+
+    // Entry-state helpers and out-of-line thunks over the field_0x2C policy
+    // object (CfRes.cpp; onRelease/onLoaded return on a null policy).
+    void initFields4(int id, int fileHandle, int data, int size);
+    void setBits1_2();
+    void onRelease();
+    void resetState2();
+    void onLoaded();
+    int isInUse();
+    void* getResourceBase(int arg);
+    u8* lookupNameSlot0();
+    u8* lookupNameSlot1();
+    int lookupNameSlot2cached();
+    u8* lookupNameSlot4();
+    void cancelPendingRead();
+    unsigned long isField4Zero();
+    void clear();
+    void orFlags(u32 bits);
+    int getLookupFlags();
+    int checkMask(u32 mask);
+    int cmpField4Eq(u32 val);
+    u32 getField18();
+    void setBits11();
 };
 
 // Doubly-linked list node used by the reslist-style container at 0x1EB0
@@ -267,6 +290,7 @@ struct ResInfoEntryTable {
     ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C
 
     ResInfoEntryTable();
+    void orFlags(u32 bits);
 };
 
 struct ResInfoTable : ResInfoEntryTable {
@@ -314,6 +338,18 @@ struct ResInfoTable : ResInfoEntryTable {
     ResInfoEntry* getEntryPtr(int a, int b);
     int hashIndex11(int a);
     ResInfoEntry* getEntryPtrGrid(int a, int b);
+
+    // Single category slots (CfRes.cpp).
+    ResInfoEntry* getEntry2();
+    ResInfoEntry* getEntry3();
+    ResInfoEntry* getEntry4();
+    ResInfoEntry* getEntry5();
+    ResInfoEntry* getEntry6();
+    ResInfoEntry* getEntry7();
+    ResInfoEntry* getEntry8();
+    ResInfoEntry* getEntry9();
+    ResInfoEntry* getEntry10();
+    ResInfoEntry* getEntry11();
 
     inline int findIdIndex(u32 id, int start, int end) const {
         for (int i = start; i < end; i++) {

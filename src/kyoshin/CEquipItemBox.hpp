@@ -416,6 +416,7 @@ extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).
 // Page-slot word-table accessor used by the grid-cursor scans.
 #include "kyoshin/CItemBoxGridApi.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 
 // Small-data global read by getEIBNameKey (item-impl table id, .sbss).
@@ -435,9 +436,6 @@ namespace cf { class CfObjectPc; }
 // pulling in the big cf/CtrlObjectParam headers).
 
 // Item-count / category-base readers (cf/CItem TU, retail plain names).
-extern "C" u32 CItemBlock_countKindSlots(u8);
-extern "C" s32 CItem_slotCnt(u32);   // canonical form from cf/CItem.hpp/CItem.cpp
 
 // Char-data status lookup (code_8025FB10 TU): tests a flag at obj+0x3534.
 
-extern "C" void CItemBlock_setFlag120EC(u8, u32);

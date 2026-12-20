@@ -101,7 +101,6 @@
 extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
-extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 
 
 
@@ -112,8 +111,6 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 float getReloadDelay();
 void CmText_DispatchCallbacks();
 void MenuSnd_CanPlayGate_9450();
-extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
-extern "C" void evtUpdateSequenceKick();
 
 
 // Real cf::CfObjectColl tree for setEventRunning's enemy refresh (slot 0xB8)
@@ -660,7 +657,6 @@ struct Unk87588TypedData {
 #include "kyoshin/cf/CItem.hpp"
 // Item-record helpers defined in CItem.cpp (transferMemberEquipment).
 u16 CItem_getKindFromFamily(int param);
-extern "C" CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut);
 
 // CObjectState slot 0x20.
 void cf::CObjectState::clearStateFlags8(int mask) {
@@ -715,7 +711,6 @@ struct FixStr32Storage {
 extern "C" float lbl_eu_8066654C;
 const char* bdatGetItemName(u16 index);
 
-extern "C" bool CItemBlock_testKindFlag(u16 dataId, u32 mappedIndex);
 
 
 
@@ -768,7 +763,6 @@ class BdatFilePointer;
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 
 extern "C" u8 __vt__Q22cf16CfObjectImplMove[];
@@ -803,7 +797,6 @@ static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* gmObj) {
 
 extern "C" u8 __vt__Q22cf15CfObjectImplNpc[];
 extern "C" u8 __vt__Q22cf14CCharEffectNpc[];
-extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
     base->field_0x4 = 0;
     base->field_0x8 = 0;
@@ -839,7 +832,6 @@ void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
 extern "C" float lbl_eu_8066656C;
 
-extern "C" float lbl_eu_8066653C;
 
 
 
@@ -893,7 +885,6 @@ enum CfPadSyncState {
     CF_PAD_SYNC_NOT_READY = 2 // name-guess
 };
 
-void CfRes_delegateCleanup(void* object);
 
 void CfRes_clearE28Mask(u32 mask);
 struct Unk82C48Table {
@@ -994,7 +985,6 @@ u16 gmFieldBattleBgmTableB[4] = {10, 11, 12};
 
 const char* MenuSnd_GetNameBufB_9C34();
 s32 MenuSnd_IsSlotFree_9BF4(s32 slot);
-extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
 bool MapSelectSCIsCreated();
 int ItemEx_HasInstance();
 
@@ -4069,8 +4059,8 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
         CfRes_callFunc_67FE0();
         KyoshinHeap_Reset78Stage();
         ResInfoEntry* data = CfRes_getInstPtrBC();
-        CfRes_delegateCleanup(data);
-        CfRes_initStruct_64994(data);
+        data->cancelPendingRead();
+        data->clear();
     }
     u32 packed = Tok_Pack08(first, second);
     KyoshinHeap_Reset58Stage();

@@ -113,8 +113,8 @@ extern const Table_80500188 sThresholdPairTable;
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
 //  declare them with different signatures and are co-included by callers)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
-extern "C" void CItemBlock_setFlag120EC(u8, u32);
 extern "C" void ScnData_FwdB7D9C(void*, u8);
 extern "C" void ScnData_FwdB7DD4(void*, u8);
 // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (included above).

@@ -184,7 +184,7 @@ void CSchedule::Update(f32 dt) {
     flags->b11 = hasScale;
 
     if (flags->b13 || flags->b12 || flags->b11) {
-        CERotEulerXYZ(&this->mMatrix, &this->mRot);
+        CERotEulerXYZ(&this->mMatrix, this->mRot);
         this->mMatrix.m[0][3] += this->mPos.x;
         this->mMatrix.m[1][3] += this->mPos.y;
         this->mMatrix.m[2][3] += this->mPos.z;

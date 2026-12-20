@@ -19,6 +19,7 @@
 #include "monolib/math/MathConstants.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/effect/code_804D854C.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 
 extern "C" {
 
@@ -35,7 +36,6 @@ extern CGradEntry sCosTable[360]; // cos table
 // External helpers (other monolib TUs).
 
 extern void* cacheInstance__9CDeviceGX;
-extern void CERotEulerXYZ(void* dst, void* src);
 extern void CERotEulerZXY(void* dst, void* src);
 extern void CERotYMatrix(void* dst, void* src, float f);
 extern void CERotZMatrix(void* mtx, float angle);
@@ -268,7 +268,7 @@ extern "C" void lytBindRefreshMatrix(CLytBind* bind, CBindSource* src) {
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&bind->mMtx, obj->getMtx());
+        CERotEulerXYZ(&bind->mMtx, static_cast<Vec*>(obj->getMtx()));
         break;
     }
     case 22: {
@@ -276,7 +276,7 @@ extern "C" void lytBindRefreshMatrix(CLytBind* bind, CBindSource* src) {
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&bind->mMtx, obj->getMtx());
+        CERotEulerXYZ(&bind->mMtx, static_cast<Vec*>(obj->getMtx()));
         break;
     }
     case 26:

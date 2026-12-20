@@ -1904,8 +1904,8 @@ int cf::CfObjectMove::CfObject_isMoveActiveNow() {
 
 namespace cf {
 
-void cf::CfObjectMove::CfObject_forwardSubObject() {
-    reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfObjectMove_relaySubB0Slot14();
+int cf::CfObjectMove::CfObject_forwardSubObject() {
+    return reinterpret_cast<cf::CfResImpl*>(this->mSubObjB0)->CfObjectMove_relaySubB0Slot14();
 }
 } // namespace cf
 

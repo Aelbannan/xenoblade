@@ -103,7 +103,7 @@ cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     field_0x130 = 1;
     field_0x134 = 0;
     field_0x138 = 0;
-    spEvtSeqState = reinterpret_cast<UnkState_80664268*>(this);
+    spEvtSeqState = this;
     // Retail zeroes the id-list pointer block (0x23C..0x24F) with its own
     // memset before the 0x100-byte buffer clear.
     memset(&field_0x23C, 0, 0x14);
@@ -125,13 +125,11 @@ cf::CTaskREvtSequence::~CTaskREvtSequence() {
 }
 
 unsigned long EvtSeqGetStateBit14() {
-    unsigned long* ptr = (unsigned long*)spEvtSeqState;
-    return (ptr[0x5c/4] >> 14) & 1;
+    return (spEvtSeqState->field_0x5C >> 14) & 1;
 }
 
 unsigned long EvtSeqGetStateBit12() {
-    unsigned long* ptr = (unsigned long*)spEvtSeqState;
-    return (ptr[0x5c/4] >> 12) & 1;
+    return (spEvtSeqState->field_0x5C >> 12) & 1;
 }
 
 void EvtSeqPublishIdHalfwords() {
@@ -145,7 +143,7 @@ void EvtSeqPublishIdHalfwords() {
 }
 
 u32 EvtSeqGetStateBit5(void) {
-    UnkState_80664268* g = spEvtSeqState;
+    cf::CTaskREvtSequence* g = spEvtSeqState;
     return (g->field_0x5C >> 5) & 1;
 }
 
@@ -155,7 +153,7 @@ void EvtSeqSetBgmGateFlag(int a) {
     // the BGM volume back in when the gate bit is set. The reassigned local
     // mirrors the retail second load of spEvtSeqState (shared by both
     // branches of the first if).
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     p->field_0x5C |= 0x8;
     p = spEvtSeqState;
     if (a != 0) {
@@ -170,7 +168,7 @@ void EvtSeqSetBgmGateFlag(int a) {
 }
 
 u32 EvtSeqGetStateBit10() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -190,7 +188,7 @@ int cf::CREvtModel::checkRunGuard() {
     if (flags & 0x100) {
         return 0;
     }
-    UnkState_80664268* st = spEvtSeqState;
+    cf::CTaskREvtSequence* st = spEvtSeqState;
     if (st->field_0x114 != 0 && (st->field_0x5C & 0x8000) == 0) {
         return 0;
     }
@@ -245,7 +243,7 @@ void cf::CTaskREvtSequence::BeginFileRead() {
     // Upcast to the +0x54 IWorkEvent secondary base; MWCC null-guards the
     // adjustment (retail: cmpwi/mr/beq/addi).
     IWorkEvent* evt = this;
-    this->field_0xB8 = (u32)CDeviceFile::readFile(
+    this->field_0xB8 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), this->mPath.c_str(), evt, 0, 0x800);
     mMoveFunc = &CTaskREvtSequence::LoadSeqFile;
 }
@@ -257,20 +255,21 @@ void cf::CTaskREvtSequence::LoadSeqFile() {
     if (this->field_0xB8 != 0) {
         return;
     }
-    UnkFileHeader* hdr = reinterpret_cast<UnkFileHeader*>(this->field_0xC0);
+    UnkFileHeader* hdr = this->field_0xC0;
     u32 size = hdr->field_0x18;
     u16 flags = hdr->field_0x46;
     this->field_0x128 = initEvtMemArena(flags << 11, size);
     if (this->field_0xC0 != 0) {
-        mtl::MemManager::deallocate(reinterpret_cast<void*>(this->field_0xC0));
+        mtl::MemManager::deallocate(this->field_0xC0);
         this->field_0xC0 = 0;
     }
-    this->field_0xC4 = (u32)allocEvtMemAligned(size, 0x20, 0);
+    this->field_0xC4 = reinterpret_cast<EvtSeqData*>(allocEvtMemAligned(size, 0x20, 0));
     IWorkEvent* evt = this;
-    this->field_0xBC = (u32)CDeviceFile::readCommonArchiveFile(
-        this->field_0xC4, this->mPath.c_str(), evt, 0, (int)size);
+    this->field_0xBC = CDeviceFile::readCommonArchiveFile(
+        (mtl::ALLOC_HANDLE)this->field_0xC4, this->mPath.c_str(), evt, 0,
+        (int)size);
     CDeviceFile::tryUpdateJobPriority(
-        reinterpret_cast<CFileHandle*>(this->field_0xBC), 3);
+        this->field_0xBC, 3);
     mMoveFunc = &CTaskREvtSequence::SetupObjLists;
 }
 
@@ -286,23 +285,23 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 1: type 1 -> field_0xCC.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
             if (t->field_0x0 == 1) {
-                this->field_0xCC = reinterpret_cast<u32>(t);
+                this->field_0xCC = reinterpret_cast<EvtSeqCC*>(t);
                 break;
             }
             t = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(t) + t->field_0x4);
         }
     }
-    this->field_0x10C = reinterpret_cast<u32>(mtl::MemManager::allocate_head(
+    this->field_0x10C = static_cast<UnkEvtListEntry**>(mtl::MemManager::allocate_head(
         mtl::MemManager::getHandleMEM2(), 0x400, 4));
     // Walk 2: type 2 -> field_0xD0.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -316,7 +315,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 3: type 3 -> field_0xD4.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -330,7 +329,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 4: type 5 -> field_0xD8.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -344,7 +343,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 5: type 4 -> field_0xDC.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -359,14 +358,14 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     if (this->field_0xDC == 0) {
         // No camera table: arm the camera-rebuild flag and clear the
         // camera-active bit in the shared state.
-        UnkState_80664268* p = spEvtSeqState;
+        cf::CTaskREvtSequence* p = spEvtSeqState;
         p->field_0x5C |= 0x8;
         p = spEvtSeqState;
         p->field_0x5C &= ~0x100;
     }
     // Walk 6: type 0xa -> field_0xE0.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -380,7 +379,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 7: type 0xb -> field_0xE8.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -394,7 +393,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 8: type 0xc -> field_0xEC.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -408,7 +407,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 9: type 0xe -> field_0xF0.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -422,7 +421,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 10: type 0xf -> field_0xF4.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
@@ -436,12 +435,12 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Walk 11: type 6 -> field_0xE4.
     {
-        EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+        EvtSeqData* wb = this->field_0xC4;
         EvtSeqWalkEntry* t = reinterpret_cast<EvtSeqWalkEntry*>(
             reinterpret_cast<u8*>(wb) + wb->field_0x8);
         while (t->field_0x0 != -1) {
             if (t->field_0x0 == 6) {
-                this->field_0xE4 = reinterpret_cast<u32>(t);
+                this->field_0xE4 = reinterpret_cast<UnkStateEntry_E4*>(t);
                 break;
             }
             t = reinterpret_cast<EvtSeqWalkEntry*>(
@@ -451,7 +450,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     // Count the realtime-event objects: camera + model/effect + light +
     // movie, with the light/movie counts zeroed when their tables are
     // absent.
-    EvtSeqWalkBuf* wb = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+    EvtSeqData* wb = this->field_0xC4;
     // Retail form: both counts are loaded up front and zeroed only when their
     // table pointer is null (branch-over-store shape).
     u32 light = wb->field_0x34;
@@ -468,10 +467,10 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     // Camera objects: allocate 0x448-byte blocks, construct from the type-4
     // table entries and append to the list.
     if (this->field_0xDC != 0 &&
-        reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x28 != 0) {
+        this->field_0xC4->field_0x28 != 0) {
         u32 i = 0;
         while (i <
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x28) {
+               this->field_0xC4->field_0x28) {
             EvtSeqWalkEntry* entry = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(this->field_0xDC) +
                 reinterpret_cast<EvtSeqWalkEntry*>(this->field_0xDC)
@@ -485,7 +484,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     // Type-3 (model/effect) entries: rename the known name strings and
     // resolve the entry through the model helper.
     if (this->field_0xD4 != 0 &&
-        reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x20 != 0) {
+        this->field_0xC4->field_0x20 != 0) {
         u32 i = 0;
         // Retail hoists the high halves of the two patched id words and the
         // shared count into callee-saved regs; the stores add 0x409 at use.
@@ -494,7 +493,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         u32 hi2 = 0x1C90;
         u32 hi1 = 0x1BE0;
         while (i <
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x20) {
+               this->field_0xC4->field_0x20) {
             EvtSeqWalkEntry* entry = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(this->field_0xD4) +
                 reinterpret_cast<EvtSeqWalkEntry*>(this->field_0xD4)
@@ -524,10 +523,10 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Effect objects (0x144-byte blocks, type-5 table entries).
     if (this->field_0xD8 != 0 &&
-        reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x24 != 0) {
+        this->field_0xC4->field_0x24 != 0) {
         u32 i = 0;
         while (i <
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x24) {
+               this->field_0xC4->field_0x24) {
             EvtSeqWalkEntry* entry = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(this->field_0xD8) +
                 reinterpret_cast<EvtSeqWalkEntry*>(this->field_0xD8)
@@ -540,10 +539,10 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Light objects (0x24-byte blocks, type-0xc table entries).
     if (this->field_0xEC != 0 &&
-        reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x34 != 0) {
+        this->field_0xC4->field_0x34 != 0) {
         u32 i = 0;
         while (i <
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x34) {
+               this->field_0xC4->field_0x34) {
             EvtSeqWalkEntry* entry = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(this->field_0xEC) +
                 reinterpret_cast<EvtSeqWalkEntry*>(this->field_0xEC)
@@ -556,10 +555,10 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     }
     // Movie objects (0x1c-byte blocks, type-0xf table entries).
     if (this->field_0xF4 != 0 &&
-        reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x48 != 0) {
+        this->field_0xC4->field_0x48 != 0) {
         u32 i = 0;
         while (i <
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x48) {
+               this->field_0xC4->field_0x48) {
             EvtSeqWalkEntry* entry = reinterpret_cast<EvtSeqWalkEntry*>(
                 reinterpret_cast<u8*>(this->field_0xF4) +
                 reinterpret_cast<EvtSeqWalkEntry*>(this->field_0xF4)
@@ -576,7 +575,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         }
     }
     // Reload-count / BGM flags from the buffer's flag word.
-    u32 flags = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x4C;
+    u32 flags = this->field_0xC4->field_0x4C;
     if (flags & 0x1C) {
         if (flags & 0x4) {
             seedReloadTmr(1);
@@ -606,14 +605,14 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         }
     }
     // Play the movie entries (list slots [total2, total2+movieCount)).
-    EvtSeqWalkBuf* wb2 = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4);
+    EvtSeqData* wb2 = this->field_0xC4;
     u32 total2 = (wb2->field_0x34 + wb2->field_0x24) +
                  (wb2->field_0x28 + wb2->field_0x20);
     u32 i = total2;
     u32 scaled = total2 * 4;
     while (i <
            total2 +
-               reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xC4)->field_0x48) {
+               this->field_0xC4->field_0x48) {
         UnkEvtListEntry* e = *reinterpret_cast<UnkEvtListEntry**>(
             reinterpret_cast<u8*>(mEvtList.begin()) + scaled);
         EvtMovie_StartPlayback_4980(reinterpret_cast<CREvtMovie*>(e));
@@ -621,7 +620,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
         scaled += 4;
     }
     // Restore the BGM fade volume unless the sequence already uses it.
-    EvtSeqCC* cc = reinterpret_cast<EvtSeqCC*>(this->field_0xCC);
+    EvtSeqCC* cc = this->field_0xCC;
     if (0.0f != cc->field_0x10) {
         MaruShadowStoreGlobalFloat(cc->field_0x10);
     }
@@ -709,7 +708,7 @@ void cf::CTaskREvtSequence::PumpCxStream() {
     if (this->field_0x5C & 0x8) {
         // Color the scene window by the buffer's type halfword, then install
         // the +0x3C move-callback table (0x80530A88).
-        EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4);
+        EvtSeqData* buf = this->field_0xC4;
         s16 t = buf->field_0x44;
         if (t == 2) {
             gmScene->startFade(0,
@@ -736,7 +735,7 @@ void cf::CTaskREvtSequence::PumpCxStream() {
     flag2 = 0;
     if (e8 != 0) {
         for (u32 j = 0;
-             j < reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)->field_0x38;
+             j < this->field_0xC4->field_0x38;
              j++) {
             // Retail reloads the table base through the field each iteration.
             UnkE8Table* entry = reinterpret_cast<UnkE8Table*>(
@@ -812,11 +811,11 @@ void cf::CTaskREvtSequence::StartSequence() {
         strcat(buf, tail);
         len = len + l3;
         u32 handle = gmScene->getBaseHandle();
-        if ((reinterpret_cast<UnkStateC4*>(this->field_0xC4)->field_0x4C &
+        if ((this->field_0xC4->field_0x4C &
              1) != 0) {
             handle = static_cast<u32>(mtl::MemManager::getHandleMEM1());
         }
-        if ((reinterpret_cast<UnkStateC4*>(this->field_0xC4)->field_0x4C &
+        if ((this->field_0xC4->field_0x4C &
              0x20) != 0) {
             handle = static_cast<u32>(mtl::MemManager::getHandleMEM2());
         }
@@ -827,11 +826,11 @@ void cf::CTaskREvtSequence::StartSequence() {
     // both are non-negative; the second consumer re-reads the buffer).
     reinterpret_cast<EvtSeqScnView*>(gmScene)
         ->field_0x5C->field_0xD4 = 20.0f;
-    EvtSeqC4Pair* pair = reinterpret_cast<EvtSeqC4Pair*>(this->field_0xC4);
+    EvtSeqData* pair = this->field_0xC4;
     if (pair->field_0x40 >= 0 && pair->field_0x42 >= 0) {
         cf::CfGameManager::func_80086B5C(
             (u16)pair->field_0x40, (u16)pair->field_0x42, 0);
-        pair = reinterpret_cast<EvtSeqC4Pair*>(this->field_0xC4);
+        pair = this->field_0xC4;
         ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)pair->field_0x40,
                       (u16)pair->field_0x42, 0);
     }
@@ -861,17 +860,16 @@ void cf::CTaskREvtSequence::StartSequence() {
     // fade-out gate); otherwise clear the arm bit.
     {
         u32 flag = 0;
-        u32 i = reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4)
+        u32 i = spEvtSeqState->field_0xC4
                     ->field_0x28;
         u32 scaled = i << 2;
-        while (i < reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4)
+        while (i < spEvtSeqState->field_0xC4
                            ->field_0x20 +
-                       reinterpret_cast<UnkStateC4Obj*>(
-                           spEvtSeqState->field_0xC4)
+                       spEvtSeqState->field_0xC4
                            ->field_0x28) {
-            UnkState_80664268* st = spEvtSeqState;
+            cf::CTaskREvtSequence* st = spEvtSeqState;
             UnkEvtListEntry* e = *(UnkEvtListEntry**) (
-                (u8*)st->field_0xA4 + scaled);
+                (u8*)st->mEvtList.begin() + scaled);
             if (e->field_0x14 == 1 && e->vf_0x14() != 0) {
                 flag = 1;
             }
@@ -930,7 +928,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     // Select the move-callback table by whether the walk continues past this
     // sequence step, tint the scene window to the BGM volume, mark the scene
     // render-active, and clear the frame counter / arm the 0x400 gate.
-    EvtSeqWalkBuf* cc = reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xCC);
+    EvtSeqCC* cc = this->field_0xCC;
     u32 next = this->field_0xF8 + 1;
     if (next < cc->field_0x8) {
         mMoveFunc = &CTaskREvtSequence::UpdateSeqAlt;
@@ -964,7 +962,7 @@ void cf::CTaskREvtSequence::UpdateSeqAlt() {
         return;
     }
     if (this->field_0x5C & 0x8) {
-        EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4);
+        EvtSeqData* buf = this->field_0xC4;
         s16 t = buf->field_0x44;
         if (t == 2) {
             gmScene->startFade(0,
@@ -984,7 +982,7 @@ void cf::CTaskREvtSequence::UpdateSeqAlt() {
     // The shared-state pointer is read once here (retail hoists the sda
     // load above both snapshot loads); field_0x100 is read once into `cnt`
     // and reused across the virtual-call walk for both compares.
-    UnkState_80664268* g = spEvtSeqState;
+    cf::CTaskREvtSequence* g = spEvtSeqState;
     snap104 = this->field_0x104;
     snap100 = this->field_0x100;
     if (g == 0) {
@@ -1033,8 +1031,7 @@ void cf::CTaskREvtSequence::UpdateSeqAlt() {
             }
             this->field_0xF8 += 1;
             DispatchObjs();
-            EvtSeqWalkBuf* cc =
-                reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xCC);
+            EvtSeqCC* cc = this->field_0xCC;
             if (this->field_0xF8 + 1 < cc->field_0x8) {
                 mMoveFunc = &CTaskREvtSequence::UpdateSeqAlt;
             } else {
@@ -1056,8 +1053,7 @@ void cf::CTaskREvtSequence::UpdateSeqAlt() {
             this->field_0x5C |= 0x100000;
         }
         if ((s32)cnt >= 2 && (this->field_0x5C & 0x200000) == 0) {
-            EvtSeqWalkBuf* cc =
-                reinterpret_cast<EvtSeqWalkBuf*>(this->field_0xCC);
+            EvtSeqCC* cc = this->field_0xCC;
             if (this->field_0xF8 + 1 < cc->field_0x8) {
                 AdvanceSequence(this->field_0xF8 + 1);
             }
@@ -1104,7 +1100,7 @@ void cf::CTaskREvtSequence::UpdateSequence() {
     }
     bool flag1;
     if (this->field_0x5C & 0x8) {
-        EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4);
+        EvtSeqData* buf = this->field_0xC4;
         s16 t = buf->field_0x44;
         if (t == 2) {
             gmScene->startFade(0,
@@ -1184,7 +1180,7 @@ void cf::CTaskREvtSequence::UpdateSequence() {
         if ((u32)this->field_0x100 >=
             (u32)(entry->field_0xC - 0xF)) {
             if ((this->field_0x5C & 0x800000) == 0) {
-                EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4);
+                EvtSeqData* buf = this->field_0xC4;
                 s16 t = buf->field_0x44;
                 if (t == 2) {
                     gmScene->startFade(0xF,
@@ -1267,11 +1263,11 @@ void cf::CTaskREvtSequence::AdvanceSequence(u32 idx) {
         }
         u32 endAddr = alloc + this->field_0x128 - aligned;
         IWorkEvent* evt = this;
-        this->field_0xFC = (u32)CDeviceFile::readCommonArchiveFile(
+        this->field_0xFC = CDeviceFile::readCommonArchiveFile(
             endAddr, this->mPath.c_str(), evt, entry->field_0x14,
             entry->field_0x10);
         CDeviceFile::tryUpdateJobPriority(
-            reinterpret_cast<CFileHandle*>(this->field_0xFC), 2);
+            this->field_0xFC, 2);
     }
     if (idx != 0) {
         s32 k = 0;
@@ -1332,7 +1328,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
     // List 1 (camera): field_0x244 id list, 2-word elements. After the setup
     // call, a -1 entry word is back-filled with the object's +0x43C result.
     while (i <
-           reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)->field_0x28) {
+           this->field_0xC4->field_0x28) {
         u32 word = *(u32*)((u8*)this->field_0x244 + off);
         u32 arg;
         if (word == 0xFFFFFFFF) {
@@ -1365,7 +1361,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
         u32 off2 = 0;    // r30
         u32 i2 = 0;      // r31
         while (i2 <
-               reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)->field_0x20) {
+               this->field_0xC4->field_0x20) {
             u32 word = *(u32*)((u8*)this->field_0x23C + off2);
             u32 arg;
             if (word == 0xFFFFFFFF) {
@@ -1392,7 +1388,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
         u32 off3 = 0;    // r30
         u32 i3 = 0;      // r31
         while (i3 <
-               reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)->field_0x24) {
+               this->field_0xC4->field_0x24) {
             u32 word = *(u32*)((u8*)this->field_0x240 + off3);
             u32 arg;
             if (word == 0xFFFFFFFF) {
@@ -1420,7 +1416,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
         u32 k4 = n << 2; // r26
         u32 off4 = 0;    // r30
         u32 i4 = 0;      // r31
-        while (i4 < reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)
+        while (i4 < this->field_0xC4
                         ->field_0x34) {
             u32 word = *(u32*)((u8*)this->field_0x248 + off4);
             u32 arg;
@@ -1449,7 +1445,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
     // i/n register slots (retail: byte index in r26, counter in r27).
     i = n << 2;
     n = 0;
-    while (n < reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)->field_0x48) {
+    while (n < this->field_0xC4->field_0x48) {
         UnkEvtListEntry* e =
             *(UnkEvtListEntry**)((u8*)mEvtList.begin() + i);
         i += 4;
@@ -1474,13 +1470,13 @@ void cf::CTaskREvtSequence::DispatchObjs() {
     this->field_0x5C &= ~0xF00000;
 }
 
-u32 EvtSeqResolveListEntryAddr(int idx) {
-    UnkState_80664268* p = spEvtSeqState;
+void* EvtSeqResolveListEntryAddr(int idx) {
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     UnkStateEntry_E4* list = p->field_0xE4;
     if (list == 0) {
         return 0;
     }
-    return p->field_0xC4 + list[idx].field_0x0C;
+    return (u8*)p->field_0xC4 + list[idx].field_0x0C;
 }
 
 void* EvtSeqFindEventByNameData(void* nameData) {
@@ -1494,15 +1490,15 @@ void* EvtSeqFindEventByNameData(void* nameData) {
     u32 scaled;
     u32 i;
     UnkEvtListEntry* entry;
-    UnkState_80664268* st = spEvtSeqState;
-    UnkStateC4Obj* obj = reinterpret_cast<UnkStateC4Obj*>(st->field_0xC4);
+    cf::CTaskREvtSequence* st = spEvtSeqState;
+    EvtSeqData* obj = st->field_0xC4;
     i = obj->field_0x28;
     scaled = i << 2;
-    while (i < reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4)
+    while (i < spEvtSeqState->field_0xC4
                     ->field_0x20 +
-               reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4)
+               spEvtSeqState->field_0xC4
                     ->field_0x28) {
-        u8* abase = (u8*)spEvtSeqState->field_0xA4;
+        u8* abase = (u8*)spEvtSeqState->mEvtList.begin();
         entry = reinterpret_cast<UnkEvtListEntry*>(*(u32*)&abase[scaled]);
         if ((u32)nameData == entry->field_0x1C->field_0x0C) {
             if (entry->vf_0x14() != 0) {
@@ -1520,7 +1516,7 @@ void* EvtSeqFindEventByNameData(void* nameData) {
 int cf::CREvtModel::vfunc_0C() { return (int)mModel; }
 
 int EvtSeqGetCounter100() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -1528,7 +1524,7 @@ int EvtSeqGetCounter100() {
 }
 
 u32 EvtSeqGetEntryLimit() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -1541,7 +1537,7 @@ u32 EvtSeqGetEntryLimit() {
 }
 
 int EvtSeqGetCounter104() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -1549,7 +1545,7 @@ int EvtSeqGetCounter104() {
 }
 
 int EvtSeqGetWalkIndex() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -1593,8 +1589,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     }
     cf::CREvtModelMap::enablePoints();
     if (this->field_0x10C != 0) {
-        mtl::MemManager::deallocate(
-            reinterpret_cast<void*>(this->field_0x10C));
+        mtl::MemManager::deallocate(this->field_0x10C);
         this->field_0x10C = 0;
     }
     reinterpret_cast<EvtSeqMgrTaskView*>(evtGetManagerAddr())->field_0x1B8 = 1;
@@ -1639,18 +1634,18 @@ void cf::CTaskREvtSequence::StopSequence() {
     // sequence chunk); cancelling the archive also drops its buffer.
     if (this->field_0xB8 != 0) {
         CDeviceFile::cancel(
-            reinterpret_cast<CFileHandle*>(this->field_0xB8));
+            this->field_0xB8);
         this->field_0xB8 = 0;
     }
     if (this->field_0xBC != 0) {
         CDeviceFile::cancel(
-            reinterpret_cast<CFileHandle*>(this->field_0xBC));
+            this->field_0xBC);
         this->field_0xBC = 0;
         this->field_0xC4 = 0;
     }
     if (this->field_0xFC != 0) {
         CDeviceFile::cancel(
-            reinterpret_cast<CFileHandle*>(this->field_0xFC));
+            this->field_0xFC);
         this->field_0xFC = 0;
     }
     if (this->field_0xC4 != 0) {
@@ -1692,7 +1687,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         }
         // LOD table: re-arm each active row through CTaskLOD.
         for (u32 j = 0;
-             j < reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)->field_0x38;
+             j < this->field_0xC4->field_0x38;
              j++) {
             UnkBB38Table* t = reinterpret_cast<UnkBB38Table*>(
                 reinterpret_cast<u8*>(this->field_0xF0) +
@@ -1707,7 +1702,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         if ((this->field_0x5C & 0x00400000) == 0) {
             if (this->field_0x108 == 0 && this->field_0xE8 != 0) {
                 for (u32 k = 0;
-                     k < reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)
+                     k < this->field_0xC4
                              ->field_0x38;
                      k++) {
                     UnkE8Table* e = reinterpret_cast<UnkE8Table*>(
@@ -1768,7 +1763,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             if (this->field_0xE8 != 0) {
                 u16 bits = gEventWindowFlags;
                 for (u32 k = 0;
-                     k < reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)
+                     k < this->field_0xC4
                              ->field_0x38;
                      k++) {
                     UnkE8Table* e = reinterpret_cast<UnkE8Table*>(
@@ -1800,12 +1795,12 @@ void cf::CTaskREvtSequence::StopSequence() {
     }
     // Push a flat black fade into the scene when no sequence data remains.
     if (isEventPending() == 0 && this->field_0xC4 != 0 &&
-        reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)->field_0x44 == 3) {
+        this->field_0xC4->field_0x44 == 3) {
         gmScene->startFade(0,
                       ml::CCol4::black);
     }
     if (this->field_0xC0 != 0) {
-        mtl::MemManager::deallocate(reinterpret_cast<void*>(this->field_0xC0));
+        mtl::MemManager::deallocate(this->field_0xC0);
         this->field_0xC0 = 0;
     }
     // Detach the render callback (+0x58 IScnRender sub-object) and shut down
@@ -1852,31 +1847,32 @@ void cf::CTaskREvtSequence::StopSequence() {
 
 void cf::CTaskREvtSequence::Draw() {}
 
-bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* evf) {
-    EvtSeqFileEvent* ev = reinterpret_cast<EvtSeqFileEvent*>(evf);
+bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
     // Async file-event handler for the three CDeviceFile handles (0xB8 direct
     // read, 0xBC common-archive read, 0xFC sequence-chunk read). A load event
     // (field_00 == 1) releases the handle's buffer, publishes the language
     // entry / fade state, or arms the CX streaming-uncompression context.
-    if ((u32)ev->field_04 == this->field_0xB8) {
-        if (ev->field_00 == 1) {
+    if (ev->mFileHandle == this->field_0xB8) {
+        if (ev->unk0 == 1) {
             this->field_0x5C |= 0x1;
-            CFileHandle* h = reinterpret_cast<CFileHandle*>(this->field_0xB8);
-            this->field_0xC0 = reinterpret_cast<u32>(h->getData());
-            EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0x800);
+            CFileHandle* h = this->field_0xB8;
+            this->field_0xC0 = static_cast<UnkFileHeader*>(h->getData());
+            EvtSeqXorSeqBuffer(ev->mName,
+                reinterpret_cast<EvtC450Buf*>(ev->field_10), 0x800);
         }
         this->field_0xB8 = 0;
         return true;
     }
-    if ((u32)ev->field_04 == this->field_0xBC) {
-        if (ev->field_00 == 1) {
+    if (ev->mFileHandle == this->field_0xBC) {
+        if (ev->unk0 == 1) {
             this->field_0x5C |= 0x2;
-            EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0xFFFFFFFF);
+            EvtSeqXorSeqBuffer(ev->mName,
+                reinterpret_cast<EvtC450Buf*>(ev->field_10), 0xFFFFFFFF);
             s32 lang = CDeviceSC::getLanguage();
             if ((u8)lang > 5) {
                 lang = 1;
             }
-            EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4);
+            EvtSeqData* buf = this->field_0xC4;
             u32 v = buf->field_0x50[lang].field_0x0;
             if (lang <= 5 && v < ev->field_14) {
                 this->field_0x5C |= 0x10;
@@ -1885,14 +1881,14 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* evf) {
                 IScnRender* cb = this;
                 gmScene->addRenderCB(cb, 0x12, 0);
                 TextState_Init(gmScene->getView(-1));
-                TextState_Reset(this->field_0xC4 + v);
+                TextState_Reset((int)((u8*)this->field_0xC4 + v));
             }
         }
         this->field_0xBC = 0;
         return true;
     }
-    if ((u32)ev->field_04 == this->field_0xFC) {
-        if (ev->field_00 == 1) {
+    if (ev->mFileHandle == this->field_0xFC) {
+        if (ev->unk0 == 1) {
             this->field_0x5C |= 0x4;
             this->field_0x130 = this->field_0x130 == 0 ? 1 : 0;
             memset(this->mCxBuffer, 0, 0x8a8);
@@ -1913,9 +1909,11 @@ void* EvtSeqFindSameNameType3(void* seq) {
     // Walk the realtime-event list (bounds clamped to the state limit); return
     // the first type-3 entry, other than self, whose name string matches
     // self's name (evtModelDataPtr -> field_0x1C + 0x10).
-    UnkState_80664268* st = spEvtSeqState;
-    UnkStateC4Obj* obj = reinterpret_cast<UnkStateC4Obj*>(st->field_0xC4);
-    u32 limit = st->field_0xA8;
+    cf::CTaskREvtSequence* st = spEvtSeqState;
+    EvtSeqData* obj = st->field_0xC4;
+    // Retail reads the count field directly (an inline size() gives a
+    // 6-register swap).
+    u32 limit = st->mEvtList.mCount;
     // MWCC allocates callee-saved registers in REVERSE declaration order:
     // entry (declared last) -> r27, i -> r28, end -> r29, name -> r30,
     // scaled -> r31, matching the retail build exactly. `scaled` is an
@@ -1933,8 +1931,8 @@ void* EvtSeqFindSameNameType3(void* seq) {
     }
     scaled = i << 2;
     while (i < end) {
-        UnkState_80664268* cur = spEvtSeqState;
-        u8* abase = (u8*)cur->field_0xA4;
+        cf::CTaskREvtSequence* cur = spEvtSeqState;
+        u8* abase = (u8*)cur->mEvtList.begin();
         entry = reinterpret_cast<UnkEvtListEntry*>(*(u32*)&abase[scaled]);
         if (entry->field_0x14 == 3 &&
             entry != reinterpret_cast<UnkEvtListEntry*>(seq)) {
@@ -1961,9 +1959,11 @@ int UnkEvtListEntry::SeqIsSameNameType3Busy() {
     u32 end;
     u32 i;
     UnkEvtListEntry* entry;
-    UnkState_80664268* st = spEvtSeqState;
-    UnkStateC4Obj* obj = reinterpret_cast<UnkStateC4Obj*>(st->field_0xC4);
-    u32 limit = st->field_0xA8;
+    cf::CTaskREvtSequence* st = spEvtSeqState;
+    EvtSeqData* obj = st->field_0xC4;
+    // Retail reads the count field directly (an inline size() gives a
+    // 6-register swap).
+    u32 limit = st->mEvtList.mCount;
     i = obj->field_0x28;
     end = i + obj->field_0x20;
     if (end > limit) {
@@ -1971,8 +1971,8 @@ int UnkEvtListEntry::SeqIsSameNameType3Busy() {
     }
     scaled = i << 2;
     while (i < end) {
-        UnkState_80664268* cur = spEvtSeqState;
-        u8* abase = (u8*)cur->field_0xA4;
+        cf::CTaskREvtSequence* cur = spEvtSeqState;
+        u8* abase = (u8*)cur->mEvtList.begin();
         entry = reinterpret_cast<UnkEvtListEntry*>(*(u32*)&abase[scaled]);
         if (entry->field_0x14 == 3 && entry != this) {
             nameEntry = (const char*)reinterpret_cast<cf::CREvtModel*>(entry)->evtModelDataPtr();
@@ -2138,7 +2138,7 @@ void cf::CTaskREvtSequence::UpdateEvtTable() {
         return;
     }
     u32 i;
-    for (i = 0; i < reinterpret_cast<EvtSeqC4Buf*>(this->field_0xC4)->field_0x38;
+    for (i = 0; i < this->field_0xC4->field_0x38;
          i++) {
         UnkE8Table* entry = reinterpret_cast<UnkE8Table*>(
             reinterpret_cast<u8*>(this->field_0xE8) +
@@ -2223,10 +2223,10 @@ void cf::CTaskREvtSequence::RefreshEventLod() {
     u32 j;
     UnkBB38Table* e;
     i = 0;
-    while (i < reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)->field_0x20) {
+    while (i < this->field_0xC4->field_0x20) {
         entry = reinterpret_cast<UnkEvtListEntry*>(
             *(u32*)((u8*)mEvtList.begin() +
-                    ((reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)
+                    ((this->field_0xC4
                           ->field_0x28 +
                       i)
                      << 2)));
@@ -2236,7 +2236,7 @@ void cf::CTaskREvtSequence::RefreshEventLod() {
             }
             j = 0;
             while (j <
-                   reinterpret_cast<UnkStateC4Obj*>(this->field_0xC4)
+                   this->field_0xC4
                        ->field_0x3C) {
                 e = reinterpret_cast<UnkBB38Table*>(
                     (u8*)this->field_0xF0 +
@@ -2289,7 +2289,7 @@ void cf::CREvtModel::insertRtEvent() {
     s32 count;
     UnkEvtNameData* eName;
     UnkEvtNameData* selfName;
-    UnkState_80664268* state;
+    cf::CTaskREvtSequence* state;
     s32 i;
     i = 0;
     scaled = 0;
@@ -2372,7 +2372,7 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
     // byte counter (+6 when the event is a type-2, else +1) and reports the
     // id through `out`.
     s32 sum;  // declared first: drives MWCC's callee-saved coloring (r31)
-    UnkState_80664268* st = spEvtSeqState;
+    cf::CTaskREvtSequence* st = spEvtSeqState;
     if ((s32)st->field_0xF8 >= 1 && (s32)st->field_0x100 < 3) {
         return 0;
     }
@@ -2392,8 +2392,7 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
                 }
                 if (spEvtSeqState->field_0xF8 ==
                     (h & 0xFF) -
-                    (reinterpret_cast<EvtSeqC4View80*>(
-                         spEvtSeqState->field_0xC4)
+                    (spEvtSeqState->field_0xC4
                          ->field_0x80 +
                      2)) {
                     if (out != 0) {
@@ -2425,11 +2424,11 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
     if (isEvtDataFlagSet() == 0) {
         // Re-read the shared state and this model's slot object after the
         // probe call - neither is kept live across the call.
-        UnkState_80664268* post = spEvtSeqState;
+        cf::CTaskREvtSequence* post = spEvtSeqState;
         EvtBdabPtr1C* pc = static_cast<EvtBdabPtr1C*>(mPtr1C);
         u32 idv2 = pc->field_0x30;
         u32 f8 = post->field_0xF8;
-        u32 base = reinterpret_cast<EvtSeqC4View80*>(post->field_0xC4)->field_0x80;
+        u32 base = post->field_0xC4->field_0x80;
         u32 diff = idv2 - f8;
         if (diff < base + 3) {
             u32 idx = idv2 - 1;
@@ -2440,8 +2439,8 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
                 sum += reinterpret_cast<UnkStateTable_D0*>(
                            reinterpret_cast<u8*>(d0) + d0->field_0x4 * idx)
                            ->field_0xC;
-                if (post->field_0x13C[idx] < 8 && sum >= 0x96) {
-                    post->field_0x13C[f8] +=
+                if (post->mBuf13C[idx] < 8 && sum >= 0x96) {
+                    post->mBuf13C[f8] +=
                         (u8)((s32)mField14 == 2 ? 6 : 1);
                     if (out != 0) {
                         *out = static_cast<EvtBdabPtr1C*>(mPtr1C)
@@ -2454,11 +2453,11 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
         }
         if (diff < base + 5) {
             // Second scan reads the shared state afresh.
-            UnkState_80664268* cur = spEvtSeqState;
+            cf::CTaskREvtSequence* cur = spEvtSeqState;
             u32 idx = idv2 - 1;
             while ((s32)idx >= (s32)f8) {
-                if (cur->field_0x13C[idx] < 8) {
-                    post->field_0x13C[f8] +=
+                if (cur->mBuf13C[idx] < 8) {
+                    post->mBuf13C[f8] +=
                         (u8)((s32)mField14 == 2 ? 6 : 1);
                     if (out != 0) {
                         *out = static_cast<EvtBdabPtr1C*>(mPtr1C)
@@ -2473,9 +2472,9 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
     // Final gate: only when the claimed slot directly follows the state index.
     u32 finId =
         static_cast<EvtBdabPtr1C*>(mPtr1C)->field_0x30;
-    UnkState_80664268* fin = spEvtSeqState;
+    cf::CTaskREvtSequence* fin = spEvtSeqState;
     if (fin->field_0xF8 == finId - 1) {
-        fin->field_0x13C[fin->field_0xF8] +=
+        fin->mBuf13C[fin->field_0xF8] +=
             (u8)((s32)mField14 == 2 ? 6 : 1);
         if (out != 0) {
             *out = static_cast<EvtBdabPtr1C*>(mPtr1C)
@@ -2535,14 +2534,14 @@ void cf::CTaskREvtSequence::cbRenderBefore(CScn*) {
 }
 
 void EvtSeqSetStateBit9() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p != 0) {
         p->field_0x5C |= 0x200;
     }
 }
 
 void EvtSeqClearStateBit9() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p != 0) {
         p->field_0x5C &= ~0x200;
     }
@@ -2558,15 +2557,15 @@ int UnkEvtListEntry::SeqCheckRunGate() {
     if (spEvtSeqState->field_0x5C & 0x800) {
         return 1;
     }
-    UnkStateC4Obj* obj =
-        reinterpret_cast<UnkStateC4Obj*>(spEvtSeqState->field_0xC4);
+    EvtSeqData* obj =
+        spEvtSeqState->field_0xC4;
     u32 end = obj->field_0x28 + obj->field_0x20;
-    if (end > spEvtSeqState->field_0xA8) {
-        end = spEvtSeqState->field_0xA8;
+    if (end > spEvtSeqState->mEvtList.size()) {
+        end = spEvtSeqState->mEvtList.size();
     }
     for (u32 i = obj->field_0x28; i < end; i++) {
         UnkEvtListEntry* entry =
-            reinterpret_cast<UnkEvtListEntry*>(spEvtSeqState->field_0xA4[i]);
+            spEvtSeqState->mEvtList[i];
         if (entry->field_0x14 == 2 && entry != this) {
             u32 out0, out1, out2, out3;
             Tok_Unpack(
@@ -2583,11 +2582,11 @@ int UnkEvtListEntry::SeqCheckRunGate() {
 }
 
 u32 EvtSeqGetC4FlagBit1() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
-    UnkStateC4* q = reinterpret_cast<UnkStateC4*>(p->field_0xC4);
+    EvtSeqData* q = p->field_0xC4;
     if (q == 0) {
         return 0;
     }
@@ -2595,7 +2594,7 @@ u32 EvtSeqGetC4FlagBit1() {
 }
 
 u32 EvtSeqIsSlotIndexFour() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -2732,7 +2731,7 @@ found_ext:
 }
 
 void EvtSeqSetStateBit18(bool flag) {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return;
     }
@@ -2744,7 +2743,7 @@ void EvtSeqSetStateBit18(bool flag) {
 }
 
 u32 EvtSeqGetStateBit19() {
-    UnkState_80664268* p = spEvtSeqState;
+    cf::CTaskREvtSequence* p = spEvtSeqState;
     if (p == 0) {
         return 0;
     }
@@ -2752,7 +2751,7 @@ u32 EvtSeqGetStateBit19() {
 }
 
 int EvtSeqCheckWalkGate(u8* gate) {
-    UnkState_80664268* p = reinterpret_cast<UnkState_80664268*>(gate);
+    cf::CTaskREvtSequence* p = reinterpret_cast<cf::CTaskREvtSequence*>(gate);
     UnkStateTable_D0* table;
     u32 f100;
     u32 entry;

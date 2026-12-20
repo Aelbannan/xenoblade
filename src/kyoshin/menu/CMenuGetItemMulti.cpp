@@ -38,6 +38,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 // Owner definitions of this unit's .sbss block (0x806643A0..0x80664418).
 // Declared in CMenuGetItemMulti.hpp for other units.
@@ -66,7 +67,6 @@ void* gpItemMultiSkillBdat;
 
 // CItem.cpp item-family count (C symbol; CItem.hpp does not declare it). u32
 // return matches the def and allows mr without an extra clrlwi when passed through.
-extern "C" u32 CItem_sumFamilyByte6(u32);
 char* getErrMesText15();
 char* getErrMesText16();
 
@@ -2460,7 +2460,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 u32 nib = (entry->field_00 >> 16) & 0xF;
                 u16 cat = nib != 0 ? nib : BdatGetItemType(id);
                 if (GetItemMulti_CanStoreItem(id, cat)) {
-                    CItemData_lookupOrAlloc(entry, 0);
+                    CItemData_lookupOrAlloc((CItemData*)entry, 0);
                     mVisibleEntries[i] = 0;
                     UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
                 }
@@ -2521,7 +2521,7 @@ void CMenuGetItemMulti::PruneEntries() {
             return;
         }
         if (mPaneVisible[(s8)mMaxVisibleItems] == 0) {
-            CItemData_lookupOrAlloc(entry, 0);
+            CItemData_lookupOrAlloc((CItemData*)entry, 0);
             mVisibleEntries[(s8)mMaxVisibleItems] = 0;
             UIWin_BuildFlagBufRec(2, entry->field_00 >> 20, 0);
             RefreshList();

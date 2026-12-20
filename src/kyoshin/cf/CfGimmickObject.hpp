@@ -203,7 +203,6 @@ void ScnData_FwdB7DD4(void* snd, u8 id);
 
 
 
-s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 
 // cf::CfGameManager::getQueuedFileEventCount() / getResourceFromTable() are
 // declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.

@@ -5,6 +5,7 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/code_804DB938.hpp"
 struct CLytBind;
 struct CSchedule;
 
@@ -49,7 +50,6 @@ extern "C" void lytBindSetupForPane(CLytBind* bind, CSchedule* sched, s32 type, 
 extern "C" u32 lytBindCanResolveTarget(CLytBind* bind);
 extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
-extern "C" void CERotEulerXYZ(Mtx* out, const Vec* angles);
 
 // Active scene root cached by the effect system (defined in this unit's .sbss).
 class CScn;

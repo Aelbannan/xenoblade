@@ -16,8 +16,6 @@
 extern "C" {
     extern s32 MenuSnd_QuerySlotLive_89A04(s32 index);                        // sound-slot busy check
     extern s32 MenuSnd_TryPlayGated_97A0(const char* name, float vol, s32 flag);  // play archive voice
-    extern void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime); // stop voice by name
-    extern void MenuSnd_RestartBGM_88D34(const char* name, bool enable, float value, float fadeTime); // play BGM
 }
 
 // Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A

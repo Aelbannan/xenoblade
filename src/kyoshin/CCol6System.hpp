@@ -177,7 +177,6 @@ extern "C" {
 
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
 
-u32 CItem_sumFamilyByte6(u16);                                              // CItemBoxInfo.cpp
 // CItem_initItemImplInstances is declared extern "C" by
 // include/kyoshin/cf/CfGameManager.hpp (pulled in via harness_catalog); a
 // local redeclaration here would mangle and trip MWCC 10197.
@@ -210,6 +209,7 @@ u32 GetItemMulti_IsActiveFlag();                                                
 extern char* sCol6ArcPath;   // .sdata arc-path pointer
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 void Col6_ClearGlobals_D0B8();
 int Col6_ScanItemSlots_D310();

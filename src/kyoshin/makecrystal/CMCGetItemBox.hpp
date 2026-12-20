@@ -172,8 +172,8 @@ public:
 
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 int   IsSkillItem(void*);
-extern "C" void CItemData_lookupOrAlloc(CItemExt*, int);
 #include "kyoshin/CItemBoxGridApi.hpp"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 // Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).
 extern void* sCrystalItemTable;
 extern void* sCrystalMesTable;

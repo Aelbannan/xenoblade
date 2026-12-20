@@ -606,17 +606,17 @@ void cf::CfCamFollow::nopC1C8() {
             field_0x1B0.z *= 0.8f;
             field_0x1B0.y += 0.1f * (unk1EC - field_0x1B0.y);
             subVec3f(&diff1.x, &field_0x1A4.x, &field_0x1B0.x);
-            cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&sum1),
-                            reinterpret_cast<const nw4r::math::VEC3*>(&diff1),
-                            reinterpret_cast<const nw4r::math::VEC3*>(&delta));
+            cfCam_psAddVec3(sum1,
+                            diff1,
+                            delta);
             copyVec3Words(&field_0x1BC, &sum1);
         } else {
             ml::CVec3 sum2;
             ml::CVec3 diff2;
             subVec3f(&diff2.x, &field_0x1A4.x, &field_0x1B0.x);
-            cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&sum2),
-                            reinterpret_cast<const nw4r::math::VEC3*>(&diff2),
-                            reinterpret_cast<const nw4r::math::VEC3*>(&delta));
+            cfCam_psAddVec3(sum2,
+                            diff2,
+                            delta);
             copyVec3Words(&field_0x1BC, &sum2);
         }
         if (this->testFollowFlag(0x2000) == 0 &&
@@ -1403,15 +1403,14 @@ cf::CfObject* sel = findObjectById((Selector_GetInstance())->getPrimaryResult())
                           &field_0x1C8.x);
             scaleVec3f(sp14, sp8, 0.3f);
             cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(sp20),
-                          reinterpret_cast<const nw4r::math::VEC3*>(
-                              &field_0x1C8),
+                          field_0x1C8,
                           reinterpret_cast<const nw4r::math::VEC3*>(sp14));
             copyVec3Words(&field_0x1C8, sp20);
         }
     }
     if (this->testFlag(0x400000) == 0) {
-        cfCam_psScaleVec(reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8), 0.8f);
-        f32 lenSq = cfCam_vecLenSq(reinterpret_cast<nw4r::math::VEC3*>(&field_0x1C8));
+        cfCam_psScaleVec(field_0x1C8, 0.8f);
+        f32 lenSq = cfCam_vecLenSq(field_0x1C8);
         if (lenSq < 0.0001f) {
             cfCam_zeroVec3(&field_0x1C8);
         }
@@ -1987,7 +1986,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
         } else {
             count = cfCamVar_4;
         }
-        f32 mag18c = cfCam_vecLenSq(reinterpret_cast<nw4r::math::VEC3*>(&field_0x18C));
+        f32 mag18c = cfCam_vecLenSq(field_0x18C);
         noopAnimVec3(&sum);
         sum.x = target->x - field_0x4C.x;
         sum.y = 0.0f;
@@ -2551,7 +2550,7 @@ int cf::CfCamFollow::aimOnCollide(float* arg2, float* arg3) {
     ml::CVec3 tmp;
     int hit;
     subVec3f(&tmp.x, arg3, arg2);
-    f32 lenSq = cfCam_vecLenSq(reinterpret_cast<nw4r::math::VEC3*>(&tmp));
+    f32 lenSq = cfCam_vecLenSq(tmp);
     if (lenSq > 9.0f || lenSq < 1e-5f) {
         return 0;
     }
@@ -3150,7 +3149,7 @@ int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
             f32 f = cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(arg1),
                                   reinterpret_cast<const nw4r::math::VEC3*>(cfCamProbeVec));
             if (cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(arg1),
-                              reinterpret_cast<const nw4r::math::VEC3*>(&v1)) < f) {
+                              v1) < f) {
                 copyVec3Words(cfCamProbeVec, &v1);
                 copyVec3Words(cfCamProbeWeights, &v2);
             }
@@ -3191,7 +3190,7 @@ int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
             f32 best = cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(out),
                                      reinterpret_cast<const nw4r::math::VEC3*>(cfCamProbeVec));
             f32 d = cfCam_distSqVec3(reinterpret_cast<const nw4r::math::VEC3*>(out),
-                                  reinterpret_cast<const nw4r::math::VEC3*>(&posA));
+                                  posA);
             if (d < best) {
                 copyVec3Words(cfCamProbeVec, &posA);
                 copyVec3Words(cfCamProbeWeights, &posB);
@@ -3925,9 +3924,9 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
 
     if (hit != 0) {
         scaleVec3f(&tmp50.x, &vC8.x, cfCamVar_0p5f);
-        cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&tmp5C),
-                      reinterpret_cast<const nw4r::math::VEC3*>(&vD4),
-                      reinterpret_cast<const nw4r::math::VEC3*>(&tmp50));
+        cfCam_psAddVec3(tmp5C,
+                      vD4,
+                      tmp50);
         copyVec3Words(&vBC, &tmp5C);
     }
 
@@ -3942,9 +3941,9 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
         }
         if (useBlend != 0) {
             scaleVec3f(&tmp38.x, &vC8.x, cfCamVar_0p5f);
-            cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&tmp44),
-                          reinterpret_cast<const nw4r::math::VEC3*>(&vD4),
-                          reinterpret_cast<const nw4r::math::VEC3*>(&tmp38));
+            cfCam_psAddVec3(tmp44,
+                          vD4,
+                          tmp38);
             copyVec3Words(out, &tmp44);
         } else {
             // No usable blend source: fall back to the normalized
@@ -3952,9 +3951,9 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
             subVec3f(&dirB0.x, &arg2->x, &copyE0.x);
             VecMath_NormalizeInPlace(&dirB0);
             scaleVec3f(&tmp20.x, &dirB0.x, cfCamVar_0p5f);
-            cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&tmp2C),
-                          reinterpret_cast<const nw4r::math::VEC3*>(&vD4),
-                          reinterpret_cast<const nw4r::math::VEC3*>(&tmp20));
+            cfCam_psAddVec3(tmp2C,
+                          vD4,
+                          tmp20);
             copyVec3Words(out, &tmp2C);
         }
         result = 1;
@@ -3984,9 +3983,9 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
             }
             if (ok != 0) {
                 scaleVec3f(&tmp8.x, &snap98.x, scale);
-                cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(&tmp14),
-                              reinterpret_cast<const nw4r::math::VEC3*>(&snapA4),
-                              reinterpret_cast<const nw4r::math::VEC3*>(&tmp8));
+                cfCam_psAddVec3(tmp14,
+                              snapA4,
+                              tmp8);
                 copyVec3Words(out, &tmp14);
                 result = 1;
                 if (cf::CfGameManager::getNullPtrC(8) != 0) {
@@ -4262,7 +4261,7 @@ void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir
     Env_MtxMulVec(&scaled, &dirFrame, packed);
     cfCam_psAddVec3(reinterpret_cast<nw4r::math::VEC3*>(out),
                   reinterpret_cast<const nw4r::math::VEC3*>(lookat),
-                  reinterpret_cast<const nw4r::math::VEC3*>(&scaled));
+                  scaled);
 }
 // cfCam_buildDirFrame: direction frame builder. Builds the base block
 // [c,-s,A / s,c,A / A,A,B] from sin/cos of (K * dir->z), then twice

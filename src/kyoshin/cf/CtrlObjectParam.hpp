@@ -63,7 +63,6 @@ u16 CItem_getNameIdFromFam(u16 value);                                        //
 // kyoshin/cf/CItem.hpp and kyoshin/cf/CfGameManager.hpp; do not redeclare it.
 
 
-extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);               // CItem.cpp (canonical decl)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                                // CfGameManager.cpp (resource lookup)
 

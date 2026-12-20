@@ -56,7 +56,6 @@
 // clash with CItem.hpp.
 int CMenuGCItem_IsActive();
 void CtrlObjectParam_ClearItemSlotsBitmap();
-extern "C" u32 CItemBlock_countKindSlots(u16 kind);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 gmPauseFlags;              // task-state flag word (bit 21 gate)

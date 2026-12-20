@@ -15,6 +15,7 @@
 
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "types.h"
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 namespace cf {
 
@@ -62,8 +63,6 @@ typedef void (CfGimmickItem::*CfGimmickItemState)();
 // ---------------------------------------------------------------------------
 extern "C" {
 
-s32 CItem_consumeFamilyCnt(u32 family, s32 count);
-void CItem_thunkAllocRecord(u32 a, u32 b);
 
 void* Bdat_GetTable_AA34(void);
 

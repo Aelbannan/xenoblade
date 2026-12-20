@@ -14,13 +14,13 @@ __declspec(section ".sdata") __attribute__((used, aligned(8))) char gBdatPcColum
 #include <revolution/OS.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <cstring>
+#include "kyoshin/cf/CItemBlockApi.hpp"
 
 extern "C" void Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Tok_ParseFile(const char* path);
 extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 u32 Tok_Pack08(u32 a, u32 b);
 u32 Tok_Pack10(u32 a, u32 b, u32 c);

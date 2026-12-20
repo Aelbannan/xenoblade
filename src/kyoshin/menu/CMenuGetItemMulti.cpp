@@ -92,24 +92,9 @@ struct CMenuGetItemTextureResource {
     CMenuGetItemTextureData* data;
 };
 
-extern "C" {
-
-
-// Slot-sum call sites want a raw mr of r3; u32 return matches the def and
-// still allows mr without an extra clrlwi when passed through.
-u32 CItem_sumFamilyByte6(u32);
-// setLayoutTextBoxNumber is declared by the included code_80135FDC.hpp / unit header.
-// Retail passes the raw id to BdatGetItemType without a halfword mask (mr r3,
-// r4 directly), so the visible param is u32 here.
-
-
-
-// CSysWin's ctor/dtor are declared in kyoshin/CSysWin.hpp.
-// Class_8045F858's ctor/dtor are declared in monolib/lib/UnkClass_8045F564.hpp.
-// Both are real C++ members; call them through those declarations.
-// (the remaining imports below are genuine C-ABI functions)
-
-}
+// CItem.cpp item-family count (C symbol; CItem.hpp does not declare it). u32
+// return matches the def and allows mr without an extra clrlwi when passed through.
+extern "C" u32 CItem_sumFamilyByte6(u32);
 char* getErrMesText15();
 char* getErrMesText16();
 
@@ -743,12 +728,12 @@ void CMenuGetItemMulti::Term() {
             gmGameFlags &= ~0x200000u;
             CfGameManagerTermFields* mgrView = reinterpret_cast<CfGameManagerTermFields*>(
                 cf::CfGameManager::getInstance());
-            CfGameManagerTermFields* src = reinterpret_cast<CfGameManagerTermFields*>(
-                findObjectById(mgrView->actionSourceId));
+            cf::CfObject* srcObj = findObjectById(mgrView->actionSourceId);
+            CfGameManagerTermFields* src = reinterpret_cast<CfGameManagerTermFields*>(srcObj);
             if (src != 0 && (src->actionSourceFlags & 0x100) != 0) {
                 reinterpret_cast<CfGameManagerTermFields*>(
                     cf::CfGameManager::getInstance())->actionSourceId = 0;
-                removeTboxById(reinterpret_cast<u32>(src));
+                removeTboxById(srcObj);
                 src->teardownFlags |= 0x60;
             }
         }
@@ -828,7 +813,7 @@ void CMenuGetItemMulti::Move() {
         mCursor.SetVisible(1);
         {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, mWindowPaneIndex);
+            CSysWin::getPaneScreenPos(&pos, &mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 6;
@@ -858,7 +843,7 @@ void CMenuGetItemMulti::Move() {
         mCursor.SetVisible(1);
         {
             nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &mSystemWindow, mWindowPaneIndex);
+            CSysWin::getPaneScreenPos(&pos, &mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 9;
@@ -984,7 +969,7 @@ void CMenuGetItemMulti::cbRenderBefore(CScn*) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
         drawLayout(mLayout, &drawInfo, 0, 1);
-        mSystemWindow.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+        mSystemWindow.drawLayout(&drawInfo);
         mCursor.DrawLayout(&drawInfo);
     }
 }
@@ -2800,7 +2785,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
             mWindowPaneIndex = 1;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
+        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
@@ -2809,7 +2794,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
             mWindowPaneIndex = 0;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
+        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }
@@ -2885,7 +2870,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
             mWindowPaneIndex = 1;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
+        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
@@ -2894,7 +2879,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
             mWindowPaneIndex = 0;
         }
         nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&out), &mSystemWindow, mWindowPaneIndex);
+        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }

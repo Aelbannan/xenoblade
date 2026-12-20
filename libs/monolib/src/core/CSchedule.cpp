@@ -288,11 +288,11 @@ void CSchedule::FeedTargetDist() {
     if (this->field_0x14 != 0) {
         const ml::CVec3* pos = this->field_0x14->EffectActNw4rGetPrevPos();
         u8* target = (u8*)this->field_0x10->findCamera(-1);
-        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *pos;
+        ml::CVec3 diff = *(const ml::CVec3*)(target + 0x10C) - *pos;
         dist = PSVECMag(diff);
     } else {
         u8* target = (u8*)this->field_0x10->findCamera(-1);
-        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - this->mPos;
+        ml::CVec3 diff = *(const ml::CVec3*)(target + 0x10C) - this->mPos;
         dist = PSVECMag(diff);
     }
     for (int i = 0; i < 32; i++) {

@@ -7,6 +7,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -27,16 +28,6 @@ struct CfResPcEntryObj {
     u8 field_00[4];
 };
 
-// 0x3C-byte resource-table entry returned by CfRes_getPcGridEntry: an array base
-// whose entries [1..5] are walked by CfResPcImpl_advance (each has its resource
-// object at +0x2C; entry[1]'s +0x2C is also reachable as base+0x68).
-struct CfResPcTableEntry {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u8* field_04;
-    u8 field_08[0x2C - 0x08];
-    /* 0x2C */ cf::IResInfo* field_2C;
-    u8 field_30[0x3C - 0x30];
-};
 
 // Sub-object at parent +0xC4: the flag word at +0x4EC is folded by
 // CfResPcImpl_advance when the player-positioning block ran.
@@ -194,7 +185,6 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // extern "C" keeps the call-site relocs at the plain retail names (same
 // convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
-extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
@@ -221,7 +211,6 @@ char* CfRes_getInstPtr170();
 // CfResPcImpl_loadPlayerOrEvent2 (defined in CfRes.cpp / CfSoundMan.cpp /
 // CfGameManagerUnityHelpers.hpp). extern "C" keeps the call-site relocs at
 // the plain retail names.
-u8* CfRes_getInstanceField();
 void CfRes_tryReregisterSlot(int index, u8* ptr);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
@@ -248,8 +237,6 @@ int CfRes_tryRefreshByBits(int a, int b);
 extern "C" u32 scnImN4SetShadowNd(void* obj, u32 bdat, u32 arg);
 extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
-extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
-void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;
@@ -263,7 +250,6 @@ extern const cf::CfResPcPosTable cfResPcPosTableData;
 // C-ABI imports used by CfResPcImpl_advance (defined in CfRes.cpp / IResInfo.cpp /
 // the model layer / monolib scn). extern "C" keeps the call-site relocs at
 // the plain retail names.
-extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 extern "C" void simResetAnimAtC(void* obj, const char* name);

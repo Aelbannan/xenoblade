@@ -295,7 +295,7 @@ float CActParamAnim::getAttachedAnimRate() {
 
 float CActParamAnim::getAttachedAnimScale() {
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) return simGetLeafDist7B0((CScnItemModel*)obj);
+    if (obj != 0) return simGetLeafDist7B0(obj);
     return 0.0f;
 }
 
@@ -1837,7 +1837,7 @@ void CActParamAnim::steerAnimHead() {
             // clamp the anim angle toward the stored heading (+0x440).
             bool chase = false;
             if (reinterpret_cast<CActParamAnimObjVt14*>(obj)->f14() == 0 &&
-                testFlagMask((u32*)&s->field0C, 0x100) == 0) {
+                testFlagMask(&s->field0C, 0x100) == 0) {
                 chase = true;
             }
             if (chase) {
@@ -1850,7 +1850,7 @@ void CActParamAnim::steerAnimHead() {
                         s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
                     } else {
                         s->field444 = wrapAnglePi(getOwnerFloat(this->getAnimOwner()));
-                        clearFlagMask((u32*)&s->field0C, 0x100);
+                        clearFlagMask(&s->field0C, 0x100);
                     }
                     s->field440 = this->getTurnTarget();
                 }
@@ -1862,7 +1862,7 @@ void CActParamAnim::steerAnimHead() {
                     s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
                 } else {
                     s->field444 = wrapAnglePi(iv->field440);
-                    clearFlagMask((u32*)&s->field0C, 0x100);
+                    clearFlagMask(&s->field0C, 0x100);
                 }
                 this->getTurnTarget();
             }
@@ -1874,7 +1874,7 @@ void CActParamAnim::steerAnimHead() {
                 s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
             } else {
                 s->field444 = wrapAnglePi(iv->field440);
-                clearFlagMask((u32*)&s->field0C, 0x100);
+                clearFlagMask(&s->field0C, 0x100);
             }
             this->getTurnTarget();
         }
@@ -1883,7 +1883,7 @@ void CActParamAnim::steerAnimHead() {
     // Current anim angle.
     f31 = this->getTurnTarget();
 
-    bool turnMode = testFlagMask((u32*)&s->field0C, 0x2000) != 0;
+    bool turnMode = testFlagMask(&s->field0C, 0x2000) != 0;
     if (!turnMode && testAnimBit16(&this->mData) != 0) {
         turnMode = true; // child probe true falls through to the turn section
     }
@@ -1925,7 +1925,7 @@ void CActParamAnim::steerAnimHead() {
         }
         COMMIT_QUAT();
         s->field4DC = 0xF;
-    } else if (testFlagMask((u32*)&s->field0C, 0x4000) != 0) {
+    } else if (testFlagMask(&s->field0C, 0x4000) != 0) {
         // Strafe/dash mode: orbit the heading around the radial direction.
         if (testAnimMoveBit(this) != 0) {
             nw4r::math::VEC3 n;

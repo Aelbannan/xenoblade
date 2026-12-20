@@ -510,14 +510,14 @@ extern "C" s32 EffObj_GetPriority(EffObj* obj) {
     if (c11 == 0) {
         // Non-identity rotation: transform the world position by the object matrix.
         ml::CVec3 out;
-        PSMTXMultVec(obj->mtx.mtx, (Vec*)&pos, (Vec*)&out);
+        PSMTXMultVec(obj->mtx.mtx, &pos, (Vec*)&out);
         pos = *(Vec*)&out;
     }
 
     // Project through the bound scene's view matrix.
     SceneViewObj* view = (SceneViewObj*)obj->field_0x08->field_0x10->findCamera(-1);
     ml::CVec3 out2;
-    PSMTXMultVec(view->field_0xcc, (Vec*)&pos, (Vec*)&out2);
+    PSMTXMultVec(view->field_0xcc, &pos, (Vec*)&out2);
     pos = *(Vec*)&out2;
 
     SceneViewObj* view2 = (SceneViewObj*)obj->field_0x08->field_0x10->findCamera(-1);
@@ -889,7 +889,7 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
 
     u32 e4b = this->field_0xdc[2];
     if (e4b != 0) {
-        u32 v = e4b ? *(const u8*)((const u8*)e4b - 0x10) : 0;
+        u32 v = e4b ? *((const u8*)e4b - 0x10) : 0;
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
         this->mFlags.mEmitType = b;
     }
@@ -899,17 +899,17 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
     }
 
     lytBindSetupForPane(this->link0, (u32)arg6,
-                  this->field_0xdc[2] ? *(const u8*)((const u8*)this->field_0xdc[2] - 0x10) : 0,
+                  this->field_0xdc[2] ? *((const u8*)this->field_0xdc[2] - 0x10) : 0,
                   this->field_0xdc[2] ? this->field_0xdc[2] - 8 : 0,
                   (u32)(this->field_0x00 == 0xe));
     lytBindSetupForPane(this->link1, (u32)arg6,
-                  this->field_0xdc[4] ? *(const u8*)((const u8*)this->field_0xdc[4] - 0x10) : 0,
+                  this->field_0xdc[4] ? *((const u8*)this->field_0xdc[4] - 0x10) : 0,
                   this->field_0xdc[4] ? this->field_0xdc[4] - 8 : 0,
                   (u32)(this->field_0x00 == 0xe));
 
     u32 p104b = this->field_0xdc[10];
     if (p104b != 0) {
-        this->field_0x04 = *(const u8*)((const u8*)p104b - 1);
+        this->field_0x04 = *((const u8*)p104b - 1);
     }
     if ((s32)this->field_0x04 >= 6 && (s32)this->field_0x04 <= 10) {
         this->mFlags.mBit10 = 1;
@@ -922,13 +922,13 @@ s32 EffObject::Obj_Construct(const u8* base, const EffInitBlob* data, void* arg6
     }
     u32 p10c = this->field_0xdc[12];
     if (p10c != 0) {
-        this->field_0x48 = CERot_RemapIndex(p10c ? *(const u8*)((const u8*)p10c - 0x1c) : 2);
+        this->field_0x48 = CERot_RemapIndex(p10c ? *((const u8*)p10c - 0x1c) : 2);
     }
     u32 p108 = this->field_0xdc[11];
     if (p108 != 0) {
-        this->field_0x40 = p108 ? *(const u8*)((const u8*)p108 - 8) : 0;
+        this->field_0x40 = p108 ? *((const u8*)p108 - 8) : 0;
         u32 p108b = this->field_0xdc[11];
-        if (p108b != 0) this->field_0x44 = *(const u8*)((const u8*)p108b - 7);
+        if (p108b != 0) this->field_0x44 = *((const u8*)p108b - 7);
     }
     ((EffectStruct*)(this->renderArg))->EffFxStoreNodeParams((u32)arg6, (u32)this);
     return 1;
@@ -1084,15 +1084,15 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                           (const void*)obj->field_0x08);
             SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], obj->field_0x14,
                           (const void*)obj->field_0x08);
-            if (obj->field_0xdc[13] ? *(const u8*)((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
+            if (obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
                 SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], obj->field_0x14,
                               (const void*)obj->field_0x08);
             }
-            if (obj->field_0xdc[12] ? *(const u8*)((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
+            if (obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
                 SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], obj->field_0x14,
                               (const void*)obj->field_0x08);
             }
-            if (obj->field_0xdc[14] ? *(const u8*)((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
+            if (obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
                 SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], obj->field_0x14,
                               (const void*)obj->field_0x08);
             }
@@ -1128,14 +1128,14 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
         pos.z = eo->pos.z;
         if (!EffMtxNearIdentity(eo)) {
             ml::CVec3 out;
-            PSMTXMultVec(ml::CMat34::identity.mtx, (Vec*)&pos, (Vec*)&out);
+            PSMTXMultVec(ml::CMat34::identity.mtx, &pos, (Vec*)&out);
             pos = *(Vec*)&out;
         }
 
         f32 factor = EffDepthFactor(obj, &pos);
 
         s32 count = (s32)(u16ToF_b0b8(ft->field_0x188) * delta);
-        u8 mode = obj->field_0xdc[2] ? *(const u8*)((const u8*)obj->field_0xdc[2] - 0xe) : 0;
+        u8 mode = obj->field_0xdc[2] ? *((const u8*)obj->field_0xdc[2] - 0xe) : 0;
         int isB = (mode == 7);
         for (u16 i = 0; i < (u16)count; i++) {
             SpawnArg arg;
@@ -1195,17 +1195,17 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                 obj->sub_0x17c[0] = d;
                 SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], 1.0f,
                               (const void*)obj->field_0x08);
-                if (obj->field_0xdc[13] ? *(const u8*)((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
+                if (obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) {
                     obj->sub_0x194[0] = d;
                     SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], 1.0f,
                                   (const void*)obj->field_0x08);
                 }
-                if (obj->field_0xdc[12] ? *(const u8*)((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
+                if (obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) {
                     obj->sub_0x1c4[0] = d;
                     SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], 1.0f,
                                   (const void*)obj->field_0x08);
                 }
-                if (obj->field_0xdc[14] ? *(const u8*)((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
+                if (obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) {
                     obj->sub_0x204[0] = d;
                     SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], 1.0f,
                                   (const void*)obj->field_0x08);
@@ -1217,14 +1217,14 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                     pos.z = eo->pos.z;
                     if (!EffMtxNearIdentity(eo)) {
                         ml::CVec3 out;
-                        PSMTXMultVec(ml::CMat34::identity.mtx, (Vec*)&pos, (Vec*)&out);
+                        PSMTXMultVec(ml::CMat34::identity.mtx, &pos, (Vec*)&out);
                         pos = *(Vec*)&out;
                     }
 
                     f32 factor = EffDepthFactor(obj, &pos);
 
                     s32 count = (s32)(u16ToF_b0b8(ft->field_0x188) * factor);
-                    u8 mode = obj->field_0xdc[2] ? *(const u8*)((const u8*)obj->field_0xdc[2] - 0xe) : 0;
+                    u8 mode = obj->field_0xdc[2] ? *((const u8*)obj->field_0xdc[2] - 0xe) : 0;
                     int isB = (mode == 7);
                     for (u16 i = 0; i < (u16)count; i++) {
                         SpawnArg arg;
@@ -1459,15 +1459,15 @@ void EffObj_EmitUpdate(EffObject* obj, EffSceneRef* scene, const Mtx* m1,
         SchedAnim_AdvanceVec28B(obj->sub_0x14c, (const void*)obj->field_0xdc[4], 0.0f, (const void*)obj->field_0x08);
         obj->sub_0x17c[0] = f31 - 1.0f;
         SchedAnim_AdvanceColor8(obj->sub_0x17c, (const void*)obj->field_0xdc[5], 0.0f, (const void*)obj->field_0x08);
-        if ((obj->field_0xdc[13] ? *(const u8*)((const u8*)obj->field_0xdc[13] - 0x1c) : 0) != 0) {
+        if ((obj->field_0xdc[13] ? *((const u8*)obj->field_0xdc[13] - 0x1c) : 0) != 0) {
             obj->sub_0x194[0] = f31 - 1.0f;
             SchedAnim_LerpVec24(obj->sub_0x194, (const void*)obj->field_0xdc[13], 0.0f, (const void*)obj->field_0x08);
         }
-        if ((obj->field_0xdc[12] ? *(const u8*)((const u8*)obj->field_0xdc[12] - 0x19) : 0) != 0) {
+        if ((obj->field_0xdc[12] ? *((const u8*)obj->field_0xdc[12] - 0x19) : 0) != 0) {
             obj->sub_0x1c4[0] = f31 - 1.0f;
             SchedAnim_AdvanceQuad(obj->sub_0x1c4, (const void*)obj->field_0xdc[12], 0.0f, (const void*)obj->field_0x08);
         }
-        if ((obj->field_0xdc[14] ? *(const u8*)((const u8*)obj->field_0xdc[14] - 0x18) : 0) != 0) {
+        if ((obj->field_0xdc[14] ? *((const u8*)obj->field_0xdc[14] - 0x18) : 0) != 0) {
             obj->sub_0x204[0] = f31 - 1.0f;
             SchedAnim_AdvanceColor10(obj->sub_0x204, (const void*)obj->field_0xdc[14], 0.0f, (const void*)obj->field_0x08);
         }
@@ -1476,7 +1476,7 @@ void EffObj_EmitUpdate(EffObject* obj, EffSceneRef* scene, const Mtx* m1,
     EmitData data;
     u32 isE = (obj->field_0x00 == 0xe);
     u32 e4 = obj->field_0xdc[2];
-    u32 mode1 = e4 ? *(const u8*)((const u8*)e4 - 0xe) : 0;
+    u32 mode1 = e4 ? *((const u8*)e4 - 0xe) : 0;
     u32 scale1 = e4 ? *(const u16*)((const u8*)e4 - 0xc) : 100;
     ml::CVec3 out1;
     ((EffTypeObj*)obj)->PickEmitVec(&out1, mode1, scale1, &obj->field_0x134, (const ml::CVec3*)((const u8*)obj->field_0x08 + 0x34));
@@ -1496,14 +1496,14 @@ void EffObj_EmitUpdate(EffObject* obj, EffSceneRef* scene, const Mtx* m1,
         }
     }
     u32 ec = obj->field_0xdc[4];
-    u32 mode2 = ec ? *(const u8*)((const u8*)ec - 0xe) : 0;
+    u32 mode2 = ec ? *((const u8*)ec - 0xe) : 0;
     u32 scale2 = ec ? *(const u16*)((const u8*)ec - 0xc) : 100;
     ml::CVec3 out2;
     ((EffTypeObj*)obj)->PickEmitVec(&out2, mode2, scale2, &obj->field_0x164, (const ml::CVec3*)((const u8*)obj->field_0x08 + 0x34));
     Vec tmp2;
     PSMTXMultVec(&(*m2)[0], (const Vec*)&out2, &tmp2);
     data.vb = ml::CVec3(tmp2.x, tmp2.y, tmp2.z);
-    u32 emode = obj->field_0xdc[4] ? *(const u8*)((const u8*)obj->field_0xdc[4] - 0xe) : 0;
+    u32 emode = obj->field_0xdc[4] ? *((const u8*)obj->field_0xdc[4] - 0xe) : 0;
     if (emode == 1) {
         ml::CVec3 a((*m1)[0][3], (*m1)[1][3], (*m1)[2][3]);
         ml::CVec3 b((*m2)[0][3], (*m2)[1][3], (*m2)[2][3]);

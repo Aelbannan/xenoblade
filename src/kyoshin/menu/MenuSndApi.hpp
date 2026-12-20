@@ -66,3 +66,5 @@ void MenuSnd_SetBalancePush_96A8(s32 index, float f1, float f2);
 void MenuSnd_SetSlotPan_9C40(s32 index, f32* pos, s32 val, float f1, float f2, float f3);
 void MenuSnd_ResetFadeTargetA_9C70();
 void MenuSnd_ResetFadeTargetB_9C7C();
+extern "C" void MenuSnd_SetMasterAndPush_9510(float value);
+extern "C" void MenuSnd_SetSeVolPush_95F4(float value);

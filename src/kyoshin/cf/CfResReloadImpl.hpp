@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
@@ -132,13 +133,6 @@ struct CfResLookupEntry {
 };
 
 
-// Entry returned by CfRes_findIdInRange (device search); bumpReloadDeviceCounts increments
-// the s16 counters at +0x38/+0x3A.
-struct DeviceSearchEntry {
-    u8 field_00[0x38];
-    /* 0x38 */ s16 field_38;
-    /* 0x3A */ s16 field_3A;
-};
 
 // 0x10-byte reload-info struct written by initReloadInfoStruct and read back
 // by loadReloadInfo.
@@ -152,9 +146,6 @@ struct ReloadInfo {
     /* 0x0E */ u16 field_0E;
 };
 
-// Entry returned by findResEntry / CfRes_findLowEntryOrMark (reload-table search used by
-// runReloadDrive); the +0x0C word is cleared on a successful reload.
-typedef CfResFindEntry ResReloadFindEntry;
 
 } // namespace cf
 
@@ -183,8 +174,6 @@ namespace cf { class CfObjectMove; }
 // C-ABI imports used by runReloadDrive (defined in CfRes.cpp / IResInfo.cpp /
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
 int CfRes_tryDelegateLoad0(int a, int b);
-extern "C" cf::CfResFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
-extern "C" cf::CfResFindEntry* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
 extern "C" void maybeNullThenFlag(int arg);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
@@ -208,13 +197,10 @@ int CfRes_tryResolveType0(int a, int b, int c);
 void CfRes_tryReregisterSlot(int index, u8* ptr);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
-extern "C" int CfRes_getResFileSize(int a);
 #include "kyoshin/code_801A929C.hpp"
 // More C-ABI imports used by this unit's functions.
-cf::DeviceSearchEntry* CfRes_findIdInRange(u8* self, u32 id, int start, int end);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
-u8* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /

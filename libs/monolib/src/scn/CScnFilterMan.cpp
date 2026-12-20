@@ -427,7 +427,7 @@ void CScnFilterMan::toggleFilter(CScnFilter* filter) {
     }
 }
 
-void ScnFilterListIter_advance(u32* nodePtr) { *nodePtr = *(u32*)(*(u32**)nodePtr); }
+void ScnFilterListIter_advance(u32* nodePtr) { *nodePtr = *(*(u32**)nodePtr); }
 
 void* ScnFilterListIter_getItem(void* iter) { return &static_cast<CScnFilterListIter*>(iter)->mNode->mItem; }
 
@@ -621,7 +621,7 @@ void ScnFilterIterListIter_copy(int* dst, int* src){
     *dst = *src;
 }
 
-void ScnFilterIterListIter_advance(u32* nodePtr) { *nodePtr = *(u32*)(*(u32**)nodePtr); }
+void ScnFilterIterListIter_advance(u32* nodePtr) { *nodePtr = *(*(u32**)nodePtr); }
 
 // != on the u32 values at the two pointers (MWCC dual-subf idiom).
 u32 ScnFilterIterListIter_notEqual(const u32* a, const u32* b) { return *a != *b; }
@@ -741,7 +741,7 @@ void ScnFilterList_countNodes(CScnFilterListNode** cur, CScnFilterListNode** end
 }
 
 void ScnFilterNode_advance(u32* nodePtr) {
-    *nodePtr = *(u32*)(*(u32**)nodePtr);
+    *nodePtr = *(*(u32**)nodePtr);
 }
 
 u32 ScnFilterNode_notEqual(const u32* a, const u32* b) {
@@ -772,7 +772,7 @@ CScnFilterListNode* ScnFilterList_getSentinel(CScnFilterList* list) {
 
 void CScnFilterMan::cbRenderBefore(CScn*) {
     preRender();
-    CGXCache* cache = (CGXCache*)ScnFilterMan_getGXCache();
+    CGXCache* cache = ScnFilterMan_getGXCache();
     cache->resetGXStateA();
     CViewRoot::updateViewRoot();
 }

@@ -30,3 +30,15 @@ extern u32 gmPauseFlags;
 // Presentation flag word and aim-point vector owned by this module (.sbss/.bss).
 extern u32 gmPresentationFlag2C;
 extern ml::CVec3 gmAimPoint;
+
+// Layered CProcess hooks removed by teardownGameManager (.sbss).
+class CProcess;
+extern CProcess* gmResManager;
+extern CProcess* gmTaskMain;
+extern CProcess* gmPadTask;
+
+// Frame counter ticked by func_8007C8C8 (.sbss).
+extern u32 gmFrameCounter;
+
+// Arts-point table applied when a party member joins (.data).
+extern u32 gmJoinArtsPointTable[14];

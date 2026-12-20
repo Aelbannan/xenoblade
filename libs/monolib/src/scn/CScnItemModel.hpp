@@ -216,6 +216,11 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFile
 
 void* simGetLeafActData(void* object);
 
+// Pool broadcasts (CScnItemPool::forEachSetLeafAnimTag / forEachClearNodeRefs):
+// drop the bindings of a dying anim item / the references to a dying model.
+void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag);
+void simClearNodeRefs(CScnItemModel* itemModel, CScnItemModel* node);
+
 // CScnItemModel helpers still known only by their retail placeholder names
 // (plain C symbols; defined in CScnItemModel.cpp). One declaration for every
 // caller.

@@ -4,6 +4,7 @@
 #include "monolib/util/reslist.hpp"
 
 class CLightEnv;
+class CScnEnvLgtData;
 
 // Env-controller list owner (the object at CScn+0x7C). Split out of
 // CScnEnvLgtCtrl.hpp so scene-side TUs (CScn, CTaskEnvironment, ...) can use the
@@ -18,12 +19,11 @@ typedef _reslist_node<IScnEnvCtl*> CScnEnvLgtCtrlListNode;
 
 class CScn;
 
-// Forward decls for the blend/bloom objects owned by the reslist (full
-// definitions in CScnEnvLgtCtrl.hpp; ~CScnEnvLgtCtrlResList releases them).
-struct CScnEnvLgtBlend;
+// The blend/bloom filter pair owned by the reslist (~CScnEnvLgtCtrlResList
+// releases them) and the scene bloom it resets.
+struct CScnBlend;
 class CScnBloom;
-
-struct CScnEnvLgtCtrlLgtParamCtl;
+class CScnBloomView;
 
 // name-guess: CScnEnvLgtCtrlResList (no retail/jp name; the owner is
 // non-polymorphic, so it has no RTTI string). The scene's env-light controller
@@ -43,14 +43,31 @@ struct CScnEnvLgtCtrlResList {
     };
     CScn* mOwner;                      // +0x04 owning scene
     reslist<IScnEnvCtl*> base;         // +0x08 embedded reslist<IScnEnvCtl*>
-    CScnEnvLgtBlend* field_0x28;       // +0x28 blend object (released via vtable slot 2)
+    CScnBlend* field_0x28;             // +0x28 blend filter (scnLgtSetBlendBloom allocates it)
     CScnBloom* field_0x2C;             // +0x2C bloom filter
-    CScnEnvLgtCtrlLgtParamCtl* field_0x30;  // +0x30 the scene bloom (CScn::getBloom; CScnBloomView)
+    CScnBloomView* field_0x30;         // +0x30 the scene bloom (CScn::getBloom)
     f32 field_0x34;                    // +0x34 slot-blend weight (scnLgtPushSlotBlend)
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)
-    void* field_0x3C;                  // +0x3C light-data arg (scnLgtBindLightArg; blend bound word)
+    u32 field_0x3C;                    // +0x3C light bound word (scnLgtBindLightArg)
     u32 field_0x40;                    // +0x40 flash step counter (scnLgtUpdateSceneLights)
     void dispatchEnv(CLightEnv* env);
+    void scnLgtSetBlendBloom(int init);
+    void scnLgtSetSinkBit1(int flag);
+    void scnLgtSetParamIdle(int flag);
+    u32 scnLgtStepLightItems();
+    void scnLgtGatherLights(CScnEnvLgtData* data, void* arg, float f);
+    void scnLgtBindLightArg(u32 arg);
+    void scnLgtApplyFogByte();
+    void scnLgtDeactLightMan(CScnEnvLgtData* lgt);
+    void scnLgtRefreshLightMan();
+    void scnLgtEnterMode10();
+    void scnLgtEnterMode20();
+    void scnLgtPushFogNone();
+    void scnLgtScaleLgtRing(float f);
+    void scnLgtPushSlotBlend(int flag);
+    void scnLgtUpdateSceneLights();
+    void scnLgtBindCamera();
+    void scnLgtResetLightState();
     void CallLightV26(void* a, void* b);
     void CallLightV27(void* a, void* b, float f);
 };

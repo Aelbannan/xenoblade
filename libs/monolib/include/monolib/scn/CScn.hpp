@@ -20,6 +20,7 @@ class CScnItemCamera;
 namespace ml { struct CMat34; }
 class ICulling;
 class CScnItemPool;
+class IEffectAct;
 class CScnFilterMan;
 class CScnFadeMan;
 struct CScnEnvLgtCtrlResList;
@@ -68,7 +69,7 @@ public:
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();
-    void releaseItem(u32 key);
+    void releaseItem(IEffectAct* act);
     CScnItemId* createItemId(void* data, const char* name);
     // Model / animation item factories (relays to the CScnItemModel and
     // CScnItemAnim creators).

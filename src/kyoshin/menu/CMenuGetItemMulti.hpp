@@ -193,7 +193,8 @@ extern "C" void CItem_thunkAllocRecord(u32 id, u32 flags);
 unsigned long ItemMenu_IsPresent();
 extern "C" u32 CUICfManager_queuePauseItemMenu(u8 self, u8 arg1, u8 arg2);
 // Rank-window geometry helpers (CItemBoxInfo.cpp family).
-extern "C" void removeTboxById(u32 obj);             // action-source teardown (Term, after the gmGameFlags clear)
+namespace cf { class CfObject; }
+extern "C" void removeTboxById(cf::CfObject* obj);         // action-source teardown (Term, after the gmGameFlags clear)
 // UI sound effect (retail pre-mangled name).
 // Rank-item pane text setter (retail symbol is the C++-mangled name).
 // Retail ctor symbol is the unmangled `__ct__CMenuGetItemMulti` (constructs

@@ -163,7 +163,7 @@ void scnVlLoadValue(CScnVirtualLightData* lightData, CScnVirtualLightValueSrc* s
 
 CVirtualLightObj** scnVlNodeItem(void* node){ return &(*(CScnVirtualLightNode**)node)->mItem; }
 
-void scnVlAdvance(u32* cursor) { *cursor = *(u32*)(*(u32**)cursor); }
+void scnVlAdvance(u32* cursor) { *cursor = *(*(u32**)cursor); }
 
 // retail: lwz r4,0x4(r4); b scnVlSetValue (r3 passes through). The bl from
 // scnVlInsertItem stays out-of-line (retail calls it).
@@ -512,7 +512,7 @@ int* scnVlCopyInt(int* dst, int* src){
 
 CVirtualLightObj** scnVlIterItem(void* node){ return &(*(CScnVirtualLightNode**)node)->mItem; }
 
-void scnVlIterNext(u32* cursor) { *cursor = *(u32*)(*(u32**)cursor); }
+void scnVlIterNext(u32* cursor) { *cursor = *(*(u32**)cursor); }
 
 s32 scnVlIterNe(const u32* a, const u32* b) {
     return *a != *b;
@@ -741,7 +741,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
     CLight* dst;
     data->updateShape(vec, mode, enabled, f1 + getFade());
     if (checkBitFlag(getSubField7C(mScene)) != 0) {
-        scnLgtGatherLights(getSubField7C(mScene), data, (void*)vec, f1);
+        getSubField7C(mScene)->scnLgtGatherLights(data, (void*)vec, f1);
     } else {
         scnVlInitVec4(&v18);
         CScnVirtualLightData* p = (CScnVirtualLightData*)scnVlPtrVal14(
@@ -860,8 +860,8 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
         blendSlotAmbient(env, &v38);
     } else if (type == 2) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        angleY = scnVlGetAngleY((CScnVirtualLightData*)obj);
-        angleX = scnVlGetAngleX((CScnVirtualLightData*)obj);
+        angleY = scnVlGetAngleY(obj);
+        angleX = scnVlGetAngleX(obj);
         v28 = ((CVirtualLightObj*)obj)->getColor();
         bindOrientedLight(env, &v28, angleX, angleY);
     } else if (type == 3) {

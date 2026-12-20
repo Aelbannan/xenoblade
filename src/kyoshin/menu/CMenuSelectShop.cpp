@@ -297,13 +297,13 @@ CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id)
     CMenuSelectShop* obj =
         new (CWorkThreadSystem::getWorkMem())
             CMenuSelectShop(pScene, id);
-    spCMenuSelectShopInstance = (u32)obj;
+    spCMenuSelectShopInstance = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
-    return (CMenuSelectShop*)spCMenuSelectShopInstance;
+    return spCMenuSelectShopInstance;
 }
 
-u32 ShopSel_GetSingleton() { return (u32)spCMenuSelectShopInstance; }
+CMenuSelectShop* ShopSel_GetSingleton() { return spCMenuSelectShopInstance; }
 
 // .sbss singleton; retail's slice is 8 bytes (pad word keeps the size).
-u32 spCMenuSelectShopInstance = 0;
+CMenuSelectShop* spCMenuSelectShopInstance = NULL;
 u32 selectShop_sbss_padEC = 0;

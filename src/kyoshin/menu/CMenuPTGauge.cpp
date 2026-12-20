@@ -360,8 +360,8 @@ CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene) {
     return spPTGaugeInstance;
 }
 
-int getPTGaugeWord() {
-    return (int)spPTGaugeInstance;
+CMenuPTGauge* getPTGaugeWord() {
+    return spPTGaugeInstance;
 }
 
 

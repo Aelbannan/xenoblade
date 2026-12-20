@@ -19,6 +19,7 @@
 #include "revolution/MTX.h"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 // NW4R assert strings living in this TU's blob (see data below):
 // each Panic site references its own copy of the file/message pair.
@@ -175,7 +176,7 @@ bool CScnFogMan::ApplyFog() {
         setFogColor(fog, packFogColor(this->mMode1Color));
         return true;
     } else if (this->value08 == 2) {
-        scnLgtApplyFogByte(this->rootView->field_0x7c);
+        this->rootView->field_0x7c->scnLgtApplyFogByte();
     } else if (this->value08 == 0) {
         GXFogType newType = (GXFogType)this->field_0x50;
         if (fog.ptr() == NULL) {

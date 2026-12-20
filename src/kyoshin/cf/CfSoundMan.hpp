@@ -319,3 +319,4 @@ void CfSoundMan_StopMaskedSlots(u32 mask, int stopFlag);
 void CfSoundMan_PauseAllRecords(bool pause, int fade);
 void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume);
 void CfSoundMan_ClearFxEffect(u32 index, u32 frame);
+void stopSoundMan();

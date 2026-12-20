@@ -61,7 +61,7 @@ void CMenuArtsSet::Init() {
 
 void CMenuArtsSet::Term() {
     CDeviceVI::waitForDrawDone();
-    static_cast<CScn*>(mScene)->removeRenderCB(this);
+    mScene->removeRenderCB(this);
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     CMenuArtsSet_teardown(&mList);

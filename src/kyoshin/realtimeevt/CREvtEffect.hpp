@@ -124,12 +124,9 @@ struct ChrAnmResult;
 } // namespace nw4r::g3d
 
 // Bdat / data loading
-extern "C" u32 EvtSeqResolveListEntryAddr(int idx);
 void* EvtSeqFindEventByNameData(void* ptr);
-extern "C" u32 EvtSeqIsSlotIndexFour();
 extern "C" u32 REvtCam_GetFieldA5Flag();
 class CScnItemAnim;
-extern "C" int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 
 // Effect system
 extern "C" void EffSched_LookupA(void* mgr, void* data);

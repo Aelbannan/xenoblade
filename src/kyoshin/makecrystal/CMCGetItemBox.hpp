@@ -28,13 +28,6 @@ class Layout;
 class Pane;
 } }
 
-/* 52-byte entry referenced by the item-box index table.
-   Only the first word is known (read by getMCItemSubItemId). */
-struct CMCItemBoxEntry {
-    u32 field_00;                   // 0x00
-    u8 bytes[0x34 - 0x04];          // 0x04-0x33
-};
-
 /* FixStr-shaped name buffers of CMCItemBoxSub (same layout and same
    strlen/strcpy copy as ml::FixStr, but no constructor: the index table is
    initialised by initMCItemSub, and retail's default temporary is not
@@ -63,6 +56,16 @@ struct CMCSubFixStr128 {
 struct CMCItemBoxSub {
     ~CMCItemBoxSub() {}
 
+    void initMCItemSub();
+    void refillMCItemSubTable(u16 type, CItemExt* list, u8 num);
+    void nextMCItemSubPage();
+    void prevMCItemSubPage();
+    u16 getMCItemSubItemId(u32 index);
+    CItemExt* getMCItemSubEntry(u32 index);
+    s8 getMCItemSubKind(u32 index);
+    char* getMCItemSubName(u16 index);
+    char* getMCItemSubText(u16 index);
+
     s16 table[0x80];                // 0x000-0x0FF: offset table
     u16 count;                      // 0x100: number of entries
     u8  pad_102;                    // 0x102 (also read as an index source)
@@ -70,7 +73,7 @@ struct CMCItemBoxSub {
     u8  counter;                    // 0x104
     CMCSubFixStr64 shortName;       // 0x108-0x14B: short item-name buffer (mLength at 0x148)
     CMCSubFixStr128 name;           // 0x14C-0x1CF: item-text buffer (mLength at 0x1CC)
-    CMCItemBoxEntry* listBase;      // 0x1D0: 52-byte Entry array base
+    CItemExt* listBase;      // 0x1D0: 52-byte Entry array base
     u8  field_1D4;                  // 0x1D4
 };
 
@@ -88,6 +91,38 @@ public:
 
     int isMCGetItemBoxReady();
     int isMCGetItemBoxGridMode();
+    void loadMCGetItemBoxFiles();
+    void updateMCGetItemBox();
+    void drawMCGetItemBox(nw4r::lyt::DrawInfo* di);
+    void teardownMCGetItemBox();
+    int isMCGetItemBoxActive();
+    void openMCGetItemBox(u16 arg, CItemExt* entries, u8 count);
+    void confirmMCGetItemBox();
+    void moveMCGetItemBoxLeft();
+    void moveMCGetItemBoxRight();
+    void moveMCGetItemBoxUp();
+    void moveMCGetItemBoxDown();
+    void nextMCGetItemBoxPage();
+    void prevMCGetItemBoxPage();
+    void toggleMCGetItemBoxSysWin();
+    void openMCGetItemBoxSysWin();
+    u32 getMCGetItemBoxPageState();
+    void cacheMCGetItemBoxEntries();
+    void forwardMCSubObj88(u8 visible);
+    void advanceMCGetItemBox();
+    u32 getMCGetItemBoxKeyCode();
+    void openMCGetItemBoxPhase2();
+    void openMCGetItemBoxPhase1();
+    void closeMCGetItemBoxPhase1();
+    void closeMCGetItemBoxPhase2();
+    void activateMCGetItemBox();
+    void setMCSlotIconTex(u32 idx, CItemExt* entry, u8 n);
+    void setMCSlotNameTex(u32 idx, CItemExt* entry, u8 n);
+    void setMCGetItemBoxLabelText(int kind, u32 idx);
+    void initMCGetItemBoxList(u16 arg, CItemExt* entries, u8 count);
+    void refreshMCGetItemBoxSlots();
+    void refreshMCGetItemBoxTexts();
+    void moveMCGetItemBoxCursor();
 
     UnkClass_8045F564 memRegion1;    // 0x04-0x13
     UnkClass_8045F564 memRegion2;    // 0x14-0x23
@@ -131,44 +166,18 @@ public:
     };
 };
 
-// Free functions operating on the item-box widget. Their C++ mangled names
-// are the retail symbols; the owning TU defines them.
-void loadMCGetItemBoxFiles(CMCGetItemBox* self);
-void updateMCGetItemBox(CMCGetItemBox* self);
-void drawMCGetItemBox(CMCGetItemBox* self, nw4r::lyt::DrawInfo* drawInfo);
-void teardownMCGetItemBox(CMCGetItemBox* self);
-int isMCGetItemBoxActive(CMCGetItemBox* self);
-void confirmMCGetItemBox(CMCGetItemBox* self);
-void moveMCGetItemBoxRight(CMCGetItemBox* self);
-void moveMCGetItemBoxUp(CMCGetItemBox* self);
-void moveMCGetItemBoxDown(CMCGetItemBox* self);
-void toggleMCGetItemBoxSysWin(CMCGetItemBox* self);
-void openMCGetItemBoxSysWin(CMCGetItemBox* self);
-u32 getMCGetItemBoxPageState(CMCGetItemBox* self);
-void cacheMCGetItemBoxEntries(CMCGetItemBox* self);
-u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self);
-
 // ---------------------------------------------------------------------------
 // C-linkage imports
 // ---------------------------------------------------------------------------
 
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 int   IsSkillItem(void*);
-extern "C" void CItemData_lookupOrAlloc(CMCItemBoxEntry*, int);
+extern "C" void CItemData_lookupOrAlloc(CItemExt*, int);
 #include "kyoshin/CItemBoxGridApi.hpp"
-extern "C" char* getMCItemSubText(CMCItemBoxSub*, u16);
-extern "C" char* getMCItemSubName(CMCItemBoxSub*, u16);
-extern "C" u16 getMCItemSubItemId(CMCItemBoxSub*, u32);
-extern "C" s8 getMCItemSubKind(CMCItemBoxSub*, u32);
 // Retail mangled names kept as source names so the reloc matches exactly.
 extern "C" void* sCrystalItemTable;  // unused address anchor - kept void*
 extern "C" void* sCrystalMesTable;  // unused address anchor - kept void*
 extern "C" void* sItemMesTable;  // unused address anchor - kept void*
-void moveMCGetItemBoxCursor(CMCGetItemBox*);
-void initMCGetItemBoxList(CMCGetItemBox*, u16, void*, u8);
-void setMCSlotIconTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);
-void setMCSlotNameTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);
-CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub*, u32);
 
 // ---------------------------------------------------------------------------
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)

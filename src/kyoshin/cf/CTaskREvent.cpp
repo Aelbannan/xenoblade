@@ -391,7 +391,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     return 0;
 }
 
-int evtIsBusyBitSet() {
+bool evtIsBusyBitSet() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr) {
         return mgr->field_0x6C & 1;
@@ -1147,9 +1147,9 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     if (ev->field_04 == this->field_0x1C4) {
         this->field_0x1C4 = 0;
         if (ev->field_00 == 1) {
-            EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0x8000);
-            CTaskREventDataBuf* buf =
-                reinterpret_cast<CTaskREventDataBuf*>(ev->field_10);
+            EvtSeqXorSeqBuffer(ev->field_0C,
+                               reinterpret_cast<EvtC450Buf*>(ev->field_10), 0x8000);
+            CTaskREventDataBuf* buf = ev->field_10;
             // Zeroed here so MWCC re-emits the constant after the call
             // (retail keeps the 0 live in the same register across the walk).
             CTaskREventDataEntry* found = 0;

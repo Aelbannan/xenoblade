@@ -678,8 +678,8 @@ void ArtsBusyPane_showPrimary(SArts30D18* pane) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                        \
         if (player != 0) {                                                     \
             SArtsPlayerRefresh* pc =                                           \
-                (SArtsPlayerRefresh*)getCfObjectPc__FPQ22cf12CfObjectMove(     \
-                    player);                                                   \
+                reinterpret_cast<SArtsPlayerRefresh*>(getCfObjectPc(  \
+                    player));                                                  \
             if (pc != 0 && pc->field_3F28 == (artsObj)->field_0x26) {             \
                 pc->vf32C();                                                   \
             }                                                                  \
@@ -1822,7 +1822,7 @@ void artsStepState(CArtsList* artsList) {
         artsList->field_0x1C->Animate(0);
         artsList->mScrollBar.UpdateDispatch();
         artsList->mSubObj74.UpdateAnims();
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->dispatchPhase();
+        (&artsList->mSysWinE8)->dispatchPhase();
         ArtsLayoutPair_advance((SArts2FDF4*)&artsList->mSubObj124);
         ArtsLayoutPair_advancePhases((SArts306F0*)&artsList->mSubObj148);
         ArtsTableLayout_advancePhases((SArts306F0*)&artsList->mSubObj174);
@@ -1841,7 +1841,7 @@ void CMenuArtsSet_draw(CArtsList* artsList, nw4r::lyt::DrawInfo* info) {
     drawLayout(artsList->field_0x1C, info, 0, 1);
     artsList->mScrollBar.draw(info);
     u8 v = 0;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() == 0) {
+    if ((&artsList->mSysWinE8)->isOpened() == 0) {
         if (artsList->mSubObj124.field_0x15 == 0) {
             if (artsList->mSubObj74.IsStateGE6() == 0) {
                 v = 1;
@@ -1856,7 +1856,7 @@ void CMenuArtsSet_draw(CArtsList* artsList, nw4r::lyt::DrawInfo* info) {
     ArtsDrawBox_draw((SArtsDrawBox*)&artsList->mSubObj148, info);
     ArtsTableDrawBox_draw((SArtsDrawBox*)&artsList->mSubObj174, info);
     artsList->mSubObj74.Draw(info);
-    reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(info));
+    (&artsList->mSysWinE8)->drawLayout(info);
 }
 
 // Teardown: release the file handle, reset the ready flag, drop the three
@@ -1879,13 +1879,13 @@ void CMenuArtsSet_teardown(CArtsList* artsList) {
     artsList->mMemRegion.deleteRegion();
     artsList->mScrollBar.Teardown();
     artsList->mSubObj74.Cleanup();
-    reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->termLayout();
+    (&artsList->mSysWinE8)->termLayout();
 }
 
 int CArtsList_isReady(CArtsList* artsList) {
     if (artsList->mScrollBar.isVisible() == 0) return 0;
     if (artsList->mSubObj74.GetFlag48() == 0) return 0;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isReady() != 0) {
+    if ((&artsList->mSysWinE8)->isReady() != 0) {
         return artsList->field_0x30;
     }
     return 0;
@@ -1905,7 +1905,7 @@ int CMenuArtsSet_isBusy(CArtsList* artsList) {
 
 int CMenuArtsSet_isWindowBusy(CArtsList* artsList) {
     if (artsList->mSubObj74.IsStateGE6() != 0) return 1;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return 1;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return 1;
     return artsList->field_0x2A6;
 }
 
@@ -1913,7 +1913,7 @@ u32 CArtsList::CMenuArtsSet_isArtsInfoActive() { return mSubObj74.IsStateGE6(); 
 
 void CMenuArtsSet_beginOpen(CArtsList* artsList) {
     if (artsList->field_0x2C != 0) return;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     artsList->field_0x2C = 1;
     artsList->field_0x31 = 0;
     artsList->mSubObj74.ReqState1();
@@ -1922,7 +1922,7 @@ void CMenuArtsSet_beginOpen(CArtsList* artsList) {
 
 void CMenuArtsSet_beginClose(CArtsList* artsList) {
     if (artsList->field_0x2C != 3) return;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     artsList->field_0x2C = 4;
     artsList->field_0x31 = 0;
     ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 0);
@@ -1942,7 +1942,7 @@ void CMenuArtsSet_beginClose(CArtsList* artsList) {
 // flag picks the same three-way step on the list cursor. Each step ends
 // with the cursor sound (1).
 void CMenuArtsSet_cursorUp(CArtsList* artsList) {
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
     if (artsList->mSubObj74.IsStateGE6() != 0) {
         if (artsList->mSubObj74.GetFlag49() != 0) {
@@ -1995,7 +1995,7 @@ void CMenuArtsSet_cursorUp(CArtsList* artsList) {
 // re-clamped with ArtsTable_resetCursor, checked against the page end with
 // ArtsTable_isAtBottom, and paged with ArtsTable_scrollDown.
 void CMenuArtsSet_cursorDown(CArtsList* artsList) {
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj174.field_0x12D != 0) return;
     if (artsList->mSubObj74.IsStateGE6() != 0) {
         if (artsList->mSubObj74.GetFlag49() != 0) {
@@ -2013,7 +2013,7 @@ void CMenuArtsSet_cursorDown(CArtsList* artsList) {
             artsList->mSubObj174.field_0x22 = 1;
             ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
             CMenuArtsSet_refreshArtsInfo(artsList);
-        } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+        } else if (ArtsTable_isAtBottom(((SArts322BC*)&artsList->mSubObj174)) != 0) {
             artsList->mSubObj174.field_0x22 = 0;
             ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
             ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
@@ -2031,7 +2031,7 @@ void CMenuArtsSet_cursorDown(CArtsList* artsList) {
         artsList->mSubObj174.field_0x22 = 1;
         ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
         CMenuArtsSet_refreshArtsInfo(artsList);
-    } else if (ArtsTable_isAtBottom((SArts322BC*)(SArts322BC*)&artsList->mSubObj174) != 0) {
+    } else if (ArtsTable_isAtBottom(((SArts322BC*)&artsList->mSubObj174)) != 0) {
         artsList->mSubObj174.field_0x22 = 0;
         ArtsTableCursor_refresh((SArts327B0*)(SArts322BC*)&artsList->mSubObj174);
         ArtsSubCursor_setVisible((SArtsSub8022FA58*)&artsList->mSubObj148, 1);
@@ -2051,7 +2051,7 @@ void CMenuArtsSet_cursorDown(CArtsList* artsList) {
 void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
     if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x23 == 0) return;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveUp((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
@@ -2075,7 +2075,7 @@ void CMenuArtsSet_slotCursorUp(CArtsList* artsList) {
 void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {
     if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x23 == 0) return;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj148.field_0x27 != 0) {
         if (isPaneVisible(((nw4r::lyt::Layout*)artsList->mSubObj148.field_0x08)->GetRootPane()) != 0) {
             ArtsSlotCursor_moveDown((SArtsSub8022FA58*)&artsList->mSubObj148, artsList->mSubObj148.field_0x27);
@@ -2101,9 +2101,9 @@ void CMenuArtsSet_slotCursorDown(CArtsList* artsList) {
 // step. The sound is shared by the 0x16B body and the 0x2A6-clear path;
 // the 0x16B-clear path exits without it (retail L_80235FA0 block).
 void CMenuArtsSet_advanceIdle(CArtsList* artsList) {
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isActive() != 0) {
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->advancePhase3();
+    if ((&artsList->mSysWinE8)->isOpened() != 0) {
+        if ((&artsList->mSysWinE8)->isActive() != 0) {
+            (&artsList->mSysWinE8)->advancePhase3();
             artsList->field_0x2A6 = 0;
         }
         return;
@@ -2154,9 +2154,9 @@ void artsDriveMenu(CArtsList* artsList) {
     // NOTE: no persistent SArts34D14* local - retail keeps r29/r30 free for
     // the per-block cursor/matched locals instead of a cached cast pointer.
     if (artsList->field_0x2C != 3) return;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) {
-        if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isActive() != 0) {
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->advancePhase3();
+    if ((&artsList->mSysWinE8)->isOpened() != 0) {
+        if ((&artsList->mSysWinE8)->isActive() != 0) {
+            (&artsList->mSysWinE8)->advancePhase3();
             artsList->field_0x2A6 = 0;
             playUISound(3);
         }
@@ -2254,13 +2254,13 @@ void artsDriveMenu(CArtsList* artsList) {
         }
         u8 key = artsReadSelId((SArtsSub8022FA58*)&artsList->mSubObj148);
         if (key == 0) return;
-        if (ArtsTable_getRowValue((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, key) >= 10) {
+        if (ArtsTable_getRowValue(((SArts322BC*)&artsList->mSubObj174), key) >= 10) {
             char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                        lbl_eu_8050AC70 + 0x5b, 0x35);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
-        } else if (ArtsTable_isRowSelectable((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, key) != 0) {
+            (&artsList->mSysWinE8)->setKindContent(name, 0);
+            (&artsList->mSysWinE8)->applyKind(1);
+            (&artsList->mSysWinE8)->openPhase1();
+        } else if (ArtsTable_isRowSelectable(((SArts322BC*)&artsList->mSubObj174), key) != 0) {
             // Selectable entry: pick the help id from the learn-state table.
             u16 id;
             if (sArtsDemoModeFlag[0] == 0 &&
@@ -2269,16 +2269,16 @@ void artsDriveMenu(CArtsList* artsList) {
                 id = 0x38;
             } else {
                 id = 0x36;
-                if (ArtsTable_getRowValue((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, key) == 7)
+                if (ArtsTable_getRowValue(((SArts322BC*)&artsList->mSubObj174), key) == 7)
                     id = 0x37;
             }
             char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                        lbl_eu_8050AC70 + 0x5b, id);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
+            (&artsList->mSysWinE8)->setKindContent(name, 0);
+            (&artsList->mSysWinE8)->applyKind(1);
+            (&artsList->mSysWinE8)->openPhase1();
         } else {
-            u16 pct = artsGetRowPct((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, key);
+            u16 pct = artsGetRowPct(((SArts322BC*)&artsList->mSubObj174), key);
             // Retail computes the advance arm as the fall-through (>=).
             if ((u32)ArtsCharList_getProgress((SArtsSub8022FA58*)&artsList->mSubObj124) >=
                 pct) {
@@ -2286,22 +2286,22 @@ void artsDriveMenu(CArtsList* artsList) {
             } else {
                 char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                            lbl_eu_8050AC70 + 0x5b, 0x34);
-                reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-                reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
+                (&artsList->mSysWinE8)->setKindContent(name, 0);
+                (&artsList->mSysWinE8)->applyKind(1);
+                (&artsList->mSysWinE8)->openPhase1();
             }
         }
         playUISound(3);
         return;
     }
     // Duplicated tail for key -1 (retail does not share this chain).
-    if (ArtsTable_getRowValue((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, -1) >= 10) {
+    if (ArtsTable_getRowValue(((SArts322BC*)&artsList->mSubObj174), -1) >= 10) {
         char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                    lbl_eu_8050AC70 + 0x5b, 0x35);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
-    } else if (ArtsTable_isRowSelectable((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, -1) != 0) {
+        (&artsList->mSysWinE8)->setKindContent(name, 0);
+        (&artsList->mSysWinE8)->applyKind(1);
+        (&artsList->mSysWinE8)->openPhase1();
+    } else if (ArtsTable_isRowSelectable(((SArts322BC*)&artsList->mSubObj174), -1) != 0) {
         u16 id;
         if (sArtsDemoModeFlag[0] == 0 &&
             ArtsCharList_getId((SArtsSub8022FA58*)&artsList->mSubObj124,
@@ -2309,24 +2309,24 @@ void artsDriveMenu(CArtsList* artsList) {
             id = 0x38;
         } else {
             id = 0x36;
-            if (ArtsTable_getRowValue((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, -1) == 7)
+            if (ArtsTable_getRowValue(((SArts322BC*)&artsList->mSubObj174), -1) == 7)
                 id = 0x37;
         }
         char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                    lbl_eu_8050AC70 + 0x5b, id);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
+        (&artsList->mSysWinE8)->setKindContent(name, 0);
+        (&artsList->mSysWinE8)->applyKind(1);
+        (&artsList->mSysWinE8)->openPhase1();
     } else {
-        u16 pct = artsGetRowPct((SArts322BC*)(SArts322BC*)&artsList->mSubObj174, -1);
+        u16 pct = artsGetRowPct(((SArts322BC*)&artsList->mSubObj174), -1);
         if ((u32)ArtsCharList_getProgress((SArtsSub8022FA58*)&artsList->mSubObj124) >= pct) {
             artsList->mSubObj74.OpenDetail6();
         } else {
             char* name = BdatTouchStringCell(lbl_eu_8050AC70 + 0x50,
                                        lbl_eu_8050AC70 + 0x5b, 0x34);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-            reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
+            (&artsList->mSysWinE8)->setKindContent(name, 0);
+            (&artsList->mSysWinE8)->applyKind(1);
+            (&artsList->mSysWinE8)->openPhase1();
         }
     }
     playUISound(3);
@@ -2431,13 +2431,13 @@ u32 CArtsList::CMenuArtsSet_isSlotWindowEmpty() { return ArtsSlot_isWindowEmpty(
 // Guarded by the syswin/info busy checks; the string pair is built from the
 // shared arts archive path base (lbl_eu_8050AC70).
 void CMenuArtsSet_armSysWin(CArtsList* artsList) {
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj74.IsStateGE6() != 0) return;
     char* base = lbl_eu_8050AC70;
     char* name = BdatTouchStringCell(base + 0x50, base + 0x5b, 0x3c);
-    reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->setKindContent(reinterpret_cast<char*>(name), 0);
-    reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->applyKind(1);
-    reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->openPhase1();
+    (&artsList->mSysWinE8)->setKindContent(name, 0);
+    (&artsList->mSysWinE8)->applyKind(1);
+    (&artsList->mSysWinE8)->openPhase1();
     artsList->field_0x2A6 = 1;
 }
 
@@ -2452,7 +2452,7 @@ void CMenuArtsSet_armSysWin(CArtsList* artsList) {
 void CMenuArtsSet_confirmSelect(CArtsList* artsList) {
     u32 cur;
     int matched;
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return;
     if (artsList->mSubObj74.IsStateGE6() != 0) return;
     if (artsList->mSubObj148.field_0x22 != 0 && artsList->mSubObj174.field_0x12D == 0) {
         if (artsList->mSubObj148.field_0x20 == 4) return;
@@ -2544,7 +2544,7 @@ int CMenuArtsSet_isDemoLockedArt(SArts34D14* obj) {
 // id depends on whether more than one arts entry is unlocked and on the
 // 0x148 sub-object / 0x168 mode / 0x16A flag state.
 u32 CMenuArtsSet_getHelpMode(CArtsList* artsList) {
-    if (reinterpret_cast<CSysWin*>(&artsList->mSysWinE8)->isOpened() != 0) return 0;
+    if ((&artsList->mSysWinE8)->isOpened() != 0) return 0;
     if (artsList->mSubObj74.IsStateGE6() != 0) return 0;
     if (artsList->mSubObj124.field_0x15 != 0) return 0x42;
     if (CMenuArtsSet_isListBusy(artsList) != 0) return 0x40;

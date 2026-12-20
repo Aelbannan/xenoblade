@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfCam.hpp"
+#include "kyoshin/cf/IResInfo.hpp"  // testResInfoFlag
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"

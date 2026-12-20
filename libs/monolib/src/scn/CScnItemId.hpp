@@ -9,20 +9,6 @@ void* getScnHandle();
 void resetScnData(void* p);
 int Coli_ParseChunks(void* outStruct, void* data);
 
-// Host scene-object accessors (unmangled C-linkage retail names).
-extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind); // sub-pool slot accessor
-
-// Node in the scene-id circular list (single link at +0x00).
-struct CScnItemIdNode {
-    CScnItemIdNode* next; // +0x00
-};
-
-// Sub-pool slot returned by CScnItemPool_lookupSubPool(kind 5): circular-list
-// sentinel at +0x04.
-struct CScnItemIdListSlot {
-    u32 field_0x0;           // +0x00
-    CScnItemIdNode* mAnchor; // +0x04 list sentinel
-};
 
 /**
  * CScnItemId - scene id item (kind 5, 0x54 bytes): a named handle on a loaded

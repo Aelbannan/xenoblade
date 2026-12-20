@@ -163,7 +163,7 @@ typedef u32 (*BD94CFn6)(void*, void*, u32, u32, u32, u32);
 // compiles 0x36C larger than retail, so direct member access shifts every
 // displacement.
 void trackGroundAt(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     self->field47C = -10000.0f;
     self->field0C &= ~0x800;
     self->field4AC = 0;
@@ -539,7 +539,7 @@ shared:
 // Sets flag bits on the actor object: 0x160 in the +0xC word and bit 0 in
 // the +0x4EC word (retail: two independent read-modify-write pairs).
 void applyFallMove(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     (self)->shiftAnimPos();
     self->field394 = 0.75f;
     self->field398 = 0.09375f;
@@ -1376,7 +1376,7 @@ struct CActParamAnimGameHitRec {
 // cone (dot >= 0.8f), probes ahead, refines the yaw against the hit
 // normal, and records the ground point at +0x514.
 bool probeGroundAt(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     ml::CVec3 vecUp;
     vecUp.x = 0.0f;
     vecUp.y = 1.0f;
@@ -1472,7 +1472,7 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
 // then refines the facing vector against the hit normal and records the new
 // ground point at +0x514. Returns false when any probe misses.
 bool refineHitNorm(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     ml::CVec3 up(0.0f, 1.0f, 0.0f);
     ml::CVec3 start = self->vec3A8() + up;
     ml::CVec3 base(start);
@@ -1540,7 +1540,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
 // offset), and when a ground hit is found within 2.0f of the current
 // height, snaps the actor to it and records the ground point.
 bool probeStandGnd(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     if (self->field52C == 1 || (u32)(self->field52C - 3) <= 1) {
         ml::CVec3 vec(self->field3A8, self->field3AC, self->field3B0);
         if (ScnRes_VertRayForward_E398(&vec, self->field4A8, 0, 0, 2.5f, 0.0f) == 0) {
@@ -1578,7 +1578,7 @@ bool probeStandGnd(cf::CActParamAnimGame* selfV) {
 // direction, probes down, and when a ground hit is found, records the ground
 // point, re-probes, and snaps the actor to it.
 bool snapActorDown(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     ml::CVec3 vec;
     if ((u32)(self->field52C - 2) <= 2u) {
         vec.x = self->field3A8;
@@ -1620,7 +1620,7 @@ bool snapActorDown(cf::CActParamAnimGame* selfV) {
 // ray shape (lifted anchor +/- facing dir): wall probes without the region
 // filter first, then the filtered probe whose contact pair must agree.
 bool probeWallPair(cf::CActParamAnimGame* selfV) {
-    cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
+    cf::CActParamAnimGame* self = selfV;
     // Copy the facing dir once; normalization below happens in place.
     ml::CVec3 dir = self->vec3CC();
     // Degenerate facing (no x/z components): nothing to probe against.

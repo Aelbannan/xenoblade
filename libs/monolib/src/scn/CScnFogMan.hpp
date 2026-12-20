@@ -50,7 +50,6 @@ public:
 // clear bit 0x10 on the env-controller list owner, then walk its
 // light-object ring applying the fog-manager state. Retail keeps the bare
 // C-linkage name.
-extern "C" void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self);
 
 // Push a scene fog's type, colour and near/far parameters (CScnItemModelNw4r).
 extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, u32 value, const ml::CCol4* color,

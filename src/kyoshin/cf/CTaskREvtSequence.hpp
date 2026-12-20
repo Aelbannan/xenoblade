@@ -393,8 +393,8 @@ struct EvtSeqFileEvent {
     s32 field_00;           // +0x00 event type (1 = data loaded)
     u32 field_04;           // +0x04 owning file handle (compared to 0xB8/0xBC/0xFC)
     u8 field_08[0xC - 0x08];
-    u32 field_0C;           // +0x0C (arg0 passed to EvtSeqXorSeqBuffer)
-    u32 field_10;           // +0x10 (arg1 passed to EvtSeqXorSeqBuffer)
+    const char* field_0C;   // +0x0C file path (XOR key source for EvtSeqXorSeqBuffer)
+    struct EvtC450Buf* field_10;  // +0x10 loaded-data buffer (EvtSeqXorSeqBuffer target)
     u32 field_14;           // +0x14 (size/flag compared against the language entry)
 };
 
@@ -581,10 +581,6 @@ public:
 // Sequence factory (this TU): allocate + construct + register under parent.
 cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
 
-// Sibling in this TU (retail EvtSeqResolveAnmChr, unmangled): resolve a name
-// string from a data object into `out`; returns 1 on a hit. C linkage
-// (retail unmangled name).
-extern "C" int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 // Region-code helper (CTaskEnvironment.cpp): 0/1/2 region code.
 // The owning header clashes with this TU's local Env_* views, so keep the
 // real C++ identity here.
@@ -595,18 +591,8 @@ u32 Env_RegionCode();
 // CTaskLOD helpers (code_80135FDC.cpp): task id -> active flag. s16 id so the
 // call site passes the halfword directly (retail emits lha, no u8 conversion).
 
-// Definitions in this TU (retail unmangled names; the extern "C" decls above
-// keep the emitted symbols byte-identical to retail).
-// Definitions in this TU (retail unmangled names; the extern "C" decls above
-// keep the emitted symbols byte-identical to retail).
-extern "C" u32 EvtSeqResolvePackedResId(u32 resId);
-extern "C" int EvtSeqCheckRegionStatus(u8* data);
 // (memberized: EvtSeqIsSameNameType3Busy -> UnkEvtListEntry::SeqIsSameNameType3Busy; declaration moved into class UnkEvtListEntry)
 // (memberized: EvtSeqCheckRunGate -> UnkEvtListEntry::SeqCheckRunGate; declaration moved into class UnkEvtListEntry)
-extern "C" int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);
-extern "C" int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
-extern "C" int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
-extern "C" void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);
 
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates
 // (CMiniMap.cpp / CMenuKizunagram.cpp), tag-processor notify (code_8025FB10.cpp)

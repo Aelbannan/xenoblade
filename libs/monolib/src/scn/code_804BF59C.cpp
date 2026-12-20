@@ -151,10 +151,6 @@ void CScnEnvLgtData::ClearLights() {
 void CScnEnvLgtData::onUpdate() {}
 
 extern "C" CScn* Scn_GetCurrentScene();
-void scnLgtPushFogNone(CScnEnvLgtCtrlResList* lgt);
-void scnLgtScaleLgtRing(CScnEnvLgtCtrlResList* lgt, f32 scale);
-void scnLgtEnterMode10(CScnEnvLgtCtrlResList* lgt);
-extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* lgt);
 
 // Pushes the ambient colour and the eight light objects into the G3D state,
 // then picks the scene light-ring mode from the env flags / lerp speed.
@@ -169,13 +165,13 @@ void CScnEnvLgtData::applyLightRig() {
         nw4r::g3d::G3DState::SetLightObj(mLightObjs[i], i);
     }
     if (mFlags & 0x20) {
-        scnLgtPushFogNone(Scn_GetCurrentScene()->mLgtCtrl);
+        Scn_GetCurrentScene()->mLgtCtrl->scnLgtPushFogNone();
     } else if (mLerpSpeed != 0.0f && mLerpSpeed != 1.0f) {
-        scnLgtScaleLgtRing(Scn_GetCurrentScene()->mLgtCtrl, mLerpSpeed);
+        Scn_GetCurrentScene()->mLgtCtrl->scnLgtScaleLgtRing(mLerpSpeed);
     } else if (mFlags & 1) {
-        scnLgtEnterMode10(Scn_GetCurrentScene()->mLgtCtrl);
+        Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode10();
     } else {
-        scnLgtEnterMode20(Scn_GetCurrentScene()->mLgtCtrl);
+        Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode20();
     }
 }
 

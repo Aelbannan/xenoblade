@@ -365,23 +365,6 @@ struct CScnEnvLgtCtrlLgtSrc {
     u32 field_0x58;    // +0x58
 };
 
-// Minimal CScnBlend view for scnLgtSetBlendBloom: vtable pointer at +0x00 with the
-// deleting-dtor dispatch at slot 2 (0x08) and the filter flags at +0x08.
-// The full class lives in CScnBlend.cpp (NonMatching); only the slots used
-// here are modelled.
-struct CScnEnvLgtBlend {
-    virtual void release(int flag) = 0;  // vtable slot 2 (0x08)
-    u8 mEnabled;   // +0x04 /* 0x04 */
-    u8 pad_05[3]; /* 0x05 */
-    u32 mFlags;    // +0x08 /* 0x08 */
-};
-
-// View of the +0x30 light-param control's tail used by scnLgtSetBlendBloom's init
-// (clears a u8 at +0x64).
-struct CScnEnvLgtCtrlLgtParamCtlTail {
-    u8 _00[0x64];
-    u8 field_0x64;   // +0x64
-};
 
 
 
@@ -399,6 +382,9 @@ struct CScnEnvLgtCtrlGrad;
 struct CScnEnvLgtCtrlWorkDst40;
 struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
 struct CScnEnvLgtCtrlFogKey;
+struct CScnEnvLgtCtrlFadeEntry;
+struct CScnEnvLgtCtrlLgtParamEntry;
+struct CScnEnvLgtCtrlLgtGate;
 
 // Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
 // +0x04 is the owning scene (CScn; CScnEnvLgtCtrlResList::mOwner
@@ -590,6 +576,20 @@ public:
     u16 field_0x150[8];                     // +0x150 recorded light row indices /* 0x150 */
     u8 field_0x160[8];                      // +0x160 recorded light row selectors /* 0x160 */
     void StepWorkBlob(float f);
+    void scnLgtRebuildSlotColors(CLightEnv* env);
+    int scnLgtApplyLightCmd(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl);
+    int scnLgtApplyLightCmdScaled(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl, float f1);
+    int scnLgtApplyLightCmdEx(CLight* view, CScnEnvLgtCtrlLgtCmd* ctl, float f1);
+    void scnLgtPushSlotLights(CLight* lights, int flag);
+    int scnLgtFillLightVec4(ml::CCol4* out, const CScnEnvLgtCtrlLgtParamEntry* ctl, float f1);
+    void scnLgtDispatchFadeEntries(float f);
+    void scnLgtRefreshEntryFade(CScnEnvLgtCtrlFadeEntry* item);
+    void scnLgtWalkFogGateEntry(void* entry);
+    void scnLgtBlendRow5(f32* out4, f32* out5, f32* out6, f32 f1, f32 f2, u32 col, u32 rowIdx);
+    void scnLgtRefreshLightRows();
+    u32 scnLgtRecomputeSlotField(CLight* light, u32 slot, u32 reset);
+    void scnLgtRankGateLights(CScnEnvLgtCtrlLgtGate* gate);
+    void scnLgtCopyPrevRows();
 };
 
 // View of the CLightEnv light-bank layout read/written by scnLgtApplyAmbColor:
@@ -874,11 +874,9 @@ void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
 void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
                               CScnEnvLgtCtrlWorkDst40* dst,
                               const CScnEnvLgtCtrlWorkItemHead* item, float f);
-void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlFadeEntry* item);
 
 // Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
 extern const float kLgtCurveThird;
-void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self, void* entry);
 void scnLgtEvalSlotFade(u8* entry, u32 a, int idx, float val);
 
 // Light-target refresh dispatched by func_80498D98 (defined in another TU).
@@ -1199,12 +1197,6 @@ extern const float kLgtRankThreshold;
 extern const f32 kLgtRankGateValue[2];
 
 // Same-TU helpers (definitions below).
-void scnLgtRankGateLights(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtGate* gate);
-void scnLgtPushSlotLights(CScnEnvLgtCtrl* self,
-                                                   CLight* lights, int flag);
-void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
-                                                   CLightEnv* env);
-void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self);
 
 // Camera-item lookup is the CScnCameraMan member findItem(s32) (see
 // CScnCameraMan.hpp). The retail call sites in scnLgtBindCamera /
@@ -1219,17 +1211,12 @@ struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
 // CScnEnvLgtCtrlResList env-controller list owner) plus the CLightEnv. C linkage keeps the flat retail name.
 
 // Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled.
-int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, ml::CCol4* out,
-                             const CScnEnvLgtCtrlLgtParamEntry* ctl, float f1);
 
 // Light-slot refresh (same-TU function, retail flat name): recomputes one
 // CLightEnv slot field. Signature from the scnLgtApplyAmbColor call site
 // (self, light, slot index, reset flag) -> new slot field value. extern "C"
 // keeps the flat retail name (typed-param globals get C++-mangled); -inline
 // noauto keeps the call out-of-line (the stub body would otherwise be inlined).
-u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
-                                                   CLight* light, u32 slot,
-                                                   u32 reset);
 
 // .rodata u32 tables indexed by the entry walkers' u16 words
 // (scnLgtFillTargetBack field_0x06; scnLgtFillTargetFront field_0x0A/0x0C via C0 and
@@ -1351,7 +1338,6 @@ CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle,
 // Same-TU scene-root helper (stub defined in this TU). extern "C" keeps the
 // flat retail name on the call reloc; -inline noauto prevents the empty stub body
 // from folding into the call sites.
-void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
 
 // Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).

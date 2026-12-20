@@ -17,3 +17,4 @@ u32 chkAwardFlags9A();
 u32 chkAwardFlags9B();
 u32 chkAwardFlags9C();
 u32 chkAwardFlags9D();
+s32 countCollepedia();

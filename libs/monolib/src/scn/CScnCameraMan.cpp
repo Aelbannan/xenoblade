@@ -9,6 +9,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/core/CScriptCode.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 
 // [.rodata] 0x805240D8: camera-select script command format string. Retail
 // keeps a pointer to it in .sdata (lbl_eu_80663A08); the shipped code never
@@ -84,7 +85,7 @@ static CScnCameraItem* findCamByViewId(CScnCameraMan* cam, CView* view) {
     CScnItemPool* pool = p->mItemPool;
     CScnCameraNode* node;
     CScnCameraNode* sentinel =
-        ((CScnCameraList*)CScnItemPool_lookupSubPool(pool, 4))->sentinel;
+        ((CScnCameraList*)pool->lookupSubPool(4))->sentinel;
     node = sentinel->next;
     while (node != sentinel) {
         CScnCameraItem* item = node->item;
@@ -147,7 +148,7 @@ void CScnCameraMan::refreshCurrentCamera() {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
+        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
     CScnCameraItem* item = findCamById(list->sentinel, id);
     item->vf3();
 }
@@ -172,7 +173,7 @@ CWorkThread* CScnCameraMan::getViewThread(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
+        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
     CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
     node = sentinel->next;
@@ -204,7 +205,7 @@ CScnCameraItem* CScnCameraMan::findItem(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
+        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
     CScnCameraNode* sentinel = list->sentinel;
     CScnCameraNode* node = sentinel->next;
     while (node != sentinel) {
@@ -224,7 +225,7 @@ CScnCameraItem* CScnCameraMan::getItem(s32 id) {
     }
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
+        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
     CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
     node = sentinel->next;
@@ -248,7 +249,7 @@ CScnCameraItem* CScnCameraMan::findViewItem(CView* view) {
     CScn* p = mScene;
     CScnItemPool* pool = p->mItemPool;
     CScnCameraNode* sentinel =
-        ((CScnCameraList*)CScnItemPool_lookupSubPool(pool, 4))->sentinel;
+        ((CScnCameraList*)pool->lookupSubPool(4))->sentinel;
     CScnCameraNode* node = sentinel->next;
     while (node != sentinel) {
         CScnCameraItem* item = node->item;
@@ -264,7 +265,7 @@ CScnCameraItem* CScnCameraMan::findViewItem(CView* view) {
 // Same view-id camera lookup as findViewItem (const overload).
 CScnCameraItem* CScnCameraMan::getViewItem(CView* view) const {
     CScn* p = mScene;
-    CScnCameraList* list = (CScnCameraList*)CScnItemPool_lookupSubPool(p->mItemPool, 4);
+    CScnCameraList* list = (CScnCameraList*)p->mItemPool->lookupSubPool(4);
     CScnCameraNode* node;
     CScnCameraNode* sentinel = list->sentinel;
     node = sentinel->next;
@@ -293,7 +294,7 @@ bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
         }
 
         CScnCameraItem* item = findCamById2(
-            camId, (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4));
+            camId, (CScnCameraList*)mScene->mItemPool->lookupSubPool(4));
         if (item != NULL) {
             CScriptCode::parseLines(this, (u8*)ev->pData, ev->dataSize);
             return true;
@@ -328,7 +329,7 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     s32 camId = mCamId;
 
     CScnCameraList* list =
-        (CScnCameraList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 4);
+        (CScnCameraList*)mScene->mItemPool->lookupSubPool(4);
     CScnItemCamera* item = NULL;
     for (CScnCameraNode* node = list->sentinel->next; node != list->sentinel;
          node = node->next) {

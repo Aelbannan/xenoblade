@@ -32,7 +32,6 @@ struct CTaskEnvGlobal {
 };
 
 // C-linkage import (retail symbol): env-light-control enable (monolib scn).
-void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* ctrl, int flag);
 
 // 3x3 rotation matrix (nine contiguous floats): built by Env_BuildRotY,
 // applied to vectors by Env_MtxMulVec.
@@ -49,9 +48,6 @@ extern const float lbl_eu_80665FEC;
 
 // Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
 class CVirtualLightObj2;
-void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* ctrl, int flag);
-void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* ctrl, int flag);
-void scnLgtBindLightArg(CScnEnvLgtCtrlResList* ctrl, void* arg);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, float x, float y, float z);
 extern "C" float cosAnimFIdx(float angle);

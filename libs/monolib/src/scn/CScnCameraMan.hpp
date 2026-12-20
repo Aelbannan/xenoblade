@@ -81,10 +81,6 @@ struct CScnCameraEvent {
     u32 dataSize;   // +0x08
 };
 
-// C-ABI scene-item-pool accessor (defined with C linkage in CScnItemPool.cpp):
-// returns the pool slot (list) for the given item kind (4 = cameras). The
-// definition returns void*; call sites apply the CScnCameraList view.
-extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 
 // Scene camera manager: keeps a camera-id -> view-id table and resolves the
 // current camera through the scene pool's camera item list.

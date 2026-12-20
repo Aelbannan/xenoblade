@@ -250,7 +250,7 @@ void CMCEffUpPrm::setTranslate(u32 arg1, nw4r::math::VEC3 arg2) {
     unkStruct[arg1].layout->GetRootPane()->SetTranslate(arg2);
 }
 
-void CMCEffUpPrm::setNumber(u32 arg1, u8 arg2) {
+void CMCEffUpPrm::setNumber(u32 arg1, u16 arg2) {
     if(arg1 >= 8) {
         return;
     }
@@ -543,7 +543,7 @@ void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
     unk36 = arg1;
     unk38 = arg2;
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", arg1);
-    char* itemName = (char*)BdatTouchStringCell("MNU_item", "name", 0x1e - (arg2 - 1));
+    char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (arg2 - 1));
     char buffer[0x20];
     sprintf(buffer, "%s%s", name, itemName);
     LayoutSetTextBoxText(mLayout18, "txt_listname01", buffer, 0);
@@ -610,7 +610,7 @@ void CMCEffCrystal::updateChange() {
     }
     if(mAnimTrans20->GetFrame() >= 5.0f) {
         char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", unk36);
-        char* itemName = (char*)BdatTouchStringCell("MNU_item", "name", 0x1e - unk38);
+        char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - unk38);
         char buffer[0x20];
         sprintf(buffer, "%s%s", name, itemName);
         LayoutSetTextBoxText(mLayout18, "txt_listname01", buffer, 0);

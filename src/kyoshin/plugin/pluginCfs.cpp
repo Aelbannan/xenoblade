@@ -1,4 +1,5 @@
 // Translation unit for kyoshin/plugin/pluginCfs
+#include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -27,55 +28,32 @@
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/UnkClass_805764CC.hpp"
 
 // Retail passes the character id to CItemBlock_getKindSlot untruncated; the
 // CfGameManager.hpp declaration takes u16, which would force a rlwinm mask
 // at every call. This int-param extern "C" overload resolves instead for
 // integer arguments (approved reloc-name fix, PLAN.md 17.6).
 
-class UnkClass_805764CC;
+// code_800B06A4.cpp .sbss wait-pop timer (no owner header declares it).
+extern f32 sFieldResetFloat;
 
-// ============================================================================
-// External declarations (called functions not declared in included headers)
-// ============================================================================
+// Imports whose definitions are C-linkage functions in other units (no owner
+// header declares them yet): CTaskGame, CItem, cf/code_8016F2E0, code_800B06A4,
+// CfObjectColl and monolib code_804BC9EC.
 extern "C" {
-    extern unsigned long gmPauseFlags;  // game state flags 2
-    extern float sFieldResetFloat;          // wait pop timer
-
     void CTaskGame_setLoadScreen(int, int);
-
-
-
-
-    // CItemBlock_setKindFlag / CItemBlock_getKindSlot / CItemBlock_getSlotU16 / CItem_initItemImplInstances:
-    // declared by kyoshin/cf/CfGameManager.hpp above - local
-    // re-declarations with different types trip MWCC 10197.
-
     void CItem_reCount(void*);
     void updateReloadFloat(int);
     void seedReloadTmr(int);
-
-    // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
-    // CItem_initItemImplInstances now uses its definition's
-    // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
-    // are cast at the call sites.
     void walkListByItemId(int, int);
-
-
-    // CtrlRemote_SetSharedBit: declared (u32,u32) by CfGameManager.hpp:767 - local
-    // (int,int) form conflicts (10197). The header decl was removed by a
-    // concurrent rename, so spell the (u32,u32) form locally (identical
-    // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    UnkClass_805764CC* getInstance__Fv();
-
-    // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
-
+    void setTrackedTarget(UnkClass_805764CC*, void*, int, float);
     void gmWalkByType();
     void setMonoFlag(int);
     void CollObjSetResIdPathName(void*, const char*, const char*);
     void CollObjSetResIdPairName(void*, int, int, const char*);
-
     int  CItem_thunkAllocRecord(int, int);
     void CItem_consumeFamilyCnt(int, int);
     int  CItem_sumFamilyByte6(int);
@@ -1566,14 +1544,14 @@ int setDispOffArea(VMThread* vmThread) {
     arg = vmArgPtrGet(vmThread, 2);
     int areaId = vmArgFixedGet(3, arg);
 
-    cf::CfObject* obj = static_cast<cf::CfObject*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04));
+    cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04);
 
     if (obj != NULL) {
-        // The singleton from getInstance__Fv is passed as the callee's self.
+        // The getInstance() factory singleton is passed as the callee's self.
         // The int->float arg uses MWCC's builtin biased-conversion idiom
         // (xoris/lis 0x4330/stw/stw/lfd/fsubs); its magic pools as a TU-local
         // The compiler pools that magic once per TU (MWCC_CASES 7i/fsub-rule).
-        UnkClass_805764CC* box = getInstance__Fv();
+        UnkClass_805764CC* box = getInstance();
         setTrackedTarget(box, obj, 1, areaId);
     }
 
@@ -1947,7 +1925,7 @@ u16 cf::ItemImpl::getSlotNum(CItemData* item) {
 void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
 int clearTbox() {
-    UnkClass_805764CC* ptr = getInstance__Fv();
+    UnkClass_805764CC* ptr = getInstance();
     if (ptr) resetTboxThenMask(ptr);
     return 0;
 }

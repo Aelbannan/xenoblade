@@ -11,6 +11,14 @@ public:
     CMCCrystalSupport(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CMCCrystalSupport();
 
+    void BuildLayout();
+    void TickAnim();
+    void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
+    void UnloadLayout();
+    void StartState();
+    void SetTexByIndex(u16 index);
+    void AdvanceAnim();
+
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x08 */ nw4r::lyt::Layout* mLayout;
     /* 0x0C */ nw4r::lyt::AnimTransform* mAnimTransform;

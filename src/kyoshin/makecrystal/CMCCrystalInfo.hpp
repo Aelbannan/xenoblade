@@ -120,4 +120,4 @@ extern CColorS10 sPane2Alpha1;
 
 // Cross-TU imports with unmangled retail symbols (C linkage required so call
 // relocs bind to the retail names, not MWCC-mangled C++ forms).
-// CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
+// CItem_initItemImplInstances: owner declaration in kyoshin/cf/CItem.hpp.

@@ -12,9 +12,9 @@
 // sites.
 extern char sG3dResfileAcFileName[];          // file (ResFile alignment assert, line 0x3c)
 extern char sNw4rAssertAlign32Msg[];          // fmt
-extern const char sG3dResanmchrAcFileName[];    // file (chr-anm data assert, line 0x27)
-extern const char sScnItemAnimNotValidFmt[];    // fmt
-extern const char sResAnmChrClassName[];    // arg
+extern char sG3dResanmchrAcFileName[];    // file (chr-anm data assert, line 0x27)
+extern char sScnItemAnimNotValidFmt[];    // fmt
+extern char sResAnmChrClassName[];    // arg
 
 // nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
 // constructor asserts 32-byte alignment (line 60), which the repo's release
@@ -58,9 +58,6 @@ public:
 
 extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int index);
 
-// Scene-item pool helpers (retail reloc names are unmangled short forms, so
-// C-linkage declarations reproduce them; the retail map resolves the symbols).
-extern "C" void CScnItemPool_forEachSetLeafAnimTag(void* pPool, void* pItem);
 
 
 

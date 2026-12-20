@@ -264,12 +264,12 @@ void Env_ScaleVec4(ml::CVec4* out, const ml::CVec4* in, float s) {
 
 void CTaskEnvironment::Init() {
     Env_BuildLights(this);
-    scnLgtSetBlendBloom(mScene->mLgtCtrl, 1);
+    mScene->mLgtCtrl->scnLgtSetBlendBloom(1);
     mScene->mLgtCtrl->flags |= 0x80;
 }
 
 void CTaskEnvironment::Term() {
-    scnLgtSetBlendBloom(mScene->mLgtCtrl, 0);
+    mScene->mLgtCtrl->scnLgtSetBlendBloom(0);
     if (mUnkE4 != 0) {
         if (mUnkE4 != 0) {
             static_cast<CTaskEnvUnk*>(mUnkE4)->vfUnk1(1);
@@ -301,8 +301,8 @@ void CTaskEnvironment::Move() {
         AdvanceClock(delta);
     }
 
-    scnLgtSetSinkBit1(getSubField7C(mScene), 1);
-    scnLgtSetParamIdle(getSubField7C(mScene), 1);
+    getSubField7C(mScene)->scnLgtSetSinkBit1(1);
+    getSubField7C(mScene)->scnLgtSetParamIdle(1);
 
     // Sun elevation factor: month/day/hour progress through the year scaled
     // by the .data rate constant. Integer fields are converted to float via
@@ -356,8 +356,7 @@ void CTaskEnvironment::Move() {
         ((int)this->field_0x6C + (int)this->field_0x68 * 60) * 60;
     conv.w[1] = (u32)secsOfDay ^ 0x80000000;
     float fsod = (float)(conv.d - lbl_eu_80665FB8);
-    scnLgtBindLightArg(getSubField7C(mScene),
-                   (void*)(int)(fsod + field_0x70));
+    getSubField7C(mScene)->scnLgtBindLightArg((int)(fsod + field_0x70));
 
     if (field_0xE8 != 0 ||
         checkBitFlag(getSubField7C(mScene)) !=

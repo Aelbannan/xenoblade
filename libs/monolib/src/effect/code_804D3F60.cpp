@@ -602,7 +602,7 @@ void RenderObj::EffFxPushPalettePass() {
     }
     GXSetArray(GX_VA_POS, (void*)arr, 3);
     void* q = this->field_0x14->field_0x114;
-    u8 b = q ? *(u8*)((u8*)q - 0x1c) : 0;
+    u8 b = q ? *((u8*)q - 0x1c) : 0;
     if (b == 0) {
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
@@ -705,7 +705,7 @@ void RenderObj::EffFxPushPolyPass() {
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
     void* q = this->field_0x14->field_0x114;
-    u8 b = q ? *(u8*)((u8*)q - 0x1c) : 0;
+    u8 b = q ? *((u8*)q - 0x1c) : 0;
     if (b == 0) {
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);

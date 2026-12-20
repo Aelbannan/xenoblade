@@ -294,8 +294,6 @@ body:
     }
 }
 
-extern CMenuBattleDamage* spBattleDamageMenu;
-
 void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
 void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
 void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }

@@ -6,6 +6,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -454,10 +455,10 @@ void COption::tickConfigSync() {
             if (voiceLanguage != Class_80296898::getInstance()->mConfigData[0xC]) {
                 if (cf::CfGameManager::isManagerInitialized() && !(gmPauseFlags & 0x1000000)) {
                     for (cf::CfObject* obj = firstObjB68(); obj != nullptr; obj = nextObjB68(obj)) {
-                        cf::CfObjectMove_relaySubB0Slot2C(obj);
+                        CfObjectMove_relaySubB0Slot2C(obj);
                     }
                     for (cf::CfObject* obj = firstObjB48(); obj != nullptr; obj = nextObjB48(obj)) {
-                        cf::CfObjectMove_relaySubB0Slot2C(obj);
+                        CfObjectMove_relaySubB0Slot2C(obj);
                     }
                 }
             }

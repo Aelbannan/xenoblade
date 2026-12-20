@@ -24,20 +24,20 @@ CScnItemId::~CScnItemId() {
 // item, or null when the pool is full or the id list is already occupied.
 CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name) {
     CScnItemId* item = NULL;
-    if (CScnItemPool_hasFreeSlot((u8*)self->mItemPool, 5) == 0) {
+    if (self->mItemPool->hasFreeSlot(5) == 0) {
         return 0;
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
-    CScnItemIdListSlot* slot = (CScnItemIdListSlot*)CScnItemPool_lookupSubPool(self->mItemPool, 5);
-    CScnItemIdNode* node;
+    CScnItemList* slot = self->mItemPool->lookupSubPool(5);
+    CScnItemNode* node;
     u32 count;
-    CScnItemIdNode* anchor;
-    anchor = slot->mAnchor;
+    CScnItemNode* anchor;
+    anchor = slot->mStartNodePtr;
     count = 0;
-    node = anchor->next;
+    node = anchor->mNext;
     while (node != anchor) {
-        node = node->next;
+        node = node->mNext;
         count++;
     }
     if (count != 0) {
@@ -50,11 +50,11 @@ CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name) {
         u8 nameBuf[0x44];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
         item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle())
-            CScnItemId((CScn*)self, ((ml::FixStr<64>*)nameBuf)->mString, data);
+            CScnItemId(self, ((ml::FixStr<64>*)nameBuf)->mString, data);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle()) CScnItemId((CScn*)self, name, data);
+        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle()) CScnItemId(self, name, data);
     }
 
-    CScnItemPool_registerOtherList((u8*)self->mItemPool, item, (u32)data);
+    self->mItemPool->registerOtherList(item, (u32)data);
     return item;
 }

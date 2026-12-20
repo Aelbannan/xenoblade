@@ -10,11 +10,8 @@
 #include "monolib/util/MemManager.hpp"
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 
-// Cross-unit pool iterator (retail C-ABI, unmangled symbol; defined in
-// CScnItemPool.cpp). Iterates the pool's reslist and clears matching
-// references on every item via simClearNodeRefs.
-extern "C" void CScnItemPool_forEachClearNodeRefs(CScnItemPool* pool, CScnItemModel* item);
 
 // Tail-called from simGetLeafAnimDist / simGetLeafAnimDist2 (retail C-ABI, unmangled
 // symbols; defined in CScn_80496B0C.cpp; declared in CScnItemModel.hpp so
@@ -190,7 +187,7 @@ extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
 // simRemoveFromPool: remove `self` from every item in the pool owned by the
 // parent scene (mParent). Tail-calls the pool iterator.
 void CScnItemModel::vfuncCC() {
-    CScnItemPool_forEachClearNodeRefs(mParent->mItemPool, this);
+    mParent->mItemPool->forEachClearNodeRefs(this);
 }
 
 // retail: cnt=*(self+0x820); *(u32*)(self+cnt*4+0x7F0)=r4; *(self+0x820)=cnt+1
@@ -1909,7 +1906,7 @@ void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
 // simSetLeafAnimTag: walk the field_0x7C4 chain to its last node and tail-call
 // scn80496RefreshBlendTag with the node's 0xC sub-object, forwarding `tag`. The live
 // tag occupies r4, so the walk rotates r5,r3,r5,r6,r3 (retail shape).
-extern "C" void simSetLeafAnimTag(CScnItemModel* itemModel, u32 tag) {
+void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -2018,7 +2015,7 @@ int CScnItemModel::vfuncB0(CScnItemModel* node) {
 // simClearNodeRefs: clear every reference slot equal to `node`. The slots live
 // in the self+8 view; retail unrolls the 4-slot loop, folding the first slot
 // to direct offsets and walking the rest via a base register.
-extern "C" void simClearNodeRefs(CScnItemModel* itemModel, CScnItemModel* node) {
+void simClearNodeRefs(CScnItemModel* itemModel, CScnItemModel* node) {
     // Constant-trip loop: MWCC fully unrolls it, hoisting the zero constant
     // into one register and folding the last two slots onto a self+8 base.
     // The final 0x7C8 check uses a not-equal early return (retail bnelr).
@@ -2504,9 +2501,9 @@ void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
 
 void simToggleWordBits(u8* itemModel, u32 flags, u32 enable) {
     if (enable != 0) {
-        *(u32*)((u8*)itemModel + 0) |= flags;
+        *(u32*)(itemModel + 0) |= flags;
     } else {
-        *(u32*)((u8*)itemModel + 0) &= ~flags;
+        *(u32*)(itemModel + 0) &= ~flags;
     }
 }
 

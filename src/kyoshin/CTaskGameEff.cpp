@@ -7,6 +7,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
+#include "kyoshin/cf/CfRes.hpp"  // gEffectSystem
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"

@@ -7,6 +7,8 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnItemModel;
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "monolib/device/CFileHandle.hpp"
 #include "monolib/core/CSchedule.hpp"
 
 // their ctors/dtors run from the compiler-generated ctor/dtor).
@@ -114,16 +116,13 @@ struct CMCrystalDispSub {
 
     CScnItemModel* field_00;   // +0x00 built display model (CScn::loadModel)
     CScnItemAnim* field_04;    // +0x04 anim item (initMcaFile result)
-    void* mAnimVptr;           // +0x08 inline CActParamAnimGame vptr
-    u8 _0c[0x14 - 0x0c];       // +0x0c anim-object payload
-    u32 field_14;              // +0x14 anim flags (CActParamAnimGame::field_0C)
-    u8 _18[0x544 - 0x18];      // +0x18 rest of the anim object
+    cf::CActParamAnimGame mAnim; // +0x08 inline act-param anim object (ends 0x544)
     u32 mCrystalVals[6];       // +0x544
     u8 _55c[0x5a0 - 0x55c];
     u32 field_5a0;             // +0x5a0 file handle
     u32 field_5a4;             // +0x5a4
     u8 _5a8[0x5ac - 0x5a8];
-    s8 field_5ac;              // +0x5ac state
+    u8 field_5ac;              // +0x5ac state (character index; signed when used as an index)
     u8 _5ad[0x5b0 - 0x5ad];
     u32 field_5b0;             // +0x5b0 pos group 1
     u32 field_5b4;             // +0x5b4
@@ -208,13 +207,15 @@ public:
     void TeardownUI();
     void SetupDispBuffers();
     void BuildCrystalList(CMCrystalDispSub* sub);
-    void RebuildSubStruct(u8* subp);
+    void RebuildSubStruct(CMCrystalDispSub* sub);
     void UnlinkFileSlot(u8 slotA, u8 slotB);
     int GetPromptState();
     void TrySlots();
     void AdvanceSlotEntries();
     void AppendItemSteps();
     void SpawnCrystalItem(int sel, u8 chIn);
+    void openItemBoxIfStepType3(); // name-guess: state 0x19, opens the item box if a step entry has type 3
+    void handleItemBoxPadInput();  // name-guess: state 0x1f, pad-input handling for the item box
 
     // Retail layout. The class is not polymorphic in retail (the dtor resets no
     // vptr, cf. CModelDisp::mVtbl): the three vtable pointers are plain data
@@ -225,14 +226,14 @@ public:
     CScn* mScene;                 // 0x00C owning scene
     void* mField10;               // 0x010
     void* mField14;               // 0x014
-    void* mFileHandle18;          // 0x018 (CModelDispMakeCrystal::InitFiles readFile slot)
+    CFileHandle* mFileHandle18;        // 0x018 (CModelDispMakeCrystal::InitFiles readFile slot)
     void* mField1C;               // 0x01C
-    void* mField20;               // 0x020
-    void* mFileHandle24;          // 0x024 (CModelDispMakeCrystal::InitFiles readFile slot)
-    void* mField28;               // 0x028
+    CScnItemModel* mField20;      // 0x020
+    CFileHandle* mFileHandle24;        // 0x024 (CModelDispMakeCrystal::InitFiles readFile slot)
+    nw4r::g3d::ResFileData* mField28;// 0x028
     UnkClass_8045F564 mRegion;    // 0x02C
-    void* mFileHandle3C;          // 0x03C (CModelDispMakeCrystal::InitFiles readFile slot)
-    void* mField40;               // 0x040
+    CFileHandle* mFileHandle3C;        // 0x03C (CModelDispMakeCrystal::InitFiles readFile slot)
+    nw4r::lyt::ArcResourceAccessor* mField40;// 0x040
     CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)
     u8 field_BDC;                 // 0xBDC
     u8 field_BDD;                 // 0xBDD
@@ -284,12 +285,10 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
 extern "C" u8 sCrystalProbState[0x8]; // name-guess: crystal-probability state bytes at sbss 0x80664718
+void initCrystalData(u8* p); // clears the sCrystalProbState bytes (defined after the sinit that calls it)
 // Color table: rows of 3 bytes, indexed by character state - 1.
 struct CMCryColorRow { u8 c[3]; };
 extern "C" const CMCryColorRow sCrystalColorTable[]; // name-guess: 8 color rows indexed by collected-flag byte
-// Retail hard symbols with C linkage (defined in this TU's retail .o).
-namespace cf { class CActParamAnimGame; }
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* obj);
 
 
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).

@@ -17,26 +17,46 @@ class ArcResourceAccessor;
 } }
 
 
-// Layout text/pane bind helper (retail 0x80137924).
-
-// Pane texture/anim bind helpers used by crystalListUpdateSlot.
-
-// Imports whose retail symbols are unmangled (plain global C++ would be
-// mangled by MWCC, e.g. CUICfManager_getPackedFont9C__Fv) - C linkage keeps the call relocs
-// bound to the retail names.
-
 /* Crystal list for the makecrystal UI. Manages available crystals and their
    display state. Inherits from IWorkEvent for file-load callbacks.
-   novtable: the ctor stores the retail vtable label explicitly. */
+*/
 class CMCCrystalList : public IWorkEvent {
 public:
     CMCCrystalList();
     virtual ~CMCCrystalList();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
+    void crystalListLoadFiles();
+    void crystalListDispatch();
+    void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
+    void crystalListTerm(); // name-guess: full teardown (retail 0x802247C4)
     u32 crystalListGetDataFlag();
     u32 crystalListIsActive();
-    void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
+    void crystalListState0To1();
+    void crystalListState3To6();
+    void crystalListState3To7();
+    void crystalListState3To8();
+    void crystalListState3To4();
+    void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: stamp one slot's text/texture (retail 0x80224954)
+    void crystalListClearSlots(u32 arg);
+    nw4r::math::VEC3 crystalListAlignSlot(u8 idx);
+    void crystalListUpdateSlot(u32 idx, u32 val, u8 kind);
+    void crystalListResetAnim4Play();
+    void crystalListResetAnim3();
+    void crystalListWaitAnim1To2();
+    void crystalListWaitAnim2To3();
+    void crystalListPollSlots();
+    void crystalListRewindAnim2To5();
+    void crystalListRewindAnim1To0();
+    void crystalListWaitAnim3To3();
+    void crystalListRewindAnim3To3();
+    void crystalListWaitAnim4To3();
+    void crystalListStepSlot(u32 idx);
+    void crystalListEnableAnim1();
+    void crystalListEnableAnim2();
+    void crystalListEnableAnim3();
+    void crystalListEnableAnim4();
+    void crystalListDisableAnims();
 
     /* 0x00 */ // IWorkEvent base (vptr)
     /* 0x04 */ UnkClass_8045F564 mMemRegion1;
@@ -69,14 +89,3 @@ public:
         CRYSTAL_LIST_STATE_WAIT_ANIM4 = 8
     };
 };
-
-// Free state helpers defined in CMCCrystalList.cpp.
-void crystalListLoadFiles(CMCCrystalList* self);
-void crystalListState0To1(CMCCrystalList* self);
-void crystalListState3To4(CMCCrystalList* self);
-void crystalListState3To6(CMCCrystalList* self);
-void crystalListState3To7(CMCCrystalList* self);
-void crystalListState3To8(CMCCrystalList* self);
-
-// Slot idx's world position, returned by value (hidden result pointer in r3).
-extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* self, u8 idx);

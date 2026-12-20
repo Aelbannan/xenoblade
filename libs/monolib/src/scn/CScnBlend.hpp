@@ -24,7 +24,7 @@ struct CScnBlend : public CScnFilter {
 
     u8 pad_18[0x38 - 0x18];
     RectRegion mRect;   // 0x38
-    u8 mFlags;          // 0x54 bit0: render-to-texture, bit1: halve target size
+    u8 mBlendFlags;     // 0x54 bit0: render-to-texture, bit1: halve target size
     u8 pad_55[3];
     u32 field_0x58;     // texture format passed to the tex-work allocator
     s32 field_0x5C;     // blend mode (compared against 3 for the two-stage path)

@@ -83,10 +83,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 
-// The u16->f32 conversion uses the 2^52 magic as a plain double literal;
-// naming the compiler-generated pool entry is not needed. No s16 conversion
-// is present in this TU, so only the u16 form is referenced.
-extern const f32 lbl_eu_80666F28; // 0.0f
 
 
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -145,60 +141,39 @@ struct ArtsSelEnumIds {
     u32 id[3];
 };
 
-// 5-byte mode table assembled on stack in handleConfirm (word copy + byte).
-struct ArtsSelModeTbl {
-    u32 data;
-    u8 extra;
-};
 
-// name-guess: 0x804FD0D0 is the contiguous posX/posY/scale table read by Init,
-// func_80104454 and updateSlotStates; 0x804FD11C/128/138/148 are the adjacent
-// mode, enum-id and texture-id tables read by the same UI code.
-struct ArtsSelectTutorialLayout { s16 posX[10]; s16 posY[10]; f32 scale[9]; };
-extern const ArtsSelectTutorialLayout artsSelectTutorialLayout = {
+const ArtsSelectTutorialLayout artsSelectTutorialLayout = {
     {-214, -164, -114, -64, 0, 64, 114, 164, 214, 0},
     {-154, -154, -154, -154, -146, -154, -154, -154, -154, 0},
     {0.8f, 0.8f, 0.8f, 0.8f, 0.9f, 0.8f, 0.8f, 0.8f, 0.8f},
 };
-extern const s16 artsSelectModeTable[6] = {1, 2, 3, 4, 1, 0};
-extern const u32 artsSelectEnumIds[4] = {0x10, 0x100000, 0x200000, 0};
-extern const ArtsModeIds artsSelectNameIds = {
+const s16 artsSelectModeTable[6] = {1, 2, 3, 4, 1, 0};
+const u32 artsSelectEnumIds[4] = {0x10, 0x100000, 0x200000, 0};
+const ArtsModeIds artsSelectNameIds = {
     {0x8c, 0x8d, 0x8e, 0x8f, 0x8c, 0x8c, 0x8c, 0x8c},
 };
-extern const ArtsModeIds artsSelectGaugeIds = {
+const ArtsModeIds artsSelectGaugeIds = {
     {0x88, 0x89, 0x8a, 0x8b, 0x7d, 0x7d, 0x7d, 0x7d},
 };
 
-extern const u32 lbl_eu_80666F54;  // mode-table word
-extern const u8 lbl_eu_80666F58;   // mode-table extra byte
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 extern char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
-extern u32 lbl_eu_80666F48;  // 4-byte talent table header
-extern u8 lbl_eu_80666F4C;   // 5th byte of talent table
-
-extern const f32 lbl_eu_80666F2C; // 1.0f
-extern const f32 lbl_eu_80666F5C; // frame-count limit (advanceConfirmState unk344 cap)
 
 
-// Retail C-linkage imports (unmangled symbols; definitions are extern "C").
-// CItem_kindPtr: retail loads only r3 (li r3,8) at both call sites, so this
-// TU sees the one-argument form.
-extern "C" {
-void* CItem_kindPtr(u32 index);
-void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* pos);
-}
+
+// Retail C-linkage import (unmangled; owner monolib CScnCameraMan.cpp).
+extern "C" void CamMan_ProjectToScreen(f32* out, void* pose, nw4r::math::VEC3* pos);
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/menu/CMenuPTGauge.hpp"
-int getPTGaugeWord();
-u32 MenuTutorialIsCreated();
+#include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/menu/CMenuSelectShop.hpp"
 int isArtsSpecialKind(const u8*);
 int hasArtsGauge(u8*);
-int ShopSel_GetSingleton();
 int UIBattleGetFlagE8();
 
 // Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
@@ -343,8 +318,8 @@ void CMenuArtsSelect::Init() {
     {
         nw4r::lyt::Pane* pane = unk98->GetRootPane()->FindPaneByName("nul_gage", true);
         nw4r::math::VEC3 trans = pane->GetTranslate();
-        trans.x = static_cast<f32>(0);
-        trans.y = static_cast<f32>(-146);
+        trans.x = static_cast<f32>(posX[4]);
+        trans.y = static_cast<f32>(posY[4]);
         pane->SetTranslate(trans);
         f32 s = scale[4];
         pane->SetScale(nw4r::math::VEC2(s, s));
@@ -597,7 +572,7 @@ void CMenuArtsSelect::Move() {
         if (actor != NULL) {
             typedef void* (*GetPtrFn)(void*);
             void* sub = actor->mSecondaryVtable;
-            u32* pVal = reinterpret_cast<u32*>(reinterpret_cast<cf::CObjectState*>(sub)->getStateData());
+            u32* pVal = reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
             int localVal = pVal[0];
             if (testActorStatus(actor, &localVal, 0x803) != 0) {
                 if (unk348 == 0) {
@@ -1698,9 +1673,7 @@ void CMenuArtsSelect::func_80104454() {
         }
 
         if (unk324 == 4) {
-            u8 t[5];
-            *(u32*)&t[0] = lbl_eu_80666F48;
-            t[4] = lbl_eu_80666F4C;
+            u8 t[5] = {0, 0, 1, 6, 5};
             s8 sv = (s8)t[unk328];
             unk7C = 0;
             unk7D = sv;
@@ -1762,8 +1735,7 @@ void CMenuArtsSelect::updatePageMode() {
         actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
     }
     if (actor != NULL) {
-        u32* pVal = reinterpret_cast<u32*>(
-            reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData());
+        u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 == 4) {
@@ -1853,7 +1825,6 @@ void CMenuArtsSelect::handleConfirm() {
     // Stack locals laid out to mirror retail frame slots
     // (0x08 / 0x10 / 0x18 / 0x20 / 0x2c / 0x38).
     u8 order[3];            // candidate slot ids (retail +0x08)
-    ArtsSelModeTbl tbl;     // mode-table copy (retail +0x18)
     ArtsSelEnumIds ids;     // enum id table copy (retail +0x20)
     f32 d;                  // distance temp (retail +0x2c)
     f32 dist[3];            // candidate distances (retail +0x38)
@@ -1934,17 +1905,15 @@ void CMenuArtsSelect::handleConfirm() {
 
         // Confirm: record page/mode switch into unk7C/unk7D/unk7E.
         if (unk324 == 4) {
-            tbl.data = lbl_eu_80666F54;
-            tbl.extra = lbl_eu_80666F58;
+            u8 modes[5] = {0, 0, 1, 6, 5};
             unk7C = 0;
-            unk7D = reinterpret_cast<const u8*>(&tbl)[unk328];
+            unk7D = modes[unk328];
             unk7E = static_cast<u8>(unk330);
         } else {
             mScn->findCamera(-1);
             cf::CtrlObjectParamSlots* cfg = CtrlObjectParam_GetSlotTableBase();
             u32 id = cfg->ids.arr1[unk330];
-            BattleActor* cand =
-                static_cast<BattleActor*>(findObjB28ById(id));
+            cf::CfObjectActor* cand = findObjB28ById(id);
             cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
             if (mv != NULL) {
                 mv = reinterpret_cast<cf::CfObjectModel*>(
@@ -2028,7 +1997,7 @@ void CMenuArtsSelect::handleConfirm() {
     s32 count = 0;
     for (s32 i = 0; i < 3; i++) {
         u32 entryId = cfg->ids.arr1[i];
-        BattleActor* cand = static_cast<BattleActor*>(findObjB28ById(entryId));
+        cf::CfObjectActor* cand = findObjB28ById(entryId);
         cf::CfObjectModel* mv = reinterpret_cast<cf::CfObjectModel*>(cand);
         if (mv != NULL) {
             mv = reinterpret_cast<cf::CfObjectModel*>(
@@ -2112,9 +2081,8 @@ void CMenuArtsSelect::handleConfirm() {
 void CMenuArtsSelect::advanceConfirmState() {
     typedef void* (*GetPtrFn)(void*);
 
-    f32 v = unk344 + lbl_eu_80666F2C;
-    unk344 = v;
-    if (v >= lbl_eu_80666F5C) {
+    unk344 += 1.0f;
+    if (unk344 >= 10.0f) {
         unk298 = 7;
         unk344 = 0.0f;
     }
@@ -2124,8 +2092,7 @@ void CMenuArtsSelect::advanceConfirmState() {
     if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
     if (actor != NULL) {
         void* sub = actor->mSecondaryVtable;
-        u32* pVal = reinterpret_cast<u32*>(
-            reinterpret_cast<cf::CObjectState*>(sub)->getStateData());
+        u32* pVal = reinterpret_cast<cf::CObjectState*>(sub)->getStateData();
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 != 4) {
@@ -2335,7 +2302,7 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
             // mtctr; bcctrl) that a manual fn-ptr fetch cannot.
             f32 max = info->mFn14();
             f32 ratio;
-            if (max != lbl_eu_80666F28) {
+            if (max) {
                 max = info->mFn14();
                 ratio = info->mRatioNum / max;
             } else {
@@ -2345,10 +2312,10 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
             f32 f30 = static_cast<f32>(unkC4[index]->GetFrameSize()) -
                       1.0f;
             bool wasRunning = true;
-            if (ratio > lbl_eu_80666F28) {
+            if (ratio > 0.0f) {
                 f32 fs2 = static_cast<f32>(unkC4[index]->GetFrameSize());
                 f30 = f30 - ratio * fs2;
-                if (f30 < lbl_eu_80666F28) f30 = lbl_eu_80666F28;
+                if (f30 < 0.0f) f30 = 0.0f;
                 if (unk337[index] != 0) {
                     unk337[index] = 0;
                 }
@@ -2360,7 +2327,7 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
                     unk337[index] = 1;
                     unkA4[index]->SetAnimationEnable(unkC4[index], false);
                     unkA4[index]->SetAnimationEnable(unkE4[index], true);
-                    unkE4[index]->SetFrame(lbl_eu_80666F28);
+                    unkE4[index]->SetFrame(0.0f);
                     wasRunning = false;
                     unk2A0[index] = 0xa;
                     unk318 |= mask;
@@ -2528,12 +2495,17 @@ void CMenuArtsSelect::refreshHelpText() {
             code = 0x60;
             break;
         case 8: {
-            void* rec = CItem_kindPtr(8);
-            if (rec == NULL || *reinterpret_cast<u32*>(rec) == 0) {
+            s16 id = CtrlObjectParam_GetCharEntry(8)->equip.items[4];
+            if (id == -1) {
                 code = 0x77;
                 break;
             }
-            u16 cat = BdatGetItemId(*reinterpret_cast<u32*>(rec) >> 20);
+            CItemExt* rec = CItem_kindPtr(8, id);
+            if (rec == NULL || rec->field_00 == 0) {
+                code = 0x77;
+                break;
+            }
+            u16 cat = BdatGetItemId(rec->field_00 >> 20);
             switch (BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", cat)) {
             case 4:  code = 0x77; break;
             case 5:  code = 0x78; break;
@@ -2621,12 +2593,17 @@ void CMenuArtsSelect::refreshPaneTextures() {
             code = 0x60;
             break;
         case 8: {
-            void* rec = CItem_kindPtr(8);
-            if (rec == NULL || *reinterpret_cast<u32*>(rec) == 0) {
+            s16 id = CtrlObjectParam_GetCharEntry(8)->equip.items[4];
+            if (id == -1) {
                 code = 0x77;
                 break;
             }
-            u16 cat = BdatGetItemId(*reinterpret_cast<u32*>(rec) >> 20);
+            CItemExt* rec = CItem_kindPtr(8, id);
+            if (rec == NULL || rec->field_00 == 0) {
+                code = 0x77;
+                break;
+            }
+            u16 cat = BdatGetItemId(rec->field_00 >> 20);
             switch (BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", cat)) {
             case 4:  code = 0x77; break;
             case 5:  code = 0x78; break;
@@ -2683,7 +2660,7 @@ int CMenuArtsSelect::shouldStayOpen() {
     if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
     if (actor != NULL) {
         cf::CObjectState* sub = static_cast<cf::CObjectState*>(actor->mSecondaryVtable);
-        u32* pVal = reinterpret_cast<u32*>(sub->getStateData());
+        u32* pVal = sub->getStateData();
         int localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) == 0) {
             cf::CActParamAnimGame* subObj = actor->mField3F60;
@@ -2726,8 +2703,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
         if (mv == NULL) {
             // Party-status probe through the secondary MI vtable.
-            u32* pVal = reinterpret_cast<u32*>(
-                reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData());
+            u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
             int localVal = pVal[0];
             return testActorStatus(actor, &localVal, 0x803);
         }
@@ -2880,8 +2856,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 if (CtrlRemote_TouchBitByArg(0x3359) == 0) return 1;
             } else if (unk328 == 3) {
                 if (CtrlRemote_TouchBitByArg(0x3357) == 0) return 1;
-                u32* pVal = reinterpret_cast<u32*>(
-                    reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData());
+                u32* pVal = reinterpret_cast<cf::CObjectState*>(actor->mSecondaryVtable)->getStateData();
                 int localVal = pVal[0];
                 if (testActorStatus(actor, &localVal, 0xb) != 0) return 1;
             }
@@ -3098,7 +3073,7 @@ int CMenuArtsSelect::checkArtUsable() {
                     // Flat: one shared battle=0 else (retail .L_80109300).
                     if (a2 != NULL &&
                         reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getHp() <=
-                            lbl_eu_80666F28) {
+                            0.0f) {
                         battle = 1;
                     } else {
                         battle = 0;
@@ -3113,19 +3088,18 @@ int CMenuArtsSelect::checkArtUsable() {
 
         // Gauge ratio: getMax is virtual on the table; retail calls it twice
         // and divides current (mRatioNum) by max when non-zero, else -1.0f.
-        // Compare against the named symbols, not literals, so MWCC emits
-        // lbl_eu_80666F28/44 relocs (literals pool into TU-local @N labels).
+        // `if (max)` (float truthiness) keeps retail's value-first fcmpu.
         // The division arm is the fall-through; the -1.0f fallback is the
         // branch target placed after it (retail .L_8010937C layout).
         f32 max = reinterpret_cast<ArtsParamLocal*>(p)->mFn14();
         f32 ratio;
-        if (max != lbl_eu_80666F28) {
+        if (max) {
             max = reinterpret_cast<ArtsParamLocal*>(p)->mFn14();
             ratio = p->mRatioNum / max;
         } else {
             ratio = -1.0f;
         }
-        if (ratio > lbl_eu_80666F28) return 1;
+        if (ratio > 0.0f) return 1;
     }
     return 0;
 }

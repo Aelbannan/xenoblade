@@ -12,7 +12,7 @@
 // pointer is needed for the memberized EneSt_ScanSlotHighlight declaration).
 struct Actor2Layout;
 
-extern "C" const f32 sEnemyPanelAnimMarker;
+extern const f32 sEnemyPanelAnimMarker; // .sdata2 anim-state marker value
 
 // Panel entry in the 24-slot panel array at offset 0xA4, each 0x4C bytes.
 // Initialised in the ctor do-while loop.  The entry-pointer trick

@@ -6,12 +6,8 @@
 #include "kyoshin/makecrystal/CMCCrystalSupport.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-extern "C" void func_8022EB0C(CMCCrystalSupport* support);
 
-extern "C" {
-extern char lbl_eu_8050AA3C[];
-
-}
+extern "C" char lbl_eu_8050AA3C[];
 
 CMCCrystalSupport::CMCCrystalSupport(nw4r::lyt::ArcResourceAccessor* accessor)
     : mAccessor(accessor), mLayout(nullptr), mAnimTransform(nullptr), mLoaded(0), mState(0), mFinished(1) {}
@@ -20,68 +16,65 @@ CMCCrystalSupport::~CMCCrystalSupport() {}
 
 #pragma push
 #pragma optimize_for_size on
-extern "C" void CrySupBuildLayout(CMCCrystalSupport* support) {
-    buildLayout(&support->mLayout, support->mAccessor, lbl_eu_8050AA3C);
-    bindLayoutAnimTransform(support->mLayout, &support->mAnimTransform, support->mAccessor, lbl_eu_8050AA3C + 0x15);
-    support->mLayout->SetAnimationEnable(support->mAnimTransform, true);
-    support->mLayout->Animate(0);
-    support->mLoaded = 1;
+void CMCCrystalSupport::BuildLayout() {
+    buildLayout(&mLayout, mAccessor, lbl_eu_8050AA3C);
+    bindLayoutAnimTransform(mLayout, &mAnimTransform, mAccessor, lbl_eu_8050AA3C + 0x15);
+    mLayout->SetAnimationEnable(mAnimTransform, true);
+    mLayout->Animate(0);
+    mLoaded = 1;
 }
 #pragma pop
 
-void CrySupAdvanceAnim(CMCCrystalSupport* support);
-
-extern "C" void CrySupTickAnim(CMCCrystalSupport* support) {
-    if (support->mLoaded != 0) {
-        if (support->mState == 1) {
-            CrySupAdvanceAnim(support);
+void CMCCrystalSupport::TickAnim() {
+    if (mLoaded != 0) {
+        if (mState == 1) {
+            AdvanceAnim();
         }
-        support->mLayout->Animate(0);
+        mLayout->Animate(0);
     }
 }
 
-extern "C" void CrySupDrawLayout(CMCCrystalSupport* support,
-                              nw4r::lyt::DrawInfo* drawInfo) {
-    if (support->mLoaded == 0) {
+void CMCCrystalSupport::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mLoaded == 0) {
         return;
     }
     drawLayout(
-        support->mLayout, drawInfo, 0, 1);
+        mLayout, drawInfo, 0, 1);
 }
 
-extern "C" void CrySupUnloadLayout(CMCCrystalSupport* support) {
-    support->mLoaded = 0;
-    if (support->mLayout != nullptr) {
-        delete support->mLayout;
-        support->mLayout = nullptr;
+void CMCCrystalSupport::UnloadLayout() {
+    mLoaded = 0;
+    if (mLayout != nullptr) {
+        delete mLayout;
+        mLayout = nullptr;
     }
 }
 
-extern "C" void CrySupStartState(CMCCrystalSupport* support) {
-    support->mState = 1;
-    support->mAnimTransform->SetFrame(0.0f);
-    support->mFinished = 0;
+void CMCCrystalSupport::StartState() {
+    mState = 1;
+    mAnimTransform->SetFrame(0.0f);
+    mFinished = 0;
     playUISound(0x8e);
 }
 
 #pragma push
 #pragma optimize_for_size on
-extern "C" void CrySupSetTexByIndex(CMCCrystalSupport* support, u16 index) {
+void CMCCrystalSupport::SetTexByIndex(u16 index) {
     const char* base = lbl_eu_8050AA3C;
     u16 key = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, base + 0x2d, index);
     char* name = MakeTplNameSysFile(key);
-    TPLPalette* palette = (TPLPalette*)support->mAccessor->GetResource('timg', name, nullptr);
+    TPLPalette* palette = (TPLPalette*)mAccessor->GetResource('timg', name, nullptr);
     if (palette != nullptr) {
-        PaneSetTexPaletteByName(support->mLayout, lbl_eu_8050AA3C + 0x38, palette);
+        PaneSetTexPaletteByName(mLayout, lbl_eu_8050AA3C + 0x38, palette);
     }
 }
 #pragma pop
 
-// noinline: retail calls this via a real `bl` from CrySupTickAnim (sibling in this
+// noinline: retail calls this via a real `bl` from TickAnim (sibling in this
 // TU); without it MWCC inlines the body into the caller and the bl disappears.
-__declspec(noinline) void CrySupAdvanceAnim(CMCCrystalSupport* support) {
-    if (advanceAnimTransform(support->mAnimTransform, 1.0f) != 0) {
-        support->mState = 0;
-        support->mFinished = 1;
+__declspec(noinline) void CMCCrystalSupport::AdvanceAnim() {
+    if (advanceAnimTransform(mAnimTransform, 1.0f) != 0) {
+        mState = 0;
+        mFinished = 1;
     }
 }

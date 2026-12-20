@@ -441,8 +441,6 @@ void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
 void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 // Light-env init / clear (defined in CScnEnvLgtCtrl.cpp).
-void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* lgt);
-extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
 // caller's vector to MdlDyn_AddVecAll.

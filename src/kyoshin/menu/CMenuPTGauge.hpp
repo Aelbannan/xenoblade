@@ -78,4 +78,5 @@ extern CMenuPTGaugePtmf sPTGaugeValueDispatch[];
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 CMenuPTGauge* PTGaugeCreate(CProcess* parent, CScn* scene);
+CMenuPTGauge* getPTGaugeWord();
 void PTGaugeTickSP();

@@ -150,8 +150,6 @@ extern u8 lbl_eu_80501968[];
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }
 cf::CfObject* firstReslistB28();
-extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj);
-extern "C" void* findObjB28ById(s32);
 
 
 #include "kyoshin/cf/CBattleManager.hpp"

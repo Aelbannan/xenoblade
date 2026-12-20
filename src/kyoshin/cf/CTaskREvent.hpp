@@ -60,8 +60,8 @@ struct CTaskREventFileEvent {
     s32 field_00;           // +0x00 event type (1 = data loaded)
     CFileHandle* field_04;  // +0x04 owning file handle
     u8 field_08[0xC - 0x08];
-    u32 field_0C;           // +0x0C
-    u32 field_10;           // +0x10 loaded-data buffer pointer
+    const char* field_0C;   // +0x0C file path (XOR key source)
+    struct CTaskREventDataBuf* field_10;  // +0x10 loaded-data buffer
 };
 
 // Loaded event-data buffer walked by OnFileEvent: entries start at +0x08
@@ -128,7 +128,7 @@ extern const char* sEvtCmdWordSuffixTable[];
 extern u8 gEventShuffleOrder[];
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
-    int evtIsBusyBitSet();
+    bool evtIsBusyBitSet();
     void evtClearMoviePause();
     float evtCalcStreamVolume();
     int evtIsMoviePaused();
@@ -161,9 +161,6 @@ extern "C" {
     // Imports for evtStartSeqFromPath
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
-
-    // Imports for OnFileEvent
-    void EvtSeqXorSeqBuffer(u32 a, u32 b, u32 c);
 
     // Imports for evtUpdateBusyDimming
 

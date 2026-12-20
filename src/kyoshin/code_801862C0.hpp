@@ -11,17 +11,12 @@
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+namespace cf { class CfObject; }
 
-void* ArtsSelect_GetContainer(void);
-void ArtsSelect_Clear(void* p);
-
-// CArtsSelectSlot: one (arts id, source ptr) entry.
+// CArtsSelectSlot: one (object id, object) entry.
 struct CArtsSelectSlot {
-    u32 unk00;  // +0x00: arts id (0 = free slot)
-    u32 unk04;  // +0x04: source pointer value
+    u32 unk00;            // +0x00: object id (CfObject +0x74; 0 = free slot)
+    cf::CfObject* unk04;  // +0x04: the registered object
 };
 
 // One hash bucket: 46 entries x 8 bytes = 0x170 stride.
@@ -36,19 +31,17 @@ class CArtsSelectContainer {
 public:
     CArtsSelectBucket buckets[16]; // 0x000..0x16FF
     u32 field_1700;                // cached id
-    u32 field_1704;                // cached source pointer
+    cf::CfObject* field_1704;      // cached object
 };
 class MapProxy;
-void* ArtsSelect_Insert(void* self, void* src);
 
-void* ArtsSelect_Remove(void* self, void* src);
-void* ArtsSelect_Lookup(void* pObj, int slot);
-
-
-#ifdef __cplusplus
-}
-#endif
-void* ArtsSelect_CacheEntry(void* dst, void* src);
+// Object-id registry helpers (defined in code_801862C0.cpp).
+CArtsSelectContainer* ArtsSelect_GetContainer();
+void ArtsSelect_Clear(CArtsSelectContainer* container);
+u32 ArtsSelect_Insert(CArtsSelectContainer* container, cf::CfObject* obj);
+u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj);
+void* ArtsSelect_Remove(CArtsSelectContainer* container, cf::CfObject* obj);
+cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* container, int id);
 
 #include "kyoshin/cf/CfMapObjList.hpp"
 extern "C" void* memset(void*, int, unsigned long);

@@ -43,8 +43,6 @@
 // Batch 2026-07-14h: menu-bps-move owns Move exclusively; do not touch
 // Term / cbRenderBefore.
 
-extern CMenuBattlePlayerState* spBpsState;
-extern u32 gmPauseFlags;
 u32 __ptmf_null[3];
 // Base dtor keeps its retail flag-carrying spelling (see destructor).
 extern "C" CMenuBattlePlayerState* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* obj, int deleteFlag);
@@ -54,15 +52,14 @@ extern const f32 lbl_eu_80666F98; // 110.0f
 extern const f32 lbl_eu_80666F9C; // 86.0f
 extern const f32 lbl_eu_80666FA0; // -178.0f
 
-
+// CUIBattleManager.cpp (def returns the +0xEC word as int; no owner header).
 extern nw4r::lyt::ArcResourceAccessor* UIBattleGetWordEC();
-
-
 extern void playUISound(u32);
 
 GXColorS10 sBpsPaneColorWhite;
 GXColorS10 sBpsPaneColorGold;
 GXColorS10 sBpsPaneColorGray;
+CMenuBattlePlayerState* spBpsState;
 
 // Direct-store view
 // SetTranslate here; MWCC refuses to inline the header body inside Move.
@@ -1648,7 +1645,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 lay->UnbindAllAnimation();
                 lay->BindAnimation(anm);
                 lay->SetAnimationEnable(anm, true);
-                reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+                anm->SetFrame(
 0.0f);
                 lay->Animate(0);
                 slot->mPartyGaugeState = 0xC;
@@ -1660,7 +1657,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 lay->UnbindAllAnimation();
                 lay->BindAnimation(anm);
                 lay->SetAnimationEnable(anm, true);
-                reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+                anm->SetFrame(
 0.0f);
                 lay->Animate(0);
                 slot->mPartyGaugeState = 0xF;
@@ -1676,7 +1673,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->UnbindAllAnimation();
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+            anm->SetFrame(
 0.0f);
             lay->Animate(0);
             slot->mPartyGaugeState = 0xD;
@@ -1700,7 +1697,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->UnbindAllAnimation();
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+            anm->SetFrame(
 0.0f);
             lay->Animate(0);
             slot->mPartyGaugeState = 0xE;
@@ -1722,7 +1719,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->UnbindAllAnimation();
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+            anm->SetFrame(
 0.0f);
             lay->Animate(0);
             slot->mPartyGaugeState = 0x10;
@@ -1744,7 +1741,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->UnbindAllAnimation();
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
-            reinterpret_cast<nw4r::lyt::AnimTransform*>(anm)->SetFrame(
+            anm->SetFrame(
 0.0f);
             lay->Animate(0);
             slot->mPartyGaugeState = 0x11;

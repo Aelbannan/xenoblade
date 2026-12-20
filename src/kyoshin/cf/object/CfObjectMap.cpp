@@ -121,16 +121,16 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
         int size = CDeviceFile::getFileSize(buf.c_str(), 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
-            UnkRes866A0* res = CfRes_getInstPtr134();
+            ResInfoEntry* res = CfRes_getInstPtr134();
             if (res->field_0x2C->cmpField4Eq((ResInfoEntry*)res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap_GetField18() != 0) {
                 self->field_0xE4 = KyoshinHeap_GetField18();
                 self->field_0x2F40 = 1;
             } else {
                 CfRes_cancelPendingRead((CfResCleanupEntry*)res->field_0x2C, (CfResCleanupEntry*)res);
-                res->field_0x4 = 0;
-                res->field_0x8 = 0;
+                res->field_0x04 = 0;
+                res->data = 0;
                 res->field_0x28 = 0;
-                res->field_0x0 = 0;
+                res->field_0x00 = 0;
                 res->field_0x24 = 0;
                 res->field_0x20 = 0;
                 self->field_0xE4 = KyoshinHeap_AllocFld18(rounded);
@@ -150,16 +150,16 @@ void* cf::CfObjectMap::CfObjectModel_checkTargetNode(void* packedId) {
 }
 
 void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
-    UnkRes866A0* resA = CfRes_getInstPtrBC();
-    UnkRes866A0* resB = CfRes_getInstPtr80();
-    UnkRes866A0* resC = CfRes_getInstPtrF8();
+    ResInfoEntry* resA = CfRes_getInstPtrBC();
+    ResInfoEntry* resB = CfRes_getInstPtr80();
+    ResInfoEntry* resC = CfRes_getInstPtrF8();
     u32 packed = self->field_0x2F38;
     u32 field1 = (packed >> 20) & 0x7F;
     u32 field2 = (packed >> 10) & 0x3FF;
 
-    if ((resB->field_0x0 & 0x10) != 0) {
+    if ((resB->field_0x00 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).
-        if (resA->field_0x2C->isInUse((ResInfoEntry*)resA) != 0) {
+        if (resA->field_0x2C->isInUse(resA) != 0) {
             void* iter = resA->field_0x2C->getResourceBase((ResInfoEntry*)resA, 0);
             u32 count = CfRes_getNameRecCount();
             for (s32 i = 0; i < (s32)count; i++) {
@@ -176,7 +176,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                     obj = KyoshinHeap_AllocFld14(outC);
                     self->field_0xE0 = obj;
                 } else if (type == 3) {
-                    obj = CfRes_getLazyField20(resC->field_0x2C, resC);
+                    obj = resC->field_0x2C->getLazyField20(resC);
                     self->field_0xDC = obj;
                 } else if (type == 4) {
                     obj = KyoshinHeap_GetField1C();
@@ -197,7 +197,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                     }
                 }
             }
-            resB->field_0x0 &= ~0x10;
+            resB->field_0x00 &= ~0x10;
             if (self->field_0xDC == 0) {
                 CfRes_tryResolveSlotF4(field1, field2, 3);
             }
@@ -206,16 +206,16 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
     }
 
     // Map re-entry / setup path.
-    if (resB->field_0x2C->isInUse((ResInfoEntry*)resB) == 0) {
+    if (resB->field_0x2C->isInUse(resB) == 0) {
         goto done;
     }
-    if (self->field_0xDC == 0 && resC->field_0x2C->isInUse((ResInfoEntry*)resC) == 0) {
+    if (self->field_0xDC == 0 && resC->field_0x2C->isInUse(resC) == 0) {
         goto done;
     }
     int loadedFlag;
     if (self->field_0x2F40 != 0) {
-        UnkRes866A0* res = CfRes_getInstPtr134();
-        loadedFlag = res->field_0x2C->isInUse((ResInfoEntry*)res);
+        ResInfoEntry* res = CfRes_getInstPtr134();
+        loadedFlag = res->field_0x2C->isInUse(res);
     } else {
         loadedFlag = 1;
     }
@@ -227,9 +227,9 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         u32 len = 0;
         self->field_0x8E += 1;
         buf[0] = 0;
-        Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), resB->field_0x4, 1, 0);
-        self->field_0x90 = (u8*)CfRes_getLazyField10(resB->field_0x2C, resB);
-        self->field_0xDC = CfRes_getLazyField20(resC->field_0x2C, resC);
+        Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), resB->field_0x04, 1, 0);
+        self->field_0x90 = (u8*)resB->field_0x2C->getLazyField10(resB);
+        self->field_0xDC = resC->field_0x2C->getLazyField20(resC);
         void* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)self->field_0x90, 5, 1, 0, 0x30);
         self->installSub((CScnItemModelNw4r*)sub);
         self->field_0x2F2C.clearPoolData();

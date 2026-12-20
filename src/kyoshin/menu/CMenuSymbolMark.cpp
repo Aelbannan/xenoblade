@@ -516,8 +516,8 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
     char* markerName = BdatGetPtrDirect(this->mAnotherFP, S + 0x7b, id);
     ml::FixStr<32> name;
     name.format(S + 0x86, markerName);
-    nw4r::lyt::ArcResourceAccessor* acc = (nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor();
-    TPLPalette* palette = (TPLPalette*)acc->GetResource(0x74696d67 /* "timg" */, (const char*)name.c_str(), 0);
+    nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+    TPLPalette* palette = (TPLPalette*)acc->GetResource(0x74696d67 /* "timg" */, name.c_str(), 0);
     if (palette != 0) {
         PaneSetTexPaletteByName((nw4r::lyt::Layout*)entry->layout, S + 0x8d, palette);
     }

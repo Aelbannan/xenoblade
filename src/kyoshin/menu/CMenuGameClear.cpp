@@ -539,7 +539,7 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        mSysWin.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(&drawInfo));
+        mSysWin.drawLayout(&drawInfo);
         mCursor.DrawLayout(&drawInfo);
     }
 }
@@ -611,7 +611,7 @@ void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
             menu->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
@@ -619,7 +619,7 @@ void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
             menu->mField71 = 0;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }
@@ -653,7 +653,7 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
             menu->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
@@ -661,7 +661,7 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
             menu->mField71 = 0;
         }
         nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &menu->mSysWin, menu->mField71);
+        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }

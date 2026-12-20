@@ -28,6 +28,7 @@
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnBloom.hpp"
+#include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
 #include "monolib/scn/code_804BF59C.hpp"  // CScnEnvLgtData (mAmbColorBase / mFlags)
@@ -103,9 +104,7 @@ CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
     base.destroyList();
     if (flags & 0x8) {
         if (field_0x28 != 0) {
-            if (field_0x28 != 0) {
-                field_0x28->release(1);
-            }
+            delete field_0x28;
             field_0x28 = 0;
         }
         if (field_0x2C != 0) {
@@ -123,79 +122,75 @@ CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
 // flags. With r4 == 0 and bit 3 set: unregister both filters, release the
 // blend and bloom objects (deleting-dtor dispatch through their vtable
 // entries; the bloom's main vtable sits at +0x80) and clear +0x00 bit 3.
-void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
+void CScnEnvLgtCtrlResList::scnLgtSetBlendBloom(int init) {
     if (init != 0) {
-        if (!(self->flags & 0x8)) {
-            CScnEnvLgtBlend* blend =
-                (CScnEnvLgtBlend*)new (self->mOwner->getGroupHandle()) CScnBlend;
-            self->field_0x28 = blend;
-            self->field_0x2C = new (self->mOwner->getGroupHandle()) CScnBloom;
-            self->field_0x30 = (CScnEnvLgtCtrlLgtParamCtl*)self->mOwner->getBloom();
-            // Reload everything from self (retail keeps only r31 alive).
+        if (!(this->flags & 0x8)) {
+            this->field_0x28 = new (this->mOwner->getGroupHandle()) CScnBlend;
+            this->field_0x2C = new (this->mOwner->getGroupHandle()) CScnBloom;
+            this->field_0x30 = this->mOwner->getBloom();
+            // Reload everything from this (retail keeps only r31 alive).
             // field_0x28 holds the CScnBlend (CScnFilter base at +0).
-            self->mOwner->mFilterMan->appendFilter((CScnFilter*)self->field_0x28);
+            this->mOwner->mFilterMan->appendFilter(this->field_0x28);
             // The bloom registers through its CScnFilter sub-object (+0x48).
-            CScnFilter* filter = self->field_0x2C;
-            self->mOwner->mFilterMan->appendFilter(filter);
-            self->flags |= 0x8;
-            scnLgtResetLightState(self);
-            ((CScnEnvLgtCtrlLgtParamCtlTail*)self->field_0x30)->field_0x64 &= ~1;
-            self->field_0x28->mFlags &= ~2;
-            self->field_0x2C->mFlags &= ~2;
+            CScnFilter* filter = this->field_0x2C;
+            this->mOwner->mFilterMan->appendFilter(filter);
+            this->flags |= 0x8;
+            scnLgtResetLightState();
+            this->field_0x30->mFlags &= ~1;
+            this->field_0x28->mFlags &= ~2;
+            this->field_0x2C->mFlags &= ~2;
         }
     } else {
-        if (self->flags & 0x8) {
+        if (this->flags & 0x8) {
             // Reload the manager slot per call (retail register profile).
-            self->mOwner->mFilterMan->toggleFilter((CScnFilter*)self->field_0x28);
-            CScnFilter* filter = self->field_0x2C;
-            self->mOwner->mFilterMan->toggleFilter(filter);
-            if (self->field_0x28 != 0) {
-                if (self->field_0x28 != 0) {
-                    self->field_0x28->release(1);
-                }
-                self->field_0x28 = 0;
+            this->mOwner->mFilterMan->toggleFilter(this->field_0x28);
+            CScnFilter* filter = this->field_0x2C;
+            this->mOwner->mFilterMan->toggleFilter(filter);
+            if (this->field_0x28 != 0) {
+                delete this->field_0x28;
+                this->field_0x28 = 0;
             }
-            if (self->field_0x2C != 0) {
-                delete self->field_0x2C;
-                self->field_0x2C = 0;
+            if (this->field_0x2C != 0) {
+                delete this->field_0x2C;
+                this->field_0x2C = 0;
             }
-            self->field_0x30 = 0;
-            self->flags &= ~8;
+            this->field_0x30 = 0;
+            this->flags &= ~8;
         }
     }
 }
-void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* self, int flag) {
-    CScnEnvLgtBlend* obj = self->field_0x28;
+void CScnEnvLgtCtrlResList::scnLgtSetSinkBit1(int flag) {
+    CScnBlend* obj = this->field_0x28;
     if (obj == 0) return;
     if (flag != 0)
         obj->mFlags |= 2;
     else
         obj->mFlags &= ~2;
 }
-void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
-    u8* obj = (u8*)self->field_0x30;
+void CScnEnvLgtCtrlResList::scnLgtSetParamIdle(int flag) {
+    CScnBloomView* obj = this->field_0x30;
     if (obj == 0) return;
     if (flag != 0)
-        obj[0x64] |= 1;
+        obj->mFlags |= 1;
     else
-        obj[0x64] &= ~1;
+        obj->mFlags &= ~1;
 }
 // scnLgtStepLightItems (us-804c5400): advance every light item's frame delta
 // (CScn::getFrameDelta on the shared view) and dispatch vtable slot 3 (0x0C).
 // Sets +0x00 bit 0x100 when any item was visited, clears it otherwise, and
 // returns whether the ring was non-empty.
-u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
+u32 CScnEnvLgtCtrlResList::scnLgtStepLightItems() {
     u32 ret = 0;
-    for (reslist<IScnEnvCtl*>::iterator it = self->base.begin();
-         it != self->base.end(); ++it) {
-        f32 delta = self->mOwner->getFrameDelta();
+    for (reslist<IScnEnvCtl*>::iterator it = this->base.begin();
+         it != this->base.end(); ++it) {
+        f32 delta = this->mOwner->getFrameDelta();
         (*it)->scnLgtFrameStep(delta);
         ret = 1;
     }
     if (ret != 0) {
-        self->flags |= 0x100;
+        this->flags |= 0x100;
     } else {
-        self->flags &= ~0x100;
+        this->flags &= ~0x100;
     }
     return ret;
 }
@@ -252,18 +247,18 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
 // the active-light count); finish with the post-update hook and store the
 // count into CScnEnvLgtData::mActiveLightCount. The float param stays live
 // across every virtual call (MWCC f31-save prologue).
-void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* data, void* arg,
+void CScnEnvLgtCtrlResList::scnLgtGatherLights(CScnEnvLgtData* data, void* arg,
                    float f) {
     u32 count = 0;
     data->ClearLights();
     CScnEnvLgtCtrlListNode* node;
-    for (node = self->base.mStartNodePtr->mNext; node != self->base.mStartNodePtr;
+    for (node = this->base.mStartNodePtr->mNext; node != this->base.mStartNodePtr;
          node = node->mNext) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtCopyAmbBase(data);
         }
     }
-    for (node = self->base.mStartNodePtr->mPrev; node != self->base.mStartNodePtr;
+    for (node = this->base.mStartNodePtr->mPrev; node != this->base.mStartNodePtr;
          node = node->mPrev) {
         if (node->mItem->scnLgtIsStepping()) {
             count = node->mItem->scnLgtRefreshSlot((CScnEnvLgtCtrlLgtEnv484*)data,
@@ -277,13 +272,13 @@ void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* data, void*
 // scnLgtBindLightArg (us-804c575c): walk the light-object ring at +0x0C and
 // dispatch vtable slot 10 (0x28) on every item with `arg`; the arg is then
 // remembered at +0x3C.
-void scnLgtBindLightArg(CScnEnvLgtCtrlResList* self, void* arg) {
-    CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
-        node->mItem->scnLgtSetBound((u32)arg);
+void CScnEnvLgtCtrlResList::scnLgtBindLightArg(u32 arg) {
+    CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+    while (node != this->base.mStartNodePtr) {
+        node->mItem->scnLgtSetBound(arg);
         node = node->mNext;
     }
-    self->field_0x3C = arg;
+    this->field_0x3C = arg;
 }
 
 // Fog-manager handle view: the byte at +0x28 is the fog control byte
@@ -296,13 +291,13 @@ struct CScnFogManByteView {
 // walk the light-object ring; every active item (vtable 0x64) receives the
 // scene root (getScnRootSlot10) plus the fog-manager byte at +0x28 through
 // vtable slot 0x34.
-void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
-    self->flags = (self->flags & ~0x10) | 0x20;
+void CScnEnvLgtCtrlResList::scnLgtApplyFogByte() {
+    this->flags = (this->flags & ~0x10) | 0x20;
     CScn* owner;  // declared before node: retail colors owner r31 / node r30
-    CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
+    CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+    while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
-            owner = self->mOwner;
+            owner = this->mOwner;
             node->mItem->scnLgtRefreshFogList((nw4r::g3d::ScnRoot*)getScnRootSlot10(owner),
                                               owner->mFogMan->field_0x28);
         }
@@ -310,8 +305,8 @@ void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
     }
 }
 
-void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* lgt) {
-    self->mOwner->mLightMan->armSelectedLight(lgt);
+void CScnEnvLgtCtrlResList::scnLgtDeactLightMan(CScnEnvLgtData* lgt) {
+    this->mOwner->mLightMan->armSelectedLight(lgt);
 }
 
 inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
@@ -332,28 +327,28 @@ inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
 // 0x400 is set, push the fog constants into scene-root fog slot 0x1E: reset
 // the type, copy the AFE0 color word byte-wise into FogData::color, and set
 // startz/endz (AFE4/AFE8) plus nearz/farz (AFE4/AFE8).
-void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
+void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
     LightManDeactivateArmedLight(
-        self->mOwner->mLightMan);
-    u32 flags = self->flags;
-    self->flags = flags & ~0x40;
+        this->mOwner->mLightMan);
+    u32 flags = this->flags;
+    this->flags = flags & ~0x40;
     if (!(flags & 0x20)) {
-        CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner));
+                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
             }
             node = node->mNext;
         }
-        self->flags = (self->flags | 0x20) & ~0x10;
+        this->flags = (this->flags | 0x20) & ~0x10;
     }
-    if (self->flags & 0x400) {
+    if (this->flags & 0x400) {
         // GXColor struct copy from the shared pool word; MWCC keeps the
         // loaded word live across the calls and member-copies the bytes
         // into FogData::color through a stack spill.
         GXColor col = sLgtFogColorWhite;
         nw4r::g3d::Fog fog =
-            ((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner))
+            ((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner))
                 ->GetFog(0x1e);
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
@@ -383,18 +378,18 @@ void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
 // set, walk the light-object ring and hand every active item (vtable 0x64)
 // the scene root through vtable slot 0x48, then set bit 0x10 and clear bit
 // 0x20 in +0x00.
-void scnLgtEnterMode10(CScnEnvLgtCtrlResList* self) {
-    u32 flags = self->flags;
-    self->flags = flags & ~0x40;
+void CScnEnvLgtCtrlResList::scnLgtEnterMode10() {
+    u32 flags = this->flags;
+    this->flags = flags & ~0x40;
     if (!(flags & 0x10)) {
-        CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView0((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner));
+                node->mItem->scnLgtPushFogView0((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
             }
             node = node->mNext;
         }
-        self->flags = (self->flags | 0x10) & ~0x20;
+        this->flags = (this->flags | 0x10) & ~0x20;
     }
 }
 
@@ -402,31 +397,31 @@ void scnLgtEnterMode10(CScnEnvLgtCtrlResList* self) {
 // set, walk the light-object ring and hand every active item (vtable 0x64)
 // the scene root through vtable slot 0x4C, then set bit 0x20 and clear bit
 // 0x10 in +0x00 (mirror image of scnLgtEnterMode10's bit dance).
-extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* self) {
-    u32 flags = self->flags;
-    self->flags = flags & ~0x40;
+void CScnEnvLgtCtrlResList::scnLgtEnterMode20() {
+    u32 flags = this->flags;
+    this->flags = flags & ~0x40;
     if (!(flags & 0x20)) {
-        CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner));
+                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
             }
             node = node->mNext;
         }
-        self->flags = (self->flags | 0x20) & ~0x10;
+        this->flags = (this->flags | 0x20) & ~0x10;
     }
 }
 
 // scnLgtPushFogNone (us-804c5bc0): clear +0x00 flag bits 0x30 unconditionally;
 // when bit 0x40 was clear, set it and push fog slot 0 to GX - reset the fog
 // type to GX_FOG_NONE and forward the scene root's fog 0 to G3DState.
-void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
-    u32 flags = self->flags;
-    self->flags = flags & ~0x30;
+void CScnEnvLgtCtrlResList::scnLgtPushFogNone() {
+    u32 flags = this->flags;
+    this->flags = flags & ~0x30;
     if (!(flags & 0x40)) {
-        self->flags |= 0x40;
+        this->flags |= 0x40;
         nw4r::g3d::ScnRoot* root =
-            (nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner);
+            (nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner);
         nw4r::g3d::Fog fog = root->GetFog(0);
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
@@ -441,12 +436,12 @@ void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
 // scnLgtScaleLgtRing (us-804c5c58): clear the +0x00 flag bits 0x70, then walk
 // the light-object ring; every active item (vtable 0x64) gets the scene
 // root (getScnRootSlot10) plus this function's float through vtable slot 0x50.
-void scnLgtScaleLgtRing(CScnEnvLgtCtrlResList* self, float f) {
-    self->flags &= ~0x70;
-    CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
+void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
+    this->flags &= ~0x70;
+    CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+    while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtPushFogSlot0((nw4r::g3d::ScnRoot*)getScnRootSlot10(self->mOwner), f);
+            node->mItem->scnLgtPushFogSlot0((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner), f);
         }
         node = node->mNext;
     }
@@ -477,7 +472,7 @@ extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u3
             }
         }
     }
-    scnLgtResetLightState(self);
+    self->scnLgtResetLightState();
     if (list->size() == 1) {
         for (CScnEnvLgtCtrlListNode* n = self->base.mStartNodePtr->mNext;
              n != self->base.mStartNodePtr; n = n->mNext) {
@@ -546,7 +541,7 @@ extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* tar
     if (count == 0) {
         self->flags &= ~2;
     }
-    scnLgtResetLightState(self);
+    self->scnLgtResetLightState();
 }
 
 // scnLgtPushLgtValue (us-804c606c): walk the light-item ring and push the float
@@ -598,8 +593,8 @@ void CScnEnvLgtCtrlResList::CallLightV27(void* a, void* b, float f) {
 // float pair toward it and push a 7-word color/scale block into the +0x28
 // object (each float bit pattern lands as a u32 via the stfs-to-stack/lwz
 // roundtrip) plus a direction selector at +0x5C (1 or 3).
-void scnLgtPushSlotBlend(CScnEnvLgtCtrlResList* self, int flag) {
-    int v = (int)self->field_0x3C;
+void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
+    int v = (int)this->field_0x3C;
     f32 f1;
     if (sLgtBlendRiseStart >= v || sLgtBlendFallEnd <= v || flag != 0) {
         f1 = kLgtBlendWeightHi;
@@ -614,55 +609,55 @@ void scnLgtPushSlotBlend(CScnEnvLgtCtrlResList* self, int flag) {
     } else {
         f1 = kLgtBlendWeightLo;
     }
-    f32 n38 = kLgtSmoothStep * (kLgtBlendHalf - self->field_0x38) +
-              self->field_0x38;
-    f32 n34 = kLgtSmoothStep * (f1 - self->field_0x34) + self->field_0x34;
-    self->field_0x38 = n38;
-    self->field_0x34 = n34;
+    f32 n38 = kLgtSmoothStep * (kLgtBlendHalf - this->field_0x38) +
+              this->field_0x38;
+    f32 n34 = kLgtSmoothStep * (f1 - this->field_0x34) + this->field_0x34;
+    this->field_0x38 = n38;
+    this->field_0x34 = n34;
     f32 f2;
     if (n38 < kLgtBlendZero) {
-        ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x5C = 3;
-        f2 = -self->field_0x38;
+        ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x5C = 3;
+        f2 = -this->field_0x38;
     } else {
-        ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x5C = 1;
-        f2 = self->field_0x38;
+        ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x5C = 1;
+        f2 = this->field_0x38;
     }
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x38 =
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x38 =
         f32tou32(kLgtBlendOne);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x3C =
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x3C =
         f32tou32(kLgtBlendOne);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x40 = f32tou32(f2);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x44 = f32tou32(f2);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x48 =
-        f32tou32(self->field_0x34);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x4C =
-        f32tou32(self->field_0x34);
-    ((CScnEnvLgtCtrlLgtSink*)self->field_0x28)->field_0x50 =
-        f32tou32(self->field_0x34);
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x40 = f32tou32(f2);
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x44 = f32tou32(f2);
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x48 =
+        f32tou32(this->field_0x34);
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x4C =
+        f32tou32(this->field_0x34);
+    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x50 =
+        f32tou32(this->field_0x34);
 }
 
 // scnLgtUpdateSceneLights (us-804c644c): per-frame scene light update. Refreshes the
 // fog manager / camera when flagged, runs the BE398 flash-request pipeline,
 // then walks the light-item ring accumulating two virtual-call results and
 // pushes the timeout word into the fog manager.
-void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
+void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     // Declaration order pins MWCC's nonvolatile coloring: retail keeps flag
     // in r31, hitA r30, hitB r29 and the ring cursor r27.
     int flag;
     u32 hitA;
     u32 hitB;
     CScnEnvLgtCtrlListNode* node;
-    if (self->flags & 0x100) {
-        FogManSetValue08(self->mOwner->mFogMan, 2);
+    if (this->flags & 0x100) {
+        FogManSetValue08(this->mOwner->mFogMan, 2);
     }
-    if (self->flags & 0x8) {
+    if (this->flags & 0x8) {
         CScnCameraMan* cam =
-            self->mOwner->mCamWork;
+            this->mOwner->mCamWork;
         cam->findItem(cam->mCamId);
     }
     flag = 0;
-    if (self->flags & 0x80) {
-        CScnVirtualLight* mgr = self->mOwner->mVirtualLight;
+    if (this->flags & 0x80) {
+        CScnVirtualLight* mgr = this->mOwner->mVirtualLight;
         if (mgr->enabled != 0) {
             ml::CVec3 v;
             ml::CVec3 base;
@@ -679,75 +674,75 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
             if (ScnRes_VertRayForward_E398(&req, 0x6a01, 0, 0, kLgtRayBias, kLgtBlendZero)) {
                 if (ScnRes_HasHighFlagEntry_E5AC()) {
                     flag = 1;
-                    if (self->flags & 4) {
-                        self->field_0x40 = 0;
+                    if (this->flags & 4) {
+                        this->field_0x40 = 0;
                     } else {
-                        u32 t = self->field_0x40;
-                        self->field_0x40 = t + 1;
+                        u32 t = this->field_0x40;
+                        this->field_0x40 = t + 1;
                         if (t <= 5) flag = 0;
                     }
                 } else {
                     flag = 0;
-                    if (self->flags & 4) {
-                        u32 t = self->field_0x40;
-                        self->field_0x40 = t + 1;
+                    if (this->flags & 4) {
+                        u32 t = this->field_0x40;
+                        this->field_0x40 = t + 1;
                         if (t <= 5) flag = 1;
                     } else {
-                        self->field_0x40 = 0;
+                        this->field_0x40 = 0;
                     }
                 }
-            } else if (self->flags & 4) {
+            } else if (this->flags & 4) {
                 flag = 1;
             }
             if (ScnRes_HasFlaggedEntry_E5A0(0x20)) {
-                self->flags |= 0x200;
+                this->flags |= 0x200;
             } else {
-                self->flags &= ~0x200;
+                this->flags &= ~0x200;
             }
             if (flag != 0) {
-                self->flags |= 4;
+                this->flags |= 4;
             } else {
-                self->flags &= ~4;
+                this->flags &= ~4;
             }
         } else {
-            self->flags &= ~4;
+            this->flags &= ~4;
         }
     }
     // Ring walk: the enable bit feeds three virtual dispatches whose results
-    // fold into two sticky flags (retail re-reads the sentinel from self each
+    // fold into two sticky flags (retail re-reads the sentinel from this each
     // iteration).
-    flag = (int)((self->flags >> 2) & 1);
+    flag = (int)((this->flags >> 2) & 1);
     hitA = 0;
     hitB = 0;
-    self->mOwner->mVirtualLight->blendStep(flag);
+    this->mOwner->mVirtualLight->blendStep(flag);
     u32 timeout = 0;
-    node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
+    node = this->base.mStartNodePtr->mNext;
+    while (node != this->base.mStartNodePtr) {
         if (!node->mItem->scnLgtIsStepping()) {
             node = node->mNext;
             continue;
         }
-        hitA = (hitA | (u32)node->mItem->scnLgtBindType1Entry((CScnEnvLgtCtrlLgtTarget*)self->field_0x28, flag)) != 0;
-        hitB = (hitB | (u32)node->mItem->scnLgtBindType2Entry((CScnEnvLgtCtrlLgtTarget*)self->field_0x2C, flag)) != 0;
+        hitA = (hitA | (u32)node->mItem->scnLgtBindType1Entry((CScnEnvLgtCtrlLgtTarget*)this->field_0x28, flag)) != 0;
+        hitB = (hitB | (u32)node->mItem->scnLgtBindType2Entry((CScnEnvLgtCtrlLgtTarget*)this->field_0x2C, flag)) != 0;
         node->mItem->scnLgtGetFogCount(&timeout, flag);
         node = node->mNext;
     }
     if (flag == 0) {
         timeout = 0;
     }
-    if (self->flags & 0x400) {
+    if (this->flags & 0x400) {
         timeout = 0x1e;
     }
-    self->mOwner->mFogMan->field_0x24 = timeout;
+    this->mOwner->mFogMan->field_0x24 = timeout;
     if (hitB == 0) {
-        self->field_0x2C->mFlags &= ~2;
+        this->field_0x2C->mFlags &= ~2;
     }
-    if (hitA == 0 && (self->flags & 0x80)) {
-        scnLgtPushSlotBlend(self, flag);
+    if (hitA == 0 && (this->flags & 0x80)) {
+        this->scnLgtPushSlotBlend(flag);
         hitA = 1;
     }
     if (hitA == 0) {
-        self->field_0x28->mFlags &= ~2;
+        this->field_0x28->mFlags &= ~2;
     }
 }
 
@@ -755,11 +750,11 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
 // scene's camera-work blob (CScn+0x68) and walk the light-object ring;
 // every active item (vtable 0x64) receives the camera data at +0x10c of
 // the camera item through vtable slot 0x10.
-void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
-    CScnCameraMan* cam = self->mOwner->mCamWork;
+void CScnEnvLgtCtrlResList::scnLgtBindCamera() {
+    CScnCameraMan* cam = this->mOwner->mCamWork;
     CScnCameraItem* camView = cam->findItem(cam->mCamId);
-    CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-    while (node != self->base.mStartNodePtr) {
+    CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+    while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             node->mItem->scnLgtBlendCurveSlots((const CScnEnvLgtCtrlLgtVec3*)&camView->mPos);
         }
@@ -774,8 +769,8 @@ void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
 // pointers are re-read from self per statement (retail reloads 0x30(r3) /
 // 0x28(r26) / 0x2C(r26) between store groups), and the small int constants
 // stay live in nonvolatiles across both waves (retail r27..r31).
-void scnLgtResetLightState(CScnEnvLgtCtrlResList* self) {
-    if (!(self->flags & 0x8)) {
+void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
+    if (!(this->flags & 0x8)) {
         return;
     }
     // Non-const so MWCC keeps each in a dedicated nonvolatile (retail
@@ -787,67 +782,67 @@ void scnLgtResetLightState(CScnEnvLgtCtrlResList* self) {
     u32 zero = 0;
 
     // Wave A: reset the +0x30 control blob (float-bit quads, then scalars).
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x00[0] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[0] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x00[1] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[1] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x00[2] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[2] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x00[3] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[3] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x68[0] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[0] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x68[1] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[1] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x68[2] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[2] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x68[3] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[3] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x78[0] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[0] =
         f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x78[1] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[1] =
         f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x78[2] =
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[2] =
         f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x64 &= ~4;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x20 = one;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x24 = kLgtTwo;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x21 = 3;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x10 = maskF;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x11 = valEB;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x34 = one;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x38 = four;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x3C = one;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x40 = zero;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x84[0] = one;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x84[1] = four;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x84[2] = one;
-    ((CScnEnvLgtCtrlParamInit*)self->field_0x30)->field_0x84[3] = zero;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x64 &= ~4;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x20 = one;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x24 = kLgtTwo;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x21 = 3;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x10 = maskF;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x11 = valEB;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x34 = one;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x38 = four;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x3C = one;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x40 = zero;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[0] = one;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[1] = four;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[2] = one;
+    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[3] = zero;
 
     // Wave B: defaults for the bit-array float septet and the +0x2C object.
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x5C = one;
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x60 = four;
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x64 = one;
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x68 = zero;
-    func_80498D98((CScnEnvLgtCtrlBits28*)self->field_0x28);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x58 = four;
-    Blend_SetFlag2((u8*)((CScnEnvLgtCtrlBits28*)self->field_0x28), 1);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[0] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x5C = one;
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x60 = four;
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x64 = one;
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x68 = zero;
+    func_80498D98((CScnEnvLgtCtrlBits28*)this->field_0x28);
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x58 = four;
+    Blend_SetFlag2((u8*)((CScnEnvLgtCtrlBits28*)this->field_0x28), 1);
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[0] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[1] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[1] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[2] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[2] =
         f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[3] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[3] =
         f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[4] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[4] =
         f32tou32b(kLgtBlendWeightLo);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[5] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[5] =
         f32tou32b(kLgtBlendWeightLo);
-    ((CScnEnvLgtCtrlBits28*)self->field_0x28)->field_0x38[6] =
+    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[6] =
         f32tou32b(kLgtBlendWeightLo);
 
-    CScnEnvLgtCtrlBits2C* obj2 = (CScnEnvLgtCtrlBits2C*)self->field_0x2C;
+    CScnEnvLgtCtrlBits2C* obj2 = (CScnEnvLgtCtrlBits2C*)this->field_0x2C;
     obj2->field_0x34 = one;
     obj2->field_0x38 = four;
     obj2->field_0x3C = one;

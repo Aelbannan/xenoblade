@@ -219,8 +219,8 @@ int selectTgt(VMThread* pThread) {
         ocObj = (cf::CfObject*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
     if (ocObj != 0) {
-        CArtsSelectContainer* mgr = (CArtsSelectContainer*)ArtsSelect_GetContainer();
-        cf::CfObject* slot = (cf::CfObject*)ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
+        CArtsSelectContainer* mgr = ArtsSelect_GetContainer();
+        cf::CfObject* slot = ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
         if (slot != 0) {
             Selector_GetInstance()->updateFilter((unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
         }
@@ -344,7 +344,7 @@ int breakVision(VMThread* pThread) {
         vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    cf::CVisionSub* visionList = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
+    cf::CVisionSub* visionList = bm->CBattleMan_FetchVisionObj();
     if (visionList != 0) {
         cf::CfObject* actor = findObjectById(visionList->field_00);
         cf::CfObjectActor* voiceAction = MapFx_ResolveOwner(actor);

@@ -188,10 +188,10 @@ bool Scn_ReleaseItem(CScnItem* item) {
     if (item == 0) {
         return 1;
     }
-    return CScnItemPool_unlinkAndReleaseItem(item->mParent->mItemPool, item);
+    return item->mParent->mItemPool->unlinkAndReleaseItem(item);
 }
-void CScn::releaseItem(u32 key) {
-    CScnItemPool_releaseItemByKey(mItemPool, key);
+void CScn::releaseItem(IEffectAct* act) {
+    mItemPool->releaseItemByKey(act);
 }
 CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable) {
     return simFwdAnimSetup102(this, data, param, enable, 0);
@@ -474,7 +474,7 @@ void CScn::Term() {
 void CScn::Move() {
     if (unk_3E4 == 0 && unk_3E7 == 0) {
         mFrame84->update();
-        scnLgtStepLightItems(mLgtCtrl);
+        mLgtCtrl->scnLgtStepLightItems();
         mItemPool->update();
         mFilterMan->update();
         mFadeMan->update();

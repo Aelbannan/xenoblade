@@ -112,29 +112,7 @@ public:
     u32 field_0x4;
 };
 
-// Scene item pool. CScn::initSubsystems constructs it by placement new; the
-// out-of-line methods live in CScnItemPool.cpp.
-class CScnItemPool : public IWorkEvent, public CDeviceVICb {
-public:
-    CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C, u32 cnt6C, u32 cnt8C);
-    virtual ~CScnItemPool();
-    virtual void viAfterDrawDone();
-    void updateItemD0();
-    void update();
-    void cleanupACList();
-    CScn* mScene;
-    reslist<CScnItem*> mList0C;
-    reslist<CScnItem*> mList2C;
-    reslist<CScnItem*> mList4C;
-    reslist<CScnItem*> mList6C;
-    reslist<CScnItem*> mList8C;
-    reslist<CScnItem*> mListAC;
-    u8* mFlagsCC;
-    CScnItem* mSlotsD0;
-    u8* mFlagsD4;
-    CScnItemBig* mSlotsD8;
-    u16 mSubCountDC;
-};
+#include "monolib/scn/CScnItemPool.hpp"
 
 struct CScnVirtualLightNode {
     CScnVirtualLightNode* mNext;
@@ -223,4 +201,3 @@ public:
 CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, UNKTYPE* param);
 
 struct CScnEnvLgtCtrlResList;
-u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self);

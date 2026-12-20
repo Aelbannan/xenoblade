@@ -82,9 +82,6 @@ struct CGXCacheScissorArea {
 
 // Unmangled monolib callees (retail C-linkage names).
 void Scn_SetCurrentScene(CScn* scene);
-void scnLgtBindCamera(CScnEnvLgtCtrlResList* ctrl);
-void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* ctrl);
-extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 // (CamMan_RefreshCurrentCamera is the CScnCameraMan member refreshCurrentCamera)
 void LightManInvokeLightV3(CScnLightMan* man);
 bool FogManIsFogEnabled(CScnFogMan* self);
@@ -102,8 +99,6 @@ class CScnBloomView;
 class CScnItemModel;
 int simSyncBuf824Flags(CScnItemModel* self, u32 param);
 
-// Kind-1 sub-pool list returned by the scene-item-pool accessor.
-extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 int MaruShadowSetupTexturePipe(CScn* scene);
 
 // _reslist_node/_reslist_base view of the pool's kind-1 draw list

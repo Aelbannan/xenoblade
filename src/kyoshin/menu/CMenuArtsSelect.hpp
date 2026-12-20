@@ -56,6 +56,18 @@ struct ArtsModeIds {
 extern const ArtsModeIds artsSelectNameIds;
 extern const ArtsModeIds artsSelectGaugeIds;
 
+// name-guess: 0x804FD0D0 is the contiguous posX/posY/scale table read by Init,
+// func_80104454 and updateSlotStates; 0x804FD11C/128/138/148 are the adjacent
+// mode, enum-id and texture-id tables read by the same UI code.
+struct ArtsSelectTutorialLayout {
+    s16 posX[10];
+    s16 posY[10];
+    f32 scale[9];
+};
+extern const ArtsSelectTutorialLayout artsSelectTutorialLayout;
+extern const s16 artsSelectModeTable[6];
+extern const u32 artsSelectEnumIds[4];
+
 namespace cf { class CfObjectModel; }
 
 // Arts-select battle menu. Retail vtable lbl_eu_8052C084 / RTTI base list
@@ -158,10 +170,8 @@ public:
     u8 unk348; // 0x348 - party-target latch
 };
 
-extern "C" {
 extern CMenuArtsSelect* lbl_eu_80663F20;
 extern UnkArtsSelectRef* lbl_eu_80663F24;
-}
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

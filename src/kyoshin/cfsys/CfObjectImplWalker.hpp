@@ -391,7 +391,6 @@ void MenuUpdate_SignalGlobalField64(void);
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
 
-void simSetLeafAnimTag(void* obj, u32 flags);
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
 

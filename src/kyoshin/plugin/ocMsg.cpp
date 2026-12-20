@@ -64,7 +64,7 @@ s32 OcMsgRingReset(void*, OcMsgRingHdr* list) {
 // type = 2 while the ring holds fewer than 10 messages, else 1.
 int OcMsgRingProbeOverflow(VMThread* pThread, OcMsgRingHdr* target) {
     VMArg args;
-    *(u8*)&args.type = 1 + ((int)target->count < 10 ? 1 : 0);
+    *(&args.type) = 1 + ((int)target->count < 10 ? 1 : 0);
     vmRetValSet(pThread, &args);
     return 1;
 }
@@ -75,7 +75,7 @@ int OcMsgRingProbeOverflow(VMThread* pThread, OcMsgRingHdr* target) {
 int OcMsgRingProbeIsPow2(VMThread* pThread, OcMsgRingHdr* target) {
     int count = (int)target->count;
     VMArg args;
-    *(u8*)&args.type = 1 + ((u32)((-count) & ~count) >> 31);
+    *(&args.type) = 1 + ((u32)((-count) & ~count) >> 31);
     vmRetValSet(pThread, &args);
     return 1;
 }

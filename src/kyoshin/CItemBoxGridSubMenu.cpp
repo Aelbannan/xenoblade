@@ -60,7 +60,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     nw4r::lyt::Pane* collPane = mLayout->GetRootPane()->FindPaneByName("nul_coll", true);
     collPane->SetVisible(false);
 
-    char* str = (char*)BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    char* str = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, 0);
 
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
@@ -197,17 +197,17 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 
     switch (arg) {
     case 10:
-        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", 'A'), 0);
-        SetLayoutSelfText(mTxtBoxB, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), 0);
+        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
         break;
     case 13:
-        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", '@'), 0);
-        SetLayoutSelfText(mTxtBoxB, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", '@'), 0);
+        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
         break;
     default:
-        SetLayoutSelfText(mTxtBoxA, (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         break;
     }
 

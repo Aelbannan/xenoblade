@@ -98,3 +98,7 @@ void CCharVoiceMan_EnqueueDownedActorVoice(cf::CfObjectActor* actor);
 void CCharVoiceMan_EnqueueArtsVoice(cf::CfObjectActor* actor, s32 artsSlot);
 void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor);
 int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag);
+void CCharVoiceMan_CreateSingleton();
+void CCharVoiceMan_DestroySingleton();
+void CCharVoiceMan_ClearFieldFlag();
+void CCharVoiceMan_Tick();

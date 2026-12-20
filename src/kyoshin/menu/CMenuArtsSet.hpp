@@ -582,7 +582,7 @@ void CMenuArtsSet_beginOpen(CArtsList* self);
 // Arts-slot re-arm ctor (CtrlObjectParam.cpp; plain-C retail symbol).
 extern "C" void __ct__8009F8B8(void* self);
 // Actor-param refresh + player resolution tail of artsClaimSlot.
-extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 
 // Player object returned by getCfObjectPc in artsClaimSlot's tail: the u16
 // player id at +0x3F28 must equal the sub-object's 0x26 character id, then
@@ -683,13 +683,13 @@ u16 artsGetRowPct(SArts322BC* self, int key);
 void ArtsTable_bumpUsage(SArts322BC* self, int key);
 void ArtsTableCursor_refresh(SArts327B0* self);
 void artsRenderRow(SArts327B0* self);
-extern "C" int CMenuArtsSet_isListBusy(CArtsList* self);
-extern "C" int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
-extern "C" int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
+int CMenuArtsSet_isListBusy(CArtsList* self);
+int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
+int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
 u32 CMenuArtsSet_getHelpMode(CArtsList* self);
 
 // Locked-entry refresh driven by artsDriveMenu when the 0x168 mode is 4.
-extern "C" void CMenuArtsSet_confirmLockedArt(CArtsList* self);
+void CMenuArtsSet_confirmLockedArt(CArtsList* self);
 // CSysWin active/advance helpers (defined in CSysWin.cpp; C symbols).
 // CSysWin draw (defined in CSysWin.cpp; C-linkage retail name).
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
@@ -702,20 +702,20 @@ void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
 // consumes it (CMenuArtsSet_completeLayoutIn). Declared here rather than including
 // CMenuPlayAward.hpp (same signature-clash reason as that header documents).
 // Scroll-bar teardown (CMenuArtsSet_teardown).
-extern "C" void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
-extern "C" void ArtsLayout_runTwinLayoutIn(SArts31648* self);
+void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
+void ArtsLayout_runTwinLayoutIn(SArts31648* self);
 void ArtsTableLayout_runLayoutIn(SArts3150C* self);
 void ArtsTableLayout_runTwinLayoutIn(SArts31648* self);
-extern "C" void ArtsLayout_runLayoutOut(SArts31480* self);
-extern "C" void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
-extern "C" void ArtsTableLayout_advancePhases(SArts306F0* obj148);
-extern "C" void CMenuArtsSet_completeLayoutIn(CArtsList* self);
-extern "C" void CMenuArtsSet_resetSubList(CArtsList* self);
+void ArtsLayout_runLayoutOut(SArts31480* self);
+void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
+void ArtsTableLayout_advancePhases(SArts306F0* obj148);
+void CMenuArtsSet_completeLayoutIn(CArtsList* self);
+void CMenuArtsSet_resetSubList(CArtsList* self);
 // Arts-table row-check (defined in this TU): returns 1 when the row for key
 // (-1 = current cursor row) has state byte 4 with a clear +8 flag, or state
 // byte 7 with a clear +9 flag.
-extern "C" int ArtsTable_isRowSelectable(SArts322BC* self, int key);
-extern "C" void CMenuArtsSet_completeLayoutOut(CArtsList* self);
+int ArtsTable_isRowSelectable(SArts322BC* self, int key);
+void CMenuArtsSet_completeLayoutOut(CArtsList* self);
 void CMenuArtsSet_enterInteract(CArtsList* self);
 void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
 void CMenuArtsSet_returnFromInfo(CArtsList* self);
@@ -729,11 +729,11 @@ void ArtsLayoutPair_release(SArts2FDF4* self);
 void ArtsTableLayout_release(SArts3066C* self);
 
 // CMenuArtsSet state-machine / teardown / driver entry points (defined in
-// this TU; C linkage matches the retail unmangled symbols).
-extern "C" void ArtsCharList_build(SArtsSub8022FA58* self);
+// code_80231950.cpp).
+void ArtsCharList_build(SArtsSub8022FA58* self);
 void ArtsTable_pageUp(SArts322BC* self);
-extern "C" void CMenuArtsSet_teardown(CArtsList* self);
-extern "C" void ArtsLayout_runLayoutIn(SArts3150C* self);
+void CMenuArtsSet_teardown(CArtsList* self);
+void ArtsLayout_runLayoutIn(SArts3150C* self);
 
 // code_80135FDC helpers (retail C symbols; local decls because
 // code_80135FDC.hpp cannot be co-included - BdatTouchStringCell signature clash).
@@ -804,24 +804,22 @@ extern "C" int sprintf(char*, const char*, ...);
 // ---------------------------------------------------------------------------
 // Party-change notice gate (CUICfManager.cpp).
 u32 MenuTutorialIsCreated();
-// Same-TU dispatch helpers (definitions below; C linkage binds the calls to
-// the retail unmangled symbols).
-extern "C" int CMenuArtsSet_isBusy(CArtsList* self);
+// Dispatch helpers (defined in code_80231950.cpp).
+int CMenuArtsSet_isBusy(CArtsList* self);
 void CMenuArtsSet_armSysWin(CArtsList* self);
-extern "C" void CMenuArtsSet_selectPrevChar(CArtsList* self);
-extern "C" void artsStepAhead(CArtsList* self);
-extern "C" void artsDriveMenu(CArtsList* self);
-extern "C" void CMenuArtsSet_advanceIdle(CArtsList* self);
-extern "C" void CMenuArtsSet_beginClose(CArtsList* self);
-extern "C" void CMenuArtsSet_cursorUp(CArtsList* self);
-extern "C" void CMenuArtsSet_cursorDown(CArtsList* self);
-extern "C" void CMenuArtsSet_slotCursorUp(CArtsList* self);
-extern "C" void CMenuArtsSet_slotCursorDown(CArtsList* self);
-extern "C" void CMenuArtsSet_confirmSelect(CArtsList* self);
-extern "C" int CMenuArtsSet_isWindowBusy(CArtsList* self);
+void CMenuArtsSet_selectPrevChar(CArtsList* self);
+void artsStepAhead(CArtsList* self);
+void artsDriveMenu(CArtsList* self);
+void CMenuArtsSet_advanceIdle(CArtsList* self);
+void CMenuArtsSet_beginClose(CArtsList* self);
+void CMenuArtsSet_cursorUp(CArtsList* self);
+void CMenuArtsSet_cursorDown(CArtsList* self);
+void CMenuArtsSet_slotCursorUp(CArtsList* self);
+void CMenuArtsSet_slotCursorDown(CArtsList* self);
+void CMenuArtsSet_confirmSelect(CArtsList* self);
+int CMenuArtsSet_isWindowBusy(CArtsList* self);
 // Scene/fade helpers (imports).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
+#include "kyoshin/CArtsInfo.hpp" // ArtsInfo_SetReadyFlag
 // Title/help bar close + mode-set (CTitleAHelp.cpp; free C symbols - the
 // member declarations in CTitleAHelp.hpp mangle differently).
 // Member thunks called through their retail unmangled free-symbol forms by

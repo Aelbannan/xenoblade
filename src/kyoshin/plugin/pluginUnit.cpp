@@ -3,6 +3,7 @@
 // These are called from script via the function table registered in
 // pluginUnitRegist.
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include <math.h>
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
@@ -24,10 +25,6 @@ extern "C" {
     void* Bdat_GetTable_AA34();
     // (getBdatStringColumnValue is declared by object/CBattleState.hpp.)
 
-    // Actor param helpers (C-linkage in retail). Typed as cf::CfObjectActor*
-    // to satisfy the no_void_ptr lint rule while keeping C linkage.
-    cf::CfObjectActor* findObjB28ById(int);
-    cf::CfObjectActor* findObjB48ById(int);
 }
 int learnArts(VMThread* pThread);
 int clearPcBtlState(VMThread* pThread);

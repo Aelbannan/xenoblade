@@ -191,7 +191,6 @@ int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 // CfCamFollow::updateCamHeading (flat retail names).
 namespace cf { class CfObjectSelectorData; }
 extern "C" {
-int testResInfoFlag(unsigned int mask);
 // cfCam_getInt90E4 -> cf::CfObjectSelectorData::getPrimaryResult
 float dotVec3f(const f32* a, const f32* b); // vec dot product
 float cfCam_mulSda2Const(float x);

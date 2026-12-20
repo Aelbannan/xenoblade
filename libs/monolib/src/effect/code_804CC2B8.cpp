@@ -809,7 +809,7 @@ void EffFxInitStructLinks(EffectStruct* effectStruct) {
 extern "C" void __dt__804CC2E4(EffectStruct* scene) {
     void* saved = scene->field_0x32c;
     if (saved != 0) {
-        (*(CScn**)((u8*)scene->field_0x08 + 0x10))->releaseItem((u32)saved);
+        (*(CScn**)((u8*)scene->field_0x08 + 0x10))->releaseItem((IEffectAct*)saved);
         scene->field_0x32c = 0;
     }
     if (scene->field_0x328) {
@@ -957,7 +957,7 @@ void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
     SceneSubObj* sub = this->field_0x0c;
     u8* pf = (u8*)sub->field_0xf8;
     u32 c = pf ? (u32)(pf - 8) : 0;
-    u32 b = pf ? *(u8*)(pf - 0x10) : 0;
+    u32 b = pf ? *(pf - 0x10) : 0;
     lytBindSetupForPane(&this->field_0xdc, this->field_0x08, b, c, 0);
     this->field_0xb8 = ml::CVec3::zero;
     this->field_0x06 = (u16)(this->field_0x06 | 0x800);
@@ -1084,7 +1084,7 @@ void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     // Third tone block (node+0x2e8..0x30f).
     if (EffResParam((u8*)node->field_0x0c->field_0x114, -0x18, 0) == 0) {
         if (!clamped && node->field_0x2ec.isActive()) {
-            SchedAnim_AdvanceColor10(&node->field_0x2e8, (void*)node->field_0x0c->field_0x114,
+            SchedAnim_AdvanceColor10(&node->field_0x2e8, node->field_0x0c->field_0x114,
                                      (MatFlags*)node->field_0x08, val);
         }
     } else {
@@ -1326,7 +1326,7 @@ void EffectScene::EffFxTestSegmentRegionA(const Vec* p2, const Vec* p3) {
     u32* sub = (u32*)this->field_0x0c;
     u8* fo = (u8*)(sub[0x3b]);
     if (fo == 0) return;
-    s32 v = (fo != 0) ? *(u8*)(fo - 0xa) : 0;
+    s32 v = (fo != 0) ? *(fo - 0xa) : 0;
     if (v == 0) return;
     // Volatile stores pin the constant float load ahead of the flag update
     // (retail order: lhz, lfs, rlwinm, sth, stfs); clears 0x4000.
@@ -1340,7 +1340,7 @@ void EffectScene::EffFxTestSegmentRegionB(const Vec* p2, const Vec* p3) {
     if (EffFxIsAimClass(sub)) return;
     u8* fo = (u8*)sub->field_0xf8;
     if (fo == 0) return;
-    u8 b = fo ? *(u8*)(fo - 0xd) : 0;
+    u8 b = fo ? *(fo - 0xd) : 0;
     if (!b) return;
     Vec res;
     Vec out;
@@ -1587,7 +1587,7 @@ void EffectScene::EffFxComputeInheritDir(Vec* out, u32 type) {
     MatFlags* mat = (MatFlags*)this->field_0x08;
     if (((SubObjFlags*)&mat->field_0x00)->b10) {
         u32* m = (u32*)((SceneSubObj*)this->field_0x0c)->field_0xe4;
-        s32 b = m ? *(u8*)((u8*)m - 0xe) : 0;
+        s32 b = m ? *((u8*)m - 0xe) : 0;
         if (b != 0xb) {
             out->x *= mat->field_0x34;
             out->y *= mat->field_0x38;

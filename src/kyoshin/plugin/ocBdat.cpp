@@ -218,7 +218,7 @@ u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
         *(u16*)&val = *(u16*)data;
         break;
     case 2:
-        *(u32*)&val = *(u32*)data;
+        *(&val) = *(u32*)data;
         break;
     case 3:
         *(u8*)&val = *(u8*)data;
@@ -227,14 +227,14 @@ u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
         *(s16*)&val = *(s16*)data;
         break;
     case 5:
-        *(u32*)&val = *(u32*)data;
+        *(&val) = *(u32*)data;
         break;
     case 6:
-        *(u32*)&val = reinterpret_cast<uintptr_t>(bdat) + *static_cast<u32*>(data);
+        *(&val) = reinterpret_cast<uintptr_t>(bdat) + *static_cast<u32*>(data);
         break;
     case 7:
     case 8:
-        *(u32*)&val = *(u32*)data;
+        *(&val) = *(u32*)data;
         break;
     }
     return val;
@@ -556,7 +556,7 @@ void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
     case 0:
         break;
     case 1:
-        local = *reinterpret_cast<u8*>(dataArg);
+        local = *dataArg;
         break;
     case 2:
         local = *reinterpret_cast<u16*>(dataArg);

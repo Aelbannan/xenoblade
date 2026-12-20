@@ -108,7 +108,7 @@ void CMenuQstCnt::Init() {
     BdatTouchStringCell("MNU_quest", "name", 12);
     LayoutSetTextBoxFmtValue(mLayout, "txt_num", "", 0);
 
-    char* text = (char*)BdatTouchStringCell("MNU_quest", "name", 11);
+    char* text = BdatTouchStringCell("MNU_quest", "name", 11);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, 0);
 
     // Start the open animation from frame 0 and tick it once.
@@ -348,9 +348,9 @@ void CMenuQstCnt::RefreshDisplay() {
     }
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_en", s, 0);
     if (this->mSelEntry.f6 == 0) {
-        s = (char*)BdatTouchStringCell("MNU_quest", "name", 12);
+        s = BdatTouchStringCell("MNU_quest", "name", 12);
     } else {
-        s = (char*)BdatTouchStringCell("MNU_quest", "name", 13);
+        s = BdatTouchStringCell("MNU_quest", "name", 13);
     }
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_num", s, 0);
     setLayoutTextBoxNumber(this->mLayout, "txt_value00", this->mSelEntry.f4);

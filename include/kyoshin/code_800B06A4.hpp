@@ -593,7 +593,6 @@ struct Func4CA0Sub {
     u32 field_4EC;                   // bit 18 tested ((v >> 18) & 1)
 };
 
-extern "C" void* findObjB28ById(s32 id);
 namespace cf { class CfObjectEne; }
 // The parts-change work slot of an enemy's spawn id (field_0x45c0).
 extern "C" void* lookupCA0By45C0(cf::CfObjectEne* ene);
@@ -610,13 +609,6 @@ struct B8B94Obj {
 //   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
 //   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
 class UnkClass_800B0AD8;
-cf::CfObject* firstReslistB28();      // head of the B28 object list
-cf::CfObject* firstReslistB48();      // head of the B48 object list
-cf::CfObject* firstReslistB68();
-cf::CfObject* firstReslistB88();
-cf::CfObject* firstReslistBE8();
-cf::CfObject* firstReslistBC8();
-cf::CfObject* firstReslistC08();
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
 // The two retail base destructors below are out-of-line symbols, and their
@@ -901,8 +893,6 @@ void pushWordToBuf(SpeedIdBuffer* buf, const u32* val);
 // function word through the argument pointer (lwz r12,0(rN); bctrl), and the
 // plain-pointer driver qsortEntries passes its parameter's home slot.
 void qsortEntriesIndirect(void** first, void** last, SortEntryCompare& cmp);
-extern "C" void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
-extern "C" void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
 s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr);
 
 // Pivot-jitter statics rotated by the sort drivers (retail .data).
@@ -925,7 +915,6 @@ extern u32 gmPauseFlags;
 // CfGameManager imports (retail mangled names).
 // Imports used by func_800B7AF0.
 extern "C" void func_800ABB9C(void* out, void* item);
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 extern "C" int func_800AC470(void* item);
 extern "C" void func_800AC460(void* item, int flag);
 extern "C" void func_8013DCAC(u32 a, u32 b);
@@ -1304,24 +1293,9 @@ u16 CfObjectMove_getSubB0FieldC(void* obj);
 
 // Circular object-list accessors (defined in this unit's retail span).
 cf::CfObject* resetMgrReslist();
-extern "C" cf::CfObject* insertReslistB88(void* obj);
-// Object-list successors: each returns the entry after obj in its list (flat
-// retail names; the gm list walk is gmInsertObject).
-extern "C" {
-cf::CfObject* nextReslistB28(cf::CfObject* obj);
-cf::CfObject* nextReslistB48(cf::CfObject* obj);
-cf::CfObject* insertReslistB68(cf::CfObject* obj);
-cf::CfObject* nextReslistBE8(cf::CfObject* obj);
-cf::CfObject* insertReslistBA8(cf::CfObject* obj);
-cf::CfObject* insertReslistBC8(cf::CfObject* obj);
-cf::CfObject* insertReslistC08(cf::CfObject* obj);
-}
 void gflagNandMask(int mask);
 void factoryEventNopA(UnkClass_805764CC* mgr);
 void factoryEventNopB(UnkClass_805764CC* mgr);
-void gmCallInit1120();
-void gmCallNopA();
-void gmCallNopB();
 void gmCallInit1954();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
@@ -1330,10 +1304,8 @@ unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
 cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void resetSubManagers(UnkClass_805764CC* mgr);
-extern "C" void poolInsertThunk(void* obj, void* arg);
 void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
 void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
-void setMgrFixStrName(const char* name);
 void gflagClearMask(int mask);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
@@ -1354,17 +1326,16 @@ int getObjField620(void* list);
 unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
-void allocNodePool(UnkClass_805764CC* mgr, unsigned long handle, s32 count);
+void allocNodePool(reslist<cf::CfObject*>* list, unsigned long handle, s32 count);
 void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);
 void allocEventPool(void* obj, unsigned long handle, unsigned long count);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 arg1,
                                 const CfSpawnRecord* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
-extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);
+void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
-extern "C" void tickPadSubobjects(UnkClass_805764CC* mgr);
 void notifyObjCA0D48(UnkClass_805764CC* mgr);
 void notifyObjCA0810(UnkClass_805764CC* mgr);
 void tickMineSubobject(UnkClass_805764CC* mgr);
@@ -1372,7 +1343,6 @@ void notifyObjCFCccc(UnkClass_805764CC* mgr);
 void releasePadObjects(UnkClass_805764CC* mgr);
 extern "C" void runMgrTeardownSeq(UnkClass_805764CC* mgr);
 void runMgrTeardownSeq(UnkClass_805764CC* mgr);
-void bindPadSubobjects(u32 enable);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
@@ -1551,7 +1521,6 @@ void setObj6Cbit0(void* target);
 void orObj6Cmask(void* obj, u32 mask);
 int testObj6Cmask(void* obj, u32 flag);
 extern "C" u32 func_800A8C84();
-void CfRes_callFunc_68110(u32 value);
 void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.
@@ -2036,10 +2005,8 @@ int testObj64bit16(void* obj);
 int testObj68mask(void* obj, u32 mask);
 extern "C" void func_8004CB80(void* dst, void* a, void* b);
 void refreshCamItems(void* owner);
-void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
 extern "C" void func_8004CF00();
-cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
 extern "C" void func_800B9C14(void* obj);
 extern "C" void func_80068358(void* obj);
@@ -2240,4 +2207,14 @@ int testObj64bit26(void* obj);
 // Game heap handle query (defined in CfRes.cpp).
 u32 CfRes_getHeapHandle();
 
+// Manager list / pool helpers (this unit).
+void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
+void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf::CfObject*>* list, SpeedSortBuffer* listSrc, float speed);
+void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
+void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
+void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list);
+void tickPadSubobjects(UnkClass_805764CC* mgr);
+void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj);
+namespace cf { class CfObjectTbox; }
+void setObjField720(cf::CfObjectTbox* obj, u32 val);
 #endif

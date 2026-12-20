@@ -16,6 +16,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 #include "kyoshin/cfsys/CfObjectImplWalker.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
@@ -1426,7 +1427,7 @@ void cf::CfObjectImplWalker::finishLeave() {
         // Abort the leave: detach the battle sub-object and clear the binding.
         mField39C = 0;
         if (obj != nullptr && obj->subObject != nullptr)
-            simSetLeafAnimTag(obj->subObject, 0);
+            simSetLeafAnimTag((CScnItemModel*)obj->subObject, nullptr);
         gmGameFlags &= ~0x200000;
         ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->battleObjectHandle = nullptr;
     } else {

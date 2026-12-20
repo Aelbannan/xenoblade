@@ -593,8 +593,8 @@ void CMenuPTState::Init() {
     d->v40b1 = s->v40b1;
     // 13-record 8-byte pair walk (retail lwzu/stwu mtctr/bdnz loop) plus the
     // trailing word copied after the loop.
-    u32* sp13 = (u32*)&s->pairs13[0].lo - 1;
-    u32* dp13 = (u32*)&d->pairs13[0].lo - 1;
+    u32* sp13 = (&s->pairs13[0].lo) - 1;
+    u32* dp13 = (&d->pairs13[0].lo) - 1;
     for (int n = 13; n != 0; n--) {
         u32 lo = *(sp13 + 1);
         u32 hi = *(sp13 + 2);
@@ -902,7 +902,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
     // Biased one element back so the accesses fuse into lwzu/stwu forms
     // (retail mtctr/bdnz walk shape, base 0xF4, count 16).
     u32* sA1 = (u32*)&src->arr1[0].lo - 1;
-    u32* dA1 = (u32*)&dst->arr1[0].lo - 1;
+    u32* dA1 = (&dst->arr1[0].lo) - 1;
     for (int n = 16; n != 0; n--) {
         u32 lo = *(sA1 + 1);
         u32 hi = *(sA1 + 2);
@@ -954,7 +954,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
 
     // Same biased walk shape (retail base 0x224, count 18).
     u32* sA2 = (u32*)&src->arr2[0].lo - 1;
-    u32* dA2 = (u32*)&dst->arr2[0].lo - 1;
+    u32* dA2 = (&dst->arr2[0].lo) - 1;
     for (int n = 18; n != 0; n--) {
         u32 lo = *(sA2 + 1);
         u32 hi = *(sA2 + 2);
@@ -974,7 +974,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
 
     // Retail-misaligned run: biased base 0x2E5, count 16.
     u32* sA3 = (u32*)&src->arr3.items[0].lo - 1;
-    u32* dA3 = (u32*)&dst->arr3.items[0].lo - 1;
+    u32* dA3 = (&dst->arr3.items[0].lo) - 1;
     for (int n = 16; n != 0; n--) {
         u32 lo = *(sA3 + 1);
         u32 hi = *(sA3 + 2);
@@ -995,7 +995,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
 
     // Retail-misaligned big run: biased base 0x37A, count 0x400.
     u32* sA4 = (u32*)&src->arr4.items[0].lo - 1;
-    u32* dA4 = (u32*)&dst->arr4.items[0].lo - 1;
+    u32* dA4 = (&dst->arr4.items[0].lo) - 1;
     for (int n = 1024; n != 0; n--) {
         u32 lo = *(sA4 + 1);
         u32 hi = *(sA4 + 2);
@@ -1015,7 +1015,7 @@ void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src) {
 
     // Same biased walk shape (retail base 0x23A0, count 0x80).
     u32* sA5 = (u32*)&src->arr5[0].lo - 1;
-    u32* dA5 = (u32*)&dst->arr5[0].lo - 1;
+    u32* dA5 = (&dst->arr5[0].lo) - 1;
     for (int n = 128; n != 0; n--) {
         u32 lo = *(sA5 + 1);
         u32 hi = *(sA5 + 2);

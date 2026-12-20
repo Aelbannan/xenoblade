@@ -390,8 +390,8 @@ void scnLgtEvalSlotFade(u8* entryPtr, u32 time,
 
 // copy previous-frame light rows (0x38/0x58) to the current frame (0x78/0x98);
 // -inline noauto keeps the retail out-of-line call sites intact.
-void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self) {
-    CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)self;
+void CScnEnvLgtCtrl::scnLgtCopyPrevRows() {
+    CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)this;
     for (int i = 0; i < e->field_0x12w; i++) {
         e->field_0x38[2][i] = e->field_0x38[0][i];
         e->field_0x38[3][i] = e->field_0x38[1][i];

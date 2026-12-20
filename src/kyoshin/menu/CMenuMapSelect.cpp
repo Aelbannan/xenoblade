@@ -18,48 +18,15 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBgTexApi.hpp"
-
-extern u32 gmPauseFlags; // .sbss global busy-flag word (bit 21)
+#include "kyoshin/CArtsInfo.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 void setupFloorMapPhase(CMenuMapSelect* menu);
 void handleFloorMapInput(CMenuMapSelect* menu);
 
-
-
-extern "C" {
+// CMapSel.cpp .rodata string pair (bdat sheet/field names) shared with this TU.
 extern char lbl_eu_8050B498[];
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-
-
-
-
-
-
-
-
-}
 int CMainMenu_IsOpen();
-
-extern "C" {
-
-// Callee helpers (retail-unmangled names).
-// Use the C++ member (CfGameManager.hpp); no local pre-mangled copy.
-void ArtsInfo_SetReadyFlag();
-
-// (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
-// (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
-
-
-// CTitleAHelp help-bar id setter (retail-unmangled).
-}
-
-
-// Declared by kyoshin/CMainMenu.hpp.
-
-// CTitleAHelp help-bar text reset (retail-unmangled name).
-
-// C++-linkage helper (retail emits the mangled form playUISound__FUl).
 
 CMenuMapSelect* CMenuMapSelect::sInstance;
 
@@ -80,7 +47,7 @@ void CMenuMapSelect::Init() {
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
 
-    mTitleAHelp = CTitleAHelp((char*)BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1), 0x4a);
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1), 0x4a);
     mTitleAHelp.CTitleAHelp_load();
 
     mMapSel = CMapSel();

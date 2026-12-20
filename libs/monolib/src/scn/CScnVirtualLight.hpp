@@ -1,5 +1,7 @@
 #pragma once
 
+#include "monolib/scn/CScnItemPool.hpp"
+
 #include <types.h>
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 (light position vec, returned by value)
@@ -178,9 +180,9 @@ class LightObj;  // full definition below
 }
 }
 
-// Scene getters (CScnItemPool.cpp / CTaskEnvironment.cpp, flat names): the
-// scene root (CScn::mRoot) and the env-light list (CScn::mLgtCtrl).
-extern "C" CScnRoot* CScnItemPool_resolveScene(CScn* scene);
+// Scene getter (CTaskEnvironment.cpp, flat name): the env-light list
+// (CScn::mLgtCtrl). The scene-root getter CScnItemPool_resolveScene is
+// declared in monolib/scn/CScnItemPool.hpp.
 extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene);
 extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 
@@ -199,8 +201,6 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
 
 // Light-setup imports (CScnEnvLgtCtrl.cpp / CVirtualLightObj.cpp).
 struct CScnEnvLgtCtrlResList;
-void scnLgtGatherLights(CScnEnvLgtCtrlResList* ctrlList, CScnEnvLgtData* data, void* arg,
-                                   f32 f);
 
 // Vector builders (retail 3-float setter / vec3 copy / vec helpers).
 extern "C" ml::CVec3* writeVec3f(ml::CVec3* out, f32 x, f32 y, f32 z);

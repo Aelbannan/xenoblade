@@ -559,3 +559,12 @@ void CItem_lookupNameColumns(BdatFileData* h, u32 row);
 u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName);
 void CItemBlock_addSlotCount(u32 x);
 s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
+// Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
+void CItemBlock_free();
+extern "C" void __dt__801570F0();
+extern "C" void CItem_famFlag(u32 v, u32 set);
+u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
+void CItem_rerankAllKinds();
+// (Re)initialize an item record from its family with a stack count.
+void CItemData_initFromFamily(CItemData* rec, u32 family, u32 count);
+extern "C" CItemExt* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2);

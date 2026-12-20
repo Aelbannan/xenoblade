@@ -77,15 +77,16 @@ public:
 
 extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
 
-// Singleton factory (retail unmangled symbol; C linkage declared here).
-extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id);
+// Singleton factory (called from CUIWindowManager).
+CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id);
 
 // Shop-window widget hooks. Retail keeps these unmangled (C linkage); they take
 // the CSelShopWin explicitly. The is-loaded/animation-active queries return an
 // int so the caller's `!= 0` emits a plain cmpi (no u8 zero-extend).
 
 // Select-shop singleton pointer (.sbss) cleared by Term.
-extern u32 spCMenuSelectShopInstance;
+extern CMenuSelectShop* spCMenuSelectShopInstance;
+CMenuSelectShop* ShopSel_GetSingleton();
 
 // Menu/gate and cursor helper imports (retail C-ABI symbols; keep un-mangled).
 int ShopBuy_HasInstance();

@@ -11,13 +11,13 @@
 
 extern "C" CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* ths, int index,
                                                       void* pUserData) {
-    if (CScnItemPool_hasFreeSlot((u8*)ths->mItemPool, 3) == 0) {
+    if (ths->mItemPool->hasFreeSlot(3) == 0) {
         return 0;
     }
     ml::FixStr<32> str(true);
     str.format("Global(%d)", index);
     CScnItemLightNw4r* light = new (ths->getGroupHandle())
         CScnItemLightNw4r(ths, str.c_str(), index, pUserData);
-    CScnItemPool_registerOtherList((u8*)ths->mItemPool, light, 0);
+    ths->mItemPool->registerOtherList(light, 0);
     return light;
 }

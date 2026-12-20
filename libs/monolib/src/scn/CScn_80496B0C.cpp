@@ -14,16 +14,7 @@
 #include "monolib/math/CVec3.hpp"
 #include <math.h>
 
-// CScnItemAnim is only ever a forward pointer here (host scene object); the
-// full header also declares the chr-anm panic strings const, which conflicts
-// with the non-const .data definitions below, so it is not pulled in.
-// Host scene item-anim object (TU-local layout view): +0x04 is the scene.
-// Host scene item-anim object (TU-local layout view): +0x04 is the scene.
-class CScn;
-struct CScnItemAnim {
-    char field_0x0[4];
-    CScn* scn;
-};
+#include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
 // The accessor helpers return 0.0f when the target object chain is missing.
 
@@ -86,7 +77,7 @@ u32 scn80496SetupChrAnim(
 // Imports from other monolib TUs (retail free functions). C linkage keeps the
 // retail reloc names verbatim (MWCC would otherwise mangle them).
 void* getScnRootSel47C(CScn* scn);
-void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag);
+void scn80496RefreshChildTag(CScnChild80496B0C* child, CScnItemAnim* tag);
 
 // Character-animation resource lookup by index (retail free function in
 // CScnItemAnim.cpp; C linkage keeps the plain global reloc name).
@@ -145,7 +136,7 @@ f32 scn80496GetChild2V6(CScn80496B0C* root) {
 // Refreshes both child chains, then, when the first chain is unbound and an
 // animation object is present, resets the pending-blend flag and asks the
 // animation object to pick up the blend (virtual, vtable +0x38).
-void scn80496RefreshBlendTag(CScn80496B0C* root, u32 tag) {
+void scn80496RefreshBlendTag(CScn80496B0C* root, CScnItemAnim* tag) {
     if (root->field_0x8 != 0) {
         scn80496RefreshChildTag(root->field_0x8, tag);
         scn80496RefreshChildTag(root->field_0xC, tag);
@@ -407,7 +398,7 @@ inline CScnChild80496B0C::~CScnChild80496B0C() {
 // object, then shifts the remaining slots down and zeroes the tail. On a
 // match the cursor does NOT advance -- the shift pulls the next binding into
 // the current slot, so it is re-examined on the next pass.
-void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
+void scn80496RefreshChildTag(CScnChild80496B0C* child, CScnItemAnim* tag) {
     CScnNode80496B0C* node;
     u32 i;
     i = 0;
@@ -416,7 +407,7 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
         if (node == 0) {
             return;
         }
-        if ((u32)node->field_0x18 == tag || tag == 0) {
+        if (node->field_0x18 == tag || tag == 0) {
             if (node->field_0x10 != 0) {
                 child->field_0x98->Detach(child->field_0x90 * 3 + node->field_0x0);
                 child->field_0x92--;
@@ -554,7 +545,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, nw4r:
     // Swap the record into the chr blend slot for this child.
     nw4r::g3d::AnmObjChrBlend* blend = self->field_0x98;
     int bindIdx = (int)blend->Detach(self->field_0x90 * 3 + rec->field_0x0);
-    blend->Attach(bindIdx, (nw4r::g3d::AnmObjChrRes*)pAnmObj);
+    blend->Attach(bindIdx, pAnmObj);
 
     CScnNode80496B0C* prev = self->field_0x84[0];
     self->field_0x96 = flag;
@@ -629,7 +620,7 @@ void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
     if (head->field_0x8 < head->field_0x4) {
         // Growing: advance toward the target by the scene-reported step.
         // Double fabs before the f32 narrowing pins retail's fabs+frsp pair.
-        f32 step = (f32)__fabs(head->field_0x18->scn->getFrameDelta());
+        f32 step = (f32)__fabs(head->field_0x18->mParent->getFrameDelta());
         head->field_0x8 = head->field_0x8 + step;
         if (head->field_0x8 > head->field_0x4) {
             head->field_0x8 = head->field_0x4;

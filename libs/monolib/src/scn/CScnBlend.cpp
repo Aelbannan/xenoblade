@@ -43,7 +43,7 @@ CScnBlend::CScnBlend() {
     tmp.tB = 0.0f;
     mRect = tmp;
 
-    mFlags = (u8)((u32)field_0x68 | 3);
+    mBlendFlags = (u8)((u32)field_0x68 | 3);
     field_0x58 = 4;
     field_0x5C = 1;
     field_0x60 = 4;
@@ -57,17 +57,17 @@ CScnBlend::~CScnBlend() {
 
 extern "C" void func_80498D98(CScnBlend* blend, int enable) {
     if (enable != 0) {
-        blend->mFlags |= 1;
+        blend->mBlendFlags |= 1;
     } else {
-        blend->mFlags &= 0xFE;
+        blend->mBlendFlags &= 0xFE;
     }
 }
 
 extern "C" void Blend_SetFlag2(CScnBlend* ths, u32 enable) {
     if (enable != 0) {
-        ths->mFlags |= 2;
+        ths->mBlendFlags |= 2;
     } else {
-        ths->mFlags &= ~2;
+        ths->mBlendFlags &= ~2;
     }
 }
 
@@ -93,7 +93,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
         CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
 
-        if (!(ths->mFlags & 1)) {
+        if (!(ths->mBlendFlags & 1)) {
             // Direct path: no texture, no texture matrix.
             setupLightVtxFormat(GX_VTXFMT0, 0);
             CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
@@ -116,7 +116,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
             CTexWorkObj* texWork = view->mTexWork;
             u16 tw;
             u16 th;
-            if (ths->mFlags & 2) {
+            if (ths->mBlendFlags & 2) {
                 // Halve the rect size (signed divide by two).
                 s16 w = rect.mSize.x;
                 s16 h = rect.mSize.y;
@@ -131,7 +131,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                 // Allocation failure: retail exits without the cache restore.
                 return;
             }
-            TexObj_BlitViewRect(tex, (ths->mFlags >> 1) & 1, 0);
+            TexObj_BlitViewRect(tex, (ths->mBlendFlags >> 1) & 1, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
             CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60,

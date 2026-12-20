@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 #include <types.h>
@@ -66,9 +67,6 @@ cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectPc__FPQ
 // battle id at +0x3F28) and the two typeinfo operands of its __dynamic_cast.
 
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int findObjB48ById(int id);
 
 namespace ml {
 namespace math {

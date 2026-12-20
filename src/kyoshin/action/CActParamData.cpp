@@ -271,7 +271,7 @@ unsigned char getActParamByteBySel(unsigned char* p, int sel) {
 void checkBothBlocks(){}
 void validateBlockData(){}
 void processBlockCore(void* data);
-void callBlockAt2E0(CActParamData* data) { processBlockCore((u8*)data->getResetBlock2E0()); }
+void callBlockAt2E0(CActParamData* data) { processBlockCore(data->getResetBlock2E0()); }
 
 void IActParamEvent::onBattleEntry(void*) {}
 void IActParamEvent::driveRequest(void*, CfMoveParam*) {}
@@ -397,7 +397,7 @@ CActParamHitEffect* CActParamData::getLiveParamPtr() {
 void CActParamData::flushParamPair(u32 sel) {
     CActParamData* paramData = this;
     // Word view of the selected 0x80-byte reset block (A at 0x260, B at 0x2E0).
-    u32* blk = sel != 0 ? (u32*)&paramData->mSubB.mField00 : (u32*)&paramData->mSubA.mField00;
+    u32* blk = sel != 0 ? (&paramData->mSubB.mField00) : (&paramData->mSubA.mField00);
     if ((blk[0] & 0x80000) != 0) {
         return;
     }
@@ -760,7 +760,7 @@ int evalParamRecord(CActParamData* paramData, void* data, int sel, u32 gate) {
     // sel picks which sub-object receives the record walk.
     u8* sub;
     if (sel != 0) {
-        sub = reinterpret_cast<u8*>(paramData->getResetBlock2E0());
+        sub = paramData->getResetBlock2E0();
     } else {
         sub = reinterpret_cast<u8*>(&paramData->mSubA.mField00);
     }
@@ -2202,8 +2202,7 @@ int evalParamTimed(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParam
             t = static_cast<CActParamAnim*>(host->mObj04)->getAttachedAnimRate();
         }
         if (actParamShouldFire(host, vals, t)) {
-            CScnItemModel* model = reinterpret_cast<CScnItemModel*>(
-                static_cast<CActParamAnim*>(host->mObj04)->mModel);
+            CScnItemModel* model = static_cast<CActParamAnim*>(host->mObj04)->mModel;
             if (model != NULL) {
                 model->vfunc28(src->mName0C, src->mByte0A != 0);
             }

@@ -1251,7 +1251,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                 setPaneVisible(pane, 1);
                 u32 tex = 0;
                 text.format("jwl_skill%d", idx);
-                u16 nameId = BdatGetU16Direct((void*)obj, text.c_str(), cat);
+                u16 nameId = BdatGetU16Direct(obj, text.c_str(), cat);
                 if (nameId != 0) {
                     CItemBoxNameRecord rec3 = BuildNameRec(nameId, NULL);
                     switch (rec3.e1) {

@@ -183,7 +183,7 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
     if (sv2 != 0) { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 |= 0x8; }
     else { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 &= ~0x8; }
     if (REvtCam_GetFieldA5Flag() == 0) { applyHideParts(newData, model, 0); }
-    int result = EvtSeqCheckRegionStatus((u8*)newData);
+    int result = EvtSeqCheckRegionStatus((CScnItemAnim*)newData);
     model->vfunc84(result);
 }
 

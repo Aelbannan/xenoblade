@@ -2278,7 +2278,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_170:
     case cf::CAIActionEntry::AI_ACTION_FILTER_171: {
         if (findObjB28ById(op - 163) != 0) {
-            cf::CfObjectActor* actor = (cf::CfObjectActor*)findObjB28ById((op - 163));
+            cf::CfObjectActor* actor = findObjB28ById(op - 163);
             holder.get()->filterNotTargeting(actor->getTargetId(), 0);
         } else {
             aiListClear(holder.get());
@@ -2761,7 +2761,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         case cf::CAIActionEntry::AI_ACTION_QUERY_168: case cf::CAIActionEntry::AI_ACTION_QUERY_169: case cf::CAIActionEntry::AI_ACTION_QUERY_170: case cf::CAIActionEntry::AI_ACTION_QUERY_171:
             // Not targeting reserve-list member b5-163.
             if (findObjB28ById(b5 - 163) != 0) {
-                it.get()->filterNotTargeting(((cf::CfObjectActor*)findObjB28ById(b5 - 163))->field_0x74, 0);
+                it.get()->filterNotTargeting(findObjB28ById(b5 - 163)->field_0x74, 0);
             } else {
                 aiListClear(it.get());
             }

@@ -313,3 +313,4 @@ namespace cf {
     };
 }
 int func_800BE8F4(cf::CfObjectMove* moveObj);
+extern "C" void CfObjectMove_relaySubB0Slot2C(void* moveObj);

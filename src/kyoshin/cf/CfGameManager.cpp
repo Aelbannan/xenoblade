@@ -16,6 +16,9 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfAward.hpp"
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -297,7 +300,6 @@ void UIBattleRemoveAll(u32);
 // Retail C-linkage imports (signatures verbatim from the defining TUs /
 // CfGameManager.ctx.c; kept file-local so no shared header is pulled in).
 void updateHelpManager(cf::CHelpManager* object);
-void CCharVoiceMan_Tick();
 void refreshNpcRowFlags();
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
@@ -460,7 +462,6 @@ extern "C" s32 gmCommandCounter;
 extern "C" u8 gmGlobalFlag34;
 
 #include "kyoshin/code_801A929C.hpp"
-void gmResetSubMgrs();
 
 // Canonical decl: ml::CVec3 (defined in CActParamAnimGame.cpp, declared in
 // CfObjectModel.hpp). Do NOT re-type this symbol here  -  divergent extern "C"
@@ -738,7 +739,6 @@ union ResourceDestination {
     const void* pointer;
 };
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 extern "C" const ResourceIndexTable lbl_eu_804FB7B0;
 
@@ -794,7 +794,6 @@ extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
 extern "C" u16 gmInitArg;
 
-void* CfRes_getInstanceField();
 void CfRes_setE28Mask(u32 mask);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* gmObj, void* destination, s32 itemId);
@@ -855,11 +854,9 @@ void cfResNopValueSink(u32 value);
 extern "C" s32 gmDeferredFileEventId;
 
 
-extern "C" void evtStartSeqFromPath(ml::FixStr<64>* text, u32 second, u32 third);
 void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
 extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
-void CfRes_callFunc_68110(u32 value);
 extern "C" float lbl_eu_8066656C;
 
 extern "C" float lbl_eu_8066653C;
@@ -895,7 +892,6 @@ bool BpsStateSingletonToInt();
 int UIBattleHasPendingLoads();
 void UIBattleReleaseAll();
 
-extern "C" bool evtIsBusyBitSet();
 int CTaskGame_hasLoadScreen();
 
 extern "C" void gmFileObject(void* object);
@@ -991,7 +987,6 @@ extern u16 gNandTeardownFlag;
 // 0x8000000.
 void NpcMove_ClearRowBmp();
 extern "C" void gmNotifyCA0(void* object);
-void gmCallInit1120();
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*fn)(), int);
 // (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
@@ -2006,11 +2001,11 @@ void cf::CfGameManager::func_8007DCB8() {
             if (value != 0 && gmInitArg != 0 && dataId <= 7) {
                 CItem_findOrCreateRec(value, &result, 1, (u32*)&extra);
                 data->setSlotRowId(col, value);
-                (reinterpret_cast<cf::CtrlObjectParamEntry*>(data))->writeEquipSlot(col, result);
+                data->writeEquipSlot(col, result);
                 active = 1;
             }
             if (active == 0) {
-                (reinterpret_cast<cf::CtrlObjectParamEntry*>(data))->writeEquipSlot(col, -1);
+                data->writeEquipSlot(col, -1);
                 data->setSlotRowId(col, value);
             }
         }
@@ -2208,7 +2203,7 @@ void cf::CfGameManager::teardownGameManager() {
         manager->unkAC = nullptr;
     }
     gmCommandBufferState = 0;
-    stopSoundMan__Fv();
+    stopSoundMan();
     CfRes_callFunc_67E78();
     CfRes_callFunc_67FE0();
     KyoshinHeap_Shutdown();
@@ -4113,7 +4108,7 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
         CfRes_callFunc_67E78();
         CfRes_callFunc_67FE0();
         KyoshinHeap_Reset78Stage();
-        UnkRes866A0* data = CfRes_getInstPtrBC();
+        ResInfoEntry* data = CfRes_getInstPtrBC();
         CfRes_delegateCleanup(data);
         CfRes_initStruct_64994((u8*)data);
     }
@@ -4852,13 +4847,13 @@ void cf::CfGameManager::resetBattlePresentation() {
                 cf::CfGameManager::func_8007F1FC(buffer, 1);
             }
         }
-        UnkC1B4Data* video = reinterpret_cast<UnkC1B4Data*>(NandPartySnap());
+        CfNandPartySnapshot* snap = NandPartySnap();
         gmInitArg = (u16)CtrlObjectParam_GetSlotTableBase()->ids.arr1[0];
         CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
         cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
         cf::CfGameManager::queueSceneEventA(
-            work->copy.ids.field_02, work->copy.ids.field_00, reinterpret_cast<u32>(video),
-            reinterpret_cast<u32>(work->copy.str), video->value_0xC);
+            work->copy.ids.field_02, work->copy.ids.field_00, reinterpret_cast<u32>(&snap->mEntry[0].mPos),
+            reinterpret_cast<u32>(work->copy.str), snap->mEntry[0].mAngle);
         u16 eventDone = gCfNandRestoredEventFlag;
         gmPauseFlags =
             (eventDone != 0) ? (gmPauseFlags | 0x8000)
@@ -5097,7 +5092,7 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     storeScaleSquare(lbl_eu_8066653C);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
-    CfRes_callFunc_68110(0);
+    CfRes_callFunc_68110(false);
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     gm->field_0x88 = static_cast<u16>(first);
     gm->field_0x8A = static_cast<u16>(second);
@@ -5182,7 +5177,7 @@ void cf::CfGameManager::processFieldLoad() {
     storeScaleSquare(lbl_eu_8066656C);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     gmDispatchPair(player, 0);
-    CfRes_callFunc_68110(0);
+    CfRes_callFunc_68110(false);
     gmGameFlags |= 0x2000000;
     gmPauseFlags |= 1;
     cf::CfGameManager::getInstance();
@@ -5206,7 +5201,7 @@ void cf::CfGameManager::handleAreaChange(const char* name) {
         ml::FixStr<64> text(false);
         text.clear();
         text.format(&lbl_eu_804FB824[0xE9], name);
-        evtStartSeqFromPath(&text, 0, 0);
+        evtStartSeqFromPath(text.c_str(), 0, 0);
     }
 }
 
@@ -5248,12 +5243,12 @@ bool cf::CfGameManager::processEventQueueB() {
 
 void cf::CfGameManager::handleBattleEnd() {
     gmGameFlags |= 0x400;
-    UnkRes866A0* data = CfRes_getInstPtrBC();
+    ResInfoEntry* data = CfRes_getInstPtrBC();
     CfRes_cancelPendingRead((CfResCleanupEntry*)data->field_0x2C, (CfResCleanupEntry*)data);
-    data->field_0x4 = 0;
-    data->field_0x8 = 0;
+    data->field_0x04 = 0;
+    data->data = 0;
     data->field_0x28 = 0;
-    data->field_0x0 = 0;
+    data->field_0x00 = 0;
     data->field_0x24 = 0;
     data->field_0x20 = 0;
     KyoshinHeap_AllocNode(0x10, true);

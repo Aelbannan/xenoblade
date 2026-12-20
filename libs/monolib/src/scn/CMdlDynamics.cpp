@@ -167,7 +167,7 @@ CMdlDynBuffer* __dt__804EA1D0(CMdlDynBuffer* buffer, s32 freeIt) {
 
 u32 MdlDyn_GetListBase(u8* bufData) { return (u32)((CMdlDynBuffer*)bufData)->field_0x0; }
 
-u8* MdlDyn_GetListEnd(u8* bufData) { return (u8*)*(void**)bufData + (*(u32*)((u8*)bufData + 4) << 2); }
+u8* MdlDyn_GetListEnd(u8* bufData) { return (u8*)*(void**)bufData + (*(u32*)(bufData + 4) << 2); }
 
 
 // Sub-object reachable from the holder's field_0x0 (getters below).
@@ -559,16 +559,16 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x14); // "Dlrx"
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x1);
             }
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[1] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x2);
             }
-            sx = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[3]);
+            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
+            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
             elem.minX = sx;
             elem.maxX = sy;
             if (testFlagMask(&elem.field_0x8C, 0x1) != 0 &&
@@ -581,16 +581,16 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x19); // "Dlry"
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x4);
             }
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[1] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x8);
             }
-            sx = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[3]);
+            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
+            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
             elem.minY = sx;
             elem.maxY = sy;
             if (testFlagMask(&elem.field_0x8C, 0x4) != 0 &&
@@ -603,16 +603,16 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
         found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x1e); // "Dlrz"
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[0] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x10);
             }
-            d = (f32*)MdlDyn_GetEntryData(&entry);
+            d = MdlDyn_GetEntryData(&entry);
             if (d[1] != lbl_eu_8066B3D0) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x20);
             }
-            sx = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[2]);
-            sy = scaleByGlobal(((f32*)MdlDyn_GetEntryData(&entry))[3]);
+            sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
+            sy = scaleByGlobal((MdlDyn_GetEntryData(&entry))[3]);
             elem.minZ = sx;
             elem.maxZ = sy;
             if (testFlagMask(&elem.field_0x8C, 0x10) != 0 &&
@@ -1223,7 +1223,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                         noopAnimVec3(&v130);
                         nw4r::math::VEC3 vC8;
                         MdlDyn_CopyVec3(&vC8,
-                                      (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset((CMdlDynHolder*)&wrapNode));
+                                      (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset(&wrapNode));
                         nw4r::math::VEC3 vD4;
                         cfCam_multMtxVec(&vD4, mD->mtx, &vC8);
                         copyVec3Words(&v130, &vD4);
@@ -1293,7 +1293,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                 normVec3(&v100);
                 nw4r::math::VEC3 v50;
                 MdlDyn_CopyVec3(&v50,
-                              (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset((CMdlDynHolder*)&wrapNode));
+                              (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset(&wrapNode));
                 copyVec3Words(&v10C, &v50);
                 normVec3(&v10C);
                 Quaternion vF0;
@@ -1553,7 +1553,7 @@ void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
 
 u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer) { return (u32)buffer->field_0x0; }
 
-u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)((u8*)bufData + 4) * 0x98; }
+u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)(bufData + 4) * 0x98; }
 
 // Clamps the vector into the element's AABB; each axis is clamped only
 // when its flag bit is set in field_0x8C (bit0=minX, bit1=maxX, bit2=minY,
@@ -1724,7 +1724,7 @@ void CMdlDynamics::solveElem(CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
         case 1: {
             // Sphere push-out helper; accumulate its output into both velocities.
             ml::CVec3 delta;
-            if (!this->pushSphere((nw4r::math::VEC3*)&tgt->pos68,
+            if (!this->pushSphere(&tgt->pos68,
                                (nw4r::math::VEC3*)&delta, &e->field_0x0, matrices)) {
                 break;
             }
@@ -1771,7 +1771,7 @@ void CMdlDynamics::solveElem(CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
         case 3: {
             // Capsule projection helper; accumulate its output into both velocities.
             ml::CVec3 delta;
-            if (!this->pushPole((nw4r::math::VEC3*)&tgt->pos68,
+            if (!this->pushPole(&tgt->pos68,
                                (nw4r::math::VEC3*)&delta, e, matrices)) {
                 break;
             }
@@ -1834,9 +1834,9 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                       this->buf08.field_0x4) {
         u32 idx = 0;
         u32 off = 0;
-        while (idx != ((CMdlDynList*)*it)->field_0x4) {
+        while (idx != ((*it))->field_0x4) {
             CMdlDynElem* tgt =
-                (CMdlDynElem*)((u8*)((CMdlDynList*)*it)->field_0x0 + off);
+                (CMdlDynElem*)((u8*)((*it))->field_0x0 + off);
 
             u32 unk264 = 0;
             // Empty buffer views constructed (and torn down) per element.
@@ -1891,7 +1891,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
             while (kindIt != (u32*)(tgt->buf90.field_0x0 +
                                     tgt->buf90.field_0x4 * sizeof(u32))) {
                 CMdlDynElem98* e =
-                    (CMdlDynElem98*)((u8*)this->buf18.field_0x0 + *kindIt * 0x98);
+                    (CMdlDynElem98*)(this->buf18.field_0x0 + *kindIt * 0x98);
                 switch (e->field_0x94) {
                 case 1: {
                     vSum = *(ml::CVec3*)&pAcc->field_0x68 +
@@ -2160,7 +2160,7 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* root) {
                     break;
                 }
 
-                ids[cnt] = (nd != NULL) ? ((DynShapeNode*)nd)->id : 0;
+                ids[cnt] = (nd != NULL) ? nd->id : 0;
                 cnt++;
                 j++;
             }

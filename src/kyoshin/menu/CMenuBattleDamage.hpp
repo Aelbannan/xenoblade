@@ -224,30 +224,14 @@ extern CMenuBattleDamage* spBattleDamageMenu;
 
 // CProcess::Regist is declared in <monolib/work/CProcess.hpp>; this unit
 // calls the real member on CProcess directly.
-//
-//
-
-// C-linkage imports kept here:
 
 // Owner: CBattleState.cpp (bdat "name" column of the buff list).
 const char* getTelopString(int index);
 
-extern "C" {
-//
-//
-//
-//
-//
-//
-//
-//
-void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
-                   const nw4r::math::VEC3* in);
-
-
-
-}
-
+// Owner: monolib CScnCameraMan.cpp (C symbol; its definition takes
+// ml::CVec3*/CScnItemCameraProject*, and other units declare their own views).
+extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
+                                       const nw4r::math::VEC3* in);
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
 extern char lbl_eu_804FD524[];

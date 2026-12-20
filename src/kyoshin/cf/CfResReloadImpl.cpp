@@ -171,18 +171,18 @@ int cf::CfResReloadImpl::ResObj_PollActive_C950() const {
 // CfRes_findIdInRange and bumps the matching entry's +0x38/+0x3A counters (the
 // +0x3A bump only when parent flag bit 0 is set).
 void cf::CfResReloadImpl::CfResObj_noop10() {
-    u8* inst = (u8*)CfRes_getInstanceField();
+    ResInfoTable* inst = CfRes_getInstanceField();
     if (inst == 0) {
         return;
     }
     for (int i = 0; i < 2; i++) {
         int v = ResObj_GetWork_CCBC(i);
         if (v != 0) {
-            cf::DeviceSearchEntry* e = CfRes_findIdInRange(inst, (u32)v, 0x59, 0x61);
+            ResInfoEntry* e = inst->findIdInRange((u32)v, 0x59, 0x61);
             if (e != 0) {
-                e->field_38++;
+                e->field_0x38++;
                 if (parentView()->field_6C & 1) {
-                    e->field_3A++;
+                    e->field_0x3A++;
                 }
             }
         }
@@ -272,7 +272,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         return;
     }
     int v = self->ResObj_GetWork_CCBC(1);
-    u8* inst = (u8*)CfRes_getInstanceField();
+    ResInfoTable* inst = CfRes_getInstanceField();
     if (inst == 0) {
         return;
     }
@@ -306,14 +306,14 @@ void cf::CfResReloadImpl::runReloadDrive() {
         // retail passes p in r4 (no reload before the call)
         ret = CfRes_tryDelegateLoad0(v, p);
     }
-    cf::ResReloadFindEntry* found = 0;
+    ResInfoEntry* found = 0;
     if (ret != 0) {
         u32 spC;
         u32 sp8;
         if (self->parentView()->field_64 & 0x10000) {
-            found = findResEntry(inst, v, &spC, &sp8);
+            found = inst->findResEntry(v, &spC, &sp8);
         } else {
-            found = CfRes_findLowEntryOrMark(inst, v, &spC, &sp8);
+            found = inst->findLowEntryOrMark(v, &spC, &sp8);
         }
         if (found != 0) {
             self->field_0C = (u16)spC;
@@ -321,7 +321,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
             self->parentView()->field_6C |= 0x30;
             self->field_08 = 1;
             self->CfResObj_noop10();
-            found->field_0C = 0;
+            found->field_0x0C = 0;
         }
     }
     if (found == 0) {
@@ -411,7 +411,7 @@ void cf::CfResReloadImpl::advanceReload() {
             u8* slot18 = entry->field_2C->lookupNameSlot0((ResInfoEntry*)entry);
             self->parentView()->field_90 = slot18;
             CScnItemModelNw4r* h = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)self->parentView()->field_90, -1, 1, 0, 0x76);
-            ((cf::CfObjectModel*)self->field_00)->installSub((CScnItemModelNw4r*)h);
+            ((cf::CfObjectModel*)self->field_00)->installSub(h);
         }
     }
     if (self->parentView()->field_6C & 0x10) {
@@ -602,7 +602,7 @@ void cf::CfResReloadImpl::CfResObj_noop28() {
     cf::CfObjectEff::notifyDetach_((cf::CfObjectModel*)reloadImpl->field_00);
     if (reloadImpl->field_0C != 0) {
         reloadImpl->field_0C = 0;
-        *(s16*)&reloadImpl->field_0A = -1;
+        *(&reloadImpl->field_0A) = -1;
     }
 }
 

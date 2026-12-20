@@ -15,7 +15,7 @@
 
 // Removes the item from the owning host's pool (broadcast over the reslist).
 CScnItemAnim::~CScnItemAnim() {
-    CScnItemPool_forEachSetLeafAnimTag(mParent->mItemPool, this);
+    mParent->mItemPool->forEachSetLeafAnimTag(this);
 }
 
 // ===========================================================================
@@ -58,9 +58,9 @@ extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data
     resFile.Bind(resFile);
 
     CScnItemAnim* item =
-        new (CScnItemPool_allocSmallSlot((u8*)pScn->mItemPool)) CScnItemAnim(pScn, data);
+        new (pScn->mItemPool->allocSmallSlot()) CScnItemAnim(pScn, data);
 
-    CScnItemPool_registerOtherList((u8*)pScn->mItemPool, item, (u32)name);
+    pScn->mItemPool->registerOtherList(item, (u32)name);
     return item;
 }
 

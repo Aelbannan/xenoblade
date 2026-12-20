@@ -7,14 +7,6 @@
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
-struct ResEntry {
-    u8 _00[4];
-    u8 data[4];      // 0x04 - returned by lookup functions
-    u32 id;           // 0x08
-    u8 _0C[0x2A];    // 0x0C - 0x35
-    u8 value;         // 0x36
-    u8 _37[5];        // 0x37 - 0x3B
-};
 
 
 struct ResInfoEntry;
@@ -40,6 +32,11 @@ namespace cf {
 // With -RTTI on the first virtual lands at vtable +0x8.
 class IResInfo {
 public:
+    // Non-virtual heap accessors shared by the map categories (called as
+    // entry->field_0x2C->getLazyFieldNN(entry); the entry is unused).
+    void* getLazyField20(ResInfoEntry* entry);
+    void* getLazyField10(ResInfoEntry* entry);
+
     virtual void* getResourceBase(ResInfoEntry* entry, int arg) = 0;    // +0x08
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
@@ -160,15 +157,6 @@ public:
     virtual u32 getFlags() { return 0x10004; }
 };
 
-// Entry returned by the resource-table lookup; +0x2C holds the resource
-// object (detached by CfResPcImpl::CfResObj_noop44 and the map-section reload),
-// +0x04 is the resource pointer fed to Tok_FormatStr by CfResPcImpl_open.
-struct CfResPcLookupEntry {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u8* field_04;
-    u8 field_08[0x2C - 0x08];
-    /* 0x2C */ IResInfo* field_2C;
-};
 
 } // namespace cf
 
@@ -180,7 +168,7 @@ struct ResInfoEntry {
     u32* data;                  // 0x08 - data pointer (passed to CfRes_lookupNameTable)
     u32 field_0x0C;             // 0x0C - 0x0F
     u32 field_0x10;             // 0x10
-    u8 field_0x14[4];           // 0x14 - 0x17
+    void* field_0x14;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
     u32 field_0x18;             // 0x18 - data word (returned by lookup accessors)
     u32 field_0x1C;             // 0x1C
     u32 field_0x20;             // 0x20
@@ -192,8 +180,8 @@ struct ResInfoEntry {
     u8 field_0x33;              // 0x33 - type
     s16 field_0x34;             // 0x34 - index
     s16 field_0x36;             // 0x36 - fade counter (lha/sth)
-    u16 field_0x38;             // 0x38
-    u16 field_0x3A;             // 0x3A
+    s16 field_0x38;             // 0x38 - dirty counter (lha)
+    s16 field_0x3A;             // 0x3A - availability counter (lha)
 };
 
 // Resource-table entry cleaned up by CfRes_cancelPendingRead (sibling of
@@ -264,28 +252,6 @@ struct ResInfoWork {
     float counter;                // 0x1ED0
 };
 
-// 0x3C-byte record cleared by the container constructor (__ct__80066F9C).
-// Only the fields the constructor resets are declared; the gaps keep the
-// 0x3C stride.
-struct ResCtorEntry {
-    u32 field_0x00;
-    u32 field_0x04;
-    u32 field_0x08;
-    u8 _0C[4];
-    u32 field_0x10;
-    u8 _14[4];
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8 _20[4];
-    u32 field_0x24;
-    u32 field_0x28;
-    u8 _2C[8];
-    s16 field_0x34;
-    u8 _36[2];
-    u16 field_0x38;
-    u16 field_0x3A;
-};
-
 // Constructor view of the IResInfo container - see ResInfoTable below.
 struct ResInfoTable;
 
@@ -316,7 +282,7 @@ struct ResListUS {
 // store order in __ct__12ResInfoTableFv).
 struct ResInfoEntryTable {
     u32 flags;                    // 0x00
-    ResCtorEntry entries[0x82];   // 0x04 - 0x1E7C
+    ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C
 
     ResInfoEntryTable();
 };
@@ -336,52 +302,40 @@ struct ResInfoTable : ResInfoEntryTable {
     cf::IResInfoSe mInfoSe;                   // 0x1EA8
     cf::IResInfoTBox mInfoTBox;               // 0x1EAC
     reslist<unsigned short> mResList;         // 0x1EB0 - node pool of 130 (allocated by the ctor)
+    float mUnloadTimer;                       // 0x1ED0 - grid unload countdown (updateGrids)
 
     ResInfoTable();
     ~ResInfoTable();
-};
 
-// 0x3C-byte entry in the resource grid tables at 0x14DC / 0x16BC (indices
-// 0x59..0x80). The resource object (virtual getResourceBase) sits at +0x30;
-// the cancel handle at +0x2C.
-struct ResGridEntry {
-    u32 field_0x00;         // 0x00
-    u32 field_0x04;         // 0x04 - data word (may carry flag bits)
-    u32 id;                 // 0x08
-    u8 _0C[4];              // 0x0C - 0x0F
-    u32 field_0x10;         // 0x10
-    u8 _14[0x18];           // 0x14 - 0x2B
-    CFileHandle* handle;    // 0x2C - cancel handle (CDeviceFile::cancel)
-    cf::IResInfo* lookup;   // 0x30 - per-category policy object
-    u8 _34[2];              // 0x34 - 0x35
-    u8 value;               // 0x36
-    u8 _37[3];              // 0x37 - 0x39
-    u16 field_0x3A;         // 0x3A - 0x3B
-};
-
-// 0x40-byte view of a 0x3C-stride grid record: the s16 state flags at
-// +0x3C/+0x3E (dirty/availability bits read by the update walks) physically
-// overlap the following record's first 4 bytes. Only used for field access;
-// never iterated (the grids stride by 0x3C).
-struct ResGridEntryEx {
-    ResGridEntry entry;
-    s16 field_0x3C;         // 0x3C
-    s16 field_0x3E;         // 0x3E
-};
-
-// The IResInfo resource container: two overlapping 0x3C-stride grids at
-// 0x14DC (indices 0x59..0x80, 40 records) and 0x16BC (indices 0x61..0x80,
-// 32 records sharing grid[8..]), plus a per-container float state at 0x1ED0.
-struct ResInfoContainer {
-    u8 _00[0x14DC];
-    ResGridEntry grid[0x28];  // 0x14DC - 0x1E3C (logical indices 0x59..0x80)
-    u8 _1E3C[0x94];           // 0x1E3C - 0x1ED0
-    float field_0x1ED0;       // 0x1ED0 - fade/state counter
+    // Resource-grid searches and per-frame walks (IResInfo.cpp). The grids
+    // are entries[0x59..0x60] (low, map/event slots) and entries[0x61..0x80]
+    // (high); entries[0xC..0x58] are the mid (sound/param) slots.
+    ResInfoEntry* findEntryInRange(u32 id, u32* outIdx, u32* outVal, int start, int end);
+    ResInfoEntry* findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal);
+    ResInfoEntry* findMidEntry(u32 id, u32* outIdx);
+    ResInfoEntry* findHighEntryById(u32 id, u32* outIdx, u32* outVal);
+    bool updateGrids(bool param);
+    ResInfoEntry* findIdInRange(u32 id, int start, int end);
+    ResInfoEntry* findHighEntry(u32 id, u32* outIdx, u32* outVal);
+    void initHighGrid();
+    void updateHighGrid(bool param);
+    void updateHighGridFiltered(bool param);
+    void updateHighGridFlagged();
+    void reloadLoadedEntries();
+    void updateLowGrid(bool param);
+    void updateFlaggedGrid();
+    void tickIfFlagged();
+    void initWork();
+    void destroyResList();
+    void resetAllEntries();
+    ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
+    ResInfoEntry* getEntryPtr(int a, int b);
+    int hashIndex11(int a);
+    ResInfoEntry* getEntryPtrGrid(int a, int b);
 
     inline int findIdIndex(u32 id, int start, int end) const {
-        const ResEntry* entry = ((const ResEntry*)this) + start;
-        for (int i = start; i < end; entry++, i++) {
-            if (id == entry->id) {
+        for (int i = start; i < end; i++) {
+            if (id == entries[i].field_0x04) {
                 return i;
             }
         }
@@ -392,13 +346,16 @@ struct ResInfoContainer {
 // Global cf flag words owned by CfGameManagerData / CUICfManager.
 extern u32 gmQueuedEventCount;
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-char* getEntryPtrGrid(char* self, int a, int b);
-void clearWordFlag(u32* self, u32 mask);
-void* CfRes_findGridEntry(void*, u32, u32*, u32*, int, int);
-bool CfRes_updateGrids(ResInfoContainer*, bool);
+// Per-entry helpers (IResInfo.cpp).
+bool CfRes_updateEntry(ResInfoEntry* entry, bool paramLoad, bool paramFade, bool paramCancel);
+void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
+void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size);
 
-extern "C" bool testResInfoFlag(u32 flags);
+// Flag-word helpers (IResInfo.cpp): the global pause-flag test and the
+// ResInfoTable flag-word test/clear.
+bool testResInfoFlag(u32 flags);
+bool testWordFlag(const u32* p, u32 mask);
+void clearWordFlag(u32* words, u32 mask);
 
 // Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
 // slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.

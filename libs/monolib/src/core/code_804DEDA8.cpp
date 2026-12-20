@@ -1042,7 +1042,7 @@ static void SchedNode_ReleaseIndex(s32 index) {
     }
     if (sEffectNodePool.mCount > index) {
         sEffectNodePool.mLastHandle = index;
-        __dt__804CC2E4((CEffectNode*)&sEffectNodePool.mBase[index]);
+        __dt__804CC2E4(&sEffectNodePool.mBase[index]);
         if (sEffectNodePool.mField08 > 0) {
             sEffectNodePool.mField08--;
         }
@@ -1966,7 +1966,7 @@ extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, u8 arg3) {
         item->mField24 = base != NULL ? *(f32*)(base - 4) : 0.0f;
         *(AnimVec3*)&item->mPos28.x = ret->mVec;
         *(AnimVec3*)&item->mMul34.x = schedUnit;
-        if ((base != NULL ? *(u8*)(base - 0x1B) : 0) == 1) {
+        if ((base != NULL ? *(base - 0x1B) : 0) == 1) {
             CERand::randSignVec(&item->mMul34);
         }
         if (item->mField1C || item->mField20 || item->mField24) {

@@ -49,7 +49,7 @@ void UnkClass_8047E064::initScnDefaults() {
 
 // attachScnNode -- attach to node pool (0x54)
 void UnkClass_8047E064::attachScnNode(u32 index) {
-    mNodes = (u16*)sWalkTableLocator.getNodeBlock(index);
+    mNodes = sWalkTableLocator.getNodeBlock(index);
     mFlags |= 2;
     mField1E = index;
 }
@@ -75,14 +75,14 @@ s32 UnkClass_8047D2AC::solveWalkStep(u32* arg1, const ml::CVec3* arg2, f32 clear
         if (mFlags & 4) {
             if (manager->resolveNodeAtPos(&localA, arg1,
                                           mField18, mField14,
-                                          (const ml::CVec3*)arg2, 0.5f)) {
+                                          arg2, 0.5f)) {
                 result = 1;
                 mField18 = (u16)localA;
                 mField14 = (u16)*arg1;
             }
         }
         if (!result) {
-            if (manager->findNode(&localA, arg1, (const ml::CVec3*)arg2, 1.0f)) {
+            if (manager->findNode(&localA, arg1, arg2, 1.0f)) {
                 result = 1;
                 mField18 = (u16)localA;
                 mField14 = (u16)*arg1;
@@ -111,7 +111,7 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* arg, f32 ga, f32 gb) {
     if (mFlags & 4) {
         if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->resolveNodeAtPos(&localA, &localB,
                                                   mField18, mField14,
-                                                  (const ml::CVec3*)arg, 0.5f)) {
+                                                  arg, 0.5f)) {
             result = 1;
             mField1A = (u16)localA;
             mField16 = (u16)localB;
@@ -119,7 +119,7 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* arg, f32 ga, f32 gb) {
     }
     if (!result) {
         if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->findNode(&localA, &localB,
-                                                  (const ml::CVec3*)arg, 1.0f)) {
+                                                  arg, 1.0f)) {
             result = 1;
             mField1A = (u16)localA;
             mField16 = (u16)localB;
@@ -134,7 +134,7 @@ s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* arg3, cons
     u32 local;
     if (solveWalkStep(&local, arg3, fy, fz)) {
         UnkClass_8047E110* manager = (UnkClass_8047E110*)sUnkSceneMgrBlock;
-        manager->rebuildWalkBox((const ml::CVec3*)arg3, (const ml::CVec3*)arg4, fx);
+        manager->rebuildWalkBox(arg3, (const ml::CVec3*)arg4, fx);
         if (manager->searchWalkGraph(local)) {
             *out = manager->contactPos;
             return 1;
@@ -153,10 +153,10 @@ s32 UnkClass_8047D2AC::updateWalker(const ml::CVec3* arg1, const ml::CVec3* arg2
             return 0;
         }
         if (arg3) {
-            manager->setWalkBoxBounds((const ml::CVec3*)arg1, (const ml::CVec3*)arg2);
+            manager->setWalkBoxBounds(arg1, arg2);
             return manager->stepWalker(local);
         }
-        manager->setWalkBoxCenter((const ml::CVec3*)arg2);
+        manager->setWalkBoxCenter(arg2);
         return manager->searchWalkGraph(local);
     }
     return 0;
@@ -179,7 +179,7 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* posA, f
         u32 localB;
         if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->resolveNodeAtPos(&localA, &localB,
                                                   mField18, mField14,
-                                                  (const ml::CVec3*)posA, 0.5f)) {
+                                                  posA, 0.5f)) {
             mField18 = (u16)localA;
             mField14 = (u16)localB;
         }

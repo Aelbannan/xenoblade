@@ -2,7 +2,8 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical CItem_initItemImplInstances decl
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CItem.hpp"  // CItem_initItemImplInstances (owner)
 #include "kyoshin/makecrystal/CMCCrystalInfo.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -343,7 +344,7 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u32 data, CMCCItemHandle* item)
     BdatGetItemId(data);
     CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item2);
     buf.count = (u8)inst->getRank((CItemData*)item2);
-    buf.str = (char*)BdatTouchStringCell("MNU_item", "name",
+    buf.str = BdatTouchStringCell("MNU_item", "name",
                                    0x1e - (buf.count - 1));
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
@@ -494,11 +495,11 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         ((nw4r::lyt::Layout*)mLayout)->Animate(0);
 
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_para30",
-            (char*)BdatTouchStringCell("MNU_item", "name", 0x18), 0);
-        char* strListName = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2c);
+            BdatTouchStringCell("MNU_item", "name", 0x18), 0);
+        char* strListName = BdatTouchStringCell("MNU_crystal", "info", 0x2c);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_listname00",
             strListName, 0);
-        char* strListVal = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x2d);
+        char* strListVal = BdatTouchStringCell("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mLayout, "txt_listvalue00",
             strListVal, 0);
 

@@ -439,7 +439,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
-                            reinterpret_cast<const char*>((reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(0)), 0);
+                            (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(0), 0);
                     }
                 }
                 if ((actor->flags & 0x2000) != 0) {
@@ -447,7 +447,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
-                            reinterpret_cast<const char*>((reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(1)), 0);
+                            (reinterpret_cast<cf::CfObjectMove*>(&actor->move))->getBdatNameCol7(1), 0);
                     }
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
@@ -1099,8 +1099,7 @@ void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
 // us-80203174 | CModelDispEquip::SetEquipSlot
 // ============================================================
 void CModelDispEquip::SetEquipSlot(s32 val) {
-    // Calls through a cast pointer to keep MWCC from inlining the empty stub
-    ((void(*)(CModelDispEquip*, s32))ModelDispEquip_ResetDisplay)(this, val);
+    ModelDispEquip_ResetDisplay(this);
     if (val >= 0)
         equipSlot = val;
     state21 = 0;
@@ -1110,7 +1109,7 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
 // us-802031b8 | CModelDispEquip::NextEquipSlot
 // ============================================================
 void CModelDispEquip::NextEquipSlot() {
-    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(this);
+    ModelDispEquip_ResetDisplay(this);
     equipSlot += 1;
     if (equipSlot >= code80135FDC_getByte_64077())
         equipSlot = 0;
@@ -1121,7 +1120,7 @@ void CModelDispEquip::NextEquipSlot() {
 // us-80203214 | CModelDispEquip::PrevEquipSlot
 // ============================================================
 void CModelDispEquip::PrevEquipSlot() {
-    ((void (*)(CModelDispEquip*))ModelDispEquip_ResetDisplay)(this);
+    ModelDispEquip_ResetDisplay(this);
     if (--equipSlot < 0)
         equipSlot = code80135FDC_getByte_64077() - 1;
     state21 = 0;

@@ -351,7 +351,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             if (window->mPage < 0) window->mPage = 1;
             playUISound(1);
             nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, (u8)window->mPage);
+            CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, (u8)window->mPage);
             window->mCur.setRootPaneTranslate(&tmp);
         } else if (confirm != 0) {
             // Confirm: move the cursor page down (wrap over 1 to 0).
@@ -359,7 +359,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             if (window->mPage > 1) window->mPage = 0;
             playUISound(1);
             nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &window->mSysWin, (u8)window->mPage);
+            CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, (u8)window->mPage);
             window->mCur.setRootPaneTranslate(&tmp);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.

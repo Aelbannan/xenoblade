@@ -27,8 +27,7 @@ __declspec(section ".rodata") __attribute__((used)) char lbl_eu_804FBF58[0x08] =
 // Real item-impl vtable interface (CItem_initItemImplInstances itself is
 // declared by kyoshin/cf/CfGameManager.hpp).
 #include "kyoshin/cf/CItemImpl.hpp"
-// findObjB28ById (actor lookup): declared locally - CAIAction.hpp conflicts
-// with CfGameManager.hpp's getInstance__Q22cf14CBattleManagerFv return type.
+#include "kyoshin/cf/object/CfObjectActor.hpp"  // findObjB28ById result (CActorParam base)
 
 #include "monolib/util/MemManager.hpp"       // mtl::MemManager (work-buffer alloc)
 

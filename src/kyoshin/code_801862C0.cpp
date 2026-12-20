@@ -12,21 +12,15 @@
 
 // CArtsSelectSlot / CArtsSelectBucket are defined in code_801862C0.hpp.
 
-// Source object whose field_0x74 holds the arts id.
-struct CArtsSelectSrc {
-    u8 pad[0x74];
-    u32 id;
-};
-
 // Returned singleton object backing ArtsSelect_GetContainer's accessor.
 // Sized to land in normal .bss (not SDA) so its address materializes as lis+addi.
-u8 sArtsContainerStorage[0x1708];
+CArtsSelectContainer sArtsContainerStorage;
 s8 sArtsContainerInitFlag;
 cf::CfMapObjList* cf::CfMapObjList::spInstance;
 
 /* One-time init guard: set the SDA flag on first call, then hand out the
    singleton object's address. Sign-extension in retail matches a signed byte. */
-void* ArtsSelect_GetContainer(void) {
+CArtsSelectContainer* ArtsSelect_GetContainer() {
     if (sArtsContainerInitFlag == 0) {
         sArtsContainerInitFlag = 1;
     }
@@ -37,78 +31,58 @@ void* ArtsSelect_GetContainer(void) {
    (id, ptr) each) and the fast-path cache pair at 0x1700/0x1704. Returns no value.
    Note: tbl/bucket declared before i/j pins register colors (bucket=r6,
    counter=r7). */
-void ArtsSelect_Clear(void* container) {
-    CArtsSelectContainer* tbl = (CArtsSelectContainer*)container;
+void ArtsSelect_Clear(CArtsSelectContainer* tbl) {
     CArtsSelectBucket* bucket = tbl->buckets;
     int i;
     int j;
     for (i = 0; i < 16; i++, bucket++) {
         for (j = 0; j < 46; j++) {
             bucket->slots[j].unk00 = 0;
-            bucket->slots[j].unk04 = 0;
+            bucket->slots[j].unk04 = NULL;
         }
     }
     tbl->field_1700 = 0;
-    tbl->field_1704 = 0;
+    tbl->field_1704 = NULL;
     // Clears in place; there is no result to hand back.
 }
 
 // Insert (id, src) into the first free slot of bucket id % 16.
 // OPEN ITEM: retail colors off/bucket as r8/r6 (ours r6/r8); 98.9%.
-void* ArtsSelect_Insert(void* container, void* src) {
-    CArtsSelectContainer* tbl = static_cast<CArtsSelectContainer*>(container);
-    s32 id = static_cast<CArtsSelectSrc*>(src)->id;
+u32 ArtsSelect_Insert(CArtsSelectContainer* tbl, cf::CfObject* obj) {
+    s32 id = obj->field_0x74;
     CArtsSelectBucket* bucket = &tbl->buckets[id % 16];
     for (int i = 0; i < 46; i++) {
         if (bucket->slots[i].unk00 == 0) {
             bucket->slots[i].unk00 = id;
-            tbl->buckets[id % 16].slots[i].unk04 = reinterpret_cast<u32>(src);
-            return reinterpret_cast<void*>(id);
+            tbl->buckets[id % 16].slots[i].unk04 = obj;
+            return id;
         }
     }
-    return reinterpret_cast<void*>(id);
+    return id;
 }
 
-void* ArtsSelect_CacheEntry(void* dst, void* src) {
-    CArtsSelectContainer* container = static_cast<CArtsSelectContainer*>(dst);
-    u32 id = static_cast<CArtsSelectSrc*>(src)->id;
+u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj) {
+    u32 id = obj->field_0x74;
     container->field_1700 = id;
-    container->field_1704 = reinterpret_cast<u32>(src);
-    return reinterpret_cast<void*>(id);
+    container->field_1704 = obj;
+    return id;
 }
 
-// Remove an arts entry matching src->field_74 from its hash bucket.
-// Bucket index = rotl((id<<28) - bit31(id), 4) + bit31(id); each of the 46
-// slots holds an (id, ptr) pair. On hit both words are cleared and the slot
-// address is returned; a miss returns the container itself.
-void* ArtsSelect_Remove(void* container, void* src){
-    CArtsSelectSlot* slot;
-    CArtsSelectSlot* slots;
-    u32 srcId = *reinterpret_cast<const u32*>(static_cast<const u8*>(src) + 0x74);
-    u32 sign;
-    u32 t;
-    u32 off;
-    int i;
-
-    t = srcId << 28;
-    sign = srcId >> 31;
-    t -= sign;
-    t = (t << 4) | (t >> 28);
-    t += sign;
-    off = t * 0x170;
-    slots = reinterpret_cast<CArtsSelectSlot*>(static_cast<u8*>(container) + off);
-    slot = slots;
-    for (i = 0; i < 46; i++) {
-        if (slot->unk00 == srcId) {
-            CArtsSelectSlot* hit = reinterpret_cast<CArtsSelectSlot*>(
-                static_cast<u8*>(container) + off + i * 8);
-            slots[i].unk00 = 0;
-            hit->unk04 = 0;
+// Remove the entry registered for obj (its id at +0x74) from bucket id % 16:
+// both words are cleared and the slot is returned; a miss returns the
+// container itself.
+void* ArtsSelect_Remove(CArtsSelectContainer* tbl, cf::CfObject* obj) {
+    s32 id = obj->field_0x74;
+    CArtsSelectBucket* bucket = &tbl->buckets[id % 16];
+    for (int i = 0; i < 46; i++) {
+        if (bucket->slots[i].unk00 == id) {
+            bucket->slots[i].unk00 = 0;
+            CArtsSelectSlot* hit = &tbl->buckets[id % 16].slots[i];
+            hit->unk04 = NULL;
             return hit;
         }
-        slot++;
     }
-    return container;
+    return tbl;
 }
 
 // Constructor: clears structure and stores this pointer to singleton
@@ -121,22 +95,21 @@ cf::CfMapObjList::CfMapObjList() {
 // ArtsSelect_Lookup: widget id lookup. Fast path: the last-hit id returns
 // its cached object; otherwise search bucket (id % 16); a miss falls back to
 // findObjectById(id).
-void* ArtsSelect_Lookup(void* pObj, int slot) {
-    CArtsSelectContainer* tbl = (CArtsSelectContainer*)pObj;
+cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* tbl, int slot) {
     if (tbl->field_1700 == slot) {
-        return (void*)tbl->field_1704;
+        return tbl->field_1704;
     }
     for (int j = 0; j < 46; j++) {
         CArtsSelectSlot* e = &tbl->buckets[slot % 16].slots[j];
         if (e->unk00 == slot) {
-            return (void*)tbl->buckets[slot % 16].slots[j].unk04;
+            return tbl->buckets[slot % 16].slots[j].unk04;
         }
     }
     cf::CfObject* r = findObjectById(slot);
     if (r) {
         return r;
     }
-    return 0;
+    return NULL;
 }
 
 // Destructor for the arts-select container: same teardown walk as

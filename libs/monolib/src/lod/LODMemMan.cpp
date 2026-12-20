@@ -28,6 +28,7 @@
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 
 class CScn;  // scene wrapper (forward decl; CScnMem.hpp is not included here)
 
@@ -82,8 +83,6 @@ u8 gap_10_8066582F_sbss;
 // (registerChildSlot writes 1 at [index]).
 
 
-// Scene-item pool sub-list accessor (scn/CScnItemPool.cpp).
-extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
 
 // TU-internal callees defined later in this file.
 // allocSecondaryBuffers / adjustBufferOffsets are LOD::LODMemMan members (header).
@@ -2096,8 +2095,7 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
     bool notFound = true;
     // The item-pool sub-list lives behind the scene's +0x60 pointer.
     LODSceneNode* anchor =
-        ((LODSceneList*)CScnItemPool_lookupSubPool(
-             ((CScn*)mView_1C)->mItemPool, 1))->mAnchor;
+        ((LODSceneList*)((CScn*)mView_1C)->mItemPool->lookupSubPool(1))->mAnchor;
     for (LODSceneNode* n = anchor->mNext; n != anchor; n = n->mNext) {
         if ((u8*)n->mObj != field_0xB4) continue;
         notFound = false;

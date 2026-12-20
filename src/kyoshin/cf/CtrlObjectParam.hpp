@@ -26,6 +26,9 @@ namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // work-buffer pointer (.sbss, sda21)
 extern u32 __vt__Q22cf12CBattleState[];   // 0x90-byte .data object; its address is snapshot to the stack (.data, __ct__8009ED08)
 
+// Work-buffer (re)initializer (retail flat name).
+extern "C" void __ct__8009D604();
+
 // -- CtrlObjectParam_ClaimArtsSlotRow view: 8-word offset table (sCtrlObjectParamOffsetTable, .rodata) ----
 // Copied to a local as a struct so MWCC inlines the 8 lwz/stw pairs
 // (retail copy shape) instead of emitting a memcpy call. Global-scope extern:

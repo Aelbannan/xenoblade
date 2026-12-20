@@ -632,3 +632,9 @@ struct CfNandSaveImage {
     CfNandSaveTagBlock optdTag;   // 0x248A0
     u8 optdBlob[0x40];            // 0x248B0
 }; // 0x248F0
+
+// Party snapshot / save-queue probes (CfNandManager.cpp).
+CfNandPartySnapshot* NandPartySnap();
+int NandQueueBusy();
+// NAND save teardown under its retail flat name (CfNandManager.cpp).
+extern "C" int __dt__8023E448();

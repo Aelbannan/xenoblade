@@ -88,3 +88,4 @@ extern u32 gmPauseFlags; // menu-open flag (bit 24)
 u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)
 void dispatchScenarioHelp(cf::CHelpManager* manager);
 void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj);
+extern "C" void destroyHelpManager();

@@ -20,5 +20,5 @@ reslist<cf::CfObject*>* getReslistC08();  // +0xC08
 
 // +0xC28 scratch list: prepareReslistArg(id) refills it with the BC8 objects of
 // type 5 whose id matches; prepareReslistC28 returns it as-is.
-extern "C" reslist<cf::CfObject*>* prepareReslistC28();
-extern "C" reslist<cf::CfObject*>* prepareReslistArg(int id);
+reslist<cf::CfObject*>* prepareReslistC28();
+reslist<cf::CfObject*>* prepareReslistArg(int id);

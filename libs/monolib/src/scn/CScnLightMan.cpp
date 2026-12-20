@@ -6,6 +6,7 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
 // Retail references this helper under its unmangled C name.
@@ -24,7 +25,7 @@ CScnLightMan::CScnLightMan(CScn* scene) {
 
     // Walk the scene pool's light-item list; keep the last item whose id is
     // zero as the active light (the one that gets armed by setLightEnvEnable).
-    CScnLightList* list = (CScnLightList*)CScnItemPool_lookupSubPool(mScene->mItemPool, 3);
+    CScnLightList* list = (CScnLightList*)mScene->mItemPool->lookupSubPool(3);
     CScnLightNode* node = list->sentinel->next;
     while (node != list->sentinel) {
         item = node->item;

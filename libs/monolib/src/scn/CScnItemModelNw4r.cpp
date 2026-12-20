@@ -38,6 +38,7 @@
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <nw4r/g3d/g3d_scnmdlexpand.hpp>
 #include "monolib/scn/CScnVirtualLight.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 
 
@@ -1390,7 +1391,7 @@ void CScnItemModelNw4r::vfuncA0() {
 // (linear scan), then bubble-sort the table ascending (adjacent swaps,
 // repeat while a pass changed anything).
 void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value) {
-    u32* p = *(u32**)&model->mFrameTbl.data;
+    u32* p = *(&model->mFrameTbl.data);
     u32* const end = p + model->mFrameTbl.count;
     while (p != end && *p != value) {
         p++;
@@ -1710,9 +1711,9 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
         return;
     }
     if (this->flags7A4 & 1) {
-        scnLgtDeactLightMan(this->mParent->mLgtCtrl, &this->mEnvLight);
+        this->mParent->mLgtCtrl->scnLgtDeactLightMan(&this->mEnvLight);
     } else {
-        scnLgtRefreshLightMan(this->mParent->mLgtCtrl);
+        this->mParent->mLgtCtrl->scnLgtRefreshLightMan();
     }
     if (!(this->flags7A4 & 0x800)) {
         return;
@@ -1733,9 +1734,9 @@ void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing mode,
                                               nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
     if (mode == 1) {
         if (this->flags7A4 & 1) {
-            scnLgtDeactLightMan(this->mParent->mLgtCtrl, &this->mEnvLight);
+            this->mParent->mLgtCtrl->scnLgtDeactLightMan(&this->mEnvLight);
         } else {
-            scnLgtRefreshLightMan(this->mParent->mLgtCtrl);
+            this->mParent->mLgtCtrl->scnLgtRefreshLightMan();
         }
     }
     this->flags7A4 &= ~0x280;
@@ -1757,7 +1758,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileDat
     if (scn->unk_3E4 != 0) {
         return 0;
     }
-    if (CScnItemPool_hasFreeSlot((u8*)scn->mItemPool, 1) == 0) {
+    if (scn->mItemPool->hasFreeSlot(1) == 0) {
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1794,7 +1795,7 @@ extern "C" CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileDat
     }
     pool = scn->mItemPool;  // retail loads the pool before the vtable call
     u32 listId = ((CScnItemModelNw4rVtbl*)model)->v04();
-    CScnItemPool_registerOtherList((u8*)pool, model, listId);
+    pool->registerOtherList(model, listId);
     if (!bound) {
         model->flags7A4 |= 0x800000;
     } else {
@@ -1814,7 +1815,7 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileD
     if (self->unk_3E4 != 0) {
         return 0;
     }
-    if (CScnItemPool_hasFreeSlot((u8*)self->mItemPool, 1) == 0) {
+    if (self->mItemPool->hasFreeSlot(1) == 0) {
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1845,7 +1846,7 @@ extern "C" CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileD
     }
     CScnItemPool* pool = self->mItemPool;  // retail loads the pool before the vtable call
     u32 listId = ((CScnItemModelNw4rVtbl*)model)->v04();
-    CScnItemPool_registerOtherList((u8*)pool, model, listId);
+    pool->registerOtherList(model, listId);
     if (!bound) {
         model->flags7A4 |= 0x800000;
     } else {
@@ -1962,7 +1963,7 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
 void scnImN4ScanUserData(CScnItemModelNw4r* self) {
     for (CScnItemModel824Entry* entry =
              (CScnItemModel824Entry*)self->member824.field_0;
-         entry != (CScnItemModel824Entry*)((u8*)self->member824.field_0 +
+         entry != (CScnItemModel824Entry*)(self->member824.field_0 +
                                            self->member824.field_4 * 4);
          entry++) {
         nw4r::g3d::ResNode node =

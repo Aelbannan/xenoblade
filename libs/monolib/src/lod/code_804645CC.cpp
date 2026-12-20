@@ -17,6 +17,7 @@
 #include <revolution/os/OSFastCast.h>
 #include <revolution/MTX.h>
 #include <nw4r/db/db_assert.h>
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include <nw4r/g3d/g3d_camera.h>
 #include <nw4r/g3d/g3d_scnroot.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
@@ -71,9 +72,7 @@ extern const char sPanicRefStr[];
 
 // reloadChildGxLights is a real LOD::LODG3dMgr member (UnkClass_8046D144.hpp).
 
-struct CScnEnvLgtCtrlResList;  // scene env-controller list owner (scnLgtEnterMode20 target)
 extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn);
-extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 
 typedef void (*LodCallFn)();  // no-arg dispatch-table entry
 
@@ -181,7 +180,7 @@ void LOD::UnkClass_804645CC::setupLodTexFog(CScn* item, LodDrawObj* obj) {
     cam.GetProjectionTexMtx(
         &((LodTexMatrixWork*)sAmbientScaleLut)->mProjection);
 
-    scnLgtEnterMode20(item->mLgtCtrl);
+    item->mLgtCtrl->scnLgtEnterMode20();
     sLastFogIndex = 1;
     nw4r::g3d::G3DState::LoadFog(0);
     sLodG3dMgr = (u32)obj;

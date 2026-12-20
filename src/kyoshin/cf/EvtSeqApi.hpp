@@ -2,6 +2,9 @@
 
 #include <types.h>
 
+class CScnItemAnim;
+struct EvtC450Buf;
+
 // Defined in kyoshin/cf/CTaskREvtSequence.cpp. C++ linkage: these signatures
 // produce the retail mangled symbol names.
 void EvtSeqPublishIdHalfwords();
@@ -16,6 +19,14 @@ void EvtSeqSetStateBit18(bool flag);
 u32 EvtSeqGetStateBit19();
 int EvtSeqCheckWalkGate(u8* gate);
 
-// Unlike the functions above, this one has C linkage in retail (unmangled symbol
-// EvtSeqGetCounter100). Retail callers compare its result signed (cmpw), so it returns int.
-extern "C" int EvtSeqGetCounter100();
+int EvtSeqCheckRegionStatus(CScnItemAnim* anim);
+int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);
+int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
+// Retail callers compare the counter signed (cmpw), so it returns int.
+int EvtSeqGetCounter100();
+u32 EvtSeqIsSlotIndexFour();
+int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
+int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
+u32 EvtSeqResolveListEntryAddr(int idx);
+u32 EvtSeqResolvePackedResId(u32 resId);
+void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);

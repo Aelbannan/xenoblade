@@ -88,9 +88,6 @@ CScnItemCamera::~CScnItemCamera() {}
 // declarations reproduce the exact retail reloc names.
 // CGXCache::getViewRectGX: member (monolib/device/CGXCache.hpp).
 
-// Scene-item pool helpers (retail reloc names are unmangled short forms, so
-// C-linkage declarations reproduce them; the retail map resolves the symbols).
-u8* CScnItemPool_allocBigSlot(u8* owner);
 
 CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
     : CScnItem(pParent, 4), mIndex(-1), mName(name),
@@ -414,7 +411,7 @@ void CScnItemCamera::rebuild() {
     for (int i = 0; i < 6; i++) {
         nw4r::math::VEC3 out1;
         nw4r::math::VEC3TransformNormal(
-            (nw4r::math::VEC3*)&out1,
+            (&out1),
             (const nw4r::math::MTX34*)&mTransform.mLocalMat,
             (const nw4r::math::VEC3*)&cam->mSubObjArray1[i]);
 
@@ -479,7 +476,7 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
 
     // Add the rotation delta to the embedded rotation.
     nw4r::math::VEC3 rot;
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&rot,
+    nw4r::math::VEC3Add(&rot,
                         (const nw4r::math::VEC3*)&this->mTransform.mRot,
                         (const nw4r::math::VEC3*)delta);
     // Retail routes the sum through a second buffer with word bit-copies
@@ -543,7 +540,7 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
                          -(m._22 * dist));
 
     nw4r::math::VEC3 aim;
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&aim,
+    nw4r::math::VEC3Sub(&aim,
                         (const nw4r::math::VEC3*)&cam->field_0x10C,
                         (const nw4r::math::VEC3*)&dir);
 
@@ -562,7 +559,7 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
 // the pool is full).
 // ============================================================
 CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
-    if (CScnItemPool_hasFreeSlot((u8*)scene->mItemPool, 4) == 0) {
+    if (scene->mItemPool->hasFreeSlot(4) == 0) {
         return 0;
     }
 
@@ -570,8 +567,8 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
     ml::FixStr<32> str(true);
     str.format(sCameraFormat, arg2);
 
-    u8* alloc = CScnItemPool_allocBigSlot((u8*)scene->mItemPool);
-    CScnItemCamera* cam = (CScnItemCamera*)alloc;
+    CScnItemCameraNw4r* alloc = scene->mItemPool->allocBigSlot();
+    CScnItemCamera* cam = alloc;
     if (alloc != 0) {
         // Construct the Nw4r camera. The try/catch is the retail exception
         // frame: it drives the frame-pointer prologue and the CATCHBLOCK
@@ -596,7 +593,7 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
 
     // diff = aim point - table origin; distance + yaw/pitch derive from it.
     nw4r::math::VEC3 diff;
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
+    nw4r::math::VEC3Sub(&diff,
                         (const nw4r::math::VEC3*)&cam->mCamParam0,
                         (const nw4r::math::VEC3*)&sCamDefaultPos);
 
@@ -639,7 +636,7 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
     lay->mDepthFarNear = lay->mDepthNear * lay->mAspectRatio;
     lay->mDepthFar = lay->mDepthMid * lay->mAspectRatio;
 
-    CScnItemPool_registerOtherList((u8*)scene->mItemPool, cam, 0);
+    scene->mItemPool->registerOtherList(cam, 0);
     return cam;
 }
 

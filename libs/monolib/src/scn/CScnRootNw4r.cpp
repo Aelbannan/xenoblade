@@ -13,6 +13,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
 #include <stdlib.h>                                // labs
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 // --- CScnRootNw4r class ---
 
@@ -358,7 +359,7 @@ void CScnRootNw4r::UpdateFrame() {
         anm->SetUpdateRate(mpScn->getFrameDelta());
     }
 
-    scnLgtBindCamera(mpScn->mLgtCtrl);
+    mpScn->mLgtCtrl->scnLgtBindCamera();
     mScnRoot->UpdateFrame();
     mScnRoot->CalcWorld();
     mScnRoot->CalcMaterial();
@@ -396,10 +397,10 @@ void CScnRootNw4r::DrawFrame() {
             (ml::CFrustum*)mpScn->findCamera(-1));
     }
 
-    scnLgtUpdateSceneLights(mpScn->mLgtCtrl);
+    mpScn->mLgtCtrl->scnLgtUpdateSceneLights();
     LightManInvokeLightV3(mpScn->mLightMan);
     FogManIsFogEnabled(mpScn->mFogMan);
-    CScnItemPool_forEachCallVfunc14(mpScn->mItemPool);
+    mpScn->mItemPool->applyAll();
 
     mScnRoot->CalcView();
     mScnRoot->GatherDrawScnObj();
@@ -407,7 +408,7 @@ void CScnRootNw4r::DrawFrame() {
     DrawDispatch(0);
     DrawDispatch(1);
 
-    scnLgtEnterMode20(mpScn->mLgtCtrl);
+    mpScn->mLgtCtrl->scnLgtEnterMode20();
 }
 
 // us-80493b1c: two-phase draw dispatch.
@@ -425,7 +426,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         mScnRoot->DrawXlu();
 
         CScnDrawList* list =
-            (CScnDrawList*)CScnItemPool_lookupSubPool(mpScn->mItemPool, 1);
+            (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
@@ -445,7 +446,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         mInBloomPass = 1;
 
         CScnDrawList* list =
-            (CScnDrawList*)CScnItemPool_lookupSubPool(mpScn->mItemPool, 1);
+            (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
         // Collect redraw requests from every item in the draw list.
         CScnDrawNode* node;
         CScnDrawNode* nodeClear;

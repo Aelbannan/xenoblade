@@ -63,7 +63,6 @@ extern f32 sMpfJitterScale;
 // parameter encoding).
 // Current-scene getter (scn TU) and its env-light controller push.
 extern "C" CScn* Scn_GetCurrentScene();
-extern "C" void scnLgtEnterMode20(void* ctrl);
 // Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
 // on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
 

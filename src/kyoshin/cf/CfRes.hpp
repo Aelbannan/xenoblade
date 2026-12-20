@@ -8,6 +8,8 @@
 #include "kyoshin/KyoshinHeap.hpp"
 
 // Defined in CfRes.cpp; canonical declaration for callers.
+// The resource table of the CfRes singleton (null before the task exists).
+ResInfoTable* CfRes_getInstanceField();
 class CScn;
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
@@ -35,16 +37,13 @@ int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" int CfRes_tryResolveToken(int a, int b);
-int CfRes_getPackedFileSize(u8* res);
+int CfRes_getPackedFileSize(u32 packed);
+// Size of the file a packed resource token names (-1 when missing).
+int CfRes_getResFileSize(u32 packed);
 u32 CfRes_isField4Zero(u8* res);
 extern "C" void CfRes_initStruct_64994(u8* res);
-extern "C" bool CfRes_findHighEntryById(int instField, u32 packed, u32* out10, u32* outC);
-extern "C" void CfRes_orBits_649B4(u8* self, u32 bits);
-void CfRes_orBits_649CC(u8* self, u32 bits);
-extern "C" u8* CfRes_findHighEntry(int instField, u32 packed, u32* out10, u32* outC);
-extern "C" u8* CfRes_findLowEntryOrMark(int instField, u32 packed, u32* out10, u32* outC);
-extern "C" bool findResEntry(int instField, u32 packed, u32* out10, u32* outC);
-extern "C" void CfRes_attachEntryData(u8* res, void* buf, u32 kind);
+void CfRes_orBits_649B4(u32* flags, u32 bits);
+void CfRes_orBits_649CC(u32* flags, u32 bits);
 int CfRes_tryResolveType0(int a, int b, int c);
 int CfRes_getLookupFlags(void* self);
 int CfRes_checkMask_64A08(u8* res, u32 mask);
@@ -156,6 +155,7 @@ public:
     virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
     bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
+    void destroyResList();
 
     /* 0x04 */ ResInfoTable mTable;
 };
@@ -208,8 +208,6 @@ extern const char* gResKeyDap1;
 // Name-key string pointer (in .sdata; table key compared by CfRes_lookupStrTable).
 extern const char* gResKeyKyp;
 
-// Reset the ResInfoEntry array (defined in kyoshin/cf/IResInfo.cpp).
-void CfRes_resetAllEntries(ResInfoEntry* entry);
 
 // Global CfRes manager state word (zeroed by CfResTask::Term).
 extern u32 gCfResManager;
@@ -222,10 +220,7 @@ extern u32 gEffectSystem[];
 extern "C" long __ptmf_test(void* ptmf);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int CfRes_reloadLoadedEntries(int);
-extern "C" int CfRes_updateFlaggedGrid(int);
 extern "C" int CfSoundMan_CloseRecord(int);
-extern "C" void CfRes_initWork(u8* self);
 // Same-TU archive-registration helper (defined in CfRes.cpp; C linkage so
 // the call reloc from __ct__Q22cf5CfResFv carries the retail name).
 extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
@@ -233,12 +228,9 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
 // linkage must stay C so call relocs carry the retail names).
-extern "C" int CfRes_getResFileSize(u8* res);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-char* getEntryPtr(char* base, int a, int b);
-extern "C" void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
 
 
 // CfRes_dispatchArchiveRead (0x800645FC): async archive-read pipeline (path build + open
@@ -259,9 +251,6 @@ void CfRes_rolloverResFields();
 // C++ virtual thunk dispatching the +0x2C sub-object's m02 (retail returns
 // the vtable call result in r3).
 
-// Main per-entry update step (defined in kyoshin/cf/IResInfo.cpp); C linkage
-// so the call reloc carries the retail unmangled name.
-extern "C" bool CfRes_updateEntry(void* self, bool r4, bool r5, bool r6);
 
 // Same-TU helpers (defined in CfRes.cpp; forward-declared so earlier callers
 // in the file can reference them). CfRes_resolveSlot130 is C linkage so the call
@@ -292,7 +281,7 @@ struct CfResCleanupEntry;
 
 // Same-unit resource-table accessor (stub defined in CfRes.cpp; C linkage so
 // call relocs carry the retail unmangled name).
-extern "C" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a);
+extern "C" ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
 
 // Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
 // carry the retail unmangled names; the unit's -inline noauto keeps them
@@ -390,8 +379,8 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // The mFieldXX anchor bytes mark the starts of the 0x3C-byte ResInfoEntry
 // resource slots: each A/B pair is the same slot seen from the instance+4
 // base (A, used by the CfRes_resolveSlot* helpers) and from the instance
-// base (B, returned as the entry-table base by the CfRes_getInstPtr*
-// getters, typed as the UnkRes866A0 entry table). Only their addresses are taken.
+// base (B: cf::CfRes::mTable.entries[2..6], returned by the
+// CfRes_getInstPtr* getters). Only their addresses are taken.
 struct CfResInstance {
     u8 _pad0[0x18 - 0x0];
     u8 mField18[4];
@@ -400,27 +389,19 @@ struct CfResInstance {
     u8 mField7C;   // ResInfoEntry slot start (instance+4 base)
     // 0x7C
     u8 _pad7D[0x80 - 0x7D];
-    UnkRes866A0 mField80;   // same slot (instance base); entry-table base
-    // 0x80
-    u8 _padB0[0xB8 - 0xB0];
+    u8 _pad80[0xB8 - 0x80];  // entries[] slot (instance base): CfRes_ptrPlus80
     u8 mFieldB8;   // ResInfoEntry slot start (instance+4 base)
     // 0xB8
     u8 _padB9[0xBC - 0xB9];
-    UnkRes866A0 mFieldBC;   // same slot (instance base); entry-table base
-    // 0xBC
-    u8 _padEC[0xF4 - 0xEC];
+    u8 _padBC[0xF4 - 0xBC];  // entries[] slot (instance base): CfRes_ptrPlusBC
     u8 mFieldF4;   // ResInfoEntry slot start (instance+4 base)
     // 0xF4
     u8 _padF5[0xF8 - 0xF5];
-    UnkRes866A0 mFieldF8;   // same slot (instance base); entry-table base
-    // 0xF8
-    u8 _pad128[0x130 - 0x128];
+    u8 _padF8[0x130 - 0xF8];  // entries[] slot (instance base): CfRes_ptrPlusF8
     u8 mField130;  // ResInfoEntry slot start (instance+4 base)
     // 0x130
     u8 _pad131[0x134 - 0x131];
-    UnkRes866A0 mField134;  // same slot (instance base); entry-table base
-    // 0x134
-    u8 _pad164[0x16C - 0x164];
+    u8 _pad134[0x16C - 0x134];  // entries[] slot (instance base): CfRes_ptrPlus134
     u8 mField16C;  // ResInfoEntry slot start (instance+4 base)
     // 0x16C
     u8 _pad16D[0x170 - 0x16D];
@@ -451,7 +432,11 @@ struct CfResInstance {
     CfResSlot mTable3[3];  // 0x1ED8
     CfResSlot mTable7[7];  // 0x1EFC
 };
-int CfRes_callFunc_67E78();
+void CfRes_callFunc_67E78();
+void CfRes_callFunc_68110(bool param);
 int CfRes_tryResolveSlot1E4(int a, int b, int c);
 CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
 u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
+void CfRes_callFunc_67F10();
+int CfRes_tryRefreshSlot220(int a, int b);
+int CfRes_tryRefreshByBits(int a, int b);

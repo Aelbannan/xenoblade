@@ -188,7 +188,7 @@ void EvtSeqPublishIdHalfwords() {
 }
 
 u32 EvtSeqGetStateBit5(void) {
-    UnkState_80664268* g = (UnkState_80664268*)spEvtSeqState;
+    UnkState_80664268* g = spEvtSeqState;
     return (g->field_0x5C >> 5) & 1;
 }
 
@@ -843,7 +843,7 @@ void cf::CTaskREvtSequence::StartSequence() {
         // Build "<base><suffix 0x45><subtitle name>" and stream it as BGM at
         // the sequence's volume scale, picking the alloc handle from the
         // buffer's memory-bank flag bits.
-        const char* base = (const char*)evtGetBaseNameAddr();
+        const char* base = evtGetBaseNameAddr();
         len = strlen(base);
         strcpy(buf, base);
         const char* sfx = &lbl_eu_80503098[0x45];
@@ -1908,9 +1908,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* evf) {
             this->field_0x5C |= 0x1;
             CFileHandle* h = reinterpret_cast<CFileHandle*>(this->field_0xB8);
             this->field_0xC0 = reinterpret_cast<u32>(h->getData());
-            // Cast keeps MWCC from inlining the empty sibling stub.
-            ((void(*)(u32, u32, u32))EvtSeqXorSeqBuffer)(ev->field_0C,
-                                                    ev->field_10, 0x800);
+            EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0x800);
         }
         this->field_0xB8 = 0;
         return true;
@@ -1918,10 +1916,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* evf) {
     if ((u32)ev->field_04 == this->field_0xBC) {
         if (ev->field_00 == 1) {
             this->field_0x5C |= 0x2;
-            // Cast keeps MWCC from inlining the empty sibling stub.
-            ((void(*)(u32, u32, u32))EvtSeqXorSeqBuffer)(ev->field_0C,
-                                                    ev->field_10,
-                                                    0xFFFFFFFF);
+            EvtSeqXorSeqBuffer(ev->field_0C, ev->field_10, 0xFFFFFFFF);
             s32 lang = CDeviceSC::getLanguage();
             if ((u8)lang > 5) {
                 lang = 1;
@@ -2130,7 +2125,7 @@ int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out) {
     return 0;
 }
 
-int EvtSeqCheckRegionStatus(u8* data) {
+int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
     // Gate on the global sda, then resolve a name string from the 0x80503098
     // pool at +0x5D and branch on the resulting status value against the
     // region code from Env_RegionCode (0/1/2): != 0 / != 1 / != 2 / == 2.
@@ -2139,8 +2134,10 @@ int EvtSeqCheckRegionStatus(u8* data) {
     }
     s32 out = 0;
     const char* name = (const char*)lbl_eu_80503098;
-    // Cast keeps MWCC from inlining the empty sibling stub (tiny body).
-    ((void(*)(CScnItemAnim*, const char*, s32*))EvtSeqResolveAnmChr)((CScnItemAnim*)data, name + 0x5D, &out);
+    // Retail calls the sibling out of line; a direct call auto-inlines it
+    // here (the retail inline budget is not reproduced yet), so the call
+    // goes through a function-pointer cast.
+    ((int(*)(CScnItemAnim*, const char*, s32*))EvtSeqResolveAnmChr)(anim, name + 0x5D, &out);
     getGlobalSda();
     int v = (int)Env_RegionCode();
     switch (out) {

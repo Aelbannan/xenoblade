@@ -53,9 +53,6 @@ void UnkClass_800B0AD8::clearCounters() {
 }
 
 extern "C" void subVec3f(void* out, void* a, void* b);
-extern "C" void CfRes_initHighGrid();
-void CfRes_tickIfFlagged(void* obj);
-int CfRes_hashIndex11(void* obj, int a);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CollObjTestResIdReady(void* item);
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* obj);
@@ -67,6 +64,7 @@ extern "C" void mineUpdateAll(unsigned long a, void* b);
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 void fillReslistC28(UnkClass_805764CC* mgr, int id);
 extern void* func_800B61FFC();
 void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
@@ -139,8 +137,8 @@ void loadLayoutScales() {
 }
 // us-800b1118 - allocFactoryPool
 // Calls CfRes_getAllocHandle() to get a handle, then passes it along with `count` to allocNodePool.
-void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count) {
-    allocNodePool(mgr, CfRes_getAllocHandle(), count);
+void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count) {
+    allocNodePool(list, CfRes_getAllocHandle(), count);
 }
 
 // us-800b15d8 - reslist<cf::IFactoryEvent*>::reslist() constructor
@@ -238,7 +236,6 @@ void tboxIterBegin(void* iter, void* list);
 void* tboxIterItem(void* iter);
 int testObj68bit6(void* p);
 int reslistCount(void* list);
-extern float sFieldResetFloat;
 void resetSubManagers(UnkClass_805764CC* mgr) {
     // const decl lets MWCC hoist the sdata2 load above the frame stores.
     sFieldResetFloat = 0.0f;
@@ -773,7 +770,6 @@ void walkReslistByName(UnkClass_805764CC* mgr, const char* name) {
 // Null-guarded triple dispatch: fetch a handle, reset, then pass the reset
 // result + handle to the forwarder (retail: handle in r4).
 reslist<cf::TboxInfo>* getReslistC48();
-extern "C" void allocTboxEntry(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
 
 void copyTboxFromObj(void* arg) {
     if (arg != 0) {
@@ -798,7 +794,7 @@ loop2:
     void* data = cur->mItem;                 // node->field_0x08 payload
     s32 type = ((cf::CfObjectModel*)data)->field_0x94; // real type-id field
     if (type == 1 || type == 6) {
-        poolInsertThunk(&mgr->field_0xC28, data);
+        poolInsertThunk(&mgr->field_0xC28, static_cast<cf::CfObject*>(data));
     }
     cur = cur->mNext;
 check2:
@@ -950,7 +946,7 @@ UnkClass_805764CC* getGameMgr() { return getInstance(); }
 reslist<cf::CfObject*>* getListB28() { return &getInstance()->field_0xB28; }
 reslist<cf::CfObject*>* getReslistC08() { return &getInstance()->field_0xC08; }
 reslist<cf::TboxInfo>* getReslistC48() { return &getInstance()->field_0xC48; }
-extern "C" reslist<cf::CfObject*>* prepareReslistC28() {
+reslist<cf::CfObject*>* prepareReslistC28() {
     UnkClass_805764CC* obj = getInstance();
     rebuildReslistC28(obj);
     return &obj->field_0xC28;
@@ -977,7 +973,7 @@ cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
     return next;
 }
 #pragma dont_inline reset
-extern "C" reslist<cf::CfObject*>* prepareReslistArg(int id) {
+reslist<cf::CfObject*>* prepareReslistArg(int id) {
     UnkClass_805764CC* obj = getInstance();
     fillReslistC28(obj, id);
     return &obj->field_0xC28;
@@ -1030,14 +1026,14 @@ int reslistCount(void* list) {
     return count;
 }
 // from findObjB28ById/findObjB48ById; without this the -ipa pass folds them in.
-extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj) {
+cf::CfObject* nextReslistB28(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     cf::CfObject* next = reslistFindObj(&ctx->field_0xB28, obj);
     // Retail returns the next entry in r3 (kept from reslistFindObj).
     return next;
 }
 
-extern "C" cf::CfObject* insertReslistB68(cf::CfObject* obj) {
+cf::CfObject* insertReslistB68(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Retail leaves the next entry in r3 (kept from reslistFindObj).
     return reslistFindObj(&ctx->field_0xB68, obj);
@@ -1053,7 +1049,7 @@ cf::CfObject* nextReslistB48(cf::CfObject* obj) {
 }
 
 // extern "C": retail symbol is the unmangled name (see reloc fix in hexdiff).
-extern "C" cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
+cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Return whatever reslistFindObj left in r3 (retail has no explicit return
     // materialization -- keep the call result live as the function result).
@@ -1061,19 +1057,19 @@ extern "C" cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
 }
 
 // us-800b8218 - Add CfObject to reslist at field_0xBC8
-extern "C" cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
+cf::CfObject* insertReslistBC8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     return reslistFindObj(&ctx->field_0xBC8, obj);
 }
 
 // us-800b8250 - Add CfObject to reslist at field_0xBA8
-extern "C" cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
+cf::CfObject* insertReslistBA8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     return reslistFindObj(&ctx->field_0xBA8, obj);
 }
 
 // us-800b8288 - Add CfObject to reslist at field_0xC08
-extern "C" cf::CfObject* insertReslistC08(cf::CfObject* obj) {
+cf::CfObject* insertReslistC08(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     return reslistFindObj(&ctx->field_0xC08, obj);
 }
@@ -1134,23 +1130,15 @@ UnkClass_805764CC* getInstance() {
 // us-800b1160 - allocNodePool (allocate + zero-fill array of count*0xc, store at +0x14/+0x18)
 // allocFactoryPool (its only caller), inflating the wrapper to 316B. Retail's
 // allocFactoryPool stays a plain wrapper, so the inline must be blocked.
-// Typed view over the list: the pool member is a node pointer in retail
-// (no int->pointer cast in the fill loop).
-struct B0894List {
-    u8 _00[0x14];
-    CfReslistNode* nodes; // 0x14
-    u32 entryCount;       // 0x18
-};
-void allocNodePool(UnkClass_805764CC* mgr, unsigned long handle, s32 count) {
-    B0894List* list = (B0894List*)mgr;
-    list->nodes = (CfReslistNode*)mtl::MemManager::allocate_array(count * 0xc, handle);
+void allocNodePool(reslist<cf::CfObject*>* list, unsigned long handle, s32 count) {
+    list->mList = (_reslist_node<cf::CfObject*>*)mtl::MemManager::allocate_array(count * 0xc, handle);
     // Retail re-reads the array base from the member on every store: the
     // stores may alias the member under MWCC's alias analysis, forcing a
     // reload per element (and its 8x unroll + remainder-loop shape).
     for (int i = 0; i < count; i++) {
-        list->nodes[i].mNext = 0;
+        list->mList[i].mNext = 0;
     }
-    list->entryCount = (u32)count;
+    list->mCapacity = count;
 }
 // OPEN ITEM (us-800b1160): best shape is structural:0 / 29 pure reg-swaps /
 // exact size match (300B) / no reloc drift. The {base-reload+lis-scratch,
@@ -1177,7 +1165,6 @@ void tboxIterStep(void* a, void* b, int c);
 void copyWordAt4(void* a, void* b);
 int iterWordsDiffer(void* a, void* b);
 
-extern float sFieldResetFloat;
 extern u32 sBecListNodeCount;
 // us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
 // state, then walk the C48 reslist nulling each entry.
@@ -1195,7 +1182,7 @@ void clearAllReslists(UnkClass_805764CC* mgr) {
     clearReslistLinks(&mgr->field_0xB28);
     clearReslistLinks(&mgr->field_0xBA8);
     clearReslistLinks(mgr);
-    ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
+    mgr->field_0x20.clearCounters();
     mgr->field_0xD0E = 0;
     mgr->field_0xD10 = 0;
     mgr->field_0xD04 = 0;
@@ -1212,9 +1199,6 @@ void clearAllReslists(UnkClass_805764CC* mgr) {
     }
 }
 // us-800b6fb8 - tickSpeedPass (guard-chain + event queue dispatch)
-extern "C" void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list);
-extern "C" void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor,
-                              reslist<cf::CfObject*>* list, SpeedSortBuffer* buf, float f);
 void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf);
 extern float sReslistGaugeA;
 extern float sFactoryEventBaseReslistSize;
@@ -1335,7 +1319,7 @@ void* lookupCA0BySelf(void* obj) {
 // nextReslistB28/nextReslistB48); when an entry's +0x8C id matches, resolve it
 // through MapFx_ResolveOwner and return. Each step re-runs the inlined singleton
 // init guard.
-extern "C" void* findObjB28ById(s32 id) {
+cf::CfObjectActor* findObjB28ById(s32 id) {
     if (id == 0) {
         return 0;
     }
@@ -1351,7 +1335,7 @@ extern "C" void* findObjB28ById(s32 id) {
     return 0;
 }
 
-extern "C" void* findObjB48ById(s32 id) {
+cf::CfObjectActor* findObjB48ById(s32 id) {
     if (id == 0) {
         return 0;
     }
@@ -1804,8 +1788,8 @@ u32 andObj6Cmask(u8* obj, u32 mask) {
 }
 // us-800b3654 - poolInsertThunk
 // Thunk: copy arg to a stack local, then forward its address to poolInsertBack.
-void poolInsertThunk(void* obj, void* arg) {
-    poolInsertBack((FactoryPoolList*)obj, &arg);
+void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
+    poolInsertBack((FactoryPoolList*)list, &obj);
 }
 
 // us-800b9bf4 - gmTeardown
@@ -2007,7 +1991,6 @@ void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count) {
 }
 
 // Imports for spawnVoiceActor (voice/actor spawn path).
-extern "C" void setObjField720(void* obj, u32 val);
 void copyObjVec724(void* obj, const ml::CVec3* arg);
 
 // us-800b9fe0 - store arg at +0x734
@@ -2041,7 +2024,7 @@ cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) 
         w = getGlobalU16_3E44();
         v = getGlobalU16_3E42();
         static_cast<cf::CfObjectTbox*>(obj)->set_u8_73A(v, w);
-        setObjField720((u8*)obj, obj->get_u32_74());
+        setObjField720(static_cast<cf::CfObjectTbox*>(obj), obj->get_u32_74());
         setObjField738(obj, argB);
         copyObjVec724(obj, (const ml::CVec3*)argC);
         static_cast<cf::CfObjectTbox*>(obj)->set_float_730(val);
@@ -2188,8 +2171,8 @@ void gmSpawnMask8000() {
     spawnMaskedObject(getInstance(), 0x8000, 0, 0);
 }
 // us-800b9ff4 - setter storing val at +0x720
-void setObjField720(void* obj, u32 val) {
-    static_cast<cf::CfObjectTbox*>(obj)->field_720 = val;
+void setObjField720(cf::CfObjectTbox* obj, u32 val) {
+    obj->field_720 = val;
 }
 
 // us-800b4a1c - fileObjIntoReslist
@@ -2345,7 +2328,7 @@ struct B20B4EvtNode {
 void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                     const CfSpawnRecord* payload, u32 arg) {
     void* obj = 0;
-    void* res = CfRes_getInstanceField();
+    ResInfoTable* res = CfRes_getInstanceField();
     u32 w00 = 0;
     u32 w04 = 0;
     if (payload != 0) {
@@ -2416,7 +2399,7 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                 first = CfRes_hasTblHandle(w00);
                 handle = CfRes_registerTblHandle(w00);
                 if (handle >= 0) {
-                    resId = CfRes_hashIndex11(CfRes_getInstanceField(), slot);
+                    resId = CfRes_getInstanceField()->hashIndex11(slot);
                 }
                 if (handle < 0) {
                     slot = -1;
@@ -2779,9 +2762,9 @@ void gatherSpeedEntries(UnkClass_805764CC* mgr, IB8FC4Player* anchor, reslist<cf
         if (KyoshinHeap_GetMaxSize38() >= 0x5e8000u) {
             mgr->field_0xD10 = 0;
         } else if (mgr->field_0xD10 >= 8) {
-            int sub = 0;
+            bool sub = false;
             if (cf::CfGameManager::getE24Bit22() != 0 && testResInfoFlag(0x30) != 0) {
-                sub = 1;
+                sub = true;
             }
             CfRes_callFunc_68110(sub);
         } else {
@@ -3194,7 +3177,7 @@ void processSortedBuffer(UnkClass_805764CC* mgr, SpeedSortBuffer* buf) {
             if (v != 0) {
                 u32 found = 0;
                 for (u32 i = 0; i < itBuf.get_u32_380(); i++) {
-                    if (*(u32*)sortBufAt(&itBuf, i) == v) {
+                    if (*sortBufAt(&itBuf, i) == v) {
                         found = 1;
                         break;
                     }
@@ -3248,18 +3231,18 @@ bool probeReadyLists() {
 // pool, heap-construct the six optional sub-managers, clear the state words,
 // then drain the IFactoryEvent queue firing each event's slot-5 callback.
 void buildSingleton(UnkClass_805764CC* mgr) {
-    allocFactoryPool(mgr, 0x2be);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xBA8, 2);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xB28, 9);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xB48, 0x60);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xB68, 0x80);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xB88, 0x40);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xBE8, 0x100);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xBC8, 0x80);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xC08, 0x14);
-    allocFactoryPool((UnkClass_805764CC*)&mgr->field_0xC28, 0x80);
+    allocFactoryPool(&mgr->mObjList, 0x2be);
+    allocFactoryPool(&mgr->field_0xBA8, 2);
+    allocFactoryPool(&mgr->field_0xB28, 9);
+    allocFactoryPool(&mgr->field_0xB48, 0x60);
+    allocFactoryPool(&mgr->field_0xB68, 0x80);
+    allocFactoryPool(&mgr->field_0xB88, 0x40);
+    allocFactoryPool(&mgr->field_0xBE8, 0x100);
+    allocFactoryPool(&mgr->field_0xBC8, 0x80);
+    allocFactoryPool(&mgr->field_0xC08, 0x14);
+    allocFactoryPool(&mgr->field_0xC28, 0x80);
     allocTboxPool(&mgr->field_0xC48, CfRes_getAllocHandle(), 0x14);
-    ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
+    mgr->field_0x20.clearCounters();
 
     mgr->field_0xCA0 = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
     mgr->mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
@@ -3348,7 +3331,7 @@ void teardownGameMgr(UnkClass_805764CC* mgr) {
     factoryListDtor(&mgr->field_0xB28);
     factoryListDtor(&mgr->field_0xBA8);
     factoryListDtor(&mgr->mObjList);
-    ((UnkClass_800B0AD8*)&mgr->field_0x20)->clearCounters();
+    mgr->field_0x20.clearCounters();
     mgr->field_0xC48.destroy();
     gflagClearAll();
 
@@ -3555,10 +3538,10 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
     s32 gmActive = cf::CfGameManager::getEffectFlagState();
     maybeNullThenFlag(0);
     CfReslistNode* cur;
-    void* instField;
+    ResInfoTable* instField;
     instField = CfRes_getInstanceField();
     if (instField != 0) {
-        CfRes_initHighGrid();
+        instField->initHighGrid();
     }
 
     float one = 1.0f;
@@ -3633,7 +3616,7 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
     if (instField != 0) {
         if (cf::CfGameManager::isSceneLoading() == 0 &&
             (gmPauseFlags & 0x20) == 0) {
-            CfRes_tickIfFlagged(instField);
+            instField->tickIfFlagged();
         }
     }
     // Count nodes in the BEC list head (sentinel-terminated circular chain).
@@ -3692,11 +3675,11 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
             CPartsChange_TeardownContainer(container, 1);
         } else {
             if (((cf::CfObjectMove*)obj)->relaySubB0Slot60() >= 0) {
-                u32 key = ((cf::CfObject*)obj)->get_u32_74();
+                u32 key = obj->get_u32_74();
                 CfSoundMan_StopSoundSlots(key, (u32)((cf::CfObjectMove*)obj)->relaySubB0Slot60(), 0xa);
             }
             void* voice = lookupCA0By45C0(container);
-            if (voice != 0 && static_cast<cf::CPartsChangeWorkSlot*>(voice)->FindVoiceIndex(((cf::CfObject*)obj)->get_u32_74()) >= 0) {
+            if (voice != 0 && static_cast<cf::CPartsChangeWorkSlot*>(voice)->FindVoiceIndex(obj->get_u32_74()) >= 0) {
                 CPartsChange_ResetBattleEntry(container, 0, 0);
             }
         }
@@ -3747,10 +3730,10 @@ u32 fileObjectIntoPools(UnkClass_805764CC* mgr, cf::CfObject* obj) {
         } else if (itMain != reslist<cf::CfObject*>::iterator(nullptr)) {
             mgr->mObjList.insert(itMain, obj);
         } else {
-            poolInsertThunk(mgr, obj);
+            poolInsertThunk(&mgr->mObjList, obj);
         }
     } else {
-        poolInsertThunk(mgr, obj);
+        poolInsertThunk(&mgr->mObjList, obj);
     }
 
     // Register in the sorted ring buffer, then route into the reslists.
@@ -4506,9 +4489,9 @@ cf::CfObject* firstReslistBE8() { return reslistFirstItem(&getInstance()->field_
 cf::CfObject* firstReslistBC8() { return reslistFirstItem(&getInstance()->field_0xBC8); }
 cf::CfObject* firstReslistC08() { return reslistFirstItem(&getInstance()->field_0xC08); }
 cf::CfObject* firstReslistBA8() { return reslistFirstItem(&getInstance()->field_0xBA8); }
-extern "C" cf::CfObject* insertReslistB88(void* obj) {
+cf::CfObject* insertReslistB88(cf::CfObject* obj) {
     UnkClass_805764CC* mgr = getInstance();
-    return reslistFindObj(&mgr->field_0xB88, (cf::CfObject*)obj);
+    return reslistFindObj(&mgr->field_0xB88, obj);
 }
 
 // List mutation helpers.
@@ -4552,7 +4535,7 @@ loop2:
     cf::CfObjectModel* payload = (cf::CfObjectModel*)data;
     s32 type = payload->field_0x94;
     if (type == 5 && id == (u16)payload->field_0x9C) {
-        poolInsertThunk(&mgr->field_0xC28, data);
+        poolInsertThunk(&mgr->field_0xC28, static_cast<cf::CfObject*>(data));
     }
     cur = cur->mNext;
 check2:

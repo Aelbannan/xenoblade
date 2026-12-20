@@ -645,7 +645,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 str.format("pic_pos%02d", (flag ? 4 : i) + 1);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 sx = (f32)(u32)w;
@@ -672,7 +672,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 str2.format("pic_pos%02d", 1);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 sx2 = (f32)(u32)w;
@@ -695,7 +695,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
                 str3.format("pic_pos%02d", 2);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 sx3 = (f32)(u32)w;
@@ -766,7 +766,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 str.format("pic_pos%02d", (flag ? 4 : i) + 1);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 f32 sx = (f32)(u32)w;
@@ -792,7 +792,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 str2.format("pic_pos%02d", 1);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 f32 sx = (f32)(u32)w;
@@ -814,7 +814,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
                 str3.format("pic_pos%02d", 2);
                 nw4r::lyt::Pane* pane =
                     this->mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
-                PaneSetTexPalette(pane, (TPLPalette*)tex);
+                PaneSetTexPalette(pane, tex);
                 u16 w = tex->descriptorArray->textureHeader->width;
                 u16 h = tex->descriptorArray->textureHeader->height;
                 f32 sx = (f32)(u32)w;
@@ -863,7 +863,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
             str.format("pic_pos%02d", mapped + 1);
             nw4r::lyt::Pane* pane =
                 this->mLayout->GetRootPane()->FindPaneByName(str.mString, true);
-            PaneSetTexPalette(pane, (TPLPalette*)tex);
+            PaneSetTexPalette(pane, tex);
             f32 sx = (f32)(u32)tex->descriptorArray->textureHeader->width;
             f32 sy = (f32)(u32)tex->descriptorArray->textureHeader->height;
             pane->SetSize(nw4r::lyt::Size(sx, sy));

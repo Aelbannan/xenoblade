@@ -1686,7 +1686,7 @@ void CEquipItemBox::eibNavLeft() {
             nw4r::math::VEC3 tmp;
             CopyTabSlotVec(&tmp, arr,
                           (u32)((u8)((s8)unk_376 * 4 + unk_377)));
-            ccur18.setRootPaneTranslate((nw4r::math::VEC3*)&tmp);
+            ccur18.setRootPaneTranslate(&tmp);
         } else {
             // Decrement unk_1f5 with wrap
             u8 cur = unk_1f5;
@@ -1737,7 +1737,7 @@ void CEquipItemBox::eibNavDown() {
         }
         nw4r::math::VEC3 tmp2;
         CopyTabSlotVec(&tmp2, arr, (u8)(unk_377 + (s8)unk_376 * 4));
-        ccur18.setRootPaneTranslate((nw4r::math::VEC3*)&tmp2);
+        ccur18.setRootPaneTranslate(&tmp2);
     } else {
         unk_1f5++;
         if (unk_1f5 >= mGrid.getEIBColCount()) {
@@ -1780,7 +1780,7 @@ void CEquipItemBox::eibNavUp() {
         nw4r::math::VEC3 tmp2;
         CopyTabSlotVec(&tmp2, arr,
                       (u8)(unk_377 + (s8)unk_376 * 4));
-        ccur18.setRootPaneTranslate((nw4r::math::VEC3*)&tmp2);
+        ccur18.setRootPaneTranslate(&tmp2);
         playUISound(1);
         return;
     }
@@ -1837,7 +1837,7 @@ void CEquipItemBox::eibNavRight() {
         }
         nw4r::math::VEC3 tmp2;
         CopyTabSlotVec(&tmp2, arr, (u8)(unk_377 + (s8)unk_376 * 4));
-        ccur18.setRootPaneTranslate((nw4r::math::VEC3*)&tmp2);
+        ccur18.setRootPaneTranslate(&tmp2);
         playUISound(1);
         return;
     }
@@ -2373,7 +2373,7 @@ void CEquipItemBox::handleEIBNamePane() {
             if (v == 0) return;
             void* text;
             if (ItemBoxGetTab(list, idx) == 3) {
-                text = ((CItemBoxPage*)(list))->GetItemName(idx);
+                text = list->GetItemName(idx);
             } else {
                 text = BdatGetPtrDirect((const void*)equipItemBoxEquipListFilePtr,
                                      "help", v);
@@ -2400,7 +2400,7 @@ void CEquipItemBox::handleEIBNamePane() {
             ccur18.SetVisible(1);
             nw4r::math::VEC3 tmp;
             CopyTabSlotVec(&tmp, &list->mItemIds[0], sel);
-            ccur18.setRootPaneTranslate((nw4r::math::VEC3*)&tmp);
+            ccur18.setRootPaneTranslate(&tmp);
             unk_378 = 1;
             playUISound(2);
         } else {
@@ -3034,7 +3034,7 @@ void CEquipItemBox::updateEIBCursorPos() {
     nw4r::math::VEC3 winPos;
     // Polarity per retail: menu OPEN (!= 0) takes the win-name path.
     if (mSysWin1.isOpened() != 0) {
-        CSysWin::getPaneScreenPos(&winPos, reinterpret_cast<CSysWin*>(&mSysWin1), unk_374);
+        CSysWin::getPaneScreenPos(&winPos, &mSysWin1, unk_374);
         ccur18.setRootPaneTranslate(&winPos);
     } else {
         s8 sel = unk_1f5;

@@ -53,15 +53,7 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
 // instead of including code_801862C0.hpp to keep this header light;
 // getBdatStringColumnValue has a single canonical declaration on
 // kyoshin/plugin/ocBdat.hpp.
-// The ArtsSelect container handed out by ArtsSelect_GetContainer below
-// (full layout in kyoshin/code_801862C0.hpp, where the helpers are defined).
-class CArtsSelectContainer;
-
-extern "C" void* ArtsSelect_GetContainer(void);
-extern "C" void* ArtsSelect_Clear(void* p);
-extern "C" void* ArtsSelect_Insert(void* p, void* obj);
-void* ArtsSelect_CacheEntry(void* dst, void* src);
-extern "C" void* ArtsSelect_Lookup(void* pObj, int slot);
+#include "kyoshin/code_801862C0.hpp"
 
 // OC instance handle (same layout as CamOCHandle in pluginCam.hpp):
 // the object id consumed by ArtsSelect_Lookup sits at +0x04.
@@ -70,11 +62,6 @@ struct OcUnitHandle {
     u32 mObjId04;    // +0x04
 };
 
-struct Vec3f {
-    f32 x;
-    f32 y;
-    f32 z;
-};
 
 // Flag words of the objects returned by the OC spawn/lookup plugin
 // getUnitObject (bdat-name dispatch): CfObject::unk64 (0x64) and

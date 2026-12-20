@@ -176,8 +176,8 @@ int setPosOfs(VMThread* pThread) {
     pos.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
-    CArtsSelectContainer* container = (CArtsSelectContainer*)ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(container, oc->field_0x04);
+    CArtsSelectContainer* container = ArtsSelect_GetContainer();
+    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->field_0x04);
     cam->setPosOfs(obj, &pos, -flags);
     return 0;
 }
@@ -201,8 +201,8 @@ int setLookatOfs(VMThread* pThread) {
     lookat.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
-    CArtsSelectContainer* container = (CArtsSelectContainer*)ArtsSelect_GetContainer();
-    cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(container, oc->field_0x04);
+    CArtsSelectContainer* container = ArtsSelect_GetContainer();
+    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->field_0x04);
     cam->setLookatOfs(obj, &lookat, -flags);
     cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
     return 0;

@@ -20,6 +20,7 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <nw4r/g3d/res/g3d_restex.h>
 #include "monolib/math/CVec3.hpp"
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // mpfsys render-state globals (SDA-relative linker symbols). Plain
@@ -81,7 +82,6 @@ extern char sMpfRefTag2[4];
 // parameter encoding).
 // Current-scene getter (scn TU) and its env-light controller push.
 extern "C" CScn* Scn_GetCurrentScene();
-extern "C" void scnLgtEnterMode20(void* ctrl);
 // Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
 // on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
 
@@ -444,7 +444,7 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     }
 
     // Refresh the scene env-light controller, then reload fog state 0x40.
-    scnLgtEnterMode20(Scn_GetCurrentScene()->mLgtCtrl);
+    Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode20();
     MpfFogIndex = 0;
     nw4r::g3d::G3DState::LoadFog(0x40);
 }

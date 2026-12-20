@@ -103,7 +103,7 @@ public:
     void destroy();
     void activateSlots(u32);
     void setTranslate(u32, nw4r::math::VEC3);
-    void setNumber(u32, u8);
+    void setNumber(u32, u16);
     CMCEffUpPrm();
 };
 /******************************************************************************

@@ -77,7 +77,7 @@ int CItemBoxLine::GetSelectReady() {
     if (mInfo2.GetState() == 0) return 0;
     if (mNumSel.IsLoaded() == 0) return 0;
     if (mScrollBar.isVisible() == 0) return 0;
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isReady() != 0) return field58;
+    if (mSysWin.isReady() != 0) return field58;
     return 0;
 }
 
@@ -103,7 +103,7 @@ void CItemBoxLine::LeaveState3() {
 void CItemBoxLine::RefreshTabSelect() {
     if (unk38C == -1) return;
     if (mNumSel.IsOpen()) return;
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened()) return;
+    if (mSysWin.isOpened()) return;
     if (field3A0) return;
     unk38C = -1;
     unk38E = 0;
@@ -729,7 +729,7 @@ void CItemBoxLine::UpdateStates() {
     mInfo2.UpdateAnims();
     mNumSel.UpdateStates();
     mScrollBar.UpdateDispatch();
-    reinterpret_cast<CSysWin*>(&mSysWin)->dispatchPhase();
+    mSysWin.dispatchPhase();
 }
 
 void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
@@ -739,7 +739,7 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     int noBusy = 0;
     if (mCurB8.BothSubPanesOn() == 0 && mNumSel.IsOpen() == 0) noBusy = 1;
     if (noBusy != 0) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() == 0) {
+        if (mSysWin.isOpened() == 0) {
             mCur88.DrawLayout(drawInfo);
             mCurA0.DrawLayout(drawInfo);
         }
@@ -747,10 +747,10 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     mCurB8.DrawLayout(drawInfo);
     mScrollBar.draw(drawInfo);
     mNumSel.DrawLayout(drawInfo);
-    reinterpret_cast<CSysWin*>(&mSysWin)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
+    mSysWin.drawLayout(drawInfo);
     // "syswin overlay armed" flag: overlay busy and nav state before 9.
     int syswinArmed = 0;
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() != 0 && field50 < 9) syswinArmed = 1;
+    if (mSysWin.isOpened() != 0 && field50 < 9) syswinArmed = 1;
     if (noBusy != 0 && syswinArmed == 0) {
         mCur70.DrawLayout(drawInfo);
     }
@@ -786,8 +786,8 @@ void CItemBoxLine::UnloadFiles() {
         delete field54;
         field54 = 0;
     }
-    (&mRegion04)->deleteRegion();
-    (&mRegion14)->deleteRegion();
+    mRegion04.deleteRegion();
+    mRegion14.deleteRegion();
     mCur70.cleanup();
     mCur88.cleanup();
     ((CBaseCur*)&mCurA0)->cleanup();
@@ -795,7 +795,7 @@ void CItemBoxLine::UnloadFiles() {
     mInfo2.UnloadFiles();
     mNumSel.UnloadFiles();
     mScrollBar.Teardown();
-    reinterpret_cast<CSysWin*>(&mSysWin)->termLayout();
+    mSysWin.termLayout();
 }
 
 
@@ -803,7 +803,7 @@ void CItemBoxLine::UnloadFiles() {
 // ItemBoxLine_IsBusy: busy-check - a CSysWin or num-select member is active, else return byte.
 // ============================================================================
 int CItemBoxLine::IsBusy() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened()) {
+    if (mSysWin.isOpened()) {
         return 1;
     }
     if (mNumSel.IsOpen()) {
@@ -912,16 +912,16 @@ void CItemBoxLine::TabPrev() {
 // by one row (wrapping through the tab count) and refresh the line.
 // ============================================================================
 void CItemBoxLine::CursorPageBack() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() != 0) {
+    if (mSysWin.isOpened() != 0) {
         if (field50 >= 9) {
-            if (reinterpret_cast<CSysWin*>(&mSysWin)->isActive() != 0) {
+            if (mSysWin.isActive() != 0) {
                 u8 v = field3A3 - 1;
                 field3A3 = v;
                 if ((s8)v < 0) {
                     field3A3 = 1;
                 }
                 u8 tmp[12];
-                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), reinterpret_cast<CSysWin*>(&mSysWin), field3A3);
+                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
                 mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
                 playUISound(1);
             }
@@ -994,15 +994,15 @@ void CItemBoxLine::CursorPageBack() {
 // tab count) and refresh the line.
 // ============================================================================
 void CItemBoxLine::CursorPageDown() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() != 0) {
+    if (mSysWin.isOpened() != 0) {
         if (field50 >= 9) {
-            if (reinterpret_cast<CSysWin*>(&mSysWin)->isActive() != 0) {
+            if (mSysWin.isActive() != 0) {
                 field3A3++;
                 if ((s8)field3A3 > 1) {
                     field3A3 = 0;
                 }
                 u8 tmp[12];
-                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), reinterpret_cast<CSysWin*>(&mSysWin), field3A3);
+                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
                 mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
                 playUISound(1);
             }
@@ -1075,7 +1075,7 @@ void CItemBoxLine::CursorPageDown() {
 // otherwise handle the tab page up/down wrap and refresh the line.
 // ============================================================================
 void CItemBoxLine::CursorPageUp() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() != 0) return;
+    if (mSysWin.isOpened() != 0) return;
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = (s8)(field3A1 - 1);
@@ -1136,7 +1136,7 @@ void CItemBoxLine::CursorPageUp() {
 // otherwise handle the tab page-up wrap (unk38E += 7) and refresh the line.
 // ============================================================================
 void CItemBoxLine::CursorPageDownRow() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened() != 0) return;
+    if (mSysWin.isOpened() != 0) return;
     if (field3A0 != 0) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = (s8)(field3A1 + 1);
@@ -1198,9 +1198,9 @@ void CItemBoxLine::CursorPageDownRow() {
 // active tab is committed; otherwise a tab/cursor hint is advanced.
 // ============================================================================
 void CItemBoxLine::ConfirmOverlayOrHint() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened()) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin)->isActive()) {
-            reinterpret_cast<CSysWin*>(&mSysWin)->advancePhase3();
+    if (mSysWin.isOpened()) {
+        if (mSysWin.isActive()) {
+            mSysWin.advancePhase3();
             if (field50 >= 9) {
                 field50 = 0xb;
                 field3A3 = 1;
@@ -1238,9 +1238,9 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
 // dispatch likewise or raise the "unavailable" flag (state 3 beep).
 // ============================================================================
 void CItemBoxLine::ResolveEntry() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened()) {
-        if (reinterpret_cast<CSysWin*>(&mSysWin)->isActive()) {
-            reinterpret_cast<CSysWin*>(&mSysWin)->advancePhase3();
+    if (mSysWin.isOpened()) {
+        if (mSysWin.isActive()) {
+            mSysWin.advancePhase3();
             if (field50 < 9) return;
             field50 = 0xb;
             RefreshLineRows();
@@ -1291,10 +1291,10 @@ void CItemBoxLine::ResolveEntry() {
                            : BdatTouchStringCell("MNU_shop", "name", 0x11);
                 break;
             }
-            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
-            reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
-            reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
-            reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+            mSysWin.setKindContent(text, 0);
+            mSysWin.applyKind(1);
+            mSysWin.openPhase1();
             playUISound(5);
             return;
         }
@@ -1355,10 +1355,10 @@ void CItemBoxLine::ResolveEntry() {
         }
         }
         if (!full) {
-            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
-            reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
-            reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
-            reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+            mSysWin.setKindContent(text, 0);
+            mSysWin.applyKind(1);
+            mSysWin.openPhase1();
             playUISound(5);
         } else {
             unk39E = 1;
@@ -1730,7 +1730,7 @@ void CItemBoxLine::Info2SelectNext() {
 u8 CItemBoxLine::ResolveFocusId() {
     if (field50 >= 6) return 0;
     if (mNumSel.IsOpen()) return 0;
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isOpened()) return 0;
+    if (mSysWin.isOpened()) return 0;
     if (mCurB8.BothSubPanesOn()) return 0xa;
     bool flag = code80135FDC_getByte_64077() > 1;
     if (field3A0 != 0) return 0xb;
@@ -1808,11 +1808,11 @@ void CItemBoxLine::EnterState3() {
 // cursor's vtable[2] virtual.
 // ============================================================================
 void CItemBoxLine::PushSyswinCursor() {
-    if (reinterpret_cast<CSysWin*>(&mSysWin)->isActive()) {
+    if (mSysWin.isActive()) {
         field50 = 0xa;
         mCur70.SetVisible(1);
         u8 tmp[0x10];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), reinterpret_cast<CSysWin*>(&mSysWin), field3A3);
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
         mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
     }
 }
@@ -1822,7 +1822,7 @@ void CItemBoxLine::PushSyswinCursor() {
 // and advance to state 6. csvtab index = (0x38c + 0x38e) & 0xFF.
 // ============================================================================
 void CItemBoxLine::CommitOverlayState() {
-    if (!reinterpret_cast<CSysWin*>(&mSysWin)->isActive()) return;
+    if (!mSysWin.isActive()) return;
     field50 = 3;
     if ((s8)field3A3 != 0) return;
     u8 tabidx = (u8)(unk38C + unk38E);
@@ -2532,9 +2532,9 @@ int CItemBoxLine::ProbeAvailability(u32 key) {
 // the bdat/scratch branches register their buffers with the CBdat system.
 bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
     if (this->field24 == (u32)evt->mFileHandle) {
-        (&mRegion04)->createRegion(
+        mRegion04.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
-        Class_8045F858 host((&mRegion04));
+        Class_8045F858 host(&mRegion04);
         void* data = ((CFileHandle*)this->field24)->getData();
         mtl::MemManager::setMemInitFlag(false);
         this->field54 = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -2634,27 +2634,27 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         // the alpha shorts into the paired highlight entries.
         nw4r::lyt::Pane* pane443 = this->field40->GetRootPane()->
                                        FindPaneByName("txt_para01", true);
-        GXColorS10 c0 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane443, 0);
+        GXColorS10 c0 = PaneMatGetS16Quad(pane443, 0);
         itemBoxLine_tabLabelNeutralTop = c0;
-        GXColorS10 c1 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane443, 1);
+        GXColorS10 c1 = PaneMatGetS16Quad(pane443, 1);
         itemBoxLine_tabLabelNeutralBottom = c1;
         itemBoxLine_tabLabelSelectedTop.a = itemBoxLine_tabLabelNeutralTop.a;
         itemBoxLine_tabLabelSelectedBottom.a = itemBoxLine_tabLabelNeutralBottom.a;
 
         nw4r::lyt::Pane* pane4A6 = this->field40->GetRootPane()->
                                        FindPaneByName("txt_value02", true);
-        GXColorS10 c2 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane4A6, 0);
+        GXColorS10 c2 = PaneMatGetS16Quad(pane4A6, 0);
         itemBoxLine_tabValueNeutralTop = c2;
-        GXColorS10 c3 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane4A6, 1);
+        GXColorS10 c3 = PaneMatGetS16Quad(pane4A6, 1);
         itemBoxLine_tabValueNeutralBottom = c3;
         itemBoxLine_tabValueSelectedTop.a = itemBoxLine_tabValueNeutralTop.a;
         itemBoxLine_tabValueSelectedBottom.a = itemBoxLine_tabValueNeutralBottom.a;
 
         nw4r::lyt::Pane* pane76B = this->field40->GetRootPane()->
                                        FindPaneByName("txt_num01", true);
-        GXColorS10 c4 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane76B, 0);
+        GXColorS10 c4 = PaneMatGetS16Quad(pane76B, 0);
         itemBoxLine_pageLabelNeutralTop = c4;
-        GXColorS10 c5 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane76B, 1);
+        GXColorS10 c5 = PaneMatGetS16Quad(pane76B, 1);
         itemBoxLine_pageLabelNeutralBottom = c5;
         itemBoxLine_pageLabelSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
         itemBoxLine_pageLabelSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
@@ -2677,13 +2677,13 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         this->mCurB8.ShowTwoSubPanes(0);
         CompactTabList();
         this->field24 = 0;
-        (&mRegion04)->validateHeap();
+        mRegion04.validateHeap();
         return true;
     }
     if (this->field28 == (u32)evt->mFileHandle) {
-        (&mRegion14)->createRegion(
+        mRegion14.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
-        Class_8045F858 host2((&mRegion14));
+        Class_8045F858 host2(&mRegion14);
         CFileHandle* fh28 = (CFileHandle*)this->field28;
         u8* data28 = (u8*)fh28->getData();
         mtl::MemManager::setMemInitFlag(false);
@@ -2693,7 +2693,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         acc2->Attach(data28, "arc");
         CompactTabList();
         this->field28 = 0;
-        (&mRegion14)->validateHeap();
+        mRegion14.validateHeap();
         return true;
     }
     if (this->field2C == (u32)evt->mFileHandle) {

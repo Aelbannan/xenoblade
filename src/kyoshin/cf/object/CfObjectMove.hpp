@@ -61,10 +61,6 @@ extern u32 gCurFldMapRow;     // cached fld-map row index
 // CfRes_getHeapHandle): used by CfObject_createMoveTarget's CtrlEnemy/CtrlNpc
 // allocations.
 u32 CfRes_getAllocHandle();
-// CActParamAnim translation helper (defined in kyoshin/action/CActParamAnim.cpp
-// as extern "C"). Retail CfObject_UnkVirtualFunc27 / UnkVirtualFunc29 call it
-// with the +0xC4 target; C linkage keeps the retail unmangled name.
-extern "C" void setTurnAngle(void* target, f32 value);
 // Region-library helpers (retail unmangled names, defined outside this unit):
 // ColiNodeReleaseBuffer is the +0x60C region sub-object release called from
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
@@ -240,6 +236,7 @@ namespace cf {
         void relaySubB0Slot54(int a, int b, int c, float f1, float f2);
         int relaySubB0Slot60();
         void relaySubB0Slot28();
+        void relaySubB0Slot2C();
         u32 relaySubB0Slot68();
         void setFlag6C9Bit0(unsigned long bit);
         CfObjectMove* getSelfIfActive();
@@ -290,4 +287,3 @@ namespace cf {
     };
 }
 int func_800BE8F4(cf::CfObjectMove* moveObj);
-extern "C" void CfObjectMove_relaySubB0Slot2C(void* moveObj);

@@ -2248,7 +2248,7 @@ void refreshPartyStatus() {
         } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
             chr->m184.unk05(0x35);
         }
-        CActorParam_updateTick(reinterpret_cast<cf::CActorParam*>(&chr->m17c), 1, CfRes_getScene()->getFrameDelta());
+        reinterpret_cast<cf::CActorParam*>(&chr->m17c)->CActorParam_updateTick(1, CfRes_getScene()->getFrameDelta());
     }
 }
 

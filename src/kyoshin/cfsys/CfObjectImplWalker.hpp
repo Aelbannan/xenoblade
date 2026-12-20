@@ -22,6 +22,11 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 
 namespace cf {
 
@@ -380,15 +385,10 @@ public:
 
 int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 extern "C" {
-extern "C" void updatePosition(void* self);
+void updatePosition(void* self);
 
-int isQuestLogMenuActive(void);
 int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
 
 
@@ -397,7 +397,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);
 u32 Bdat_GetMaxRow_B1EC(void* bdat);
-int rand(void);
 
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).

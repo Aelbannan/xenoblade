@@ -775,8 +775,8 @@ f32 CBattleMan_ApplyStatusRate(cf::CfObjectActor* obj, cf::CActorParam_UnkStruct
 }
 
 // Calculates the cumulative damage multiplier from status / chain / arts bonuses.
-extern "C" float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
-                                  cf::CActorParam_UnkStruct1* source){
+float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
+                       cf::CActorParam_UnkStruct1* source) {
     float result = 1.0f;
     s32 v;
     cf::CAttackParam* src;

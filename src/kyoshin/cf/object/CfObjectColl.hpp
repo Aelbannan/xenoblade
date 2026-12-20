@@ -100,32 +100,37 @@ public:
     u16 field_0x15C;
     u16 field_0x15E;
     u16 field_0x160;
+
+    // Shape setup (field_0x98 = shape kind, field_0x94 = state).
+    void setupVecsState0(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupVecsState1(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupVecsState2(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
+                         u16 p4, u16 p5, u16 p6, u16 p7, f32 radius);
+    void setupVecPair(const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
+    void setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
+    void setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
+    // Resource id / display names. The trailing name/tag arguments are passed
+    // by every retail caller (pluginCfs r6/r5) but unused by the body.
+    void setResIdPairName(u32 a, u32 b, const char* name);
+    void setNameSlot(const char* name, int index);
+    void setResIdPathName(const char* name, const char* tag);
+    void storeResIdRaw(u32 val);
 };
 
 } // namespace cf
 
 
-// Shape setup helpers defined in CfObjectColl.cpp (flat retail names).
+// Shape setup helper defined in CfObjectColl.cpp, called from CfGameManager.
 extern "C" {
-void CollObjSetupVecsState0(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-void CollObjSetupVecsState1(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-void CollObjSetupVecsState2(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-void CollObjSetupVecsState3(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
 void CollObjSetupVecsState4(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-void CollObjSetupVecsState5(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-void CollObjSetupVecsState6(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b,
-                            u16 p4, u16 p5, u16 p6, u16 p7, f32 radius);
-void CollObjSetupVecPair(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
 }
 
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
-void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, ml::CVec3* a,
-                                const ml::CVec3* ext, f32 angle);
-void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos,
-                              const ml::CVec3* ext, f32 angle);
 void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos,
                                    const ml::CVec3* ext, f32 angle);
-void CollObjSetNameSlot(cf::CfObjectColl* self, const char* name, int index);
 void CollObjPackResIdWords(void* self, u32 a, u32 b);
 void CollObjSetResIdReady(void* self, u32 value);
 

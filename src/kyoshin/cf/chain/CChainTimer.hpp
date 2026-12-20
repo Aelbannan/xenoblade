@@ -79,8 +79,6 @@ void CfModel_GetSpeedRate(void* obj, f32* vec);
 // call sites cast their CChainTemp* to cf::CChainMusic*.
 namespace cf { class CChainMusic; }
 
-
-extern "C" int isArtsUsable(u32 id, u32 flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 }
 void CMenuArtsSelect_ResetSlotAnims();

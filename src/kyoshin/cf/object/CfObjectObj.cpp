@@ -4,6 +4,7 @@
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfResObjImpl.hpp"
 
@@ -69,7 +70,7 @@ void cf::CfObjectObj::CfObject_UnkVirtualFunc4() {
     // member impl (retail uses a plain bl, not a vtable dispatch).
     this->CfObjectMove::CfObject_UnkVirtualFunc4();
     if (this->CfObject_isMoveActiveNow() != 0 && this->field_71C != 0) {
-        ObjImplSyncSlotState(this->mSubObj38, this->field_71C);
+        static_cast<CfObjectImplObj*>(this->mSubObj38)->syncSlotState(this->field_71C);
         this->field_71C = 0;
     }
 }
@@ -80,7 +81,7 @@ void cf::CfObjectObj::CfObject_UnkVirtualFunc4() {
 void cf::CfObjectObj::setMoveId(u16 id) {
     if (mSubObj38 != 0) {
         if (CfObject_isMoveActiveNow() != 0) {
-            ObjImplSyncSlotState(mSubObj38, id);
+            static_cast<CfObjectImplObj*>(mSubObj38)->syncSlotState(id);
             field_71C = 0;
         } else {
             field_71C = id;

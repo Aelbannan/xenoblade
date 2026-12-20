@@ -1287,7 +1287,7 @@ void cf::CfObjectMove::CfObject_setRotVec(const ml::CVec3* vec) {
     }
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0 && (this->mFlags68 & 0x4) != 0) {
-        setTurnAngle(target, vec->y);
+        target->setTurnAngle(vec->y);
     }
     this->CfObjectModel::CfObject_setRotVec(vec);
 }
@@ -1301,7 +1301,7 @@ void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
     CfObjectModel::CfObject_setMoveHeadAngle(value);
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
     if (target != 0 && ((moveObj->mFlags68 & 0x4) != 0)) {
-        setTurnAngle(target, value);
+        target->setTurnAngle(value);
     }
     cf::CtrlNpc* moveTarget = (cf::CtrlNpc*)moveObj->mTarget6C0;
     if (moveTarget != 0) {
@@ -2256,8 +2256,8 @@ void cf::CfObjectMove::relaySubB0Slot28() {
 } // namespace cf
 
 namespace cf {
-extern "C" void CfObjectMove_relaySubB0Slot2C(void* moveObj) {
-    reinterpret_cast<cf::CfResImpl*>(((cf::CfObjectMove*)moveObj)->mSubObjB0)->CfResObj_noop2C();
+void cf::CfObjectMove::relaySubB0Slot2C() {
+    reinterpret_cast<cf::CfResImpl*>(mSubObjB0)->CfResObj_noop2C();
 }
 } // namespace cf
 

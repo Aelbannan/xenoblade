@@ -1323,7 +1323,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         cf::CfObjectActor* a9 = mActor;
         cf::CActParamAnimGame* e9 = a9->mTarget[0];
         if ((a9->unk64 & 2) == 0 || (e9->field4EC & 2) == 0) {
-            setAnimCount(e9, 0xb);
+            e9->setAnimCount(0xb);
             dispatchItemLoad(mActor, 0x19);
         }
         mActor->CBattleState_clearStatusId(0x10);
@@ -1337,7 +1337,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         cf::CfObjectActor* aa = mActor;
         cf::CActParamAnimGame* ea = aa->mTarget[0];
         if ((aa->unk64 & 2) == 0 || (ea->field4EC & 2) == 0) {
-            setAnimCount(ea, 0xb);
+            ea->setAnimCount(0xb);
             dispatchItemLoad(mActor, 0x1a);
         }
         mActor->CBattleState_clearStatusId(0x10);
@@ -1351,8 +1351,7 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
     case 0x31: {
         // Reset body: clear both request words and the embedded handlers,
         // then re-arm the move buffer bookkeeping.
-        setAnimCount(mActor->mTarget[0],
-            0xb);
+        mActor->mTarget[0]->setAnimCount(0xb);
         mActor->CfObjectMove_attachEffectSlot(0, 0, -1, 0, 0);
         mActor->CfObjectMove_attachEffectSlot(1, 0, -1, 0, 0);
         mActor->CfObjectMove_attachEffectSlot(2, 0, -1, 0, 0);
@@ -1462,7 +1461,7 @@ tail:
                 other->CfObjectMove_setTargetC4Arg(xfer);
                 cf::CActParamAnimGame* oEvt = other->mTarget[0];
                 cf::CActParamAnimGame* sEvt = mActor->mTarget[0];
-                setAnimCount(oEvt, (sEvt != nullptr) ? sEvt->field374 : 0);
+                oEvt->setAnimCount((sEvt != nullptr) ? sEvt->field374 : 0);
                 other->setAnimModeArgs(kind, 0, -1, 1);
                 mActor->CfObjectActor_clearActionSrcId();
             } else {

@@ -437,7 +437,6 @@
   "main/kyoshin/cf/object/CBattleState": 4,
   "main/kyoshin/cf/object/CfObjectActor": 16,
   "main/kyoshin/cf/object/CfObjectColl": 1,
-  "main/kyoshin/cf/object/CfObjectEne": 6,
   "main/kyoshin/cf/object/CfObjectMap": 4,
   "main/kyoshin/cf/object/CfObjectModel": 8,
   "main/kyoshin/cf/object/CfObjectMove": 23,

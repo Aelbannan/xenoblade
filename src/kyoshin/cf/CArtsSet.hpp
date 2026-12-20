@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <cstring>
+#include "monolib/util/FixStr.hpp"
 
 namespace cf {
 
@@ -9,11 +10,14 @@ namespace cf {
     // (MWCC places it where the first virtual is declared), so call sites
     // dispatch as lwz r12, 0x84(rX) / lwz r12, 0x8(r12) / bctrl.
     // clearArtsRecord is the key function: CArtsParam.o emits the vtable.
+    //
+    // Records are copied by the implicit memberwise operator= (CActorParam
+    // copyArtsSetBlock / copyAtkSetBlock): mName goes through
+    // FixStr::operator= (strlen to +0x20, then strcpy), the vptr is skipped,
+    // and 0x3F / 0x71 are alignment padding that the copy never touches.
     class CAttackParam {
     public:
-        u8 unk0;
-        u8 unk4[0x20 - 0x4];
-        u32 unk20;
+        ml::FixStr<32> mName; // 0x00 (mLength at 0x20)
         u32 unk24;
         u16 unk28;
         u8 unk2A;
@@ -25,7 +29,6 @@ namespace cf {
         s16 unk38[2]; // cleared by one 4-byte memset; read as two lha (0x38/0x3A)
         u16 unk3C;
         u8 unk3E;
-        u8 unk3F;
         u16 unk40;
         u8 unk42;
         u8 unk43;
@@ -47,7 +50,6 @@ namespace cf {
         s16 unk68;
         s16 unk6A;
         u8 unk6C[5];
-        u8 unk71;
         u16 unk72;
         u16 unk74;
         u8 unk76;
@@ -153,16 +155,12 @@ namespace cf {
         virtual void setArtsFlagByte(u8 val); // +0x10 *unk88 byte = val
     };
 
-    //size: 0x38
+    //size: 0x38. The implicit copy moves unk0 and unk2 as halfwords and the
+    // slot grid as one 0x30-byte block (retail copyArtsSetBlock).
     struct _sArtsSet {
-        union {
-            struct {
-                u16 unk0;
-                u8 unk2[2];
-                u8 unk4[0x30];
-            };
-            u16 mArtsSlotData[24];
-        };
+        u16 unk0;               // 0x0: active slot row
+        u16 unk2;               // 0x2
+        u16 mArtsSlots[3][8];   // 0x4: arts id per row/column
 
         // 0x34: vtable
 
@@ -189,9 +187,10 @@ namespace cf {
     };
 
     // 0xC-byte header of CAttackSet (cleared by resetAttackSetArts).
+    // The first 8 bytes are one array (copied as a single block by the
+    // implicit CAttackSet::operator=, retail copyAtkSetBlock).
     struct _sAttackSet {
-        u32 unk0;
-        u32 unk4;
+        u32 unk0[2];
         u32 unk8;
     };
 

@@ -38,6 +38,3 @@ namespace cf {
     };
 }
 
-// C-ABI import (retail unmangled name): ObjImplSyncSlotState dispatches a helper
-// id on the +0x38 sub-object (ABI void* - shared with CfObjectImplObj stub).
-extern "C" void ObjImplSyncSlotState(void* self, u16 id);

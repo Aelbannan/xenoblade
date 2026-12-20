@@ -202,7 +202,7 @@ ml::CVec3* spot);
             if ((actor_)->CBattleState_isStatusActive(0xE6)) {                   \
                 (rejected_) = true;                                           \
             } else if ((actor_)->mTarget[0] == 0 ||                            \
-                       !isSpeedAbove((actor_)->mTarget[0])) {                  \
+                       !(actor_)->mTarget[0]->isSpeedAbove()) {                 \
                 (rejected_) = true;                                           \
             }                                                                 \
         }                                                                     \
@@ -322,7 +322,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->mTarget[0] == 0 ||
-                           !isSpeedAbove(actor->mTarget[0])) {
+                           !actor->mTarget[0]->isSpeedAbove()) {
                     rejected = true;
                 }
             }
@@ -411,7 +411,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->mTarget[0] == 0 ||
-                           !isSpeedAbove(actor->mTarget[0])) {
+                           !actor->mTarget[0]->isSpeedAbove()) {
                     rejected = true;
                 }
             }

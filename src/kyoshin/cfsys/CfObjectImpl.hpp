@@ -322,6 +322,8 @@ public:
     virtual void onBattleChange();                                  // +0xD4
     virtual CCharEffect* getCharEffect();                           // +0xE4
 
+    void syncSlotState(u32 idx);
+
     CCharEffectObj mEffect;     // 0x68
     CPartsChange mPartsChange;  // 0x368
 };

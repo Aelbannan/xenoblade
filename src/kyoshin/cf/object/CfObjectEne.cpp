@@ -108,7 +108,7 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     // retail multiplies as time * sub
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
-    CActorParam_updateTick(this, 1, f);
+    CActorParam_updateTick(1, f);
     u32 wordC;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 &&
         ((wordC = *CActorState::unk4->getStateData()),
@@ -452,8 +452,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
         if (slot == 0) continue;
         cf::CArtsParam* arts = this->CActorParam_getArtsSet()->getArtsParamByIdx(i);
         char* nm = (char*)getBdatStringColumnValue(bdat2, "name", slot);
-        arts->unk20 = strlen(nm);
-        strcpy(reinterpret_cast<char*>(arts), nm);
+        arts->mName = nm;
         arts->unk78 = getBdatStringColumnValue(bdat2, "flag", slot);
         arts->unk2C = (f32)(u8)getBdatStringColumnValue(bdat2, "cast", slot) / 10.0f;
         u8 e5 = (u8)getBdatStringColumnValue(bdat2, "recast", slot);
@@ -545,8 +544,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
         if (atkId == 0) continue;
         cf::CAttackParam* atk = (cf::CAttackParam*)getAtkParam(((u16*)this->CActorParam_getArtsSlotIds()), i);
         char* nm = (char*)getBdatStringColumnValue(bdat2, "name", atkId);
-        atk->unk20 = strlen(nm);
-        strcpy(reinterpret_cast<char*>(atk), nm);
+        atk->mName = nm;
         u32 v1D = getBdatStringColumnValue(bdat2, "flag", atkId);
         atk->unk78 = (u16)v1D;
         atk->unk2C = zero;
@@ -576,7 +574,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
             gauge = ((cf::CActorParam_UnkStruct3*)this->CActorParam_getArtsDataBlock())->field_48;
         }
         atk->unk60 = gauge;
-        const float* ratePtr = (const float*)this->CActorParam_getMoveRate();
+        const float* ratePtr = this->CActorParam_getMoveRate();
         atk->unk64 = (s16)(*ratePtr * scale);
         u32 v256 = getBdatStringColumnValue(bdat2, "act_idx", atkId);
         atk->unk76 = (u8)v256;
@@ -847,70 +845,17 @@ cf::CActorParamStatusTable* cf::CActorParam::CActorParam_UnkVirtualFunc128() { r
 
 
 
-void* cf::CActorParam::CActorParam_getAtkSetBlock() { return &this->mAttackSet; }
+cf::CAttackSet* cf::CActorParam::CActorParam_getAtkSetBlock() { return &this->mAttackSet; }
 
 
 
  // getAtkSetBlock +0x284
 
-// us-800b0620: CActorParam::copyAtkSetBlock (virtual +0x280). Fv retail
-// linker name kept for CREvtModel; real ABI passes (self, r4 = attack-set
-// data block): copies the 12-byte header to self+0x2740, then for each of
-// the six 0x88-byte CAttackParam records at self+0x2750 stores strlen at
-// +0x20, strcpy's the +0x00 name and copies the +0x24..+0x80 typed fields
-// (the +0x84 vtable word is skipped).
-void cf::CActorParam::CActorParam_copyAtkSetBlock(const cf::CfEneAttackData* src) {
-    cf::CfEneAttackArea* dst = (cf::CfEneAttackArea*)this;
-    const cf::CfEneAttackEntry* s = &src->records[0];
-    cf::CfEneAttackEntry* d = &dst->records[0];
-    cf::CfEneAttackEntry* end = &dst->records[6];
-    dst->header = src->header;
-    do {
-        d->field_0x20 = strlen(s->name);
-        strcpy(d->name, s->name);
-        d->field_0x24 = s->field_0x24;
-        d->field_0x28 = s->field_0x28;
-        d->field_0x2A = s->field_0x2A;
-        d->field_0x2B = s->field_0x2B;
-        d->field_0x2C = s->field_0x2C;
-        d->field_0x30 = s->field_0x30;
-        d->field_0x34 = s->field_0x34;
-        d->field_0x36 = s->field_0x36;
-        d->field_0x38 = s->field_0x38;
-        d->field_0x3C = s->field_0x3C;
-        d->field_0x3E = s->field_0x3E;
-        d->field_0x40 = s->field_0x40;
-        d->field_0x42 = s->field_0x42;
-        d->field_0x43 = s->field_0x43;
-        d->field_0x44 = s->field_0x44;
-        d->field_0x46 = s->field_0x46;
-        d->field_0x48 = s->field_0x48;
-        d->field_0x4A = s->field_0x4A;
-        d->field_0x4C = s->field_0x4C;
-        d->field_0x50 = s->field_0x50;
-        d->field_0x54 = s->field_0x54;
-        d->field_0x58 = s->field_0x58;
-        d->field_0x5A = s->field_0x5A;
-        d->field_0x5C = s->field_0x5C;
-        d->field_0x5E = s->field_0x5E;
-        d->field_0x60 = s->field_0x60;
-        d->field_0x64 = s->field_0x64;
-        d->field_0x66 = s->field_0x66;
-        d->field_0x67 = s->field_0x67;
-        d->field_0x68 = s->field_0x68;
-        d->field_0x6A = s->field_0x6A;
-        d->field_0x6C = s->field_0x6C;
-        d->field_0x70 = s->field_0x70;
-        d->field_0x72 = s->field_0x72;
-        d->field_0x74 = s->field_0x74;
-        d->field_0x76 = s->field_0x76;
-        d->field_0x77 = s->field_0x77;
-        d->field_0x78 = s->field_0x78;
-        d->field_0x7C = s->field_0x7C;
-        d->field_0x80 = s->field_0x80;
-        s++;
-        d++;
-    } while (d < end);
+// us-800b0620: CActorParam::copyAtkSetBlock (virtual +0x280): the implicit
+// CAttackSet::operator= (header block, then each CAttackParam memberwise:
+// FixStr name, typed fields, vptr skipped).
+void cf::CActorParam::CActorParam_copyAtkSetBlock(const cf::CAttackSet* src) {
+    this->mAttackSet = *src;
 }
 
 
@@ -921,97 +866,10 @@ cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSetBlock() { return &this->mAr
 
  // getArtsSetBlock +0x278
 
-// us-800b07e8: CActorParam::copyArtsSetBlock (virtual +0x274). Fv retail
-// linker name kept for CREvtModel; real ABI (self, r4 = arts-set data
-// block): copies the 0x34-byte arts-set header to self+0x19E8, then for
-// each of the 24 0x8C-byte CArtsParam records at self+0x1A20 stores
-// strlen at +0x20, strcpy's the name and copies the +0x24..+0x80 fields
-// plus the +0x88 word (the +0x84 vtable word is skipped).
-void cf::CActorParam::CActorParam_copyArtsSetBlock(const cf::CfEneArtsData* src) {
-    cf::CfEneArtsArea* dst = (cf::CfEneArtsArea*)this;
-    const cf::CfEneArtsEntry* s = &src->records[0];
-    cf::CfEneArtsEntry* d = &dst->records[0];
-    cf::CfEneArtsEntry* end = &dst->records[24];
-    // retail expands the 0x34 header copy field-by-field; volatile keeps each
-    // access strictly in program order (plain assignments batch the loads into
-    // callee-saved registers, which retail does not emit)
-    volatile cf::CfEneArtsHdrBlock* vh = (volatile cf::CfEneArtsHdrBlock*)&dst->header;
-    const volatile cf::CfEneArtsSrcHdrBlock* vsh =
-        (const volatile cf::CfEneArtsSrcHdrBlock*)&src->header;
-    vh->header.field_0 = vsh->header.field_0;
-    vh->header.field_2 = vsh->header.field_2;
-    // second-assigned temp first: matches retail's r5/r0 coloring
-    u32 tB = vsh->header.field_4;
-    u32 tA = vsh->header.field_8;
-    vh->header.field_8 = tA;
-    vh->header.field_4 = tB;
-    tB = vsh->header.field_C;
-    tA = vsh->header.field_10;
-    vh->header.field_10 = tA;
-    vh->header.field_C = tB;
-    tB = vsh->header.field_14;
-    tA = vsh->header.field_18;
-    vh->header.field_18 = tA;
-    vh->header.field_14 = tB;
-    tB = vsh->header.field_1C;
-    tA = vsh->header.field_20;
-    vh->header.field_20 = tA;
-    vh->header.field_1C = tB;
-    tB = vsh->header.field_24;
-    tA = vsh->header.field_28;
-    vh->header.field_28 = tA;
-    vh->header.field_24 = tB;
-    tB = vsh->header.field_2C;
-    tA = vsh->header.field_30;
-    vh->header.field_30 = tA;
-    vh->header.field_2C = tB;
-    do {
-        d->field_0x20 = strlen((char*)s->name);
-        strcpy((char*)d->name, (const char*)s->name);
-        d->field_0x24 = s->field_0x24;
-        d->field_0x28 = s->field_0x28;
-        d->field_0x2A = s->field_0x2A;
-        d->field_0x2B = s->field_0x2B;
-        d->field_0x2C = s->field_0x2C;
-        d->field_0x30 = s->field_0x30;
-        d->field_0x34 = s->field_0x34;
-        d->field_0x36 = s->field_0x36;
-        d->field_0x38 = s->field_0x38;
-        d->field_0x3C = s->field_0x3C;
-        d->field_0x3E = s->field_0x3E;
-        d->field_0x40 = s->field_0x40;
-        d->field_0x42 = s->field_0x42;
-        d->field_0x43 = s->field_0x43;
-        d->field_0x44 = s->field_0x44;
-        d->field_0x46 = s->field_0x46;
-        d->field_0x48 = s->field_0x48;
-        d->field_0x4A = s->field_0x4A;
-        d->field_0x4C = s->field_0x4C;
-        d->field_0x50 = s->field_0x50;
-        d->field_0x54 = s->field_0x54;
-        d->field_0x58 = s->field_0x58;
-        d->field_0x5A = s->field_0x5A;
-        d->field_0x5C = s->field_0x5C;
-        d->field_0x5E = s->field_0x5E;
-        d->field_0x60 = s->field_0x60;
-        d->field_0x64 = s->field_0x64;
-        d->field_0x66 = s->field_0x66;
-        d->field_0x67 = s->field_0x67;
-        d->field_0x68 = s->field_0x68;
-        d->field_0x6A = s->field_0x6A;
-        d->field_0x6C = s->field_0x6C;
-        d->field_0x70 = s->field_0x70;
-        d->field_0x72 = s->field_0x72;
-        d->field_0x74 = s->field_0x74;
-        d->field_0x76 = s->field_0x76;
-        d->field_0x77 = s->field_0x77;
-        d->field_0x78 = s->field_0x78;
-        d->field_0x7C = s->field_0x7C;
-        d->field_0x80 = s->field_0x80;
-        d->field_0x88 = s->field_0x88;
-        s++;
-        d++;
-    } while (d < end);
+// us-800b07e8: CActorParam::copyArtsSetBlock (virtual +0x274): the implicit
+// CArtsSet::operator= (_sArtsSet header, then the 24 CArtsParam records).
+void cf::CActorParam::CActorParam_copyArtsSetBlock(const cf::CArtsSet* src) {
+    this->mArtsSet = *src;
 }
 
 
@@ -1081,11 +939,11 @@ cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_UnkVirtualFunc97() { re
 
 
 
-void* cf::CActorParam::CActorParam_getArtsSyncBlock() { return &this->unk1740; }
+cf::CActorParam_UnkStruct4* cf::CActorParam::CActorParam_getArtsSyncBlock() { return &this->unk1740; }
 
 
 
-void* cf::CActorParam::CActorParam_getStatusSyncBlock() { return &this->unk16C8; }
+cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getStatusSyncBlock() { return &this->unk16C8; }
 
 
 

@@ -52,10 +52,6 @@ u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat
 
 void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);                              // CActorParam.cpp
 
-// Three args: actor (r3, already the lookup result at retail call sites),
-// f32 (f1) and u32 (r4). A 2-arg (f32, u32) declaration would put the u32
-// in r3 (MWCC assigns integer args to GPRs in order, floats independently).
-extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta);                 // CActorParam.cpp
 
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);  // code_800AA008.cpp (token formatter)
 

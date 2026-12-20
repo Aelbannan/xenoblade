@@ -324,7 +324,6 @@ extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 extern void playUISound(u32);
 // (memberized: EneSt_ScanSlotHighlight -> CMenuEnemyState::EneSt_ScanSlotHighlight; declaration moved into class CMenuEnemyState)
 extern const f64 sEnemyTextDoubleBias; // damage-text double bias
-extern "C" void CfModel_NotifyReady(void* model);
 
 struct Vec3f {
     f32 x, y, z;
@@ -917,11 +916,11 @@ void CMenuEnemyState::Move() {
                             unk834 = 0;
                             unk838 = (sdata2_MESPool.f04);
 
-                            void* oldObj = findObjectById(static_cast<int>(unk830));
+                            cf::CfObject* oldObj = findObjectById(static_cast<int>(unk830));
                             // Double guard matches retail's paired beq before the call.
                             if (oldObj != NULL) {
                                 if (oldObj != NULL) {
-                                    CfModel_NotifyReady(oldObj);
+                                    static_cast<cf::CfObjectModel*>(oldObj)->notifyReady();
                                 }
                             }
                             unk830 = lastId;
@@ -948,10 +947,10 @@ void CMenuEnemyState::Move() {
         }
         if (noTarget) {
             if (unk830 != 0) {
-                void* h = findObjectById(static_cast<int>(unk830));
+                cf::CfObject* h = findObjectById(static_cast<int>(unk830));
                 if (h != NULL) {
                     if (h != NULL) {
-                        CfModel_NotifyReady(h);
+                        static_cast<cf::CfObjectModel*>(h)->notifyReady();
                     }
                 }
                 unk830 = 0;

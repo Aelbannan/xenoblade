@@ -3,6 +3,7 @@
 #include <monolib/device/CDeviceVI.hpp>
 
 #include "kyoshin/cf/CArtsParam.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -49,7 +50,7 @@ namespace cf {
 
     void _sArtsSet::reset() {
         unk0 = 0;
-        std::memset(unk4, 0, 0x30);
+        std::memset(mArtsSlots, 0, 0x30);
     }
 
     // Retrieve a 16-bit arts-slot entry at row*0x10 + col*0x2 bytes in.
@@ -92,12 +93,12 @@ int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
 
 namespace cf {
     // Slot lookup keyed by the current slot count stored in the first word
-    // (mArtsSlotData[0]): the requested slot sits at byte +4 (2 u16 entries
+    // (unk0): the requested slot sits at byte +4 (2 u16 entries
     // past the count word) on the row*0x10 + index*2 grid - the same strides
     // as getArtsSlotRC. Out-of-range index reads past the declared grid,
     // which is intentional (retail performs the same raw memory access).
     int CArtsSet::getArtsSlotAtCnt(unsigned int index) {
-        unsigned short count = mArtsSlotData[0];
+        unsigned short count = unk0;
         // Match-pinned: count*0x10 + index*2 at +4 (same grid as getArtsSlotRC).
         u8* p = (u8*)this;
         p += count * 0x10;
@@ -108,7 +109,7 @@ namespace cf {
     void CArtsSet::reset() {
         // Public _sArtsSet base: same typed clears as _sArtsSet_UnkVirtualFunc1.
         unk0 = 0;
-        std::memset(unk4, 0, 0x30);
+        std::memset(mArtsSlots, 0, 0x30);
 
         // Function-scope rowBase/p/row declaration order drives the Chaitin
         // homes to r31/r30/r29, matching the retail init loop.
@@ -142,7 +143,7 @@ namespace cf {
 // at the row stamped in the first word (count*0x460) plus the given index
 // stride (index*0x8c), 0x38 bytes past the CArtsSet base.
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
-    unsigned short count = set->mArtsSlotData[0];
+    unsigned short count = set->unk0;
     return reinterpret_cast<cf::CArtsParam*>(
         reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);
 }
@@ -162,7 +163,7 @@ cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id) {
             // on the retail 0xaf/0x58 loads after offset folding.
             cf::CArtsParam* rec = reinterpret_cast<cf::CArtsParam*>(inner + 0x38);
             if (id == rec->unk77 &&
-                rec->unk20 != 0) {
+                rec->mName.size() != 0) {
                 unsigned char* rp = reinterpret_cast<unsigned char*>(artsSet);
                 rp += row * 0x460;
                 rp += col * 0x8c;
@@ -215,8 +216,6 @@ cf::CAttackParam* getAtkParam(void* set, int index) {
 
 namespace cf {
     CAttackParam::CAttackParam(){
-        unk0 = 0;
-        unk20 = 0;
         unk78 = 0;
         clearArtsRecord();
     }
@@ -226,8 +225,7 @@ namespace cf {
     // it into CArtsParam::clearArtsRecord instead).
     #pragma auto_inline off
 void CAttackParam::clearArtsRecord(){
-        unk0 = 0;
-        unk20 = 0;
+        mName.clear();
         unk24 = 0;
         unk28 = 0;
         unk2A = 1;
@@ -367,7 +365,6 @@ extern u16 gmGlobalFlag42;               // current area id
 // them with C linkage; declared here with C++ linkage for compilation - reloc
 // names at these call sites drift until the headers are updated).
 extern int getEffectBankByte();
-extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -383,7 +380,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
     cf::CfObjectActor* a = (cf::CfObjectActor*)actor;  // r25
     cf::CfObjectActor* obj = (cf::CfObjectActor*)a->CBattleState_callOwnerObject(); // r30
     int result = 0;                                        // r31
-    if (p->unk20 == 0) return 1;
+    if (p->mName.empty()) return 1;
     if (a == 0) return 0xfff;
 
     // Gate: arts-hold flag (0x40) - weapon/arts list checks.
@@ -628,7 +625,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                     while (f27b < -ml::pi) f27b += ml::tau;
                                     ml::CVec3* tpos = obj->CfObject_getPosVector();
                                     if (static_cast<cf::CfObjectActor*>(target)->mColi.QuerySpecDispatch(*tpos, 0, 1) == 0) {
-                                        f32 lim = ((f32*)obj->CActorParam_getMoveRate())[0];
+                                        f32 lim = obj->CActorParam_getMoveRate()[0];
                                         if (-(lim * 0.5f) <= f27b && f27b <= lim * 0.5f) {
                                             // in range
                                         } else {
@@ -686,8 +683,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
         }
     }
     // Battle-object sub-state gate (0x100).
-    if (obj->mTarget[0] != 0 && getAnimEff(obj->mTarget[0]) != 0) {
-        int st = getAnimEff(obj->mTarget[0]);
+    if (obj->mTarget[0] != 0 && obj->mTarget[0]->getAnimEff() != 0) {
+        int st = obj->mTarget[0]->getAnimEff();
         if (p->unk78 & 2) {
             if (0x10 <= st && st <= 0x1f && st - 0x10 == (int)p->unk76) {
                 result |= 0x100;

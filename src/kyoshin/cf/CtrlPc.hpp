@@ -38,6 +38,12 @@ public:
     virtual CPad* getPad();                                                // 0xA0
 
     int isPadIdle();
+    // Queue the arts action picked in the arts menu (row arg1, target arg2).
+    void installArtsAction(char arg1, char arg2);
+    // Pad-driven action dispatch for the player's AI action ring.
+    void dispatchPadAction(s8 arg);
+    // First nearby battle object that is not battle-locked (0 if none).
+    u32 findSyncSource();
 
     // Button queries on the active pad. Retail normalises each result to a
     // bool before testing it (and; cntlzw; srwi; cntlzw; srwi.); the exact
@@ -118,9 +124,13 @@ public:
 // directly.
 extern u32 sPadMasks[30];
 extern u32 sPadMasksClassic[30];
+// Active pad mask for slot `index` (classic table when a classic controller
+// is attached); setPadConfigEntry writes the standard table.
+u32 getPadConfigEntry(int index);
+void setPadConfigEntry(int index, u32 value);
 
 // Retail .sdata2 0.0f slot (0x80666720). It sits after an unlabelled word and before
-// 10.0f (0x80666724, used only by the undecompiled CtrlPc_FindSyncSource), so a
+// 10.0f (0x80666724, used only by CtrlPc::findSyncSource), so a
 // 0.0f literal lands 4 bytes low until those producers are matched
 // (OPUS-T-CTRLPC-REGAIN); it stays a retail-label extern until then.
 extern const f32 lbl_eu_80666720;

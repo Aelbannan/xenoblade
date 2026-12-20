@@ -29,18 +29,6 @@
 // Every .data object sits on an aligned offset.
 
 
-namespace {
-struct F175ElemBase {
-    char name[0x20]; u32 len; u32 f24; u16 f28; u8 f2A, f2B;
-    f32 f2C, f30; s16 f34, f36; u32 f38; u16 f3C; u8 f3E; u16 f40;
-    u8 f42, f43, f44; u16 f46, f48; s16 f4A, f4C; f32 f50, f54;
-    u16 f58, f5A, f5C, f5E; f32 f60; u16 f64; u8 f66, f67;
-    s16 f68, f6A; u32 f6C; u8 f70; u8 pad71; u16 f72, f74;
-    u8 f76, f77; u32 f78; f32 f7C, f80;
-};
-struct F175ElemA : F175ElemBase { u8 pad84[4]; u32 f88; };
-struct F175ElemB : F175ElemBase { u32 tail84; };
-} // namespace
 
 #define F175_CP(off, type) *(type*)((u8*)dst + (off)) = *(type*)((u8*)src + (off))
 #define F175_PAIR(lo, hi) { u32 tl = *(u32*)((u8*)src + (lo)); u32 th = *(u32*)((u8*)src + (hi)); *(u32*)((u8*)dst + (hi)) = th; *(u32*)((u8*)dst + (lo)) = tl; }
@@ -60,7 +48,6 @@ bool isBattleStatusValid(unsigned int);
 u32 countPcEffectSlots(u32);
 // startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 // bindIndexedEffect: extern "C" decl from kyoshin/cf/CSuddenCommu.hpp (returns void*; call sites ignore it).
-extern "C" int rand(void);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -465,61 +452,8 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     F175_CP(0x1854, u32); F175_CP(0x1858, u32);
     { int n = ARRAY_SIZE(dst->unk1928); for (int i = 0; i < n; i++) dst->unk1928[i] = src->unk1928[i];
     }
-    F175_CP(0x19E8, u16); F175_CP(0x19EA, u16);
-    F175_PAIR(0x19EC, 0x19F0); F175_PAIR(0x19F4, 0x19F8);
-    F175_PAIR(0x19FC, 0x1A00); F175_PAIR(0x1A04, 0x1A08);
-    F175_PAIR(0x1A0C, 0x1A10); F175_PAIR(0x1A14, 0x1A18);
-    { // elem A
-        F175ElemA* ee = (F175ElemA*)&dst->mAttackSet;
-        F175ElemA* de = reinterpret_cast<F175ElemA*>(dst->mArtsSet.mArtsParams);
-        F175ElemA* se = reinterpret_cast<F175ElemA*>(src->mArtsSet.mArtsParams);
-        do {
-            de->len = strlen(se->name); strcpy(de->name, se->name);
-            de->f24 = se->f24; de->f28 = se->f28;
-            de->f2A = se->f2A; de->f2B = se->f2B;
-            de->f2C = se->f2C; de->f30 = se->f30;
-            de->f34 = se->f34; de->f36 = se->f36; de->f38 = se->f38;
-            de->f3C = se->f3C; de->f3E = se->f3E; de->f40 = se->f40;
-            de->f42 = se->f42; de->f43 = se->f43; de->f44 = se->f44;
-            de->f46 = se->f46; de->f48 = se->f48;
-            de->f4A = se->f4A; de->f4C = se->f4C;
-            de->f50 = se->f50; de->f54 = se->f54;
-            de->f58 = se->f58; de->f5A = se->f5A; de->f5C = se->f5C; de->f5E = se->f5E;
-            de->f60 = se->f60; de->f64 = se->f64;
-            de->f66 = se->f66; de->f67 = se->f67;
-            de->f68 = se->f68; de->f6A = se->f6A; de->f6C = se->f6C;
-            de->f70 = se->f70; de->f72 = se->f72; de->f74 = se->f74;
-            de->f76 = se->f76; de->f77 = se->f77; de->f78 = se->f78;
-            de->f7C = se->f7C; de->f80 = se->f80; de->f88 = se->f88;
-            se += 1; de += 1;
-        } while (de != ee);
-    }
-    F175_CP(0x2740, u32); F175_CP(0x2744, u32); F175_CP(0x2758 - 8, u32);
-    { // elem B
-        F175ElemB* ee = (F175ElemB*)&dst->unk2A80;
-        F175ElemB* de = reinterpret_cast<F175ElemB*>(dst->mAttackSet.mAttackParams);
-        F175ElemB* se = reinterpret_cast<F175ElemB*>(src->mAttackSet.mAttackParams);
-        do {
-            de->len = strlen(se->name); strcpy(de->name, se->name);
-            de->f24 = se->f24; de->f28 = se->f28;
-            de->f2A = se->f2A; de->f2B = se->f2B;
-            de->f2C = se->f2C; de->f30 = se->f30;
-            de->f34 = se->f34; de->f36 = se->f36; de->f38 = se->f38;
-            de->f3C = se->f3C; de->f3E = se->f3E; de->f40 = se->f40;
-            de->f42 = se->f42; de->f43 = se->f43; de->f44 = se->f44;
-            de->f46 = se->f46; de->f48 = se->f48;
-            de->f4A = se->f4A; de->f4C = se->f4C;
-            de->f50 = se->f50; de->f54 = se->f54;
-            de->f58 = se->f58; de->f5A = se->f5A; de->f5C = se->f5C; de->f5E = se->f5E;
-            de->f60 = se->f60; de->f64 = se->f64;
-            de->f66 = se->f66; de->f67 = se->f67;
-            de->f68 = se->f68; de->f6A = se->f6A; de->f6C = se->f6C;
-            de->f70 = se->f70; de->f72 = se->f72; de->f74 = se->f74;
-            de->f76 = se->f76; de->f77 = se->f77; de->f78 = se->f78;
-            de->f7C = se->f7C; de->f80 = se->f80;
-            se += 1; de += 1;
-        } while (de != ee);
-    }
+    dst->mArtsSet = src->mArtsSet;
+    dst->mAttackSet = src->mAttackSet;
     F175_CP(0x2A80, u32);
     std::memcpy(dst->unk2A84, src->unk2A84, sizeof(dst->unk2A84));
     F175_CP(0x3298, u32); F175_CP(0x329C, u32);
@@ -614,87 +548,87 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
 void* cf::CActorParam::CObjectParam_getParamPtr() {
     return reinterpret_cast<cf::CObjectParam*>(unk15DC)->CObjectParam_getParamPtr();
 }
-extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1) {
+void cf::CActorParam::CActorParam_updateTick(int arg, float f1) {
     float f31 = f1 / 30.0f;
     float f30 = f1;
-    self->unk15FC += f31;
-    BOOL r = reinterpret_cast<cf::CObjectParam*>(self->unk15DC)->CObjectParam_getSelfObjectId();
-    if ((u32)r != self->unk2A80) {
-        self->unk2A80 =
-            (u32)reinterpret_cast<cf::CObjectParam*>(self->unk15DC)->CObjectParam_getSelfObjectId();
+    this->unk15FC += f31;
+    BOOL r = reinterpret_cast<cf::CObjectParam*>(this->unk15DC)->CObjectParam_getSelfObjectId();
+    if ((u32)r != this->unk2A80) {
+        this->unk2A80 =
+            (u32)reinterpret_cast<cf::CObjectParam*>(this->unk15DC)->CObjectParam_getSelfObjectId();
     }
-    u32 t = *reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F;
+    u32 t = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F;
     switch (t) {
     case 3:
     case 4:
     case 8:
     case 0xE:
     case 5:
-        if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) != 8) {
-            advanceItemTimer((CfMapItem*)&self->unk3358, f30);
+        if ((*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) != 8) {
+            advanceItemTimer((CfMapItem*)&this->unk3358, f30);
         }
         break;
     default:
         break;
     }
-    self->CActorParam_updateStatusEntries(f31);
+    this->CActorParam_updateStatusEntries(f31);
     if (arg != 0) {
-        reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->setStateBitMask3();
+        reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->setStateBitMask3();
     }
-    self->CActorParam_resetArtsStatus(0);
-    if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 1 ||
-        (*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 2) {
+    this->CActorParam_resetArtsStatus(0);
+    if ((*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 1 ||
+        (*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 2) {
         return;
     }
-    self->CActorParam_updateHateEntries(f30);
-    if (self->CActorParam_isBattleLocked() == 0) {
-        if (self->CActorParam_getGaugeMax() != 0 &&
-            self->CActorParam_getGaugeRateA() != 0.0f &&
-            !self->CBattleState_isStatusActive(0x10) &&
-            self->CActorParam_getGaugeMax() == self->CActorParam_getGauge()) {
+    this->CActorParam_updateHateEntries(f30);
+    if (this->CActorParam_isBattleLocked() == 0) {
+        if (this->CActorParam_getGaugeMax() != 0 &&
+            this->CActorParam_getGaugeRateA() != 0.0f &&
+            !this->CBattleState_isStatusActive(0x10) &&
+            this->CActorParam_getGaugeMax() == this->CActorParam_getGauge()) {
             cf::CBattleStateEntry st;
             std::memset(&st, 0, sizeof(st));
             st.unk00 = 0;
             st.unk04 = 0;
             st.unk0C = 0x10;
-            st.unk10 = self->CActorParam_getGaugeMax();
-            st.unk20 = self->CActorParam_getGaugeRateA();
+            st.unk10 = this->CActorParam_getGaugeMax();
+            st.unk20 = this->CActorParam_getGaugeRateA();
             st.unk24 = 0.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
-            if (!self->CBattleState_isStatusActive(0x10)) {
-                self->CActorParam_clearGauge();
+            cf::CBattleManager::getInstance()->runBattleEvent(this->CBattleState_getOwner(), &st, 0);
+            if (!this->CBattleState_isStatusActive(0x10)) {
+                this->CActorParam_clearGauge();
             }
         }
     }
-    if (self->CActorParam_getSecondGaugeMax() != 0 &&
-        self->CActorParam_getGaugeRateB() != 0.0f &&
-        !self->CBattleState_isStatusActive(0xF)) {
+    if (this->CActorParam_getSecondGaugeMax() != 0 &&
+        this->CActorParam_getGaugeRateB() != 0.0f &&
+        !this->CBattleState_isStatusActive(0xF)) {
         u32 t3;
-        if ((*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 6 ||
-            (*reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F) == 0x12) {
+        if ((*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 6 ||
+            (*reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F) == 0x12) {
             goto secondBlock;
         }
-        t3 = *reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData() & 0x3F;
+        t3 = *reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData() & 0x3F;
         if (t3 == 9 || t3 == 0xA || t3 == 0xB) {
         secondBlock:
-            if (self->CActorParam_getSecondGaugeMax() == self->CActorParam_getSecondGauge()) {
+            if (this->CActorParam_getSecondGaugeMax() == this->CActorParam_getSecondGauge()) {
                 cf::CBattleStateEntry st;
                 std::memset(&st, 0, sizeof(st));
                 st.unk00 = 0;
                 st.unk04 = 0;
                 st.unk0C = 0xF;
-                st.unk10 = self->CActorParam_getSecondGaugeMax();
-                st.unk20 = self->CActorParam_getGaugeRateB();
+                st.unk10 = this->CActorParam_getSecondGaugeMax();
+                st.unk20 = this->CActorParam_getGaugeRateB();
                 st.unk24 = 0.0f;
                 st.unk30 |= 0x80;
-                cf::CBattleManager::getInstance()->runBattleEvent(self->CBattleState_getOwner(), &st, 0);
-                if (!self->CBattleState_isStatusActive(0x10)) {
-                    self->CActorParam_clearSecondGauge();
+                cf::CBattleManager::getInstance()->runBattleEvent(this->CBattleState_getOwner(), &st, 0);
+                if (!this->CBattleState_isStatusActive(0x10)) {
+                    this->CActorParam_clearSecondGauge();
                 }
             }
         }
     }
-    self->CActorParam_decayArtsMatrix(f31);
+    this->CActorParam_decayArtsMatrix(f31);
 }
 
 cf::CfObjectActor* cf::CActorParam::CBattleState_getOwner() { return 0; }
@@ -1306,11 +1240,9 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                    cf::CActorParam_UnkStruct3* block = (cf::CActorParam_UnkStruct3*)
-                        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getStatusSyncBlock();
+                    cf::CActorParam_UnkStruct3* block = actor->CActorParam_getStatusSyncBlock();
                     block->field_60 += (s16)delta;
-                    block = (cf::CActorParam_UnkStruct3*)
-                        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getStatusSyncBlock();
+                    block = actor->CActorParam_getStatusSyncBlock();
                     block->field_62 += (s16)delta;
                 }
             }
@@ -1322,11 +1254,9 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
                 delta = r;
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
-                    cf::CActorParam_UnkStruct4* artsBlock = (cf::CActorParam_UnkStruct4*)
-                        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSyncBlock();
+                    cf::CActorParam_UnkStruct4* artsBlock = actor->CActorParam_getArtsSyncBlock();
                     artsBlock->field_18 += (s16)delta;
-                    artsBlock = (cf::CActorParam_UnkStruct4*)
-                        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSyncBlock();
+                    artsBlock = actor->CActorParam_getArtsSyncBlock();
                     artsBlock->field_1C += (s16)delta;
                 }
             }

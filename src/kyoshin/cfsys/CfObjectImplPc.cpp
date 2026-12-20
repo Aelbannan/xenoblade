@@ -14,6 +14,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
+#include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
@@ -742,7 +743,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
                 if ((res->mFlagsArray[0].flags & 0x62) != 0) {
                     break;
                 }
-                CtrlPc_DispatchPadAction(mActor->CfObject_getCurrentTarget(), 5);
+                static_cast<cf::CtrlPc*>(mActor->CfObject_getCurrentTarget())->dispatchPadAction(5);
                 break;
             }
 
@@ -1038,8 +1039,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
                       0);
         if (mActor->mTarget[0]->field374 !=
             mActor->mTarget[1]->field374) {
-            setAnimCount(mActor->mTarget[1],
-                          mActor->mTarget[0]
+            mActor->mTarget[1]->setAnimCount(mActor->mTarget[0]
                               ->field374);
             mActor->mTarget[1]->field4B4 =
                 mActor->mTarget[0]->getAnimChain();
@@ -1059,8 +1059,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
                       0);
         if (mActor->mTarget[0]->field374 !=
             mActor->mTarget[2]->field374) {
-            setAnimCount(mActor->mTarget[2],
-                          mActor->mTarget[0]
+            mActor->mTarget[2]->setAnimCount(mActor->mTarget[0]
                               ->field374);
             mActor->mTarget[2]->field4B4 =
                 mActor->mTarget[0]->getAnimChain();
@@ -1618,7 +1617,7 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
                 if (state == 0xc) {
                     sub.setAnimModeArgs(0x31, 0, -1, 1);
                 } else {
-                    setAnimCount(sub.mTarget[0], 0xb);
+                    sub.mTarget[0]->setAnimCount(0xb);
                 }
             }
         }

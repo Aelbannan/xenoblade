@@ -197,7 +197,9 @@ public:
     virtual float getAttachedAnimTime();
     virtual float getAttachedAnimScale();
     virtual float getAttachedAnimRate();
-    virtual void clearAnimState();
+    // Slot names below follow cf::CActParamAnimGame, the only class that
+    // overrides them (retail vtable); the base bodies are stubs.
+    virtual void aimAtActorPos();
     virtual int dispatchAnimSlot(u32 param, u32 arg2);
     virtual int startFlag2000Anim(u32 param);
     virtual int startFlag0800Anim(u32 param);
@@ -225,7 +227,9 @@ public:
     virtual int startIfActive(u32 param);
     // name-guess: pure in the base (retail slot 0x78 is 0); named after the
     // cf::CActParamAnimGame override.
-    virtual bool clearFlag80000() = 0;
+    // The sActParamTbl19 thunks forward the anim id in r4, which the
+    // override passes on to startAnimDual.
+    virtual bool clearFlag80000(u32 type) = 0;
     virtual int fireTimerGate(u32 param, s32 val);
     virtual int calcAnimBlendWeight(u32 param);
     virtual int startRandAnim(u32 param, int rngArg);
@@ -236,12 +240,12 @@ public:
     virtual int fireOpenGate1(u32 param);
     virtual int fireTwinCount(u32 param, s32 val);
     virtual int fireOwnerIdGt(u32 animId, u32 id);
-    virtual bool isAnimFrameActive();
-    virtual bool isAnimTransActive();
-    virtual bool isAnimUpdateActive(u32 param, u32 sel);
-    virtual bool isAnimScaleActive(u32 param, u32 sel);
-    virtual bool isAnimRotateActive(u32 param, u32 sel);
-    virtual bool isAnimEffectActive();
+    virtual bool checkHeightThreshold(u32 type);
+    virtual bool checkHeightBelow(u32 type);
+    virtual bool startMoveGate(u32 type, u32 state);
+    virtual bool fireStateGate(u32 type, u32 state);
+    virtual bool tryGroundStep(u32 type, u32 state);
+    virtual bool dashStartGate(u32 type);
     // Second parameter: retail callers (findParamEntry / findParamWide, the
     // sActParamTbl19 entries for these slots) pass a 16-bit-truncated table
     // index in r5; the base bodies ignore it. name-guess: its role and type.
@@ -250,13 +254,13 @@ public:
     virtual int checkDelayedAnim();
     virtual int fireFlag4D4Gt(u32 param);
     virtual int fire4D4ZeroGt(u32 param);
-    virtual bool isAnimChainActive();
-    virtual bool isAnimLoopActive();
-    virtual bool isAnimMotionActive();
+    virtual bool isAnimChainActive(u32 type);
+    virtual bool scanActorList(u32 type);
+    virtual bool tryLinkActive(u32 type);
     virtual bool isAnimBlendActive();
     virtual void initAnimState();
     virtual void stepAnimFrame();
-    virtual int initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b);
+    virtual int initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move);
     virtual void solveHeadRate();
     // name-guess: pure in the base (retail slot 0xF0 is 0); named after the
     // cf::CActParamAnimGame override.
@@ -276,7 +280,17 @@ public:
     void startAnimModeC();
     float getScale();
     int checkRenderFlag();
+    // Attached-model fade query (sel picks the second fade distance).
+    int callAttachFn(u32 sel);
     u32 getAnimChain();
+    bool setTurnAngle(f32 value);
+    void setAnimHeight(f32 val);
+    void setSnapFlags(u32 param1, u32 param2, f32 value);
+    void startAnimDual(u32 param);
+    void setAnimCount(u32 value);
+    // Effect-state bytes at +0x4BE..+0x4C0 (getAnimEff reads +0x4C0).
+    void clrAnimEff();
+    u32 getAnimEff();
 public:
     // Real retail layout. The whole state block is part of CActParamAnim;
     // derived classes add only their own tail at +0x4E8.
@@ -404,6 +418,7 @@ public:
 
     void clrAnimHeight();
     int isSpeedInRange();
+    int isSpeedAbove();
     int isSpeedBelow();
     void shiftAnimPos();
     void steerAnimHead();
@@ -433,7 +448,6 @@ public:
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
 // flushParamPair is now CActParamData::flushParamPair.
 extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
-extern "C" void setAnimCount(CActParamAnim* anim, u32 value);
 extern u8 sAnimGateFlag;
 // sdata2 tuning constants passed by initAnimBlendVectors (kept as labels
 // until steerAnimHead's pool residual is fixed).
@@ -452,14 +466,11 @@ extern float lbl_eu_80665F70;
 // getParamRefS16A / getParamRefS16B are now CActParamData members.
 // (line-neutral)
 
-// C-linkage imports used by steerAnimHead / stepAnimFrame.
-extern "C" int testAnimBit5(CActParamData* data);
-extern "C" int testAnimBit13(CActParamData* data);
+// Helpers used by steerAnimHead / stepAnimFrame.
+f32 getAnimMinSpeed();
 extern "C" int testFlagMask(u32* flags, u32 mask);
 extern "C" void clearFlagMask(u32* flags, u32 mask);
-extern "C" f32 getOwnerFloat(CActParamAnimOwner* obj);
-extern "C" int takeAnimBit18(CActParamData* data);
-extern "C" int testAnimBit16(CActParamData* data);
+f32 getOwnerFloat(CActParamAnimOwner* obj);
 extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);
@@ -469,12 +480,12 @@ extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
 extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
 extern "C" f32 sinAnimFIdx(f32 angle);
 extern "C" f32 cosAnimFIdx(f32 angle);
-extern "C" void storeObjVec3(void* dstObj, const f32* srcVec);
-extern "C" void* crossVec3(void* out, const void* a, const void* b);
+void storeObjVec3(void* dstObj, const f32* srcVec);
+Vec* crossVec3(const Vec* lhs, Vec* out, const Vec* rhs); // returns out = lhs x rhs
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
-extern "C" void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
-extern "C" Quaternion* mulQuatSelf(Quaternion* q, const Quaternion* param);
-extern "C" void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
+void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
+Quaternion* mulQuatSelf(Quaternion* q, const Quaternion* param);
+void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
 // Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
 void* getScnHandle();
 int ScnData_FwdBC9A0();

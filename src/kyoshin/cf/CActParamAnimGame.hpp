@@ -34,12 +34,13 @@ public:
     // Target ctor used by CfObjectMove_ensureAnimTargets (retail 0x8005AA64).
     CActParamAnimGame(CActParamAnimGameLink* link);
     virtual ~CActParamAnimGame();
-    void resetAnimGame();
-    void dispatchState();
+    // CActParamAnim virtual overrides (retail vtable slots +0xE0 / +0xE4).
+    void initAnimState();
+    void stepAnimFrame();
     bool isActionReady(u32 type);
-    bool checkHeightThreshold();
-    bool checkHeightBelow();
-    bool clearFlag80000();
+    bool checkHeightThreshold(u32 type);
+    bool checkHeightBelow(u32 type);
+    bool clearFlag80000(u32 type);
     bool startMoveGate(u32 type, u32 state);
     bool fireStateGate(u32 type, u32 state);
     bool isFiringAllowed() const { return (field530 & 0x200) == 0; }
@@ -67,8 +68,8 @@ public:
     bool dashStartGate(u32 type);
     bool scanActorList(u32 type);
     bool tryLinkActive(u32 type);
-    void snapFacingYaw();
-    int steerForObsts(ml::CVec3* pos, ml::CVec3* move);
+    void solveHeadRate();
+    int initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move);
     void aimAtActorPos();
     // Per-state movement steps called from dispatchState / the gate probes.
     void trackGroundAt();
@@ -83,8 +84,8 @@ public:
     bool pushYawToLink();
     virtual int stepAnimState(u32 param);
     // Retail vtable +0xD0/+0xDC override the CActParamAnim base slots
-    // isAnimChainActive/isAnimBlendActive (base decl at CActParamAnim.hpp:413).
-    virtual bool isAnimChainActive();
+    // isAnimChainActive/isAnimBlendActive (base decls in CActParamAnim.hpp).
+    virtual bool isAnimChainActive(u32 type);
     virtual bool isAnimBlendActive();
 
     // Only the class's own tail lives here; all fields up to +0x4E7 are
@@ -186,7 +187,6 @@ struct CActParamAnimGameOwner {
 
 // C-linkage imports (retail names, defined in kyoshin/action/CActParamAnim.cpp).
 // memberized: extern "C" int isSpeedInRange(CActParamAnim* self);
-extern "C" int isSpeedAbove(CActParamAnim* self);
 
 // C-linkage imports from kyoshin/action/CActParamData.cpp: float getters on
 // the +0x10 child-data region, and a global state query (func_8005D2C4).

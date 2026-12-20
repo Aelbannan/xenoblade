@@ -71,6 +71,9 @@ struct CActParamDataSub {
 
 struct ActParamD3CMember;
 struct ActParamD3CTimeRec;
+struct ActParamStackNode;
+struct CActParamRecStream;
+struct ActParamStrRec;
 class CActParamData {
 public:
     static void buildVTable();
@@ -131,6 +134,25 @@ public:
     void clearParamTags();
     int getParamSelS16(int sel);
     float getParamFloatByName(int sel);
+    // Flag-word bit tests on sub-object A (+0x260), called by CActParamAnim's
+    // steerAnimHead / stepAnimFrame.
+    int testAnimBit5();
+    int testAnimBit13();
+    int takeAnimBit18();
+    int testAnimBit16();
+    // Full reset; optionally registers the first anim/stream pair.
+    void initActParamData(void* entry, void* obj, CScnItemAnim* anim, ActParamStackNode* node);
+    int evalParamRecord(void* data, int sel, u32 gate);
+    void updateParamFloats(float arg1, float arg2);
+    int walkParamContext(CActParamDataSub* ctx);
+    int lookupParamByKey(CScnItemAnim* key);
+    void pushParamNode(CScnItemAnim* anim, ActParamStackNode* node);
+    // Register a stream's record chain into the slot table; returns 0.
+    int registerParamSlots(CScnItemAnim* anim, ActParamStackNode* node);
+    void unlinkParamRecs(CScnItemAnim* anim, CActParamRecStream* stream);
+    void linkParamSlots(CActParamRecStream* stream);
+    int linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec);
+    int copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src);
 };
 
 // Destination blocks for the flag-gated setters.
@@ -216,11 +238,6 @@ struct ActParamNode94 {
 
 
 // setAnimGate is CActParamAnim::setAnimGate (CActParamAnim.hpp).
-extern "C" int evalParamRecord(CActParamData* obj, void* data, int sel, u32 gate);
-extern "C" void updateParamFloats(CActParamData* obj, float arg1, float arg2);
-extern "C" int walkParamContext(CActParamData* obj, void* ctx);
-extern "C" int lookupParamByKey(CActParamData* obj, void* key);
-extern "C" void initActParamData(CActParamData* data, void* entry, void* obj, void* nodeA, void* nodeB);
 
 // Slot table addressed by the record guard words at +0x5C/+0x60.
 extern ActParamGlobalTable* spActParamGlobalTable;
@@ -289,13 +306,7 @@ struct CActParamSet1C38 {
     u8* mPayload38;                // 0x38: receives &type-0 node payload
 };
 
-// Slot table + record stream walked by linkParamSlots.
-struct CActParamLinkTable {
-    u8 _pad00[8];
-    u32 mGate08;                   // 0x08: enables the name-list search
-    u8 _pad0C[0x30 - 0x0C];
-    u32 mSlots[0x10];              // owned-record words, indexed by selector
-};
+// Record stream walked by CActParamData::linkParamSlots (slots: mWords30).
 struct CActParamRec {
     u16 mOffset0;                  // 0x00: stride to the next record
     u16 mType2;                    // 0x02: 0=linkable, 1=stop, 2=yields slot
@@ -322,11 +333,9 @@ struct ActParamStrRec {
     u32 mField20;                  // 0x20: receives the index for type-6 records
     u32 mField24;                  // 0x24: receives the index for type-0x29 records
 };
-extern "C" int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamStrRec* rec);
 int findParamWide(CActParamAnim* obj, u32 param, u32 index);
-extern "C" bool hasParamByteVal(CActParamByteList* list, u8 value);
+bool hasParamByteVal(CActParamByteList* list, u8 value);
 int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, const CActParamWordSrc08* src);
-void linkParamSlots(CActParamLinkTable* table, CActParamRecStream* stream);
 int appendParamByte(u32 flags, CActParamByteList* list, u8* unused, const CActParamByteSrc08* src);
 
 // ---- dispatchParamTable ----
@@ -467,9 +476,6 @@ class CScnItemAnim;
 // retail references it under an unmangled symbol.
 // Defined in monolib/src/scn/CScnItemAnim.cpp with C++ linkage.
 int ItemAnim_FindIndex_E648(CScnItemAnim* obj, const char* name);
-// Register a stream's record chain into the table's slots; returns 0.
-extern "C" int registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackNode* node);
-extern "C" int copyParamNameRec(CActParamData* data, ActParamStrRec* dst, ActParamStrRec* src);
 // getParamFloat08 / getParamFloat0C / resetParamSubB are CActParamData members
 // (declared in the class above); the flat C-linkage views were retired when the
 // retail placeholder symbols were renamed to the member manglings.
@@ -522,9 +528,8 @@ struct ActParamD3CTimeRec {
     u16 mTime0A;                   // +0x0A: phase-B time word
 };
 
-// Anim-side state queries used by evalParamTiming (defined in the
-// kyoshin/action/CActParamAnim split).
-extern "C" int callAttachFn(void* obj, u32 sel);
+// Anim-side state queries used by evalParamTiming are CActParamAnim members
+// (checkAnimDist / callAttachFn).
 
 // Owner block walked by walkParamRecords (a CActParamData sub-object).
 struct ActParamD3CMember {
@@ -618,5 +623,4 @@ struct ActParamT1Host {
     u32 mField25C;
 };
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
-extern "C" void unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream);
-void pushParamNode(CActParamData* data, CScnItemAnim* anim, ActParamStackNode* node);
+

@@ -125,7 +125,7 @@ void cf::CfObjectPc::CfObject_releaseMoveTargets() {
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
         unk8C_3);
     CActorParam_copyAll(&artsData->mParam,
-reinterpret_cast<cf::CActorParam*>(CActorParam_getCopyParam()));
+CActorParam_getCopyParam());
 }
 
 void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
@@ -200,7 +200,7 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
             data->mParam.CActorParam_getArtsDataBlock());
         // Copies the arts entry INTO this object's CActorParam (opposite
         // direction of syncArtsEntry).
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(this->CActorParam_getCopyParam()),
+        CActorParam_copyAll(this->CActorParam_getCopyParam(),
             &data->mParam);
     }
 }
@@ -329,7 +329,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     // Gauge scale: slot 0x8C value times the global scale factor.
     float gauge = this->cf::CfObjectMove::CfObject_getMoveSpeedRate();
     float scaled = gmScene->getFrameDelta() * gauge;
-    CActorParam_updateTick(this, 1, scaled);
+    CActorParam_updateTick(1, scaled);
 
     int chkFlag = testActorStatus(this, &(st3 = *CActorState::unk4->getStateData()), 1);
     if (chkFlag != 0 && mTarget[0] != NULL) {

@@ -34,7 +34,6 @@ extern u16 gmGlobalFlag44;
 extern char lbl_eu_804FA74C[];
 
 // CfObjectColl.cpp C symbol (no owner header declaration).
-extern "C" void CollObjStoreResIdRaw(void* obj, u16 param);
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // Checks whether the current OC context object can start a battle/talk
@@ -1707,7 +1706,7 @@ int startBattle(VMThread* pThread, int handle, int retType) {
     cf::CfObject* battleMgr = (cf::CfObject*)cf::CfGameManager::createBdatCollisionObj();
     if (battleMgr) {
         ((cf::CfObjectModel*)battleMgr)->field_0x94 = 5;
-        CollObjStoreResIdRaw(battleMgr, (u16)param);
+        static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);
         battleMgr->setPointEnabled(0);
     }
     if (!battleMgr) {
@@ -1768,7 +1767,7 @@ int moveByOffset(VMThread* pThread, int handle) {
         ml::CVec3 target;
         target = *pos;
         target.y += fDistY;
-        CollObjSetupVecsState5((cf::CfObjectColl*)obj, pos, &target, fDistX);
+        static_cast<cf::CfObjectColl*>(obj)->setupVecsState5(pos, &target, fDistX);
     }
     return 0;
 }
@@ -1777,7 +1776,7 @@ int moveByOffset(VMThread* pThread, int handle) {
 // Moves an object to a fixed-point position plus yaw angle: fetches four
 // fixed-point args, resolves the object, converts to floats (/2048 via the
 // 0x43300000 double trick), queries the move object through vtable slot 0xAC,
-// then forwards everything to CollObjSetupRotBoxState5.
+// then forwards everything to CfObjectColl::setupRotBoxState5.
 int moveToPos(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int x = vmArgFixedGet(2, ptr1);
@@ -1802,7 +1801,7 @@ int moveToPos(VMThread* pThread, int handle) {
         pos.x = fx;
         pos.y = fy;
         pos.z = fz;
-        CollObjSetupRotBoxState5((cf::CfObjectColl*)obj, moveObj, &pos, fAngle * ml::deg2rad);
+        static_cast<cf::CfObjectColl*>(obj)->setupRotBoxState5(moveObj, &pos, fAngle * ml::deg2rad);
     }
     return 0;
 }

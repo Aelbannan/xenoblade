@@ -210,7 +210,6 @@ cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id);
 #include "kyoshin/ObjListAccess.hpp"
 
 // CActParamAnim helpers (C-linkage definitions in CActParamAnim.cpp).
-extern "C" void setSnapFlags(void* self, u32 a, u32 b, f32 value);
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 
 // CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).

@@ -363,55 +363,44 @@ void CfObjectColl::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) 
 
 } // namespace cf
 
-// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
-// the radius, then stamp shape 4 / state 5.
-void CollObjSetupVecsState5(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 5;
-}
-
 // Two-point shape with four extra halfwords: like state 5, plus the +0x154
 // timer reset and flag bit 0.
-void CollObjSetupVecsState6(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b,
+void cf::CfObjectColl::setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
                    u16 p4, u16 p5, u16 p6, u16 p7, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 6;
-    coll->field_0x15A = p5;
-    coll->field_0x15C = p4;
-    coll->field_0x15E = p7;
-    coll->field_0x160 = p6;
-    coll->field_0x154 = 0.0f;
-    coll->field_0x158 |= 1;
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 4;
+    this->field_0x94 = 6;
+    this->field_0x15A = p5;
+    this->field_0x15C = p4;
+    this->field_0x15E = p7;
+    this->field_0x160 = p6;
+    this->field_0x154 = 0.0f;
+    this->field_0x158 |= 1;
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 5 / state 1.
-void CollObjSetupVecsState1(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 5;
-    coll->field_0x94 = 1;
-    coll->field_0x158 |= 1;
+void cf::CfObjectColl::setupVecsState1(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 5;
+    this->field_0x94 = 1;
+    this->field_0x158 |= 1;
 }
 
 // Store the lerp endpoint pair and its two scalars after refreshing through
 // vtable slot 0x9C.
-void CollObjSetupVecPair(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mLerpStart = *a;
-    coll->mLerpEnd = *b;
-    coll->field_0xD4 = f1;
-    coll->field_0x148 = f2;
+void cf::CfObjectColl::setupVecPair(const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mLerpStart = *a;
+    this->mLerpEnd = *b;
+    this->field_0xD4 = f1;
+    this->field_0x148 = f2;
 }
 
 // Copy vector A into the 0xA0 block / B into the 0xAC block with default
@@ -424,20 +413,20 @@ void CollObjSetupVecPair(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::C
 // matrix at +0xF0 using the translation from A, raise flag bit 0 and stamp
 // 0x98=3 / 0x94=1. Pointers stay non-const: retail reloads A's words between
 // the two block copies, which requires potential aliasing.
-void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* coll, ml::CVec3* a, const ml::CVec3* ext,
+void cf::CfObjectColl::setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext,
                    float angle) {
-    coll->mSegStart = *a;
-    coll->mSegEnd = *a;
-    coll->field_0xB8 = 0.0f;
-    coll->CfObject_setMoveTargetVec(a);
-    Mtx& m = coll->mBoxMtx;
-    coll->mBoxMin.x = -ext->x;
-    coll->mBoxMin.y = 0.0f;
-    coll->mBoxMin.z = -ext->z;
-    coll->mBoxMax.x = ext->x;
-    coll->mBoxMax.y = ext->y;
-    coll->mBoxMax.z = ext->z;
-    coll->field_0x14C = 0.0f;
+    this->mSegStart = *a;
+    this->mSegEnd = *a;
+    this->field_0xB8 = 0.0f;
+    this->CfObject_setMoveTargetVec(a);
+    Mtx& m = this->mBoxMtx;
+    this->mBoxMin.x = -ext->x;
+    this->mBoxMin.y = 0.0f;
+    this->mBoxMin.z = -ext->z;
+    this->mBoxMax.x = ext->x;
+    this->mBoxMax.y = ext->y;
+    this->mBoxMax.z = ext->z;
+    this->field_0x14C = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
     m[0][0] = c;
@@ -456,9 +445,9 @@ void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* coll, ml::CVec3* a, const ml::
     m[1][3] = a->y;
     m[2][3] = a->z;
     PSMTXInverse(m, m);
-    coll->field_0x98 = 3;
-    coll->field_0x94 = 1;
-    coll->field_0x158 |= 1;
+    this->field_0x98 = 3;
+    this->field_0x94 = 1;
+    this->field_0x158 |= 1;
 }
 
 // Lerp the stored vector pair A'(0xBC)..B'(0xC8) toward B' by the factor at
@@ -481,54 +470,65 @@ void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* coll) {
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 0.
-void CollObjSetupVecsState0(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 0;
+void cf::CfObjectColl::setupVecsState0(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 4;
+    this->field_0x94 = 0;
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 2.
-void CollObjSetupVecsState2(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 2;
+void cf::CfObjectColl::setupVecsState2(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 4;
+    this->field_0x94 = 2;
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 3.
-void CollObjSetupVecsState3(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 3;
+void cf::CfObjectColl::setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 4;
+    this->field_0x94 = 3;
+}
+
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 5.
+void cf::CfObjectColl::setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    this->CfObject_setMoveTargetVec(a);
+    this->mSegStart = *a;
+    this->mSegEnd = *b;
+    this->field_0xB8 = val;
+    this->field_0x98 = 4;
+    this->field_0x94 = 5;
 }
 
 // Refresh resource via slot 0x9C, negate/expand the extent vector into the
 // 0xD8 block, build a Y-rotation matrix at +0xF0 (angle scaled to FIdx space),
 // invert it in place, then stamp the state words 0x98=3 / 0x94=5.
-void CollObjSetupRotBoxState5(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::CVec3* ext, float angle) {
-    coll->CfObject_setMoveTargetVec(pos);
-    Mtx& m = coll->mBoxMtx;
+void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
+    this->CfObject_setMoveTargetVec(pos);
+    Mtx& m = this->mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
     e.z = ext->z;
-    coll->mBoxMin.x = -e.x;
-    coll->mBoxMin.y = 0.0f;
-    coll->mBoxMin.z = -e.z;
-    coll->mBoxMax.x = e.x;
-    coll->mBoxMax.y = e.y;
-    coll->mBoxMax.z = e.z;
-    coll->field_0x14C = angle;
+    this->mBoxMin.x = -e.x;
+    this->mBoxMin.y = 0.0f;
+    this->mBoxMin.z = -e.z;
+    this->mBoxMax.x = e.x;
+    this->mBoxMax.y = e.y;
+    this->mBoxMax.z = e.z;
+    this->field_0x14C = angle;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
     m[0][0] = c;
@@ -547,8 +547,8 @@ void CollObjSetupRotBoxState5(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::
     m[1][3] = pos->y;
     m[2][3] = pos->z;
     PSMTXInverse(m, m);
-    coll->field_0x98 = 3;
-    coll->field_0x94 = 5;
+    this->field_0x98 = 3;
+    this->field_0x94 = 5;
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
@@ -608,31 +608,31 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* coll, ml::CVec3* pos, const
 
 // Resolve the packed resource id from the (a, b) pair via the shared helper,
 // then format the display name from the retail format string.
-extern "C" void CollObjSetResIdPairName(cf::CfObjectColl* coll, u32 a, u32 b) {
-    coll->field_0x9C = Tok_Pack08(a, b);
-    coll->mNames[0].format("%02d%02df", a, b);
+void cf::CfObjectColl::setResIdPairName(u32 a, u32 b, const char* name) {
+    this->field_0x9C = Tok_Pack08(a, b);
+    this->mNames[0].format("%02d%02df", a, b);
 }
 
 // Set or clear the indexed FixStr<16> entry in the name array that starts at
 // offset 0x120 (each entry is 0x14 bytes: 16-char buffer + length word).
-void CollObjSetNameSlot(cf::CfObjectColl* coll, const char* name, int index) {
+void cf::CfObjectColl::setNameSlot(const char* name, int index) {
     // Indexed name-table entry (each slot is 0x14 bytes); the 0x120 field
     // offset is left in the store displacements rather than folded into the
     // entry pointer.
     if (name != NULL) {
-        coll->mNames[index].mLength = strlen(name);
-        strcpy(coll->mNames[index].mString, name);
+        this->mNames[index].mLength = strlen(name);
+        strcpy(this->mNames[index].mString, name);
     } else {
-        coll->mNames[index].mString[0] = '\0';
-        coll->mNames[index].mLength = 0;
+        this->mNames[index].mString[0] = '\0';
+        this->mNames[index].mLength = 0;
     }
 }
 
 // Resolve the resource id for the given path, then format its display name
 // into the embedded FixStr<16> using the suffix of the retail format string.
-extern "C" void CollObjSetResIdPathName(cf::CfObjectColl* coll, const char* name) {
-    coll->field_0x9C = Tok_ParseFile(name);
-    coll->mNames[0].format("%s", name);
+void cf::CfObjectColl::setResIdPathName(const char* name, const char* tag) {
+    this->field_0x9C = Tok_ParseFile(name);
+    this->mNames[0].format("%s", name);
 }
 
 void CollObjPackResIdWords(void* coll, unsigned long a, unsigned long b) {
@@ -651,7 +651,7 @@ bool CollObjTestResIdReady(void* coll) {
     return CtrlRemote_TouchBitByArg((((cf::CfObjectColl*)coll)->field_0x9C >> 16) + 0x20C8) != 0;
 }
 
-extern "C" void CollObjStoreResIdRaw(void* coll, u32 val) { ((cf::CfObjectColl*)coll)->field_0x9C = val; }
+void cf::CfObjectColl::storeResIdRaw(u32 val) { field_0x9C = val; }
 
 void* CollObjHasFlag64Bit5(void* param_1) {
     if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {

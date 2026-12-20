@@ -1216,8 +1216,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 return 0;
             }
         }
-        if (-(*(f32*)mOwner->CActorParam_getMoveRate() / 2.0f) > angle
-            || angle >= *(f32*)mOwner->CActorParam_getMoveRate() / 2.0f) {
+        if (-(*mOwner->CActorParam_getMoveRate() / 2.0f) > angle
+            || angle >= *mOwner->CActorParam_getMoveRate() / 2.0f) {
             in->unk1C = 5;
             return 0;
         }

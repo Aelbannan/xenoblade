@@ -45,10 +45,10 @@ extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntr
 
 
 
-// Cumulative status/chain/arts damage multiplier (CBattleManager.cpp,
-// retail-unmangled). obj = attacker, target = defender, source = move record.
+// Cumulative status/chain/arts damage multiplier (CBattleManager.cpp).
+// obj = attacker, target = defender, source = move record.
 namespace cf { class CfObjectActor; struct CActorParam_UnkStruct1; }
-extern "C" float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
+float calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectActor* target,
                                   cf::CActorParam_UnkStruct1* source);
 
 

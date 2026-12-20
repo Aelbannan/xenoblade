@@ -33,7 +33,7 @@ CActParamData::CActParamData() {
     this->mSubB.mField00 = 0;
     this->mSubB.mField04 = 0;
     this->_pad215 = 0;
-    initActParamData(this, 0, 0, 0, 0);
+    initActParamData(0, 0, 0, 0);
 }
 
 // ============================================================
@@ -63,16 +63,16 @@ void actAnimVt68(CActParamAnim* anim, u32 a);
 void actAnimVt6C(CActParamAnim* anim, u32 a);
 void actAnimVt70(CActParamAnim* anim, u32 a);
 void actAnimVt74(CActParamAnim* anim, u32 a);
-void actAnimVt78(CActParamAnim* anim);
+void actAnimVt78(CActParamAnim* anim, u32 a);
 void actAnimVt9C(CActParamAnim* anim, u32 a, s32 b);
-void callAnimFrame(CActParamAnim* anim);
-void callAnimTrans(CActParamAnim* anim);
-void callAnimEffect(CActParamAnim* anim);
+void callAnimFrame(CActParamAnim* anim, u32 a);
+void callAnimTrans(CActParamAnim* anim, u32 a);
+void callAnimEffect(CActParamAnim* anim, u32 a);
 void actAnimVtC8(CActParamAnim* anim, u32 a);
 void actAnimVtCC(CActParamAnim* anim, u32 a);
-void callAnimChain(CActParamAnim* anim);
-void callAnimLoop(CActParamAnim* anim);
-void callAnimMotion(CActParamAnim* anim);
+void callAnimChain(CActParamAnim* anim, u32 a);
+void callAnimLoop(CActParamAnim* anim, u32 a);
+void callAnimMotion(CActParamAnim* anim, u32 a);
 void callAnimBlend(CActParamAnim* anim);
 void callAnimBlendW(CActParamAnim* anim, u32 a, u32 b);
 void actAnimSlot01(CActParamAnim* anim, u32 a);
@@ -125,16 +125,16 @@ void actAnimVt68(CActParamAnim* anim, u32 a) { anim->fireBlendDflt(a); }
 void actAnimVt6C(CActParamAnim* anim, u32 a) { anim->fireParamGate(a); }
 void actAnimVt70(CActParamAnim* anim, u32 a) { anim->fireBlendCust(a); }
 void actAnimVt74(CActParamAnim* anim, u32 a) { anim->startIfActive(a); }
-void actAnimVt78(CActParamAnim* anim) { anim->clearFlag80000(); }
+void actAnimVt78(CActParamAnim* anim, u32 a) { anim->clearFlag80000(a); }
 void actAnimVt9C(CActParamAnim* anim, u32 a, s32 b) { anim->fireTwinCount(a, b); }
-void callAnimFrame(CActParamAnim* anim) { (void)anim->isAnimFrameActive(); }
-void callAnimTrans(CActParamAnim* anim) { (void)anim->isAnimTransActive(); }
-void callAnimEffect(CActParamAnim* anim) { (void)anim->isAnimEffectActive(); }
+void callAnimFrame(CActParamAnim* anim, u32 a) { (void)anim->checkHeightThreshold(a); }
+void callAnimTrans(CActParamAnim* anim, u32 a) { (void)anim->checkHeightBelow(a); }
+void callAnimEffect(CActParamAnim* anim, u32 a) { (void)anim->dashStartGate(a); }
 void actAnimVtC8(CActParamAnim* anim, u32 a) { anim->fireFlag4D4Gt(a); }
 void actAnimVtCC(CActParamAnim* anim, u32 a) { anim->fire4D4ZeroGt(a); }
-void callAnimChain(CActParamAnim* anim) { (void)anim->isAnimChainActive(); }
-void callAnimLoop(CActParamAnim* anim) { (void)anim->isAnimLoopActive(); }
-void callAnimMotion(CActParamAnim* anim) { (void)anim->isAnimMotionActive(); }
+void callAnimChain(CActParamAnim* anim, u32 a) { (void)anim->isAnimChainActive(a); }
+void callAnimLoop(CActParamAnim* anim, u32 a) { (void)anim->scanActorList(a); }
+void callAnimMotion(CActParamAnim* anim, u32 a) { (void)anim->tryLinkActive(a); }
 void callAnimBlend(CActParamAnim* anim) { (void)anim->isAnimBlendActive(); }
 
 void callAnimBlendW(CActParamAnim* anim, u32 a, u32 b) { anim->startRandAnim(a, (u32)(u16)b); }
@@ -161,14 +161,14 @@ void callAnimMode1(CActParamAnim* anim, u32 a) { anim->fireOwnerIdGt(a, 1); }
 void callAnimMode2(CActParamAnim* anim, u32 a) { anim->fireOwnerIdGt(a, 2); }
 // Boolean getters; retail still materializes a selector in r5 before the
 // virtual call (vt+0xB0 scale / 0xB4 rotate / 0xAC update).
-void callAnimScale0(CActParamAnim* anim, u32 a) { anim->isAnimScaleActive(a, 0); }
-void callAnimScale1(CActParamAnim* anim, u32 a) { anim->isAnimScaleActive(a, 1); }
-void callAnimScale2(CActParamAnim* anim, u32 a) { anim->isAnimScaleActive(a, 2); }
-void callAnimScale3(CActParamAnim* anim, u32 a) { anim->isAnimScaleActive(a, 3); }
-void callAnimRot0(CActParamAnim* anim, u32 a) { anim->isAnimRotateActive(a, 0); }
-void callAnimRot1(CActParamAnim* anim, u32 a) { anim->isAnimRotateActive(a, 1); }
-void callAnimUpdate0(CActParamAnim* anim, u32 a) { anim->isAnimUpdateActive(a, 0); }
-void callAnimUpdate1(CActParamAnim* anim, u32 a) { anim->isAnimUpdateActive(a, 1); }
+void callAnimScale0(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 0); }
+void callAnimScale1(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 1); }
+void callAnimScale2(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 2); }
+void callAnimScale3(CActParamAnim* anim, u32 a) { anim->fireStateGate(a, 3); }
+void callAnimRot0(CActParamAnim* anim, u32 a) { anim->tryGroundStep(a, 0); }
+void callAnimRot1(CActParamAnim* anim, u32 a) { anim->tryGroundStep(a, 1); }
+void callAnimUpdate0(CActParamAnim* anim, u32 a) { anim->startMoveGate(a, 0); }
+void callAnimUpdate1(CActParamAnim* anim, u32 a) { anim->startMoveGate(a, 1); }
 
 void actAnimVt90(CActParamAnim* anim, u32 a) { anim->fireAngleBand(a); }
 void actAnimVt94(CActParamAnim* anim, u32 a) { anim->fireAngleHiGt(a); }
@@ -556,7 +556,7 @@ void CActParamData::resetParamShorts() {
     }
 }
 // True when any inline byte entry equals `value`.
-extern "C" bool hasParamByteVal(CActParamByteList* list, u8 value) {
+bool hasParamByteVal(CActParamByteList* list, u8 value) {
     int count = list->mCount2C;
     for (int i = 0; i < count; i++) {
         if (value == list->mEntries[i]) {
@@ -595,7 +595,6 @@ extern "C" bool hasParamByteVal(CActParamByteList* list, u8 value) {
             (selfP)->mField258 = 0;                                            \
     } while (0)
 
-void updateParamFloats(CActParamData* paramData, float arg1, float arg2);
 u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
                   u32 gate) {
     CActParamData* data = this;
@@ -629,7 +628,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         }
         // Retail re-reads the entry for the walk call (the byte store
         // above blocks CSE of the load, but the slot address stays live).
-        if (evalParamRecord(data, reinterpret_cast<ActParamT1Src*>(*entry),
+        if (data->evalParamRecord(reinterpret_cast<ActParamT1Src*>(*entry),
                           1, 0) != 0) {
             data->mSubB.mFloat50 = lbl_eu_80665F80;
             data->mSubB.mFloat54 = lbl_eu_80665F80;
@@ -667,7 +666,7 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         data->mSubA.mField08 = data->mSubA.mField0C;
         data->mSubA.mField0C = (u32)rec->mPtr08;
     }
-    if (evalParamRecord(data, reinterpret_cast<ActParamT1Src*>(*entry), 0,
+    if (data->evalParamRecord(reinterpret_cast<ActParamT1Src*>(*entry), 0,
                       0) != 0) {
         data->mSubA.mFloat50 = lbl_eu_80665F80;
         data->mSubA.mFloat54 = lbl_eu_80665F80;
@@ -756,13 +755,13 @@ foundA:
             (selfP)->mField258 = 0;                                            \
     } while (0)
 
-int evalParamRecord(CActParamData* paramData, void* data, int sel, u32 gate) {
+int CActParamData::evalParamRecord(void* data, int sel, u32 gate) {
     // sel picks which sub-object receives the record walk.
     u8* sub;
     if (sel != 0) {
-        sub = paramData->getResetBlock2E0();
+        sub = this->getResetBlock2E0();
     } else {
-        sub = reinterpret_cast<u8*>(&paramData->mSubA.mField00);
+        sub = reinterpret_cast<u8*>(&this->mSubA.mField00);
     }
     u16 off = *reinterpret_cast<u16*>(data);
     u8* cur = reinterpret_cast<u8*>(data) + off;
@@ -773,9 +772,9 @@ int evalParamRecord(CActParamData* paramData, void* data, int sel, u32 gate) {
         // gate==0 or a type-2/0x29 record avoids the early exit; only 0x29
         // records actually dispatch through the handler table.
         if (gate == 0 || type == 0x29 || type == 2) {
-            if (type == 0x29 && sActParamTbl1[type](2, paramData, sub, cur) != 0) {
-                ACTPARAM_STAMP_SHORT_B(paramData, cur);
-                ACTPARAM_STAMP_SHORT_B(paramData, data);
+            if (type == 0x29 && sActParamTbl1[type](2, this, sub, cur) != 0) {
+                ACTPARAM_STAMP_SHORT_B(this, cur);
+                ACTPARAM_STAMP_SHORT_B(this, data);
                 return 1;
             }
         }
@@ -831,7 +830,7 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
         sub = 1;
     }
     int result;
-    if (evalParamRecord(data, rec, sub, 1) != 0) {
+    if (data->evalParamRecord(rec, sub, 1) != 0) {
         if (sub != 0) {
             data->mSubB.mFloat50 = lbl_eu_80665F80;
             data->mSubB.mFloat54 = lbl_eu_80665F80;
@@ -876,100 +875,99 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
 // Full initializer for the parameter data object: resets every sub-object
 // field to its default constant, clears the short table to -1, zeroes the
 // inline record area, then optionally registers the first key/node pair.
-void initActParamData(CActParamData* paramData, void* entry, void* obj, void* nodeA,
-                   void* nodeB) {
-    paramData->mEntry04 = entry;
-    unlinkParamRecs(reinterpret_cast<CActParamLinkTable*>(paramData), (int)nodeA,
-                    reinterpret_cast<CActParamRecStream*>(nodeB));
+void CActParamData::initActParamData(void* entry, void* obj, CScnItemAnim* anim,
+                                     ActParamStackNode* node) {
+    this->mEntry04 = entry;
+    unlinkParamRecs(anim, reinterpret_cast<CActParamRecStream*>(node));
 
     // Sub-object A defaults
-    paramData->mSubA.mField00 = 0;
-    paramData->mSubA.mField04 = 0;
-    paramData->mSubA.mField08 = 0;
-    paramData->mSubA.mField0C = 0;
-    paramData->mSubA.mField10 = 0;
-    paramData->mSubA.mPtr14 = 0;
-    paramData->mSubA.mField18 = 0;
-    paramData->mSubA.mField1C = 0;
-    paramData->mSubA.mField20 = 0;
-    paramData->mSubA.mFloat24 = 8.0f;
-    paramData->mSubA.mFloat28 = -1.0f;
-    paramData->mSubA.mFloat2C = -1.0f;
-    paramData->mSubA.mByte30 = 0;
-    paramData->mSubA.mByte31 = 0;
-    paramData->mSubA.mFloat40 = 0.0f;
-    paramData->mSubA.mFloat44 = 0.0f;
-    paramData->mSubA.mField48 = 0;
-    paramData->mSubA.mAnim34 = 0;
-    paramData->mSubA.mField38 = 0;
-    paramData->mSubA.mStr3C = 0;
-    paramData->mSubA.mField4C = 0;
-    paramData->mSubA.mFloat50 = 0.0f;
-    paramData->mSubA.mFloat54 = 0.0f;
-    paramData->mSubA.mField58 = 0;
-    paramData->mSubA.mField5C = 0;
-    paramData->mSubA.mField60 = 0;
-    paramData->mSubA.mByte64 = 0;
-    paramData->mSubA.mFloat68 = 0.0f;
-    paramData->mSubA.mField6C = 0;
-    paramData->mSubA.mFloat70 = -1.0f;
-    paramData->mSubA.mField74 = 0;
-    paramData->mSubA.mPtr78 = 0;
-    paramData->mSubA.mShort7C = -1;
+    this->mSubA.mField00 = 0;
+    this->mSubA.mField04 = 0;
+    this->mSubA.mField08 = 0;
+    this->mSubA.mField0C = 0;
+    this->mSubA.mField10 = 0;
+    this->mSubA.mPtr14 = 0;
+    this->mSubA.mField18 = 0;
+    this->mSubA.mField1C = 0;
+    this->mSubA.mField20 = 0;
+    this->mSubA.mFloat24 = 8.0f;
+    this->mSubA.mFloat28 = -1.0f;
+    this->mSubA.mFloat2C = -1.0f;
+    this->mSubA.mByte30 = 0;
+    this->mSubA.mByte31 = 0;
+    this->mSubA.mFloat40 = 0.0f;
+    this->mSubA.mFloat44 = 0.0f;
+    this->mSubA.mField48 = 0;
+    this->mSubA.mAnim34 = 0;
+    this->mSubA.mField38 = 0;
+    this->mSubA.mStr3C = 0;
+    this->mSubA.mField4C = 0;
+    this->mSubA.mFloat50 = 0.0f;
+    this->mSubA.mFloat54 = 0.0f;
+    this->mSubA.mField58 = 0;
+    this->mSubA.mField5C = 0;
+    this->mSubA.mField60 = 0;
+    this->mSubA.mByte64 = 0;
+    this->mSubA.mFloat68 = 0.0f;
+    this->mSubA.mField6C = 0;
+    this->mSubA.mFloat70 = -1.0f;
+    this->mSubA.mField74 = 0;
+    this->mSubA.mPtr78 = 0;
+    this->mSubA.mShort7C = -1;
     // Sub-object B defaults
-    paramData->mSubB.mField00 = 0;
-    paramData->mSubB.mField04 = 0;
-    paramData->mSubB.mField08 = 0;
-    paramData->mSubB.mField0C = 0;
-    paramData->mSubB.mField10 = 0;
-    paramData->mSubB.mPtr14 = 0;
-    paramData->mSubB.mField18 = 0;
-    paramData->mSubB.mField1C = 0;
-    paramData->mSubB.mField20 = 0;
-    paramData->mSubB.mFloat24 = 8.0f;
-    paramData->mSubB.mFloat28 = -1.0f;
-    paramData->mSubB.mFloat2C = -1.0f;
-    paramData->mSubB.mByte30 = 0;
-    paramData->mSubB.mByte31 = 0;
-    paramData->mSubB.mFloat40 = 0.0f;
-    paramData->mSubB.mFloat44 = 0.0f;
-    paramData->mSubB.mField48 = 0;
-    paramData->mSubB.mAnim34 = 0;
-    paramData->mSubB.mField38 = 0;
-    paramData->mSubB.mStr3C = 0;
-    paramData->mSubB.mField4C = 0;
-    paramData->mSubB.mFloat50 = 0.0f;
-    paramData->mSubB.mFloat54 = 0.0f;
-    paramData->mSubB.mField58 = 0;
-    paramData->mSubB.mField5C = 0;
-    paramData->mSubB.mField60 = 0;
-    paramData->mSubB.mByte64 = 0;
-    paramData->mSubB.mFloat68 = 0.0f;
-    paramData->mSubB.mField6C = 0;
-    paramData->mSubB.mFloat70 = -1.0f;
-    paramData->mSubB.mField74 = 0;
-    paramData->mSubB.mPtr78 = 0;
-    paramData->mSubB.mShort7C = -1;
+    this->mSubB.mField00 = 0;
+    this->mSubB.mField04 = 0;
+    this->mSubB.mField08 = 0;
+    this->mSubB.mField0C = 0;
+    this->mSubB.mField10 = 0;
+    this->mSubB.mPtr14 = 0;
+    this->mSubB.mField18 = 0;
+    this->mSubB.mField1C = 0;
+    this->mSubB.mField20 = 0;
+    this->mSubB.mFloat24 = 8.0f;
+    this->mSubB.mFloat28 = -1.0f;
+    this->mSubB.mFloat2C = -1.0f;
+    this->mSubB.mByte30 = 0;
+    this->mSubB.mByte31 = 0;
+    this->mSubB.mFloat40 = 0.0f;
+    this->mSubB.mFloat44 = 0.0f;
+    this->mSubB.mField48 = 0;
+    this->mSubB.mAnim34 = 0;
+    this->mSubB.mField38 = 0;
+    this->mSubB.mStr3C = 0;
+    this->mSubB.mField4C = 0;
+    this->mSubB.mFloat50 = 0.0f;
+    this->mSubB.mFloat54 = 0.0f;
+    this->mSubB.mField58 = 0;
+    this->mSubB.mField5C = 0;
+    this->mSubB.mField60 = 0;
+    this->mSubB.mByte64 = 0;
+    this->mSubB.mFloat68 = 0.0f;
+    this->mSubB.mField6C = 0;
+    this->mSubB.mFloat70 = -1.0f;
+    this->mSubB.mField74 = 0;
+    this->mSubB.mPtr78 = 0;
+    this->mSubB.mShort7C = -1;
     // Top-level fields
-    paramData->mFloat14 = 22.0f;
-    paramData->mField1C = -1;
-    paramData->mField20 = -1;
-    paramData->mField24 = 0;
-    paramData->mCount210 = 0;
-    paramData->mNode0C = 0;
-    paramData->mNode08 = 0;
-    paramData->mPtr18 = 0;
-    paramData->mByte214 = 0;
-    paramData->mByte216 = 0;
-    paramData->mField2C = 0;
-    paramData->mField25C = 0;
-    paramData->mField258 = 0;
+    this->mFloat14 = 22.0f;
+    this->mField1C = -1;
+    this->mField20 = -1;
+    this->mField24 = 0;
+    this->mCount210 = 0;
+    this->mNode0C = 0;
+    this->mNode08 = 0;
+    this->mPtr18 = 0;
+    this->mByte214 = 0;
+    this->mByte216 = 0;
+    this->mField2C = 0;
+    this->mField25C = 0;
+    this->mField258 = 0;
     for (int i = 0; i < 32; i++) {
-        paramData->mShorts218[i] = 0xFFFF;
+        this->mShorts218[i] = 0xFFFF;
     }
     // Zero the inline record area in 0x20-byte chunks. The cursor stays at
     // the object base with fixed offsets (retail shape).
-    u32* cur = reinterpret_cast<u32*>(paramData);
+    u32* cur = reinterpret_cast<u32*>(this);
     int n = 13;
     do {
         cur[0x0C] = 0;
@@ -983,89 +981,87 @@ void initActParamData(CActParamData* paramData, void* entry, void* obj, void* no
         cur += 8;
     } while (--n);
     // Optional first node registration.
-    paramData->mObj10 = obj;
-    if (nodeA != 0 && nodeB != 0) {
-        paramData->mNode0C = nodeB;
-        paramData->mNode08 = reinterpret_cast<u8*>(nodeB) + 0x20;
-        registerParamSlots(reinterpret_cast<CActParamLinkTable*>(paramData),
-                      reinterpret_cast<CScnItemAnim*>(nodeA),
-                      static_cast<ActParamStackNode*>(nodeB));
-        u32 cnt = paramData->mCount210;
-        paramData->mKeys1D0[cnt] = static_cast<CScnItemAnim*>(nodeA);
-        cnt = paramData->mCount210;
-        paramData->mNodes1F0[cnt] = nodeB;
-        paramData->mCount210 = cnt + 1;
+    this->mObj10 = obj;
+    if (anim != 0 && node != 0) {
+        this->mNode0C = node;
+        this->mNode08 = &node->mBytes20;
+        registerParamSlots(anim, node);
+        u32 cnt = this->mCount210;
+        this->mKeys1D0[cnt] = anim;
+        cnt = this->mCount210;
+        this->mNodes1F0[cnt] = node;
+        this->mCount210 = cnt + 1;
     }
 }
 
 // Per-frame update of both sub-object float blocks: shift current into the
 // shadow slot, accumulate the entry's threshold float, then recompute the
 // crossed-threshold flag and streak counters.
-void updateParamFloats(CActParamData* paramData, float arg1, float arg2) {
+void CActParamData::updateParamFloats(float arg1, float arg2) {
     // Sub-object A
     // References keep the store program-order (retail scheduling).
-    float& prevA = paramData->mSubA.mFloat50;
-    float& curA = paramData->mSubA.mFloat54;
+    float& prevA = this->mSubA.mFloat50;
+    float& curA = this->mSubA.mFloat54;
     prevA = curA;
-    paramData->mSubA.mFloat54 = arg1;
-    u32 countA = paramData->mSubA.mField5C + 1;
-    ActParamData388* entryA = static_cast<ActParamData388*>(paramData->mEntry04);
-    paramData->mSubA.mField5C = countA;
+    this->mSubA.mFloat54 = arg1;
+    u32 countA = this->mSubA.mField5C + 1;
+    ActParamData388* entryA = static_cast<ActParamData388*>(this->mEntry04);
+    this->mSubA.mField5C = countA;
     float incA = entryA->mFloat388;
-    paramData->mSubA.mFloat68 = paramData->mSubA.mFloat68 + incA;
-    if (static_cast<CActParamAnim*>(paramData->mObj10)->calcAnimBlendWeight(0)) {
-        paramData->mSubA.mField60 = paramData->mSubA.mField60 + 1;
+    this->mSubA.mFloat68 = this->mSubA.mFloat68 + incA;
+    if (static_cast<CActParamAnim*>(this->mObj10)->calcAnimBlendWeight(0)) {
+        this->mSubA.mField60 = this->mSubA.mField60 + 1;
     }
     u8 fireA;
-    if (paramData->mSubA.mField00 & 0x4000) {
-        fireA = (paramData->mSubA.mFloat54 < paramData->mSubA.mFloat50 && paramData->mSubA.mFloat68 > 1.0f)
+    if (this->mSubA.mField00 & 0x4000) {
+        fireA = (this->mSubA.mFloat54 < this->mSubA.mFloat50 && this->mSubA.mFloat68 > 1.0f)
                     ? 1
                     : 0;
     } else {
         fireA = 0;
     }
-    paramData->mSubA.mByte64 = fireA;
-    if (paramData->mSubA.mFloat54 < paramData->mSubA.mFloat50) {
-        paramData->mSubA.mFloat50 = paramData->mSubA.mFloat54 - 1.0f;
+    this->mSubA.mByte64 = fireA;
+    if (this->mSubA.mFloat54 < this->mSubA.mFloat50) {
+        this->mSubA.mFloat50 = this->mSubA.mFloat54 - 1.0f;
     }
-    if (paramData->mSubA.mFloat54 == paramData->mSubA.mFloat50) {
-        paramData->mSubA.mField58 = paramData->mSubA.mField58 + 1;
+    if (this->mSubA.mFloat54 == this->mSubA.mFloat50) {
+        this->mSubA.mField58 = this->mSubA.mField58 + 1;
     } else {
-        paramData->mSubA.mField58 = 0;
+        this->mSubA.mField58 = 0;
     }
     // Sub-object B (mirror of A)
-    float& prevB = paramData->mSubB.mFloat50;
-    float& curB = paramData->mSubB.mFloat54;
+    float& prevB = this->mSubB.mFloat50;
+    float& curB = this->mSubB.mFloat54;
     prevB = curB;
-    paramData->mSubB.mFloat54 = arg2;
-    u32 countB = paramData->mSubB.mField5C + 1;
-    ActParamData388* entryB = static_cast<ActParamData388*>(paramData->mEntry04);
-    paramData->mSubB.mField5C = countB;
+    this->mSubB.mFloat54 = arg2;
+    u32 countB = this->mSubB.mField5C + 1;
+    ActParamData388* entryB = static_cast<ActParamData388*>(this->mEntry04);
+    this->mSubB.mField5C = countB;
     float incB = entryB->mFloat388;
-    paramData->mSubB.mFloat68 = paramData->mSubB.mFloat68 + incB;
+    this->mSubB.mFloat68 = this->mSubB.mFloat68 + incB;
 
-    if (static_cast<CActParamAnim*>(paramData->mObj10)->calcAnimBlendWeight(1)) {
-        paramData->mSubB.mField60 = paramData->mSubB.mField60 + 1;
+    if (static_cast<CActParamAnim*>(this->mObj10)->calcAnimBlendWeight(1)) {
+        this->mSubB.mField60 = this->mSubB.mField60 + 1;
     }
     u8 fireB;
-    if (paramData->mSubB.mField00 & 0x4000) {
-        fireB = (paramData->mSubB.mFloat54 < paramData->mSubB.mFloat50 &&
-                 paramData->mSubB.mFloat68 > 1.0f)
+    if (this->mSubB.mField00 & 0x4000) {
+        fireB = (this->mSubB.mFloat54 < this->mSubB.mFloat50 &&
+                 this->mSubB.mFloat68 > 1.0f)
                     ? 1
                     : 0;
     } else {
         fireB = 0;
     }
-    paramData->mSubB.mByte64 = fireB;
-    if (paramData->mSubB.mFloat54 < paramData->mSubB.mFloat50) {
-        paramData->mSubB.mFloat50 = paramData->mSubB.mFloat54 - 1.0f;
+    this->mSubB.mByte64 = fireB;
+    if (this->mSubB.mFloat54 < this->mSubB.mFloat50) {
+        this->mSubB.mFloat50 = this->mSubB.mFloat54 - 1.0f;
     }
-    if (paramData->mSubB.mFloat54 == paramData->mSubB.mFloat50) {
-        paramData->mSubB.mField58 = paramData->mSubB.mField58 + 1;
+    if (this->mSubB.mFloat54 == this->mSubB.mFloat50) {
+        this->mSubB.mField58 = this->mSubB.mField58 + 1;
     } else {
-        paramData->mSubB.mField58 = 0;
+        this->mSubB.mField58 = 0;
     }
-    if (paramData->mSubA.mField00 & 0x1000000) {
+    if (this->mSubA.mField00 & 0x1000000) {
         CActParamAnim::setAnimGate();
     }
 }
@@ -1135,23 +1131,23 @@ check:
 // Walk the record chain with handler id 9, then run the ctx gate callbacks.
 // Retail shares one type-check block between loop entry and back-edge (goto
 // form) and keeps the type halfword live across the check into the dispatch.
-int walkParamContext(CActParamData* paramData, void* ctx) {
+int CActParamData::walkParamContext(CActParamDataSub* ctx) {
     // ctx is one of the two real 0x80-byte reset blocks; use its actual
     // CActParamData members instead of an offset view.
-    bool isB = ACTPARAM_CTX_SEL(paramData, ctx);
-    void* rec14 = isB ? paramData->mSubB.mPtr14 : paramData->mSubA.mPtr14;
-    if (rec14 == 0 || paramData->mObj10 == 0) {
+    bool isB = ACTPARAM_CTX_SEL(this, ctx);
+    void* rec14 = isB ? this->mSubB.mPtr14 : this->mSubA.mPtr14;
+    if (rec14 == 0 || this->mObj10 == 0) {
         return 0;
     }
     // sel arg recomputed inline at each use (retail emits subf/cntlzw/srwi
     // at every site).
-    if (evalParamRecord(paramData, rec14, ACTPARAM_CTX_SEL(paramData, ctx), 0) != 0) {
+    if (evalParamRecord(rec14, ACTPARAM_CTX_SEL(this, ctx), 0) != 0) {
         return 1;
     }
 
     // Re-read mRec14 after the walk call (the opaque call blocks CSE, so
     // retail reloads the field here).
-    void* rec14Reload = isB ? paramData->mSubB.mPtr14 : paramData->mSubA.mPtr14;
+    void* rec14Reload = isB ? this->mSubB.mPtr14 : this->mSubA.mPtr14;
     u8* cur = reinterpret_cast<u8*>(rec14Reload) +
               *reinterpret_cast<u16*>(rec14Reload);
     u16 type;
@@ -1159,9 +1155,9 @@ int walkParamContext(CActParamData* paramData, void* ctx) {
 body:
     // Every record type dispatches through the handler table; a nonzero
     // result registers the record and stops the walk.
-    if (sActParamTbl1[type](9, paramData, ctx, cur) != 0) {
-        ACTPARAM_STAMP_SHORT_94(paramData, cur);
-        ACTPARAM_STAMP_SHORT_94(paramData, rec14);
+    if (sActParamTbl1[type](9, this, ctx, cur) != 0) {
+        ACTPARAM_STAMP_SHORT_94(this, cur);
+        ACTPARAM_STAMP_SHORT_94(this, rec14);
         return 1;
     }
     cur += *reinterpret_cast<u16*>(cur);
@@ -1173,20 +1169,20 @@ check:
 
     // Gate callbacks: vt+0x1C with either context word (each site recomputes
     // the ctx-is-own-block flag), then vt+0xC4.
-    u32 field1C = isB ? paramData->mSubB.mField1C : paramData->mSubA.mField1C;
-    u32 field20 = isB ? paramData->mSubB.mField20 : paramData->mSubA.mField20;
-    u32 field74 = isB ? paramData->mSubB.mField74 : paramData->mSubA.mField74;
+    u32 field1C = isB ? this->mSubB.mField1C : this->mSubA.mField1C;
+    u32 field20 = isB ? this->mSubB.mField20 : this->mSubA.mField20;
+    u32 field74 = isB ? this->mSubB.mField74 : this->mSubA.mField74;
     if (field1C != 0) {
-        if (static_cast<CActParamAnim*>(paramData->mObj10)->dispatchAnimSlot(isB, field1C)) {
+        if (static_cast<CActParamAnim*>(this->mObj10)->dispatchAnimSlot(isB, field1C)) {
             return 1;
         }
     } else if (field20 != 0) {
-        if (static_cast<CActParamAnim*>(paramData->mObj10)->dispatchAnimSlot(isB, field20)) {
+        if (static_cast<CActParamAnim*>(this->mObj10)->dispatchAnimSlot(isB, field20)) {
             return 1;
         }
     }
     if (field74 != 0) {
-        if (static_cast<CActParamAnim*>(paramData->mObj10)->checkDelayedAnim()) {
+        if (static_cast<CActParamAnim*>(this->mObj10)->checkDelayedAnim()) {
             return 1;
         }
     }
@@ -1194,8 +1190,8 @@ check:
 }
 int CActParamData::checkParamBlks() {
     // Walk the B reset block first, then the A block (retail order).
-    int a = walkParamContext(this, reinterpret_cast<u8*>(&this->mSubB.mField00));
-    int b = walkParamContext(this, reinterpret_cast<u8*>(&this->mSubA.mField00));
+    int a = walkParamContext(&this->mSubB);
+    int b = walkParamContext(&this->mSubA);
     return (b | a) != 0;
 }
 // Walk the record chain hanging off member+0x6C. Dispatch by record type:
@@ -1462,7 +1458,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
                 paramData->mEntry04, 0);
             return 1;
         }
-        if (callAttachFn(paramData->mEntry04, 0) == 0 && gate == 0) {
+        if (static_cast<CActParamAnim*>(paramData->mEntry04)->callAttachFn(0) == 0 && gate == 0) {
             // Shared no-fire exit with phase B below (retail .L_80055B14).
             goto noFire;
         }
@@ -1593,9 +1589,8 @@ int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {
 }
 // Clear the stream's record chain: unlink each linkable record from its table
 // slot and stop after the terminator record.
-extern "C" void
-unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream) {
-    if (flag == 0) return;
+void CActParamData::unlinkParamRecs(CScnItemAnim* anim, CActParamRecStream* stream) {
+    if (anim == 0) return;
     if (stream->mFlag14 == 0) return;
     u8* recBase = (u8*)&stream->mFirst;
     CActParamRec* rec = (CActParamRec*)recBase;
@@ -1605,9 +1600,9 @@ unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream)
             rec->mField10 = -1;
             u32 sel = rec->mSel8;
             if (sel != 0) {
-                u32 slotVal = table->mSlots[sel];
+                u32 slotVal = this->mWords30[sel];
                 if (slotVal == (u32)rec) {
-                    table->mSlots[sel] = 0;
+                    this->mWords30[sel] = 0;
                 }
             }
         } else if (type == 1) {
@@ -1616,15 +1611,14 @@ unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream)
         rec = (CActParamRec*)((u8*)rec + rec->mOffset0);
     }
     // Tail call with both args pointing at the inline first record.
-    linkParamNameRec(table, reinterpret_cast<ActParamStrRec*>(recBase),
+    linkParamNameRec(reinterpret_cast<ActParamStrRec*>(recBase),
                   reinterpret_cast<ActParamStrRec*>(recBase));
 }
 // Register a stream node's record chain into the table slots. Each type-0
 // record resolves its name tag against the anim resource, then claims its
 // slot unless a type-2 record follows it. After the type-1 terminator, a
 // first-time registration re-runs the payload swap over the fresh chain.
-extern "C" int
-registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackNode* node) {
+int CActParamData::registerParamSlots(CScnItemAnim* anim, ActParamStackNode* node) {
     if (node->mMode10 != 3) {
         return 0;
     }
@@ -1639,7 +1633,7 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
             }
             u32 sel = rec->mSel8;
             if (sel != 0) {
-                u32* slot = &table->mSlots[sel];
+                u32* slot = &this->mWords30[sel];
                 ActParamRegRec* next =
                     reinterpret_cast<ActParamRegRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
                 if (*slot == 0) {
@@ -1657,8 +1651,7 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
     if (node->mWord14 == 1) {
         node->mPtr08 = 0;
         node->mPtr0C = 0;
-        ret = copyParamNameRec(reinterpret_cast<CActParamData*>(table),
-                      reinterpret_cast<ActParamStrRec*>(recBase),
+        ret = copyParamNameRec(reinterpret_cast<ActParamStrRec*>(recBase),
                       reinterpret_cast<ActParamStrRec*>(recBase));
     }
     if (node->mSelf18 == 0) {
@@ -1669,21 +1662,21 @@ registerParamSlots(CActParamLinkTable* table, CScnItemAnim* anim, ActParamStackN
 
 // Push a node pair onto the stack slots, then splice b into the list after
 // the last node whose payload differs from b's.
-void pushParamNode(CActParamData* stack, CScnItemAnim* a, ActParamStackNode* b) {
-    registerParamSlots(reinterpret_cast<CActParamLinkTable*>(stack), a, b);
-    stack->mKeys1D0[stack->mCount210] = a;
+void CActParamData::pushParamNode(CScnItemAnim* a, ActParamStackNode* b) {
+    registerParamSlots(a, b);
+    this->mKeys1D0[this->mCount210] = a;
     // Post-increment inside the subscript: one load feeds both the address
     // and the deferred count store-back.
-    stack->mNodes1F0[stack->mCount210++] = b;
+    this->mNodes1F0[this->mCount210++] = b;
     if (b->mWord14 <= 1) {
         // Walk toward b: only the payload swaps are skipped once we reach it;
         // the append-at-tail step runs regardless.
-        ActParamStackNode* node = static_cast<ActParamStackNode*>(stack->mNode0C);
+        ActParamStackNode* node = static_cast<ActParamStackNode*>(this->mNode0C);
         for (;;) {
             if (node != b) {
-                copyParamNameRec(stack, reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
+                copyParamNameRec(reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
                               reinterpret_cast<ActParamStrRec*>(&b->mBytes20));
-                copyParamNameRec(stack, reinterpret_cast<ActParamStrRec*>(&b->mBytes20),
+                copyParamNameRec(reinterpret_cast<ActParamStrRec*>(&b->mBytes20),
                               reinterpret_cast<ActParamStrRec*>(&node->mBytes20));
             }
             if (node->mPtr0C == 0) {
@@ -1726,19 +1719,19 @@ void pushParamNode(CActParamData* stack, CScnItemAnim* a, ActParamStackNode* b) 
 //   count (r0 assignment correlates with never-dereferenced values); or
 //   locate the +8B pair (all front-section instruction counts verified
 //   equal; bloat sits between the walk loop and the splice call block).
-int lookupParamByKey(CActParamData* paramData, void* key) {
+int CActParamData::lookupParamByKey(CScnItemAnim* key) {
     // The key is the second argument; retail overwrites r5 before reading it.
-    ActParamNode94* head = static_cast<ActParamNode94*>(paramData->mNode0C);
-    u32 count = paramData->mCount210;
+    ActParamNode94* head = static_cast<ActParamNode94*>(this->mNode0C);
+    u32 count = this->mCount210;
     // Hoisted successor of the head, used to fix up the head slot after the
     // unlink (retail loads it before the search loop).
     ActParamNode94* headNext = head->mNext0C;
     ActParamNode94* node = 0;
     u32 i = 0;
     // Find the registered node whose key matches.
-    for (s32 n = (s32)paramData->mCount210; n > 0; n--) {
-        if (paramData->mKeys1D0[i] == key) {
-            node = static_cast<ActParamNode94*>(paramData->mNodes1F0[i]);
+    for (s32 n = (s32)this->mCount210; n > 0; n--) {
+        if (this->mKeys1D0[i] == key) {
+            node = static_cast<ActParamNode94*>(this->mNodes1F0[i]);
             break;
         }
         i++;
@@ -1764,15 +1757,15 @@ int lookupParamByKey(CActParamData* paramData, void* key) {
             cur->mNext0C = 0;
             // Compact the key/node arrays over the removed slot.
             u32 j = 0;
-            for (s32 n = (s32)paramData->mCount210; n > 0; n--) {
-                if (paramData->mKeys1D0[j] == key) {
+            for (s32 n = (s32)this->mCount210; n > 0; n--) {
+                if (this->mKeys1D0[j] == key) {
                     // Condition re-reads the live count each iteration.
-                    while (j < paramData->mCount210 - 1) {
-                        paramData->mKeys1D0[j] = paramData->mKeys1D0[j + 1];
-                        paramData->mNodes1F0[j] = paramData->mNodes1F0[j + 1];
+                    while (j < this->mCount210 - 1) {
+                        this->mKeys1D0[j] = this->mKeys1D0[j + 1];
+                        this->mNodes1F0[j] = this->mNodes1F0[j + 1];
                         j++;
                     }
-                    paramData->mCount210 = paramData->mCount210 - 1;
+                    this->mCount210 = this->mCount210 - 1;
                     break;
                 }
                 j++;
@@ -1787,17 +1780,15 @@ splice:
 
 
     // Splice: swap payloads with every other node along the chain.
-    if (paramData->mNode0C == node) {
-        paramData->mNode0C = headNext;
+    if (this->mNode0C == node) {
+        this->mNode0C = headNext;
     }
-    ActParamNode94* it = static_cast<ActParamNode94*>(paramData->mNode0C);
+    ActParamNode94* it = static_cast<ActParamNode94*>(this->mNode0C);
     while (it != 0) {
         if (it != node) {
-            linkParamNameRec(reinterpret_cast<CActParamLinkTable*>(paramData),
-                          reinterpret_cast<ActParamStrRec*>(&it->mBytes20),
+            linkParamNameRec(reinterpret_cast<ActParamStrRec*>(&it->mBytes20),
                           reinterpret_cast<ActParamStrRec*>(&node->mBytes20));
-            linkParamNameRec(reinterpret_cast<CActParamLinkTable*>(paramData),
-                          reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
+            linkParamNameRec(reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
                           reinterpret_cast<ActParamStrRec*>(&it->mBytes20));
         }
         ActParamNode94* nx = it->mNext0C;
@@ -1807,14 +1798,11 @@ splice:
         it = nx;
     }
 
-    unlinkParamRecs(reinterpret_cast<CActParamLinkTable*>(paramData),
-                  (int)(uintptr_t)key,
-                  reinterpret_cast<CActParamRecStream*>(node));
+    unlinkParamRecs(key, reinterpret_cast<CActParamRecStream*>(node));
     // Re-register each remaining stream.
-    it = static_cast<ActParamNode94*>(paramData->mNode0C);
+    it = static_cast<ActParamNode94*>(this->mNode0C);
     while (it != 0) {
-        linkParamSlots(reinterpret_cast<CActParamLinkTable*>(paramData),
-                      reinterpret_cast<CActParamRecStream*>(it));
+        linkParamSlots(reinterpret_cast<CActParamRecStream*>(it));
         ActParamNode94* nx = it->mNext0C;
         if (it == nx) {
             break;
@@ -1822,10 +1810,10 @@ splice:
         it = nx;
     }
 
-    if (paramData->mSubA.mAnim34 == key) {
-        paramData->mField1C = 0;
-        paramData->mSubA.mAnim34 = 0;
-        paramData->mSubA.mField0C = 0;
+    if (this->mSubA.mAnim34 == key) {
+        this->mField1C = 0;
+        this->mSubA.mAnim34 = 0;
+        this->mSubA.mField0C = 0;
         return 1;
     }
     return 0;
@@ -2106,14 +2094,14 @@ int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, c
 // Walk the record stream at stream+0x20; each type-0 record with a nonzero
 // selector claims its table slot unless the slot is already held and the next
 // record is type 2. Stops after a type-1 record.
-void linkParamSlots(CActParamLinkTable* table, CActParamRecStream* stream) {
+void CActParamData::linkParamSlots(CActParamRecStream* stream) {
     CActParamRec* rec = &stream->mFirst;
     for (;;) {
         u16 type = rec->mType2;
         if (type == 0) {
             u32 sel = rec->mSel8;
             if (sel != 0) {
-                u32* slot = &table->mSlots[sel];
+                u32* slot = &this->mWords30[sel];
                 CActParamRec* next = (CActParamRec*)((u8*)rec + rec->mOffset0);
                 if (*slot == 0) {
                     *slot = (u32)rec;
@@ -2449,7 +2437,7 @@ static inline ActParamStrRec* nextStrRec(ActParamStrRec* rec) {
     return reinterpret_cast<ActParamStrRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
 }
 
-int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamStrRec* rec) {
+int CActParamData::linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec) {
     int count = 0;
     u32 idx = 0;
     for (;;) {
@@ -2457,7 +2445,7 @@ int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamSt
         if (type == 0x29) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = list;
-            if (table->mGate08 != 0) {
+            if (this->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2482,7 +2470,7 @@ int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamSt
         } else if (type == 6) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = list;
-            if (table->mGate08 != 0) {
+            if (this->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2510,14 +2498,14 @@ int linkParamNameRec(CActParamLinkTable* table, ActParamStrRec* list, ActParamSt
     }
 }
 
-int copyParamNameRec(CActParamData* stack, ActParamStrRec* dst, ActParamStrRec* src) {
+int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
     int count = 0;
     for (;;) {
         u16 type = src->mType2;
         if (type == 0x29) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (stack->mNode08 != 0) {
+            if (this->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2544,7 +2532,7 @@ int copyParamNameRec(CActParamData* stack, ActParamStrRec* dst, ActParamStrRec* 
         } else if (type == 6) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (stack->mNode08 != 0) {
+            if (this->mNode08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {

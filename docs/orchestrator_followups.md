@@ -6501,3 +6501,15 @@ compiles byte-exact. Land it together with the unified shake-state type
 ## 2026-12-21 — smell floor = retail-faithful shapes (user decision)
 
 Any smell that reflects the real retail source shape is the floor, not work to do: e.g. `#pragma` controls, inline asm the original used, `void*` in allocator/file/OS APIs, casts the retail code genuinely contains. Workers leave these in place with a one-line reason in their batch notes; never hide them from the scanner. Progress is measured against the cleanable remainder.
+
+## 2026-12-21 — reslist.hpp is not retail-shaped (wave-4 mono finding)
+
+CScnFilterMan (75/75 ✓) emits every reslist member out of line (inlining off), which exposes the
+retail member set and bodies. The current `libs/monolib/util/reslist.hpp` differs from it: push_back
+takes T by value (retail const T&); insert/push_front use findFirstEmptySlotIndex + setItem (retail:
+allocNode returning a node, placement-new setItem with try/catch, then iterator(node)); postfix ++
+advances inline (retail: copy ctor + prefix ++); reserve has an inline body (retail: a thunk to an
+allocate body); clearList is 0x7c (retail 0x78). Members missing: setNode, getBegin/getEnd,
+copyAdvance, countNodes. Decision (retail-faithful): rewrite reslist.hpp to the retail shape as one
+dedicated change with tree-wide ✓ verification of every includer (~40 TUs, ~13 noauto ones tuned to
+the current bodies), then convert CScnFilterMan's flattened helpers to the template.

@@ -8,6 +8,8 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {
 
@@ -43,11 +45,6 @@ void dropPendingFx(int value);
 // startAnimSlot is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
-void CtrlPc_DispatchPadAction(void* a, int b);
-
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 }
 u32 CfRes_getHeapHandle();
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj);

@@ -136,4 +136,4 @@ namespace cf {
 
 // Battle-status / arts classifiers defined in CBattleState.cpp.
 bool isBattleStatusKind0(int value);
-extern "C" int isArtsUsable(u32 id, u32 flag);
+int isArtsUsable(u32 id, u32 flag);

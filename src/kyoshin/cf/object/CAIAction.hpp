@@ -156,5 +156,5 @@ cf::CfObject* firstReslistB28();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-extern "C" int rand(void);
+#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 

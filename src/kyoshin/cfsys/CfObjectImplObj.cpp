@@ -25,8 +25,8 @@ void cf::CfObjectImplObj::pushEventId() {
     mPartsChange.ResolveSlotNames(0, mDriver->mSubObj98);
 }
 
-extern "C" void ObjImplSyncSlotState(cf::CfObjectImplObj* impl, u32 idx) {
-    impl->mPartsChange.SyncSlotState(idx, 1);
+void cf::CfObjectImplObj::syncSlotState(u32 idx) {
+    mPartsChange.SyncSlotState(idx, 1);
 }
 
 void cf::CfObjectImplObj::onBattleChange() {}

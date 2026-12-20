@@ -65,9 +65,6 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
 
 }
-int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b);
-void CfObjectMap_updateFrame(cf::CfObjectMap* self);
-void CfObjectMap_updateEvents(cf::CfObjectMap* self);
 void CfRes_delegateOp2(void* r3, void* r4, void* r5);
 u32 getReloadParam2();
 u32 getReloadParam1();
@@ -121,5 +118,9 @@ namespace cf {
         virtual void setPointEnabled(int flag);                         //0x158 map visibility
         virtual void* CfObjectModel_checkTargetNode(void* packedId);    //0x18C load map by packed id
         virtual void CfObjectModel_snapSubTarget(ml::CVec3* enable); //0x190 map effect flag
+
+        int resolveResource(u32 a, u32 b);
+        void updateEvents();
+        void updateFrame();
     };
 } // namespace cf

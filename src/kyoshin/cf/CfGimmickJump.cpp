@@ -14,7 +14,6 @@
 extern "C" {
 void* CfSoundMan_TouchSlotById(u16 handle);
 void CfSoundMan_WriteSlotParam(u16 handle, const ml::CVec3* pos);
-void setAnimHeight(CActParamAnim* anim, f32 height);
 }
 void CfGimmick_SetGlobalFlagC0002();
 
@@ -358,7 +357,7 @@ void CfGimmickJump::runLift() {
                     ml::CVec3 pos(actor->CfObject_getPosVector()->x, mRiderY[i],
                                   actor->CfObject_getPosVector()->z);
                     actor->CfObject_setMoveTargetVec(&pos);
-                    setAnimHeight(anim, 0.0f);
+                    anim->setAnimHeight(0.0f);
                     anim->field4EC |= 0x4000000;
                     if (i == 0) {
                         CfGimmick_SetGlobalFlagC0002();

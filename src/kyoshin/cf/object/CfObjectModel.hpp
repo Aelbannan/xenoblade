@@ -161,6 +161,7 @@ namespace cf {
     void syncVisFlag(u32 flag);
     u32 getFlag7A8();
     void installSub(CScnItemModelNw4r* arg);
+    void notifyReady();
     };
 }
 

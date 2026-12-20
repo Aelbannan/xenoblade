@@ -383,10 +383,10 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(u32 index, s32 value) {
         }
     }
     recollectArtsRows();
-    reinterpret_cast<cf::CActorParam*>(&mParam)->CActorParam_resetArtsStatus(
+    mParam.CActorParam_resetArtsStatus(
         this);
     if (gmGameFlags & (1 << 20)) {
-        reinterpret_cast<cf::CActorParam*>(&mParam)->CActorParam_commitArtsStatus(1);
+        mParam.CActorParam_commitArtsStatus(1);
     } else {
         f32 v38 = mParam.CActorParam_getDamageScale();
         if (mParam.CActorParam_getHp() > v38) {
@@ -821,7 +821,7 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
 // 0x176C flag. The shared tail re-arms the arts list (__ct__8009F8B8,
 // CtrlObjectParam_InitArtsSlotSet, CtrlObjectParam_ReapplyArtsSet) and refreshes the actor param.
 void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
-    void* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findObjB28ById(field_00);
     mStatusTable.field_0x86C = field_00;
     if (arg2 == 0) {
         void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlPcListFileData);
@@ -932,10 +932,10 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
     initArtsSlotSet();
     reapplyArtsSet();
     if (actor != 0) {
-        void* a3 = findObjB28ById(field_00);
+        cf::CfObjectActor* a3 = findObjB28ById(field_00);
         if (a3 != 0) {
-            void* value = reinterpret_cast<cf::CActorParam*>(a3)->CActorParam_getCopyParam();
-            CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&mParam));
+            cf::CActorParam* value = a3->CActorParam_getCopyParam();
+            CActorParam_copyAll(value, &mParam);
         }
     }
 }
@@ -984,7 +984,7 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     // (&mParam, value) while the tail passes (value, &mParam) - retail order.
     cf::CActorParam* actor2;
     cf::CActorParam* actor;
-    actor = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    actor = findObjB28ById(field_00);
     if (actor != 0) {
         actor->CActorParam_resetActorState(0);
         actor->CActorParam_setupActorState();
@@ -994,10 +994,10 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
         this->mParam.CActorParam_setupActorState();
         this->mParam.CActorParam_refreshBattleStatus();
     }
-    actor2 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    actor2 = findObjB28ById(field_00);
     if (actor2 != 0) {
-        CActorParam_updateTick(actor2, 1, 0.0f);
-        cf::CActorParam* value = static_cast<cf::CActorParam*>(actor2->CActorParam_getCopyParam());
+        actor2->CActorParam_updateTick(1, 0.0f);
+        cf::CActorParam* value = actor2->CActorParam_getCopyParam();
         CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&this->mParam), value);
     } else {
         this->mParam.CActorParam_resetArtsStatus(this);
@@ -1011,9 +1011,9 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     s32 x = (s32)(rec->field_10 * (f32)(u32)p[4]);
     this->mParam.CActorParam_raiseTensionValue(x / 2);
     if (actor != 0) {
-        cf::CActorParam* a3 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+        cf::CActorParam* a3 = findObjB28ById(field_00);
         if (a3 != 0) {
-            cf::CActorParam* value = static_cast<cf::CActorParam*>(a3->CActorParam_getCopyParam());
+            cf::CActorParam* value = a3->CActorParam_getCopyParam();
             CActorParam_copyAll(value, reinterpret_cast<cf::CActorParam*>(&this->mParam));
         }
     }
@@ -1037,8 +1037,8 @@ extern "C" void __ct__8009F8B8(cf::CtrlObjectParamEntry* paramObj){}
 // name / level / flag bytes and the E6-derived flag bits.
 void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     u16 artsKey = field_02[5];
-    void* v125 = mParam.CActorParam_getArtsSlotIds();
-    static_cast<cf::CAttackSet*>(v125)->resetAttackSetArts();
+    cf::CAttackSet* v125 = mParam.CActorParam_getArtsSlotIds();
+    v125->resetAttackSetArts();
     if (artsKey == 0) {
         void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlPcListFileData);
         const char* strBase = lbl_eu_804FBCB0;
@@ -1120,7 +1120,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 atk->field_5A = 0;
                 atk->field_5C = 1;
                 atk->field_5E = 0;
-                f32 v = *(const f32*)mParam.CActorParam_getMoveRate();
+                f32 v = *mParam.CActorParam_getMoveRate();
                 atk->field_64 = (s16)(v * f31);
                 u32 v5 = getBdatStringColumnValue(fp, &strBase[0x220], slot);
                 atk->field_76 = (u8)v5;
@@ -1129,22 +1129,22 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 if (equip.stats[5].field_1E & 7) atk->field_78 |= 0x100;
             }
         }
-        void* actor = findObjB28ById(field_00);
+        cf::CfObjectActor* actor = findObjB28ById(field_00);
         if (actor != 0) {
-            void* actor2 = findObjB28ById(field_00);
+            cf::CfObjectActor* actor2 = findObjB28ById(field_00);
             if (actor2 != 0) {
-                void* value = reinterpret_cast<cf::CActorParam*>(actor2)->CActorParam_getCopyParam();
-                CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&mParam));
+                cf::CActorParam* value = actor2->CActorParam_getCopyParam();
+                CActorParam_copyAll(value, &mParam);
             }
         }
     }
 }
 
-void* cf::CActorParam::CActorParam_getArtsSlotIds() {
+cf::CAttackSet* cf::CActorParam::CActorParam_getArtsSlotIds() {
     return &this->mAttackSet;
 }
 
-void* cf::CActorParam::CActorParam_getMoveRate() {
+f32* cf::CActorParam::CActorParam_getMoveRate() {
     return &this->unk17E4.field_4C;
 }
 
@@ -1184,12 +1184,12 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
     stats->field_1E = (s16)rawB;
     u32 rawC = getBdatStringColumnValue(statBdat, cols + 0xED, field_00);
     stats->field_20 = (s16)rawC;
-    void* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        cf::CActorParam* actor2 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+        cf::CActorParam* actor2 = findObjB28ById(field_00);
         if (actor2 != 0) {
-            CActorParam_updateTick(actor2, 0, 0.0f);
-            cf::CActorParam* value = static_cast<cf::CActorParam*>(actor2->CActorParam_getCopyParam());
+            actor2->CActorParam_updateTick(0, 0.0f);
+            cf::CActorParam* value = actor2->CActorParam_getCopyParam();
             CActorParam_copyAll(&mParam, value);
         } else {
             mParam.CActorParam_resetArtsStatus(this);
@@ -1226,10 +1226,10 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
             }
         }
         if (actor != 0) {
-            void* a3 = findObjB28ById(field_00);
+            cf::CfObjectActor* a3 = findObjB28ById(field_00);
             if (a3 != 0) {
-                void* value = reinterpret_cast<cf::CActorParam*>(a3)->CActorParam_getCopyParam();
-                CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(value), reinterpret_cast<cf::CActorParam*>(&mParam));
+                cf::CActorParam* value = a3->CActorParam_getCopyParam();
+                CActorParam_copyAll(value, &mParam);
             }
         }
         count++;
@@ -1360,27 +1360,27 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
     // Resolve the actor
     // result (a pointer) plus the arts-data write target at +0x17C to
     // CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(retail arg order: value in r3), reinterpret_cast<cf::CActorParam*>(obj in r4)).
-    cf::CActorParam* obj = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    cf::CActorParam* obj = findObjB28ById(field_00);
     if (obj != 0) {
-        cf::CActorParam* value = static_cast<cf::CActorParam*>(obj->CActorParam_getCopyParam());
-        CActorParam_copyAll(value, reinterpret_cast<cf::CActorParam*>(&mParam));
+        cf::CActorParam* value = obj->CActorParam_getCopyParam();
+        CActorParam_copyAll(value, &mParam);
     }
 }
 
-void* cf::CActorParam::CActorParam_getCopyParam() {}
+cf::CActorParam* cf::CActorParam::CActorParam_getCopyParam() {}
 
 // Resolve the actor for this arts type id, then hand the vtable-0x28C result
 // (a pointer) plus the arts-data write target at +0x17C to CActorParam_copyAll
 // (retail arg order: value in r3, obj in r4). When no actor exists, activate
 // the embedded CActorParam at +0x17C through its vtable-0xA4 slot instead.
 void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
-    cf::CActorParam* actor = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    cf::CActorParam* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        CActorParam_updateTick(actor, arg2, 0.0f);
-        cf::CActorParam* value = static_cast<cf::CActorParam*>(actor->CActorParam_getCopyParam());
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&mParam), value);
+        actor->CActorParam_updateTick(arg2, 0.0f);
+        cf::CActorParam* value = actor->CActorParam_getCopyParam();
+        CActorParam_copyAll(&mParam, value);
     } else {
-        reinterpret_cast<cf::CActorParam*>(&mParam)->CActorParam_resetArtsStatus(this);
+        mParam.CActorParam_resetArtsStatus(this);
     }
 }
 
@@ -1398,11 +1398,11 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             return 0;
         }
     }
-    void* actor1 = findObjB28ById(field_00);
-    cf::CActorParam* actor2 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    cf::CfObjectActor* actor1 = findObjB28ById(field_00);
+    cf::CActorParam* actor2 = findObjB28ById(field_00);
     if (actor2 != 0) {
-        CActorParam_updateTick(actor2, 0, 0.0f);
-        cf::CActorParam* value = static_cast<cf::CActorParam*>(actor2->CActorParam_getCopyParam());
+        actor2->CActorParam_updateTick(0, 0.0f);
+        cf::CActorParam* value = actor2->CActorParam_getCopyParam();
         CActorParam_copyAll(value, &mParam);
     } else {
         mParam.CActorParam_resetArtsStatus(this);
@@ -1531,12 +1531,12 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc166() {}
 void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     cf::CtrlObjectParamArtsRow* rows;
     if (arg2 == 0) return;
-    cf::CActorParam* actor = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
-    cf::CActorParam* actor2 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+    cf::CActorParam* actor = findObjB28ById(field_00);
+    cf::CActorParam* actor2 = findObjB28ById(field_00);
     if (actor2 != 0) {
-        CActorParam_updateTick(actor2, 0, 0.0f);
-        cf::CActorParam* value = static_cast<cf::CActorParam*>(actor2->CActorParam_getCopyParam());
-        CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(&mParam), value);
+        actor2->CActorParam_updateTick(0, 0.0f);
+        cf::CActorParam* value = actor2->CActorParam_getCopyParam();
+        CActorParam_copyAll(&mParam, value);
     } else {
         mParam.CActorParam_resetArtsStatus(this);
     }
@@ -1584,10 +1584,10 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     }
     __ct__8009F8B8(this);
     if (actor != 0) {
-        cf::CActorParam* a3 = static_cast<cf::CActorParam*>(findObjB28ById(field_00));
+        cf::CActorParam* a3 = findObjB28ById(field_00);
         if (a3 != 0) {
-            cf::CActorParam* value = static_cast<cf::CActorParam*>(a3->CActorParam_getCopyParam());
-            CActorParam_copyAll(value, reinterpret_cast<cf::CActorParam*>(&mParam));
+            cf::CActorParam* value = a3->CActorParam_getCopyParam();
+            CActorParam_copyAll(value, &mParam);
         }
         actor->CActorParam_rearmArtsList();
     }
@@ -1612,9 +1612,9 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     if (field_00 == 3) {
         if (cf::CfGameManager::getQueuedFileEventCount() >= 0x1D) return;
     }
-    void* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
-        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_applyCurrencyChange(value, a, b);
+        actor->CActorParam_applyCurrencyChange(value, a, b);
         return;
     }
     mParam.CActorParam_addSpentCurrency(value);
@@ -1720,9 +1720,9 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     int tmpType;
     int diff;
     u32 result = paramObj->mParam.CActorParam_getActorLevel();
-    void* actor = findObjB28ById(paramObj->field_00);
+    cf::CfObjectActor* actor = findObjB28ById(paramObj->field_00);
     if (actor != 0) {
-        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getActorLevel();
+        actor->CActorParam_getActorLevel();
     }
     a = 0;
     b = 0;
@@ -2141,7 +2141,7 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
         }
     }
     static_cast<cf::CBattleState*>(&mParam)->CBattleState_applyArtsTable(table.entries);
-    void* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findObjB28ById(field_00);
     if (actor != 0) {
         reinterpret_cast<cf::CBattleState*>(actor)->CBattleState_applyArtsTable(table.entries);
     }

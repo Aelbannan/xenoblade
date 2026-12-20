@@ -690,14 +690,14 @@ int cf::CfObjectModel::CfObject_checkSubReady() {
 // with the global position constant and forwards it (with 0 flags) to the
 // sub-object's vtable +0x90 slot. mSubObj98 is read fresh for each call
 // (retail reloads +0x98 after the first bctrl).
-extern "C" void CfModel_NotifyReady(cf::CfObjectModel* model) {
-    if (model->mSubObj98 != 0) {
-        reinterpret_cast<CScnItemModel*>(model->mSubObj98)->notifyModelReady();
+void cf::CfObjectModel::notifyReady() {
+    if (mSubObj98 != 0) {
+        mSubObj98->notifyModelReady();
         float vec[3];
         vec[0] = 1.0f;
         vec[1] = 1.0f;
         vec[2] = 1.0f;
-        reinterpret_cast<CScnItemModel*>(model->mSubObj98)->probeModelVec(vec, 0);
+        mSubObj98->probeModelVec(vec, 0);
     }
 }
 

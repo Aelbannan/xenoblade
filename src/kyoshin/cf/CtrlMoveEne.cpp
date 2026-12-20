@@ -164,7 +164,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
         if (actor->CActorParam_isBattleLocked() != 0 && actor->CActorParam_getHp() <= 0.0f) {
             if (f60 != 0 && (this->mMoveFlags & 0x8u) != 0) {
                 this->mStateFlags &= ~0x8000u;
-                setSnapFlags(f60, 0, 1, 0.0f);
+                f60->setSnapFlags(0, 1, 0.0f);
                 obj->CfObject_setMoveBusyState(0);
             }
             return;
@@ -186,10 +186,10 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     this->mStateFlags &= ~0x8000u;
                     u32 w3 = *obj->CActorState::unk4->getStateData();
                     if (testActorStatus(obj, &w3, 0x1C) != 0) {
-                        setSnapFlags(f60, 0, 1, 0.0f);
+                        f60->setSnapFlags(0, 1, 0.0f);
                         obj->CfObject_setMoveBusyState(0);
                     } else if ((this->mStateFlags & 0x800000u) != 0) {
-                        setSnapFlags(f60, 0, 1, 0.0f);
+                        f60->setSnapFlags(0, 1, 0.0f);
                         obj->CfObject_setMoveBusyState(0);
                     } else {
                         // Approach: resolve the action source and probe.
@@ -296,7 +296,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                 f31 = obj->CfObject_getPosVector()
                                           ->y;
                             }
-                            setSnapFlags(f60, 1, 0, f31);
+                            f60->setSnapFlags(1, 0, f31);
                         }
                         this->setNodeSpeed(20.0f);
                     }
@@ -729,7 +729,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
         if (f60 == 0) return;
         if ((ctrl->mMoveFlags & 0x8u) == 0) return;
         ctrl->mStateFlags &= ~0x10000u;
-        setSnapFlags(f60, 0, 1, 0.0f);
+        f60->setSnapFlags(0, 1, 0.0f);
         obj->CfObject_setMoveBusyState(0);
         return;
     }
@@ -744,7 +744,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
             ctrl->mStateFlags &= ~0x10000u;
             u32 w1 = *obj->CActorState::unk4->getStateData();
             if (testActorStatus(obj, &w1, 0x1C) != 0) {
-                setSnapFlags(f60, 0, 1, 0.0f);
+                f60->setSnapFlags(0, 1, 0.0f);
                 obj->CfObject_setMoveBusyState(0);
             } else {
                 u32 w2 = *obj->CActorState::unk4->getStateData();
@@ -752,7 +752,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
                 if (testActorStatus(obj, &w2, 0x805) != 0 ||
                     (w3 = *obj->CActorState::unk4->getStateData(),
                      testActorStatus(obj, &w3, 0x18)) != 0) {
-                    setSnapFlags(f60, 0, 1, 0.0f);
+                    f60->setSnapFlags(0, 1, 0.0f);
                     obj->CfObject_setMoveBusyState(0);
                 }
             }
@@ -1131,10 +1131,10 @@ void cf::CtrlMoveEne::TickMoveControl() {
         if ((mMoveFlags & 0x38u) != 0) {
             if ((mMoveFlags & 0x8u) != 0) {
                 if ((mStateFlags & 0x10000u) == 0) {
-                    setSnapFlags(f60, 1, 1, mTargetHeight);
+                    f60->setSnapFlags(1, 1, mTargetHeight);
                     this->setNodeSpeed(20.0f);
                 } else {
-                    setSnapFlags(f60, 0, 1, 0.0f);
+                    f60->setSnapFlags(0, 1, 0.0f);
                 }
             }
             if ((mMoveFlags & 0x10u) != 0) {
@@ -1438,12 +1438,12 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 0.0f;
             if (f60 != 0 && (mMoveFlags & 0x8u) != 0) {
                 if (mPartsMode != 0) {
-                    setSnapFlags(f60, 0, 1, 0.0f);
+                    f60->setSnapFlags(0, 1, 0.0f);
                     setAnimPosVec(f60, &ml::CVec3::zero);
                     obj->CfObject_setMoveBusyState(1);
                     obj->CfObject_setMoveTargetVec(&mVec144);
                 } else {
-                    setSnapFlags(f60, 1, 0, mVec144.y);
+                    f60->setSnapFlags(1, 0, mVec144.y);
                 }
             }
             f32 f31 = obj->CfObject_getMoveSpeedRate();
@@ -1499,7 +1499,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                         mPartsMode != 0) {
                         cf::CActParamAnimGame* w = obj->mTarget[0];
                         if (w != 0) {
-                            setSnapFlags(w, 0, 1, 0.0f);
+                            w->setSnapFlags(0, 1, 0.0f);
                             setAnimPosVec(w, &ml::CVec3::zero);
                         }
                         obj->CfObject_setMoveBusyState(1);
@@ -1519,7 +1519,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                                 PSVECNormalize(dir, dir);
                             }
                         }
-                        setSnapFlags(f60, 1, 1, mVec144.y);
+                        f60->setSnapFlags(1, 1, mVec144.y);
                         if (dir.x * dir.x + dir.y * dir.y + dir.z * dir.z >
                             0.25f) {
                             f32 rate = 40.0f /
@@ -1552,7 +1552,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
                     cf::CActParamAnimGame* w = obj->mTarget[0];
                     if (w != 0) {
-                        setSnapFlags(w, 0, 1, 0.0f);
+                        w->setSnapFlags(0, 1, 0.0f);
                         setAnimPosVec(w, &ml::CVec3::zero);
                     }
                     obj->CfObject_setMoveBusyState(1);
@@ -1573,7 +1573,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
                 cf::CActParamAnimGame* w = obj->mTarget[0];
                 if (w != 0) {
-                    setSnapFlags(w, 0, 1, 0.0f);
+                    w->setSnapFlags(0, 1, 0.0f);
                     setAnimPosVec(w, &ml::CVec3::zero);
                 }
                 obj->CfObject_setMoveBusyState(1);
@@ -1946,7 +1946,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
         cf::CActParamAnimGame* c4 =
             static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->mTarget[0];
         if (c4 != 0) {
-            setSnapFlags(c4, 0, 1, 0.0f);
+            c4->setSnapFlags(0, 1, 0.0f);
             this->mpDataPtr->mPosObj->CfObject_setMoveBusyState(1);
         }
     }
@@ -1981,19 +1981,15 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
                 this->mStateFlags |= 0x10000;
                 if (mode == 2) {
                     static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->setAnimModeArgs(1, 0, 0, 1);
-                    setSnapFlags(
-                        (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
-                            ->mTarget[0],
-                        0, 1, 0.0f);
+                    (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
+                        ->mTarget[0]->setSnapFlags(0, 1, 0.0f);
                     if ((this->mMoveFlags & 0x8u) != 0) {
                         this->mpDataPtr->mPosObj->CfObject_setMoveBusyState(1);
                     }
                 } else if (mode == 3) {
                     static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj)->setAnimModeArgs(1, 0, 1, 1);
-                    setSnapFlags(
-                        (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
-                            ->mTarget[0],
-                        0, 1, 0.0f);
+                    (static_cast<cf::CfObjectMove*>(this->mpDataPtr->mPosObj))
+                        ->mTarget[0]->setSnapFlags(0, 1, 0.0f);
                     if ((this->mMoveFlags & 0x8u) != 0) {
                         this->mpDataPtr->mPosObj->CfObject_setMoveBusyState(1);
                     }

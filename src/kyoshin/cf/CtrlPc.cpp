@@ -290,7 +290,7 @@ void cf::CtrlPc::decideAction() {
         mField4 |= 4;
     }
     if (player()->CObjectParam_getSelfObjectId() == 0) {
-        u32 src = CtrlPc_FindSyncSource(this);
+        u32 src = findSyncSource();
         if (src != 0) {
             player()->CObjectParam_signalActionEnd(src);
         }
@@ -324,7 +324,7 @@ void cf::CtrlPc::decideAction() {
 }
 
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
-// CtrlPc_IsPadIdle; routes menu-select state into CtrlPc_InstallArtsAction/CtrlPc_DispatchPadAction.
+// CtrlPc_IsPadIdle; routes menu-select state into installArtsAction/dispatchPadAction.
 void cf::CtrlPc::handleMenuSelect() {
     ArtsSelStateViewPc* sel;
     if (isPadIdle() == 0) {
@@ -340,7 +340,7 @@ void cf::CtrlPc::handleMenuSelect() {
         switch (GetZealResult(h)) {
         case 2: {
             player()->CActorParam_accumulateTension(0x19);
-            CtrlPc_DispatchPadAction(this, 5);
+            dispatchPadAction(5);
             void* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
@@ -352,7 +352,7 @@ void cf::CtrlPc::handleMenuSelect() {
             break;
         }
         case 1: {
-            CtrlPc_DispatchPadAction(this, 5);
+            dispatchPadAction(5);
             void* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
@@ -375,7 +375,7 @@ void cf::CtrlPc::handleMenuSelect() {
     }
     s8 b0 = sel->byte0;
     if (b0 == 1) {
-        CtrlPc_InstallArtsAction(this, sel->byte1, sel->byte2);
+        installArtsAction(sel->byte1, sel->byte2);
         return;
     }
     if (b0 != 0) {
@@ -393,7 +393,7 @@ void cf::CtrlPc::handleMenuSelect() {
             }
         }
     }
-    CtrlPc_DispatchPadAction(this, sel->byte1);
+    dispatchPadAction(sel->byte1);
 }
 
 // Retail CtrlPc_UpdateBattleState (0x8009864C): with a battle target, keep
@@ -476,15 +476,15 @@ int cf::CtrlPc::isPadIdle() {
     return !player()->hasActorStatus(2);
 }
 
-// Retail CtrlPc_InstallArtsAction (0x80098B6C): queue an arts action on the
+// Retail 0x80098B6C (installArtsAction): queue an arts action on the
 // player's AI ring. The action's target comes from the enum-list selection
 // (0: the player's current target, 1/2: an object enumeration); with no
 // selection (-1) the action is untargeted. Finally the voice owner's sync
 // source is cleared when it no longer points elsewhere.
-void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
+void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     cf::CAIActionSlot slot;
 
-    u16 artsBase = self->player()->CActorParam_getArtsSet()->unk0;
+    u16 artsBase = this->player()->CActorParam_getArtsSet()->unk0;
     int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
     u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1800 : 0x804;
 
@@ -494,7 +494,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         list->mObjList.mCount = 0;
         list->mObjInfoCount = 0;
         if (arg2 == 0) {
-            holder.get()->appendObjectById(self->player()->field_0x74);
+            holder.get()->appendObjectById(this->player()->field_0x74);
         } else if (arg2 == 1) {
             holder.get()->startEnumObjects(0x100000, 0);
         } else if (arg2 == 2) {
@@ -519,25 +519,25 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
         }
     }
 
-    void* src = MapFx_ResolveOwner(findObjectById((int)self->player()->CObjectParam_getSelfObjectId()));
-    if (src == self->player() || self->player()->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)src) != 0) {
-        self->player()->CObjectParam_signalActionEnd(0);
+    void* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getSelfObjectId()));
+    if (src == this->player() || this->player()->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)src) != 0) {
+        this->player()->CObjectParam_signalActionEnd(0);
     }
-    self->player()->ringPrepend(&slot);
+    this->player()->ringPrepend(&slot);
 }
 
-// Retail CtrlPc_DispatchPadAction (0x80098D90): pad action dispatch for the
+// Retail 0x80098D90 (dispatchPadAction): pad action dispatch for the
 // player's AI action ring.
-void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
+void cf::CtrlPc::dispatchPadAction(s8 arg) {
     if (arg == 5) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 0x1000 : 4;
-        if (ctrl->player()->unk8C_3 == 4) {
-            if ((s32)ctrl->player()->CActorParam_getBattleStats()->unk48 >= 7 &&
-                (s32)ctrl->player()->CActorParam_getBattleStats()->unk48 <= 9) {
-                u32 stat = ctrl->player()->CActorParam_getBattleStats()->unk48;
-                if (ctrl->player()->mTarget[0] != 0) {
-                    clrAnimEff(ctrl->player()->mTarget[0]);
+        if (this->player()->unk8C_3 == 4) {
+            if ((s32)this->player()->CActorParam_getBattleStats()->unk48 >= 7 &&
+                (s32)this->player()->CActorParam_getBattleStats()->unk48 <= 9) {
+                u32 stat = this->player()->CActorParam_getBattleStats()->unk48;
+                if (this->player()->mTarget[0] != 0) {
+                    this->player()->mTarget[0]->clrAnimEff();
                 }
                 slot.entry.b9 = stat - 1;
                 slot.unk12 = 0;
@@ -548,7 +548,7 @@ void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
                 } else {
                     slot.entry.b2 = 0x25;
                 }
-                ctrl->player()->ringPrepend(&slot);
+                this->player()->ringPrepend(&slot);
             } else {
                 slot.entry.b9 = 5;
                 slot.unk12 = 0;
@@ -559,10 +559,10 @@ void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
                 } else {
                     slot.entry.b2 = 0x25;
                 }
-                ctrl->player()->ringPrepend(&slot);
+                this->player()->ringPrepend(&slot);
             }
-        } else if (ctrl->player()->unk8C_3 == 7) {
-            cf::CActorParam_UnkStruct1* stats = ctrl->player()->CActorParam_getBattleStats();
+        } else if (this->player()->unk8C_3 == 7) {
+            cf::CActorParam_UnkStruct1* stats = this->player()->CActorParam_getBattleStats();
             stats->unk7C = 0;
             slot.entry.b9 = 5;
             slot.unk12 = 0;
@@ -573,7 +573,7 @@ void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
             } else {
                 slot.entry.b2 = 0x25;
             }
-            ctrl->player()->ringPrepend(&slot);
+            this->player()->ringPrepend(&slot);
         } else {
             slot.entry.b9 = 5;
             slot.unk12 = 0;
@@ -584,15 +584,15 @@ void CtrlPc_DispatchPadAction(cf::CtrlPc* ctrl, s8 arg) {
             } else {
                 slot.entry.b2 = 0x25;
             }
-            ctrl->player()->ringPrepend(&slot);
+            this->player()->ringPrepend(&slot);
         }
     } else if (arg == 6) {
         cf::CBattleManager::getInstance()->mChain.TryActivateChain(0);
     } else if (arg == 1) {
-        cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(ctrl->player()->mSubObj38);
+        cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mSubObj38);
         if (pc != 0) {
-            pc->setField380(ctrl->player()->CObjectParam_getSelfObjectId());
-            ctrl->player()->setAnimModeArgs(0x1B, 0, 0x63, 1);
+            pc->setField380(this->player()->CObjectParam_getSelfObjectId());
+            this->player()->setAnimModeArgs(0x1B, 0, 0x63, 1);
         }
     }
 }
@@ -605,11 +605,11 @@ void cf::CfObjectImplPc::setField380(u32 value) {
 
 // Retail 0x80099060: enumerate battle objects within 10 units of the player
 // and return the first one that is not battle-locked.
-u32 CtrlPc_FindSyncSource(cf::CtrlPc* self) {
+u32 cf::CtrlPc::findSyncSource() {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    holder.get()->filterInRange(self->player()->CfObject_getPosVector(), 0, radius);
+    holder.get()->filterInRange(this->player()->CfObject_getPosVector(), 0, radius);
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);

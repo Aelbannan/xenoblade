@@ -37,7 +37,6 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // C
 // (pulled in via CAIAction.hpp).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void UIBattleReleaseAll();                          // camera/screen reset
-extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, f32 delta); // CActorParam.cpp
 extern "C" void BpsStateQueueDamage(u32 actorId, u32 a, u32 b, u32 c); // CMenuBattlePlayerState.cpp
 extern "C" void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
 extern "C" void fireLvUpCombo(u32 actorId, int learned); // CMenuLvUp.cpp

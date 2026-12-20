@@ -31,7 +31,7 @@ static f32 sRefineHitNormScale = 0.92f; // name-guess: normal-refine scale (refi
 static f32 sWallPairRadius = 1.08f;     // name-guess: wall-pair landing radius (probeWallPair)
 
 // Target constructor (retail 0x8005AA64): the +0xE0 virtual initAnimState
-// (overridden in the retail table by resetAnimGame) runs before the link
+// (cf::CActParamAnimGame::initAnimState, the override) runs before the link
 // argument is parked at +0x4E8.
 cf::CActParamAnimGame::CActParamAnimGame(CActParamAnimGameLink* link) {
     field4EC = 0;
@@ -50,10 +50,7 @@ cf::CActParamAnimGame::CActParamAnimGame() {
 
 cf::CActParamAnimGame::~CActParamAnimGame() {}
 
-// Retail C-ABI sibling (unmangled name; defined in kyoshin/action/CActParamAnim.cpp)
-extern "C" void startAnimDual(void*);
-
-void cf::CActParamAnimGame::resetAnimGame() {
+void cf::CActParamAnimGame::initAnimState() {
     CActParamAnim::initAnimState();
     // Retail-offset stores through the absolute view (the ::CActParamAnim base
     // compiles 0x36C larger, so class-member displacements shift; per-statement
@@ -82,9 +79,7 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* actor) {
 
 extern "C" {
 void setAnimPosVec(void*, const ml::CVec3*);
-f32 getAnimMinSpeed();
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
-void setAnimHeight(CActParamAnim* anim, f32 val);
 
 extern ml::CVec3 zero__Q22ml5CVec3;
 }
@@ -869,7 +864,7 @@ void cf::CActParamAnimGame::runBattleMove() {
     this->stopAnimMove();
 }
 
-void cf::CActParamAnimGame::dispatchState() {
+void cf::CActParamAnimGame::stepAnimFrame() {
     // Snapshot the flag word, clear it to the run mask, and reset the
     // air/height state; the +0x530 flags lose their low bit. The first
     this->field4F0 = this->getFlags4EC();
@@ -946,7 +941,7 @@ void cf::CActParamAnimGame::dispatchState() {
                 this->field394 = 1.0f;
                 this->field398 = 1.0f;
             }
-            this->stepAnimFrame();
+            CActParamAnim::stepAnimFrame();
         }
     }
 
@@ -1001,7 +996,7 @@ bool cf::CActParamAnimGame::isActionReady(u32 type) {
         if (over) goto fail;
     }
     if ((owner->field04 & 4) != 0) {
-        ((void (*)(void*, u32))startAnimDual)(this, type);
+        startAnimDual(type);
         return true;
     }
 fail:
@@ -1013,10 +1008,10 @@ fail:
 // Returns true when the +0x4F8 float exceeds the +0x508 float; the linked
 // region is then notified via startAnimDual. The explicit bool local keeps
 // MWCC's dead mfcr/rlwinm capture of the fcmpo result (retail `extrwi.` shape).
-bool cf::CActParamAnimGame::checkHeightThreshold() {
+bool cf::CActParamAnimGame::checkHeightThreshold(u32 type) {
     bool cond = this->field4F8 > this->field508;
     if (cond) {
-        startAnimDual(this);
+        startAnimDual(type);
         return true;
     }
     return false;
@@ -1024,10 +1019,10 @@ bool cf::CActParamAnimGame::checkHeightThreshold() {
 
 // Mirror of checkHeightThreshold phrased with <= (retail `cntlzw`/`srwi.` shape).
 // The negated comparison keeps MWCC's dead mfcr/cntlzw capture chain.
-bool cf::CActParamAnimGame::checkHeightBelow() {
+bool cf::CActParamAnimGame::checkHeightBelow(u32 type) {
     bool cond = !(this->field4F8 > this->field508);
     if (cond) {
-        startAnimDual(this);
+        startAnimDual(type);
         return true;
     }
     return false;
@@ -1041,10 +1036,10 @@ int cf::CActParamAnimGame::stepAnimState(u32 param) {
 }
 
 // Clears the +0x4EC bit-12 (0x80000) flag and notifies the linked region.
-bool cf::CActParamAnimGame::clearFlag80000() {
+bool cf::CActParamAnimGame::clearFlag80000(u32 type) {
     if (this->hasFlag80000()) {
         this->field4EC &= ~0x80000;
-        startAnimDual(this);
+        startAnimDual(type);
         return true;
     }
     return false;
@@ -1058,7 +1053,7 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
     if (state == 0) {
         if (probeGroundAt()) {
             field530 = (field530 | 4) & 0xFEFF;
-            ((void (*)(void*, u32))startAnimDual)(this, type);
+            startAnimDual(type);
             return true;
         }
     } else if (state == 1) {
@@ -1067,7 +1062,7 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
             if (((cf::CBattleState*)this->owner08)->CObjectParam_getParamPtr() == 0 && (this)->isSpeedBelow() == 0) {
                 field530 |= 0x200;
             }
-            ((void (*)(void*, u32))startAnimDual)(this, type);
+            startAnimDual(type);
             return true;
         }
     }
@@ -1080,29 +1075,29 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
 // startAnimDual, r5 = requested state (0..3).
 bool cf::CActParamAnimGame::fireStateGate(u32 type, u32 state) {
     if (field530 & 0x1C0) return false;
-    if (isSpeedAbove(this) != 0 || (this)->isSpeedInRange() != 0) {
+    if (this->isSpeedAbove() != 0 || (this)->isSpeedInRange() != 0) {
         if (state == 0) {
             if (field52C == 1 && isFiringAllowed()) {
                 field530 |= 0x40;
-                ((void (*)(void*, u32))startAnimDual)(this, type);
+                startAnimDual(type);
                 return true;
             }
         } else if (state == 1) {
             if (field52C == 2) {
                 field530 |= 0x40;
-                ((void (*)(void*, u32))startAnimDual)(this, type);
+                startAnimDual(type);
                 return true;
             }
         } else if (state == 2) {
             if (field52C == 4) {
                 field530 |= 0x40;
-                ((void (*)(void*, u32))startAnimDual)(this, type);
+                startAnimDual(type);
                 return true;
             }
         } else if (state == 3) {
             if (field52C == 3) {
                 field530 |= 0x40;
-                ((void (*)(void*, u32))startAnimDual)(this, type);
+                startAnimDual(type);
                 return true;
             }
         }
@@ -1120,7 +1115,7 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
             flags |= 0x20;
             flags &= ~0x100;
             this->field530 = flags;
-            ((void (*)(void*, u32))startAnimDual)(this, type);
+            startAnimDual(type);
             return true;
         }
     } else if (state == 0) {
@@ -1129,7 +1124,7 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
             flags |= 0x10;
             flags &= ~0x100;
             this->field530 = flags;
-            ((void (*)(void*, u32))startAnimDual)(this, type);
+            startAnimDual(type);
             return true;
         }
     }
@@ -1144,16 +1139,16 @@ bool cf::CActParamAnimGame::dashStartGate(u32 type) {
         field530 |= 0x100;
         vec3F0() = zero__Q22ml5CVec3;
         setAnimPosVec(this, &zero__Q22ml5CVec3);
-        setAnimCount(this, 2);
-        ((void (*)(void*, u32))startAnimDual)(this, type);
+        setAnimCount(2);
+        startAnimDual(type);
         return true;
     }
     return false;
 }
 
-bool cf::CActParamAnimGame::isAnimChainActive() {
+bool cf::CActParamAnimGame::isAnimChainActive(u32 type) {
     if (this->field4EC & 0x00040000) {
-        startAnimDual(this);
+        startAnimDual(type);
         return true;
     }
     return false;
@@ -1181,7 +1176,7 @@ bool cf::CActParamAnimGame::scanActorList(u32 type) {
         }
     }
     if (found) {
-        ((void (*)(void*, u32))startAnimDual)(this, type);
+        startAnimDual(type);
         return true;
     }
     return false;
@@ -1198,13 +1193,13 @@ float cf::CActorParam::CActorParam_getDamageScale() { return unk17E4.field_10; }
 bool cf::CActParamAnimGame::tryLinkActive(u32 type) {
     CActParamAnimGameLink* link = field4F4;
     if (link != 0 && link->active != 0) {
-        ((void (*)(void*, u32))startAnimDual)(this, type);
+        startAnimDual(type);
         return true;
     }
     if (link == 0) {
         link = field4E8;
         if (link != 0 && link->active != 0) {
-            ((void (*)(void*, u32))startAnimDual)(this, type);
+            startAnimDual(type);
             return true;
         }
     }
@@ -1222,9 +1217,9 @@ bool cf::CActParamAnimGame::isAnimBlendActive() { return false; }
 // The yaw is snapshotted into a local for the first sin/cos pair (keeps two
 // callee-saved FPRs live like retail); the second pair reads field_444
 // directly so MWCC reloads it fresh each time.
-void cf::CActParamAnimGame::snapFacingYaw() {
+void cf::CActParamAnimGame::solveHeadRate() {
     if (this->field374 != 2) {
-        solveHeadRate();
+        CActParamAnim::solveHeadRate();
         return;
     }
     f32 ang = this->field444;
@@ -1251,7 +1246,7 @@ void cf::CActParamAnimGame::snapFacingYaw() {
     rot.y = m[0][0] * 0.0f + m[0][1] * 1.0f + m[0][2] * 0.0f;
     rot.z = m[0][0] * (f32)(double)cosv + m[0][1] * 0.0f + m[0][2] * (f32)(double)sinv;
     setAnimPosVec(this, &rot);
-    setAnimCount(this, 0);
+    setAnimCount(0);
     d.x = 0.2f * nw4r::math::SinFIdx(this->field444 * 40.743664f);
     d.y = 0.0f;
     d.z = 0.2f * nw4r::math::CosFIdx(this->field444 * 40.743664f);
@@ -1625,7 +1620,7 @@ bool cf::CActParamAnimGame::probeWallPair() {
 // Obstacle/facing update: adjusts the move vector against the linked
 // region's probe results and refines it via the two scan loops, then runs
 // the ground-follow / fallback logic. Returns a bool-ish status (r31).
-int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
+int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move) {
     ml::CVec3 moveV(*move);
     ml::CVec3 v134(0.0f, 0.0f, 0.0f);
     int groundOk = 0;
@@ -1678,7 +1673,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         } else {
             if (v134.y > 0.01f) {
                 if (field3C4 < 0.0f && field3C4 <= -15.0f) {
-                    setAnimHeight(this, field3C4 * 0.95f);
+                    setAnimHeight(field3C4 * 0.95f);
                 }
             }
         }
@@ -1838,7 +1833,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             }
         }
         if (moveV.y < 0.0f && pos->y - f31v <= 0.1f && field3C4 <= -15.0f) {
-            setAnimHeight(this, field3C4 * 0.95f);
+            setAnimHeight(field3C4 * 0.95f);
         }
         if (pos->y - field464 <= 1.5f && field3C4 > 0.0f && !(field4EC & 0x1000000)) {
             groundOk = 0;
@@ -1887,7 +1882,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             field4EC &= ~0x200000;
         }
         if (moveV.y < 0.0f && pos->y - f29v <= 0.1f && field3C4 <= -15.0f) {
-            setAnimHeight(this, field3C4 * 0.95f);
+            setAnimHeight(field3C4 * 0.95f);
         }
         if (groundOk == 0) {
             if (field4EC & 0x40000) {

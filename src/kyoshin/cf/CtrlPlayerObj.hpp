@@ -43,11 +43,7 @@ struct CBattleManagerViewPc {
 // CBattleManager singleton + actor-id query helper (retail C-ABI names).
 // Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.
 // (testActorStatus comes from CtrlMovePC.hpp.)
-extern "C" void clrAnimEff(void* obj);
 // Declared by kyoshin/CMainMenu.hpp.
-// In-TU function, C-linkage so the call reloc is the retail name.
-extern "C" u32 CtrlPc_FindSyncSource(cf::CtrlPc* self);
-extern "C" u32 getPadConfigEntry(int index);
 // (getCfObjectPc(cf::CfObjectMove*) is declared by
 // kyoshin/cf/object/CfObjectObj.hpp, returning the real cf::CfObjectPc*.)
 
@@ -67,12 +63,6 @@ struct ArtsSelStateViewPc {
 };
 ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
 
-// void* parameter form matches CAIAction.hpp's declaration (two extern "C"
-// overloads of the same name are illegal).
-// C-linkage so call relocs keep the retail unmangled names (and MWCC does
-// not inline the in-TU bodies).
-extern "C" void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2);
-extern "C" void CtrlPc_DispatchPadAction(cf::CtrlPc* self, s8 arg);
 
 namespace cf { class CAttackParam; }
 
@@ -80,6 +70,4 @@ namespace cf { class CAttackParam; }
 // Helper views used by the pad-handler functions in this TU.
 // ---------------------------------------------------------------------------
 
-// Pad-config writer used by the __ct__cf_CtrlPad loop (retail 0x800995A8).
-extern "C" void setPadConfigEntry(int index, u32 value);
 

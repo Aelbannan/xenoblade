@@ -38,8 +38,8 @@ void TexObj_BlitRect(GXTexObj* self, ml::CRect* rect, u8 p3, u8 p4);
 // Fog fade globals shared with CETrail.cpp (Trail_SnapFog / Trail_RestoreFog).
 extern s32 sFogFadeFrames;   // frames remaining in the fog fade
 extern u8  sFogOverrideColor[8]; // override fog color used while a fog is disabled
-struct CScnRootEnv;
-extern CScnRootEnv* sActiveSceneRoot; // active scene
+class CScn;
+extern CScn* sActiveSceneRoot; // active scene
 extern s32 sTrailFogIndex;   // fog index used for the scene lookup
 
 // Leading 0x18 bytes of a fog record as returned by ScnRoot::GetFog.

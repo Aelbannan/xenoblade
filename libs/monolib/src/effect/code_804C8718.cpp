@@ -95,7 +95,7 @@ extern "C" {
 
 
 
-void DbgCopyCamProj(void* obj, void* arg);
+void DbgCopyCamProj(Mtx44 mtx, CScn* scene);
 void getProjMatrix(void* obj, int flag, f32 w, f32 h);
 
 
@@ -111,8 +111,7 @@ void SchedRes_ClearBuf60(void);
 u32 SchedList_TallyBoth(void);
 void SchedList_FindBoth(CScn* scene);
 
-struct CScnRootEnv;
-extern CScnRootEnv* sActiveSceneRoot;
+extern CScn* sActiveSceneRoot;
 extern bool sSceneIsActiveRoot; // scene-is-active-root flag (bool store: cntlzw/srwi)
 extern const GXColor sEffectAmbientColor;
 
@@ -146,8 +145,6 @@ void EffCtl_EmptyStub84(void* scene);
 // (memberized: EffFxInitNodeHead -> EffectInit::EffFxInitNodeHead; declaration moved into class EffectInit)
 void DbgPushPerspective(void* mtx);
 void DbgPushOrtho(void* mtx);
-void EffRender_PassFirst(EffectRoot* root);
-void EffRender_PassSecond(EffectRoot* root);
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
 void CEBuildSinCos(void);
 
@@ -193,10 +190,10 @@ u32 SchedFx_CountTotal(void);
 u32 SchedRes_AllocEntries(u32 p, u32 size);
 CEffectObj* SchedFx_FetchByHandle(s16 handle);
 void SchedList_TeardownAll(u32 x);
-u32 SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5);
+CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* scene);
 
-// Defined in CETrail.cpp with C++ linkage.
-void Trail_SnapFog(CScnRootEnv* scene);
+// Defined in CETrailLight.cpp with C++ linkage.
+void Trail_SnapFog(CScn* scene);
 
 // name-guess: effect memory-region name; array length matches the retail slot.
 static __declspec(align(8)) const char sEffectHeapName[0x20] = "CEffectHeap";
@@ -364,13 +361,13 @@ s32 EffObj_GetPriority(CEffectObj* obj) {
     return (s32)depth;
 }
 
-void* EffSys_GetConstBase(void){ return (void*)0x2FDA00; }
+u32 EffSys_GetConstBase() { return 0x2FDA00; }
 
 // EffSys_Startup: effect-system init. Reserves four schedule pools at the given
 // arena base (each setup helper returns its input pointer for chaining), arms
 // the GQR fast-cast registers, builds the sin/cos table, seeds the CE random
 // generator, marks the 0x8800 flags, then creates the effect memory region.
-extern "C" void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
+void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
@@ -380,18 +377,18 @@ extern "C" void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size2) {
     CEBuildSinCos();
     CERand::init();
     root->mFlags.mEnabled = 1;
-    root->mFlags.mBit11 = 1;
+    root->mFlags.mActive = 1;
     root->allocHandle =
         mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000,
                                 sEffectHeapName);
 }
 
-// EffSys_InitScene: when the 0x8000 flag is set, fold clz(arg) into flag bit 10,
+// EffSys_InitScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
-extern "C" void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) {
+void EffSys_InitScene(EffectRoot* root, CScn* scene, u32 noScene) {
     if (root->mFlags.mEnabled) {
         root->mFlags.mDirty = 1;
-        root->mFlags.mNoScene = (arg == 0);
+        root->mFlags.mNoScene = (noScene == 0);
         SchedRes_AllocElemTables(SchedFx_CountTotal());
         __ct__804E4B64(0);
         SchedRes_ReleaseEntries(0);
@@ -400,39 +397,38 @@ extern "C" void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) 
     }
 }
 
-// When bit 12 or bit 11 of the u16 flag is set, run the shared randomizer
-// execute (CERand::execute) and the anim driver with the incoming float.
-extern "C" void EffSys_DriveRandom(u16* flags, f32 f1) {
-    u16 flag = *flags;
-    if (((flag >> 13) & 1) != 0 || ((flag >> 12) & 1) != 0) {
-        CERand::execute(f1);
-        SchedList_StepBoth(f1);
+// When a scene or resource bank is bound (0x2000 / 0x1000), run the shared
+// randomizer execute (CERand::execute) and the anim driver with the frame time.
+void EffSys_DriveRandom(EffectRoot* root, f32 time) {
+    if (root->mFlags.mDirty || root->mFlags.mResBank) {
+        CERand::execute(time);
+        SchedList_StepBoth(time);
     }
 }
 
-// EffSys_StepSchedules: per-frame hook on the effect singleton (callers pass it in
-// r3; the body ignores it) - advance the two global schedule lists, then restore
+// EffSys_StepSchedules: per-frame hook on the effect singleton (the body ignores
+// the root) - advance the two global schedule lists, then restore
 // the fog state (retail: two bare bl's in a 16-byte frame).
 void Trail_RestoreFog(void);
 void SchedList_AdvanceBoth(void);
-void EffSys_StepSchedules(void*) {
+void EffSys_StepSchedules(EffectRoot*) {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
 }
 
-// func_804CBB84: on the 0x800 flag (with 0x2000 or 0x1000 also set), rebind
+// EffSys_PrepareFrame: on the 0x800 flag (with 0x2000 or 0x1000 also set), rebind
 // the active scene: hand it to both schedule lists, refresh the fog-enable
 // byte from the current scene pointer, refresh the ortho projection (0x48)
 // from the render mode, and set the 0x4000 flag. Always ends with the
 // fog-state refresh.
-extern "C" void func_804CBB84(EffectRoot* self, void* scene) {
-    if (self->mFlags.mBit11) {
+void EffSys_PrepareFrame(EffectRoot* self, CScn* scene) {
+    if (self->mFlags.mActive) {
         if (self->mFlags.mDirty || self->mFlags.mResBank) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
                 SchedRes_ReinitTables();
-                SchedList_FindBoth((CScn*)scene);
+                SchedList_FindBoth(scene);
                 sSceneIsActiveRoot = (scene == sActiveSceneRoot);
                 DbgCopyCamProj(self->mProjMtx, scene);
                 f32 h = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->efbHeight);
@@ -479,7 +475,7 @@ void EffRender_PassBase(CEffectObj* obj) {
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
 // EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
-extern "C" void EffRender_PassFilteredA(EffectRoot* root) {
+void EffRender_PassFilteredA(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
@@ -527,7 +523,7 @@ void EffRender_PassFlag5(CEffectObj* obj) {
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
-extern "C" void EffRender_PassFilteredB(EffectRoot* root) {
+void EffRender_PassFilteredB(EffectRoot* root) {
     if (!root->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
@@ -544,7 +540,7 @@ extern "C" void EffRender_PassFilteredB(EffectRoot* root) {
 }
 
 void EffCtl_EmptyStub88();
-extern "C" void EffSys_Thunk8688(void) { EffCtl_EmptyStub88(); }
+void EffSys_Thunk8688(EffectRoot*) { EffCtl_EmptyStub88(); }
 
 // EffRender_SetupGX: set up the GX vertex formats, TEV stage 1, channel/alpha
 // state and ambient color used by the effect render passes. noinline keeps
@@ -580,7 +576,7 @@ void EffRender_SetupGX() {
 
 // EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
-extern "C" void EffSys_ResetAlpha(EffectRoot* root) {
+void EffSys_ResetAlpha(EffectRoot* root) {
     SchedRes_ClearLiveCount();
     root->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
@@ -588,7 +584,7 @@ extern "C" void EffSys_ResetAlpha(EffectRoot* root) {
 
 // EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
-extern "C" void EffSys_Teardown(EffectRoot* root) {
+void EffSys_Teardown(EffectRoot* root) {
     if (root->mFlags.mDirty) {
         __dt__804DF744();
         SchedList_TeardownAll(0);
@@ -604,14 +600,14 @@ extern "C" void EffSys_Teardown(EffectRoot* root) {
 // forward the key to the matching schedule-list lookup and tail-return its
 // result; otherwise 0. The retail halfword is read once (lhz) and the flag
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
-extern "C" u32 EffSched_LookupA(EffectRoot* root, u32 key) {
+s32 EffSched_LookupA(EffectRoot* root, void* key) {
     if (root->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
     }
     return 0;
 }
 
-extern "C" u32 EffSched_LookupB(EffectRoot* root, u32 key) {
+s32 EffSched_LookupB(EffectRoot* root, void* key) {
     if (root->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(key);
     }
@@ -621,19 +617,19 @@ extern "C" u32 EffSched_LookupB(EffectRoot* root, u32 key) {
 // EffRoot_AddSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-extern "C" u32 EffRoot_AddSchedReq(EffectRoot* self, u32 a, u32 b, u32 c, u32 d, u32 e) {
+CSchedule* EffRoot_AddSchedReq(EffectRoot* self, void* key, CScn* scene, u32 index, u32 d, u32 e) {
     if (!self->mFlags.mDirty && !self->mFlags.mResBank) return 0;
     CResEntry* res;
     u32 value;
-    if (SchedRes_FindEntryValue(&res, &value, a, c) == 0) return 0;
+    if (SchedRes_FindEntryValue(&res, &value, key, index) == 0) return 0;
     CScheduleEntryData* entry = (CScheduleEntryData*)value;
     u16 off = entry->mOffset;
     u32 end = off ? (u32)entry + off : 0;
     if (off == 0) return 0;
-    return SchedList_RouteAddReq(value, end, (u32)res, d, e, b);
+    return SchedList_RouteAddReq(value, end, (u32)res, d, e, scene);
 }
 
-extern "C" void EffSys_Init4F9C(void) { __ct__804E4F9C(); }
+void EffSys_Init4F9C(EffectRoot*) { __ct__804E4F9C(); }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 

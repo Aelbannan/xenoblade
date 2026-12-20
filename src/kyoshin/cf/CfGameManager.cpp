@@ -966,7 +966,6 @@ extern u8 gNandTeardownByte;
 // the mode subsystems, wipes the manager's per-mode state block, clears the
 // presentation globals and the E24/E28 flag masks.
 void gmCallInit1954();
-extern "C" void EffSys_Init4F9C(void* object);
 extern "C" float lbl_eu_80667700;
 
 
@@ -1847,9 +1846,9 @@ void cf::CfGameManager::func_8007D84C() {
     unkAC->clear();
     gmResetSubMgrs();
     gmCallInit1954();
-    void* resetObject = gEffectSystem;
-    if (resetObject != 0) {
-        EffSys_Init4F9C(resetObject);
+    EffectRoot* fx = &gEffectSystem;
+    if (fx != nullptr) {
+        EffSys_Init4F9C(fx);
     }
     CfRes_getInstPtr170();
     CfRes_updateEntry(nullptr, false, false, false);
@@ -1864,7 +1863,7 @@ void cf::CfGameManager::func_8007D84C() {
     cf::CfMapEffectManager::setGlobalFloat(lbl_eu_80667700);
 }
 
-void* cf::CfGameManager::getResetDataPtr() { return gEffectSystem; }
+void* cf::CfGameManager::getResetDataPtr() { return &gEffectSystem; }
 
 bool cf::CfGameManager::loadBdatTableCache(u32 first, u32 second) {
     gmFileObject(unk90);

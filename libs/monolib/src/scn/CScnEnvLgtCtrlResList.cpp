@@ -456,26 +456,26 @@ void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
 // dispatch v25(1) (vtable 0x6C). Then refresh via scnLgtResetLightState and, when
 // the ring holds exactly one item, push the teardown dispatch v37(1)
 // (vtable 0x9C) on it. Returns the created controller.
-extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u32* data, void* arg) {
-    reslist<IScnEnvCtl*>* list = &self->base;
+IScnEnvCtl* CScnEnvLgtCtrlResList::scnLgtCreateEnvController(const void* data, s32 lightCap) {
+    reslist<IScnEnvCtl*>* list = &this->base;
     IScnEnvCtl* obj = scnLgtFactoryCreate(
-        self->mOwner->getGroupHandle(), data, arg);
+        this->mOwner->getGroupHandle(), static_cast<const u32*>(data), lightCap);
     if (obj != NULL) {
         list->push_back(obj);
-        self->flags |= 2;
+        this->flags |= 2;
         if (obj->scnLgtGetFlag29()) {
-            for (CScnEnvLgtCtrlListNode* n = self->base.mStartNodePtr->mNext;
-                 n != self->base.mStartNodePtr; n = n->mNext) {
+            for (CScnEnvLgtCtrlListNode* n = this->base.mStartNodePtr->mNext;
+                 n != this->base.mStartNodePtr; n = n->mNext) {
                 if (n->mItem->scnLgtGetFlag28() == 0) {
                     n->mItem->scnLgtSetFlag30(1);
                 }
             }
         }
     }
-    self->scnLgtResetLightState();
+    this->scnLgtResetLightState();
     if (list->size() == 1) {
-        for (CScnEnvLgtCtrlListNode* n = self->base.mStartNodePtr->mNext;
-             n != self->base.mStartNodePtr; n = n->mNext) {
+        for (CScnEnvLgtCtrlListNode* n = this->base.mStartNodePtr->mNext;
+             n != this->base.mStartNodePtr; n = n->mNext) {
             n->mItem->scnLgtToggleItemBit(1);
         }
     }
@@ -486,11 +486,11 @@ extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u3
 // +0x0C. If the removed item reported "in use" (v30), re-scan the ring: when
 // every item is free, dispatch the teardown pass (v25(0)) on each. Finally,
 // when the ring is empty, clear +0x00 bit 1 and refresh via scnLgtResetLightState.
-extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* target) {
+void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
     CScnEnvLgtCtrlListNode* node;
     bool freed = false;
     if (target != NULL) {
-        CScnEnvLgtCtrlListNode* sentinel = self->base.mStartNodePtr;
+        CScnEnvLgtCtrlListNode* sentinel = this->base.mStartNodePtr;
         node = sentinel->mNext;
         while (node != sentinel && node->mItem != target) {
             node = node->mNext;
@@ -513,8 +513,8 @@ extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* tar
     }
     if (freed) {
         // Re-scan: if any item is still "in use", abort the teardown pass.
-        node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtGetFlag29() != 0) {
                 freed = false;
                 break;
@@ -522,8 +522,8 @@ extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* tar
             node = node->mNext;
         }
         if (freed) {
-            node = self->base.mStartNodePtr->mNext;
-            while (node != self->base.mStartNodePtr) {
+            node = this->base.mStartNodePtr->mNext;
+            while (node != this->base.mStartNodePtr) {
                 node->mItem->scnLgtSetFlag30(0);
                 node = node->mNext;
             }
@@ -531,7 +531,7 @@ extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* tar
     }
     CScnEnvLgtCtrlListNode* n;
     int count;
-    CScnEnvLgtCtrlListNode* sentinel = self->base.mStartNodePtr;
+    CScnEnvLgtCtrlListNode* sentinel = this->base.mStartNodePtr;
     n = sentinel->mNext;
     count = 0;
     while (n != sentinel) {
@@ -539,26 +539,26 @@ extern "C" void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* self, IScnEnvCtl* tar
         count++;
     }
     if (count == 0) {
-        self->flags &= ~2;
+        this->flags &= ~2;
     }
-    self->scnLgtResetLightState();
+    this->scnLgtResetLightState();
 }
 
 // scnLgtPushLgtValue (us-804c606c): walk the light-item ring and push the float
 // value to every active item (v23 gate, vtable 0x60). The active pass
 // (flag != 0) hands v22(f, 1, flag-1); the idle pass hands v22(f, 0, 0).
-extern "C" void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* self, s32 flag, float f) {
+void CScnEnvLgtCtrlResList::scnLgtPushLgtValue(s32 flag, float f) {
     if (flag != 0) {
-        CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
                 node->mItem->scnLgtSetFlashSlot(1, flag - 1, f);
             }
             node = node->mNext;
         }
     } else {
-        CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
-        while (node != self->base.mStartNodePtr) {
+        CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
+        while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
                 node->mItem->scnLgtSetFlashSlot(0, 0, f);
             }
@@ -733,7 +733,7 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     if (this->flags & 0x400) {
         timeout = 0x1e;
     }
-    this->mOwner->mFogMan->field_0x24 = timeout;
+    this->mOwner->mFogMan->mActiveFog = timeout;
     if (hitB == 0) {
         this->field_0x2C->mFlags &= ~2;
     }

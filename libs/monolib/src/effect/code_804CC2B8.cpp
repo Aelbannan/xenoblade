@@ -21,6 +21,7 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include <new>
 #include "monolib/effect/CETrail.hpp"
+#include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 #include "monolib/effect/EffectRoot.hpp"
@@ -127,18 +128,6 @@ struct EffectVirtObj : EffectSubBase {
 
 
 
-// C-ABI light driver defined in CETrail.cpp (its light/param types are defined
-// there). Local forward declarations kept here because this TU cannot include
-// the CETrail header from its current writable scope; move to CETrail.hpp
-// (or a shared header) when scope allows.
-// TU-local view of CETrailLight (defined in CETrail.cpp): only the
-// memberized Drive declaration is needed at the call site.
-struct CETrailLightParam;
-struct CResHolder;
-struct CETrailLight {
-    void Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2);
-    CETrailLight* Init(CResHolder* parent);
-};
 // (memberized: TrailLight_Drive -> CETrailLight::Drive; declaration moved into class CETrailLight)
 //
 
@@ -644,9 +633,9 @@ static inline void EffFxXformPoint(const Mtx m, Vec* p) {
 
 
 // [.sbss] 0x806659A8-0x806659BC (0x14 = 20B): 5 cache-state words.
-struct CScnRootEnv;
 extern "C" { s32 sCachedZMode; s32 sCachedTevMode; s32 sCachedMatColor;
-              s32 sCachedTexGenCount; CScnRootEnv* sActiveSceneRoot; }
+              s32 sCachedTexGenCount; }
+CScn* sActiveSceneRoot;
 
 // Target 4: us-804d0414 - init: set first three fields to -1, rest to 0
 void EffFxInitStructLinks(EffectScene* scene) {
@@ -675,7 +664,7 @@ extern "C" void __dt__804CC2E4(EffectScene* scene) {
         scene->field_0x328 = 0;
     }
     if (scene->field_0x330) {
-        __dt__12CETrailLightFv(scene->field_0x330, 1);
+        delete (CETrailLight*)scene->field_0x330;
         scene->field_0x330 = 0;
     }
     if (scene->field_0x334) {
@@ -688,7 +677,7 @@ extern "C" void __dt__804CC2E4(EffectScene* scene) {
     scene->field_0x06 = 0;
 }
 
-extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
+void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     s32 type = EffFxSubClass(src->sub);
     out->field_0x04 = src->field_0x08;
     out->field_0x06 = 0;

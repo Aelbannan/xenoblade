@@ -132,9 +132,8 @@ extern u32 equipFilterTripleAlt[];
 extern u32 equipFilterTriple[];
 // Equip-name string table (accessed at +0x0/+0x4/+0x8/+0xC/+0x58/+0x62).
 extern char lbl_eu_80507FF8[];
-// Effect-singleton manager object (array forces @ha/@l at the call sites in
-// OnFileEvent / ModelDispEquip_ResetDisplay).
-extern u32 gEffectSystem[];
+// Effect-system singleton (gEffectSystem) and its schedule-resource API.
+#include "monolib/effect/EffectRoot.hpp"
 // 3-word anim-id table read by ModelDispEquip_TickAnim: the random sign (-1/0/+1)
 // indexes the array, so the middle entry sits at the label (sdata2 -> @sda21).
 // Declared as [2] (8 bytes) so MWCC keeps it small-data eligible and emits
@@ -143,7 +142,6 @@ extern const u32 equipSignAnimTable[2];
 // Imports used by this unit's functions. Retail C symbols: extern "C" keeps
 // MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
 
-extern "C" CSchedule* EffRoot_AddSchedReq(const u32* mgr, u8* bdat, CScn* scene, int r6, int r7, int r8);
 extern "C" int atoi(const char* str);
 
 extern "C" void ScnCamPointAt(void*, f32, void*, void*);
@@ -155,9 +153,6 @@ extern "C" int CfModel_UpdateBdat(const char* name);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
-extern "C" void EffSched_LookupA(void* mgr, void* data);
-extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): the
-// buffer rides in r4 from the null-check load - keeps the check color r4.
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
 extern "C" int sprintf(char* str, const char* fmt, ...);

@@ -410,7 +410,7 @@ void CfObjectEff::createEffect() {
     if (!valid) return;
     u8* bdat = CfRes_findEntryById(source, this->mTarget70);
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
-    if (bdat != 0 && gEffectSystem != 0) {
+    if (bdat != 0 && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
         if (this->mField9C != 0 && lookupWorkAtAddr(this->mField9C) == 0) {
             this->mField9C = 0;
@@ -424,15 +424,15 @@ void CfObjectEff::createEffect() {
             this->field_0x8E++;
             return;
         }
-        void* mgr = this->mFieldBC;
+        CScn* scene = this->mFieldBC;
         // One u32 slot is reused for the bound flag and later for the
         // mFieldA0 value; MWCC keeps the same callee-saved register for a
         // single variable across both live ranges, matching retail's r30.
         u32 work = this->mFlagsA4 & 1;
-        if (mgr == 0) mgr = CfRes_getScene();
+        if (scene == 0) scene = CfRes_getScene();
         if (this->unk8C_3 != 0) {
-            this->mChildEff = static_cast<CSchedule*>(
-                EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, this->unk8C_3 - 1, work, 0));
+            this->mChildEff =
+                EffRoot_AddSchedReq(&gEffectSystem, bdat, scene, this->unk8C_3 - 1, work, 0);
         }
         this->mField98 = bdat;
         if (this->mChildEff != 0) {

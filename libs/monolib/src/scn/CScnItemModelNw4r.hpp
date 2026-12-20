@@ -314,8 +314,8 @@ public:
     virtual void vfunc48(float f);                                  // 0x48
     virtual void vfunc50(u32 mode);                                 // 0x50
     virtual int vfunc54();                                          // 0x54
-    virtual void vfunc58();                                         // 0x58
-    virtual void vfunc5C();                                         // 0x5C
+    virtual void vfunc58(int mode, int arg3);                                       // 0x58
+    virtual void vfunc5C(f32 val);                                       // 0x5C
     virtual u32 vfunc60();                                          // 0x60
     virtual void vfunc64(u32 param);                                // 0x64
     virtual int vfunc68();                                          // 0x68
@@ -444,9 +444,9 @@ void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
 // caller's vector to MdlDyn_AddVecAll.
-extern "C" void scnImN4DynStart(CScnItemModelNw4r* model);
-extern "C" void scnImN4SetShadFlg(CScnItemModelNw4r* model);
-extern "C" void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
+void scnImN4DynStart(CScnItemModelNw4r* model);
+void scnImN4SetShadFlg(CScnItemModelNw4r* model);
+void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
 // scnImN4Teardown cross-TU imports: anim sub-object teardown (defined in
 // CScn_80496B0C.cpp), pool deregistration (CScnItemModel.cpp), CMdlDynamics

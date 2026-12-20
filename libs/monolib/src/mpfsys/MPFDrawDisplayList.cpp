@@ -763,85 +763,83 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
     // along y (horizontal crossing -> final color) or along x (vertical
     // crossing -> intermediate color + crossing height, blended at the end).
     f32 p01 = v0x * v1x;
-    if (p01 > 0.0f) goto check12;  // no x-crossing on edge (v0,v1)
-
-    if (p01 >= -0.001f) {
-        // horizontal-line crossing of edge (v0, v1): final color
-        f32 a0 = ml::math::abs(v0y);
-        f32 a1 = ml::math::abs(v1y);
-        f32 s = a0 + a1;
-        if (s != 0.0f) {
-            f32 t = lbl_eu_8066A7F0 / s;
-            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c0, lbl_eu_8066A7F0 - a0 * t);
-            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a1 * t);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
-            d.pos->r = (u8)out.x;
-            d.pos->g = (u8)out.y;
-            d.pos->b = (u8)out.z;
-            return true;
-        }
-        d.pos->r = pc0->r;
-        d.pos->g = pc0->g;
-        d.pos->b = pc0->b;
-        return true;
-    }
-
-    // vertical-line crossing of edge (v0, v1)
-    {
-        f32 a0 = ml::math::abs(v0x);
-        f32 a1 = ml::math::abs(v1x);
-        f32 t = lbl_eu_8066A7F0 / (a0 + a1);
-        f32 w0 = lbl_eu_8066A7F0 - a0 * t;
-        f32 w1 = lbl_eu_8066A7F0 - a1 * t;
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&c0, w0);
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c1, w1);
-        nw4r::math::VEC3Add((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&tmp);
-        yCross[i] = v0->y + (a0 * t) * (v1->y - v0->y);
-        i = 1;
-    }
-
-check12:
-    {
-        f32 p12 = v1x * v2x;
-        if (p12 >= 0.0f) goto check_i;  // no x-crossing on edge (v1,v2)
-
-        if (p12 >= -0.001f) {
-            // horizontal-line crossing of edge (v1, v2): final color
-            f32 a0 = ml::math::abs(v1y);
-            f32 a1 = ml::math::abs(v2y);
+    if (!(p01 > 0.0f)) {  // x-crossing on edge (v0,v1)
+        if (p01 >= -0.001f) {
+            // horizontal-line crossing of edge (v0, v1): final color
+            f32 a0 = ml::math::abs(v0y);
+            f32 a1 = ml::math::abs(v1y);
             f32 s = a0 + a1;
             if (s != 0.0f) {
                 f32 t = lbl_eu_8066A7F0 / s;
-                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a0 * t);
-                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c2, lbl_eu_8066A7F0 - a1 * t);
+                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c0, lbl_eu_8066A7F0 - a0 * t);
+                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a1 * t);
                 nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
                 d.pos->r = (u8)out.x;
                 d.pos->g = (u8)out.y;
                 d.pos->b = (u8)out.z;
                 return true;
             }
-            d.pos->r = pc1->r;
-            d.pos->g = pc1->g;
-            d.pos->b = pc1->b;
+            d.pos->r = pc0->r;
+            d.pos->g = pc0->g;
+            d.pos->b = pc0->b;
             return true;
         }
 
-        // vertical-line crossing of edge (v1, v2)
+        // vertical-line crossing of edge (v0, v1)
         {
-            f32 a0 = ml::math::abs(v1x);
-            f32 a1 = ml::math::abs(v2x);
+            f32 a0 = ml::math::abs(v0x);
+            f32 a1 = ml::math::abs(v1x);
             f32 t = lbl_eu_8066A7F0 / (a0 + a1);
             f32 w0 = lbl_eu_8066A7F0 - a0 * t;
             f32 w1 = lbl_eu_8066A7F0 - a1 * t;
-            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&c1, w0);
-            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c2, w1);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&c0, w0);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c1, w1);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&tmp);
-            yCross[i] = v1->y + (a0 * t) * (v2->y - v1->y);
-            i++;
+            yCross[i] = v0->y + (a0 * t) * (v1->y - v0->y);
+            i = 1;
         }
     }
 
-check_i:
+    {
+        f32 p12 = v1x * v2x;
+        if (!(p12 >= 0.0f)) {  // x-crossing on edge (v1,v2)
+            if (p12 >= -0.001f) {
+                // horizontal-line crossing of edge (v1, v2): final color
+                f32 a0 = ml::math::abs(v1y);
+                f32 a1 = ml::math::abs(v2y);
+                f32 s = a0 + a1;
+                if (s != 0.0f) {
+                    f32 t = lbl_eu_8066A7F0 / s;
+                    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a0 * t);
+                    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c2, lbl_eu_8066A7F0 - a1 * t);
+                    nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
+                    d.pos->r = (u8)out.x;
+                    d.pos->g = (u8)out.y;
+                    d.pos->b = (u8)out.z;
+                    return true;
+                }
+                d.pos->r = pc1->r;
+                d.pos->g = pc1->g;
+                d.pos->b = pc1->b;
+                return true;
+            }
+
+            // vertical-line crossing of edge (v1, v2)
+            {
+                f32 a0 = ml::math::abs(v1x);
+                f32 a1 = ml::math::abs(v2x);
+                f32 t = lbl_eu_8066A7F0 / (a0 + a1);
+                f32 w0 = lbl_eu_8066A7F0 - a0 * t;
+                f32 w1 = lbl_eu_8066A7F0 - a1 * t;
+                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&c1, w0);
+                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c2, w1);
+                nw4r::math::VEC3Add((nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&outSlot[i], (const nw4r::math::VEC3*)&tmp);
+                yCross[i] = v1->y + (a0 * t) * (v2->y - v1->y);
+                i++;
+            }
+        }
+    }
+
     if (i < 2) {
         f32 p12 = v1x * v2x;
         if (p12 <= 0.001f && p12 >= -0.001f) {
@@ -1201,9 +1199,10 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                 f32 f21 = item->field_0x2c;
                 s32 k = 0;
                 u16 probeCount = slot->field_0x28;
-                while (k < probeCount) {
+                for (; k < probeCount; k++, probe++) {
                     s32 shade;
                     MPFDispEntryFull* entry;
+                    bool emit = false;
                     if (slot->field_0xe & 4) {
                         if (probe->counter != 0) {
                             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)probe, ref);
@@ -1222,11 +1221,10 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                     probe->counter--;
                                     shade = (probe->counter << 4) + probe->counter;
                                     slot->field_0xe |= 8;
-                                    goto emit;
+                                    emit = true;
                                 }
                             }
                         }
-                        goto nextProbe;
                     } else {
                         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)probe, ref);
                         f32 f29 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
@@ -1235,7 +1233,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                 f32 dot = nw4r::math::VEC3Dot(coeff, (const nw4r::math::VEC3*)&diff);
                                 if (dot <= f31) {
                                     probe->counter = 15;
-                                    goto nextProbe;
+                                    continue;
                                 }
                                 f32 f5 = dot * sBillboardProbeScaleA;
                                 f32 rad = f5 * sBillboardProbeScaleB + f21;
@@ -1244,7 +1242,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                 f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
                                 if (d2 <= rad * rad) {
                                     probe->counter = 15;
-                                    goto nextProbe;
+                                    continue;
                                 }
                             }
                             // Inside the band: grow the counter, or compute the
@@ -1255,17 +1253,16 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             } else {
                                 shade = 0xff;
                             }
-                            if (f29 >= f24) {
-                                goto emit;
+                            if (!(f29 >= f24)) {
+                                if (f29 <= f23) {
+                                    continue;
+                                }
+                                // Ring band: alpha from the distance to the
+                                // inner ring.
+                                f0 = nw4r::math::FSqrt(f29);
+                                shade = (s32)(f20 * f25 * (f0 - f26));
                             }
-                            if (f29 <= f23) {
-                                goto nextProbe;
-                            }
-                            // Guard the square root: warn and clamp when the
-                            // squared distance went negative.
-                            f0 = nw4r::math::FSqrt(f29);
-                            shade = (s32)(f20 * f25 * (f0 - f26));
-                            goto emit;
+                            emit = true;
                         } else {
                             // Outside the outer ring: decay the counter.
                             if (probe->counter != 0) {
@@ -1283,15 +1280,16 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                                     } else {
                                         probe->counter--;
                                         shade = (probe->counter << 4) + probe->counter;
-                                        goto emit;
+                                        emit = true;
                                     }
                                 }
                             }
-                            goto nextProbe;
                         }
                     }
+                    if (!emit) {
+                        continue;
+                    }
 
-                emit:
                     // Acquire the pending entry (main or alternate) for this
                     // alpha class, then write one quad.
                     if (shade == 0xff && (item->flags & 1) == 0) {
@@ -1300,7 +1298,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                         } else {
                             if (limit <= *counter) {
                                 if (pendingB != 0) {
-                                    goto nextProbe;
+                                    continue;
                                 }
                                 return;
                             }
@@ -1321,7 +1319,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                         } else {
                             if (limit <= *counter) {
                                 if (pendingA != 0) {
-                                    goto nextProbe;
+                                    continue;
                                 }
                                 return;
                             }
@@ -1378,9 +1376,6 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             }
                         }
                     }
-                nextProbe:
-                    k++;
-                    probe++;
                 }
             }
         }
@@ -1514,27 +1509,29 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     s32 gridZOff = 0;
     s32 rowOff = 0;
 
+    bool aborted = false;
     for (s32 row = 0; row < gridDim; row++) {
         f32 f20 = s32ToF32_a808(row, &cvtA) * f26 + f24;
         f32 f19 = f28 * f26 + f20 - sMpfProbeRefVec3.x;
         s32 rowBase = bitBase;
         s32 vx = baseCellX + rowOff;
-        for (s32 col = 0; col < gridDim; col++) {
+        for (s32 col = 0; col < gridDim; col++, gridZOff += step) {
             f32 f18 = s32ToF32_a808(col, &cvtB) * f26 + f23;
             f32 dz = f28 * f26 + f18 - sMpfProbeRefVec3.z;
             s32 bitOff = col + rowBase;
             if (bits[bitOff >> 5] & (1u << (bitOff & 31))) {
-                goto nextCol;
+                continue;
             }
             if (f19 * f19 + dz * dz > f25) {
-                goto nextCol;
+                continue;
             }
             {
                 MPFDrawSlot* slot = this->allocateDrawSlot(
                     scatterCount, index, 0, (u16)vx, (u16)(baseCellZ + gridZOff), f20, f18);
                 d->field_0x50 = slot;
                 if (slot == 0) {
-                    goto failReset;
+                    aborted = true;
+                    break;
                 }
                 d->field_0x14 = &slot->probes[0];
                 slot->field_0x24 = scale;
@@ -1589,7 +1586,8 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
                         }
                     }
                     if (d->field_0x50 == 0) {
-                        goto failReset;
+                        aborted = true;
+                        break;
                     }
                     if (d->field_0x50->field_0x28 == 0 && d->field_0x54 != 0) {
                         MPFDrawSlot* cur = d->field_0x50;
@@ -1629,17 +1627,19 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
                 }
                 drawCount++;
                 if (drawCount > 0x14 && d->field_0x3c == 0) {
-                    goto failReset;
+                    aborted = true;
+                    break;
                 }
             }
-        nextCol:
-            gridZOff += step;
+        }
+        if (aborted) {
+            break;
         }
         bitBase += gridDim;
         rowOff += step;
     }
 
-failReset:
+    // Scan finished or aborted: park the cell and move on to the next one.
     cell[0] = -10000.0f;
     cell[2] = -10000.0f;
     {
@@ -1791,7 +1791,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
             for (s32 s = 0; s < subSteps; s++) {
                 s32 bit = (zz + bitRow) * gridDim + xx;
                 if (bits[bit >> 5] & (1u << (bit & 31))) {
-                    goto next_step;
+                    continue;
                 }
                 // Interpolated position for this sub-step.
                 f32 f17;
@@ -1804,7 +1804,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                     f17 = -f31 * f22 + f18 + f21 * (f32)(cvtA.d - f15);
                 }
                 if (f29 * f29 + f28 * f28 > (f17 + f30) * (f17 + f30)) {
-                    goto next_step;
+                    continue;
                 }
                 {
                     // Row reduction: two halve-and-subtract chains over the
@@ -1854,7 +1854,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                                     cell[2] = -10000.0f;
                                     return false;
                                 }
-                                goto next_step;
+                                continue;
                             }
                         }
                         // Merge the best-fit slot and advance the walk.
@@ -1936,7 +1936,6 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                         this->createSlotFromPool((MPFDrawListHdr*)slot);
                     }
                 }
-            next_step: ;
             }
         }
     }

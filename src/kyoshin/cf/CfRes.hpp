@@ -240,9 +240,8 @@ extern const char* gResKeyKyp;
 // Global CfRes manager state word (zeroed by CfResTask::Term).
 extern u32 gCfResManager;
 
-// Effect-singleton manager object (array form forces @ha/@l address refs;
-// also declared in kyoshin/CTaskGameEff.hpp).
-extern u32 gEffectSystem[];
+// Effect-system singleton (gEffectSystem) and its schedule-resource lookups.
+#include "monolib/effect/EffectRoot.hpp"
 
 // C-linkage runtime import (retail symbol name - keep linkage/signatures verbatim)
 extern "C" long __ptmf_test(void* ptmf);
@@ -330,9 +329,6 @@ void* CfRes_resolveTokenEntry(cf::CfRes* inst, u32 packed, int* out);
 // earlier CfRes_resolveSlot1E4 caller can reference it).
 ResInfoEntry* CfRes_ptrPlus1E4(ResInfoTable* table);
 
-// Effect-singleton resource registration (C-ABI import, retail unmangled
-// symbol name; same extern "C" convention as CREvtEffect.hpp).
-extern "C" void EffSched_LookupA(void* mgr, void* data);
 
 // Delegate-op dispatcher (defined in CfRes.cpp). Declared int-returning so
 // callers can capture the r3 result (retail callers do `mr r3r31, r3` after

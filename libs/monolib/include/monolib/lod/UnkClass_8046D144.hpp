@@ -88,6 +88,7 @@ public:
     void setLightScale(s16 value);
     void initLightScales();
     void reloadChildGxLights(int childIdx);
+    void registerChildSlot(CLight* light, const f32 mtx[3][4], int index);
 
     /* 0x000 */ nw4r::g3d::ScnGroup* mGroup;   // scene group holding the objects
     /* 0x004 */ nw4r::g3d::ResFile mResFile;   // bound g3d resource file

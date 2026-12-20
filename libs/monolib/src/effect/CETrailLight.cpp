@@ -12,6 +12,9 @@
 #include <harness_catalog.h>
 #include "monolib/scn/CLight.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "libs/monolib/src/effect/CETrailLight.hpp"
 
 extern "C" {
 struct FogData {
@@ -41,15 +44,7 @@ struct FogState {
 FogState sTrailFogBackup;
 FogState sTrailFogCur;
 
-struct CScnFogEnv {
-    u8 m_pad00[0x24];
-    s32 m_index; // 0x24
-};
-struct CScnRootEnv {
-    u8 m_pad00[0x78];
-    CScnFogEnv* m_fogEnv; // 0x78
-};
-extern CScnRootEnv* sActiveSceneRoot;
+extern CScn* sActiveSceneRoot;
 extern s32 sTrailFogIndex;
 extern s32 sFogFadeFrames;
 extern u8 sSceneIsActiveRoot[4];
@@ -75,21 +70,6 @@ struct CResHolder {
     CScnVirtualLight* m_res; // 0x5C light pool owner
 };
 
-struct CETrailLightParam;
-struct CETrailLight {
-    CResHolder* m_parent; // 0x0
-    CLight* m_light;      // 0x4
-    ~CETrailLight();
-    void Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2);
-    CETrailLight* Init(CResHolder* parent);
-};
-
-struct CETrailLightParam {
-    f32 m_r;         // 0x0
-    f32 m_g;         // 0x4
-    f32 m_b;         // 0x8
-    f32 m_intensity; // 0xC
-};
 
 
 // ---------------------------------------------------------------------------
@@ -170,7 +150,7 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 
 // Trail_SnapFog: snapshot the scene fog state
 // ---------------------------------------------------------------------------
 // Trail_SnapFog: snapshot the scene fog state
-void Trail_SnapFog(CScnRootEnv* scene) {
+void Trail_SnapFog(CScn* scene) {
     // -1 stays live in a register across both lookups; 0 is rematerialized.
     s32 invalid = -1;
     sActiveSceneRoot = scene;
@@ -191,7 +171,7 @@ void Trail_SnapFog(CScnRootEnv* scene) {
 // ---------------------------------------------------------------------------
 void Trail_RestoreFog(void) {
     s32 saved = sTrailFogIndex;
-    s32 cur = sActiveSceneRoot->m_fogEnv->m_index;
+    s32 cur = sActiveSceneRoot->mFogMan->mActiveFog;
 
     if (saved == -1) {
         sTrailFogBackup = sTrailFogCur;

@@ -8,7 +8,9 @@
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
 #include <monolib/math/CMat34.hpp>
+#include <monolib/math/CVec3.hpp>
 #include <monolib/math/CVec4.hpp>
+#include "monolib/effect/code_804DB938.hpp"
 #include <nw4r/math.h>
 #include <math.h>
 #include "monolib/math/FloatUtils.hpp"
@@ -420,6 +422,6 @@ void CEBuildSinCos(void) {
 // retail kernel via the isolated PS backend; the scalar lerp below is the
 // PC/NONMATCHING fallback.
 // ---------------------------------------------------------------------------
-#include "monolib/effect/code_804DB938_ps.inl"
-
 } // extern "C"
+
+#include "monolib/effect/code_804DB938_ps.inl"

@@ -129,9 +129,7 @@ extern "C" u32 REvtCam_GetFieldA5Flag();
 class CScnItemAnim;
 
 // Effect system
-extern "C" void EffSched_LookupA(void* mgr, void* data);
-extern "C" void EffSched_LookupB(void* mgr, void* data);
-extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
+#include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq
 
 // Model / animation
 extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);
@@ -149,6 +147,5 @@ extern "C" bool getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
 
 // Globals
 extern "C" {
-    extern u32 gEffectSystem[];    // effect-singleton manager object (array forces @ha/@l)
     extern const char lbl_eu_80503800[]; // "EFFMonochrome\0MonoRGB\0"
 }

@@ -61,7 +61,7 @@ public:
     u8 mFieldB4;             // 0xB4 - effect bound flag (createEffect_)
     u8 _padB5[0xB8 - 0xB5];
     IEffectAct* mFieldB8;    // 0xB8 - parked partner (detachTrgPrt_)
-    u8* mFieldBC;            // 0xBC - effect manager override (createEffect_)
+    CScn* mFieldBC;          // 0xBC - effect scene override (createEffect_)
 
     // Per-frame update steps, dispatched through sUpdateFuncs[field_0x8E]
     // while the counter is below 2 (retail ptmf entries {0, -1, fn}: plain

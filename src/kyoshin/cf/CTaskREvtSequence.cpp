@@ -47,52 +47,8 @@
 #include "monolib/math/CCol4.hpp"
 // CGame::setTaskManagerUpdateCount (static) is called by EvtSeqStopSequence.
 #include "kyoshin/CGame.hpp"
-// The +0x2F3C game-manager sub-object is a CScnEnvLgtCtrlListItem (real
-// owner in libs/monolib/src/scn/CScnEnvLgtCtrl.hpp, which cannot be
-// included here over this TU's conflicting decls). TU-local view under the
-// real owner name with retail arities (CfObjectMap.cpp idiom); EvtSeqStopSequence
-// dispatches its v24 slot (0x68) directly. No fake-named iface is kept.
-class CScnEnvLgtCtrlListItem {
-public:
-    virtual void v0(int flag);
-    virtual void v1();
-    virtual void v2(void* arg);
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8(void* arg);
-    virtual void v9(void* arg);
-    virtual void v10(void* arg, void* data);
-    virtual void v11(void* arg, u8 byte);
-    virtual int v12(void* vec);
-    virtual int v13(void* vec);
-    virtual void v14(void* data);
-    virtual int v15(float f, void* data, void* arg, u32 count);
-    virtual void v16(void* arg);
-    virtual void v17(void* arg);
-    virtual void v18(void* arg, float f);
-    virtual int v19(void* bits, int flag);
-    virtual int v20(void* base, int flag);
-    virtual void v21();
-    virtual void v22(float f, s32 mode, s32 submode);
-    virtual int v23();
-    virtual void v24(int flag);  // slot 0x68 - retail passes r4
-    virtual void v25(int flag);
-    virtual void v26(void* a, void* b);
-    virtual void v27(void* a, void* b, float f);
-    virtual int v28(void* out, int flag);
-    virtual int v29();
-    virtual int v30();
-    virtual void v31(u32 a, u32 b);
-    virtual void v32(u32 a, u32 b, void* c, void* d);
-    virtual void v33(u32 a, u32 b, void* c);
-    virtual void v34();
-    virtual void v35(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-    virtual void v36();
-    virtual void v37(int flag);
-};
+#include "libs/monolib/src/scn/IScnEnvCtl.hpp"  // +0x2F3C map env-light controller (CfObjectMap::mEnvLgtCtrl)
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
 // nw4r g3d resource walk used by EvtSeqResolveAnmChr / EvtSeqFindResAddr.
 #include "nw4r/g3d/res/g3d_resfile.h"
@@ -1864,11 +1820,9 @@ void cf::CTaskREvtSequence::StopSequence() {
     freeEvtMemAll();
     cf::CfGameManager::finalizeGameState();
     if (cf::CfGameManager::getGameSubManager() != nullptr) {
-        if (*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C) !=
-            nullptr) {
-            CScnEnvLgtCtrlListItem* fx = (CScnEnvLgtCtrlListItem*)*(
-                void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C);
-            fx->v24(1);
+        if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
+            IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+            fx->scnLgtSetFlag31(1);
         }
     }
     if (isEventPending() != 0) {

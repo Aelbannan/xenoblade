@@ -5,6 +5,8 @@
 #include <revolution/MTX.h>
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 
+class IScnEnvCtl;
+
 namespace cf {
 
 // CREvtLight - realtime event light (RTTI name "cf::CREvtLight").
@@ -20,7 +22,7 @@ public:
     /* 0x14 */ u32 field_14;  // initialized to 0
     /* 0x18 */ u32 field_18;  // constructor arg
     /* 0x1C */ u32 field_1C;  // set by CREvtLight_SetResource
-    /* 0x20 */ void* field_20; // resource handle (nullptr initially)
+    /* 0x20 */ IScnEnvCtl* field_20; // env-light controller (nullptr initially)
 };
 
 } // namespace cf

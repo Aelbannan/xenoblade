@@ -36,7 +36,6 @@ extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;
 extern "C" s32 sCachedTexGenCount;
-extern "C" void __dt__12CETrailLightFv(void* p, int flag);
 EffectNode* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);
 u32 SchedNode_CountTotal(void);
@@ -53,5 +52,5 @@ extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 extern "C" void CERotEulerXYZ(Mtx* out, const Vec* angles);
 
 // Active scene root cached by the effect system (defined in this unit's .sbss).
-struct CScnRootEnv;
-extern "C" CScnRootEnv* sActiveSceneRoot;
+class CScn;
+extern CScn* sActiveSceneRoot;

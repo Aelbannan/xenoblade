@@ -38,9 +38,9 @@ extern "C" f32 safeFSqrt(f32 value);
 // the destination pointer (retail CScnVirtualLight::initLights threads the result).
 u32* copyWord4(u32* dst, const u32* src);
 
-// Same-TU vec4-add helper (defined in CScnVirtualLight.cpp): re-declared with
-// C linkage so CScnVirtualLight::blendStep's call reloc stays flat.
-extern "C" void scnVlVec4Add(f32* a, const f32* b);
+// Same-TU vec4-add helper (defined in CScnVirtualLight.cpp), called out of line
+// by CScnVirtualLight::blendStep.
+void scnVlVec4Add(f32* a, const f32* b);
 
 // Retail vtable data for the reslist<CVirtualLightObjPtr> family. The
 // flattened ctors below store them manually (compiler vtables would emit
@@ -103,15 +103,13 @@ void VirtLight_SetPair(CVirtualLightDir* dirLight, float a, float b);
 // Word-array copy helper (kyoshin CTaskEnvironment.cpp, flat-name symbol).
 void copyWord4Offset(u32* dst, const u32* src);
 
-// Same-TU helpers re-declared with C linkage so the flat retail call relocs
-// (scnVlCreateAmb / scnVlDirFromVec call sites) stay byte-identical; the
-// definitions below inherit the linkage and keep emitting the flat symbol.
-extern "C" void scnVlInsertItem(CScnVirtualLightData* lightData, u32 arg2);
-extern "C" void scnVlSetIntens(CScnVirtualLightData* lightData, float val);
+// Same-TU helpers called out of line by scnVlCreateAmb.
+void scnVlInsertItem(CScnVirtualLightData* lightData, u32 arg2);
+void scnVlSetIntens(CScnVirtualLightData* lightData, float val);
 
 // Value-compare helper (defined in CScnVirtualLight.cpp): != on two words.
-// Same-TU C-linkage redeclaration keeps scnVlFindNode's call reloc flat.
-extern "C" u32 scnVlWordsNe(const u32* a, const u32* b);
+// Called out of line by scnVlFindNode.
+u32 scnVlWordsNe(const u32* a, const u32* b);
 
 // Ring-walk helpers (defined in CScnVirtualLight.cpp, flat-name symbols):
 // scnVlNodeItem returns the next node (+8 of *node), scnVlAdvance advances
@@ -123,20 +121,18 @@ void scnVlAdvance(u32* cursor);
 int* scnVlCopyWord(int* dst, int* src);  // returns dst (retail keeps r3)
 
 // Reslist iterator helpers used by the dir-light apply loops (CScnVirtualLight::applyDir6C /
-// CScnVirtualLight::applyDir4C). Declared with C linkage so those call relocs stay flat
-// (retail flat names); the plain definitions below inherit the linkage.
-extern "C" void scnVlLoadValue(CScnVirtualLightData* lightData, CScnVirtualLightValueSrc* src);
+// CScnVirtualLight::applyDir4C), declared ahead of their definitions.
+void scnVlLoadValue(CScnVirtualLightData* lightData, CScnVirtualLightValueSrc* src);
 void scnVlCopyValue(void* lightData, void* src);
-extern "C" s32 scnVlGetType(CScnVirtualLightData* lightData);
-extern "C" s32 scnVlIterNe(const u32* a, const u32* b);
+s32 scnVlGetType(CVirtualLightObj* light);
+s32 scnVlIterNe(const u32* a, const u32* b);
 int* scnVlCopyInt(int* dst, int* src);
 CVirtualLightObj** scnVlIterItem(void* node);
 void scnVlIterNext(u32* cursor);
 
 // Same-TU helpers used by the ctor / light-init walks / per-frame update
-// (CScnVirtualLight::initLights, CScnVirtualLight::initLights2, CScnVirtualLight::dispatchNode, CScnVirtualLight::update). Declared
-// with C linkage so those call relocs stay flat (retail flat names); the
-// plain definitions below inherit the linkage.
+// (CScnVirtualLight::initLights, CScnVirtualLight::initLights2, CScnVirtualLight::dispatchNode, CScnVirtualLight::update),
+// declared ahead of their definitions.
 class CScnVirtualLight;  // full definition below
 struct CScnVirtualLightNode;  // full definition below
 class CLightEnv;       // full definition in CVirtualLightObj.hpp
@@ -144,26 +140,28 @@ class CLight;        // full definition below
 class CScnEnvLgtData;  // full definition in code_804BF59C.hpp
 void scnVlInitVec4(void* vec);
 void scnVlReserve(void* list, u32 handle, int capacity);
-extern "C" s32 scnVlTestArmed(CScnVirtualLightData* lightData);
-extern "C" s32 scnVlTestFlags(CScnVirtualLightData* lightData, u32 flags);
-extern "C" void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
-extern "C" u8* scnVlGetPad04(CScnVirtualLightData* lightData);
+s32 scnVlTestArmed(CLight* light);
+s32 scnVlTestFlags(CLight* light, u32 flags);
+void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
+ml::CVec3* scnVlGetPad04(CLight* light);
 Vec* scnVlGetOff10C(void* lightData);
-extern "C" float scnVlGetRange(CScnVirtualLightData* lightData);
-extern "C" int scnVlGetCamId(CScnCameraMan* cam);
-extern "C" u32 scnVlGetVal68(CScnVirtualLightData* lightData);
-u32 scnVlGetSlotFld(void* env, u32 idx);
-u32 scnVlGetSlotCnt(void* env, u32 idx);
-u32 scnVlGetSlotPtr(void* env, u32 idx);
-void scnVlSetSlotFld(void* env, u32 val, u32 idx);
-extern "C" f32* scnVlPtrVal14(CScnVirtualLightData* lightData);
-extern "C" u32 scnVlGetHandle(CScnVirtualLightData* lightData);
-extern "C" u32 scnVlGetVal64(CScnVirtualLightData* lightData);
-extern "C" s32 scnVlTestBit0(CScnVirtualLightData* lightData);
-extern "C" u32 scnVlGetCount(CScnVirtualLightData* lightData);
-CLight* scnVlSlotAt(void* envData, u32 idx);
-extern "C" float scnVlGetAngleX(CScnVirtualLightData* lightData);
-extern "C" float scnVlGetAngleY(CScnVirtualLightData* lightData);
+float scnVlGetRange(CLight* light);
+int scnVlGetCamId(CScnCameraMan* cam);
+CScnCameraMan* scnVlGetVal68(CScn* scene);
+u32 scnVlGetSlotFld(CLightEnv* env, u32 idx);
+u32 scnVlGetSlotCnt(CLightEnv* env, u32 idx);
+CLight* scnVlGetSlotPtr(CLightEnv* env, u32 idx);
+void scnVlSetSlotFld(CLightEnv* env, u32 val, u32 idx);
+class CScnItemLight;
+class CScnLightMan;
+CLightEnv* scnVlPtrVal14(CScnItemLight* light);
+CScnItemLight* scnVlGetHandle(CScnLightMan* lightMan);
+CScnLightMan* scnVlGetVal64(CScn* scene);
+s32 scnVlTestBit0(CScnEnvLgtData* data);
+u32 scnVlGetCount(CScnEnvLgtData* data);
+CLight* scnVlSlotAt(CScnEnvLgtData* data, u32 idx);
+float scnVlGetAngleX(CVirtualLightDir* light);
+float scnVlGetAngleY(CVirtualLightDir* light);
 Vec* scnVlPtrDir(void* lightData);
 float scnVlGetColor(void* lightData);
 float scnVlGetSpotD(void* lightData);

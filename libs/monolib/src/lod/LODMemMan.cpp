@@ -2567,12 +2567,6 @@ void LOD::UnkClass_8046D144::updateLodFrame() {
     }
 }
 
-struct LODChildEntry;
-struct LODChildRec;
-struct LODChild188;
-
-
-// registerChildSlot is a real LOD::LODMemMan static member.
 
 // ---------------------------------------------------------------------------
 // bindLodChildren: per-frame LOD child binding.  Copies the caller's 13-word
@@ -2607,8 +2601,7 @@ void LOD::UnkClass_8046D144::bindLodChildren(const f32* matrixBlock) {
         s32 count = *(s32*)(grp + 0x1154);
         while (i < count) {
             if (d->unk30 & 0x10000) {
-                LOD::LODMemMan::registerChildSlot(
-                    (LOD::UnkClass_8046D144*)&this->mG3dMgr, d, mtx, g);
+                mG3dMgr.registerChildSlot(d, mtx, g);
                 seen++;
             }
             i++;
@@ -2940,54 +2933,29 @@ void LOD::LODG3dMgr::resetLightColor() {
 }
 
 // ---------------------------------------------------------------------------
-// Per-child record.  The LODMemMan is treated as an array of 0x28c-strided
-// records (registerChildSlot indexes `self + index*0x28c`).  Each record holds 8
-// 0x40-byte slots (+0x188) feeding LightCtlInitGXLight, 8 float-word groups
-// (+0x388, 16 bytes per slot), and the slot-index / used / done words.
+// registerChildSlot: register a light on child `index`'s GX light block.  A
+// 3/4-kind light flags the shared .bss array instead of the block's used-mask.
+// The slot's colour (rgb scaled by the intensity, alpha kept) is stored, the
+// light object is handed to CLight::initGXLight, and the done-mask bit is set
+// before the slot count advances.  The cap test reads mChildLights[index]
+// directly and the body goes through a separate pointer: retail reloads the
+// count after the test (a single pointer CSEs the load).
+// (goto kept: retail keeps the kind test as two compares; ||, switch and
+// int-local forms all range-fold to subi/cmplwi, and the != && skip form
+// inverts the block order.)
 // ---------------------------------------------------------------------------
-struct LODChildRec {
-    u8  mPad_00[0x188];        // 0x00..0x187
-    u8  mSlotData[8][0x40];    // 0x188..0x387: per-slot 0x40-byte records
-    u32 mSlotFloats[8][4];     // 0x388..0x407: per-slot float-bit words
-    s32 field_0x408;           // 0x408 slot index (capped at 8)
-    u32 field_0x40C;           // 0x40C used-slot mask
-    u32 field_0x410;           // 0x410 done-slot mask
-};
-
-// View of the same record anchored at +0x188 (retail holds this base in r31
-// and addresses the slot data, float words and masks relative to it).
-struct LODChild188 {
-    GXLightObj mSlotData[8];   // 0x00..0x1FF: per-slot GX light objects
-    u32 mSlotFloats[8][4];     // 0x200..0x27F: per-slot float-bit words
-    s32 field_0x280;           // 0x280 slot index (child + 0x408)
-    u32 field_0x284;           // 0x284 used-slot mask
-    u32 field_0x288;           // 0x288 done-slot mask
-};
-
-// Descriptor passed in r4: four direction floats, the kind word (3/4 selects
-// the global flag path) and the scale factor.
-// ---------------------------------------------------------------------------
-// registerChildSlot: register a new slot on the 0x28c-strided child record.  A
-// 3/4-kind descriptor flags the shared .bss array instead of the record's
-// used-mask.  The slot's four direction words are stored as raw float bits
-// (the scale multiplies all but the last), the slot record is handed to
-// LightCtlInitGXLight, and the done-mask bit is set before the slot index advances.
-// (retail keeps the kind test as two compares: ||, switch and int-local forms
-// all range-fold to subi/cmplwi; the != && skip form inverts the block order.)
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::registerChildSlot(LOD::UnkClass_8046D144* memMan, CLight* light, const Mtx mtx, int index) {
-    LODChildRec* child = (LODChildRec*)((u8*)memMan + index * 0x28c);
-    if (child->field_0x408 >= 8) return;
-    LODChild188* p = (LODChild188*)child->mSlotData;
+void LOD::LODG3dMgr::registerChildSlot(CLight* light, const Mtx mtx, int index) {
+    if (mChildLights[index].mSlotCount >= 8) return;
+    LODChildLight* p = &mChildLights[index];
     if (light->unk34 == 3) goto kind34;
     if (light->unk34 != 4) goto otherKind;
 kind34:
     sLodAttnFnTable[index] = 1;
     goto floatsDone;
 otherKind:
-    p->field_0x284 |= 1 << p->field_0x280;
+    p->mUsedMask |= 1 << p->mSlotCount;
 floatsDone:
-    u32* dst = p->mSlotFloats[p->field_0x280];
+    f32* dst = p->mDirScales[p->mSlotCount];
     f32 s = light->mIntensity;
     ml::CCol4 col;
     col.r = light->mColor.r * s;
@@ -2995,7 +2963,7 @@ floatsDone:
     col.b = light->mColor.b * s;
     col.a = light->mColor.a;
     *(ml::CCol4*)dst = col;
-    light->initGXLight(&p->mSlotData[p->field_0x280], mtx);
-    p->field_0x288 |= 1 << p->field_0x280;
-    p->field_0x280++;
+    light->initGXLight(&p->mLightObjs[p->mSlotCount], mtx);
+    p->mDoneMask |= 1 << p->mSlotCount;
+    p->mSlotCount++;
 }

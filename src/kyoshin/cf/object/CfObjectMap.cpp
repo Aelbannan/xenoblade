@@ -13,15 +13,13 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"  // real cf::IResInfo owner (getResourceBase/isInUse/cmpField4Eq)
-#include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
+#include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // IScnEnvCtl map controller + CScnEnvLgtCtrlResList (CScn::mLgtCtrl)
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
 
 // (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
-// (Local CScnEnvLgtCtrlListItem deleted: uses real owner in
-// libs/monolib/src/scn/CScnEnvLgtCtrl.hpp.)
 
 extern const float lbl_eu_80666A84;
 
@@ -57,10 +55,10 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
         CTaskLOD::resetActiveLOD(0);
         this->field_0x2F40 = 0;
     }
-    CScnEnvLgtCtrlListItem* resource = this->field_0x2F3C;
+    IScnEnvCtl* resource = this->mEnvLgtCtrl;
     if (resource != 0) {
-        scnLgtRemoveLgtItem(gmScene->mLgtCtrl, resource);
-        this->field_0x2F3C = nullptr;
+        gmScene->mLgtCtrl->scnLgtRemoveLgtItem(resource);
+        this->mEnvLgtCtrl = nullptr;
     }
     cf::CTaskCulling::clearOccFrustums();
 }
@@ -76,8 +74,8 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
                 field_0xF0.field_0x10 &= ~4;
             }
         }
-        if (field_0x2F3C) {
-            field_0x2F3C->v25(flag == 0);
+        if (mEnvLgtCtrl) {
+            mEnvLgtCtrl->scnLgtSetFlag30(flag == 0);
         }
     }
 }
@@ -250,12 +248,10 @@ void cf::CfObjectMap::updateEvents() {
             CTaskLOD::notifyLODTick(0.0f);
         }
         if (this->field_0xE8 != 0) {
-            CScnEnvLgtCtrlListItem* fx = static_cast<CScnEnvLgtCtrlListItem*>(
-                scnLgtCreateEnvController(gmScene->mLgtCtrl,
-                              this->field_0xE8, 7));
-            this->field_0x2F3C = fx;
+            IScnEnvCtl* fx = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->field_0xE8, 7);
+            this->mEnvLgtCtrl = fx;
             if (fx != 0) {
-                fx->v31(1, 1);
+                fx->scnLgtSetSlotBits(1, 1);
 
                 ml::CVec3 dir1(0.0f, 1.0f, 1.0f);
                 f32 len1 = dir1.y * dir1.y + dir1.x * dir1.x + dir1.z * dir1.z;
@@ -265,7 +261,8 @@ void cf::CfObjectMap::updateEvents() {
                     PSVECNormalize(dir1, dir1);
                 }
                 ml::CVec3 scale1(0.5f, 0.5f, 0.5f);
-                fx->v32(1, 0, &dir1, &scale1);
+                fx->scnLgtWriteSlotVecs(1, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir1),
+                                        reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&scale1));
 
                 ml::CVec3 dir2(0.0f, 1.0f, -1.0f);
                 f32 len2 = dir2.y * dir2.y + dir2.x * dir2.x + dir2.z * dir2.z;
@@ -275,14 +272,15 @@ void cf::CfObjectMap::updateEvents() {
                     PSVECNormalize(dir2, dir2);
                 }
                 ml::CVec3 scale2(0.5f, 0.5f, 0.5f);
-                fx->v32(1, 1, &dir2, &scale2);
+                fx->scnLgtWriteSlotVecs(1, 1, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir2),
+                                        reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&scale2));
 
                 u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((bdat & 1) == 0) {
-                    fx->v31(1, 0);
+                    fx->scnLgtSetSlotBits(1, 0);
                     ml::CVec3 dir3(0.15f, 0.15f, 0.15f);
-                    fx->v33(0, 0, &dir3, 46.0f);
-                    fx->v35(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
+                    fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir3), 46.0f);
+                    fx->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 this->field_0x2F41 = 0;
             }
@@ -320,9 +318,11 @@ void cf::CfObjectMap::updateFrame() {
     } else {
         value = 0.0f;
     }
-    // v passed uncast so MWCC emits a separate clrlwi per u16 parameter site
+    // v passed uncast so MWCC emits a separate clrlwi per u16 site: the
+    // updateLODRange u16 parameter and the (u16) narrowing into the int
+    // scnLgtPushLgtValue flag (its body keeps flag live and subtracts per call).
     CTaskLOD::updateLODRange(v, value);
-    scnLgtPushLgtValue(gmScene->mLgtCtrl, v, value);
+    gmScene->mLgtCtrl->scnLgtPushLgtValue((u16)v, value);
     if (gmPauseFlags & 0x01000000) {
         v = 2;
     } else {
@@ -332,17 +332,17 @@ void cf::CfObjectMap::updateFrame() {
     if (&this->field_0xF0 != 0) {
         this->field_0xF0.forwardMpfCallA(v);
     }
-    CScnEnvLgtCtrlListItem* fx = this->field_0x2F3C;
+    IScnEnvCtl* fx = this->mEnvLgtCtrl;
     if (fx != 0) {
         if (gmGameFlags & 0x02000000) {
             if (this->field_0x2F41 == 0) {
                 ml::CVec3 vec(0.085f, 0.111f, 0.19f);
-                fx->v33(0, 0, &vec, 10000.0f);
+                fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&vec), 10000.0f);
                 this->field_0x2F41 = !this->field_0x2F41;
             }
         } else if (this->field_0x2F41 != 0) {
             ml::CVec3 vec(0.15f, 0.15f, 0.15f);
-            fx->v33(0, 0, &vec, 46.0f);
+            fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&vec), 46.0f);
             this->field_0x2F41 = !this->field_0x2F41;
         }
     }

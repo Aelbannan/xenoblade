@@ -186,10 +186,8 @@ CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
 // the +0x44 slot, seed the +0x5c scalar and clear the state fields. The
 // +0x3c partner slot points at the caller-supplied index or at the embedded
 // proc itself. The unit's -inline noauto policy keeps retail's `bl` here.
-// C-linkage forward decl so the definition emits the unmangled retail name
-// (retail callers, including the sibling coli unit, link it as extern "C").
-extern "C" CColiObject* ColiInitPointRadius(CColiObject* out, const VEC3* in, f32 d, CColiProc* proc);
-extern "C" CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a, const VEC3* b, CColiProc* proc);
+CColiObject* ColiInitPointRadius(CColiObject* out, const VEC3* in, f32 d, CColiProc* proc);
+CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a, const VEC3* b, CColiProc* proc);
 
 // 3-word sub-object spec copied raw into the +0x44 point.
 struct CColiSubSpec804A7878 {
@@ -202,18 +200,16 @@ struct CColiSubSpec804A7878 {
 // copy the 3-word sub-spec into the +0x44 point, seed the +0x40 behaviour
 // flags (= 0xf) and clear +0x8c/+0x314; the +0x3c partner slot points at
 // the caller-supplied parent object or at the embedded proc itself.
-// C-linkage forward decl so the definition emits the unmangled retail name;
 // -inline noauto keeps retail callers (ColiQuerySpecDispatch) emitting a real `bl`.
-extern "C" CColiObject* ColiInitPointSpec(CColiObject* self,
+CColiObject* ColiInitPointSpec(CColiObject* self,
                                        const VEC3* point,
                                        CColiProc* proc);
 
 // CColiObject initialiser: run the embedded CColiProc base ctor at +0x04,
 // copy the 3-word vector into the +0x44 point, then seed the +0x5c scalar,
 // the +0x40 sub-object offset (= 0x14) and the cleared state fields.
-// C-linkage so callers emit the unmangled retail symbol (bl ColiInitPointScalar14).
 // -inline noauto: retail callers (ColiCheckMoveGate) call via `bl`.
-extern "C" CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f);
+CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f);
 
 
 

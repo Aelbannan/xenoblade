@@ -54,7 +54,7 @@ CScnFogMan::CScnFogMan(u32 param) {
     this->mColor.a = 1.0f;
     this->field_0x1c = 1000.0f;
     this->field_0x20 = 0.1f;
-    this->field_0x24 = 0;
+    this->mActiveFog = 0;
     this->field_0x28 = 0;
     this->field_0x2c = 2;
     this->field_0x30 = 1.0f;

@@ -8,6 +8,8 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/util/FixStr.hpp"
 
+class IScnEnvCtl;
+
 // Name/script info block pointed to by CREvtModelMap::mPtr1C; the 2-char
 // model name sits at +0x10 (isMapModel tests it for "ma"), a flags word at
 // +0x58 (bit0 = keep handle, bit1 = archive read, bit6 = external pack).
@@ -84,7 +86,7 @@ public:
     /* 0x94 */ CFileHandle* mFileHandle3;   // .lgt
     /* 0x98 */ void* mFileData3;
     /* 0x9C */ ml::FixStr<64> mStr9C;       // only constructed in this TU
-    /* 0xE0 */ void* mLoadedModelData;
+    /* 0xE0 */ IScnEnvCtl* mLoadedModelData;  // env-light controller
     /* 0xE4 */ CScnItemModel* mEmoteModel;
     /* 0xE8 */ u8 mCreatureState[0x100];   // per-creature point state saved while hidden
     /* 0x1E8 */ s32 mCreatureCount;

@@ -75,7 +75,7 @@ struct CSchedule {
 
     CSchedule();
     virtual ~CSchedule();
-    int Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, u8* field_0x10_ptr);
+    int Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene);
     int RebuildHandles();
     u32 GetField5C() const; // out of line in code_804CC2B8
     bool HasScale() const { return field_0x00.b11; }

@@ -91,8 +91,6 @@ void* writeVec3f(void*, f32, f32, f32);
 void simSetLeafFlag4000(void*, int);
 void simMarkTree100000(void*, int);
 
-void EffSched_LookupB(void*, void*);
-CSchedule* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
 
 
 
@@ -118,7 +116,6 @@ void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
 float scaleByGlobal(float val);
 
-extern u32 gEffectSystem[];
 
 // ===== typified split1 retail data (wave6) =====
 // .rodata: filter triple + class name in ONE struct (MWCC 8-packs separate
@@ -693,7 +690,7 @@ void CModelDispMakeCrystal::FinishRound() {
     if ((s8)(rv - q * 128) > (int)(phase + field_2DD3)) return;
         field_BDD = 5;
         playUISound(0x96);
-        void* arc = &gEffectSystem[0];
+        EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             if (mField14 != nullptr) {
                 mField14->Retire();
@@ -2227,7 +2224,7 @@ void CModelDispMakeCrystal::TeardownUI() {
         CDeviceVI::waitForDrawDone();
         closeFileHandle(&mFileHandle18);
         closeFileHandle(&mFileHandle24);
-        u32* arc = &gEffectSystem[0];
+        EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             // Release the file-state machine's object references.
             if (mField10 != nullptr) {
@@ -2393,7 +2390,7 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         *reinterpret_cast<u32*>(o2 + 0xc) = *reinterpret_cast<u32*>(s2 + 0x0);
         *reinterpret_cast<u32*>(o2 + 0x10) = *reinterpret_cast<u32*>(s2 + 0x4);
         *reinterpret_cast<u32*>(o2 + 0x14) = *reinterpret_cast<u32*>(s2 + 0x8);
-        void* arc = &gEffectSystem[0];
+        EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             CSchedule* e = EffRoot_AddSchedReq(arc, mField1C,
                                     mScene, 0, 1, 1);
@@ -2622,7 +2619,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         // Single named pointer introduced early: MWCC splits the @ha/@l
         // pair around the pending stores and folds the null test into
         // the @l addic.
-        void* arc = &gEffectSystem[0];
+        EffectRoot* arc = &gEffectSystem;
         f18->mData = nullptr;
         mField1C = nxt;
         if (arc != nullptr) EffSched_LookupA(arc, nxt);

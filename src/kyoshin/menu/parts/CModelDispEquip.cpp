@@ -153,7 +153,7 @@ void CModelDispEquip::ResetDisplay() {
     closeFileHandle(&modelFileHandle);
     u8* md = modelData;
     if (md != NULL) {
-        EffSched_LookupB(gEffectSystem, md);
+        EffSched_LookupB(&gEffectSystem, md);
         u8* md2 = modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
@@ -346,7 +346,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     closeFileHandle(&modelFileHandle);
     // Nested re-tests: each condition reloads modelData from memory.
     if (modelData != 0) {
-        EffSched_LookupB(gEffectSystem, modelData);
+        EffSched_LookupB(&gEffectSystem, modelData);
         u8* md = modelData;
         if (md != 0) {
             mtl::MemManager::deallocate(md);
@@ -824,7 +824,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
             modelData = d;
             // Two-arg register call: retail passes the old buffer (d, r4)
             // alongside the manager.
-            EffSched_LookupA(gEffectSystem, d);
+            EffSched_LookupA(&gEffectSystem, d);
         }
         modelFileHandle = 0;
     }
@@ -1039,7 +1039,7 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    EffRoot_AddSchedReq(gEffectSystem, modelData, somePtr,
+                    EffRoot_AddSchedReq(&gEffectSystem, modelData, somePtr,
                                   val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {

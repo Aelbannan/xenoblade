@@ -29,8 +29,8 @@
 // clang-format off
 
 // 3-component lerp: a.xy/b.xy as one pair, a.z/b.z as 32-bit singles.
-asm void CEVec3LerpPS(register void* out, register const void* a,
-                       register const void* b, register f32 t) {
+asm void CEVec3LerpPS(register ml::CVec3* out, register const ml::CVec3* a,
+                       register const ml::CVec3* b, register f32 t) {
     nofralloc
     psq_l      f0, 0x0(r4), 0, 0
     psq_l      f3, 0x0(r5), 0, 0
@@ -46,8 +46,8 @@ asm void CEVec3LerpPS(register void* out, register const void* a,
 }
 
 // 4-component lerp: two full pairs (all W=0 loads/stores).
-asm void CEVec4LerpPS(register void* out, register const void* a,
-                       register const void* b, register f32 t) {
+asm void CEVec4LerpPS(register ml::CVec4* out, register const ml::CVec4* a,
+                       register const ml::CVec4* b, register f32 t) {
     nofralloc
     psq_l      f0, 0x0(r4), 0, 0
     psq_l      f3, 0x0(r5), 0, 0
@@ -67,23 +67,17 @@ asm void CEVec4LerpPS(register void* out, register const void* a,
 #else
 
 // Scalar fallbacks (PC / NONMATCHING builds).
-void CEVec3LerpPS(void* out, const void* a, const void* b, f32 t) {
-    const f32* av = (const f32*)a;
-    const f32* bv = (const f32*)b;
-    f32* ov = (f32*)out;
-    ov[0] = av[0] + (bv[0] - av[0]) * t;
-    ov[1] = av[1] + (bv[1] - av[1]) * t;
-    ov[2] = av[2] + (bv[2] - av[2]) * t;
+void CEVec3LerpPS(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, f32 t) {
+    out->x = a->x + (b->x - a->x) * t;
+    out->y = a->y + (b->y - a->y) * t;
+    out->z = a->z + (b->z - a->z) * t;
 }
 
-void CEVec4LerpPS(void* out, const void* a, const void* b, f32 t) {
-    const f32* av = (const f32*)a;
-    const f32* bv = (const f32*)b;
-    f32* ov = (f32*)out;
-    ov[0] = av[0] + (bv[0] - av[0]) * t;
-    ov[1] = av[1] + (bv[1] - av[1]) * t;
-    ov[2] = av[2] + (bv[2] - av[2]) * t;
-    ov[3] = av[3] + (bv[3] - av[3]) * t;
+void CEVec4LerpPS(ml::CVec4* out, const ml::CVec4* a, const ml::CVec4* b, f32 t) {
+    out->x = a->x + (b->x - a->x) * t;
+    out->y = a->y + (b->y - a->y) * t;
+    out->z = a->z + (b->z - a->z) * t;
+    out->w = a->w + (b->w - a->w) * t;
 }
 
 #endif

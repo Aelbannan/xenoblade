@@ -24,7 +24,7 @@ struct ScheduleList : IScheduleContainer {
     virtual void sweepAll();
     virtual void sweepMatched(CScn* scene);
     virtual CSchedule* add(ScheduleEntry* entries, u8* p8, u8* pc,
-                          u32 fa, u32 fb, u8* p10);
+                          u32 fa, u32 fb, CScn* scene);
     virtual void drop(CSchedule* item);
     virtual void dropByField14(IEffectAct* act);
     virtual void clearMatchTags(IEffectAct* act);
@@ -176,7 +176,7 @@ void ScheduleList::sweepMatched(CScn* scene) {
 // (which carries the exception-frame sp-save) and the splice onto the sentinel.
 // ---------------------------------------------------------------------------
 CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, u8* pc,
-                             u32 fa, u32 fb, u8* p10) {
+                             u32 fa, u32 fb, CScn* scene) {
     CSchedule* p;
 
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= 0xf0) {
@@ -187,7 +187,7 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, u8* pc,
     if (p == 0) {
         return 0;
     }
-    if (p->Init(entries, p8, pc, fa, fb, p10) == 0) {
+    if (p->Init(entries, p8, pc, fa, fb, scene) == 0) {
         if (p != 0) {
             delete p;
         }
@@ -392,14 +392,14 @@ void SchedList_FindBoth(CScn* scene) {
 }
 
 // SchedList_RouteAddReq: route an add-schedule request to one of the two lists.
-void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
+CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* scene) {
     SLList* list;
     u32 use54 = 0;
     if (gEffectSystem.mFlags.mResBank && p4 == 0) {
         use54 = 1;
     }
     list = use54 ? sAlternateScheduleList : sMainScheduleList;
-    list->add((ScheduleEntry*)p0, (u8*)p1, (u8*)p2, p3, p4, (u8*)p5);
+    return list->add((ScheduleEntry*)p0, (u8*)p1, (u8*)p2, p3, p4, scene);
 }
 
 // ---------------------------------------------------------------------------

@@ -9,52 +9,7 @@
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include <decomp.h>
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
-// The +0x2F3C game-manager sub-object is a CScnEnvLgtCtrlListItem (real
-// owner in libs/monolib/src/scn/CScnEnvLgtCtrl.hpp, which cannot be
-// included here over this TU's conflicting decls). TU-local view under the
-// real owner name with retail arities (CTaskREvtSequence.cpp idiom); this
-// TU dispatches its v24 slot (0x68) with the retail int flag.
-class CScnEnvLgtCtrlListItem {
-public:
-    virtual void v0(int flag);
-    virtual void v1();
-    virtual void v2(void* arg);
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8(void* arg);
-    virtual void v9(void* arg);
-    virtual void v10(void* arg, void* data);
-    virtual void v11(void* arg, u8 byte);
-    virtual int v12(void* vec);
-    virtual int v13(void* vec);
-    virtual void v14(void* data);
-    virtual int v15(float f, void* data, void* arg, u32 count);
-    virtual void v16(void* arg);
-    virtual void v17(void* arg);
-    virtual void v18(void* arg, float f);
-    virtual int v19(void* bits, int flag);
-    virtual int v20(void* base, int flag);
-    virtual void v21();
-    virtual void v22(float f, s32 mode, s32 submode);
-    virtual int v23();
-    virtual void v24(int flag);  // slot 0x68 - retail passes r4
-    virtual void v25(int flag);
-    virtual void v26(void* a, void* b);
-    virtual void v27(void* a, void* b, float f);
-    virtual int v28(void* out, int flag);
-    virtual int v29();
-    virtual int v30();
-    virtual void v31(u32 a, u32 b);
-    virtual void v32(u32 a, u32 b, void* c, void* d);
-    virtual void v33(u32 a, u32 b, void* c);
-    virtual void v34();
-    virtual void v35(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
-    virtual void v36();
-    virtual void v37(int flag);
-};
+#include "libs/monolib/src/scn/IScnEnvCtl.hpp"  // +0x2F3C map env-light controller (CfObjectMap::mEnvLgtCtrl)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -70,7 +25,7 @@ public:
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 
-struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScn::mLgtCtrl)
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (CScn::mLgtCtrl)
 
 extern "C" {
 
@@ -165,7 +120,7 @@ int CREvtModelMap::reset()
         mEmoteModel = nullptr;
     }
     if (mLoadedModelData) {
-        scnLgtRemoveLgtItem(gmScene->mLgtCtrl, mLoadedModelData);
+        gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
         mLoadedModelData = nullptr;
     }
     void* p1 = mFileData1;
@@ -419,11 +374,11 @@ void CREvtModelMap::onEvent(u32 visible)
                 CTaskLOD::acquireLODResource(mFileData2, 1);
             }
             if (mFileData3) {
-                mLoadedModelData = scnLgtCreateEnvController(gmScene->mLgtCtrl, mFileData3, 7);
+                mLoadedModelData = gmScene->mLgtCtrl->scnLgtCreateEnvController(mFileData3, 7);
                 if (cf::CfGameManager::getGameSubManager() &&
-                    *(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C)) {
-                    CScnEnvLgtCtrlListItem* fx = (CScnEnvLgtCtrlListItem*)(*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C));
-                    fx->v24(0);
+                    cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
+                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                    fx->scnLgtSetFlag31(0);
                 }
             }
             sVisibleModel = this;
@@ -433,12 +388,12 @@ void CREvtModelMap::onEvent(u32 visible)
                 sVisibleModel = 0;
             }
             if (mLoadedModelData) {
-                scnLgtRemoveLgtItem(gmScene->mLgtCtrl, mLoadedModelData);
+                gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
                 mLoadedModelData = 0;
                 if (cf::CfGameManager::getGameSubManager() &&
-                    *(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C)) {
-                    CScnEnvLgtCtrlListItem* fx = (CScnEnvLgtCtrlListItem*)(*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C));
-                    fx->v24(1);
+                    cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl) {
+                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                    fx->scnLgtSetFlag31(1);
                 }
             }
         }

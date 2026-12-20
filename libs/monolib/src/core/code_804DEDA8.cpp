@@ -13,6 +13,7 @@
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
+#include "monolib/effect/code_804DB938.hpp"  // CEVec3LerpPS / CEVec4LerpPS
 
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
@@ -129,7 +130,7 @@ struct CResEntry {
     u8 : 7;
     u8 mCount;                       // 0x02 number of {value,key} entries
     u8 mTableCount;                  // 0x03 number of model ResFiles
-    u32 mKey;                        // 0x04 resource data (also the lookup key)
+    SchedResData* mKey;              // 0x04 resource data (also the lookup key)
     CResLookupEntry* mEntries;       // 0x08 {value,key} entries, 8-byte stride
     nw4r::g3d::ResFileData** mTable; // 0x0C index -> model ResFile
     ResTable* mResTable;             // 0x10 res-table chunk
@@ -326,7 +327,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit);
 
 // True when a live entry in the `n`-entry table `p` already holds `key`
 // (retail inlines this scan as a bool-returning helper: li 1 / li 0 + test).
-static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, u32 key) {
+static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, void* key) {
     for (s32 i = 0; i < n; i++, p++) {
         if (p->mKey != 0 && key == p->mKey) {
             return true;
@@ -338,7 +339,7 @@ static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, u32 key) {
 // Find the schedule-resource entry whose key matches `key`; if no live
 // entry matches and the pool still has capacity, claim the first free
 // (key == 0) entry instead. Returns 1 when an entry was claimed/found.
-s32 SchedRes_FindOrClaim(u32 key) {
+s32 SchedRes_FindOrClaim(void* key) {
     CResEntry* p = spSchedResTable;
     s32 n = sSchedResCount;
     if (SchedRes_IsLoaded(p, n, key)) {
@@ -376,7 +377,7 @@ static inline void SchedRes_FreeEntry(CResEntry* entry) {
     }
     if (gEffectSystem.mFlags.mNoScene) {
         if (entry->mKey != 0) {
-            mtl::MemManager::deallocate((void*)entry->mKey);
+            mtl::MemManager::deallocate(entry->mKey);
             entry->mKey = 0;
         }
     } else {
@@ -453,7 +454,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) 
             break;
         }
     }
-    entry->mKey = (u32)res;
+    entry->mKey = res;
     entry->mField00 = 0;
     entry->mHeapFlag = flagBit;
     if (entry->mCount == 0 && entry->mResTable == NULL && entry->mTableCount == 0) {
@@ -472,7 +473,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) 
 // - key == 0: sweep every live entry whose bit-6 flag matches, running the
 //   dtor + counter drop on each, then return 1.
 // Returns 0 only when the keyed scan found nothing.
-s32 SchedRes_ReleaseEntries(u32 key) {
+s32 SchedRes_ReleaseEntries(void* key) {
     // bool-normalize via the neg/or/srwi idiom (MWCC_CASES: (u32)(-x|x)>>31,
     // neg operand FIRST, (u32) cast -> logical srwi).
     s32 flagBit = gEffectSystem.mFlags.mResBank;
@@ -520,7 +521,7 @@ extern "C" void __dt__804DF068(CResEntry* entry) {
 // Look up a schedule-resource entry by key; resolve its value through the
 // entry's lookup table (SchedRes_LookupKeyIndexed) and report the entry/value pointers.
 // Returns 1 on a match, 0 otherwise.
-s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 key, u32 index) {
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, void* key, u32 index) {
     s32 i = 0;
     while (i < sSchedResCount) {
         CResEntry* entry = &spSchedResTable[i];
@@ -973,10 +974,6 @@ u8* SchedNode_AllocPool(u32 size, s32 count) {
     return (u8*)spEffectNodeWork + sz;
 }
 
-// Effect-node activator (monolib/src/effect/code_804CC2B8.cpp,
-// retail symbol EffFxInitSceneFromSrc).
-extern "C" void EffFxInitSceneFromSrc(EffectScene* node, const EffSrc3* src);
-
 // Allocate a free effect node from the pool ring: starting past the most
 // recently released handle, claim the first slot whose mark is negative
 // (free), re-initialize it, stamp it with its index and advance the handle
@@ -1093,6 +1090,14 @@ struct CEntryVec10 {
     ml::CVec3 mVec;  // 0x04 lerped triple
 };
 
+// 0x14-stride spline element seen as its vec3 at +0x04 (UpdateSpline14's
+// vector-advance lerp; the trailing +0x10 scalar is CEntryElem::mField10).
+struct CEntryVec14 {
+    u8 _00[4];       // 0x00
+    ml::CVec3 mVec;  // 0x04 lerped triple
+    f32 mField10;    // 0x10
+};
+
 // Entry-blob interpreter (retail symbol ResolveElem): resolves the element
 // for an anim item by walking the blob with SchedEntry_PickRandom. Guards on the
 // item flag byte (bit 7 armed, bit 3 clear). Once the item's frame reaches an
@@ -1177,7 +1182,6 @@ CEntryElem* CSchedAnimItem::ResolveElem(u8* entries,
 
 // Paired-single vector lerp kernel (monolib/src/effect/code_804DB938.cpp,
 // retail symbol CEVec3LerpPS): out = a + (b - a) * t for three f32s.
-extern "C" void CEVec3LerpPS(void* out, const void* a, const void* b, f32 t);
 
 // Frame-span rate helper: reads the u16 frame values at entries[index*span],
 // converts them to float (via the 0x43300000 magic-double bit pattern so the
@@ -1508,8 +1512,8 @@ void CSchedAnimSpline::UpdateSpline14(u8* entries, f32 f1,
             if (rate < 0.0f) {
                 return;
             }
-            CEVec3LerpPS(&mPos, (u8*)ret + 4,
-                          (u8*)(ret + (u8)(mField06 - mField05)) + 4, rate);
+            CEVec3LerpPS(&mPos, &((CEntryVec14*)ret)->mVec,
+                          &((CEntryVec14*)ret + (u8)(mField06 - mField05))->mVec, rate);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos,
                                 (nw4r::math::VEC3*)&mPos,
                                 (nw4r::math::VEC3*)&mDev);
@@ -1739,7 +1743,6 @@ void CSchedAnimQuad::InitQuad14(u8* base) {
 
 // 4-float paired lerp kernel (monolib/src/effect/code_804DB938.cpp,
 // retail symbol CEVec4LerpPS): out = a + (b - a) * t for four f32s.
-extern "C" void CEVec4LerpPS(void* out, const void* a, const void* b, f32 t);
 
 // Advance the item's 4-float scale channel (+0x0C..+0x18): lerp the selected
 // element's +4 vector toward the (frame span & 0xFF)-th element (0x14 stride)

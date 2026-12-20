@@ -19,8 +19,6 @@ extern "C" {
 void attachOwner(void* self, void* owner);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
-extern u32 gEffectSystem[];
-extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
 
 // TU-local view of CREvtEffect.hpp's CEffectInst (only fields touched here).
 // Copied verbatim for layout; CREvtEffect.hpp itself is not includable here

@@ -658,11 +658,9 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
     ((CScnItemModel*)this)->CScnItemModel::vfuncB4(enable);
 }
 
-// Called through the vtable with r4/r5 live: the retail tail-branch passes
-// them straight to the mouth helpers, so use a one-argument function-pointer
-// view of the canonical C-linkage declarations in CMdlMouth.hpp.
-void CScnItemModelNw4r::vfunc58() { ((void(*)(void*))MdlMouthSetMode)(&this->field_0x1700); }
-void CScnItemModelNw4r::vfunc5C() { ((void(*)(void*))MdlMouthSetValue)(&this->field_0x1700); }
+// Mouth relays: forward the arguments to the +0x1700 CMdlMouth helpers.
+void CScnItemModelNw4r::vfunc58(int mode, int arg3) { MdlMouthSetMode(&this->field_0x1700, mode, arg3); }
+void CScnItemModelNw4r::vfunc5C(f32 val) { MdlMouthSetValue(&this->field_0x1700, val); }
 
 u32 CScnItemModelNw4r::vfunc60() { return (u32)this->field_0x1700.field_0x08; }
 
@@ -990,15 +988,13 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
 
 // scnImN4LinkGrpA: after linking `other` into this model's reference list
 // (simLinkSlot7B4), append other's scene object to the +0x1474 ScnGroup
-// (Insert at mNumScnObj), then forward to scnImN4NotifyMat. The forward call
-// goes through a cast pointer so the empty stub is not auto-inlined away.
+// (Insert at mNumScnObj), then forward to scnImN4NotifyMat.
 int CScnItemModelNw4r::vfuncAC(CScnItemModel* node) {
     CScnItemModelNw4r* other = static_cast<CScnItemModelNw4r*>(node);
     if (CScnItemModel::vfuncAC(node)) {
         nw4r::g3d::ScnGroup* group = this->field_0x1474;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
-        ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
-            this, 0, other);
+        scnImN4NotifyMat(this, 0, other);
         return r;
     }
     return 0;
@@ -1049,26 +1045,24 @@ void CScnItemModelNw4r::vfuncD4(CScnItemModel* parent) {
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)this;
     // Exact-fit leaves the table NULL but still raises the pool flag; the
     // counter is re-read inside the carve (retail reloads it).
-    void* p;
     u32 freeBytes = 0xC00u - pool->used;
-    if (size >= freeBytes)
-        goto alloc_path;
-    if (size < freeBytes)
-        goto carve_path;
-    p = NULL;
-    goto store_path;
-carve_path : {
-    u32 used = pool->used;
-    p = pool->data + used;
-    pool->used = used + size;
-}
-store_path:
-    this->field_0x1494 = p;
-    this->field_85C |= 4;
-    return;
-alloc_path:
-    this->field_0x1494 = mtl::MemManager::allocate_head(
-        this->mParent->getGroupHandle(), size, 4);
+    if (size < freeBytes) {
+        // Carve from the static pool; the inner re-test keeps retail's
+        // unreachable NULL arm.
+        void* p;
+        if (size >= freeBytes) {
+            p = NULL;
+        } else {
+            u32 used = pool->used;
+            p = pool->data + used;
+            pool->used = used + size;
+        }
+        this->field_0x1494 = p;
+        this->field_85C |= 4;
+    } else {
+        this->field_0x1494 = mtl::MemManager::allocate_head(
+            this->mParent->getGroupHandle(), size, 4);
+    }
 }
 
 // scnImN4LinkGrpB: link `other` into this model's reference list
@@ -1082,8 +1076,7 @@ int CScnItemModelNw4r::vfuncB0(CScnItemModel* node) {
     if (CScnItemModel::vfuncB0(node) != 0) {
         nw4r::g3d::ScnGroup* group = this->field_0x1478;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
-        ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
-            this, 0, other);
+        scnImN4NotifyMat(this, 0, other);
         return r;
     }
     return 0;
@@ -1097,39 +1090,34 @@ void CScnItemModelNw4r::vfuncD8(CScnItemModel* node) {
     CScnItemModel::vfuncD8(node);
     u32 size = nw4r::g3d::ResMdl(this->field_0x146C).GetResNodeNumEntries() * 8;
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)this;
-    void* p;
     u32 freeBytes = 0xC00u - pool->used;
-    if (size >= freeBytes)
-        goto alloc_path;
-    if (size < freeBytes)
-        goto carve_path;
-    p = NULL;
-    goto store_path;
-carve_path : {
-    u32 used = pool->used;
-    p = pool->data + used;
-    pool->used = used + size;
-}
-store_path:
-    this->field_0x1498 = p;
-    this->field_85C |= 8;
-    return;
-alloc_path:
-    this->field_0x1498 = mtl::MemManager::allocate_head(
-        this->mParent->getGroupHandle(), size, 4);
+    if (size < freeBytes) {
+        // Carve from the static pool; the inner re-test keeps retail's
+        // unreachable NULL arm.
+        void* p;
+        if (size >= freeBytes) {
+            p = NULL;
+        } else {
+            u32 used = pool->used;
+            p = pool->data + used;
+            pool->used = used + size;
+        }
+        this->field_0x1498 = p;
+        this->field_85C |= 8;
+    } else {
+        this->field_0x1498 = mtl::MemManager::allocate_head(
+            this->mParent->getGroupHandle(), size, 4);
+    }
 }
 
 // scnImN4UnlinkChain: unlink the +0x7C4 chain model. Notify the material chain
 // (scnImN4NotifyMat), drop the chain model's scene object from the +0x1478
 // group, release the chain model (Scn_ReleaseItem), clear the link, free the
 // +0x1498 node table unless the +0x85C bit-3 pool flag is set, and clear the
-// +0x7A4 bit-0x80 visibility flag. The scnImN4NotifyMat call goes through a cast
-// pointer (C-linkage forward decl above) so the reloc keeps the unmangled
-// name, matching the other call sites.
+// +0x7A4 bit-0x80 visibility flag.
 void CScnItemModelNw4r::vfuncB8() {
     if (this->field_0x7C4 != 0) {
-        ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
-            this, 1, (CScnItemModelNw4r*)this->field_0x7C4);
+        scnImN4NotifyMat(this, 1, (CScnItemModelNw4r*)this->field_0x7C4);
         this->field_0x1478->Remove(
             ((CScnItemModelNw4r*)this->field_0x7C4)->field_0x147C);
         Scn_ReleaseItem(this->field_0x7C4);
@@ -1184,9 +1172,7 @@ void CScnItemModelNw4r::vfuncCC() {
     // Retail re-reads each slot from memory for every step of the unlink.
     for (u16 i = 0; i < 4; i++) {
         if (this->slots7B4[i] != 0) {
-            ((void (*)(CScnItemModelNw4r*, u32,
-                       CScnItemModelNw4r*))scnImN4NotifyMat)(this, 1,
-                                                          static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
+            scnImN4NotifyMat(this, 1, static_cast<CScnItemModelNw4r*>(this->slots7B4[i]));
             this->field_0x1474->Remove(static_cast<CScnItemModelNw4r*>(this->slots7B4[i])->field_0x147C);
             Scn_ReleaseItem((CScnItem*)this->slots7B4[i]);
             this->slots7B4[i] = 0;

@@ -29,7 +29,7 @@ public:
     ml::CCol4 mColor; // 0xc  current fog colour (FogManCopyFogWords)
     f32 field_0x1c;   // 0x1c
     f32 field_0x20;   // 0x20
-    u32 field_0x24;   // 0x24
+    u32 mActiveFog;   // 0x24 env fog selection (CScnEnvLgtCtrl); trails fade on change
     u8 field_0x28;    // 0x28
     u32 field_0x2c;   // 0x2c
     f32 field_0x30;   // 0x30

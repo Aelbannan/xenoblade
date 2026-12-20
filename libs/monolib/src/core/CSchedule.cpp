@@ -53,7 +53,7 @@ CSchedule::~CSchedule() {
 // Full initialization: sets up all fields and resolves schedule entries.
 // Parameters: p4=entries, p5=field_0x08, p6=field_0x0c,
 //             flags_a=packed flags from r7, flags_b=packed flags from r8, p9=field_0x10
-int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, u8* field_0x10_ptr) {
+int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_ptr, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
     float zero;
     float one;
     u32 zero32;
@@ -74,7 +74,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     flags.b9 = flags_b;
     this->field_0x00 = flags;
     this->field_0x0c = field_0x0c_ptr;
-    this->field_0x10 = (CScn*)field_0x10_ptr;
+    this->field_0x10 = scene;
     this->field_0x14 = NULL;
     this->field_0x18 = NULL;
 

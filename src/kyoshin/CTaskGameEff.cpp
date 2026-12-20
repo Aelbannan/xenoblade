@@ -7,7 +7,6 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/cf/CfRes.hpp"  // gEffectSystem
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -162,9 +161,9 @@ void CTaskGameEff::Init() {
     spGameEffTask = this;
 
     mMemAlloc = (u32)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
-                                                     (u32)EffSys_GetConstBase(), 0x20);
-    EffSys_Startup(gEffectSystem, (void*)mMemAlloc, EffSys_GetConstBase());
-    EffSys_InitScene(gEffectSystem, mScene, 1);
+                                                     EffSys_GetConstBase(), 0x20);
+    EffSys_Startup(&gEffectSystem, mMemAlloc, EffSys_GetConstBase());
+    EffSys_InitScene(&gEffectSystem, mScene, 1);
 
     // Register render callbacks. Retail re-evaluates the null-guard at each
     // call site via the two-statement guard idiom.
@@ -218,7 +217,7 @@ void CTaskGameEff::Term() {
     mScene->removeRenderPair(cb54, 8);
 
     mScene->removeRenderCB(&field_0x70);
-    EffSys_Teardown(&gEffectSystem[0]);
+    EffSys_Teardown(&gEffectSystem);
 
     if (mMemAlloc != 0) {
         mtl::MemManager::deallocate((void*)mMemAlloc);
@@ -233,9 +232,9 @@ void CTaskGameEff::Term() {
 // freezes the effect clock at 0; otherwise it advances by field_0x6C.
 void CTaskGameEff::Move() {
     if (field_0x68 & 0x2) {
-        EffSys_DriveRandom(gEffectSystem, 0.0f);
+        EffSys_DriveRandom(&gEffectSystem, 0.0f);
     } else {
-        EffSys_DriveRandom(gEffectSystem, field_0x6C);
+        EffSys_DriveRandom(&gEffectSystem, field_0x6C);
     }
 }
 
@@ -246,7 +245,7 @@ void setEffectEnabled(u32 enable) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     f32 time = (enable != 0) ? 0.0f : gTask->field_0x6C;
-    EffSys_DriveRandom(gEffectSystem, time);
+    EffSys_DriveRandom(&gEffectSystem, time);
     gTask = spGameEffTask;
     if (enable != 0) {
         gTask->field_0x68 |= 0x2;
@@ -256,29 +255,22 @@ void setEffectEnabled(u32 enable) {
 }
 
 __declspec(noinline) void CTaskGameEff::cbRenderBefore() {
-    EffSys_StepSchedules(gEffectSystem);
+    EffSys_StepSchedules(&gEffectSystem);
 }
 
-// runEffectPassA: flush GX state, fold this->mActive into bit 11 (0x800) of the
-// effect-singleton flag word at gEffectSystem, run the per-frame effect
+// runEffectPassA: flush GX state, fold this->mActive into the effect
+// singleton's mActive flag (0x800), run the per-frame effect
 // update pass, then flush GX state again.
 #pragma optimize_for_size on
-__declspec(noinline) void runEffectPassA(CTaskGameEff* task, void* param) {
+__declspec(noinline) void runEffectPassA(CTaskGameEff* task, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    // Bitfield assign folds to the retail lhz/rlwimi/sth insert of mActive
-    // into bit 11 (0x800) of the singleton flag halfword.
-    struct EffFlagBits {
-        u16 unkHi : 4;
-        u16 activeBit : 1;
-        u16 unkLo : 11;
-    };
-    ((EffFlagBits*)&gEffectSystem[0])->activeBit = task->mActive;
-    func_804CBB84(&gEffectSystem[0], param);
-    EffRender_PassFirst(&gEffectSystem[0]);
-    EffRender_PassFilteredA(&gEffectSystem[0]);
-    EffRender_PassSecond(&gEffectSystem[0]);
-    EffSys_ResetAlpha(&gEffectSystem[0]);
+    gEffectSystem.mFlags.mActive = task->mActive;
+    EffSys_PrepareFrame(&gEffectSystem, scene);
+    EffRender_PassFirst(&gEffectSystem);
+    EffRender_PassFilteredA(&gEffectSystem);
+    EffRender_PassSecond(&gEffectSystem);
+    EffSys_ResetAlpha(&gEffectSystem);
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
@@ -335,18 +327,18 @@ void* bindIndexedEffect(int index, void* manager) {
 #pragma optimize_for_size off
 
 // Renders/updates effect resources via the global effect singleton at gEffectSystem.
-// First parameter (this) is unused; second parameter is forwarded to func_804CBB84.
+// First parameter (this) is unused; second parameter is forwarded to EffSys_PrepareFrame.
 // The cache/ViewRoot pair flushes GX state before and after the effect calls.
 // NOTE: runEffectPassB and registerEffScene share one `optimize_for_size on`
 // region - retail saves r30+r31 via stmw in both.
 #pragma optimize_for_size on
-void runEffectPassB(void*, void* param) {
+void runEffectPassB(void*, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    func_804CBB84(gEffectSystem, param);
-    EffRender_PassFilteredB(gEffectSystem);
-    EffSys_ResetAlpha(gEffectSystem);
-    EffSys_Thunk8688(gEffectSystem);
+    EffSys_PrepareFrame(&gEffectSystem, scene);
+    EffRender_PassFilteredB(&gEffectSystem);
+    EffSys_ResetAlpha(&gEffectSystem);
+    EffSys_Thunk8688(&gEffectSystem);
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
@@ -425,8 +417,8 @@ void fwdEffDtor54(void* cb54, int flags) {
     __dt__12CTaskGameEffFv((char*)cb54 - 0x54, flags);
 }
 
-void fwdEffFrameCb58(CTaskGameEff* cb58, void* param) {
-    runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(cb58) - 0x58), param);
+void fwdEffFrameCb58(CTaskGameEff* cb58, CScn* scene) {
+    runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(cb58) - 0x58), scene);
 }
 
 void fwdEffDtor58(void* cb58, int flags) {

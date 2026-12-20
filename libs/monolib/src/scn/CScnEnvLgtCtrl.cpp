@@ -50,7 +50,7 @@ static inline u32 f32tou32b(f32 f) { return *(u32*)&f; }
 void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
                               const CScnEnvLgtCtrlLgtSrc* src, u32 base);
 
-CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, void* arg) {
+CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
     CScnEnvLgtCtrl* s = this;
     s->field_0x04 = 0;
     s->field_0x08 = 0;
@@ -75,7 +75,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, void* arg) {
     s->lgt2.field_0xBC = -1;
     s->mColor90 = ml::CCol3::black;
     s->mColor9C = ml::CCol3::black;
-    s->field_0xAC = (s32)arg;
+    s->field_0xAC = lightCap;
     s->field_0x04 = 0;
     if (data[3] & 1) {
         s->field_0x04 = 0x10000100;
@@ -2154,11 +2154,10 @@ void CScnEnvLgtCtrl::scnLgtRankGateLights(CScnEnvLgtCtrlLgtGate* gate) {
 // reg_swap remain in the 8-instruction prologue window (schedule artifact).
 // -inline noauto keeps the retail out-of-line `bl scnLgtFactoryCreate` from
 // scnLgtCreateEnvController (the factory body would otherwise be inlined there).
-// extern "C" keeps the flat retail name on the call-site reloc.
-CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, void* arg) {
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, s32 lightCap) {
     CScnEnvLgtCtrl* obj;
     if (data[0] == 0x5354474C) {   // 'STGL'
-        obj = new ((mtl::ALLOC_HANDLE)handle) CScnEnvLgtCtrl(data, arg);
+        obj = new ((mtl::ALLOC_HANDLE)handle) CScnEnvLgtCtrl(data, lightCap);
     } else {
         obj = 0;
     }

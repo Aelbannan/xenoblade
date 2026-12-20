@@ -339,7 +339,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
     // Create the direction-arrow effect once per engagement.
     if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
-        CSchedule* effect = (CSchedule*)EffRoot_AddSchedReq(gEffectSystem,
+        CSchedule* effect = EffRoot_AddSchedReq(&gEffectSystem,
                                      CfRes_findEntryById(CfRes_getInstPtr224(), 0x70100000),
                                      gmScene, 0xa5, 0, 0);
         mArrowEffect = effect;

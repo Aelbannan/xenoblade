@@ -14,20 +14,12 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/scn/CScn.hpp"  // CScn::mLgtCtrl (env-controller list owner)
-// CScnEnvLgtCtrlListItem is the real owner of the +0x2F3C map-effect object
-// (v24 at slot 0x68 takes the retail int flag; cf. CfObjectMap.cpp).
-#include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
-
-// Local view of getGameSubManager() past +0x2F3C (map-effect list item).
-struct GameSubMapFxView {
-    u8 pad_00[0x2F3C];
-    CScnEnvLgtCtrlListItem* mapFx; // 0x2F3C
-};
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // CScn::mLgtCtrl owner
+#include "libs/monolib/src/scn/IScnEnvCtl.hpp"             // env-light controller interface
 
 
 
-// Resource globals / imports (C ABI from external TUs). scnLgtCreateEnvController /
-// scnLgtRemoveLgtItem are declared in CfObjectMap.hpp (owner = CScn::mLgtCtrl).
+// Resource globals / imports (C ABI from external TUs).
 extern "C" u32   REvtCam_IsTaskListEmpty(void);
 
 // ============================================================================
@@ -49,11 +41,11 @@ cf::CREvtLight::~CREvtLight() {
     // actions to the retail exception table.)
     if (field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        scnLgtRemoveLgtItem(mgr, field_20);
+        mgr->scnLgtRemoveLgtItem(field_20);
         field_20 = nullptr;
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
-            if (reinterpret_cast<GameSubMapFxView*>(cf::CfGameManager::getGameSubManager())->mapFx != nullptr) {
-                reinterpret_cast<GameSubMapFxView*>(cf::CfGameManager::getGameSubManager())->mapFx->v24(1);
+            if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
+                cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl->scnLgtSetFlag31(1);
             }
         }
     }
@@ -69,15 +61,13 @@ extern "C" void CREvtLight_SetResource(CREvtLight* light, const char* resourceNa
     // Release old resource
     if (light->field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        scnLgtRemoveLgtItem(mgr, light->field_20);
+        mgr->scnLgtRemoveLgtItem(light->field_20);
         light->field_20 = nullptr;
 
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
-                if (reinterpret_cast<GameSubMapFxView*>(
-                        cf::CfGameManager::getGameSubManager())->mapFx != nullptr) {
-                    CScnEnvLgtCtrlListItem* fx = reinterpret_cast<GameSubMapFxView*>(
-                        cf::CfGameManager::getGameSubManager())->mapFx;
-                    fx->v24(1);
+                if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
+                    IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                    fx->scnLgtSetFlag31(1);
                 }
             }
     }
@@ -85,14 +75,12 @@ extern "C" void CREvtLight_SetResource(CREvtLight* light, const char* resourceNa
     // Load new resource
     if (resourceName != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        light->field_20 = scnLgtCreateEnvController(mgr, resourceName, 7);
+        light->field_20 = mgr->scnLgtCreateEnvController(resourceName, 7);
 
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
-            if (reinterpret_cast<GameSubMapFxView*>(
-                    cf::CfGameManager::getGameSubManager())->mapFx != nullptr) {
-                CScnEnvLgtCtrlListItem* fx = reinterpret_cast<GameSubMapFxView*>(
-                    cf::CfGameManager::getGameSubManager())->mapFx;
-                fx->v24(REvtCam_IsTaskListEmpty());
+            if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
+                IScnEnvCtl* fx = cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl;
+                fx->scnLgtSetFlag31(REvtCam_IsTaskListEmpty());
             }
         }
     }

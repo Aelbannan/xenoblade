@@ -95,8 +95,8 @@ public:
     virtual float vfunc4C();             // 0x4C rate 0x858
     virtual void vfunc50(u32 a);         // 0x50 no-op default
     virtual int vfunc54() { return 0; }  // 0x54
-    virtual void vfunc58() = 0;
-    virtual void vfunc5C() = 0;
+    virtual void vfunc58(int mode, int arg3) = 0;
+    virtual void vfunc5C(f32 val) = 0;
     virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
     virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
     virtual int vfunc68() = 0;           // 0x68 Nw4r: eye-anim state (CMdlAnmEye value2C)

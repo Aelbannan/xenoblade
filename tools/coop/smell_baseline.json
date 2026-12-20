@@ -105,7 +105,6 @@
    "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/include/monolib/coli/code_804A6C60.hpp": {
-   "extern_c_nonlbl_decl": 4,
    "self_params": 7
   },
   "libs/monolib/include/monolib/coli/code_804B2FF0.hpp": {},
@@ -179,7 +178,9 @@
    "self_params": 1,
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {},
+  "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
+   "void_ptr": 3
+  },
   "libs/monolib/include/monolib/core/code_804E36DC.hpp": {
    "extern_c_nonlbl_decl": 2,
    "void_ptr": 2
@@ -248,19 +249,22 @@
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {
    "void_ptr": 10
   },
-  "libs/monolib/include/monolib/effect/EffectRoot.hpp": {},
+  "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
+   "void_ptr": 3
+  },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {
    "void_ptr": 5
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
-   "extern_c_nonlbl_decl": 11,
+   "extern_c_nonlbl_decl": 10,
    "self_params": 3,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {
    "void_ptr": 1
   },
+  "libs/monolib/include/monolib/effect/code_804DB938.hpp": {},
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLib.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
@@ -572,9 +576,8 @@
   "libs/monolib/src/coli/code_804A7878.cpp": {
    "c_style_prim_ptr_cast": 27,
    "c_style_ptr_cast": 113,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 5,
-   "goto_count": 2,
    "ptr_to_int_cast": 2,
    "reg_local": 13,
    "self_params": 19
@@ -669,7 +672,7 @@
   },
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 8,
+   "c_style_ptr_cast": 7,
    "extern_c_nonlbl_def": 1,
    "memset_this": 1,
    "ptr_arith": 1,
@@ -723,22 +726,22 @@
    "void_ptr": 2
   },
   "libs/monolib/src/core/ScheduleList.cpp": {
-   "c_style_prim_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 5,
    "extern_c_nonlbl_def": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 77,
-   "c_style_ptr_cast": 51,
-   "extern_c_nonlbl_decl": 6,
+   "c_style_prim_ptr_cast": 75,
+   "c_style_ptr_cast": 53,
+   "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 5,
-   "ptr_arith": 3,
-   "ptr_to_int_cast": 1,
+   "pseudo_member": 2,
+   "ptr_arith": 1,
    "reinterpret_cast": 1,
    "self_params": 1,
-   "void_ptr": 8
+   "void_ptr": 10
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -841,7 +844,7 @@
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 5,
-   "goto_count": 20,
+   "goto_count": 4,
    "ptr_arith": 4,
    "ptr_pun_deref": 28,
    "reg_local": 4,
@@ -861,7 +864,7 @@
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},
   "libs/monolib/src/effect/code_804C8684.cpp": {
@@ -870,9 +873,9 @@
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 12,
-   "extern_c_nonlbl_decl": 14,
-   "extern_c_nonlbl_def": 14,
+   "c_style_ptr_cast": 11,
+   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "ptr_to_int_cast": 3,
    "reg_local": 2,
@@ -881,13 +884,13 @@
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 64,
+   "c_style_ptr_cast": 65,
    "extern_c_nonlbl_decl": 6,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 10,
-   "void_ptr": 16
+   "void_ptr": 15
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -990,8 +993,8 @@
    "void_ptr": 3
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
-   "c_style_prim_ptr_cast": 50,
-   "c_style_ptr_cast": 93,
+   "c_style_prim_ptr_cast": 49,
+   "c_style_ptr_cast": 91,
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 6,
    "extern_cpp_decl": 8,
@@ -1085,7 +1088,6 @@
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 4,
    "extern_cpp_decl": 5,
-   "goto_count": 21,
    "ptr_arith": 2,
    "ptr_to_int_cast": 1,
    "reg_local": 54,
@@ -1246,19 +1248,16 @@
    "deref_arith": 3,
    "ptr_arith": 19,
    "ptr_pun_deref": 5,
-   "ptr_to_int_cast": 1,
    "reg_local": 2,
-   "void_ptr": 6
+   "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 52,
-   "extern_c_nonlbl_def": 3,
    "extern_cpp_decl": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 4,
    "reg_local": 2,
-   "self_params": 3,
    "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
@@ -1342,7 +1341,6 @@
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
-   "goto_count": 6,
    "ptr_arith": 5,
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2,
@@ -1402,14 +1400,13 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_prim_ptr_cast": 39,
-   "c_style_ptr_cast": 61,
-   "deref_arith": 4,
+   "c_style_prim_ptr_cast": 31,
+   "c_style_ptr_cast": 40,
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 3,
-   "ptr_arith": 8,
+   "ptr_arith": 4,
    "ptr_to_int_cast": 4,
-   "void_ptr": 23
+   "void_ptr": 18
   },
   "libs/monolib/src/scn/CScn_80496B0C.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -2533,13 +2530,13 @@
    "ptr_to_int_cast": 5,
    "reinterpret_cast": 20,
    "self_params": 9,
-   "void_ptr": 14
+   "void_ptr": 11
   },
   "src/kyoshin/CTaskGameEff.hpp": {
-   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_decl": 3,
    "goto_count": 3,
-   "self_params": 2,
-   "void_ptr": 4
+   "self_params": 1,
+   "void_ptr": 2
   },
   "src/kyoshin/CTaskGameEvt.cpp": {
    "extern_c_nonlbl_decl": 3
@@ -2896,18 +2893,18 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
-   "c_style_prim_ptr_cast": 66,
+   "c_style_prim_ptr_cast": 64,
    "c_style_ptr_cast": 36,
    "deref_arith": 4,
    "goto_count": 2,
    "memset_this": 1,
    "pre_include_define": 1,
-   "ptr_arith": 4,
+   "ptr_arith": 2,
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 25,
    "reg_local": 4,
    "reinterpret_cast": 263,
-   "void_ptr": 21
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {
    "extern_c_nonlbl_decl": 17,
@@ -3003,7 +3000,7 @@
    "c_style_ptr_cast": 13,
    "const_cast": 1,
    "cpp_undef": 7,
-   "extern_c_nonlbl_decl": 38,
+   "extern_c_nonlbl_decl": 37,
    "extern_c_nonlbl_def": 9,
    "extern_cpp_decl": 25,
    "goto_count": 9,
@@ -3011,7 +3008,7 @@
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 9,
    "reinterpret_cast": 60,
-   "void_ptr": 68
+   "void_ptr": 66
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
@@ -3215,9 +3212,9 @@
    "void_ptr": 21
   },
   "src/kyoshin/cf/CfRes.hpp": {
-   "extern_c_nonlbl_decl": 16,
+   "extern_c_nonlbl_decl": 15,
    "self_params": 9,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cf/CfResBuffer.hpp": {},
   "src/kyoshin/cf/CfResImpl.hpp": {},
@@ -3458,7 +3455,7 @@
   "src/kyoshin/cf/IResInfo.cpp": {
    "c_style_prim_ptr_cast": 18,
    "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 3,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 5,
    "self_params": 3,
@@ -3689,7 +3686,7 @@
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 11,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectEff.hpp": {
    "void_ptr": 2
@@ -3709,14 +3706,14 @@
    "goto_count": 4,
    "pseudo_member": 1,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 1,
+   "reinterpret_cast": 8,
    "void_ptr": 10
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
-   "extern_c_nonlbl_decl": 10,
+   "extern_c_nonlbl_decl": 7,
    "rn_params": 3,
    "self_params": 3,
-   "void_ptr": 12
+   "void_ptr": 10
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -3970,17 +3967,16 @@
    "void_ptr": 16
   },
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
-   "c_style_ptr_cast": 6,
+   "c_style_ptr_cast": 5,
    "goto_count": 7,
    "ptr_pun_deref": 6,
    "reg_local": 2,
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "rn_params": 1,
-   "self_params": 2,
-   "void_ptr": 4
+   "extern_c_nonlbl_decl": 2,
+   "self_params": 1,
+   "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -4322,13 +4318,12 @@
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 9,
-   "extern_cpp_decl": 1,
+   "extern_c_nonlbl_decl": 7,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 2,
    "reg_local": 4,
    "reinterpret_cast": 32,
-   "void_ptr": 16
+   "void_ptr": 13
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "extern_c_nonlbl_decl": 3,
@@ -4741,11 +4736,10 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
-   "extern_c_nonlbl_decl": 13,
+   "extern_c_nonlbl_decl": 10,
    "hand_libc_extern": 1,
-   "rn_params": 1,
-   "self_params": 2,
-   "void_ptr": 5
+   "self_params": 1,
+   "void_ptr": 3
   },
   "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {
    "void_ptr": 4
@@ -4888,20 +4882,16 @@
    "void_ptr": 7
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {
-   "extern_c_nonlbl_decl": 7,
-   "rn_params": 1,
-   "self_params": 1,
-   "void_ptr": 21
+   "extern_c_nonlbl_decl": 4,
+   "void_ptr": 18
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 1,
-   "reinterpret_cast": 10
+   "reinterpret_cast": 4
   },
-  "src/kyoshin/realtimeevt/CREvtLight.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/realtimeevt/CREvtLight.hpp": {},
   "src/kyoshin/realtimeevt/CREvtMem.cpp": {
    "c_style_prim_ptr_cast": 4,
    "ptr_to_int_cast": 2
@@ -4925,16 +4915,15 @@
    "void_ptr": 8
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 19,
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 17,
    "extern_c_nonlbl_decl": 4,
    "goto_count": 2,
-   "ptr_arith": 4,
    "reinterpret_cast": 6,
-   "void_ptr": 23
+   "void_ptr": 4
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "extern_c_nonlbl_decl": 5,
@@ -6878,6 +6867,62 @@
    "to": 4,
    "date": "2026-12-21",
    "reason": "W4R2: loaded file buffer member, retail-faithful floor"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/EffectRoot.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: EffSched_LookupA/B / EffRoot_AddSchedReq take the opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
+  },
+  {
+   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 51,
+   "to": 53,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: key casts at the two SchedRes callers inside the TU after the u32->void* key retype"
+  },
+  {
+   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "metric": "pseudo_member",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: SchedRes_FindOrClaim/ReleaseEntries take an opaque resource key, not an instance (land-gate allowance)"
+  },
+  {
+   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "metric": "void_ptr",
+   "from": 8,
+   "to": 10,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
+  },
+  {
+   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 64,
+   "to": 65,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: EffectRoot typing moves one cast to a still-untyped view caller"
+  },
+  {
+   "tu": "src/kyoshin/cf/object/CfObjectMap.cpp",
+   "metric": "reinterpret_cast",
+   "from": 1,
+   "to": 8,
+   "date": "2026-12-21",
+   "reason": "W4MONO2: untyped env-controller vtable calls (fx->v33) became typed IScnEnvCtl members, whose CScnEnvLgtCtrlLgtVec3 param view now shows at the call; typing that param as the real vector type is queued for mono round 3"
   }
  ]
 }

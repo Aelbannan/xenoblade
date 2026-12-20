@@ -453,7 +453,7 @@ CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* sp
 // +0x68 and normalise it to unit length, storing the original length at
 // +0x308. The +0x40 sub-object offset is 10; the +0x3c partner slot points
 // at the caller's index or the embedded proc itself. Returns self.
-extern "C" CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a,
+CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a,
                                          const VEC3* v, CColiProc* proc) {
     __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
     const u32* sa = (const u32*)a;
@@ -2513,11 +2513,9 @@ int CColiObject::SweepBoxContact(const VEC3* extents, const Mtx m1, const Mtx m2
         op++;
         rp++;
     }
-    if (c1 == 3) goto fail;
-    if (c2 == 3) goto contact;
-fail:
-    return 0;
-contact:
+    if (c1 == 3 || c2 != 3) {
+        return 0;
+    }
     {
         Vec tmp;
         PSMTXMultVec(m1, (const Vec*)&res, &tmp);

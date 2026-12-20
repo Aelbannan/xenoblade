@@ -5,6 +5,8 @@
 #include "libs/monolib/src/scn/CScnVirtualLight.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
+#include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
@@ -492,7 +494,7 @@ void CScnVirtualLight::applyDir4C(const ml::CVec4* src, f32 value) {
     scnVlCopyInt((int*)&it, (int*)&itTmp);
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_4C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
-        if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
+        if (scnVlGetType(*scnVlIterItem(&it)) == 1) {
             copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
             scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
@@ -503,7 +505,7 @@ void CScnVirtualLight::applyDir4C(const ml::CVec4* src, f32 value) {
     copyWord4((u32*)&field_0xAC, (const u32*)&field_0x8C);
 }
 
-s32 scnVlGetType(CScnVirtualLightData* lightData) { return lightData->value2C; }
+s32 scnVlGetType(CVirtualLightObj* light) { return light->mField2C; }
 
 int* scnVlCopyInt(int* dst, int* src){
     *dst = *src;
@@ -535,7 +537,7 @@ void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
     scnVlCopyInt((int*)&it, (int*)&itTmp);
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_6C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
-        if (scnVlGetType((CScnVirtualLightData*)*scnVlIterItem(&it)) == 1) {
+        if (scnVlGetType(*scnVlIterItem(&it)) == 1) {
             copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
             scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
@@ -556,7 +558,7 @@ void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
 void CScnVirtualLight::pushFrame(CLightEnv* env) {
     u32 slotFields[4];   // env mSlotFields (sp+0x68)
     u32 slotCounts[4];   // env mSlotCounts (sp+0x58)
-    u32 slotPtrs[4];     // env mSlotPtrs (sp+0x48)
+    CLight* slotPtrs[4]; // env mSlotPtrs (sp+0x48)
     ml::CVec3 v38;       // sp+0x38 (slot/camera delta)
     u32 v34, v30, v2c, v28;  // reslist walk values (sp+0x34/0x30/0x2c/0x28)
     u32 v24, v20;        // walk 1: copy/end (sp+0x24/0x20)
@@ -605,8 +607,8 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
     if (mSlotCount != 0) {
         u32* p58;
         u32* p68;
-        u32* p48;
-        u32 cam = scnVlGetCamId((CScnCameraMan*)scnVlGetVal68((CScnVirtualLightData*)mScene));
+        CLight** p48;
+        u32 cam = scnVlGetCamId(scnVlGetVal68(mScene));
         slotFields[0] = scnVlGetSlotFld(env, 0);
         slotFields[1] = scnVlGetSlotFld(env, 1);
         slotFields[2] = scnVlGetSlotFld(env, 2);
@@ -624,32 +626,32 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
         int j = 0;
         for (;;) {
             if (mLightSlots[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)mLightSlots[j]) != 0) {
+                if (scnVlTestArmed(mLightSlots[j]) != 0) {
                     p58 = &slotCounts[0];
                     p68 = &slotFields[0];
                     p48 = &slotPtrs[0];
                     for (int i = 0; i < 4; i++) {
                         if ((s32)*p68 < (s32)*p58) {
-                            if (scnVlTestFlags((CScnVirtualLightData*)mLightSlots[j],
+                            if (scnVlTestFlags(mLightSlots[j],
                                               1u << i) != 0) {
                                 noopAnimVec3(&v38);
                                 Vec* camPos =
                                     scnVlGetOff10C((void*)cam);
                                 scnVlVecSub((Vec*)scnVlGetPad04(
-                                                  (CScnVirtualLightData*)mLightSlots[j]),
+                                                  mLightSlots[j]),
                                               (Vec*)&v38, camPos);
                                 f32 dist2 = cfCam_vecLenSq(&v38);
-                                range = scnVlGetRange((CScnVirtualLightData*)mLightSlots[j]);
+                                range = scnVlGetRange(mLightSlots[j]);
                                 if (range * range >= dist2) {
-                                    ((CLight*)(*p48 + *p68 * 64))->copy(
+                                    (*p48)[*p68].copy(
                                         mLightSlots[j]);
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
-                                        ((CLight*)(*p48 + *p68 * 64))->scaleColor(
+                                        (*p48)[*p68].scaleColor(
                                             (range - safeFSqrt(dist2)) /
                                                 (range - scaled));
                                     } else {
-                                        ((CLight*)(*p48 + *p68 * 64))->scaleColor(
+                                        (*p48)[*p68].scaleColor(
                                             1.0f);
                                     }
                                     (*p68)++;
@@ -682,20 +684,20 @@ int scnVlGetCamId(CScnCameraMan* cam) {
     return (int)cam->findItem(cam->mCamId);
 }
 
-u32 scnVlGetVal68(CScnVirtualLightData* lightData) { return lightData->value68; }
+CScnCameraMan* scnVlGetVal68(CScn* scene) { return scene->mCamWork; }
 
-u32 scnVlGetSlotFld(void* env, u32 idx) { return *(u32*)((u8*)env + idx*4 + 0x1160); }
+u32 scnVlGetSlotFld(CLightEnv* env, u32 idx) { return env->mSlotFields[idx]; }
 
-u32 scnVlGetSlotCnt(void* env, u32 idx) { return *(u32*)((u8*)env + idx*4 + 0x1150); }
+u32 scnVlGetSlotCnt(CLightEnv* env, u32 idx) { return env->mSlotCounts[idx]; }
 
-u32 scnVlGetSlotPtr(void* env, u32 idx) { return *(u32*)((u8*)env + idx*4 + 0x1140); }
+CLight* scnVlGetSlotPtr(CLightEnv* env, u32 idx) { return env->mSlotPtrs[idx]; }
 
-s32 scnVlTestArmed(CScnVirtualLightData* lightData) {
-    return testFlagMask(&lightData->value30, 0x10000);
+s32 scnVlTestArmed(CLight* light) {
+    return testFlagMask(&light->unk30, 0x10000);
 }
 
-s32 scnVlTestFlags(CScnVirtualLightData* lightData, u32 flags) {
-    return testFlagMask(&lightData->value30, flags);
+s32 scnVlTestFlags(CLight* light, u32 flags) {
+    return testFlagMask(&light->unk30, flags);
 }
 
 // scnVlVecSub (out = a - b): retail psq_l/ps_sub/psq_st kernel with the
@@ -704,7 +706,7 @@ s32 scnVlTestFlags(CScnVirtualLightData* lightData, u32 flags) {
 // The scalar body below is the PC/NONMATCHING fallback.
 #include "monolib/scn/CScnVirtualLight_ps.inl"
 
-u8* scnVlGetPad04(CScnVirtualLightData* lightData) { return &lightData->_04[0]; }
+ml::CVec3* scnVlGetPad04(CLight* light) { return &light->mPos; }
 
 // Retail: addi r3,r3,0x54; b .+4; addi r3,r3,0xB8; blr. The b .+4 scheduler
 // barrier is the documented unreproducible MWCC artifact (MWCC_CASES sec. 4;
@@ -723,9 +725,9 @@ Vec* scnVlGetOff10C(void* lightData) {
     return func_80493C10((void*)((u8*)lightData + 0x54));
 }
 
-float scnVlGetRange(CScnVirtualLightData* lightData) { return lightData->value3C; }
+float scnVlGetRange(CLight* light) { return light->unk3C; }
 
-void scnVlSetSlotFld(void* env, u32 val, u32 idx) { *(u32*)((u8*)env + idx*4 + 0x1160) = val; }
+void scnVlSetSlotFld(CLightEnv* env, u32 val, u32 idx) { env->mSlotFields[idx] = val; }
 
 // Retail CScnVirtualLight::update: per-frame virtual-light update. Applies the pooled
 // light data (`data`) with the given position/fade inputs, then - when the
@@ -744,12 +746,11 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         getSubField7C(mScene)->scnLgtGatherLights(data, (void*)vec, f1);
     } else {
         scnVlInitVec4(&v18);
-        CScnVirtualLightData* p = (CScnVirtualLightData*)scnVlPtrVal14(
-            (CScnVirtualLightData*)scnVlGetHandle((CScnVirtualLightData*)scnVlGetVal64((CScnVirtualLightData*)mScene)));
-        if (scnVlTestBit0((CScnVirtualLightData*)data) != 0) {
-            exportSlotLights((CLightEnv*)p, data, 3);
+        CLightEnv* p = scnVlPtrVal14(scnVlGetHandle(scnVlGetVal64(mScene)));
+        if (scnVlTestBit0(data) != 0) {
+            exportSlotLights(p, data, 3);
         } else {
-            exportSlotLights((CLightEnv*)p, data, 0);
+            exportSlotLights(p, data, 0);
         }
     }
     if (mSlotCount != 0) {
@@ -762,12 +763,12 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         f32 f31v;
         CLight* base;
         // if/else (not ternary): gives step a two-path merged web like retail.
-        if (scnVlTestBit0((CScnVirtualLightData*)data) != 0) {
+        if (scnVlTestBit0(data) != 0) {
             step = 8;
         } else {
             step = 1;
         }
-        count = (int)scnVlGetCount((CScnVirtualLightData*)data);
+        count = (int)scnVlGetCount(data);
         base = scnVlSlotAt(data, 0);
         f31v = 0.9f;
         dst = base + count;
@@ -775,17 +776,17 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
         j = 0;
         while (true) {
             if (mLightSlots[j] != 0) {
-                if (scnVlTestArmed((CScnVirtualLightData*)mLightSlots[j]) != 0 &&
-                    scnVlTestFlags((CScnVirtualLightData*)mLightSlots[j],
+                if (scnVlTestArmed(mLightSlots[j]) != 0 &&
+                    scnVlTestFlags(mLightSlots[j],
                                   (u32)step) != 0 &&
                     count < 8) {
                     noopAnimVec3(&v8);
                     scnVlVecSub((Vec*)scnVlGetPad04(
-                                      (CScnVirtualLightData*)mLightSlots[j]),
+                                      mLightSlots[j]),
                                   (Vec*)&v8, (const Vec*)vec);
                     f32 dist2 = cfCam_vecLenSq(&v8);
                     f32 range = f1 + scnVlGetRange(
-                                         (CScnVirtualLightData*)mLightSlots[j]);
+                                         mLightSlots[j]);
                     if (range * range >= dist2) {
                         dst->copy(mLightSlots[j]);
                         f32 scaled = f31v * range;
@@ -815,19 +816,19 @@ u32 CScnVirtualLight::getEnabled() {
     return enabled;
 }
 
-f32* scnVlPtrVal14(CScnVirtualLightData* lightData) { return &lightData->value14; }
+CLightEnv* scnVlPtrVal14(CScnItemLight* light) { return &light->mEnv; }
 
-u32 scnVlGetHandle(CScnVirtualLightData* lightData) { return lightData->value08; }
+CScnItemLight* scnVlGetHandle(CScnLightMan* lightMan) { return lightMan->mLight; }
 
-u32 scnVlGetVal64(CScnVirtualLightData* lightData) { return lightData->value64; }
+CScnLightMan* scnVlGetVal64(CScn* scene) { return scene->mLightMan; }
 
-s32 scnVlTestBit0(CScnVirtualLightData* lightData) {
-    return testFlagMask(&lightData->value484, 1);
+s32 scnVlTestBit0(CScnEnvLgtData* data) {
+    return testFlagMask(&data->mFlags, 1);
 }
 
-u32 scnVlGetCount(CScnVirtualLightData* lightData) { return lightData->value480; }
+u32 scnVlGetCount(CScnEnvLgtData* data) { return data->mActiveLightCount; }
 
-CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; return &slots[idx]; }
+CLight* scnVlSlotAt(CScnEnvLgtData* data, u32 idx) { return &data->mLights[idx]; }
 
 // Retail CScnVirtualLight::dispatchNode: dispatch a light-environment slot setup on the type
 // of the light object at *scnVlNodeItem(node) (+0x2C). The light's position
@@ -853,15 +854,15 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
     f32 b;
     f32 c;
     f32 d;
-    s32 type = scnVlGetType((CScnVirtualLightData*)*scnVlNodeItem(node));
+    s32 type = scnVlGetType(*scnVlNodeItem(node));
     if (type == 1) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         v38 = ((CVirtualLightObj*)obj)->getColor();
         blendSlotAmbient(env, &v38);
     } else if (type == 2) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        angleY = scnVlGetAngleY(obj);
-        angleX = scnVlGetAngleX(obj);
+        angleY = scnVlGetAngleY((CVirtualLightDir*)obj);
+        angleX = scnVlGetAngleX((CVirtualLightDir*)obj);
         v28 = ((CVirtualLightObj*)obj)->getColor();
         bindOrientedLight(env, &v28, angleX, angleY);
     } else if (type == 3) {
@@ -884,9 +885,9 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
     }
 }
 
-float scnVlGetAngleX(CScnVirtualLightData* lightData) { return lightData->value34; }
+float scnVlGetAngleX(CVirtualLightDir* light) { return light->mAngleX; }
 
-float scnVlGetAngleY(CScnVirtualLightData* lightData) { return lightData->value38; }
+float scnVlGetAngleY(CVirtualLightDir* light) { return light->mAngleY; }
 
 Vec* scnVlPtrDir(void* lightData) { return (Vec*)((u8*)lightData + 0x34); }
 

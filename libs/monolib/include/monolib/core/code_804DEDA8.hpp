@@ -61,11 +61,14 @@ u32 SchedFx_AllocPool(u32 size, s32 count);
 s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule* sched, s32 slot, u8 index);
 u32 SchedItem_AllocPool(u32 size, s32 count);
 s32 SchedNode_ClaimActivate(const EffSrc3* src);
+// Effect-node activator run on every claimed pool node (effect/code_804CC2B8.cpp).
+struct EffectScene;
+void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src);
 void SchedRes_AllocElemTables(u32 count);
 u8* SchedRes_EntryByIndex(CResEntry* lookup, int index);
-s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 key, u32 index);
-s32 SchedRes_FindOrClaim(u32 key);
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, void* key, u32 index);
+s32 SchedRes_FindOrClaim(void* key);
 const char* SchedRes_FindValueByKey(CResEntry* lookup, ScheduleEntry* key);
-s32 SchedRes_ReleaseEntries(u32 key);
+s32 SchedRes_ReleaseEntries(void* key);
 CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index);
 void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap, GXTexWrapMode wrapMode);

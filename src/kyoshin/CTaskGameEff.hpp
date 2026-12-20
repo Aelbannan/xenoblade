@@ -6,21 +6,8 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// Effect-singleton utilities with retail-unmangled C linkage (referenced from
-// cbRenderBefore/runEffectPassB; operate on the effect singleton gEffectSystem).
-extern "C" void func_804CBB84(void*, void*);
-extern "C" void EffRender_PassFilteredB(void*);
-extern "C" void EffSys_ResetAlpha(void*);
-extern "C" void EffSys_Thunk8688(void*);
-// Per-frame effect update helpers (runEffectPassA) and singleton teardown
-// (Term) - retail unmangled C linkage like the others.
-extern "C" void EffSys_DriveRandom(void*, f32);
-extern "C" void EffRender_PassFirst(void*);
-extern "C" void EffRender_PassFilteredA(void*);
-extern "C" void EffRender_PassSecond(void*);
-extern "C" void EffSys_Teardown(void*);
-// C++ linkage (code_804C8718.cpp); the singleton arg is unused by the body.
-void EffSys_StepSchedules(void* self);
+// Effect-system singleton (gEffectSystem) and its lifecycle/render passes.
+#include "monolib/effect/EffectRoot.hpp"
 
 // Default effect time constant used by setEffectEnabled when the caller does not
 // supply an explicit time (retail sdata2 float).
@@ -33,12 +20,6 @@ struct CTaskGameEffPtmf {
     u32 w[3];
 };
 
-// Effect-singleton setup helpers (retail unmangled; operate on gEffectSystem).
-// EffSys_GetConstBase queries the effect resource size; EffSys_Startup/804CBAA8 bind
-// the effect buffer and attach the scene to the singleton.
-void* EffSys_GetConstBase(void);
-extern "C" void EffSys_Startup(void*, void*, void*);
-extern "C" void EffSys_InitScene(void*, void*, int);
 
 // Raw CProcess constructor + global null pointer-to-member-function constant
 // (used by the raw-init style ctor, mirroring CTaskGameEffAfter).

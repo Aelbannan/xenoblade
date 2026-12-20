@@ -12,7 +12,7 @@
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "kyoshin/cf/CfResInstPtr.hpp"
 namespace cf { class IResInfo; }
-class CScnEnvLgtCtrlListItem;
+class IScnEnvCtl;  // env-light controller interface (libs/monolib/src/scn/IScnEnvCtl.hpp)
 
 class CScn;
 class CView;
@@ -35,14 +35,7 @@ namespace cf {
 class CfMapEffectManager;
 }
 
-struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScn::mLgtCtrl)
-
 extern "C" {
-    // ---- scene / resource helpers ----
-    void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* mgr, const void* name, int flag);
-    void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* mgr, void* resource);
-    void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* mgr, u16 value, float amount);
-
     // ---- CfRes helpers ----
 extern "C" u32 CfRes_getNameRecCount();
 extern "C" void* CfRes_extType(void* r3, s16 r4, void* r5, void* r6, void* r7);
@@ -89,7 +82,7 @@ namespace cf {
         UnkClass_8047BB54 field_0xF0;      // 0xF0-0x2F2B
         UnkClass_8047CD0C field_0x2F2C;    // 0x2F2C-0x2F37 node-pool owner
         u32 field_0x2F38;                  // 0x2F38 packed map id
-        CScnEnvLgtCtrlListItem* field_0x2F3C; // 0x2F3C map effect object
+        IScnEnvCtl* mEnvLgtCtrl;          // 0x2F3C map env-light controller
         u8 field_0x2F40;                   // 0x2F40
         bool field_0x2F41;                 // 0x2F41
         u8 field_0x2F42[2];                // 0x2F42-0x2F43
@@ -100,7 +93,7 @@ namespace cf {
         // Inline ctor (retail inlines it into spawnMaskedObject's 0x200 case).
         CfObjectMap()
             : field_0xDC(0), field_0xE0(0), field_0xE4(0), field_0xE8(0), field_0xEC(0),
-              field_0x2F38(0), field_0x2F3C(0), field_0x2F40(0), field_0x2F48(1.0f) {}
+              field_0x2F38(0), mEnvLgtCtrl(0), field_0x2F40(0), field_0x2F48(1.0f) {}
 
         // Key function: the out-of-line dtor puts __vt__Q22cf11CfObjectMap in
         // this TU (retail .data 0x80529128). It re-runs the 0x68 teardown

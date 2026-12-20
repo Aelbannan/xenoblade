@@ -100,7 +100,7 @@ struct CEffectObj {
     s32 Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sched, s32 parent, u8 timerSlot);
     void EffRender_PassNoHide();
     void EffRender_PassHideSet();
-    s32 EffSys_RebindSceneLinks(u32 force, EffectNode* node);
+    s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
     void PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos);
 };                           // size 0x22C
 

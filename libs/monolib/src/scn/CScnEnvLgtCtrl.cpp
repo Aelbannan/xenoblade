@@ -38,10 +38,6 @@ static inline u32 f32tou32(f32 f) {
     return cv.u;
 }
 
-// Float -> u32 bit-cast via address-of: MWCC spills the FPR to a stack temp
-// (ascending temp-slot allocation, cf. scnLgtFillTargetBack/6F78 tail roundtrips)
-// instead of the union-local form above (descending local slots).
-static inline u32 f32tou32b(f32 f) { return *(u32*)&f; }
 
 
 
@@ -358,7 +354,7 @@ void CScnEnvLgtCtrl::scnLgtFrameStep(float f1) {
 // the curve that overshoots the bound, or the fraction that undershoots it)
 // into +0x00 and control bit 3 is set; otherwise bit 3 is cleared. Slots
 // with bit 1 set also receive the caller's vec3 at +0x18.
-void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) {
+void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const ml::CVec3* src) {
     CScnEnvLgtCtrlLgtSlot* slot = this->field_0x24;
     if (slot == 0) return;
     for (int i = 0; i < 4; i++) {
@@ -402,9 +398,9 @@ void CScnEnvLgtCtrl::scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) {
                 }
                 if (changed) {
                     slot->field_0x28 |= 8;
-                    slot->field_0x00.x = f32tou32b(slot->field_0x0C.f.r * f);
-                    slot->field_0x00.y = f32tou32b(slot->field_0x0C.f.g * f);
-                    slot->field_0x00.z = f32tou32b(slot->field_0x0C.f.b * f);
+                    slot->field_0x00 = ml::CVec3(slot->field_0x0C.x * f,
+                                                 slot->field_0x0C.y * f,
+                                                 slot->field_0x0C.z * f);
                 } else {
                     slot->field_0x28 &= 0xFFF7;
                 }
@@ -696,12 +692,12 @@ void CScnEnvLgtCtrl::scnLgtPushSlotLights(CLight* lights, int flag) {
         if (fl & 2) {
             // Distance path: attenuate toward the ambient color.
             nw4r::math::VEC3Sub(&diff, (const nw4r::math::VEC3*)&this->mAmbX,
-                                (const nw4r::math::VEC3*)&slot->field_0x18);
+                                slot->field_0x18);
             f32 d2 = nw4r::math::VEC3Dot(&diff, &diff);
             f32 radius = this->field_0xEC + slot->field_0x24;
             if (radius * radius >= d2) continue;
             view->setAttnMode(3);
-            view->setPos((const ml::CVec3*)&slot->field_0x18);
+            view->setPos(&slot->field_0x18);
             view->initDistAttn(kLgtFogTypeScale, kLgtSpotFalloff, GX_DA_OFF);
             f32 inner = kAtten * radius;
             if (inner * inner < d2) {
@@ -709,21 +705,21 @@ void CScnEnvLgtCtrl::scnLgtPushSlotLights(CLight* lights, int flag) {
                 f32 dist = nw4r::math::FSqrt(d2);
                 f32 t = (radius - dist) / (radius - inner);
                 // Intermediate scaled color; retail keeps both store waves.
-                ml::CCol3 ofs(slot->field_0x18f.r * t, slot->field_0x18f.g * t,
-                              slot->field_0x18f.b * t);
+                ml::CCol3 ofs(slot->field_0x18.x * t, slot->field_0x18.y * t,
+                              slot->field_0x18.z * t);
                 ml::CCol4 pos(ofs.r, ofs.g, ofs.b, one);
                 view->setColor(&pos);
             } else {
-                ml::CCol4 pos(slot->field_0x18f.r, slot->field_0x18f.g,
-                              slot->field_0x18f.b, one);
+                ml::CCol4 pos(slot->field_0x18.x, slot->field_0x18.y,
+                              slot->field_0x18.z, one);
                 view->setColor(&pos);
             }
         } else {
             // Simple path: push the raw slot position.
             view->setAttnMode(1);
-            view->setDir((const ml::CVec3*)&slot->field_0x18);
-            ml::CCol4 pos(slot->field_0x18f.r, slot->field_0x18f.g,
-                          slot->field_0x18f.b, one);
+            view->setDir(&slot->field_0x18);
+            ml::CCol4 pos(slot->field_0x18.x, slot->field_0x18.y,
+                          slot->field_0x18.z, one);
             view->setColor(&pos);
         }
         this->field_0x130[this->field_0xE4] = zero;
@@ -1706,8 +1702,8 @@ void CScnEnvLgtCtrl::scnLgtSetSlotBits(int set, int bit) {
 // written as this->field_0x24[r5] each time: the stores through the slot
 // alias the field, so MWCC reloads the base after each (as retail does).
 void CScnEnvLgtCtrl::scnLgtWriteSlotVecs(int unit, int sub,
-                   const CScnEnvLgtCtrlLgtVec3* pos,
-                   const CScnEnvLgtCtrlLgtVec3* base) {
+                   const ml::CVec3* pos,
+                   const ml::CVec3* base) {
     if (this->field_0x24 == 0) return;
     if (sub > 1) sub = 0;
     sub += ((-unit | unit) >> 31) & 2;
@@ -1719,12 +1715,10 @@ void CScnEnvLgtCtrl::scnLgtWriteSlotVecs(int unit, int sub,
 
 // scnLgtWriteSlotScale (us-804c9ff8): same slot-index math as scnLgtWriteSlotVecs with a
 // third flavor: the r6 vec3 is copied to both +0x00 and +0x0C, the +0x18
-// triple is filled with the shared .sdata2 float's bit pattern, the +0x24
-// word receives f1 and the +0x28 flags get bits 0 and 1 set. Each
-// float->u32 bit copy goes through its own stack temp, so MWCC emits the
-// retail lfs/stfs-to-stack/lwz roundtrip per element.
+// triple is set to a zero vector built on the stack, the +0x24 word receives
+// f1 and the +0x28 flags get bits 0 and 1 set.
 void CScnEnvLgtCtrl::scnLgtWriteSlotScale(int unit, int sub,
-                   const CScnEnvLgtCtrlLgtVec3* base, float f1) {
+                   const ml::CVec3* base, float f1) {
     if (this->field_0x24 == 0) return;
     if (sub > 1) sub = 0;
     f32 v = 0.0f;
@@ -1734,22 +1728,12 @@ void CScnEnvLgtCtrl::scnLgtWriteSlotScale(int unit, int sub,
     CScnEnvLgtCtrlLgtSlot* slot = &this->field_0x24[sub];
     slot->field_0x00 = *base;
     slot = &this->field_0x24[sub];
-    slot->field_0x0C.w = *base;
+    slot->field_0x0C = *base;
     slot = &this->field_0x24[sub];
-    // Each bit-cast uses its own float local so MWCC gives it a dedicated
-    // stack temp (retail: x->sp+0x8, y->sp+0xc, z->sp+0x10).
-    f32 tz = v;
-    f32 ty = v;
-    f32 tx = v;
-    // Aggregate float triple: natural layout pins the roundtrip temps to
-    // sp+0x8/0xc/0x10 like retail. Reference helper avoids per-call copies.
-    CScnEnvLgtCtrlLgtSum t;
-    t.x = v;
-    t.y = v;
-    t.z = v;
-    slot->field_0x18.x = *(u32*)&t.x;
-    slot->field_0x18.y = *(u32*)&t.y;
-    slot->field_0x18.z = *(u32*)&t.z;
+    // A stack ml::CVec3 (x/y/z at sp+0x8/0xc/0x10) copied bitwise: the
+    // stfs-to-stack then lwz/stw word copy retail shows.
+    ml::CVec3 pos(v, v, v);
+    slot->field_0x18 = pos;
     slot = &this->field_0x24[sub];
     slot->field_0x24 = f1;
     slot = &this->field_0x24[sub];

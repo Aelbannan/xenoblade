@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/monolib_types.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "monolib/math/CRect16.hpp"
 #include "monolib/work/CMsgParam.hpp"
 #include "revolution/GX.h"
 #include "revolution/MTX.h"
@@ -83,12 +84,10 @@ public:
     //0x0: vtable
     //0x0-0x4: IStateCache
     CStateCacheMsg unk4;      //0x4
-    s16 rect4A0[4];           //0x4A0..0x4A7 (scissor rect: x, y, w, h)
-    s16 rect4A8[4];           //0x4A8
-    s16 rect4B0[4];           //0x4B0
-    u8 unk4B8[0x4];           //0x4B8..0x4BB
-    s16 mScissorDeltaX;       //0x4BC
-    s16 mScissorDeltaY;       //0x4BE
+    ml::CRect16 rect4A0;      //0x4A0..0x4A7 (scissor rect: x, y, w, h)
+    ml::CRect16 rect4A8;      //0x4A8
+    ml::CRect16 rect4B0;      //0x4B0
+    ml::CRect16 rect4B8;      //0x4B8 (mSize = scissor deltas, read for the aspect ratio)
     Mtx44 mProjMtx;           //0x4C0..0x4FF
     s16 unk500;               //0x500
     s16 unk502;               //0x502..0x503

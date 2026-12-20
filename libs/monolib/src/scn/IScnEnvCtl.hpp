@@ -10,7 +10,7 @@
 
 class CLightEnv;
 class CScnEnvLgtData;
-struct CScnEnvLgtCtrlLgtVec3;
+namespace ml { struct CVec3; }
 struct CScnEnvLgtCtrlLgtData;
 struct CScnEnvLgtCtrlLgtEnv484;
 struct CScnEnvLgtCtrlLgtTarget;
@@ -24,7 +24,7 @@ class IScnEnvCtl {
 public:
     virtual ~IScnEnvCtl() {}                                                                                              // slot  2 (+0x08)
     virtual void scnLgtFrameStep(float f1) = 0;                                                                           // slot  3 (+0x0C)
-    virtual void scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src) = 0;                                             // slot  4 (+0x10)
+    virtual void scnLgtBlendCurveSlots(const ml::CVec3* src) = 0;                                             // slot  4 (+0x10)
     virtual void scnLgtSetDelta(float val) = 0;                                                                           // slot  5 (+0x14)
     virtual float scnLgtGetDelta() = 0;                                                                                   // slot  6 (+0x18)
     virtual float scnLgtGetTime() = 0;                                                                                    // slot  7 (+0x1C)
@@ -54,8 +54,8 @@ public:
     virtual int scnLgtGetFlag28() = 0;                                                                                    // slot 31 (+0x7C)
     virtual u32 scnLgtGetFlag29() = 0;                                                                                    // slot 32 (+0x80)
     virtual void scnLgtSetSlotBits(int set, int bit) = 0;                                                                 // slot 33 (+0x84)
-    virtual void scnLgtWriteSlotVecs(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* pos, const CScnEnvLgtCtrlLgtVec3* base) = 0; // slot 34 (+0x88)
-    virtual void scnLgtWriteSlotScale(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* base, float f1) = 0;                // slot 35 (+0x8C)
+    virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CVec3* base) = 0; // slot 34 (+0x88)
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CVec3* base, float f1) = 0;                // slot 35 (+0x8C)
     virtual void scnLgtClearSlotEn(int unit, int sub) = 0;                                                                // slot 36 (+0x90)
     virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) = 0;            // slot 37 (+0x94)
     virtual void scnLgtClrSlotCurve(int unit, int sub) = 0;                                                               // slot 38 (+0x98)

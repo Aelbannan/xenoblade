@@ -6,6 +6,9 @@
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/reslist.hpp"
 
+struct CSchedule;
+struct EffectScene;
+
 // Out-of-line zeroing ctor of the 3-word sub-object at +0xC of a link
 // attachment (code_804F0258.cpp).
 void DbgZeroTriple(void* obj);
@@ -77,7 +80,7 @@ public:
         f32 m_age ALIGN(4);
     };
 
-    CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, bool flag158, u32 id15C);
+    CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB, bool flag158, EffectScene* bindSrc);
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* color, const ml::CVec4* scale);
@@ -93,7 +96,7 @@ public:
     CETrailLink m_link0;      // 0x0C8
     CETrailLink m_link1;      // 0x110
     u8 m_158;                 // 0x158
-    u32 m_15C;                // 0x15C
+    EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for lytBindRefreshTrans (callers pass none)
     s32 m_mode;               // 0x160 (signed: UpdateGeom's switch uses cmpwi)
     ml::CVec4 m_color;        // 0x164
     ml::CVec4 m_scale;        // 0x174

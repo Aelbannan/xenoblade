@@ -1561,8 +1561,8 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos,
         // Aspect ratio of the GX cache viewport, scaled by device width scale.
         CGXCache* gx = CDeviceGX::getCacheInstance();
         f32 aspect = 0.947f *
-                     ((f32)(gx->mScissorDeltaX) /
-                      (f32)(gx->mScissorDeltaY));
+                     ((f32)(gx->rect4B8.mSize.x) /
+                      (f32)(gx->rect4B8.mSize.y));
         aspect *= CDeviceVI::getWidthScale();
 
         // Split position: x measured against height, y against width.

@@ -20,11 +20,10 @@ struct U16Pair {
 };
 
 struct EffectScene;
-struct EffectInit;
 
 // Real C++ entry points defined in code_804CC2B8.cpp.
 void EffFxInitStructLinks(EffectScene* self);
-void EffFxRenderDispatch(EffectInit* self, void* arg);
+void EffFxRenderDispatch(EffectNode* self, void* arg);
 void EffFxEmptyStub();
 
 // C-linkage imports
@@ -37,15 +36,15 @@ extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;
 extern "C" s32 sCachedTexGenCount;
-EffectNode* SchedNode_FetchByIndex(s32 index);
+EffectScene* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);
 u32 SchedNode_CountTotal(void);
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);
 extern "C" void noopAnimVec3(void*);
 // Layout-bind helpers (core/code_804EE558.cpp).
 extern "C" void lytBindRefreshPlayer(CLytBind* bind);
-extern "C" void lytBindRefreshMatrix(CLytBind* bind, EffectNode* node);
-extern "C" void lytBindRefreshTrans(CLytBind* bind, EffectNode* node);
+extern "C" void lytBindRefreshMatrix(CLytBind* bind, EffectScene* node);
+extern "C" void lytBindRefreshTrans(CLytBind* bind, EffectScene* node);
 extern "C" void lytBindSetupForPane(CLytBind* bind, CSchedule* sched, s32 type, u8* data, BOOL flag);
 extern "C" u32 lytBindCanResolveTarget(CLytBind* bind);
 extern "C" void CERotZMatrix(Mtx mtx, f32 rad);

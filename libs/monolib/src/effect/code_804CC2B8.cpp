@@ -593,18 +593,6 @@ struct EffSrc3 {
 
 
 
-// Node type used by EffFxUpdateNodeToneLight (per-node update state; float sub-fields at
-// 0x10..0x1c), s16 flags/links at 0x00..0x0e, pointers at 0x08/0x0c.
-struct EffectNode7 {
-    u8 pad_0x00[0x06];
-    u16 field_0x06;
-    u32 field_0x08;
-    u32 field_0x0c;
-    f32 field_0x10;
-    f32 field_0x14;
-    f32 field_0x18;
-    f32 field_0x1c;
-};
 
 
 
@@ -732,7 +720,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
                 trail = new (gEffectSystem.allocHandle) CETrail((s32)out->mRandVec.mVec.y,
                                                        (s32)out->mRandVec.mVec.z, out->mSchedule,
                                                        out->field_0x0c->mAnimAData,
-                                                       out->field_0x0c->mAnimAExt, out->flags.b13, 0);
+                                                       out->field_0x0c->mAnimAExt, out->flags.b13, NULL);
             } else {
                 trail = NULL;
             }
@@ -813,8 +801,7 @@ void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
 // Target 7: per-node per-frame update. Scales the frame delta into the
 // node's accumulated weight, refreshes the tone-table state, then drives the
 // five light/material processor blocks and the attached virtual applier.
-void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
-    EffectScene* node = (EffectScene*)nodeptr;
+void EffFxUpdateNodeToneLight(EffectScene* node, f32 f) {
     node->field_0x18 = f * node->field_0x14;
 
     // Scenes without the live bit only advance their delta.
@@ -1120,7 +1107,7 @@ void EffectScene::EffFxAccumToneVec() {
 // Target 9: pull a sub-object's aligned direction, scale it and fold into b8.
 void EffectScene::EffFxAccumSubObjDir(Vec* p1) {
     // Declared first (C style): retail gives the node r30 and the refresh mode r29.
-    EffectNode* node;
+    EffectScene* node;
     CEffectObj* sub = this->field_0x0c;
     if (EffFxIsAimClass(sub)) return;
     u8* pf = sub->mSplineData;
@@ -1227,7 +1214,7 @@ s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c) {
 // CScheduleFlags::b15 in code_804E36DC.cpp).
 void EffectScene::EffFxCondClearFlag15() {
     if (lbl_eu_8066B0DC < this->field_0x1c) return;
-    ((EffectSceneFlags*)&this->field_0x06)->b15 = 0;
+    this->flags.b15 = 0;
 }
 
 // us-804d22d4
@@ -1829,7 +1816,7 @@ void EffectScene::EffFxRenderChainStrip(s32 index) {
     // Walk the chain: each node adds one strip segment from the previous
     // edge to the node's edge, with texture coordinates from the scale
     // matrices.
-    s16 count = this->field_0x0c->mNodeHead.field_0x0a;
+    s16 count = this->field_0x0c->mNodeHead.mCount;
     EffectScene* walk = this;
     // Function-scope locals: retail's frame holds one pair of coordinate
     // arrays shared by both cases, below the two edges, which sit together in
@@ -1917,39 +1904,38 @@ void EffectScene::EffFxRenderChainStrip(s32 index) {
 // then optionally refresh the attached trail (field_0x328) from the scene
 // matrix when the 0x200 flag is set, copy the node matrix/color and apply the
 // material/framebuffer transforms, load texture matrices and sync GX state.
-void EffectNode::EffFxRenderType8Trail(void* arg) {
-    EffectScene* scene = (EffectScene*)this;
+void EffectScene::EffFxRenderType8Trail(void* arg) {
 
-    if (!EffFxSceneCanDraw(scene)) return;
-    if (scene->field_0x328 == 0) return;
+    if (!EffFxSceneCanDraw(this)) return;
+    if (this->field_0x328 == 0) return;
 
     // Retail re-tests the trail pointer here (a second branch on the same compare).
-    if (scene->field_0x328 != 0 && ((SceneFlagBits*)&scene->field_0x06)->b6) {
+    if (this->field_0x328 != 0 && ((SceneFlagBits*)&this->field_0x06)->b6) {
         // Rebuild the trail from four tone bytes hanging before the sample
         // table (each converted to float minus one), evaluated last to first.
-        f32 w = (f32)(u8)EffResParam(scene->field_0x0c->mQuadData, -1, 1) - lbl_eu_8066B0D8;
-        f32 z = (f32)(u8)EffResParam(scene->field_0x0c->mQuadData, -2, 1) - lbl_eu_8066B0D8;
-        f32 y = (f32)(u8)EffResParam(scene->field_0x0c->mQuadData, -3, 1) - lbl_eu_8066B0D8;
-        f32 x = (f32)(u8)EffResParam(scene->field_0x0c->mQuadData, -4, 1) - lbl_eu_8066B0D8;
+        f32 w = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -1, 1) - lbl_eu_8066B0D8;
+        f32 z = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -2, 1) - lbl_eu_8066B0D8;
+        f32 y = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -3, 1) - lbl_eu_8066B0D8;
+        f32 x = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -4, 1) - lbl_eu_8066B0D8;
         ml::CVec4 v(x, y, z, w);
-        Trail_ReleaseLinks((CETrail*)scene->field_0x328);
-        Trail_UpdateGeom((CETrail*)scene->field_0x328, &scene->field_0x19c.mtx,
-                         &scene->mQuad.mQuad, &v, scene->mRandVec.mVec.x);
-        ((SceneFlagBits*)&scene->field_0x06)->b6 = 0;
+        Trail_ReleaseLinks((CETrail*)this->field_0x328);
+        Trail_UpdateGeom((CETrail*)this->field_0x328, &this->field_0x19c.mtx,
+                         &this->mQuad.mQuad, &v, this->mRandVec.mVec.x);
+        ((SceneFlagBits*)&this->field_0x06)->b6 = 0;
     }
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
-    u8 texgens = EffFxLoadSceneTextures(scene, (CTexLoader*)arg);
+    u8 texgens = EffFxLoadSceneTextures(this, (CTexLoader*)arg);
 
     // Z-mode cache: sub-object bit 0x100 disables the depth compare.
-    u32 zbit = scene->field_0x0c->mObjFlags.mBlob0E;
+    u32 zbit = this->field_0x0c->mObjFlags.mBlob0E;
     u32 zb = (u32)(-zbit | zbit) >> 31;
     if ((s32)zb != sCachedZMode) {
         if (zb) {
@@ -2007,156 +1993,151 @@ void EffectNode::EffFxRenderType8Trail(void* arg) {
         break;
     }
 
-    RenderNode* node2 = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    Trail_DrawStrip((CETrail*)scene->field_0x328, texgens, &node2->col.r);
+    RenderNode* node2 = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    Trail_DrawStrip((CETrail*)this->field_0x328, texgens, &node2->col.r);
 }
-void EffectNode::EffFxRenderTypeCWalk(void* res) {
-    EffectScene* scene = (EffectScene*)this;
-    if (!EffFxSceneCanDraw(scene)) return;
+void EffectScene::EffFxRenderTypeCWalk(void* res) {
+    if (!EffFxSceneCanDraw(this)) return;
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
-    RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
+    RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
     ml::CVec3 pos = drawn->mtx.getTranslation();
     ml::CVec3 size;
-    size.x = scene->mRandVec.mVec.x;
-    size.y = scene->mRandVec.mVec.y;
-    size.z = scene->mRandVec.mVec.z;
-    if (!EffFxSubScreenSpace(scene->field_0x0c)) {
+    size.x = this->mRandVec.mVec.x;
+    size.y = this->mRandVec.mVec.y;
+    size.z = this->mRandVec.mVec.z;
+    if (!EffFxSubScreenSpace(this->field_0x0c)) {
         if (!this->EffFxProjectWorldToScreen(pos, size)) return;
     }
 
     // Spin angle from the scene time, wrapped into [0, 360).
     f32 ang;
-    if (((SceneFlagBits*)&scene->field_0x06)->b7) {
-        ang = 3.0f * scene->field_0x10;
+    if (((SceneFlagBits*)&this->field_0x06)->b7) {
+        ang = 3.0f * this->field_0x10;
     } else {
-        ang = -3.0f * scene->field_0x10;
+        ang = -3.0f * this->field_0x10;
     }
     while (ang < lbl_eu_8066B0DC) ang += 360.0f;
     while (360.0f <= ang) ang -= 360.0f;
 
-    s32 additive = EffResFlag(scene->field_0x0c->mSlotsData, -2);
+    s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
 
     TexMtxSrc src;
-    EffFxInitTexMtxSrc(scene, &src, res);
-    CSchedule* mat = scene->mSchedule;
-    drawScreenMarker(mat->field_0x10, &pos, &scene->field_0x1cc, &size,
-                     !EffFxSubScreenSpace(scene->field_0x0c), additive, &src, ang,
-                     scene->mRandVec.mVec.z, scene->mPosDir.mPos.z);
+    EffFxInitTexMtxSrc(this, &src, res);
+    CSchedule* mat = this->mSchedule;
+    drawScreenMarker(mat->field_0x10, &pos, &this->field_0x1cc, &size,
+                     !EffFxSubScreenSpace(this->field_0x0c), additive, &src, ang,
+                     this->mRandVec.mVec.z, this->mPosDir.mPos.z);
 }
-void EffectNode::EffFxRenderType5Walk(void* res) {
-    EffectScene* scene = (EffectScene*)this;
-    if (!EffFxSceneCanDraw(scene)) return;
+void EffectScene::EffFxRenderType5Walk(void* res) {
+    if (!EffFxSceneCanDraw(this)) return;
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
-    s32 additive = EffResFlag(scene->field_0x0c->mSlotsData, -2);
+    s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
     TexMtxSrc src;
-    EffFxInitTexMtxSrc(scene, &src, res);
-    ml::CVec3 pos = scene->field_0x19c.getTranslation();
-    drawGradBands(scene->mSchedule->field_0x10, &pos, &scene->mRandVec.mVec,
-                  (TexDrawSize*)&scene->field_0x1cc, (void*)additive, &src);
+    EffFxInitTexMtxSrc(this, &src, res);
+    ml::CVec3 pos = this->field_0x19c.getTranslation();
+    drawGradBands(this->mSchedule->field_0x10, &pos, &this->mRandVec.mVec,
+                  (TexDrawSize*)&this->field_0x1cc, (void*)additive, &src);
 }
-void EffectNode::EffFxRenderType6Walk(void* res) {
-    EffectScene* scene = (EffectScene*)this;
-    if (!EffFxSceneCanDraw(scene)) return;
+void EffectScene::EffFxRenderType6Walk(void* res) {
+    if (!EffFxSceneCanDraw(this)) return;
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
 
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
-    RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    f32 alpha = scene->mRandVec.mVec.x;
-    f32 alphaMax = scene->mRandVec.mVec.y;
+    RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    f32 alpha = this->mRandVec.mVec.x;
+    f32 alphaMax = this->mRandVec.mVec.y;
     ml::CVec3 pos = drawn->mtx.getTranslation();
-    if (!EffFxSubScreenSpace(scene->field_0x0c)) {
+    if (!EffFxSubScreenSpace(this->field_0x0c)) {
         if (!this->EffFxProjectWorldToScreen(pos, NULL)) return;
     }
-    s32 additive = EffResFlag(scene->field_0x0c->mSlotsData, -2);
+    s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
 
     TexMtxSrc src;
-    EffFxInitTexMtxSrc(scene, &src, res);
-    blitTexQuad(scene->mSchedule->field_0x10, &pos,
-                (TexDrawSize*)&scene->field_0x1cc, alpha, alphaMax, (void*)additive, &src);
+    EffFxInitTexMtxSrc(this, &src, res);
+    blitTexQuad(this->mSchedule->field_0x10, &pos,
+                (TexDrawSize*)&this->field_0x1cc, alpha, alphaMax, (void*)additive, &src);
 }
-void EffectNode::EffFxRenderType4Walk(void* res) {
-    EffectScene* scene = (EffectScene*)this;
-    if (!EffFxSceneCanDraw(scene)) return;
+void EffectScene::EffFxRenderType4Walk(void* res) {
+    if (!EffFxSceneCanDraw(this)) return;
 
     // Drive the attached randomizer with the normalized scene time while a
     // tone table is bound.
-    if (scene->field_0x334 != NULL && scene->field_0x0c->mRandVecData != NULL) {
-        f32 t = scene->field_0x18;
-        if (lbl_eu_8066B0DC < scene->mRandVec.mVec.z) {
-            t = t / scene->mRandVec.mVec.z;
+    if (this->field_0x334 != NULL && this->field_0x0c->mRandVecData != NULL) {
+        f32 t = this->field_0x18;
+        if (lbl_eu_8066B0DC < this->mRandVec.mVec.z) {
+            t = t / this->mRandVec.mVec.z;
         }
-        ((CERandomizerSimple*)scene->field_0x334)->execute(t);
+        ((CERandomizerSimple*)this->field_0x334)->execute(t);
     }
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
-    if (scene->field_0x0c->mRandVecData != NULL) {
-        RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-        f32 alpha = scene->mRandVec.mVec.x;
-        s32 mode = (s32)scene->mRandVec.mVec.y;
+    if (this->field_0x0c->mRandVecData != NULL) {
+        RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+        f32 alpha = this->mRandVec.mVec.x;
+        s32 mode = (s32)this->mRandVec.mVec.y;
         ml::CVec3 pos = drawn->mtx.getTranslation();
-        if (!EffFxSubScreenSpace(scene->field_0x0c)) {
+        if (!EffFxSubScreenSpace(this->field_0x0c)) {
             if (!this->EffFxProjectWorldToScreen(pos, NULL)) return;
         }
-        s32 additive = EffResFlag(scene->field_0x0c->mSlotsData, -2);
+        s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
         TexMtxSrc src;
-        EffFxInitTexMtxSrc(scene, &src, res);
-        drawMarkerEntry(scene->mSchedule->field_0x10, alpha, &pos,
-                        (const TexDrawSize*)&scene->field_0x1cc, (const f32*)(s16)mode,
-                        (void*)additive, &src, scene->field_0x334);
+        EffFxInitTexMtxSrc(this, &src, res);
+        drawMarkerEntry(this->mSchedule->field_0x10, alpha, &pos,
+                        (const TexDrawSize*)&this->field_0x1cc, (const f32*)(s16)mode,
+                        (void*)additive, &src, this->field_0x334);
     }
 }
-void EffectNode::EffFxRenderType7Walk(void* res) {
-    EffectScene* scene = (EffectScene*)this;
-    if (!EffFxSceneCanDraw(scene)) return;
+void EffectScene::EffFxRenderType7Walk(void* res) {
+    if (!EffFxSceneCanDraw(this)) return;
 
-    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
-    node->mtx = scene->field_0x19c;
+    RenderNode* node = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
+    node->mtx = this->field_0x19c;
     // Word-aligned color local: see EffFxSetNodeColor.
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->field_0x1cc), (u8)(255.0f * scene->field_0x1d0),
-                            (u8)(255.0f * scene->field_0x1d4), (u8)(255.0f * scene->field_0x1d8)};
+    GXColor col ALIGN(4) = {(u8)(255.0f * this->field_0x1cc), (u8)(255.0f * this->field_0x1d0),
+                            (u8)(255.0f * this->field_0x1d4), (u8)(255.0f * this->field_0x1d8)};
     EffFxSetNodeColor(node, col);
-    EffFxApplyNodeSpace(scene, node);
+    EffFxApplyNodeSpace(this, node);
 
     // Gradient quad: only while a tone table is bound.
-    if (scene->field_0x0c->mRandVecData != NULL) {
-        RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(scene->mIndex);
+    if (this->field_0x0c->mRandVecData != NULL) {
+        RenderNode* drawn = (RenderNode*)SchedNode_FetchSlotPtr(this->mIndex);
         if (drawn != NULL) {
-            s32 mode = (s32)scene->mRandVec.mVec.x;
+            s32 mode = (s32)this->mRandVec.mVec.x;
             ml::CVec3 pos = drawn->mtx.getTranslation();
-            s32 additive = EffResFlag(scene->field_0x0c->mSlotsData, -2);
+            s32 additive = EffResFlag(this->field_0x0c->mSlotsData, -2);
             TexMtxSrc src;
-            EffFxInitTexMtxSrc(scene, &src, res);
-            drawGradQuad(scene->mSchedule->field_0x10, (DrawQuad*)&scene->field_0x1cc,
+            EffFxInitTexMtxSrc(this, &src, res);
+            drawGradQuad(this->mSchedule->field_0x10, (DrawQuad*)&this->field_0x1cc,
                          mode, (void*)additive, &src);
         }
     }
@@ -2164,13 +2145,12 @@ void EffectNode::EffFxRenderType7Walk(void* res) {
 
 // Projects a node's view-space point (and optional extent) to screen pixels
 // through its scene's camera; takes the node as the walkers receive it.
-s32 EffectNode::EffFxProjectWorldToScreen(Vec* outA, Vec* outB) {
-    EffectScene* scene = (EffectScene*)this;
+s32 EffectScene::EffFxProjectWorldToScreen(Vec* outA, Vec* outB) {
     // Points at or behind the camera plane (z >= 0 in view space) are culled.
     if (0.0f <= outA->z) return 0;
     f32 s = 1.0f / -outA->z;
     Mtx44 m;
-    scene->mSchedule->field_0x10->copyProjMtx(m, -1);
+    this->mSchedule->field_0x10->copyProjMtx(m, -1);
 
     EffFxXformPoint(m, outA);
     outA->x *= s;

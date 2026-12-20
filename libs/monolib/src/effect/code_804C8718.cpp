@@ -142,7 +142,7 @@ extern "C" {
 
 void EffCtl_EmptyStub84(void* scene);
 
-// (memberized: EffFxInitNodeHead -> EffectInit::EffFxInitNodeHead; declaration moved into class EffectInit)
+// (memberized: EffFxInitNodeHead -> EffectNode::EffFxInitNodeHead; declaration moved into class EffectNode)
 void DbgPushPerspective(void* mtx);
 void DbgPushOrtho(void* mtx);
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
@@ -154,7 +154,7 @@ extern EffectListNode* sSchedElemArray;
 // slots; writing a float literal there makes MWCC emit an extra 0.0/1.0 double.
 
 int CERot_RemapIndex(int val);
-// (memberized: EffFxStoreNodeParams -> EffectStruct::EffFxStoreNodeParams; declaration moved into class EffectStruct)
+// (memberized: EffFxStoreNodeParams -> EffectNode::EffFxStoreNodeParams; declaration moved into class EffectNode)
 
 // Scene-list iteration helpers (defined in code_804CC2B8.cpp).
 // (memberized: EffFxSceneTickDispatch -> EffectScene::EffFxSceneTickDispatch; declaration moved into class EffectScene)
@@ -166,7 +166,7 @@ int CERot_RemapIndex(int val);
 
 // Scene/resource helpers (defined in code_804BD8E8.cpp).
 
-void EffObj_EmitUpdate(CEffectObj* obj, EffectNode* node, const Mtx* m1,
+void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const Mtx* m1,
                    const Mtx* m2, const ml::CMat34* m3, const ml::CMat34* m4);
 
 // Emission packet built by EffObj_EmitUpdate and passed to EffFxSetupSceneXforms as a
@@ -237,7 +237,7 @@ void EffSys_InitRoot(CEffectObj* obj) {
     obj->mField20 = neg;
     obj->mPriority = zero;
     obj->mRotOrder = four;
-    ((EffectInit*)&obj->mNodeHead)->EffFxInitNodeHead();
+    obj->mNodeHead.EffFxInitNodeHead();
 }
 
 // EffRoot_InitDefaults: effect-object release. Releases the node chain head
@@ -284,7 +284,7 @@ void CEffectObj::EffRender_PassNoHide() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide != 0) return;
-    EffFxRenderDispatch((EffectInit*)&this->mNodeHead, this->mSchedule->field_0x0c);
+    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassHideSet: mirror of EffRender_PassNoHide - render only when the bit-7 hide
@@ -298,7 +298,7 @@ void CEffectObj::EffRender_PassHideSet() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide == 0) return;
-    EffFxRenderDispatch((EffectInit*)&this->mNodeHead, this->mSchedule->field_0x0c);
+    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
 }
 
 s32 EffObj_GetPriority(CEffectObj* obj) {
@@ -469,7 +469,7 @@ void EffRender_PassBase(CEffectObj* obj) {
     if (obj->mObjFlags.mBit10) return;
     if (obj->mObjFlags.mTypeSet) return;
     if (obj->mObjFlags.mEmitType) return;
-    EffFxRenderDispatch((EffectInit*)&obj->mNodeHead, obj->mSchedule->field_0x0c);
+    EffFxRenderDispatch(&obj->mNodeHead, obj->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
@@ -518,7 +518,7 @@ void EffRender_PassFlag5(CEffectObj* obj) {
     u16 flags = obj->flags1;
     if (obj->mObjFlags.mBit10) return;
     if (!obj->mObjFlags.mTypeSet) return;
-    EffFxRenderDispatch((EffectInit*)&obj->mNodeHead, obj->mSchedule->field_0x0c);
+    EffFxRenderDispatch(&obj->mNodeHead, obj->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
@@ -763,7 +763,7 @@ s32 CEffectObj::Obj_Construct(u8* base, const EffInitBlob* data, CSchedule* sche
         u8* quad2 = this->mQuadData;
         if (quad2 != 0) this->mTexWrap1 = quad2[-7];
     }
-    ((EffectStruct*)&this->mNodeHead)->EffFxStoreNodeParams((u32)sched, (u32)this);
+    this->mNodeHead.EffFxStoreNodeParams(sched, this);
     return 1;
 }
 
@@ -885,7 +885,7 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
         }
     }
     if (!obj->mObjFlags.mActive) {
-        if (obj->mNodeHead.field_0x0a <= 0) {
+        if (obj->mNodeHead.mCount <= 0) {
             obj->mObjFlags.mAlive = 0;
         }
     }
@@ -980,10 +980,10 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
             return;
         }
         CEffectObj* parent = SchedFx_FetchByHandle(obj->mField20);
-        EffectNode* node = parent->mNodeHead.EffFxFetchHeadNode();
+        EffectScene* node = parent->mNodeHead.EffFxFetchHeadNode();
         while (node != 0) {
             s16 idx = obj->mStartFrame;
-            f32 nt = node->mTime;
+            f32 nt = node->field_0x10;
             int go = 1;
             if (idx == -1) {
                 go = ((node->field_0x06 >> 6) & 1);
@@ -1053,7 +1053,7 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
                         SpawnArg arg;
                         arg.scene = obj->mSchedule;
                         arg.obj = obj;
-                        arg.type = (u16)node->field_0x00;
+                        arg.type = (u16)node->mIndex;
                         arg.b0 = 0;
                         obj->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
                         if (isB) {
@@ -1115,7 +1115,7 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
 // resulting matrices back into each node.
 void EffFrame_Update(CEffectObj* obj) {
     f32 cZero;
-    if (obj->mNodeHead.field_0x0a <= 0) return;
+    if (obj->mNodeHead.mCount <= 0) return;
     s32 ok = 0;
 
     ml::CMat34 em68;            // transform pair 1: main / scaled
@@ -1136,15 +1136,15 @@ void EffFrame_Update(CEffectObj* obj) {
         }
     }
 
-    EffectNode* node = obj->mNodeHead.EffFxFetchHeadNode();
+    EffectScene* node = obj->mNodeHead.EffFxFetchHeadNode();
     while (node != 0) {
         if (!obj->mObjFlags.mSigned) {
             s32 ok2;
             if (node->field_0x04 >= 0) {
                 // Node references another effect node by index: both must be
                 // active before the emission update runs for this node.
-                EffectNode* ref = SchedNode_FetchByIndex(node->field_0x04);
-                if (ref == 0 || ref->field_0x00 < 0) {
+                EffectScene* ref = SchedNode_FetchByIndex(node->field_0x04);
+                if (ref == 0 || ref->mIndex < 0) {
                     ok2 = 0;
                 } else {
                     ok2 = obj->EffSys_RebindSceneLinks(1, ref);
@@ -1170,7 +1170,7 @@ void EffFrame_Update(CEffectObj* obj) {
             // slots: wide (whole-matrix) copies for effect types 9-11, else
             // sparse copies of the translation column (slot A) and the 3x3
             // rotation block (slot A again).
-            EffectScene* sink = (EffectScene*)node;
+            EffectScene* sink = node;
             u32 fl = obj->mObjFlags.mSelect;
             if (fl != 0) {
                 if ((u32)(obj->mType - 9) <= 2) {
@@ -1210,13 +1210,13 @@ void EffObj_StepNode(CEffectObj* obj) {
 // direction vector (either the difference of the two matrix translations or
 // of the emission vectors), normalizes it, and hands the packet to
 // EffFxSetupSceneXforms.
-void EffObj_EmitUpdate(CEffectObj* obj, EffectNode* node, const Mtx* m1,
+void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const Mtx* m1,
                    const Mtx* m2, const ml::CMat34* m3, const ml::CMat34* m4) {
     f32 f31;
     if (node->field_0x04 >= 0) {
-        EffectNode* ref = SchedNode_FetchByIndex(node->field_0x04);
+        EffectScene* ref = SchedNode_FetchByIndex(node->field_0x04);
         if (ref == 0) return;
-        f31 = ref->mTime;
+        f31 = ref->field_0x10;
         obj->mAnimA.mField00 = f31 - 1.0f;
         obj->mAnimA.AdvanceVec28(obj->mAnimAData, 0.0f, obj->mSchedule);
         obj->mAnimB.mField00 = f31 - 1.0f;
@@ -1292,8 +1292,8 @@ void EffObj_EmitUpdate(CEffectObj* obj, EffectNode* node, const Mtx* m1,
 // blob (mAnimAData / mAnimBData): forced to 3 when `force` is set, bit 1 selects lytBindRefreshMatrix, bit 0 selects lytBindRefreshTrans, and
 // a non-positive mFrameDelta clears the second link's state. Returns 1 when
 // both links resolve.
-// name-guess: node is the EffectNode handed to the lytBind refresh helpers (cf. EffFxAccumSubObjDir in code_804CC2B8.cpp, and the in-TU callers passing EffectNode*).
-s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectNode* node) {
+// node is the pooled chain element whose matrix the lytBind refresh helpers read (cf. EffFxAccumSubObjDir in code_804CC2B8.cpp).
+s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
     s32 state;
     u8* bound = this->mAnimAData;
     if (bound != 0) {

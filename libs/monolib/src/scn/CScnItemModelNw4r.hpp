@@ -362,6 +362,12 @@ public:
     virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing,
                                        nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
 
+    // Non-virtual helpers defined in CScnItemModelNw4r.cpp.
+    void syncCamHookup();                                     // inline (retail Func80487EE0 tail)
+    void scanUserData();
+    void updateShadowMtx(nw4r::math::MTX34* worldMtxBase);
+    void updateShadowPos();
+
     // 0x1464 ICalcWorldCallback vptr, 0x1468 IScnObjCallback vptr.
     /* 0x146C */ nw4r::g3d::ResMdlData* field_0x146C; // model resource data (name at +0x48)
     /* 0x1470 */ nw4r::g3d::ScnGroup* field_0x1470;  // parent scene group (Remove children by vfuncCC)
@@ -455,8 +461,6 @@ void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
-// Shadow-matrix propagation tail of scnImN4SyncShadow (defined later in this TU).
-void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
 extern "C" void __dt__804E5DE0(CMdlMaterial* self);
 

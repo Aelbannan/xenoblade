@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/coli/coli_types.hpp>
 #include <monolib/coli/CColiNode.hpp>
+#include <monolib/coli/CColiProc.hpp>
 #include <nw4r/math.h>
 #include <revolution/mtx/mtx.h>
 
@@ -39,35 +40,17 @@ struct CColiXformPartner {
     f32 field_0x64;   // 0x64
 };
 
+// Collision query object: a shape (kind at +0x40, points at +0x44/+0x50,
+// scalars from +0x5c) swept/tested against the node tree. Hits are reported
+// through the proc at +0x3c: the caller's, or the embedded default mProc.
+// The constructors (code_804A7878) build mProc first, then the shape; the
+// unit's -inline noauto policy keeps retail's `bl` at every construction.
 struct CColiObject {
     union {
-        _VEC3 field_0x00[4];   // 0x00..0x2f corner pair + axes
+        CColiObject* field_0x00_obj;        // 0x00 partner-object pointer
         CColiXformPartner* field_0x00_xfrm; // 0x00 transformed partner shape
-        struct {
-            CColiObject* field_0x00_obj; // 0x00 partner-object pointer
-            u32 field_0x04;              // 0x04 kind/valid word
-            u32 field_0x08;              // 0x08
-            u8 _0c[4];                   // 0x0c
-            union {
-                u32 field_0x10;          // 0x10 sub-object byte offset
-                f32 field_0x10_f;        // 0x10 radius view (TestSphereOverlap)
-            };
-            u8 _14[4];                   // 0x14
-            u32 field_0x18;              // 0x18
-            u8 _1c[4];                   // 0x1c
-            u32 field_0x20;              // 0x20
-            u8 _24[4];                   // 0x24
-            u32 field_0x28;              // 0x28
-        };
     };
-    union {
-        _VEC3 field_0x30;     // 0x30..0x3b vector copied raw (lwz/stw)
-        struct {
-            u32 field_0x30_off;          // 0x30
-            u8 _34[4];                   // 0x34
-            u32 field_0x38;              // 0x38
-        };
-    };
+    CColiProc mProc;          // 0x04 default contact proc
     union {
         u8 field_0x3c[8];     // 0x3c..0x43
         struct {
@@ -120,6 +103,25 @@ struct CColiObject {
     f32 field_0x30c;          // 0x30c (SweepTriangle sweep distance gate)
     f32 field_0x310;          // 0x310
     u32 field_0x314;          // 0x314
+
+    // Shape constructors, one per kind (+0x40).
+    CColiObject(const VEC3* in, f32 radius, CColiProc* proc);           // kind 0x00
+    CColiObject(const VEC3* spec, double radius, double height,
+                CColiProc* proc = NULL);                                 // kind 0x05
+    CColiObject(const VEC3* a, const VEC3* b, CColiProc* proc);         // kind 0x0a
+    CColiObject(const VEC3* point, CColiProc* proc = NULL);             // kind 0x0f
+    CColiObject(const VEC3* v, f32 f);                                  // kind 0x14
+    CColiObject(const VEC3* spec, f32 f1, f32 f2, f32 f3); // kind 0x19
+    CColiObject(const VEC3* a, const VEC3* b, f32 f);                   // kind 0x1e
+
+    // Route hits to `proc`, or to the embedded default proc when none is given.
+    void SetProc(CColiProc* proc) {
+        if (proc != 0) {
+            field_0x3c_p = proc;
+        } else {
+            field_0x3c_p = &mProc;
+        }
+    }
 
     int SweepSphereClip(const _VEC3* vec, f32 x, f32 y);
     int SweepCylinderPair(const _VEC3* vec, f32 x, f32 y);
@@ -178,45 +180,5 @@ struct CColiObject {
 
 // (memberized: ColiProc_IsTargetFlagged -> CColiProc::IsTargetFlagged; declaration moved into class CColiProc)
 // (memberized: ColiProc_TestBit18State -> CColiProc::TestBit18State; declaration moved into class CColiProc)
-CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
-                                      const VEC3* b, f32 f);
-
-// Partner-sample helper (sibling of ColiInitPointSpec / ColiInitPointScalar14): run the
-// embedded CColiProc base ctor at +0x04, copy the 3-word segment point into
-// the +0x44 slot, seed the +0x5c scalar and clear the state fields. The
-// +0x3c partner slot points at the caller-supplied index or at the embedded
-// proc itself. The unit's -inline noauto policy keeps retail's `bl` here.
-CColiObject* ColiInitPointRadius(CColiObject* out, const VEC3* in, f32 d, CColiProc* proc);
-CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a, const VEC3* b, CColiProc* proc);
-
-// 3-word sub-object spec copied raw into the +0x44 point.
-struct CColiSubSpec804A7878 {
-    u32 field_0x00;   // +0x00
-    u32 field_0x04;   // +0x04
-    u32 field_0x08;   // +0x08
-};
-
-// CColiObject constructor: run the embedded CColiProc base ctor at +0x04,
-// copy the 3-word sub-spec into the +0x44 point, seed the +0x40 behaviour
-// flags (= 0xf) and clear +0x8c/+0x314; the +0x3c partner slot points at
-// the caller-supplied parent object or at the embedded proc itself.
-// -inline noauto keeps retail callers (ColiQuerySpecDispatch) emitting a real `bl`.
-CColiObject* ColiInitPointSpec(CColiObject* self,
-                                       const VEC3* point,
-                                       CColiProc* proc);
-
-// CColiObject initialiser: run the embedded CColiProc base ctor at +0x04,
-// copy the 3-word vector into the +0x44 point, then seed the +0x5c scalar,
-// the +0x40 sub-object offset (= 0x14) and the cleared state fields.
-// -inline noauto: retail callers (ColiCheckMoveGate) call via `bl`.
-CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f);
-
-
-
-// Box-sweep contact helpers (target SweepBoxContact; sibling BoxSweepClassify).
-
-
-// Cross-TU entry points (defined in the sibling coli units).
-CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* spec, double f1, double f2, u32 idx);
-CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec804A7878* spec, f32 f1, f32 f2, f32 f3);
+// (CColiObject shape constructors: see the class; former ColiInit* free functions.)
 void ColiMoveAabbThreshold(f32* self, const f32* v);

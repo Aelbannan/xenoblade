@@ -105,7 +105,7 @@
    "extern_c_nonlbl_decl": 1
   },
   "libs/monolib/include/monolib/coli/code_804A6C60.hpp": {
-   "self_params": 7
+   "self_params": 1
   },
   "libs/monolib/include/monolib/coli/code_804B2FF0.hpp": {},
   "libs/monolib/include/monolib/coli/code_804B59C8.hpp": {
@@ -243,17 +243,15 @@
   "libs/monolib/include/monolib/effect/CERand.hpp": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
-  "libs/monolib/include/monolib/effect/EffectNode.hpp": {
-   "void_ptr": 10
-  },
+  "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {
-   "void_ptr": 5
+   "void_ptr": 11
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
@@ -448,6 +446,8 @@
   },
   "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightObj.hpp": {},
+  "libs/monolib/include/monolib/scn/CVirtualLightPoint.hpp": {},
+  "libs/monolib/include/monolib/scn/CVirtualLightSpot.hpp": {},
   "libs/monolib/include/monolib/scn/ICulling.hpp": {
    "rn_params": 3,
    "self_params": 3
@@ -576,27 +576,25 @@
    "void_ptr": 1
   },
   "libs/monolib/src/coli/code_804A7878.cpp": {
-   "c_style_prim_ptr_cast": 27,
-   "c_style_ptr_cast": 113,
-   "extern_c_nonlbl_decl": 1,
+   "c_style_prim_ptr_cast": 20,
+   "c_style_ptr_cast": 109,
    "extern_c_nonlbl_def": 5,
-   "ptr_to_int_cast": 2,
-   "reg_local": 13,
-   "self_params": 19
+   "ptr_to_int_cast": 1,
+   "reg_local": 11,
+   "self_params": 12
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
    "c_style_prim_ptr_cast": 5,
    "self_params": 1
   },
   "libs/monolib/src/coli/code_804B0924.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 2,
    "cpp_undef": 1,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "goto_count": 12,
-   "ptr_arith": 2,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 1,
    "self_params": 2,
    "void_ptr": 2
   },
@@ -840,15 +838,15 @@
   },
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
   "libs/monolib/src/device/CGXCache.cpp": {
-   "c_style_prim_ptr_cast": 19,
-   "c_style_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 17,
+   "c_style_ptr_cast": 2,
    "cpp_undef": 1,
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 5,
    "goto_count": 4,
    "ptr_arith": 4,
-   "ptr_pun_deref": 28,
+   "ptr_pun_deref": 16,
    "reg_local": 4,
    "reinterpret_cast": 1,
    "self_params": 9,
@@ -862,7 +860,7 @@
    "extern_c_nonlbl_def": 2,
    "pseudo_member": 3,
    "reg_local": 1,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -875,31 +873,31 @@
   },
   "libs/monolib/src/effect/code_804C8718.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 11,
+   "c_style_ptr_cast": 10,
    "extern_c_nonlbl_decl": 12,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 2,
    "reg_local": 2,
    "self_params": 2,
    "void_ptr": 7
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 65,
+   "c_style_ptr_cast": 57,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 10,
-   "void_ptr": 15
+   "void_ptr": 14
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 16,
+   "c_style_ptr_cast": 2,
    "ptr_to_int_cast": 1,
    "reg_local": 1,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "libs/monolib/src/effect/code_804D854C.cpp": {
    "c_style_ptr_cast": 2,
@@ -1187,7 +1185,7 @@
    "c_style_prim_ptr_cast": 53,
    "c_style_ptr_cast": 60,
    "extern_c_nonlbl_decl": 24,
-   "extern_cpp_decl": 8,
+   "extern_cpp_decl": 3,
    "goto_count": 1,
    "pseudo_member": 7,
    "ptr_arith": 3,
@@ -1233,7 +1231,7 @@
   },
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 16,
+   "c_style_ptr_cast": 15,
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 2,
    "ptr_pun_deref": 3,
@@ -1249,7 +1247,7 @@
    "cpp_undef": 2,
    "deref_arith": 3,
    "ptr_arith": 19,
-   "ptr_pun_deref": 5,
+   "ptr_pun_deref": 1,
    "reg_local": 2,
    "void_ptr": 4
   },
@@ -1348,7 +1346,7 @@
    "ptr_to_int_cast": 2,
    "reg_local": 2,
    "reinterpret_cast": 2,
-   "self_params": 14,
+   "self_params": 2,
    "void_ptr": 10
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
@@ -1402,13 +1400,13 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_prim_ptr_cast": 31,
-   "c_style_ptr_cast": 40,
+   "c_style_prim_ptr_cast": 28,
+   "c_style_ptr_cast": 25,
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 3,
-   "ptr_arith": 4,
+   "ptr_arith": 2,
    "ptr_to_int_cast": 4,
-   "void_ptr": 18
+   "void_ptr": 8
   },
   "libs/monolib/src/scn/CScn_80496B0C.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -1486,8 +1484,7 @@
   "libs/monolib/src/util/CChildListNode.cpp": {},
   "libs/monolib/src/util/CDoubleListNode.cpp": {},
   "libs/monolib/src/util/CErrorWii.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "extern_cpp_decl": 1
+   "c_style_prim_ptr_cast": 1
   },
   "libs/monolib/src/util/CPathUtil.cpp": {
    "goto_count": 1
@@ -3704,7 +3701,7 @@
    "goto_count": 4,
    "pseudo_member": 1,
    "ptr_to_int_cast": 3,
-   "reinterpret_cast": 8,
+   "reinterpret_cast": 1,
    "void_ptr": 10
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
@@ -7059,6 +7056,14 @@
    "to": 5,
    "date": "2026-12-21",
    "reason": "W4CFEVT+CORE2C: canonical CItemBlockApi/CfMapMineManager declarations now take real types, so callers holding CItemExt/u32 views cast at the call (moved from callee); the CItemData/CItemExt fold into CItem.hpp is queued for cfevt round 2"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
+   "metric": "void_ptr",
+   "from": 5,
+   "to": 11,
+   "date": "2026-12-21",
+   "reason": "W4MONO3: six EffFxRender*Walk member declarations moved here from EffectNode.hpp with their untyped dispatch arg (net-zero move, EffectNode.hpp void* 10->0); typing the dispatch arg is queued for mono"
   }
  ]
 }

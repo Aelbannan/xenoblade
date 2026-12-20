@@ -354,7 +354,7 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
     s16* vp = (s16*)data;
     u32* vu = (u32*)data;
     f32 scale;
-    s16 out[4];
+    ml::CRect16 out;
     s32 x0, y0, w0, h0;
 
     // Real switch: MWCC emits retail's cmplwi/jumptable/mtctr-bctr dispatch
@@ -486,10 +486,10 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
         s32 h = (s16)rmo->efbHeight;
         rmo = CDeviceVI::getRenderModeObj();
         s32 w = (s16)rmo->fbWidth;
-        rect4A0[2] = (s16)w;
-        rect4A0[0] = 0;
-        rect4A0[1] = 0;
-        rect4A0[3] = (s16)h;
+        rect4A0.mSize.x = (s16)w;
+        rect4A0.mPos.x = 0;
+        rect4A0.mPos.y = 0;
+        rect4A0.mSize.y = (s16)h;
         x0 = vp[0];
         w0 = vp[2];
         s32 sumX = x0 + w0;
@@ -497,7 +497,7 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
         if (w > wmx) wmx = w;
         u16 ux0 = (u16)x0;
         s32 wmn = x0;
-        if (rect4A0[1] < (s16)ux0) wmn = 0;
+        if (rect4A0.mPos.y < (s16)ux0) wmn = 0;
         s32 r1 = (s16)wmx - (s16)wmn;
         s32 a1 = w + w0;
         s32 cond1 = (a1 < r1);
@@ -506,46 +506,45 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
             // one): csum is read before ysum so the rect-half loads precede
             // the vp loads, matching retail's load order.
             y0 = vp[1];
-            s32 csum = (s16)(rect4A0[1] + rect4A0[3]);
+            s32 csum = (s16)(rect4A0.mPos.y + rect4A0.mSize.y);
             h0 = vp[3];
             s32 ysum = (s16)(y0 + h0);
             if (csum > ysum) ysum = csum;
             y0 = vp[1];
-            if (rect4A0[1] < y0) y0 = rect4A0[1];
+            if (rect4A0.mPos.y < y0) y0 = rect4A0.mPos.y;
             s32 r2 = (s16)ysum - (s16)y0;
-            s32 a2 = rect4A0[3] + vp[3];
+            s32 a2 = rect4A0.mSize.y + vp[3];
             cond1 = (a2 < r2);
         }
         if (cond1 == 0) {
-            out[0] = 0;
-            out[1] = 0;
-            out[2] = 0;
-            out[3] = 0;
+            out.mPos.x = 0;
+            out.mPos.y = 0;
+            out.mSize.x = 0;
+            out.mSize.y = 0;
         } else {
             s32 ox = x0;
-            if (x0 < rect4A0[0]) ox = 0;
+            if (x0 < rect4A0.mPos.x) ox = 0;
             s32 oy = vp[1];
-            if (rect4A0[1] < oy) oy = rect4A0[1];
+            if (rect4A0.mPos.y < oy) oy = rect4A0.mPos.y;
             s32 wmx2 = (s16)sumX;
             if (w > wmx2) wmx2 = w;
             s32 oh = (s16)(oy + vp[3]);
-            s32 lim = (s16)(rect4A0[1] + rect4A0[3]);
+            s32 lim = (s16)(rect4A0.mPos.y + rect4A0.mSize.y);
             if (lim < oh) oh = lim;
             s32 ow = wmx2 - ox;
             oh = oh - oy;
-            out[0] = (s16)ox;
-            out[1] = (s16)oy;
-            out[2] = (s16)ow;
-            out[3] = (s16)oh;
+            out.mPos.x = (s16)ox;
+            out.mPos.y = (s16)oy;
+            out.mSize.x = (s16)ow;
+            out.mSize.y = (s16)oh;
         }
-        *(u32*)&rect4A0[0] = *(u32*)&out[0];
-        *(u32*)&rect4A0[2] = *(u32*)&out[2];
+        rect4A0 = out;
         s32 noArea = 0;
-        if (rect4A0[2] <= 0 || rect4A0[3] <= 0) {
+        if (rect4A0.mSize.x <= 0 || rect4A0.mSize.y <= 0) {
             noArea = 1;
         }
         if (noArea == 0) {
-            GXSetScissor(rect4A0[0], rect4A0[1], rect4A0[2], rect4A0[3]);
+            GXSetScissor(rect4A0.mPos.x, rect4A0.mPos.y, rect4A0.mSize.x, rect4A0.mSize.y);
         }
         break;
     }
@@ -766,39 +765,6 @@ end:
 
 void CGXCache::clearStubFunc(u32 cmd) {}
 
-struct C1FCMsgEntry {
-    u32 command;
-    union {
-        u32 wid;   // command-0xB/0xC payloads write the full word
-        u8 wid8;   // commands 0x5-0x8 write only the low byte
-    };
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u32 unk1C;
-    u16 unk20;
-    u8 unk22;
-    u8 unk23;
-};
-
-struct C1FCCacheLayout {
-    u8 pad0[0x488];
-    C1FCMsgEntry* mArrayPtr;
-    u32 mFront;
-    u32 mSize;
-    u32 mCapacity;
-    u32 field6;
-    u32 field7;
-    u8 pad1[8]; // 0x4A0..0x4A7 so rect4A8 lands at 0x4A8
-    s16 rect4A8[4];
-    s16 rect4B0[4];
-    u8 pad2[0x50C - 0x4B8 - 4];
-    s16 mScissorDeltaX; // 0x4BC: scissor origin delta
-    s16 mScissorDeltaY; // 0x4BE: scissor origin delta
-    u32 unk50C;
-};
 
 // Optional inset/pair pointers in r4-r6 update the cached scissor rects, then
 // the deltas + rect are enqueued as ring commands 0xB / 0xC.
@@ -806,29 +772,33 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     s16 stack[4];
 
     if (rectA != NULL) {
-        u32* a = (u32*)rectA;
-        u32 w0 = a[0];
-        u32 w1 = a[1];
-        *(u32*)&rect4A8[2] = w1;
-        *(u32*)&rect4A8[0] = w0;
+        const ml::CRect16* a = (const ml::CRect16*)rectA;
+        ml::CPnt16 pos;
+        ml::CPnt16 size;
+        pos = a->mPos;
+        size = a->mSize;
+        rect4A8.mSize = size;
+        rect4A8.mPos = pos;
     }
     if (rectC != NULL) {
-        u32* c = (u32*)rectC;
-        u32 w0 = c[0];
-        u32 w1 = c[1];
-        *(u32*)&rect4B0[2] = w1;
-        *(u32*)&rect4B0[0] = w0;
+        const ml::CRect16* c = (const ml::CRect16*)rectC;
+        ml::CPnt16 pos;
+        ml::CPnt16 size;
+        pos = c->mPos;
+        size = c->mSize;
+        rect4B0.mSize = size;
+        rect4B0.mPos = pos;
     }
     if (insetPair == NULL) {
-        insetPair = rect4A8;
+        insetPair = &rect4A8;
     }
 
-    mScissorDeltaX = rect4B0[2];
-    mScissorDeltaY = rect4B0[3];
-    stack[0] = (s16)(rect4A8[0] - rect4B0[0]);
-    stack[1] = (s16)(rect4A8[1] - rect4B0[1]);
-    stack[2] = mScissorDeltaX;
-    stack[3] = mScissorDeltaY;
+    rect4B8.mSize.x = rect4B0.mSize.x;
+    rect4B8.mSize.y = rect4B0.mSize.y;
+    stack[0] = (s16)(rect4A8.mPos.x - rect4B0.mPos.x);
+    stack[1] = (s16)(rect4A8.mPos.y - rect4B0.mPos.y);
+    stack[2] = rect4B8.mSize.x;
+    stack[3] = rect4B8.mSize.y;
 
     u32 i = ringFindIndex<0xb>(this);
     u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
@@ -949,8 +919,8 @@ void CGXCache::updateOrthoGX() {
     CGXCache* cache = CDeviceGX::getCacheInstance();
     f32 c = 0.0f;
     f32 far = s32ToF(-unk500);
-    f32 right = s32ToF(cache->mScissorDeltaX);
-    f32 bottom = s32ToF(cache->mScissorDeltaY);
+    f32 right = s32ToF(cache->rect4B8.mSize.x);
+    f32 bottom = s32ToF(cache->rect4B8.mSize.y);
     C_MTXOrtho(mProjMtx, c, bottom, c, right, c, far);
     GXSetProjection(mProjMtx, GX_ORTHOGRAPHIC);
 }
@@ -971,26 +941,26 @@ void CGXCache::setOrthoProj() {
         F64Cvt su, ss;
         su.w[0] = 0x43300000u;
         ss.w[0] = 0x43300000u;
-        s32 dx = CDeviceGX::getCacheInstance()->mScissorDeltaX;
+        s32 dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.x;
         f32 right, left, bottom, top;
         rmo = CDeviceVI::getRenderModeObj();
         f32 den = cvtU32Slot(&su, rmo->fbWidth);
         f32 num = cvtS32Slot(&ss, mRectRight);
         f32 del = cvtS32Slot(&su, dx);
         right = num / den * del;
-        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->fbWidth);
         num = cvtS32Slot(&ss, mRectLeft);
         del = cvtS32Slot(&su, dx);
         left = num / den * del;
-        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectBottom);
         del = cvtS32Slot(&su, dx);
         bottom = num / den * del;
-        dx = CDeviceGX::getCacheInstance()->mScissorDeltaY;
+        dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
         num = cvtS32Slot(&ss, mRectTop);
@@ -1004,8 +974,8 @@ void CGXCache::setOrthoProj() {
         F64Cvt cs;
         cs.w[0] = 0x43300000u;
         f32 far = cvtS32Slot(&cs, -unk500);
-        f32 right = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->mScissorDeltaX);
-        f32 bottom = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->mScissorDeltaY);
+        f32 right = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->rect4B8.mSize.x);
+        f32 bottom = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->rect4B8.mSize.y);
         C_MTXOrtho(mProjMtx, 0.0f, bottom, 0.0f, right,
                    0.0f, far);
     }
@@ -1018,7 +988,7 @@ void CGXCache::setOrthoProj() {
 // matrix is refit to the sub-rect at 0x510..0x516 (frustum translation and
 // scale for a letterboxed viewport).
 void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
-    f32 aspect = 0.947f * (s32ToF(mScissorDeltaX) / s32ToF(mScissorDeltaY));
+    f32 aspect = 0.947f * (s32ToF(rect4B8.mSize.x) / s32ToF(rect4B8.mSize.y));
     C_MTXPerspective(mProjMtx, fovy, aspect * CDeviceVI::getWidthScale(), znear, zfar);
     if (mAdjustProj) {
         f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
@@ -1042,7 +1012,7 @@ void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
 void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
     // nearZ/farZ: retail passes float param 2 as C_MTXPerspective's near
     // plane and scales IT by lbl_eu_8066A39C; param 3 is the far plane.
-    f32 aspect = 0.947f * (s32ToF(mScissorDeltaX) / s32ToF(mScissorDeltaY));
+    f32 aspect = 0.947f * (s32ToF(rect4B8.mSize.x) / s32ToF(rect4B8.mSize.y));
     C_MTXPerspective(projOut, fovy, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
     if (mAdjustProj) {
         f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
@@ -1163,17 +1133,17 @@ void CGXCache::resetTevState() {
 // exit and the runtime member bound compiles to mtctr/bdnz. Defined before
 // the dont_inline region so -inline auto can fold it into every caller.
 template <u32 CMD>
-static inline u32 c1fcFindEntry(C1FCCacheLayout* cache) {
-    for (u32 i = 0; i < cache->mSize; i++) {
-        u32 idx = cache->mFront + i;
-        if (cache->mArrayPtr[idx % cache->mCapacity].command == CMD)
+static inline u32 c1fcFindEntry(CGXCache* cache) {
+    for (u32 i = 0; i < cache->unk4.mMsg.mRing.mSize; i++) {
+        u32 idx = cache->unk4.mMsg.mRing.mFront + i;
+        if (cache->unk4.mMsg.mRing.mArrayPtr[idx % cache->unk4.mMsg.mRing.mCapacity].command == CMD)
             return i;
     }
     return 0xFFFFFFFF;
 }
 
 void CGXCache::resetGXFull() {
-    C1FCCacheLayout* cache = (C1FCCacheLayout*)this;
+    CGXCache* cache = this;
     GXColor gxCol;
     GXRenderModeObj* rmo;
     s32 yScale;
@@ -1181,9 +1151,9 @@ void CGXCache::resetGXFull() {
     u32 fieldMode;
     ml::CCol4* pCol;
     u32 zTex;
-    s16 stack4A8[4];   // full-screen rect copy (frame 0x40)
+    ml::CRect16 stack4A8;   // full-screen rect copy (frame 0x40)
     s16 deltaPair[4];  // scissor delta payload words (frame 0x48)
-    s16* stackScissor;
+    ml::CRect16* stackScissor;
 
     GXSetCoPlanar(GX_DISABLE);
     GXSetCullMode(GX_CULL_BACK);
@@ -1278,33 +1248,32 @@ void CGXCache::resetGXFull() {
     // store (retail keeps them in r27/r0 across the second call).
     s16 fullH = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
     s16 fullW = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
-    stack4A8[0] = 0;
-    stack4A8[1] = 0;
-    stack4A8[2] = fullW;
-    stack4A8[3] = fullH;
-    *(u32*)&cache->rect4A8[0] = *(u32*)&stack4A8[0];
-    *(u32*)&cache->rect4A8[2] = *(u32*)&stack4A8[2];
-    *(u32*)&cache->rect4B0[0] = *(u32*)&stack4A8[0];
-    *(u32*)&cache->rect4B0[2] = *(u32*)&stack4A8[2];
-    // Ternary between identical forms of the same address reproduces
-    // retail's addic./bne/addi artifact.
-    stackScissor = stack4A8 ? (&stack4A8[0]) : stack4A8;
+    stack4A8.mPos.x = 0;
+    stack4A8.mPos.y = 0;
+    stack4A8.mSize.x = fullW;
+    stack4A8.mSize.y = fullH;
+    cache->rect4A8 = stack4A8;
+    cache->rect4B0 = stack4A8;
+    // Retail inlines cacheScissor(&full, &full, &full) here (addic. null test
+    // on the stack rect, inset fallback, deltas at 0x4BC); this TU's inline
+    // settings do not reach that yet, so the body is spelled out.
+    stackScissor = &stack4A8;
 
-    deltaPair[0] = cache->rect4A8[0] - cache->rect4B0[0];
-    deltaPair[1] = cache->rect4A8[1] - cache->rect4B0[1];
-    deltaPair[2] = cache->rect4A8[2];
-    deltaPair[3] = cache->rect4A8[3];
-    cache->mScissorDeltaX = cache->rect4A8[2];
-    cache->mScissorDeltaY = cache->rect4A8[3];
+    deltaPair[0] = cache->rect4A8.mPos.x - cache->rect4B0.mPos.x;
+    deltaPair[1] = cache->rect4A8.mPos.y - cache->rect4B0.mPos.y;
+    deltaPair[2] = cache->rect4A8.mSize.x;
+    deltaPair[3] = cache->rect4A8.mSize.y;
+    cache->rect4B8.mSize.x = cache->rect4A8.mSize.x;
+    cache->rect4B8.mSize.y = cache->rect4A8.mSize.y;
 
     // Ring cache refresh: find the live entry for each tag, restamp its state
     // byte, write the new payload, then dispatch the command. The stamp and
     // payload writes each recompute the ring slot from reloaded members.
 #define C1FC_STAMP(cmdTag)                                                     \
-    u32 idx1 = cache->mFront + i;                                              \
-    cache->mArrayPtr[idx1 % cache->mCapacity].unk23 = (cmdTag);                \
-    u32 idx2 = cache->mFront + i;                                              \
-    C1FCMsgEntry* e = &cache->mArrayPtr[idx2 % cache->mCapacity];
+    u32 idx1 = cache->unk4.mMsg.mRing.mFront + i;                                              \
+    cache->unk4.mMsg.mRing.mArrayPtr[idx1 % cache->unk4.mMsg.mRing.mCapacity].unk23 = (cmdTag);                \
+    u32 idx2 = cache->unk4.mMsg.mRing.mFront + i;                                              \
+    CMsgParamEntry* e = &cache->unk4.mMsg.mRing.mArrayPtr[idx2 % cache->unk4.mMsg.mRing.mCapacity];
     {
         u32 i = c1fcFindEntry<0xD>(cache);
         C1FC_STAMP(0xD)
@@ -1315,8 +1284,8 @@ void CGXCache::resetGXFull() {
     {
         u32 i = c1fcFindEntry<0xD>(cache);
         C1FC_STAMP(0xD)
-        e->wid = *(u32*)&stackScissor[0];
-        e->unk8 = *(u32*)&stackScissor[2];
+        e->wid = *(u32*)&stackScissor->mPos;
+        e->unk8 = *(u32*)&stackScissor->mSize;
         unk4.dispatchCmdGX(0xC);
     }
     {
@@ -1328,25 +1297,25 @@ void CGXCache::resetGXFull() {
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
-        e->wid8 = 1;
+        *(u8*)&e->wid = 1;
         unk4.dispatchCmdGX(0x5);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
-        e->wid8 = 1;
+        *(u8*)&e->wid = 1;
         unk4.dispatchCmdGX(0x6);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
-        e->wid8 = 1;
+        *(u8*)&e->wid = 1;
         unk4.dispatchCmdGX(0x7);
     }
     {
         u32 i = c1fcFindEntry<4>(cache);
         C1FC_STAMP(4)
-        e->wid8 = 1;
+        *(u8*)&e->wid = 1;
         unk4.dispatchCmdGX(0x8);
     }
     {
@@ -1771,7 +1740,7 @@ CGXCache::CGXCache() : unk4(this) {
     fullH = getEFBHeight();
     initFullRect(&rect4B0, fullH);
     fullH = getEFBHeight();
-    initFullRect(&unk4B8, fullH);
+    initFullRect(&rect4B8, fullH);
     __ct__80449548(&mProjMtx);
 
     unk500 = 0x7fff;

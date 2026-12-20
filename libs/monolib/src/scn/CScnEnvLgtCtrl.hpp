@@ -40,36 +40,13 @@ struct CScnEnvLgtPairU {
     u32 b;
 };
 
-// 12-byte vec3 used by the light-slot entries; copied wholesale by
-// scnLgtWriteSlotVecs (word moves - retail treats the triple as u32 words).
-struct CScnEnvLgtCtrlLgtVec3 {
-    u32 x;  // +0x00
-    u32 y;  // +0x04
-    u32 z;  // +0x08
-};
-
+// Light slot (0x30-byte entries). The three triples are ml::CVec3: its
+// implicit bitwise operator= is the retail lwz/stw word copy in
+// scnLgtWriteSlotVecs / scnLgtWriteSlotScale.
 struct CScnEnvLgtCtrlLgtSlot {
-    CScnEnvLgtCtrlLgtVec3 field_0x00;   // +0x00
-    // +0x0C (same source triple as field_0x00, scnLgtWriteSlotScale): word view for
-    // the bulk copies, float view for scnLgtBlendCurveSlots's scaled reads.
-    union {
-        CScnEnvLgtCtrlLgtVec3 w;
-        struct {
-            f32 r;
-            f32 g;
-            f32 b;
-        } f;
-    } field_0x0C;
-    // +0x18 position triple: word view for the bulk copies / byte-wise writes,
-    // float view for scnLgtPushSlotLights's paired-single reads.
-    union {
-        CScnEnvLgtCtrlLgtVec3 field_0x18;
-        struct {
-            f32 r;
-            f32 g;
-            f32 b;
-        } field_0x18f;
-    };
+    ml::CVec3 field_0x00;               // +0x00 current (curve-blended) colour
+    ml::CVec3 field_0x0C;               // +0x0C base colour (scnLgtWriteSlotScale)
+    ml::CVec3 field_0x18;               // +0x18 position / direction
     f32 field_0x24;                     // +0x24 (float param, scnLgtWriteSlotScale)
     u16 field_0x28;                     // +0x28 control flags
     u16 field_0x2A;                     // +0x2a
@@ -306,7 +283,7 @@ public:
     virtual ~CScnEnvLgtCtrl();
 
     virtual void scnLgtFrameStep(float f1);
-    virtual void scnLgtBlendCurveSlots(const CScnEnvLgtCtrlLgtVec3* src);
+    virtual void scnLgtBlendCurveSlots(const ml::CVec3* src);
     virtual void scnLgtSetDelta(float val);
     virtual float scnLgtGetDelta();
     virtual float scnLgtGetTime();
@@ -336,8 +313,8 @@ public:
     virtual int scnLgtGetFlag28();
     virtual u32 scnLgtGetFlag29();
     virtual void scnLgtSetSlotBits(int set, int bit);
-    virtual void scnLgtWriteSlotVecs(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* pos, const CScnEnvLgtCtrlLgtVec3* base);
-    virtual void scnLgtWriteSlotScale(int unit, int sub, const CScnEnvLgtCtrlLgtVec3* base, float f1);
+    virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CVec3* base);
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CVec3* base, float f1);
     virtual void scnLgtClearSlotEn(int unit, int sub);
     virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
     virtual void scnLgtClrSlotCurve(int unit, int sub);

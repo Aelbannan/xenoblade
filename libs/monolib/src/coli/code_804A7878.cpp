@@ -48,13 +48,6 @@
 
 
 
-// Embedded CColiProc sub-object at +0x04 of the objects the ColiInit*Spec
-// helpers fill in. Those helpers construct it in place; MWCC's placement-new
-// expansion adds a null guard retail does not have (see MWCC_PATTERNS "Guard
-// on a provably-nonnull member address"), so the ctor is called through its
-// own symbol, as the sibling __dt__/__ct__ call sites do.
-extern "C" void __ct__9CColiProcFv(CColiProc* self);
-
 // nw4r FSqrt assert strings (retail .data, shared with other TUs).
 
 // Sweep-control record for ProcessBoxTree: the +0x00 record count re-bases
@@ -97,34 +90,6 @@ static inline f32 clamp01(f32 value) {
     return r;
 }
 
-
-// u32 view of a CColiObject used by the ColiInitPointSpec constructor: the
-// sub-spec words are copied raw (lwz/stw) into the +0x44 point and the
-// +0x40/+0x8c/+0x314 fields are seeded as integers.
-struct CColiCtor804A7878 {
-    u8 _00[0x04];
-    u32 field_0x04;            // +0x04 embedded CColiProc base
-    u8 _08[0x3c - 0x08];       // +0x08 .. +0x3b
-    CColiProc* field_0x3c;     // +0x3c contact proc (embedded or caller's)
-    u32 field_0x40;            // +0x40 behaviour flags
-    u32 field_0x44;            // +0x44 point (raw u32 copy)
-    u32 field_0x48;            // +0x48
-    u32 field_0x4c;            // +0x4c
-    u32 field_0x50;            // +0x50 second point (raw u32 copy)
-    u32 field_0x54;            // +0x54
-    u32 field_0x58;            // +0x58
-    f32 field_0x5c;            // +0x5c scalar (ColiInitPointRadius radius)
-    f32 field_0x60;            // +0x60 (ColiInitScaledSpec: sdata2 const * f2)
-    f32 field_0x64;            // +0x64 (ColiInitScaledSpec: f3)
-    u8 _68[0x8c - 0x68];       // +0x68 .. +0x8b
-    u32 field_0x8c;            // +0x8c
-    u8 _90[0x210 - 0x90];      // +0x90 .. +0x20f
-    u32 field_0x210;           // +0x210
-    u8 _214[0x2d4 - 0x214];    // +0x214 .. +0x2d3
-    u32 field_0x2d4;           // +0x2d4
-    u8 _2d8[0x314 - 0x2d8];    // +0x2d8 .. +0x313
-    u32 field_0x314;           // +0x314
-};
 
 // Link a sweep record: sum the shared object pointer with the offset at
 // p+4 into the sweep-control member-count, update the +0x8C flag from bit 1
@@ -370,44 +335,31 @@ struct CColiSeg2Pt804AA504 {
 void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA, VEC3* pB, VEC3* pC, VEC3* pD);
 int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* d, VEC3* e, f32 f);
 
-CColiObject* ColiInitPointSpec(CColiObject* self, const VEC3* point,
-                           CColiProc* proc) {
-    CColiCtor804A7878* s = (CColiCtor804A7878*)self;
-    __ct__9CColiProcFv((CColiProc*)&s->field_0x04);
-    const u32* src = (const u32*)point;
-    s->field_0x44 = src[0];
-    s->field_0x48 = src[1];
-    s->field_0x4c = src[2];
-    s->field_0x40 = 0xf;
-    s->field_0x8c = 0;
+CColiObject::CColiObject(const VEC3* point, CColiProc* proc) {
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)point;
+    field_0x40 = 0xf;
+    field_0x8c = 0;
     if (proc != 0) {
-        s->field_0x3c = proc;
+        field_0x3c_p = proc;
     } else {
-        s->field_0x3c = (CColiProc*)&s->field_0x04;
+        field_0x3c_p = &mProc;
     }
-    s->field_0x314 = 0;
-    return self;
+    field_0x314 = 0;
 }
 
-CColiObject* ColiInitPointRadius(CColiObject* out, const VEC3* in, f32 d, CColiProc* proc) {
-    CColiCtor804A7878* s = (CColiCtor804A7878*)out;
-    __ct__9CColiProcFv((CColiProc*)&s->field_0x04);
-    const u32* src = (const u32*)in;
-    s->field_0x44 = src[0];
-    s->field_0x48 = src[1];
-    s->field_0x4c = src[2];
-    s->field_0x5c = d;
-    s->field_0x40 = 0;
-    s->field_0x8c = 0;
-    s->field_0x210 = 0;
-    s->field_0x2d4 = 0;
+CColiObject::CColiObject(const VEC3* in, f32 radius, CColiProc* proc) {
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)in;
+    field_0x5c = radius;
+    field_0x40 = 0;
+    field_0x8c = 0;
+    field_0x210 = 0;
+    field_0x2d4 = 0;
     if (proc != 0) {
-        s->field_0x3c = proc;
+        field_0x3c_p = proc;
     } else {
-        s->field_0x3c = (CColiProc*)&s->field_0x04;
+        field_0x3c_p = &mProc;
     }
-    s->field_0x314 = 0;
-    return out;
+    field_0x314 = 0;
 }
 
 // Constructor with angular parameters
@@ -417,34 +369,27 @@ CColiObject* ColiInitPointRadius(CColiObject* out, const VEC3* in, f32 d, CColiP
 // +0x60 bound exceeds const * +0x5c, set flag bit 3 and compute the +0x310
 // gap from the +0x54 scalar. The +0x3c partner slot points at the caller's
 // index or the embedded proc itself. Returns self.
-CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
-                           double f1, double f2, u32 idx) {
-    CColiCtor804A7878* s = (CColiCtor804A7878*)self;
-    __ct__9CColiProcFv((CColiProc*)&s->field_0x04);
-    s->field_0x40 = 5;
-    s->field_0x44 = spec->field_0x00;
-    s->field_0x48 = spec->field_0x04;
-    s->field_0x4c = spec->field_0x08;
-    s->field_0x50 = spec->field_0x00;
-    s->field_0x54 = spec->field_0x04;
-    s->field_0x58 = spec->field_0x08;
-    self->field_0x5c = f1;
-    self->field_0x60 = f2;
-    self->field_0x44.y += self->field_0x5c;
-    if ((f32)f2 > 2.0f * (f32)f1) {
-        self->field_0x8c |= 0x8;
-        self->field_0x310 = self->field_0x50.y + (f32)f2 - (f32)f1;
+CColiObject::CColiObject(const VEC3* spec, double radius, double height,
+                         CColiProc* proc) {
+    field_0x40 = 5;
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)spec;
+    *(ml::CVec3*)&field_0x50 = *(const ml::CVec3*)spec;
+    field_0x5c = radius;
+    field_0x60 = height;
+    field_0x44.y += field_0x5c;
+    if ((f32)height > 2.0f * (f32)radius) {
+        field_0x8c |= 0x8;
+        field_0x310 = field_0x50.y + (f32)height - (f32)radius;
     }
-    self->field_0x8c = 0;
-    self->field_0x210 = 0;
-    self->field_0x2d4 = 0;
-    if (idx != 0) {
-        self->field_0x3c_u = idx;
+    field_0x8c = 0;
+    field_0x210 = 0;
+    field_0x2d4 = 0;
+    if (proc != 0) {
+        field_0x3c_p = proc;
     } else {
-        self->field_0x3c_u = (u32)&self->field_0x04;
+        field_0x3c_p = &mProc;
     }
-    self->field_0x314 = 0;
-    return self;
+    field_0x314 = 0;
 }
 
 // Segment constructor: run the embedded CColiProc base ctor at +0x04, copy
@@ -453,54 +398,38 @@ CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* sp
 // +0x68 and normalise it to unit length, storing the original length at
 // +0x308. The +0x40 sub-object offset is 10; the +0x3c partner slot points
 // at the caller's index or the embedded proc itself. Returns self.
-CColiObject* ColiInitSegment(CColiObject* self, const VEC3* a,
-                                         const VEC3* v, CColiProc* proc) {
-    __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
-    const u32* sa = (const u32*)a;
-    const u32* sv = (const u32*)v;
-    u32* d = (u32*)&self->field_0x44;
-    self->field_0x40 = 0xa;
-    d[0] = sa[0];   // +0x44
-    d[1] = sa[1];   // +0x48
-    d[2] = sa[2];   // +0x4c
-    d[3] = sv[0];   // +0x50
-    d[4] = sv[1];   // +0x54
-    d[5] = sv[2];   // +0x58
-    VEC3Sub(&self->field_0x68, &self->field_0x50, &self->field_0x44);
+CColiObject::CColiObject(const VEC3* a, const VEC3* v, CColiProc* proc) {
+    field_0x40 = 0xa;
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)a;
+    *(ml::CVec3*)&field_0x50 = *(const ml::CVec3*)v;
+    VEC3Sub(&field_0x68, &field_0x50, &field_0x44);
     // mag stays double-modeled: the frsp feeds only the division (f0), the
     // const load lands in f2, and the +0x308 store folds the double->float
     // conversion into stfs straight from the call-result register (f1).
-    double mag = PSVECMag((const Vec*)&self->field_0x68);
+    double mag = PSVECMag((const Vec*)&field_0x68);
     f32 inv = 1.0f / (f32)mag;
-    self->field_0x308 = mag;
-    VEC3Scale(&self->field_0x68, &self->field_0x68, inv);
-    self->field_0x8c = 0;
-    self->field_0x210 = 0;
-    self->field_0x2d4 = 0;
+    field_0x308 = mag;
+    VEC3Scale(&field_0x68, &field_0x68, inv);
+    field_0x8c = 0;
+    field_0x210 = 0;
+    field_0x2d4 = 0;
     if (proc != 0) {
-        self->field_0x3c_p = proc;
+        field_0x3c_p = proc;
     } else {
-        self->field_0x3c_p = (CColiProc*)&self->field_0x04;
+        field_0x3c_p = &mProc;
     }
-    self->field_0x314 = 0;
-    return self;
+    field_0x314 = 0;
 }
 
-CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f) {
-    __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
-    const u32* sv = (const u32*)v;
-    u32* d = (u32*)&self->field_0x44;
-    d[0] = sv[0];
-    d[1] = sv[1];
-    d[2] = sv[2];
-    self->field_0x5c = f;
-    self->field_0x40 = 0x14;
-    self->field_0x8c = 0;
-    self->field_0x210 = 0;
-    self->field_0x2d4 = 0;
-    self->field_0x3c_u = 0;
-    self->field_0x314 = 0;
-    return self;
+CColiObject::CColiObject(const VEC3* v, f32 f) {
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)v;
+    field_0x5c = f;
+    field_0x40 = 0x14;
+    field_0x8c = 0;
+    field_0x210 = 0;
+    field_0x2d4 = 0;
+    field_0x3c_p = 0;
+    field_0x314 = 0;
 }
 
 // Constructor sibling of ColiInitPointRadius / ColiInitPointSpec: run the embedded
@@ -509,19 +438,13 @@ CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f) {
 // f2) and the +0x40 sub-object offset (= 0x19). Returns self.
 // C linkage (retail symbol is unmangled); -inline noauto keeps retail's
 // `bl` here (separate TU in the original source).
-CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
-                            f32 f1, f32 f2, f32 f3) {
-    CColiCtor804A7878* s = (CColiCtor804A7878*)self;
-    __ct__9CColiProcFv((CColiProc*)&s->field_0x04);
-    s->field_0x44 = spec->field_0x00;
-    s->field_0x48 = spec->field_0x04;
-    s->field_0x4c = spec->field_0x08;
-    s->field_0x5c = f1;
-    s->field_0x60 = 0.5f * f2;
-    s->field_0x64 = f3;
-    s->field_0x40 = 0x19;
-    s->field_0x8c = 0;
-    return self;
+CColiObject::CColiObject(const VEC3* spec, f32 f1, f32 f2, f32 f3) {
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)spec;
+    field_0x5c = f1;
+    field_0x60 = 0.5f * f2;
+    field_0x64 = f3;
+    field_0x40 = 0x19;
+    field_0x8c = 0;
 }
 
 // Local-object constructor: run the embedded CColiProc base ctor at +0x04,
@@ -529,31 +452,19 @@ CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec804A7878* s
 // horizontal segment diff (b - a with y forced to zero) at +0x68 and its
 // squared horizontal length at +0x308 (inverted to 1/length^2 when non-zero).
 // -inline noauto: retail calls this via `bl` from ColiCheckStateGate.
-CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
-                                       const VEC3* b, f32 f) {
-    __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
-    // Raw word copies so MWCC emits lwz/stw for the point slots (retail).
-    const u32* sa = (const u32*)a;
-    const u32* sb = (const u32*)b;
-    u32* da = (u32*)&self->field_0x44;
-    u32* db = (u32*)&self->field_0x50;
-    self->field_0x40 = 0x1e;
-    da[0] = sa[0];
-    da[1] = sa[1];
-    da[2] = sa[2];
-    db[0] = sb[0];
-    db[1] = sb[1];
-    db[2] = sb[2];
-    self->field_0x5c = f;
-    VEC3Sub(&self->field_0x68, &self->field_0x50, &self->field_0x44);
-    self->field_0x68.y = 0.0f;
-    self->field_0x308 = ml::CVec3::dot(*(const ml::CVec3*)&self->field_0x68,
-                                       *(const ml::CVec3*)&self->field_0x68);
-    if (self->field_0x308) {
-        self->field_0x308 = 1.0f / self->field_0x308;
+CColiObject::CColiObject(const VEC3* a, const VEC3* b, f32 f) {
+    field_0x40 = 0x1e;
+    *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)a;
+    *(ml::CVec3*)&field_0x50 = *(const ml::CVec3*)b;
+    field_0x5c = f;
+    VEC3Sub(&field_0x68, &field_0x50, &field_0x44);
+    field_0x68.y = 0.0f;
+    field_0x308 = ml::CVec3::dot(*(const ml::CVec3*)&field_0x68,
+                                       *(const ml::CVec3*)&field_0x68);
+    if (field_0x308) {
+        field_0x308 = 1.0f / field_0x308;
     }
-    self->field_0x8c = 0;
-    return self;
+    field_0x8c = 0;
 }
 
 // Register the collision spec header and its sub-object tables with the global

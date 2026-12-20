@@ -7108,11 +7108,12 @@ monolib/src/scn/CMdlLook.cpp:
 	.sdata2     start:0x8066b370 end:0x8066b3b8
 monolib/src/scn/CMdlDynamics.cpp:
 	.data	start:0x805701F0 end:0x80570248
-	.rodata	start:0x80524830 end:0x80524888
+	.rodata	start:0x80524830 end:0x80524870
 	.sdata	start:0x80663CB0 end:0x80663CD0
 	.text	start:0x804ED8E8 end:0x804F25B0
 	.sdata2     start:0x8066b3b8 end:0x8066b400
 monolib/src/util/CErrorWii.cpp:
+	.rodata     start:0x80524870 end:0x80524888
 	.sbss       start:0x80665A60 end:0x80665A68
 	extab       start:0x80021030 end:0x80021070
 	extabindex  start:0x8003934C end:0x800393AC

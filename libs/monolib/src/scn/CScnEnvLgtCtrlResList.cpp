@@ -756,7 +756,7 @@ void CScnEnvLgtCtrlResList::scnLgtBindCamera() {
     CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
     while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtBlendCurveSlots((const CScnEnvLgtCtrlLgtVec3*)&camView->mPos);
+            node->mItem->scnLgtBlendCurveSlots(&camView->mPos);
         }
         node = node->mNext;
     }

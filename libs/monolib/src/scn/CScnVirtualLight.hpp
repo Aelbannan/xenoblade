@@ -11,6 +11,8 @@
 #include "libs/monolib/src/scn/CVirtualLightAmb.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
 #include "monolib/scn/CVirtualLightDir.hpp"
+#include "monolib/scn/CVirtualLightPoint.hpp"
+#include "monolib/scn/CVirtualLightSpot.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"  // CLight, CVirtualLightObj, nw4r::g3d::LightObj, CLightEnv
 
 struct CScnEnvLgtCtrlResList;
@@ -139,7 +141,7 @@ class CLightEnv;       // full definition in CVirtualLightObj.hpp
 class CLight;        // full definition below
 class CScnEnvLgtData;  // full definition in code_804BF59C.hpp
 void scnVlInitVec4(void* vec);
-void scnVlReserve(void* list, u32 handle, int capacity);
+void scnVlReserve(CScnVirtualLightReslist* list, u32 handle, int capacity);
 s32 scnVlTestArmed(CLight* light);
 s32 scnVlTestFlags(CLight* light, u32 flags);
 void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
@@ -162,13 +164,13 @@ u32 scnVlGetCount(CScnEnvLgtData* data);
 CLight* scnVlSlotAt(CScnEnvLgtData* data, u32 idx);
 float scnVlGetAngleX(CVirtualLightDir* light);
 float scnVlGetAngleY(CVirtualLightDir* light);
-Vec* scnVlPtrDir(void* lightData);
-float scnVlGetColor(void* lightData);
-float scnVlGetSpotD(void* lightData);
-float scnVlGetSpotC(void* lightData);
-Vec* scnVlPtrSpotDir(void* lightData);
-float scnVlGetSpotB(void* lightData);
-float scnVlGetSpotA(void* lightData);
+ml::CVec3* scnVlPtrPointPos(CVirtualLightPoint* light);
+float scnVlGetPointDist(CVirtualLightPoint* light);
+float scnVlGetSpotAngleX(CVirtualLightSpot* light);
+float scnVlGetSpotAngleY(CVirtualLightSpot* light);
+ml::CVec3* scnVlPtrSpotPos(CVirtualLightSpot* light);
+float scnVlGetSpotDist(CVirtualLightSpot* light);
+float scnVlGetSpotCutoff(CVirtualLightSpot* light);
 
 // --- Cross-TU light-env / pool imports (flat retail names) ---
 class CLight;  // full definition below

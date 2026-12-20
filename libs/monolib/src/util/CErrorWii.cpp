@@ -5,8 +5,6 @@
 #include <revolution/VI.h>
 #include <nw4r/db/db_assert.h>
 
-//Shared " in \"%s\" on line %d.\n" format string (defined in CMdlDynamics.cpp)
-extern const char lbl_eu_80524870[];
 
 // NOTE: IErrorWii::~IErrorWii() is NOT defined in this TU - the retail linker
 // placed the empty dtor body in the CDeviceVI.o split (build/us/asm/monolib/src/
@@ -172,7 +170,7 @@ void OSPanic(const char *file, int line, const char *msg, ...){
     length = vsprintf(buffer, msg, list);
     va_end(list);
 
-    sprintf(&buffer[length], lbl_eu_80524870, file, line);
+    sprintf(&buffer[length], " in \"%s\" on line %d.\n", file, line);
 
     //Does absolutely nothing with the error message, and doesn't halt...
 #if defined(BUGFIX)
@@ -198,6 +196,6 @@ void nw4r::db::Panic(const char* file, int line, const char* fmt, ...){
     length = vsprintf(buffer, fmt, list);
     va_end(list);
 
-    sprintf(&buffer[length], lbl_eu_80524870, file, line);
+    sprintf(&buffer[length], " in \"%s\" on line %d.\n", file, line);
 }
 // data: retail sections verified via run.py data diff (no bypass)

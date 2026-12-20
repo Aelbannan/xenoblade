@@ -446,8 +446,8 @@ extern "C" bool CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCameraProject* it
 extern "C" void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
     f32 farZ = item->mFarZ;
     f32 nearZ = item->mNearZ;
-    CGXCacheTail* cache = (CGXCacheTail*)CDeviceGX::getCacheInstance();
-    f32 aspect = ((f32)cache->mScissorDeltaX / (f32)cache->mScissorDeltaY) * 0.947f;
+    CGXCache* cache = CDeviceGX::getCacheInstance();
+    f32 aspect = ((f32)cache->rect4B8.mSize.x / (f32)cache->rect4B8.mSize.y) * 0.947f;
     C_MTXPerspective(mtx, item->mFovY, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
 }
 

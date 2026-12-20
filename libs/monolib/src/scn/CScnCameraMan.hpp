@@ -114,15 +114,6 @@ class CScnItemCamera;
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
 
-// Tail mirror of CGXCache: the read-only CGXCache.hpp header stops before the
-// scissor-rect fields, so the s16 scissor deltas used by the camera aspect
-// computation are declared here (cacheInstance + 0x4BC / + 0x4BE).
-struct CGXCacheTail {
-    u8 _00[0x4BC];
-    s16 mScissorDeltaX;  // +0x4BC
-    s16 mScissorDeltaY;  // +0x4BE
-};
-
 // Overlay of the CScnItemCamera fields used by the screen-projection helper
 // CamMan_ProjectToScreen: view matrix at +0xCC, a 13-float coefficient block at +0x150
 // (three plane rows plus one trailing float), s16 screen offsets at +0x1D8,

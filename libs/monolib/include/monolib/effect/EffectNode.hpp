@@ -3,89 +3,34 @@
 #include <types.h>
 
 struct Vec;
+struct EffectScene; // pooled chain element (EffectScene.hpp)
 struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
+struct CSchedule;
+struct CEffectObj;
 
-// Effect node chain head / node record used by the effect system. The first
-// 0x1C bytes are shared by the embedded head in CEffectObj and the pooled
-// nodes fetched by SchedNode_FetchByIndex.
+// Effect node-chain head embedded in CEffectObj (+0x24): an index-linked list
+// of pooled EffectScene elements (SchedNode_FetchByIndex) plus a cursor.
 struct EffectNode {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    s16 field_0x06;
-    s16 field_0x08;
-    s16 field_0x0a;
-    s16 field_0x0c;
-    u8 pad_0x0e[0x10 - 0x0e];
-    f32 mTime; // 0x10: name-guess: per-node accumulated time read by EffObj_EmitUpdate
-    u8 pad_0x14[0x18 - 0x14];
-    u32 field_0x18;
+    s16 mPrev;             // 0x00: cursor: element before mCur (-1 at the head)
+    s16 mCur;              // 0x02: cursor: current element
+    s16 mNext;             // 0x04: cursor: element after mCur (-1 at the end)
+    s16 mFirst;            // 0x06: first element (-1 = empty)
+    s16 mLast;             // 0x08: last element
+    s16 mCount;            // 0x0a: element count
+    s16 mPos;              // 0x0c: cursor position
+    CSchedule* mSchedule;  // 0x10: owning schedule (render scene + TEV swap index)
+    CEffectObj* mOwner;    // 0x14: effect object that embeds this head
+    s32 mSwapCache;        // 0x18: TEV swap index last loaded by the render dispatch
+    void EffFxInitNodeHead();
+    void EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner);
     void EffFxReleaseNodeChain();
-    EffectNode* EffFxStepNextNode();
-    EffectNode* EffFxFetchHeadNode();
+    EffectScene* EffFxStepNextNode();
+    EffectScene* EffFxFetchHeadNode();
     void EffFxProcessNodeChain();
     void EffFxAppendChainNode(const EffSrc3* src);
     void EffFxUnlinkChainNode();
 
-    // Render-dispatch targets per render type (code_804CC2B8).
-    void EffFxRenderType8Trail(void* arg);
-    void EffFxRenderTypeCWalk(void* res);
-    void EffFxRenderType5Walk(void* res);
-    void EffFxRenderType6Walk(void* res);
-    void EffFxRenderType4Walk(void* res);
-    void EffFxRenderType7Walk(void* res);
-    s32 EffFxProjectWorldToScreen(Vec* outA, Vec* outB);
-};
-
-// Target 5 initializer layout: 0x18 is written as a raw int here, though other
-// functions read 0x18 as a float (type-punned offset).
-struct EffectInit {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    s16 field_0x06;
-    s16 field_0x08;
-    s16 field_0x0a;
-    s16 field_0x0c;
-    u8 pad_0x0e[0x10 - 0x0e];
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    void EffFxInitNodeHead();
-};
-
-// Effect struct - partial layout; only fields accessed by matching functions
-// are declared. The struct is large (~0x338 bytes).
-struct EffectStruct {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    u16 field_0x06; // flags/bitfield
-    u32 field_0x08; // pointer (signalled object)
-    u32 field_0x0c;
-    u32 field_0x10; // also used as float via type punning
-    u32 field_0x14;
-    f32 field_0x18;
-    f32 field_0x1c;
-    u8 pad_0x20[0x328 - 0x20];
-    void* field_0x328;
-    void* field_0x32c;
-    void* field_0x330;
-    void* field_0x334;
-    void EffFxStoreNodeParams(u32 a, u32 b);
-};
-
-// Effect-scene flag word (0x06) view: bit 15 is the master enable.
-struct EffectSceneFlags {
-    u16 b15 : 1;   // 0x8000
-    u16 : 15;
-};
-
-// Target 6: signed-ordered node view (same address as EffectNode but field_0x06
-// read unsigned for the bit tests).
-struct Vend {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    u16 field_0x06;
+    // GX material passes run by the render dispatch before a chain is drawn.
+    void EffFxPushPolyPass();
+    void EffFxPushPalettePass();
 };

@@ -443,8 +443,6 @@ bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
         return false;
     }
 
-    CColiObject objA;            // contact object for the collected-node pass
-    CColiObject objB;            // contact object for the chain-walk pass
     CColiAabb box;                  // query box built around the moved position
     VEC3 bounds[2];              // copy of the axis block (min/max triples)
     CColiNode* hits[6];  // parked overlapping nodes
@@ -499,8 +497,8 @@ bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
     bool result = false;
     flags = mFlags;
     if (flags & 0xd0) {
-        ColiInitAngleSpec(&objB, (const CColiSubSpec804A7878*)&mPos,
-                      mExtent.x, mExtent.y, 0);
+        // Contact object for the chain-walk pass.
+        CColiObject objB(mPos, mExtent.x, mExtent.y);
         if (flags & 0x80) {
             objB.field_0x8c |= 0x4;
         }
@@ -610,8 +608,8 @@ bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
         pushSum.x = 0.0f;
         pushSum.y = 0.0f;
         pushSum.z = 0.0f;
-        ColiInitAngleSpec(&objA, (const CColiSubSpec804A7878*)&basePos,
-                      mExtent.x, mExtent.y, 0);
+        // Contact object for the collected-node pass.
+        CColiObject objA(&basePos, mExtent.x, mExtent.y);
         objA.field_0x8c |= 0x10;
         objA.field_0x74.x = pos->x;
         objA.field_0x74.y = pos->y;
@@ -679,8 +677,7 @@ int CColiNode::CheckMoveRadius(const VEC3* in, f32 d, u32 a4, CColiProc* a5) {
     CColiAabb seg;
     seg.SetRadius(in, d);
     if (seg.Overlaps(this)) {
-        CColiObject local;
-        ColiInitPointRadius(&local, in, d, a5);
+        CColiObject local(in, d, a5);
         return ProcessSegmentPair(&local, a4);
     }
     return 0;
@@ -695,12 +692,10 @@ int CColiNode::CheckMoveRadius(const VEC3* in, f32 d, u32 a4, CColiProc* a5) {
 // status (retail tail block).
 int CColiNode::QuerySpecDispatch(const VEC3* point, u32 flag, u32 gate) {
     CColiProcLocal proc;   // +0x8
-    CColiObject local;     // +0x330
-    CColiObject local2;    // +0x18
     if (gate == 0) goto tail;
     if (!(mFlags & 0x4000)) goto ret_gate;
-    ColiInitPointSpec(&local, point, 0);
     {
+        CColiObject local(point); // +0x330
         int t = 1;
         int w = 1;
         u32 flags = mFlags;
@@ -725,7 +720,7 @@ int CColiNode::QuerySpecDispatch(const VEC3* point, u32 flag, u32 gate) {
 ret_gate:
     return 0;
 tail:
-    ColiInitPointSpec(&local2, point, 0);
+    CColiObject local2(point); // +0x18
     return QueryNodePoint(&local2, flag);
 }
 
@@ -737,7 +732,6 @@ tail:
 bool CColiNode::CheckMoveGate(const VEC3* v, f32 f) {
     CColiProcLocal proc;
     CColiAabb seg;
-    CColiObject local;
     if (mpBuffer == 0) goto fail;
     int t = 1;
     int w = 1;
@@ -757,11 +751,13 @@ bool CColiNode::CheckMoveGate(const VEC3* v, f32 f) {
 
     seg.SetRadius(v, f);
     if (!seg.Overlaps(this)) goto fail;
-    ColiInitPointScalar14(&local, v, f);
-    local.field_0x314 = (u32)this;
-    proc.InitQuad(mpTarget, mKind, mpBuffer);
-    if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
-    return true;
+    {
+        CColiObject local(v, f);
+        local.field_0x314 = (u32)this;
+        proc.InitQuad(mpTarget, mKind, mpBuffer);
+        if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
+        return true;
+    }
 fail:
     return false;
 }
@@ -773,7 +769,6 @@ fail:
 // forward both to ColiProc_CheckEntries, returning its status.
 bool CColiNode::CheckStateGate(const VEC3* a, const VEC3* b, f32 f) {
     CColiProcLocal proc;   // +0x8
-    CColiObject local;     // +0x18 (0x318 bytes)
     if (mpBuffer != 0) {
         int v = 1;
         int w = 1;
@@ -790,7 +785,7 @@ bool CColiNode::CheckStateGate(const VEC3* a, const VEC3* b, f32 f) {
         }
         if (v != 0) return false;
         if (flags & 0x8) {
-            ColiInitFlatSegment(&local, a, b, f);
+            CColiObject local(a, b, f); // +0x18 (0x318 bytes)
             local.field_0x314 = (u32)this;
             CColiProcTarget* tgt = mpTarget;
             proc.InitQuad(tgt, mKind, mpBuffer);
@@ -808,7 +803,6 @@ bool CColiNode::CheckStateGate(const VEC3* a, const VEC3* b, f32 f) {
 int CColiNode::CheckMoveScaled(const VEC3* v, f32 f1, f32 f2, f32 f3) {
     CColiProcLocal proc;   // +0x8
     CColiAabb seg;  // +0x18
-    CColiObject local;     // +0x30
     if (mpBuffer == 0) goto fail;
     int t = 1;
     int w = 1;
@@ -827,11 +821,13 @@ int CColiNode::CheckMoveScaled(const VEC3* v, f32 f1, f32 f2, f32 f3) {
     if (!(flags & 0x8)) goto fail;
     seg.SetRadius(v, f1);
     if (!seg.Overlaps(this)) goto fail;
-    ColiInitScaledSpec(&local, (const CColiSubSpec804A7878*)v, f1, f2, f3);
-    local.field_0x314 = (u32)this;
-    proc.InitQuad(mpTarget, mKind, mpBuffer);
-    if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
-    return 1;
+    {
+        CColiObject local(v, f1, f2, f3); // +0x30
+        local.field_0x314 = (u32)this;
+        proc.InitQuad(mpTarget, mKind, mpBuffer);
+        if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
+        return 1;
+    }
 fail:
     return 0;
 }
@@ -886,11 +882,7 @@ int CColiNode::DispatchMoveSegment(VEC3* outVec, CColiObject* obj, f32 f) {
     if (!((fl & 0x50) || ((fl & 0x80) && (obj->field_0x8c & 0x4)))) {
         goto block60F4;
     }
-    if (&sColiObjCall != 0) {
-        obj->field_0x3c_u = (u32)&sColiObjCall;
-    } else {
-        obj->field_0x3c_u = (u32)((u8*)obj + 4);
-    }
+    obj->SetProc(&sColiObjCall);
     sColiObjCall.field_0x3c = f;
     sColiObjCall.field_0x38 = outVec;
     if (mFlags & 0x400) {
@@ -907,11 +899,7 @@ int CColiNode::DispatchMoveSegment(VEC3* outVec, CColiObject* obj, f32 f) {
     goto exit;
 block60F4:
     if (fl & 0x20) {
-        if (&sColiObjCall != 0) {
-            obj->field_0x3c_u = (u32)&sColiObjCall;
-        } else {
-            obj->field_0x3c_u = (u32)((u8*)obj + 4);
-        }
+        obj->SetProc(&sColiObjCall);
         sColiObjCall.field_0x3c = 1.0f;
         sColiObjCall.field_0x38 = outVec;
         if (mFlags & 0x400) {

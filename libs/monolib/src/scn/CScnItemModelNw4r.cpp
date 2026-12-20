@@ -45,8 +45,6 @@
 // Defined later in this TU (retail text order puts the ctor first).
 void* scnImN4AllocFromBuf(u8* self, unsigned int size);
 void scnImN4AllocFree(void);
-void scnImN4ScanUserData(CScnItemModelNw4r* self);
-void scnImN4UpdateShadowPos(CScnItemModelNw4r* self);
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -413,7 +411,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     UVAnm_RegisterPairs(&this->field_0x1730, this);
     EyeAnm_RegisterMats(&this->field_0x1770, this);
-    scnImN4ScanUserData(this);
+    scanUserData();
 
     // Per-material tev rewrite: materials with a subtract/logic blend get the
     // k-color path, the others the plain path; both force stage 0 config.
@@ -492,7 +490,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     this->field_0x14C0 = &this->mEffectAct;
     EffectActNw4rInitModel(&this->mEffectAct, this);
     simSetFlag2OnTree((CScnItemModel*)this, 1);
-    scnImN4UpdateShadowPos(this);
+    updateShadowPos();
     // Direct float compare against the shared .sdata2 constant (retail
     // keeps no conversion here).
     if (this->value7AC >= 30.0f) {
@@ -685,42 +683,42 @@ int CScnItemModelNw4r::vfunc68() {
 // against the +0x7A4 bit-25 busy state, arming/clearing the bits, then
 // refreshes the hookup via RootNw4r_DetachCamChild (when the +0x7A4 bit-25 flag is
 // set) or RootNw4r_AttachCamOne, gated on the +0x1000 flag.
-static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
-    u32 flags = self->flags7A4;
+inline void CScnItemModelNw4r::syncCamHookup() {
+    u32 flags = flags7A4;
     u32 comb = ((flags & 0x00200000) ? 1 : 0) |
                ((flags & 0x04000000) ? 1 : 0) |
-               ((self->flags7A8 & 0x100) ? 1 : 0);
+               ((flags7A8 & 0x100) ? 1 : 0);
     u32 busy = (flags & 0x04000000) ? 1 : 0;
     if (busy == comb) {
         return;
     }
     if (comb != 0) {
-        self->flags7A4 |= 0x04000000;
+        flags7A4 |= 0x04000000;
     } else {
         // Retail clears bits 25 and 24 at once.
-        self->flags7A4 &= ~0x06000000;
+        flags7A4 &= ~0x06000000;
     }
-    flags = self->flags7A4;
+    flags = flags7A4;
     if (flags & 0x04000000) {
         if (!(flags & 0x1000)) {
             return;
         }
-        if (((CScnRootNw4r*)self->mParent->mRoot)->DetachCamChild(
-                          (CScnCamLayout*)self) != 0) {
-            self->flags7A4 |= 0x1000;
+        if (((CScnRootNw4r*)mParent->mRoot)->DetachCamChild(
+                          (CScnCamLayout*)this) != 0) {
+            flags7A4 |= 0x1000;
         } else {
             // Retail clears bits 12 and 11 at once.
-            self->flags7A4 &= ~0x3000;
+            flags7A4 &= ~0x3000;
         }
     } else {
         if (flags & 0x1000) {
             return;
         }
-        if (((CScnRootNw4r*)self->mParent->mRoot)->AttachCamOne(
-                          (CScnCamLayout*)self) != 0) {
-            self->flags7A4 |= 0x1000;
+        if (((CScnRootNw4r*)mParent->mRoot)->AttachCamOne(
+                          (CScnCamLayout*)this) != 0) {
+            flags7A4 |= 0x1000;
         } else {
-            self->flags7A4 &= ~0x3000;
+            flags7A4 &= ~0x3000;
         }
     }
 }
@@ -836,15 +834,15 @@ void CScnItemModelNw4r::update() {
         if (hidden != 0) {
             if (hook == 0) {
                 simSetFlag2000000(this, 1);
-                Func80487EE0Tail(this);
+                syncCamHookup();
             }
         } else if (hook != 0) {
             simSetFlag2000000(this, 0);
-            Func80487EE0Tail(this);
+            syncCamHookup();
         }
     } else if (flags & 0x04000000) {
         simSetFlag2000000(this, 0);
-        Func80487EE0Tail(this);
+        syncCamHookup();
     }
 }
 
@@ -1493,7 +1491,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
         }
     }
     this->mDynamics.update(mtxs);
-    scnImN4UpdateShadowMtx(this, mtxs);
+    updateShadowMtx(mtxs);
     if (this->field_0x7C4 == NULL && this->field_0x7C8 != NULL) {
         if (this->field_0x149C == 0) {
             CScnItemModelNw4r* other =
@@ -1795,13 +1793,13 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
 // scene-item pool. The +0x7A4 0x800000 flag mirrors the ResFile bind result;
 // +0x7A8 bit 9 is raised on the new model. Returns the new model, or 0 when
 // busy / out of pool space / the file is invalid.
-CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileData* resFileData,
+CScnItemModelNw4r* scnImN4CreateModel(CScn* scn, nw4r::g3d::ResFileData* resFileData,
                                  u32 param) {
     CScnItemModelNw4r* model;
-    if (self->unk_3E4 != 0) {
+    if (scn->unk_3E4 != 0) {
         return 0;
     }
-    if (self->mItemPool->hasFreeSlot(1) == 0) {
+    if (scn->mItemPool->hasFreeSlot(1) == 0) {
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1822,15 +1820,15 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* self, nw4r::g3d::ResFileData* resFil
     if (resFile.GetResMdl(0).ptr() == 0) {
         return 0;
     }
-    mtl::ALLOC_HANDLE handle = self->getBaseHandle();
+    mtl::ALLOC_HANDLE handle = scn->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
         return 0;
     }
-    model = new (handle) CScnItemModelNw4r(self, resFile.GetResMdl(0), resFileData, param, 0x11);
+    model = new (handle) CScnItemModelNw4r(scn, resFile.GetResMdl(0), resFileData, param, 0x11);
     if (model == 0) {
         return 0;
     }
-    CScnItemPool* pool = self->mItemPool;  // retail loads the pool before the vtable call
+    CScnItemPool* pool = scn->mItemPool;  // retail loads the pool before the vtable call
     u32 listId = ((CScnItemModelNw4rVtbl*)model)->v04();
     pool->registerOtherList(model, listId);
     if (!bound) {
@@ -1946,14 +1944,14 @@ int CScnItemModelNw4r::vfuncC8(CScnItemModel* node) {
 // its nw4r ResUserData and scan the named items: an item whose name matches
 // the global spScnImN4UserDataItemName target raises the entry's +2 flag bit 1; when its
 // first S32 value is non-zero, the +0x7A4 bit-2 flag is raised on the model.
-void scnImN4ScanUserData(CScnItemModelNw4r* self) {
+void CScnItemModelNw4r::scanUserData() {
     for (CScnItemModel824Entry* entry =
-             (CScnItemModel824Entry*)self->member824.field_0;
-         entry != (CScnItemModel824Entry*)(self->member824.field_0 +
-                                           self->member824.field_4 * 4);
+             (CScnItemModel824Entry*)member824.field_0;
+         entry != (CScnItemModel824Entry*)(member824.field_0 +
+                                           member824.field_4 * 4);
          entry++) {
         nw4r::g3d::ResNode node =
-            nw4r::g3d::ResMdl(self->field_0x146C)
+            nw4r::g3d::ResMdl(field_0x146C)
                 .GetResNode((u32)entry->field_0);
         nw4r::g3d::ResUserData userData = node.GetResUserData();
         if (!userData.IsValid()) continue;
@@ -1967,7 +1965,7 @@ void scnImN4ScanUserData(CScnItemModelNw4r* self) {
                     entry->flags &= ~2;
                 }
                 if (item.GetValueS32Array()[0] != 0) {
-                    self->flags7A4 |= 4;
+                    flags7A4 |= 4;
                 }
             }
         }
@@ -2129,26 +2127,26 @@ void CScnItemModelNw4r::vfunc50(u32 mode) {
 // rotate the world matrix around the up axis toward the offset direction
 // (quaternion path via PSMTXQuat, identity fallback), and write the
 // concatenated matrix back keeping the original translation column.
-void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase) {
-    if (!(self->flags7A4 & 0x10000000)) {
+void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* worldMtxBase) {
+    if (!(flags7A4 & 0x10000000)) {
         return;
     }
-    f32 fade = simGetLeafDist7B0((CScnItemModel*)self);
-    if (self->flags7A8 & 4) {
+    f32 fade = simGetLeafDist7B0((CScnItemModel*)this);
+    if (flags7A8 & 4) {
         fade = 1.0f;
     }
-    f32 scale = fade * self->mParent->getFrameDelta();
+    f32 scale = fade * mParent->getFrameDelta();
     if (scale > 1.0f) {
         scale = 1.0f;
     }
     nw4r::math::VEC3 tmpVec;   // shared slot: direction, then kept translation
     for (int i = 0; i < 2; i++) {
-        CScnItemModelNw4rShadowNode* node = &self->shadowNodes[i];
+        CScnItemModelNw4rShadowNode* node = &shadowNodes[i];
         if (node->id == -1) {
             continue;
         }
         nw4r::g3d::ResNode rnode =
-            nw4r::g3d::ResMdl(self->field_0x146C).GetResNode((u32)node->id);
+            nw4r::g3d::ResMdl(field_0x146C).GetResNode((u32)node->id);
         nw4r::math::MTX34* worldMtx = worldMtxBase + rnode.GetMtxID();
         if (node->field_0x1E & 1) {
             node->vecB = ml::CVec3::zero;
@@ -2429,11 +2427,11 @@ extern char sShadowPosAlignMsg[];
 // by averaging the two copied vec3s, adds the transform's mPrevPos, scans 8
 // mixed-component candidates tracking the max squared distance, and stores
 // the distance/sqrt pair to +0x2E8 / +0x7AC.
-void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
-    if (self->member824.field_4 == 0) {
+void CScnItemModelNw4r::updateShadowPos() {
+    if (member824.field_4 == 0) {
         return;
     }
-    const nw4r::g3d::ResMdlData* mdl = self->field_0x146C;
+    const nw4r::g3d::ResMdlData* mdl = field_0x146C;
     if (mdl == 0) {
         nw4r::db::Panic(sCScnItemModelNw4rFileName, 0x78, sShadowNodeFuncName,
                         &sScnItemPanicVararg1, &sShadowPanicArgB);
@@ -2442,54 +2440,54 @@ void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
     if ((u32)info & 3) {
         nw4r::db::Panic(sCScnItemModelNw4rFileNameAlt, 0x39, sShadowPosAlignMsg);
     }
-    self->value2EC = info->volume_min.x;
-    self->value2F0 = info->volume_min.y;
-    self->value2F4 = info->volume_min.z;
-    self->value2F8 = info->volume_max.x;
-    self->value2FC = info->volume_max.y;
-    self->value300 = info->volume_max.z;
-    if (self->field_0x14AC != 0) {
+    value2EC = info->volume_min.x;
+    value2F0 = info->volume_min.y;
+    value2F4 = info->volume_min.z;
+    value2F8 = info->volume_max.x;
+    value2FC = info->volume_max.y;
+    value300 = info->volume_max.z;
+    if (field_0x14AC != 0) {
         nw4r::g3d::ResNode node =
-            nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(self->field_0x14A0);
+            nw4r::g3d::ResMdl(field_0x146C).GetResNode(field_0x14A0);
         nw4r::g3d::ChrAnmResult result;
         node.CalcChrAnmResult(&result);
         nw4r::math::MTX34 mtx;
         result.GetMtx(&mtx);
-        self->value2DC = mtx.m[0][3];
-        self->value2E0 = mtx.m[1][3];
-        self->value2E4 = mtx.m[2][3];
-        self->value2E8 = 0.0f;
+        value2DC = mtx.m[0][3];
+        value2E0 = mtx.m[1][3];
+        value2E4 = mtx.m[2][3];
+        value2E8 = 0.0f;
     } else {
         f32 c = 0.5f;
-        self->value2DC =
-            (self->value2F8 + self->value2EC) * c;
-        self->value2E0 =
-            (self->value2FC + self->value2F0) * c;
-        self->value2E4 =
-            (self->value300 + self->value2F4) * c;
-        self->value2E8 = 0.0f;
+        value2DC =
+            (value2F8 + value2EC) * c;
+        value2E0 =
+            (value2FC + value2F0) * c;
+        value2E4 =
+            (value300 + value2F4) * c;
+        value2E8 = 0.0f;
     }
-    ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(self);
-    *(nw4r::math::VEC3*)&self->value2DC += *(nw4r::math::VEC3*)&t->mPrevPos;
+    ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+    *(nw4r::math::VEC3*)&value2DC += *(nw4r::math::VEC3*)&t->mPrevPos;
     f32 maxDist = 0.0f;
     // Each candidate mixes components from the two stored vec3s: x from
     // tbl[(i>>2)&1], y from tbl[(i>>1)&1], z from tbl[i&1] (the 8 corners
     // of the min/max box).
     for (int i = 0; i < 8; i++) {
         nw4r::math::VEC3 v;
-        v.x = ((const nw4r::math::VEC3*)&self->value2EC)[(i >> 2) & 1].x;
-        v.y = ((const nw4r::math::VEC3*)&self->value2EC)[(i >> 1) & 1].y;
-        v.z = ((const nw4r::math::VEC3*)&self->value2EC)[i & 1].z;
+        v.x = ((const nw4r::math::VEC3*)&value2EC)[(i >> 2) & 1].x;
+        v.y = ((const nw4r::math::VEC3*)&value2EC)[(i >> 1) & 1].y;
+        v.z = ((const nw4r::math::VEC3*)&value2EC)[i & 1].z;
         nw4r::math::VEC3 d;
-        d = *(const nw4r::math::VEC3*)&self->value2DC - v;
+        d = *(const nw4r::math::VEC3*)&value2DC - v;
         f32 mag2 = d.x * d.x + d.y * d.y + d.z * d.z;
         if (maxDist < mag2) {
             maxDist = mag2;
         }
     }
     f32 len = nw4r::math::FSqrt(maxDist);
-    self->value2E8 = len;
-    self->value7AC = (f64)len;
+    value2E8 = len;
+    value7AC = (f64)len;
 }
 
 // scnImN4NodeIdByNm: resolve a named node in the model resource and return its

@@ -87,11 +87,11 @@ void scnVlItemNop(CVirtualLightObj** item) {}
 // scnVlZeroNext: li r0,0; stw r0,0(r4); blr). The bl from scnVlClearList's
 // clear loop stays out-of-line (the trivial body would otherwise be inlined,
 // dropping the retail call-site reloc; see -inline noauto).
-void scnVlZeroNext(void* node, void* out) { *(u32*)out = 0; }
+void scnVlZeroNext(CScnVirtualLightReslist* list, CScnVirtualLightNode* node) { node->mNext = NULL; }
 
 // (memberized: scnVlAllocNodes -> CScnVirtualLightReslist::VlAllocNodes; declaration moved into class CScnVirtualLightReslist)
-void scnVlReserve(void* list, u32 handle, int capacity) {
-    ((CScnVirtualLightReslist*)list)->VlAllocNodes(handle, capacity);
+void scnVlReserve(CScnVirtualLightReslist* list, u32 handle, int capacity) {
+    list->VlAllocNodes(handle, capacity);
 }
 
 
@@ -178,7 +178,7 @@ u32 scnVlWordsNe(const u32* a, const u32* b) {
 }
 
 // (memberized: scnVlClearList -> CScnVirtualLightReslist::VlClearList; declaration moved into class CScnVirtualLightReslist)
-void scnVlClearThunk(void* list) { ((CScnVirtualLightReslist*)list)->VlClearList(); }
+void scnVlClearThunk(CScnVirtualLightReslist* list) { list->VlClearList(); }
 
 int* scnVlCopyWord(int* dst, int* src){
     *dst = *src;
@@ -845,43 +845,43 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
     ml::CCol4 v28;   // sp+0x28 (case 2 color)
     ml::CCol4 v18;   // sp+0x18 (case 3 color)
     ml::CCol4 v8;    // sp+0x08 (case 4 color)
-    CScnVirtualLightData* obj;
+    CVirtualLightObj* obj;
     f32 angleY;
     f32 angleX;
     f32 color;
-    Vec* p34;
+    ml::CVec3* p34;
     f32 a;
     f32 b;
     f32 c;
     f32 d;
     s32 type = scnVlGetType(*scnVlNodeItem(node));
     if (type == 1) {
-        obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        v38 = ((CVirtualLightObj*)obj)->getColor();
+        obj = *scnVlNodeItem(node);
+        v38 = obj->getColor();
         blendSlotAmbient(env, &v38);
     } else if (type == 2) {
-        obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        angleY = scnVlGetAngleY((CVirtualLightDir*)obj);
-        angleX = scnVlGetAngleX((CVirtualLightDir*)obj);
-        v28 = ((CVirtualLightObj*)obj)->getColor();
+        obj = *scnVlNodeItem(node);
+        angleY = scnVlGetAngleY(static_cast<CVirtualLightDir*>(obj));
+        angleX = scnVlGetAngleX(static_cast<CVirtualLightDir*>(obj));
+        v28 = obj->getColor();
         bindOrientedLight(env, &v28, angleX, angleY);
     } else if (type == 3) {
-        obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        color = scnVlGetColor(obj);
-        p34 = scnVlPtrDir(obj);
-        v18 = ((CVirtualLightObj*)obj)->getColor();
-        bindAttenuatedLight(env, &v18, (const ml::CVec3*)p34, color);
+        obj = *scnVlNodeItem(node);
+        color = scnVlGetPointDist(static_cast<CVirtualLightPoint*>(obj));
+        p34 = scnVlPtrPointPos(static_cast<CVirtualLightPoint*>(obj));
+        v18 = obj->getColor();
+        bindAttenuatedLight(env, &v18, p34, color);
     } else if (type == 4) {
-        obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
+        obj = *scnVlNodeItem(node);
         // Fetch order mirrors retail (+0x48, +0x4C, ptr, +0x44, +0x40); the
         // spot helper receives d,c in f1/f2 and b,a in f3/f4.
-        a = scnVlGetSpotA(obj);
-        b = scnVlGetSpotB(obj);
-        p34 = scnVlPtrSpotDir(obj);
-        c = scnVlGetSpotC(obj);
-        d = scnVlGetSpotD(obj);
-        v8 = ((CVirtualLightObj*)obj)->getColor();
-        bindSpotLight(env, d, c, &v8, (const ml::CVec3*)p34, b, a);
+        a = scnVlGetSpotCutoff(static_cast<CVirtualLightSpot*>(obj));
+        b = scnVlGetSpotDist(static_cast<CVirtualLightSpot*>(obj));
+        p34 = scnVlPtrSpotPos(static_cast<CVirtualLightSpot*>(obj));
+        c = scnVlGetSpotAngleY(static_cast<CVirtualLightSpot*>(obj));
+        d = scnVlGetSpotAngleX(static_cast<CVirtualLightSpot*>(obj));
+        v8 = obj->getColor();
+        bindSpotLight(env, d, c, &v8, p34, b, a);
     }
 }
 
@@ -889,19 +889,19 @@ float scnVlGetAngleX(CVirtualLightDir* light) { return light->mAngleX; }
 
 float scnVlGetAngleY(CVirtualLightDir* light) { return light->mAngleY; }
 
-Vec* scnVlPtrDir(void* lightData) { return (Vec*)((u8*)lightData + 0x34); }
+ml::CVec3* scnVlPtrPointPos(CVirtualLightPoint* light) { return &light->mPos; }
 
-float scnVlGetColor(void* lightData) { return ((CScnVirtualLightData*)lightData)->value40; }
+float scnVlGetPointDist(CVirtualLightPoint* light) { return light->mDist; }
 
-float scnVlGetSpotD(void* lightData) { return ((CScnVirtualLightData*)lightData)->value40; }
+float scnVlGetSpotAngleX(CVirtualLightSpot* light) { return light->mAngleX; }
 
-float scnVlGetSpotC(void* lightData) { return ((CScnVirtualLightData*)lightData)->value44; }
+float scnVlGetSpotAngleY(CVirtualLightSpot* light) { return light->mAngleY; }
 
-Vec* scnVlPtrSpotDir(void* lightData) { return (Vec*)((u8*)lightData + 0x34); }
+ml::CVec3* scnVlPtrSpotPos(CVirtualLightSpot* light) { return &light->mPos; }
 
-float scnVlGetSpotB(void* lightData) { return ((CScnVirtualLightData*)lightData)->value4C; }
+float scnVlGetSpotDist(CVirtualLightSpot* light) { return light->mDist; }
 
-float scnVlGetSpotA(void* lightData) { return ((CScnVirtualLightData*)lightData)->value48; }
+float scnVlGetSpotCutoff(CVirtualLightSpot* light) { return light->mCutoff; }
 
 // Allocate a free slot from the 128-slot light pool: find the first handle
 // slot whose pointer is null, link it to the record array entry and bump the

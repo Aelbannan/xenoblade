@@ -31,7 +31,7 @@ extern "C" {
 void lytBindSetupForPane(void* link, void* arg, u32 type, void* data, void* unk);
 void lytBindRefreshPlayer(void* link);
 int lytBindCanResolveTarget(void* link);
-void lytBindRefreshTrans(void* link, u32 index);
+void lytBindRefreshTrans(void* link, EffectScene* src);
 
 // EffFxAllocCubicTable is defined at the head of this TU (below).
 
@@ -222,8 +222,8 @@ s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
 // ---------------------------------------------------------------------------
 // CETrail
 // ---------------------------------------------------------------------------
-CETrail::CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, bool flag158,
-                 u32 id15C) {
+CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB, bool flag158,
+                 EffectScene* bindSrc) {
     if (count < 2) {
         count = 2;
     }
@@ -260,16 +260,16 @@ CETrail::CETrail(s32 count, s32 segCount, void* linkArg, u8* dataA, u8* dataB, b
     } else {
         typeA = 0;
     }
-    lytBindSetupForPane(&m_link0, linkArg, typeA, payloadA, nullptr);
+    lytBindSetupForPane(&m_link0, sched, typeA, payloadA, nullptr);
 
     if (dataB != nullptr) {
-        lytBindSetupForPane(&m_link1, linkArg, dataB[0], dataB + 2, nullptr);
+        lytBindSetupForPane(&m_link1, sched, dataB[0], dataB + 2, nullptr);
     } else {
-        lytBindSetupForPane(&m_link1, linkArg, 0, nullptr, nullptr);
+        lytBindSetupForPane(&m_link1, sched, 0, nullptr, nullptr);
     }
 
     m_158 = flag158;
-    m_15C = id15C;
+    m_bindSrc = bindSrc;
 
     u32 mode;
     if (dataB == nullptr) {
@@ -385,9 +385,9 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
         break;
     }
     case 1: {
-        lytBindRefreshTrans(&t->m_link0, t->m_15C);
+        lytBindRefreshTrans(&t->m_link0, t->m_bindSrc);
         ml::CVec3 pos0 = t->m_link0.getTrans();
-        lytBindRefreshTrans(&t->m_link1, t->m_15C);
+        lytBindRefreshTrans(&t->m_link1, t->m_bindSrc);
         ml::CVec3 pos1 = t->m_link1.getTrans();
         t->AppendPoint(&pos0, &pos1, color, scale);
         break;
@@ -403,9 +403,9 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
             off.y = 0.0f;
             off.z = 0.0f;
         }
-        lytBindRefreshTrans(&t->m_link0, t->m_15C);
+        lytBindRefreshTrans(&t->m_link0, t->m_bindSrc);
         ml::CVec3 pos0 = t->m_link0.getTrans();
-        lytBindRefreshTrans(&t->m_link1, t->m_15C);
+        lytBindRefreshTrans(&t->m_link1, t->m_bindSrc);
         ml::CVec3 pos1 = t->m_link1.getTrans();
 
         t->AppendPoint(pos0 + off, pos0 - off, *color, *scale);

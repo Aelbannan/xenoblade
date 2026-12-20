@@ -261,8 +261,7 @@ void cf::CfObjectMap::updateEvents() {
                     PSVECNormalize(dir1, dir1);
                 }
                 ml::CVec3 scale1(0.5f, 0.5f, 0.5f);
-                fx->scnLgtWriteSlotVecs(1, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir1),
-                                        reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&scale1));
+                fx->scnLgtWriteSlotVecs(1, 0, &dir1, &scale1);
 
                 ml::CVec3 dir2(0.0f, 1.0f, -1.0f);
                 f32 len2 = dir2.y * dir2.y + dir2.x * dir2.x + dir2.z * dir2.z;
@@ -272,14 +271,13 @@ void cf::CfObjectMap::updateEvents() {
                     PSVECNormalize(dir2, dir2);
                 }
                 ml::CVec3 scale2(0.5f, 0.5f, 0.5f);
-                fx->scnLgtWriteSlotVecs(1, 1, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir2),
-                                        reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&scale2));
+                fx->scnLgtWriteSlotVecs(1, 1, &dir2, &scale2);
 
                 u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((bdat & 1) == 0) {
                     fx->scnLgtSetSlotBits(1, 0);
                     ml::CVec3 dir3(0.15f, 0.15f, 0.15f);
-                    fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&dir3), 46.0f);
+                    fx->scnLgtWriteSlotScale(0, 0, &dir3, 46.0f);
                     fx->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 this->field_0x2F41 = 0;
@@ -337,12 +335,12 @@ void cf::CfObjectMap::updateFrame() {
         if (gmGameFlags & 0x02000000) {
             if (this->field_0x2F41 == 0) {
                 ml::CVec3 vec(0.085f, 0.111f, 0.19f);
-                fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&vec), 10000.0f);
+                fx->scnLgtWriteSlotScale(0, 0, &vec, 10000.0f);
                 this->field_0x2F41 = !this->field_0x2F41;
             }
         } else if (this->field_0x2F41 != 0) {
             ml::CVec3 vec(0.15f, 0.15f, 0.15f);
-            fx->scnLgtWriteSlotScale(0, 0, reinterpret_cast<const CScnEnvLgtCtrlLgtVec3*>(&vec), 46.0f);
+            fx->scnLgtWriteSlotScale(0, 0, &vec, 46.0f);
             this->field_0x2F41 = !this->field_0x2F41;
         }
     }

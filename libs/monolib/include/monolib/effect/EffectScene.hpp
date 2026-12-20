@@ -117,5 +117,13 @@ struct EffectScene {
     // Render-dispatch targets (called from EffFxRenderDispatch, code_804D3F60).
     void EffFxRenderSceneQuad(void* res);
     void EffFxRenderChainStrip(s32 index);
+    // Per-render-type node draws (code_804CC2B8), called per chain element.
+    void EffFxRenderType8Trail(void* arg);
+    void EffFxRenderTypeCWalk(void* res);
+    void EffFxRenderType5Walk(void* res);
+    void EffFxRenderType6Walk(void* res);
+    void EffFxRenderType4Walk(void* res);
+    void EffFxRenderType7Walk(void* res);
+    s32 EffFxProjectWorldToScreen(Vec* outA, Vec* outB);
 };
 

@@ -237,9 +237,8 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const
         manager->mAabbMax[2] = zero;
     }
 
-    CColiObject seg;
+    CColiObject seg(a, v, st);
     CColiAabb query;
-    ColiInitPointRadius(&seg, a, v, st);
     int found = 0;
     query.SetRadius(a, v);
 
@@ -340,9 +339,8 @@ extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const 
         manager->mAabbMax[2] = zero;
     }
 
-    CColiObject seg;
+    CColiObject seg(a, b, st);
     CColiAabb query;
-    ColiInitSegment(&seg, a, b, st);
     int found = 0;
     query.SetMinMax(a, b);
 
@@ -430,10 +428,9 @@ extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, cons
         manager->mAabbMax[2] = zero;
     }
 
-    CColiObject seg;
-    CColiAabb query;
     bv = b;
-    ColiInitSegment(&seg, a, bv, st);
+    CColiObject seg(a, bv, st);
+    CColiAabb query;
     int found = 0;
     query.SetMinMax(a, bv);
 
@@ -507,10 +504,9 @@ extern "C" int Coli_SweepSegNodes(u32 unused, CColiNode* owner, const VEC3* poin
                   u32 mask, u32 flag) {
     if (!(owner->mFlags & 4) || !(owner->mFlags & 2)) return 0;
 
-    CColiObject big;
+    CColiObject big(point);
     CColiAabb query;
 
-    ColiInitPointSpec(&big, point, 0);
     query.SetPoint(point);
 
     for (CColiNode* n = owner->mpNext; n != 0; n = n->mpNext) {
@@ -555,7 +551,6 @@ extern "C" int Coli_WalkReport(CTaskColiManager* manager, VEC3* out1, VEC3* out2
         int eq = a->x == b->x && a->y == b->y && a->z == b->z;
         if (eq) return 0;
 
-        CColiObject seg;
         CColiAabb query;
     // Each sdata2 literal is loaded once into a local (retail hoists
     // f2/f1/f0) and reused; the src snapshot is written field-by-field
@@ -582,7 +577,7 @@ extern "C" int Coli_WalkReport(CTaskColiManager* manager, VEC3* out1, VEC3* out2
         st->bbMax[1] = zero;
         st->bbMax[2] = big;
         st->f5c = tail;
-    ColiInitSegment(&seg, a, b, st);
+    CColiObject seg(a, b, st);
     query.SetMinMax(a, b);
 
     for (CColiNode* n = manager->mHead; n != 0; n = n->mpNext) {

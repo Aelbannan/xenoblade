@@ -62,7 +62,6 @@ static const char sAnchorTagBalance[6] = "DCbal";
 static const char sAnchorTagPlay[6] = "DCpla";
 static const char sAnchorTagCycle[6] = "DCcyl";
 const char* sMdlAnchorTagNames[3] = { sAnchorTagBalance, sAnchorTagPlay, sAnchorTagCycle };
-extern const char lbl_eu_80524840[]; // "Dwet\0Ddmp\0Dsta\0Dbld\0Dlrx..." tags
 
 // nw4r g3d ResCommon data-pointer check (g3d_rescommon_ac.h line 0x8f).
 // Its literals are emitted after the vtable, at the end of the .data section.
@@ -436,10 +435,6 @@ struct CMdlDynList {
 };
 
 
-// .sdata2 float constants (retail names; values live in retail .sdata2).
-extern const float lbl_eu_8066B3D0; // 0.0f
-extern const float lbl_eu_8066B3D4; // 1.0f
-
 struct CMdlDynElemRaw;
 
 // Resolved dictionary-entry scratch wrapper used while reading the shape
@@ -506,45 +501,45 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
     elem.field_0x0 = MdlDyn_GetShapeKind(&holderNode);
 
     // Scalar tags from the node dictionary; absent entries read 0.
-    nw4r::g3d::ResUserDataItem found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0); // "Dwet"
+    nw4r::g3d::ResUserDataItem found = MdlDyn_FindDictEntry(&dictA, "Dwet");
     MdlDyn_StoreEntryPtr(&entry, &found);
     f32 val;
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
-        val = lbl_eu_8066B3D0;
+        val = 0.0f;
     }
     elem.field_0x4 = val;
 
-    found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 5); // "Ddmp"
+    found = MdlDyn_FindDictEntry(&dictA, "Ddmp");
     MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
-        val = lbl_eu_8066B3D0;
+        val = 0.0f;
     }
     elem.field_0x8 = val;
 
-    found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0xa); // "Dsta"
+    found = MdlDyn_FindDictEntry(&dictA, "Dsta");
     MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
-        val = lbl_eu_8066B3D0;
+        val = 0.0f;
     }
     elem.field_0xC = val;
 
-    found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0xf); // "Dbld"
+    found = MdlDyn_FindDictEntry(&dictA, "Dbld");
     MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry)) {
         val = *MdlDyn_GetEntryData(&entry);
     } else {
-        val = lbl_eu_8066B3D0;
+        val = 0.0f;
     }
     elem.field_0x10 = val;
     // Blend weight saturates at 1.
-    if (elem.field_0x10 > lbl_eu_8066B3D4) {
-        elem.field_0x10 = lbl_eu_8066B3D4;
+    if (elem.field_0x10 > 1.0f) {
+        elem.field_0x10 = 1.0f;
     }
 
     // Axis records from the sub-node dictionary (Dlrx/Dlry/Dlrz): each is a
@@ -556,15 +551,15 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
         f32 sx;
         f32 sy;
 
-        found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x14); // "Dlrx"
+        found = MdlDyn_FindDictEntry(&dictB, "Dlrx");
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = MdlDyn_GetEntryData(&entry);
-            if (d[0] != lbl_eu_8066B3D0) {
+            if (d[0]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x1);
             }
             d = MdlDyn_GetEntryData(&entry);
-            if (d[1] != lbl_eu_8066B3D0) {
+            if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x2);
             }
             sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
@@ -578,15 +573,15 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             }
         }
 
-        found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x19); // "Dlry"
+        found = MdlDyn_FindDictEntry(&dictB, "Dlry");
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = MdlDyn_GetEntryData(&entry);
-            if (d[0] != lbl_eu_8066B3D0) {
+            if (d[0]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x4);
             }
             d = MdlDyn_GetEntryData(&entry);
-            if (d[1] != lbl_eu_8066B3D0) {
+            if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x8);
             }
             sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
@@ -600,15 +595,15 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             }
         }
 
-        found = MdlDyn_FindDictEntry(&dictB, lbl_eu_80524840 + 0x1e); // "Dlrz"
+        found = MdlDyn_FindDictEntry(&dictB, "Dlrz");
         MdlDyn_StoreEntryPtr(&entry, &found);
         if (MdlDyn_HasDictEntry(&entry)) {
             d = MdlDyn_GetEntryData(&entry);
-            if (d[0] != lbl_eu_8066B3D0) {
+            if (d[0]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x10);
             }
             d = MdlDyn_GetEntryData(&entry);
-            if (d[1] != lbl_eu_8066B3D0) {
+            if (d[1]) {
                 ScnFilterMan_setFlags(&elem.field_0x8C, 0x20);
             }
             sx = scaleByGlobal((MdlDyn_GetEntryData(&entry))[2]);
@@ -692,7 +687,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
     // Link table ("Dlink" + "Dllen"): append {id, weight} pairs from the
     // dictionary to the newest element's link buffer (bufA0), recording the
     // destination buffer header for the append helper.
-    found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0x23); // "Dlink"
+    found = MdlDyn_FindDictEntry(&dictA, "Dlink");
     MdlDyn_StoreEntryPtr(&entry, &found);
     if (MdlDyn_HasDictEntry(&entry) && MdlDyn_GetEntryCount(&entry) != 0) {
         u32 lastIdx = MdlDyn_GetListCount((u8*)list);
@@ -704,7 +699,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
                                MdlDyn_GetEntryCount(&entry) * 12);
         MdlDyn_InitLinkBuffer((u8*)&last->bufA0, mem, cnt);
 
-        found = MdlDyn_FindDictEntry(&dictA, lbl_eu_80524840 + 0x29); // "Dllen"
+        found = MdlDyn_FindDictEntry(&dictA, "Dllen");
         nw4r::g3d::ResUserDataItem lens;
         MdlDyn_StoreLensHolder((u8*)&lens, &found);
         u32 recIdx = 0; // third record word stays zero across the loop
@@ -1043,11 +1038,6 @@ void CMdlDynamics::freeAll() {
 }
 
 
-// .sdata2 float constants (retail names; values live in retail .sdata2).
-extern const float lbl_eu_8066B3D0; // 0.0f - scaled frame-delta zero check
-// 1.0f - scale override used when the model's anim-hold flags (0x4/0x8) are set
-extern const float lbl_eu_8066B3D4;
-
 // Chain-tail distance query (retail C-ABI, defined in CScnItemModel.cpp).
 // Local declaration only - CScnItemModel.hpp is outside this session's
 // writable scope; move it there when headers become writable.
@@ -1063,12 +1053,12 @@ void CMdlDynamics::updateAnimSpeed() {
     }
     f32 scale = simGetLeafDist7B0(this->field_0x4);
     if ((this->field_0x4->flags7A8 & 0x4) != 0 || (this->field_0x4->flags7A8 & 0x8) != 0) {
-        scale = lbl_eu_8066B3D4;
+        scale = 1.0f;
     }
     s32 flag = 0;
     f32 t = scale * this->field_0x4->mParent->getFrameDelta();
     // retail compares the counter as signed (cmpi) here
-    if (t == lbl_eu_8066B3D0 && (s32)this->field_0x4->value7E8 == 1) {
+    if (!t && (s32)this->field_0x4->value7E8 == 1) {
         flag = 1;
     }
     // one dominant base load feeding both arms (retail +88)
@@ -1179,9 +1169,9 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
         flag = 1;
     }
 
-    f32 one = lbl_eu_8066B3D4;
+    f32 one = 1.0f;
     u32 frame = 0;
-    f32 zero = lbl_eu_8066B3D0;
+    f32 zero = 0.0f;
     f32 eps = 0.36f;
     while (frame < (u32)MdlDyn_GetFrameCount(this->field_0x4)) {
         CMdlDynList** lstIt = (CMdlDynList**)MdlDyn_GetListBase((u8*)&this->buf08);
@@ -1452,17 +1442,17 @@ s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
     // Double defensive clamp plus a NaN-only domain warning, all against the
     // shared-pool bound floats (never literals); same shape as the
     // aimMdlLook pitch clamp.
-    if (s >= lbl_eu_8066B3D4) {
-        if (s > lbl_eu_8066B3D4) {
+    if (s >= 1.0f) {
+        if (s > 1.0f) {
             s = -1.0f;
         }
     } else {
-        s = lbl_eu_8066B3D4;
+        s = 1.0f;
     }
     if (s < -1.0f) {
         s = -1.0f;
-    } else if (s > lbl_eu_8066B3D4) {
-        s = lbl_eu_8066B3D4;
+    } else if (s > 1.0f) {
+        s = 1.0f;
     }
     f32 pitch = nw4r::math::AsinRad(s);
     out->y = pitch;
@@ -1477,12 +1467,12 @@ s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
         // High singularity: yaw is well-defined, roll collapses.
         f32 ang = nw4r::math::Atan2FIdx(xy - cd, 1.0f - (aa + cc));
         out->x = 0.024543693f * ang;
-        out->z = lbl_eu_8066B3D0;
+        out->z = 0.0f;
         ret = 0;
     } else if (pitch <= -ml::halfpi) {
         // Low singularity: same angle, negated roll.
         f32 ang = nw4r::math::Atan2FIdx(xy - cd, 1.0f - (aa + cc));
-        out->z = lbl_eu_8066B3D0;
+        out->z = 0.0f;
         out->x = -(0.024543693f * ang);
         ret = 0;
     } else {
@@ -1604,8 +1594,8 @@ s32 CMdlDynamics::pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
     // (naive `>=` gives fcmpo+cror+bne).
     if (lenSq < radius * radius) {
         f32 len = sqrt(lenSq); // frsp on assignment
-        if (len != lbl_eu_8066B3D0) {
-            diff *= lbl_eu_8066B3D4 / len;
+        if (len) {
+            diff *= 1.0f / len;
 
             ml::CVec3 orig;
             orig = *(ml::CVec3*)pos;
@@ -1624,7 +1614,7 @@ s32 CMdlDynamics::pushSphere(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
 // element space (local then view matrix), projects it onto the unit sphere
 // around the +/-Y poles, resolves the element's res node and finally pushes
 // the position back through the world/matrix chain, reporting the penetration
-// vector scaled by lbl_eu_8066B3F4. Returns 0 when the point misses.
+// vector scaled by 0.7f. Returns 0 when the point misses.
 s32 CMdlDynamics::pushPole(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices) {
     // Unit-sphere pole anchor, starting at the origin.
@@ -1712,7 +1702,7 @@ s32 CMdlDynamics::pushPole(nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
 // ray helper (MdlDyn_PushSphere / MdlDyn_PushPole) accumulating its output vector
 // into both target velocities; kind 2 transforms the target position through
 // the element's local/view/world matrices and accumulates the (negated)
-// delta scaled by lbl_eu_8066B3F4 when view-space y is in front of the camera.
+// delta scaled by 0.7f when view-space y is in front of the camera.
 void CMdlDynamics::solveElem(CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
     u32* it;
     for (it = tgt->ids90; it != tgt->ids90 + tgt->count94; it++) {
@@ -1822,11 +1812,6 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
     CMdlDynElem* pAcc = &elem;
     ml::CVec3* zeroVec = &ml::CVec3::zero;
     CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
-    const f32 blendK = 0.5f;   // contact-point scale
-    const f32 clipY = 0.0f;    // view-space y threshold
-    const f32 penScale = 0.7f; // penetration scale
-    const f32 relaxScale = 0.9f;
-    const f32 relaxPos = 0.1f;
 
     while (it != (CMdlDynList**)this->buf08.field_0x0 +
                       this->buf08.field_0x4) {
@@ -1864,14 +1849,14 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     anchor - *(ml::CVec3*)&tgt->field_0x68;
                 f32 mag = PSVECMag((const Vec*)&dArg);
 
-                f32 k = relaxScale * (ent->unk04 - mag);
+                f32 k = 0.9f * (ent->unk04 - mag);
 
                 // Velocity relaxation step: vel -= d * k.
                 ml::CVec3 vc = dArg * k;
                 *(ml::CVec3*)&tgt->field_0x74 -= vc;
 
                 // Position relaxation step: pos -= (d * k) * B3FC.
-                *(ml::CVec3*)&tgt->field_0x68 -= dArg * k * relaxPos;
+                *(ml::CVec3*)&tgt->field_0x68 -= dArg * k * 0.1f;
 
                 if (ent->unk08 == 0) {
                     nw4r::math::VEC3 col(anchorMtx->m[0][3], anchorMtx->m[1][3],
@@ -1894,7 +1879,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                 case 1: {
                     vSum = *(ml::CVec3*)&pAcc->field_0x68 +
                            *(ml::CVec3*)&tgt->field_0x68;
-                    pc = vSum * blendK;
+                    pc = vSum * 0.5f;
                     if (this->pushSphere(
                                       (nw4r::math::VEC3*)&pc,
                                       (nw4r::math::VEC3*)&dOut1,
@@ -1919,14 +1904,14 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     ml::CVec3 sum =
                         *(ml::CVec3*)&pAcc->field_0x68 +
                         *(ml::CVec3*)&tgt->field_0x68;
-                    ml::CVec3 p = sum * blendK;
+                    ml::CVec3 p = sum * 0.5f;
                     pc = p;
                     nw4r::math::VEC3 world;
                     PSMTXMultVec(e->field_0x4.mtx, (const Vec*)&pc, (Vec*)&world);
                     nw4r::math::VEC3 view;
                     PSMTXMultVec(e->field_0x64.mtx, (const Vec*)&world, (Vec*)&view);
                     vFlat = *(ml::CVec3*)&view;
-                    if (vFlat.y > clipY) {
+                    if (vFlat.y > 0.0f) {
                         CScnItemModelNw4r* root = this->field_0x4;
                         nw4r::g3d::ResMdl mdl(root->field_0x146C);
                         u32 n = mdl.GetResNode((u32)e->field_0x0)
@@ -1936,7 +1921,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                         // Flatten view-space y, push through the world matrix
                         // and the anchor matrix; the penetration vector is
                         // (pc - flattened view) scaled by B3F4.
-                        vFlat.y = clipY;
+                        vFlat.y = 0.0f;
                         nw4r::math::VEC3 t1;
                         PSMTXMultVec(e->field_0x34.mtx, (const Vec*)&vFlat,
                                      (Vec*)&t1);
@@ -1951,9 +1936,9 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                         diffV.y = pc.y - vFlat.y;
                         diffV.z = pc.z - vFlat.z;
                         diffC = diffV;
-                        dOut2.x = diffC.x * penScale;
-                        dOut2.y = diffC.y * penScale;
-                        dOut2.z = diffC.z * penScale;
+                        dOut2.x = diffC.x * 0.7f;
+                        dOut2.y = diffC.y * 0.7f;
+                        dOut2.z = diffC.z * 0.7f;
                         push = dOut2;
                         // Kept store even though unread: pc's address escaped
                         // into the transform calls above.
@@ -1979,7 +1964,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     ml::CVec3 sum =
                         *(ml::CVec3*)&pAcc->field_0x68 +
                         *(ml::CVec3*)&tgt->field_0x68;
-                    ml::CVec3 p = sum * blendK;
+                    ml::CVec3 p = sum * 0.5f;
                     pc = p;
                     if (this->pushPole(
                                       (nw4r::math::VEC3*)&pc,
@@ -2289,17 +2274,6 @@ u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder) {
 
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// assert format strings.
-extern "C" __declspec(align(4)) const char lbl_eu_80524840[0x30] = {
-    0x44,0x77,0x65,0x74,0x00,0x44,0x64,0x6D,0x70,0x00,0x44,0x73,0x74,0x61,0x00,0x44,
-    0x62,0x6C,0x64,0x00,0x44,0x6C,0x72,0x78,0x00,0x44,0x6C,0x72,0x79,0x00,0x44,0x6C,
-    0x72,0x7A,0x00,0x44,0x6C,0x69,0x6E,0x6B,0x00,0x44,0x6C,0x6C,0x65,0x6E,0x00,0x00,
-};  // "Dwet\0Ddmp\0Dsta\0Dbld\0Dlrx\0Dlry\0Dlrz\0Dlink\0Dllen\0\0"
-extern "C" __declspec(align(4)) const char lbl_eu_80524870[0x18] = {
-    0x20,0x69,0x6E,0x20,0x22,0x25,0x73,0x22,0x20,0x6F,0x6E,0x20,0x6C,0x69,0x6E,0x65,
-    0x20,0x25,0x64,0x2E,0x0A,0x00,0x00,0x00,
-};  // " in \"%s\" on line %d.\n\0" + 2B pad
-
 // [.sdata] 0x80663CB0-0x80663CD0 (32B): RTTI locator + "ref" param strings.
 // The first two "ref" strings are ResNode::ref()'s __FUNCTION__ (emitted by
 // the compiler); the rest are still hand-placed.

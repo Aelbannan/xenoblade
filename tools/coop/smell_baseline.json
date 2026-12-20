@@ -2954,16 +2954,16 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 13,
    "const_cast": 1,
-   "cpp_undef": 7,
-   "extern_c_nonlbl_decl": 22,
-   "extern_c_nonlbl_def": 9,
+   "cpp_undef": 6,
+   "extern_c_nonlbl_decl": 14,
+   "extern_c_nonlbl_def": 3,
    "extern_cpp_decl": 25,
    "goto_count": 9,
    "memset_this": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 9,
-   "reinterpret_cast": 60,
-   "void_ptr": 59
+   "reinterpret_cast": 56,
+   "void_ptr": 39
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {

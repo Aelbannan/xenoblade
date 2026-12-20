@@ -358,81 +358,6 @@ struct UnkLinkedNode {
     UnkLinkedNode* next;
 };
 
-struct UnkCharEffect304 {
-    void* vtable_0x0;
-    u8 field_0x4[0x2FC];
-    u32 field_0x300;
-};
-
-struct UnkCharEffect300 {
-    void* vtable_0x0;
-    u8 field_0x4[0x2FC];
-};
-
-struct Unk815A4Object {
-    void* vtable_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    void* vtable_0xC;
-    void* vtable_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8 field_0x20[8];
-    cf::CCharVoice voice_0x28;
-    UnkCharEffect300 effect_0x68;
-    u8 parts_0x368[0x30];
-};
-
-struct Unk80338Object {
-    void* vtable_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    void* vtable_0xC;
-    void* vtable_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8 field_0x20[8];
-    cf::CCharVoice voice_0x28;
-    UnkCharEffect304 effect_0x68;
-    u32 field_0x36C;
-    u32 field_0x370;
-    u32 field_0x374;
-    u32 field_0x378;
-    u32 field_0x37C;
-};
-
-struct Unk814BCObject {
-    void* vtable_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    void* vtable_0xC;
-    void* vtable_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8 field_0x20[8];
-    cf::CCharVoice voice_0x28;
-    UnkCharEffect304 effect_0x68;
-};
-
-struct Unk81B80Object {
-    void* vtable_0x0;
-    u32 field_0x4;
-    u32 field_0x8;
-    void* vtable_0xC;
-    void* vtable_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    u8 field_0x20[8];
-    cf::CCharVoice voice_0x28;
-    void* vtable_0x68;
-    u8 effect_0x6C[0x300];
-    u32 field_0x36C;
-};
-
 struct PlayerStateCDA8 {
     u8 field_0x0[0x4EC];
     u32 flags_0x4EC;
@@ -686,15 +611,12 @@ struct ResourceLookup81694 {
     u32 value;
 };
 
-extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj);
 
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
 Unk80EE4Data* createEffectForResource(
     const CfSpawnRecord* record, u32 value);
 u32 CfRes_getHeapHandle();
-extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj);
-extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj);
 void attachObjectText(
     Unk80EE4Data* data, const char* text, u32 value);
 extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data);
@@ -702,7 +624,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 u32 CfRes_getAllocHandle();
 void setObjectItemId(u8* data, u16 value);
-extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj);
 struct FixStr32Storage {
     u8 data[0x24];
 };
@@ -721,26 +642,6 @@ union ResourceDestination {
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 extern "C" const ResourceIndexTable lbl_eu_804FB7B0;
 
-#define DEFINE_POD_DTOR(name) \
-extern "C" UnkDestructible* name(UnkDestructible* object, s32 deleteFlag) { \
-    UnkDestructible* result = object; \
-    if (object != nullptr && deleteFlag > 0) operator delete(object); \
-    return result; \
-}
-DEFINE_POD_DTOR(__dt__14IActParamEventFv)
-DEFINE_POD_DTOR(__dt__Q22cf12CfObjectImplFv)
-DEFINE_POD_DTOR(__dt__Q22cf22CfObjectImplEffectIntfFv)
-DEFINE_POD_DTOR(__dt__Q22cf11IObjectInfoFv)
-DEFINE_POD_DTOR(__dt__Q22cf10CCharVoiceFv)
-DEFINE_POD_DTOR(__dt__Q22cf16CfObjectImplMoveFv)
-DEFINE_POD_DTOR(__dt__Q22cf11CCharEffectFv)
-DEFINE_POD_DTOR(__dt__Q22cf13CCharEffectPcFv)
-DEFINE_POD_DTOR(__dt__Q22cf14CfObjectImplPcFv)
-DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectNpcFv)
-DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectObjFv)
-DEFINE_POD_DTOR(__dt__14CScheduleChildFv)  // weak ~CScheduleChild, kept from __ct__80081B80 (+0x68 base)
-DEFINE_POD_DTOR(__dt__Q22cf14CCharEffectEneFv)
-#undef DEFINE_POD_DTOR
 
 
 extern "C" void cfCam_zeroVec3(ml::CVec3* out);
@@ -759,50 +660,11 @@ class BdatFilePointer;
 extern "C" void* Bdat_GetTable_AA34();
 u32 Bdat_GetRowBase_B41C(void* file);
 
-extern "C" u8 __vt__Q22cf16CfObjectImplMove[];
-extern "C" u8 __vt__Q22cf15CfObjectImplEne[];
-extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* gmObj);
-extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
 
 void CfRes_setE28Mask(u32 mask);
 namespace cf { class CfObjectPc; }
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
-extern "C" u8 __vt__Q22cf18CfObjectImplWalker[];
-extern "C" u8 __vt__Q22cf14CfObjectImplPc[];
-extern "C" u8 __vt__Q22cf13CCharEffectPc[];
-extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
-
-extern "C" u8 __vt__Q22cf15CfObjectImplObj[];
-extern "C" u8 __vt__Q22cf14CCharEffectObj[];
-extern "C" void __ct__Q22cf12CPartsChangeFv(void* parts);
-static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* gmObj) {
-    gmObj->field_0x4 = 0;
-    gmObj->field_0x8 = 0;
-    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    gmObj->field_0x14 = 0;
-    gmObj->field_0x18 = 0;
-    gmObj->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
-    return gmObj;
-}
-
-extern "C" u8 __vt__Q22cf15CfObjectImplNpc[];
-extern "C" u8 __vt__Q22cf14CCharEffectNpc[];
-static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
-    base->field_0x4 = 0;
-    base->field_0x8 = 0;
-    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    base->field_0x14 = 0;
-    base->field_0x18 = 0;
-    base->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
-    return base;
-}
 
 u32 CfRes_getHeapHandle();
 
@@ -2877,63 +2739,8 @@ void cf::CfObject::CfObject_syncMoveHead(float deg) {
     mRot.y = deg * ml::deg2rad;
 }
 
-extern "C" Unk80338Object* __ct__80080254(Unk80338Object* gmObj) {
-    Unk80338Object* result = gmObj;
-    u32 zero = 0;
-    gmObj->field_0x4 = zero;
-    gmObj->field_0x8 = zero;
-    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    gmObj->field_0x14 = zero;
-    gmObj->field_0x18 = zero;
-    gmObj->field_0x1C = zero;
-    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
-    result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
-    result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
-    result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
-    UnkCharEffect304* effect = &result->effect_0x68;
-    __ct__Q22cf11CCharEffectFv(effect);
-    result->field_0x36C = zero;
-    effect->vtable_0x0 = __vt__Q22cf13CCharEffectPc;
-    result->field_0x370 = zero;
-    result->field_0x374 = zero;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(result) + 0x368) = zero;
-    result->field_0x378 = zero;
-    result->field_0x37C = zero;
-    result->vtable_0x0 = __vt__Q22cf18CfObjectImplWalker;
-    result->vtable_0xC = &__vt__Q22cf18CfObjectImplWalker[0xB4];
-    result->vtable_0x10 = &__vt__Q22cf18CfObjectImplWalker[0xC4];
-    return result;
-}
 
 
-extern "C" Unk80338Object* __ct__80080338(Unk80338Object* gmObj) {
-    Unk80338Object* result = gmObj;
-    u32 zero = 0;
-    gmObj->field_0x4 = zero;
-    gmObj->field_0x8 = zero;
-    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    gmObj->field_0x14 = zero;
-    gmObj->field_0x18 = zero;
-    gmObj->field_0x1C = zero;
-    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
-    result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
-    result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
-    result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
-    UnkCharEffect304* effect = &result->effect_0x68;
-    __ct__Q22cf11CCharEffectFv(effect);
-    effect->vtable_0x0 = __vt__Q22cf13CCharEffectPc;
-    result->field_0x36C = zero;
-    result->field_0x370 = zero;
-    result->field_0x374 = zero;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(result) + 0x368) = zero;
-    result->field_0x378 = zero;
-    result->field_0x37C = zero;
-    return result;
-}
 
 
 void cf::CObjectParam::CObjectParam_UnkVirtualFunc4() {
@@ -2993,13 +2800,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
             result->CfObject_applyMoveOffset(value, lbl_eu_80666538);
         }
         result->CfObject_applyMoveYaw(amount);
-        u32 heap = CfRes_getHeapHandle();
-        Unk80338Object* impl = static_cast<Unk80338Object*>(
-            ::operator new(0x3A4, heap));
-        if (impl != nullptr) {
-            impl = __ct__80080254(impl);
-        }
-        result->CfObject_setImpl((cf::CfObjectImpl*)impl);
+        result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplWalker);
         result->CfObject_createMoveTarget(0);
         result->CObjectParam_UnkVirtualFunc4();
         result->CfObject_applyMoveYaw(amount);
@@ -3204,22 +3005,10 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
         attachObjectText(
             result, name, value);
         if (third != 0) {
-            u32 heap = CfRes_getHeapHandle();
-            Unk814BCObject* object = static_cast<Unk814BCObject*>(
-                ::operator new(0x36C, heap));
-            if (object != nullptr) {
-                object = __ct__800814BC(object);
-            }
-            result->attachEffect(object);
+            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
             result->setEffectMode(9);
         } else {
-            u32 heap = CfRes_getHeapHandle();
-            Unk80338Object* object = static_cast<Unk80338Object*>(
-                ::operator new(0x384, heap));
-            if (object != nullptr) {
-                object = __ct__80080338(object);
-            }
-            result->attachEffect(object);
+            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplPc);
             result->setEffectMode(10);
         }
         result->initEffect();
@@ -3227,48 +3016,7 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
     return result;
 }
 
-extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* gmObj) {
-    Unk814BCObject* result = gmObj;
-    Unk814BCObject* base = result;
-    base->field_0x4 = 0;
-    base->field_0x8 = 0;
-    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    base->field_0x14 = 0;
-    base->field_0x18 = 0;
-    base->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
-    result->vtable_0x0 = __vt__Q22cf15CfObjectImplNpc;
-    result->vtable_0xC = &__vt__Q22cf15CfObjectImplNpc[0xB4];
-    result->vtable_0x10 = &__vt__Q22cf15CfObjectImplNpc[0xC4];
-    UnkCharEffect304* effect = &base->effect_0x68;
-    __ct__Q22cf11CCharEffectFv(effect);
-    effect->vtable_0x0 = __vt__Q22cf14CCharEffectNpc;
-    return result;
-}
 
-extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* gmObj) {
-    Unk815A4Object* result = gmObj;
-    Unk815A4Object* base = result;
-    base->field_0x4 = 0;
-    base->field_0x8 = 0;
-    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    base->field_0x14 = 0;
-    base->field_0x18 = 0;
-    base->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
-    result->vtable_0x0 = __vt__Q22cf15CfObjectImplObj;
-    UnkCharEffect300* effect = &result->effect_0x68;
-    result->vtable_0xC = &__vt__Q22cf15CfObjectImplObj[0xB4];
-    result->vtable_0x10 = &__vt__Q22cf15CfObjectImplObj[0xC4];
-    __ct__Q22cf11CCharEffectFv(effect);
-    effect->vtable_0x0 = __vt__Q22cf14CCharEffectObj;
-    __ct__Q22cf12CPartsChangeFv(&result->parts_0x368);
-    return result;
-}
 
 // -inline noauto: this unit flag is what keeps the ctor calls inside this
 // helper out-of-line (see MWCC_CASES CScnFilterMan note); with auto-inlining
@@ -3292,13 +3040,7 @@ Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
             cf::CfGameManager::lookupResourceByKeys(
                 first->value, secondValue, 0));
         if (result != nullptr) {
-            u32 heap = CfRes_getHeapHandle();
-            Unk815A4Object* attached = static_cast<Unk815A4Object*>(
-                ::operator new(0x398, heap));
-            if (attached != nullptr) {
-                attached = __ct__800815A4(attached);
-            }
-            result->attachEffect(attached);
+            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
         }
     }
     if (result != nullptr) {
@@ -3371,13 +3113,7 @@ void setObjectFieldA8(Unk8187CData* data, u32 value) {
 
 Unk80EE4Data* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 index) {
     Unk80EE4Data* data = cf::CfGameManager::loadMapObjectByName(name, index);
-    u32 heap = CfRes_getHeapHandle();
-    Unk814BCObject* object = static_cast<Unk814BCObject*>(
-        ::operator new(0x36C, heap));
-    if (object != nullptr) {
-        object = __ct__800814BC(object);
-    }
-    data->attachEffect(object);
+    data->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
     data->setEffectMode(9);
     data->initEffect();
     return data;
@@ -3402,13 +3138,7 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
         attachObjectText(
             result, static_cast<const char*>(textPointer), value);
-        u32 heap = CfRes_getAllocHandle();
-        void* memory = ::operator new(0x370, heap);
-        void* object = memory;
-        if (memory != nullptr) {
-            object = __ct__80081B80(static_cast<Unk81B80Object*>(memory));
-        }
-        result->attachEffect(object);
+        result->attachEffect(new (CfRes_getAllocHandle()) cf::CfObjectImplEne);
         result->setEffectMode(8);
         cf::CfGameManager::setPackedSlotId(
             reinterpret_cast<Unk81CA0Data*>(result), third, fourth);
@@ -3428,24 +3158,6 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
     return result;
 }
 
-extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* gmObj) {
-    gmObj->field_0x4 = 0;
-    gmObj->field_0x8 = 0;
-    gmObj->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
-    gmObj->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
-    gmObj->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
-    gmObj->field_0x14 = 0;
-    gmObj->field_0x18 = 0;
-    gmObj->field_0x1C = 0;
-    __ct__Q22cf10CCharVoiceFv(&gmObj->voice_0x28);
-    gmObj->vtable_0x0 = __vt__Q22cf15CfObjectImplEne;
-    gmObj->vtable_0xC = &__vt__Q22cf15CfObjectImplEne[0xB4];
-    gmObj->vtable_0x10 = &__vt__Q22cf15CfObjectImplEne[0xC4];
-    gmObj->vtable_0x68 = &__vt__Q22cf15CfObjectImplEne[0xF0];
-    __ct__Q22cf14CCharEffectEneFv(&gmObj->effect_0x6C);
-    gmObj->field_0x36C = 0;
-    return gmObj;
-}
 
 
 void cf::CfGameManager::setPackedSlotId(Unk81CA0Data* data, u16 index, u32 offset) {

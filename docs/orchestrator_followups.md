@@ -6537,3 +6537,16 @@ namespaces and nesting. nw4r lyt_layout.h has both an unrelated `struct Layout` 
 forward-declares the real `nw4r::lyt::Layout` counts +1. CMenuBattleCommu landed with an allowance
 and a hand-set faithful baseline (2 -> 3). Tool fix (namespace-aware tag keys) is a measurement change:
 land it on its own with a snapshot refresh.
+
+## 2026-12-21 — the two wave-5 "blocked" items
+
+- **CfGameManager region ctors: resolved.** The block was that a real `new (CfRes_getHeapHandle()) cf::CfObjectImplX`
+  calls `__nw__FUlUl` out of line, while the old tree called `mtl::MemManager::allocate` inline. The reslist round made the
+  four MemManager handle operators real out-of-line functions (`__nw__FUlUl` at 0x804373F4 is retail's own symbol), so
+  the out-of-line call is the retail shape. The hand ctors `__ct__80080254/80080338/800814BC/800815A4/80081B80` are now
+  the compiler-emitted `cf::CfObjectImplWalker/Pc/Npc/Obj/Ene()` (all ✓). The Unk*Object views, the `DEFINE_POD_DTOR`
+  weak dtor copies and the hand `__vt__` externs are gone. The four callers went from ◇ to ✓, and .data gained 240 identical bytes.
+- **`CBattleManager::listHasValue(unsigned int)`: retail-faithful floor, not blocked.** The retail symbol is
+  `listHasValue__Q22cf14CBattleManagerFUi`, so the parameter really is `unsigned int`. Retyping it to `CfObjectActor*` would
+  change the mangled name. The `(unsigned int)actor` casts at the ~20 call sites (CMenuArtsSelect, CfObjectEnumList, CtrlPc,
+  CfObjectImplMove/Pc/Ene, CPartsChange, code_800B06A4, code_8028130C) are the retail call shape and stay as smell floor.

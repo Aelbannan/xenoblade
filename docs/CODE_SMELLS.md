@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3144 |
-| extern "C" declarations (non-lbl_*, imports) | 1165 |
-| extern "C" definitions (forced names) | 266 |
+| extern "C" (total lines) | 3121 |
+| extern "C" declarations (non-lbl_*, imports) | 1157 |
+| extern "C" definitions (forced names) | 260 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 468 |
 | `self`/register-style params | 683 |
-| `void*` (params + locals) | 2881 |
+| `void*` (params + locals) | 2861 |
 | raw pointer offset arithmetic | 404 |
 | deref-through-cast arithmetic | 69 |
 | inline asm / `register` | 120 |
@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | rN/fN-named locals | 420 |
 | goto | 794 |
 | member functions written as free `Owner_name(Owner*)` functions | 161 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 2108 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 2104 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 2890 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 2149 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 476 |
@@ -33,7 +33,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `const_cast` | 103 |
 | pre-`#include` `#define` toggles in `.cpp` (ODR hazard) | 42 |
 | `(char*)"..."` casts stripping const from string literals | 8 |
-| `#undef` macro shims inside `.cpp` | 60 |
+| `#undef` macro shims inside `.cpp` | 59 |
 | hand-declared `extern "C"` libc prototypes | 15 |
 | `memset(this, ...)` raw object zeroing | 25 |
 | self-assignment no-ops (`x = x;`) | 3 |
@@ -54,11 +54,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | libs/monolib/src/coli/code_804B2FF0.cpp | 300 |
 | src/kyoshin/cf/object/CActorParam.cpp | 287 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 262 |
-| src/kyoshin/cf/CfGameManager.cpp | 242 |
 | src/kyoshin/CMiniMap.cpp | 230 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 214 |
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 213 |
 | libs/monolib/src/coli/code_804A7878.cpp | 202 |
+| src/kyoshin/action/CActParamData.cpp | 201 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -68,8 +68,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 13179 | 2067884 |
 | **clean** | 5321 | 843980 |
-| accepted but dirty | 1740 | 417564 |
-| accepted, body unlocated | 6118 | 806340 |
+| accepted but dirty | 1739 | 417404 |
+| accepted, body unlocated | 6119 | 806500 |
 
 - Clean TUs (every target clean): **69** / 674
 
@@ -81,7 +81,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | c-ptr-cast | 445 |
 | c-prim-ptr | 309 |
 | reint-cast | 293 |
-| extC-def | 187 |
+| extC-def | 186 |
 | ptr-to-int | 142 |
 | pseudo-member | 97 |
 | self | 70 |
@@ -118,7 +118,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/code_800A75FC.cpp | 29 | 5616 | 16 | 3168 |
 | src/kyoshin/menu/code_80231950.cpp | 17 | 5224 | 69 | 11032 |
 | libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp | 4 | 5172 | 13 | 1624 |
-| src/kyoshin/cf/CfGameManager.cpp | 30 | 5136 | 138 | 14196 |
+| src/kyoshin/cf/CfGameManager.cpp | 29 | 4976 | 138 | 14196 |
 | src/kyoshin/code_8028130C.cpp | 7 | 4916 | 14 | 3960 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 34 | 4536 | 17 | 2592 |
 | libs/monolib/src/lib/UnkClass_80460C34.cpp | 2 | 4368 | 1 | 16 |
@@ -127,7 +127,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 1020  |  inside accepted functions: **200**  |  unmatched: 820
+- expression sites: 1018  |  inside accepted functions: **200**  |  unmatched: 818
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -135,7 +135,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 273 | 48 |
 | `subscript_on_cast` | 142 | 20 |
 | `cast_byte_offset_deref` | 129 | 24 |
-| `reinterpret_arith` | 107 | 16 |
+| `reinterpret_arith` | 105 | 16 |
 | `cast_int_arith` | 13 | 9 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -683,7 +683,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfCamEventManager.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 0 | 0 | 24 | 0 | 0 | 0 | 0 | 3 | 17 | 0 | 1 | 27 | 3 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.hpp | 3 | 0 | 0 | 1 | 8 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 22 | 9 | 25 | 0 | 59 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 60 | 13 | 7 | 1 | 0 | 9 | 1 | 0 | 0 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 1 |
+| src/kyoshin/cf/CfGameManager.cpp | 14 | 3 | 25 | 0 | 39 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 56 | 13 | 7 | 1 | 0 | 9 | 1 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 1 |
 | src/kyoshin/cf/CfGimmick.cpp | 8 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 4 | 6 | 1 | 3 | 33 | 18 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfGimmick.hpp | 3 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 4 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -21798,10 +21798,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "c_style_ptr_cast": 13,
   "char_literal_cast": 0,
   "const_cast": 1,
-  "cpp_undef": 7,
+  "cpp_undef": 6,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 22,
-  "extern_c_nonlbl_def": 9,
+  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_def": 3,
   "extern_cpp_decl": 25,
   "goto_count": 9,
   "hand_libc_extern": 0,
@@ -21812,16 +21812,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 1,
-  "ptr_sites": 12,
+  "ptr_sites": 10,
   "ptr_sites_accepted": 1,
   "ptr_to_int_cast": 9,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 60,
+  "reinterpret_cast": 56,
   "schedule_pragma": 0,
   "self_assign": 0,
   "view_total": 2,
-  "void_ptr": 59
+  "void_ptr": 39
  },
  "src/kyoshin/cf/CfGameManagerData.hpp": {
   "asm_insn_shim": 0,

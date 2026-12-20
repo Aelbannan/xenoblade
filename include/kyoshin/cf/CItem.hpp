@@ -354,7 +354,9 @@ struct CItemFour {
 extern CItemFour sItemFourBlock;
 extern CItemFour sCItemFourSharedBlock;
 // Battle-drop entry points over sCItemFourSharedBlock (CItem.cpp).
-extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row);
+s32 CItem_rollBoxEntry(s32 type, u32 row);
+void CItem_openAreaEventBox(s32 kind, u32 row);
+s32 CItem_createBoxContents(u32 id);
 void CItem_clearSharedBox();
 
 // Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes):
@@ -550,3 +552,10 @@ namespace cf { struct CtrlObjectParamEquipStats; }
 // TU, src/kyoshin/cf/CfGameManagerUnityHelpers.hpp): count/sum the items of
 // a kind across the party members. The retail mangled names are kept as the
 // plain C-linkage identifiers.
+
+// Item record / slot helpers (CItem.cpp).
+void CItem_lookupItemIdColumns(BdatFileData* h, u32 row);
+void CItem_lookupNameColumns(BdatFileData* h, u32 row);
+u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName);
+void CItemBlock_addSlotCount(u32 x);
+s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);

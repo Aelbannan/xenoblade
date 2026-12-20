@@ -154,7 +154,7 @@ void CMenuBattleDamage::Move() {
         screen.x = e.mScreenX;
         screen.z = zero;
 
-        CMenuBattleDamageActor* actor = static_cast<CMenuBattleDamageActor*>(findObjectById((int)e.mActorId));
+        CMenuBattleDamageActor* actor = (CMenuBattleDamageActor*)findObjectById((int)e.mActorId);
         if (actor != 0) {
             const nw4r::math::VEC3* src;
             CMenuBattleDamageObjPos* obj = actor->vfn12C(0xfa);
@@ -373,7 +373,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& o = this->mEntries[i];
         if (o.mActive != 0) {
-            CMenuBattleDamageActor* a = static_cast<CMenuBattleDamageActor*>(findObjectById((int)o.mActorId));
+            CMenuBattleDamageActor* a = (CMenuBattleDamageActor*)findObjectById((int)o.mActorId);
             if (a != 0 && (a->mActionSourceFlag & 2) != 0) {
                 aliveCount++;
             }
@@ -397,7 +397,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     screen.y = 0.0f;
     screen.z = 0.0f;
 
-    CMenuBattleDamageActor* actor = static_cast<CMenuBattleDamageActor*>(findObjectById((int)e.mActorId));
+    CMenuBattleDamageActor* actor = (CMenuBattleDamageActor*)findObjectById((int)e.mActorId);
     u32 dirFlag = 0;
     if (actor != 0) {
         const nw4r::math::VEC3* src;

@@ -32,7 +32,7 @@ ml::CVec3 gGimmickAnchorPoint;
 int gGimmickPartySlotState[10];
 char gGimmickMessageBuffer[128];
 f32 gGimmickFixedRotationAngle;
-u32 gGimmickPartyId;
+const CfGimmickObject* gGimmickPartyId;
 u32 gGimmickSelectedRow;
 }
 
@@ -42,11 +42,6 @@ u32 gGimmickSelectedRow;
 
 
 // which is also the retail .rodata/.sdata2 order (short names in .sdata2).
-extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerCylinderXZ(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern "C" {
 __attribute__((used, aligned(8)))
 const void* gGimmickBdatColumns[18] = {
@@ -192,7 +187,7 @@ void cf::CfGimmick::StopManagedSound() {
 // Party-feature state update: re-anchor the gimmick reference point to the
 // player's target-map position (or clear it when no player is loaded), and
 // set the party/kicking flag bits.  Called on party joins/leaves.
-void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
+void CfGimmick_UpdatePartyAnchorState(const CfGimmickObject* partyId, s32 flagA, s32 flagB) {
     gGimmickPartyFlags = 0;
 
     // Ground-height gate: while the stage base height is above zero, record
@@ -392,8 +387,8 @@ void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id 
 // then is the per-gimmick jumptable checker invoked (mirrors CfGimmick_QueryTrigger's
 // guarded section).  The scaled angle is recomputed per Sin/Cos call (no
 // local) to match retail's caller-saved FPR budget (f29-f31 only).
-extern "C" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, u32 partyId) {
+int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
+                  const f32* ang, const CfGimmickObject* partyId) {
     // Party-scoped guard: with the party bits set, the loaded-party flag
     // and a matching nonzero party id are required to proceed.
     if (mask & 0x21) {
@@ -457,8 +452,8 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
 // 0x80 player scan after it, 0x10 player 0 only (otherwise all players minus
 // the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
 // the players are scanned.
-extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, u32 partyId) {
+int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
+                  const f32* ang, const CfGimmickObject* partyId) {
     int i;
     int partyValid = 0;
     if (mask & 0x21) {
@@ -624,7 +619,7 @@ void CfGimmick_ApplyPartyMoveSpeed(float value) {
     }
 }
 
-extern "C" void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
+void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
     float zero = 0.0f;
     for (s32 i = 0; i < 3; ++i) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
@@ -642,7 +637,7 @@ extern "C" void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
 
 // Scans the fight list for a player whose (id >> 4) matches playerId and is
 // still alive (vtable +0x128 HP query > 0); returns 0 in that case.
-extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
+int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
     reslist<cf::CfObject*>* list = getReslistB48();
     reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
@@ -664,7 +659,7 @@ extern "C" int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
 // Spawn a gimmick object, name it (truncating over-long names into a fixed
 // 0x20 buffer), activate it, reposition it above the given point, and return
 // it.  Returns 0 if allocation fails.
-extern "C" CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
+CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     ml::CVec3 pos;
     char buf[0x40];
     CfGimmickObject* obj = spawnMaskedObject(getInstance(), 0x4000, 0, 0);
@@ -701,7 +696,6 @@ void CfGimmickReg::UnregisterSpawnedObject() {
 }
 
 // Message-format gate shared by CfGimmick_PostGimmickName / CfGimmickReg::UpdateProximity.
-extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 
 // Look up a gimmick name from the bdat table: resolve the column for the
 // requested row (prefixing the column string with '3'), format it into the
@@ -709,7 +703,7 @@ extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 // gated on UIWin_GetInstance() (message system loaded) and SysWinGetSingleton() being
 // zero (via the inlined CfGimmick_IsMessageSystemBusy boolean).  When the row is out of range
 // (or the bdat file isn't loaded), the fallback name gGimmickFallbackName is used.
-extern "C" int CfGimmick_PostGimmickName(int index) {
+int CfGimmick_PostGimmickName(int index) {
     // One reused `name` local: retail colors the bdat/column-string web and
     // the cap/default-name web into r31/r30 respectively.
     u8* bdat;
@@ -761,7 +755,7 @@ unsigned int CfGimmick_IsMessageSystemBusy() {
     return ((unsigned int)-(int)x | x) >> 31;
 }
 
-extern "C" const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
+const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
     if (index != 0) {
         u8* bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
@@ -873,12 +867,11 @@ resolvedName:;
     }
 }
 
-// CfGimmick_CheckPartyIdLoaded(dirID-cached check) - takes (this, arg); retail keeps the loaded
+// CfGimmick::checkPartyIdLoaded(dirID-cached check) - takes (this, arg); retail keeps the loaded
 // party-id table value in r3 and the caller arg in r4, and shares one return-0
 // epilogue for both guard failures (beq to a common block).
-extern "C" int CfGimmick_CheckPartyIdLoaded(CfGimmick* gimmick, u32 arg) {
-    (void)gimmick;
-    u32 a = gGimmickPartyId;
+int CfGimmick::checkPartyIdLoaded(const CfGimmickObject* arg) {
+    const CfGimmickObject* a = gGimmickPartyId;
     if (a != 0 && (gGimmickPartyFlags & 1u) != 0) {
         return arg == a;
     }

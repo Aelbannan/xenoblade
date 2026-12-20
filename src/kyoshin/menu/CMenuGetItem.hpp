@@ -73,6 +73,8 @@ public:
 }; // size: 0x2B4
 
 // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
-extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg);
-extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg);
-extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
+CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg);
+CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg);
+CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
+u32 CMenuGetItem_IsActive();
+int CMenuGetItem_GetField90();

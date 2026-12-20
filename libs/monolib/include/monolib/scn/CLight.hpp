@@ -13,6 +13,19 @@ public:
     // (no key function) is emitted by CLight.cpp, which defines the ctor.
     virtual ~CLight(){}                 // only virtual: retail vtable is 0xC (+ TU-end pad)
 
+    CLight* copy(const CLight* src);
+    void setObj(nw4r::g3d::LightObj* obj);
+    void setAttnMode(int mode);
+    void setPos(const ml::CVec3* pos);
+    void setDir(const ml::CVec3* dir);
+    void setDirFromAngle(f32 angleX, f32 angleY);
+    void setColor(const ml::CCol4* color);
+    void setEnable(int enable);
+    void initSpot(f32 cutoff, GXSpotFn spotFn);
+    void scaleColor(f32 intensity);
+    void initDistAttn(f32 refDist, f32 refBright, GXDistAttnFn fn);
+    void initGXLight(GXLightObj* pOut, const Mtx mtx);
+
     // 0x00: vptr
     ml::CVec3 mPos;                     // 0x04 - position
     ml::CCol4 mColor;                   // 0x10 - color RGBA
@@ -23,19 +36,3 @@ public:
     f32 mIntensity;                     // 0x38 - color scale
     f32 unk3C;                          // 0x3C - attenuation end
 };
-
-// Light-control entry points defined in monolib/src/scn/CLight.cpp.
-extern "C" {
-CLight* LightCtlCopyObj(CLight* dst, const CLight* src);
-void LightCtlSetAttnMode(CLight* self, int mode);
-void LightCtlSetPos(CLight* self, const ml::CVec3* pos);
-void LightCtlSetDir(CLight* self, const ml::CVec3* dir);
-void LightCtlSetColor(CLight* self, const ml::CCol4* color);
-void LightCtlScaleColor(CLight* self, f32 intensity);
-void LightCtlInitDistAttn(CLight* self, f32 refDist, f32 refBright, GXDistAttnFn fn);
-void LightCtlInitGXLight(CLight* self, GXLightObj* pOut, const Mtx mtx);
-}
-void LightCtlSetObj(CLight* self, int lightObjPtr);
-void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY);
-void LightCtlSetEnable(CLight* self, int enable);
-void LightCtlInitSpot(CLight* self, float cutoff, _GXSpotFn spotFn);

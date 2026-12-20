@@ -8,8 +8,8 @@
 #include "monolib/scn/code_804BF59C.hpp"
 
 // Arms/disarms the light environment (+0x1174).
-extern "C" void setLightEnvEnable(CLightEnv* env, u8 val) {
-    env->mByte1174 = val;
+void setLightEnvEnable(CLightEnv* env, u8 enable) {
+    env->mByte1174 = enable;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@ f32 CVirtualLightObj::getSentinel() {
 // then written byte-wise into the selected light set's ambient light object,
 // and the sample counter is incremented.
 // ---------------------------------------------------------------------------
-extern "C" void blendSlotAmbient(CLightEnv* self, const f32 color[3]) {
+void blendSlotAmbient(CLightEnv* self, const ml::CCol4* color) {
     u32 count = self->mField1180;
     f32 blend = 1.0f / (f32)(count + 1);
     f32 countF = (f32)count;
@@ -84,13 +84,13 @@ extern "C" void blendSlotAmbient(CLightEnv* self, const f32 color[3]) {
     // Running average: new = blend*in + count*old*blend.
     self->mSlotColors[self->mField117C].x =
         blend * (countF * self->mSlotColors[self->mField117C].x) +
-        color[0] * blend;
+        color->r * blend;
     self->mSlotColors[self->mField117C].y =
         blend * (countF * self->mSlotColors[self->mField117C].y) +
-        color[1] * blend;
+        color->g * blend;
     self->mSlotColors[self->mField117C].z =
         blend * (countF * self->mSlotColors[self->mField117C].z) +
-        color[2] * blend;
+        color->b * blend;
 
     nw4r::g3d::LightSet lightSet =
         self->mLightSetting.GetLightSet(self->mField117C);
@@ -139,7 +139,7 @@ void initLightEnv(CLightEnv* self) {
         for (u32 i = 0; i < self->mSlotCounts[slot]; i++) {
             lightSet.SelectLightObj(i, lightIdx);
             lightSet.GetLightObj(i)->Clear();
-            LightCtlSetObj(light, reinterpret_cast<int>(lightSet.GetLightObj(i)));
+            light->setObj(lightSet.GetLightObj(i));
             lightIdx++;
             light++;
         }
@@ -161,7 +161,7 @@ void selectLightSlot(CLightEnv* env, u32 idx) {
     env->mSlotColors[idx].z = lbl_eu_8066AAA8;
     env->mSlotColors[idx].w = lbl_eu_8066AA98;
     for (s32 i = 0; i < (s32)env->mSlotCounts[idx]; i++) {
-        LightCtlSetAttnMode(&env->mSlotPtrs[idx][i], 0);
+        env->mSlotPtrs[idx][i].setAttnMode(0);
     }
     env->mSlotFields[idx] = 0;
     if (idx == 0) {
@@ -179,13 +179,13 @@ void resetLightSlotIndex(CLightEnv* env) { env->mField117C = -1; }
 // then (for slot 0 with no armed light) records the light index in
 // mField1170 and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindOrientedLight(CLightEnv* env, u32 a, f32 f1, f32 f2) {
+void bindOrientedLight(CLightEnv* env, const ml::CCol4* color, f32 angleX, f32 angleY) {
     u32 n = env->mSlotFields[env->mField117C];
     CLight* light = env->mSlotPtrs[env->mField117C] + n;
-    LightCtlSetAttnMode(light, 1);
-    LightCtlSetColor(light, (const ml::CCol4*)a);
-    LightCtlSetDirFromAngle(light, f1, f2);
-    LightCtlSetEnable(light, env->mByte1174);
+    light->setAttnMode(1);
+    light->setColor(color);
+    light->setDirFromAngle(angleX, angleY);
+    light->setEnable(env->mByte1174);
     if (env->mField117C == 0 && env->mField1170 < 0) {
         env->mField1170 = n;
     }
@@ -198,14 +198,14 @@ void bindOrientedLight(CLightEnv* env, u32 a, f32 f1, f32 f2) {
 // color, sets distance attenuation with the given brightness, applies the
 // slot enable byte and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindAttenuatedLight(CLightEnv* env, u32 a, u32 b, f32 f) {
+void bindAttenuatedLight(CLightEnv* env, const ml::CCol4* color, const ml::CVec3* pos, f32 dist) {
     u32 n = env->mSlotFields[env->mField117C];
     CLight* light = env->mSlotPtrs[env->mField117C] + n;
-    LightCtlSetAttnMode(light, 3);
-    LightCtlSetColor(light, (const ml::CCol4*)a);
-    LightCtlSetPos(light, (const ml::CVec3*)b);
-    LightCtlInitDistAttn(light, f, lbl_eu_8066AAAC, GX_DA_MEDIUM);
-    LightCtlSetEnable(light, env->mByte1174);
+    light->setAttnMode(3);
+    light->setColor(color);
+    light->setPos(pos);
+    light->initDistAttn(dist, lbl_eu_8066AAAC, GX_DA_MEDIUM);
+    light->setEnable(env->mByte1174);
     env->mSlotFields[env->mField117C]++;
 }
 
@@ -213,17 +213,17 @@ void bindAttenuatedLight(CLightEnv* env, u32 a, u32 b, f32 f) {
 // bindSpotLight: full light setup for the slot's next light: reset, color,
 // direction, second color, distance attenuation, spot cutoff and enable.
 // ---------------------------------------------------------------------------
-extern "C" void bindSpotLight(CLightEnv* env, u32 a, u32 b, f32 f1, f32 f2,
-                              f32 f3, f32 f4) {
+void bindSpotLight(CLightEnv* env, f32 angleX, f32 angleY, const ml::CCol4* color,
+                   const ml::CVec3* pos, f32 dist, f32 cutoff) {
     u32 n = env->mSlotFields[env->mField117C];
     CLight* light = env->mSlotPtrs[env->mField117C] + n;
-    LightCtlSetAttnMode(light, 4);
-    LightCtlSetColor(light, (const ml::CCol4*)a);
-    LightCtlSetDirFromAngle(light, f1, f2);
-    LightCtlSetPos(light, (const ml::CVec3*)b);
-    LightCtlInitDistAttn(light, f3, lbl_eu_8066AAAC, GX_DA_MEDIUM);
-    LightCtlInitSpot(light, f4, GX_SP_COS);
-    LightCtlSetEnable(light, env->mByte1174);
+    light->setAttnMode(4);
+    light->setColor(color);
+    light->setDirFromAngle(angleX, angleY);
+    light->setPos(pos);
+    light->initDistAttn(dist, lbl_eu_8066AAAC, GX_DA_MEDIUM);
+    light->initSpot(cutoff, GX_SP_COS);
+    light->setEnable(env->mByte1174);
     env->mSlotFields[env->mField117C]++;
 }
 
@@ -235,7 +235,7 @@ extern "C" void bindSpotLight(CLightEnv* env, u32 a, u32 b, f32 f1, f32 f2,
 // light selected by `idx` (via the LightSetting's LightSet) is uploaded with
 // SetAmbLightObj.
 // ---------------------------------------------------------------------------
-extern "C" void uploadLightEnv(CLightEnv* env, int idx) {
+void uploadLightEnv(CLightEnv* env, int idx) {
     nw4r::g3d::LightObj* pLight;
     u32 bound = env->mSlotCounts[idx];
     u32 count = 0;
@@ -278,12 +278,12 @@ void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
     int count = 0;
     for (int i = 0; i < 8; i++) {
         if (lightSet.GetLightObj(i)->IsEnable()) {
-            LightCtlSetAttnMode(dst, 1);
+            dst->setAttnMode(1);
             CLight* src = env->mSlotPtrs[slot] + i;
-            LightCtlSetColor(dst, &src->mColor);
-            LightCtlScaleColor(dst, src->mIntensity);
-            LightCtlSetDir(dst, &src->mDir);
-            LightCtlSetEnable(dst, 1);
+            dst->setColor(&src->mColor);
+            dst->scaleColor(src->mIntensity);
+            dst->setDir(&src->mDir);
+            dst->setEnable(1);
             dst++;
             count++;
         }
@@ -297,7 +297,7 @@ void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
 // the given vertex format. Always enables POS and CLR0 as direct data; mode 1
 // additionally enables TEX0, mode 2 additionally enables TEX0 and TEX1.
 // ---------------------------------------------------------------------------
-extern "C" void setupLightVtxFormat(GXVtxFmt fmt, int mode) {
+void setupLightVtxFormat(GXVtxFmt fmt, int mode) {
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
@@ -327,7 +327,7 @@ extern "C" void setupLightVtxFormat(GXVtxFmt fmt, int mode) {
 // of seven blend modes. All modes use ADD with zero bias/scale, clamped; only
 // the color input register combination differs per mode.
 // ---------------------------------------------------------------------------
-extern "C" void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg) {
+void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg) {
     switch (mode) {
     case 0:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
@@ -364,7 +364,7 @@ extern "C" void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg)
 // of five blend modes. All modes use ADD with zero bias/scale, clamped; only
 // the alpha input register combination differs per mode.
 // ---------------------------------------------------------------------------
-extern "C" void setupLightTevAlpha(GXTevStageID stage, int mode, GXTevRegID reg) {
+void setupLightTevAlpha(GXTevStageID stage, int mode, GXTevRegID reg) {
     switch (mode) {
     case 0:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
@@ -393,7 +393,7 @@ extern "C" void setupLightTevAlpha(GXTevStageID stage, int mode, GXTevRegID reg)
 // (x, y, w, h) at z = 0, colored with the scaled RGBA color. Position is
 // written as s16 triples and color as 4 u8 bytes into the GX FIFO pipe.
 // ---------------------------------------------------------------------------
-extern "C" void drawFlatQuad(const ml::CRect16* rect, const ml::CCol4* color) {
+void drawFlatQuad(const ml::CRect16* rect, const ml::CCol4* color) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     const f32 scale = lbl_eu_8066AA90;
     s16 y2 = rect->mPos.y + rect->mSize.y;
@@ -415,17 +415,17 @@ extern "C" void drawFlatQuad(const ml::CRect16* rect, const ml::CCol4* color) {
 // (x, y, w, h) at z = 0, colored with the scaled RGBA color and UVs taken
 // from the four texture coordinates (u0, v0, u1, v1).
 // ---------------------------------------------------------------------------
-extern "C" void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color, const f32 tex[4]) {
+void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color, const ml::CCol4* st) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     const f32 scale = 255.0f;
     // Per-vertex texture coordinates: (u0,v0), (u1,v0), (u1,v1), (u0,v1).
     // MWCC materializes this array on the stack (retail keeps the dead stores)
     // while writing the FIFO from the register copies.
     f32 uv[8];
-    uv[0] = tex[0];
-    uv[1] = tex[1];
-    uv[2] = tex[2];
-    uv[3] = tex[1];
+    uv[0] = st->r;
+    uv[1] = st->g;
+    uv[2] = st->b;
+    uv[3] = st->g;
     GXPosition3s16(rect->mPos.x, rect->mPos.y, 0);
     GXColor4u8((u8)(scale * color->r), (u8)(scale * color->g), (u8)(scale * color->b),
                (u8)(scale * color->a));
@@ -434,10 +434,10 @@ extern "C" void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color
     GXColor4u8((u8)(scale * color->r), (u8)(scale * color->g), (u8)(scale * color->b),
                (u8)(scale * color->a));
     GXTexCoord2f32(uv[2], uv[3]);
-    uv[4] = tex[2];
-    uv[5] = tex[3];
-    uv[6] = tex[0];
-    uv[7] = tex[3];
+    uv[4] = st->b;
+    uv[5] = st->a;
+    uv[6] = st->r;
+    uv[7] = st->a;
     GXPosition3s16(rect->mPos.x + rect->mSize.x, rect->mPos.y + rect->mSize.y, 0);
     GXColor4u8((u8)(scale * color->r), (u8)(scale * color->g), (u8)(scale * color->b),
                (u8)(scale * color->a));

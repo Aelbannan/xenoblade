@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/core/code_804DEDA8.hpp"
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/effect/EffectNode.hpp"
@@ -39,7 +40,6 @@ extern "C" s32 sCachedTexGenCount;
 extern "C" void __dt__12CETrailLightFv(void* p, int flag);
 EffectNode* SchedNode_FetchByIndex(s32 index);
 void SchedNode_ReleaseHandle(s16 index);
-extern "C" s32 SchedNode_ClaimActivate(s32 index);
 u32 SchedNode_CountTotal(void);
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);
 extern "C" void noopAnimVec3(void*);
@@ -47,7 +47,6 @@ extern "C" void lytBindRefreshPlayer(void* obj);
 extern "C" void lytBindRefreshMatrix(void* obj, void* node);
 extern "C" void lytBindRefreshTrans(void* obj, void* node);
 extern "C" void lytBindSetupForPane(void* obj, u32 a, u32 b, u32 c, u32 d);
-extern "C" U16Pair* SchedRes_EntryByIndex(const void* lookup, int index);
 extern "C" void CERotZMatrix(Mtx mtx, f32 rad);
 extern "C" void CERotEulerOrder(Mtx* out, const Vec* p, s32 field);
 extern "C" void CERotEulerXYZ(Mtx* out, const Vec* angles);

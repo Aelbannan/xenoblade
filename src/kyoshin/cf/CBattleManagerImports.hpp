@@ -4,6 +4,7 @@
 // (moved out of the public CBattleManager.hpp so that header stays lean).
 
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -48,7 +49,5 @@ extern "C" void __dla__FPv(void*);
 // instead of a namespace-mangled C++ form).
 extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
 
-// C++-mangled retail import
-void* findObjectById(int id);
 
 // Formerly reached through kyoshin/cf/CVisionImports.hpp.

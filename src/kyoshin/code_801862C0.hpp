@@ -7,6 +7,7 @@
  */
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -148,5 +149,3 @@ extern "C" void* Bdat_GetTable_AA34();
 u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
-// C++-linkage import: retail symbol is the mangled findObjectById__Fi.
-void* findObjectById(int id);

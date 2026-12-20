@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/CSystemWindowApi.hpp"
+#include "kyoshin/menu/CMenuLandTelop.hpp"
 #include <types.h>
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
@@ -66,6 +67,9 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     void RefreshDisplay();
     void FinishAnim();
+    void SignalReady();
+    void AdvanceToOpen();
+    void TickToOpened();
 
     CScn* mScene;                        // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;        // 0x78 embedded MEM2 region
@@ -80,8 +84,6 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 
-extern "C" int isLandTelopIdle();
-extern "C" int getLandTelopE0(void);
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
 
 u32 PTNotice_IsActive_3C10();
@@ -90,3 +92,6 @@ extern "C" int isQuestLogMenuActive();
 extern "C" u32 gmPauseFlags;
 extern "C" u32 gQuestBdatTables[];
 extern "C" char lbl_eu_80509AB4[];
+int QstCnt_HasInstance_6B94();
+CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
+void invalidateQstFlag();

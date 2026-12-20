@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "monolib/core.hpp"
 #include "monolib/work.hpp"
 #include "monolib/lib.hpp"
@@ -28,8 +29,6 @@ extern const double lbl_eu_80668608;
 // Fire a per-window sound/effect event by id.
 // Sum the translate of a pane and its ancestors into an output VEC3. C-ABI.
 
-// C++-mangled retail helper (actor id -> action source).
-void* findObjectById(int id);
 
 /* Shop window widget; receives its arc through IWorkEvent::OnFileEvent. */
 class CSelShopWin : public IWorkEvent {

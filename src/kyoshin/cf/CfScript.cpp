@@ -26,16 +26,13 @@ namespace cf {
 
 
 // CfScript_InitPath - initializer for path string
-void CfScript_InitPath() {
-    CfScript_CopyName(cf::CfScriptManager::sPathBuffer.mString, cf::CfScriptManager::spDirPointer);
+void CfScript_InitPath(int) {
+    CfScript_CopyName(&cf::CfScriptManager::sPathBuffer, cf::CfScriptManager::spDirPointer);
 }
 
 // CfScript_CopyName - copy string with length tracking; returns dest
-char* CfScript_CopyName(char* dest, const char* src) {
-    u32 len = strlen(src);
-    CfScriptNameBuffer* buf = (CfScriptNameBuffer*)dest;
-    buf->mLength = len;
-    strcpy(buf->mString, src);
+ml::FixStr<64>* CfScript_CopyName(ml::FixStr<64>* dest, const char* src) {
+    *dest = src;
     return dest;
 }
 
@@ -58,40 +55,40 @@ void CfScript_ResetMgr() {
 }
 
 // CfScript_LoadSlot0 - get singleton and load slot 0
-void CfScript_LoadSlot0(const char* name) {
+bool CfScript_LoadSlot0(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->loadSlotZero(name);
+    return mgr->loadSlotZero(name);
 }
 
 // CfScriptManager::func_80068B20 - forward slot 0 (== this) + name to loader
-void CfScriptManager::loadSlotZero(const char* name) {
-    mScripts[0].LoadScript(name);
+bool CfScriptManager::loadSlotZero(const char* name) {
+    return mScripts[0].LoadScript(name);
 }
 
 // CfScript_LoadSlot1 - get singleton and call CfScript_PutSlot1 (free function: loads
 // slot 1 by offsetting the singleton base, mirroring the retail split where
 // slot 1 has no member thunk).
-void CfScript_LoadSlot1(const char* name) {
+bool CfScript_LoadSlot1(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_PutSlot1(name);
+    return mgr->CfScript_PutSlot1(name);
 }
 
 // CfScriptManager::CfScript_PutSlot1 - load script into slot 1
-void CfScriptManager::CfScript_PutSlot1(const char* name) {
+bool CfScriptManager::CfScript_PutSlot1(const char* name) {
     CfScript* script = &mScripts[1];
-    script->LoadScript(name);
+    return script->LoadScript(name);
 }
 
 // CfScript_LoadSlot2 - get singleton and call CfScript_PutSlot2
-void CfScript_LoadSlot2(const char* name) {
+bool CfScript_LoadSlot2(const char* name) {
     CfScriptManager* mgr = CfScriptManager::getInstance();
-    mgr->CfScript_PutSlot2(name);
+    return mgr->CfScript_PutSlot2(name);
 }
 
 // CfScriptManager::CfScript_PutSlot2 - load script into slot 2
-void CfScriptManager::CfScript_PutSlot2(const char* name) {
+bool CfScriptManager::CfScript_PutSlot2(const char* name) {
     CfScript* script = &mScripts[2];
-    script->LoadScript(name);
+    return script->LoadScript(name);
 }
 
 // CfScript_FlagSlot0 - get singleton and call CfScript_SetFlag0
@@ -225,8 +222,8 @@ void CfScriptManager::CfScript_ClearSlot2() {
 }
 
 // CfScript_TestMask - get singleton and call CfScriptManager::TestFlags
-void CfScript_TestMask(int mask) {
-    CfScriptManager::getInstance()->TestFlags(2, mask);
+u32 CfScript_TestMask(int mask) {
+    return CfScriptManager::getInstance()->TestFlags(2, mask);
 }
 
 // CfScriptManager::TestFlags - check flags with mask (returns (flags & mask) != 0)
@@ -238,11 +235,11 @@ u32 CfScriptManager::TestFlags(int index, int mask) {
 
 // CfScript_MakeName - format or copy string based on condition
 // retail: pure tail calls (b CfScript_CopyName / b format); format literal is first in the TU string pool.
-void CfScript_MakeName(char* dest, const char* src1, const char* src2, const char* src3) {
-    if (src3 != nullptr) {
-        CfScript_CopyName(dest, src3);
+void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* name) {
+    if (name != nullptr) {
+        CfScript_CopyName(dest, name);
     } else {
-        ((ml::FixStr<64>*)dest)->format("%02d%02df", src1, src2);
+        dest->format("%02d%02df", first, second);
     }
 }
 

@@ -77,6 +77,7 @@ public:
     void SymMark_SyncBufMarks();
     void SymMark_AddRangeMarks();
     void SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSample, u32 argD, u32 argE);
+    void SymMark_Place(SymbolMarkEntry* entry, nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
 };
 
 // Header of the arrow resource blob held by CArrow3D::mDataPtr: offsets are

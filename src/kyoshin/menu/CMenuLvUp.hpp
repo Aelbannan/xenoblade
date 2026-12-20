@@ -37,6 +37,10 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuLvUp* create(CProcess* parent, CScn* scene);
+    void registerAction(CMenuLvUp* actor, int state);
+    void driveEntryState(CMenuLvUpEntry* entry);
+    void placeEntry(CMenuLvUpEntry* entry);
+    void teardownEntry(CMenuLvUpEntry* entry);
 
     static CMenuLvUp* sInstance;
 

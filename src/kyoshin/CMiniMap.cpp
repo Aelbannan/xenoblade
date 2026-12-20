@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #define CTTASK_INLINE_DTOR
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 
 
 #include "kyoshin/cf/CfBdat.hpp"
@@ -129,7 +130,6 @@ u32 Bdat_GetMaxRow_B1EC(void*);
 
 
 void CollObjScaledVecSum(ml::CVec3* out, void* obj);
-void bdatGetPosXYZ(ml::CVec3* out, u32 index);
 
 // (memberized: MiniMapFillMarkerEntry -> CMiniMapGimmickData::FillMarkerEntry; declaration moved into class CMiniMapGimmickData)
 
@@ -146,8 +146,6 @@ int sprintf(char*, const char*, ...);
 void* CPartsChange_GetLandmarkTable();
 void MiniMapRebuildGimmickPanes(void* self);
 void MiniMapPlaceMarkers(void* self, u32 row);
-// C++-mangled retail helper: actor id -> action source object.
-void* findObjectById(int id);
 
 // ============================================================================
 // MiniMapUpdateMapIcons - CMiniMap marker/map-icon update (retail symbol unmangled).
@@ -901,7 +899,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
                                         u32 id = holder.get()->getObjectIdAt(i);
-                                        cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
+                                        cf::CfObject* o = findObjectById((s32)id);
                     if (!o) continue;
                     if (!o->CfObject_checkSubReady()) continue;
                     if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
@@ -984,7 +982,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             if (gimmickView != 0) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
-                                        cf::CfObject* o = (cf::CfObject*)findObjectById(holder.get()->getObjectIdAt(i));
+                                        cf::CfObject* o = findObjectById(holder.get()->getObjectIdAt(i));
                     if (!o) continue;
                     if ((o->unk64 & 0x8) == 0) continue;
                     f32 objY = o->CfObject_getPosVector()->y;
@@ -1067,7 +1065,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             for (u32 i = 0;
                  i < holder.get()->mObjList.mCount; i++) {
                                     u32 id = holder.get()->getObjectIdAt(i);
-                                    cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
+                                    cf::CfObject* o = findObjectById((s32)id);
                 if (!o) continue;
                 if (!o->CfObject_checkSubReady()) continue;
                 if ((o->unk64 & 0x8) == 0) continue;
@@ -1144,7 +1142,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             for (u32 i = 0;
                  i < holder.get()->mObjList.mCount; i++) {
                                     u32 id = holder.get()->getObjectIdAt(i);
-                                    cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
+                                    cf::CfObject* o = findObjectById((s32)id);
                 if (!o) continue;
                 if (!o->CfObject_checkSubReady()) continue;
                 if ((o->unk64 & 0x4000) == 0 && (o->unk64 & 0x8000) == 0) continue;
@@ -1222,7 +1220,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                 for (u32 i = 0;
                      i < holder.get()->mObjList.mCount; i++) {
                                         u32 id = holder.get()->getObjectIdAt(i);
-                                        cf::CfObject* o = (cf::CfObject*)findObjectById((s32)id);
+                                        cf::CfObject* o = findObjectById((s32)id);
                     if (!o) continue;
                     if (!o->CfObject_checkSubReady()) continue;
                     f32 objY = o->CfObject_getPosVector()->y;
@@ -2098,7 +2096,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
         if (pane == 0) continue;
         this->mMarkerPanes[0][n] = pane;
         this->mMarkerIds[0][n] = i;
-        bdatGetPosXYZ(&pos, i);
+        bdatGetPosXYZ(pos, i);
         this->mMarkerPositions[0][n] = pos;
         this->mPaneAttached[n] = 0;
         if (n >= 15) return;
@@ -2495,7 +2493,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
             ml::CVec3 probe;
             for (u32 k = 1; k <= rowCount; k++) {
                 s16 v = BdatGetS16Direct(spMiniMapBdat, "height", k);
-                bdatGetPosXYZ(&probe, dispId);
+                bdatGetPosXYZ(probe, dispId);
                 if ((f64)v > probe.y) {
                     if (band == k) hit = true;
                     break;
@@ -2503,7 +2501,7 @@ void MiniMapRebuildGimmickPanes(void* self) {
             }
             if (!hit) break;
             ml::CVec3 pos;
-            bdatGetPosXYZ(&pos, dispId);
+            bdatGetPosXYZ(pos, dispId);
             u32 cnt = view->mLiveRowCount;
             view->mRowPositions[cnt].x = pos.x;
             view->mRowPositions[cnt].y = pos.y;

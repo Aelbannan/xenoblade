@@ -4,6 +4,7 @@
 // CChain.hpp, which keeps the chain classes held by value in CBattleManager).
 
 #include "kyoshin/cf/chain/CChain.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
@@ -75,7 +76,6 @@ extern "C" {
 
 
 
-    int CCharVoiceMan_ForwardNodeCall(int nodeId, cf::CfObjectMove* voice, int flag);
 
 
 
@@ -106,11 +106,6 @@ extern "C" {
     // Presentation/event flag-bit probe (code_800F42AC.cpp; retail symbol
     // carries the Fi suffix) and battle-manager sub-check (CBattleManager).
     bool func_8006EF04__Fi(int mask);
-
-    // Arts-select slot probe (CMenuArtsSelect.cpp): unmangled at the retail
-    // call site, so declared here with C linkage rather than through the
-    // class member (which mangles to checkSlotUsable__15CMenuArtsSelectFl).
-    int checkSlotUsable(void* menu, int index);
 
     // decl on kyoshin/cf/CBattleManager.hpp (extern "C", retail-unmangled
     // symbol); the C++-linkage copy here clashed with it (10197).

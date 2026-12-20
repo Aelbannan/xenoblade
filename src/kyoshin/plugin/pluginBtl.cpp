@@ -377,7 +377,7 @@ int breakVision(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     cf::CVisionSub* visionList = ((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj();
     if (visionList != 0) {
-        cf::CfObject* actor = (cf::CfObject*)findObjectById__Fi(visionList->field_00);
+        cf::CfObject* actor = findObjectById(visionList->field_00);
         cf::CfObjectActor* voiceAction = MapFx_ResolveOwner(actor);
         // Retail re-fetches the manager here instead of caching it across the
         // intervening calls (keeps the frame small).

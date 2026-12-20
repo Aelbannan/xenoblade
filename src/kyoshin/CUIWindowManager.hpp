@@ -1,5 +1,7 @@
 #pragma once
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/work/CTTask.hpp"
@@ -45,13 +47,7 @@ u32 Bdat_GetMaxRow_B1EC(void* fp);
 // Entry guard (owning TU: code_80135FDC family): nonzero blocks creation.
 
 
-// Quest-log menu factory (owning TU: CMenuQstCnt). The trailing entry bytes
-// come from the caller's (masked) args plus a literal.
-IUIWindow* QstCnt_GetOrCreate(CProcess* pParent, CScn* pScene, u16 a3, u16 a4,
-                          u8 a5, u8 a6, u8 a7);
 
-// Quest-menu open guard (owning TU: CMenuQstCnt): nonzero blocks creation.
-int QstCnt_HasInstance_6B94();
 
 // Shop window factory (owning TU: CMenuSelectShop).
 
@@ -92,6 +88,10 @@ void CItem_consumeFamilyCnt(unsigned int family, int count);
 
 // array delete (C-ABI import).
 }
+// Quest-menu open guard (owner: CMenuQstCnt.hpp): nonzero blocks creation.
+int QstCnt_HasInstance_6B94();
+class CMenuQstCnt;
+CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
 void GetItemMulti_ClearDoneLatch();
 void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
 void TalkWin_ClearFlag_BDD0();
@@ -106,14 +106,6 @@ typedef IUIWindow* (*GetItemMultiCreateInstanceFn)(CProcess*, CScn*, u32, u32,  
 
 // the 0x608 window path of UIWin_OpenWindow.
 
-// Actor id -> actor object lookup (plain decl so the call reloc binds to the
-// C++-mangled retail symbol findObjectById__Fi).
-void* findObjectById(int id);
-
-// C-ABI imports used by UIWin_OpenWindow.
-extern "C" {
-void CtrlObjectParam_SetWorkTailValue(u32 id);
-}
 
 // findObjectById result view used by the 0x608 window path: +0x64 flags word
 // (bit 28 = show-talk-target) and +0x8C id handed to CtrlObjectParam_SetWorkTailValue.

@@ -411,7 +411,6 @@ extern "C" void* __dt__Q22cf13CfGameManagerFv(
 // C-linkage redeclarations across TUs.
 void gmCallNopA();
 void gmCallNopB();
-extern "C" bool CfScript_TestMask(u32 flag);
 bool probeReadyLists();
 extern "C" void func_80141B20(cf::CfGameManager* manager);
 void setMgrFixStrName(const char* name);
@@ -493,7 +492,6 @@ extern "C" void func_8012F87C(u32 value);
 void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
-extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();
 
@@ -607,7 +605,6 @@ extern "C" void func_80141D48(void* dst, void* src, u8 value);
 extern "C" void func_8027F148();
 extern "C" void func_80068C7C();
 extern "C" void func_80068D14();
-extern "C" void CfScript_ClearReq2();
 extern "C" void* func_8004B7C0(void* out, const ml::CVec3* src);
 extern "C" void func_80199678(void* ctrl, int flag); // 2-arg form per CtrlMovePC.cpp definition - keep in sync with TU-local decls
 // zero vector constant exported by the ml unit. Declared by

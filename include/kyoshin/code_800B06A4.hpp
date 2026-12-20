@@ -1,6 +1,9 @@
 #ifndef KYOSHIN_CODE_800B06A4_HPP
 #define KYOSHIN_CODE_800B06A4_HPP
 #include "kyoshin/cf/CfSpawnRecord.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
@@ -767,7 +770,7 @@ public:
     void clearCounters();
     u32 getCount();
     u32 getSize();
-    void* getRingElem(u32 index);
+    cf::CfObject** getRingElem(u32 index);
     u8 unk0[0x4C];
     // name-guess: offset-named members (local to this object, which is
     // embedded at UnkClass_805764CC+0x20); the retail-named owner accessors
@@ -1179,7 +1182,6 @@ public:
 // Imports used by func_800B5994 (retail symbol names).
 extern "C" void func_8004B0B0(void* dst);
 extern "C" void func_8004B3F0(void* dst, const B47Vec3* src);
-extern "C" int testResInfoFlag(unsigned long mask);
 int scaleAboveZero();
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
@@ -1333,7 +1335,6 @@ void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
 void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
 void setMgrFixStrName(const char* name);
 void gflagClearMask(int mask);
-extern "C" void CfScript_CopyName(void* dst, const char* src);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
 extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
@@ -1343,18 +1344,13 @@ extern "C" cf::CfObject* gmInsertObject(void* obj);
 extern "C" void gmNotifyCA0(void* obj);
 void* mapKindToSpawn(void* record, u32 arg);
 extern "C" void gmFileObject(void* obj);
-void* findWorkById(UnkClass_805764CC* mgr, int arg);
+cf::CfObject* findWorkById(UnkClass_805764CC* mgr, int arg);
 void gflagSetOrClear(int arg, void* ptr);
-// Owner declaration for the C++-linkage actor-id lookup defined in this unit
-// (retail mangling findObjectById__Fi). Callers include this header.
-void* findObjectById(int id);
-extern "C" void* findObjectById__Fi(int arg);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
 extern "C" void* func_800F6E98(void* list, int index);
 int getObjField620(void* list);
-extern "C" void* CPartsChange_FindActorByObj(void* a, void* b);
 unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
@@ -1365,7 +1361,6 @@ void allocEventPool(void* obj, unsigned long handle, unsigned long count);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 arg1,
                                 const CfSpawnRecord* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
-u32 CfRes_extractBits27_5(void* obj);
 extern "C" void allocFactoryPool(UnkClass_805764CC* mgr, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
@@ -1381,10 +1376,8 @@ void bindPadSubobjects(u32 enable);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
-extern "C" int testResInfoFlag(unsigned long mask);
 extern "C" void* func_8006A6D0();
 extern "C" u8 func_800AF7E4(void* container, const char* name);
-extern "C" int CPartsChange_CheckReloadGate(void* ctx);
 void CfObjectMove_setRegionAttached(void* data, int flag);
 // cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 void orObj68bit6(void* data);
@@ -2042,11 +2035,9 @@ int testObj64bit16(void* obj);
 
 int testObj68mask(void* obj, u32 mask);
 extern "C" void func_8004CB80(void* dst, void* a, void* b);
-extern "C" float cfCam_xzLength(const ml::CVec3* v);  // canonical CfCam.hpp view
 void refreshCamItems(void* owner);
 void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
-extern "C" cf::CfObjectMove* func_800BBC0C(void* data);
 extern "C" void func_8004CF00();
 cf::CfObject* firstReslistBA8();
 s32 scanAcquireTarget(UnkClass_805764CC* mgr, class IB7Arg* arg);
@@ -2244,7 +2235,6 @@ public:
 
 // --- imports for func_800B5994 dispatch (retail symbol names) ---
 void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec);
-extern "C" float cfCam_absFloat(const f32* obj);  // canonical CfCam.hpp view
 B5994Obj* getObjField98(void* obj);
 int testObj64bit26(void* obj);
 // Game heap handle query (defined in CfRes.cpp).

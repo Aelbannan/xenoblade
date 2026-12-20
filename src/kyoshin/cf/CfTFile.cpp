@@ -269,7 +269,7 @@ void CfT_PlayClockReset(float v) {
 // Set the play clock to hour:minute (clock units: 1800 per hour, 30 per
 // minute), remembering the previous value; the seconds argument is unused.
 // First reports the current time as truncated u16 hour/minute.
-extern "C" void CfT_SetPlayClock(u32 hour, u32 minute, u32 second) {
+void CfT_SetPlayClock(u32 hour, u32 minute, u32 second) {
     int y, x;
     x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
@@ -290,7 +290,7 @@ void CfT_SetPlayClockHour(u32 hour) {
 
 // Set the clock minute. The term kept in the hour slot is computed with the
 // minute formula (/30 mod 60), exactly as retail does.
-extern "C" void CfT_SetPlayClockMinute(u32 minute) {
+void CfT_SetPlayClockMinute(u32 minute) {
     u16 kept = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     gCfTPlayClockSeconds = 1800.0f * (float)kept + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;

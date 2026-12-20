@@ -14,11 +14,23 @@ extern const char* sMatCullModeKey;
  * CScnItemModelNw4r at 0x16C8, ahead of the CMdlMouth at 0x1700.
  */
 class CScnItemModelNw4r;
+namespace nw4r {
+namespace g3d { class ResNode; }
+namespace math { struct MTX34; }
+}
 
 class CMdlMaterial {
 public:
     CMdlMaterial();
     virtual ~CMdlMaterial();
+
+    void setupFromModel(CScnItemModelNw4r* model);
+    void scanNodeUserData(nw4r::g3d::ResNode* node, nw4r::math::MTX34* mtx);
+    void applyCullByGroup(int show, u32 subIdx);
+    int applyAmbientAll(const f32* rgb);
+    int applyAmbientByLight(const f32* rgb, s32 lightSet);
+    int applyAmbientArray();
+    void notifyGroupChain(u32 param, CScnItemModelNw4r* owner);
 
     /* 0x04 */ CScnItemModelNw4r* field_0x04; // owning model
     /* 0x08 */ GXColor* buffer;     // ambient colours, 4 per material

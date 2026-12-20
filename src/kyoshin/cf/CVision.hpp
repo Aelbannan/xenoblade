@@ -284,7 +284,7 @@ namespace cf{
         virtual void clearAllVisionEffects();                                       //0x34
         void setEffectScale(u32 r4);
         int installVisionStateCallback(CfObjectActor* obj);
-        void routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, int voiceArg);
+        void routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
         void driveVisionRingFx();
         // The engaged pair record, or NULL when no vision is active.
         CVisionSub* getActiveSub();

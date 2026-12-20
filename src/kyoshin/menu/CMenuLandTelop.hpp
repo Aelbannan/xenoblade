@@ -54,6 +54,9 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+    void buildTelopLayout();
+    void retarget(u16 opt, u8 param);
+    int consumeEntry();
 
     CScn* mScene;                        // 0x74 owning scene
     UnkClass_8045F564 mMemRegion;        // 0x78 embedded scratch region (0x10)
@@ -79,26 +82,9 @@ public:
 #include "kyoshin/CTaskGame.hpp"
 
 
-// C-linkage imports/definitions: retail symbols in this TU are unmangled, so
-// they are declared `extern "C"` to stop MWCC suffixing the reloc name
-// (CSysWinSave.hpp / CMenuQstCnt.hpp idiom). The cpp definitions inherit the
-// linkage; __dt__14CMenuLandTelopFv satisfies the member dtor at link time.
 // Singleton factory: NULL when a telop already exists.
 CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param);
-extern "C" {
-int consumeTelopEntry(CMenuLandTelop* telop);
-void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param);
-
-int QstCnt_HasInstance_6B94();
-// getBdatStringColumnValue / getInstance__Q22cf14CBattleManagerFv come from
-// their canonical headers via the include chain (u32 / void* from
-// kyoshin/cf/CBattleManager.hpp).
-int isLandTelopActive();
-int isLandTelopIdle();
-void requestLandTelop();
-unsigned char getLandTelopE0(void);
-void buildTelopLayout(CMenuLandTelop* self);
-}
+int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
 // C++-linkage helpers (retail symbols are their mangled forms).
 
@@ -134,8 +120,6 @@ u32 PTNotice_IsActive_3C10();                      // party-change notice gate
 u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
 u32 MenuTutorialIsCreated();                      // party-change notice gate
 void* BpsStateSingletonToInt();                    // system menu open gate
-unsigned char CMenuGetItem_IsActive();
-int CMenuGetItem_GetField90();
 bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
@@ -144,4 +128,7 @@ bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp
 extern CMenuLandTelop* landTelopInstance;
 
 extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
-
+int isLandTelopActive();
+int isLandTelopIdle();
+void requestLandTelop();
+int getLandTelopE0();

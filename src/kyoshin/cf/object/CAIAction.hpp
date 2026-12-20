@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -126,7 +128,6 @@ extern void clearAIActionTable();
 // (u16 entry count at +0, variable-length entries at +2). Walked by
 // CAIAction::installArts; cleared by clearAIActionTable.
 extern cf::CAIActionTable* gAIActionTable;
-extern void* findObjectById(int);        // C++ linkage -> findObjectById__Fi
 
 namespace cf { class CObjectState; struct CBattleStateEntry; }
 
@@ -139,8 +140,6 @@ u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index = 0); // canonical ocBdat.hpp form; default keeps 2-arg call sites compiling
-extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
-extern "C" void* CPartsChange_GetActorTable(void);
 int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).

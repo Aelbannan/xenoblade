@@ -1,5 +1,7 @@
 #pragma once
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
@@ -366,12 +368,6 @@ struct CFunc8008E760Obj {
     u16 field_45C6;                                     // 0x45C6
 };
 
-// lookupCA0ById result (r28): the +0x8C float read by CtrlMoveEne_InitBattleMove.
-struct CFunc8008E760B89 {
-    u8 _pad[0x8C];                                      // 0x00-0x8B
-    f32 field_8C;                                       // 0x8C
-};
-
 // Move-data block view for the +0x74 halfword CtrlMoveEne_InitBattleMove ORs 0x2000 into.
 struct CFunc8008E760Data {
     u8 _pad[0x74];                                      // 0x00-0x73
@@ -538,23 +534,16 @@ extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
 // parts-element lookup (CPartsChange.cpp), party-info state builder/dispatch
 // (CPartsChange.cpp) and the file/bdat column readers (retail C-ABI names).
 void* lookupCA0BySelf(void* self);
-void* lookupCA0ById(u32 id);
-extern "C" void* CPartsChange_ResolveLinkedObj(void);
-extern "C" void* CPartsChange_GetActorTable(void);
-extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
-extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
+cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id);
 // CtrlMoveEne_CheckKeepMoving call sites:
 // refresh (retail C-ABI names; getAnimModelId is declared in CtrlNpc.hpp).
 // setAnimPosVec is declared in include/kyoshin/cf/CfGameManager.hpp
 // (returns void*); do not redeclare it here with a different return type.
-extern "C" void CPartsChange_ClearElemTimerForObj(void* self);
 // CtrlMoveEne_StepMoveList call site: direction-commit helper (CtrlMoveBase.cpp) and the
 // C runtime rand() used for the turn jitter.
 extern "C" int rand(void);
 // CtrlMoveEne_UpdateBattleAI call sites: battle-object helpers, the CfGameManager /
 // CBattleManager singletons and the parts/actor lookups (retail names).
-extern "C" int findObjectById__Fi(int id);
-extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // CfGameManager::getInstance is declared in include/kyoshin/cf/CfGameManager.hpp.
 // NOTE: deliberately no extern "C" - matches the plain-C++-linkage form
 // used by CPartsChange.hpp / CfGimmickObject.hpp / CtrlEnemy.hpp; an

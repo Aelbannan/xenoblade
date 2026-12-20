@@ -3016,7 +3016,7 @@ floatsDone:
     col.b = light->mColor.b * s;
     col.a = light->mColor.a;
     *(ml::CCol4*)dst = col;
-    LightCtlInitGXLight(light, &p->mSlotData[p->field_0x280], mtx);
+    light->initGXLight(&p->mSlotData[p->field_0x280], mtx);
     p->field_0x288 |= 1 << p->field_0x280;
     p->field_0x280++;
 }

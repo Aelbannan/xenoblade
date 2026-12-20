@@ -1,5 +1,6 @@
 // kyoshin/menu/CMenuKeyAssign - key-assign (button mapping) menu (singleton).
 #include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -71,23 +72,9 @@ struct CMenuKeyAssignPlayer {
 // C-ABI import used by cbRenderBefore (retail unmangled name; not declared by
 // any shared header yet, so declared here).
 
-// C-linkage imports (retail names are unmangled free functions; MWCC mangles
-// plain global-scope free functions with a __F suffix, so the declarations
-// must sit under extern "C" to emit the retail reloc names).
-extern "C" {
-// Move's gate helpers (retail unmangled; declared in their own TUs but not by
-// any included header).
-
-
-// Arts-state gate helpers used by Move (retail unmangled; declared in their
-// own TUs but not by any included header).
-
-}
 bool CMenuArtsSelect_isCreated();
 int CMainMenu_IsOpen();
 
-// C++-mangled import (retail symbol findObjectById__Fi): actor id -> target.
-void* findObjectById(int id);
 
 // Layout build helper - retail emits the mangled nw4r form
 // buildLayout__FPPQ34nw4r3lyt6LayoutPQ34nw4r3lyt19ArcResourceAccessorPCc,
@@ -168,7 +155,6 @@ void CMenuKeyAssign::Term() {
 // vf128 arts-gauge call is intentionally OUTSIDE the artsState null guard
 // (retail dereferences the possibly-null pointer - mirrored exactly).
 void CMenuKeyAssign::Move() {
-    CMenuKeyAssign* self = this;
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21))) {
         return;
@@ -204,22 +190,22 @@ void CMenuKeyAssign::Move() {
             bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
             if (inRange) {
                 if (CMenuArtsSelect_IsAvailable() != 0) {
-                    self->openKeyAssignColumns(0x19, 1, 0);
+                    openKeyAssignColumns(0x19, 1, 0);
                     goto done;
                 }
-                self->openKeyAssignColumns(0x18, 1, 0);
+                openKeyAssignColumns(0x18, 1, 0);
                 goto done;
             }
         }
         if ((pad->mHeldButtonFlags & 0x10) != 0) {
             int b = battleCommuIsActive();
             if (b == 0 && GetZealObjPtr() == 0) {
-                self->openKeyAssignButtons(9, 10, 13, 12, 0, 1);
+                openKeyAssignButtons(9, 10, 13, 12, 0, 1);
                 goto done;
             }
         }
         if (CMainMenu_IsOpen() != 0) {
-            self->openKeyAssignColumns(0x16, 2, 0);
+            openKeyAssignColumns(0x16, 2, 0);
             goto done;
         }
         if (CMenuArtsSelect_isCreated() != 0) {
@@ -233,9 +219,9 @@ void CMenuKeyAssign::Move() {
                             GetZealObjPtr() == 0) {
                             u32 cnt = bm->mActorList2.size();
                             if (cnt > 1) {
-                                self->openKeyAssignPlayer();
+                                openKeyAssignPlayer();
                             } else {
-                                self->openKeyAssignColumns(3, 1, 0);
+                                openKeyAssignColumns(3, 1, 0);
                             }
                             handled = 1;
                             goto artsDone;
@@ -243,35 +229,35 @@ void CMenuKeyAssign::Move() {
                     }
                     switch (player->mSub38->mState36C) {
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
-                        self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
+                        openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
                         handled = 1;
                         break;
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
-                        self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
+                        openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
                         handled = 1;
                         break;
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
-                        self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
+                        openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
                         handled = 1;
                         break;
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
                         if (player->mSub38->mCount370 == 1) {
-                            self->openKeyAssignColumns(0x1e, 0, 0);
+                            openKeyAssignColumns(0x1e, 0, 0);
                         } else {
-                            self->openKeyAssignColumns(0x1f, 0, 0);
+                            openKeyAssignColumns(0x1f, 0, 0);
                         }
                         handled = 1;
                         break;
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
-                        self->openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
+                        openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
                         handled = 1;
                         break;
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
-                        self->openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
+                        openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
                         handled = 1;
                         break;
                     default:
-                        self->openKeyAssignColumns(0x1a, 1, 0);
+                        openKeyAssignColumns(0x1a, 1, 0);
                         break;
                     }
                     goto artsDone;
@@ -280,22 +266,22 @@ void CMenuKeyAssign::Move() {
             // arts == 0 or testActorStatus == 0: retail dereferences arts here.
             f32 gauge = ((f32 (*)(void*))((void**)arts)[0x128 / 4])(arts);
             if (gauge <= 0.0f) {
-                self->openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
+                openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
             } else {
-                self->openKeyAssignButtons(1, 2, 9, 0, 0, 1);
+                openKeyAssignButtons(1, 2, 9, 0, 0, 1);
             }
             handled = 1;
         artsDone:
             if (handled == 0) {
                 if (CMenuArtsSelect_IsAvailable() != 0) {
-                    self->openKeyAssignColumns(0x19, 1, 0);
+                    openKeyAssignColumns(0x19, 1, 0);
                     goto done;
                 }
                 if (battleMode != 0) {
-                    self->openKeyAssignButtons(0x18, 9, 0, 0, 0, 1);
+                    openKeyAssignButtons(0x18, 9, 0, 0, 0, 1);
                     goto done;
                 }
-                self->openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
+                openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
                 goto done;
             }
         }
@@ -316,51 +302,51 @@ void CMenuKeyAssign::Move() {
                                     ((u32 (*)(void*))((void**)bf)[0x228 / 4])(bf);
                                 switch (st) {
                                 case 3:
-                                    self->openKeyAssignColumns(0x10, 1, 0);
+                                    openKeyAssignColumns(0x10, 1, 0);
                                     goto done;
                                 case 2:
-                                    self->openKeyAssignColumns(0x11, 2, 0);
+                                    openKeyAssignColumns(0x11, 2, 0);
                                     goto done;
                                 case 9:
-                                    self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
                                 default:
-                                    self->openKeyAssignColumns(0xf, 1, 0);
+                                    openKeyAssignColumns(0xf, 1, 0);
                                     goto done;
                                 }
                             }
                             if ((flags & 0x4000) || (flags & 0x8000)) {
                                 switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
                                 case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
-                                    self->openKeyAssignColumns(0x15, 1, 0);
+                                    openKeyAssignColumns(0x15, 1, 0);
                                     goto done;
                                 case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
-                                    self->openKeyAssignColumns(0x14, 1, 0);
+                                    openKeyAssignColumns(0x14, 1, 0);
                                     goto done;
                                 case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
-                                    self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
                                 case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
-                                    self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
                                 case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
-                                    self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                    openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                     goto done;
                                 default:
-                                    self->openKeyAssignColumns(0x13, 1, 0);
+                                    openKeyAssignColumns(0x13, 1, 0);
                                     goto done;
                                 }
                             }
-                            self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                            openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                             goto done;
                         }
-                        self->openKeyAssignColumns(0xe, 1, 0);
+                        openKeyAssignColumns(0xe, 1, 0);
                         goto done;
                     }
-                    self->openKeyAssignColumns(0xe, 1, 0);
+                    openKeyAssignColumns(0xe, 1, 0);
                     goto done;
                 }
-                self->openKeyAssignColumns(0xe, 1, 0);
+                openKeyAssignColumns(0xe, 1, 0);
                 goto done;
             }
         }
@@ -371,13 +357,13 @@ void CMenuKeyAssign::Move() {
                 id = ((int (*)(void*))((void**)player)[0x4C / 4])(player);
                 if (id != 0) {
                     if (findObjectById(id) != 0) {
-                        self->openKeyAssignButtons(1, 2, 9, 0, 0, 1);
+                        openKeyAssignButtons(1, 2, 9, 0, 0, 1);
                         goto done;
                     }
                 }
             }
         }
-        self->openKeyAssignColumns(0xe, 1, 0);
+        openKeyAssignColumns(0xe, 1, 0);
         goto done;
     }
 
@@ -393,22 +379,22 @@ void CMenuKeyAssign::Move() {
         bool inRange = cf::CHAIN_STATE_LINK_SCAN <= phase && phase <= cf::CHAIN_STATE_RELINK_18;
         if (inRange) {
             if (CMenuArtsSelect_IsAvailable() != 0) {
-                self->openKeyAssignColumns(0x19, 1, 0);
+                openKeyAssignColumns(0x19, 1, 0);
                 goto done;
             }
-            self->openKeyAssignColumns(0x18, 1, 0);
+            openKeyAssignColumns(0x18, 1, 0);
             goto done;
         }
     }
     if ((pad->mHeldButtonFlags & 0x800) != 0) {
         int b = battleCommuIsActive();
         if (b == 0 && GetZealObjPtr() == 0) {
-            self->openKeyAssignButtons(9, 10, 13, 12, 0, 1);
+            openKeyAssignButtons(9, 10, 13, 12, 0, 1);
             goto done;
         }
     }
     if (CMainMenu_IsOpen() != 0) {
-        self->openKeyAssignColumns(0x16, 2, 0);
+        openKeyAssignColumns(0x16, 2, 0);
         goto done;
     }
     if ((pad->mHeldButtonFlags & 0x1000) != 0) {
@@ -420,10 +406,10 @@ void CMenuKeyAssign::Move() {
                     if (testActorStatus(arts, &id, 0x803) != 0) {
                         u32 cnt = bm->mActorList2.size();
                         if (cnt > 1) {
-                            self->openKeyAssignPlayer();
+                            openKeyAssignPlayer();
                             goto done;
                         }
-                        self->openKeyAssignColumns(3, 1, 0);
+                        openKeyAssignColumns(3, 1, 0);
                         goto done;
                     }
                 }
@@ -433,14 +419,14 @@ void CMenuKeyAssign::Move() {
                         f32 gauge =
                             ((f32 (*)(void*))((void**)arts)[0x128 / 4])(arts);
                         if (gauge <= 0.0f) {
-                            self->openKeyAssignColumns(1, 1, 0);
+                            openKeyAssignColumns(1, 1, 0);
                             goto done;
                         }
-                        self->openKeyAssignColumns(1, 2, 0);
+                        openKeyAssignColumns(1, 2, 0);
                         goto done;
                     }
                 }
-                self->openKeyAssignColumns(0, 0, 0);
+                openKeyAssignColumns(0, 0, 0);
                 goto done;
             }
         }
@@ -452,45 +438,45 @@ void CMenuKeyAssign::Move() {
             if (testActorStatus(arts, &id, 0x803) != 0) {
                 switch (player->mSub38->mState36C) {
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
-                    self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
+                    openKeyAssignColumns(player->mSub38->mCount370 + 0x1b, 0, 0);
                     handled = 1;
                     break;
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
-                    self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
+                    openKeyAssignColumns(player->mSub38->mCount370 + 0x1c, 0, 0);
                     handled = 1;
                     break;
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
-                    self->openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
+                    openKeyAssignColumns(player->mSub38->mCount370 + 0x1d, 0, 0);
                     handled = 1;
                     break;
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
                     if (player->mSub38->mCount370 == 1) {
-                        self->openKeyAssignColumns(0x1e, 0, 0);
+                        openKeyAssignColumns(0x1e, 0, 0);
                     } else {
-                        self->openKeyAssignColumns(0x1f, 0, 0);
+                        openKeyAssignColumns(0x1f, 0, 0);
                     }
                     handled = 1;
                     break;
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
-                    self->openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
+                    openKeyAssignColumns(player->mSub38->mCount370 + 0x25, 0, 0);
                     handled = 1;
                     break;
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
-                    self->openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
+                    openKeyAssignColumns(player->mSub38->mCount370 + 0x26, 0, 0);
                     handled = 1;
                     break;
                 default:
-                    self->openKeyAssignColumns(0x1a, 1, 0);
+                    openKeyAssignColumns(0x1a, 1, 0);
                     break;
                 }
             }
         }
         if (handled == 0) {
             if (CMenuArtsSelect_IsAvailable() != 0) {
-                self->openKeyAssignColumns(0x19, 1, 0);
+                openKeyAssignColumns(0x19, 1, 0);
                 goto done;
             }
-            self->openKeyAssignColumns(0x18, 1, 0);
+            openKeyAssignColumns(0x18, 1, 0);
             goto done;
         }
     }
@@ -511,57 +497,57 @@ void CMenuKeyAssign::Move() {
                                 ((u32 (*)(void*))((void**)bf)[0x228 / 4])(bf);
                             switch (st) {
                             case 3:
-                                self->openKeyAssignColumns(0x10, 1, 0);
+                                openKeyAssignColumns(0x10, 1, 0);
                                 goto done;
                             case 2:
-                                self->openKeyAssignColumns(0x11, 2, 0);
+                                openKeyAssignColumns(0x11, 2, 0);
                                 goto done;
                             case 9:
-                                self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
                             default:
-                                self->openKeyAssignColumns(0xf, 1, 0);
+                                openKeyAssignColumns(0xf, 1, 0);
                                 goto done;
                             }
                         }
                         if ((flags & 0x4000) || (flags & 0x8000)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
-                                self->openKeyAssignColumns(0x15, 1, 0);
+                                openKeyAssignColumns(0x15, 1, 0);
                                 goto done;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
-                                self->openKeyAssignColumns(0x14, 1, 0);
+                                openKeyAssignColumns(0x14, 1, 0);
                                 goto done;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_9:
-                                self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_10:
-                                self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_11:
-                                self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                                openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                                 goto done;
                             default:
-                                self->openKeyAssignColumns(0x13, 1, 0);
+                                openKeyAssignColumns(0x13, 1, 0);
                                 goto done;
                             }
                         }
-                        self->openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
+                        openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
                         goto done;
                     }
-                    self->openKeyAssignColumns(0xe, 1, 0);
+                    openKeyAssignColumns(0xe, 1, 0);
                     goto done;
                 }
-                self->openKeyAssignColumns(0xe, 1, 0);
+                openKeyAssignColumns(0xe, 1, 0);
                 goto done;
             }
-            self->openKeyAssignColumns(0xe, 1, 0);
+            openKeyAssignColumns(0xe, 1, 0);
             goto done;
         }
     }
-    self->openKeyAssignColumns(0xe, 1, 0);
+    openKeyAssignColumns(0xe, 1, 0);
 done:
-    ((void (*)(void*, u32))((void**)self->mLayout)[0x38 / 4])(self->mLayout, 0);
+    ((void (*)(void*, u32))((void**)mLayout)[0x38 / 4])(mLayout, 0);
 }
 
 void CMenuKeyAssign::Draw() {}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
@@ -23,10 +24,6 @@ struct MenuBpsActorFields {
     u16 mSnapshotByte;  // +0x3f28: low byte snapshotted into CMenuBattlePlayerStateSlot::mActorByteSnapshot
 };
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-// Declared here (not in CfObjectPc.hpp) so this TU avoids that header's
-// `extern void* ::cf::CfBdat::spItmWpnListFileData` clashing with code_80135FDC.hpp's u32 form.
-void* findObjectById(int id);
 
 // Layout for handle returned by findObjectById
 struct Func800B708C_Ret {
@@ -200,7 +197,16 @@ public:
     void toState4();
     u8 getFlag();
     void setFlag(u8 value);
+    void reset();
 }; // size 0x30
+
+enum BpsSlotAnimMode {
+    BPS_SLOT_ANIM_MODE_PALETTE01 = 0,
+    BPS_SLOT_ANIM_MODE_PALETTE01_ALT = 1,
+    BPS_SLOT_ANIM_MODE_PALETTE2 = 2,
+    BPS_SLOT_ANIM_MODE_PALETTE34 = 3,
+    BPS_SLOT_ANIM_MODE_PALETTE34_ALT = 4
+};
 
 class CMenuBattlePlayerState : public IUIBattle,
                                public IWorkEvent,
@@ -224,6 +230,10 @@ public:
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
+    void updateHpGauge(CMenuBattlePlayerStateSlot* slot);
+    // Default mode: the BpsStateRefreshSlot caller passes no third argument
+    // (retail leaves r5 stale from an earlier callee), so the parameter defaults.
+    void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01);
 };
 
 // cbRenderBefore is a real virtual member declared above; the render thunk

@@ -1,4 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/menu/CMenuArtsSelect.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -93,9 +96,7 @@ u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
 
-void* createVisionMenu(void* proc, void* scn);
 class CMenuPTGauge;
-void* CMenuArtsSelect_CreateMenu(void* proc, void* scn);
 
 void BpsStateFlag7C9Set();
 
@@ -118,8 +119,6 @@ class CScn;
 CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* proc, CScn* scn);
 
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-void* findObjectById(int id);
 // Resource getter renamed by the parallel Track-B pass
 // (CtrlRemote_TouchBitByArg -> CtrlRemote_TouchBitByArg); plain C++ decl mirrors the
 // pre-rename TU state (cf. CMiniMap.cpp) so call-site codegen is unchanged.
@@ -146,7 +145,7 @@ static IWorkEvent* battleWorkEvent(CUIBattleManager* self) {
 // zeroed in the retail interleaved pass order, then the node-pool allocation
 // and the battle heap install.
 CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
-    : unk58((u8*)pScene) {
+    : unk58(pScene) {
     u32 movePmf0;
     u32 movePmf1;
     u32 drawPmf2;
@@ -295,7 +294,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xfd;
                 retCreate96B8 =
-                    BtlDmg_Create((CProcess*)CUIBattleManager::spInstance->unk7C, (CScn*)CUIBattleManager::spInstance->unk58);
+                    BtlDmg_Create((CProcess*)CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreate96B8 != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;
@@ -354,7 +353,7 @@ void CUIBattleManager::Move() {
                 CUIBattleManager::spInstance->unk82 &= 0xef;
                 retCreate87694 =
                     PTGaugeCreate(CUIBattleManager::spInstance->unk7C,
-                                  (CScn*)CUIBattleManager::spInstance->unk58);
+                                  CUIBattleManager::spInstance->unk58);
                 if (retCreate87694 != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;
@@ -381,7 +380,7 @@ void CUIBattleManager::Move() {
             } else {
                 CUIBattleManager::spInstance->unk82 &= 0xdf;
                 retCreateB0E0C =
-                    battleCommuCreateRegister((CProcess*)CUIBattleManager::spInstance->unk7C, (CScn*)CUIBattleManager::spInstance->unk58);
+                    battleCommuCreateRegister((CProcess*)CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateB0E0C != NULL) {
                     inst = CUIBattleManager::spInstance;
                     i = 0;
@@ -838,7 +837,7 @@ CUIBattleChild* UIBattleCreatePlayerState() {
     }
     CUIBattleManager::spInstance->unk82 &= ~1u;
     savedRet = BpsStateCreateSingleton((CProcess*)CUIBattleManager::spInstance->unk7C,
-                                       (CScn*)CUIBattleManager::spInstance->unk58);
+                                       CUIBattleManager::spInstance->unk58);
     if (savedRet == NULL) {
         return NULL;
     }

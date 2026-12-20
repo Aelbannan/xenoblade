@@ -44,12 +44,11 @@ void CSimpleEveTalkWin::Init() {
     Class_8045F858 regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
-    mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
+    mTagProcessor = tagProc;
 
     tagProc->Proc(mMsgBuf, mField68, 38.0f, 38.0f);
 
-    CTagProcessorSE* tagFields =
-        reinterpret_cast<CTagProcessorSE*>(mTagProcessor);
+    CTagProcessorSE* tagFields = mTagProcessor;
     if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
         // Tag processor claims the message needs no layout: play its voice
         // and finish without building the window. Retail loads the 0x81C
@@ -90,7 +89,7 @@ void CSimpleEveTalkWin::Init() {
     if (mField68 != 0) {
         // Real message: fill the five name fields from the talk source.
         char* msgText = reinterpret_cast<char*>(
-            reinterpret_cast<cf::CfObject*>(findObjectById(mField68))
+            findObjectById(mField68)
                 ->CObjectParam_getParamPtr());
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
@@ -271,12 +270,11 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     Class_8045F858 regionGuard(&owner->mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
-    owner->mTagProcessor = (nw4r::lyt::AnimTransform*)tagProc;
+    owner->mTagProcessor = tagProc;
 
     tagProc->Proc(owner->mMsgBuf, owner->mField68, 38.0f, 38.0f);
 
-    CTagProcessorSE* tagFields =
-        reinterpret_cast<CTagProcessorSE*>(owner->mTagProcessor);
+    CTagProcessorSE* tagFields = owner->mTagProcessor;
     if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
         f32 voiceVol = tagFields->field_814.field_08;
         u8 voiceId = tagFields->field_814.field_06;
@@ -326,7 +324,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         // Real message: fill the five name fields from the talk source, then
         // start the voice line.
         char* msgText = reinterpret_cast<char*>(
-            reinterpret_cast<cf::CfObject*>(findObjectById(owner->mField68))
+            findObjectById(owner->mField68)
                 ->CObjectParam_getParamPtr());
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_r", msgText, 0);

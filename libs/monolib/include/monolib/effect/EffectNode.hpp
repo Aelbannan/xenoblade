@@ -2,6 +2,8 @@
 
 #include <types.h>
 
+struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
+
 // Effect node chain head / node record used by the effect system. The first
 // 0x1C bytes are shared by the embedded head in CEffectObj and the pooled
 // nodes fetched by SchedNode_FetchByIndex.
@@ -21,7 +23,7 @@ struct EffectNode {
     EffectNode* EffFxStepNextNode();
     EffectNode* EffFxFetchHeadNode();
     void EffFxProcessNodeChain();
-    void EffFxAppendChainNode(s32 index);
+    void EffFxAppendChainNode(const EffSrc3* src);
 };
 
 // Target 5 initializer layout: 0x18 is written as a raw int here, though other

@@ -8,6 +8,7 @@
 #include <monolib/device/CDeviceGX.hpp>
 #include <monolib/math/CMat34.hpp>
 #include "libs/monolib/src/scn/CScnBlend.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 
 // Global operator delete -- MWCC mangles this to operator delete(defined in MemManager.cpp).
 void operator delete(void* p) throw();
@@ -16,14 +17,8 @@ void operator delete(void* p) throw();
 struct CTexWorkObj;
 extern "C" GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
 extern "C" void TexMan_ReleaseArg_02D8(void* self, void* arg);
-extern "C" void setupLightVtxFormat(int fmt, int mode);
-extern "C" void setupLightTevColor(int a, int b, int c);
-extern "C" void setupLightTevAlpha(int a, int b, int c);
 extern "C" void TexObj_BlitViewRect(GXTexObj* tex, int p2, int p3);
 struct RectRegion;
-extern "C" void drawTexturedQuad(ml::CRect* rect, RectRegion* region,
-                              ml::CCol4* col);
-extern "C" void drawFlatQuad(ml::CRect* rect, RectRegion* region);
 
 // Owning scene view as seen here: only field 0x6C (texture work manager) read.
 struct CScnBlendView {
@@ -39,10 +34,10 @@ CScnBlend::CScnBlend() {
     field_0x68 = 0;
 
     RectRegion tmp;
-    tmp.x = 1.0f;
-    tmp.y = 1.0f;
-    tmp.w = 1.0f;
-    tmp.h = 0.5f;
+    tmp.color.r = 1.0f;
+    tmp.color.g = 1.0f;
+    tmp.color.b = 1.0f;
+    tmp.color.a = 0.5f;
     tmp.tR = 0.0f;
     tmp.tG = 0.0f;
     tmp.tB = 0.0f;
@@ -90,7 +85,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
     ml::CRect rect;
     CView::insetRectToView(rect, CView::getCurrentView());
 
-    if (ths->mRect.h) {
+    if (ths->mRect.color.a) {
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
         GXSetCurrentMtx(0);
         CDeviceGX::getCacheInstance()->updateOrthoGX();
@@ -100,7 +95,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
 
         if (!(ths->mFlags & 1)) {
             // Direct path: no texture, no texture matrix.
-            setupLightVtxFormat(0, 0);
+            setupLightVtxFormat(GX_VTXFMT0, 0);
             CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60, ths->field_0x64,
                                        ths->field_0x68, 0);
@@ -109,13 +104,13 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
                           GX_COLOR0A0);
             if (ths->field_0x5C != 3) {
-                setupLightTevColor(0, 0, 0);
-                setupLightTevAlpha(0, 0, 0);
+                setupLightTevColor(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             } else {
-                setupLightTevColor(0, 3, 0);
-                setupLightTevAlpha(0, 0, 0);
+                setupLightTevColor(GX_TEVSTAGE0, 3, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             }
-            drawFlatQuad(&rect, &ths->mRect);
+            drawFlatQuad(&rect, &ths->mRect.color);
         } else {
             // Texture path: render the view into a work texture first.
             CTexWorkObj* texWork = view->mTexWork;
@@ -137,7 +132,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                 return;
             }
             TexObj_BlitViewRect(tex, (ths->mFlags >> 1) & 1, 0);
-            setupLightVtxFormat(0, 1);
+            setupLightVtxFormat(GX_VTXFMT0, 1);
             CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60,
                                        ths->field_0x64,
@@ -160,23 +155,23 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                                 GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
                 GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC,
                                 GX_CC_TEXC, GX_CC_C2);
-                setupLightTevAlpha(0, 0, 0);
+                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             } else {
                 GXSetNumTevStages(2);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
                               GX_COLOR0A0);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0,
                               GX_COLOR0A0);
-                setupLightTevColor(0, 2, 1);
-                setupLightTevColor(1, 4, 0);
-                setupLightTevAlpha(0, 0, 0);
-                setupLightTevAlpha(1, 0, 0);
+                setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVREG0);
+                setupLightTevColor(GX_TEVSTAGE1, 4, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
             }
             GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
             GXLoadTexObj(tex, GX_TEXMAP0);
             ml::CCol4 blendColor(0.0f, 0.0f,
                                  1.0f, 1.0f);
-            drawTexturedQuad(&rect, &ths->mRect, &blendColor);
+            drawTexturedQuad(&rect, &ths->mRect.color, &blendColor);
             TexMan_ReleaseArg_02D8(texWork, tex);
         }
 

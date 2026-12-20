@@ -3,6 +3,7 @@
 namespace cf { class CfObjectMove; }
 
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include "monolib/math.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -114,16 +115,12 @@ public:
 
 // C-linkage imports (retail symbol names; bodies in CfCam.cpp).
 extern "C" float cfCam_vecToAngles(const ml::CVec3* from, const ml::CVec3* to, float* out);
-extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel);
-extern "C" void cfCam_posFromLookat(ml::CVec3* out, const ml::CVec3* lookat, const ml::CVec3* dir, f32 dist);
-extern "C" void cfCam_posMinusOff(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* dir, f32 dist);
 
 // Camera-event factory imports.
 u32 CfRes_getHeapHandle();
 
 // Per-frame update imports.
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
-extern "C" cf::CfObjectMove* func_800BBC0C(void*);
 int lookupWorkAtAddr(void*);
 // cfCam_nop07C0/correctCamGround/applyRelPos -> cf::CfCamFollow methods
 class CScn;

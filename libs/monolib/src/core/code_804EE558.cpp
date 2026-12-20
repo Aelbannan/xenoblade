@@ -7,6 +7,7 @@
 // screen clamping, gradient texcoord shift and per-vertex colors.
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/core/code_804DEDA8.hpp"
 #include <harness_catalog.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -34,15 +35,10 @@ extern CGradEntry sCosTable[360]; // cos table
 // External helpers (other monolib TUs).
 
 extern void* cacheInstance__9CDeviceGX;
-extern void snapTexCursor(void* desktop);
-extern void restoreTexCursor(void* desktop);
-extern void initEffectDrawCtx(void* draw);
-extern void blitEffectViewRect(void* draw, int a, int b);
 extern void CERotEulerXYZ(void* dst, void* src);
 extern void CERotEulerZXY(void* dst, void* src);
 extern void CERotYMatrix(void* dst, void* src, float f);
 extern void CERotZMatrix(void* mtx, float angle);
-extern void SchedTexLoadCached(void* a, int b, int c, void* d);
 extern void DbgBindAnimPlayer(void* player, void* anim, u32 id);
 extern void attachAnim(void* player, void* anim);
 extern void getAnimRotMtx(void* player, void* mtx);
@@ -167,18 +163,12 @@ struct CLytBind {
     ml::CMat34 mMtx;       // 0x18
 };
 
-// Draw context built on the stack by initEffectDrawCtx/setupEffectDrawCtx.
-struct CDrawCtxLocal {
-    u32 mField00;
-    GXTexObj* mTexObj; // 0x04
-};
-
 // Optional texture-matrix source passed to the marker draw.
 struct CMarkerMtxSrc {
-    void* mTex;   // 0x00
+    CTexLoader* mTex; // 0x00
     s8 mIndex;    // 0x04
     u8 mPad05[3];
-    void* mField08; // 0x08
+    GXTexWrapMode mWrap; // 0x08
     float mField0C; // 0x0C
     float mField10; // 0x10
     float mField14; // 0x14
@@ -196,7 +186,7 @@ struct CFanColor {
 } // namespace
 
 // Forward declarations for the renderer helpers defined below (retail text order).
-u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
+u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
                                     const float* color, const ml::CVec3* size, void* clampInfo,
                                     s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                                     float vertRot);
@@ -394,28 +384,28 @@ extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const floa
     }
 
     snapTexCursor(desktop);
-    CDrawCtxLocal draw;
+    CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(reinterpret_cast<CDrawCtx*>(&draw), desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
-            blitEffectViewRect(&draw, 0, 0);
+            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
             drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, -1, NULL, angleDeg, alpha,
                           vertRot);
         } else {
-            blitEffectViewRect(&draw, 0, 0);
+            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
             if (mtxSrc->mTex != NULL) {
-                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, 1, mtxSrc->mField08);
+                SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, GX_TEXMAP1, mtxSrc->mWrap);
             }
             drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, 1, mtxSrc, angleDeg, alpha,
                           vertRot);
         }
-        releaseEffectDrawTex(reinterpret_cast<CDrawCtx*>(&draw));
+        releaseEffectDrawTex(&draw);
     }
     restoreTexCursor(desktop);
 }
 
 // drawScreenMarkerFan: GX renderer for the marker fan.
-u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
+u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
                              const float* color, const ml::CVec3* size, void* clampInfo,
                              s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                              float vertRot) {

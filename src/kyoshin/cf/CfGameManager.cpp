@@ -1,4 +1,6 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -20,6 +22,7 @@
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -103,18 +106,10 @@ extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, fl
 // (retail C-linkage names; signature params are informational, the emitted
 // reloc symbol is the unmangled name)
 
-extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
-extern "C" void CfScript_UpdateMgr();
-extern "C" void CfScript_ClearReq0();
-extern "C" void CfScript_ClearReq1();
-extern "C" void CfScript_ClearReq2();
-void CfScript_InitMgr();
-void CfScript_InitPath(int);
 void CmText_DispatchCallbacks();
 void MenuSnd_CanPlayGate_9450();
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
-extern "C" void CfScript_SleepReq2();
 extern "C" void evtUpdateSequenceKick();
 
 
@@ -124,21 +119,13 @@ extern "C" void evtUpdateSequenceKick();
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 
 // --- imports for func_80080F48 / func_80085FB8 / func_800838F4 ---
-extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 u16 CItem_getNameIdFromFam(u16 value);
-extern "C" u32 bdatMountValue(u32 value, u32 mode);
-extern "C" u32 CfRes_extractBits20_7(void* field);
-extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
 u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
 u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 extern u8 gSoundSystemInitFlag;
 void loadLayoutScales();
 class UnkClass_805764CC;
 extern "C" void setTrackedTarget(UnkClass_805764CC* gmObj, void* target, int flag, float value);
-extern "C" void cfCam_copyBlock16(void* dst, void* src);
-extern "C" void cfCam_syncFollowD();
-extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2,
-                              const char* src3);
 
 // data globals referenced by the target bodies (defined in other TUs)
 extern u16 gmGlobalFlag46;
@@ -312,9 +299,6 @@ void UIBattleRemoveAll(u32);
 void updateHelpManager(cf::CHelpManager* object);
 void CCharVoiceMan_Tick();
 void refreshNpcRowFlags();
-extern "C" void CfT_PlayClockUpdate();
-extern "C" void bdatTotalRows();
-extern "C" void bdatSetResRow(u32, u32);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
 void mineResetAll();
@@ -715,7 +699,6 @@ extern "C" u16 gmGlobalFlag42;
 extern "C" u16 gmGlobalFlag44;
 
 extern "C" char lbl_eu_804FB824[];
-extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
 void setObjectFlags64(Unk8187CData* data, u32 flags);
 struct ResourceLookup81694 {
     u32 value;
@@ -798,6 +781,7 @@ extern "C" Unk80EE4Data* spawnFromRecord(UnkClass_800AA714* first,
 class BdatFilePointer;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueFaintVoice
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
@@ -810,11 +794,6 @@ extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 extern "C" u16 gmInitArg;
 
 void* CfRes_getInstanceField();
-extern "C" s32 CfRes_lookupLocalIndex(u32 handle);
-extern "C" int CfRes_tryDelegateLoad1(int a, int b);
-extern "C" void* CfRes_getField18(CfSpawnRecord* resource);
-extern "C" u32 CfRes_extractBits20_7(void* field);
-extern "C" u32 CfRes_extractBits10_10(void* field);
 void CfRes_setE28Mask(u32 mask);
 namespace cf { class CfObjectPc; }
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* gmObj, void* destination, s32 itemId);
@@ -884,12 +863,9 @@ extern "C" float lbl_eu_8066656C;
 
 extern "C" float lbl_eu_8066653C;
 
-extern "C" bool CfScript_LoadSlot2(const char* text);
-extern "C" void CfScript_FlagSlot2();
 
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 
-extern "C" void CfRes_rolloverResFields();
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
 
 
@@ -898,7 +874,6 @@ VoiceList* getGameMgr();
 extern "C" u32 gmQueuedEventCount;
 bool CfRes_checkFlags_2000400();
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
-extern "C" int CfRes_callFunc_67E78();
 void CfRes_callFunc_67FE0();
 
 
@@ -906,7 +881,6 @@ void CfRes_callFunc_67FE0();
 
 
 class UnkClass_800B07E8;
-extern "C" void CfScript_ClearReq1();
 extern "C" void* getInstance__Fv();
 void walkReslistByMask(void* object, u32 mask);
 // Party-change manager notifies (owner: include/kyoshin/code_800B06A4.hpp,
@@ -945,10 +919,7 @@ extern "C" CPad gmPadTable[8];
 extern "C" u32 gmGlobalFlag50;
 // Owner: src/kyoshin/cf/CfCam.cpp (`int cfCam_getE24Bit6()`), no parameters; retail's
 // call site leaves r3 from the preceding call, so pass nothing.
-extern "C" int cfCam_getE24Bit6();
 // Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
-extern "C" void CfScript_LoadSlot1(const char* name);
-extern "C" void CfScript_FlagSlot1();
 // name-guess: retail keeps the branchy `li 2 / beq / li 1` select for
 // field_0x86 (MWCC only does that for enum-typed operands; plain literals are
 // if-converted to neg/or/srawi/addi).
@@ -958,7 +929,6 @@ enum CfPadSyncState {
 };
 
 void CfRes_delegateCleanup(void* object);
-extern "C" void CfRes_initStruct_64994(void* object);
 
 void CfRes_clearE28Mask(u32 mask);
 struct Unk82C48Table {
@@ -1012,7 +982,6 @@ extern u16 gNandTeardownFlag;
 // Retail .text:0x80142524, unmangled global (the CfBdat static of the same name
 // is a different, mangled symbol). Called with `this` in r3 at both retail call
 // sites; no definition exists in this tree yet, so it stays a link-frontier item.
-extern "C" void bdatFetchCache(const char* name);
 
 // cf::CfGameManager::func_8007C8C8 - per-frame scene/presentation tick and
 // the scene-load / object-queue dump. Returns the CfResBuffer::pumpCommands result.
@@ -1038,7 +1007,6 @@ extern u8 gNandTeardownByte;
 // the mode subsystems, wipes the manager's per-mode state block, clears the
 // presentation globals and the E24/E28 flag masks.
 void gmCallInit1954();
-extern "C" void CfRes_updateEntry(u32 a, u32 b, u32 c, u32 d);
 extern "C" void EffSys_Init4F9C(void* object);
 extern "C" float lbl_eu_80667700;
 
@@ -1451,7 +1419,7 @@ void cf::CfGameManager::func_8007CBEC() {
     if ((flags & 0x00040000) != 0) {
         int resourceReady;
         if ((flags & 0x00008000) != 0) {
-            resourceReady = CfScript_TestMask(0x20);
+            resourceReady = cf::CfScript_TestMask(0x20);
             if (resourceReady != 0) {
                 resourceReady = probeReadyLists();
             }
@@ -1927,12 +1895,12 @@ void cf::CfGameManager::func_8007D84C() {
         EffSys_Init4F9C(resetObject);
     }
     CfRes_getInstPtr170();
-    CfRes_updateEntry(0, 0, 0, 0);
+    CfRes_updateEntry(nullptr, false, false, false);
     Selector_GetInstance()->resetState();
     cf::CBattleManager::getInstance()->resetBattleState();
-    CfScript_ClearReq0();
-    CfScript_ClearReq1();
-    CfScript_ClearReq2();
+    cf::CfScript_ClearReq0();
+    cf::CfScript_ClearReq1();
+    cf::CfScript_ClearReq2();
     gmGameFlags = gmGameFlags & 0x505B0208;
     gmPauseFlags = gmPauseFlags & 0xFBFFF430;
     NpcMove_ClearRowBmp();
@@ -1988,7 +1956,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     KyoshinHeap_Init();
     NpcMove_ClearRowBmp();
     gmCallInit1120();
-    CfScript_InitMgr();
+    cf::CfScript_InitMgr();
     mgr->func_8007C6C0(scene);
     CmText_InitCallbackTable();
     CmText_RegisterCallback(&cf::CfGameManager::tickGameManager, 0);
@@ -2000,7 +1968,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     cf::CfGameManager::syncBdatDataCache(gmInitArg, &fallback, 4);
     CfRes_tryRefreshSlot220(0x70100000, 4);
         CfRes_tryRefreshByBits(0x90100000, 5);
-        CfScript_InitPath(1);
+        cf::CfScript_InitPath(1);
     }
     return mgr;
 }
@@ -2217,7 +2185,7 @@ void cf::CfGameManager::teardownGameManager() {
     }
     gmScene = nullptr;
     gmGameFlags &= ~0x30000;
-    CfScript_ResetMgr();
+    cf::CfScript_ResetMgr();
     Selector_GetInstance()->resetState();
     (manager)->resetManagerState();
     CtrlRemote_InitSharedBufVoid();
@@ -2276,9 +2244,9 @@ void cf::CfGameManager::fadeOutGameEffects() {
 void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, int nameIndex,
                                       int restore) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    CfScript_ClearReq0();
-    CfScript_ClearReq1();
-    CfScript_ClearReq2();
+    cf::CfScript_ClearReq0();
+    cf::CfScript_ClearReq1();
+    cf::CfScript_ClearReq2();
     gmEnabledPadFlags |= 0xFFFFFFFF;
     gmFloat68 = 0.0f;
     gmBdatTextEntries[0].text[0] = 0;
@@ -2849,7 +2817,7 @@ void cf::CfGameManager::func_8007F9C4() {
     CfGameManager* manager = getInstance();
     CfSoundMan_UpdateAllRecords();
     if (!CTaskGame::isFlag01Set() && !isSceneLoading()) {
-        CfScript_UpdateMgr();
+        cf::CfScript_UpdateMgr();
     }
     CmText_DispatchCallbacks();
     CActParamAnim::clrAnimGate();
@@ -3197,7 +3165,7 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 value, CfSpawnRecord* rec, u32 mod
         rec->setW14(bdatPcPartsRes(value, (s16)entry->getBaseRow4(), 5, 0));
     }
 
-    void* handle = (void*)(uintptr_t)entry->getSlotRes5();
+    u32 handle = entry->getSlotRes5();
     u16 a = CItem_getNameIdFromFam(entry->getSlotRow5());
     u16 b = 0;
     u16 kind = bdatMountValue(a, 1);
@@ -3217,7 +3185,7 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 value, CfSpawnRecord* rec, u32 mod
     } else {
         rec->setW00(packThreeFieldIds(value, 0, 0x14));
     }
-    rec->setW18((u32)handle);
+    rec->setW18(handle);
     rec->setH20(a);
     rec->setH22(b);
     if (flag != 0) {
@@ -4146,7 +4114,7 @@ void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
         KyoshinHeap_Reset78Stage();
         UnkRes866A0* data = CfRes_getInstPtrBC();
         CfRes_delegateCleanup(data);
-        CfRes_initStruct_64994(data);
+        CfRes_initStruct_64994((u8*)data);
     }
     u32 packed = Tok_Pack08(first, second);
     KyoshinHeap_Reset58Stage();
@@ -4256,8 +4224,8 @@ void cf::CfGameManager::func_8008360C() {
                     if (CfRes_lookupLocalIndex(handle) == -1) {
                         CfRes_tryDelegateLoad1(handle, 6);
                     }
-                    void* field = CfRes_getField18(&resource);
-                    if (field != nullptr) {
+                    u32 field = CfRes_getField18(&resource);
+                    if (field != 0) {
                         u32 first = CfRes_extractBits20_7(field);
                         CfRes_extractBits10_10(field);
                         u32 packed =
@@ -4316,8 +4284,8 @@ void cf::CfGameManager::func_8008372C(const char* first, const char* second, u32
 
         if (cfCam_getE24Bit6() == 0) {
             gmGlobalFlag50 = value;
-            CfScript_LoadSlot1(first);
-            CfScript_FlagSlot1();
+            cf::CfScript_LoadSlot1(first);
+            cf::CfScript_FlagSlot1();
             cf::CfGameManager::enableGameFlag(8);
         }
         enableFlag40();
@@ -4331,8 +4299,8 @@ void cf::CfGameManager::enableFlag40() {
 
 void cf::CfGameManager::notifyFieldChange(const char* text) {
     writeBdatTextEntry(&gmBdatNameText, text);
-    if (!isFlag010000Set() && text != nullptr && CfScript_LoadSlot2(text)) {
-        CfScript_FlagSlot2();
+    if (!isFlag010000Set() && text != nullptr && cf::CfScript_LoadSlot2(text)) {
+        cf::CfScript_FlagSlot2();
         cf::CfGameManager::enableGameFlag(0x8000);
     }
 }
@@ -4426,10 +4394,8 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     }
     mgr->mWarpYaw = out;
 
-    CfScript_MakeName(mgr->mScriptName.mString,
-                  reinterpret_cast<const char*>(first),
-                  reinterpret_cast<const char*>(second),
-                  reinterpret_cast<const char*>(fourth));
+    cf::CfScript_MakeName(&mgr->mScriptName, first, second,
+                          reinterpret_cast<const char*>(fourth));
     cf::CfGameManager::copyBdatTextEntryFull(&gmBdatTextEntries[0],
                                            &gmBdatTextEntries[1]);
     cfCam_syncFollowD();
@@ -4652,9 +4618,9 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         for (int i = 0; i < 30; i++) {
             CtrlRemote_SetSharedBit(0x31F4 + i, 0);
         }
-        CfScript_ClearReq0();
-        CfScript_ClearReq1();
-        CfScript_ClearReq2();
+        cf::CfScript_ClearReq0();
+        cf::CfScript_ClearReq1();
+        cf::CfScript_ClearReq2();
         gmResetSubMgrs();
         cf::CfGameManager::queueSceneEventA(mapId, areaId, reinterpret_cast<u32>(&pos), 0, yaw);
     }
@@ -4712,8 +4678,7 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
             cf::CfObjectMove* leader = cf::CfGameManager::getPlayerContainerForCam();
             if (leader != nullptr) {
                 leader->setAnimModeArgs(1, 0, 4, 1);
-                MapFx_ResolveOwner(leader);
-                u32 voice = CCharVoiceMan_EnqueueFaintVoice();
+                u32 voice = CCharVoiceMan_EnqueueFaintVoice(MapFx_ResolveOwner(leader));
                 cf::CfGameManager::queueCameraRequest(0x16, 0, voice, nullptr, 0);
             }
             cf::CfGameManager::queueCameraRequest(6, 0x3C, 0, nullptr, 0);
@@ -4764,7 +4729,7 @@ void cf::CfGameManager::processMapChange(u32 mask) {
 
 
 bool cf::CfGameManager::isFieldTransitionReady() {
-    if ((gmGameFlags & 0x8000) != 0 && !CfScript_TestMask(0x20)) {
+    if ((gmGameFlags & 0x8000) != 0 && !cf::CfScript_TestMask(0x20)) {
         return false;
     }
     return probeReadyLists();
@@ -4773,7 +4738,7 @@ bool cf::CfGameManager::isFieldTransitionReady() {
 
 bool cf::CfGameManager::isFieldBlockedByFlag() {
     if ((gmGameFlags & 0x48000) != 0) {
-        if (CfScript_TestMask(0x20)) {
+        if (cf::CfScript_TestMask(0x20)) {
             return true;
         }
     }
@@ -4789,7 +4754,7 @@ void cf::CfGameManager::clearFieldFlagsA() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     u32 checkFlags = gmGameFlags;
     if (checkFlags & 0x40) {
-        CfScript_ClearReq1();
+        cf::CfScript_ClearReq1();
         walkReslistByMask((UnkClass_800B07E8*)getInstance__Fv(), 0x10000000);
         u32 flags = gmGameFlags;
         manager->field_0x86 = 0;
@@ -4942,7 +4907,7 @@ void cf::CfGameManager::func_800853C8() {
         MenuSnd_StopSlot1_9424(0.0f);
         CfSoundMan_StopMaskedSlots(0x20, 0xf);
         UIWin_SweepQueue(0);
-        CfScript_SleepReq2();
+        cf::CfScript_SleepReq2();
         if (gm->field_0x88 != -1) {
             ml::CCol4 value;
             value.r = 0.0f;
@@ -5447,7 +5412,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         }
     }
     for (int i = 0; i < 5; ++i) {
-        CfScript_UpdateMgr();
+        cf::CfScript_UpdateMgr();
         gmDispatchPair(cf::CfGameManager::getPlayer(0), 1);
     }
     CfT_SetPlayClock(arg1, arg2, 0);
@@ -5469,7 +5434,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
     // 8 pump frames when arg1 divides evenly by 3, else 16.
     int count = (arg1 % 3 == 0) ? 8 : 16;
     for (int i = 0; i < count; ++i) {
-        CfScript_UpdateMgr();
+        cf::CfScript_UpdateMgr();
         gmDispatchPair(cf::CfGameManager::getPlayer(0), 1);
     }
     gmPauseFlags &= ~0x04000000;

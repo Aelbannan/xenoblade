@@ -6,6 +6,7 @@
 #define CTTASK_INLINE_DTOR
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -200,8 +201,6 @@ extern "C" void removeTboxById(u32 obj);             // action-source teardown (
 extern "C" u8* __ct__CMenuGetItemMulti(u8* obj, CScn* pScene, u32 a, u32 b, u32 c,
                                        u32 d, u32 e, u32 f, u8 g);
 
-// C++-linkage actor-id lookup; canonical owner is code_800B06A4.hpp.
-void* findObjectById(int id);
 
 
 

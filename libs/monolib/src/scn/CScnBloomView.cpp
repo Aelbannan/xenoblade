@@ -7,6 +7,7 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <new>
 #include <string.h>
 
@@ -174,14 +175,14 @@ void CScnBloomView::renderCached() {
     CGXCache* cache = CDeviceGX::getCacheInstance();
     GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
     TexObj_BlitRect(tex, &rect, 1, 0);
-    setupLightVtxFormat(0, 1);
+    setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE,
                       GX_PTIDENTITY);
     GXSetNumTevStages(1);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    setupLightTevColor(0, 2, 0);
-    setupLightTevAlpha(0, 0, 0);
+    setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
+    setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
     cache->updateOrthoGX();
     cache->setZCompareMD(0, 0);
     cache->setZWriteMode(0, 0);
@@ -207,10 +208,10 @@ void CScnBloomView::renderCached() {
     rc.mSize.y = tileH;
     int count = extractBright(texWork, bufs, 10, &rc, 0);
 
-    setupLightVtxFormat(0, 1);
+    setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTevStages(1);
-    setupLightTevColor(0, 2, 0);
-    setupLightTevAlpha(0, 0, 0);
+    setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
+    setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
     cache->updateCmd1Words(0, 4, 5, 0, 0);
     GXInitTexObjFilter(mTexture, (GXTexFilter)1, (GXTexFilter)1);
     GXLoadTexObj(mTexture, GX_TEXMAP0);
@@ -262,15 +263,15 @@ void CScnBloomView::drawBlurPass(GXTexObj* tex, ml::CRect* rect) {
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
         GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C2);
-        setupLightTevAlpha(0, 0, 0);
+        setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
     } else {
         GXSetNumTevStages(2);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-        setupLightTevColor(0, 2, 1);
-        setupLightTevColor(1, 4, 0);
-        setupLightTevAlpha(0, 0, 0);
-        setupLightTevAlpha(1, 0, 0);
+        setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVREG0);
+        setupLightTevColor(GX_TEVSTAGE1, 4, GX_TEVPREV);
+        setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+        setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
     }
     GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(tex, GX_TEXMAP0);
@@ -335,7 +336,7 @@ void CScnBloomView::renderHalfRes() {
         CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
         GXSetCurrentMtx(0);
-        setupLightVtxFormat(0, 1);
+        setupLightVtxFormat(GX_VTXFMT0, 1);
         drawBlurPass(tex, &rect);
         TexMan_ReleaseArg_02D8(texWork, tex);
     }

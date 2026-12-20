@@ -210,8 +210,6 @@ extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
 // environment push (CVirtualLightObj.cpp / CScnEnvLgtCtrl.cpp flat-name
 // imports). scnLgtDispatchEnv's definition is a no-arg catalog stub; the retail
 // call site passes (sub, env), so the full ABI pair is declared here.
-void selectLightSlot(CLightEnv* env, u32 idx);
-void resetLightSlotIndex(CLightEnv* env);
 
 // Runtime array constructor (retail __construct_new_array; block layout
 // includes the size/count header). ctor/dtor take MWCC ConstructorDestructor
@@ -225,12 +223,6 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
 struct CScnEnvLgtCtrlResList;
 void scnLgtGatherLights(CScnEnvLgtCtrlResList* ctrlList, CScnEnvLgtData* data, void* arg,
                                    f32 f);
-extern "C" void blendSlotAmbient(CLightEnv* env, const ml::CVec3* v);
-void bindOrientedLight(CLightEnv* env, u32 a, f32 f1, f32 f2);
-void bindAttenuatedLight(CLightEnv* env, u32 a, u32 b, f32 f);
-extern "C" void bindSpotLight(CLightEnv* env, f32 a, f32 b, void* c, void* d,
-                               f32 e, f32 f);
-void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot);
 
 // Vector builders (retail 3-float setter / vec3 copy / vec helpers).
 extern "C" ml::CVec3* writeVec3f(ml::CVec3* out, f32 x, f32 y, f32 z);
@@ -238,16 +230,6 @@ extern "C" ml::CVec3* scaleVec3f(ml::CVec3* out, const ml::CVec3* in, f32 f);
 extern "C" void noopAnimVec3(void*);
 extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
 
-// Virtual-dispatch view of the light object (CVirtualLightObj-derived) used
-// by scnVlDispatchNode: slot +0x0C returns the light's position as ml::CVec3 by
-// value. Declared-only / abstract; never instantiated (the retail object's
-// own vtable is dispatched through). MWCC emits two vtable header slots, so
-// the dtor lands at +0x08 and the first user virtual at +0x0C.
-class CVirtualLightDispatch {
-public:
-    virtual ~CVirtualLightDispatch() = 0;   // +0x08
-    virtual ml::CVec3 GetPosition() = 0;    // +0x0C
-};
 
 
 // reslist<CVirtualLightObj> teardown (nw4r library, flat-name symbol): called

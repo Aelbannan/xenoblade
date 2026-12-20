@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include <types.h>
 #include <nw4r/math/math_types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -52,8 +53,6 @@ public:
 
 } // namespace cf
 
-// C++-linkage imports (mangle to the retail __Fi forms).
-void* findObjectById(int id);       // findObjectById__Fi
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

@@ -195,5 +195,10 @@ extern "C" void lookupExwpTag();
 // extern "C" so the bl relocs reference the unmangled retail names (a plain
 // C++ header declaration makes MWCC emit a mangled __F<params> name).
 extern "C" void simSetFlags7A8_12(void* self, u32 a, u32 b);
-extern "C" IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
-
+void CfModel_ReleaseAll(cf::CfObjectModel* model);
+IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
+void CfModel_ReattachTrg(cf::CfObjectModel* model);
+// Move-object probe (CfObjectModel.cpp): the object as its CfObjectMove when
+// any of the +0x64 move-kind bits is set, else null.
+namespace cf { class CfObjectMove; }
+cf::CfObjectMove* func_800BBC0C(cf::CfObject* object);

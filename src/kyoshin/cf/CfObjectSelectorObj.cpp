@@ -406,8 +406,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
 
     {
         cf::CfObjectSelectorData* sel = spCfObjectSelectorDataInstance;
-        cf::CfObject* obj = static_cast<cf::CfObject*>(
-            findObjectById((int)sel->mPrimary.mResult));
+        cf::CfObject* obj = findObjectById((int)sel->mPrimary.mResult);
         u32 f180 = mFlags;
         if ((f180 & 0x400) || (f180 & 0x100) ||
             (obj != NULL && (obj->unk64 & 0x4))) {
@@ -438,8 +437,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
 l_fee90:
     // Current selection lost or invalid.
     {
-        u32 fl = static_cast<cf::CfObject*>(
-            findObjectById(mList1.getObjectIdAt(0)))->unk64;
+        u32 fl = findObjectById(mList1.getObjectIdAt(0))->unk64;
         if ((fl & (0x8 | 0x100 | 0x4000)) || (fl & 0x8000)) {
             // Tear down pending request state on the singleton.
             cf::CfObjectSelectorData* s = spCfObjectSelectorDataInstance;
@@ -479,8 +477,7 @@ l_ffeff4:
         void* target = findObjectById((int)spCfObjectSelectorDataInstance->mPrimary.mResult);
         u32 found = 0;
         for (u32 i = 0; i < mList1.mObjList.mCount; i++) {
-            cf::CfObject* o = static_cast<cf::CfObject*>(
-                findObjectById(mList1.getObjectIdAt(i)));
+            cf::CfObject* o = findObjectById(mList1.getObjectIdAt(i));
             if ((void*)o == target) {
                 u32 fl = o->unk64;
                 if ((fl & (0x8 | 0x100 | 0x4000)) || (fl & 0x8000)) {

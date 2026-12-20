@@ -30,9 +30,11 @@ public:
 } // namespace cf
 
 // Canonical C++ declarations (definitions live in CVS_THREAD_BATTLE_MAIN.cpp).
-int BmVoice_PlayA0(cf::CfObjectActor* owner);
-int BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
-int BmVoice_Play0A(cf::CfObjectActor* owner);
-int BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param);
-int BmVoice_Play32(cf::CfObjectActor* owner);
-int BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size);
+// Direct-play requests: they play a line without creating a thread node, so
+// they always return NULL.
+cf::CVS_THREAD* BmVoice_PlayA0(cf::CfObjectActor* owner);
+cf::CVS_THREAD* BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
+cf::CVS_THREAD* BmVoice_Play0A(cf::CfObjectActor* owner);
+cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param);
+cf::CVS_THREAD* BmVoice_Play32(cf::CfObjectActor* owner);
+cf::CVS_THREAD* BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size);

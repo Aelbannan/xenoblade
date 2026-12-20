@@ -2,24 +2,13 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CSaveLoad.hpp"
+#include "kyoshin/cf/CfAward.hpp"
 
 extern "C" u8 lbl_eu_80538858[];
 
-extern "C" void awardCollectCount(int val);
-extern "C" void awardQuestFlags(void);
-extern "C" u32 chkAwardFlags99(void);
-extern "C" u32 chkAwardFlags9B(void);
-extern "C" u8 bdatLookupRes(u16, u8);
-extern "C" int isCollepediaId(int v);
 extern "C" void SysWinLog_QueueEvent(u32);
 extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
 
-u32 chkAwardFlags98();
-u32 chkAwardFlags9A();
-u32 chkAwardFlags9C();
-u32 chkAwardFlags9D();
-void awardAffinity();
-s32 countCollepedia();
 
 
 cf::CfAward::~CfAward() {
@@ -39,12 +28,12 @@ void awardCollectCount(int val) {
     int count;
 
     // Check if the input parameter is valid first
-    if (((int (*)(int))isCollepediaId)(val) == 0) return;
+    if (isCollepediaId(val) == 0) return;
 
     count = 0;
     i = 0;
     while (i < 300) {
-        if (((int (*)(int))isCollepediaId)(i) != 0) {
+        if (isCollepediaId(i) != 0) {
             if (((u32 (*)(u32))CtrlRemote_TouchBitByArg)(i + 0x1d44) != 0) {
                 count++;
             }
@@ -64,13 +53,7 @@ void awardCollectCount(int val) {
     }
 }
 
-extern "C" void awardCollectCount(int val);
-extern "C" void awardQuestFlags(void);
-extern "C" u32 chkAwardFlags99(void);
-extern "C" u32 chkAwardFlags9B(void);
-extern "C" u8 bdatLookupRes(u16, u8);
-
-extern "C" void awardCount8F() {
+void awardCount8F() {
     u32 result = SysWinLog_BumpEventValue(0x8f, 1);
     if (result >= 0x64) {
         SysWinLog_QueueEvent(0x8f);
@@ -80,7 +63,7 @@ extern "C" void awardCount8F() {
     }
 }
 
-extern "C" void awardCount91() {
+void awardCount91() {
     u32 result = SysWinLog_BumpEventValue(0x91, 1);
     if (result >= 1) {
         SysWinLog_QueueEvent(0x91);
@@ -176,7 +159,7 @@ s32 countCollepedia() {
     count = 0;
     i = 0;
     while (i < 300) {
-        if (((int (*)(int))isCollepediaId)(i) != 0) {
+        if (isCollepediaId(i) != 0) {
             if (((u32 (*)(u32))CtrlRemote_TouchBitByArg)(i + 0x1d44) != 0) {
                 count++;
             }
@@ -189,7 +172,7 @@ s32 countCollepedia() {
 // Check if a value is within the valid range.
 // Returns 0 for specific values that are excluded, 1 otherwise.
 // Binary-search dispatch tree; transcribed 1:1 from retail.
-extern "C" int isCollepediaId(int v) {
+int isCollepediaId(int v) {
     if (v == 0x8B)
         goto L_8029434C;
     if (v >= 0x8B)
@@ -308,9 +291,6 @@ u32 chkAwardFlags99() {
     b = CtrlRemote_TouchBitByArg(0xaee);
     return b;
 }
-extern "C" int isCollepediaId(int v);
-extern "C" void SysWinLog_QueueEvent(u32);
-extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
 
 // Forward declarations for retail functions not yet decompiled in this TU
 // Check if a set of specific flags are all set.
@@ -342,7 +322,6 @@ u32 chkAwardFlags98() {
     return 1;
 }
 
-u32 chkAwardFlags99();
 
 // Check if flags 0xa71-0xa79, 0xa70, 0xac1-0xac5, 0xac6/0xac7, 0xac8-0xacc,
 // 0xacd/0xace, 0xacf-0xad3, 0xad4/0xad5, 0xad6, 0xad7 are all set.

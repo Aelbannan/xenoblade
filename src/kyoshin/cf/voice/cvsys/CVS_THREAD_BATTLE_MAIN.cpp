@@ -57,12 +57,6 @@ extern "C" cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* handle);
 //
 
 extern "C" int BmVoice_FindPoolA(cf::CfObjectActor* owner);
-int BmVoice_PlayA0(cf::CfObjectActor* owner);
-int BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
-int BmVoice_Play0A(cf::CfObjectActor* owner);
-int BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param);
-int BmVoice_Play32(cf::CfObjectActor* owner);
-int BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size);
 extern "C" int BmVoice_FindPoolB(cf::CfObjectActor* owner);
 // C-linkage so the retail unmangled symbol BmVoice_FindPoolC is referenced.
 extern "C" int BmVoice_FindPoolC(cf::CfObjectActor* owner);
@@ -314,61 +308,61 @@ int BmVoice_HasEntry(cf::CfObjectActor* owner) {
 // Battle-main play helper (0xA0-byte variant): when the owner passes the
 // +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
 // from the selector, and call the playback helper.
-int BmVoice_PlayA0(cf::CfObjectActor* owner) {
+cf::CVS_THREAD* BmVoice_PlayA0(cf::CfObjectActor* owner) {
     if (!(owner->unk64 & 4))
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = BmVoice_FindEquip((cf::CfObjectActor*)owner);
+    int voiceId = BmVoice_FindEquip(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA0);
-    return 0;
+    return NULL;
 }
 
 // Same shape as BmVoice_PlayA0 with the gated selector and buffer size; the
 // handle and sub-state id are forwarded to the selector untouched.
-int BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id) {
+cf::CVS_THREAD* BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id) {
     if (!(owner->unk64 & 4))
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
     int voiceId = BmVoice_FindGated(owner, handle, id);
     RequestVoicePlayback(voicePtr, voiceId, 0x12C);
-    return 0;
+    return NULL;
 }
 
 
 // Battle-main play helper (0x0A-byte variant): when the owner passes the
 // +0x3F00 bit-2 gate, aim the embedded voice at +0x3E9C, fetch the voice id
 // from the selector, and call the playback helper.
-int BmVoice_Play0A(cf::CfObjectActor* owner) {
+cf::CVS_THREAD* BmVoice_Play0A(cf::CfObjectActor* owner) {
     if (!(owner->unk64 & 4))
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = BmVoice_FindPoolB((cf::CfObjectActor*)owner);
+    int voiceId = BmVoice_FindPoolB(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0xA);
-    return 0;
+    return NULL;
 }
 
 // Playback helper gated on a negative request parameter: only when param < 0
 // and the +0x3F00 bit-2 gate passes is a voice drawn from the local selector
 // and played through the embedded cf::CCharVoice with a 0xB4 buffer.
-int BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param) {
+cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param) {
     if (param >= 0)
-        return 0;
+        return NULL;
     if (!(owner->unk64 & 4))
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
     // Retail forwards the request parameter into the selector unchanged.
-    int voiceId = BmVoice_FindRatio((cf::CfObjectActor*)owner, param);
+    int voiceId = BmVoice_FindRatio(owner, param);
     RequestVoicePlayback(voicePtr, voiceId, 0xB4);
-    return 0;
+    return NULL;
 }
 
-int BmVoice_Play32(cf::CfObjectActor* owner) {
+cf::CVS_THREAD* BmVoice_Play32(cf::CfObjectActor* owner) {
     if (!(owner->unk64 & 4))
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
-    int voiceId = BmVoice_FindPoolC((cf::CfObjectActor*)owner);
+    int voiceId = BmVoice_FindPoolC(owner);
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
-    return 0;
+    return NULL;
 }
 
 namespace cf {
@@ -478,14 +472,14 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 // then reserve a scratch buffer and play the requested voice through the
 // embedded cf::CCharVoice. Any failure returns 0 without playing.
 
-int BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size) {
+cf::CVS_THREAD* BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size) {
     if (!(owner->unk64 & 2))
-        return 0;
+        return NULL;
     if (owner->CActorParam_isBattleLocked() != 0)
-        return 0;
+        return NULL;
     if (CCharVoiceMan_DispatchById(size, 1) == NULL)
-        return 0;
+        return NULL;
     cf::CfObjectMove* voicePtr = owner;
     RequestVoicePlayback(voicePtr, param, size);
-    return 0;
+    return NULL;
 }

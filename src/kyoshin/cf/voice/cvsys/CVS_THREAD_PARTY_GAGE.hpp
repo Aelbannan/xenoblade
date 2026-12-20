@@ -45,3 +45,7 @@ public:
 };
 
 } // namespace cf
+
+// Direct-play request (defined after the thread class in this TU): plays a
+// line without creating a thread node, so it always returns NULL.
+cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle);

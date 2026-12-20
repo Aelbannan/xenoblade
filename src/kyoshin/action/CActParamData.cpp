@@ -375,15 +375,15 @@ int actAnimSlot31(CActParamAnim* anim, u32 a);
 
 // getLiveParamPtr: sub-object selector: prefers the A-side pointer when the A
 // gate byte and pointer are both live, otherwise falls back to the B side.
-extern "C" CActParamHitEffect* getLiveParamPtr(CActParamData* data) {
-    if (data->mSubA.mPtr14 != 0) {
-        CActParamHitEffect* p = data->mSubA.mPtr78;
+CActParamHitEffect* CActParamData::getLiveParamPtr() {
+    if (mSubA.mPtr14 != 0) {
+        CActParamHitEffect* p = mSubA.mPtr78;
         if (p != 0) {
             return p;
         }
     }
-    if (data->mSubB.mPtr14 != 0) {
-        CActParamHitEffect* p = data->mSubB.mPtr78;
+    if (mSubB.mPtr14 != 0) {
+        CActParamHitEffect* p = mSubB.mPtr78;
         if (p != 0) {
             return p;
         }
@@ -429,7 +429,7 @@ void CActParamData::flushParamPair(u32 sel) {
     if (paramData->mField24 == 0) {
         return;
     }
-    u32 tick = getAnimTick(static_cast<ActParamData388*>(paramData->mEntry04));
+    u32 tick = static_cast<CActParamAnim*>(paramData->mEntry04)->getAnimTick();
     reinterpret_cast<IActParamEvent*>(paramData->mField24)
         ->driveTransition(static_cast<ActParamData388*>(paramData->mEntry04), blk[3], blk[5], blk[2],
                           tick);
@@ -1457,7 +1457,7 @@ int CActParamData::evalParamTiming(ActParamD3CMember* member,
     }
     if (rec->mTime08 == 0 && rec->mTime0A == 0) {
         // No time data: choose between the two anim-side state queries.
-        if (checkAnimDist((CActParamAnim*)paramData->mEntry04, 0)) {
+        if (static_cast<CActParamAnim*>(paramData->mEntry04)->checkAnimDist(0)) {
             reinterpret_cast<IActParamEvent*>(paramData->mField24)->matchIdSetRegion(
                 paramData->mEntry04, 0);
             return 1;
@@ -2181,7 +2181,7 @@ int evalParamCb28(u32 flags, ActParamHost5* host, ActParamVals5* vals, ActParamS
             host->mCb24->driveTransition(
                 static_cast<ActParamData388*>(host->mObj04), src->mWord0C,
                 vals->mField14, vals->mField0C,
-                getAnimTick(static_cast<ActParamData388*>(host->mObj04)));
+                static_cast<CActParamAnim*>(host->mObj04)->getAnimTick());
         }
     }
     return 0;
@@ -2680,8 +2680,6 @@ static inline ActParamT1Rec* nextT1Rec(ActParamT1Rec* rec) {
 }
 
 
-// getAnimTick is owned by CActParamAnim.cpp; this TU imports it
-// through the CActParamData.hpp declaration.
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src) {
     if (src->mPtr08 != 0) {
         dst->mField0C = reinterpret_cast<u32>(src->mPtr08);

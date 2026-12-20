@@ -2,6 +2,8 @@
 // High-level C++ reconstruction
 
 #include "kyoshin/menu/CMenuSymbolMark.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -34,7 +36,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Naturally-mangled retail import (findObjectById__Fi).
-void* findObjectById(int id);
 extern u32 sSymbolMarkStrings[];
 extern u32 sQuestLogMarkerNames[];
 extern u32 gQuestBdatTables[];
@@ -43,10 +44,6 @@ extern u32 gQuestBdatTables[];
 
 // Scene pose block comes from the typed view in the header
 // (ScnXformBlock, returned by CScn::findCamera).
-// Naturally-mangled retail helpers (MWCC emits these exact symbols).
-void SymMark_Place(
-    CMenuSymbolMark* self, SymbolMarkEntry* entry,
-    nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag);
 // Panic/format string blobs.
 extern u8 sG3dResfileAcFileName[];
 extern u8 sNw4rAssertAlign32Msg[];
@@ -321,9 +318,9 @@ public:
 #define SCAN_MARKERS(kindTest, kindId, listArr, countField, argD)              \
     do {                                                                       \
         const f32 distLimit = sMarkRangeLimitSq;                                 \
-        for (u32 mi = 0; mi < self->countField; mi++) {                         \
+        for (u32 mi = 0; mi < this->countField; mi++) {                         \
             cf::CfObject* actorV =                                              \
-                (cf::CfObject*)findObjectById(self->listArr[mi]);                 \
+                findObjectById(this->listArr[mi]);                 \
             if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {                         \
                 continue;                                                      \
             }                                                                  \
@@ -331,10 +328,10 @@ public:
                 continue;                                                      \
             }                                                                  \
             u32 name = actorV->field_0x74;                                     \
-            u8 count = self->mEntryCount;                                      \
+            u8 count = this->mEntryCount;                                      \
             u8 isNew = 1;                                                      \
             for (u8 k = 0; k < count; k++) {                                   \
-                if (self->mEntries[k].nameId == name) {                         \
+                if (this->mEntries[k].nameId == name) {                         \
                     isNew = 0;                                                 \
                     break;                                                     \
                 }                                                              \
@@ -342,7 +339,7 @@ public:
             if (!isNew) {                                                      \
                 continue;                                                      \
             }                                                                  \
-            self->mEntries[count].nameId = name;                                \
+            this->mEntries[count].nameId = name;                                \
             nw4r::math::MTX34* speed = actorV->CfObject_getPosSample(100); \
             Vec* pos = (Vec*)actorV->CfObject_getPosVector();                                  \
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);                    \
@@ -356,7 +353,7 @@ public:
                                 (nw4r::math::VEC3*)pos);                        \
             Vec dist = delta;                                                  \
             if (nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&dist) < distLimit) { \
-                self->SymMark_Store((kindId), pos, speed, (argD), 0);           \
+                this->SymMark_Store((kindId), pos, speed, (argD), 0);           \
             }                                                                  \
         }                                                                      \
     } while (0)
@@ -409,7 +406,6 @@ void CMenuSymbolMark::Move() {
         HIDE_ALL_ENTRY_PANES(junkMain.x, junkMain.y, junkMain.z);
         this->SymMark_AddTouchMark();
         if (CtrlRemote_TouchBitByArg(0x3354) == 0) {
-            CMenuSymbolMark* self = this;
             // Nearby special markers (kind 6) from the second id list.
             SCAN_MARKERS(static_cast<cf::CfObjectColl*>(actorV)->getKind() == 6, 0xF, mArray6A8, mIdsBCount, 0);
             this->SymMark_SyncBufMarks();
@@ -513,7 +509,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
         id == 0x10 || (id - 0x15) <= 3) {
         entry->flag2 = 1;
     }
-    SymMark_Place(this, entry, (nw4r::math::VEC3*)pos,
+    SymMark_Place(entry, (nw4r::math::VEC3*)pos,
                   posSample, argE);
     // String pool base materialized again only after the projection helper.
     const char* S = (const char*)&sSymbolMarkStrings[0];
@@ -541,8 +537,8 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, nw4r::math::MTX34* posSamp
 // and scale the pane from the measured edge distance (flag2 set) or run the
 // bounded vertical slide (flag2 clear). When posSrc is null the world position
 // comes straight from worldIn (with a fixed y lift chosen by flag).
-void SymMark_Place(
-    CMenuSymbolMark* self, SymbolMarkEntry* entry,
+void CMenuSymbolMark::SymMark_Place(
+    SymbolMarkEntry* entry,
     nw4r::math::VEC3* worldIn, nw4r::math::MTX34* posSrc, u32 flag) {
 // Re-derive the root pane at every use: the pane stores can alias the layout
 // pointer slot, so MWCC reloads it for each store group (matches retail).
@@ -560,7 +556,7 @@ void SymMark_Place(
         world = &posTmp;
     }
     worldPos = *world;
-    ScnXformBlock* pose = (ScnXformBlock*)self->mScn->findCamera(-1);
+    ScnXformBlock* pose = (ScnXformBlock*)mScn->findCamera(-1);
     if (posSrc == 0) {
         if (flag != 0) {
             worldPos.y += sMarkFarYOffset;
@@ -634,7 +630,7 @@ void CMenuSymbolMark::SymMark_Refresh() {
     for (u8 i = 0; i < this->mEntryCount; i++) {
         entry = &this->mEntries[i];
         if (entry->flag1 != 0) {
-            cf::CfObject* actor = (cf::CfObject*)findObjectById(entry->nameId);
+            cf::CfObject* actor = findObjectById(entry->nameId);
             if (actor == 0) {
                 entry->flag0 = 0;
                 continue;
@@ -644,11 +640,11 @@ void CMenuSymbolMark::SymMark_Refresh() {
                 entry->flag0 = 0;
                 continue;
             }
-            SymMark_Place(this, entry,
+            SymMark_Place(entry,
                           (nw4r::math::VEC3*)actor->CfObject_getPosVector(),
                           actor->CfObject_getPosSample(100), 0);
         } else {
-            SymMark_Place(this, entry, (nw4r::math::VEC3*)&entry->worldX,
+            SymMark_Place(entry, (nw4r::math::VEC3*)&entry->worldX,
                           entry->posSample, 0);
         }
     }
@@ -1024,7 +1020,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
     Vec anchor;
     Vec extent;
     for (u32 i = 0; i < this->mIdsACount; i++) {
-        cf::CfObject* actorV = (cf::CfObject*)findObjectById(this->mArray4A0[i]);
+        cf::CfObject* actorV = findObjectById(this->mArray4A0[i]);
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;
         }
@@ -1092,7 +1088,6 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
 // live list / scene table to claim entry slots and drop symbol marks when
 // the player stands within range.
 // Retail imports used only here.
-extern "C" void bdatGetPosXYZ(Vec* out, int id);
 
 // Bounds test: build the anchor/extent pair from the scene pose block and
 // query CheckViewAngle60 against the world point.
@@ -1205,7 +1200,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             u32 nActors = isFirst ? this->mIdsACount : this->mIdsBCount;
             const u32 argD = isFirst ? 1 : 0;
             for (u32 j = 0; j < nActors; j++) {
-                cf::CfObject* actorV = (cf::CfObject*)findObjectById(arr[j]);
+                cf::CfObject* actorV = findObjectById(arr[j]);
                 if (actorV == 0) {
                     continue;
                 }
@@ -1420,7 +1415,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
 void CMenuSymbolMark::SymMark_AddKindMarks() {
     const f32 distLimit = sMarkRangeLimitSq;
     for (u32 i = 0; i < this->mIdsBCount; i++) {
-        cf::CfObject* actorV = (cf::CfObject*)findObjectById(this->mArray6A8[i]);
+        cf::CfObject* actorV = findObjectById(this->mArray6A8[i]);
         if (actorV == 0 || actorV->CfObject_checkSubReady() == 0) {
             continue;
         }

@@ -194,12 +194,12 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // Voice-ID init helper.  If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.
-extern "C" int PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle) {
-    if ((handle->unk64 & 2) == 0) return 0;
-    if (handle->CActorParam_isBattleLocked() != 0) return 0;
-    if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return 0;
+cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle) {
+    if ((handle->unk64 & 2) == 0) return NULL;
+    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
+    if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, ml::math::mtRand(2) + 0x385, 0xc8);
-    return 0;
+    return NULL;
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"  // CCharVoiceMan_AllocVoiceArena
 
 namespace cf { class CCharVoice; }
 namespace cf { class CfObjectActor; class CfObjectMove; }
@@ -10,5 +11,4 @@ namespace cf { class CfObjectActor; class CfObjectMove; }
 // NonMatching retail CVS_* objects); extern "C" keeps the refs linkable
 // since MWCC would otherwise mangle C++ free functions.
 extern "C" cf::CfObjectActor* func_802A330C(int size, int align);
-extern "C" bool CCharVoiceMan_AllocVoiceArena(u32 size);
 extern "C" int func_802A3D54(cf::CfObjectMove* voicePtr, int voiceId, int arg);

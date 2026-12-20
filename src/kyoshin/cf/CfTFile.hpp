@@ -65,21 +65,19 @@ using cf::CfTFile;
 // mangling and are therefore emitted verbatim. Declared at global scope
 // (outside namespace cf) so the TU's global-scope helpers can call them.
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
-extern "C" {
+// Play-clock helpers (bodies in CfTFile.cpp).
 int CfT_SelectDisplayMode(u16 a, u16 b);
 int CfT_GetClockTimeByMode(int mode);
 void CfT_SetPlayClock(u32 hour, u32 minute, u32 second);
 void CfT_SetPlayClockMinute(u32 minute);
-// Retail emits these five helpers with plain C-linkage names (cf. nm of the
-// retail object: no __Fv/__FP7CfTFile suffixes). Declaring them here gives
-// the CfTFile.cpp definitions C language linkage so reloc-name
-// canonicalization can pair them (mangled vs plain silently disables it).
-cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self);
-cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
+void CfT_SetPlayClockHour(u32 hour);
 float CfT_PlayTimeGet();
 void CfT_PlayClockUpdate();
+extern "C" {
+// Entry lookups over a CfTFile (bodies in CfTFile.cpp).
+cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self);
+cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
 
-void CfT_SetPlayClockHour(u32 hour);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
 void* Bdat_GetTable_AA34();

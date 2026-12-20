@@ -1,4 +1,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // mSubObj98 -> CScnItemModel slot-name source
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include <stdlib.h> // atoi
 
@@ -20,12 +22,11 @@ cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
 // driver's +0x98 event object.
 void cf::CfObjectImplObj::pushEventId() {
     CfObjectImplMove::pushEventId();
-    CPartsChange_ResolveSlotNames(&mPartsChange, 0, (PartsChangeIf*)mDriver->mSubObj98);
+    mPartsChange.ResolveSlotNames(0, mDriver->mSubObj98);
 }
 
-extern "C" void CPartsChange_SyncSlotState(cf::CPartsChange* partsChange, u32 idx, int flag);
 extern "C" void ObjImplSyncSlotState(cf::CfObjectImplObj* impl, u32 idx) {
-    CPartsChange_SyncSlotState(&impl->mPartsChange, idx, 1);
+    impl->mPartsChange.SyncSlotState(idx, 1);
 }
 
 void cf::CfObjectImplObj::onBattleChange() {}

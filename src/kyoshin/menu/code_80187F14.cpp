@@ -18,13 +18,11 @@ ml::FixStr<0x20> sMenuSndSeNameBuffer("");
 u16 gEventWindowFlags = 0;
 float sMenuSndFadeTarget = 0.0f;
 
-extern "C" {
-    float sMenuSndMasterVol = 1.0f; // name-guess: MenuSnd_GetMasterVol_95EC returns this .sdata float
-    float sMenuSndPushVol = 1.0f; // name-guess: push/multiplier volume in the MenuSnd volume product
-    float sMenuSndSeVol = 1.0f; // name-guess: MenuSnd_GetSeVol_96A0 returns this .sdata float
-    float sMenuSndMasterCurVol = 1.0f; // name-guess: ramped current master volume in MenuSnd_RampMasterVol_889D0
-    float sMenuSndFadeStep = 0.2f; // name-guess: per-frame fade clamp/step in MenuSnd_RampMasterVol_889D0
-}
+float sMenuSndMasterVol = 1.0f; // name-guess: MenuSnd_GetMasterVol_95EC returns this .sdata float
+float sMenuSndPushVol = 1.0f; // name-guess: push/multiplier volume in the MenuSnd volume product
+float sMenuSndSeVol = 1.0f; // name-guess: MenuSnd_GetSeVol_96A0 returns this .sdata float
+float sMenuSndMasterCurVol = 1.0f; // name-guess: ramped current master volume in MenuSnd_RampMasterVol_889D0
+float sMenuSndFadeStep = 0.2f; // name-guess: per-frame fade clamp/step in MenuSnd_RampMasterVol_889D0
 
 // CLibCri wrappers: retail reloc names are unmangled (C ABI), so C linkage
 // is required for the call-site reloc names to match.
@@ -59,14 +57,12 @@ struct SoundPlayParams {
 };
 
 // --- FORWARD DECLARATIONS ---
-// MenuSnd_StopSlot_882AC has an unmangled retail name -> C linkage so call sites
-// emit the same reloc name as retail.
 void MenuSnd_StopSlot_882AC(SoundSlot*, float, u32);
 void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
-extern "C" s32 MenuSnd_RequestPlay_88B80(s32, const char*, float, float, s32);
+s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float f1, float f2, s32 flag);
 extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float vol);
 
-extern "C" s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 flag);
+s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 flag);
 
 // ============================================================
 // MATCHED FUNCTIONS

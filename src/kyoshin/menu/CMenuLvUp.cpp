@@ -2,6 +2,7 @@
 // CMenuLvUp - level-up menu task reconstruction.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"
@@ -137,28 +138,11 @@ struct MenuLvUpObjPos {
     f32 field_0x2c; // +0x2c
 };
 
-// Retail-symbol imports. Data keeps its plain name; functions need C linkage
-// so MWCC emits the unmangled retail names (same scheme as CMenuBattleEnd.hpp
-// / CMenuCollepedia.hpp). teardownLvUpEntry / placeLvUpEntry / driveLvUpEntryState are
-// the per-entry helpers driven by Move.
-extern "C" {
-void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c);
-
-void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry);
-void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry);
-void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
-                   const nw4r::math::VEC3* in);
-
-
-
-
-
-}
+// Unmangled import (defined in monolib's CScnCameraMan.cpp).
+extern "C" void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
+                                       const nw4r::math::VEC3* in);
 void CCharVoiceMan_PlayLevelUpVoice(int id);
-void teardownLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry);
 
-// C++-linkage imports (retail symbols are the Itanium-mangled forms).
-void* findObjectById(int id);
 
 // C-linkage data imports (retail names; global-scope plain externs keep the
 // unmangled symbol -- MWCC does not mangle global variables).
@@ -229,7 +213,7 @@ void CMenuLvUp::Term() {
 // Move - per-frame driver. The guard chain (same shape as cbRenderBefore)
 // gates on the task state; when the menu is active (mMenuActive) each entry's
 // state machine runs: 1/2 advance their anim to the target frame then reset,
-// 3 hands off to driveLvUpEntryState. The active flag is then re-derived from the
+// 3 hands off to driveEntryState. The active flag is then re-derived from the
 // three entry states.
 // ---------------------------------------------------------------------------
 void CMenuLvUp::Move() {
@@ -244,8 +228,8 @@ void CMenuLvUp::Move() {
         f32 resetFrame = 0.0f;
         for (u8 i = 0; i < 3; i++) {
             CMenuLvUpEntry* entry = &mEntries[i];
-            teardownLvUpEntry(this, entry);
-            placeLvUpEntry(this, entry);
+            teardownEntry(entry);
+            placeEntry(entry);
 
             switch (entry->mState) {
             case 1:
@@ -261,7 +245,7 @@ void CMenuLvUp::Move() {
                 }
                 break;
             case 3:
-                driveLvUpEntryState(this, entry);
+                driveEntryState(entry);
                 break;
             default:
                 break;
@@ -347,37 +331,37 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
 
 extern "C" void fireLvUpCombo(CMenuLvUp* actor, u32 flag) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, actor, 1);
-        registerLvUpAction(CMenuLvUp::sInstance, actor, 2);
+        CMenuLvUp::sInstance->registerAction(actor, 1);
+        CMenuLvUp::sInstance->registerAction(actor, 2);
         if (flag != 0) {
-            registerLvUpAction(CMenuLvUp::sInstance, actor, 3);
+            CMenuLvUp::sInstance->registerAction(actor, 3);
         }
     }
 }
 
 extern "C" void fireLvUpMode2(CMenuLvUp* actor) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, actor, 2);
+        CMenuLvUp::sInstance->registerAction(actor, 2);
     }
 }
 
 extern "C" void fireLvUpMode4(CMenuLvUp* actor) {
     if (CMenuLvUp::sInstance != 0) {
-        registerLvUpAction(CMenuLvUp::sInstance, actor, 4);
+        CMenuLvUp::sInstance->registerAction(actor, 4);
     }
 }
 
 // ---------------------------------------------------------------------------
-// registerLvUpAction - register a menu action for an actor. When an entry already
+// registerAction - register a menu action for an actor. When an entry already
 // tracks the actor id its queued-state list (entry+0x16, 32 bytes) is
 // compacted (non-zero states packed to the front) and the new state is
 // appended; otherwise the first empty entry claims the id with state 3 and
 // the new state as its first queue element. The menu-active flag is set.
 // ---------------------------------------------------------------------------
-void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c) {
+void CMenuLvUp::registerAction(CMenuLvUp* actor, int state) {
     for (u8 i = 0; i < 3; i++) {
-        CMenuLvUpEntry* entry = &a->mEntries[i];
-        if (entry->mActorId == (u32)b) {
+        CMenuLvUpEntry* entry = &mEntries[i];
+        if (entry->mActorId == (u32)actor) {
             u8 list[0x20];
             list[0] = 0;
             u8* q = &list[1];
@@ -398,31 +382,31 @@ void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c) {
                 for (u8 i = 0; i < 0x20; i++) {
                     entry->mQueuedStates[i] = list[i];
                 }
-                entry->mQueuedStates[count] = (u8)c;
+                entry->mQueuedStates[count] = (u8)state;
             }
             return;
         }
     }
     for (u8 i = 0; i < 3; i++) {
-        if (a->mEntries[i].mActorId == 0) {
-            a->mEntries[i].mActorId = (u32)b;
-            a->mEntries[i].mState = 3;
-            a->mEntries[i].mQueuedStates[0] = (u8)c;
-            a->mMenuActive = 1;
+        if (mEntries[i].mActorId == 0) {
+            mEntries[i].mActorId = (u32)actor;
+            mEntries[i].mState = 3;
+            mEntries[i].mQueuedStates[0] = (u8)state;
+            mMenuActive = 1;
             return;
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// driveLvUpEntryState - drive the next queued state for an entry. Scans the 32-byte
+// driveEntryState - drive the next queued state for an entry. Scans the 32-byte
 // queued-state list (0 = empty) for the first non-zero entry; states 1-4
 // prepare the matching layout pane set (visible flags) and play a UI sound,
 // state 1 also triggers the actor's level-up voice. The processed state is
 // recorded at +0x15 and its slot cleared. An exhausted list resets the entry
 // (actor id and state cleared).
 // ---------------------------------------------------------------------------
-void driveLvUpEntryState(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
+void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         // Retail keeps the slot ADDRESS (entry+i) in a callee-saved register
         // across the state handling (the index itself only feeds i++).
@@ -521,13 +505,13 @@ static inline Fn vslot(void* obj, u32 offset) {
 }
 
 // ---------------------------------------------------------------------------
-// placeLvUpEntry - position and cull the entry's layouts at the actor's screen
+// placeEntry - position and cull the entry's layouts at the actor's screen
 // location. Both root panes are shown, then the actor's world position
 // (preferring the vfn12C(0x64) anchor, else the vfnAC position) is projected
 // through the scene camera and post-scaled into the pane translate. A facing
 // test on the camera anchors hides the panes when the actor is out of view.
 // ---------------------------------------------------------------------------
-void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
+void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId == 0) return;
 
     // MWCC allocates locals in reverse declaration order to ascending slots:
@@ -569,7 +553,7 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
         world.y = src->y;
         world.z = src->z;
 
-        MenuLvUpPose* pose = (MenuLvUpPose*)menu->mScene->findCamera(-1);
+        MenuLvUpPose* pose = (MenuLvUpPose*)mScene->findCamera(-1);
         CamMan_ProjectToScreen(&screen, pose, &world);
         screen.x -= 320.0f;
         screen.y -= 224.0f;
@@ -599,7 +583,7 @@ void placeLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
 // clear the id, drop the root panes' visible flag bit, and wipe the state
 // bytes.
 // ---------------------------------------------------------------------------
-void teardownLvUpEntry(CMenuLvUp* menu, CMenuLvUpEntry* entry) {
+void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId != 0) {
         MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->mActorId);
         if (src != 0 && (src->field_0x64 & 2)) {

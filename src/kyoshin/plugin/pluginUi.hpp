@@ -1,10 +1,10 @@
 #pragma once
 
-// pluginUi -- UI-related plugin commands for the VM scripting system.
-// All functions have C linkage because they are called by name from function
-// pointer tables registered with the VM plugin system.
+// pluginUi -- UI-related plugin commands for the VM scripting system,
+// registered by name through pluginCommandTable.
 
 #include <types.h>
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -14,9 +14,8 @@
 
 
 // ---------------------------------------------------------------------------
-// Imports (retail symbol names, C linkage via the extern "C" block below;
-// the struct/label externs at global scope keep their plain names since MWCC
-// does not mangle global variables).
+// Imports (the struct/label externs at global scope keep their plain names
+// since MWCC does not mangle global variables).
 // ---------------------------------------------------------------------------
 
 
@@ -50,37 +49,24 @@ struct PcBattleTalkObj {
     cf::CfObjectImplWalker* walker; // +0x3ED4: player's walker impl (stepBattleArts in pcTalk; talk-busy flag in winTalkWait)
 };
 
-extern "C" {
-
 void pluginUiRegist();
 
-// VM-command callees with unmangled (C-linkage) retail symbols. Declared once
-// here for the pluginUi commands instead of function-local copies. Return
-// types mirror the owning definitions in CUIWindowManager.cpp.
 class IUIWindow;
 
-
+// Imports with unmangled retail symbols (owning TUs: CCol6System, CtrlRemote,
+// CUICfManager, ocBdat).
+extern "C" {
 void InitCol6LodTables();
-
-
-
-// Fade controller hook:
-// The last argument is an int->float cast: MWCC's inline expansion emits
-// xoris/0x43300000 word-pair + fsubs against the shared sdata2 magic
-// (renamed to lbl_eu_80665DC0 by the unit's postprocess pool rule).
-
-// Item-grant helper: 8 register args + 1 stack arg.
-
-// Talk-window factory (window id, text, mode); used by winTalk.
-extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
-// Copies an entry out of a script string table into the given buffer.
-// BDAT row-name lookup: resolve key row in the character table.
-// Open a party-talk window over an existing message box.
-// Talk-state probe (window manager): nonzero when a talk is active.
-// SE-talk voice busy probe (code80135FDC split unit).
-// Opens a system window with the given text.
-
+void CtrlRemote_SetSharedBit(u32 index, u32 value);
+int CUICfManager_isUIBusy();
+// Character-table row count (setLastTalkNpc).
+u32 Bdat_GetMaxRow_B1EC(void* tbl);
+// Retail keeps two file-local winTalk commands (this TU and ocUnit) under the
+// same flat name; both stay C until the pair is split by address.
 int winTalk(VMThread* pThread);
+}
+
+// VM plugin commands (registered through pluginCommandTable).
 int winTalkNoName(VMThread* pThread);
 int fadeIn_1(VMThread* pThread);
 int fadeOut_1(VMThread* pThread);
@@ -111,29 +97,12 @@ int ptChangeNotice();
 int save();
 int kizunaTalkStart();
 int kizunaTalkEnd();
-// Select-window result probe (window manager): current select item index.
-// Busy/slot-state probe used by isPrioReq (nonzero when a priority request
-// window is active).
-int CUICfManager_isUIBusy();
-// Fade-state probes: 1 when a fade is in progress / fade-wait pending.
-
 int isPrioReq(VMThread* pThread);
 int gameClear(VMThread* pThread);
 // Set the last-talked NPC by script index: find the row whose key equals
 // the id and record its ordinal.
 int setLastTalkNpc(VMThread* pThread);
 int isSETalkVoiceWait(VMThread* pThread);
-
-
-
-// Open a system select window from three strings.
-// Record the last-talk NPC ordinal.
-void CtrlObjectParam_SetWorkTailValue(int id);
-// Character-table row count / keyed lookup helpers (setLastTalkNpc).
-u32 Bdat_GetMaxRow_B1EC(void* tbl);
-// Character-table object used by setLastTalkNpc (.sbss pointer).
-
-}
 int uiSetSETalkVoiceWait(VMThread* pThread);
 int uiClearSETalkVoiceWait(VMThread* pThread);
 IUIWindow* UIWin_CreateSaveWin();

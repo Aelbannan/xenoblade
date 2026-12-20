@@ -6,10 +6,6 @@
 // pointer (the original retail TU used a stale prototype). Hide the typed
 // declaration in this TU so the byte-exact bare 1-arg bl (locked FULL_MATCH
 // us-8004bd94) still compiles.
-// CActParamData.hpp also declares getAnimTick with an ActParamData388*
-// parameter; retail's getAnimTick lives in this TU and takes the anim
-// object (CActParamAnim*). Hide that typed declaration so the extern "C"
-// definition below does not collide with it as an illegal overload.
 
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
@@ -323,19 +319,19 @@ extern "C" void setSnapFlags(CActParamAnim* anim, u32 param1, u32 param2, f32 va
     }
 }
 
-extern "C" int checkAnimDist(const CActParamAnim* anim, int param) {
-    // First read feeds the null check; the second read through anim exists
+int CActParamAnim::checkAnimDist(int param) const {
+    // First read feeds the null check; the second read of mModel exists
     // because scn80496HasChild2Node clobbers r5, forcing a reload (retail keeps no
     // spill home for obj). Byte-invariant residual: retail interleaves the
     // first load with the prologue spills; every source shape tried emits
     // them grouped (scheduler tie-break wall, MWCC_CASES near-miss trio).
-    CScnItemModel* obj = anim->mModel;
+    CScnItemModel* obj = mModel;
     if (!obj) return 0;
     if (param == 0) {
         return simGetLeafAnimDist(obj) <= 1.0f;
     }
     if (scn80496HasChild2Node(&obj->mChrAnim) != 0) {
-        CScnItemModel* obj2 = anim->mModel;
+        CScnItemModel* obj2 = mModel;
         return simGetLeafAnimDist4(obj2) <= 1.0f;
     }
     return 0;
@@ -2507,14 +2503,13 @@ extern "C" f32 getAnimMinSpeed() {
     return 0.1f;
 }
 
-extern "C" u32 getAnimTick(ActParamData388* obj) {
-    CActParamAnim* view = (CActParamAnim*)obj;
-    if (view->field4C4 != 0)
-        return view->field4C4;
-    CActParamAnimOwner* ptr = view->owner08;
+u32 CActParamAnim::getAnimTick() const {
+    if (field4C4 != 0)
+        return field4C4;
+    CActParamAnimOwner* ptr = owner08;
     if (ptr != 0)
         return ptr->field18;
-    return view->field4B4;
+    return field4B4;
 }
 
 void CActParamAnim::clrAnimGate() { sAnimGateFlag = 0; }

@@ -12,6 +12,7 @@
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 
 // TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
 
@@ -23,10 +24,6 @@ extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase
 extern "C" {
     int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
-cf::CfObjectActor* HpVoice_FindBySubState(int arg);
-
-// Standalone vision-break voice request (called by CCharVoiceMan).
-int VisBreak_AllocVoiceHandle();
 
 namespace cf {
 
@@ -143,16 +140,16 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 // us-802abd3c (VisBreak_AllocVoiceHandle)
 // Standalone voice selector for vision-break. Finds a free voice handle via
 // HpVoice_FindBySubState(1), allocates a 0x32-byte buffer, and plays a voice ID chosen
-// based on the current game-manager frame count. Always returns 0.
-int VisBreak_AllocVoiceHandle() {
+// based on the current game-manager frame count. Always returns NULL (no thread node).
+cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
     cf::CfObjectActor* handle = HpVoice_FindBySubState(1);
     if (handle == NULL) {
-        return 0;
+        return NULL;
     }
 
     // Allocate a 0x32-byte playback buffer.
     if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) {
-        return 0;
+        return NULL;
     }
 
     // Select a voice ID based on the game-manager frame counter.
@@ -174,7 +171,7 @@ int VisBreak_AllocVoiceHandle() {
     cf::CfObjectMove* voicePtr = handle;
 
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
-    return 0;
+    return NULL;
 }
 
 // name-guess: late-phase vision-break voice IDs from usage in dispatchPlayback.

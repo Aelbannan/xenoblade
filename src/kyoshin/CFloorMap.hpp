@@ -1,7 +1,9 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt.h>
+#include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -514,7 +516,6 @@ struct CFloorMapCase2Elem {
 // lives TU-local there; the shared decl is the canonical u16 one on
 // code_80135FDC.hpp.)
 void* CPartsChange_GetLandmarkTable();
-extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 
 // C-linkage UI helper imports. buildLayout/bindLayoutAnimTransform keep their retail
 // mangled names through MWCC's natural C++ mangling; the flat-named helpers
@@ -533,7 +534,6 @@ extern void playUISound(u32);
 // C-ABI imports used by the floor-map update functions (retail plain names).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" void TagProcMeasureText(f32* out, nw4r::lyt::Pane* pane, u16* str);
 // getUnk80664658 is declared TU-locally in CFloorMap.cpp: the shared
 // code_801F3BE0.hpp owner uses a different (C++-linkage) return type.
 

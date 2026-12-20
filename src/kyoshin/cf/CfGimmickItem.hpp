@@ -61,14 +61,10 @@ typedef void (CfGimmickItem::*CfGimmickItemState)();
 // have C linkage in retail so extern "C" is required to emit the raw name.
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_PostGimmickName(unsigned short id);
-unsigned int CfGimmick_IsMessageSystemBusy(void);
 
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 void CItem_thunkAllocRecord(u32 a, u32 b);
 
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, u32 partyId);
 void* Bdat_GetTable_AA34(void);
 
 }

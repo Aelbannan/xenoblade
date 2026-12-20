@@ -1,7 +1,9 @@
 #pragma once
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -22,10 +24,7 @@ extern OrderConfigEntry sOrderConfigTable[];
 extern "C" {
     int                 RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
-cf::CfObjectActor*  HpVoice_FindBySubState(int arg);
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-extern void* findObjectById(int id);
 
 // Vtable view on the voice handle: with -RTTI a virtual declared at index N
 // sits at vtable offset (N+2)*4, so mAt2BC (index 173) lands on 0x2bc. The

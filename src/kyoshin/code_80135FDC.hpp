@@ -126,7 +126,6 @@ extern ml::CVec3 zero__Q22ml5CVec3;
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
 //  declare them with different signatures and are co-included by callers)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" int CtrlObjectParam_GetItemBitFlag(u32 idx);
 
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 extern "C" void ScnData_FwdB7D9C(void*, u8);

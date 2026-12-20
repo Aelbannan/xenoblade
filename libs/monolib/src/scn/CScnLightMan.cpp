@@ -4,11 +4,10 @@
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
 
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
-extern "C" void setLightEnvEnable(CLightEnv* env, int enable);
-extern "C" void uploadLightEnv(CLightEnv* env, int idx);
 // Retail references this helper under its unmangled C name.
 
 // OPEN ITEM: retail also passes `this` in r5 to the light factory (the

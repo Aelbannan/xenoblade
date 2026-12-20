@@ -1,7 +1,8 @@
 #pragma once
 
-namespace cf { class CfObjectMove; }
+namespace cf { class CfObjectMove; class CfObjectActor; }
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
@@ -197,8 +198,6 @@ struct CfBoundObj {
 // --- imports referenced by this TU (retail symbol names) ---
 
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> source).
-extern void* findObjectById(int id);
 
 // isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
 
@@ -220,12 +219,9 @@ void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
 // Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.
-void CCharVoiceMan_FlushPendingActorVoice(void* actor);
+void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor);
 // Battle-status add helper (CActParamAnimGame.cpp), used by CfObjectImplMove::driveTransition.
 
-// (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
-// (same pattern as the other imports above).
-extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
 
 // getInstance__Q22cf14CBattleManagerFv: the one shared declaration lives in
 // kyoshin/cf/CBattleManager.hpp (included at the top of this header).

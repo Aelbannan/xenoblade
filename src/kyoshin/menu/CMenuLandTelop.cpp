@@ -13,6 +13,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 
 #include "kyoshin/menu/CMenuLandTelop.hpp"
+#include "kyoshin/menu/CMenuGetItem.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
@@ -39,7 +40,7 @@ CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
 CMenuLandTelop::~CMenuLandTelop() {}
 
 void CMenuLandTelop::Init() {
-    buildTelopLayout(this);
+    buildTelopLayout();
     mQstCntActive = QstCnt_HasInstance_6B94();
     mField67 = 0;
     mScene->addRenderCB(this, 0xa, 0);
@@ -174,7 +175,7 @@ void CMenuLandTelop::Move() {
         case 3:
             // Banner finished animating in: consume the next queued entry.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
-                if (consumeTelopEntry(this) != 0) return;
+                if (consumeEntry() != 0) return;
                 mField64 = 1;
             }
             break;
@@ -201,7 +202,7 @@ void CMenuLandTelop::Move() {
             break;
         case 3:
             if (AnimRewindFrame(mAnimTransform, 1.0f)) {
-                if (consumeTelopEntry(this) != 0) return;
+                if (consumeEntry() != 0) return;
                 mField64 = 1;
             }
             break;
@@ -238,7 +239,7 @@ CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt,
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 0;
     }
     if (landTelopInstance != 0) {
-        retargetLandTelop(landTelopInstance, opt, param);
+        landTelopInstance->retarget(opt, param);
         return 0;
     }
     landTelopInstance =
@@ -274,7 +275,7 @@ void requestLandTelop() {
     }
 }
 
-unsigned char getLandTelopE0(void) {
+int getLandTelopE0() {
     if (landTelopInstance != 0) {
         return landTelopInstance->mQstCntActive;
     }
@@ -285,18 +286,18 @@ unsigned char getLandTelopE0(void) {
 // landmark that is already showing or queued is dropped. The queue is
 // compacted (pending entries moved to the front) and the new entry appended
 // when there is room.
-void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param) {
+void CMenuLandTelop::retarget(u16 opt, u8 param) {
     if (param == 1) {
-        if (opt == telop->mLandmarkId) return;
+        if (opt == mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
-            if (opt == telop->mEntries[i].f0) return;
+            if (opt == mEntries[i].f0) return;
         }
     }
 
     CLandTelopEntry pending[16];
     u8 count = 0;
     for (u8 i = 0; i < 16; i++) {
-        CLandTelopEntry& e = telop->mEntries[i];
+        CLandTelopEntry& e = mEntries[i];
         if (e.f0 != 0) {
             pending[count++] = e;
         }
@@ -305,176 +306,176 @@ void retargetLandTelop(CMenuLandTelop* telop, u16 opt, u8 param) {
 
     for (u8 i = 0; i < 16; i++) {
         if (i >= count) {
-            telop->mEntries[i] = CLandTelopEntry();
+            mEntries[i] = CLandTelopEntry();
         } else {
-            telop->mEntries[i] = pending[i];
+            mEntries[i] = pending[i];
         }
     }
-    telop->mEntries[count].f0 = opt;
-    telop->mEntries[count].f2 = param;
-    telop->mEntries[count].f2 = param;
-    telop->mEntries[count].f2 = param;
+    mEntries[count].f0 = opt;
+    mEntries[count].f2 = param;
+    mEntries[count].f2 = param;
+    mEntries[count].f2 = param;
 }
 
 // Scan the entry table for the first pending entry (nonzero f0): move it to
 // the display fields, reset the slot, then reset the layout/animation state
 // and rebuild the screen via the Init helper. Returns 1 when an entry was
 // consumed, 0 otherwise.
-int consumeTelopEntry(CMenuLandTelop* telop) {
+int CMenuLandTelop::consumeEntry() {
     int found = 0;
     for (u8 i = 0; i < 16; i++) {
-        u16 v = telop->mEntries[i].f0;
+        u16 v = mEntries[i].f0;
         if (v != 0) {
-            telop->mLandmarkId = v;
-            telop->mTelopMode = telop->mEntries[i].f2;
-            telop->mEntries[i].f0 = 0;
-            telop->mEntries[i].f2 = 0;
+            mLandmarkId = v;
+            mTelopMode = mEntries[i].f2;
+            mEntries[i].f0 = 0;
+            mEntries[i].f2 = 0;
             found = 1;
             break;
         }
     }
     if (found == 0) return 0;
     // Same delete shape as Term() (vtable-slot +8 dispatch + D2 artifact).
-    if (telop->mLayout) {
-        delete telop->mLayout;
-        telop->mLayout = 0;
+    if (mLayout) {
+        delete mLayout;
+        mLayout = 0;
     }
     f32 v = 0.0f;
-    telop->mAnimTransform = 0;
-    UnkClass_8045F564* mem = &telop->mMemRegion;
-    telop->mStateTimer = v;
+    mAnimTransform = 0;
+    UnkClass_8045F564* mem = &mMemRegion;
+    mStateTimer = v;
     mem->deleteRegion();
-    buildTelopLayout(telop);
+    buildTelopLayout();
     return 1;
 }
 
 // Build/rebuild the land-telop layout: allocate the MEM2 scratch region,
 // load the layout + animation for the configured screen variant (mTelopMode),
 // wire up the message panes and font, then reset the anim frame.
-void buildTelopLayout(CMenuLandTelop* self) {
-    self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x3000,
+void CMenuLandTelop::buildTelopLayout() {
+    mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x3000,
                                   "CMenuLandTelop", 0);
     // Scratch-region guard: everything allocated below lives in the embedded
     // region and is released as a block by the destructor at scope exit.
-    Class_8045F858 regionGuard(&self->mMemRegion);
+    Class_8045F858 regionGuard(&mMemRegion);
     const char* head;
     const char* land;
 
-    self->mGetItemActive = CMenuGetItem_IsActive();
-    self->mState = 0;
+    mGetItemActive = CMenuGetItem_IsActive();
+    mState = 0;
 
-    switch (self->mTelopMode) {
+    switch (mTelopMode) {
     case CMenuLandTelop::TELOP_MODE_SYSWIN:
-        buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf60_syswin11.brlyt");
-        bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf60_syswin11_land_mes.brlan");
 
         // Retail re-derives the root pane inline for every lookup.
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("nul_land00", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("nul_land01", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("nul_land02", true)
             ->SetVisible(false);
 
         switch (
             BdatGetU8ByTableKey("landmarklist", "category",
-                          self->mLandmarkId)) {
+                          mLandmarkId)) {
         case 0:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 4);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head00", head, 0);
-            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land00", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head00", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land00", land, 0);
             break;
         case 1:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("nul_land01", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 7);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head01", head, 0);
-            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land01", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head01", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land01", land, 0);
             break;
         case 2:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("nul_land02", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 8);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_head02", head, 0);
-            land = BdatTouchStringCell("landmarklist", "name", self->mLandmarkId);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_land02", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head02", head, 0);
+            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land02", land, 0);
             break;
         }
         break;
     case CMenuLandTelop::TELOP_MODE_SIDEINFO:
-        buildLayout(&self->mLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf51_sideinfo.brlyt");
-        bindLayoutAnimTransform(self->mLayout, &self->mAnimTransform, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager_getArcResourceAccessor(),
                       "mf70_cf51_sideinfo_in.brlan");
 
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("pic_landmark", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("pic_secret", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("pic_area", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("txt_landmark", true)
             ->SetVisible(false);
-        self->mLayout->GetRootPane()
+        mLayout->GetRootPane()
             ->FindPaneByName("txt_area", true)
             ->SetVisible(false);
 
         switch (
             BdatGetU8ByTableKey("landmarklist", "category",
-                          self->mLandmarkId)) {
+                          mLandmarkId)) {
         case 0:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("pic_landmark", true)
                 ->SetVisible(true);
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("txt_landmark", true)
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
-                self->mLayout, "txt_landmark",
+                mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->mLandmarkId),
+                              mLandmarkId),
                 0);
             break;
         case 1:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("pic_secret", true)
                 ->SetVisible(true);
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("txt_landmark", true)
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
-                self->mLayout, "txt_landmark",
+                mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->mLandmarkId),
+                              mLandmarkId),
                 0);
             break;
         case 2:
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("pic_area", true)
                 ->SetVisible(true);
-            self->mLayout->GetRootPane()
+            mLayout->GetRootPane()
                 ->FindPaneByName("txt_area", true)
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
-                self->mLayout, "txt_area",
+                mLayout, "txt_area",
                 BdatTouchStringCell("landmarklist", "name",
-                              self->mLandmarkId),
+                              mLandmarkId),
                 0);
             break;
         }
@@ -484,15 +485,15 @@ void buildTelopLayout(CMenuLandTelop* self) {
     // Font handle dispatches through the owning IDeviceFontInfo::getFont
     // slot (+0x24); the import returns void* and is cast at the call site
     // (CEquipChange.cpp idiom).
-    ApplyFontToTxtPanes(self->mLayout->GetRootPane(),
+    ApplyFontToTxtPanes(mLayout->GetRootPane(),
                    (const nw4r::ut::Font*)((u32)static_cast<IDeviceFontInfo*>(
                        CDeviceFont::getFontInfo(
-                           1, self->mLayout))->getFont()));
+                           1, mLayout))->getFont()));
 
-    self->mAnimTransform->SetFrame(0.0f);
-    self->mLayout->Animate();
+    mAnimTransform->SetFrame(0.0f);
+    mLayout->Animate();
 
     // Flush the scratch region (regionGuard's destructor frees it).
-    self->mMemRegion.validateHeap();
+    mMemRegion.validateHeap();
 }
 

@@ -190,6 +190,8 @@ public:
     static void clrAnimGate();
     ml::CVec3* getPos3D8(); // &vec3D8() (out of line in CfCam.cpp)
     int getBit19_0C();
+    int checkAnimDist(int param) const;
+    u32 getAnimTick() const;
     static int getAnimGate();
     static void setAnimGate();
     virtual float getAttachedAnimTime();

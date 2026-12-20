@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfGimmickJump.hpp"
+#include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene, gmGameFlags
@@ -11,11 +12,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_PostGimmickName(u16 resourceId);
-unsigned int CfGimmick_IsMessageSystemBusy(void);
-int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
-                                const f32* rotation, CfGimmickObject* obj);
 void* CfSoundMan_TouchSlotById(u16 handle);
 void CfSoundMan_WriteSlotParam(u16 handle, const ml::CVec3* pos);
 void setAnimHeight(CActParamAnim* anim, f32 height);
@@ -237,7 +233,7 @@ void CfGimmickJump::tryFire() {
                 return;
             }
             field_74 &= ~0x800;
-        } else if (CfGimmick_CheckPartyIdLoaded(this, field_7C.field_00) != 0) {
+        } else if (checkPartyIdLoaded(field_7C.field_00) != 0) {
             CfGimmick_PostGimmickName(field_6A);
             field_74 |= 0x800;
             return;

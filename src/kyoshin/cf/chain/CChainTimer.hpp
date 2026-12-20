@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainTemp.hpp"
 #include "kyoshin/cf/chain/CChainBattleObj.hpp"
@@ -62,6 +63,10 @@ namespace cf {
 // TU-private imports for kyoshin/cf/chain/CChainTimer.cpp (moved out of the public
 // CChainTimer.hpp, which keeps the classes).
 
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
@@ -78,16 +83,11 @@ namespace cf { class CChainMusic; }
 
 extern "C" int isArtsUsable(u32 id, u32 flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
 }
 void CMenuArtsSelect_ResetSlotAnims();
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 int lookupWorkAtAddr(void* addr);
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-extern void* findObjectById(int id);
 
 // Data imports (plain globals - MWCC does not mangle global data names).
 extern f32 lbl_eu_80656C40[3];

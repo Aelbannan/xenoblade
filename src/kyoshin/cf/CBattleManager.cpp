@@ -1208,7 +1208,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     }
 
     // The target must carry one of the two active bits.
-    cf::CfObject* targetObj = (cf::CfObject*)findObjectById(targetId);
+    cf::CfObject* targetObj = findObjectById(targetId);
     if (targetObj == nullptr) return;
     if (!(targetObj->unk64 & 0x04) && !(targetObj->unk64 & 0x02)) return;
     cf::CfObjectActor* res = MapFx_ResolveOwner(targetObj);
@@ -3785,12 +3785,12 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move)
 
             // ---- 0x4A44: element-type sound selection ----
             {
-                if (getLiveParamPtr(&attacker->mTarget[0]->mData) != nullptr) {
-                    u32 kind = getLiveParamPtr(&attacker->mTarget[0]->mData)->unk0C & 0x7F;
+                if (attacker->mTarget[0]->mData.getLiveParamPtr() != nullptr) {
+                    u32 kind = attacker->mTarget[0]->mData.getLiveParamPtr()->unk0C & 0x7F;
                     cf::CfObjectActor* who = target;
                     if (!kind) who = attacker;
                     CActParamData* data = &attacker->mTarget[0]->mData;
-                    attachEffectById(who, attacker, getLiveParamPtr(data)->unk0A, getLiveParamPtr(data)->unk08);
+                    attachEffectById(who, attacker, data->getLiveParamPtr()->unk0A, data->getLiveParamPtr()->unk08);
                 } else {
                     if (sub->unk78 & 0x100) {
                         attachEffectById(target, attacker, sElementEffectTable[sub->unk40][1], 0);

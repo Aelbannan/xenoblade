@@ -1,5 +1,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -23,7 +25,6 @@
 extern "C" void* findObjB28ById(s32 a);
 // Unprototyped-style import shared by two callers in this TU.
 extern "C" void CamMan_ProjectToScreen(void* out, void* pose, const void* in);
-extern "C" void* CPartsChange_GetEnemySlotAt(void* a, u32 idx);
 extern "C" void* lookupCA0By45C0(void);
 int sprintf(char*, const char*, ...);
 // Retail linker name is the already-mangled C++ symbol.
@@ -335,7 +336,6 @@ class CfObjectMove;    // forward (getCfObjectPc param type, getPlayer return)
 // findObjectById(BOOL)/getCfObjectPc(CfObjectMove*) declared (not extern "C")
 // - MWCC's own C++ mangling matches the retail linker names
 // (findObjectById__Fi / getCfObjectPc__FPQ22cf12CfObjectMove).
-extern void* findObjectById(int);
 extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 // Last-selected actor id source (was declared in kyoshin/CTaskGame.hpp, which
 // is not includable here due to an include-closure conflict).
@@ -2165,7 +2165,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(u8* panelData) {
                 // at the call site (clrlwi).
                 for (u32 i = 0; i < 0x10; i++) {
                     cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(
-                        CPartsChange_GetEnemySlotAt(list, static_cast<u8>(i)));
+                        static_cast<cf::CPartsChangeWorkSlot*>(list)->GetEnemySlotAt(static_cast<u8>(i)));
                     if (e != NULL && e != sub && e->field_0x74 == panel->actorId) {
                         // Retail clears bit 0 then sets it (rlwinm + ori).
                         reinterpret_cast<ObjBBFlag*>(panel->unk40)->flagBB =

@@ -19,7 +19,6 @@
 
 // C-linkage imports for the move-state helpers (retail names).
 extern "C" {
-int  CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* a, void* b);
 int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
@@ -919,7 +918,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     cf::CfPartyInfo info;                        // stack +0xe8 planner block
     info.InitRecord(&tmp, mFloat100, 1, rnd, 2.0f, 4.0f);
     ml::CVec3 out;                               // stack +0xc0 candidate spot
-    int planned = CPartsChange_ProcessPartyInfo(&info, &out);
+    int planned = info.ComputeSpawnPose(&out);
     if (planned == 0) {
         // Planner failed: fall back to the global coli-probe result.
         ml::CVec3 nearPt = mPos
@@ -1263,7 +1262,7 @@ int cf::CtrlMovePC::enterApproach() {
         ml::CVec3 pos = mPos;
         cf::CfPartyInfo info;
         info.InitRecord(&pos, mFloat100, 6, mShort120, 2.0f, 0.0f);
-        if (CPartsChange_ProcessPartyInfo(&info, &mVec54) == 0) {
+        if (info.ComputeSpawnPose(&mVec54) == 0) {
             // Planner failed: head straight for our own position.
             mFlags4C |= 1u;
             mVec54 = mPos;
@@ -2012,7 +2011,7 @@ int cf::CtrlMovePC::updateReposition() {
             p1.InitRecord(&v0, mFloat100, 6, mShort120, 2.0f, 0.0f);
             mArr124[9] = 0;
             p1.field_2E = 1;
-            if (CPartsChange_ProcessPartyInfo(&p1, &goal) == 0) {
+            if (p1.ComputeSpawnPose(&goal) == 0) {
                 return 0;
             }
             if (p1.field_2C != 0) {
@@ -2031,7 +2030,7 @@ int cf::CtrlMovePC::updateReposition() {
             } else {
                 p2.field_2E = 1;
             }
-            if (CPartsChange_ProcessPartyInfo(&p2, &goal) == 0) {
+            if (p2.ComputeSpawnPose(&goal) == 0) {
                 // No candidate: probe straight down/up for walkable floor.
                 ml::CVec3 vHi = mPos;
                 vHi.y += -2.0f;

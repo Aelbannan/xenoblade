@@ -1,7 +1,11 @@
 #pragma once
 
 namespace cf { class CfObjectMove; }
+#include "kyoshin/cf/CfAward.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -368,18 +372,15 @@ public:
     s16 field_20C8;                            // 0x20C8
 };
 
-// C++-mangled import (retail symbol findObjectById__Fi; declared here so MWCC
-// emits the mangled reloc name).
-extern void* findObjectById(int id);
 
 // isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
+int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 extern "C" {
 extern "C" void updatePosition(void* self);
-bool QstCnt_HasInstance_6B94(void);
 
 int isQuestLogMenuActive(void);
 int CMenuTutorialList_IsActive(void);
@@ -389,26 +390,15 @@ void MenuUpdate_SignalGlobalField64(void);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
-// Shop-exchange flag (CMenuItemExchange.cpp): bare retail symbol, so C linkage.
-// Defined in CMenuItemExchange.cpp (C++ linkage).
-// Enum-list helpers: get__16CfEnumListHolderFv is the extern "C" void* form
-// from CVision.hpp / CtrlPc.hpp (already in scope); the rest are TU-local.
-cf::CfObjectMove* func_800BBC0C(void* objParam);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
-void CItem_openAreaEventBox(u32 a, u32 b);
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
 
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);
 u32 Bdat_GetMaxRow_B1EC(void* bdat);
-void awardCount91(void);
-void awardCount8F(void);
 int rand(void);
-
-// Battle-manager effect/party helpers.
-void CCharVoiceMan_EnqueueBattleBeginVoice(void* obj);
 
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
@@ -416,8 +406,6 @@ int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 int TalkWin_IsActive_CD24(void);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);
-void awardQuestFlags(void);
-void CtrlObjectParam_SetWorkTailValue(u32 id);
 
 // Enum-list constructors (decompiler placeholder addresses; same pattern as
 // __dt__16CfEnumListHolderFv).

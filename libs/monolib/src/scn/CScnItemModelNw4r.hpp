@@ -409,16 +409,12 @@ namespace ml { struct CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
 extern "C" void setMdlLookAngles(CMdlLook* look, f32 a, f32 b);
-extern "C" int applyAmbientArray(CMdlMaterial* material);
-extern "C" int applyAmbientAll(CMdlMaterial* material, const f32* rgb);
 
 // scnImN4CheckMat / scnImN4LinkGrpA cross-TU imports (defined in CMdlMaterial.cpp
 // / CScnItemModel.cpp). extern "C" keeps the retail func_* names verbatim
 // (MWCC mangles class-typed params). scnImN4SyncMatCol passes a zero-color vec
 // and a mode flag as the trailing args; scnImN4CheckMat forwards its own
 // (vec, flags) pair unchanged (retail emits no argument setup at that call).
-extern "C" int applyAmbientByLight(CMdlMaterial* material, const f32* rgb,
-                                   s32 lightSet);
 // Model-link registration (defined in CScnItemModel.cpp; rejects an
 // already-linked node). extern "C" keeps the retail func_* name verbatim.
 // Chain-wide 1-arg query (defined in CScnItemModel.cpp; vtable-0x34 on the
@@ -432,8 +428,6 @@ extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
 // model release (defined in CScn.cpp), chain-wide 2-arg notify (defined in
 // CScnItemModel.cpp), material sub-object notify (defined in CMdlMaterial.cpp).
-extern "C" void notifyGroupChain(CMdlMaterial* sub, u32 param,
-                              CScnItemModelNw4r* obj);
 
 // Act-data base getter (walks the chain-last node, returns node+0x1F8;
 // defined in CScnItemModel.cpp with the canonical void*(void*) ABI).
@@ -589,8 +583,6 @@ u32 getScnRootPtr(CScn* self);
 // CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
 // CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
 extern "C" void MdlDyn_BuildLists(CMdlDynamics* dynamics, CScnItemModelNw4r* model);
-extern "C" void setupFromModel(CMdlMaterial* material, CScnItemModelNw4r* model);
-extern "C" void scanNodeUserData(CMdlMaterial* material, nw4r::g3d::ResNode* node, nw4r::math::MTX34* mtx);
 extern "C" void buildMdlLookMatrices(CMdlLook* look, CScnItemModelNw4r* model);
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate

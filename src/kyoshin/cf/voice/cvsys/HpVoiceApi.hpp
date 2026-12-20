@@ -16,3 +16,4 @@ int HpVoice_CheckHpBase(cf::CfObjectActor* handle);
 int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int HpVoice_CheckIdleGate(cf::CfObjectActor* handle);
 int HpVoice_SeqBelow94();
+cf::CfObjectActor* HpVoice_FindBySubState(int match);

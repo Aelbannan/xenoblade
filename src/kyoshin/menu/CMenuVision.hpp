@@ -59,3 +59,4 @@ public:
     UnkClass_8045F564 mLayoutMem;                 // 0x64
     CMenuVisionEntry mEntries[6];                 // 0x74, stride 0x30
 };
+CMenuVision* createVisionMenu(CProcess* parent, CScn* scn);

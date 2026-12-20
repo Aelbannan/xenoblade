@@ -14,6 +14,8 @@
  */
 
 #include "kyoshin/cf/CfGimmick.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -98,6 +100,18 @@ public:
     int GimObjTickCountdownSteps();
     int GimObjTickSpawnSteps();
     int GimObjRefreshStepState();
+    // Step-machine / LOD helpers (bodies in CfGimmickObject.cpp).
+    int GimObjScanIdTable(u16* table);
+    void GimObjUpdateStep();
+    int GimObjUpdateStepCountdowns();
+    void GimObjCleanupStepMachine();
+    void GimObjRefreshLodTasks(int mode);
+    void GimObjDispatchStateRefresh(u8 arg);
+    void GimObjActivateStepRange(int a, int b);
+    void GimObjApplyLodFrame(u8 lod, const CfGimmickLodFrame* frame);
+    int GimObjTickStepCountdown();
+    int GimObjProbePartySlots();
+    void GimObjRefreshLodTimer(u8 lod, int mode);
     bool pollNamePost(u16 id);
 
     // field_74 state-flag accessors (each use re-reads the flag word).
@@ -182,21 +196,6 @@ void ScnData_FwdB7D9C(void* snd, u8 id);
 void ScnData_FwdB7DD4(void* snd, u8 id);
 #include "kyoshin/cf/CfMapObjList.hpp"
 void ColiSetMoveEnableFlag(void* self, int mode);
-// Same-TU call targets (scaffold stubs; signatures match the stubs in the .cpp).
-int GimObjScanIdTable(cf::CfGimmickObject* self, u16* table);
-void GimObjUpdateStep(cf::CfGimmickObject* self);
-int GimObjUpdateStepCountdowns(cf::CfGimmickObject* self);
-void GimObjCleanupStepMachine(cf::CfGimmickObject* self);
-void GimObjRefreshLodTasks(cf::CfGimmickObject* gimObj, int mode);
-void GimObjDispatchStateRefresh(cf::CfGimmickObject* self, u8 arg);
-void GimObjActivateStepRange(cf::CfGimmickObject* gimObj, int a, int b);
-// Sound-stop helper (CfSoundMan_ApplySlotStop) is declared in CfGimmick.hpp.
-void GimObjApplyLodFrame(cf::CfGimmickObject* self, u8 lod,
-                   const CfGimmickLodFrame* frame);
-// Same-TU matched functions (raw retail names).
-int GimObjTickStepCountdown(cf::CfGimmickObject* gimObj);
-int GimObjProbePartySlots(cf::CfGimmickObject* gimObj);
-void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode);
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -205,21 +204,13 @@ void GimObjRefreshLodTimer(cf::CfGimmickObject* gimObj, u8 lod, int mode);
 
 
 
-extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
-extern "C" int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-extern "C" void CfGimmick_PostGimmickName(u16 id);
-int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
-                  const f32* ang, CfGimmickObject* partyId);
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 
 // cf::CfGameManager::getQueuedFileEventCount() / getResourceFromTable() are
 // declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
-void CPartsChange_FireIdEffect(int id);
 // Step-table / sound helpers (GimObjUpdateStep / GimObjCleanupStepMachine).
-void CItem_createBoxContents(u16 id);
 // Single shared flat-name form (extern "C" keeps MWCC from re-mangling;
 // see CfObjectImplMove.hpp).
-int CPartsChange_SpawnById(int id);
 
 
 // cf::CfGameManager::getPlayer(int) / clearPlayerEffect() are declared in

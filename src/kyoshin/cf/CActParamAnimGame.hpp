@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 // Include CActParamData.hpp BEFORE the rename macros so its typed
 // declarations keep the real names; only CActParamAnim.hpp's legacy
 // void*-first declarations get renamed (this TU never calls any of them).
@@ -173,9 +174,6 @@ struct CActParamAnimGameOwner {
 
 // sEneColiProbe is declared once in monolib/coli/code_804B2FF0.hpp.
 
-// C++-mangled retail helper (actor id -> action source), used by
-// func_80060110. Global-scope C++ declaration mangles to findObjectById__Fi.
-void* findObjectById(int id);
 
 // C-linkage imports (retail names, defined in kyoshin/action/CActParamAnim.cpp).
 // memberized: extern "C" int isSpeedInRange(CActParamAnim* self);

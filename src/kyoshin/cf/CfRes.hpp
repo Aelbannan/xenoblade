@@ -13,6 +13,7 @@ CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
 
 #include "kyoshin/cf/CfResBuffer.hpp"
+#include "kyoshin/cf/CfResTag.hpp"
 
 // Ring-record appender; the scratch header word is an intentionally
 // uninitialized local (retail reads the raw frame slot).
@@ -234,7 +235,6 @@ extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 // linkage must stay C so call relocs carry the retail names).
 extern "C" int CfRes_getResFileSize(u8* res);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
-extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 char* getEntryPtr(char* base, int a, int b);
@@ -254,7 +254,7 @@ extern "C" int CfRes_buildPathAndRead(u8* a, u8* b, u32 c, u8* d, int e);
 extern "C" void CfRes_setTblHandle(int a, int b);
 
 // CfRes_rolloverResFields (0x80063C64): per-entry field_04/field_08 leftover rollover.
-extern "C" void CfRes_rolloverResFields();
+void CfRes_rolloverResFields();
 
 // C++ virtual thunk dispatching the +0x2C sub-object's m02 (retail returns
 // the vtable call result in r3).
@@ -276,14 +276,11 @@ int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e);
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
-extern "C" u32 CfRes_extractBits20_7(void* packed);
-extern "C" u32 CfRes_extractBits10_10(void* packed);
 extern "C" int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
 extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
-extern "C" CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
 CfResSlot* CfRes_getTblEntry(u8* self, u32 idx);
 
 // Forward declaration: CfRes_getPcGridEntry returns the 0x3C-stride
@@ -300,8 +297,6 @@ extern "C" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a);
 // Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
 // carry the retail unmangled names; the unit's -inline noauto keeps them
 // out-of-line calls (retail calls them).
-u32 CfRes_extractBits27_5(void* packed);
-u32 CfRes_getAddrLow10(void* packed);
 
 // Same-TU packed-token repacker and vtable dispatch thunks used by
 // CfRes_resolveTokenEntry (defined in CfRes.cpp; C linkage so the call relocs carry
@@ -456,6 +451,7 @@ struct CfResInstance {
     CfResSlot mTable3[3];  // 0x1ED8
     CfResSlot mTable7[7];  // 0x1EFC
 };
-
-
-
+int CfRes_callFunc_67E78();
+int CfRes_tryResolveSlot1E4(int a, int b, int c);
+CfResSlot* CfRes_getResEntry(u8* self, u32 idx);
+u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);

@@ -26,66 +26,66 @@ CLight::CLight(){
 // Copies light state from src into an existing CLight without disturbing its
 // vtable (offset 0) or its LightObj pointer (0x2C): plain fields first, then
 // the LightObj contents through operator=, then the trailing field.
-CLight* LightCtlCopyObj(CLight* dst, const CLight* src) {
-    dst->mPos = src->mPos;
-    dst->mColor = src->mColor;
-    dst->mDir = src->mDir;
-    dst->unk30 = src->unk30;
-    dst->unk34 = src->unk34;
-    dst->mIntensity = src->mIntensity;
-    *dst->mpLightObj = *src->mpLightObj;
-    dst->unk3C = src->unk3C;
-    return dst;
+CLight* CLight::copy(const CLight* src) {
+    mPos = src->mPos;
+    mColor = src->mColor;
+    mDir = src->mDir;
+    unk30 = src->unk30;
+    unk34 = src->unk34;
+    mIntensity = src->mIntensity;
+    *mpLightObj = *src->mpLightObj;
+    unk3C = src->unk3C;
+    return this;
 }
-void LightCtlSetObj(CLight* light, int lightObjPtr) {
-    light->mpLightObj = (nw4r::g3d::LightObj*)lightObjPtr;
+void CLight::setObj(nw4r::g3d::LightObj* obj) {
+    mpLightObj = obj;
 }
-void LightCtlSetAttnMode(CLight* light, int mode) {
-    light->unk34 = mode;
-    light->mpLightObj->Clear();
-    switch (light->unk34) {
+void CLight::setAttnMode(int mode) {
+    unk34 = mode;
+    mpLightObj->Clear();
+    switch (unk34) {
     case 1:
-        light->mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
-        light->mpLightObj->InitLightAttnK(1.0f, 0.0f, 0.0f);
+        mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
+        mpLightObj->InitLightAttnK(1.0f, 0.0f, 0.0f);
         break;
     case 3:
-        light->mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
+        mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
         break;
     case 0:
-        light->mpLightObj->Disable();
-        light->unk30 &= ~0x10000;
+        mpLightObj->Disable();
+        unk30 &= ~0x10000;
         break;
     default:
         break;
     }
 }
 // Set the light position, then forward it to the LightObj (tail call).
-void LightCtlSetPos(CLight* light, const ml::CVec3* pos) {
-    light->mPos = *pos;
-    light->mpLightObj->InitLightPos(light->mPos.x, light->mPos.y, light->mPos.z);
+void CLight::setPos(const ml::CVec3* pos) {
+    mPos = *pos;
+    mpLightObj->InitLightPos(mPos.x, mPos.y, mPos.z);
 }
 // Set the light direction, then forward it to the LightObj per the unk34
 // light type. Case 1 scales the direction to a far position (then
-// InitLightPos, as in LightCtlSetPos).
-void LightCtlSetDir(CLight* light, const ml::CVec3* dir) {
-    light->mDir = *dir;
-    switch (light->unk34) {
+// InitLightPos, as in setPos).
+void CLight::setDir(const ml::CVec3* dir) {
+    mDir = *dir;
+    switch (unk34) {
     case 1: {
         f32 dist = 1000000.0f;
-        nw4r::math::VEC3 tmp = *(const nw4r::math::VEC3*)&light->mDir * dist;
+        nw4r::math::VEC3 tmp = *(const nw4r::math::VEC3*)&mDir * dist;
         ml::CVec3 pos;
         pos.x = tmp.x;
         pos.y = tmp.y;
         pos.z = tmp.z;
-        light->mPos = pos;
-        light->mpLightObj->InitLightPos(light->mPos.x, light->mPos.y, light->mPos.z);
+        mPos = pos;
+        mpLightObj->InitLightPos(mPos.x, mPos.y, mPos.z);
         break;
     }
     case 2:
-        light->mpLightObj->InitSpecularDir(light->mDir.x, light->mDir.y, light->mDir.z);
+        mpLightObj->InitSpecularDir(mDir.x, mDir.y, mDir.z);
         break;
     case 4:
-        light->mpLightObj->InitLightDir(light->mDir.x, light->mDir.y, light->mDir.z);
+        mpLightObj->InitLightDir(mDir.x, mDir.y, mDir.z);
         break;
     }
 }
@@ -94,7 +94,7 @@ void LightCtlSetDir(CLight* light, const ml::CVec3* dir) {
 // vector. Input angles are in degrees (radians via ml::deg2rad); the
 // matrix math looks up nw4r trig from the radian values (index via
 // 40.743664f).
-void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
+void CLight::setDirFromAngle(f32 angleX, f32 angleY) {
     // Euler angles in radians; angle.x gets the angleY contribution (X-axis
     // rotation) computed first so it spills to the frame like retail.
     ml::CVec3 angle(
@@ -126,23 +126,23 @@ void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
     f32 dirY = mat.m[1][0] * base.x + mat.m[1][1] * base.y + mat.m[1][2] * base.z;
     f32 dirZ = mat.m[2][0] * base.x + mat.m[2][1] * base.y + mat.m[2][2] * base.z;
 
-    self->mDir.x = dirX;
-    self->mDir.y = dirY;
-    self->mDir.z = dirZ;
+    mDir.x = dirX;
+    mDir.y = dirY;
+    mDir.z = dirZ;
 
-    switch (self->unk34) {
+    switch (unk34) {
     case 1: {
         // Scale the direction to a position distance and set the light position.
-        ml::CVec3 pos = ml::CVec3(self->mDir.x, self->mDir.y, self->mDir.z) * 1000000.0f;
-        self->mPos = pos;
-        self->mpLightObj->InitLightPos(pos.x, pos.y, pos.z);
+        ml::CVec3 pos = ml::CVec3(mDir.x, mDir.y, mDir.z) * 1000000.0f;
+        mPos = pos;
+        mpLightObj->InitLightPos(pos.x, pos.y, pos.z);
         break;
     }
     case 2:
-        self->mpLightObj->InitSpecularDir(self->mDir.x, self->mDir.y, self->mDir.z);
+        mpLightObj->InitSpecularDir(mDir.x, mDir.y, mDir.z);
         break;
     case 4:
-        self->mpLightObj->InitLightDir(self->mDir.x, self->mDir.y, self->mDir.z);
+        mpLightObj->InitLightDir(mDir.x, mDir.y, mDir.z);
         break;
     }
 }
@@ -159,54 +159,54 @@ static void updateLightColor(CLight* light) {
     light->mpLightObj->InitLightColor(gx);
 }
 
-void LightCtlSetColor(CLight* light, const ml::CCol4* color) {
-    light->mColor = *color;
-    updateLightColor(light);
+void CLight::setColor(const ml::CCol4* color) {
+    mColor = *color;
+    updateLightColor(this);
 }
 
 // Toggles a light-enable flag (bit 16 of unk30) and propagates it
 // to the GX LightObj's enable bit (bit 2 of its internal flag).
-void LightCtlSetEnable(CLight* light, int enable) {
+void CLight::setEnable(int enable) {
     if (enable)
-        light->unk30 |= 0x10000;
+        unk30 |= 0x10000;
     else
-        light->unk30 &= ~0x10000;
+        unk30 &= ~0x10000;
 
-    if (light->unk30 & 0x10000)
-        light->mpLightObj->Enable();
+    if (unk30 & 0x10000)
+        mpLightObj->Enable();
     else
-        light->mpLightObj->Disable();
+        mpLightObj->Disable();
 }
-void LightCtlInitSpot(CLight* light, float cutoff, _GXSpotFn spotFn) {
-    light->mpLightObj->InitLightSpot(cutoff, spotFn);
+void CLight::initSpot(f32 cutoff, GXSpotFn spotFn) {
+    mpLightObj->InitLightSpot(cutoff, spotFn);
 }
 // Stores a new light intensity and re-feeds the LightObj the scaled color.
-void LightCtlScaleColor(CLight* light, f32 intensity) {
-    light->mIntensity = intensity;
-    updateLightColor(light);
+void CLight::scaleColor(f32 intensity) {
+    mIntensity = intensity;
+    updateLightColor(this);
 }
 // retail: lwz r3,0x2c(r3); b InitLightDistAttn__... (args pass through)
-void LightCtlInitDistAttn(CLight* light, f32 refDist, f32 refBright, GXDistAttnFn fn) {
-    light->mpLightObj->InitLightDistAttn(refDist, refBright, fn);
+void CLight::initDistAttn(f32 refDist, f32 refBright, GXDistAttnFn fn) {
+    mpLightObj->InitLightDistAttn(refDist, refBright, fn);
 }
 // Fills a GX light object from the LightObj, transforming the light's
 // direction/position into the given view matrix by light type.
-void LightCtlInitGXLight(CLight* light, GXLightObj* pOut, const Mtx mtx) {
+void CLight::initGXLight(GXLightObj* pOut, const Mtx mtx) {
     ml::CVec3 v;
-    *pOut = *(GXLightObj*)*light->mpLightObj;
+    *pOut = *(GXLightObj*)*mpLightObj;
 
-    switch (light->unk34) {
+    switch (unk34) {
     case 4:
-        nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, light->mDir);
+        nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, mDir);
         v.normalizeSub();
         GXInitLightDir(pOut, v.x, v.y, v.z);
     case 1:
     case 3:
-        PSMTXMultVec(mtx, light->mPos, v);
+        PSMTXMultVec(mtx, mPos, v);
         GXInitLightPos(pOut, v.x, v.y, v.z);
         break;
     case 2:
-        nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, light->mPos);
+        nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, mPos);
         v.normalizeSub();
         GXInitSpecularDir(pOut, v.x, v.y, v.z);
         break;

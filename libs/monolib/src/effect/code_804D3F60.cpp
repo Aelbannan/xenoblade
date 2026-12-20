@@ -823,8 +823,8 @@ EffectNode* EffectNode::EffFxStepNextNode() {
     return 0;
 }
 
-void EffectNode::EffFxAppendChainNode(s32 index) {
-    s32 v = SchedNode_ClaimActivate(index);
+void EffectNode::EffFxAppendChainNode(const EffSrc3* src) {
+    s32 v = SchedNode_ClaimActivate(src);
     if ((s16)v < 0) return;
     SchedNode_FetchByIndex((s16)v);
     if (this->field_0x06 >= 0) {

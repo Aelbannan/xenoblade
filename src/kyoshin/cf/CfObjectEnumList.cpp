@@ -287,7 +287,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & 4) {
         u32 id = Selector_GetInstance()->mPrimary.mResult;
         if (id != 0) {
-            cf::CfObject* object = static_cast<cf::CfObject*>(findObjectById(id));
+            cf::CfObject* object = findObjectById(id);
             ENUM_ADD_OBJECT_ALT(info1, object);
         }
         flags &= ~4u;
@@ -754,7 +754,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 // the remaining fields are copied as-is from the local's stack slot, matching
 // the retail garbage-field copy.
 void cf::CfObjEnumList::appendObjectById(int objectId) {
-    cf::CfObject* obj = static_cast<cf::CfObject*>(findObjectById(objectId));
+    cf::CfObject* obj = findObjectById(objectId);
     if (obj == 0) {
         return;
     }
@@ -1825,7 +1825,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-    cf::CfObject* obj = static_cast<cf::CfObject*>(findObjectById(spotId));
+    cf::CfObject* obj = findObjectById(spotId);
     u32 flags = obj->unk64;
     u32 n = ctx.mCount;
     bool flagBit1 = (flags >> 1) & 1;   // extrwi rD,rS,1,30

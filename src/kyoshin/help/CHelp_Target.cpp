@@ -30,12 +30,12 @@ namespace cf{
         switch(mType){
             case 1:
                 // Simple existence check
-                if(getEffOwner__((cf::CfObject*)findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;
+                if(getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId())) == nullptr) return false;
             break;
             case 2:
             {
                 cf::CActorParam* actor =
-                    getEffOwner__((cf::CfObject*)findObjectById(objPc->CObjectParam_getSelfObjectId()));
+                    getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId()));
                 if(actor == nullptr) return false;
                 if(actor->unk15F0 == 2) break;
                 else return false;

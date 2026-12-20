@@ -225,7 +225,7 @@ struct CTexInfo {
 // Load texture `index` of `mgr` into tex map slot `texMap` with wrap mode
 // `wrapMode`, unless that exact combination is already the cached last load
 // (the cache is indexed by tex map slot).
-extern "C" void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
+void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap,
                    GXTexWrapMode wrapMode) {
     if (!(sTexLoadCache[texMap].mMgr == mgr && index == sTexLoadCache[texMap].mKey &&
           wrapMode == sTexLoadCache[texMap].mWrap)) {
@@ -262,7 +262,7 @@ struct ResTable {
     u32 indexOffset;
 };
 
-extern "C" u8* SchedRes_EntryByIndex(CResEntry* lookup, int index) {
+u8* SchedRes_EntryByIndex(CResEntry* lookup, int index) {
     ResTable* base = lookup->mResTable;
     ResTableIndex* entries = (ResTableIndex*)((u8*)base + base->indexOffset);
     return (u8*)base + entries[index].offset;
@@ -270,7 +270,7 @@ extern "C" u8* SchedRes_EntryByIndex(CResEntry* lookup, int index) {
 
 // Look up mTable[index]; a non-zero entry is handed to CScn::createModel.
 // The -1 argument is dead at the callee (createModel passes 8 in r5).
-extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index) {
+CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index) {
     nw4r::g3d::ResFileData* entry = lookup->mTable[index];
     if (entry != 0) {
         return scene->createModel(entry, -1);
@@ -279,7 +279,7 @@ extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* sc
 }
 
 // Search the entry table for a matching key and return its value.
-extern "C" void* SchedRes_FindValueByKey(CResEntry* lookup, ScheduleEntry* key) {
+void* SchedRes_FindValueByKey(CResEntry* lookup, ScheduleEntry* key) {
     if (key != NULL) {
         int count = lookup->mCount;
         int off;             // byte offset of the current entry
@@ -359,7 +359,7 @@ static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, u32 key) {
 // Find the schedule-resource entry whose key matches `key`; if no live
 // entry matches and the pool still has capacity, claim the first free
 // (key == 0) entry instead. Returns 1 when an entry was claimed/found.
-extern "C" s32 SchedRes_FindOrClaim(u32 key) {
+s32 SchedRes_FindOrClaim(u32 key) {
     CResEntry* p = spSchedResTable;
     s32 n = sSchedResCount;
     if (SchedRes_IsLoaded(p, n, key)) {
@@ -493,7 +493,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) 
 // - key == 0: sweep every live entry whose bit-6 flag matches, running the
 //   dtor + counter drop on each, then return 1.
 // Returns 0 only when the keyed scan found nothing.
-extern "C" s32 SchedRes_ReleaseEntries(u32 key) {
+s32 SchedRes_ReleaseEntries(u32 key) {
     // bool-normalize via the neg/or/srwi idiom (MWCC_CASES: (u32)(-x|x)>>31,
     // neg operand FIRST, (u32) cast -> logical srwi).
     s32 flagBit = gEffectSystem.mResBank;
@@ -541,7 +541,7 @@ extern "C" void __dt__804DF068(CResEntry* entry) {
 // Look up a schedule-resource entry by key; resolve its value through the
 // entry's lookup table (SchedRes_LookupKeyIndexed) and report the entry/value pointers.
 // Returns 1 on a match, 0 otherwise.
-extern "C" s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 key, u32 index) {
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 key, u32 index) {
     s32 i = 0;
     while (i < sSchedResCount) {
         CResEntry* entry = &spSchedResTable[i];
@@ -591,7 +591,7 @@ s32 sSchedNodeCount;
 // tables sized to `count`, each allocated from the MemManager handle when it
 // fits the region's max alloc size (else NULL). Records the count in
 // sSchedElemCount and clears the live counter first.
-extern "C" void SchedRes_AllocElemTables(u32 count) {
+void SchedRes_AllocElemTables(u32 count) {
     sSchedElemArray = 0;
     u32 s1 = count * 0x14;
     if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.mHandle)) {
@@ -727,7 +727,7 @@ static void SchedElem_AddNode(s32 i, s32 prio, CEffectObj* obj);
 // Register `obj` with the schedule-resource element of `sched`: the first
 // element keyed by `sched` gets a new node (SchedElem_AddNode); if a free
 // element comes first it is bound to `sched` instead (SchedElem_BindFree).
-extern "C" void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta) {
+void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta) {
     CSchedElem14* elem = spSchedElemArray;
     for (s32 i = 0; i < sSchedElemCount; elem++, i++) {
         if (elem->mKey != NULL) {
@@ -820,7 +820,7 @@ static void SchedElem_AddNode(s32 i, s32 prio, CEffectObj* obj) {
 
 // Allocate/initialize the schedule-item pool: round the byte size up to 32,
 // record base/count, then run the item initializer over each 0x58-byte item.
-extern "C" CScheduleItem* SchedItem_AllocPool(u32 size, s32 count) {
+u32 SchedItem_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 aligned = (size + 0x1f) & ~0x1f;
     sScheduleItemPool.base = (CScheduleItem*)aligned;
@@ -834,7 +834,7 @@ extern "C" CScheduleItem* SchedItem_AllocPool(u32 size, s32 count) {
         off += 0x58;
         i++;
     }
-    return (CScheduleItem*)aligned + count;
+    return aligned + count * sizeof(CScheduleItem);
 }
 
 // Entry-blob resolver for allocated schedule items (retail symbol
@@ -900,7 +900,7 @@ CScheduleItem* SchedItem_FetchByHandle(s16 handle) {
 // Allocate/initialize the effect-object pool: round the byte size up to 32,
 // record base/count, then run the effect-manager init over each 0x22C-byte
 // object.
-extern "C" CEffectObj* SchedFx_AllocPool(u32 size, s32 count) {
+u32 SchedFx_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 aligned = (size + 0x1f) & ~0x1f;
     sEffectPool.mBase = (CEffectObj*)aligned;
@@ -914,7 +914,7 @@ extern "C" CEffectObj* SchedFx_AllocPool(u32 size, s32 count) {
         off += 0x22c;
         i++;
     }
-    return (CEffectObj*)aligned + count;
+    return aligned + count * sizeof(CEffectObj);
 }
 
 static void SchedFx_ReleaseIndex(s32 index);
@@ -926,14 +926,15 @@ static void SchedFx_ReleaseIndex(s32 index);
 // object; on constructor failure the object is released again (which also
 // rewinds the handle cursor). Returns the object's pool index, or -1 when the pool is
 // full or the constructor failed.
-extern "C" s32 SchedFx_ClaimConstruct(const u8* base, const u8* data, u8* arg3, s32 arg4,
-                  u8 arg5) {
+s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule* sched,
+                           s32 slot, u8 index) {
     CEffectObj* node = sEffectPool.claim();
     if (node == NULL) {
         return -1;
     }
     if (reinterpret_cast<EffObject*>(node)->Obj_Construct(
-            base, reinterpret_cast<const EffInitBlob*>(data), arg3, arg4, arg5) == 0) {
+            (const u8*)entries, reinterpret_cast<const EffInitBlob*>(entry), sched, slot,
+            index) == 0) {
         // Constructor failed: release the object again.
         SchedFx_ReleaseIndex(node->mPoolSlot);
         return -1;
@@ -1014,18 +1015,18 @@ u8* SchedNode_AllocPool(u32 size, s32 count) {
 
 // Effect-node activator (monolib/src/effect/code_804CC2B8.cpp,
 // retail symbol EffFxInitSceneFromSrc).
-extern "C" void EffFxInitSceneFromSrc(CEffectNode* node, CScheduleItem* item);
+extern "C" void EffFxInitSceneFromSrc(CEffectNode* node, const EffSrc3* src);
 
 // Allocate a free effect node from the pool ring: starting past the most
 // recently released handle, claim the first slot whose mark is negative
 // (free), re-initialize it, stamp it with its index and advance the handle
 // cursor. Returns its mark, or -1 when the pool is full / fully scanned.
-extern "C" s32 SchedNode_ClaimActivate(CScheduleItem* item) {
+s32 SchedNode_ClaimActivate(const EffSrc3* src) {
     CEffectNode* node = sEffectNodePool.claim();
     if (node == NULL) {
         return -1;
     }
-    EffFxInitSceneFromSrc(node, item);
+    EffFxInitSceneFromSrc(node, src);
     return node->mMark;
 }
 

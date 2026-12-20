@@ -263,7 +263,7 @@ L320C:
     goto L3294;
 L3234:
     {
-        cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C(actor);
+        cf::CfWalkTalkSrc* src = (cf::CfWalkTalkSrc*)func_800BBC0C((cf::CfObject*)actor);
         if (src != 0 && src->t164() == 0) {
             rebindHandler(0);
             dispatchItemLoad(mActor, 0x800000);

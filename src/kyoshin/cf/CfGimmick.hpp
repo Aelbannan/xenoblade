@@ -70,6 +70,8 @@ public:
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
     int CfGimmick_CheckerKind0Always();
+    // True when `obj` is the gimmick object the loaded party is interacting with.
+    int checkPartyIdLoaded(const CfGimmickObject* obj);
     void StopManagedSound();
     // Bdat area loaders: read this gimmick's row (field_64) from the file
     // data in *holder. The second argument is the Bdat_GetTable_AA34()
@@ -150,10 +152,10 @@ void removeManagedObject(UnkClass_805764CC* self, void* target);
 #include "kyoshin/ObjListAccess.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
-extern "C" u32 gGimmickPartyId;
+// Gimmick object the party is currently interacting with (callers pass their
+// CfGimmickReg::field_00 registration pointer to the trigger checks).
+extern "C" const CfGimmickObject* gGimmickPartyId;
 // Story-flag probes: test flag `flag` in the 0x2CC8 / 0x1D44 flag banks.
-extern "C" int CfGimmick_CheckStateFlag2CC8(u16 flag);
-extern "C" int CfGimmick_CheckStateFlag1D44(u16 flag);
 extern "C" u32 gGimmickPartyFlags;
 // Cached value written by CfGimmick_SetGlobalB8Value (retail: single stw + blr).
 extern "C" u32 gGimmickSelectedRow;
@@ -186,8 +188,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
 // Play a positional gimmick sound (falloff 30 / `distance`); returns the
 // sound handle.
-extern "C" u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
-extern "C" u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
 
 // Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
@@ -202,3 +202,21 @@ extern "C" CfGimmickObject* spawnMaskedObject(void* mgr, int a, int b, int c);
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
 // Shared message format buffer (retail .data, absolute-address access).
 extern "C" char gGimmickMessageBuffer[128];
+// CfGimmick-region helpers (bodies in CfGimmick.cpp).
+unsigned int CfGimmick_IsMessageSystemBusy();
+int CfGimmick_PostGimmickName(int index);
+int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const CfGimmickObject* obj);
+int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+int CfGimmick_CheckerCylinderXZ(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const CfGimmickObject* obj);
+void CfGimmick_ApplyPartyMoveSpeedGated(float value);
+int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
+CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
+const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
+int CfGimmick_CheckStateFlag2CC8(u16 flag);
+int CfGimmick_CheckStateFlag1D44(u16 flag);
+u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
+u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);

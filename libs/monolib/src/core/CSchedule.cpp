@@ -323,7 +323,7 @@ extern "C" void schedSetStepIntervals(CSchedule* sched, f32 accumulator, f32 int
 
 // us-804e8198: look up an entry by key.
 extern "C" void* schedFindEntryByKey(CSchedule* sched) {
-    return SchedRes_FindValueByKey(sched->field_0x0c, sched->mEntries);
+    return SchedRes_FindValueByKey((CResEntry*)sched->field_0x0c, sched->mEntries);
 }
 
 // us-804e81a8: register a child in the first free child slot.

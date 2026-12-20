@@ -3,6 +3,8 @@
 namespace cf { class CfObjectMove; }
 
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -245,8 +247,6 @@ using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" CfCamDataTable cfCamEventDataTable;
 #include "kyoshin/cf/CfGameManager.hpp"
-extern "C" void* findObjectById__Fi(int id);
-extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
 extern "C" u32   Bdat_GetMaxRow_B1EC(void* self);
 extern "C" void* Bdat_GetTable_AA34(void);
 u32   Bdat_GetRowBase_B41C(void* bdat);
@@ -255,7 +255,7 @@ extern char  sCfCamEventCamName1[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
 class CScn;
 CScn* CfRes_getScene();
-extern "C" void  CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src);
+void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src);
 // Vector-normalize helper (body provided by this TU).
 
 #include <nw4r/db/db_assert.h>
@@ -270,14 +270,12 @@ extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                                                       CfCamDataTable* sixth,
                                                       CfCamEventObj* seventh);
 // cfCam_recomputeEyeTarget -> cf::CfCamFollow::recomputeEyeTarget
-extern "C" void CamEvtBlendSlotVecs(void* out, void* a,
-                                                       void* b, u16 c, u16 d,
-                                                       void* e);
-extern "C" int CamEvtMapActionToCampaign(int action, int param);
+void CamEvtBlendSlotVecs(ml::CVec3* out, CfCamEventObj* a, CfCamEventObj* b, u16 c, u16 d,
+                         const ml::CVec3* e);
+int CamEvtMapActionToCampaign(int action, int param);
 
 // Pose-solver helper called by CamEvtSolveAimPair.
-extern "C" void cfCam_applyBasis(ml::CVec3* out, const ml::CVec3* in, ml::CVec3* vec, f32 f);
-extern "C" void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a,
+void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a,
                                cf::CfObjectActor* b, ml::CVec3* v1, ml::CVec3* v2,
                                u16 c1, u16 c2, u8 s0, u8 s1);
 u32   CfRes_getAllocHandle(void);

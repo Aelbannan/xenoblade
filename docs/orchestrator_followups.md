@@ -6450,3 +6450,20 @@ compiles byte-exact. Land it together with the unified shake-state type
     ~8 duplicate declarations. Next step: type it `cf::CfObject*` with one declaration.
   - CViewRoot void* 1 -> 2. `pushScissorRects__9CViewRootFPvPv` is a real member now; retail
     callers pass the first rect as `this`.
+
+## 2026-12-20 — helper integration CUM4 (cf1 2-6, menu 3-7, mono 2-4, root 2-4)
+
+- Four worktree helpers' stacked batches were merged as one cumulative 3-way patch and gated once (CUM4 PASS after
+  pluginUi.hpp dropped its stale `CtrlObjectParam_SetWorkTailValue(int)` C decl for the owner header
+  `CtrlObjectParamSymbols.hpp`).
+- `CUIBattleManager::unk58` is the `CScn*` the ctor receives (all users cast it to `CScn*`); typed (UB1 PASS).
+- Reviewed smell-ceiling raises (2026-12-20): `extern_cpp_decl` rises in CPartsChange/CMenuArtsSelect/
+  CMenuBattlePlayerState are a reclassification — their `extern "C" {}` blocks were dissolved (extC 77->10, 168->3,
+  28->5) and the data/label externs that sat inside now count as C++ decls; the right follow-up is moving those
+  externs into owner headers. The small cast rises are call sites of APIs that now return real types instead of
+  `void*` (findObjectById -> cf::CfObject*, SchedRes_* entries, TagProcRenderPage) where callers still hold views.
+- Open from helper notes: IResInfo (17 defs) needs CfRes/CfResPcImpl/CfResReloadImpl decl unification;
+  CollObj*/ObjPoint_SetName/Chain* callers disagree on arity; scnVlCreateAmb/scnVlDirFromVec stay C (kyoshin caller
+  leaves f1 unset, as retail); CScnItemPool header fold blocked by explicit reslist<CScnItem*> specialisations;
+  Coli node types (CColiQueryNode/CColiNode804B09C8/CColiObject) need unifying before Coli* memberize;
+  CMenuBattlePlayerState's four float labels stay until its literal pool order (1.0f, 0.0f, 110, 86, -178) is met.

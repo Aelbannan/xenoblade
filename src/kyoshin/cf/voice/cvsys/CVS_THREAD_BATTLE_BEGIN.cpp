@@ -210,18 +210,18 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // us-802b2db4 (BtlBeg_PlayLine_0344)
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
-extern "C" int BtlBeg_PlayLine_0344(cf::CfObjectActor* handle) {
-    if (!(handle->unk64 & 0x04)) return 0;
+cf::CVS_THREAD* BtlBeg_PlayLine_0344(cf::CfObjectActor* handle) {
+    if (!(handle->unk64 & 0x04)) return NULL;
     cf::CfObjectActor* h = handle;
     cf::CfObjectMove* vp = h;
     RequestVoicePlayback(vp, BmVoice_FindPoolA(handle), 0x1e);
-    return 0;
+    return NULL;
 }
 
 // us-802b2e14 (BtlBeg_IsVoiceBit_03A4)
 // Bit test on the shared voice-ID helper: report whether its second-lowest
 // bit is set.
-extern "C" int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle) {
+int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle) {
     int x = BmVoice_FindPoolA(handle);
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }

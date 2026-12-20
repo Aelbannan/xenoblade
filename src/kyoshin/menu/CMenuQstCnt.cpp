@@ -25,26 +25,8 @@
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-struct QstMenuData {
-    u8 mPad88[0x88];                            // 0x00
-    nw4r::lyt::AnimTransform* mAnim88;          // 0x88
-    u32 mState8C;                               // 0x8C
-    f32 mValue90;                               // 0x90
-};
-
 extern void playUISound(u32);
 
-// C-linkage (retail symbols are unmangled) declarations for the free
-// functions defined in this TU. Definitions keep the same linkage.
-extern "C" {
-CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, unsigned char c, unsigned char d, unsigned char e);
-int QstCnt_HasInstance_6B94();
-void invalidateQstFlag();
-void QstCnt_SignalReady_6BBC(QstMenuData* menu);
-void QstCnt_AdvanceToOpen_6C18(QstMenuData* menu);
-void QstCnt_TickToOpened_6C5C(QstMenuData* menu);
-// (memberized: QstCnt_RefreshDisplay -> CMenuQstCnt::RefreshDisplay; QstCnt_FinishAnim -> CMenuQstCnt::FinishAnim; declarations moved into class CMenuQstCnt)
-}
 
 // --- OOL base/subobject + helper/data imports are declared in CMenuQstCnt.hpp ---
 
@@ -186,9 +168,9 @@ void CMenuQstCnt::Move() {
     if (SysWinGetSingleton()) return;
     // Retail compares the state with signed cmpi.
     switch ((s32)mState8C) {
-    case 0: QstCnt_SignalReady_6BBC((QstMenuData*)this); break;
-    case 1: QstCnt_AdvanceToOpen_6C18((QstMenuData*)this); break;
-    case 2: QstCnt_TickToOpened_6C5C((QstMenuData*)this); break;
+    case 0: SignalReady(); break;
+    case 1: AdvanceToOpen(); break;
+    case 2: TickToOpened(); break;
     case 3: FinishAnim(); break;
     }
     // Tail virtual call: Layout::Animate (vtable slot 0x38), option 0.
@@ -230,7 +212,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 // Quest-log menu factory/update. When the singleton already exists and is
 // active, only sync the new selection into it (returning 0); otherwise
 // allocate + construct + register a fresh menu (returning the object).
-CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, unsigned char c, unsigned char d, unsigned char e) {
+CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
     CMenuQstCnt* g = CMenuQstCnt::sInstance;
     if (g != 0 && g->mField64 == 0) {
         int changed = 0;
@@ -278,7 +260,7 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, uns
 }
 
 // (sInstance != 0) - retail lwz sda21; subic; subfe
-extern "C" int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
+int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
 
 void invalidateQstFlag() {
     if (CMenuQstCnt::sInstance != 0) {
@@ -288,27 +270,27 @@ void invalidateQstFlag() {
 
 // Quest-log gating: when the CF-game resource gate reports the scene is open
 // (not mid-load) and the input state allows it, play the sound and set state 1.
-void QstCnt_SignalReady_6BBC(QstMenuData* menu) {
+void CMenuQstCnt::SignalReady() {
     if (isLandTelopIdle() == 0 || cf::CfGameManager::isSceneLoading() || getLandTelopE0()) {
         playUISound(0x1f);
-        menu->mState8C = 1;
+        mState8C = 1;
     }
 }
 
 // Advance the open/close animation at 0x88 by one frame; when it finishes the
 // animation (advanceAnimTransform returns 1), move to state 2.
-void QstCnt_AdvanceToOpen_6C18(QstMenuData* menu) {
-    if (advanceAnimTransform(menu->mAnim88, 1.0f) != 0) {
-        menu->mState8C = 2;
+void CMenuQstCnt::AdvanceToOpen() {
+    if (advanceAnimTransform(mAnim88, 1.0f) != 0) {
+        mState8C = 2;
     }
 }
 
 // Per-frame timer: 0x90 counts frames (1 per call); once it reaches 90 frames
 // it clamps to state 3. Uses >= (cror eq,gt,eq; bnelr returns while below).
-void QstCnt_TickToOpened_6C5C(QstMenuData* menu) {
-    menu->mValue90 += 1.0f;
-    if (menu->mValue90 >= 90.0f) {
-        menu->mState8C = 3;
+void CMenuQstCnt::TickToOpened() {
+    mValue90 += 1.0f;
+    if (mValue90 >= 90.0f) {
+        mState8C = 3;
     }
 }
 

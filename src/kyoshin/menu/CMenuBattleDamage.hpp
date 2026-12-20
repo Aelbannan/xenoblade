@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
@@ -247,8 +248,6 @@ void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
 
 }
 
-// C++-linkage imports (retail symbols are the Itanium-mangled forms).
-void* findObjectById(int id);  // findObjectById__Fi
 
 // Shared data symbols (global-scope plain externs keep the unmangled names).
 extern char lbl_eu_804FD524[];

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -91,8 +92,6 @@ class CScn;
 CScn* CfRes_getScene();
 void* CCharVoiceMan_DispatchById(int size, int align);
 
-// C++-mangled retail helper (actor id -> action source).
-void* findObjectById(int id);
 
 // State-dispatch ptmf tables (retail .data). Indexed by the window state byte
 // (field_0x9C / field_0xE8); each entry is a 12-byte ptmf.

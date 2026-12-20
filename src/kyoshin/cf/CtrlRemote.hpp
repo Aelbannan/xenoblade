@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp" // getObjectAt owner declaration
@@ -81,8 +82,6 @@ extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 // ---------------------------------------------------------------------------
 
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-void* findObjectById(int id);
 
 // Voice/battle-list sweep helpers (retail unmangled C-ABI names).
 class Fd44State;

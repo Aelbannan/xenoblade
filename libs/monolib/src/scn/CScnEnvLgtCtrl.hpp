@@ -6,6 +6,7 @@
 #include "monolib/math/CCol3.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/scn/CLight.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"  // CScnLightMan (scnLgtRefreshLightMan light-manager slot)
 #include "libs/monolib/src/scn/CScnBlend.hpp"  // real CScnBlend ctor
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (CScn::mLgtCtrl)
@@ -261,7 +262,7 @@ struct CScnEnvLgtCtrlLgtEntry40 {
         u8 field_0x00[0x18];  // +0x00 .. +0x18
         struct {
             u8 _00[0x0C];
-            f32 field_0x0C[3];  // +0x0C direction triple passed to LightCtlSetDir
+            f32 field_0x0C[3];  // +0x0C direction triple passed to CLight::setDir
         };
     };
     ml::CCol3 mColor;  // +0x18
@@ -1218,9 +1219,6 @@ struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
 // live in CScnVirtualLight.hpp, which cannot be included here (its
 // LightCtlSetAttnMode signature differs from this header's); these identical
 // redeclarations keep the call relocs flat.
-void selectLightSlot(CLightEnv* self, u32 idx);
-void resetLightSlotIndex(CLightEnv* self);
-extern "C" void blendSlotAmbient(CLightEnv* self, const ml::CVec3* v);
 extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 

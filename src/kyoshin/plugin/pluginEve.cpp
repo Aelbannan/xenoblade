@@ -12,7 +12,7 @@
 extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
-extern "C" void awardQuestFlags();
+#include "kyoshin/cf/CfAward.hpp"
 
 
 

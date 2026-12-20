@@ -5,6 +5,7 @@
 // the class do not inherit these C-linkage call forms).
 
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
@@ -37,7 +38,6 @@ extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);
 // unmangled name). Declared here because CModelDispEquip.hpp (the other
 // declaring header) is not included by this TU and CfBdat.hpp does not
 // declare it.
-extern "C" u32 bdatBitFromCol(u32 param1, const char* column, u32 param3);
 
 // Retail unmangled import used by the CfObjectMove wrappers: voice-request
 // helper (defined in kyoshin/cf/voice/CCharVoice.cpp). The CCharVoice member

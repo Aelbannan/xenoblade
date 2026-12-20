@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CBattleManagerApi.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -19,16 +20,7 @@
 // ---- Cross-TU helper declarations ---------------------------------------
 // getEffOwner / findObjectById are mangled C++ retail symbols; the rest are
 // plain (unmangled) C-ABI functions and are declared with C linkage.
-extern "C" void* CPartsChange_GetActorTable(void);
-extern "C" void* CPartsChange_FindActorByObj(void* list, void* obj);
-extern "C" void* CPartsChange_FindActorById(void* list, u32 id);
 
-
-// Battle-actor mash returned by CPartsChange_FindActorById; only the low flag word is read.
-struct BattleActor {
-    u8  _pad0[0xa0];
-    u16 flagA0;   //0xa0
-};
 
 // Node in the circular gimmick object list returned by getReslistB48.
 struct GlistNode {
@@ -96,7 +88,7 @@ void cf::CChainActorEne::makeEffect() {
 int cf::CChainActorEne::isPrimary() const {
     cf::CfObjectEne* obj = getEffOwner__(unk0);
     if (obj != 0) {
-        if (obj == (cf::CfObjectEne*)CPartsChange_FindActorByObj(CPartsChange_GetActorTable(), (void*)obj)) return 1;
+        if (obj == CPartsChange_GetActorTable()->FindActorByObj(obj)) return 1;
         if (obj->unk8C_3 == 0x96b) return 1;
     }
     return 0;
@@ -145,9 +137,9 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     return 0;
 }
 
-inline BattleActor* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
+inline cf::CPartsChangeWorkSlot* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj->field_0x45c0);
+        return CPartsChange_GetActorTable()->FindActorById(obj->field_0x45c0);
     }
     return 0;
 }
@@ -155,14 +147,14 @@ inline BattleActor* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) 
 int cf::CChainActorEne::hasStock() const {
     cf::CfObject* a0 = unk0;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a0))) {
-        BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) return (act->flagA0 >> 1) & 1;
+        cf::CPartsChangeWorkSlot* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        BattleActor* act = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), o2->field_0x45c0);
-        if (act != 0) return (act->flagA0 >> 1) & 1;
+        cf::CPartsChangeWorkSlot* act = CPartsChange_GetActorTable()->FindActorById(o2->field_0x45c0);
+        if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
     return 0;
 }
@@ -173,14 +165,14 @@ int cf::CChainActorEne::hasStock() const {
 void cf::CChainActorEne::clearStock() const {
     cf::CfObject* a1 = unk0;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a1))) {
-        BattleActor* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) act->flagA0 &= ~2;
+        cf::CPartsChangeWorkSlot* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        if (act != 0) act->mFieldA0 &= ~2;
     }
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        BattleActor* act2 = (BattleActor*)CPartsChange_FindActorById(CPartsChange_GetActorTable(), obj2->field_0x45c0);
-        if (act2 != 0) act2->flagA0 &= ~2;
+        cf::CPartsChangeWorkSlot* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->field_0x45c0);
+        if (act2 != 0) act2->mFieldA0 &= ~2;
     }
 }
 

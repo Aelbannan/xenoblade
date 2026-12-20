@@ -1,4 +1,6 @@
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/cf/CfGimmick.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -18,14 +20,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_PostGimmickName(u16 resourceId);
-unsigned int CfGimmick_IsMessageSystemBusy(void);
-int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
-                                const f32* rotation, CfGimmickObject* obj);
-void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
-int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
-void cfCam_syncFollowD(void);
 }
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlagD0000();
@@ -256,10 +250,10 @@ void CfGimmickWarp::tryFire() {
     } else {
         int busy = 0;
         if ((field_66 & 1) != 0) {
-            busy = (busy | CfGimmick_CheckPartyIdLoaded(this, field_7C.field_00)) != 0;
+            busy = (busy | checkPartyIdLoaded(field_7C.field_00)) != 0;
         }
         if ((mRectypeB & 1) != 0) {
-            busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mProximityB.field_00)) != 0;
+            busy = (busy | checkPartyIdLoaded(mProximityB.field_00)) != 0;
         }
         if (busy != 0) {
             CfGimmick_PostGimmickName(field_6A);
@@ -439,7 +433,7 @@ void CfGimmickWarp::doWarp() {
                     CfPartyInfo record;
                     // Retail hands InitRecord a fresh copy of pos (copy-ctor temporary).
                     record.InitRecord(&ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
-                    if (CPartsChange_ProcessPartyInfo(&record, &dest) != 0) {
+                    if (record.ComputeSpawnPose(&dest) != 0) {
                         actor->CfObject_syncMoveTarget(&dest);
                         actor->CfObject_setMoveYaw(yaw);
                         cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->CfObject_getCurrentTarget();

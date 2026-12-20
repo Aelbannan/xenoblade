@@ -2,6 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
@@ -154,9 +155,6 @@ union CtrlNpcCvtDbl {
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* Bdat_GetTable_AA34();
-// C++-linkage decl: MWCC mangles the call to findObjectById__Fi (actor id ->
-// action source object; the result has a position getter at vtable +0xac).
-void* findObjectById(int id);
 
 // Addressable raw-column holder for CtrlNpc::updateTalk: full-word store of the
 // getBdatStringColumnValue result, punned u8/u16 read on reload (retail's
@@ -177,12 +175,6 @@ extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
 extern const char* gNpcTimeColumnNames[];     // per-row column names (index / 3)
 extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index / 3)
 
-// Character-object factory called by the free-function ctor; defined in
-// CfObjectModel.cpp (retail func_800BBC0C). extern "C" keeps the call reloc
-// unmangled (plain C++ global decls get __F-suffix mangled at call sites).
-// Signature matches the CfCam/CfCamEvent family form (void*(void*)) so the
-// declarations coexist when those headers are visible; call sites cast.
-extern "C" cf::CfObjectMove* func_800BBC0C(void* obj);
 // Talk/page helper: takes the character object's mTarget0 word, returns a
 // page id (unsigned compare at the call site).
 

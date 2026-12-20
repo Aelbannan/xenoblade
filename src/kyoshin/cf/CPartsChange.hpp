@@ -4,16 +4,26 @@
 #include <monolib/math/CVec3.hpp>
 #include "monolib/util/reslist.hpp"
 
-class CNameSource;
-namespace cf { class CfObjectActor; class CfObjectEne; }
+class CScnItemModel;
+namespace cf { class CfObjectActor; class CfObjectEne; class CPartsChangeMan; }
 
 // Queue a parts-change spawn for `id` into `slot` (CPartsChange.cpp).
-extern "C" s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot);
+s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot);
+// Drop an enemy from the live manager (`flags` is unused; callers pass 1).
+void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
 // Run the pending collection update for a ready enemy, then drop it from the
 // live manager (CPartsChange.cpp).
-// Drop an enemy from the live manager (`flags` is unused; callers pass 1).
-extern "C" void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
-extern "C" void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
+void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
+// The live manager (spPartsActorTable).
+cf::CPartsChangeMan* CPartsChange_GetActorTable();
+// Clear the "fired" state of the element with this id.
+void CPartsChange_FireIdEffect(u32 id);
+// Arm and dispatch the element with this id; whether one matched.
+int CPartsChange_SpawnById(u32 id);
+// Clear the element timer of a flagged enemy's spawn record.
+void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene);
+// Reload-parameter gate for a spawn slot (1..4) and the row's flag byte.
+int CPartsChange_CheckReloadGate(s32 slotId, u32 flags);
 struct BdatFileData;
 
 // One spawn-point record of the parts-change manager (0x4C bytes): its
@@ -61,10 +71,12 @@ class CPartsChange {
 public:
     CPartsChange();
     virtual ~CPartsChange();
+    void ResolveSlotNames(u8 flag, CScnItemModel* src);
     void notifySlotStates();
+    void SyncSlotState(u32 idx, int flag);
 
     /* 0x04 */ u8 mField04;
-    /* 0x08 */ CNameSource* mField08;
+    /* 0x08 */ CScnItemModel* mField08;  // model whose node names carry the "_pppNN" slots
     /* 0x0C */ u8 mData[0x20];
     /* 0x2C */ u8 mField2C;
 };
@@ -86,6 +98,9 @@ struct CfPartyInfo {
 
     void SetField2D(u8 val);
     void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
+
+    // Run the spawn-pose routine field_0C selects (member-pointer table).
+    int ComputeSpawnPose(ml::CVec3* out);
 
     // Spawn-pose routines (picked by field_0C through a member-pointer table):
     // each places `out` around mPos and then settles it on the ground.
@@ -111,6 +126,9 @@ struct CPartsChangeWorkSlot {
     void SetField8C(float val);
     void reset();
     bool hasActor();
+    CfObjectActor* ResolveLinkedObj();
+    CfObjectActor* GetEnemySlotAt(u32 idx);
+    int FindVoiceIndex(u32 key);
 
     /* 0x00 */ u32 mSlots[16][2];
     /* 0x80 */ u8 mPad80[0xC];
@@ -142,6 +160,10 @@ public:
     void RebuildPartyTable(f32 radius);
     CfPartsElem4C* findElemById(u32 id);
     CPartsChangeWorkSlot* findWorkSlot(u32 id);
+    CPartsChangeWorkSlot* FindActorById(u32 id);
+    CfObjectActor* FindActorByObj(CfObjectEne* obj);
+    CfPartsElem4C* FindPartsElem(CfObjectActor* obj);
+    void InitChangeRecord(u32 id);
     CfObjectEne* SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem);
     CfPartsElem4C* findActorElem(CfObjectActor* actor);
     void RemoveBattleEntry(CfObjectActor* obj);

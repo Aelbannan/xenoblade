@@ -107,6 +107,8 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+    void show();
+    void advanceAnim80();
 
     CScn* mScene;                   // 0x60: owning scene
     UnkClass_8045F564 mMemRegion;   // 0x64: MEM2 layout region
@@ -138,5 +140,3 @@ class CScn;
 CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene);
 void battleCommuDisableAnims();
 bool battleCommuIsActive();
-void showBattleCommu(CMenuBattleCommu* self);
-void battleCommuAdvanceAnim80(CMenuBattleCommu* self);

@@ -1,5 +1,7 @@
 #pragma once
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"
@@ -183,8 +185,6 @@ void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
-extern "C" void* CPartsChange_GetActorTable(void);
-extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
 // In-TU kind setter used by the parseActEntry switch arms.
 void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
@@ -196,8 +196,6 @@ extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 // In-TU facing helper called by progressPhase (retail plain C name).
 int testFacingGap(cf::CtrlAct* self, cf::CfObjectActor* src);
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> action source).
-void* findObjectById(int id);
 
 // cf::CfGameManager singleton accessor (mangles to getInstance__Q22cf13CfGameManagerFv)
 // and the presentation/event flag probe isGlobalCamFlagSet__Fi.
@@ -225,7 +223,6 @@ class CScn;
 
 // Sub-object resolver used by the cf::CtrlAct ctor (retail plain C name).
 namespace cf { class CfObjectMove; }
-extern "C" cf::CfObjectMove* func_800BBC0C(void* param);
 
 // sdata2 float constants (const so MWCC references the retail pool slots).
 extern const f32 lbl_eu_80666CF8;   // 0.0f

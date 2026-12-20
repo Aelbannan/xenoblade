@@ -6,7 +6,7 @@
 // Plugin script functions for the CFS (Common File System / script) subsystem.
 // These are registered via pluginCfsRegist() and called from the VM.
 
-extern "C" void pluginCfsRegist();
+void pluginCfsRegist();
 
 // ml::CVec3 is already complete when the catalog include closure pulled
 // monolib/math; a second body here is a MWCC redefinition. Pointer uses

@@ -73,20 +73,20 @@ int cf::CVS_THREAD_CHAIN::GetPriority() {
 // Chain voice lifetime handler. Validates the factory-active flag, that the
 // voice is not already active (vtable[0x2BC/4]), and that the previous sound
 // is not the chain-stop marker; then reserves a 0x12C buffer and plays either
-// a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns 0.
-extern "C" int chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
+// a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns NULL.
+cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if ((handle->unk64 & 2) == 0) {
-        return 0;
+        return NULL;
     }
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
     if (handle->CActorParam_isBattleLocked() != 0) {
-        return 0;
+        return NULL;
     }
     if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
-        return 0;
+        return NULL;
     }
     if (CCharVoiceMan_DispatchById(0x12C, 1) == nullptr) {
-        return 0;
+        return NULL;
     }
     if (flag == 0) {
         cf::CfObjectMove* embedded = handle;
@@ -95,7 +95,7 @@ extern "C" int chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
         cf::CfObjectMove* embedded = handle;
         RequestVoicePlayback(embedded, 0x2BF, 0x12C);
     }
-    return 0;
+    return NULL;
 }
 
 
@@ -104,15 +104,15 @@ extern "C" int chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
 // Chain actor voice trigger. The actor handle must have its factory-active
 // flag (bit 1 of the 0x3F00 manager word) set; a thread buffer (0xA) is
 // reserved, then a random chain voice (mtRand(2) + 0x321) is played. Always
-// returns 0.
-extern "C" int chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
+// returns NULL.
+cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
     if ((handle->unk64 & 2) == 0) {
-        return 0;
+        return NULL;
     }
     if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {
-        return 0;
+        return NULL;
     }
     cf::CfObjectMove* embedded = handle;
     RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x321, 0xA);
-    return 0;
+    return NULL;
 }

@@ -493,7 +493,7 @@ void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
         }
         acc.w = oneF;
         selectLightSlot(env, layer);
-        blendSlotAmbient(env, (const ml::CVec3*)&acc);
+        blendSlotAmbient(env, (const ml::CCol4*)&acc);
         resetLightSlotIndex(env);
         if (layer == 1) {
             self->field_0x04 |= 0x200;
@@ -562,22 +562,22 @@ int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
         CScnEnvLgtCtrlLgtEntry40* entry = &self->field_0x20_ptr[ctl->field_0x1E];
-        LightCtlSetAttnMode(view, 1);
+        view->setAttnMode(1);
         if (ctl->field_0x00 == self->lgt2.field_0xBC) {
             ml::CCol4 col;
             ml::CCol3 tmp = entry->mColor * self->lgt2.field_0xB8;
             col.set(tmp.r, tmp.g, tmp.b, 1.0f);
-            LightCtlSetColor(view, &col);
+            view->setColor(&col);
         } else {
             ml::CCol4 col;
             col.r = entry->mColor.r;
             col.g = entry->mColor.g;
             col.b = entry->mColor.b;
             col.a = 1.0f;
-            LightCtlSetColor(view, &col);
+            view->setColor(&col);
         }
-        LightCtlSetDir(view, (const ml::CVec3*)entry->field_0x0C);
-        LightCtlSetEnable(view, 1);
+        view->setDir((const ml::CVec3*)entry->field_0x0C);
+        view->setEnable(1);
         return 1;
     }
     f32 scale;
@@ -588,10 +588,10 @@ int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, scale)) {
         out.a = 1.0f;
-        LightCtlSetAttnMode(view, 1);
-        LightCtlSetColor(view, &out);
-        LightCtlSetDir(view, (const ml::CVec3*)ctl->field_0x30);
-        LightCtlSetEnable(view, 1);
+        view->setAttnMode(1);
+        view->setColor(&out);
+        view->setDir((const ml::CVec3*)ctl->field_0x30);
+        view->setEnable(1);
         return 1;
     }
     return 0;
@@ -615,24 +615,24 @@ int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
     if (ctl->field_0x04 & 0x8000) {
         CScnEnvLgtCtrlLgtEntry40* entry =
             &self->field_0x20_ptr[ctl->field_0x1E];
-        LightCtlSetAttnMode(view, 3);
+        view->setAttnMode(3);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * f1;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
-        LightCtlSetColor(view, &col);
-        LightCtlSetPos(view, (const ml::CVec3*)entry);
-        LightCtlInitDistAttn(view, entry->field_0x28, entry->field_0x2C,
+        view->setColor(&col);
+        view->setPos((const ml::CVec3*)entry);
+        view->initDistAttn(entry->field_0x28, entry->field_0x2C,
                              (GXDistAttnFn)entry->field_0x34);
-        LightCtlSetEnable(view, 1);
+        view->setEnable(1);
         return 1;
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
         out.a = 1.0f;
-        LightCtlSetAttnMode(view, 3);
-        LightCtlSetColor(view, &out);
-        LightCtlSetPos(view, (const ml::CVec3*)ctl->field_0x30);
-        LightCtlInitDistAttn(view, ctl->field_0x48, ctl->field_0x4C, (GXDistAttnFn)ctl->field_0x44);
-        LightCtlSetEnable(view, 1);
+        view->setAttnMode(3);
+        view->setColor(&out);
+        view->setPos((const ml::CVec3*)ctl->field_0x30);
+        view->initDistAttn(ctl->field_0x48, ctl->field_0x4C, (GXDistAttnFn)ctl->field_0x44);
+        view->setEnable(1);
         return 1;
     }
     return 0;
@@ -655,28 +655,28 @@ int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
         CScnEnvLgtCtrlLgtEntry40* entry = &self->field_0x20_ptr[ctl->field_0x1E];
-        LightCtlSetAttnMode(view, 4);
+        view->setAttnMode(4);
         ml::CCol4 col;
         ml::CCol3 tmp = entry->mColor * f1;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
-        LightCtlSetColor(view, &col);
-        LightCtlSetPos(view, (const ml::CVec3*)entry);
-        LightCtlSetDir(view, (const ml::CVec3*)entry->field_0x0C);
-        LightCtlInitDistAttn(view, entry->field_0x28, entry->field_0x2C,
+        view->setColor(&col);
+        view->setPos((const ml::CVec3*)entry);
+        view->setDir((const ml::CVec3*)entry->field_0x0C);
+        view->initDistAttn(entry->field_0x28, entry->field_0x2C,
                              (GXDistAttnFn)entry->field_0x34);
-        LightCtlInitSpot(view, entry->field_0x30, (_GXSpotFn)entry->field_0x38);
-        LightCtlSetEnable(view, 1);
+        view->initSpot(entry->field_0x30, (_GXSpotFn)entry->field_0x38);
+        view->setEnable(1);
         return 1;
     }
     if (scnLgtFillLightVec4(self, &out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
         out.a = 1.0f;
-        LightCtlSetAttnMode(view, 4);
-        LightCtlSetColor(view, &out);
-        LightCtlSetPos(view, (const ml::CVec3*)ctl->field_0x30);
-        LightCtlSetDir(view, (const ml::CVec3*)&ctl->field_0x44);
-        LightCtlInitDistAttn(view, ctl->field_0x54, ctl->field_0x58, (GXDistAttnFn)ctl->field_0x50);
-        LightCtlInitSpot(view, ctl->field_0x60, (_GXSpotFn)ctl->field_0x5C);
-        LightCtlSetEnable(view, 1);
+        view->setAttnMode(4);
+        view->setColor(&out);
+        view->setPos((const ml::CVec3*)ctl->field_0x30);
+        view->setDir((const ml::CVec3*)&ctl->field_0x44);
+        view->initDistAttn(ctl->field_0x54, ctl->field_0x58, (GXDistAttnFn)ctl->field_0x50);
+        view->initSpot(ctl->field_0x60, (_GXSpotFn)ctl->field_0x5C);
+        view->setEnable(1);
         return 1;
     }
     return 0;
@@ -707,9 +707,9 @@ void scnLgtPushSlotLights(
             f32 d2 = nw4r::math::VEC3Dot(&diff, &diff);
             f32 radius = self->field_0xEC + slot->field_0x24;
             if (radius * radius >= d2) continue;
-            LightCtlSetAttnMode(view, 3);
-            LightCtlSetPos(view, (const ml::CVec3*)&slot->field_0x18);
-            LightCtlInitDistAttn(view, kLgtFogTypeScale, kLgtSpotFalloff, GX_DA_OFF);
+            view->setAttnMode(3);
+            view->setPos((const ml::CVec3*)&slot->field_0x18);
+            view->initDistAttn(kLgtFogTypeScale, kLgtSpotFalloff, GX_DA_OFF);
             f32 inner = kAtten * radius;
             if (inner * inner < d2) {
                 // Project onto the inner sphere.
@@ -719,22 +719,22 @@ void scnLgtPushSlotLights(
                 ml::CCol3 ofs(slot->field_0x18f.r * t, slot->field_0x18f.g * t,
                               slot->field_0x18f.b * t);
                 ml::CCol4 pos(ofs.r, ofs.g, ofs.b, one);
-                LightCtlSetColor(view, &pos);
+                view->setColor(&pos);
             } else {
                 ml::CCol4 pos(slot->field_0x18f.r, slot->field_0x18f.g,
                               slot->field_0x18f.b, one);
-                LightCtlSetColor(view, &pos);
+                view->setColor(&pos);
             }
         } else {
             // Simple path: push the raw slot position.
-            LightCtlSetAttnMode(view, 1);
-            LightCtlSetDir(view, (const ml::CVec3*)&slot->field_0x18);
+            view->setAttnMode(1);
+            view->setDir((const ml::CVec3*)&slot->field_0x18);
             ml::CCol4 pos(slot->field_0x18f.r, slot->field_0x18f.g,
                           slot->field_0x18f.b, one);
-            LightCtlSetColor(view, &pos);
+            view->setColor(&pos);
         }
         self->field_0x130[self->field_0xE4] = zero;
-        LightCtlSetEnable(view, 1);
+        view->setEnable(1);
         self->field_0xE4++;
     }
 }

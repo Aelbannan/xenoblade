@@ -1,19 +1,17 @@
 #pragma once
 
 #include <monolib/scn/CScnFilter.hpp>
+#include "monolib/math/CCol4.hpp"
 
-// Region + tint as one anonymous aggregate (MWCC struct-copies via lwz/stw).
-// x/y/w/h describe the blend quad in normalised screen space; tR/tG/tB are the
-// per-channel tint factors.
+// Blend color (RGBA, drawn as the flat quad color; alpha 0 skips the filter)
+// plus the per-channel tint for the render-to-texture path. Anonymous
+// aggregates make MWCC struct-copy it via lwz/stw.
 struct RectRegion {
+    ml::CCol4 color;    // 0x38
     struct {
-        f32 x;      // 0x38
-        f32 y;      // 0x3C
-        f32 w;      // 0x40
-        f32 h;      // 0x44
-        f32 tR;     // 0x48
-        f32 tG;     // 0x4C
-        f32 tB;     // 0x50
+        f32 tR;         // 0x48
+        f32 tG;         // 0x4C
+        f32 tB;         // 0x50
     };
 };
 

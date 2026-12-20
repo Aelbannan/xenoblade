@@ -33,7 +33,6 @@ namespace cf{
         static void requestEventBdat();
         static void resetMapBdatFileDataPointers();
         static void loadMapBdatFileDataPointers(int mapId, int areaId);
-        static BdatFileData* bdatFetchCache(const char* pName);
         static const char* bdatGetItemName(u16 index);
         static u32 resolveWpnTok(u32 param1);
         static const char* getBdatStringEntry(u16 index);
@@ -119,3 +118,12 @@ namespace cf{
 // Splits a landmark/map row's resource token into its map and area ids (true
 // when the token is valid). Defined in CfBdat.cpp.
 bool bdatUnpackRes(u16* mapId, u16* areaId, int row);
+void bdatFetchCache(const char* name);
+u32 bdatTotalRows();
+int bdatLookupRes(u32 a, u32 b);
+void bdatSetResRow(u32 a, u32 b);
+void bdatGetPosXYZ(Vec* out, int row);
+u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
+u32 bdatResByIndex(int row);
+u8 bdatMountValue(int row, int which);
+u32 bdatBitFromCol(u32 row, const char* column, u32 flag);

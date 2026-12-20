@@ -1,4 +1,5 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -20,7 +21,6 @@
 // C++-mangled imports (MWCC emits findObjectById__Fi /
 // getCfObjectPc__FPQ22cf12CfObjectMove, matching the retail symbols).
 namespace cf { class CfObjectMove; class CfObjectPc; }
-void* findObjectById(int id);
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 
 // cf::CVS_THREAD::CVS_THREAD (0x802A61B4): vptr, clear the node link and

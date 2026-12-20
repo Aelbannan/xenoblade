@@ -203,7 +203,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         // Approach: resolve the action source and probe.
                         reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_setMoveBusyState(1);
                         // +0x4C on Move subobject is CObjectParam::UVF5 (Fv id getter).
-                        void* src = (void*)findObjectById__Fi(
+                        cf::CfObject* src = findObjectById(
                             reinterpret_cast<cf::CObjectParam*>(A2C8Sub(obj))
                                 ->CObjectParam_getSelfObjectId());
                         cf::CFunc8008B580Obj* owner =
@@ -444,10 +444,10 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             } else if ((f60->field_4EC & 0x100u) == 0 ||
                        (obj->field_3374 & 0x100000u) != 0) {
                 if ((this->mStateFlags & 0x4u) != 0) {
-                    void* b89 = lookupCA0ById(obj->field_45C0);
-                    if (b89 != 0 && CPartsChange_ResolveLinkedObj() != 0) {
-                        cf::CFunc8008B580Obj* ro =
-                            (cf::CFunc8008B580Obj*)CPartsChange_ResolveLinkedObj();
+                    cf::CPartsChangeWorkSlot* b89 = lookupCA0ById(obj->field_45C0);
+                    cf::CFunc8008B580Obj* ro;
+                    if (b89 != 0 &&
+                        (ro = (cf::CFunc8008B580Obj*)b89->ResolveLinkedObj()) != 0) {
                         if (ro->field_3F60 != 0) {
                             // mSub2 = Move at +0x3E9C; +0x110 = CfObject::UVF48 -> void*.
                             cf::CFunc80091864Target* tgt =
@@ -673,11 +673,11 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             }
             if (skipMark == 0 && (this->mStateFlags & 0x4u) != 0) {
                 // Mark the party targets with the +0x08000000 flag.
-                void* b89 = lookupCA0ById(obj->field_45C0);
+                cf::CPartsChangeWorkSlot* b89 = lookupCA0ById(obj->field_45C0);
                 if (b89 != 0) {
-                    s16 cnt = *(s16*)((u8*)b89 + 0xA2);
+                    s16 cnt = b89->mFieldA2;
                     for (int i = 0; i < cnt; i++) {
-                        void* cand = (void*)CPartsChange_GetEnemySlotAt(b89, i);
+                        cf::CfObjectActor* cand = b89->GetEnemySlotAt(i);
                         if (cand != 0) {
                             cf::CFunc8008B580Obj* ro =
                                 (cf::CFunc8008B580Obj*)cand;
@@ -1013,15 +1013,15 @@ void cf::CtrlMoveEne::CheckActorState(
         }
         if ((mStateFlags & 0x200u) != 0) {
             int done = 1;
-            void* b89 = lookupCA0ById(obj->field_45C0);
+            cf::CPartsChangeWorkSlot* b89 = lookupCA0ById(obj->field_45C0);
             if (b89 != 0) {
                 cf::CFunc8008B580Obj* player =
-                    (cf::CFunc8008B580Obj*)CPartsChange_ResolveLinkedObj();
+                    (cf::CFunc8008B580Obj*)b89->ResolveLinkedObj();
                 if (player != 0) {
                     if (player->field_3F60 != 0 && f60 != 0) {
                         u16 esc = obj->field_45C4;
                         if (esc == 0) esc = 1;
-                        f32 f31 = ((cf::CFunc8008E760B89*)b89)->field_8C;
+                        f32 f31 = b89->mField8C;
                         u32 seedOrCount = obj->field_45C6;
                         if (esc == 1) {
                             seedOrCount = mListSel;
@@ -1036,7 +1036,7 @@ void cf::CtrlMoveEne::CheckActorState(
                         info.InitRecord(&pos, head, esc, seedOrCount, f31,
                                         obj->field_44D8 + player->field_44D8);
                         info.field_2D = 0;
-                        CPartsChange_ProcessPartyInfo(&info, &target);
+                        info.ComputeSpawnPose(&target);
                         mListFlags &= ~4;
                         reinterpret_cast<cf::CfObject*>(&obj->mSub2)->CfObject_setMoveTargetVec(&target);
                     } else {
@@ -1508,7 +1508,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             this->clearNodeFlags();
             field_0x19C = 0.0f;
             mIdleTimer = 0;
-            CPartsChange_ClearElemTimerForObj(obj);
+            CPartsChange_ClearElemTimerForObj(reinterpret_cast<cf::CfObjectEne*>(obj));
             mpDataPtr->field_0x14 =
                 0.0f;
         }
@@ -1864,10 +1864,10 @@ void cf::CtrlMoveEne::initMove() {
         view->mListFlags = 0;
         view->mCurrMoveEntryIndex = (u16)(ml::math::mtRand() & 0xF);
         view->mListSel = (u32)(ml::math::mtRand() & 0xFFFF);
-        void* b89 = lookupCA0ById(obj->field_45C0);
+        cf::CPartsChangeWorkSlot* b89 = lookupCA0ById(obj->field_45C0);
         if (b89 != 0) {
             cf::CFunc8008E760BattleObj* player =
-                (cf::CFunc8008E760BattleObj*)CPartsChange_ResolveLinkedObj();
+                (cf::CFunc8008E760BattleObj*)b89->ResolveLinkedObj();
             if (player != 0) {
                 // +0x5B4 = CfObjectActor::UVF6 -> float; +0xC4 = CfObject::UVF29(float).
                 // First call leaves f1 live into UVF29 (retail Fv on both).
@@ -1879,7 +1879,7 @@ void cf::CtrlMoveEne::initMove() {
                 }
                 u16 esc = obj->field_45C4;
                 if (esc == 0) esc = 1;
-                f32 f31 = ((cf::CFunc8008E760B89*)b89)->field_8C;
+                f32 f31 = b89->mField8C;
                 u32 seedOrCount = obj->field_45C6;
                 if (esc == 1) {
                     seedOrCount = view->mListSel;
@@ -1893,7 +1893,7 @@ void cf::CtrlMoveEne::initMove() {
                 cf::CfPartyInfo info;
                 info.InitRecord(&tmp20, f1, esc, seedOrCount, f31, sum);
                 if ((self->mMoveFlags & 1) != 0) info.field_2D = 0;
-                int r = CPartsChange_ProcessPartyInfo(&info, &view->mPosition);
+                int r = info.ComputeSpawnPose(&view->mPosition);
                 if ((obj->field_3374 & 0x100u) != 0) {
                     view->mListFlags |= 4;
                     view->mPosition.y = reinterpret_cast<cf::CfObject*>(&obj->mSub)->CfObject_getPosVector()->y;
@@ -1925,8 +1925,8 @@ void cf::CtrlMoveEne::initMove() {
         self->mMoveFlags |= 0x8;
         s16 m = (s16)view->mMoveMode;
         if (m != 1 && m != 2) {
-            void* p = CPartsChange_FindPartsElem((void*)CPartsChange_GetActorTable(), obj);
-            if (p != 0 && (*(u8*)((u8*)p + 0x24) & 0xB0) != 0) {
+            CfPartsElem4C* p = CPartsChange_GetActorTable()->FindPartsElem(reinterpret_cast<cf::CfObjectActor*>(obj));
+            if (p != 0 && (p->mFlags24 & 0xB0) != 0) {
                 self->mStateFlags |= 0x10000;
                 u8 b24 = *(u8*)((u8*)p + 0x24);
                 if ((b24 & 0x10) != 0) view->mPartsMode = 1;
@@ -3006,7 +3006,7 @@ void cf::CtrlMoveEne::ScanGimmickTargets() {
 // (aimMoveTarget / CtrlMoveEne_TrackMoveTarget / setMoveFacing) or a close-range face.
 void cf::CtrlMoveEne::RunMoveStateMachine() {
     cf::CFunc80091864Actor* ene;
-    cf::CFunc8008E760B89* b89;
+    cf::CPartsChangeWorkSlot* b89;
     cf::CFunc80091864Actor* player;
     u16 esc = 1;
     u32 seedOrCount = 0;
@@ -3024,14 +3024,14 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         }
     }
 
-    b89 = (cf::CFunc8008E760B89*)lookupCA0ById(ene->field_45C0);
+    b89 = lookupCA0ById(ene->field_45C0);
     if (b89 == 0) {
         this
              ->mpDataPtr->field_0x14 = 0.0f;
         return;
     }
 
-    player = (cf::CFunc80091864Actor*)CPartsChange_ResolveLinkedObj();
+    player = (cf::CFunc80091864Actor*)b89->ResolveLinkedObj();
     if (player == 0) {
         if ((this->mMoveFlags & 0x8) != 0) {
             this->mTargetHeight = this->field_0x00.y;
@@ -3131,7 +3131,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 f32 ang = (f32)rem360 * ml::deg2rad;
                 f32 dist =
                     0.009999999776482582f *
-                        (f32)rem100 * b89->field_8C +
+                        (f32)rem100 * b89->mField8C +
                     ene->field_44D8 + player->field_44D8;
                 f32 head =
                     (*(f32(**)(cf::CFunc80091864Actor*))(*(u32*)player +
@@ -3146,7 +3146,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 int found = 0;
                 for (s32 idx = (s32)ene->field_45C6 - 1; idx >= 0; idx--) {
                     cf::CFunc80091864Actor* cand =
-                        (cf::CFunc80091864Actor*)CPartsChange_GetEnemySlotAt(b89, idx);
+                        (cf::CFunc80091864Actor*)b89->GetEnemySlotAt(idx);
                     if (cand == 0) continue;
                     cf::CFunc80091864Target* tgt =
                         (cf::CFunc80091864Target*)(
@@ -3159,7 +3159,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                     f32 iang = (f32)irem360 * ml::deg2rad;
                     f32 idist =
                         0.009999999776482582f *
-                            (f32)irem100 * b89->field_8C +
+                            (f32)irem100 * b89->mField8C +
                         cand->field_44D8 + player->field_44D8;
                     f32 ihead =
                         (*(f32(**)(cf::CFunc80091864Actor*))(*(u32*)player +
@@ -3196,7 +3196,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         f32 head2 =
             (*(f32(**)(cf::CFunc80091864Actor*))(*(u32*)player + 0x5B4))(
                 player);
-        f32 partyR = b89->field_8C;
+        f32 partyR = b89->mField8C;
         if (esc != 1) partyR += ene->field_44D8;
         cf::CfPartyInfo pi;
         pi.InitRecord(&pos, head2, (int)esc, (int)seedOrCount, partyR,
@@ -3219,7 +3219,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         }
 
         planned = 1;
-        int ok = CPartsChange_ProcessPartyInfo(&pi, &goal);
+        int ok = pi.ComputeSpawnPose(&goal);
         int accept = 1;
         if (ok != 0) {
             if ((this->mStateFlags & 0x80000000u) != 0 && esc == 1) {

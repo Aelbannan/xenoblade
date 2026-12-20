@@ -70,7 +70,7 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene) {
     this->mLightObjs = new (this->value08) nw4r::g3d::LightObj[0x80];
     int i = 0;
     do {
-        LightCtlSetObj(&this->mCLights[i], reinterpret_cast<int>(&this->mLightObjs[i]));
+        this->mCLights[i].setObj(&this->mLightObjs[i]);
         i++;
     } while (i < 0x80);
     this->mExtraAlloc = (u32*)mtl::MemManager::allocate_head(this->value08, 0x200, 4);
@@ -653,18 +653,15 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* lightMgr, CLightEnv* env) {
                                 f32 dist2 = cfCam_vecLenSq(&v38);
                                 range = scnVlGetRange((CScnVirtualLightData*)lightMgr->mExtraAlloc[j]);
                                 if (range * range >= dist2) {
-                                    LightCtlCopyObj(
-                                        (CLight*)(*p48 + *p68 * 64),
+                                    ((CLight*)(*p48 + *p68 * 64))->copy(
                                         (const CLight*)lightMgr->mExtraAlloc[j]);
                                     f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
-                                        LightCtlScaleColor(
-                                            (CLight*)(*p48 + *p68 * 64),
+                                        ((CLight*)(*p48 + *p68 * 64))->scaleColor(
                                             (range - safeFSqrt(dist2)) /
                                                 (range - scaled));
                                     } else {
-                                        LightCtlScaleColor(
-                                            (CLight*)(*p48 + *p68 * 64),
+                                        ((CLight*)(*p48 + *p68 * 64))->scaleColor(
                                             1.0f);
                                     }
                                     (*p68)++;
@@ -803,13 +800,13 @@ void scnVlUpdate(CScnVirtualLight* lightMgr, CScnEnvLgtData* data,
                     f32 range = f1 + scnVlGetRange(
                                          (CScnVirtualLightData*)lightMgr->mExtraAlloc[j]);
                     if (range * range >= dist2) {
-                        LightCtlCopyObj(dst, (const CLight*)lightMgr->mExtraAlloc[j]);
+                        dst->copy((const CLight*)lightMgr->mExtraAlloc[j]);
                         f32 scaled = f31v * range;
                         if (scaled * scaled < dist2) {
-                            LightCtlScaleColor(dst, (range - safeFSqrt(dist2)) /
+                            dst->scaleColor((range - safeFSqrt(dist2)) /
                                                    (range - scaled));
                         } else {
-                            LightCtlScaleColor(dst, 1.0f);
+                            dst->scaleColor(1.0f);
                         }
                         dst++;
                         count++;
@@ -847,7 +844,7 @@ CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; r
 
 // Retail scnVlDispatchNode: dispatch a light-environment slot setup on the type
 // of the light object at *scnVlNodeItem(node) (+0x2C). The light's position
-// comes from the vtable+0x0C virtual (ml::CVec3 by value); each type arms the
+// comes from CVirtualLightObj::getColor (ml::CCol4 by value); each type arms the
 // slot's next light through the matching CVirtualLightObj.cpp helper:
 // 1 = ambient (blendSlotAmbient), 2 = directional with Euler angles
 // (bindOrientedLight), 3 = directional with a direction pointer (bindAttenuatedLight),
@@ -857,10 +854,10 @@ CLight* scnVlSlotAt(void* envData, u32 idx){ CLight* slots = (CLight*)envData; r
 // scnVlNodeItem like retail (the call result is never cached).
 void scnVlDispatchNode(void* unused, CLightEnv* env,
                               CScnVirtualLightNode* node) {
-    ml::CVec3 v38;   // sp+0x38 (case 1 position)
-    ml::CVec3 v28;   // sp+0x28 (case 2 position)
-    ml::CVec3 v18;   // sp+0x18 (case 3 position)
-    ml::CVec3 v8;    // sp+0x08 (case 4 position)
+    ml::CCol4 v38;   // sp+0x38 (case 1 color)
+    ml::CCol4 v28;   // sp+0x28 (case 2 color)
+    ml::CCol4 v18;   // sp+0x18 (case 3 color)
+    ml::CCol4 v8;    // sp+0x08 (case 4 color)
     CScnVirtualLightData* obj;
     f32 angleY;
     f32 angleX;
@@ -873,20 +870,20 @@ void scnVlDispatchNode(void* unused, CLightEnv* env,
     s32 type = scnVlGetType((CScnVirtualLightData*)*scnVlNodeItem(node));
     if (type == 1) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
-        v38 = ((CVirtualLightDispatch*)obj)->GetPosition();
+        v38 = ((CVirtualLightObj*)obj)->getColor();
         blendSlotAmbient(env, &v38);
     } else if (type == 2) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         angleY = scnVlGetAngleY((CScnVirtualLightData*)obj);
         angleX = scnVlGetAngleX((CScnVirtualLightData*)obj);
-        v28 = ((CVirtualLightDispatch*)obj)->GetPosition();
-        bindOrientedLight(env, (u32)&v28, angleX, angleY);
+        v28 = ((CVirtualLightObj*)obj)->getColor();
+        bindOrientedLight(env, &v28, angleX, angleY);
     } else if (type == 3) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         color = scnVlGetColor(obj);
         p34 = scnVlPtrDir(obj);
-        v18 = ((CVirtualLightDispatch*)obj)->GetPosition();
-        bindAttenuatedLight(env, (u32)&v18, (u32)p34, color);
+        v18 = ((CVirtualLightObj*)obj)->getColor();
+        bindAttenuatedLight(env, &v18, (const ml::CVec3*)p34, color);
     } else if (type == 4) {
         obj = (CScnVirtualLightData*)*scnVlNodeItem(node);
         // Fetch order mirrors retail (+0x48, +0x4C, ptr, +0x44, +0x40); the
@@ -896,8 +893,8 @@ void scnVlDispatchNode(void* unused, CLightEnv* env,
         p34 = scnVlPtrSpotDir(obj);
         c = scnVlGetSpotC(obj);
         d = scnVlGetSpotD(obj);
-        v8 = ((CVirtualLightDispatch*)obj)->GetPosition();
-        bindSpotLight(env, d, c, &v8, p34, b, a);
+        v8 = ((CVirtualLightObj*)obj)->getColor();
+        bindSpotLight(env, d, c, &v8, (const ml::CVec3*)p34, b, a);
     }
 }
 
@@ -941,7 +938,7 @@ extern "C" CScnVirtualLightPoolSlot* scnVlAllocSlot(CScnVirtualLightPool* pool) 
 extern "C" void scnVlFreeSlot(CScnVirtualLightPool* pool, CScnVirtualLightPoolSlot* slot) {
     for (int i = 0; i < 128; i++) {
         if (pool->mHandles[i] == slot) {
-            LightCtlSetAttnMode((CLight*)slot, 0);
+            ((CLight*)slot)->setAttnMode(0);
             pool->mHandles[i] = 0;
             u32 count = pool->mCount - 1;
             pool->mCount = count;

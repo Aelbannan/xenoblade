@@ -605,8 +605,8 @@ void CKizunaLine::freeLinePanes() {
            TagProcCompareIds(&condCur, &condEnd)) {
         tmp = cur;
         TagCtxAdvanceHead(&tmp, 0);
-        const wchar_t* s = TagCtxGetNodeHeader(&cur);
-        nw4r::lyt::Pane* child = res->FindPaneByName(((nw4r::lyt::Pane*)s)->GetName(), true);
+        nw4r::lyt::Pane* s = TagCtxGetNodeHeader(&cur);
+        nw4r::lyt::Pane* child = res->FindPaneByName(s->GetName(), true);
         res->RemoveChild(child);
         if (child != 0) {
             delete child;
@@ -713,7 +713,7 @@ int CKizunaLine::tickKizMarker() {
            TagProcCompareIds(&condCur, &condEnd)) {
         nw4r::math::VEC3 work = linePos;
         nw4r::lyt::Pane* item =
-            (nw4r::lyt::Pane*)TagCtxGetNodeHeader(&cur);
+            TagCtxGetNodeHeader(&cur);
         // retail materializes the item position copy (@0x6c) before the
         // delta temp (@0x48), then adds into work in place
         nw4r::math::VEC3 itemPos = item->GetTranslate();
@@ -728,7 +728,7 @@ int CKizunaLine::tickKizMarker() {
             nw4r::math::VEC3 scaled;
             nw4r::math::VEC2 snapA(1.0f, 1.0f);
             nw4r::lyt::Pane* it2 =
-                (nw4r::lyt::Pane*)TagCtxGetNodeHeader(&cur);
+                TagCtxGetNodeHeader(&cur);
             CMenuArtsSet_setPaneScale((UnkKizunaFunc31848Obj*)it2,
                           reinterpret_cast<const UnkKizunaPair*>(&snapA));
             kizScaleVec3(&scaled.x, &work.x, -1.0f);
@@ -738,7 +738,7 @@ int CKizunaLine::tickKizMarker() {
             f32 snapR = 4.0f;
             if (distSq <= (snapR + snapR) * (snapR + snapR)) {
                 nw4r::lyt::Pane* it3 =
-                    (nw4r::lyt::Pane*)TagCtxGetNodeHeader(&cur);
+                    TagCtxGetNodeHeader(&cur);
                 // the item's name lives at +0xBC of the context item
                 this->field26 =
                     findKizByName( it3->GetName());
@@ -751,7 +751,7 @@ int CKizunaLine::tickKizMarker() {
         } else {
             nw4r::math::VEC2 far_(0.5f, 0.5f);
             nw4r::lyt::Pane* it4 =
-                (nw4r::lyt::Pane*)TagCtxGetNodeHeader(&cur);
+                TagCtxGetNodeHeader(&cur);
             CMenuArtsSet_setPaneScale((UnkKizunaFunc31848Obj*)it4,
                           reinterpret_cast<const UnkKizunaPair*>(&far_));
             TagCtxAdvanceHead(&cur, 0);

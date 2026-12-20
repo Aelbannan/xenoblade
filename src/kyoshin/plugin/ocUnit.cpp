@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
@@ -32,7 +33,6 @@ extern "C" {
     extern u16 gmGlobalFlag44;
     extern char lbl_eu_804FA74C[];
 
-    cf::CfObjectMove* func_800BBC0C(void* objParam);
     void CollObjStoreResIdRaw(void* obj, u16 param);
     int strcmp(const char* s1, const char* s2);
     void* memset(void* ptr, int val, u32 size);
@@ -54,7 +54,7 @@ int isTalkBlocked(void* obj) {
     s32 v2;
     s32 ok;
     s32 is12;
-    cur = func_800BBC0C(obj);
+    cur = func_800BBC0C(static_cast<cf::CfObject*>(obj));
     if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
         // Booleanize the state byte's low bit (MWCC clrlwi/neg/or/srwi idiom).
         bit = ((cf::CfObjectMove*)cur)->mFlags6C9 & 1;
@@ -1367,7 +1367,7 @@ int setGameFlag(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     CArtsSelectContainer* ctx = (CArtsSelectContainer*)ArtsSelect_GetContainer();
-    cf::CfObjectMove* gameObj = func_800BBC0C(ArtsSelect_Lookup(ctx, handle));
+    cf::CfObjectMove* gameObj = func_800BBC0C((cf::CfObject*)ArtsSelect_Lookup(ctx, handle));
     if (gameObj) {
         gameObj->setFlag6C9Bit0(enable);
     }

@@ -96,9 +96,9 @@ public:
     // Script loading thunks for each slot.
     // Retail `bl`-thunks forward this+name to CfScript::LoadScript; `-inline noauto`
     // keeps them out of line without an explicit per-function directive.
-    void loadSlotZero(const char* name);  // load slot 0 (this == &mScripts[0])
-    void CfScript_PutSlot1(const char* name);  // load slot 1 (offset 0x58)
-    void CfScript_PutSlot2(const char* name);  // load slot 2 (offset 0xB0)
+    bool loadSlotZero(const char* name);  // load slot 0 (this == &mScripts[0])
+    bool CfScript_PutSlot1(const char* name);  // load slot 1 (offset 0x58)
+    bool CfScript_PutSlot2(const char* name);  // load slot 2 (offset 0xB0)
 
     // Set "ready" flag on each slot
     void CfScript_SetFlag0();  // set flag on slot 0
@@ -126,27 +126,24 @@ public:
     static CfScriptPMF sWaitHandlers[2];
 };
 
-// C-linkage entry points defined in CfScript.cpp (retail plain names);
-// declared here once instead of being spelled extern "C" at each definition.
-extern "C" {
-    char* CfScript_CopyName(char* dest, const char* src);
-    void CfScript_InitPath();
-    void CfScript_InitMgr();
-    void CfScript_UpdateMgr();
-    void CfScript_ResetMgr();
-    void CfScript_LoadSlot0(const char* name);
-    void CfScript_LoadSlot1(const char* name);
-    void CfScript_LoadSlot2(const char* name);
-    void CfScript_FlagSlot0();
-    void CfScript_FlagSlot1();
-    void CfScript_FlagSlot2();
-    void CfScript_SleepReq2();
-    void CfScript_ClearReq0();
-    void CfScript_ClearReq1();
-    void CfScript_ClearReq2();
-    void CfScript_TestMask(int mask);
-    void CfScript_MakeName(char* dest, const char* src1, const char* src2, const char* src3);
-}
+// Free entry points defined in CfScript.cpp (they wrap the singleton).
+void CfScript_InitPath(int);
+ml::FixStr<64>* CfScript_CopyName(ml::FixStr<64>* dest, const char* src);
+void CfScript_InitMgr();
+void CfScript_UpdateMgr();
+void CfScript_ResetMgr();
+bool CfScript_LoadSlot0(const char* name);
+bool CfScript_LoadSlot1(const char* name);
+bool CfScript_LoadSlot2(const char* name);
+void CfScript_FlagSlot0();
+void CfScript_FlagSlot1();
+void CfScript_FlagSlot2();
+void CfScript_SleepReq2();
+void CfScript_ClearReq0();
+void CfScript_ClearReq1();
+void CfScript_ClearReq2();
+u32 CfScript_TestMask(int mask);
+void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* name);
 
 } // namespace cf
 

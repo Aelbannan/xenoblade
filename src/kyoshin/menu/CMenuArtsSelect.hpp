@@ -91,6 +91,9 @@ public:
     int checkSlotUsable(s32 index);
     void updateSlotStates();
     void bindEntryPanes();
+    int shouldStayOpen();
+    int checkArtUsable();
+    int checkTalentUse();
 
     CScn* mScn; // 0x64
     u32 unk68; // 0x68
@@ -173,7 +176,7 @@ CMenuArtsSelect* CMenuArtsSelect_getSelectState();
 int CMenuArtsSelect_isNotReady();
 void* EneSt_GetSingleton();
 void* BpsStateSingletonToInt();
-extern "C" void BtlDmg_CursorReset(void*);
 extern "C" void CUICfManager_queueMoveBaseMenu();
 
 int CMenuArtsSelect_IsAvailable();
+CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn);

@@ -996,8 +996,8 @@ void playUISound(u32 arg) {
     cf::CfSoundMan::playActorSound(0, arg, 0, 0, 0.6f);
 }
 
-void code80135FDC_thunk_BFE8C(u8* arg) {
-    CfSoundMan_StopSlotByMode(0, (u32)(uintptr_t)arg, 0);
+void code80135FDC_thunk_BFE8C(s32 mode) {
+    CfSoundMan_StopSlotByMode(0, mode, 0);
 }
 
 struct Table_80500188 {
@@ -2665,7 +2665,7 @@ extern u8 gMenuStateMain;
 int code80135FDC_getByte_64058() { return gMenuStateMain; }
 
 // retail: li r0,1; stb gMenuNotifyFlag; li r3,0; li r4,0; b UIWin_ControlWindowLists
-extern "C" void MenuStateSet64059Notify() {
+void MenuStateSet64059Notify() {
     gMenuNotifyFlag = 1;
     UIWin_ControlWindowLists(0, 0);
 }

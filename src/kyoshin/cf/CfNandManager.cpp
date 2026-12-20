@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -98,11 +99,6 @@ struct CfNandBattleParams {
     u32 p74;
 };
 
-struct CfNandCamBlock_Local {
-    u8 _pad0[0xC];
-    f32 f0C;
-};
-
 struct CfNandSaveImage_Local {
     u32 magic;
     u32 totalSize;
@@ -125,7 +121,7 @@ struct CfNandSaveImage_Local {
     CfNandPartySnapshot snapshot;
     u8 pad11F14[0xC];
     CfNandSaveTagBlock camTag;
-    CfNandCamBlock_Local camBlock;
+    CfNandCamBlock camBlock;
     u8 pad11F40[0x10];
     CfNandSaveTagBlock itemTag;
     u8 itemBlob[0x12120];
@@ -168,7 +164,7 @@ struct CfNandSaveImageV1 {
     CfNandPartySnapshot snapshot;
     u8 pad11F14[0xC];
     CfNandSaveTagBlock camTag;
-    CfNandCamBlock_Local camBlock;
+    CfNandCamBlock camBlock;
     u8 pad11F40[0x10];
     CfNandSaveTagBlock itemTag;
     u8 itemBlob[0x157D0];
@@ -216,7 +212,6 @@ namespace cf { struct CfGameManager {
     static struct CfObjectMove* getPlayer(int);
 }; }
 
-extern "C" void cfCam_storeFollowD(void* v, f32 f);
 extern "C" void loadReloadInfo(void* p);
 void mineLoadFromSave(u8* rec);
 extern "C" void rebuildTboxPool();
@@ -630,7 +625,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
         CfNandPartySnapshot* snapDst = (CfNandPartySnapshot*)gCfNandPartySnapshot;
         *snapDst = image->snapshot;
         memcpy(spItemBlock, image->itemBlob, 0x12120);
-        cfCam_storeFollowD(&image->camBlock, image->camBlock.f0C);
+        cfCam_storeFollowD(&image->camBlock.mRelativePos, image->camBlock.f0C);
         loadReloadInfo(&image->wthrBlock);
         cf::CfGameManager::fadeOutGameEffects();
         mineLoadFromSave(image->mineRegion);
@@ -747,7 +742,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
     *(u16*)(item + 0x1211A) = (u16)*(u32*)(blob + 0x157CC);
     *(u16*)(item + 0x1211C) = (u16)*(u32*)(blob + 0x157CC);
 
-    cfCam_storeFollowD(&v1->camBlock, v1->camBlock.f0C);
+    cfCam_storeFollowD(&v1->camBlock.mRelativePos, v1->camBlock.f0C);
     loadReloadInfo(&v1->wthrBlock);
     setMasterVolume__Fff(v1->sndArea.f00, 0.0f);
     MenuSnd_SetSeVolPush_95F4(v1->sndArea.f04);
@@ -1064,7 +1059,7 @@ int NandImageMake(void* buf, bool flag) {
 
     NandSetTag(&image->partyTag, 'PCPM', 0x50, NandCopyParty(&image->snapshot));
 
-    cfCam_pullFollowD((u8*)&image->camBlock, &image->camBlock.f0C);
+    cfCam_pullFollowD(&image->camBlock.mRelativePos, &image->camBlock.f0C);
     NandSetTag(&image->camTag, 'CAMD', 0x30,
                OSCalcCRC16((const u8*)&image->camBlock, sizeof(CfNandCamBlock)));
 

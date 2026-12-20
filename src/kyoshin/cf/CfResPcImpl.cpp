@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/CfResTag.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -687,7 +688,7 @@ void cf::CfResPcImpl::reload() {
             field_34 = (u32)res;
             field_3C = -1;
             field_00->field_0x6C |= 0x20000;
-        } else if (CfRes_tryDelegateLoad1((int)token, 4) != 0) {
+        } else if (CfRes_tryDelegateLoad1(token, 4) != 0) {
             u32 spC;
             u32 sp8;
             cf::CfResPcFindEntry* found = findResEntry(inst, (u32)token, &spC, &sp8);

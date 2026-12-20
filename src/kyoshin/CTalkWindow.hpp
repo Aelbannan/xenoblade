@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/CTagProcessorApi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 class CActParamAnim;
 
@@ -168,22 +170,11 @@ extern "C" {
 void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
-cf::CfObjectMove* func_800BBC0C(void* objParam);
-int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
-                  nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
-int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
-                  nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
-void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
-                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
-void TagProcRenderPage(void* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
-                    nw4r::lyt::Pane* c, int flag);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,
                    const nw4r::math::VEC3* in);
 }
 void updateTalkWindow(CTalkWindow* self);
 
-// C++-linkage imports (retail emits the mangled forms).
-void* findObjectById(int id);
 
 #include "monolib/scn/CScn.hpp"
 

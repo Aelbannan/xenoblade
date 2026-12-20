@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
@@ -198,7 +199,6 @@ extern "C" u32 CItem_sumFamilyByte6(u16);
 extern "C" const double lbl_eu_80668818;
 extern "C" char* gpClpCollectMsgTable;
 extern "C" void* gpClpItemMsgTable;
-extern "C" u32 CtrlObjectParam_GetStateBitFlag(u16);
 // CCur per-frame update
 
 

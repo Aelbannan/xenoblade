@@ -54,17 +54,9 @@ namespace cf{
 }
 class CScn;
 extern "C" u32 sVoiceEventIdCounter;
-cf::CVS_THREAD* VisBreak_AllocVoiceHandle();
-extern "C" cf::CVS_THREAD* playEhpStartVoice(void* actor);
-cf::CVS_THREAD* selectEhpVoicePair(int newCount, int oldCount);
-extern "C" int BtlBeg_IsVoiceBit_03A4(void* actor);
-extern "C" cf::CVS_THREAD* ReviveVxInitVoice3C();
 extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970();
 cf::CVS_THREAD* requestOrderConfigVoice();
 namespace cf { class CfObjectActor; }
-extern "C" cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor);
-extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* actor, int flag);
-extern "C" cf::CVS_THREAD* chainVoiceActorTrigger(void* actor, int flag);
 extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
 // PMF reference entry owned by CCharVoiceMan.cpp; compared by address via
@@ -73,29 +65,24 @@ typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 class UnkClass_805764CC;
 extern "C" void unlinkFactoryById(UnkClass_805764CC* owner, cf::IFactoryEvent* event);
-extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
-cf::CfObjectActor* HpVoice_FindBySubState(int a);
-extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
 extern "C" u8  visionSharedStateFlags;
 extern "C" u16 gmGlobalFlag42;
-extern "C" cf::CVS_THREAD* playFaintVoice();
-int CCharVoiceMan_EnqueueFaintVoice(void);
+int CCharVoiceMan_EnqueueFaintVoice(cf::CfObjectActor* actor);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
-extern "C" cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
+extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* owner, f32 cur, f32 prev);
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();
-extern "C" cf::CVS_THREAD* ReviveVxInitVoice6E();
-extern "C" cf::CVS_THREAD* PartyGage_InitVoiceId_8628(void* actor);
 
 // Battle-voice enqueue API (defined in CCharVoiceMan.cpp; called from CBattleManager).
 void CCharVoiceMan_ResetAndAppend();
 void CCharVoiceMan_FlagBattleActiveVoice();
-void CCharVoiceMan_EnqueueFreqAndLevelVoice(void* actor);
-extern "C" {
+void CCharVoiceMan_EnqueueFreqAndLevelVoice(cf::CfObjectActor* actor);
 void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor);
 void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectActor* b);
+void CCharVoiceMan_PushFreshSoundNode(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueuePendingActionVoice(int voiceId, cf::CfObjectActor* actor, cf::CfObjectActor* other);
+void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CfObjectActor* actor);
 void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectActor* actor);
 void CCharVoiceMan_EnqueueBreakAndGaugeVoice(cf::CfObjectActor* target, cf::CfObjectActor* attacker, int flag);
 void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor);
@@ -106,7 +93,8 @@ void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* ot
 void CCharVoiceMan_EnqueueDamageVoice(cf::CfObjectActor* actor, cf::CfObjectActor* other, int value);
 void CCharVoiceMan_EnqueueHurtVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg);
 void CCharVoiceMan_EnqueueBattleEventVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg);
+void CCharVoiceMan_EnqueueGaugePairVoice(cf::CfObjectActor* owner, f32 cur, f32 prev);
 void CCharVoiceMan_EnqueueDownedActorVoice(cf::CfObjectActor* actor);
 void CCharVoiceMan_EnqueueArtsVoice(cf::CfObjectActor* actor, s32 artsSlot);
 void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor);
-}
+int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag);

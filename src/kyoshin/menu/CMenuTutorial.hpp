@@ -41,6 +41,11 @@ public:
     virtual void Move();
     void cbRenderBefore(CScn* scene);
 
+    void handlePhase0();
+    void handlePhase1();
+    void handlePhase2();
+    void handlePhase3();
+
     CProcess* mParentRef;            // 0x5C: owning process (cast to CScn* at call sites)
     CTutorial mTutorial;             // 0x60: tutorial widget
     CTitleAHelp mTitleAHelp;         // 0xB4: title/help bar

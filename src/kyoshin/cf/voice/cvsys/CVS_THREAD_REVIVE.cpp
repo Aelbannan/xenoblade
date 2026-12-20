@@ -148,35 +148,35 @@ int CVS_THREAD_REVIVE::GetPriority() {
 // us-802ab1fc (ReviveVxInitVoice6E)
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x6E-byte
 // handle buffer, then play voice (arg + 0x1005) via RequestVoicePlayback.
-extern "C" int ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
+cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->unk64 & 2)) return 0;
+    if (!(handle->unk64 & 2)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
-    if (handle->CActorParam_isBattleLocked() != 0) return 0;
+    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x6E bytes)
-    if (CCharVoiceMan_DispatchById(0x6E, 1) == NULL) return 0;
+    if (CCharVoiceMan_DispatchById(0x6E, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, arg + 0x1005, 0x6E);
-    return 0;
+    return NULL;
 }
 
 // us-802ab2a0 (ReviveVxInitVoice3C)
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x3C-byte
 // handle buffer, then play voice 0x100E via RequestVoicePlayback.
-extern "C" int ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->unk64 & 2)) return 0;
+    if (!(handle->unk64 & 2)) return NULL;
 
     // Handle must be voice-idle (CActorParam +0x2BC)
-    if (handle->CActorParam_isBattleLocked() != 0) return 0;
+    if (handle->CActorParam_isBattleLocked() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x3C bytes)
-    if (CCharVoiceMan_DispatchById(0x3C, 1) == NULL) return 0;
+    if (CCharVoiceMan_DispatchById(0x3C, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, 0x100E, 0x3C);
-    return 0;
+    return NULL;
 }

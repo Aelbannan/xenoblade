@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/device/CDeviceSC.hpp" // CDeviceSC::getLanguage
@@ -13,7 +14,6 @@
 struct CItemData;
 struct CItemExt;
 
-extern "C" u32 CtrlObjectParam_FindCharByItemInst(CItemExt*); // zero-line fix: decls w/o shifting -ipa line numbers
 char* spItemBlock;
 
 // Data definitions in retail emission order (.sdata column pointers here; the
@@ -177,7 +177,7 @@ char* sForcedColumnB = "materia1Per";
 
 // name-guess: dead-stripped BDAT item-id helper; these two literals precede
 // the TU's first jwl_slot use in the retail pool.
-extern "C" void CItem_lookupItemIdColumns(BdatFileData* h, u32 row) {
+void CItem_lookupItemIdColumns(BdatFileData* h, u32 row) {
     getBdatStringColumnValue(h, "itemID", row);
     getBdatStringColumnValue(h, "rankType", row);
 }
@@ -282,7 +282,7 @@ void cf::ItemImpl::setRank(CItemData* item, u32 rank) {
 
 // Resolve the family BDAT handle for rec's packed record and look up the
 // caller-supplied column for the record's row id (bits 16-26).
-extern "C" u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName) {
+u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName) {
     u16 kind, row;
     BdatFileData* h = (BdatFileData*)CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
     return getBdatStringColumnValue(h, colName, (rec->field_00 >> 5) & 0x7FF);
@@ -1113,7 +1113,7 @@ char* CItemBlock_getSlotU16(u32 a, u32 b) {
 }
 
 // Increment the shared slot counter (block+0x12110) by x, then clamp it to 30.
-extern "C" void CItemBlock_addSlotCount(u32 x) {
+void CItemBlock_addSlotCount(u32 x) {
     ((CItemBlockCounters*)spItemBlock)->mCount10 += x;
     u32 v = ((CItemBlockCounters*)spItemBlock)->mCount10;
     ((CItemBlockCounters*)spItemBlock)->mCount10 = v > 30 ? 30 : v;
@@ -2286,7 +2286,7 @@ extern "C" CItemExt* CItemData_lookupOrAlloc(CItemData* obj, s16* pOut) {
 // sub-slot record for (charId, sub), and when it is non-empty clear the
 // matching u16 entry in the shared slot table and append the record to the
 // item block (CItemData_lookupOrAlloc). Finally bumps the kind-impl state via clear.
-extern "C" s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
+s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     *pOut = -1;
     if (charId > 0xb) return 0;
     // Pointer into the shared per-character u16 slot table at block+0x12038
@@ -2372,7 +2372,7 @@ found:
 
 // name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
 // retail pool gap between itemType and cylinder_name.
-extern "C" void CItem_lookupNameColumns(BdatFileData* h, u32 row) {
+void CItem_lookupNameColumns(BdatFileData* h, u32 row) {
     getBdatStringColumnValue(h, "\x83\x47\x81\x5b\x83\x65\x83\x8b\x8d\x7a\x90\xce", row);
     getBdatStringColumnValue(h, "name", row);
     getBdatStringColumnValue(h, "qst_name", row);
@@ -2992,7 +2992,7 @@ static u32 ItemColByte(BdatFileData* handle, const char* col, u32 row) {
 // item ids and a mode byte), reset the shared four-record block, then
 // dispatch on the event kind (1: roll up to 2 items; 2: roll 1 + one more;
 // 3: roll 1 + one more + a third item).
-extern "C" void CItem_openAreaEventBox(s32 kind, u32 row) {
+void CItem_openAreaEventBox(s32 kind, u32 row) {
     BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
     u32 item1 = ItemColByte(handle, "drop_nml", row);
     u32 item2 = ItemColByte(handle, "drop_rar", row);
@@ -3023,7 +3023,7 @@ void CItem_clearSharedBox() {
 // weighted dispatch via CItem_rollWeighted4, type 3: random via CItem_rollWeighted4B)
 // into the shared four-record block, gated on three non-zero BDAT columns
 // and a free slot. Returns whether the block's record count changed.
-extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row) {
+s32 CItem_rollBoxEntry(s32 type, u32 row) {
     CItemFour* blk = &sCItemFourSharedBlock;
     u32 oldCount = blk->mCount;
     if (oldCount >= 4) return 0;
@@ -3053,7 +3053,7 @@ extern "C" s32 CItem_rollBoxEntry(s32 type, u32 row) {
 // build a 52-byte item record (CItemData_initFromFamily + setup) and append it to the
 // shared four-record block. Refreshes the block and re-syncs it afterwards.
 // Returns 1 when any record was created.
-extern "C" s32 CItem_createBoxContents(u32 id) {
+s32 CItem_createBoxContents(u32 id) {
     char buf[16];           // 0x10
     union {
         u32 v;

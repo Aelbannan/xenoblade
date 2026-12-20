@@ -476,7 +476,7 @@ void CMenuVision::cbRenderBefore(CScn*) {
 // Lazy singleton factory: allocate a CMenuVision from the work-thread heap,
 // construct it with the given scene, register it under `parent`, and stash
 // the result in the global singleton slot. Only the first call sticks.
-extern "C" CMenuVision* createVisionMenu(CProcess* parent, CScn* scn) {
+CMenuVision* createVisionMenu(CProcess* parent, CScn* scn) {
     if (sVisionMenuInstance != 0) {
         return 0;
     }

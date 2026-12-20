@@ -1,4 +1,5 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include <types.h>
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -33,7 +34,6 @@
 #include "kyoshin/CUICfManager.hpp"
 
 // Voice-manager imports (voice/CCharVoiceMan.cpp).
-extern "C" int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag);
 int CCharVoiceMan_IsNodeActive(u32 arg);
 void CCharVoiceMan_PlayNodeById(u32 arg);
 int CCharVoiceMan_AllocCommuVoiceId();

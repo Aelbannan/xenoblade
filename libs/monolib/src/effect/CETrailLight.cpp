@@ -10,6 +10,7 @@
 // Trail_SnapFog / Trail_RestoreFog here and read by code_804D854C.
 
 #include <harness_catalog.h>
+#include "monolib/scn/CLight.hpp"
 
 extern "C" {
 struct FogData {
@@ -53,36 +54,22 @@ extern s32 sFogFadeFrames;
 extern u8 sSceneIsActiveRoot[4];
 }
 
-class CLight; // local layout below; LightCtlSetEnable is a real C++ function
 extern "C" {
 void* scnVlAllocSlot(void* res);
 void scnVlFreeSlot(void* res, void* slot);
-void LightCtlSetAttnMode(void* light, u32 mode);
-void LightCtlSetPos(void* light, void* arg);
-void LightCtlSetColor(void* light, const void* color);
-void LightCtlInitDistAttn(void* light, s32 mode, f32 a, f32 b);
 // Scene-root accessor (see CScnMem.cpp); single-argument signature keeps
 // MWCC's IPA register info intact so r4/r5 constants survive across the calls.
 void* getScnRootSlot10(void* scene);
 }
 
-void LightCtlSetEnable(CLight* light, int mode);
-
 
 namespace nw4r {
 namespace g3d {
 struct ScnRoot {
-    FogData* GetFog(int index);
+    ::FogData* GetFog(int index);
 };
 } // namespace g3d
 } // namespace nw4r
-// Light wrapper used by TrailLight_Init/__dt__804D80F0/TrailLight_Drive
-struct CLight {
-    u8 m_pad00[0x30];
-    u32 m_flags;    // 0x30
-    u8 m_pad34[8];  // 0x34 (retail Drive stores the 99999.0f color cut at +0x3C)
-    f32 m_3C;       // 0x3C
-};
 
 struct CResHolder {
     u8 m_pad00[0x5C];
@@ -115,9 +102,9 @@ CETrailLight* CETrailLight::Init(CResHolder* parent) {
     if (this->m_light == nullptr) {
         return this;
     }
-    LightCtlSetAttnMode(this->m_light, 3);
-    this->m_light->m_flags = (this->m_light->m_flags & ~0xFu) | 0xFu;
-    LightCtlSetEnable(this->m_light, 0);
+    this->m_light->setAttnMode(3);
+    this->m_light->unk30 = (this->m_light->unk30 & ~0xFu) | 0xFu;
+    this->m_light->setEnable(0);
     return this;
 }
 
@@ -134,10 +121,6 @@ CETrailLight::~CETrailLight() {
 // ---------------------------------------------------------------------------
 // TrailLight_Drive: drive the attached light
 // ---------------------------------------------------------------------------
-// Light color payload built on the stack for LightCtlSetColor
-struct LightColor {
-    f32 r, g, b, a;
-};
 
 void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2) {
     // NOTE: this->m_light is re-read for every call (never cached in a local)
@@ -147,7 +130,7 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 
     }
 
     if (p->m_intensity <= 0.0f) {
-        LightCtlSetEnable(this->m_light, 0);
+        this->m_light->setEnable(0);
         return;
     }
 
@@ -171,17 +154,17 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 
     }
     s32 m = (s32)fm;
 
-    LightCtlSetEnable(this->m_light, 1);
-    LightCtlSetPos(this->m_light, arg);
-    LightCtlInitDistAttn(this->m_light, m, f1, f2);
+    this->m_light->setEnable(1);
+    this->m_light->setPos((const ml::CVec3*)arg);
+    this->m_light->initDistAttn(f1, f2, (GXDistAttnFn)m);
 
-    LightColor out;
-    this->m_light->m_3C = 99999.0f;
+    ml::CCol4 out;
+    this->m_light->unk3C = 99999.0f;
     out.b = p->m_b * p->m_intensity;
     out.g = p->m_g * p->m_intensity;
     out.r = p->m_r * p->m_intensity;
     out.a = 1.0f;
-    LightCtlSetColor(this->m_light, &out);
+    this->m_light->setColor(&out);
 }
 
 // ---------------------------------------------------------------------------

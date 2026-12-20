@@ -1,12 +1,11 @@
 // Decompilation of kyoshin/help/CHelp_Talk
 
 #include "kyoshin/help/CHelp_Talk.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// C++ linkage at global scope -> MWCC emits retail symbol findObjectById__Fi.
-void* findObjectById(int id);
 
 namespace cf {
 

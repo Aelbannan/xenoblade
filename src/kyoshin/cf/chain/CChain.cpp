@@ -1840,7 +1840,7 @@ int cf::CChainActor::checkArtsUsable(int param) {
             if (menu == 0) return 1;
             for (int i = 0; i <= 8; i++) {
                 if (isEnabled() != 0 &&
-                    checkSlotUsable(menu, i) != 0)
+                    menu->checkSlotUsable(i) != 0)
                     continue;
                 int res;
                 if (i < 8) {

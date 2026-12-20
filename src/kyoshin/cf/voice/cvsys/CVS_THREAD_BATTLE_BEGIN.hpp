@@ -64,3 +64,9 @@ public:
 };
 
 } // namespace cf
+
+// Direct-play request (defined after the thread class in this TU): plays a
+// line without creating a thread node, so it always returns NULL.
+cf::CVS_THREAD* BtlBeg_PlayLine_0344(cf::CfObjectActor* handle);
+// Nonzero when the handle's battle-begin voice id has bit 1 set.
+int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle);

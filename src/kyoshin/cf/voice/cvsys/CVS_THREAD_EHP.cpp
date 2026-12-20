@@ -30,9 +30,6 @@ int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude);
 }
 
-int selectEhpVoicePair(int a, int b);
-extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle);
-
 namespace cf {
 
 // us-802a8608 (factory __ct__802A5ED4)
@@ -343,16 +340,17 @@ int CVS_THREAD_EHP::GetPriority() {
 // us-802a8f54 (selectEhpVoicePair)
 // Standalone EHP voice selector. Given two party-slot indices (a, b), it picks
 // a voice ID based on their relationship, allocates a 0xAA-byte buffer, and
-// plays the voice on the currently free handle. Returns 0 in all paths.
-int selectEhpVoicePair(int a, int b) {
+// plays the voice on the currently free handle. Returns NULL in all paths
+// (it plays directly; no thread node is created).
+cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     if (a == b) {
-        return 0;
+        return NULL;
     }
 
     cf::CfObjectActor* handle = HpVoice_PickIdleVoice(NULL);
     if (handle == NULL || handle->CActorParam_isBattleLocked() != 0) {
         // Handle unusable (free-list miss or voice still active).
-        return 0;
+        return NULL;
     }
 
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
@@ -360,7 +358,7 @@ int selectEhpVoicePair(int a, int b) {
     cf::CObjectState* subobj = static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4);
     u32 value = *(u32*)subobj->getStateData();
     if (testActorStatus(handle, &value, 0x803) == 0) {
-        return 0;
+        return NULL;
     }
 
     // Choose the voice ID from the relationship between a and b.
@@ -369,18 +367,18 @@ int selectEhpVoicePair(int a, int b) {
     } else if (a < b && a == 1) {
         b = 0x6A7;
     } else {
-        return 0;
+        return NULL;
     }
 
     // Allocate the 0xAA-byte playback buffer.
     if (CCharVoiceMan_DispatchById(0xAA, 1) == NULL) {
-        return 0;
+        return NULL;
     }
 
     // Play the selected voice on the (biased) handle.
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, b, 0xAA);
-    return 0;
+    return NULL;
 }
 
 // us-802a908c (playEhpStartVoice)
@@ -389,8 +387,9 @@ int selectEhpVoicePair(int a, int b) {
 // handle list for any active handle whose category passes the
 // testActorStatus gate; if none qualifies nothing plays. Otherwise allocates
 // the 0x28-byte playback buffer and plays voice 0xA8D on this handle's
-// embedded CCharVoice. Returns 0 in all paths.
-extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
+// embedded CCharVoice. Returns NULL in all paths
+// (it plays directly; no thread node is created).
+cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     cf::CfObjectActor* handle;
     reslist<cf::CfObject*>::iterator it;
     int played;
@@ -398,10 +397,10 @@ extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     played = 0;
 
     if ((voiceHandle->field_0x6C & 0x10000) == 0) {
-        return 0;
+        return NULL;
     }
     if (voiceHandle->CActorParam_isBattleLocked() != 0) {
-        return 0;
+        return NULL;
     }
 
     // Walk the enemy list; items are the actors' CfObjectMove bases.
@@ -421,17 +420,17 @@ extern "C" int playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     }
 
     if (played == 0) {
-        return 0;
+        return NULL;
     }
     // Allocate the 0x28-byte playback buffer.
     if (CCharVoiceMan_DispatchById(0x28, 1) == NULL) {
-        return 0;
+        return NULL;
     }
     if (HpVoice_CheckIdleGate(voiceHandle) != 0) {
-        return 0;
+        return NULL;
     }
     // Bias voiceHandle to its embedded CCharVoice and play.
     cf::CfObjectMove* voicePtr = voiceHandle;
     RequestVoicePlayback(voicePtr, 0xA8D, 0x28);
-    return 0;
+    return NULL;
 }

@@ -132,7 +132,7 @@ void* ArtsSelect_Lookup(void* pObj, int slot) {
             return (void*)tbl->buckets[slot % 16].slots[j].unk04;
         }
     }
-    CArtsSelectSrc* r = static_cast<CArtsSelectSrc*>(findObjectById(slot));
+    cf::CfObject* r = findObjectById(slot);
     if (r) {
         return r;
     }

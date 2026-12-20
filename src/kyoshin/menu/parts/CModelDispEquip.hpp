@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/core/CSchedule.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
@@ -218,11 +219,8 @@ extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): t
 extern "C" void schedClearFlag15Update(CSchedule* effect);
 extern "C" void schedDetachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" CModelDispNameParam* CfModel_GetBdatString(u8 value);
-extern "C" u32 bdatBitFromCol(u32 param1, const char* column, u32 param3);
 extern "C" int sprintf(char* str, const char* fmt, ...);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
-extern "C" u32 bdatResByIndex(int index);
 int CfRes_isGridLoadIdle();
 extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void simSetLeafFlag4000(void* model, int flag);

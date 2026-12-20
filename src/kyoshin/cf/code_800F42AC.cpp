@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/code_800F42AC
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -15,7 +16,6 @@
 // Imported C-ABI symbols used only inside this TU.
 
 
-void* findObjectById(int id);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
 // Rounds a float

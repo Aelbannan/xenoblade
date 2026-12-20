@@ -3,6 +3,7 @@
 
 #include "monolib/scn/CScnBloomBase.hpp"
 #include "monolib/device/CDeviceGX.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <new>
 
 extern "C" {
@@ -69,7 +70,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
     if (flag == 0) {
         GXSetNumTevStages(1);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-        setupLightTevColor(0, 1, 0);
+        setupLightTevColor(GX_TEVSTAGE0, 1, GX_TEVPREV);
     } else {
         // Two constant TEV colors built from the blend/filter mode params.
         GXColorS10 blendCol = {0, 0, 0, 0};
@@ -104,10 +105,10 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
     ml::CCol4 colB(1.0f, 1.0f, 1.0f, 1.0f);
     drawTexturedQuad(&rc, &colA, &colB);
 
-    setupLightVtxFormat(0, 1);
+    setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTevStages(1);
-    setupLightTevColor(0, 2, 0);
-    setupLightTevAlpha(0, 0, 0);
+    setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
+    setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
 
     f32 scale = mEnabled ? 0.2f : 0.5;
     GXTexObj** pBuf = bufs;

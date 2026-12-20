@@ -7,6 +7,7 @@
 // original drafts must be re-derived; their bodies may regress prior
 // non-target matches.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -32,7 +33,6 @@
 #include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
 
 // Imports from code_800F42AC.cpp (TU-local, as in the other callers).
-void* findObjectById(int id);
 
 // Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
 // 0x80527C08).

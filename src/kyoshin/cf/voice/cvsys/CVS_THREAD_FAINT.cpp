@@ -9,9 +9,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 
-// TU-local helper declarations (moved from CVS_THREAD_FAINT.hpp).
-extern "C" int playFaintVoice(cf::CfObjectActor* handle);
-
 namespace cf {
 
 // us-802a91dc
@@ -134,12 +131,12 @@ int CVS_THREAD_FAINT::GetPriority() {
 // Owner-level voice play: requires factory flags set, allocates a throwaway
 // handle, bails if the owner voice is already the current one (0xA), and
 // otherwise plays the 0x2BF line.
-extern "C" int playFaintVoice(cf::CfObjectActor* handle) {
-    if (!(handle->unk64 & 2)) return 0;
-    if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return 0;
-    if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return 0;
+cf::CVS_THREAD* playFaintVoice(cf::CfObjectActor* handle) {
+    if (!(handle->unk64 & 2)) return NULL;
+    if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return NULL;
+    if (func_800BE8F4(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return NULL;
 
     cf::CfObjectMove* voice = handle;
     RequestVoicePlayback(voice, 0x2bf, 0xa);
-    return 0;
+    return NULL;
 }

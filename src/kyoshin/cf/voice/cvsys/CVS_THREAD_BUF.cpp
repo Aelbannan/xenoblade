@@ -4,6 +4,7 @@
 // are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -16,9 +17,7 @@
 extern "C" {
     int    RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 
-    void*  findObjectById__Fi(int id);
 }
-cf::CfObjectActor* HpVoice_FindBySubState(int a);
 
 static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int voiceId) {
     if (handle == NULL) {
@@ -41,7 +40,7 @@ static bool hasNoState2Actor(cf::CActorParam_UnkStruct1* move) {
         u32 id = (i < 0) ? move->unk4 : move->unk8[i];
         if (id != 0) {
             cf::CfObjectActor* actor =
-                MapFx_ResolveOwner(findObjectById__Fi((int)id));
+                MapFx_ResolveOwner(findObjectById((int)id));
             if (actor != NULL && (actor->unk64 & 2) != 0 &&
                 HpVoice_MapSubState(actor) == 2) {
                 return false;

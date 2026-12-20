@@ -42,11 +42,8 @@ template <> void ml::FixStr<128>::format(const char* fmt, ...);
 // Script command: play a BGM track.  Arg 1 is the file name, arg 2 a fixed-
 // point volume (scaled by 4096.0f), arg 3 an optional loop/clear
 // flag that defaults to false when omitted.
-// Retail defines every command with a plain (unmangled) symbol, so the whole
-// command family has C linkage. Plain decomp names also let the reloc-map
-// miner pair retail/decomp functions; MWCC emits the int->float magic from
-// the ordinary casts in this TU's literal pool.
-extern "C" {
+// MWCC emits the int->float magic from the ordinary casts in this TU's
+// literal pool.
 int playBgm(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int fixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -442,4 +439,3 @@ static PluginFuncData sSndPluginFuncs[] = {
 void pluginSndRegist() {
     vmPluginRegist("snd", sSndPluginFuncs);
 }
-} // extern "C"

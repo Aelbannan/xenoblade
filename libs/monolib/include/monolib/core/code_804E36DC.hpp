@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/core/code_804DEDA8.hpp"
 
 // Forward declarations needed for the C-linkage import signatures
 struct CSchedule;
@@ -32,10 +33,7 @@ extern "C" void CERotEulerXYZ(void* mtx, const void* params);
 void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
 void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
-extern "C" s16 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry,
-                             CSchedule* sched, s32 slotVal, u32 index);
 extern "C" s32 EffObj_GetPriority(CEffectObj* obj);
-extern "C" void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta);
 extern "C" void EffObj_Update(CEffectObj* obj, f32 delta);
 void EffSys_AdvanceChain(CEffectObj* obj);
 extern "C" void EffFrame_Update(CEffectObj* obj);
@@ -43,7 +41,6 @@ extern "C" void EffObj_StepNode(CEffectObj* obj);
 
 // ScheduleList callbacks / lookup
 extern "C" void SchedList_DropBoth(CSchedule* sched);
-extern "C" void* SchedRes_FindValueByKey(void* table, void* key);
 
 
 // Functions defined in this TU (forward declarations)

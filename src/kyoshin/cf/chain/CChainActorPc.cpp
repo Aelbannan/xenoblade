@@ -1,5 +1,6 @@
 
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -21,7 +22,6 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
 // Enumeration-list helpers defined in CfObjectEnumList.cpp (flat retail names).
-void* findObjectById(int id);
 
 // Shared external declarations
 extern "C" void ColiSetMoveEnableFlag(void*, int);
@@ -271,7 +271,7 @@ int findChainBattleActor(cf::CChainActorPc* actor) {
         return 0;
     }
     int id = holder.get()->findFirstCleanObjectId();
-    if (getEffOwner__((cf::CfObject*)findObjectById(id)) == 0) {
+    if (getEffOwner__(findObjectById(id)) == 0) {
         return 0;
     }
     return id;

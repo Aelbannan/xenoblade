@@ -111,7 +111,7 @@ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32);
 extern "C" bool CUICfManager_hasInUseSlot();
 void UIWin_CreateSysWinBuff(u32);
 bool hasQuestWindow();
-extern "C" bool QstCnt_HasInstance_6B94();
+int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
 bool isKizunaTalkActive();
 bool SkipTimer_IsActiveFlag();

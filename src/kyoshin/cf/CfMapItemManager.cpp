@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfMapItemManager
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800A3B24.hpp"
@@ -53,7 +54,6 @@ u32 Bdat_GetMaxRow_B1EC(void* p);
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
 
 
-int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 void* CItem_thunkAllocRecord(int v);

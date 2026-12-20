@@ -1,5 +1,6 @@
 #pragma once
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
@@ -194,19 +195,16 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
-extern "C" void func_8009EB2C(int a, int b, const char* name);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
-extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 
 // C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
-extern "C" int CfRes_tryDelegateLoad1(int a, int b);
 void* CfRes_getArrayElem12Idx(int arg);
 void* CfRes_getArrayElem22Idx(int arg);
 void* CfRes_getArrayElem21Idx(int arg);
@@ -216,8 +214,8 @@ void* CfRes_getArrayElem20Idx(int arg);
 void CfRes_decTblRefByIdx(int idx);
 extern "C" void CfRes_setTblHandle(int a, int b);
 extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
-extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self);
 char* CfRes_getInstPtr170();
+#include "kyoshin/cf/object/CfObjectModel.hpp"  // CfModel_ReleaseAll / CfModel_ReattachTrg
 
 // C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl::requestResourceLoad /
 // CfResPcImpl_loadPlayerOrEvent2 (defined in CfRes.cpp / CfSoundMan.cpp /
@@ -225,7 +223,6 @@ char* CfRes_getInstPtr170();
 // the plain retail names.
 u8* CfRes_getInstanceField();
 void CfRes_tryReregisterSlot(int index, u8* ptr);
-int CfRes_resolveSelfPacked(void* self, int arg2);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
@@ -253,7 +250,6 @@ extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
-extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;

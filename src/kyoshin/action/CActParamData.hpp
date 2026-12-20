@@ -77,6 +77,7 @@ public:
     static void initParamStatics();
     CActParamData();
     virtual ~CActParamData();
+    CActParamHitEffect* getLiveParamPtr();
 
     // +0x00: vtable
     void* mEntry04;                 // 0x04: float-source entry (threshold at +0x388)
@@ -480,7 +481,6 @@ void walkParamType9(ActParamWalkHost* host);
 // Variants of evalParamBase differing only in the IActParamEvent slot fired
 // at the end (vt+0x0C/0x10/0x14/0x18/0x1C/0x20/0x28 on host->mCb24).
 // Import from kyoshin/action/CActParamAnim (asm-side): per-entry tick getter.
-extern "C" u32 getAnimTick(ActParamData388* obj);
 
 // evalParamTimed: like evalParamCb18 but gated on vals+0x14 and firing invokes
 // the cb object held at obj04+0x3a0 (vt+0x28) with the time word pointer.
@@ -525,7 +525,6 @@ struct ActParamD3CTimeRec {
 
 // Anim-side state queries used by evalParamTiming (defined in the
 // kyoshin/action/CActParamAnim split).
-extern "C" int checkAnimDist(const class CActParamAnim* obj, int param);
 extern "C" int callAttachFn(void* obj, u32 sel);
 
 // Owner block walked by walkParamRecords (a CActParamData sub-object).
@@ -622,4 +621,3 @@ struct ActParamT1Host {
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
 extern "C" void unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream);
 void pushParamNode(CActParamData* data, CScnItemAnim* anim, ActParamStackNode* node);
-extern "C" CActParamHitEffect* getLiveParamPtr(CActParamData* data);

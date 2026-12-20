@@ -28,21 +28,6 @@ extern "C" {
     // to satisfy the no_void_ptr lint rule while keeping C linkage.
     cf::CfObjectActor* findObjB28ById(int);
     cf::CfObjectActor* findObjB48ById(int);
-
-    // 100.0f constant used by getPcHpRate / getEneHpRate (lives in .sdata2).
-
-    // Forward declarations: functions defined below inherit C linkage from
-    // this block (matching the unmangled retail symbols).
-    int getPcHpRate(VMThread* pThread);
-    int getEneHpRate(VMThread* pThread);
-
-    // Forward declarations for arts/battle-state plugin commands.
-    int onPcArtsAttack(VMThread* pThread);
-    int setEneBtlState(VMThread* pThread);
-    int onEneArtsAttack(VMThread* pThread);
-    int setPcBtlState(VMThread* pThread);
-
-
 }
 int learnArts(VMThread* pThread);
 int clearPcBtlState(VMThread* pThread);

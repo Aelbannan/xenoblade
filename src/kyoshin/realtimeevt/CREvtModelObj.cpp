@@ -6,6 +6,7 @@
 
 
 #include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/cf/CfResTag.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
@@ -33,7 +34,6 @@ extern int evtLookupEntryWord(const char* key, int slot);
 extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void* CfRes_tryResolveToken(u32 packed, s32* outKind);
-extern "C" int CfRes_tryDelegateLoad1(u32 packed, int);
 
 extern u32 getScnCounter__Fv(void);
 

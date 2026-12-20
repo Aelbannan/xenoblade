@@ -43,29 +43,16 @@
 // Batch 2026-07-14h: menu-bps-move owns Move exclusively; do not touch
 // Term / cbRenderBefore.
 
-extern "C" {
 extern CMenuBattlePlayerState* spBpsState;
 extern u32 gmPauseFlags;
 u32 __ptmf_null[3];
-// Dead CProcess / UnkClass ctor decls removed; headers own those ctors.
 // Base dtor keeps its retail flag-carrying spelling (see destructor).
-CMenuBattlePlayerState* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* obj, int deleteFlag);
-// findObjB28ById is declared (extern "C", s32) by CAIAction.hpp, included
-// transitively via CfObjectActor.hpp -> CBattleManager.hpp.
-// (memberized: BpsStateUpdateSlotArts -> CMenuBattlePlayerState::BpsStateUpdateSlotArts; declaration moved into class CMenuBattlePlayerState)
-//
-//
-// (memberized: BpsStateActivateSlot -> CMenuBattlePlayerState::BpsStateActivateSlot; declaration moved into class CMenuBattlePlayerState)
-//
-// (memberized: BpsStateRefreshSlot -> CMenuBattlePlayerState::BpsStateRefreshSlot; declaration moved into class CMenuBattlePlayerState)
-//
-// Unmangled retail name (extern "C" in code_80135FDC.hpp).
+extern "C" CMenuBattlePlayerState* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* obj, int deleteFlag);
 extern char lbl_eu_804FD720[];
 extern const f32 lbl_eu_80666F94; // 0.0f
 extern const f32 lbl_eu_80666F98; // 110.0f
 extern const f32 lbl_eu_80666F9C; // 86.0f
 extern const f32 lbl_eu_80666FA0; // -178.0f
-}
 
 
 extern nw4r::lyt::ArcResourceAccessor* UIBattleGetWordEC();
@@ -114,76 +101,71 @@ CPcSelectCursor01::~CPcSelectCursor01() {}
 // Cursor first-activation: when the state word is clear, set it and clear
 // the anim flag (retail bare BtlDmg_CursorActivate).
 void CPcSelectCursor01::activate() {
-    CPcSelectCursor01* self = this;
-    if (self->mState != 0) {
+    if (mState != 0) {
         return;
     }
-    self->mState = 1;
-    self->mAnimDoneFlag = 0;
+    mState = 1;
+    mAnimDoneFlag = 0;
 }
 
 // Cursor state machine: state 2 -> 3 (damage-up animation), enabling the
 // third anim and disabling the first two.
 void CPcSelectCursor01::toState3() {
-    CPcSelectCursor01* self = this;
-    if (self->mState != 2) {
+    if (mState != 2) {
         return;
     }
-    self->mState = 3;
-    self->mAnimDoneFlag = 0;
-    self->mLayout->SetAnimationEnable(self->mAnim2, false);
-    self->mLayout->SetAnimationEnable(self->mAnim3, false);
-    self->mLayout->SetAnimationEnable(self->mAnim1, true);
+    mState = 3;
+    mAnimDoneFlag = 0;
+    mLayout->SetAnimationEnable(mAnim2, false);
+    mLayout->SetAnimationEnable(mAnim3, false);
+    mLayout->SetAnimationEnable(mAnim1, true);
 }
 
 // Cursor state machine: state 2 -> 4, enabling the second anim and
 // disabling the others.
 void CPcSelectCursor01::toState4() {
-    CPcSelectCursor01* self = this;
-    if (self->mState != 2) {
+    if (mState != 2) {
         return;
     }
-    self->mState = 4;
-    self->mAnimDoneFlag = 0;
-    self->mLayout->SetAnimationEnable(self->mAnim3, false);
-    self->mLayout->SetAnimationEnable(self->mAnim1, false);
-    self->mLayout->SetAnimationEnable(self->mAnim2, true);
+    mState = 4;
+    mAnimDoneFlag = 0;
+    mLayout->SetAnimationEnable(mAnim3, false);
+    mLayout->SetAnimationEnable(mAnim1, false);
+    mLayout->SetAnimationEnable(mAnim2, true);
 }
 
 // Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
 u8 CPcSelectCursor01::getFlag() {
-    CPcSelectCursor01* self = this;
-    return self->mAnimDoneFlag;
+    return mAnimDoneFlag;
 }
 
 // Row select: store the row, look up the cursor pane on the layout's root
 // and place it at (-178, 110 - 86*row, 0).
 void CPcSelectCursor01::setFlag(u8 value) {
-    CPcSelectCursor01* self = this;
-    self->mSelectedRow = value;
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(
+    mSelectedRow = value;
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         lbl_eu_804FD720 + 0x95, true);
     // Inline VEC3 args so MWCC matches retail lfs/fnmsubs/stfs order.
     pane->SetTranslate(nw4r::math::VEC3(
         -178.0f,
-        110.0f - 86.0f * static_cast<f32>(self->mSelectedRow),
+        110.0f - 86.0f * static_cast<f32>(mSelectedRow),
         lbl_eu_80666F94));
 }
 
-extern "C" void BtlDmg_CursorReset(CPcSelectCursor01* self) {
-    self->mState = 0;
-    self->mAnim1->SetFrame(lbl_eu_80666F94);
-    self->mLayout->Animate();
-    self->mAnimDoneFlag = 1;
+void CPcSelectCursor01::reset() {
+    mState = 0;
+    mAnim1->SetFrame(lbl_eu_80666F94);
+    mLayout->Animate();
+    mAnimDoneFlag = 1;
 }
 // Damage-number enqueue: compact the non-empty digit slots of the queue to
 // the front (via a stack buffer), then append the new digit triple and mark
 // the queue filled.
-extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1, u32 v2) {
+void CMenuBattleDamageQueue::enqueue(u32 v0, u32 v1, u32 v2) {
     CMenuBattleDamageSlot stack[0x20];
     u8 dst = 0;
     for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageSlot& s = self->mSlots[i];
+        CMenuBattleDamageSlot& s = mSlots[i];
         if (s.mVal0 != 0 || s.mVal1 != 0 || s.mVal2 != 0) {
             stack[dst] = s;
             s.mVal0 = 0;
@@ -196,13 +178,13 @@ extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1
         // Retail compiles this copy loop into the unrolled 8-slot bulk +
         // 1-slot tail shape (no memcpy call).
         for (int j = 0; j < dst; j++) {
-            self->mSlots[j] = stack[j];
+            mSlots[j] = stack[j];
         }
-        self->mSlots[dst].mVal0 = v0;
-        self->mSlots[dst].mVal1 = v1;
-        self->mSlots[dst].mVal2 = v2;
-        if (self->mFlag == 0) {
-            self->mFlag = 2;
+        mSlots[dst].mVal0 = v0;
+        mSlots[dst].mVal1 = v1;
+        mSlots[dst].mVal2 = v2;
+        if (mFlag == 0) {
+            mFlag = 2;
         }
     }
 }
@@ -210,18 +192,17 @@ extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1
 // its three digits into the layout panes, play the hit sound and clear it.
 // If every slot is empty, mark the queue idle.
 void CMenuBattleDamageQueue::draw() {
-    CMenuBattleDamageQueue* self = this;
     for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageSlot& s = self->mSlots[i];
+        CMenuBattleDamageSlot& s = mSlots[i];
         if (s.mVal0 == 0 && s.mVal1 == 0 && s.mVal2 == 0) {
             continue;
         }
-        self->mFlag = 1;
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xe1,
+        mFlag = 1;
+        setLayoutTextBoxNumber(mLayout, lbl_eu_804FD720 + 0xe1,
                                                 s.mVal0);
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xe9,
+        setLayoutTextBoxNumber(mLayout, lbl_eu_804FD720 + 0xe9,
                                                 s.mVal1);
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xf0,
+        setLayoutTextBoxNumber(mLayout, lbl_eu_804FD720 + 0xf0,
                                                 s.mVal2);
         s.mVal0 = 0;
         s.mVal1 = 0;
@@ -229,7 +210,7 @@ void CMenuBattleDamageQueue::draw() {
         playUISound(0xad);
         return;
     }
-    self->mFlag = 0;
+    mFlag = 0;
 }
 
 CMenuBattlePlayerState::CMenuBattlePlayerState(CScn* scn)
@@ -961,19 +942,7 @@ struct MenuBpsModeEntry {
     u32 mPaletteMode01;
 };
 
-enum BpsSlotAnimMode {
-    BPS_SLOT_ANIM_MODE_PALETTE01 = 0,
-    BPS_SLOT_ANIM_MODE_PALETTE01_ALT = 1,
-    BPS_SLOT_ANIM_MODE_PALETTE2 = 2,
-    BPS_SLOT_ANIM_MODE_PALETTE34 = 3,
-    BPS_SLOT_ANIM_MODE_PALETTE34_ALT = 4
-};
-
-// Default mode: the BpsStateRefreshSlot caller passes no third argument (retail
-// leaves r5 stale from an earlier callee), so the parameter defaults.
-void BpsStateSelectSlotAnim(CMenuBattlePlayerState* state,
-                              CMenuBattlePlayerStateSlot* slot,
-                              s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01) {
+void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode) {
     MenuBpsModeEntry* table =
         reinterpret_cast<MenuBpsModeEntry*>(UIBattleGetTableB8());
     if (table != NULL) {
@@ -1028,7 +997,7 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
 
     for (u8 i = 0; i < 3; i++) {
         if (idxByte == party.arr1[i]) {
-            BtlDmg_QueueEnqueue(&state->mSlots[i].mQueue, a, b, c);
+            state->mSlots[i].mQueue.enqueue(a, b, c);
             return;
         }
     }
@@ -1037,8 +1006,7 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
 // Battle-party-slot per-frame update: finds the first free arts slot, derives
 // an HP-gauge width ratio from a BDAT lookup, and writes it into the
 // "N_HpGauge_Max" pane size.
-void BpsStateUpdateHpGauge(CMenuBattlePlayerState* self,
-                              CMenuBattlePlayerStateSlot* slot) {
+void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
     // state load first: retail keeps it in r5 (result takes r6).
     MenuBpsActorState* state =
         reinterpret_cast<MenuBpsActorState*>(slot->mActorStatusTable);
@@ -1277,7 +1245,7 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
         }
     }
 
-    BpsStateUpdateHpGauge(this, slot);
+    updateHpGauge(slot);
 
     if (slot->mDrawFlags & 0x4) {
         slot->mDrawFlags &= ~0x4u;
@@ -1310,7 +1278,7 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
 
     slot->mPrevMode = slot->mMode;
     slot->mPrevMode2 = slot->mMode2;
-    BpsStateSelectSlotAnim(this, slot, slot->mMode);
+    selectSlotAnim(slot, slot->mMode);
 
     // Star-pane visibility follows the smoothed HP ratio.
     if (slot->mHpRatio == 0.0f) {
@@ -1394,7 +1362,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         }
     }
 
-    BpsStateUpdateHpGauge(this, slot);
+    updateHpGauge(slot);
 
     if (slot->mDrawFlags & 4) {
         slot->mDrawFlags &= ~4u;
@@ -1484,7 +1452,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         u32 curMode = slot->mMode;
         u32 prevMode = slot->mPrevMode;
         if (curMode != prevMode || slot->mMode2 != slot->mPrevMode2) {
-            BpsStateSelectSlotAnim(this, slot);
+            selectSlotAnim(slot);
 
             if (slot->mJingleGate == 0) {
                 void* player = cf::CfGameManager::getPlayer(0);

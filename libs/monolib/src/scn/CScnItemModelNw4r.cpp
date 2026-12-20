@@ -197,7 +197,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     this->shadowNodes[0].id = -1;
     this->shadowNodes[1].id = -1;
     if (flags & 0x20) {
-        setupFromModel(&this->mMaterial, this);
+        this->mMaterial.setupFromModel(this);
     }
     if (flags & 0x40) {
         scn80496SetupChildren(&this->mChrAnim, pParent, this, 2);
@@ -382,7 +382,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                 node.GetMtxID();
             this->field_0x14AC = worldMtx;
             nw4r::g3d::ResNode nodeCopy = node;
-            scanNodeUserData(&this->mMaterial, &nodeCopy, worldMtx);
+            this->mMaterial.scanNodeUserData(&nodeCopy, worldMtx);
         }
     }
 
@@ -1250,27 +1250,26 @@ void scnImN4NotifyMat(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* ot
     for (u32 i = 0; i < 4; i++) {
         CScnItemModelNw4r* m = static_cast<CScnItemModelNw4r*>(model->slots7B4[i]);
         if (m != 0 && other != m) {
-            notifyGroupChain(&m->mMaterial, param, other);
-            notifyGroupChain(&other->mMaterial, param, m);
+            m->mMaterial.notifyGroupChain(param, other);
+            other->mMaterial.notifyGroupChain(param, m);
         }
     }
     CScnItemModelNw4r* link = (CScnItemModelNw4r*)model->field_0x7C4;
     if (link != 0 && other != link) {
-        notifyGroupChain(&link->mMaterial, param, other);
-        notifyGroupChain(&other->mMaterial, param, link);
+        link->mMaterial.notifyGroupChain(param, other);
+        other->mMaterial.notifyGroupChain(param, link);
     }
-    notifyGroupChain(&model->mMaterial, param, other);
-    notifyGroupChain(&other->mMaterial, param, model);
+    model->mMaterial.notifyGroupChain(param, other);
+    other->mMaterial.notifyGroupChain(param, model);
 }
 
-extern "C" void applyCullByGroup(CMdlMaterial* material, int show, u32 subIdx);
 extern "C" void scnImN4MatFn(CScnItemModelNw4r* model, int show, u32 subIdx) {
-    applyCullByGroup(&model->mMaterial, show, subIdx);
+    model->mMaterial.applyCullByGroup(show, subIdx);
 }
 
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
 void CScnItemModelNw4r::vfunc8C(const f32* rgb) {
-    if (applyAmbientAll(&this->mMaterial, rgb)) {
+    if (this->mMaterial.applyAmbientAll(rgb)) {
         CScnItemModel::vfunc8C(rgb);
     }
 }
@@ -1279,7 +1278,7 @@ void CScnItemModelNw4r::vfunc8C(const f32* rgb) {
 // status with the chain-wide 2-arg query and return whether either is
 // non-zero (bool-ized via retail's neg/or/srwi setnz).
 int CScnItemModelNw4r::vfunc90(const f32* rgb, s32 lightSet) {
-    int v = applyAmbientByLight(&this->mMaterial, rgb, lightSet);
+    int v = this->mMaterial.applyAmbientByLight(rgb, lightSet);
     if (v != 0) {
         v = (v | CScnItemModel::vfunc90(rgb, lightSet)) != 0;
     }
@@ -1309,7 +1308,7 @@ void CScnItemModelNw4r::vfunc94(const CScnItemModelBlock76C* src) {
 // (applyAmbientArray), notify the whole model chain (simNotifyReadyTree walks the
 // reference lists calling the vtable-0x98 virtual).
 void CScnItemModelNw4r::vfunc98() {
-    if (applyAmbientArray(&this->mMaterial)) {
+    if (this->mMaterial.applyAmbientArray()) {
         ((CScnItemModel*)this)->CScnItemModel::vfunc98();
     }
 }
@@ -1337,7 +1336,7 @@ void CScnItemModelNw4r::vfunc9C(u32 arg2, u32 arg3) {
     vec.x = 1.0f;
     vec.y = 1.0f;
     vec.z = 1.0f;
-    if (applyAmbientByLight(&this->mMaterial, &vec.x, 0) != 0) {
+    if (this->mMaterial.applyAmbientByLight(&vec.x, 0) != 0) {
         if (arg3 == 0) {
             simSetFlag1Tree((CScnItemModel*)this, 1);
             simSetFlag1MTree(this, 1);

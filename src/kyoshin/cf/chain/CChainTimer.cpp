@@ -470,7 +470,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
         CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
         if (menu == 0) return 1;
         for (int i = 0; i <= 8; i++) {
-            if (checkSlotUsable(menu, i) != 0) continue;
+            if (menu->checkSlotUsable(i) != 0) continue;
             // Init-then-flag form: retail emits li r3,0 + conditional set.
             int menuSkip = 0;
             if (obj->unk8C_3 == 5 && i == 8) menuSkip = 1;

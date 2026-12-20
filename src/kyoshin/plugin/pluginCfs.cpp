@@ -47,12 +47,10 @@ extern "C" {
 
 
 
-    int CItemBlock_addSlotCount(int);
     // CItemBlock_setKindFlag / CItemBlock_getKindSlot / CItemBlock_getSlotU16 / CItem_initItemImplInstances:
     // declared by kyoshin/cf/CfGameManager.hpp above - local
     // re-declarations with different types trip MWCC 10197.
 
-    void CItem_clearCharSubSlot(int, int, void*);
     void CItem_reCount(void*);
     void updateReloadFloat(int);
     void seedReloadTmr(int);
@@ -1245,7 +1243,7 @@ int equipItem(VMThread* vmThread) {
     int slot;
     int outInt;
     short outShort;
-    int scratch;
+    s16 scratch;
 
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
     idx = 2;
@@ -1388,7 +1386,7 @@ int equipWeapon(VMThread* pThread) {
         CtrlObjectParam_GetCharEntry(charId & 0xFFFF)->setSlotRowId(5, weaponId & 0xFFFF);
 
         if (charId >= 1 && charId <= 11) {
-            int syncId;
+            s16 syncId;
             CItemData* invSlot = static_cast<CItemData*>(CItemBlock_getKindSlot(2, charId, 0));
             if (weaponId == 0) {
                 // Empty equip: refresh the inventory entry's item view (discarded)
@@ -1636,8 +1634,7 @@ int setWeatherArea(VMThread* vmThread) {
 }
 
 // --- setGimmick (us-8004ade8) ---
-// Flat retail name: CfGameManager.cpp calls it as `extern "C" void setGimmick(void*, bool)`.
-extern "C" int setGimmick(VMThread* vmThread) {
+int setGimmick(VMThread* vmThread) {
     int gimmickId;
     int state;
 
@@ -1845,7 +1842,7 @@ int delHoldBox(VMThread* vmThread) {
 
     CItemBlock_setKindFlag(charId, 0, 2);
 
-    int buf;
+    s16 buf;
     for (int k = 0; k < 8; k++) {
         char* slotRef = CItemBlock_getSlotU16(charId, k);
         if ((signed char)(*slotRef) != 0) {

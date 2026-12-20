@@ -688,7 +688,7 @@ CFloorMapLayoutBlock::~CFloorMapLayoutBlock() {}
 // caller's locals in retail RefreshLayoutBlock's frame).
 static inline nw4r::math::VEC3 GetLandmarkWorldPos(u16 row) {
     ml::CVec3 tmp;
-    bdatGetPosXYZ(&tmp, row);
+    bdatGetPosXYZ(tmp, row);
     const nw4r::math::VEC3* p = tmp;
     return *p;
 }
@@ -771,7 +771,8 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         while (text[len++] != 0) {
         }
         nw4r::math::VEC2 size;
-        TagProcMeasureText(&size.x, e->layout->GetRootPane()->FindPaneByName("txt_area01", true), text);
+        TagProcMeasureText(&size.x, static_cast<nw4r::lyt::TextBox*>(e->layout->GetRootPane()->FindPaneByName("txt_area01", true)),
+                           reinterpret_cast<wchar_t*>(text));
 
         e->layout->GetRootPane()->FindPaneByName("pic_areabs00", true)->SetVisible(false);
         e->layout->GetRootPane()->FindPaneByName("pic_areabs01", true)->SetVisible(false);
@@ -947,7 +948,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     if (mapId != sCurrentMapId) return;
     if (CtrlRemote_TouchBitByArg(idx + 0x20C8) == 0) return;
 
-    bdatGetPosXYZ(&tmp, idx);
+    bdatGetPosXYZ(tmp, idx);
     pos = tmp;
     f32 py = pos.y;
 
@@ -1013,7 +1014,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
         u16 idx = sMapIdToBdatRow[sCurrentMapId];
         if (idx != 0) {
             ml::CVec3 buf;
-            bdatGetPosXYZ(&buf, idx);
+            bdatGetPosXYZ(buf, idx);
             result.x = buf.x;
             result.y = buf.y;
             result.z = buf.z;
@@ -1559,7 +1560,7 @@ extern const char* markerNameTable[28];
 // Landmark row position (x, y, z columns) copied into a map vector.
 static inline void getLandmarkPos(nw4r::math::VEC3& out, u16 row) {
     ml::CVec3 tmp;
-    bdatGetPosXYZ(&tmp, row);
+    bdatGetPosXYZ(tmp, row);
     out.x = tmp.x;
     out.y = tmp.y;
     out.z = tmp.z;
@@ -3258,7 +3259,7 @@ u8 CFloorMap::FindFloorRow() {
             if (rowId != 0) {
                 ml::CVec3 pos;
                 ml::CVec3 tmp;
-                bdatGetPosXYZ(&tmp, rowId);
+                bdatGetPosXYZ(tmp, rowId);
                 pos = tmp;
                 int count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {

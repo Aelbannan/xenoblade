@@ -5,6 +5,7 @@
 #include "monolib/core/CView.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/math/CMat34.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <string.h>
 
 extern "C" {
@@ -49,14 +50,14 @@ void CScnBloom::drawFilter(CScnFilterHost* host) {
             cache->setZCompareMD(0, 0);
             cache->setZWriteMode(0, 0);
             cache->setAlphaBlend(0, 0);
-            setupLightVtxFormat(0, 1);
+            setupLightVtxFormat(GX_VTXFMT0, 1);
             GXSetNumTexGens(1);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
                               GX_FALSE, GX_PTIDENTITY);
             GXSetNumTevStages(1);
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-            setupLightTevColor(0, 2, 0);
-            setupLightTevAlpha(0, 0, 0);
+            setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
+            setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
             TexObj_BlitViewRect(tex, 0, 1);
 
             // Tile sizes: viewport divided by mUnk44, rounded up to an even
@@ -109,10 +110,10 @@ void CScnBloom::drawFilter(CScnFilterHost* host) {
                 GXSetNumTevStages(2);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
-                setupLightTevColor(0, 2, 0);
-                setupLightTevColor(1, 5, 0);
-                setupLightTevAlpha(0, 0, 0);
-                setupLightTevAlpha(1, 4, 0);
+                setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE1, 5, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE1, 4, GX_TEVPREV);
                 GXLoadTexObj(&mTexObj, GX_TEXMAP1);
             }
             for (int i = 0; i < count; i++) {

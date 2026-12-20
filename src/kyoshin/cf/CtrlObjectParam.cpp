@@ -280,7 +280,6 @@ cf::CActorParam_UnkStruct3* cf::CActorParam::CActorParam_getArtsDataBlock() {
 }
 
 // Item BDAT column lookup for the record's family row (kyoshin/cf/CItem.cpp).
-extern "C" u32 CItemData_lookupBdatCol(CItemData* rec, const char* colName);
 
 u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
     return CItemData_lookupBdatCol(item, col);
@@ -712,7 +711,7 @@ void CtrlObjectParam_ClearItemSlotsBitmap() {
     memset(work->bitmap_1FFC, 0, 0x186A);
 }
 
-extern "C" char* func_8009EB2C(s16 arg1, s16 arg2, const char* srcStr) {
+char* func_8009EB2C(u16 arg1, u16 arg2, const char* srcStr) {
     // Save the current block to copyDst, then write the two ids and the
     // caller's name.
     cf::CtrlObjectParamWork* work =
@@ -736,7 +735,7 @@ void CtrlObjectParam_SetItemBitFlag(unsigned int idx, int flag) {
     }
 }
 
-extern "C" int CtrlObjectParam_GetItemBitFlag(unsigned int idx) {
+int CtrlObjectParam_GetItemBitFlag(unsigned int idx) {
     if (idx >= 50000) return 0;
     const u8* bitmap = spCtrlObjectParamWork->bitmap_1FFC;
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
@@ -755,7 +754,7 @@ void CtrlObjectParam_SetStateBitFlag(unsigned int idx, int flag) {
     }
 }
 
-extern "C" int CtrlObjectParam_GetStateBitFlag(unsigned int idx) {
+int CtrlObjectParam_GetStateBitFlag(unsigned int idx) {
     // Flag-bit lookup: bit idx of the 320-bit bitmap at work-buffer +0x3866.
     if (idx >= 0x140) return 0;
     const u8* bitmap = spCtrlObjectParamWork->bitmap_3866;
@@ -774,7 +773,7 @@ u8* CtrlObjectParam_GetItemSlotEntry(int idx) {
     return spCtrlObjectParamWork->slots_58[idx];
 }
 
-extern "C" void CtrlObjectParam_SetWorkTailValue(unsigned long val) {
+void CtrlObjectParam_SetWorkTailValue(unsigned long val) {
     spCtrlObjectParamWork->field_3A388 = val;
 }
 
@@ -2197,7 +2196,7 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
     }
 }
 
-extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
+u32 CtrlObjectParam_FindCharByItemInst(CItemExt* arg) {
     // Look a character up in the party's equip slots: walk the 9 party ids
     // (arr1 + arr2); for each non-empty one, walk its 6 equip entries and
     // compare the resolved item instance against arg.
@@ -2212,7 +2211,7 @@ extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
                     // Element reference for the test; the call re-reads the slot
                     // (same shape as CtrlObjectParamEquipStats::getItem).
                     s16& slot = row->equip.items[j];
-                    void* inst = 0;
+                    CItemExt* inst = 0;
                     if (slot > -1) {
                         inst = CItem_kindPtr((u32)j > 4 ? 2 : j + 4, row->equip.items[j]);
                     }
@@ -2317,7 +2316,7 @@ void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* list, u32 v
     return reinterpret_cast<u8*>(best) + 0x20;
 }
 
-extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32 flags) {
+void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32 flags) {
     // Arts-list allocator: find the 0x1111 row with count >= need, starting
     // from the TAIL of the list and walking backward through prev; the first
     // hit wins. An exact match re-tags the whole row 0xAAAA; a larger row has

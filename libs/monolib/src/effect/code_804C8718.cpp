@@ -263,11 +263,9 @@ void __ct__804E4F9C();
 extern "C" {
 
 
-u32 SchedRes_ReleaseEntries(u32 key);
 
 void EffCtl_EmptyStub84(void* scene);
 
-void SchedRes_AllocElemTables(void);
 u32 lytBindCanResolveTarget(void* link);
 
 // (memberized: EffFxInitNodeHead -> EffectInit::EffFxInitNodeHead; declaration moved into class EffectInit)
@@ -284,9 +282,6 @@ void EffRender_PassSecond(EffectRoot* root);
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
 void CEBuildSinCos(void);
 
-u32 SchedItem_AllocPool(u32 p, u32 size);
-u32 SchedFx_AllocPool(u32 p, u32 size);
-u32 SchedRes_FindEntryValue(u32* outC, CScheduleEntryData** out8, u32 a, u32 c);
 
 extern EffectListNode* sSchedElemArray;
 // Only the two mixed float/double expressions below still need the named pool
@@ -297,6 +292,11 @@ extern EffectListNode* sSchedElemArray;
 // from the 0xdc tail block; the SchedAnim_AdvanceVec28-family take the float THIRD
 // and the scene/desktop pointer last (retail schedules the f1 argument load
 // between the r4 and r5 loads).
+int CERot_RemapIndex(int val);
+// (memberized: EffFxStoreNodeParams -> EffectStruct::EffFxStoreNodeParams; declaration moved into class EffectStruct)
+
+// Scene-list iteration helpers (defined in code_804CC2B8.cpp).
+// (memberized: EffFxSceneTickDispatch -> EffectScene::EffFxSceneTickDispatch; declaration moved into class EffectScene)
 void SchedAnim_InitVec28(void* dst, const void* src);
 void SchedAnim_InitVec28B(void* dst, const void* src);
 void SchedAnim_RerollSlots(void* dst, const void* src);
@@ -310,11 +310,6 @@ void SchedAnim_LerpVec24(void* dst, const void* src, f32 f, const void* a3);
 void SchedAnim_AdvanceQuad(void* dst, const void* src, f32 f, const void* a3);
 void SchedAnim_AdvanceColor10(void* dst, const void* src, f32 f, const void* a3);
 void SchedAnim_BlendFrameU16(void* dst, const void* src);
-int CERot_RemapIndex(int val);
-// (memberized: EffFxStoreNodeParams -> EffectStruct::EffFxStoreNodeParams; declaration moved into class EffectStruct)
-
-// Scene-list iteration helpers (defined in code_804CC2B8.cpp).
-// (memberized: EffFxSceneTickDispatch -> EffectScene::EffFxSceneTickDispatch; declaration moved into class EffectScene)
 // (memberized: EffFxStepNextNode -> EffectNode::EffFxStepNextNode; declaration moved into class EffectNode)
 // (memberized: EffFxFetchHeadNode -> EffectNode::EffFxFetchHeadNode; declaration moved into class EffectNode)
 // (memberized: EffFxProcessNodeChain -> EffectNode::EffFxProcessNodeChain; declaration moved into class EffectNode)
@@ -559,8 +554,7 @@ extern "C" void EffSys_InitScene(EffectRoot* root, CScnRootEnv* scene, u32 arg) 
     if (root->mFlags.mEnabled) {
         root->mFlags.mDirty = 1;
         root->mFlags.mNoScene = (arg == 0);
-        SchedFx_CountTotal();
-        SchedRes_AllocElemTables();
+        SchedRes_AllocElemTables(SchedFx_CountTotal());
         __ct__804E4B64(0);
         SchedRes_ReleaseEntries(0);
         Trail_SnapFog(scene);
@@ -772,7 +766,6 @@ extern "C" void EffSys_Teardown(EffectRoot* root) {
 // forward the key to the matching schedule-list lookup and tail-return its
 // result; otherwise 0. The retail halfword is read once (lhz) and the flag
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
-extern "C" u32 SchedRes_FindOrClaim(u32 key);
 extern "C" u32 EffSched_LookupA(EffectRoot* root, u32 key) {
     if (root->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
@@ -792,14 +785,14 @@ extern "C" u32 EffSched_LookupB(EffectRoot* root, u32 key) {
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
 extern "C" u32 EffRoot_AddSchedReq(EffectRoot* self, u32 a, u32 b, u32 c, u32 d, u32 e) {
     if (!self->mFlags.mDirty && !self->mFlags.mBit12) return 0;
-    u32 outC;
-    void* pv;
-    if (SchedRes_FindEntryValue(&outC, (CScheduleEntryData**)&pv, a, c) == 0) return 0;
-    CScheduleEntryData* entry = (CScheduleEntryData*)pv;
+    CResEntry* res;
+    u32 value;
+    if (SchedRes_FindEntryValue(&res, &value, a, c) == 0) return 0;
+    CScheduleEntryData* entry = (CScheduleEntryData*)value;
     u16 off = entry->mOffset;
     u32 end = off ? (u32)entry + off : 0;
     if (off == 0) return 0;
-    return SchedList_RouteAddReq((u32)pv, end, outC, d, e, b);
+    return SchedList_RouteAddReq(value, end, (u32)res, d, e, b);
 }
 
 extern "C" void EffSys_Init4F9C(void) { __ct__804E4F9C(); }
@@ -1150,10 +1143,10 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
             arg.obj = obj;
             arg.type = (u16)-1;
             arg.b0 = 0;
-            ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((s32)(u32)&arg);
+            ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
             if (isB) {
                 arg.b0 = 1;
-                ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((s32)(u32)&arg);
+                ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
             }
         }
         SchedAnim_BlendFrameU16(obj->sub_0x17c, (const void*)obj->field_0xdc[5]);
@@ -1239,10 +1232,10 @@ extern "C" void EffObj_Update(EffObject* obj, f32 delta) {
                         arg.obj = obj;
                         arg.type = (u16)node->field_0x00;
                         arg.b0 = 0;
-                        ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((s32)(u32)&arg);
+                        ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
                         if (isB) {
                             arg.b0 = 1;
-                            ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((s32)(u32)&arg);
+                            ((EffectNode*)((void*)obj->renderArg))->EffFxAppendChainNode((const EffSrc3*)&arg);
                         }
                     }
                     SchedAnim_BlendFrameU16(obj->sub_0x17c, (const void*)obj->field_0xdc[5]);

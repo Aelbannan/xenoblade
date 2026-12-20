@@ -33,6 +33,11 @@ public:
 
 } // namespace cf
 
+// Direct-play request (defined after the thread class in this TU): plays a
+// line without creating a thread node, so it always returns NULL.
+cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag);
+cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag);
+
 // C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
     int           RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);

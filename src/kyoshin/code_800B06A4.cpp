@@ -1,4 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/code_800B06A4
 // Replace stubs with high-level C/C++ during decomp.
@@ -26,6 +27,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* obj, const char* c
 #include "kyoshin/cf/IFactoryEvent.hpp"
 #include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
@@ -44,7 +46,6 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* obj, const char* c
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 extern u32 gEventSequenceFlags;
-void* findObjectById(int id);
 
 void UnkClass_800B0AD8::clearCounters() {
     unkB00 = 0;
@@ -55,16 +56,13 @@ extern "C" void subVec3f(void* out, void* a, void* b);
 extern "C" void CfRes_initHighGrid();
 void CfRes_tickIfFlagged(void* obj);
 int CfRes_hashIndex11(void* obj, int a);
-extern "C" s32 CPartsChange_FindVoiceIndex(void* voice, u32 key);
 IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CollObjTestResIdReady(void* item);
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* obj);
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 
-extern "C" void CfRes_releaseCachedBase(int flag);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
-extern "C" void CPartsChange_InitChangeRecord(cf::CPartsChangeMan* a, void* b);
 
 // Forward declarations for callees used by my targets
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
@@ -467,7 +465,7 @@ void bindPadSubobjects(u32 enable) {
 void init_1CDC(){}
 void init_1E18(){}
 // field_0xCA0; if nonzero tail-call with (field, r4-passthrough) (retail lwz;cmpwi;beqlr;b)
-void notifyObjCA0(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){CPartsChange_InitChangeRecord(mgr->field_0xCA0, obj);}}
+void notifyObjCA0(UnkClass_805764CC* mgr, void* obj){if (mgr->field_0xCA0){mgr->field_0xCA0->InitChangeRecord((u32)obj);}}
 void init_1E2C(){}
 
 // us-800b26f8 - reset the singleton's FixStr scratch buffer, then
@@ -477,7 +475,7 @@ void setMgrFixStrName(const char* name) {
     UnkClass_805764CC* obj = getInstance();
     resetSubManagers(obj);
     if (name != 0) {
-        CfScript_CopyName(&obj->field_0xCB0, name);
+        cf::CfScript_CopyName(&obj->field_0xCB0, name);
         gflagClearMask(2);
         if (strcmp(name, "poptest") == 0) {
             // Retail emits this call without materializing r3 (the argument
@@ -988,9 +986,9 @@ void fwd_6DD0_body(){}
 void init_6EC0(){}
 u32 UnkClass_800B0AD8::getCount(){return unkB00;}
 u32 UnkClass_800B0AD8::getSize(){return unkB04;}
-void* UnkClass_800B0AD8::getRingElem(u32 index){
+cf::CfObject** UnkClass_800B0AD8::getRingElem(u32 index){
     u32 start = unkAFC; u32 count = unkB04;
-    u32* base = (u32*)unkAF8; return &base[(start + index) % count];
+    cf::CfObject** base = (cf::CfObject**)unkAF8; return &base[(start + index) % count];
 }
 void sub_mainReset(){reslistFirstItem(&getInstance()->mObjList);}
 void init_7058(){}
@@ -1263,9 +1261,9 @@ extern "C" void setTrackedTarget(UnkClass_805764CC* mgr, void* arg, int flag, fl
     gflagSetOrClear(4, (void*)flag);
 }
 // us-800b79ac - findObjectById (singleton lookup + flag check)
-void* findObjectById(int id) {
+cf::CfObject* findObjectById(int id) {
     UnkClass_805764CC* obj = getInstance();
-    void* result = findWorkById(obj, id);
+    cf::CfObject* result = findWorkById(obj, id);
     bool valid = false;
     if (result != 0 && testObj68bit6(result) == 0) {
         valid = true;
@@ -1293,14 +1291,13 @@ int lookupWorkAtAddr(void* addr) {
 // us-800b92e8 - lookupCA0ById
 // Singleton accessor, then CPartsChange_FindActorById(field_0xCA0, id);
 // 0 when field_0xCA0 is NULL.
-extern "C" void* CPartsChange_FindActorById(void*, u32);
 
-void* lookupCA0ById(u32 id) {
-    void* result = NULL;
+cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id) {
+    cf::CPartsChangeWorkSlot* result = NULL;
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
-        result = CPartsChange_FindActorById(ca0, id);
+        result = ca0->FindActorById(id);
     }
 
     return result;
@@ -1315,7 +1312,7 @@ extern "C" void* lookupCA0By45C0(cf::CfObjectEne* obj) {
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
-        result = CPartsChange_FindActorById(ca0, id);
+        result = ca0->FindActorById(id);
     }
 
     return result;
@@ -1328,7 +1325,7 @@ void* lookupCA0BySelf(void* obj) {
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
-        result = CPartsChange_FindActorByObj(ca0, obj);
+        result = ca0->FindActorByObj(static_cast<cf::CfObjectEne*>(obj));
     }
 
     return result;
@@ -1438,7 +1435,7 @@ extern "C" void* __ct__800B970C(void* obj) {
 // spawns into the manager singleton, forwarding the record as payload.
 u32 getWordAt4(u8* obj);
 void* mapKindToSpawn(void* record, u32 arg) {
-    u32 idx = CfRes_extractBits27_5((void*)(uintptr_t)getWordAt4((u8*)record));
+    u32 idx = CfRes_extractBits27_5(getWordAt4((u8*)record));
     u32 mask = 0;
     switch (idx) {
     case 2:  mask = 0x2; break;
@@ -1882,7 +1879,6 @@ void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
 // slot 0x1D (+0x74).
 bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
-extern "C" int testResInfoFlag(unsigned long mask);
 
 // us-800b25a8 - syncPlayerSubMgr
 // Per-frame state driver: on a resource-reload flag, kick the reload helpers
@@ -1932,7 +1928,7 @@ extern "C" unsigned long workBufSize(void* ctx);
 // Binary search over the sorted ring buffer at singleton+0x20 by the key
 // returned from get_u32_74__17UnkClass_805764CCFv; boundary elements are checked before the
 // (unsigned) range rejection, then the classic lo/hi bisection runs.
-void* findWorkById(UnkClass_805764CC* mgr, int id) {
+cf::CfObject* findWorkById(UnkClass_805764CC* mgr, int id) {
     if (id == 0) {
         return 0;
     }
@@ -1944,25 +1940,25 @@ void* findWorkById(UnkClass_805764CC* mgr, int id) {
     if (count == 0) {
         return 0;
     }
-    void* entry = *(void**)ctx->getRingElem(0);
-    if (((cf::CfObject*)entry)->get_u32_74() == (u32)id) {
+    cf::CfObject* entry = *ctx->getRingElem(0);
+    if (entry->get_u32_74() == (u32)id) {
         return entry;
     }
-    if ((u32)id < ((cf::CfObject*)entry)->get_u32_74()) {
+    if ((u32)id < entry->get_u32_74()) {
         return 0;
     }
-    entry = *(void**)ctx->getRingElem((int)count - 1);
-    if (((cf::CfObject*)entry)->get_u32_74() == (u32)id) {
+    entry = *ctx->getRingElem((int)count - 1);
+    if (entry->get_u32_74() == (u32)id) {
         return entry;
     }
-    if ((u32)id > ((cf::CfObject*)entry)->get_u32_74()) {
+    if ((u32)id > entry->get_u32_74()) {
         return 0;
     }
     int hi = (int)count;
     while (lo <= hi) {
         int mid = (lo + hi) >> 1;
-        entry = *(void**)ctx->getRingElem(mid);
-        int delta = (int)((u32)id - ((cf::CfObject*)entry)->get_u32_74());
+        entry = *ctx->getRingElem(mid);
+        int delta = (int)((u32)id - entry->get_u32_74());
         if (delta == 0) {
             return entry;
         }
@@ -2011,7 +2007,6 @@ void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count) {
 }
 
 // Imports for spawnVoiceActor (voice/actor spawn path).
-extern "C" void* CfRes_packFourFields(unsigned long a, unsigned long b, unsigned long c, void* d);
 extern "C" void setObjField720(void* obj, u32 val);
 void copyObjVec724(void* obj, const ml::CVec3* arg);
 
@@ -2030,12 +2025,12 @@ void setObjField738(void* obj, void* arg) {
 // spawnMaskedObject (mask 0x100), populate its fields, heap-construct a 0x7c-byte
 // child and hand it to the owner's vtable slot 0x1C.
 cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, float val) {
-    void* resA = CfRes_packFourFields(6, 0x53, 0, tag);
-    void* resB = CfRes_packFourFields(0xa, 0x53, 0, tag);
+    u32 resA = CfRes_packFourFields(6, 0x53, 0, (u32)tag);
+    u32 resB = CfRes_packFourFields(0xa, 0x53, 0, (u32)tag);
     CfSpawnRecord rec;
     rec.clear();
-    rec.setW04((u32)resA);
-    rec.setW00((u32)resB);
+    rec.setW04(resA);
+    rec.setW00(resB);
     UnkClass_805764CC* inst = getInstance();
     cf::CfObject* obj = (cf::CfObject*)spawnMaskedObject(inst, 0x100, &rec, 0);
     if (obj != 0) {
@@ -2462,7 +2457,7 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                 e5->h34 = (s16)handle;
                 mask = 2;
                 if (first == 0) {
-                    CfRes_releaseCachedBase(1);
+                    CfRes_releaseCachedBase((ResInfoEntry*)e5, true);
                     // resId doubles as the shared zero constant here.
                     resId = 0;
                     e1->field04 = resId;
@@ -2480,7 +2475,7 @@ void* spawnMaskedObject(UnkClass_805764CC* mgr, u32 mask,
                         B20B4Entry* f3 = (B20B4Entry*)CfRes_getArrayElem20Idx((s32)first);
                         B20B4Entry* f4 = (B20B4Entry*)CfRes_getArrayElem21Idx((s32)first);
                         B20B4Entry* f5 = (B20B4Entry*)CfRes_getArrayElem22Idx((s32)first);
-                        CfRes_releaseCachedBase(1);
+                        CfRes_releaseCachedBase((ResInfoEntry*)f5, true);
                         f1->field04 = resId;
                         f2->field04 = resId;
                         f3->field04 = resId;
@@ -3071,7 +3066,7 @@ void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list) {
     int small = testResInfoFlag(0x100) != 0;
     if (cf::CfGameManager::isSceneLoading() == 0 || big != 0) {
         if (small == 0) {
-        void* ctx = (void*)(u32)CfT_DispatchFrameCounts();
+        s32 ctx = CfT_DispatchFrameCounts();
         cf::CBattleManager::getInstance();
         reslist<cf::CfObject*>::iterator it = list->begin();
         while (it != list->end()) {
@@ -3084,7 +3079,7 @@ void reloadMatchingItems(UnkClass_805764CC* mgr, reslist<cf::CfObject*>* list) {
             it++;
             if (testObj68bit6((u8*)p + 0x3e9c) == 0) {
                 u8 matched = (u8)getEneBdatColumn__Q22cf11CfObjectEneFPCc(p, "POP_TIME");
-                if (matched != 0 && CPartsChange_CheckReloadGate(ctx) == 0 &&
+                if (matched != 0 && CPartsChange_CheckReloadGate(ctx, matched) == 0 &&
                     static_cast<cf::CfObjectActor*>(p)->queryVoxArts(0x802) != 0) {
                     CfObjectMove_setRegionAttached((u8*)p + 0x3e9c, 0);
                     if (big != 0) {
@@ -3600,7 +3595,7 @@ void tickObjectLists(UnkClass_805764CC* mgr, void* arg, void* other) {
         }
 
         if ((data->flags68 & 0x20) != 0) {
-            B8524Sub* sub = (B8524Sub*)func_800BBC0C(data);
+            B8524Sub* sub = (B8524Sub*)func_800BBC0C((cf::CfObject*)data);
             if (sub == 0 || sub->field98 == 0) {
                 // Clear everything except bits 4..6 of the flag word.
                 data->flags68 = data->flags68 & 0x70;
@@ -3703,7 +3698,7 @@ void removeManagedObject(UnkClass_805764CC* owner, void* objv) {
                 CfSoundMan_StopSoundSlots(key, (u32)((cf::CfObjectMove*)obj)->relaySubB0Slot60(), 0xa);
             }
             void* voice = lookupCA0By45C0(container);
-            if (voice != 0 && CPartsChange_FindVoiceIndex(voice, ((cf::CfObject*)obj)->get_u32_74()) >= 0) {
+            if (voice != 0 && static_cast<cf::CPartsChangeWorkSlot*>(voice)->FindVoiceIndex(((cf::CfObject*)obj)->get_u32_74()) >= 0) {
                 CPartsChange_ResetBattleEntry(container, 0, 0);
             }
         }

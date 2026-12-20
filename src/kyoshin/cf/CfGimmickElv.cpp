@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfGimmickElv.hpp"
+#include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
@@ -13,13 +14,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfGimmick_PostGimmickName(u16 resourceId);
-unsigned int CfGimmick_IsMessageSystemBusy(void);
-int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
-                                const f32* rotation, CfGimmickObject* obj);
-CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int kind, const ml::CVec3* pos);
-const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
 void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
 u16 ScnData_FwdB80CC(void* scn, u8 lod);
@@ -273,16 +267,16 @@ void CfGimmickElv::waitArmed() {
         } else {
             int busy = 0;
             if (field_66 & 1) {
-                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, field_7C.field_00)) != 0;
+                busy = (busy | checkPartyIdLoaded(field_7C.field_00)) != 0;
             }
             if (mRectypeB & 1) {
-                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerB.field_00)) != 0;
+                busy = (busy | checkPartyIdLoaded(mMarkerB.field_00)) != 0;
             }
             if (mRectypeC & 1) {
-                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerC.field_00)) != 0;
+                busy = (busy | checkPartyIdLoaded(mMarkerC.field_00)) != 0;
             }
             if (mRectypeD & 1) {
-                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerD.field_00)) != 0;
+                busy = (busy | checkPartyIdLoaded(mMarkerD.field_00)) != 0;
             }
             if (busy != 0) {
                 CfGimmick_PostGimmickName(field_6A);

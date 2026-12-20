@@ -2,9 +2,9 @@
 
 namespace cf { class CfObjectMove; }
 #include <types.h>
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/action/CActInput.hpp"
 
-extern "C" cf::CfObjectMove* func_800BBC0C(void* objParam);
 
 namespace cf {
 
@@ -18,7 +18,7 @@ class CfObjectMove;
 class CtrlBase : public CActInput {
 public:
     CtrlBase(void* owner) {
-        mField28 = (CfObjectMove*)func_800BBC0C(owner);
+        mField28 = func_800BBC0C(static_cast<CfObject*>(owner));
         mField2C = 0;
     }
     virtual ~CtrlBase() {}

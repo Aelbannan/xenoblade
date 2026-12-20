@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
@@ -11,7 +12,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
-extern UNKTYPE* findObjectById(BOOL r3);
 
 // Retail data labels referenced by the CfObjectPc methods.
 extern const char lbl_eu_804FC5EC[];    // .rodata column-name string table

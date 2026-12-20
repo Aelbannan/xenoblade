@@ -337,7 +337,7 @@ void cf::CtrlNpc::updateTalk() {
         if (reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags(1) != 0 &&
             reinterpret_cast<cf::CObjectState*>(this->mField28)->checkStateFlags8(0x1000) == 0) {
             cf::CfObject* target =
-                (cf::CfObject*)findObjectById(reinterpret_cast<cf::CObjectParam*>(this->mField28)->CObjectParam_getSelfObjectId());
+                findObjectById(reinterpret_cast<cf::CObjectParam*>(this->mField28)->CObjectParam_getSelfObjectId());
             if (target != 0 && NpcCharView(this->mField28)->mTarget0 != 0) {
                 int page = (int)this->mField28->mTarget[0]->getAnimModelId();
                 int flag = 1;

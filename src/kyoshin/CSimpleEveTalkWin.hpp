@@ -1,6 +1,8 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
@@ -44,7 +46,7 @@ public:
 
     UnkClass_8045F564 mMemRegion;       // 0x74 layout-build region
     CScn* mScene;                       // 0x84 owning scene
-    nw4r::lyt::AnimTransform* mTagProcessor;    // 0x88 tag processor (0x840 heap block)
+    CTagProcessorSE* mTagProcessor;              // 0x88 tag processor (0x840 heap block)
     nw4r::lyt::AnimTransform* mIntroAnim;       // 0x8C window intro animation (_in.brlan)
     nw4r::lyt::AnimTransform* mCursorInAnim;    // 0x90 cursor-in animation (_cursor_in.brlan)
     nw4r::lyt::AnimTransform* mCursorDefAnim;   // 0x94 cursor default animation (_cursor_def.brlan)
@@ -106,22 +108,9 @@ struct CSimpleTalkFields {        // findObjectById(id) result data
 
 #include "kyoshin/CTaskGame.hpp"
 
-// C-ABI imports (retail symbols are unmangled or pre-mangled; C linkage stops
-// MWCC appending a __F<argtypes> suffix to the emitted reloc names).
-extern "C" {
-// arg1 is the singleton pointer left in r3 by the caller's flag test (retail
-// does not set r3 for the call).
-int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
-int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* paneArg);
-
-void TagProcBuildOpenText(void* tagProc, nw4r::lyt::Pane* pane, int flag);
-}
-int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
 void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner, u32 textId, u8* msgBuf);
 void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner);
 
-// C++-linkage import: retail symbol is the mangled findObjectById__Fi.
-void* findObjectById(int id);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CSimpleEveTalkWin* spEveTalkWinInstance;  // singleton instance (.sbss)

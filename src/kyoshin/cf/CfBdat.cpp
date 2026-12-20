@@ -24,7 +24,6 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 u32 Tok_Pack08(u32 a, u32 b);
 u32 Tok_Pack10(u32 a, u32 b, u32 c);
-extern "C" u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
 extern u32 gCurFldMapRow;
 extern void* gEveBdatData;
 extern void* gQuestBdatTables[0x1C];
@@ -254,7 +253,7 @@ cf::CfBdat* cf::CfBdat::spInstance;
 cf::CfBdat cf::CfBdat::sInstance;
 
 // us-80142524: drop the cached route table, then fetch name's file pointer.
-extern "C" void bdatFetchCache(const char* name) {
+void bdatFetchCache(const char* name) {
     void* fp;
     if (name != NULL) {
         fp = getFP(name);
@@ -265,7 +264,7 @@ extern "C" void bdatFetchCache(const char* name) {
 }
 
 // us-80142558: one past the last row id of the current map's route table.
-extern "C" u32 bdatTotalRows() {
+u32 bdatTotalRows() {
     Bdat_GetTable_AA34();
     void* table = ::cf::CfBdat::spCurRouteListFileData;
     return Bdat_GetRowBase_B41C(table) + Bdat_GetMaxRow_B1EC(table);
@@ -273,7 +272,7 @@ extern "C" u32 bdatTotalRows() {
 
 // us-801425a4: find the FLD_maplist row whose resource name is the token
 // packed from (a, b); 0 when the table is missing or no row matches.
-extern "C" int bdatLookupRes(u32 a, u32 b) {
+int bdatLookupRes(u32 a, u32 b) {
     void* table = ::cf::CfBdat::spFldMapListFileData;
     ml::FixStr<64> name(true);
     Tok_FormatStr(name, Tok_Pack08(a, b), 0, 0);
@@ -291,7 +290,7 @@ extern "C" int bdatLookupRes(u32 a, u32 b) {
 
 // us-80142670: remember the previous FLD_maplist row, reset the blend, and
 // select the row for (a, b).
-extern "C" void bdatSetResRow(u32 a, u32 b) {
+void bdatSetResRow(u32 a, u32 b) {
     gFldMapRowTimer = 0.0f;
     gCachedFldMapRow = gCurFldMapRow;
     gCurFldMapRow = bdatLookupRes(a, b);
@@ -309,7 +308,7 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
 }
 
 // us-801427c8: a landmark row's position (posX/posY/posZ are s16 columns).
-extern "C" void bdatGetPosXYZ(nw4r::math::VEC3* out, int row) {
+void bdatGetPosXYZ(Vec* out, int row) {
     Bdat_GetTable_AA34();
     void* table = ::cf::CfBdat::spLandmarkListFileData;
     u32 vx = getBdatStringColumnValue(table, "posX", row);
@@ -326,7 +325,7 @@ extern "C" void bdatGetPosXYZ(nw4r::math::VEC3* out, int row) {
 // us-80142894: resource token of a party member's equipment model. Default
 // parts (no index) pack a fixed token; otherwise ITM_equiplist gives the
 // part-table row (column "pc<owner>") and the slot when none is given.
-extern "C" u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
+u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     void* equip;
     u32 result = 0;
     if (slot != 0 && index <= 0 && slot < 6) {
@@ -368,7 +367,7 @@ extern "C" u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
 }
 
 // us-801429e4: resource token of an ITM_wpnlist row (0 when out of range).
-extern "C" u32 bdatResByIndex(int row) {
+u32 bdatResByIndex(int row) {
     u32 result = 0;
     if (row != 0) {
         void* table = ::cf::CfBdat::spItmWpnListFileData;
@@ -410,7 +409,7 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
 
 // us-80142b58: a byte column of the current weapon table; `which` picks the
 // battle or default mount column.
-extern "C" u8 bdatMountValue(int row, int which) {
+u8 bdatMountValue(int row, int which) {
     u8 result = 0;
     if (row != 0) {
         Bdat_GetTable_AA34();
@@ -468,7 +467,7 @@ u32 cf::CfBdat::resolveWpnTok(u32 param1) {
 // us-80142d60: the weapon-table kind byte in `column` for row, remapped by
 // the two-handed flag (kinds 3/8 shift by one when flag is clear; kinds 1/6
 // read as 0 when flag is clear).
-extern "C" u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
+u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
     u8 kind = 0;
     if (row != 0) {
         Bdat_GetTable_AA34();

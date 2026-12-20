@@ -147,3 +147,26 @@ struct CSchedAnimItem {
     // Tinted colour of this colour anim item, as bytes in a shared scratch.
     GXColor* TintColor(const ml::CCol4* tint);
 };
+
+// Schedule resource / item / effect-object pools (code_804DEDA8.cpp).
+struct CSchedule;
+struct CResEntry;
+struct CItemEntry;
+struct ScheduleEntry;
+struct CTexLoader;
+struct EffSrc3; // effect spawn source (defined in effect/code_804CC2B8.cpp)
+class CScn;
+class CScnItemModel;
+void SchedElem_ClaimNode(CSchedule* sched, s32 prio, CEffectObj* obj, f32 delta);
+u32 SchedFx_AllocPool(u32 size, s32 count);
+s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule* sched, s32 slot, u8 index);
+u32 SchedItem_AllocPool(u32 size, s32 count);
+s32 SchedNode_ClaimActivate(const EffSrc3* src);
+void SchedRes_AllocElemTables(u32 count);
+u8* SchedRes_EntryByIndex(CResEntry* lookup, int index);
+s32 SchedRes_FindEntryValue(CResEntry** outEntry, u32* outValue, u32 key, u32 index);
+s32 SchedRes_FindOrClaim(u32 key);
+void* SchedRes_FindValueByKey(CResEntry* lookup, ScheduleEntry* key);
+s32 SchedRes_ReleaseEntries(u32 key);
+CScnItemModel* SchedRes_ResetAnimViaTable(CResEntry* lookup, CScn* scene, int index);
+void SchedTexLoadCached(CTexLoader* mgr, s32 index, GXTexMapID texMap, GXTexWrapMode wrapMode);

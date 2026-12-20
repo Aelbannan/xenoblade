@@ -172,7 +172,7 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* item) {
 
     item->field_74 |= 0x10;
     if (CfGimmick_CheckTriggerGated((u32)item->field_66, &item->mCollider, &item->field_04,
-                      &item->field_10.x, (u32)item->field_7C.field_00) == 0)
+                      &item->field_10.x, item->field_7C.field_00) == 0)
         return;
 
     // Every non-empty item slot must be collectible, otherwise abort.

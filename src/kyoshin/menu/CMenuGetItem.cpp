@@ -2,6 +2,7 @@
 // kyoshin/menu/CMenuGetItem - get-item screen controller.
 
 #include "kyoshin/menu/CMenuGetItem.hpp"
+#include "kyoshin/menu/CMenuLandTelop.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -40,7 +41,6 @@ struct ProcessRemoveView {
 // C-linkage imports (retail names are unmangled free functions in this TU;
 // MWCC mangles plain global-scope free functions with a __F suffix, so the
 // declarations must sit under extern "C" to emit the retail reloc names).
-extern "C" u8 isLandTelopActive();
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -251,7 +251,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
  * memory, construct it, store it in the singleton and register it under
  * `registParent`, returning the stored instance.
  */
-extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg) {
+CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = lbl_eu_806641A8;
     if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
         if (inst->mField54 != 0) {
@@ -272,7 +272,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn*
  * CMenuGetItem_CreateSingle but constructs the variant and forwards to
  * RefreshVariant.
  */
-extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg) {
+CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = lbl_eu_806641A8;
     if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
         if (inst->mField54 != 0) {
@@ -292,7 +292,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn
  * Multi get-item variant factory (CMenuGetItem_CreateMulti) - same shape with one extra
  * arg; constructs the multi variant and forwards both args to AppendEntry.
  */
-extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
+CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
     CMenuGetItem* inst = lbl_eu_806641A8;
     if (inst != 0 && reinterpret_cast<ProcessRemoveView*>(inst)->mIsRemove == 0) {
@@ -309,7 +309,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* 
     return lbl_eu_806641A8;
 }
 
-unsigned long CMenuGetItem_IsActive(void) { return lbl_eu_806641A8 != 0; }
+u32 CMenuGetItem_IsActive() { return lbl_eu_806641A8 != 0; }
 
 int CMenuGetItem_GetField90() {
     if (lbl_eu_806641A8 != NULL) {

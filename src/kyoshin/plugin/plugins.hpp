@@ -9,19 +9,13 @@
 #include "kyoshin/plugin/pluginUi.hpp"
 
 extern "C"{
-
-
+void ocThreadRegist();
+void ocMsgRegist();
+}
 void pluginCfsRegist();
 void pluginTimeRegist();
 void pluginSndRegist();
-
-
-
-void ocThreadRegist();
-void ocMsgRegist();
-
 void ocCfpRegist();
-}
 void pluginHelpRegist();
 void pluginEveRegist();
 void pluginBtlRegist();

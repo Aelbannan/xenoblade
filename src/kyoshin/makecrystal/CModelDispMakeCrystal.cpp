@@ -130,7 +130,6 @@ int sprintf(char*, const char*, ...);
 void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
-u32 bdatPcPartsRes(u32, s16, u32, u32);
 
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
 void CrySupBuildLayout(void*);

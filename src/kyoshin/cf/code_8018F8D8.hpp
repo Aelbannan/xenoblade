@@ -102,12 +102,9 @@ typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 // CfGameManager.cpp / code_800B06A4.cpp).
 namespace cf { struct CtrlObjectParamWork; }
 extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
-extern "C" void CfScript_LoadSlot0(const char* name);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
-extern "C" int CfRes_tryDelegateLoad1(int a, int b);
 char* CfRes_getInstPtr170();
-int CfRes_resolveSelfPacked(void* self, int arg2);
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
 extern u16 gmGlobalFlag42;  // current area id (reloadMapSection)
@@ -116,6 +113,5 @@ u32 CfTFile_TestField828(u8* self);
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);
-extern "C" void CfScript_FlagSlot0();
 extern "C" void updateReloadTypeState(u32 a, u32 b);
 void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)

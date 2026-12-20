@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/coli/CColiNode804B09C8.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 
@@ -181,13 +182,11 @@ namespace cf { class CfObjectMove; }
 // name (same convention as CfObjectModel.hpp).
 // C-ABI imports used by runReloadDrive (defined in CfRes.cpp / IResInfo.cpp /
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
-extern "C" int CfRes_tryDelegateLoad1(int a, int b);
 int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" cf::CfResFindEntry* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
 extern "C" void maybeNullThenFlag(int arg);
-extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 
@@ -207,7 +206,6 @@ extern "C" void ColiNodeSetWord0Rebuild(CColiNode804B09C8* node, u8* handle);
 char* CfRes_getEntryPtrCol0(int arg);
 int CfRes_tryResolveType0(int a, int b, int c);
 void CfRes_tryReregisterSlot(int index, u8* ptr);
-extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
 extern "C" int CfRes_getResFileSize(int a);
@@ -218,7 +216,6 @@ extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 u8* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
-extern "C" float CfT_PlayTimeGet();
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.

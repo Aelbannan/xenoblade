@@ -215,7 +215,7 @@ CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                 if (second != 0) {
                     CfCamEventObj* v =
                         (CfCamEventObj*)((cf::CObjectParam*)second)->CObjectParam_getSelfObjectId();
-                    if (v != 0) player = (CfCamEventObj*)findObjectById__Fi((int)v);
+                    if (v != 0) player = (CfCamEventObj*)findObjectById((int)v);
                     if (player == 0)
                         player = (CfCamEventObj*)cf::CfGameManager::getPlayer(1);
                 }
@@ -823,7 +823,7 @@ void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, cf::CfObjectActor* a, 
 
     // Demo-mode pitch correction between the two voices' current positions.
     if (c1 == 1 && c2 == 1 && Selector_GetInstance() != 0) {
-        void* handle = findObjectById__Fi((int)Selector_GetInstance()->mPrimary.mResult);
+        void* handle = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
         if (handle != 0) {
             f32 ya = a->CfObject_getPosVector()->y;
             CinemVecOut* vb = (CinemVecOut*)((cf::CfObject*)handle)
@@ -921,8 +921,8 @@ int CfCamEventManager::advanceEvent() {
         idx++;
     }
 
-    void* hA = findObjectById__Fi((int)field_0x10);
-    void* hB = findObjectById__Fi((int)field_0x24);
+    void* hA = findObjectById((int)field_0x10);
+    void* hB = findObjectById((int)field_0x24);
     void* sa = MapFx_ResolveOwner(hA);
     void* sb = MapFx_ResolveOwner(hB);
     if (hA == 0 || hB == 0) return 0;
@@ -1100,7 +1100,7 @@ void* CfCamEventManager::setupFollowCam(int unk34,
     // retail's mr/beq/addi shape instead of a branch-around ternary.
     void* followObj = static_cast<cf::CfObjectMove*>(src);
     if (p31 == 0) {
-        followObj = func_800BBC0C(findObjectById__Fi((int)field_0x3F10));
+        followObj = func_800BBC0C(findObjectById((int)field_0x3F10));
     }
     void* srcSel = static_cast<cf::CfObjectMove*>(src);
     void* srcVoice = MapFx_ResolveOwner(srcSel);
@@ -1115,7 +1115,7 @@ void* CfCamEventManager::setupFollowCam(int unk34,
         (u16)(cam->h10 - 2) <= 1) {
         if (p31 == 0) {
         void* v = (void*)src->CObjectParam_getSelfObjectId();
-        followObj = func_800BBC0C(findObjectById__Fi((int)v));
+        followObj = func_800BBC0C(findObjectById((int)v));
         if (unk34 == 0x2B) {
             void* p0 = cf::CfGameManager::getPlayer(0);
             if (p0 == 0) {
@@ -1123,7 +1123,7 @@ void* CfCamEventManager::setupFollowCam(int unk34,
             } else {
                 followObj = 0;
                 void* q = (void*)((cf::CObjectParam*)p0)->CObjectParam_getSelfObjectId();
-                if (q != 0) followObj = func_800BBC0C(findObjectById__Fi((int)q));
+                if (q != 0) followObj = func_800BBC0C(findObjectById((int)q));
                 if (followObj == 0) followObj = cf::CfGameManager::getPlayer(1);
             }
             field_0x34 = (u32)followObj;
@@ -1382,7 +1382,7 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
     if (follow == 0)
         follow = (void*)field3F10;
     CamEventTargetInfo* other =
-        (CamEventTargetInfo*)func_800BBC0C(findObjectById__Fi((int)follow));
+        (CamEventTargetInfo*)func_800BBC0C(findObjectById((int)follow));
     if (other == 0)
         return 0;
 
@@ -1471,9 +1471,8 @@ void* CfCamEventManager::buildFollowState(int unk34, void* srcArg,
 }
 
 // Compile-only stub; retail calls it outlined.
-void CamEvtBlendSlotVecs(void* out, void* a,
-                                                     void* b, u16 c, u16 d,
-                                                     void* e) {}
+void CamEvtBlendSlotVecs(ml::CVec3* out, CfCamEventObj* a, CfCamEventObj* b, u16 c, u16 d,
+                         const ml::CVec3* e) {}
 
 // Maps an (action, parameter) pair to a campaign-state id; default 5.
 int CamEvtMapActionToCampaign(int action, int param) {

@@ -499,7 +499,6 @@ struct CfNandWorkBuf {
 };
 
 // --- imports for the save-image builder (NandImageMake) ---
-extern "C" void cfCam_pullFollowD(u8* unused, f32* out);    // camera settings fill
 void initReloadInfoStruct(void* block);
 void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 f32 getMasterVolume();                                // mangled __Fv in retail
@@ -542,8 +541,8 @@ struct CfNandSndArea {
 
 // Camera settings block at image +0x11F30 (filler writes through +0xC).
 struct CfNandCamBlock {
-    u8 _pad0[0xC];
-    f32 f0C;
+    ml::CVec3 mRelativePos;  // 0x00 follow-camera relative position
+    f32 f0C;                 // 0x0C follow distance
 };
 
 // Container whose +0x04 roots the circular name-directory chain.

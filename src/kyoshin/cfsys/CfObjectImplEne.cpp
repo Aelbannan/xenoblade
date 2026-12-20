@@ -270,7 +270,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
         BOOL v = mActor->CObjectParam_getSelfObjectId();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = getEffOwner__((cf::CfObject*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
+            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
             if (p == 0) continue;
             if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue((unsigned int)(void*)p) != 0) continue;

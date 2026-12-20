@@ -1,5 +1,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
@@ -59,7 +61,6 @@ extern "C" {
 
 
 
-    void CfScript_ClearReq2();
     void setMonoFlag(void* value);
 
     void CUICfManager_createQueuedMenus();
@@ -70,10 +71,7 @@ extern "C" {
 
 
 
-    int  CfRes_lookupLocalIndex(s32 arg);
 
-    void func_8009EB2C(int a, int b, const char* name);
-extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     // isFadeIdle is declared as a real static member in CfGameManager.hpp.
     // recoverFieldState: real static member in CfGameManager.hpp.
 
@@ -171,7 +169,7 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
         if (((v24 & 0x2000000) | (v24 & 0x400)) == 0 &&
             ((v24b & 0x40000) | (v24b & 0x8000)) == 0) {
             CfRes_runUpdatePipeline();
-            if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
+            if (CfRes_resolveSelfPacked(arg3, 5) != 0) {
                 gmPauseFlags &= ~0x10000;
             } else {
                 pushBackwards(0x26, 0, arg3, 0, 0);
@@ -186,7 +184,7 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
 // runs the 0x26 event with (arg2+1, arg3) and reports success.
 int CfResBuffer::requestResourceLoad(u16 arg2, u32 arg3, u32*, u32) {
     int result = 0;
-    if (CfRes_resolveSelfPacked((void*)arg3, 5) != 0) {
+    if (CfRes_resolveSelfPacked(arg3, 5) != 0) {
         gmPauseFlags &= ~0x10000;
     } else {
         pushBackwards(0x26, (u16)(arg2 + 1), (u32)arg3, 0, 0);
@@ -256,19 +254,19 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
         for (int i = 0; i < tab->mCount0; i++) {
             u32 handle = tab->mEntries0[i].mField00;
             if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
+                CfRes_tryDelegateLoad1(handle, 4);
             }
         }
         for (int i = 0; i < tab->mCount1; i++) {
             u32 handle = tab->mEntries1[i].mField00;
             if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
+                CfRes_tryDelegateLoad1(handle, 4);
             }
         }
         for (int i = 0; i < tab->mCount2; i++) {
             u32 handle = tab->mEntries2[i].mField00;
             if (handle != 0) {
-                CfRes_tryDelegateLoad1((int)handle, 4);
+                CfRes_tryDelegateLoad1(handle, 4);
             }
         }
     }
@@ -316,7 +314,7 @@ int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
     func_8009EB2C((arg2 >> 20) & 0x7f, (arg2 >> 10) & 0x3ff, mManager->mScriptName.c_str());
     mManager->loadBdatTableCache(work->copy.ids.field_02, work->copy.ids.field_00);
-    CfScript_LoadSlot0(mManager->mScriptName.c_str());
+    cf::CfScript_LoadSlot0(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
 }
@@ -355,7 +353,7 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
 CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20) | 0x98000000), (int)5);
     }
     if (!(gmPauseFlags & 0x2000000)) {
-        CfScript_FlagSlot0();
+        cf::CfScript_FlagSlot0();
         pushRec(6, 2, 0, 0, 0);
         pushRec(0x19, 0, 0, 0, 0);
         pushRec(0x1a, 0, 0, 0, 0);
@@ -689,7 +687,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
     }
     gmGameFlags &= ~0x100;
     cf::CfGameManager::func_80085FB8(0);
-    CfScript_ClearReq2();
+    cf::CfScript_ClearReq2();
     setMonoFlag(0);
     return 0;
 }

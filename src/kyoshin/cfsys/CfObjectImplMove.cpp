@@ -1621,15 +1621,11 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
 // source object via func_800BBC0C into +0x14, then derive the actor pointer
 // back from it (source - 0x3e9c) when its slot-0x200 probe succeeds.
 void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
-    u8* param = (u8*)obj;
     mObject = obj;
-    cf::CfObjectMove* src = func_800BBC0C(param);
+    cf::CfObjectMove* src = func_800BBC0C(obj);
     mDriver = src;
     if (src->CfObjectMove_hasActorScale() != 0) {
-        if (param != 0) {
-            param -= 0x3e9c;
-        }
-        mActor = (cf::CfObjectActor*)param;
+        mActor = static_cast<cf::CfObjectActor*>(obj);
     } else {
         mActor = 0;
     }

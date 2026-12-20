@@ -38,5 +38,6 @@ struct CMenuBattleDamageQueue {
     u8 mFlag;                            // 0x0C: 0 = empty, 1 = drawn, 2 = filled
     CMenuBattleDamageSlot mSlots[0x20];  // 0x10
 
+    void enqueue(u32 v0, u32 v1, u32 v2);
     void draw();
 };

@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/CTagProcessorApi.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -682,7 +683,6 @@ u16 artsGetRowPct(SArts322BC* self, int key);
 void ArtsTable_bumpUsage(SArts322BC* self, int key);
 void ArtsTableCursor_refresh(SArts327B0* self);
 void artsRenderRow(SArts327B0* self);
-extern "C" void copyVEC2(float* dst, const float* src);
 extern "C" int CMenuArtsSet_isListBusy(CArtsList* self);
 extern "C" int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
 extern "C" int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);

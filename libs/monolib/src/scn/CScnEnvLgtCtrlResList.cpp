@@ -217,14 +217,14 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
         mOwner->mCamWork->findItem(
         mOwner->mCamWork->mCamId);
     ml::CVec4 v18;   // sp+0x18 ring-walk vec4 (declared first -> higher slot)
-    ml::CVec4 v8;    // sp+0x8 slot color
+    ml::CCol4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
         selectLightSlot(env, i);
-        v8.x = kLgtBlendZero;
-        v8.y = kLgtBlendZero;
-        v8.z = kLgtBlendZero;
-        v8.w = kLgtBlendOne;
-        blendSlotAmbient(env, (const ml::CVec3*)&v8);
+        v8.r = kLgtBlendZero;
+        v8.g = kLgtBlendZero;
+        v8.b = kLgtBlendZero;
+        v8.a = kLgtBlendOne;
+        blendSlotAmbient(env, &v8);
         resetLightSlotIndex(env);
     }
     CScnEnvLgtCtrlListNode* node = base.mStartNodePtr->mNext;

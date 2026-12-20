@@ -719,8 +719,8 @@ void cf::CtrlAct::parseActEntry() {
             break;
         }
         cf::CfObjectEne* obj = getEffOwner__(this->mPlayer);
-        void* o2 = CPartsChange_GetActorTable();
-        if (CPartsChange_FindActorById(o2, obj->field_0x45c0) != NULL) {
+        cf::CPartsChangeMan* o2 = CPartsChange_GetActorTable();
+        if (o2->FindActorById(obj->field_0x45c0) != NULL) {
             ((CtrlActChainObj*)o2)->mFieldA0 |= 2;
         }
         break;

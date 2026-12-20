@@ -126,7 +126,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
-extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
 u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
@@ -152,8 +151,6 @@ void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp def
 // in the common header instead of being repeated inline here.
 
 
-// Kept inline (not moved to CVision.hpp): sibling TUs stub these.
-extern "C" void CCharVoiceMan_PushFreshSoundNode(void* a, void* b); // CCharVoiceMan.cpp defines an empty stub
 void resetVisionSlots(int sel);            // CMenuVision.cpp
 
 // Kept inline (not moved to CVision.hpp): sibling TUs declare these.
@@ -306,8 +303,8 @@ void CVision::driveVisionRingFx() {
 
 void CVision::openVisionPairEngage() {
     CVisionSub* sub = getActiveSub();
-    CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
-    CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
+    CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_00)));
+    CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -371,8 +368,8 @@ void CVision::openVisionPairEngage() {
 void CVision::manageVisionPlayerCallbacks() {
     CVisionSub* sub = getActiveSub();
     if (sub->field_824 & 0x40000) {
-        CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
-        CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
+        CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_00)));
+        CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_04)));
         if (p1 == 0 || p2 == 0) {
             this->teardownVisionFx(1);
             return;
@@ -406,8 +403,8 @@ void CVision::openVisionForPairs() {
     CActorParam* p1 = 0;
     CActorParam* p2 = 0;
     CVisionSub* sub = getActiveSub();
-    p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
-    p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
+    p1 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_00)));
+    p2 = static_cast<CActorParam*>(MapFx_ResolveOwner(findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -491,8 +488,8 @@ void CVision::resumeVisionFromFader() {
         this->teardownVisionFx(1);
         return;
     }
-    cf::CfObjectActor* p1 = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-    cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    cf::CfObjectActor* p1 = MapFx_ResolveOwner(findObjectById(sub->field_00));
+    cf::CfObjectActor* p2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
     if (p1 == 0 || p2 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -552,7 +549,7 @@ void CVision::resumeVisionFromFader() {
 // ---------------------------------------------------------------------------
 void CVision::checkSecondFusionVision() {
     CVisionSub* sub = getActiveSub();
-    cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    cf::CfObjectActor* p2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
     if (p2->unk64 & 0x2) {
         if (isFusionHpLagging(p2)) {
             this->teardownVisionFx(1);
@@ -604,7 +601,7 @@ void CVision::matchVisionModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor
         return;
     }
     CVisionSub* sub = getActiveSub();
-    cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
+    cf::CfObjectActor* fu = MapFx_ResolveOwner(findObjectById(sub->field_00));
     if (fu == 0) {
         this->teardownVisionFx(1);
         return;
@@ -662,7 +659,7 @@ void CVision::gateVisionByFusionParam() {
     CVisionSub* sub = getActiveSub();
     // Retail dereferences the conditional sub pointer unconditionally
     // (field_00 != 0 guarantees it is valid in practice).
-    cf::CfObjectActor* p = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
+    cf::CfObjectActor* p = MapFx_ResolveOwner(findObjectById(sub->field_00));
     cv = this;
     if (p == 0) {
         cv->teardownVisionFx(1);
@@ -795,8 +792,8 @@ void CVision::runVisionResetWindows() {
 
 void CVision::evalVisionTrigger() {
     CVisionSub* sub = getActiveSub();
-    cf::CfObjectActor* fr = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-    cf::CfObjectActor* fr2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    cf::CfObjectActor* fr = MapFx_ResolveOwner(findObjectById(sub->field_00));
+    cf::CfObjectActor* fr2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
     // Retail materializes the equality test via mfcr/extrwi (value context).
     bool atBase = (0.0f == this->field_2619C);
     if (atBase) {
@@ -845,7 +842,7 @@ void CVision::driveSubVisionFx() {
     if (sub == 0) {
         return;
     }
-    cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
+    cf::CfObjectActor* fu = MapFx_ResolveOwner(findObjectById(sub->field_00));
     if (fu == 0) {
         this->teardownVisionFx(1);
         return;
@@ -1001,7 +998,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
 
     // Target actor (move record id) and the selected arts.
     cf::CAttackParam* arts = move->unk50;
-    cf::CfObjectActor* target = MapFx_ResolveOwner((void*)findObjectById(move->unk4));
+    cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(move->unk4));
     if (target == NULL || arts == NULL) {
         return 0;
     }
@@ -1219,8 +1216,8 @@ void CVision::checkVisionCallbackState() {
 // every other in-play actor, then run the per-slot FX / flag management.
 void CVision::driveVisionFxUpdates() {
     CVisionSub* sub = getActiveSub();
-    cf::CfObjectActor* p1 = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-    cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    cf::CfObjectActor* p1 = MapFx_ResolveOwner(findObjectById(sub->field_00));
+    cf::CfObjectActor* p2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
     if (p1 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -1322,8 +1319,8 @@ void CVision::teardownVisionFx(int releaseFx) {
     CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
     resetVisionSlots(0);
     if (sub != 0) {
-        cf::CfObjectActor* p1 = MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-        cf::CfObjectActor* p2 = MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+        cf::CfObjectActor* p1 = MapFx_ResolveOwner(findObjectById(sub->field_00));
+        cf::CfObjectActor* p2 = MapFx_ResolveOwner(findObjectById(sub->field_04));
         if (p1 != 0) {
             p1->ring.unk4 &= 0xFFFD;
             p1->CActorState::unk4->clearStateFlags8(0x4000);
@@ -1434,9 +1431,9 @@ void CVision::detachVisionEffect(CfObjectEff* value) {
 // fall-through (tier N also re-arms every lower tier). `stage` tracks how
 // many element-array pushes have happened so far; each push appends a
 // {tag, scaled stage, 0} entry to the unk261C4 ring.
-void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, int voiceArg) {
-    cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(slot->field_00));
-    MapFx_ResolveOwner((void*)findObjectById(slot->field_04));
+void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor) {
+    cf::CfObjectActor* fu = MapFx_ResolveOwner(findObjectById(slot->field_00));
+    MapFx_ResolveOwner(findObjectById(slot->field_04));
     if (fu == 0) {
         teardownVisionFx(1);
         return;
@@ -1472,7 +1469,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, in
     }
     if (mode != 0) {
         if (voiceEnabled != 0) {
-            CCharVoiceMan_EnqueuePendingActionVoice(mode, voiceArg, fu);
+            CCharVoiceMan_EnqueuePendingActionVoice(mode, voiceActor, fu);
         }
         SysWinLog_AdvanceTiers(mode);
     }
@@ -1601,7 +1598,7 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
         if (bs->field_00 != x && bs->field_04 != x) {
             return;
         }
-        cf::CfObjectActor* fu = MapFx_ResolveOwner((void*)findObjectById(bs->field_00));
+        cf::CfObjectActor* fu = MapFx_ResolveOwner(findObjectById(bs->field_00));
         if (fu == 0) {
             return;
         }
@@ -1656,9 +1653,9 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
             if (p->field_00 == 0) {
                 continue;
             }
-            cf::CfObjectActor* obj = MapFx_ResolveOwner((void*)findObjectById(p->field_00));
+            cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(p->field_00));
             // Second id lookup result is discarded (presence check only).
-            MapFx_ResolveOwner((void*)findObjectById(p->field_04));
+            MapFx_ResolveOwner(findObjectById(p->field_04));
             u32 local0;
             if (obj == 0 ||
                 (obj != 0 &&

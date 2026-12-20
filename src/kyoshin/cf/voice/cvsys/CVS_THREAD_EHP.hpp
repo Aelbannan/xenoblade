@@ -49,3 +49,8 @@ public:
 };
 
 } // namespace cf
+
+// Direct-play request (defined after the thread class in this TU): plays a
+// line without creating a thread node, so it always returns NULL.
+cf::CVS_THREAD* selectEhpVoicePair(int a, int b);
+cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle);

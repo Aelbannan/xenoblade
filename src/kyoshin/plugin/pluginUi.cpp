@@ -189,12 +189,10 @@ int checkCol6Bat(VMThread* pThread) {
     return 0;
 }
 int simpleEventStart(VMThread* pThread) {
-    extern void MenuStateSet64058();
     MenuStateSet64058();
     return 0;
 }
 int simpleEventEnd(VMThread* pThread) {
-    extern void code80135FDC_clearByte_64058();
     code80135FDC_clearByte_64058();
     return 0;
 }
@@ -439,9 +437,6 @@ int kizunaTalkStart() {
     cf::CfGameManager::prepareTextBuffer();
     return 0;
 }
-// Retail C callee (code80135FDC split unit), extern "C" at file scope (MWCC
-// rejects extern "C" inside function bodies).
-
 int kizunaTalkEnd(){
     extern u32 gmPauseFlags;
     gmPauseFlags &= ~0x1000;
@@ -494,7 +489,6 @@ int uiSetSETalkVoiceWait(VMThread* pThread) {
     return 0;
 }
 int uiClearSETalkVoiceWait(VMThread* pThread) {
-    extern void MenuStateClear64064();
     MenuStateClear64064();
     return 0;
 }

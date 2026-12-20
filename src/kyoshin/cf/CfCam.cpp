@@ -51,16 +51,11 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v, const ml
 // C++ free function; MWCC mangles it to the retail getFP__FPCc.
 void* getFP(const char* name);
 // In-TU definitions further down this file.
-extern "C" int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg);
 extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
-extern "C" int cfCam_getE24Bit6();
 // extern "C": retail symbol is flat cfCam_pickFollowAim (CfCamEvent.hpp declares
 // it with C linkage; keep this TU's decl/def consistent so call relocs and
 // the definition use the unmangled name).
-extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel);
 // In-TU definitions further down this file.
-extern "C" void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir, f32 speed);
-extern "C" void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir);
 
 // In-TU CVec3::zero copy; noinline keeps the retail `bl cfCam_zeroVec3` sites.
 extern "C" {
@@ -195,7 +190,6 @@ extern "C" void cfCam_setScnFovY(CScnItemCamera* cam, f32 fovY);
 
 // In-TU forward declarations (definitions below, in retail .text order).
 extern "C" void cfCam_extractTrans(float* dst, const float* src);
-extern "C" bool cfCam_testGlobalE24();
 
 
 
@@ -210,7 +204,7 @@ extern "C" bool cfCam_testGlobalE24();
 // camera row (vtable slot 0x60 gate supplies the row override at +0x8C), reads
 // both cells and scales them into cfCamTuneScaledVec[1] / cfCamVar_7p5f. When
 // arg2 is set, flags word +0x4 of the state object gets bit 0x20000000.
-extern "C" void cfCam_reloadDefaults(int arg1, int arg2) {
+void cfCam_reloadDefaults(int arg1, int arg2) {
     cfCamVar_1 = arg1;
     int col = 1;
     // Two separate getter calls (retail emits both; no CSE).
@@ -287,7 +281,7 @@ void cfCam_loadTuneTbl() {
 }
 // Retail cfCam_refreshBA8: refresh cfCamVar_0p13f from the 0x80527230 table
 // using Class_80296898 selection byte 4.
-extern "C" void cfCam_refreshBA8() {
+void cfCam_refreshBA8() {
     const unsigned char* inst = reinterpret_cast<const unsigned char*>(Class_80296898::getInstance());
     unsigned char idx = inst[4];
     cfCamVar_0p13f = cfCamTuneRatesC[idx];
@@ -299,7 +293,7 @@ extern "C" void cfCam_refreshBA8() {
 // Class_80296898 selection bytes through the 0x80527208 / 0x8052721C /
 // 0x80527230 tables (cfCam_loadTuneTbl plus the +0x4 entry) and hands both args
 // to cfCam_reloadDefaults.
-extern "C" void cfCam_initCamConsts(int arg1, int arg2) {
+void cfCam_initCamConsts(int arg1, int arg2) {
     cfCamVar_8p0f = 8.0f;
     cfCamVar_20p0f_alt3 = 2e+01f;
     cfCamVar_30p0f_alt2 = 3e+01f;
@@ -346,7 +340,7 @@ extern "C" int cfCam_isVecNear0(const ml::CVec3* v) {
 }
 // cfCam_absFloat: |*self| (single-precision abs of a float). Callers keep a real
 // `bl` because the unit is built with -inline noauto (retail never auto-inlines).
-extern "C" float cfCam_absFloat(const f32* self) {
+float cfCam_absFloat(const f32* self) {
     double x = *self;
     x = __fabs(x);
     return (float)x;
@@ -477,12 +471,12 @@ void cf::CfCamFollow::zeroUnk04() {
     field_0x04 = 0;
 }
 void cf::CfCam::setType(int type) { mType = type; }
-extern "C" void cfCam_nopBef8(Vec* hist) {}
+void cfCam_nopBef8(Vec* hist) {}
 void cfCam_storeZeroU32(u32* self) { *self = 0; }
-extern "C" void cfCam_storeZeroU16(u16* p) { *p = 0; }
+void cfCam_storeZeroU16(u16* p) { *p = 0; }
 // Return a pointer to element `index` of a stride-12 (Vec3) array at `self`.
 // noinline keeps the retail `bl cfCam_vec3AtIndex` at call sites.
-extern "C" Vec* cfCam_vec3AtIndex(Vec* hist, int index) {
+Vec* cfCam_vec3AtIndex(Vec* hist, int index) {
     return hist + index;
 }
 // cf::CfCamFollow dtor: restores the follow-camera vtable, saves the last
@@ -682,7 +676,7 @@ int cf::CfCamFollow::testFollowFlag(int mask) {
 // cfCam_mtxGetTrans: copy the translation column of a 3x4 matrix (row-major) into a vec3.
 // Declare x/y/z first (FPR coloring x->f0, y->f1, z->f2), assign in reverse
 // (loads descend), store forward (stores ascend) - MWCC_CASES §10158 shape.
-extern "C" void cfCam_mtxGetTrans(float* dst, const float* src) {
+void cfCam_mtxGetTrans(float* dst, const float* src) {
     float x, y, z;
     z = src[11];
     y = src[7];
@@ -819,20 +813,20 @@ void cfCam_prepFollowVec(ml::CVec3* arg1, cf::CfCamFollow* self, ml::CVec3* arg3
 }
 // Store the shared follow-distance float into *out, then re-init the global
 // camera-relative position vec3.
-extern "C" void cfCam_pullFollowD(u8* unused, f32* out) {
+void cfCam_pullFollowD(ml::CVec3* pos, f32* out) {
     *out = cfCamFollowDistance;
-    copyVec3Words(unused, cfCamFollowRelativePos);
+    copyVec3Words(pos, cfCamFollowRelativePos);
 }
 // cfCam_storeFollowD: store the follow distance into both .sbss mirrors and the
 // first component of the shared camera-relative position into both .bss vec3s.
-extern "C" void cfCam_storeFollowD(const ml::CVec3* v, f32 f) {
+void cfCam_storeFollowD(const ml::CVec3* v, f32 f) {
     float x = v->x;
     cfCamFollowDistanceMirror = f;
     cfCamFollowDistance = f;
     cfCamFollowRelativePosMirror[0] = x;
     cfCamFollowRelativePos[0] = x;
 }
-extern "C" void cfCam_seedFollowD() {
+void cfCam_seedFollowD() {
     cfCamFollowDistanceMirror = cfCamVar_8p0f;
     cfCamFollowDistance = cfCamVar_8p0f;
     f32 s = scaleByGlobal(cfCamVar_7p5f);
@@ -841,7 +835,7 @@ extern "C" void cfCam_seedFollowD() {
 }
 // cfCam_syncFollowD: copy the shared follow-distance float into the .sbss mirror,
 // then re-init the first component of the global camera-relative vec3.
-extern "C" void cfCam_syncFollowD() {
+void cfCam_syncFollowD() {
     cfCamFollowDistanceMirror = cfCamFollowDistance;
     cfCamFollowRelativePosMirror[0] = cfCamFollowRelativePos[0];
 }
@@ -1074,18 +1068,18 @@ float cfCam_pitchFromVec(const ml::CVec3* v) {
 // cfCam_yawFromVec: yaw from the x/z components of a vector, scaled by a fixed
 // lookup-index factor (nw4r Atan2FIdx returns FIdx units). z is read first so
 // MWCC colors it to f2 and loads it before f1 (retail load order).
-extern "C" float cfCam_yawFromVec(const ml::CVec3* v) {
+float cfCam_yawFromVec(const ml::CVec3* v) {
     float z = v->z;
     float x = v->x;
     return nw4r::math::Atan2FIdx(x, z) * 0.024543693f;
 }
 // More tiny accessors (retail thunks).
-extern "C" CScn* cfCam_getScnParent(CScnItem* item) { return item->mParent; }
-extern "C" f32 cfCam_getScnFovY(CScnItemCamera* cam) { return cam->mFovY; }
+CScn* cfCam_getScnParent(CScnItem* item) { return item->mParent; }
+f32 cfCam_getScnFovY(CScnItemCamera* cam) { return cam->mFovY; }
 // Retail cfCam_mulSda2Const: multiply by the .sda2 constant at ml::rad2deg.
 f32 cfCam_mulSda2Const(f32 x) { return x * ml::rad2deg; }
 // cfCam_acosF32: acos wrapper; retail converts the double result back to f32.
-extern "C" float cfCam_acosF32(float x) {
+float cfCam_acosF32(float x) {
     return (float)acos(x);
 }
 // Retail cfCam_setBit9_04: set bit 0x200 in the +4 word.
@@ -1180,7 +1174,7 @@ extern "C" void cfCam_multMtxVec(ml::CVec3* dst, const Mtx mtx, const ml::CVec3*
     dst->y = tmp.y;
     dst->z = tmp.z;
 }
-extern "C" ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam) { return &cam->mTransform.mLocalMat; }
+ml::CMat34* cfCam_getScnLocalMat(CScnItemCamera* cam) { return &cam->mTransform.mLocalMat; }
 // cfCam_padAbsent: remote-pad availability query; forwards the controller id to
 // the pad-state check and returns whether it reported "not present" (== 0).
 bool cf::CfCam::isModeOff() {
@@ -1241,7 +1235,7 @@ void cf::CfCamFollow::syncSelFlags() {
 // cfCam_getBit13_4EC probe feeds the 0x100000 bit.
 void cf::CfCamFollow::syncCamFlags(void* arg) {
     // CfT_PlayRateGet is declared with its real float return in CfTFile.hpp.
-    cf::CfObjectMove* obj = func_800BBC0C(arg);
+    cf::CfObjectMove* obj = func_800BBC0C(static_cast<cf::CfObject*>(arg));
     int flag;
     int magFlag;
     cf::CActParamAnimGame* x;
@@ -1322,7 +1316,7 @@ int cf::CActParamAnimGame::getBit13_4EC() { return (field4EC >> 13) & 1; }
 // cfCam_artsGateClr: follow-target arts-state gate. Resolves the actor state via
 // MapFx_ResolveOwner, requires the CfGameManager gate, and returns true only when
 // NONE of the 3/4/1 state flags and ALL... i.e. the 8 flag probe reports clear.
-extern "C" int cfCam_artsGateClr(cf::CfObject* obj) {
+int cfCam_artsGateClr(cf::CfObject* obj) {
     cf::CfObjectActor* a = MapFx_ResolveOwner(obj);
     if (a == 0) {
         return 0;
@@ -1370,14 +1364,14 @@ void cf::CfCamFollow::updateFollowCam(void* arg) {
             this->testFlag(0x20000) == 0 &&
             Selector_GetInstance() != 0) {
             Selector_GetInstance();
-int sel = findObjectById__Fi((Selector_GetInstance())->getPrimaryResult());
+cf::CfObject* sel = findObjectById((Selector_GetInstance())->getPrimaryResult());
             // angle lands in tmp2c.y (retail stores it at tmp+4)
             ml::CVec3 tmp2c;
             if (sel != 0) {
                 int flag = 1;
                 noopAnimVec3(&tmp2c);
                 cfCam_zeroVec3(&tmp2c);
-                void* actor = MapFx_ResolveOwner(reinterpret_cast<void*>(sel));
+                void* actor = MapFx_ResolveOwner(sel);
                 if (actor != 0) {
                     switch (static_cast<cf::CActorParam*>(actor)->CActorParam::CActorParam_UnkVirtualFunc22()) {
                     case 3:
@@ -2175,7 +2169,7 @@ int cf::CfCamFollow::selectCamTarget(void* arg, float* out1, float* out2) {
 }
 // cfCam_testGlobalE24: flag-bit probe on gmGameFlags with a fixed mask.
 // Branchless idiom: r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
-extern "C" bool cfCam_testGlobalE24() {
+bool cfCam_testGlobalE24() {
     return (gmGameFlags & 0xAFA40000) != 0;
 }
 // CfCamFollow::syncFollowSnapshot: follow-cam state snapshot/restore driver. With the 0x40
@@ -2918,7 +2912,7 @@ void cf::CfCamFollow::updateFrame() {
 // cfCam_normQuat
 // noinline: retail callers keep the `bl cfCam_normQuat` instead of an inlined
 // PSQUATNormalize.
-extern "C" ml::CQuat* cfCam_normQuat(ml::CQuat* q) {
+ml::CQuat* cfCam_normQuat(ml::CQuat* q) {
     PSQUATNormalize(*q, *q);
     return q;
 }
@@ -2941,7 +2935,7 @@ static Quaternion AddedQuat(const Quaternion* lhs, const Quaternion* rhs) {
 // product is negative. θ near zero (|θ| < epsilon) copies q1 straight out.
 // The dot is clamped to [-1, 1] with an nw4r Warning on an out-of-range
 // input, mirroring the retail assert block.
-extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t) {
+void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t) {
     float dot = PSQUATDotProduct(a, b);
     Quaternion q1;
     Quaternion neg;
@@ -2974,7 +2968,7 @@ extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quat
     }
 }
 // cfCam_quatToMat33: quaternion -> 3x3 rotation matrix.
-extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q) {
+void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q) {
     f32 x2 = q->x + q->x;
     f32 y2 = q->y + q->y;
     f32 z2 = q->z + q->z;
@@ -3172,8 +3166,8 @@ int cfCam_probeCamPos(ml::CVec3* arg1, ml::CVec3* arg2, int arg3) {
 }
 CTaskColiManager* cfCam_getColiManager() { return sEneColiProbe; }
 ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli) { return reinterpret_cast<ml::CVec3*>(coli->mAabbMin); }
-extern "C" f32* cfCam_getColiAabbMax(CTaskColiManager* coli) { return coli->mAabbMax; }
-extern "C" int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
+f32* cfCam_getColiAabbMax(CTaskColiManager* coli) { return coli->mAabbMax; }
+int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     bool probe = ScnRes_VertRayForward_E398(out, probeArg, 0, 0, lift, rayArg) != 0;
     if (probe != 0) {
         cfCam_seedProbeVec(reinterpret_cast<ml::CVec3*>(cfCamProbeVec),
@@ -3774,7 +3768,7 @@ bool cf::CfCamFollow::nop2194(void* arg) {
 int CActParamAnim::getBit19_0C() {
     return (field0C >> 19) & 1;
 }
-extern "C" int cfCam_getE24Bit6() {
+int cfCam_getE24Bit6() {
     return (gmGameFlags >> 6) & 1;
 }
 f32 CActInput::getField14() { return mField14; }
@@ -4025,7 +4019,7 @@ void cf::CfCamFollow::setLookatSrc(const ml::CVec3* src) {
 //   tmp[1] = f*sin(d[0]), clamped by sign: >= 0 scaled by 0x806662CC;
 //   negative values scale by 0x80661B38, or by 0x80666318*sin(d[0]) when the
 //   0x80663DE1 gate is set. `c` + tmp is summed into `a` (cfCam_psAddVec3).
-extern "C" void cfCam_offsetFromDir(ml::CVec3* a, cf::CfCamFollow* b, ml::CVec3* c, const f32* d, float f) {
+void cfCam_offsetFromDir(ml::CVec3* a, cf::CfCamFollow* b, ml::CVec3* c, const f32* d, float f) {
     f32 tmp[3];
     noopAnimVec3(tmp);
     f32 s = f * cosAnimFIdx(d[0]);
@@ -4109,7 +4103,7 @@ void cfCam_dirToAngles(const ml::CVec3* arg1, const ml::CVec3* arg2, f32* out, i
 // assert path (Warning on negative/NaN squared length) and 0 for non-positive
 // len2. Written x*x + z*z so MWCC computes the fmadds addend (z*z) first and
 // loads z (+8) before x (+0), matching retail.
-extern "C" float cfCam_xzLength(const ml::CVec3* v) {
+float cfCam_xzLength(const ml::CVec3* v) {
     float len2 = v->x * v->x + v->z * v->z;
     return nw4r::math::FSqrt(len2);
 }
@@ -4117,7 +4111,7 @@ extern "C" float cfCam_xzLength(const ml::CVec3* v) {
 // by the float arg via Env_BuildRotY, derive the follow offset with
 // Env_MtxMulVec, then hand the result to cfCam_psAddVec3 (PS kernel in the .inl).
 // noinline keeps the retail `bl cfCam_applyBasis` inside cfCam_pickFollowAim.
-extern "C" void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f) {
+void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f) {
     nw4r::math::VEC3 tmp2;
     nw4r::math::MTX33 tmp1; // larger stack slot - retail reserves extra frame space here
     nopFunc(&tmp1);
@@ -4139,7 +4133,7 @@ const char* cfCamJointNamePtrTable[7] = {
 // sub-object position word (CfObject_getSubPosWord, slot 0x128). The chosen
 // vector feeds the scaled camera basis transform (cfCam_applyBasis) using the
 // slot-0xCC scale factor.
-extern "C" void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel) {
+void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel) {
     if (src != 0) {
         nw4r::math::MTX33 pad; // retail reserves this unused stack space
         nopFunc(&pad);
@@ -4228,14 +4222,14 @@ float* cfCam_makeYRotMtx(float* mtx, float scale) {
     return mtx;
 }
 // Retail cfCam_setTransCol: fan a vec3 out to +0xC/+0x1C/+0x2C.
-extern "C" void cfCam_setTransCol(float* mtx, const float* v) {
+void cfCam_setTransCol(float* mtx, const float* v) {
     mtx[3] = v[0];
     mtx[7] = v[1];
     mtx[11] = v[2];
 }
 // cfCam_invertRigid: in-place inverse of a rigid 3x4 transform: transpose the
 // rotation and replace the translation with R^T * -t.
-extern "C" void cfCam_invertRigid(nw4r::math::MTX34* m) {
+void cfCam_invertRigid(nw4r::math::MTX34* m) {
     nw4r::math::VEC3 t(-m->_03, -m->_13, -m->_23);
     f32 tmp;
     tmp = m->_01; m->_01 = m->_10; m->_10 = tmp;
@@ -4250,7 +4244,7 @@ extern "C" void cfCam_invertRigid(nw4r::math::MTX34* m) {
 // parameter against the .sdata threshold (floor: cfCamVar_8p0f), packs a
 // (0, 0, speed) offset via writeVec3f, transforms it into world space
 // (Env_MtxMulVec) and adds it to the lookat point (cfCam_psAddVec3).
-extern "C" void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir, f32 speed) {
+void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir, f32 speed) {
     ml::CMat33 dirFrame;
     ml::CVec3 scaled;
     ml::CVec3 offset;
@@ -4276,7 +4270,7 @@ extern "C" void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml:
 // evaluated bottom row first, matching retail's product ordering.
 // noinline keeps the retail `bl cfCam_buildDirFrame` inside cfCam_posFromLookat; C linkage
 // emits the flat retail symbol name.
-extern "C" void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir) {
+void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir) {
     f32 s1 = nw4r::math::SinFIdx(40.743664f * dir->z);
     f32 c1 = nw4r::math::CosFIdx(40.743664f * dir->z);
     out->m[0][0] = c1;
@@ -4339,7 +4333,7 @@ extern "C" void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir) {
 }
 // cfCam_posMinusOff: like cfCam_posFromLookat, but subtracts the transformed offset
 // from `pos` (out = pos - R*offset) instead of adding it to a lookat point.
-extern "C" void cfCam_posMinusOff(ml::CVec3* out, ml::CVec3* pos, const ml::CVec3* dir, f32 speed) {
+void cfCam_posMinusOff(ml::CVec3* out, ml::CVec3* pos, const ml::CVec3* dir, f32 speed) {
     ml::CMat33 dirFrame;
     ml::CVec3 scaled;
     ml::CVec3 offset;

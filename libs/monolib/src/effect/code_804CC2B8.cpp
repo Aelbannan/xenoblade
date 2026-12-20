@@ -34,7 +34,6 @@ extern f32 lbl_eu_8066B0DC;
 extern "C" u32 lytBindCanResolveTarget(void* link);
 void* SchedNode_FetchSlotPtr(s32 arg);
 struct CTexLoader;
-extern "C" void SchedTexLoadCached(CTexLoader* mgr, s32 index, s32 texMap, s32 wrap);
 void SysCacheStoreIdentityMat(ml::CMat34* out);
 extern "C" void cerandRotateX90Wrapper(Mtx mtx);
 extern "C" void cerandTransposeObjCC(Mtx mtx, const void* obj);
@@ -48,26 +47,9 @@ struct RenderNode {
     GXColor col;    // 0x30
 };
 
-// Draw-payload structs shared (by layout) with code_804F0258.cpp; the draw TU
-// owns the canonical definitions, these mirrors keep pointer compatibility.
-struct DrawQuad {
-    f32 x;         // 0x00
-    f32 y;         // 0x04
-    f32 z;         // 0x08
-    f32 field_0xc; // 0x0c size-like
-};
-
-// Draw entry points (defined in code_804F0258.cpp).
-void drawGradBands(void* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
-                   void* material, TexMtxSrc* mtxSrc);
-void drawGradQuad(void* desktop, DrawQuad* quad, s32 mode, void* material,
-                   TexMtxSrc* mtxSrc);
-void blitTexQuad(void* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha,
-                   f32 alphaMax, void* material, TexMtxSrc* mtxSrc);
-void drawMarkerEntry(void* desktop, f32 alpha, const ml::CVec3* pos, const TexDrawSize* size,
-                   const f32* color, void* material, TexMtxSrc* mtxSrc, const void* clamp);
 
 // Light/material processor blocks driven by EffFxUpdateNodeToneLight (one call per block).
+
 extern "C" void SchedAnim_UpdateSpline14(void* blk, void* src, void* mat, f32 v);
 extern "C" void SchedAnim_AdvanceCursor(void* blk, void* src, void* mat, f32 v);
 extern "C" void SchedAnim_RefreshSlotHandles(void* blk, void* src, void* mat, f32 v);
@@ -76,7 +58,6 @@ extern "C" void SchedAnim_RefreshScaleVec(void* blk, void* src, void* mat, f32 v
 extern "C" void SchedAnim_LerpVec24(void* blk, void* src, void* mat, f32 v);
 extern "C" void SchedAnim_AdvanceQuad(void* blk, void* src, void* mat, f32 v);
 extern "C" void SchedAnim_AdvanceColor10(void* blk, void* src, void* mat, f32 v);
-
 s32 EffFxProjectWorldToScreen(EffectNode* node, Vec* outA, Vec* outB);
 
 // Object behind EffectScene::field_0x32c whose slot-5 virtual applies the
@@ -209,8 +190,8 @@ struct SceneSubObj {
     u8 pad_0x1e[0x2e - 0x1e];
     s16 field_0x2e;              // 0x2e node count (EffFxRenderChainStrip loop bound)
     u8 pad_0x30[0x40 - 0x30];
-    u32 field_0x40;              // 0x40
-    u32 field_0x44;              // 0x44
+    GXTexWrapMode field_0x40;    // 0x40 texmap 0 wrap mode
+    GXTexWrapMode field_0x44;    // 0x44 texmap 1 wrap mode
     s32 field_0x48;              // 0x48 euler rotation order
     u8 pad_0x4c[0x5c - 0x4c];
     u32 field_0x5c;              // 0x5c
@@ -312,7 +293,7 @@ struct MatFlags {
         };
     };
     u8 pad_0x02[0x0c - 0x02];
-    void* field_0x0c;
+    CResEntry* field_0x0c;      // bound schedule resource
     CScn* field_0x10;           // owning scene
     u8 pad_0x14[0x34 - 0x14];
     f32 field_0x34;
@@ -700,9 +681,9 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
 // Texture-matrix source for a scene's resource: identity scroll/scale unless
 // the sub-object carries a texture-animation block.
 static inline void EffFxInitTexMtxSrc(EffectScene* scene, TexMtxSrc* src, void* res) {
-    src->init(res, scene->field_0x25a);
+    src->init((CTexLoader*)res, scene->field_0x25a);
     if (scene->field_0x0c->field_0x108 != NULL) {
-        src->mWrap = EffResParam((u8*)scene->field_0x0c->field_0x108, -7, 0);
+        src->mWrap = (GXTexWrapMode)EffResParam((u8*)scene->field_0x0c->field_0x108, -7, 0);
         src->setTrans(&scene->field_0x268.z);
         src->mScale.set((u8)EffResParam((u8*)scene->field_0x0c->field_0x108, -2, 1),
                         (u8)EffResParam((u8*)scene->field_0x0c->field_0x108, -1, 1), 0.0f);
@@ -764,12 +745,11 @@ void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref);
 void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base);
 void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base);
 void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base);
+void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
 extern "C" void SchedAnim_InitRand3Ch(CSchedAnimItem* item, u8* base);
 extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, bool sel);
 extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base);
-void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
 // Resource lookup query (code_804DEDA8.cpp).
-extern "C" CScnItemModel* SchedRes_ResetAnimViaTable(void* lookup, CScn* scene, s32 index);
 // Light attachment init (CETrail.cpp).
 // (memberized: TrailLight_Init -> CETrailLight::Init; declaration moved into class CETrailLight)
 
@@ -1597,15 +1577,15 @@ void EffFxComputeInheritDir(EffectScene* scene, Vec* out, u32 type) {
         SubObjFlags* fl = (SubObjFlags*)&sub->field_0x1c;
         if (!fl->b9 && fl->b10) {
             if (scene->field_0x258 >= 0) {
-                U16Pair* p = SchedRes_EntryByIndex(((MatFlags*)scene->field_0x08)->field_0x0c,
-                                                   scene->field_0x258);
+                U16Pair* p = (U16Pair*)SchedRes_EntryByIndex(((MatFlags*)scene->field_0x08)->field_0x0c,
+                                                              scene->field_0x258);
                 s32 ib = p->b;
                 s32 ia = p->a;
                 out->x = out->x * (f32)ib;
                 out->y = out->y * (f32)ia;
             } else if (scene->field_0x25a >= 0) {
-                U16Pair* p = SchedRes_EntryByIndex(((MatFlags*)scene->field_0x08)->field_0x0c,
-                                                   scene->field_0x25a);
+                U16Pair* p = (U16Pair*)SchedRes_EntryByIndex(((MatFlags*)scene->field_0x08)->field_0x0c,
+                                                              scene->field_0x25a);
                 s32 ib = p->b;
                 s32 ia = p->a;
                 out->x = out->x * (f32)ib;
@@ -1855,7 +1835,7 @@ void EffFxResetPlacerColors() {
 static inline u8 EffFxLoadSceneTextures(EffectScene* scene, CTexLoader* loader) {
     u8 texgens = 0;
     if (scene->field_0x258 >= 0) {
-        SchedTexLoadCached(loader, scene->field_0x258, 0, scene->field_0x0c->field_0x40);
+        SchedTexLoadCached(loader, scene->field_0x258, GX_TEXMAP0, scene->field_0x0c->field_0x40);
         ml::CMat44 m = ml::CMat44::identity;
         if (scene->field_0x260.mode & 1) {
             m.m[0][3] = scene->field_0x268.x;
@@ -1865,7 +1845,7 @@ static inline u8 EffFxLoadSceneTextures(EffectScene* scene, CTexLoader* loader) 
         texgens = 1;
     }
     if (scene->field_0x25a >= 0) {
-        SchedTexLoadCached(loader, scene->field_0x25a, 1, scene->field_0x0c->field_0x44);
+        SchedTexLoadCached(loader, scene->field_0x25a, GX_TEXMAP1, scene->field_0x0c->field_0x44);
         ml::CMat44 m2 = ml::CMat44::identity;
         if (scene->field_0x260.mode & 2) {
             m2.m[0][3] = scene->field_0x268.z;

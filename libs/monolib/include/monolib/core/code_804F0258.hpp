@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <revolution/GX.h>
 #include "monolib/math/CVec3.hpp"
 
 // Texture-matrix source for the effect draw entry points (drawGradBands,
@@ -9,12 +10,14 @@
 // index (negative: none) and wrap mode, plus the texture scroll/repeat the
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
 // The node-walk renderers in code_804CC2B8 build one on the stack.
+struct CTexLoader;
+
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
-    void init(void* tex, s8 index) {
+    void init(CTexLoader* tex, s8 index) {
         mTex = tex;
         mIndex = index;
-        mWrap = 0;
+        mWrap = GX_CLAMP;
         mTrans.set(0.0f, 0.0f, 0.0f);
         mScale.set(1.0f, 1.0f, 0.0f);
     }
@@ -24,9 +27,9 @@ struct TexMtxSrc {
         mTrans.set(uv[0], uv[1], 0.0f);
     }
 
-    void* mTex;       // 0x00
+    CTexLoader* mTex; // 0x00
     s8 mIndex;        // 0x04
-    u32 mWrap;        // 0x08 SchedTexLoadCached wrap mode
+    GXTexWrapMode mWrap; // 0x08 SchedTexLoadCached wrap mode
     ml::CVec3 mTrans; // 0x0C texture scroll
     ml::CVec3 mScale; // 0x18 texture repeat
     Mtx mMtx;         // 0x24
@@ -37,3 +40,22 @@ struct TexDrawSize {
     u8 pad_0x00[0x0c];
     f32 field_0x0c;
 };
+
+// Screen-aligned quad payload drawn by drawGradQuad.
+struct DrawQuad {
+    f32 x;         // 0x00
+    f32 y;         // 0x04
+    f32 z;         // 0x08
+    f32 field_0xc; // 0x0c size-like
+};
+
+class CScn;
+
+// Marker / overlay draw entry points (code_804F0258.cpp).
+void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
+                   void* material, TexMtxSrc* mtxSrc);
+void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const TexDrawSize* size,
+                     const f32* color, void* material, TexMtxSrc* mtxSrc, const void* clampInfo);
+void blitTexQuad(CScn* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha, f32 alphaMax,
+                 void* material, TexMtxSrc* mtxSrc);
+void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material, TexMtxSrc* mtxSrc);

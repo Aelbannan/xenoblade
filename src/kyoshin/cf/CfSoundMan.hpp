@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include <nw4r/snd.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -213,8 +214,6 @@ namespace cf {
 }
 extern cf::CfSoundSlotTable gCfSoundSlots;
 
-// C++-mangled retail helper findObjectById__Fi (actor id -> voice source).
-void* findObjectById(int id);
 
 
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>

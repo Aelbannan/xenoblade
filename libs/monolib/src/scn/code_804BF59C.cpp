@@ -51,7 +51,7 @@ CScnEnvLgtData::CScnEnvLgtData() {
     for (u32 i = 0; i < 8; i++) {
         mLightObjs[i].Clear();
         mLightObjs[i].Disable();
-        LightCtlSetObj(&mLights[i], reinterpret_cast<int>(&mLightObjs[i]));
+        mLights[i].setObj(&mLightObjs[i]);
     }
     mAmbColor.x = 0.0f;
     mAmbColor.y = 0.0f;
@@ -83,7 +83,7 @@ CScnEnvLgtData& CScnEnvLgtData::operator=(const CScnEnvLgtData& rhs) {
         int count = 0;
         for (int i = 0; i < 8; i++, obj++, src++) {
             if (obj->IsEnable()) {
-                LightCtlCopyObj(dst, src);
+                dst->copy(src);
                 dst++;
                 count++;
             }
@@ -388,7 +388,7 @@ void CScnEnvLgtData::applyFalloff() {
             ScnEnvLgt_Saturate(color.r);
             ScnEnvLgt_Saturate(color.g);
             ScnEnvLgt_Saturate(color.b);
-            LightCtlSetColor(light, &color);
+            light->setColor(&color);
         }
     }
 }

@@ -15,6 +15,7 @@
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/CTalkWindow.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"  // func_800BBC0C
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -136,8 +137,7 @@ void CTalkWindow::Init() {
         mField64 = 1;
         break;
     case 2: {
-        cf::CfObject* s2 = reinterpret_cast<cf::CfObject*>(
-            findObjectById(mField68));
+        cf::CfObject* s2 = findObjectById(mField68);
         if (s2 != 0) {
             s2->setPointEnabled(0);
         }
@@ -149,8 +149,7 @@ void CTalkWindow::Init() {
         mField64 = 1;
         break;
     case 4: {
-        cf::CfObject* s4 = reinterpret_cast<cf::CfObject*>(
-            findObjectById(mField68));
+        cf::CfObject* s4 = findObjectById(mField68);
         UIWin_CreateBEDE0Win(
             reinterpret_cast<CTalkActorId*>(s4)->msgId8C);
         mField64 = 1;
@@ -187,8 +186,7 @@ void CTalkWindow::Init() {
         paneB0->AllocStringBuffer(0x20);
 
         char* msg = GetBdatNameByNumId(reinterpret_cast<char*>(
-            reinterpret_cast<cf::CfObject*>(
-                findObjectById(mField68))->CObjectParam_getParamPtr()));
+            findObjectById(mField68)->CObjectParam_getParamPtr()));
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", msg, 0);
@@ -206,13 +204,13 @@ void CTalkWindow::Init() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess02", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", 0);
 
-        TagProcRenderPage(mTagProc,
-                      mLayout->GetRootPane()->FindPaneByName(
-                          "txt_mess00", 1),
-                      mLayout->GetRootPane()->FindPaneByName(
-                          TalkWinPagePaneName[mPageIndex], 1),
-                      mLayout->GetRootPane()->FindPaneByName(
-                          "txt_name", 1), 0);
+        TagProcRenderPage((CTagProcMsg*)mTagProc,
+                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
+                          "txt_mess00", 1)),
+                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
+                          TalkWinPagePaneName[mPageIndex], 1)),
+                      static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(
+                          "txt_name", 1)), 0);
 
         updateTalkWindow(this);
         layoutTalkPanes(this);
@@ -391,7 +389,7 @@ void CTalkWindow::Move() {
             TalkWinPagePaneName[mPageIndex], 1);
         nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
-        TagProcResetPage(reinterpret_cast<nw4r::lyt::AnimTransform*>(mTagProc), p1, p2, p3);
+        TagProcResetPage(mTagProc, p1, p2, p3);
         layoutTalkPanes(this);
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_FADE_IN;
         break;
@@ -463,7 +461,7 @@ extern "C" bool TalkWin_IsActive_CD24() {
 
 void updateTalkWindow(CTalkWindow* self) {
     cf::CfObject* src =
-        reinterpret_cast<cf::CfObject*>(findObjectById(self->mField68));
+        findObjectById(self->mField68);
     if (src == 0) {
         self->mScene->removeRenderCB(self);
         self->mField64 = 1;
@@ -740,7 +738,7 @@ void driveTalkIntro(CTalkWindow* self) {
     if (advanceAnimTransform(self->mAnimIn, frame) == 0) return;
     if (self->mVoiceEnable != 0) {
         if (code80135FDC_getByte_64058() == 0) {
-            void* obj = findObjectById(self->mField68);
+            cf::CfObject* obj = findObjectById(self->mField68);
             if (obj != 0) {
                 CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                 // Re-read mTalkC4 at each use: retail reloads the field
@@ -757,7 +755,7 @@ void driveTalkIntro(CTalkWindow* self) {
                 }
             }
         } else if (code80135FDC_getByte_64059() != 0) {
-            void* obj = findObjectById(self->mField68);
+            cf::CfObject* obj = findObjectById(self->mField68);
             if (obj != 0) {
                 CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                 src->mVoice->play(1, 0);
@@ -790,7 +788,7 @@ void driveTalkMessage(CTalkWindow* self) {
 
     int state;
     if (GetSysStateFlag31() != 0) {
-        state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
+        state = TagProcPumpMessage(self->mTagProc, p1, p2, p3);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
@@ -800,9 +798,9 @@ void driveTalkMessage(CTalkWindow* self) {
         else
             confirm = (pad->mPressedButtonFlags & 0x00000030) != 0;
         if (confirm != 0)
-            state = TagProcPumpMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
+            state = TagProcPumpMessage(self->mTagProc, p1, p2, p3);
         else
-            state = TagProcStepMessage(reinterpret_cast<nw4r::lyt::AnimTransform*>(self->mTagProc), p1, p2, p3);
+            state = TagProcStepMessage(self->mTagProc, p1, p2, p3);
     }
 
     if (state == 4) {
@@ -822,7 +820,7 @@ void driveTalkMessage(CTalkWindow* self) {
         if (self->mField65 != 0) self->mField65 = 0;
         if (self->mVoiceEnable != 0) {
             if (code80135FDC_getByte_64058() == 0) {
-                void* obj = findObjectById(self->mField68);
+                cf::CfObject* obj = findObjectById(self->mField68);
                 if (obj != 0) {
                     CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                     CActParamAnim* talkC4 = src->mTalkC4;
@@ -835,7 +833,7 @@ void driveTalkMessage(CTalkWindow* self) {
                     }
                 }
             } else if (code80135FDC_getByte_64059() != 0) {
-                void* obj = findObjectById(self->mField68);
+                cf::CfObject* obj = findObjectById(self->mField68);
                 if (obj != 0) {
                     CTalkWinTalkSrc* src = reinterpret_cast<CTalkWinTalkSrc*>(func_800BBC0C(obj));
                     src->mVoice->play(0, 0);

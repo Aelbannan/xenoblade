@@ -12,7 +12,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-#include "kyoshin/TagProcCompareIds.hpp"
+#include "kyoshin/CTagProcessorApi.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -420,7 +420,6 @@ struct UnkKizunaAccBA38 {
 
 
 extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
-extern "C" void copyVEC2(float* dst, const float* src);
 extern "C" void copyVEC3(void* dst, const void* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* obj, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
@@ -481,13 +480,6 @@ extern CColorS10 kizLineTevColorRegion19First;
 extern CColorS10 kizLineTevColorRegion19Second;
 extern CColorS10 kizLineTevColorRegion1AFirst;
 extern CColorS10 kizLineTevColorRegion1ASecond;
-
-// Tag-context string helpers (CTagProcessor.cpp) and buildInfoLayout's font
-// result source.
-const wchar_t* getContextStr(u8* obj);
-const wchar_t** getContextStrPtr(u8* obj);
-extern "C" void* TagCtxAdvanceHead(const wchar_t** obj, u32 arg);
-extern "C" const wchar_t* TagCtxGetNodeHeader(const wchar_t** obj);
 
 // sprintf for resetKizPaneTags's pane-name formatting.
 extern "C" int sprintf(char* str, const char* fmt, ...);

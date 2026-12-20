@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/menu/CMenuLandTelop.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CSysWin.hpp"
@@ -35,20 +36,14 @@ extern "C" {
 extern "C" u32 gSaveLoadOperation;
 extern "C" s32 gSaveSlotCount;
 extern "C" u32 gSelectedSaveSlot;
-extern "C" void requestLandTelop();
 extern "C" void MenuUpdate_SignalGlobalField64();
 void CMenuGetItem_SetField54();
-extern "C" void invalidateQstFlag();
+void invalidateQstFlag();
 void CTaskGame_offerLoadCap();
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-extern "C" void awardCollectCount(int val);
-extern "C" void awardQuestFlags(void);
-extern "C" u32 chkAwardFlags99(void);
-extern "C" u32 chkAwardFlags9B(void);
-extern "C" u8 bdatLookupRes(u16, u8);
-extern "C" int isCollepediaId(int v);
+#include "kyoshin/cf/CfAward.hpp"
 
 void NandRegHeapCb(void*, int, void (*)(int, int, u8));
 extern "C" void DevFile_SetByteA9(int);
@@ -1348,7 +1343,7 @@ void CSaveLoad::onFile(int, int, int completed, int msgKind) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_12;
             gCSaveLoadInstance->mData.bindSlots();
         }
-        code80135FDC_thunk_BFE8C((u8*)0x80);
+        code80135FDC_thunk_BFE8C(0x80);
     } else {
         gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
         // Local pointer so MWCC reuses it for the mSub.mState/mSub.mIdle pair

@@ -113,7 +113,7 @@ void cf::CfObjectModel::CfObjectModel_releaseModelSub() {
 
 void cf::CfObjectModel::CfObjectModel_releaseModelList() {}
 
-extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* model) {
+void CfModel_ReleaseAll(cf::CfObjectModel* model) {
     model->CfObjectModel_releaseModelList();  // vtable +0x17C
     model->CfObjectModel_releaseModelSub();  // vtable +0x178
     model->field_0x90 = 0;
@@ -412,7 +412,7 @@ void cf::CfObjectModel::CfObject_setObjScale(float f) {
 float cf::CfObjectModel::CfObject_getObjScale() { return this->mFloat60; }
 
 // Returns bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-extern "C" IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model) {
+IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model) {
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0) {
         // Retail dispatches to the sub-object's vtable slot +0xA8 and returns
@@ -758,7 +758,7 @@ void cf::CfObjectModel::installSub(CScnItemModelNw4r* arg) {
 // word is empty, re-query the +0xA8 value (sub-object read fresh), install it
 // at +0xC0 and notify the effect reattachment helper. The `c0 == v` re-check
 // is dead (c0 is 0 there) but present in retail.
-extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* model) {
+void CfModel_ReattachTrg(cf::CfObjectModel* model) {
     CScnItemModelNw4r* sub = model->mSubObj98;
     IEffectAct* v = (sub != 0) ? sub->getEffectActOwner() : 0;
     if (v != 0) {
@@ -793,7 +793,7 @@ extern "C" const char* CfModel_GetBdatString(u16 index) {
 
 // Return the object when any of the +0x64 flag bits (2, 4, 8, 0x80, 0x100)
 // is set, else 0 (retail reads cf::CfObject::unk64).
-extern "C" cf::CfObjectMove* func_800BBC0C(cf::CfObject* object) {
+cf::CfObjectMove* func_800BBC0C(cf::CfObject* object) {
     if (object != 0) {
         u32 flags = object->unk64;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||

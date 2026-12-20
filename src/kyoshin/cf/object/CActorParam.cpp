@@ -1,6 +1,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"  // Counter_TestBit (owner)
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueGaugePairVoice
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetCharEntry (owner)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
@@ -52,7 +54,6 @@ extern "C" void SysWinLog_ScanDeviceOwners(void*);
 int classifyBattleCommand(int);
 int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
 bool isBattleStatusValid(unsigned int);
-extern void* findObjectById(int);            // C++ linkage -> findObjectById__Fi
 
 // releaseVisionSlot: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
 u32 countPcEffectSlots(u32);
@@ -73,11 +74,6 @@ extern "C" cf::CAttackParam* getAtkParam(void* base, int index);
 int getArtsTier(int x);
 
 
-// CCharVoiceMan voice-event push (retail: unmangled global symbol; the
-// CCharVoiceMan.cpp definition is `void CCharVoiceMan_EnqueueGaugePairVoice()`). The retail
-// Func48 caller passes two floats the callee ignores, so declare them here
-// for the ABI.
-extern "C" void CCharVoiceMan_EnqueueGaugePairVoice(float a, float b);
 
 
 // Gauge-entry default rate. Defined ahead of every function body, so it
@@ -2800,8 +2796,7 @@ void cf::CActorParam::CActorParam_addArtsGauge(float delta) {
         this->unk17E4.field_0C = max;
     }
     b = this->CActorParam_getArtsGauge();
-    this->CBattleState_getOwner();
-    CCharVoiceMan_EnqueueGaugePairVoice(b, a);
+    CCharVoiceMan_EnqueueGaugePairVoice(this->CBattleState_getOwner(), b, a);
 }
 // us-8017eab4: find the battle-state entry with id 0x10 in the CBattleState
 // subobject (this+8) and reset its gauge (unk20) to the sdata2 default.

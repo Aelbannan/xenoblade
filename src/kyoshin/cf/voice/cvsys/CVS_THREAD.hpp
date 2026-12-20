@@ -65,7 +65,12 @@ extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
 
 // Node sweep entry point: invokes each voice-event node's stored handler.
-extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
+void RunVoiceNodeHandler(cf::CVS_THREAD* node);
+
+// Direct-play requests (CVS_THREAD.cpp): play a line without creating a
+// thread node, so they always return NULL.
+cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor);
+cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
 
 unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
 
@@ -75,7 +80,7 @@ unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
 int CCharVoiceMan_DispatchById(int priority, int mode);
 
 // Voice-thread arena allocator (CCharVoiceMan.cpp).
-extern "C" u8* CCharVoiceMan_AllocVoiceArena(int size);
+u8* CCharVoiceMan_AllocVoiceArena(int size);
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

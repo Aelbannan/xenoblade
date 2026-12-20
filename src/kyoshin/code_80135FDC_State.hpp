@@ -6,14 +6,11 @@ class CFileHandle;
 
 // Lean public header for kyoshin/code_80135FDC: the menu-state flags, the
 // collected/slot lists, the item / BDAT-id lookups and the misc. game-state
-// helpers of that unit. Single canonical declaration of each helper -- do NOT
-// re-declare these anywhere else (C linkage: a second declaration with
-// different parameter types is a hard "illegal function overloading" error).
+// helpers of that unit (C++ linkage). Single canonical declaration of each
+// helper -- do NOT re-declare these anywhere else.
 //
-// Linkage follows the retail symbol: names that are unmangled in
-// config/*/symbols.txt are declared extern "C"; names whose retail symbol is
-// an Itanium-mangled C++ name (playUISound__FUl, ...) are declared as plain
-// C++ functions below.
+// MenuStateInitFlags keeps C linkage for now: the hub header
+// kyoshin/cf/CfGameManager.hpp still declares it extern "C".
 //
 //   row = BDAT row id (an integer; the item / character tables are keyed by
 //         the caller's id, never by a string)
@@ -22,10 +19,8 @@ class CFileHandle;
 // the stored value (u8 flags, u16 cells). Retail callers that keep r3
 // unextended store the result in a local of the same narrow width; callers
 // that extend at receipt convert explicitly.
-extern "C" {
-
 // --- menu state flags (gMenuStateMain..80664080) ---
-void MenuStateInitFlags();
+extern "C" void MenuStateInitFlags();
 void MenuStateSet64058();
 void MenuStateClear6405A();
 void MenuStateSet6405A();
@@ -108,9 +103,8 @@ void FetchRelatePair(u8* outA, u8* outB, int idx);
 int GetMapItemBitFlag(u8 max, u8 count, u16 offset);
 void RevealMinimapArea();
 void TryRevealMapArea(u8 area);
-void code80135FDC_thunk_BFE8C(u8* arg);
+void code80135FDC_thunk_BFE8C(s32 mode);
 
-} // extern "C"
 
 // --- retail C++-linkage helpers (mangled retail symbols) ---
 void playUISound(u32 id);

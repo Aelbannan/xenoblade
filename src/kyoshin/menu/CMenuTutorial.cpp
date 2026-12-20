@@ -29,21 +29,7 @@
 
 extern u32 gmPauseFlags; // render-gate mode bitfield (bit 21 = busy)
 
-extern "C" {
-
-
-    void CUICfManager_setTimeout30();
-    // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-    // CfGameManager controller-type query: retail loads r3=-1 into the symbol
-    // (the no-arg member wrapper drops it), so call through the C name directly.
-
-    // This-unit phase handlers (retail-unmangled func_ names). extern "C" keeps
-    // the call relocs bare (retail keeps the unmangled names at these call sites).
-    void MenuTutorialHandlePhase0(CMenuTutorial* menu);
-    void MenuTutorialHandlePhase1(CMenuTutorial* menu);
-    void MenuTutorialHandlePhase2(CMenuTutorial* menu);
-    void MenuTutorialHandlePhase3(CMenuTutorial* menu);
-}
+extern "C" void CUICfManager_setTimeout30();
 
 // DrawInfo layout setup (retail MANGLED name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo; declared as plain C++ so MWCC
@@ -141,16 +127,16 @@ void CMenuTutorial::Move() {
         return;
     switch (mIsInitialised) {
     case MENU_TUTORIAL_STATE_PHASE0:
-        MenuTutorialHandlePhase0(this);
+        handlePhase0();
         break;
     case MENU_TUTORIAL_STATE_PHASE1:
-        MenuTutorialHandlePhase1(this);
+        handlePhase1();
         break;
     case MENU_TUTORIAL_STATE_PHASE2:
-        MenuTutorialHandlePhase2(this);
+        handlePhase2();
         break;
     case MENU_TUTORIAL_STATE_PHASE3:
-        MenuTutorialHandlePhase3(this);
+        handlePhase3();
         break;
     }
     mTitleAHelp.updateHelp();
@@ -197,36 +183,36 @@ CMenuTutorial* CMenuTutorial::create(CProcess* owner, CProcess* parent, u32 arg2
 
 unsigned long MenuTutorialIsCreated(void) { return CMenuTutorial::sInstance != nullptr; }
 
-// ---- Phase handlers (retail-unmangled, this-unit) ----
+// ---- Phase handlers ----
 
 /*
  * Phase 0 handler: run the opening tutorial intro sequence. Advances the
  * tutorial widget phase and schedules the tutorial menu's next stage.
  */
-void MenuTutorialHandlePhase0(CMenuTutorial* menu) {
-    if (menu->mTitleAHelp.isInitialized() != 0 &&
-        menu->mTutorial.Tutorial_GetField46Mark() != 0) {
-        menu->mTitleAHelp.applyPaneTevColorsAlt();
-        menu->mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title", menu->mType));
+void CMenuTutorial::handlePhase0() {
+    if (mTitleAHelp.isInitialized() != 0 &&
+        mTutorial.Tutorial_GetField46Mark() != 0) {
+        mTitleAHelp.applyPaneTevColorsAlt();
+        mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title", mType));
 
-        u8 phase = menu->mTutorial.Tutorial_GetPageState();
+        u8 phase = mTutorial.Tutorial_GetPageState();
         switch (phase) {
         case 0:
-            menu->mTitleAHelp.layoutHelpRow(0x6f);
+            mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            menu->mTitleAHelp.layoutHelpRow(0x70);
+            mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            menu->mTitleAHelp.layoutHelpRow(0x71);
+            mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            menu->mTitleAHelp.layoutHelpRow(0x72);
+            mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
-        menu->mTitleAHelp.func_801C412C();
-        menu->mTutorial.Tutorial_StartIfIdle();
-        menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
+        mTitleAHelp.func_801C412C();
+        mTutorial.Tutorial_StartIfIdle();
+        mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
         playUISound(0x6d);
     }
 }
@@ -235,10 +221,10 @@ void MenuTutorialHandlePhase0(CMenuTutorial* menu) {
  * When the title/help bar is idle and the tutorial widget has finished its
  * current animation, mark the tutorial as having reached phase 2.
  */
-void MenuTutorialHandlePhase1(CMenuTutorial* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 &&
-        menu->mTutorial.Tutorial_GetField47Mark() != 0) {
-        menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
+void CMenuTutorial::handlePhase1() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mTutorial.Tutorial_GetField47Mark() != 0) {
+        mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
     }
 }
 
@@ -247,8 +233,8 @@ void MenuTutorialHandlePhase1(CMenuTutorial* menu) {
  * widget, then repaint the title/help bar labels according to the widget's
  * current phase.
  */
-void MenuTutorialHandlePhase2(CMenuTutorial* menu) {
-    if (menu->mTutorial.Tutorial_GetField46Mark() != 0) {
+void CMenuTutorial::handlePhase2() {
+    if (mTutorial.Tutorial_GetField46Mark() != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 first;
         u32 second;
@@ -260,43 +246,43 @@ void MenuTutorialHandlePhase2(CMenuTutorial* menu) {
             second = (pad->mPressedButtonFlags >> 5) & 1;
         }
         if (first) {
-            menu->mTutorial.Tutorial_NextPage();
-            if (menu->mTutorial.Tutorial_GetField52Mark() != 0) {
-                menu->mTitleAHelp.beginClose();
-                menu->mTutorial.Tutorial_AdvanceState3To4();
-                menu->mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
+            mTutorial.Tutorial_NextPage();
+            if (mTutorial.Tutorial_GetField52Mark() != 0) {
+                mTitleAHelp.beginClose();
+                mTutorial.Tutorial_AdvanceState3To4();
+                mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
             }
         } else if (second) {
-            menu->mTutorial.Tutorial_PrevPage();
+            mTutorial.Tutorial_PrevPage();
         }
 
-        u8 phase = menu->mTutorial.Tutorial_GetPageState();
+        u8 phase = mTutorial.Tutorial_GetPageState();
         switch (phase) {
         default:
             break;
         case 0:
-            menu->mTitleAHelp.layoutHelpRow(0x6f);
+            mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            menu->mTitleAHelp.layoutHelpRow(0x70);
+            mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            menu->mTitleAHelp.layoutHelpRow(0x71);
+            mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            menu->mTitleAHelp.layoutHelpRow(0x72);
+            mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
     }
 }
 
 /*
- * Same idle+advance check as MenuTutorialHandlePhase1, but advances the tutorial to
+ * Same idle+advance check as handlePhase1, but advances the tutorial to
  * phase 1 (writes the state byte at offset 0x54).
  */
-void MenuTutorialHandlePhase3(CMenuTutorial* menu) {
-    if (menu->mTitleAHelp.func_801C4124() != 0 &&
-        menu->mTutorial.Tutorial_GetField47Mark() != 0) {
-        menu->mField54 = 1;
+void CMenuTutorial::handlePhase3() {
+    if (mTitleAHelp.func_801C4124() != 0 &&
+        mTutorial.Tutorial_GetField47Mark() != 0) {
+        mField54 = 1;
     }
 }

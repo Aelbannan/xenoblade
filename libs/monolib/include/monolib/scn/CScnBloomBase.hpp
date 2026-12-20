@@ -49,8 +49,4 @@ GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
 void TexMan_ReleaseArg_02D8(void* self, void* arg);
 void TexObj_BlitViewRect(GXTexObj* tex, int p2, int p3);
 void TexObj_BlitRect(GXTexObj* tex, ml::CRect* rect, u8 p3, u8 p4);
-void setupLightTevColor(int a, int b, int c);
-void setupLightTevAlpha(int a, int b, int c);
-void setupLightVtxFormat(int a, int b);
-void drawTexturedQuad(ml::CRect* rect, ml::CCol4* p2, ml::CCol4* p3);
 }

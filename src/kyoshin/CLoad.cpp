@@ -1,5 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
-
 // Loading-screen layout controller (kyoshin/CLoad).
 // Owns the lyt layout shown while a file request completes; the file-load
 // callback builds the layout from the loaded archive and drives a small

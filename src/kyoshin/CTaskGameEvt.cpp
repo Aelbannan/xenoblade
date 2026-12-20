@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CTaskGameEvt.hpp"
 
 #include "kyoshin/cf/CTaskGameCf.hpp"

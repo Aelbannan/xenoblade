@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "monolib/core.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util.hpp"

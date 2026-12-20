@@ -1,5 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR // ~CEquipChange elides the empty base dtor (retail)
-
 // harness_catalog dropped: this TU uses none of its VM/script-helper headers.
 // Real item-impl owner: its decls are canonical for the item tables,
 // CItem_initItemImplInstances, CItem_kindPtr and CItem_slotCnt.

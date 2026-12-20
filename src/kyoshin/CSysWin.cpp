@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // CSysWin - system message window widget (kyoshin/CSysWin unit).
 
 #include "kyoshin/harness_catalog.hpp"

@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CPartyStateWin
 // Replace stubs with high-level C/C++ during decomp.
 

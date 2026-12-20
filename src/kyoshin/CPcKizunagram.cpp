@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // TU for kyoshin/CPcKizunagram - PC affinity chart window.
 
 #include "kyoshin/cf/CfBdat.hpp"

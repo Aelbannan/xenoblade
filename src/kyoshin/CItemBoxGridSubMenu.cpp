@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // TU for kyoshin/CItemBoxGridSubMenu
 // Submenu overlay widget for the item grid screen.
 

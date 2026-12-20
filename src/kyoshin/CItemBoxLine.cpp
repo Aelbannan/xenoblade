@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CItemBoxLine
 // High-level C/C++ reconstruction from retail PPC.
 
-#define IWORK_EVENT_INLINE_DTOR // ~CItemBoxLine elides the empty base dtor (retail)
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"

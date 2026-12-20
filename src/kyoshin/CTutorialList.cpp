@@ -2,7 +2,6 @@
 // Tutorial list widget (IWorkEvent): loads the list layout, owns the cursor,
 // scrollbar, sort menu and the tutorial id table.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"

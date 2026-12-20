@@ -4,9 +4,6 @@
 // The dtor/OnFileEvent need stmw r30/r28 which requires -O4,s (walls #13);
 // the source is byte-perfect apart from that fixed -O4,p save/restore split.
 
-// Inline-empty ~IWorkEvent: the ctor's cleanup action references the (link-deduped)
-// weak copy, and ~CFade elides the base call (retail shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CFade.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device.hpp"

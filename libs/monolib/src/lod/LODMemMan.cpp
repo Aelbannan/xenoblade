@@ -1,11 +1,6 @@
 // Auto-scaffolded catalog TU for monolib/src/lod/LODMemMan
 // Replace stubs with high-level C/C++ during decomp.
 
-// Retail elides the empty IWorkEvent base-dtor call in LODMemMan's out-of-line
-// destructor (0x40 bytes, no base call); the inline-empty base dtor is the
-// sanctioned shape for that (cf. CMCCrystalSupport in MONOLIB).  Must precede
-// every include: harness_catalog.h already pulls in IWorkEvent.hpp.
-#define IWORK_EVENT_INLINE_DTOR
 #include <harness_catalog.h>
 #include "monolib/lod/UnkClass_8046D144.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"

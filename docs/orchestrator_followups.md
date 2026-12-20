@@ -6251,3 +6251,38 @@ compiles byte-exact. Land it together with the unified shake-state type
   retail dead-stripped, which sits between `syncGameTime` and `warpToLandmark`.
   `readLandmarkPose` only uses "mapID" after "jump_rotY", and no live code uses "rlt_lnd".
   No region names the stripped function, so the dead-strip policy keeps the label.
+
+## 2026-12-20 IWorkEvent / CKizunagram / CtrlNpc (GM1, KT1, KZ1, CN1)
+
+- `IWorkEvent` is header-inline only. Every member body lives in `IWorkEvent.hpp`, and the
+  `IWORK_EVENT_INLINE_DTOR` pre-include define is gone. Retail places the weak copies as
+  follows: CGame.o holds the default bodies, CTaskGame.o holds the dtor and vtable (through
+  the ctor cleanup action), and CScnItemPool and CMenuUpdate call the dtor out of line
+  (`#pragma dont_inline` covers the ctor and dtor in CScnItemPool). The unbuilt
+  `libs/monolib/src/work/IWorkEvent.cpp` was deleted.
+- PARKED, `CTTask<T>` inline dtor. An inline `virtual ~CTTask() {}` conflicts with the
+  explicit `template<> CTTask<X>::~CTTask()` specialisations (error 10333). It also stops
+  emitting `__dt__22CTTask<12CTaskGameEff>Fv` without `optimize_for_size`, and it breaks
+  extab order in CfTaskMain, CMenuTitle, CTaskLOD and CTaskColiManager. Retail emits each
+  `CTTask<X>` dtor first in X's TU, and nothing `bl`s to one. Keep the explicit
+  specialisations until a form exists that reproduces first-in-TU emission.
+- OPEN, `IUIWindow` dtor. 7 retail TUs call `__dt__9IUIWindowFv` out of line (CQuestWindow,
+  CMenuKizunaTalk, CMenuPTChangeNotice, CMenuSelectShop, CMenuQstCnt, CMenuItemExchange,
+  CMenuUpdate), while about 13 inline it. The `IUIWINDOW` pre-include define remains.
+- CKizunagram: string pool and floats are literals, and functions are in retail definition
+  order (the pool follows definition order). The constant locals that MWCC emitted as weak
+  `@LOCAL@` .sdata2 objects are now plain locals (retail has no such objects). Three
+  functions (lineCountUp, lineTickSelIn, lineTickSelOut) went ✓ -> ✗ in the linked view.
+  Their own bytes did not change: the preceding buildKizEntryPanes and revealKizEntries
+  still have the wrong size. Matching those two regains them.
+- CtrlNpc: the `Sdata2_CtrlNpc` struct, its #define/#undef label macros and the hand RTTI
+  name string are gone (the compiler emits `@17681`). `.sdata2` order needed two retail
+  shape fixes:
+  - RestartMoveTimer handles the progress-complete case first and converts elapsed frames
+    as u32.
+  - AdvanceWaypoint handles the arrived case first, and its speed ternary is
+    `(cnt-1 != idx) ? 0.0625f : 0.0121f`.
+
+  `mTargetPos` is a real `ml::CVec3` (struct copy), and CtrlNpcStoreTargetActivate takes
+  `const ml::CVec3*`. The pool still lacks retail's unreferenced "no name" string, which
+  probably comes from a dead-stripped function.

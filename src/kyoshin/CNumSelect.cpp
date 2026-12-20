@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CNumSelect.hpp"
 #include <cstdio>
 #include <nw4r/lyt/lyt_layout.h>

@@ -1568,7 +1568,7 @@ namespace cf {
 void cf::CfObjectMove::CfObjectMove_advanceNpcTarget(const ml::CVec3* vec) {
     cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
     if (target != 0) {
-        CtrlNpcStoreTargetActivate(target, reinterpret_cast<const cf::CtrlNpcVec3W*>(vec));
+        CtrlNpcStoreTargetActivate(target, vec);
     }
 }
 } // namespace cf

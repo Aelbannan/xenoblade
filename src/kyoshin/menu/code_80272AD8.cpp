@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/menu/code_80272AD8 - the award-list widget (CPlayAwardEntry /
 // CPlayAwardEntryArray / CPlayAwardList and their PlayAward_* helpers).
 //

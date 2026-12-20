@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CKizunaTalkList
 // Replace stubs with high-level C/C++ during decomp.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
 #include "kyoshin/CScrollBar.hpp"

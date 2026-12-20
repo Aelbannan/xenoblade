@@ -538,10 +538,7 @@ extern "C" u32 stopSoundMan__Fv();
 // --- UnkClass_8007DAE0::init / func_8008566C imports (retail C-linkage names)
 extern "C" void __ct__8009D604();
 extern "C" void __dt__801570F0();
-extern "C" void __ct__Q22cf12CHelpManagerFv(void*);
 void CCharVoiceMan_CreateSingleton();
-extern "C" CProcess* create__Q22cf9CfPadTaskFP8CProcess(CProcess* parent,
-                                                          void* scene);
 extern "C" CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene);
 extern "C" void func_800A7CDC();
 extern "C" void func_8019FB40();

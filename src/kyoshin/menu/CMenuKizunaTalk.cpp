@@ -2,10 +2,6 @@
 // Kizuna (friendship) talk screen: singleton process with IUIWindow +
 // IWorkEvent + IScnRender bases, an embedded CCur18 cursor and CSysWin panel.
 
-// Retail ~CMenuKizunaTalk makes no IWorkEvent / IScnRender base-dtor calls
-// (those dtors are inline-empty), so keep ~IWorkEvent inline here just like
-// CQuestWindow.cpp; MWCC still destroys the members and the IUIWindow base.
-#define IWORK_EVENT_INLINE_DTOR
 // CTTask<IUIWindow>'s dtor stays out of line, as in CQuestWindow.cpp.
 
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
@@ -64,7 +60,7 @@ CMenuKizunaTalk::~CMenuKizunaTalk() {}
 void CMenuKizunaTalk::Init() {
     IWorkEvent* evt = this;
     mFile2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(), lbl_eu_80505118, evt, 0, 0);
+        KyoshinHeap_GetField44(), "common/jp/bdat_menu_kzn.bin", evt, 0, 0);
     CtrlRemote_SetSharedBit(mCharId + 0x3440, 1);
 }
 
@@ -206,7 +202,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
         }
         window->mFile1 =
             CDeviceFile::readFile(
-                (u32)mtl::MemManager::getHandleMEM2(), &lbl_eu_80505118[0x1c],
+                mtl::MemManager::getHandleMEM2(), "menu/jp/KizunaTalk.arc",
                 evt, 0, 0);
         break;
     }
@@ -236,7 +232,7 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
         if (window->mSysWin.isReady() == 0) {
             return;
         }
-        window->mSysWin.setKindContent(reinterpret_cast<char*>((u32)BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x24)), 0);
+        window->mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), 0);
         window->mSysWin.applyKind(1);
         window->mSysWin.openPhase1();
         break;
@@ -250,12 +246,12 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
         if (window->mSysWin.isReady() == 0) {
             return;
         }
-        char* s1 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2a);
-        char* s2 = BdatGetPtrDirect(sKizunaBdatTable, &lbl_eu_80505118[0x43], window->mCharId);
-        char* s3 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2c);
-        char* s4 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2d);
-        window->mSysWin.setKindContent(reinterpret_cast<char*>((u32)s1), reinterpret_cast<char*>((int)s2));
-        window->mSysWin.setTwoTextValues(reinterpret_cast<char*>((u32)s3), reinterpret_cast<char*>((u32)s4));
+        char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
+        char* s2 = BdatGetPtrDirect(sKizunaBdatTable, "title", window->mCharId);
+        char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x2c);
+        char* s4 = BdatTouchStringCell("MNU_sysmes", "name", 0x2d);
+        window->mSysWin.setKindContent(s1, s2);
+        window->mSysWin.setTwoTextValues(s3, s4);
         window->mSysWin.applyKind(0);
         window->mSysWin.openPhase1();
         break;
@@ -419,13 +415,13 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window) {
 // ---------------------------------------------------------------------------
 // Retail symbol is the unmangled checkKizunaGate.
 void checkKizunaGate(CMenuKizunaTalk* window) {
-    u16 total = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x49], window->mCharId);
+    u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", window->mCharId);
     if ((u32)(u16)total <= CtrlRemote_TouchBitByArg((u32)0x20)) {
         u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
-        u8 talk = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x4e], window->mCharId);
-        u8 talk2 = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x57], window->mCharId);
-        u16 value = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x60], window->mCharId);
-        u8 rank = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x69], window->mCharId);
+        u8 talk = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_01", window->mCharId);
+        u8 talk2 = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_02", window->mCharId);
+        u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", window->mCharId);
+        u8 rank = BdatGetU8Direct((const void*)sKizunaBdatTable, "time", window->mCharId);
         if (CtrlRemote_TouchBitByArg((u32)0x20) >= 0x113) {
             if ((u8)talk == 3) talk = 8;
             if ((u8)talk2 == 3) talk2 = 8;
@@ -463,92 +459,88 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
     if (this->mFile1 == handle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
         this->mMemRegion.createRegion(
-            (int)(u32)mem2, 0x2000, &lbl_eu_80505118[0x6e], 0);
+            mem2, 0x2000, "CMenuKizunaTalk", 0);
         Class_8045F858 regionHandle(&this->mMemRegion);
         void* data = this->mFile1->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
         this->mArcAccessor = acc;
-        acc->Attach(data, &lbl_eu_80505118[0x7e]);
-        buildLayout(&this->mLayout, acc, &lbl_eu_80505118[0x82]);
-        bindLayoutAnimTransform(this->mLayout, &this->mAnim, acc, &lbl_eu_80505118[0x9b]);
+        acc->Attach(data, "arc");
+        buildLayout(&this->mLayout, acc, "mf70_cf60_syswin04.brlyt");
+        bindLayoutAnimTransform(this->mLayout, &this->mAnim, acc, "mf70_cf60_syswin04_in.brlan");
 
         nw4r::lyt::Layout* layout = this->mLayout;
         nw4r::lyt::Pane* rootPane = layout->GetRootPane();
         IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, layout));
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        u32 charName = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x4e], this->mCharId);
-        u32 charName2 = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x57], this->mCharId);
-        u16 rank = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x60], this->mCharId);
-        u32 affinity = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x69], this->mCharId);
+        u32 charName = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_01", this->mCharId);
+        u32 charName2 = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_02", this->mCharId);
+        u16 rank = BdatGetU16Direct(sKizunaBdatTable, "friendly", this->mCharId);
+        u32 affinity = BdatGetU8Direct((const void*)sKizunaBdatTable, "time", this->mCharId);
 
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xb7],
-                      BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x25), 0);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xc4],
-                      BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x26), 0);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xd1],
-                      BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x28), 0);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xde],
-                      BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x27), 0);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xf6],
-                      BdatTouchStringCell(&lbl_eu_80505118[0xeb], &lbl_eu_80505118[0x3e], (u8)charName), 0);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0x106],
-                      BdatTouchStringCell(&lbl_eu_80505118[0xeb], &lbl_eu_80505118[0x3e], (u8)charName2), 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes01",
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x25), 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02",
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x26), 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes03",
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x28), 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes04",
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x27), 0);
+        char* pcName = BdatTouchStringCell("BTL_pclist", "name", (u8)charName);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02_00", pcName, 0);
+        char* pcName2 = BdatTouchStringCell("BTL_pclist", "name", (u8)charName2);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02_01", pcName2, 0);
 
         // Rank text ladder: pick the portrait texture by the rank value.
         TPLPalette* rankTex;
         if ((u32)(u16)rank < 0x3e8) {
             rankTex = static_cast<TPLPalette*>(
-                this->mArcAccessor->GetResource(0x74696d67, &lbl_eu_80505118[0x116], 0));
+                this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0));
         } else if ((u32)(u16)rank < 0x7d0) {
             rankTex = static_cast<TPLPalette*>(
-                this->mArcAccessor->GetResource(0x74696d67, &lbl_eu_80505118[0x12e], 0));
+                this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0));
         } else if ((u32)(u16)rank < 0xbb8) {
             rankTex = static_cast<TPLPalette*>(
-                this->mArcAccessor->GetResource(0x74696d67, &lbl_eu_80505118[0x146], 0));
+                this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0));
         } else if ((u32)(u16)rank < 0x1388) {
             rankTex = static_cast<TPLPalette*>(
-                this->mArcAccessor->GetResource(0x74696d67, &lbl_eu_80505118[0x15e], 0));
+                this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0));
         } else {
             rankTex = static_cast<TPLPalette*>(
-                this->mArcAccessor->GetResource(0x74696d67, &lbl_eu_80505118[0x176], 0));
+                this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0));
         }
         if (rankTex != 0) {
-            PaneSetTexPaletteByName(layout, &lbl_eu_80505118[0x18e], rankTex);
+            PaneSetTexPaletteByName(layout, "pic_kizicon", rankTex);
         }
 
         // Affinity rank name text.
         char* rankName;
         switch ((u8)affinity) {
-        case 0: rankName = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x23); break;
-        case 1: rankName = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x1f); break;
-        case 2: rankName = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x20); break;
-        case 3: rankName = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x21); break;
-        case 4: rankName = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x22); break;
+        case 0: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x23); break;
+        case 1: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x1f); break;
+        case 2: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x20); break;
+        case 3: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x21); break;
+        case 4: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x22); break;
         }
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0x19a], rankName, 0);
+        LayoutSetTextBoxFmtValue(layout, "txt_sysmes04_00", rankName, 0);
 
-        char* talkText = BdatTouchStringCell(&lbl_eu_80505118[0x1aa], &lbl_eu_80505118[0x1b8], 0x2c);
-        LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0x1bd], talkText, 0);
+        char* talkText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
+        LayoutSetTextBoxFmtValue(layout, "txt_close00", talkText, 0);
 
         // Character portrait texture: name differs per player in co-op.
-        s32 player = cf::CfGameManager::isClassicController(-1);
-        const char* name = &lbl_eu_80505118[0x1d2];
-        if (player != 0) name = &lbl_eu_80505118[0x1c9];
-        u16 msgId = BdatGetU16ByTableKey(&lbl_eu_80505118[0x1aa], name, 0x2c);
+        const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
+        u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x2c);
         char* texName = MakeTplNameSysFile((u32)msgId);
         nw4r::lyt::ArcResourceAccessor* sys = CUICfManager_getArcResourceAccessor();
         TPLDescriptor* tex = static_cast<TPLDescriptor*>(
             sys->GetResource(0x74696d67, texName, 0));
         if (tex != 0) {
-            PaneSetTexPaletteByName(layout, &lbl_eu_80505118[0x1db], (TPLPalette*)tex);
-            nw4r::lyt::Pane* picPane = layout->GetRootPane();
+            PaneSetTexPaletteByName(layout, "pic_btn00", (TPLPalette*)tex);
             u16 w = tex->textureHeader->width;
             u16 h = tex->textureHeader->height;
-            u32 res = ((u32 (*)(nw4r::lyt::Pane*, const char*, u32, void*))(
-                (void**)picPane)[0x3c / 4])(picPane, &lbl_eu_80505118[0x1db], 1, tex->textureHeader);
-            if (res != 0) {
+            nw4r::lyt::Pane* picPane = layout->GetRootPane()->FindPaneByName("pic_btn00", true);
+            if (picPane != NULL) {
                 // Size the picture pane from the texture's u16 dimensions.
                 nw4r::lyt::Size size;
                 size.width = (f32)w;
@@ -567,7 +559,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         void* data2 = this->mFile2->getData();
         CBdat::setBdatEntry(2, data2);
         Bdat_GetTable_AA34();
-        sKizunaBdatTable = (u8*)getFP(&lbl_eu_80505118[0x1e5]);
+        sKizunaBdatTable = (u8*)getFP("JNL_kizunalist");
         this->mFile2 = 0;
         return true;
     }

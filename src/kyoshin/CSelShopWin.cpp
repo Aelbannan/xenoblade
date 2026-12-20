@@ -5,9 +5,6 @@
 // driveShopWinAnim calls advanceShopWinOpen/rewindShopWinClose which are defined AFTER it,
 // so -inline auto leaves those as real `bl` calls.
 
-// Inline-empty ~IWorkEvent: the ctor's cleanup action references the (link-deduped)
-// weak copy, and ~CSelShopWin elides the base call (retail shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CSelShopWin.hpp"

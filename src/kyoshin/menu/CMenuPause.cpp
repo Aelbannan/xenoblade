@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 

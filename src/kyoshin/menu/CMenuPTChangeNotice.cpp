@@ -7,7 +7,6 @@
 // The IWorkEvent / IScnRender destructors are inline-empty here; the IUIWindow
 // base destructor is called out of line (retail `bl __dt__9IUIWindowFv`, the
 // CMenuQstCnt shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"

@@ -1,7 +1,6 @@
 // TU: kyoshin/realtimeevt/CREvtModelPc
 // Class: cf::CREvtModelPc (public cf::CREvtModel, private IWorkEvent)
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/harness_catalog.hpp"

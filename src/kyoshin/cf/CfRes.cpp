@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfRes
 // Replace stubs with high-level C/C++ during decomp.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

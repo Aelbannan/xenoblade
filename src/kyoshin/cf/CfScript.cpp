@@ -1,9 +1,6 @@
 // CfScript.cpp - Script management for cf subsystem
 // Based on retail assembly analysis
 
-// Retail ~CfScript makes no IWorkEvent base-dtor call (~IWorkEvent is
-// inline-empty in the retail build), so keep the base dtor inline here.
-#define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/cf/CfScript.hpp"
 #include "monolib/device/CDeviceFile.hpp"

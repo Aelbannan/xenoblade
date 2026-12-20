@@ -3,7 +3,6 @@
 // Real base classes for the retail composite vtable.  Their inline-empty
 // destructors keep the derived cleanup list in retail order.
 #define IUIWINDOW_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 
 #include <types.h>

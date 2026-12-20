@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CTutorial
 // Replace stubs with high-level C/C++ during decomp.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 

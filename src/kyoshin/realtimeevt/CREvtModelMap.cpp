@@ -1,5 +1,4 @@
 // Decompiled CREvtModelMap - realtime event model map
-#define IWORK_EVENT_INLINE_DTOR
 // High-level C++ reconstruction.
 
 #include <string.h>

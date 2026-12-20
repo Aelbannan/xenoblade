@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CCol6System

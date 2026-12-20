@@ -1,6 +1,3 @@
-// Inline-empty ~IWorkEvent (see IWorkEvent.hpp): retail elides the empty
-// base-dtor call in ~CTitleAHelp (CArcItem.cpp pattern).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CTitleAHelp.hpp"
 
 #include "kyoshin/CUICfManager.hpp"

@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/COption.hpp"
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"

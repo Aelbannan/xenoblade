@@ -1,7 +1,3 @@
-
-// Inline-empty ~IWorkEvent for this TU so MWCC elides the empty base-dtor
-// call in CScn::~CScn (retail shape; see IWorkEvent.hpp note).
-#define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/IScnRender.hpp"

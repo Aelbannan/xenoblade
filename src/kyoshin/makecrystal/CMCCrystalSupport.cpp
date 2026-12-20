@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"

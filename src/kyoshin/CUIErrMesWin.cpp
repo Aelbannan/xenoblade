@@ -1,8 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CUIErrMesWin
 // Replace stubs with high-level C/C++ during decomp.
 
-// IWorkEvent's out-of-line dtor is elided in retail's derived dtors.
-#define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

@@ -7,6 +7,8 @@
 #include "monolib/lib.hpp"
 #include <revolution/WPAD.h>
 
+class CScn;
+
 namespace cf {
 
     class CfPadTask : public CTTask<CfPadTask>, public IGameException, public IHBMCallback {
@@ -22,7 +24,7 @@ namespace cf {
         virtual void onInitHbm();
         virtual void onDeleteHbm();
 
-        static CfPadTask* create(CProcess* pParent);
+        static CfPadTask* create(CProcess* pParent, CScn* pScene);
 
         bool update();
         int checkForControllerError(bool noError);

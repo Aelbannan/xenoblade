@@ -670,8 +670,9 @@ void CScnItemPool::viAfterDrawDone() { cleanupACList(); }
 // and the slot pools.
 // Retail calls the implicit IWorkEvent ctor out of line here (bl to the weak
 // 0x10 __ct__10IWorkEventFv, kept in CMenuUpdate.o) while the reslist
-// template code around it is expanded, so only this ctor is non-inlining.
-#pragma dont_inline on  // noinline-ok: retail ctor calls the implicit __ct__10IWorkEventFv out of line
+// template code around it is expanded; the dtor likewise calls the inline
+// ~IWorkEvent out of line, so the ctor/dtor pair is non-inlining.
+#pragma dont_inline on  // noinline-ok: retail ctor/dtor call the implicit __ct__10IWorkEventFv / inline __dt__10IWorkEventFv out of line
 CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
                            u32 cnt6C, u32 cnt8C)
     : mScene(scene) {
@@ -691,7 +692,6 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
     mSlotsD8 = (CScnItemBig*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
     memset(mFlagsD4, 0, cnt6C);
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // ~CScnItemPool: drains the pools, tears down each sub-list's node array and
 // frees the slot pools; the compiler then destroys the reslist members (in
@@ -722,6 +722,7 @@ CScnItemPool::~CScnItemPool() {
         mSlotsD8 = nullptr;
     }
 }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 // CScnItemPool_cleanupACList: drains the sub-pool at 0xAC, unlinking each node and calling
 // the item's vtable slot at 0x08 with argument 1 (non-null items only).
 void CScnItemPool::cleanupACList() {

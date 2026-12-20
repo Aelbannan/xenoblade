@@ -4,8 +4,6 @@
 // the scene model up and drives it through the mCallback state ptmfs
 // (stepProbe -> stepLoad -> stepSetup -> stepUpdate).
 
-// Retail ~CREvtModelObj elides the empty IWorkEvent base-dtor call.
-#define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/KyoshinHeap.hpp"

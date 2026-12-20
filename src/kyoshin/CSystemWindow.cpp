@@ -5,7 +5,6 @@
 // RTTI records and type-name strings are emitted in reverse (CSysWinSelect
 // first) in .data/.rodata/.sdata.
 
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>

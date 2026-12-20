@@ -1,6 +1,5 @@
 // kyoshin/CSysWinSave - system window "save" process (singleton).
 
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/cf/CfGameManager.hpp"

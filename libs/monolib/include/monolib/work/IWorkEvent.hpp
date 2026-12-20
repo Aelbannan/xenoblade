@@ -17,62 +17,45 @@ In XC3D, all instances of the unused event functions (including events 1, 3, and
 with the entries for each instead just being 0 in the vtable. This points to the extra 3 overridden
 events being unused as well.
 
-Default virtual bodies (WorkEvent1..31, OnFileEvent, OnPauseTrigger) live in
-kyoshin/CGame.cpp to match retail weak placement. ~IWorkEvent is inline-empty so
-MWCC elides the base-dtor call in derived dtors (retail shape); a strong copy is
-defined in kyoshin/CTaskGame.cpp for symbol placement. Do not make these inline
-in the header -- that pulls weak stubs into every overriding TU and blows split
-budgets (see MWCC_CASES CBattery/CBgTex note).
-
-CMCCrystalSupport is the one exception where retail's object (build/us/obj/
-kyoshin/makecrystal/CMCCrystalSupport.o) carries no weak __dt__10IWorkEventFv
-stub even though its vtable lbl_eu_80536770 proves IWorkEvent parentage -- retail
-compiled that TU without odr-using ~IWorkEvent. Decomp now derives IWorkEvent
-with IWORK_EVENT_INLINE_DTOR (so the derived dtor elides the base call and
-matches retail's 0x40-byte shape); the extra weak stub is link-deduped and
-within split budget (0x870 spare), matching the normal retail shape of sibling
-makecrystal TUs like CMCCrystalList. */
+Every member is inline: retail has no key function for IWorkEvent, so the
+vtable, ~IWorkEvent and the default bodies are weak copies, kept where the
+linker first meets them (WorkEvent1..31 / OnFileEvent / OnPauseTrigger in
+CGame.o; ~IWorkEvent and the vtable in CTaskGame.o, whose ctor cleanup action
+references the dtor). Derived dtors elide the empty base-dtor call; only TUs
+compiled with inlining off (CScnItemPool, CMenuUpdate) call it out of line. */
 class IWorkEvent {
 public:
-#ifdef IWORK_EVENT_INLINE_DTOR
-    // Inline-empty: lets MWCC elide the empty base-dtor call in derived dtors
-    // compiled in the same TU (retail shape -- e.g. CArcItem::~CArcItem is
-    // 0x80, not 0x8C). CTaskGame.cpp/CUICfManager.cpp do NOT define this
-    // macro, so their strong out-of-line copies stay the sole definitions.
     virtual ~IWorkEvent() {}
-#else
-    virtual ~IWorkEvent();
-#endif
-    virtual bool WorkEvent1(UNKTYPE* r4, const char* r5);
-    virtual bool OnFileEvent(CEventFile* pEventFile);
-    virtual bool WorkEvent3(UNKTYPE* r4);
-    virtual bool WorkEvent4();
-    virtual void OnPauseTrigger(bool paused);
+    virtual bool WorkEvent1(UNKTYPE* r4, const char* r5) { return false; }
+    virtual bool OnFileEvent(CEventFile* pEventFile) { return false; }
+    virtual bool WorkEvent3(UNKTYPE* r4) { return false; }
+    virtual bool WorkEvent4() { return false; }
+    virtual void OnPauseTrigger(bool paused) {}
     // Completely unused, but still left in...
-    virtual bool WorkEvent6();
-    virtual bool WorkEvent7();
-    virtual bool WorkEvent8();
-    virtual bool WorkEvent9();
-    virtual bool WorkEvent10();
-    virtual bool WorkEvent11();
-    virtual bool WorkEvent12();
-    virtual bool WorkEvent13();
-    virtual bool WorkEvent14();
-    virtual bool WorkEvent15();
-    virtual bool WorkEvent16();
-    virtual bool WorkEvent17();
-    virtual bool WorkEvent18();
-    virtual bool WorkEvent19();
-    virtual bool WorkEvent20();
-    virtual bool WorkEvent21();
-    virtual bool WorkEvent22();
-    virtual bool WorkEvent23();
-    virtual bool WorkEvent24();
-    virtual bool WorkEvent25();
-    virtual bool WorkEvent26();
-    virtual bool WorkEvent27();
-    virtual bool WorkEvent28();
-    virtual bool WorkEvent29();
-    virtual bool WorkEvent30();
-    virtual void WorkEvent31();
+    virtual bool WorkEvent6() { return false; }
+    virtual bool WorkEvent7() { return false; }
+    virtual bool WorkEvent8() { return false; }
+    virtual bool WorkEvent9() { return false; }
+    virtual bool WorkEvent10() { return false; }
+    virtual bool WorkEvent11() { return false; }
+    virtual bool WorkEvent12() { return false; }
+    virtual bool WorkEvent13() { return false; }
+    virtual bool WorkEvent14() { return false; }
+    virtual bool WorkEvent15() { return false; }
+    virtual bool WorkEvent16() { return false; }
+    virtual bool WorkEvent17() { return false; }
+    virtual bool WorkEvent18() { return false; }
+    virtual bool WorkEvent19() { return false; }
+    virtual bool WorkEvent20() { return false; }
+    virtual bool WorkEvent21() { return false; }
+    virtual bool WorkEvent22() { return false; }
+    virtual bool WorkEvent23() { return false; }
+    virtual bool WorkEvent24() { return false; }
+    virtual bool WorkEvent25() { return false; }
+    virtual bool WorkEvent26() { return false; }
+    virtual bool WorkEvent27() { return false; }
+    virtual bool WorkEvent28() { return false; }
+    virtual bool WorkEvent29() { return false; }
+    virtual bool WorkEvent30() { return false; }
+    virtual void WorkEvent31() {}
 };

@@ -1,6 +1,3 @@
-// Inline-empty ~IWorkEvent: the ctor's cleanup action references the (link-deduped)
-// weak copy, and ~CScrollBar elides the base call (retail shape; see CBattery).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 

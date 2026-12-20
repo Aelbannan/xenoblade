@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/CSkipTimer - high-level C++ reconstruction.
 // Functions are defined in retail .text order.
 

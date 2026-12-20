@@ -231,9 +231,7 @@ cf::CHelpTableEntry sScenarioHelpTable[] = {
     {0, NULL},
 };
 
-// Free-function form (not the member ctor): the retail ignores the incoming
-// `this` and carves the real instance from MEM2.
-extern "C" void __ct__Q22cf12CHelpManagerFv(void* ignored) {
+void cf::CHelpManager::create() {
     cf::CHelpManager::sInstance = new (mtl::MemManager::getHandleMEM2()) cf::CHelpManager();
 }
 

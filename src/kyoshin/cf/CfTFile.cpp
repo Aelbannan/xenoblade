@@ -1,6 +1,3 @@
-// Retail ~CfTFile elides the empty IWorkEvent base-dtor call.
-#define IWORK_EVENT_INLINE_DTOR
-
 #include "kyoshin/cf/CfTFile.hpp"
 #include "monolib/scn/CScn.hpp"
 

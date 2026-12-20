@@ -1,6 +1,3 @@
-// Inline-empty ~IWorkEvent so MWCC elides the empty base-dtor call inside
-// ~CWorkThread (retail has no bl __dt__10IWorkEventFv there).
-#define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work.hpp"
 #include "monolib/device/CDeviceClock.hpp"
 #include <cstring>

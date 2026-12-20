@@ -1,6 +1,5 @@
 // Auto-scaffolded catalog TU for kyoshin/CMiniMap
 // Replace stubs with high-level C/C++ during decomp.
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

@@ -3,7 +3,6 @@
 // __dt__26CTTask<Q22cf11CTaskREvent>Fv copy is emitted after the ctor (its
 // first user, through the EH cleanup records).
 #define CTTASK_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvent
 // Replace stubs with high-level C/C++ during decomp.

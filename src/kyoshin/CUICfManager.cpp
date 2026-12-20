@@ -2,7 +2,6 @@
 // CTTask<CUICfManager> dtor after the ctor: the CTTask / IWorkEvent base
 // dtors are inline-empty in this TU.
 #define CTTASK_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CItemBoxInfo
 // Replace stubs with high-level C/C++ during decomp.
 //

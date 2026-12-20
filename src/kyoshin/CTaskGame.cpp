@@ -138,11 +138,8 @@ CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
     gLoadDelayCounter = 0;
 }
 
-// Strong empty dtor for retail symbol placement (0x80040858 lives in this
-// split). Declaration-only in the header (key function) so the IWorkEvent
-// vtable is emitted here and no weak copies leak into other TUs; the empty
-// body lets MWCC elide the base-dtor call in this TU's derived dtor.
-IWorkEvent::~IWorkEvent() {}
+// IScnRender's dtor is its key function: the strong empty copy (and the
+// IScnRender vtable) live in this split.
 IScnRender::~IScnRender() {}
 
 // __declspec(noinline): retail callers (the ctor init / CTaskGame::updateStream) call

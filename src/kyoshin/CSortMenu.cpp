@@ -1,8 +1,5 @@
 // CSortMenu - pop-up sort-order list widget
 
-// Inline-empty ~IWorkEvent: retail ~CSortMenu elides the base call (same as
-// CScrollBar / CBattery).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CSortMenu.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"

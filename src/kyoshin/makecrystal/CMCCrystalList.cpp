@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/makecrystal/CMCCrystalList
 // Replace stubs with high-level C/C++ during decomp.
 
-#define IWORK_EVENT_INLINE_DTOR // ~CMCCrystalList elides the empty base dtor (retail)
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/makecrystal/CMCCrystalList.hpp"
 

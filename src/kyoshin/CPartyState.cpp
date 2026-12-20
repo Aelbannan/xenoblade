@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR // ~CPartyState elides the empty base dtor (retail)
 // Auto-scaffolded catalog TU for kyoshin/CPartyState
 // Replace stubs with high-level C/C++ during decomp.
 

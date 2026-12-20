@@ -1,8 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/makecrystal/CMCCrystalInfo
 // Replace stubs with high-level C/C++ during decomp.
 
-// Inline-empty ~IWorkEvent: the retail destructor elides the base call.
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical CItem_initItemImplInstances decl
 #include "kyoshin/makecrystal/CMCCrystalInfo.hpp"

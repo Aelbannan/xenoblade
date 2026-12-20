@@ -12,7 +12,6 @@
 // The retail CTalkWindow destructor calls the CProcess destructor directly: the
 // IUIWindow / CTTask<IUIWindow> / IWorkEvent destructor bodies are inlined
 // into this TU (cs. CSysWinBuff / CSysWinSave).
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/CTalkWindow.hpp"

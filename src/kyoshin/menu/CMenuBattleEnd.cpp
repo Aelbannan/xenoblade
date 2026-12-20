@@ -1,7 +1,6 @@
 // Catalog TU for kyoshin/menu/CMenuBattleEnd
 // Battle-end (result) screen task reconstruction.
 
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>

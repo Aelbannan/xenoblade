@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "decomp.h"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "types.h"

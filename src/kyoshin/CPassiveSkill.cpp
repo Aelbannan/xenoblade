@@ -1,6 +1,5 @@
 // Embedded CCur18 members are destroyed implicitly by CPassiveSkillLine's dtor.
 #define CCUR18_MEMBER_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CPassiveSkill
 // Replace stubs with high-level C/C++ during decomp.
 //

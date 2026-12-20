@@ -61,8 +61,8 @@ public:
  * A real MI class, like CQuestWindow: deriving from the canonical IUIWindow,
  * IWorkEvent and IScnRender makes MWCC emit the composite vtable (with the
  * +0x24 / +0xAC sub-tables), the thunks and the RTTI/base-list data itself.
- * IWorkEvent's dtor is inline-empty here (see IWORK_EVENT_INLINE_DTOR in the
- * .cpp), so the retail destructor only destroys the IUIWindow base.
+ * IWorkEvent's dtor is inline-empty, so the retail destructor only destroys
+ * the IUIWindow base.
  */
 class CEventFile;
 
@@ -145,5 +145,4 @@ extern u32 gmPauseFlags;  // .sbss pause bitfield (bit 21 holds menus)
 //@@KIZUNA_DECLS@@
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern char lbl_eu_80505118[];            // shared-archive path string (.rodata)
 extern u8* sKizunaBdatTable;               // BDAT character table pointer (.sbss)

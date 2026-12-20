@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/menu/CMenuBattleMode.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CTaskGame.hpp"

@@ -443,7 +443,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
         return hasActivePad;
     }
 
-    CfPadTask* CfPadTask::create(CProcess* pParent){
+    CfPadTask* CfPadTask::create(CProcess* pParent, CScn* pScene){
         CfPadTask* padTask = new (CWorkThreadSystem::getWorkMem()) CfPadTask();
         padTask->Regist(pParent, false);
         return padTask;

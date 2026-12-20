@@ -1984,10 +1984,10 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
         // First-boot path: tear down the battle manager, build the help manager
         // and the layered CProcess graph, then run the full subsystem reset.
         cf::CBattleManager::getBattleStateA();
-    __ct__Q22cf12CHelpManagerFv(nullptr);
+    cf::CHelpManager::create();
     CCharVoiceMan_CreateSingleton();
     CProcess* rtRoot = CTaskManager::GetRootProcRealTime();
-    gmPadTask = create__Q22cf9CfPadTaskFP8CProcess(rtRoot, scene);
+    gmPadTask = cf::CfPadTask::create(rtRoot, scene);
     CProcess* gameRoot = CTaskManager::GetRootProcGame();
     gmResManager = __ct__Q22cf5CfResFv(gameRoot, scene);
     gameRoot = CTaskManager::GetRootProcGame();

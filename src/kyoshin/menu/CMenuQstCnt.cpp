@@ -4,7 +4,6 @@
 // composite vtable __vt__11CMenuQstCnt, its 0x40 base list, the weak RTTI
 // record and the "CMenuQstCnt" type-name string are compiler output.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
 

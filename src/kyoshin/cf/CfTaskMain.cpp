@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfTaskMain.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"

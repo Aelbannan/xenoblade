@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/menu/CMenuKeyAssign - key-assign (button mapping) menu (singleton).
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"

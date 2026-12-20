@@ -1,9 +1,6 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnCameraMan
 // Replace stubs with high-level C/C++ during decomp.
 
-// Inline-empty ~IWorkEvent so MWCC elides the base-dtor call in the
-// CScnCameraMan destructor (retail shape - see IWorkEvent.hpp).
-#define IWORK_EVENT_INLINE_DTOR
 #include <types.h>
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "monolib/scn/CScn.hpp"

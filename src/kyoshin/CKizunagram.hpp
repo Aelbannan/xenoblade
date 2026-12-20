@@ -419,10 +419,6 @@ struct UnkKizunaAccBA38 {
 
 
 
-// Position constants used by layoutKizLinePanes (sda2 floats).
-extern const float lbl_eu_8066882C;
-extern const float lbl_eu_80668830;
-extern const float lbl_eu_8066884C;
 extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
 extern "C" void copyVEC2(void*, const void*);
 extern "C" void copyVEC3(void* dst, const void* src);

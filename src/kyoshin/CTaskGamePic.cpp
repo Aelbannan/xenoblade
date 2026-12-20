@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/CTaskGamePic.cpp
 // CTaskGamePic task wrapper: CProcess-derived task that hosts a scene render
 // callback (IScnRender subobject), an async file load, and a GX texture bound

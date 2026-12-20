@@ -17,8 +17,7 @@ namespace cf { class CActParamAnimGame; }
 
 namespace cf {
 
-// Word-triple input for CtrlNpcStoreTargetActivate (raw word copy into mTargetPosX..mTargetPosZ);
-// also the return shape of CCtrlNpcChar's position getter at vtable +0xac.
+// Word-triple view of the return shape of CCtrlNpcChar's position getter at vtable +0xac.
 struct CtrlNpcVec3W {
     u32 x;   // 0x00
     u32 y;   // 0x04
@@ -80,9 +79,7 @@ public:
             u16 mPending : 8;      // low byte: pending-move flag
         } mActC6;
     };
-    u32 mTargetPosX;               // 0xC8 name-guess: approach-target position word (x)
-    u32 mTargetPosY;               // 0xCC name-guess: approach-target position word (y)
-    u32 mTargetPosZ;               // 0xD0 name-guess: approach-target position word (z)
+    ml::CVec3 mTargetPos;          // 0xC8 name-guess: approach-target position
     f32 field_D4;                  // 0xD4
     f32 mMoveFactor;               // 0xD8 name-guess: movement progress/speed factor fed to the character (CfObject_getMoveFactor mirror)
     u16 mArrivedFlag;              // 0xDC name-guess: set in CtrlNpcSetAction when within range of the saved position; forces clock carry in CtrlNpcRestartMoveTimer
@@ -198,7 +195,7 @@ extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* npc, const ml::CVec3* vec,
 extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
 // Store a movement-target position (raw word triple) and kick the character
 // (CtrlNpc.cpp; called from CfObjectMove_advanceNpcTarget).
-void CtrlNpcStoreTargetActivate(cf::CtrlNpc* npc, const cf::CtrlNpcVec3W* vec);
+void CtrlNpcStoreTargetActivate(cf::CtrlNpc* npc, const ml::CVec3* vec);
 // Same-TU forward decl: keeps the call reloc from CtrlNpcAdvanceBehavior flat.
 extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* npc);
 // CfGameManager helpers: the retail symbols keep the Fv suffix but the real
@@ -208,14 +205,6 @@ extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* npc);
 // keeps the call reloc from CtrlNpcRestartTimerGated matching retail.
 extern "C" void CtrlNpcRestartMoveTimer(cf::CtrlNpc* npc);
 
-// Retail float constants (sdata2) referenced by the CtrlNpc unit.
-extern const f32 lbl_eu_80666698;
-extern const f32 lbl_eu_806666A4;
-extern const f32 lbl_eu_806666A8;
-extern const f32 lbl_eu_806666AC;
-extern const f32 lbl_eu_806666B0;
-extern const f32 lbl_eu_80666700;
-extern const f32 lbl_eu_80666714;
 // nw4r FSqrt warning strings (rodata).
 // Global flags word (sbss) read by CtrlNpcCanAdvanceAction.
 extern u32 gmPauseFlags;

@@ -1,8 +1,3 @@
-// Opt into the inline-empty ~IWorkEvent (see IWorkEvent.hpp): retail's
-// CItem dtor elides the empty base-dtor call (0xC4, not 0xD0). Must be
-// defined before any monolib header pull-in.
-#define IWORK_EVENT_INLINE_DTOR
-
 #include "monolib/lib.hpp"
 #include "monolib/work.hpp"
 #include "monolib/device.hpp"

@@ -3,7 +3,6 @@
 // Real retail MI class: IUIBattle (a CTTask<IUIBattle> at +0x00 with the
 // +0x54/+0x55 tail), IWorkEvent at +0x58 and IScnRender at +0x5C.
 #define CTTASK_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 
 #include <types.h>
 #include "monolib/work/CTTask.hpp"

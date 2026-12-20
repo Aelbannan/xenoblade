@@ -1,7 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/menu/CMenuTitle
 // Replace stubs with high-level C/C++ during decomp.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include <types.h>
 
 #include "monolib/util/MemManager.hpp"

@@ -1,8 +1,6 @@
 // CModelDispEquip - Equipment display model
 // High-level C/C++ reconstruction
 
-// Inline-empty ~IWorkEvent: the derived dtor elides the base call (retail shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"

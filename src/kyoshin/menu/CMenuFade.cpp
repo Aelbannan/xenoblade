@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR // inline-empty base dtor (CMenuKeyAssign idiom)
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceVI.hpp"

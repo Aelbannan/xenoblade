@@ -1,11 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CQuestWindow
 // Replace stubs with high-level C/C++ during decomp.
 
-// Inline-empty ~IWorkEvent: retail ~CQuestWindow destroys only the mCursor /
-// mMemRegion members and the IUIWindow base, i.e. it elides the empty
-// IWorkEvent (+0x6C) and IScnRender (+0x70) base-dtor calls (CScrollBar /
-// CSortMenu / CMCCrystalList shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

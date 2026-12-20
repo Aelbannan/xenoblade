@@ -1,8 +1,5 @@
 #include <string.h>
 #include <decomp.h>
-// Inline-empty base dtor: retail's derived dtor does not emit a
-// __dt__10IWorkEventFv call (see IWorkEvent.hpp note).
-#define IWORK_EVENT_INLINE_DTOR 1
 #include <monolib/util/FixStr.hpp>
 #include <monolib/util/MemManager.hpp>
 #include <monolib/work/IWorkEvent.hpp>

@@ -5,7 +5,6 @@
 // record and the "CMenuSelectShop" type-name string are all compiler output,
 // matching retail's .data 0x100 / .rodata 0x20 / .sdata 8 byte for byte.
 
-#define IWORK_EVENT_INLINE_DTOR
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
 

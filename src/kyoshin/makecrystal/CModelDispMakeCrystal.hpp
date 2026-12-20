@@ -5,7 +5,6 @@
 class CScnItemAnim;
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnItemModel;
-#define IWORK_EVENT_INLINE_DTOR
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "monolib/core/CSchedule.hpp"

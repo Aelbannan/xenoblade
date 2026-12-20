@@ -9,7 +9,6 @@
 
 // Auto-scaffolded catalog TU for kyoshin/CSysWinScenarioLog
 
-#define IWORK_EVENT_INLINE_DTOR
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include <nw4r/lyt/lyt_drawInfo.h>

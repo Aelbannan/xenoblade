@@ -1,9 +1,6 @@
 // Auto-scaffolded catalog TU for kyoshin/CQstLogInfo
 // Replace stubs with high-level C/C++ during decomp.
 
-// Inline-empty ~IWorkEvent: the ctor's cleanup action references the (link-deduped)
-// weak copy, and ~CQstLogInfo elides the base call (retail shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"

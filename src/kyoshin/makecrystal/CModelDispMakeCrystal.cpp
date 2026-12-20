@@ -1,6 +1,5 @@
 // Auto-scaffolded catalog TU for kyoshin/makecrystal/CModelDispMakeCrystal
 // Replace stubs with high-level C/C++ during decomp.
-#define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"

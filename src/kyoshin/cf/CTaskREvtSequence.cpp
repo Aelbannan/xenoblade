@@ -1,5 +1,4 @@
 #define CTTASK_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/cf/CTaskREvtSequence
 // Replace stubs with high-level C/C++ during decomp.
 

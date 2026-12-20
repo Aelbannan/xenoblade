@@ -1,5 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

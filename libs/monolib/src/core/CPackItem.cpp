@@ -1,8 +1,3 @@
-// Opt into the inline-empty ~IWorkEvent (see IWorkEvent.hpp): retail compiles
-// this dtor with the empty base-dtor body visible, so the base-dtor call is
-// elided and the unit fits its 0x7C8 split budget.
-#define IWORK_EVENT_INLINE_DTOR
-
 #include "monolib/core.hpp"
 #include "monolib/work.hpp"
 #include "monolib/util.hpp"

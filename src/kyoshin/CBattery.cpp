@@ -1,6 +1,3 @@
-// Inline-empty ~IWorkEvent: the ctor's cleanup action references the (link-deduped)
-// weak copy, and ~CBattery elides the base call (retail shape).
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CBattery.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device.hpp"

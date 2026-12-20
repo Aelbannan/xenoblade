@@ -1,5 +1,4 @@
 #define CTTASK_INLINE_DTOR
-#define IWORK_EVENT_INLINE_DTOR
 
 // Catalog TU for kyoshin/menu/CMenuBattleCommu
 // Battle commu menu screen process reconstruction.

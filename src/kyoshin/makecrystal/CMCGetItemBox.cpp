@@ -1,8 +1,6 @@
 // TU: kyoshin/makecrystal/CMCGetItemBox
 // Class: CMCGetItemBox (IWorkEvent subclass, vtable __vt__13CMCGetItemBox)
 
-// Inline-empty ~IWorkEvent: the retail destructor elides the base call.
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical CItem_initItemImplInstances decl
 #include "kyoshin/cf/CItem.hpp"

@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/CPresentWin.hpp"

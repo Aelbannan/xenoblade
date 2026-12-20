@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // Decompiled: CMenuSymbolMark + CArrow3D
 // High-level C++ reconstruction
 

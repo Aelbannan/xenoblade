@@ -40,20 +40,22 @@ void adxt_ExecFsSvr(void);
 /* ADX file partition / work-item structure.
  * Shared header layout: flag at 0x0, signed status at 0x1, ADXSTM handle at
  * 0x4, sector count at 0x8. Work items are 0x34 bytes each. */
+struct AdxFsCb;
+
 struct AdxFsWork {
     s8    flag;      /* 0x00 */
     s8    status;    /* 0x01 */
     s8    b2;        /* 0x02 */
     s8    b3;        /* 0x03 */
     void* fstm;      /* 0x04 */
-    s32   sectCnt;   /* 0x08 */
+    struct AdxFsCb *sj; /* 0x08 SJRBF sector cache of a pending adxf_ReadNw32 */
     u32   field_0C;  /* 0x0C */
     u32   field_10;  /* 0x10 */
     u32   field_14;  /* 0x14 */
     u32   field_18;  /* 0x18 */
     u32   field_1C;  /* 0x1C */
-    u32   field_20;  /* 0x20 */
-    u32   field_24;  /* 0x24 */
+    void *rdbuf;     /* 0x20 caller's read buffer (cache flush range) */
+    u32   rdsize;    /* 0x24 */
     u32   field_28;  /* 0x28 */
     u32   field_2C;  /* 0x2C */
     u32   field_30;  /* 0x30 */
@@ -112,7 +114,7 @@ extern char *CRICRW_Strncpy(char *dst, void *ignored, const char *src, size_t n)
  * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
  * Slot names come from the retail vtable relocations: slot 3 = Destroy,
  * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
- * 9 = get-avail (SJRBF fn_80397A74 / SJMEM GetNumData), 10 = IsGetChunk,
+ * 9 = get-avail (SJRBF_GetNumData / SJMEM GetNumData), 10 = IsGetChunk,
  * 11 = EntryErrFunc. Slots 0-2 are NULL in retail (reserved base-object
  * methods). */
 struct SjObjVtbl {
@@ -125,12 +127,12 @@ struct SjObjVtbl {
     int (*getChunk)(void *self, int mode, int size, void *out);  /* 0x18 SJRBF_GetChunk */
     int (*ungetChunk)(void *self, int mode, void *chunk);        /* 0x1C SJRBF_UngetChunk */
     int (*putChunk)(void *self, int mode, void *chunk);          /* 0x20 SJRBF_PutChunk */
-    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF fn_80397A74 */
+    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF_GetNumData */
     int (*isGetChunk)(void *self, int mode, int size, int *out); /* 0x28 SJRBF_IsGetChunk */
     void (*entryErrFunc)(void *self, void *cb, void *arg);       /* 0x2C SJRBF_EntryErrFunc */
 };
 
-/* Sector-cache flush callback: while a read is pending, work->sectCnt
+/* Sector-cache flush callback: while a read is pending, work->sj
  * stashes the SJRBF used as the read cache (retail adxf_ReadNw32 calls
  * SJRBF_Create and stores the handle at work+0x08); flushing the cache
  * calls its destroy slot. */
@@ -187,7 +189,7 @@ __attribute__((aligned(8))) const ADXF_MES adxf_mes = {
 /* The named error strings live in the ADXF_MES object above. */
 /* Retail .bss objects (defined at the end of the file). */
 extern unsigned char adxf_ptwork[0x340];        /* 0x000 partition work areas (16 x AdxFsWork) */
-extern u32 adxf_pttbl[256];                    /* 0x340 partition table */
+extern struct AdxFsPt *adxf_pttbl[256];                    /* 0x340 partition table */
 extern struct AdxFsReq adxf_reqslot[16];         /* 0x740 request slots */
 extern u16 adxf_reqseq[16];                     /* 0x840 request sequence state */
 extern s32 adxf_reqidx;                         /* 0x860 signed request index (retail uses a signed %16) */
@@ -212,7 +214,7 @@ int adxf_ReadNw32(void *a, int b, void *c);
 int adxf_Stop(void *a);
 void adxf_ExecOne(struct AdxFsWork *work);
 int adxf_Seek(void *a, int b, int c);
-int adxf_GetFnameRangeEx(const char *fname, int flags, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d);
+int adxf_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d);
 
 /* ADXF_LoadPartitionNw - external wrapper */
 s32 ADXF_LoadPartitionNw(s32 ptid, const char *fname, void *ptinfo, void *nfile) {
@@ -388,7 +390,7 @@ int adxf_GetPtStat(int a) {
     }
 
     /* status == 3: (re)build the in-memory file table */
-    pt = (struct AdxFsPt *)((u32*)adxf_pttbl)[a];
+    pt = adxf_pttbl[a];
     if (pt->hdr.b.b0F == 1) {
         wtot = (u32 *)&pt->file;
         wtbl = wtot + 1;
@@ -790,14 +792,14 @@ void *adxf_CreateAdxFs(void) {
     work->field_1C = 0;
     work->field_28 = 0x200;
     work->b2 = 0;
-    work->sectCnt = 0;
+    work->sj = 0;
     work->b3 = 0;
     work->flag = 1;
     return work;
 }
 
 /* ADXF_OpenNw - external open wrapper */
-int ADXF_OpenNw(void *adxf, u32 nfile) {
+struct AdxFsWork *ADXF_OpenNw(void *fname, u32 nfile) {
     struct AdxFsWork *work;
     u16 seq;
     s32 idx;
@@ -805,7 +807,7 @@ int ADXF_OpenNw(void *adxf, u32 nfile) {
     s32 idx2;
 
     ADXCRS_Enter();
-    if (adxf == NULL) {
+    if (fname == NULL) {
         ADXERR_CallErrFunc1_(adxf_mes.e2005121503);
         work = NULL;
     } else {
@@ -816,20 +818,20 @@ int ADXF_OpenNw(void *adxf, u32 nfile) {
         req->flag = 1;
         req->status = 0;
         req->seq = (u16)seq;
-        req->work = adxf;
+        req->work = fname;
         req->p1 = (s32)nfile;
         req->p2 = -1;
         adxf_reqidx = idx + 1;
 
         work = (struct AdxFsWork *)adxf_CreateAdxFs();
         if (work != NULL) {
-            if (adxf == NULL) {
+            if (fname == NULL) {
                 ADXERR_CallErrFunc1_(adxf_mes.e2005121501);
             } else {
                 work->field_30 = nfile;
                 work->field_10 = 0;
                 work->field_0C = 0xFFFFF;
-                ADXSTM_BindFileNw(work->fstm, adxf, nfile, 0, 0, 0x7FFFF800);
+                ADXSTM_BindFileNw(work->fstm, fname, nfile, 0, 0, 0x7FFFF800);
             }
         }
 
@@ -838,13 +840,13 @@ int ADXF_OpenNw(void *adxf, u32 nfile) {
         req->flag = 1;
         req->status = 1;
         req->seq = adxf_reqseq[1];
-        req->work = adxf;
+        req->work = fname;
         req->p1 = (s32)nfile;
         req->p2 = -1;
         adxf_reqidx = idx2 + 1;
     }
     ADXCRS_Leave();
-    return (int)work;
+    return work;
 }
 
 int ADXF_IsOpened(void *adxf) {
@@ -1028,7 +1030,6 @@ int adxf_read_sj32(void *adxf, int n, void *sj) {
     ADXCRS_Unlock();
     return r;
 }
-#pragma push
 /* adxf_ReadNw32 - queue a non-waiting sector read. Allocates an SJRBF ring
  * buffer over the caller's memory, binds it as the sector cache, and kicks
  * off adxf_read_sj32 under lock. Note the request is enqueued before the
@@ -1092,7 +1093,7 @@ int adxf_ReadNw32(void *a, int b, void *c) {
     }
 
     ADXCRS_Lock();
-    if (work->sectCnt != 0) {
+    if (work->sj != 0) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040821);
         ADXCRS_Unlock();
         return -1;
@@ -1106,20 +1107,20 @@ int adxf_ReadNw32(void *a, int b, void *c) {
     }
 
     ADXCRS_Lock();
-    work->field_20 = (u32)c;
-    work->field_24 = (u32)size;
-    work->sectCnt = (u32)sj;
+    work->rdbuf = c;
+    work->rdsize = size;
+    work->sj = sj;
     if (adxf_obci_flag == 1) {
         ADXF_Ocbi(c, size);
     }
     /* retail reloads the cache handle from the work item for the call */
-    r = adxf_read_sj32(work, b, (void *)work->sectCnt);
+    r = adxf_read_sj32(work, b, work->sj);
     if (r <= 0) {
         /* read failed: flush the just-created sector cache */
         ADXCRS_Lock();
-        if (work->sectCnt != 0) {
-            ((struct AdxFsCb *)work->sectCnt)->vt->destroy((void *)work->sectCnt);
-            work->sectCnt = 0;
+        if (work->sj != 0) {
+            (work->sj)->vt->destroy(work->sj);
+            work->sj = 0;
         }
         ADXCRS_Unlock();
     }
@@ -1138,18 +1139,15 @@ int adxf_ReadNw32(void *a, int b, void *c) {
     adxf_reqidx = idx + 1;
     return r;
 }
-#pragma pop
 
-int ADXF_ReadNw(void *adxf, void *buffer, int sectors) {
+int ADXF_ReadNw(void *adxf, int nsct, void *buf) {
     int r;
     ADXCRS_Enter();
-    if (sectors & 0x1F) {
+    if ((u32)buf & 0x1F) {
         ADXERR_CallErrFunc1_(adxf_mes.e0120401);
         r = -3;
     } else {
-        /* retail passes (file, buf, len) positionally even though this TU's
-         * adxf_ReadNw32 declares its 2nd param as the length slot */
-        r = adxf_ReadNw32(adxf, (int)buffer, (void *)sectors);
+        r = adxf_ReadNw32(adxf, nsct, buf);
     }
     ADXCRS_Leave();
     return r;
@@ -1166,7 +1164,6 @@ int ADXF_Stop(void *adxf) {
 
 /* adxf_Stop - stop a stream: enqueue a stop request, flush the sector cache
  * callback if present, and return the position where playback stopped. */
-#pragma push
 int adxf_Stop(void *adxf) {
     s32 idx;
     u16 seq;
@@ -1205,12 +1202,12 @@ int adxf_Stop(void *adxf) {
     ADXSTM_Stop(work->fstm);
     ADXCRS_Lock();
     work->field_1C = ADXSTM_Tell(work->fstm) - work->field_10;
-    if (work->sectCnt != 0 && work->b2 == 0) {
+    if (work->sj != 0 && work->b2 == 0) {
         if (adxf_obci_flag == 1) {
-            ADXF_Ocbi((const void *)work->field_20, work->field_24);
+            ADXF_Ocbi(work->rdbuf, work->rdsize);
         }
-        obj = (void *)work->sectCnt;
-        work->sectCnt = 0;
+        obj = work->sj;
+        work->sj = 0;
         ((struct AdxFsCb *)obj)->vt->destroy(obj);
     }
     work->status = 1;
@@ -1228,24 +1225,22 @@ int adxf_Stop(void *adxf) {
 
     return (int)work->field_10;
 }
-#pragma pop
 
 /* adxf_ExecOne - service one busy work item: flush the sector-cache callback
  * when the stream errors out (stat==4), run end-of-file / position
  * bookkeeping while reading (status==2), and rearm after a finished
  * sequential read (b3 set once the last block was queued). */
-#pragma push
 void adxf_ExecOne(struct AdxFsWork *work) {
     struct AdxFsCb *cb;
     s32 base;
     s32 tell;
     if (ADXSTM_GetStat(work->fstm) == 4) {
-        if (work->sectCnt != 0 && work->b2 == 0) {
+        if (work->sj != 0 && work->b2 == 0) {
             if (adxf_obci_flag == 1) {
-                ADXF_Ocbi((const void *)work->field_20, work->field_24);
+                ADXF_Ocbi(work->rdbuf, work->rdsize);
             }
-            cb = (struct AdxFsCb *)work->sectCnt;
-            work->sectCnt = 0;
+            cb = work->sj;
+            work->sj = 0;
             cb->vt->destroy(cb);
         }
         work->status = 4;
@@ -1255,12 +1250,12 @@ void adxf_ExecOne(struct AdxFsWork *work) {
         if (work->field_0C == 0xFFFFFu && ADXSTM_IsOpened(work->fstm) != 0 &&
             (s32)ADXSTM_GetFileSct(work->fstm) <= (s32)work->field_14) {
             work->status = 3;
-            if (work->sectCnt != 0 && work->b2 == 0) {
+            if (work->sj != 0 && work->b2 == 0) {
                 if (adxf_obci_flag == 1) {
-                    ADXF_Ocbi((const void *)work->field_20, work->field_24);
+                    ADXF_Ocbi(work->rdbuf, work->rdsize);
                 }
-                cb = (struct AdxFsCb *)work->sectCnt;
-                work->sectCnt = 0;
+                cb = work->sj;
+                work->sj = 0;
                 cb->vt->destroy(cb);
             }
             return;
@@ -1279,12 +1274,12 @@ void adxf_ExecOne(struct AdxFsWork *work) {
                 goto l70skip;
             }
             work->field_10 += work->field_1C;
-                if (work->sectCnt != 0 && work->b2 == 0) {
+                if (work->sj != 0 && work->b2 == 0) {
                     if (adxf_obci_flag == 1) {
-                        ADXF_Ocbi((const void *)work->field_20, work->field_24);
+                        ADXF_Ocbi(work->rdbuf, work->rdsize);
                     }
-                    cb = (struct AdxFsCb *)work->sectCnt;
-                    work->sectCnt = 0;
+                    cb = work->sj;
+                    work->sj = 0;
                     cb->vt->destroy(cb);
                 }
             l70skip:;
@@ -1294,12 +1289,12 @@ void adxf_ExecOne(struct AdxFsWork *work) {
         if (ADXSTM_GetStat(work->fstm) == 1) {
             s32 tell = ADXSTM_Tell(work->fstm);
             work->field_1C = tell - work->field_10;
-            if (work->sectCnt != 0 && work->b2 == 0) {
+            if (work->sj != 0 && work->b2 == 0) {
                 if (adxf_obci_flag == 1) {
-                    ADXF_Ocbi((const void *)work->field_20, work->field_24);
+                    ADXF_Ocbi(work->rdbuf, work->rdsize);
                 }
-                cb = (struct AdxFsCb *)work->sectCnt;
-                work->sectCnt = 0;
+                cb = work->sj;
+                work->sj = 0;
                 cb->vt->destroy(cb);
             }
             work->status = 1;
@@ -1307,7 +1302,6 @@ void adxf_ExecOne(struct AdxFsWork *work) {
         }
     }
 }
-#pragma pop
 
 void ADXF_ExecServer(void) {
     ADXCRS_Enter();
@@ -1335,7 +1329,6 @@ int ADXF_Seek(void *adxf, int offset, int origin) {
 }
 
 int adxf_Seek(void *a, int b, int c);
-#pragma push
 /* adxf_Seek - enqueue a seek request and update the cached position.
  * Resolves an unknown file length (0xFFFFF) once by querying the stream,
  * then applies the seek relative to the requested origin and clamps to
@@ -1438,7 +1431,6 @@ int adxf_Seek(void *a, int b, int c) {
     }
     return (int)((struct AdxFsWork *)a)->field_10;
 }
-#pragma pop
 
 /* ADXF_GetFsizeSct - cached file size in sectors (0xFFFFF = not yet known). */
 int ADXF_GetFsizeSct(void *adxf) {
@@ -1532,13 +1524,13 @@ int ADXF_GetNumReqSct(void *adxf) {
 }
 
 int adxf_ChkPrmGfr(int prm, int sect) {
-    struct AdxFsWork *pt;
+    struct AdxFsPt *pt;
     int r = 0;
     if ((u32)prm > 0xFF) {
         ADXERR_CallErrFunc1_(adxf_mes.e9040828_2);
         r = -3;
     } else {
-        pt = (struct AdxFsWork *)adxf_pttbl[prm];
+        pt = adxf_pttbl[prm];
         if (pt == 0) {
             ADXERR_CallErrFunc1_(adxf_mes.e9040828_2);
             r = -3;
@@ -1555,11 +1547,11 @@ int adxf_ChkPrmGfr(int prm, int sect) {
     return r;
 }
 
-int ADXF_GetFnameRangeEx(const char *fname, int flags, void *namebuf, u32 *a, u32 *b, u32 *c) {
+int ADXF_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c) {
     int r;
     u32 tmp;
     ADXCRS_Enter();
-    r = adxf_GetFnameRangeEx(fname, flags, namebuf, a, b, c, &tmp);
+    r = adxf_GetFnameRangeEx(ptid, flid, namebuf, a, b, c, &tmp);
     ADXCRS_Leave();
     return r;
 }
@@ -1577,12 +1569,12 @@ static s32 adxf_SctRoundW(s32 v) {
     return q;
 }
 
-int adxf_GetFnameRangeEx(const char *fname, int flags, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d) {
+int adxf_GetFnameRangeEx(int ptid, int flid, char *namebuf, u32 *a, u32 *b, u32 *c, u32 *d) {
     struct AdxFsPt *pt;
     s32 sum;
     int i;
     s32 *tbl;
-    int r = adxf_ChkPrmGfr((int)fname, flags);
+    int r = adxf_ChkPrmGfr(ptid, flid);
     if (r < 0) {
         if (namebuf != NULL) {
             *namebuf = 0;
@@ -1593,7 +1585,7 @@ int adxf_GetFnameRangeEx(const char *fname, int flags, char *namebuf, u32 *a, u3
         *d = -1;
         return r;
     }
-    pt = (struct AdxFsPt *)((u32*)adxf_pttbl)[(int)fname];
+    pt = adxf_pttbl[ptid];
     if (pt->hdr.b.b0F == 1) {
         /* word table: per-file byte lengths, rounded up to sectors */
         sum = pt->file.total / 0x800;
@@ -1603,22 +1595,22 @@ int adxf_GetFnameRangeEx(const char *fname, int flags, char *namebuf, u32 *a, u3
         {
             /* word table: per-file byte lengths, each rounded up to sectors */
             tbl = pt->field_11C;
-            for (i = 0; i < flags; i++) {
+            for (i = 0; i < flid; i++) {
                 sum += adxf_SctRoundW(tbl[i]);
             }
-            *c = adxf_SctRoundW(tbl[flags]);
-            *d = tbl[flags];
+            *c = adxf_SctRoundW(tbl[flid]);
+            *d = tbl[flid];
         }
     } else {
         /* halfword table: sector offsets */
         sum = pt->file.hw.len;
         {
             u16 *offs = pt->file.hw.offs;
-            for (i = 0; i < flags; i++) {
+            for (i = 0; i < flid; i++) {
                 sum += offs[i];
             }
-            *c = offs[flags];
-            *d = (u32)offs[flags] << 11;
+            *c = offs[flid];
+            *d = (u32)offs[flid] << 11;
         }
     }
     if (namebuf != NULL) {
@@ -1632,7 +1624,7 @@ int adxf_GetFnameRangeEx(const char *fname, int flags, char *namebuf, u32 *a, u3
 char *ADXF_GetFnameFromPt(int idx) {
     char *p;
     ADXCRS_Enter();
-    p = (char *)((u32*)adxf_pttbl)[idx] + 0x10;
+    p = adxf_pttbl[idx]->name;
     ADXCRS_Leave();
     return p;
 }

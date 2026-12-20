@@ -1,11 +1,7 @@
 #include <harness_catalog.h>
 
-const char SJRBF_Uuid[0x10] = {
+const char sjrbf_uuid[0x10] = {
     0x3B, 0x9A, 0x9E, 0x81, 0x0D, 0xBB, 0x11, 0xD2, 0xA6, 0xBF, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00
-};
-
-__attribute__((aligned(8))) const char lbl_eu_80518BC8[0x228] = {
-    0x53, 0x4A, 0x52, 0x42, 0x46, 0x20, 0x45, 0x72, 0x72, 0x6F, 0x72, 0x00, 0x20, 0x3A, 0x20, 0x4E, 0x55, 0x4C, 0x4C, 0x20, 0x70, 0x6F, 0x69, 0x6E, 0x74, 0x65, 0x72, 0x20, 0x69, 0x73, 0x20, 0x70, 0x61, 0x73, 0x73, 0x65, 0x64, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x35, 0x31, 0x32, 0x30, 0x32, 0x30, 0x31, 0x00, 0x20, 0x3A, 0x20, 0x57, 0x6F, 0x72, 0x6B, 0x20, 0x61, 0x72, 0x65, 0x61, 0x20, 0x73, 0x69, 0x7A, 0x65, 0x20, 0x69, 0x73, 0x20, 0x74, 0x6F, 0x6F, 0x20, 0x73, 0x68, 0x6F, 0x72, 0x74, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x35, 0x31, 0x32, 0x30, 0x32, 0x30, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x35, 0x31, 0x32, 0x30, 0x32, 0x30, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x31, 0x00, 0x20, 0x3A, 0x20, 0x53, 0x70, 0x65, 0x63, 0x69, 0x66, 0x69, 0x65, 0x64, 0x20, 0x68, 0x61, 0x6E, 0x64, 0x6C, 0x65, 0x20, 0x69, 0x73, 0x20, 0x69, 0x6E, 0x76, 0x61, 0x6C, 0x69, 0x64, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x34, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x35, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x36, 0x00, 0x45, 0x32, 0x30, 0x30, 0x36, 0x31, 0x32, 0x30, 0x37, 0x30, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x36, 0x31, 0x32, 0x30, 0x37, 0x30, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x37, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x38, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x30, 0x39, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x30, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x32, 0x00, 0x20, 0x3A, 0x20, 0x49, 0x6C, 0x6C, 0x65, 0x67, 0x61, 0x6C, 0x20, 0x62, 0x75, 0x66, 0x66, 0x65, 0x72, 0x20, 0x73, 0x69, 0x7A, 0x65, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x39, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x34, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x35, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x36, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x30, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x37, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x31, 0x38, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x34, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x35, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x36, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x37, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x38, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x32, 0x39, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
 
 extern void SJRBF_Destroy();
@@ -14,7 +10,7 @@ extern void SJRBF_Reset();
 extern int SJRBF_GetChunk();
 extern int SJRBF_UngetChunk();
 extern int SJRBF_PutChunk();
-extern int fn_80397A74();
+extern int SJRBF_GetNumData();
 extern int SJRBF_IsGetChunk();
 extern void SJRBF_EntryErrFunc();
 
@@ -26,13 +22,13 @@ __attribute__((aligned(8))) void *sjrbf_vtbl[12] = {
     SJRBF_GetChunk,
     SJRBF_UngetChunk,
     SJRBF_PutChunk,
-    fn_80397A74,
+    SJRBF_GetNumData,
     SJRBF_IsGetChunk,
     SJRBF_EntryErrFunc
 };
 
-u32 SJRBF_InitCount[2];
-u8 SJRBF_HandlePool[0x4800];
+u32 sjrbf_init_cnt[2];
+u8 sjrbf_obj[0x4800];
 
 extern void SJCRS_Init(void);
 extern void SJCRS_Finish(void);
@@ -76,25 +72,25 @@ int   sjrbf_IsGetChunk(SJRBF *self, int mode, int size, int *out);
 
 /* --- SJRBF_Error --- */
 void SJRBF_Error(void) {
-    SJERR_CallErr(lbl_eu_80518BC8);
+    SJERR_CallErr("SJRBF Error");
 }
 
 /* --- SJRBF_Init --- */
 void SJRBF_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
-    if (SJRBF_InitCount[0] == 0) {
-        memset(SJRBF_HandlePool, 0, 0x4800);
+    if (sjrbf_init_cnt[0] == 0) {
+        memset(sjrbf_obj, 0, 0x4800);
     }
-    SJRBF_InitCount[0]++;
+    sjrbf_init_cnt[0]++;
     SJCRS_Unlock();
 }
 
 /* --- SJRBF_Finish --- */
 void SJRBF_Finish(void) {
     SJCRS_Lock();
-    if (--SJRBF_InitCount[0] == 0) {
-        memset(SJRBF_HandlePool, 0, 0x4800);
+    if (--sjrbf_init_cnt[0] == 0) {
+        memset(sjrbf_obj, 0, 0x4800);
     }
     SJCRS_Unlock();
     SJCRS_Finish();
@@ -115,18 +111,18 @@ void *sjrbf_Create(void *pool_mem, u32 buf_size, u32 xtr_size) {
     void *r;
 
     for (i = 0; i < 0x100; i++) {
-        if (((SJRBF *)SJRBF_HandlePool)[i].valid == 0) break;
+        if (((SJRBF *)sjrbf_obj)[i].valid == 0) break;
     }
     if (i == 0x100) {
         r = NULL;
     } else {
-        SJRBF *self = &((SJRBF *)SJRBF_HandlePool)[i];
+        SJRBF *self = &((SJRBF *)sjrbf_obj)[i];
         self->valid = 1;
         self->vtable = sjrbf_vtbl;
         self->pool_mem = (u8 *)pool_mem;
         self->buf_size = buf_size;
         self->xtr_size = xtr_size;
-        self->uuid = SJRBF_Uuid;
+        self->uuid = sjrbf_uuid;
         self->err_func = (void (*)(void *, int))SJRBF_Error;
         self->err_arg = self;
         self->put_func = NULL;
@@ -137,22 +133,50 @@ void *sjrbf_Create(void *pool_mem, u32 buf_size, u32 xtr_size) {
     return r;
 }
 
+// name-guess: retail's string table keeps E2005120201..E2005120203 (NULL
+// pointer / work area too short) between SJRBF_Error and SJRBF_Destroy's
+// codes, with no linked reference. This work-area creation check was
+// dead-stripped from the game link; its literals remain in this TU.
+void *SJRBF_CreateEx(void *work, int work_size, u32 buf_size, u32 xtr_size) {
+    char buf[64];
+    if (work == NULL) {
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2005120201");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return NULL;
+    }
+    if ((u32)work_size < buf_size + xtr_size) {
+        const char *suffix = " : Work area size is too short.";
+        CRICRW_Strcpy(buf, 0x40, "E2005120202");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return NULL;
+    }
+    if (buf_size == 0) {
+        const char *suffix = " : Work area size is too short.";
+        CRICRW_Strcpy(buf, 0x40, "E2005120203");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return NULL;
+    }
+    return SJRBF_Create(work, buf_size, xtr_size);
+}
+
 /* --- SJRBF_Destroy --- */
-#pragma push
-#pragma opt_propagation off
 void SJRBF_Destroy(void *self_ptr) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
     char buf1[64];
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x6B);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090201");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x97);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090202");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
     } else {
@@ -161,11 +185,8 @@ void SJRBF_Destroy(void *self_ptr) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJRBF_GetUuid --- */
-#pragma push
-#pragma opt_propagation off
 const void *SJRBF_GetUuid(void *self_ptr) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
@@ -173,14 +194,14 @@ const void *SJRBF_GetUuid(void *self_ptr) {
     const void *r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0xA3);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090203");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = NULL;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0xAF);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090204");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = NULL;
@@ -190,24 +211,21 @@ const void *SJRBF_GetUuid(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJRBF_EntryErrFunc --- */
-#pragma push
-#pragma opt_propagation off
 void SJRBF_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
     char buf1[64];
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0xBB);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090205");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0xC7);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090206");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
     } else {
@@ -216,7 +234,31 @@ void SJRBF_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
+
+// name-guess: retail's string table keeps E2006120701/E2006120702 between
+// SJRBF_EntryErrFunc and SJRBF_Reset's codes, with no linked reference (JP
+// strips it too). The put_func/put_arg pair at +0x40 is the only callback
+// with no setter; this registration call was dead-stripped from the game.
+void SJRBF_EntryPutFunc(void *self_ptr, void *cbfunc, void *cbarg) {
+    SJRBF *self = (SJRBF *)self_ptr;
+    char buf[64];
+    if (self == NULL) {
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2006120701");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return;
+    }
+    if (self->valid == 0) {
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2006120702");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return;
+    }
+    self->put_func = (void (*)(void *, void *))cbfunc;
+    self->put_arg = cbarg;
+}
 
 /* --- SJRBF_Reset --- */
 void SJRBF_Reset(void *self) {
@@ -226,19 +268,17 @@ void SJRBF_Reset(void *self) {
 }
 
 /* --- sjrbf_Reset (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjrbf_Reset(SJRBF *self) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0xEB);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090207");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0xF7);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090208");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else {
@@ -252,26 +292,23 @@ void sjrbf_Reset(SJRBF *self) {
         self->flow_cnt[3] = 0;
     }
 }
-#pragma pop
 
-/* --- fn_80397A74 --- */
-#pragma push
-#pragma opt_propagation off
-int fn_80397A74(void *self_ptr, int mode) {
+/* --- SJRBF_GetNumData --- */
+int SJRBF_GetNumData(void *self_ptr, int mode) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
     char buf1[64];
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x103);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090209");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x10F);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090210");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -286,7 +323,6 @@ int fn_80397A74(void *self_ptr, int mode) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJRBF_GetChunk --- */
 int SJRBF_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
@@ -296,25 +332,23 @@ int SJRBF_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
 }
 
 /* --- sjrbf_GetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjrbf_GetChunk(SJRBF *self, int mode, int size, SJ_CHUNK *out) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x11B);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090211");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x127);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090212");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (self->buf_size == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x133;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x14B);
+        const char *suffix = " : Illegal buffer size.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090219");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (mode == 0) {
@@ -351,7 +385,6 @@ void sjrbf_GetChunk(SJRBF *self, int mode, int size, SJ_CHUNK *out) {
         if (self->err_func) self->err_func(self->err_arg, -3);
     }
 }
-#pragma pop
 
 /* --- SJRBF_PutChunk --- */
 int SJRBF_PutChunk(void *self, int mode, SJ_CHUNK *chunk) {
@@ -361,21 +394,19 @@ int SJRBF_PutChunk(void *self, int mode, SJ_CHUNK *chunk) {
 }
 
 /* --- sjrbf_PutChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjrbf_PutChunk(SJRBF *self, int mode, SJ_CHUNK *chunk) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x157);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090213");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
     }
     if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x163);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090214");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
@@ -422,7 +453,6 @@ body:
 end:
     return;
 }
-#pragma pop
 
 /* --- SJRBF_UngetChunk --- */
 int SJRBF_UngetChunk(void *self, int mode, SJ_CHUNK *chunk) {
@@ -432,29 +462,27 @@ int SJRBF_UngetChunk(void *self, int mode, SJ_CHUNK *chunk) {
 }
 
 /* --- sjrbf_UngetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjrbf_UngetChunk(SJRBF *self, int mode, SJ_CHUNK *chunk) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x16F);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090215");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
     }
     if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x17B);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090216");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
     }
     if (self->buf_size == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x133;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x187);
+        const char *suffix = " : Illegal buffer size.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090220");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
@@ -494,7 +522,6 @@ body:
 end:
     return;
 }
-#pragma pop
 
 /* --- SJRBF_IsGetChunk --- */
 int SJRBF_IsGetChunk(void *self, int mode, int size, int *out) {
@@ -506,22 +533,20 @@ int SJRBF_IsGetChunk(void *self, int mode, int size, int *out) {
 }
 
 /* --- sjrbf_IsGetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 int sjrbf_IsGetChunk(SJRBF *self, int mode, int size, int *out) {
     int result;
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x193);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090217");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         return 0;
     }
     if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518BC8 + 0x19F);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090218");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         return 0;
@@ -545,11 +570,8 @@ int sjrbf_IsGetChunk(SJRBF *self, int mode, int size, int *out) {
     *out = result;
     return result == size;
 }
-#pragma pop
 
 /* --- SJRBF_GetBufPtr --- */
-#pragma push
-#pragma opt_propagation off
 void *SJRBF_GetBufPtr(void *self_ptr) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
@@ -557,14 +579,14 @@ void *SJRBF_GetBufPtr(void *self_ptr) {
     void *r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x1AB);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090221");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = NULL;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x1B7);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090222");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = NULL;
@@ -574,11 +596,8 @@ void *SJRBF_GetBufPtr(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJRBF_GetBufSize --- */
-#pragma push
-#pragma opt_propagation off
 int SJRBF_GetBufSize(void *self_ptr) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
@@ -586,14 +605,14 @@ int SJRBF_GetBufSize(void *self_ptr) {
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x1C3);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090223");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x1CF);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090224");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -603,11 +622,8 @@ int SJRBF_GetBufSize(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJRBF_GetXtrSize --- */
-#pragma push
-#pragma opt_propagation off
 int SJRBF_GetXtrSize(void *self_ptr) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
@@ -615,14 +631,14 @@ int SJRBF_GetXtrSize(void *self_ptr) {
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x1DB);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090225");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x1E7);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090226");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -632,11 +648,31 @@ int SJRBF_GetXtrSize(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
+
+// name-guess: retail's string table keeps E2004090227/E2004090228 between
+// SJRBF_GetXtrSize and SJRBF_GetFlowCnt's codes, with no linked reference.
+// This flow-counter reset was dead-stripped from the game link.
+void SJRBF_ResetFlowCnt(void *self_ptr) {
+    SJRBF *self = (SJRBF *)self_ptr;
+    char buf[64];
+    if (self == NULL) {
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090227");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return;
+    }
+    if (self->valid == 0) {
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090228");
+        CRICRW_Strcat(buf, 0x40, suffix);
+        SJERR_CallErr(buf);
+        return;
+    }
+    memset(self->flow_cnt, 0, sizeof(self->flow_cnt));
+}
 
 /* --- SJRBF_GetFlowCnt --- */
-#pragma push
-#pragma opt_propagation off
 int SJRBF_GetFlowCnt(void *self_ptr, int a, int b) {
     SJRBF *self = (SJRBF *)self_ptr;
     char buf2[64];
@@ -644,14 +680,14 @@ int SJRBF_GetFlowCnt(void *self_ptr, int a, int b) {
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518BC8 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518BC8 + 0x20B);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090229");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518BC8 + 0x77;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518BC8 + 0x217);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090230");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -662,4 +698,3 @@ int SJRBF_GetFlowCnt(void *self_ptr, int a, int b) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop

@@ -11,6 +11,7 @@
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
 namespace cf { class CPartsChangeMan; }
+namespace cf { class CfObjectMap; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -915,10 +916,6 @@ int lookupWorkAtAddr(void* addr);
 // Globals used by func_800B8FC4.
 extern u32 gmPauseFlags;
 
-// Float/double pool constants shared by the cf object scan routines.
-extern const float lbl_eu_806669D8;
-extern const float lbl_eu_806669DC;
-
 // ml::CVec3 static zero (retail symbol zero__Q22ml5CVec3).
 #include "monolib/math/CVec3.hpp"
 
@@ -931,7 +928,6 @@ extern "C" void func_800AC460(void* item, int flag);
 extern "C" void func_8013DCAC(u32 a, u32 b);
 extern "C" void func_80062600();
 extern "C" int func_800AB580(void* obj, void* arg, int flag, float range);
-extern const float lbl_eu_80666A30;
 
 
 struct B7AF0Obj {
@@ -1192,7 +1188,6 @@ extern float sTboxReslistSize;
 
 // BDAT table/row globals used by func_800B06C8 (see CfBdat.cpp).
 extern u32 gCurFldMapRow;
-extern const double lbl_eu_806669D0;
 // getBdatStringColumnValue comes from kyoshin/plugin/ocBdat.hpp via the
 // include chain (canonical u32(void*, const char*, s32) decl).
 
@@ -1326,7 +1321,7 @@ void gmCallInit1120();
 void gmCallNopA();
 void gmCallNopB();
 void gmCallInit1954();
-void gmSpawnAfterAA2(u32 first, u32 second);
+cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 unsigned long gflagTestBit6();
@@ -1341,8 +1336,6 @@ void gflagClearMask(int mask);
 extern "C" void CfScript_CopyName(void* dst, const char* src);
 void clearFixStrBuf(void* dst);
 extern "C" void gflag_setBits__FUl(int mask);
-// Split1 .rodata string table; the compared name sits at +0x35.
-extern char lbl_eu_804FC4D8[];
 extern "C" void teardownGameMgr(UnkClass_805764CC* mgr);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 void notifyObjCA0(UnkClass_805764CC* mgr, void* arg);
@@ -1417,8 +1410,6 @@ class CScn;
 CScn* CfRes_getScene();
 
 // --- imports for scanTboxByXY (us-800b7d30) ---
-extern float lbl_eu_80666A10;
-extern float lbl_eu_80666A08;
 extern float sReslistGaugeA;
 extern float sReslistGaugeASq;
 extern float sReslistGaugeBSq;
@@ -1800,9 +1791,6 @@ struct B7410Node {
 };
 
 // --- batch targets: us-800b71a4 / us-800b50a4 / us-800b8e40 / us-800b4354 / us-800b379c ---
-
-// Shared sdata2/sdata float constants.
-extern const float lbl_eu_806669DC;
 // Runtime-tuned globals.
 extern float sReslistGaugeB;
 

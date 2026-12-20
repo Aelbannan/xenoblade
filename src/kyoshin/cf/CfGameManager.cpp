@@ -93,6 +93,7 @@
 extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
 extern "C" void gmFileObject(void* object);
+cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 
 
@@ -318,7 +319,6 @@ extern "C" void bdatSetResRow(u32, u32);
 // calling RefreshCharEntry the same way); signatures match the defining TU.
 void mineResetAll();
 void resetHelpManager(cf::CHelpManager* object);
-extern float lbl_eu_806669C8;
 
 // The queueSceneEventA wrapper body is visible in UnityHelpers and -inline auto
 // would inline it at call sites, but retail calls it as a real function
@@ -891,7 +891,6 @@ extern "C" float lbl_eu_8066653C;
 extern "C" bool CfScript_LoadSlot2(const char* text);
 extern "C" void CfScript_FlagSlot2();
 
-extern "C" UnkRes866A0* CfRes_getInstPtrBC();
 struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 
 extern "C" void CfRes_rolloverResFields();
@@ -930,7 +929,6 @@ int CTaskGame_hasLoadScreen();
 extern "C" u8 isFadeActive(void* object);
 
 extern "C" void gmFileObject(void* object);
-UnkClass_80083298* gmSpawnAfterAA2(u32 first, u32 second);
 
 extern "C" s16 gmTransitionCounter;
 extern "C" u32 gEventSequenceFlags;
@@ -2879,7 +2877,7 @@ void cf::CfGameManager::func_8007F9C4() {
     if (manager->unkB4 != nullptr) {
         manager->unkB4->checkAimAngles();
     }
-    if (manager->unk90 != nullptr && manager->unk90->getEffectFlags() != 0) {
+    if (manager->unk90 != nullptr && manager->unk90->CfObject_isMoveActiveNow() != 0) {
         if ((gmGameFlags & 0x400000) == 0) {
             manager->func_8007D1A0();
             MenuSnd_CanPlayGate_9450();
@@ -3885,8 +3883,8 @@ cf::CfMapEffectManager* cf::CfGameManager::getMapEffectManager() {
 
 
 u32 cf::CfGameManager::getEffectFlagState() {
-    UnkClass_80083298* object = getGameSubManager();
-    return object != nullptr ? object->getEffectFlags() : 0;
+    cf::CfObjectMap* object = getGameSubManager();
+    return object != nullptr ? object->CfObject_isMoveActiveNow() : 0;
 }
 
 
@@ -4130,7 +4128,7 @@ bool cf::CfGameManager::func_80083118(int playerIndex) {
 
 
 
-UnkClass_80083298* cf::CfGameManager::getGameSubManager() {
+cf::CfObjectMap* cf::CfGameManager::getGameSubManager() {
     return getInstance()->unk90;
 }
 
@@ -5087,7 +5085,7 @@ void cf::CfGameManager::setEventRunning(int running) {
             }
             node = node->mNext;
         }
-        gmFieldCountdown = lbl_eu_806669C8;
+        gmFieldCountdown = gmFieldCountdownStart;
         CfSoundMan_StopSlotByMode(0, 0x1bb, 0xf);
     } else {
         if (wasRunning) {

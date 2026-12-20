@@ -26,6 +26,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 // Retail passes the character id to CItemBlock_getKindSlot untruncated; the
 // CfGameManager.hpp declaration takes u16, which would force a rlwinm mask
@@ -909,7 +910,7 @@ int setMapDispID(VMThread* pThread) {
         v30 = vmArgBoolGet(6, arg);
     }
     
-    UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
     if (gm) {
         if (v27) {
             if (v28) CTaskLOD::activateLOD(v26);

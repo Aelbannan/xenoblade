@@ -10,6 +10,7 @@
 #include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
+#include "kyoshin/cf/CfResInstPtr.hpp"
 namespace cf { class IResInfo; }
 class CScnEnvLgtCtrlListItem;
 
@@ -20,17 +21,6 @@ class CView;
 // are declared with their verbatim mangled names (PLAN.md §17.6).
 // ---------------------------------------------------------------------------
 
-// Map resource managers returned by CfRes_getInstPtr80/60/A8/FF0.
-struct UnkRes866A0 {
-    u32 field_0x0;         // 0x00 flags
-    u32 field_0x4;         // 0x04
-    u32 field_0x8;         // 0x08
-    u8 field_0xC[0x14];    // 0x0C-0x1F
-    u32 field_0x20;        // 0x20
-    u32 field_0x24;        // 0x24
-    u32 field_0x28;        // 0x28
-    cf::IResInfo* field_0x2C; // 0x2C
-};
 
 
 
@@ -60,7 +50,6 @@ extern "C" void* CfRes_tryResolveLink(u32 a, u32 b, u32 c);
 extern "C" void CfRes_tryResolveSlotF4(u32 a, u32 b, u32 c);
 extern "C" u32 CfRes_tryResolveSlot130(u32 a, u32 b, u32 c, u32 d);
 
-    UnkRes866A0* CfRes_getInstPtrBC();
 
 
     extern "C++" { struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent); }  // kyoshin/cf/CfRes.hpp
@@ -82,9 +71,6 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b);
 void CfObjectMap_updateFrame(cf::CfObjectMap* self);
 void CfObjectMap_updateEvents(cf::CfObjectMap* self);
-UnkRes866A0* CfRes_getInstPtr80();
-UnkRes866A0* CfRes_getInstPtrF8();
-UnkRes866A0* CfRes_getInstPtr134();
 void CfRes_delegateOp2(void* r3, void* r4, void* r5);
 u32 getReloadParam2();
 u32 getReloadParam1();

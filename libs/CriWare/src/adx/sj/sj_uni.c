@@ -1,11 +1,11 @@
 #include <harness_catalog.h>
 
-__declspec(section ".rodata") __attribute__((aligned(8))) char SJUNI_Uuid[0x10] = {
+const char sjuni_uuid[0x10] = {
     0x2E, 0x53, 0x4F, 0xA3, 0xAF, 0x97, 0x11, 0xD2, 0xA5, 0x27, 0x00, 0x60, 0x08, 0x94, 0x48, 0xBC
 };
 
 extern void SJUNI_Destroy();
-extern void *SJUNI_GetUuid();
+extern const void *SJUNI_GetUuid();
 extern void SJUNI_Reset();
 extern int SJUNI_GetChunk();
 extern int SJUNI_UngetChunk();
@@ -28,8 +28,8 @@ void *sjuni_vtbl[12] __attribute__((aligned(8))) = {
     SJUNI_EntryErrFunc
 };
 
-u32 SJUNI_InitCount[2];
-u8 SJUNI_HandleTable[0xC00];
+u32 sjuni_init_cnt[2];
+u8 sjuni_obj[0xC00];
 
 extern void SJCRS_Init(void);
 extern void SJCRS_Finish(void);
@@ -52,7 +52,7 @@ typedef struct {
     s8 valid;             /* +0x04 */
     s8 index;             /* +0x05 */
     u8 pad06[2];          /* +0x06 */
-    void *uuid;           /* +0x08 */
+    const void *uuid;     /* +0x08 */
     u8 *pool_mem;         /* +0x0C */
     int num_chunks;       /* +0x10 */
     SJUNI_CHUNK *free_head; /* +0x14 */
@@ -86,18 +86,18 @@ void SJUNI_Error(void) {
 void SJUNI_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
-    if (SJUNI_InitCount[0] == 0) {
-        memset(SJUNI_HandleTable, 0, 0xC00);
+    if (sjuni_init_cnt[0] == 0) {
+        memset(sjuni_obj, 0, 0xC00);
     }
-    SJUNI_InitCount[0]++;
+    sjuni_init_cnt[0]++;
     SJCRS_Unlock();
 }
 
 /* --- SJUNI_Finish --- */
 void SJUNI_Finish(void) {
     SJCRS_Lock();
-    if (--SJUNI_InitCount[0] == 0) {
-        memset(SJUNI_HandleTable, 0, 0xC00);
+    if (--sjuni_init_cnt[0] == 0) {
+        memset(sjuni_obj, 0, 0xC00);
     }
     SJCRS_Unlock();
     SJCRS_Finish();
@@ -117,15 +117,15 @@ void *sjuni_Create(int index, void *pool_mem, int pool_size) {
     int i;
 
     for (i = 0; i < 0x40; i++) {
-        if (((SJUNI *)SJUNI_HandleTable)[i].valid == 0) break;
+        if (((SJUNI *)sjuni_obj)[i].valid == 0) break;
     }
     if (i == 0x40) return NULL;
 
-    SJUNI *self = &((SJUNI *)SJUNI_HandleTable)[i];
+    SJUNI *self = &((SJUNI *)sjuni_obj)[i];
     self->valid = 1;
     self->vtable = sjuni_vtbl;
     self->index = (s8)index;
-    self->uuid = SJUNI_Uuid;
+    self->uuid = sjuni_uuid;
     self->pool_mem = (u8 *)pool_mem;
     self->num_chunks = pool_size / 16;
     self->err_func = (void (*)(void *, int))SJUNI_Error;
@@ -135,8 +135,6 @@ void *sjuni_Create(int index, void *pool_mem, int pool_size) {
 }
 
 /* --- SJUNI_Destroy --- */
-#pragma push
-#pragma opt_propagation off
 void SJUNI_Destroy(void *self_ptr) {
     SJUNI *self = (SJUNI *)self_ptr;
     char buf2[64];
@@ -158,14 +156,11 @@ void SJUNI_Destroy(void *self_ptr) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJUNI_GetUuid --- */
-#pragma push
-#pragma opt_propagation off
-void *SJUNI_GetUuid(void *self_ptr) {
+const void *SJUNI_GetUuid(void *self_ptr) {
     SJUNI *self = (SJUNI *)self_ptr;
-    void *r;
+    const void *r;
     char buf2[64];
     char buf1[64];
     SJCRS_Lock();
@@ -187,11 +182,8 @@ void *SJUNI_GetUuid(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJUNI_EntryErrFunc --- */
-#pragma push
-#pragma opt_propagation off
 void SJUNI_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     SJUNI *self = (SJUNI *)self_ptr;
     char buf2[64];
@@ -213,7 +205,6 @@ void SJUNI_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJUNI_Reset --- */
 void SJUNI_Reset(void *self) {
@@ -223,8 +214,6 @@ void SJUNI_Reset(void *self) {
 }
 
 /* --- sjuni_Reset (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjuni_Reset(SJUNI *self) {
     if (self == NULL) {
         char buf[64];
@@ -260,7 +249,6 @@ void sjuni_Reset(SJUNI *self) {
         self->queue[3] = NULL;
     }
 }
-#pragma pop
 
 /* --- SJUNI_GetNumData --- */
 int SJUNI_GetNumData(void *self, int mode) {
@@ -272,8 +260,6 @@ int SJUNI_GetNumData(void *self, int mode) {
 }
 
 /* --- sjuni_GetNumData (internal) --- */
-#pragma push
-#pragma opt_propagation off
 int sjuni_GetNumData(SJUNI *self, int mode) {
     if (self == NULL) {
         char buf[64];
@@ -305,7 +291,6 @@ int sjuni_GetNumData(SJUNI *self, int mode) {
         return total;
     }
 }
-#pragma pop
 
 /* --- SJUNI_GetChunk --- */
 int SJUNI_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
@@ -524,8 +509,6 @@ int SJUNI_IsGetChunk(void *self, int mode, int size, int *out) {
 }
 
 /* --- sjuni_IsGetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 int sjuni_IsGetChunk(SJUNI *self, int mode, int size, int *out) {
     if (self == NULL) {
         char buf[64];
@@ -565,11 +548,8 @@ int sjuni_IsGetChunk(SJUNI *self, int mode, int size, int *out) {
         }
     }
 }
-#pragma pop
 
 /* --- SJUNI_GetNumChunk --- */
-#pragma push
-#pragma opt_propagation off
 int SJUNI_GetNumChunk(void *self_ptr, int mode) {
     SJUNI *self = (SJUNI *)self_ptr;
     int r;
@@ -600,7 +580,6 @@ int SJUNI_GetNumChunk(void *self_ptr, int mode) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 // name-guess: retail error-code pool ends with E2004090281/E2004090282; these
 // validation functions were dead-stripped from the linked game but their

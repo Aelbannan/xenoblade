@@ -6322,3 +6322,73 @@ compiles byte-exact. Land it together with the unified shake-state type
 - UnkClass_80471EC8 +0x2D00 is a union of the initLayerRecords weight table and the 256-bit
   flag array (clearFlag/setFlag). pushLayerDraw publishes `mFlags` as
   `u32* sMpfDispListBitMaskTable`.
+- sj_rbf: the string table is literals (`@stringBase0`). Symbols take JP's names:
+  `SJRBF_GetNumData` (was fn_80397A74; US inlines JP's sjrbf_GetNumData into it),
+  `sjrbf_obj`, `sjrbf_init_cnt`, `sjrbf_uuid`. Three validation functions are reconstructed
+  as dead-stripped, following the sj_uni.c precedent. Their names are guesses; their
+  positions and codes come from the string table:
+  - SJRBF_CreateEx (E2005120201-03)
+  - SJRBF_EntryPutFunc (E2006120701/02)
+  - SJRBF_ResetFlowCnt (E2004090227/28)
+
+  sjrbf_PutChunk and sjrbf_UngetChunk went ✓.
+- code_800B06A4 (`-ipa file`): the `.sdata2` and string pools follow definition order. To
+  match retail, these definitions moved into retail text order as whole blocks (comments,
+  macros, dont_inline pragmas): spawnMaskedObject, checkAudibleDistance,
+  gatherSpeedEntries, reloadMatchingItems and scanAcquireTarget. 0x806669C8 is a named
+  global, `gmFieldCountdownStart` (180 frames), read by CfGameManager. Both pools now match
+  retail exactly. OPEN: this TU's `.rodata` emits extra reslist RTTI name strings (retail
+  keeps 5 before the pool). That is why setMgrFixStrName is ◇ (linked address only). Also
+  open: `lbl_eu_80663F24` belongs with CMenuArtsSelect (the other agent's file).
+
+## 2026-12-20 CriWare SJ family (sj_rbf / sj_mem / sj_uni)
+
+- The per-function `#pragma push / opt_propagation off / pop` wrappers were not load-bearing for sj_rbf
+  (13 fns) or sj_mem (11 fns): every function stays byte-identical without them, so they were removed.
+  sj_uni keeps them only on sjuni_GetChunk/PutChunk/UngetChunk (dropping them loses Put/Unget ✓).
+  The `const char *suffix = "...";` locals ARE load-bearing (inlining the literal into CRICRW_Strcat
+  loses 13 sj_rbf fns): kept as the likely shape of CRI's error-message macro.
+- sj_mem string pool as literals (`@stringBase0`). `SJMEM_GetBufPtr` reconstructed as a dead-stripped
+  name-guess: CRI's SJ API pairs it with SJMEM_GetBufSize and retail keeps E2004090249/50 between
+  sjmem_IsGetChunk's and SJMEM_GetBufSize's codes with no linked reference. Pool order now identical.
+- JP-attested names: sjmem_uuid/sjmem_init_cnt/sjmem_obj, sjuni_uuid/sjuni_init_cnt/sjuni_obj.
+  sjuni_uuid is a plain `const char[0x10]` (the `__declspec(section ".rodata")` is gone) and the
+  SJUNI uuid field / SJUNI_GetUuid return are `const void*` like sj_mem/sj_rbf.
+- OPEN: sjuni_Create (6.5%) and sjuni_GetChunk (94.1%) are matching residuals; sjuni Put/Unget still
+  carry a goto-shaped body that only matches under opt_propagation off.
+
+## 2026-12-20 CriWare typing, CCur, CtrlMovePC, CfObjectMap view removal
+
+- adx_fs / adx_tlk2 / sud_lib / mwsfd: AdxFsWork and the partition table are typed (`AdxFsCb* sj`,
+  `AdxFsPt* adxf_pttbl[256]`, `void* rdbuf`). ADXT_StartAfs takes `(patid, fid)` ints. SUD_SearchSudDat
+  returns the SUD block through `char** / s32*` outs and MwlSfdFrmInf carries `char* sudDat / s32 sudLen`.
+  The adx_tlk2 pool stays a blob: adxt_StartMem2/StartMem/StartMemIdx are dead-stripped and their
+  bodies are unknown, so we can't reconstruct their strings with evidence.
+- CCur: sCurPaneNameTable uses literals. The rest of the 0x408 pool stays a blob because its first
+  three strings belong to the dead-stripped CCur08 class.
+- CtrlMovePC: the state machine uses real `&cf::CtrlMovePC::fn` ptmf constants in retail definition
+  order. That order came from the retail `.data` ptmf sequence, and the functions were reordered to
+  follow it. Retail keeps 4 unreferenced constants that point at small auto-inlined helpers:
+  - `resetState` (clearMoveFlags + enterApproach + releaseWalkNode, after the ctor)
+  - `checkSlowStall` / `checkLongStall` (the stall counters in updateApproach)
+  - `requestReposition` (the 9-site `mArr124[17] <= 0` → updateReposition block)
+  All 20 `.data` relocs now match retail. Two call casts were wrong: ColiWalkSegment and
+  Coli_SweepSegNodes are called with retail's full argument lists (probe segment points), which raised
+  func_8019A9C4 and updateWalk.
+  OPEN: the 36.0f literal still has to go through `lbl_eu_80667C40`. A literal lands in the wrong
+  `.sdata2` slot because tickState/updatePairFollow don't match yet.
+- `UnkClass_80083298` was a view of `cf::CfObjectMap`, and it is deleted. `getGameSubManager()` and
+  `CfGameManager::unk90` are `cf::CfObjectMap*`. Field mapping:
+  - field_0x70 → mTarget70
+  - getEffectFlags → slot 0x74 CfObject_isMoveActiveNow (CfObjectMap overrides it)
+  - `(char*)gm + 0x2F2C` → `&gm->field_0x2F2C`
+  spawnObjFromRes/gmSpawnAfterAA2 return what spawnMaskedObject returns: retail passes r3 through, and
+  the 0x200 spawn constructs a CfObjectMap. That fixes the void-vs-pointer ODR conflict.
+  `UnkRes866A0` and the CfRes_getInstPtr{80,BC,F8,134} getters now have one declaration, in
+  `kyoshin/cf/CfResInstPtr.hpp`, which both CfRes.hpp and CfObjectMap.hpp include. That retires 4
+  conflicting char*/void/UnkRes866A0* forms.
+- CScnItemModelNw4r: the whole `.sdata2` pool now matches retail, and all 50 labels are literals.
+  - Retail keeps `100.0f` because of a dead-stripped inline helper, `CScnItemModelNw4rShadowNode::setRates`. It is defined just before the dtor, at the point where its constant sits in the pool.
+  - Fog colour components are `/ 255.0f`, not hand-written u32→double conversions.
+  - The `sqrt` calls are `(f32)sqrt(x)`, which gives `bl sqrt; frsp` and keeps the literals single precision.
+- The CfResInstance +0x80/+0xBC/+0xF8/+0x134 anchors are typed `UnkRes866A0` (each 0x30 bytes, inside its 0x3C slot). The getters return the member address with no cast.

@@ -71,6 +71,7 @@ static inline void* getBdatStringColumnValue_str(void* bdat, const char* col,
 
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 
 
@@ -1815,7 +1816,7 @@ f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 d) {
 extern "C" void InitCol6LodTables(const char* arg) {
     Bdat_GetTable_AA34(arg);
     getFP("CL6_uplist");
-    UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
     if (gm == NULL) return;
 
     for (u8 i = 0; i <= 0x63; i++) {

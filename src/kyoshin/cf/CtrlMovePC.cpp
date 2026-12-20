@@ -22,7 +22,6 @@ extern "C" {
 int  CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* a, void* b);
 int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
-void* findObjectById__Fi(int id);
 void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
 }
@@ -35,53 +34,29 @@ void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.h
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/code_800B06A4.hpp"
+#include "monolib/scn/UnkClass_8047D2AC.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMovePC;
 
-typedef int (CtrlMovePC::*MoveFn)();
-struct MoveFnTable {
-    MoveFn mEntries[36];
-};
 
 // ---- external runtime / engine symbols (exact retail names) ----
 extern "C" {
 
 
-// ptmf runtime.
-extern int (CtrlMovePC::*const __ptmf_null)();
-long __ptmf_test(PTMF* ptmf);
-void __ptmf_scall(...);
+extern const f32 lbl_eu_80667C40;    // 36.0f (pool slot still drifts: unmatched tickState/updatePairFollow)
 
 // Engine helpers (allocFreeNode / dispatchScnCommand / updateWalker come
 // from kyoshin/cf/CtrlMoveBase.hpp).
-// getInstance__Q22cf14CBattleManagerFv comes from CfGameManager.hpp
-// (extern "C" CBattleManagerView* form) - do not redeclare here.
 
 
 
 
-// Data labels (vtables / ptmf constants).
-extern int (CtrlMovePC::*const lbl_eu_80532B60)();
-extern int (CtrlMovePC::*const lbl_eu_80532B78)();
-extern int (CtrlMovePC::*const lbl_eu_80532B84)();
-extern int (CtrlMovePC::*const lbl_eu_80532C14)();
-extern int (CtrlMovePC::*const lbl_eu_80532C20)();
-extern int (CtrlMovePC::*const lbl_eu_80532C98)();
-extern int (CtrlMovePC::*const lbl_eu_80532D28)();
-extern int (CtrlMovePC::*const lbl_eu_80532D34)();
-extern int (CtrlMovePC::*const lbl_eu_80532D40)();
-extern int (CtrlMovePC::*const lbl_eu_80532D4C)();
-
-extern int (CtrlMovePC::*const lbl_eu_80532CC8)();
-extern int (CtrlMovePC::*const lbl_eu_80532CD4)();
 
 // Kept label spellings in fully matched functions: turning these frozen
 // constant-pool references into literals gives anonymous reloc targets there.
-extern const f32 lbl_eu_80667B60;    // 0.0f
-extern const f32 lbl_eu_80667B68;    // 1.0f
-extern const f32 lbl_eu_80667B9C;    // 40.7436637878418f
-extern const f32 lbl_eu_80667C40;    // 36.0f
 }
 
 // ============================================================================
@@ -89,11 +64,8 @@ extern const f32 lbl_eu_80667C40;    // 36.0f
 // ============================================================================
 CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
 
-    mStateFunc = __ptmf_null;
-    this->clearMoveFlags();
-
-    mStateFunc = lbl_eu_80532B60;
-    this->releaseWalkNode();
+    mStateFunc = 0;
+    this->resetState();
 
     mFlags4C = 0x80000000u;
     mFlags50 = 0;
@@ -133,13 +105,22 @@ CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
 }
 
 
+// ============================================================================
+// resetState - restart the state machine at the approach state.
+// ============================================================================
+void cf::CtrlMovePC::resetState() {
+    this->clearMoveFlags();
+    mStateFunc = &cf::CtrlMovePC::enterApproach;
+    this->releaseWalkNode();
+}
+
 // releaseTaskReset - release active task, reset base (0x60 bytes)
 // ============================================================================
 void cf::CtrlMovePC::releaseTaskReset() {
     if (mTask != 0) {
-        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+            UnkClass_8047CD0C* p = &gm->field_0x2F2C;
             if (p != 0) {
                 p->releaseNode(mTask);
             }
@@ -147,90 +128,6 @@ void cf::CtrlMovePC::releaseTaskReset() {
         mTask = 0;
     }
     this->releaseWalkNode();
-}
-
-// ============================================================================
-// tickCounterWrap - tick counter; on wrap set data flag + transition (0x5C)
-// ============================================================================
-int cf::CtrlMovePC::tickCounterWrap() {
-    s16 v = mArr124[1];          // 0x126
-    mArr124[1] = (s16)(v + 1);
-    if (v >= 8) {
-        mArr124[1] = 0;
-        u32* d = (u32*)mpDataPtr;
-        d[1] |= 1u;                    // *(data+4) |= 1
-        mStateFunc = lbl_eu_80532D28;
-    }
-    mpDataPtr->field_0x14 = 0.0f;
-    return 0;
-}
-
-// ============================================================================
-// flagTransitionReset - flag-driven state transition + counter reset (0xB0)
-// ============================================================================
-int cf::CtrlMovePC::flagTransitionReset() {
-    u32 f = mFlags4C;
-    if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
-        mStateFunc = lbl_eu_80532D34;
-    } else {
-        if (mDistFC >= lbl_eu_80667C40 && mArr124[17] <= 0) {
-            mFlags4C = (f & 0xFFFFFEFFu) | 0x8u;
-            mStateFunc = lbl_eu_80532D40;
-            mArr124[7] = 0;      // 0x132
-        }
-    }
-    u32 g = mFlags4C;
-    mArr124[2] = 0;              // 0x128
-    g |= 0x01000000u;                  // oris 0x100
-    mArr124[1] = 0;              // 0x126
-    g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
-    mArr124[3] = 0;              // 0x12a
-    mFlags4C = g;
-    mpDataPtr->field_0x14 = lbl_eu_80667B60;
-    return 0;
-}
-
-// ============================================================================
-// facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
-// ============================================================================
-int cf::CtrlMovePC::facingSinCosUpdate() {
-    if (mFlags4C & 0x00040000u) {        // rlwinm. bit 13
-        mVec90.y = lbl_eu_80667B60;      // 0x94 = 0.0
-        cf::CfObjectActor* w = mObject;
-        f32 s = w->CfObject_getMoveHeadAngle();                 // vtable 0x5b4
-        mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
-        f32 c = mObject->CfObject_getMoveHeadAngle();
-        mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
-        this->setFacing((const ml::CVec3*)&mVec90, lbl_eu_80667B68);
-    } else {
-        mStateFunc = lbl_eu_80532C98;
-        mpDataPtr->field_0x14 = lbl_eu_80667B60;
-    }
-    return 0;
-}
-
-// ============================================================================
-// counterFacingUpdate
-// ============================================================================
-int cf::CtrlMovePC::counterFacingUpdate() {
-    s16 old = mArr124[15];               // 0x142
-    mArr124[15] = (s16)(old + 1);
-    if (old < 30) {
-        cf::CfObjectActor* w = mObject;
-        cf::CActParamAnimGame* sub = w->mTarget[0];
-        u16 flag = sub->field530;
-        if ((flag & 1u) == 0) {                // clrlwi. bit 31
-            f32 a = w->CfObject_getMoveHeadAngle();             // vtable 0x5b4
-            mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
-            f32 b = mObject->CfObject_getMoveHeadAngle();
-            mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
-            this->setFacing((const ml::CVec3*)&mVec90, lbl_eu_80667B68);
-            return 0;
-        }
-    }
-    mArr124[15] = 0;
-    mStateFunc = lbl_eu_80532D4C;
-    return 0;
 }
 
 
@@ -273,9 +170,9 @@ static inline void zeroArr(CtrlMovePC* s) {
 
 // Release mTask through the game manager (shared by reset paths).
 static inline void releaseTask(CtrlMovePC* s) {
-    void* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
-        UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+        UnkClass_8047CD0C* p = &gm->field_0x2F2C;
         if (p != 0) {
             p->releaseNode(s->mTask);
         }
@@ -288,9 +185,7 @@ static inline void releaseTask(CtrlMovePC* s) {
 // ============================================================================
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
-        this->clearMoveFlags();
-        mStateFunc = lbl_eu_80532B78;
-        this->releaseWalkNode();
+        this->resetState();
         mFlags4C = 0x80000000u;
         mFlags50 = 0;
 
@@ -316,9 +211,7 @@ void cf::CtrlMovePC::condFullReset(int flag) {
 // ============================================================================
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
     if (mFlags4C & 0x00800000u) {        // rlwinm. bit 8
-        this->clearMoveFlags();
-        mStateFunc = lbl_eu_80532B84;
-        this->releaseWalkNode();
+        this->resetState();
         mFlags4C = 0x80000000u;
         mFlags50 = 0;
 
@@ -337,880 +230,6 @@ void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
     mVec6C = *pos;
     mPos   = *pos;
 }
-
-// ============================================================================
-// func_8019A9C4 - main per-tick movement controller (0xB14 bytes)
-//
-// One-shot entry reset (flag bit 0x100): release the move task, clear the
-// counters, reset the follow anchor and re-arm the condition masks. Then the
-// proximity checks against the party leader (idle transition on contact),
-// the per-tick position/facing refresh, the four condition queries feeding
-// the move-sub flag word, the battle-mode bail-out, the follow-anchor book-
-// keeping and finally the party-spot planning + move-task commit.
-// ============================================================================
-void cf::CtrlMovePC::func_8019A9C4() {
-    cf::CfObjectMove* p0 = cf::CfGameManager::getPlayer(0);
-    mPlayer = static_cast<cf::CfObjectActor*>(p0);
-    if ((mFlags4C & 0x100u) != 0) {
-    // --- one-shot reset ---
-    this->clearNodeFlags();
-    if (mTask != 0) {
-        void* gm = cf::CfGameManager::getGameSubManager();
-        if (gm != 0) {
-            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
-            if (p != 0) {
-                p->releaseNode(mTask);
-            }
-        }
-        mTask = 0;
-    }
-    mFloatParam1 = 4.0f;
-    mArr124[0] = 0;
-    mArr124[1] = 0;
-    mArr124[2] = 0;
-    mArr124[3] = 0;
-    mFloat100 = 0.0f;
-    mArr124[9] = 0;
-    mArr124[10] = 0;
-    mArr124[13] = 0;
-    mFlags50 = 0;
-    if (mObject != 0) {
-        (mObject)->mColi.field_0xb2 = 100;
-    }
-    mFloatParam2 = 0.25f;
-    mFlags4C &= 0xE1634F1Fu;
-    if (mPlayer != 0) {
-    // --- proximity gate + contact handling ---
-    // Retail control flow: every outcome here converges on the main per-tick
-    // section; passing the checks merely sets the contact flag bit 0x80.
-    {
-        ml::CVec3* pl = mPlayer->CfObject_getPosVector();
-        ml::CVec3* ob = mObject->CfObject_getPosVector();
-        ml::CVec3 d = *pl - *ob;
-        if (!(d.x * d.x + d.y * d.y + d.z * d.z <= 400.0f
-              || ml::math::abs(d.y) <= 8.0f)) {
-            // Busy-state query twice: resolve an entity handle and run a
-            // second proximity pass against it.
-            if (mPlayer->CObjectParam_getSelfObjectId() == 0) {
-                mFlags4C |= 0x80u;
-            } else {
-                int id = (int)mPlayer->CObjectParam_getSelfObjectId();
-                cf::CfObjectActor* ent = MapFx_ResolveOwner(findObjectById__Fi(id));
-                if (ent == 0) {
-                    mFlags4C |= 0x80u;
-                } else {
-                    ml::CVec3* pl2 = mPlayer->CfObject_getPosVector();
-                    ml::CVec3* eb = ent->CfObject_getPosVector();
-                    ml::CVec3 e = *pl2 - *eb;
-                    if (e.x * e.x + e.y * e.y + e.z * e.z <= 400.0f
-                        || ml::math::abs(e.y) <= 8.0f) {
-                        mFlags4C |= 0x80u;
-                    }
-                }
-            }
-        }
-    }
-    }
-
-    // === main per-tick section ===
-    if (mPlayer == 0) {
-        return;
-    }
-    cf::CfObjectActor* objW = mObject;
-    if (objW == 0 || objW->mTarget[0] == 0) {
-        return;
-    }
-
-    mVec6C = mPos;
-    mPos = *mPlayer->CfObject_getPosVector();
-    mFloat100 = mPlayer->CfObject_getMoveHeadAngle();   // vtable 0x5b4
-    if (mFlags4C & 0x80000000u) {
-        mFlags4C &= 0x7FFFFFFFu;
-        mVec6C = mPos;
-    }
-
-    // --- four condition queries against the object's ctrl state ---
-    int condA = 1;   // r27
-    int condB = 0;   // r30
-    int condC = 1;   // r31
-    {
-        u32 q;
-        q = *(u32*)objW->CActorState::unk4->getStateData();
-        int hit10a = testActorStatus(objW, (int*)&q, 0xa);
-        if (hit10a == 0) {
-            q = *(u32*)objW->CActorState::unk4->getStateData();
-            if (testActorStatus(objW, (int*)&q, 0x9) != 0) {
-                condC = 0;
-            }
-        }
-        q = *(u32*)objW->CActorState::unk4->getStateData();
-        if (testActorStatus(objW, (int*)&q, 0x1a) != 0) {
-            condA = 0;
-        } else {
-            q = *(u32*)objW->CActorState::unk4->getStateData();
-            if (testActorStatus(objW, (int*)&q, 0x19) == 0 && condC != 0) {
-                condB = 1;
-            }
-        }
-    }
-
-    // --- mirror the condition results into the move-sub flag word ---
-    cf::CActParamAnimGame* sub = objW->mTarget[0];
-    if (condA != 0) {
-        sub->field4EC |= 0x20u;
-    } else {
-        sub->field4EC &= ~0x20u;
-    }
-    sub = (mObject)->mTarget[0];
-    if (condB != 0) {
-        sub->field4EC |= 0x200u;
-    } else {
-        sub->field4EC &= ~0x200u;
-    }
-    sub = (mObject)->mTarget[0];
-    if (condC == 0) {
-        sub->field4EC |= 0x800u;
-    } else {
-        sub->field4EC &= ~0x800u;
-    }
-
-    // --- battle-mode bail-out: freeze the follow anchor ---
-    bool inBattle = cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000000) != 0;
-    if (!inBattle) {
-        u8 phase = *(u8*)((char*)cf::CBattleManager::getInstance() + 0x1aa);
-        if (!((u32)phase >= 1 && (u32)phase <= 0x18)) {
-            u16 bf = ((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0;
-            inBattle = (bf != 0);
-        }
-    }
-    if (inBattle) {
-        mVecA8 = *mObject->CfObject_getPosVector();
-        mArr124[8] = 0;
-        return;
-    }
-
-    // --- follow-anchor bookkeeping ---
-    {
-        ml::CVec3* op = mObject->CfObject_getPosVector();
-        ml::CVec3 delta = mVecA8 - *op;
-        cf::CtrlPc* st = (cf::CtrlPc*)mObject->CfObject_getCurrentTarget();
-        bool anchorOk = (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= 1.0f)
-                        && (st->mField14 >= 0.10000000149011612f)
-                        && (condC == 0);
-        op = mObject->CfObject_getPosVector();
-        if (!anchorOk) {
-            mVecA8 = *op;
-            mArr124[8] = 0;
-        } else {
-            ml::CVec3 d2v = mPos - *op;
-            if (d2v.x * d2v.x + d2v.y * d2v.y + d2v.z * d2v.z < 2500.0f) {
-                s16 c = mArr124[8];
-                mArr124[8] = (s16)(c + 1);
-            } else {
-                mVecA8 = *op;
-                mArr124[8] = 0;
-            }
-        }
-    }
-
-    CGimmickGlobal* gs = getUnk80664658();
-    if ((gs->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
-        ml::CVec3* pos = mObject->CfObject_getPosVector();
-        if (GimProbeLockAccept(gs, pos) != 0) {
-            mFlags4C |= 0x20u;
-        } else {
-            mFlags4C |= 0x80u;
-        }
-    }
-
-    // --- arrival gate: give up once the counter expires or we drift away ---
-    {
-        ml::CVec3* op = mObject->CfObject_getPosVector();
-        ml::CVec3 dv = mPos - *op;
-        s16 cnt = mArr124[8];
-        if (!(cnt < 0xD2 && dv.x * dv.x + dv.y * dv.y + dv.z * dv.z <= 10000.0f)) {
-            if ((mFlags4C & 0x180u) == 0) {
-                return;
-            }
-        }
-    }
-
-    // --- commit step: gate on the wrapper float, plan a party spot ---
-    {
-        f32 gate = mObject->CActorParam_getHp();   // vtable 0x128
-        if (gate <= 0.0f) {
-            return;
-        }
-    }
-    mArr124[8] = 0;
-    ml::CVec3 tmp = mPos;                  // stack +0xa8 source spot
-    u32 rnd = (u32)ml::math::mtRand() & 0xffffu;
-    cf::CfPartyInfo info;                        // stack +0xe8 planner block
-    info.InitRecord(&tmp, mFloat100, 1, rnd, 2.0f, 4.0f);
-    ml::CVec3 out;                               // stack +0xc0 candidate spot
-    int planned = CPartsChange_ProcessPartyInfo(&info, &out);
-    if (planned == 0) {
-        // Planner failed: fall back to the global coli-probe result.
-        ml::CVec3 nearPt = mPos
-            + ml::CVec3(0.0f, 2.0f, 0.0f);
-        ml::CVec3 farPt = mPos
-            + ml::CVec3(0.0f, -2.0f, 0.0f);
-        (void)nearPt;
-        (void)farPt;
-        if (((int (*)(void*, void*))ColiWalkSegment)(sEneColiProbe,
-                &mPlayer->mColi) == 0) {
-            return;
-        }
-        mVecB4.x = sEneColiProbe->mAabbMin[0];
-        mVecB4.y = sEneColiProbe->mAabbMin[1];
-        mVecB4.z = sEneColiProbe->mAabbMin[2];
-        mVecC0.y = 0.20000000298023224f + sEneColiProbe->mAabbMin[1];
-    }
-
-    // --- move-task allocation and commit toward the candidate spot ---
-    gs = getUnk80664658();
-    if ((gs->mFlags & 0x8000u) && GimProbeLockAccept(gs, &out) != 0) {
-        int okT;
-        if (mTask == 0) {
-            okT = 0;
-            void* gm = cf::CfGameManager::getGameSubManager();
-            if (gm != 0) {
-                UnkClass_8047CD0C* mgr = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
-                if (*(void**)mgr != 0) {
-                    mTask = mgr->allocFreeNode();
-                    okT = (mTask != 0);
-                }
-            }
-        } else {
-            okT = 1;
-        }
-        if (okT != 0) {
-            if (mTask->dispatchScnCommand(&mPos,
-                    0.0f, 0.0f) != 0) {
-                if (mTask->updateWalker(&mPos,
-                        &out, 0.0f, 0.0f, 1) == 0) {
-                    return;
-                }
-            }
-        }
-    }
-
-    // --- final commit: raycast lifted positions, reset embedded move state ---
-    {
-        ml::CVec3 up(0.0f, 0.800000011920929f, 0.0f);   // (0, BC4, 0)
-        ml::CVec3 diff = out + up;                   // stack +0x18 -> +0x54
-        ml::CVec3 sum = mPos + up;             // stack +0x24 -> +0x6c
-        if (ScnRes_SegQueryForward_E348(&sum, &diff, 0x40004a05, 0, 0) != 0) {
-            return;
-        }
-    }
-    mFlags4C &= ~0x100u;
-    mObject->CfObject_syncMoveTarget(&out);                  // vtable 0xa8
-    mObject->CfObject_syncModelRate(1.0f);        // vtable 0x168
-    mObject->setMoveSpeedGated(20.0f);
-    cf::CActParamAnimGame* sub2 = (mObject)->mTarget[0];
-    if (sub2 != 0) {
-        sub2->field3F0 = ml::CVec3::zero.x;
-        sub2->field3F4 = ml::CVec3::zero.y;
-        sub2->field3F8 = ml::CVec3::zero.z;
-    }
-    this->clearNodeFlags();
-    if (mTask != 0) {
-        void* gm = cf::CfGameManager::getGameSubManager();
-        if (gm != 0) {
-            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
-            if (p != 0) {
-                p->releaseNode(mTask);
-            }
-        }
-        mTask = 0;
-    }
-    }
-}
-// ============================================================================
-// updateWalk - walk-state update (0x2A0 bytes)
-//
-// Two entry modes keyed on flag 0x02000000:
-//  - clear: steering update. If the stored facing is degenerate, reset the
-//    tick counter; otherwise probe a ray from the object forward and either
-//    rotate the stored facing (counter-gated) or steer to a spot beside the
-//    object (moveBaseRoute).
-//  - set: timed nudge of mVecC0 toward a fixed step with arrival gates,
-//    then a two-iteration candidate-spot search around the object (probe
-//    point + facing offset) committing through moveBaseRoute.
-// Common tail drives the move task contact handling (wall slide) or the
-// steering helper moveBaseUpdate.
-// ============================================================================
-int cf::CtrlMovePC::updateWalk() {
-    typedef int (*Probe2Fn)(void*, void*);
-    ml::CVec3* goalPtr = &mVec54;   // r24 alias: vec fed to the tail helpers
-    cf::CfObjectActor* plW = mPlayer;
-
-    if ((mFlags4C & 0x02000000u) == 0) {
-        // ---- steering path ----
-        u16 anim = plW->mColi.field_0xb2;
-        plW->mColi.field_0xb2 = anim - 3;
-        if (mVec90.x == 0.0f && mVec90.z == 0.0f) {
-            mArr124[3] = 0;
-        } else {
-            ml::CVec3 tgt;
-            tgt.x = mObject->CfObject_getPosVector()->x;
-            tgt.y = 0.5f
-                  + mObject->CfObject_getPosVector()->y;
-            tgt.z = mObject->CfObject_getPosVector()->z;
-            ml::CVec3 dir = mVec90 * 2.0f;
-            ml::CVec3 sum = tgt + dir;
-            if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
-                              &tgt, &sum, 0, 0, &sEneColiProbeBuffer) == 0) {
-                mArr124[3] = 0;
-            } else {
-                s16 cnt = mArr124[3];
-                mArr124[3] = cnt + 1;
-                if (cnt >= 15) {
-                    mArr124[3] = 0;
-                    f32 ang = nw4r::math::Atan2FIdx(mVec90.x, mVec90.z);
-                    mFloat100 = 0.02454369328916073f * ang;
-                    f32 a = 0.02454369328916073f * ang + ml::pi;
-                    f32 c = nw4r::math::CosFIdx(40.7436637878418f * a);
-                    f32 s = nw4r::math::SinFIdx(40.7436637878418f * a);
-                    ml::CVec3 facing(s, 0.0f, c);
-                    ml::CVec3 off = facing * 3.0f;
-                    ml::CVec3 spot = *mObject->CfObject_getPosVector()
-                                     + off;
-                    mVecC0 = spot;
-                    if (this->followRoute(&spot, 1) != 0) {
-                        mFlags4C = (mFlags4C | 0x60000000u) & ~0x10000u;
-                        goalPtr = &mVecC0;
-                    }
-                }
-            }
-        }
-        plW->mColi.field_0xb2 = anim;
-    } else {
-        // ---- nudge path ----
-        goalPtr = &mVecC0;
-        if (mFlags4C & 0x14000000u) {
-            s16 cnt = mArr124[3] + 1;
-            mArr124[3] = cnt;
-            if (cnt >= 30 && (cnt & 0xF) == 15) {
-                // Periodic nudge: slide the follow anchor one step forward.
-                ml::CVec3 step(0.0f, 0.5f, 0.0f);
-                ml::CVec3 moved = mVecC0 + step;
-                ml::CVec3 movedCopy = moved;
-                (void)movedCopy;
-                if (((Probe2Fn)Coli_SweepSegNodes)(sEneColiProbe,  // DEBT(callcast): C symbol; retail call view differs from the canonical typed declaration
-                        &mObject->mColi)) {
-                    mArr124[3] = 120;
-                }
-            }
-        }
-        if (mArr124[3] >= 120) {
-            mArr124[3] = 0;
-            mFlags4C &= 0xE1FFFFFFu;
-        } else {
-            ml::CVec3 delta = *mObject->CfObject_getPosVector()
-                              - mVecC0;
-            u32 flags = mFlags4C;
-            if (flags & 0x04000000u) {
-                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
-                    <= 2.25f) {
-                    mArr124[3] = 0;
-                    mFlags4C = (flags | 0x80000000u) & ~0x04000000u;
-                }
-            } else {
-                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
-                    <= 1.0f) {
-                    mArr124[3] = 0;
-                    mFlags4C &= 0xE1FFFFFFu;
-                }
-            }
-        }
-
-        if (mFlags4C & 0x08000000u) {
-            u16 anim = plW->mColi.field_0xb2;
-            plW->mColi.field_0xb2 = anim - 3;
-            const f32 f28 = 0.5f;
-            const f32 f29 = ml::quarterpi;
-            const f32 f30 = f28 * f29;
-            const f32 sideScale = 5.0f;
-            int notCommitted = 1;   // r23
-            for (int i = 0; i < 2; i++) {
-                f32 ampBase = (i & 1) ? 1.0f : -1.0f;
-                s16 cnt = mArr124[3];
-                f32 t = f30 * (f32)(cnt & 1) + f29;
-                f32 angle = ampBase * t + mFloat100;
-                f32 cosv = nw4r::math::CosFIdx(40.7436637878418f * angle);
-                f32 sinv = nw4r::math::SinFIdx(40.7436637878418f * angle);
-                ml::CVec3 dir;
-                dir.x = sinv;
-                dir.y = 0.0f;
-                dir.z = cosv;
-                ml::CVec3 probe;
-                probe.x = mObject->CfObject_getPosVector()->x;
-                probe.y = f28
-                        + mObject->CfObject_getPosVector()->y;
-                probe.z = mObject->CfObject_getPosVector()->z;
-                ml::CVec3 side = dir * sideScale;
-                ml::CVec3 dest = probe + side;
-                if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
-                                  &probe, &dest, 0, 0, &sEneColiProbeBuffer) != 0) {
-                    continue;
-                }
-                if (this->followRoute(&dest, 1) == 0) {
-                    continue;
-                }
-                // Spot committed: arm the walk-request flags and stop scanning.
-                mArr124[3] = 0;
-                notCommitted = 0;
-                mFlags4C = ((mFlags4C & ~0x08000000u) | 0x10000000u);
-                mVecC0 = dest;
-                break;
-            }
-            plW->mColi.field_0xb2 = anim;
-            if (notCommitted != 0) {
-                s16 c = mArr124[3];
-                mArr124[3] = c + 1;
-                if (c + 1 >= 2) {
-                    mArr124[3] = -60;
-                    mFlags4C &= 0xE1FFFFFFu;
-                }
-                ml::CVec3 delta = *mObject->CfObject_getPosVector()
-                                  - mVecC0;
-                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
-                    <= 0.25f) {
-                    goalPtr = &mVec54;
-                }
-            }
-        }
-        mFlags4C &= ~0x10000u;
-    }
-
-    // ---- common tail: move-task contact / wall-slide handling ----
-    if (mpSomePtr != 0) {
-        ml::CVec3* tp = mpDataPtr->mPosObj->CfObject_getPosVector();
-        if (mpSomePtr->updateWalker(tp, goalPtr,
-                0.0f, 0.0f, 1) != 0) {
-            // Contact: slide along the surface normal toward the goal.
-            mFlags4C &= ~0x01000000u;
-            ml::CVec3 delta = *goalPtr
-                - *mpDataPtr->mPosObj->CfObject_getPosVector();
-            ml::CVec3 dirTmp = delta;
-            ml::CVec3 n = dirTmp;
-            if (n.x != 0.0f || n.y != 0.0f || n.z != 0.0f) {
-                if (n.x * n.x + n.y * n.y + n.z * n.z != 0.0f) {
-                    PSVECNormalize((const Vec*)&n, (Vec*)&n);
-                } else {
-                    n = ml::CVec3::zero;
-                }
-            }
-            ml::CVec3 out(mFloatParam2 * (n.x - mVelocity.x) + mVelocity.x,
-                          0.0f,
-                          mFloatParam2 * (n.z - mVelocity.z) + mVelocity.z);
-            if (out.x != 0.0f || out.y != 0.0f
-                || out.z != 0.0f) {
-                if (out.x * out.x + out.y * out.y + out.z * out.z != 0.0f) {
-                    PSVECNormalize((const Vec*)&out, (Vec*)&out);
-                } else {
-                    out = ml::CVec3::zero;
-                }
-            }
-            if (mFloatParam2 > 0.15000000596046448f) {
-                if (!(mFlags50 & 0x400u)) {
-                    mFlags50 |= 0x400u;
-                    ml::CVec3 probe;
-                    probe.x = 0.5f * out.x
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->x;
-                    probe.y = 2.0f
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->y;
-                    probe.z = 0.5f * out.z
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->z;
-                    if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f,
-                                      0.0f) == 0) {
-                        mFlags50 |= 0x800u;
-                    } else if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
-                        mFlags50 |= 0x1000u;
-                    }
-                }
-                if (mFlags50 & 0x80000u) {
-                    // Wall pressed: re-lerp with the tighter factor and latch bit 1.
-                    out.x = 0.6000000238418579f * (n.x - mVelocity.x) + mVelocity.x;
-                    out.y = 0.0f;
-                    out.z = 0.6000000238418579f * (n.z - mVelocity.z) + mVelocity.z;
-                    mFlags50 |= 2u;
-                    if (out.x != 0.0f || out.y != 0.0f
-                        || out.z != 0.0f) {
-                        if (out.x * out.x + out.y * out.y + out.z * out.z
-                            != 0.0f) {
-                            PSVECNormalize((const Vec*)&out, (Vec*)&out);
-                        } else {
-                            out = ml::CVec3::zero;
-                        }
-                    }
-                }
-            }
-            mVelocity.x = out.x;
-            mVelocity.y = out.y;
-            mVelocity.z = out.z;
-            mVec90 = out;
-            return 1;
-        }
-    }
-
-    if (mFlags4C & 0x01000000u) {
-        mFlags4C &= ~0x01000000u;
-        if (this->updateMove(&mVec90, goalPtr, 0, 0) != 0) {
-            return 1;
-        }
-    } else {
-        if (this->updateMove(&mVec90, goalPtr, 1, 1) != 0) {
-            return 1;
-        }
-    }
-    mFlags50 |= 4u;
-    return 0;
-}
-// ============================================================================
-// enterApproach - approach-state entry (0x1D8 bytes)
-//
-// If the pair-move flag is set, switch to the paired-walk state and run the
-// reposition step. Otherwise pick a goal position: reuse the stored goal when
-// slope-locked, else query the party-info planner for one. When the planner
-// succeeds and the task is missing, allocate a move task through the game
-// manager's node pool and start it toward the goal. Finally advance to the
-// walk-update state.
-// ============================================================================
-int cf::CtrlMovePC::enterApproach() {
-    u32 f50 = mFlags50;
-    mArr124[7] = 0;
-    mFlags4C &= ~0x10000u;
-    if (f50 & 2u) {
-        // Paired movement: delegate to the reposition state handler.
-        mStateFunc = lbl_eu_80532C14;
-        mArr124[15] = 0;
-        steerToGoal();
-        return 0;
-    }
-
-    if (mFlags4C & 0x1000u) {
-        // Slope/height locked: keep the previous target.
-        mVec54 = mVecCC;
-    } else {
-        ml::CVec3 pos = mPos;
-        cf::CfPartyInfo info;
-        info.InitRecord(&pos, mFloat100, 6, mShort120, 2.0f, 0.0f);
-        if (CPartsChange_ProcessPartyInfo(&info, &mVec54) == 0) {
-            // Planner failed: head straight for our own position.
-            mFlags4C |= 1u;
-            mVec54 = mPos;
-        } else if (!(mFlags4C & 0x10000u)) {
-            int ok;
-            if (mTask == 0) {
-                ok = 0;
-                void* gm = cf::CfGameManager::getGameSubManager();
-                if (gm != 0) {
-                    UnkClass_8047CD0C* mgr = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
-                    if (*(void**)mgr != 0) {
-                        mTask = mgr->allocFreeNode();
-                        ok = (mTask != 0);
-                    }
-                }
-            } else {
-                ok = 1;
-            }
-            if (ok && mTask->updateWalker(
-                    &mPos, &mVec54,
-                    0.0f, 0.0f, 1) == 0) {
-                mFlags4C |= 1u;
-                mVec54 = mPos;
-            }
-        }
-    }
-
-    if (updateWalk() == 0 && !(mFlags4C & 0x1000u)) {
-        mFlags4C |= 1u;
-        mVec54 = mPos;
-    }
-    mFlags4C |= 0x10u;
-    mStateFunc = lbl_eu_80532C20;
-    updateApproach();
-    mFlags4C &= ~0x18u;
-    return 0;
-}
-// ============================================================================
-// updateApproach - approach-state update (0x9D8 bytes)
-//
-// Counts ticks in the state; on timeout transitions. Depending on the mode
-// flags it either scans the party for a member blocking the path (bail out
-// toward updateFollow) or runs the walk-speed selection, obstacle probe and
-// steering (setMoveFacing) logic below.
-// ============================================================================
-int cf::CtrlMovePC::updateApproach() {
-    typedef int (cf::CtrlMovePC::*MoveFn)();
-
-    s16 cnt = mArr124[7];              // 0x132 tick counter
-    mArr124[7] = (s16)(cnt + 1);
-    const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;
-    if (cnt > 12) {
-        mStateFunc = tbl->mEntries[17];
-    }
-
-    u32 f4C = mFlags4C;
-    f32 speed;
-    if (f4C & 0x00001000u) {
-        if (mFlags50 & 1u) {
-            // Party-blocked scan: bail if any other member is closer than us
-            // to the goal or stands within BF8 of our current spot.
-            speed = 0.4000000059604645f;
-            int bail = 0;
-            if (mDistFC <= 3.5f) {
-                bail = 1;
-            } else {
-                for (int i = 1; i < 3; i++) {
-                    cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
-                    if (p == 0) continue;
-                    if (mShort122 == i) continue;
-                    ml::CVec3* pp = ((cf::CfObject*)p)->CfObject_getPosVector();
-                    ml::CVec3 d = *pp - mPos;
-                    if (!(d.x * d.x + d.y * d.y + d.z * d.z <= mDistFC * mDistFC)) break;
-                    ml::CVec3* op = mObject->CfObject_getPosVector();
-                    ml::CVec3* pp2 = ((cf::CfObject*)p)->CfObject_getPosVector();
-                    ml::CVec3 d2 = *pp2 - *op;
-                    if (!(d2.x * d2.x + d2.y * d2.y + d2.z * d2.z <= 12.25f)) break;
-                    bail = 1;
-                    break;
-                }
-            }
-            if (bail != 0) {
-                mStateFunc = tbl->mEntries[18];
-                updateFollow();
-                return 0;
-            }
-        } else {
-            if (f4C & 0x00000800u) {
-                mFloatParam2 = 0.25f;
-                speed = 0.5f;
-            } else {
-                speed = 0.10000000149011612f;
-            }
-            if (mDistFC >= 0.800000011920929f) {
-                mStateFunc = tbl->mEntries[19];
-            }
-        }
-    } else if (f4C & 0x00000400u) {
-        speed = 1.0f;
-        f32 lim;
-        if (f4C & 0x00000200u) {
-            lim = 7.200000286102295f;
-        } else {
-            lim = 6.0f;
-        }
-        if (mDistFC >= lim) {
-            mStateFunc = tbl->mEntries[20];
-        }
-    } else if (f4C & 0x00010000u) {
-        speed = 4.0f * (f32)mShort122;
-        if (mDistFC >= speed) {
-            mStateFunc = tbl->mEntries[21];
-        }
-    } else {
-        speed = 1.0f;
-        if (mDistFC >= 2.0f) {
-            mStateFunc = tbl->mEntries[22];
-        }
-    }
-
-    // --- goal distance bookkeeping ---
-    ml::CVec3* pos = mObject->CfObject_getPosVector();
-    ml::CVec3 delta = *pos - mVec54;
-    f32 dist2;
-    if (delta.y * delta.y <= 9.0f || (mFlags50 & 1u)) {
-        dist2 = delta.x * delta.x + delta.z * delta.z;      // horizontal only
-    } else {
-        dist2 = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
-    }
-
-    f32 spd;
-    if (dist2 < speed * speed) {
-        // --- pick the walk speed for this tick ---
-        if (!(f4C & 0x00001000u)) {
-            u32 f4Cb = mFlags4C;
-            if (dist2 < (4.0f + speed) * (4.0f + speed)) {
-                if (!(f4Cb & 0x4u)) {
-                    if (dist2 > (3.0f + speed) * (3.0f + speed)) {
-                        mFlags4C |= 0x2u;
-                    }
-                    mArr124[5] = 0;
-                    spd = 0.20000000298023224f;
-                } else if (f4Cb & 0x00100000u) {
-                    f32 th = 2.0f + speed;
-                    if (dist2 < th * th) {
-                        f32 inv = nw4r::math::FSqrt(dist2);
-                        spd = 0.30000001192092896f * (inv / th) + 0.10000000149011612f;
-                    }
-                }
-            } else {
-                mFlags4C |= 0x4u;
-                if (dist2 > 64.0f) {
-                    f32 inv = nw4r::math::FSqrt(dist2);
-                    spd = 0.10000000149011612f * (inv - 8.0f) + 1.0f;
-                    mFloatParam2 = 0.25f;
-                    if (spd > 1.5f) {
-                        spd = 1.5f;
-                    }
-                }
-            }
-        }
-
-        // Close-range arrival snap: drop the run/walk latch bits.
-        if ((mFlags4C & 1u) && dist2 < (1.0f + speed) * (1.0f + speed)) {
-            mFlags4C &= ~0x7u;
-        }
-
-        // --- ramp down when arriving / decelerate near the goal ---
-        if (mFlags50 & 0x80000u) {
-            if (spd != 0.0f) {
-                u32 g = mFlags4C;
-                s16 t = mArr124[4];
-                mArr124[4] = (s16)(t + 1);
-                if (g & 0x00001000u) {
-                    if (t + 1 >= 15) {
-                        mArr124[4] = 30;
-                    } else {
-                        spd = 0.0f;
-                    }
-                } else {
-                    if (t + 1 >= 30) {
-                        mArr124[4] = 30;
-                    } else {
-                        spd = 0.0f;
-                    }
-                }
-            } else {
-                mArr124[4] = 0;
-            }
-        }
-
-        if (spd != 0.0f) {
-            if (!(mFlags4C & 0x10u)) {
-                updateWalk();
-            }
-            u32 f50 = mFlags50;
-            if (f50 & 0x20000u) {
-                spd = 0.10000000149011612f;
-            }
-            if (!(f50 & 0x400u)) {
-                // Obstacle probe ahead: steer around or mark blocked.
-                mFlags50 |= 0x400u;
-                ml::CVec3* p1 = mpDataPtr->mPosObj->CfObject_getPosVector();
-                f32 pz = p1->z;
-                ml::CVec3* p2 = mpDataPtr->mPosObj->CfObject_getPosVector();
-                f32 tz = 0.5f * mVec90.z + pz;
-                ml::CVec3* p3 = mpDataPtr->mPosObj->CfObject_getPosVector();
-                f32 ty = 2.0f + p3->y;
-                ml::CVec3* p4 = mpDataPtr->mPosObj->CfObject_getPosVector();
-                ml::CVec3 probe(0.5f * mVec90.x + p4->x, ty, tz);
-                if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f, 0.0f) == 0) {
-                    mFlags50 |= 0x800u;
-                } else if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
-                    mFlags50 |= 0x1000u;
-                }
-            }
-
-            // Wall-slide hold: freeze while pressed against geometry.
-            u32 f50b = mFlags50;
-            if (f50b & 0x40000u) {
-                if (mArr124[11] < 0x32) {
-                    if (f50b & 0x800u) {
-                        spd = 0.0f;
-                        s16 c = mArr124[8];
-                        mArr124[8] = (s16)(c + 1);
-                        if (c + 1 >= 0x5a) {
-                            mArr124[8] = 0;
-                            if (mArr124[17] <= 0) {
-                                u32 g = mFlags4C;
-                                mFlags4C = (g & ~0x380u) | 0x8u;
-                                mStateFunc = tbl->mEntries[23];
-                                mArr124[7] = 0;
-                            }
-                        }
-                    } else {
-                        mArr124[8] = 0;
-                    }
-                }
-            } else {
-                mArr124[8] = 0;
-            }
-
-            u32 f50e = mFlags50;
-            if ((f50e & 0x1000u) && !(f50e & 0x8000u)
-                && !((mObject)->mTarget[0]->field4EC & 0x100u)
-                && ((mPlayer)->mTarget[0]->field4EC & 0x100u)) {
-                mpDataPtr->field_0x14 = 0.0f;
-                return 0;
-            }
-
-            int moved = 0;
-            if (spd < 0.5f) {
-                if (mArr124[0] >= 0xa) {
-                    u32 g = mFlags4C;
-                    if ((g & 0x2000u) || (f50e & 0x100u)) {
-                        mArr124[1] = 0;
-                    } else {
-                        s16 c = mArr124[1];
-                        mArr124[1] = (s16)(c + 1);
-                        if (c >= 0xa) {
-                            mArr124[1] = 0;
-                            mStateFunc = tbl->mEntries[24];
-                            moved = 1;
-                        }
-                    }
-                }
-            } else {
-                mArr124[1] = 0;
-            }
-            if (moved != 0) {
-                spd = 0.0f;
-            }
-
-            moved = 0;
-            if (mArr124[0] >= 0x78) {
-                s16 c = mArr124[2];
-                mArr124[2] = (s16)(c + 1);
-                if (c >= 0x1e) {
-                    mArr124[2] = 0;
-                    mStateFunc = tbl->mEntries[25];
-                    moved = 1;
-                }
-            }
-            if (moved != 0) {
-                spd = 0.0f;
-            }
-
-            this->setFacing((const ml::CVec3*)&mVec90, spd);
-            return 0;
-        }
-    } else {
-        // Overspeed: just face the movement direction.
-        if (mFlags50 & 1u) {
-            f32 ang = probeGoalAngle();
-            mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * ang);
-            mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * ang);
-            this->setFacing((const ml::CVec3*)&mVec90, 0.20000000298023224f);
-            return 0;
-        }
-        mArr124[4] = 0;
-        mFlags4C |= 1u;
-    }
-
-    // Arrived: reset counters and idle the move task.
-    u32 g = mFlags4C;
-    mArr124[2] = 0;
-    mFlags4C = (g | 0x01000000u) & 0xE1FFFFFFu;
-    mArr124[1] = 0;
-    mArr124[3] = 0;
-    mpDataPtr->field_0x14 = 0.0f;
-    return 0;
-}
 // ============================================================================
 // updateTop - top-level movement update for the controlled character (0x9BC)
 //
@@ -1220,16 +239,14 @@ int cf::CtrlMovePC::updateApproach() {
 // side. Returns 1 when the actor is ready to move this tick.
 // ============================================================================
 int cf::CtrlMovePC::updateTop() {
-    typedef int (cf::CtrlMovePC::*MoveFn)();
-    const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
 
     if ((mFlags4C & 0x800000u) == 0) {
         mFlags4C |= 0x00800000u;
         this->clearNodeFlags();
         if (mTask != 0) {
-            void* gm = cf::CfGameManager::getGameSubManager();
+            cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
             if (gm != 0) {
-                UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+                UnkClass_8047CD0C* p = &gm->field_0x2F2C;
                 if (p != 0) {
                     p->releaseNode(mTask);
                 }
@@ -1244,8 +261,7 @@ int cf::CtrlMovePC::updateTop() {
         // Retail interleaves the ptmf-table address calc between the array
         // zeroing stores, so the assignment sits lexically after [17].
         mArr124[17] = 0;
-        const MoveFn* sel = &tbl->mEntries[4];
-        mStateFunc = *sel;
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
         mArr124[16] = 0;
         mArr124[15] = 0;
         mArr124[14] = 0;
@@ -1526,56 +542,26 @@ int cf::CtrlMovePC::updateTop() {
     if ((mFlags4C & 0x8u) == 0) {
         if (own->field530 & 1) {
             if (mPlayer->checkStateFlags(0x100) != 0) {
-                if (mArr124[17] <= 0) {
-                    mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                    const MoveFn* sel = &tbl->mEntries[5];
-                    mStateFunc = *sel;
-                    mArr124[7] = 0;
-                }
+                requestReposition();
             } else if (mFlags4C & 0x100u || mDistFC >= 100.0f) {
-                if (mArr124[17] <= 0) {
-                    mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                    const MoveFn* sel = &tbl->mEntries[6];
-                    mStateFunc = *sel;
-                    mArr124[7] = 0;
-                }
+                requestReposition();
             } else if ((mFlags50 & 0x100u) && mDistFC < 10.0f) {
-                if (mArr124[17] <= 0) {
-                    mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                    const MoveFn* sel = &tbl->mEntries[7];
-                    mStateFunc = *sel;
-                    mArr124[7] = 0;
-                }
+                requestReposition();
             } else {
                     ml::CVec3 d4;
                     d4.x = mPos.x - mVec6C.x;
                     d4.y = mPos.y - mVec6C.y;
                     d4.z = mPos.z - mVec6C.z;
                     if (d4.magnitude() < 16.0f) {   // 16
-                        if (mArr124[17] <= 0) {
-                            mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                            const MoveFn* sel = &tbl->mEntries[8];
-                            mStateFunc = *sel;
-                            mArr124[7] = 0;
-                        }
+                        requestReposition();
                     } else if ((mFlags4C & 0x40000u) && mDistFC < 40.0f) {  // 40
-                        if (mArr124[17] <= 0) {
-                            mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                            const MoveFn* sel = &tbl->mEntries[9];
-                            mStateFunc = *sel;
-                            mArr124[7] = 0;
-                        }
+                        requestReposition();
                     } else if (mDistFC >= ((mFlags4C & 0x80000u) ? 20.0f : 15.0f)) {
                         s16 v = mArr124[9];
                         mArr124[9] = (s16)(v + 1);
                         if (v + 1 >= 1200) {
                             mArr124[9] = 0;
-                            if (mArr124[17] <= 0) {
-                                mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                                const MoveFn* sel = &tbl->mEntries[10];
-                                mStateFunc = *sel;
-                                mArr124[7] = 0;
-                            }
+                            requestReposition();
                         } else {
                             ml::CVec3* op4 = mObject->CfObject_getPosVector();
                             ml::CVec3 dD8;
@@ -1587,12 +573,7 @@ int cf::CtrlMovePC::updateTop() {
                                 mArr124[10] = (s16)(v2 + 1);
                                 if (v2 + 1 >= 300) {
                                     mArr124[10] = 0;
-                                    if (mArr124[17] <= 0) {
-                                        mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                                        const MoveFn* sel = &tbl->mEntries[11];
-                                        mStateFunc = *sel;
-                                        mArr124[7] = 0;
-                                    }
+                                    requestReposition();
                                 }
                             } else {
                                 ml::CVec3* op5 = mObject->CfObject_getPosVector();
@@ -1642,7 +623,7 @@ int cf::CtrlMovePC::updateTop() {
 
     if (mpSomePtr != 0) {
         own->field0C &= ~0x3000u;
-        ((cf::CfBase30Obj*)mpSomePtr)->mLimit = 6;
+        mpSomePtr->mLimit = 6;
     }
 
     if (mFlags4C & 0x8u) {
@@ -1683,6 +664,907 @@ int cf::CtrlMovePC::updateTop() {
 }
 
 // ============================================================================
+// Walk-stall checks (auto-inlined into updateApproach; dead-stripped).
+// Retail keeps their ptmf constants (tickCounterWrap, flagTransitionReset,
+// updateReposition) between updateTop's and enterApproach's in .data.
+// ============================================================================
+bool cf::CtrlMovePC::checkSlowStall(f32 spd, u32 flags50) {
+    if (spd < 0.5f) {
+        if (mArr124[0] >= 0xa) {
+            if ((mFlags4C & 0x2000u) || (flags50 & 0x100u)) {
+                mArr124[1] = 0;
+            } else {
+                s16 c = mArr124[1];
+                mArr124[1] = (s16)(c + 1);
+                if (c >= 0xa) {
+                    mArr124[1] = 0;
+                    mStateFunc = &cf::CtrlMovePC::tickCounterWrap;
+                    return true;
+                }
+            }
+        }
+    } else {
+        mArr124[1] = 0;
+    }
+    return false;
+}
+
+bool cf::CtrlMovePC::checkLongStall() {
+    if (mArr124[0] >= 0x78) {
+        s16 c = mArr124[2];
+        mArr124[2] = (s16)(c + 1);
+        if (c >= 0x1e) {
+            mArr124[2] = 0;
+            mStateFunc = &cf::CtrlMovePC::flagTransitionReset;
+            return true;
+        }
+    }
+    return false;
+}
+
+void cf::CtrlMovePC::requestReposition() {
+    if (mArr124[17] <= 0) {
+        mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
+        mStateFunc = &cf::CtrlMovePC::updateReposition;
+        mArr124[7] = 0;
+    }
+}
+
+// ============================================================================
+// func_8019A9C4 - main per-tick movement controller (0xB14 bytes)
+//
+// One-shot entry reset (flag bit 0x100): release the move task, clear the
+// counters, reset the follow anchor and re-arm the condition masks. Then the
+// proximity checks against the party leader (idle transition on contact),
+// the per-tick position/facing refresh, the four condition queries feeding
+// the move-sub flag word, the battle-mode bail-out, the follow-anchor book-
+// keeping and finally the party-spot planning + move-task commit.
+// ============================================================================
+void cf::CtrlMovePC::func_8019A9C4() {
+    cf::CfObjectMove* p0 = cf::CfGameManager::getPlayer(0);
+    mPlayer = static_cast<cf::CfObjectActor*>(p0);
+    if ((mFlags4C & 0x100u) != 0) {
+    // --- one-shot reset ---
+    this->clearNodeFlags();
+    if (mTask != 0) {
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        if (gm != 0) {
+            UnkClass_8047CD0C* p = &gm->field_0x2F2C;
+            if (p != 0) {
+                p->releaseNode(mTask);
+            }
+        }
+        mTask = 0;
+    }
+    mFloatParam1 = 4.0f;
+    mArr124[0] = 0;
+    mArr124[1] = 0;
+    mArr124[2] = 0;
+    mArr124[3] = 0;
+    mFloat100 = 0.0f;
+    mArr124[9] = 0;
+    mArr124[10] = 0;
+    mArr124[13] = 0;
+    mFlags50 = 0;
+    if (mObject != 0) {
+        (mObject)->mColi.field_0xb2 = 100;
+    }
+    mFloatParam2 = 0.25f;
+    mFlags4C &= 0xE1634F1Fu;
+    if (mPlayer != 0) {
+    // --- proximity gate + contact handling ---
+    // Retail control flow: every outcome here converges on the main per-tick
+    // section; passing the checks merely sets the contact flag bit 0x80.
+    {
+        ml::CVec3* pl = mPlayer->CfObject_getPosVector();
+        ml::CVec3* ob = mObject->CfObject_getPosVector();
+        ml::CVec3 d = *pl - *ob;
+        if (!(d.x * d.x + d.y * d.y + d.z * d.z <= 400.0f
+              || ml::math::abs(d.y) <= 8.0f)) {
+            // Busy-state query twice: resolve an entity handle and run a
+            // second proximity pass against it.
+            if (mPlayer->CObjectParam_getSelfObjectId() == 0) {
+                mFlags4C |= 0x80u;
+            } else {
+                int id = (int)mPlayer->CObjectParam_getSelfObjectId();
+                cf::CfObjectActor* ent = MapFx_ResolveOwner(findObjectById(id));
+                if (ent == 0) {
+                    mFlags4C |= 0x80u;
+                } else {
+                    ml::CVec3* pl2 = mPlayer->CfObject_getPosVector();
+                    ml::CVec3* eb = ent->CfObject_getPosVector();
+                    ml::CVec3 e = *pl2 - *eb;
+                    if (e.x * e.x + e.y * e.y + e.z * e.z <= 400.0f
+                        || ml::math::abs(e.y) <= 8.0f) {
+                        mFlags4C |= 0x80u;
+                    }
+                }
+            }
+        }
+    }
+    }
+
+    // === main per-tick section ===
+    if (mPlayer == 0) {
+        return;
+    }
+    cf::CfObjectActor* objW = mObject;
+    if (objW == 0 || objW->mTarget[0] == 0) {
+        return;
+    }
+
+    mVec6C = mPos;
+    mPos = *mPlayer->CfObject_getPosVector();
+    mFloat100 = mPlayer->CfObject_getMoveHeadAngle();   // vtable 0x5b4
+    if (mFlags4C & 0x80000000u) {
+        mFlags4C &= 0x7FFFFFFFu;
+        mVec6C = mPos;
+    }
+
+    // --- four condition queries against the object's ctrl state ---
+    int condA = 1;   // r27
+    int condB = 0;   // r30
+    int condC = 1;   // r31
+    {
+        u32 q;
+        q = *(u32*)objW->CActorState::unk4->getStateData();
+        int hit10a = testActorStatus(objW, (int*)&q, 0xa);
+        if (hit10a == 0) {
+            q = *(u32*)objW->CActorState::unk4->getStateData();
+            if (testActorStatus(objW, (int*)&q, 0x9) != 0) {
+                condC = 0;
+            }
+        }
+        q = *(u32*)objW->CActorState::unk4->getStateData();
+        if (testActorStatus(objW, (int*)&q, 0x1a) != 0) {
+            condA = 0;
+        } else {
+            q = *(u32*)objW->CActorState::unk4->getStateData();
+            if (testActorStatus(objW, (int*)&q, 0x19) == 0 && condC != 0) {
+                condB = 1;
+            }
+        }
+    }
+
+    // --- mirror the condition results into the move-sub flag word ---
+    cf::CActParamAnimGame* sub = objW->mTarget[0];
+    if (condA != 0) {
+        sub->field4EC |= 0x20u;
+    } else {
+        sub->field4EC &= ~0x20u;
+    }
+    sub = (mObject)->mTarget[0];
+    if (condB != 0) {
+        sub->field4EC |= 0x200u;
+    } else {
+        sub->field4EC &= ~0x200u;
+    }
+    sub = (mObject)->mTarget[0];
+    if (condC == 0) {
+        sub->field4EC |= 0x800u;
+    } else {
+        sub->field4EC &= ~0x800u;
+    }
+
+    // --- battle-mode bail-out: freeze the follow anchor ---
+    bool inBattle = cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000000) != 0;
+    if (!inBattle) {
+        if (!cf::CBattleManager::getInstance()->mChain.isBattleType()) {
+            u16 bf = cf::CBattleManager::getInstance()->unk20C8.field_0;
+            inBattle = (bf != 0);
+        }
+    }
+    if (inBattle) {
+        mVecA8 = *mObject->CfObject_getPosVector();
+        mArr124[8] = 0;
+        return;
+    }
+
+    // --- follow-anchor bookkeeping ---
+    {
+        ml::CVec3* op = mObject->CfObject_getPosVector();
+        ml::CVec3 delta = mVecA8 - *op;
+        cf::CtrlPc* st = (cf::CtrlPc*)mObject->CfObject_getCurrentTarget();
+        bool anchorOk = (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= 1.0f)
+                        && (st->mField14 >= 0.10000000149011612f)
+                        && (condC == 0);
+        op = mObject->CfObject_getPosVector();
+        if (!anchorOk) {
+            mVecA8 = *op;
+            mArr124[8] = 0;
+        } else {
+            ml::CVec3 d2v = mPos - *op;
+            if (d2v.x * d2v.x + d2v.y * d2v.y + d2v.z * d2v.z < 2500.0f) {
+                s16 c = mArr124[8];
+                mArr124[8] = (s16)(c + 1);
+            } else {
+                mVecA8 = *op;
+                mArr124[8] = 0;
+            }
+        }
+    }
+
+    CGimmickGlobal* gs = getUnk80664658();
+    if ((gs->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
+        ml::CVec3* pos = mObject->CfObject_getPosVector();
+        if (GimProbeLockAccept(gs, pos) != 0) {
+            mFlags4C |= 0x20u;
+        } else {
+            mFlags4C |= 0x80u;
+        }
+    }
+
+    // --- arrival gate: give up once the counter expires or we drift away ---
+    {
+        ml::CVec3* op = mObject->CfObject_getPosVector();
+        ml::CVec3 dv = mPos - *op;
+        s16 cnt = mArr124[8];
+        if (!(cnt < 0xD2 && dv.x * dv.x + dv.y * dv.y + dv.z * dv.z <= 10000.0f)) {
+            if ((mFlags4C & 0x180u) == 0) {
+                return;
+            }
+        }
+    }
+
+    // --- commit step: gate on the wrapper float, plan a party spot ---
+    {
+        f32 gate = mObject->CActorParam_getHp();   // vtable 0x128
+        if (gate <= 0.0f) {
+            return;
+        }
+    }
+    mArr124[8] = 0;
+    ml::CVec3 tmp = mPos;                  // stack +0xa8 source spot
+    u32 rnd = (u32)ml::math::mtRand() & 0xffffu;
+    cf::CfPartyInfo info;                        // stack +0xe8 planner block
+    info.InitRecord(&tmp, mFloat100, 1, rnd, 2.0f, 4.0f);
+    ml::CVec3 out;                               // stack +0xc0 candidate spot
+    int planned = CPartsChange_ProcessPartyInfo(&info, &out);
+    if (planned == 0) {
+        // Planner failed: fall back to the global coli-probe result.
+        ml::CVec3 nearPt = mPos
+            + ml::CVec3(0.0f, 2.0f, 0.0f);
+        ml::CVec3 farPt = mPos
+            + ml::CVec3(0.0f, -2.0f, 0.0f);
+        if (ColiWalkSegment(sEneColiProbe, &mPlayer->mColi, &nearPt, &farPt, 2, 1, 0) == 0) {
+            return;
+        }
+        mVecB4.x = sEneColiProbe->mAabbMin[0];
+        mVecB4.y = sEneColiProbe->mAabbMin[1];
+        mVecB4.z = sEneColiProbe->mAabbMin[2];
+        mVecC0.y = 0.20000000298023224f + sEneColiProbe->mAabbMin[1];
+    }
+
+    // --- move-task allocation and commit toward the candidate spot ---
+    gs = getUnk80664658();
+    if ((gs->mFlags & 0x8000u) && GimProbeLockAccept(gs, &out) != 0) {
+        int okT;
+        if (mTask == 0) {
+            okT = 0;
+            cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+            if (gm != 0) {
+                UnkClass_8047CD0C* mgr = &gm->field_0x2F2C;
+                if (*(void**)mgr != 0) {
+                    mTask = mgr->allocFreeNode();
+                    okT = (mTask != 0);
+                }
+            }
+        } else {
+            okT = 1;
+        }
+        if (okT != 0) {
+            if (mTask->dispatchScnCommand(&mPos,
+                    0.0f, 0.0f) != 0) {
+                if (mTask->updateWalker(&mPos,
+                        &out, 0.0f, 0.0f, 1) == 0) {
+                    return;
+                }
+            }
+        }
+    }
+
+    // --- final commit: raycast lifted positions, reset embedded move state ---
+    {
+        ml::CVec3 up(0.0f, 0.800000011920929f, 0.0f);   // (0, BC4, 0)
+        ml::CVec3 diff = out + up;                   // stack +0x18 -> +0x54
+        ml::CVec3 sum = mPos + up;             // stack +0x24 -> +0x6c
+        if (ScnRes_SegQueryForward_E348(&sum, &diff, 0x40004a05, 0, 0) != 0) {
+            return;
+        }
+    }
+    mFlags4C &= ~0x100u;
+    mObject->CfObject_syncMoveTarget(&out);                  // vtable 0xa8
+    mObject->CfObject_syncModelRate(1.0f);        // vtable 0x168
+    mObject->setMoveSpeedGated(20.0f);
+    cf::CActParamAnimGame* sub2 = (mObject)->mTarget[0];
+    if (sub2 != 0) {
+        sub2->field3F0 = ml::CVec3::zero.x;
+        sub2->field3F4 = ml::CVec3::zero.y;
+        sub2->field3F8 = ml::CVec3::zero.z;
+    }
+    this->clearNodeFlags();
+    if (mTask != 0) {
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        if (gm != 0) {
+            UnkClass_8047CD0C* p = &gm->field_0x2F2C;
+            if (p != 0) {
+                p->releaseNode(mTask);
+            }
+        }
+        mTask = 0;
+    }
+    }
+}
+// ============================================================================
+// updateWalk - walk-state update (0x2A0 bytes)
+//
+// Two entry modes keyed on flag 0x02000000:
+//  - clear: steering update. If the stored facing is degenerate, reset the
+//    tick counter; otherwise probe a ray from the object forward and either
+//    rotate the stored facing (counter-gated) or steer to a spot beside the
+//    object (moveBaseRoute).
+//  - set: timed nudge of mVecC0 toward a fixed step with arrival gates,
+//    then a two-iteration candidate-spot search around the object (probe
+//    point + facing offset) committing through moveBaseRoute.
+// Common tail drives the move task contact handling (wall slide) or the
+// steering helper moveBaseUpdate.
+// ============================================================================
+int cf::CtrlMovePC::updateWalk() {
+    ml::CVec3* goalPtr = &mVec54;   // r24 alias: vec fed to the tail helpers
+    cf::CfObjectActor* plW = mPlayer;
+
+    if ((mFlags4C & 0x02000000u) == 0) {
+        // ---- steering path ----
+        u16 anim = plW->mColi.field_0xb2;
+        plW->mColi.field_0xb2 = anim - 3;
+        if (mVec90.x == 0.0f && mVec90.z == 0.0f) {
+            mArr124[3] = 0;
+        } else {
+            ml::CVec3 tgt;
+            tgt.x = mObject->CfObject_getPosVector()->x;
+            tgt.y = 0.5f
+                  + mObject->CfObject_getPosVector()->y;
+            tgt.z = mObject->CfObject_getPosVector()->z;
+            ml::CVec3 dir = mVec90 * 2.0f;
+            ml::CVec3 sum = tgt + dir;
+            if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
+                              &tgt, &sum, 0, 0, &sEneColiProbeBuffer) == 0) {
+                mArr124[3] = 0;
+            } else {
+                s16 cnt = mArr124[3];
+                mArr124[3] = cnt + 1;
+                if (cnt >= 15) {
+                    mArr124[3] = 0;
+                    f32 ang = nw4r::math::Atan2FIdx(mVec90.x, mVec90.z);
+                    mFloat100 = 0.02454369328916073f * ang;
+                    f32 a = 0.02454369328916073f * ang + ml::pi;
+                    f32 c = nw4r::math::CosFIdx(40.7436637878418f * a);
+                    f32 s = nw4r::math::SinFIdx(40.7436637878418f * a);
+                    ml::CVec3 facing(s, 0.0f, c);
+                    ml::CVec3 off = facing * 3.0f;
+                    ml::CVec3 spot = *mObject->CfObject_getPosVector()
+                                     + off;
+                    mVecC0 = spot;
+                    if (this->followRoute(&spot, 1) != 0) {
+                        mFlags4C = (mFlags4C | 0x60000000u) & ~0x10000u;
+                        goalPtr = &mVecC0;
+                    }
+                }
+            }
+        }
+        plW->mColi.field_0xb2 = anim;
+    } else {
+        // ---- nudge path ----
+        goalPtr = &mVecC0;
+        if (mFlags4C & 0x14000000u) {
+            s16 cnt = mArr124[3] + 1;
+            mArr124[3] = cnt;
+            if (cnt >= 30 && (cnt & 0xF) == 15) {
+                // Periodic nudge: slide the follow anchor one step forward.
+                ml::CVec3 step(0.0f, 0.5f, 0.0f);
+                ml::CVec3 moved = mVecC0 + step;
+                ml::CVec3 movedCopy = moved;
+                if (Coli_SweepSegNodes(sEneColiProbe, &mObject->mColi, &movedCopy, 0, 0)) {
+                    mArr124[3] = 120;
+                }
+            }
+        }
+        if (mArr124[3] >= 120) {
+            mArr124[3] = 0;
+            mFlags4C &= 0xE1FFFFFFu;
+        } else {
+            ml::CVec3 delta = *mObject->CfObject_getPosVector()
+                              - mVecC0;
+            u32 flags = mFlags4C;
+            if (flags & 0x04000000u) {
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
+                    <= 2.25f) {
+                    mArr124[3] = 0;
+                    mFlags4C = (flags | 0x80000000u) & ~0x04000000u;
+                }
+            } else {
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
+                    <= 1.0f) {
+                    mArr124[3] = 0;
+                    mFlags4C &= 0xE1FFFFFFu;
+                }
+            }
+        }
+
+        if (mFlags4C & 0x08000000u) {
+            u16 anim = plW->mColi.field_0xb2;
+            plW->mColi.field_0xb2 = anim - 3;
+            f32 f28 = 0.5f;
+            f32 f29 = ml::quarterpi;
+            f32 f30 = f28 * f29;
+            f32 sideScale = 5.0f;
+            int notCommitted = 1;   // r23
+            for (int i = 0; i < 2; i++) {
+                f32 ampBase = (i & 1) ? 1.0f : -1.0f;
+                s16 cnt = mArr124[3];
+                f32 t = f30 * (f32)(cnt & 1) + f29;
+                f32 angle = ampBase * t + mFloat100;
+                f32 cosv = nw4r::math::CosFIdx(40.7436637878418f * angle);
+                f32 sinv = nw4r::math::SinFIdx(40.7436637878418f * angle);
+                ml::CVec3 dir;
+                dir.x = sinv;
+                dir.y = 0.0f;
+                dir.z = cosv;
+                ml::CVec3 probe;
+                probe.x = mObject->CfObject_getPosVector()->x;
+                probe.y = f28
+                        + mObject->CfObject_getPosVector()->y;
+                probe.z = mObject->CfObject_getPosVector()->z;
+                ml::CVec3 side = dir * sideScale;
+                ml::CVec3 dest = probe + side;
+                if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
+                                  &probe, &dest, 0, 0, &sEneColiProbeBuffer) != 0) {
+                    continue;
+                }
+                if (this->followRoute(&dest, 1) == 0) {
+                    continue;
+                }
+                // Spot committed: arm the walk-request flags and stop scanning.
+                mArr124[3] = 0;
+                notCommitted = 0;
+                mFlags4C = ((mFlags4C & ~0x08000000u) | 0x10000000u);
+                mVecC0 = dest;
+                break;
+            }
+            plW->mColi.field_0xb2 = anim;
+            if (notCommitted != 0) {
+                s16 c = mArr124[3];
+                mArr124[3] = c + 1;
+                if (c + 1 >= 2) {
+                    mArr124[3] = -60;
+                    mFlags4C &= 0xE1FFFFFFu;
+                }
+                ml::CVec3 delta = *mObject->CfObject_getPosVector()
+                                  - mVecC0;
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z
+                    <= 0.25f) {
+                    goalPtr = &mVec54;
+                }
+            }
+        }
+        mFlags4C &= ~0x10000u;
+    }
+
+    // ---- common tail: move-task contact / wall-slide handling ----
+    if (mpSomePtr != 0) {
+        ml::CVec3* tp = mpDataPtr->mPosObj->CfObject_getPosVector();
+        if (mpSomePtr->updateWalker(tp, goalPtr,
+                0.0f, 0.0f, 1) != 0) {
+            // Contact: slide along the surface normal toward the goal.
+            mFlags4C &= ~0x01000000u;
+            ml::CVec3 delta = *goalPtr
+                - *mpDataPtr->mPosObj->CfObject_getPosVector();
+            ml::CVec3 dirTmp = delta;
+            ml::CVec3 n = dirTmp;
+            if (n.x != 0.0f || n.y != 0.0f || n.z != 0.0f) {
+                if (n.x * n.x + n.y * n.y + n.z * n.z != 0.0f) {
+                    PSVECNormalize((const Vec*)&n, (Vec*)&n);
+                } else {
+                    n = ml::CVec3::zero;
+                }
+            }
+            ml::CVec3 out(mFloatParam2 * (n.x - mVelocity.x) + mVelocity.x,
+                          0.0f,
+                          mFloatParam2 * (n.z - mVelocity.z) + mVelocity.z);
+            if (out.x != 0.0f || out.y != 0.0f
+                || out.z != 0.0f) {
+                if (out.x * out.x + out.y * out.y + out.z * out.z != 0.0f) {
+                    PSVECNormalize((const Vec*)&out, (Vec*)&out);
+                } else {
+                    out = ml::CVec3::zero;
+                }
+            }
+            if (mFloatParam2 > 0.15000000596046448f) {
+                if (!(mFlags50 & 0x400u)) {
+                    mFlags50 |= 0x400u;
+                    ml::CVec3 probe;
+                    probe.x = 0.5f * out.x
+                            + mpDataPtr->mPosObj->CfObject_getPosVector()->x;
+                    probe.y = 2.0f
+                            + mpDataPtr->mPosObj->CfObject_getPosVector()->y;
+                    probe.z = 0.5f * out.z
+                            + mpDataPtr->mPosObj->CfObject_getPosVector()->z;
+                    if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f,
+                                      0.0f) == 0) {
+                        mFlags50 |= 0x800u;
+                    } else if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
+                        mFlags50 |= 0x1000u;
+                    }
+                }
+                if (mFlags50 & 0x80000u) {
+                    // Wall pressed: re-lerp with the tighter factor and latch bit 1.
+                    out.x = 0.6000000238418579f * (n.x - mVelocity.x) + mVelocity.x;
+                    out.y = 0.0f;
+                    out.z = 0.6000000238418579f * (n.z - mVelocity.z) + mVelocity.z;
+                    mFlags50 |= 2u;
+                    if (out.x != 0.0f || out.y != 0.0f
+                        || out.z != 0.0f) {
+                        if (out.x * out.x + out.y * out.y + out.z * out.z
+                            != 0.0f) {
+                            PSVECNormalize((const Vec*)&out, (Vec*)&out);
+                        } else {
+                            out = ml::CVec3::zero;
+                        }
+                    }
+                }
+            }
+            mVelocity.x = out.x;
+            mVelocity.y = out.y;
+            mVelocity.z = out.z;
+            mVec90 = out;
+            return 1;
+        }
+    }
+
+    if (mFlags4C & 0x01000000u) {
+        mFlags4C &= ~0x01000000u;
+        if (this->updateMove(&mVec90, goalPtr, 0, 0) != 0) {
+            return 1;
+        }
+    } else {
+        if (this->updateMove(&mVec90, goalPtr, 1, 1) != 0) {
+            return 1;
+        }
+    }
+    mFlags50 |= 4u;
+    return 0;
+}
+// ============================================================================
+// enterApproach - approach-state entry (0x1D8 bytes)
+//
+// If the pair-move flag is set, switch to the paired-walk state and run the
+// reposition step. Otherwise pick a goal position: reuse the stored goal when
+// slope-locked, else query the party-info planner for one. When the planner
+// succeeds and the task is missing, allocate a move task through the game
+// manager's node pool and start it toward the goal. Finally advance to the
+// walk-update state.
+// ============================================================================
+int cf::CtrlMovePC::enterApproach() {
+    u32 f50 = mFlags50;
+    mArr124[7] = 0;
+    mFlags4C &= ~0x10000u;
+    if (f50 & 2u) {
+        // Paired movement: delegate to the reposition state handler.
+        mStateFunc = &cf::CtrlMovePC::steerToGoal;
+        mArr124[15] = 0;
+        steerToGoal();
+        return 0;
+    }
+
+    if (mFlags4C & 0x1000u) {
+        // Slope/height locked: keep the previous target.
+        mVec54 = mVecCC;
+    } else {
+        ml::CVec3 pos = mPos;
+        cf::CfPartyInfo info;
+        info.InitRecord(&pos, mFloat100, 6, mShort120, 2.0f, 0.0f);
+        if (CPartsChange_ProcessPartyInfo(&info, &mVec54) == 0) {
+            // Planner failed: head straight for our own position.
+            mFlags4C |= 1u;
+            mVec54 = mPos;
+        } else if (!(mFlags4C & 0x10000u)) {
+            int ok;
+            if (mTask == 0) {
+                ok = 0;
+                cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+                if (gm != 0) {
+                    UnkClass_8047CD0C* mgr = &gm->field_0x2F2C;
+                    if (*(void**)mgr != 0) {
+                        mTask = mgr->allocFreeNode();
+                        ok = (mTask != 0);
+                    }
+                }
+            } else {
+                ok = 1;
+            }
+            if (ok && mTask->updateWalker(
+                    &mPos, &mVec54,
+                    0.0f, 0.0f, 1) == 0) {
+                mFlags4C |= 1u;
+                mVec54 = mPos;
+            }
+        }
+    }
+
+    if (updateWalk() == 0 && !(mFlags4C & 0x1000u)) {
+        mFlags4C |= 1u;
+        mVec54 = mPos;
+    }
+    mFlags4C |= 0x10u;
+    mStateFunc = &cf::CtrlMovePC::updateApproach;
+    updateApproach();
+    mFlags4C &= ~0x18u;
+    return 0;
+}
+// ============================================================================
+// updateApproach - approach-state update (0x9D8 bytes)
+//
+// Counts ticks in the state; on timeout transitions. Depending on the mode
+// flags it either scans the party for a member blocking the path (bail out
+// toward updateFollow) or runs the walk-speed selection, obstacle probe and
+// steering (setMoveFacing) logic below.
+// ============================================================================
+int cf::CtrlMovePC::updateApproach() {
+
+    s16 cnt = mArr124[7];              // 0x132 tick counter
+    mArr124[7] = (s16)(cnt + 1);
+    if (cnt > 12) {
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
+    }
+
+    u32 f4C = mFlags4C;
+    f32 speed;
+    if (f4C & 0x00001000u) {
+        if (mFlags50 & 1u) {
+            // Party-blocked scan: bail if any other member is closer than us
+            // to the goal or stands within BF8 of our current spot.
+            speed = 0.4000000059604645f;
+            int bail = 0;
+            if (mDistFC <= 3.5f) {
+                bail = 1;
+            } else {
+                for (int i = 1; i < 3; i++) {
+                    cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
+                    if (p == 0) continue;
+                    if (mShort122 == i) continue;
+                    ml::CVec3* pp = ((cf::CfObject*)p)->CfObject_getPosVector();
+                    ml::CVec3 d = *pp - mPos;
+                    if (!(d.x * d.x + d.y * d.y + d.z * d.z <= mDistFC * mDistFC)) break;
+                    ml::CVec3* op = mObject->CfObject_getPosVector();
+                    ml::CVec3* pp2 = ((cf::CfObject*)p)->CfObject_getPosVector();
+                    ml::CVec3 d2 = *pp2 - *op;
+                    if (!(d2.x * d2.x + d2.y * d2.y + d2.z * d2.z <= 12.25f)) break;
+                    bail = 1;
+                    break;
+                }
+            }
+            if (bail != 0) {
+                mStateFunc = &cf::CtrlMovePC::updateFollow;
+                updateFollow();
+                return 0;
+            }
+        } else {
+            if (f4C & 0x00000800u) {
+                mFloatParam2 = 0.25f;
+                speed = 0.5f;
+            } else {
+                speed = 0.10000000149011612f;
+            }
+            if (mDistFC >= 0.800000011920929f) {
+                mStateFunc = &cf::CtrlMovePC::tickState;
+            }
+        }
+    } else if (f4C & 0x00000400u) {
+        speed = 1.0f;
+        f32 lim;
+        if (f4C & 0x00000200u) {
+            lim = 7.200000286102295f;
+        } else {
+            lim = 6.0f;
+        }
+        if (mDistFC >= lim) {
+            mStateFunc = &cf::CtrlMovePC::tickState;
+        }
+    } else if (f4C & 0x00010000u) {
+        speed = 4.0f * (f32)mShort122;
+        if (mDistFC >= speed) {
+            mStateFunc = &cf::CtrlMovePC::tickState;
+        }
+    } else {
+        speed = 1.0f;
+        if (mDistFC >= 2.0f) {
+            mStateFunc = &cf::CtrlMovePC::tickState;
+        }
+    }
+
+    // --- goal distance bookkeeping ---
+    ml::CVec3* pos = mObject->CfObject_getPosVector();
+    ml::CVec3 delta = *pos - mVec54;
+    f32 dist2;
+    if (delta.y * delta.y <= 9.0f || (mFlags50 & 1u)) {
+        dist2 = delta.x * delta.x + delta.z * delta.z;      // horizontal only
+    } else {
+        dist2 = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    }
+
+    f32 spd;
+    if (dist2 < speed * speed) {
+        // --- pick the walk speed for this tick ---
+        if (!(f4C & 0x00001000u)) {
+            u32 f4Cb = mFlags4C;
+            if (dist2 < (4.0f + speed) * (4.0f + speed)) {
+                if (!(f4Cb & 0x4u)) {
+                    if (dist2 > (3.0f + speed) * (3.0f + speed)) {
+                        mFlags4C |= 0x2u;
+                    }
+                    mArr124[5] = 0;
+                    spd = 0.20000000298023224f;
+                } else if (f4Cb & 0x00100000u) {
+                    f32 th = 2.0f + speed;
+                    if (dist2 < th * th) {
+                        f32 inv = nw4r::math::FSqrt(dist2);
+                        spd = 0.30000001192092896f * (inv / th) + 0.10000000149011612f;
+                    }
+                }
+            } else {
+                mFlags4C |= 0x4u;
+                if (dist2 > 64.0f) {
+                    f32 inv = nw4r::math::FSqrt(dist2);
+                    spd = 0.10000000149011612f * (inv - 8.0f) + 1.0f;
+                    mFloatParam2 = 0.25f;
+                    if (spd > 1.5f) {
+                        spd = 1.5f;
+                    }
+                }
+            }
+        }
+
+        // Close-range arrival snap: drop the run/walk latch bits.
+        if ((mFlags4C & 1u) && dist2 < (1.0f + speed) * (1.0f + speed)) {
+            mFlags4C &= ~0x7u;
+        }
+
+        // --- ramp down when arriving / decelerate near the goal ---
+        if (mFlags50 & 0x80000u) {
+            if (spd != 0.0f) {
+                u32 g = mFlags4C;
+                s16 t = mArr124[4];
+                mArr124[4] = (s16)(t + 1);
+                if (g & 0x00001000u) {
+                    if (t + 1 >= 15) {
+                        mArr124[4] = 30;
+                    } else {
+                        spd = 0.0f;
+                    }
+                } else {
+                    if (t + 1 >= 30) {
+                        mArr124[4] = 30;
+                    } else {
+                        spd = 0.0f;
+                    }
+                }
+            } else {
+                mArr124[4] = 0;
+            }
+        }
+
+        if (spd != 0.0f) {
+            if (!(mFlags4C & 0x10u)) {
+                updateWalk();
+            }
+            u32 f50 = mFlags50;
+            if (f50 & 0x20000u) {
+                spd = 0.10000000149011612f;
+            }
+            if (!(f50 & 0x400u)) {
+                // Obstacle probe ahead: steer around or mark blocked.
+                mFlags50 |= 0x400u;
+                ml::CVec3* p1 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                f32 pz = p1->z;
+                ml::CVec3* p2 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                f32 tz = 0.5f * mVec90.z + pz;
+                ml::CVec3* p3 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                f32 ty = 2.0f + p3->y;
+                ml::CVec3* p4 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                ml::CVec3 probe(0.5f * mVec90.x + p4->x, ty, tz);
+                if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f, 0.0f) == 0) {
+                    mFlags50 |= 0x800u;
+                } else if (ScnRes_EntryFlagThunk_E5A4(0x20000, 0) != 0) {
+                    mFlags50 |= 0x1000u;
+                }
+            }
+
+            // Wall-slide hold: freeze while pressed against geometry.
+            u32 f50b = mFlags50;
+            if (f50b & 0x40000u) {
+                if (mArr124[11] < 0x32) {
+                    if (f50b & 0x800u) {
+                        spd = 0.0f;
+                        s16 c = mArr124[8];
+                        mArr124[8] = (s16)(c + 1);
+                        if (c + 1 >= 0x5a) {
+                            mArr124[8] = 0;
+                            if (mArr124[17] <= 0) {
+                                u32 g = mFlags4C;
+                                mFlags4C = (g & ~0x380u) | 0x8u;
+                                mStateFunc = &cf::CtrlMovePC::updateReposition;
+                                mArr124[7] = 0;
+                            }
+                        }
+                    } else {
+                        mArr124[8] = 0;
+                    }
+                }
+            } else {
+                mArr124[8] = 0;
+            }
+
+            u32 f50e = mFlags50;
+            if ((f50e & 0x1000u) && !(f50e & 0x8000u)
+                && !((mObject)->mTarget[0]->field4EC & 0x100u)
+                && ((mPlayer)->mTarget[0]->field4EC & 0x100u)) {
+                mpDataPtr->field_0x14 = 0.0f;
+                return 0;
+            }
+
+            if (checkSlowStall(spd, f50e)) {
+                spd = 0.0f;
+            }
+            if (checkLongStall()) {
+                spd = 0.0f;
+            }
+
+            this->setFacing((const ml::CVec3*)&mVec90, spd);
+            return 0;
+        }
+    } else {
+        // Overspeed: just face the movement direction.
+        if (mFlags50 & 1u) {
+            f32 ang = probeGoalAngle();
+            mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * ang);
+            mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * ang);
+            this->setFacing((const ml::CVec3*)&mVec90, 0.20000000298023224f);
+            return 0;
+        }
+        mArr124[4] = 0;
+        mFlags4C |= 1u;
+    }
+
+    // Arrived: reset counters and idle the move task.
+    u32 g = mFlags4C;
+    mArr124[2] = 0;
+    mFlags4C = (g | 0x01000000u) & 0xE1FFFFFFu;
+    mArr124[1] = 0;
+    mArr124[3] = 0;
+    mpDataPtr->field_0x14 = 0.0f;
+    return 0;
+}
+
+// ============================================================================
+// facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
+// ============================================================================
+int cf::CtrlMovePC::facingSinCosUpdate() {
+    if (mFlags4C & 0x00040000u) {        // rlwinm. bit 13
+        mVec90.y = 0.0f;      // 0x94 = 0.0
+        cf::CfObjectActor* w = mObject;
+        f32 s = w->CfObject_getMoveHeadAngle();                 // vtable 0x5b4
+        mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * s);
+        f32 c = mObject->CfObject_getMoveHeadAngle();
+        mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * c);
+        this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
+    } else {
+        mStateFunc = &cf::CtrlMovePC::updateApproach;
+        mpDataPtr->field_0x14 = 0.0f;
+    }
+    return 0;
+}
+
+// ============================================================================
 // steerToGoal - state update: reposition / steer toward the goal (0x63C)
 //
 // Picks the goal from mVecCC/mPos, computes the delta to the object position,
@@ -1692,7 +1574,7 @@ int cf::CtrlMovePC::updateTop() {
 // ============================================================================
 int cf::CtrlMovePC::steerToGoal() {
     if ((mFlags50 & 0x2u) == 0) {
-        mStateFunc = lbl_eu_80532CA4;
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
         mArr124[15] = 0;
         return 1;
     }
@@ -1793,11 +1675,7 @@ int cf::CtrlMovePC::steerToGoal() {
                 mArr124[15] = (s16)(v + 1);
                 if (v >= 60) {
                     mArr124[15] = 0;
-                    if (mArr124[17] <= 0) {
-                        mFlags4C = (mFlags4C & ~0x100u) | 0x8u;
-                        mStateFunc = lbl_eu_80532CB0;
-                        mArr124[7] = 0;
-                    }
+                    requestReposition();
                     return 1;
                 }
             }
@@ -2017,7 +1895,7 @@ int cf::CtrlMovePC::updateFollow() {
     }
 
     mFlags4C &= ~0x20000000u;
-    mStateFunc = lbl_eu_80532CBC;
+    mStateFunc = &cf::CtrlMovePC::enterApproach;
     return 0;
 }
 // ============================================================================
@@ -2122,7 +2000,7 @@ int cf::CtrlMovePC::updateReposition() {
         goal.y += v.y * 0.4000000059604645f;
         goal.z += v.z * 0.4000000059604645f;
         mArr124[9] = 0;
-        mStateFunc = lbl_eu_80532CC8;
+        mStateFunc = &cf::CtrlMovePC::counterFacingUpdate;
         mArr124[15] = 0;
     } else {
         // Normal mode: query the party-spot builder for a candidate.
@@ -2170,7 +2048,7 @@ int cf::CtrlMovePC::updateReposition() {
                 flag = 1;
             }
         }
-        mStateFunc = lbl_eu_80532CD4;
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
     }
 
     // Common tail: raycast current pos -> candidate pos (both lifted by BC4),
@@ -2217,9 +2095,9 @@ int cf::CtrlMovePC::updateReposition() {
     }
     this->clearNodeFlags();
     if (mTask != 0) {
-        void* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            UnkClass_8047CD0C* p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+            UnkClass_8047CD0C* p = &gm->field_0x2F2C;
             if (p != 0) {
                 p->releaseNode(mTask);
             }
@@ -2237,14 +2115,12 @@ int cf::CtrlMovePC::updateReposition() {
 // logic: turn toward the target, collision-check the goal, and lerp the
 // velocity toward the facing direction (moveBaseLerp).
 // ============================================================================
-void cf::CtrlMovePC::tickState() {
-    typedef int (cf::CtrlMovePC::*MoveFn)();
-    const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
+int cf::CtrlMovePC::tickState() {
     int flag = 1;
     int blocked = 0;
 
     if (mFlags50 & 0x00010000u) {
-        mStateFunc = tbl->mEntries[32];
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
         flag = 0;
     } else {
         u32 f = mFlags4C;
@@ -2253,11 +2129,11 @@ void cf::CtrlMovePC::tickState() {
                 && (((mObject)->mTarget[0]->field4EC & 0x100u) == 0)
                 && (((mPlayer)->mTarget[0]->field4EC & 0x100u) != 0)) {
                 if (mDistFC > 20.0f) {
-                    mStateFunc = tbl->mEntries[33];
+                    mStateFunc = &cf::CtrlMovePC::enterApproach;
                     flag = 0;
                 }
             } else if (mDistFC > 1.0f) {
-                mStateFunc = tbl->mEntries[34];
+                mStateFunc = &cf::CtrlMovePC::enterApproach;
                 flag = 0;
             }
         } else if (f & 0x00000400u) {
@@ -2299,7 +2175,7 @@ void cf::CtrlMovePC::tickState() {
                 lim = 11.0f;
             }
             if (mDistFC > lim) {
-                mStateFunc = tbl->mEntries[35];
+                mStateFunc = &cf::CtrlMovePC::enterApproach;
                 flag = 0;
             }
         } else {
@@ -2307,11 +2183,11 @@ void cf::CtrlMovePC::tickState() {
                 // Limit arithmetic runs in double precision in retail.
                 f64 limit = (f64)4.0f * mShort122 + (f64)3.0f;
                 if (mDistFC > limit) {
-                    mStateFunc = tbl->mEntries[36];
+                    mStateFunc = &cf::CtrlMovePC::enterApproach;
                     flag = 0;
                 }
             } else if (mDistFC > 4.0f) {
-                mStateFunc = tbl->mEntries[37];
+                mStateFunc = &cf::CtrlMovePC::enterApproach;
                 flag = 0;
             }
         }
@@ -2392,6 +2268,72 @@ void cf::CtrlMovePC::tickState() {
         mFlags4C = g;
         mpDataPtr->field_0x14 = 0.0f;
     }
+    return 0;
+}
+
+// ============================================================================
+// tickCounterWrap - tick counter; on wrap set data flag + transition (0x5C)
+// ============================================================================
+int cf::CtrlMovePC::tickCounterWrap() {
+    s16 v = mArr124[1];          // 0x126
+    mArr124[1] = (s16)(v + 1);
+    if (v >= 8) {
+        mArr124[1] = 0;
+        u32* d = (u32*)mpDataPtr;
+        d[1] |= 1u;                    // *(data+4) |= 1
+        mStateFunc = &cf::CtrlMovePC::facingSinCosUpdate;
+    }
+    mpDataPtr->field_0x14 = 0.0f;
+    return 0;
+}
+
+// ============================================================================
+// flagTransitionReset - flag-driven state transition + counter reset (0xB0)
+// ============================================================================
+int cf::CtrlMovePC::flagTransitionReset() {
+    u32 f = mFlags4C;
+    if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
+        mStateFunc = &cf::CtrlMovePC::enterApproach;
+    } else {
+        if (mDistFC >= lbl_eu_80667C40 && mArr124[17] <= 0) {
+            mFlags4C = (f & 0xFFFFFEFFu) | 0x8u;
+            mStateFunc = &cf::CtrlMovePC::updateReposition;
+            mArr124[7] = 0;      // 0x132
+        }
+    }
+    u32 g = mFlags4C;
+    mArr124[2] = 0;              // 0x128
+    g |= 0x01000000u;                  // oris 0x100
+    mArr124[1] = 0;              // 0x126
+    g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
+    mArr124[3] = 0;              // 0x12a
+    mFlags4C = g;
+    mpDataPtr->field_0x14 = 0.0f;
+    return 0;
+}
+
+// ============================================================================
+// counterFacingUpdate
+// ============================================================================
+int cf::CtrlMovePC::counterFacingUpdate() {
+    s16 old = mArr124[15];               // 0x142
+    mArr124[15] = (s16)(old + 1);
+    if (old < 30) {
+        cf::CfObjectActor* w = mObject;
+        cf::CActParamAnimGame* sub = w->mTarget[0];
+        u16 flag = sub->field530;
+        if ((flag & 1u) == 0) {                // clrlwi. bit 31
+            f32 a = w->CfObject_getMoveHeadAngle();             // vtable 0x5b4
+            mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * a);
+            f32 b = mObject->CfObject_getMoveHeadAngle();
+            mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * b);
+            this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
+            return 0;
+        }
+    }
+    mArr124[15] = 0;
+    mStateFunc = &cf::CtrlMovePC::enterApproach;
+    return 0;
 }
 // ============================================================================
 // probeGoalAngle - ground-probe angle search around the goal (0x310)
@@ -2521,11 +2463,11 @@ void cf::CtrlMovePC::updatePairFollow() {
     // Hoisted constants match the retail FP-register allocation order.
     ml::CVec3 out;                 // ground query result
     ml::CVec3 probe;               // candidate spot
-    const f32 heightStep = 5.0f;
-    const f32 ampScale = ml::quarterpi;
-    const f32 baseRadius = 1.0f;
-    const f32 degScale = 40.7436637878418f;
-    const f32 maxReach = 19.0f;
+    f32 heightStep = 5.0f;
+    f32 ampScale = ml::quarterpi;
+    f32 baseRadius = 1.0f;
+    f32 degScale = 40.7436637878418f;
+    f32 maxReach = 19.0f;
     for (int i = 0; i < 4; i++) {
         s16 h = mArr124[16];
         if (h >= 0xF0) {

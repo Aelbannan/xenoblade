@@ -4,6 +4,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfResInstPtr.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 // Defined in CfRes.cpp; canonical declaration for callers.
@@ -34,7 +35,6 @@ int CfRes_isPackedMarker(u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" int CfRes_tryResolveToken(int a, int b);
 int CfRes_getPackedFileSize(u8* res);
-extern "C" char* CfRes_getInstPtrBC();
 u32 CfRes_isField4Zero(u8* res);
 extern "C" void CfRes_initStruct_64994(u8* res);
 extern "C" bool CfRes_findHighEntryById(int instField, u32 packed, u32* out10, u32* outC);
@@ -396,7 +396,7 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 // resource slots: each A/B pair is the same slot seen from the instance+4
 // base (A, used by the CfRes_resolveSlot* helpers) and from the instance
 // base (B, returned as the entry-table base by the CfRes_getInstPtr*
-// getters). Only their addresses are taken; the bytes are never read.
+// getters, typed as the UnkRes866A0 entry table). Only their addresses are taken.
 struct CfResInstance {
     u8 _pad0[0x18 - 0x0];
     u8 mField18[4];
@@ -405,27 +405,27 @@ struct CfResInstance {
     u8 mField7C;   // ResInfoEntry slot start (instance+4 base)
     // 0x7C
     u8 _pad7D[0x80 - 0x7D];
-    u8 mField80;   // same slot (instance base); entry-table base
+    UnkRes866A0 mField80;   // same slot (instance base); entry-table base
     // 0x80
-    u8 _pad81[0xB8 - 0x81];
+    u8 _padB0[0xB8 - 0xB0];
     u8 mFieldB8;   // ResInfoEntry slot start (instance+4 base)
     // 0xB8
     u8 _padB9[0xBC - 0xB9];
-    u8 mFieldBC;   // same slot (instance base); entry-table base
+    UnkRes866A0 mFieldBC;   // same slot (instance base); entry-table base
     // 0xBC
-    u8 _padBD[0xF4 - 0xBD];
+    u8 _padEC[0xF4 - 0xEC];
     u8 mFieldF4;   // ResInfoEntry slot start (instance+4 base)
     // 0xF4
     u8 _padF5[0xF8 - 0xF5];
-    u8 mFieldF8;   // same slot (instance base); entry-table base
+    UnkRes866A0 mFieldF8;   // same slot (instance base); entry-table base
     // 0xF8
-    u8 _padF9[0x130 - 0xF9];
+    u8 _pad128[0x130 - 0x128];
     u8 mField130;  // ResInfoEntry slot start (instance+4 base)
     // 0x130
     u8 _pad131[0x134 - 0x131];
-    u8 mField134;  // same slot (instance base); entry-table base
+    UnkRes866A0 mField134;  // same slot (instance base); entry-table base
     // 0x134
-    u8 _pad135[0x16C - 0x135];
+    u8 _pad164[0x16C - 0x164];
     u8 mField16C;  // ResInfoEntry slot start (instance+4 base)
     // 0x16C
     u8 _pad16D[0x170 - 0x16D];

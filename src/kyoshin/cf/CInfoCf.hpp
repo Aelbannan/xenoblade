@@ -48,7 +48,6 @@ extern cf::CInfoCf* gpInfoCfInstance;
 
 extern "C" {
 u32 InfoCfGetUiFlags();
-void CfRes_getInstPtrBC();
 
 
 }

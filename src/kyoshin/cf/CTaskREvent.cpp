@@ -28,6 +28,7 @@
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 // name-guess: retail .rodata:0x80502F90 is a 32-entry event-id table walked by cf::CTaskREvent::FlagEvent1.
 extern const s16 sEventIdTable[0x20] = {

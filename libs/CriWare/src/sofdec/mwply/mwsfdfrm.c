@@ -113,7 +113,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     s32 picW;     /* r29 */
     s32 picH;     /* r30 */
     s32 res1;     /* r31 */
-    s32 sud0;
+    char* sud0;
     s32 sud1;
     s32 useFrm;
     s32 useFrm2;  /* phase-2 flag: retail reuses r18 here via range split */
@@ -245,8 +245,8 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
 
     v58 = info->sub.field_0x58;
     useFrm2 = 0;
-    sud1 = out->field_0xa4;
-    sud0 = out->field_0xa0;
+    sud1 = out->sudLen;
+    sud0 = out->sudDat;
     /* Retail layout: unsigned range test, then v58==3 ladder; the two
      * trivial cases share one tail block. */
     if ((u32)(v58 - 1) <= 1) {
@@ -258,7 +258,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     } else {
         MWSFSVM_Error("E301271 mwsffrm_DecideFrmType() : Invalid Pstruct");
     }
-    if (MWSFD_GetUsePicUsr() == 1 && SUD_AnalyTypeDivField((const char*)sud0, sud1) == 1) {
+    if (MWSFD_GetUsePicUsr() == 1 && SUD_AnalyTypeDivField(sud0, sud1) == 1) {
         useFrm2 = 2;
     }
     out->field_0x54 = useFrm2;
@@ -278,8 +278,8 @@ void mwsffrm_SetPicUsrInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
     MwsfPicDat* inf = (MwsfPicDat*)b->picInf;
     s32 v = inf->w;
     s32 w = inf->h;
-    u32 picadr = (u32)&a->picUsr;
-    u32 pic = (u32)a->picUsrTgt;
+    void* picadr = &a->picUsr;
+    void* pic = a->picUsrTgt;
     if (MWSFD_GetUsePicUsr(a) != 1) {
         out->field_0x4c = 0;
         out->field_0x50 = 0;
@@ -298,22 +298,22 @@ void mwsffrm_SetPicUsrInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
     out->field_0x50 = w;
 }
 
-extern void* SUD_SearchSudDat(void* a, void* b, void* c, void* d);
+extern void SUD_SearchSudDat(char* data, s32 len, char** outDat, s32* outSize);
 
 void mwsffrm_SetSudDatInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
-    void* r1 = 0;
-    void* r2 = 0;
+    char* dat = NULL;
+    s32 len = 0;
     MwsfSudDat* sud = (MwsfSudDat*)b->picInf;
-    void* p = sud->ptr;
+    char* p = (char*)sud->ptr;
     s32 q = sud->size;
-    out->field_0xa0 = 0;
-    out->field_0xa4 = 0;
+    out->sudDat = NULL;
+    out->sudLen = 0;
     if (p != NULL && q > 4) {
-        SUD_SearchSudDat((u8*)p + 4, (u8*)q - 4, &r1, &r2);
+        SUD_SearchSudDat(p + 4, q - 4, &dat, &len);
     }
-    if (r1 != NULL && (s32)r2 > 0) {
-        out->field_0xa0 = (u32)(s32)r1;
-        out->field_0xa4 = (u32)(s32)r2;
+    if (dat != NULL && len > 0) {
+        out->sudDat = dat;
+        out->sudLen = len;
     }
 }
 
@@ -538,8 +538,6 @@ void mwsffrm_ChangeSettingSyncPlayback(MWSFDPLY* self) {
     }
 }
 
-#pragma push
-#pragma opt_propagation off
 void criware_8039CD7C(void* a, s32* out1, s32* out2, s32* out3, s32* out4) {
     s32 stm;
     s32 sz;
@@ -548,21 +546,17 @@ void criware_8039CD7C(void* a, s32* out1, s32* out2, s32* out3, s32* out4) {
     *out2 = 0;
     *out3 = 0;
     *out4 = 0;
-    if (SFH_IsExistStmId(a, 0xE0, &stm) == 1 && stm == 1) goto body;
-    goto exit;
-exit:
-    return;
-body:
-    if (SFH_AnlyElemPicSz(a, 0xE0, &sz, &rate) != 1) goto end;
-    *out1 = sz;
-    *out2 = rate;
-    if (SFH_AnlyFtrNetWidth(a, 0xE0, &sz) != 0) {
-        *out3 = sz;
+    if (SFH_IsExistStmId(a, 0xE0, &stm) != 1 || stm != 1) {
+        return;
     }
-    if (SFH_AnlyFtrNetHeight(a, 0xE0, &rate) != 0) {
-        *out4 = rate;
+    if (SFH_AnlyElemPicSz(a, 0xE0, &sz, &rate) == 1) {
+        *out1 = sz;
+        *out2 = rate;
+        if (SFH_AnlyFtrNetWidth(a, 0xE0, &sz) != 0) {
+            *out3 = sz;
+        }
+        if (SFH_AnlyFtrNetHeight(a, 0xE0, &rate) != 0) {
+            *out4 = rate;
+        }
     }
-end:
-    return;
 }
-#pragma pop

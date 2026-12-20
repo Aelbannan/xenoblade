@@ -16,6 +16,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <nw4r/math.h>
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 using cf::CtrlMoveBase;
 
@@ -82,7 +83,7 @@ CtrlMoveBase::CtrlMoveBase(void* dataPtr) {
 int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, int flagB) {
     // Declared up front so MWCC assigns the lazy-init locals the low
     // callee-saved slots (retail reuses them for src/flagB after init).
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     this->mFlagsU16_1 &= ~0x2;
@@ -92,7 +93,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int flagA, in
     if (this->mpSomePtr == 0) {
         gm = cf::CfGameManager::getGameSubManager();
         if (gm != 0) {
-            p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+            p = &gm->field_0x2F2C;
             if (p != 0) {
                 if (p->mData == 0) {
                     // Manager not ready: steer straight toward src.
@@ -233,7 +234,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
     // layout). Both the lazy-init failure AND the failed pathing call route
     // through the same ok variable into one shared test.
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     if (this->mpSomePtr != 0)
@@ -241,7 +242,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {
@@ -371,9 +372,9 @@ void CtrlMoveBase::initMove() {}
 // then clear it.
 void CtrlMoveBase::releaseWalkNode() {
     if (this->mpSomePtr != 0) {
-        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
-        if (gm && (u8*)gm + 0x2F2C) {
-            ((UnkClass_8047CD0C*)((u8*)gm + 0x2F2C))->releaseNode(this->mpSomePtr);
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
+        if (gm && &gm->field_0x2F2C) {
+            gm->field_0x2F2C.releaseNode(this->mpSomePtr);
         }
         this->mpSomePtr = 0;
     }
@@ -445,7 +446,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const CVoicePos* voicePos, 
     // layout); both hard failures and the failed pathing call share the
     // single "return 0" block.
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     if (this->mpSomePtr != 0)
@@ -453,7 +454,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const CVoicePos* voicePos, 
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {
@@ -559,7 +560,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     // blocks and consumed immediately (retail keeps it in r0, never in a
     // callee-saved register).
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     if (this->mpSomePtr != 0)
@@ -567,7 +568,7 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2f2c);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {
@@ -618,7 +619,7 @@ int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     if (this->mpSomePtr != 0)
@@ -626,7 +627,7 @@ int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {
@@ -665,7 +666,7 @@ int CtrlMoveBase::dispatchScnCmd() {
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
 
     if (this->mpSomePtr != 0)
@@ -673,7 +674,7 @@ int CtrlMoveBase::dispatchScnCmd() {
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {
@@ -704,7 +705,7 @@ int CtrlMoveBase::queryWalkPair(ml::CVec3* out) {
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
     // layout). Only the two hard failures clear ok.
     int ok;
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     UnkClass_8047CD0C* p;
     UnkClass_8047E064* inst;
 
@@ -713,7 +714,7 @@ int CtrlMoveBase::queryWalkPair(ml::CVec3* out) {
     gm = cf::CfGameManager::getGameSubManager();
     if (gm == 0)
         goto okTrue;
-    p = (UnkClass_8047CD0C*)((char*)gm + 0x2F2C);
+    p = &gm->field_0x2F2C;
     if (p == 0)
         goto okTrue;
     if (p->mData == 0) {

@@ -10,6 +10,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CTitleAHelpImports.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 void playUISound(u32);
 
 // name-guess: sole TU-owned .sbss singleton pointer at 0x80664250; assigned by

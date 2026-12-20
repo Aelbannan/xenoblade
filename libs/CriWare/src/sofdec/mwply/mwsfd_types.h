@@ -66,8 +66,8 @@ typedef struct MwlSfdFrmInf {
     s32 field_0x54;         /* 0x54 */
     u8  _58[0x10];          /* 0x58..0x67 */
     u8  field_0x68[0x38];   /* 0x68..0x9f */
-    u32 field_0xa0;         /* 0xa0 SUD data pointer */
-    u32 field_0xa4;         /* 0xa4 SUD data size */
+    char* sudDat;           /* 0xa0 SUD data pointer */
+    s32 sudLen;             /* 0xa4 SUD data size */
 } MwlSfdFrmInf;             /* 0xa8 */
 
 /* One 16-byte entry in the 32-slot stream description table at handle+0x2A4:

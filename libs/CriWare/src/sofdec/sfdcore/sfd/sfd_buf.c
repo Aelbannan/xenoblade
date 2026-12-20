@@ -55,7 +55,7 @@ s32 sfbuf_RingAddSub(void *self, int idx, u32 size, int mode);
  * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
  * Slot names come from the retail vtable relocations: slot 3 = Destroy,
  * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
- * 9 = get-avail (SJRBF fn_80397A74 / SJMEM GetNumData), 10 = IsGetChunk,
+ * 9 = get-avail (SJRBF_GetNumData / SJMEM GetNumData), 10 = IsGetChunk,
  * 11 = EntryErrFunc. Slots 0-2 are NULL in retail (reserved base-object
  * methods). The transport supply objects (ringObj) share the layout.
  * Slots 6/7/8/9 are also invoked with narrower arg lists at some call
@@ -70,7 +70,7 @@ struct SjObjVtbl {
     int (*getChunk)(void *self, int mode, int size, void *out);  /* 0x18 SJRBF_GetChunk */
     int (*ungetChunk)(void *self, int mode, void *chunk);        /* 0x1C SJRBF_UngetChunk */
     int (*putChunk)(void *self, int mode, void *chunk);          /* 0x20 SJRBF_PutChunk */
-    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF fn_80397A74 */
+    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF_GetNumData */
     int (*isGetChunk)(void *self, int mode, int size, int *out); /* 0x28 SJRBF_IsGetChunk */
     void (*entryErrFunc)(void *self, void *cb, void *arg);       /* 0x2C SJRBF_EntryErrFunc */
 };

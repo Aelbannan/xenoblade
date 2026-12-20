@@ -265,6 +265,12 @@ struct CScnItemModelNw4rShadowNode {
     u16 field_0x1A;     // +0x1A (set to 0x5A)
     s16 id;             // +0x1C (resource node id, -1 = free)
     u16 field_0x1E;     // +0x1E (cleared when set)
+
+    // Stores the two step rates as percentages (read back as 0.01f * rate).
+    // Out of line in retail: dead-stripped after being auto-inlined into
+    // scnImN4StampShadNd, but its 100.0f keeps its .sdata2 slot right after
+    // the ctor's constants.
+    void setRates(f32 rateA, f32 rateB);
 };
 
 // Frame-id table at CScnItemModelNw4r+0x17CC: same buffer-holder shape as
@@ -476,8 +482,6 @@ extern u8 gScnImN4AllocPathFlag;
 
 // .sdata2 constants used by the ctor: 30.0f (radius flag threshold) and the
 // 2^52 u32->double conversion magic.
-extern const f32 lbl_eu_8066A8E8;
-extern const f64 lbl_eu_8066A8F0;
 
 // PlayPolicy assert strings (.data): file / format for the
 // AnmScnRes::SetPlayPolicy address-range check.
@@ -517,7 +521,6 @@ extern char sTevNullAssertFilePath[];   // tev null assert file
  extern u32 sNw4rAccessorAssertMsgs[];
 extern char sTevNullAssertVarargs;     // tev null vararg (.sdata)
  extern char sScnTevNullPanicVararg;
-extern const float lbl_eu_8066A8E4;   // 255.0f (scnImN4UpdateMatFade alpha scale)
 // scnImN4UpdateVis fade clamp minimum (.sdata2).
 extern char sScnItemModelFileName[];   // panic file path (.data)
 extern char sScnItemModelGetNameFmt[];   // panic format string (.data)
@@ -550,7 +553,6 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name)
 
 // scnImN4SyncMatCol's .sdata2 constant (the mode/color table is defined in
 // CScnItemModelNw4r.cpp, first in its .data).
-extern const float lbl_eu_8066A8FC;   // 1.0f (scnImN4UpdateBounds scale denominator)
 
 // scnImN4UpdateXform half-scale constant (.sdata2, 0.5f) used to halve the summed
 // bounding-box extents before scaling by the model scale.
@@ -564,15 +566,6 @@ extern const float lbl_eu_8066A8FC;   // 1.0f (scnImN4UpdateBounds scale denomin
 // Owner scale getter (defined in CScn.cpp), scnImN4UpdateShadowMtx fade scale input.
 
 // scnImN4UpdateShadowMtx shadow-math constants (.sdata2).
-extern const float lbl_eu_8066A908;  // short-delta length-squared threshold
- extern const float lbl_eu_8066A90C;  // normalize extra scale
- extern const float lbl_eu_8066A910;  // -1.0f (Y clamp step)
-extern const float lbl_eu_8066A914;  // u16 angle -> radians scale (scnImN4UpdateShadowMtx)
-extern const float lbl_eu_8066A918;  // offset Y advance per frame scale
-extern const float lbl_eu_8066A91C;  // offset normalization length-squared min
-extern const float lbl_eu_8066A920;  // normalized offset magnitude cap
-extern const float lbl_eu_8066A924;  // quaternion dot fallback threshold
-extern const float lbl_eu_8066A928;  // half-angle scale for the quaternion w
 
 // scnImN4CreateModel ResFile-alignment panic strings (.data).
 extern char sG3dResfileAcFileName[];

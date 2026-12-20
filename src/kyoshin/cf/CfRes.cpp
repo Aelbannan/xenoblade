@@ -801,48 +801,48 @@ char* CfRes_getEntryPtrAt(char* base, int a, int b) {
     return getEntryPtr(&base[4], a, b);
 }
 
-u8* CfRes_ptrPlus80(void* manager) { return &((CfResInstance*)manager)->mField80; }
+UnkRes866A0* CfRes_ptrPlus80(void* manager) { return &((CfResInstance*)manager)->mField80; }
 
 // CfRes_getInstPtr80: return the manager's +0x80 region if the CfRes manager exists
-char* CfRes_getInstPtr80() {
+UnkRes866A0* CfRes_getInstPtr80() {
     if (CfRes_getInstance() != 0) {
-        return (char*)CfRes_ptrPlus80((char*)CfRes_getInstance());
+        return CfRes_ptrPlus80((char*)CfRes_getInstance());
     }
     return 0;
 }
 
 u8* CfRes_ptrPlus7C(void* manager) { return &((CfResInstance*)manager)->mField7C; }
 
-u8* CfRes_ptrPlusBC(void* manager) { return &((CfResInstance*)manager)->mFieldBC; }
+UnkRes866A0* CfRes_ptrPlusBC(void* manager) { return &((CfResInstance*)manager)->mFieldBC; }
 
 // CfRes_getInstPtrBC: return the manager's +0xbc region if the CfRes manager exists
-char* CfRes_getInstPtrBC() {
+UnkRes866A0* CfRes_getInstPtrBC() {
     if (CfRes_getInstance() != 0) {
-        return (char*)CfRes_ptrPlusBC((char*)CfRes_getInstance());
+        return CfRes_ptrPlusBC((char*)CfRes_getInstance());
     }
     return 0;
 }
 
 u8* CfRes_ptrPlusB8(void* manager) { return &((CfResInstance*)manager)->mFieldB8; }
 
-u8* CfRes_ptrPlusF8(void* manager) { return &((CfResInstance*)manager)->mFieldF8; }
+UnkRes866A0* CfRes_ptrPlusF8(void* manager) { return &((CfResInstance*)manager)->mFieldF8; }
 
 // CfRes_getInstPtrF8: return the manager's +0xf8 region if the CfRes manager exists
-char* CfRes_getInstPtrF8() {
+UnkRes866A0* CfRes_getInstPtrF8() {
     if (CfRes_getInstance() != 0) {
-        return (char*)CfRes_ptrPlusF8((char*)CfRes_getInstance());
+        return CfRes_ptrPlusF8((char*)CfRes_getInstance());
     }
     return 0;
 }
 
 u8* CfRes_ptrPlusF4(void* manager) { return &((CfResInstance*)manager)->mFieldF4; }
 
-u8* CfRes_ptrPlus134(void* manager) { return &((CfResInstance*)manager)->mField134; }
+UnkRes866A0* CfRes_ptrPlus134(void* manager) { return &((CfResInstance*)manager)->mField134; }
 
 // CfRes_getInstPtr134: return the manager's +0x134 region if the CfRes manager exists
-char* CfRes_getInstPtr134() {
+UnkRes866A0* CfRes_getInstPtr134() {
     if (CfRes_getInstance() != 0) {
-        return (char*)CfRes_ptrPlus134((char*)CfRes_getInstance());
+        return CfRes_ptrPlus134((char*)CfRes_getInstance());
     }
     return 0;
 }

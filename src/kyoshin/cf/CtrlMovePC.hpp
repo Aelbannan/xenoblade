@@ -32,6 +32,7 @@ public:
     CtrlMovePC(void* owner, void* obj);
 
     void releaseTaskReset();
+    void resetState();
     void condFullReset(int flag);
     void resetAndSetPos(const ml::CVec3* pos);
     void topTickDispatch();
@@ -41,6 +42,9 @@ public:
     int flagTransitionReset();
     int facingSinCosUpdate();
     int counterFacingUpdate();
+    bool checkSlowStall(f32 spd, u32 flags50);
+    bool checkLongStall();
+    void requestReposition();
     void func_8019A9C4();
     int updateWalk();
     int enterApproach();
@@ -49,7 +53,7 @@ public:
     int steerToGoal();
     int updateFollow();
     int updateReposition();
-    void tickState();
+    int tickState();
     f32 probeGoalAngle();
     void updatePairFollow();
 
@@ -82,15 +86,9 @@ public:
     s16 mArr124[18];           // 0x124..0x146
 };
 
-// Object referenced by CtrlMovePC::mpSomePtr (u16 at +0x22).
-struct CfBase30Obj {
-    u8 pad_00[0x22];
-    u16 mLimit;               // 0x22 walk step limit (name-guess: shared walker layout in code_8047D2AC.cpp; initScnDefaults sets 4)
-};
-
 // Embedded move-object slots (CfObjectActor's CfObjectMove base at +0x3E9C) are
 // called as real virtuals; retail slot map (verified against the CfObjectPc
-// vtable group at lbl_eu_80529DA0):
+// vtable group):
 //   +0x8C CfObject::UVF15 (float)      +0xAC CfObject::UVF23 (CVec3*)
 //   +0xA8 CfObject::UVF22 (const vec*) +0xC8 CfObject::UVF30 (float)
 //   +0x110 CfObject::UVF48 (void*)     +0x168 CfObject::UVF70 (float)
@@ -105,7 +103,6 @@ void PSVECNormalize(const Vec* a, Vec* b);
 
 // Additional engine helpers (retail C names).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char* fmt, ...);
 }
 
 namespace cf { struct CfPartyInfo; }
@@ -113,15 +110,6 @@ namespace cf { struct CfPartyInfo; }
 
 
 
-// lbl_eu_80663E28 is declared by kyoshin/cf/object/CfObjectMove.hpp (canonical
-// non-const form); do not redeclare here.
-
-// Wall-steer helper shared with CtrlMoveEne (retail name).
-
-// ptmf constants for state transitions (12-byte ptr-to-member triples).
-extern int (cf::CtrlMovePC::*const lbl_eu_80532CA4)();
-extern int (cf::CtrlMovePC::*const lbl_eu_80532CB0)();
-extern int (cf::CtrlMovePC::*const lbl_eu_80532CBC)();
 
 // nw4r assert strings.
 

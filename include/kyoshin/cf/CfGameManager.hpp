@@ -36,51 +36,13 @@ class CfMapEffectManager;
 class CfTFile;
 class CfMapObjList;
 class CfObject;
+class CfObjectMap;
 // Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
 // passed around here.
 struct CtrlObjectParamSlots;
 }
 
-class UnkClass_80083298 {
-public:
-    virtual u32 isReady();
-    virtual void vf_0C();
-    virtual void vf_10();
-    virtual void vf_14();
-    virtual void vf_18();
-    virtual void vf_1C();
-    virtual void vf_20();
-    virtual void vf_24();
-    virtual void vf_28();
-    virtual void vf_2C();
-    virtual void vf_30();
-    virtual void vf_34();
-    virtual void vf_38();
-    virtual void vf_3C();
-    virtual void vf_40();
-    virtual void vf_44();
-    virtual void vf_48();
-    virtual void vf_4C();
-    virtual void vf_50();
-    virtual void vf_54();
-    virtual void vf_58();
-    virtual void vf_5C();
-    virtual void vf_60();
-    virtual void vf_64();
-    virtual void vf_68();
-    virtual void vf_6C();
-    virtual void vf_70();
-    virtual u32 getEffectFlags(); // vtable +0x74
-
-    u8 field_0x4[0x70 - 0x4];
-    u32 field_0x70; // packed map token (Tok_Unpack / Tok_FormatStr)
-    u8 field_0x74[0xF0 - 0x74];
-    // Map-layer owner; its flag word (+0x100 overall) carries bit 0x4 = guest
-    // visible and bit 0x10 = event-idle (CREvtModelMap's setVisible path).
-    // The object extends past +0x2F3C (pool at +0x2F2C, light ctrl at +0x2F3C).
-    UnkClass_8047BB54 field_0xF0;
-};
 
 
 // Typed C-linkage declaration lives in the monolib coli owner header.
@@ -133,7 +95,7 @@ namespace cf{
         static u32 getQueuedFileEventCount();
         static bool isSceneLoading();
         static u32 getCurrentPadChannel();
-        static UnkClass_80083298* getGameSubManager();
+        static cf::CfObjectMap* getGameSubManager();
         static CfObjectMove* getPlayer(int playerIndex);
         static u32 getEnabledInputFlags();
         // Retail callers pass -1 in r3 at every call site; the body ignores it.
@@ -174,7 +136,7 @@ namespace cf{
         s16 field_0x88;
         s16 field_0x8A;
         s32 unk8C;
-        UnkClass_80083298* unk90;
+        cf::CfObjectMap* unk90;
         //between CObjectParam - CfObjectMove
         //likely player character object array, seems to always store pointers
         //to CfObjectPc objects except pointing at the 4th vtable
@@ -586,6 +548,8 @@ extern "C" void func_800AC450(void* gmObj, unsigned long a, unsigned long b);
 extern u16 gCfNandRestoredEventFlag;
 // Fade/reset float pair written with the shared zero constant.
 extern float gmFieldCountdown;
+// Frames gmFieldCountdown restarts from (defined in code_800B06A4).
+extern const float gmFieldCountdownStart;
 extern float sFieldResetFloat;
 
 // --- func_8007C8C8 imports ---

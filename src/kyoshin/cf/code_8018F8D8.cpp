@@ -43,6 +43,7 @@
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 // Imports used only by CfCmd_PickChain.
 
@@ -327,8 +328,8 @@ int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
 int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
-    UnkClass_80083298* obj = manager->unk90;
-    if (obj != 0 && reinterpret_cast<cf::CfObject*>(obj)->CfObject_isMoveActiveNow() == 0) {
+    cf::CfObjectMap* obj = manager->unk90;
+    if (obj != 0 && obj->CfObject_isMoveActiveNow() == 0) {
         pushBackwards(2, arg2, arg3, arg4, arg5);
         result = 1;
     } else {

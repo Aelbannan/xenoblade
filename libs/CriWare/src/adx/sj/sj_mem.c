@@ -1,11 +1,7 @@
 #include <harness_catalog.h>
 
-const char SJMEM_Uuid[0x10] = {
+const char sjmem_uuid[0x10] = {
     0xDD, 0x9E, 0xEE, 0x41, 0x16, 0x79, 0x11, 0xD2, 0x93, 0x6C, 0x00, 0x60, 0x08, 0x94, 0x48, 0xBC
-};
-
-__attribute__((aligned(8))) const char lbl_eu_80518A68[0x150] = {
-    0x53, 0x4A, 0x4D, 0x45, 0x4D, 0x20, 0x45, 0x72, 0x72, 0x6F, 0x72, 0x00, 0x20, 0x3A, 0x20, 0x4E, 0x55, 0x4C, 0x4C, 0x20, 0x70, 0x6F, 0x69, 0x6E, 0x74, 0x65, 0x72, 0x20, 0x69, 0x73, 0x20, 0x70, 0x61, 0x73, 0x73, 0x65, 0x64, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x37, 0x00, 0x20, 0x3A, 0x20, 0x53, 0x70, 0x65, 0x63, 0x69, 0x66, 0x69, 0x65, 0x64, 0x20, 0x68, 0x61, 0x6E, 0x64, 0x6C, 0x65, 0x20, 0x69, 0x73, 0x20, 0x69, 0x6E, 0x76, 0x61, 0x6C, 0x69, 0x64, 0x2E, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x38, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x34, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x35, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x36, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x33, 0x39, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x30, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x32, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x33, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x34, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x35, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x36, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x37, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x38, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x34, 0x39, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x35, 0x30, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x35, 0x31, 0x00, 0x45, 0x32, 0x30, 0x30, 0x34, 0x30, 0x39, 0x30, 0x32, 0x35, 0x32, 0x00, 0x00
 };
 
 extern void SJMEM_Destroy();
@@ -31,8 +27,8 @@ __attribute__((aligned(8))) void *sjmem_vtbl[12] = {
     SJMEM_EntryErrFunc
 };
 
-u32 SJMEM_InitCount[2];
-u8 SJMEM_HandleTable[0x480];
+u32 sjmem_init_cnt[2];
+u8 sjmem_obj[0x480];
 
 extern void SJCRS_Init(void);
 extern void SJCRS_Finish(void);
@@ -69,25 +65,25 @@ int   sjmem_IsGetChunk(SJMEM *self, int mode, int size, int *out);
 
 /* --- SJMEM_Error --- */
 void SJMEM_Error(void) {
-    SJERR_CallErr(lbl_eu_80518A68);
+    SJERR_CallErr("SJMEM Error");
 }
 
 /* --- SJMEM_Init --- */
 void SJMEM_Init(void) {
     SJCRS_Init();
     SJCRS_Lock();
-    if (SJMEM_InitCount[0] == 0) {
-        memset(SJMEM_HandleTable, 0, 0x480);
+    if (sjmem_init_cnt[0] == 0) {
+        memset(sjmem_obj, 0, 0x480);
     }
-    SJMEM_InitCount[0]++;
+    sjmem_init_cnt[0]++;
     SJCRS_Unlock();
 }
 
 /* --- SJMEM_Finish --- */
 void SJMEM_Finish(void) {
     SJCRS_Lock();
-    if (--SJMEM_InitCount[0] == 0) {
-        memset(SJMEM_HandleTable, 0, 0x480);
+    if (--sjmem_init_cnt[0] == 0) {
+        memset(sjmem_obj, 0, 0x480);
     }
     SJCRS_Unlock();
     SJCRS_Finish();
@@ -103,14 +99,12 @@ void *SJMEM_Create(void *pool_mem, u32 flags) {
 }
 
 /* --- sjmem_Create (internal, 0x1B4) --- */
-#pragma push
-#pragma opt_propagation off
 void *sjmem_Create(void *pool_mem, u32 flags) {
     const char *suffix;
     SJMEM *self;
     char buf_invalid[64];
     char buf_null[64];
-    SJMEM *p = (SJMEM *)SJMEM_HandleTable;
+    SJMEM *p = (SJMEM *)sjmem_obj;
     int i;
 
     /* scan the fixed table of 0x20 slots for a free (valid == 0) entry */
@@ -121,24 +115,24 @@ void *sjmem_Create(void *pool_mem, u32 flags) {
     if (i == 0x20) return NULL;
 
     {
-        self = &((SJMEM *)SJMEM_HandleTable)[i];
+        self = &((SJMEM *)sjmem_obj)[i];
         self->valid = 1;
         self->vtable = sjmem_vtbl;
         self->pool_mem = (u8 *)pool_mem;
         self->buf_size = flags;
-        self->uuid = SJMEM_Uuid;
+        self->uuid = sjmem_uuid;
         self->err_func = (void (*)(void *, int))SJMEM_Error;
         self->err_arg = self;
 
         /* defensive NULL/validity re-checks with formatted error messages */
         if (self == NULL) {
-            suffix = lbl_eu_80518A68 + 0x0C;
-            CRICRW_Strcpy(buf_null, 0x40, lbl_eu_80518A68 + 0x27);
+            suffix = " : NULL pointer is passed.";
+            CRICRW_Strcpy(buf_null, 0x40, "E2004090237");
             CRICRW_Strcat(buf_null, 0x40, suffix);
             SJERR_CallErr(buf_null);
         } else if (self->valid == 0) {
-            suffix = lbl_eu_80518A68 + 0x33;
-            CRICRW_Strcpy(buf_invalid, 0x40, lbl_eu_80518A68 + 0x53);
+            suffix = " : Specified handle is invalid.";
+            CRICRW_Strcpy(buf_invalid, 0x40, "E2004090238");
             CRICRW_Strcat(buf_invalid, 0x40, suffix);
             SJERR_CallErr(buf_invalid);
         } else {
@@ -148,24 +142,21 @@ void *sjmem_Create(void *pool_mem, u32 flags) {
         return self;
     }
 }
-#pragma pop
 
 /* --- SJMEM_Destroy --- */
-#pragma push
-#pragma opt_propagation off
 void SJMEM_Destroy(void *self_ptr) {
     char buf2[64];
     char buf1[64];
     SJMEM *self = (SJMEM *)self_ptr;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0x5F);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090231");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0x6B);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090232");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
     } else {
@@ -174,11 +165,8 @@ void SJMEM_Destroy(void *self_ptr) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJMEM_GetUuid --- */
-#pragma push
-#pragma opt_propagation off
 const void *SJMEM_GetUuid(void *self_ptr) {
     char buf2[64];
     char buf1[64];
@@ -186,14 +174,14 @@ const void *SJMEM_GetUuid(void *self_ptr) {
     const void *r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0x77);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090233");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = NULL;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0x83);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090234");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = NULL;
@@ -203,24 +191,21 @@ const void *SJMEM_GetUuid(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJMEM_EntryErrFunc --- */
-#pragma push
-#pragma opt_propagation off
 void SJMEM_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     char buf2[64];
     char buf1[64];
     SJMEM *self = (SJMEM *)self_ptr;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0x8F);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090235");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0x9B);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090236");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
     } else {
@@ -229,24 +214,21 @@ void SJMEM_EntryErrFunc(void *self_ptr, void *cbfunc, void *cbarg) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJMEM_Reset --- */
-#pragma push
-#pragma opt_propagation off
 void SJMEM_Reset(void *self_ptr) {
     char buf2[64];
     char buf1[64];
     SJMEM *self = (SJMEM *)self_ptr;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0x27);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090237");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0x53);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090238");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
     } else {
@@ -255,11 +237,8 @@ void SJMEM_Reset(void *self_ptr) {
     }
     SJCRS_Unlock();
 }
-#pragma pop
 
 /* --- SJMEM_GetNumData --- */
-#pragma push
-#pragma opt_propagation off
 int SJMEM_GetNumData(void *self_ptr, int mode) {
     char buf2[64];
     char buf1[64];
@@ -267,14 +246,14 @@ int SJMEM_GetNumData(void *self_ptr, int mode) {
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0xA7);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090239");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0xB3);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090240");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -289,7 +268,6 @@ int SJMEM_GetNumData(void *self_ptr, int mode) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop
 
 /* --- SJMEM_GetChunk --- */
 int SJMEM_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
@@ -299,19 +277,17 @@ int SJMEM_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
 }
 
 /* --- sjmem_GetChunk (internal, 0x134) --- */
-#pragma push
-#pragma opt_propagation off
 void sjmem_GetChunk(SJMEM *self, int mode, int size, SJ_CHUNK *out) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0xBF);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090241");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0xCB);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090242");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (mode == 0) {
@@ -329,7 +305,6 @@ void sjmem_GetChunk(SJMEM *self, int mode, int size, SJ_CHUNK *out) {
         if (self->err_func) self->err_func(self->err_arg, -3);
     }
 }
-#pragma pop
 
 /* --- SJMEM_PutChunk --- */
 int SJMEM_PutChunk(void *self, int mode, SJ_CHUNK *chunk) {
@@ -339,21 +314,19 @@ int SJMEM_PutChunk(void *self, int mode, SJ_CHUNK *chunk) {
 }
 
 /* --- sjmem_PutChunk (internal, 0xFC) --- */
-#pragma push
-#pragma opt_propagation off
 void sjmem_PutChunk(SJMEM *self, int mode, SJ_CHUNK *chunk) {
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0xD7);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090243");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
     }
     if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0xE3);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090244");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         goto end;
@@ -377,7 +350,6 @@ body:
 end:
     return;
 }
-#pragma pop
 
 /* --- SJMEM_UngetChunk --- */
 int SJMEM_UngetChunk(void *self, int mode, SJ_CHUNK *chunk) {
@@ -387,21 +359,19 @@ int SJMEM_UngetChunk(void *self, int mode, SJ_CHUNK *chunk) {
 }
 
 /* --- sjmem_UngetChunk (internal, 0x18C) --- */
-#pragma push
-#pragma opt_propagation off
 void sjmem_UngetChunk(SJMEM *self, int mode, SJ_CHUNK *chunk) {
     char buf_null[64];
     char buf_valid[64];
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf_null, 0x40, lbl_eu_80518A68 + 0xEF);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf_null, 0x40, "E2004090245");
         CRICRW_Strcat(buf_null, 0x40, suffix);
         SJERR_CallErr(buf_null);
         goto end;
     }
     if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf_valid, 0x40, lbl_eu_80518A68 + 0xFB);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf_valid, 0x40, "E2004090246");
         CRICRW_Strcat(buf_valid, 0x40, suffix);
         SJERR_CallErr(buf_valid);
         goto end;
@@ -437,7 +407,6 @@ body:
 end:
     return;
 }
-#pragma pop
 
 /* --- SJMEM_IsGetChunk --- */
 int SJMEM_IsGetChunk(void *self, int mode, int size, int *out) {
@@ -449,22 +418,20 @@ int SJMEM_IsGetChunk(void *self, int mode, int size, int *out) {
 }
 
 /* --- sjmem_IsGetChunk (internal, 0x128) --- */
-#pragma push
-#pragma opt_propagation off
 int sjmem_IsGetChunk(SJMEM *self, int mode, int size, int *out) {
     int result;
     if (self == NULL) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0x107);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090247");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         return 0;
     }
     if (self->valid == 0) {
         char buf[64];
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf, 0x40, lbl_eu_80518A68 + 0x113);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf, 0x40, "E2004090248");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
         return 0;
@@ -481,11 +448,37 @@ int sjmem_IsGetChunk(SJMEM *self, int mode, int size, int *out) {
     *out = result;
     return (result == size);
 }
-#pragma pop
+
+// name-guess: CRI's SJ API pairs SJMEM_GetBufPtr with SJMEM_GetBufSize. Retail keeps
+// E2004090249/E2004090250 between sjmem_IsGetChunk's and SJMEM_GetBufSize's codes
+// with no linked reference: the game never called it, so it was dead-stripped.
+/* --- SJMEM_GetBufPtr --- */
+void *SJMEM_GetBufPtr(void *self_ptr) {
+    char buf2[64];
+    char buf1[64];
+    SJMEM *self = (SJMEM *)self_ptr;
+    void *r;
+    SJCRS_Lock();
+    if (self == NULL) {
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090249");
+        CRICRW_Strcat(buf1, 0x40, suffix);
+        SJERR_CallErr(buf1);
+        r = NULL;
+    } else if (self->valid == 0) {
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090250");
+        CRICRW_Strcat(buf2, 0x40, suffix);
+        SJERR_CallErr(buf2);
+        r = NULL;
+    } else {
+        r = self->pool_mem;
+    }
+    SJCRS_Unlock();
+    return r;
+}
 
 /* --- SJMEM_GetBufSize --- */
-#pragma push
-#pragma opt_propagation off
 int SJMEM_GetBufSize(void *self_ptr) {
     char buf2[64];
     char buf1[64];
@@ -493,14 +486,14 @@ int SJMEM_GetBufSize(void *self_ptr) {
     int r;
     SJCRS_Lock();
     if (self == NULL) {
-        const char *suffix = lbl_eu_80518A68 + 0x0C;
-        CRICRW_Strcpy(buf1, 0x40, lbl_eu_80518A68 + 0x137);
+        const char *suffix = " : NULL pointer is passed.";
+        CRICRW_Strcpy(buf1, 0x40, "E2004090251");
         CRICRW_Strcat(buf1, 0x40, suffix);
         SJERR_CallErr(buf1);
         r = 0;
     } else if (self->valid == 0) {
-        const char *suffix = lbl_eu_80518A68 + 0x33;
-        CRICRW_Strcpy(buf2, 0x40, lbl_eu_80518A68 + 0x143);
+        const char *suffix = " : Specified handle is invalid.";
+        CRICRW_Strcpy(buf2, 0x40, "E2004090252");
         CRICRW_Strcat(buf2, 0x40, suffix);
         SJERR_CallErr(buf2);
         r = 0;
@@ -510,4 +503,3 @@ int SJMEM_GetBufSize(void *self_ptr) {
     SJCRS_Unlock();
     return r;
 }
-#pragma pop

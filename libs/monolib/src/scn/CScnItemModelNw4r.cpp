@@ -38,30 +38,6 @@
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <nw4r/g3d/g3d_scnmdlexpand.hpp>
 
-// 2^52) via the union trick, so the ctor's float compare emits no local
-// .sdata2 pool.
-union F64Conv_A8F0 {
-    f64 d;
-    u32 w[2];
-};
-static inline f32 u32ToF_A8F0(u32 v) {
-    F64Conv_A8F0 c;
-    c.w[0] = 0x43300000u;
-    c.w[1] = v;
-    return (f32)(c.d - lbl_eu_8066A8F0);
-}
-
-// Frame-slot pair for the same trick: the ctor keeps two of these in its
-// stack frame (hi words initialized in the prologue), overwriting only the
-// low word per conversion.
-struct DblCvtSlots {
-    u32 hi;
-    u32 lo;
-};
-static inline f32 cvtToF_A8F0(DblCvtSlots& s) {
-    f64 d = *(const f64*)&s;
-    return (f32)(d - lbl_eu_8066A8F0);
-}
 
 
 // Defined later in this TU (retail text order puts the ctor first).
@@ -108,12 +84,6 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
       field_0x16C0(param),
       field_0x16C4(0),
       field_0x17C8(0) {
-    // Magic-double converters; MWCC hoists the hi-word stores (0x4330)
-    // into the prologue ahead of the base-class call.
-    DblCvtSlots cvtA, cvtB;
-    cvtA.hi = 0x43300000u;
-    cvtB.hi = 0x43300000u;
-
     if (this->field_0x16C0 == -1) {
         this->field_0x16C0 = 7;
     }
@@ -272,17 +242,12 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             GXColor fogColor;
             fog.GetFog(&fogType, &startz, &endz, &nearz, &farz, &fogColor);
             if (fogType != 0) {
-                // RGBA bytes / 255 via the frame-slot 0x4330 double magic,
-                // stored in reverse member order (a, b, g, r slots).
+                // RGBA bytes / 255, stored in reverse member order (a, b, g, r).
                 ml::CCol4 vec;
-                cvtA.lo = fogColor.a;
-                cvtB.lo = fogColor.b;
-                vec.a = cvtToF_A8F0(cvtA);
-                cvtA.lo = fogColor.g;
-                vec.b = cvtToF_A8F0(cvtB);
-                vec.g = cvtToF_A8F0(cvtA);
-                cvtB.lo = fogColor.r;
-                vec.r = cvtToF_A8F0(cvtB);
+                vec.a = fogColor.a / 255.0f;
+                vec.b = fogColor.b / 255.0f;
+                vec.g = fogColor.g / 255.0f;
+                vec.r = fogColor.r / 255.0f;
                 FogManCopyFogParams(this->mParent->mFogMan, (u32)fogType, &vec,
                               startz, endz, nearz, farz);
             }
@@ -528,7 +493,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     scnImN4UpdateShadowPos(this);
     // Direct float compare against the shared .sdata2 constant (retail
     // keeps no conversion here).
-    if (this->value7AC >= lbl_eu_8066A8E8) {
+    if (this->value7AC >= 30.0f) {
         this->flags7A4 |= 0x40000000;
     }
     u32 shadowOut;
@@ -566,6 +531,12 @@ CScnItemModelNw4rFrameTbl::~CScnItemModelNw4rFrameTbl() {
     data = nullptr;
     cap = 0;
     id = -1;
+}
+
+void CScnItemModelNw4rShadowNode::setRates(f32 rateA, f32 rateB) {
+    f32 base = 100.0f;
+    field_0x18 = (u16)(base * rateA);
+    field_0x1A = (u16)(base * rateB);
 }
 
 // ~CScnItemModelNw4r: destroys the g3d scene object; the members (frame
@@ -1590,8 +1561,6 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
     }
     if (this->flags7A4 & 0x40000000) {
         nw4r::math::VEC3 v;                 // single stack slot reused by all 12 columns
-        const f32 zero = 0.0f;
-        const f32 one = 1.0f;
         for (int i = 0; i < 4; i++) {
             nw4r::math::MTX34* mtx = (nw4r::math::MTX34*)this->field_844[i];
             if (mtx == 0) continue;
@@ -1600,9 +1569,9 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
                 v.y = mtx->m[1][j];
                 v.z = mtx->m[2][j];
                 f32 len2 = nw4r::math::VEC3LenSq(&v);
-                if (len2 == zero) continue;
+                if (len2 == 0.0f) continue;
                 f32 len = nw4r::math::FSqrt(len2);
-                f32 scale = one / len;
+                f32 scale = 1.0f / len;
                 nw4r::math::VEC3Scale(&v, &v, scale);
                 mtx->m[0][j] = v.x;
                 mtx->m[1][j] = v.y;
@@ -2078,7 +2047,7 @@ void CScnItemModelNw4r::vfunc48(float param) {
         }
         this->flags7A4 &= ~0x10000;
         ((CScnItemModel*)this)->vfuncA4(1);
-    } else if (param >= lbl_eu_8066A8FC) {
+    } else if (param >= 1.0f) {
         // Fully faded in: arm the restore flag and notify.
         this->flags7A4 |= 0x8000;
         ((CScnItemModel*)this)->vfuncA4(1);
@@ -2135,14 +2104,14 @@ void CScnItemModelNw4r::vfunc48(float param) {
                 color.r = 0xFF;
                 color.g = 0xFF;
                 color.b = 0xFF;
-                color.a = (u8)(lbl_eu_8066A8E4 * (lbl_eu_8066A8FC - param));
+                color.a = (u8)(255.0f * (1.0f - param));
                 tevColor.GXSetTevColor((GXTevRegID)1, color);
             } else {
                 GXColor color;
-                color.r = (u8)(lbl_eu_8066A8E4 * 0.0f);
-                color.g = (u8)(lbl_eu_8066A8E4 * 0.0f);
-                color.b = (u8)(lbl_eu_8066A8E4 * 0.0f);
-                color.a = (u8)(lbl_eu_8066A8E4 * (lbl_eu_8066A8FC - param));
+                color.r = (u8)(255.0f * 0.0f);
+                color.g = (u8)(255.0f * 0.0f);
+                color.b = (u8)(255.0f * 0.0f);
+                color.a = (u8)(255.0f * (1.0f - param));
                 tevColor.GXSetTevKColor((GXTevKColorID)3, color);
             }
             tevColor.DCStore(false);
@@ -2180,11 +2149,11 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
     }
     f32 fade = simGetLeafDist7B0((CScnItemModel*)self);
     if (self->flags7A8 & 4) {
-        fade = lbl_eu_8066A8FC;
+        fade = 1.0f;
     }
     f32 scale = fade * self->mParent->getFrameDelta();
-    if (scale > lbl_eu_8066A8FC) {
-        scale = lbl_eu_8066A8FC;
+    if (scale > 1.0f) {
+        scale = 1.0f;
     }
     nw4r::math::VEC3 tmpVec;   // shared slot: direction, then kept translation
     for (int i = 0; i < 2; i++) {
@@ -2215,55 +2184,47 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
         nw4r::math::VEC3 adj = delta;
         // Horizontal length only (y excluded from the step clamp).
         f32 len2 = adj.x * adj.x + adj.z * adj.z;
-        if (len2 >= lbl_eu_8066A908) {
-            f32 inv =
-                (lbl_eu_8066A8FC / sqrt(len2)) * lbl_eu_8066A90C;
+        if (len2 >= 0.09f) {
+            f32 inv = (1.0f / (f32)sqrt(len2)) * 0.3f;
             adj.x *= inv;
             adj.z *= inv;
             node->vecA.x = tgt.x - adj.x;
             node->vecA.z = tgt.z - adj.z;
         }
         // Vertical step clamped to +/-1 per frame.
-        if (ml::math::abs(adj.y) > lbl_eu_8066A8FC) {
-            f32 dirY = adj.y < 0.0f ? lbl_eu_8066A910
-                                               : lbl_eu_8066A8FC;
+        if (ml::math::abs(adj.y) > 1.0f) {
+            f32 dirY = adj.y < 0.0f ? -1.0f
+                                               : 1.0f;
             node->vecA.y = tgt.y - dirY;
         }
         // Rotate the horizontal step by angle0 (u16 -> rad via 0x4330 magic)
         // scaled by the fade factor, then slide the offset along it.
-        F64Conv_A8F0 conv;
-        conv.w[0] = 0x43300000u;
-        conv.w[1] = node->field_0x18;
-        f32 s = lbl_eu_8066A914 * (conv.d - lbl_eu_8066A8F0) * scale;
+        f32 s = 0.01f * node->field_0x18 * scale;
         adj.x *= s;
         adj.y *= s;
         adj.z *= s;
         node->vecB.x += adj.x;
         node->vecB.y += adj.y;
         node->vecB.z += adj.z;
-        node->vecB.y += lbl_eu_8066A918 * scale;
+        node->vecB.y += -0.02f * scale;
         // Normalize the offset direction when long enough.
         f32 offLen = node->vecB.x * node->vecB.x + node->vecB.y * node->vecB.y +
                      node->vecB.z * node->vecB.z;
-        if (offLen >= lbl_eu_8066A91C) {
-            f32 inv = lbl_eu_8066A8FC / sqrt(offLen);
+        if (offLen >= 0.010000001f) {
+            f32 inv = 1.0f / (f32)sqrt(offLen);
             node->vecB.x *= inv;
             node->vecB.y *= inv;
             node->vecB.z *= inv;
-            node->vecB.x *= lbl_eu_8066A920;
-            node->vecB.y *= lbl_eu_8066A920;
-            node->vecB.z *= lbl_eu_8066A920;
+            node->vecB.x *= 0.1f;
+            node->vecB.y *= 0.1f;
+            node->vecB.z *= 0.1f;
         }
         if (scale != 0.0f) {
             node->vecA.x += node->vecB.x;
             node->vecA.y += node->vecB.y;
             node->vecA.z += node->vecB.z;
             // Rotate the remaining offset by angle1.
-            F64Conv_A8F0 conv2;
-            conv2.w[0] = 0x43300000u;
-            conv2.w[1] = node->field_0x1A;
-            f32 s2 =
-                lbl_eu_8066A914 * (conv2.d - lbl_eu_8066A8F0) * scale;
+            f32 s2 = 0.01f * node->field_0x1A * scale;
             node->vecB.x *= s2;
             node->vecB.y *= s2;
             node->vecB.z *= s2;
@@ -2279,7 +2240,7 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
             nw4r::math::VEC3& dir = tmpVec;
             dir.x = diff.x;
             dir.z = diff.z;
-            dir.y = lbl_eu_8066A910;
+            dir.y = -1.0f;
             f32 dlen = dir.y * dir.y + dir.x * dir.x + dir.z * dir.z;
             if (dlen == 0.0f) {
                 dir = *(nw4r::math::VEC3*)&ml::CVec3::zero;
@@ -2288,20 +2249,20 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
             }
             nw4r::math::VEC3 up;
             up.x = 0.0f;
-            up.y = lbl_eu_8066A910;
+            up.y = -1.0f;
             up.z = 0.0f;
             f32 dot = up.x * dir.x + up.y * dir.y + up.z * dir.z;
             nw4r::math::VEC3 quat;
             quat.x = 0.0f;
-            quat.y = lbl_eu_8066A8FC;
+            quat.y = 1.0f;
             quat.z = 0.0f;
             f32 quatW = 0.0f;
-            if (dot >= lbl_eu_8066A924) {
+            if (dot >= -0.9999f) {
                 nw4r::math::VEC3 cross;
                 PSVECCrossProduct((const Vec*)&up, (const Vec*)&dir,
                                   (Vec*)&cross);
-                f32 sinH = nw4r::math::FSqrt((lbl_eu_8066A8FC + dot) * lbl_eu_8066A928);
-                f32 invSin = lbl_eu_8066A8FC / sinH;
+                f32 sinH = nw4r::math::FSqrt((1.0f + dot) * 2.0f);
+                f32 invSin = 1.0f / sinH;
                 quat.x = cross.x * invSin;
                 quat.y = cross.y * invSin;
                 quat.z = cross.z * invSin;
@@ -2783,9 +2744,7 @@ extern "C" void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name,
     s32 nodeId = node.GetID();
     for (int i = 0; i < 2; i++) {
         if (nodeId == (s16)model->shadowNodes[i].id) {
-            f32 base = 100.0f;
-            model->shadowNodes[i].field_0x18 = (u16)(base * scaleA);
-            model->shadowNodes[i].field_0x1A = (u16)(base * scaleB);
+            model->shadowNodes[i].setRates(scaleA, scaleB);
             return;
         }
     }

@@ -49,6 +49,7 @@ cf::CTaskCulling* cf::CTaskCulling::spInstance;
 // Retail symbols are C-linkage (unmangled); declared here because the declaring
 // header code_800AA008.hpp uses C++ mangling that drifts the reloc names.
 #include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 namespace cf{
@@ -117,12 +118,12 @@ void CTaskCulling::clearOccFrustums(){
 
         clearOccFrustums();
 
-        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
         u32 outA, outB, outC, outD;
 
-        Tok_Unpack(gm->field_0x70, &outA, &outB, &outC, &outD);
-        Tok_FormatStr(spInstance->unk98, gm->field_0x70, 0, 0);
-        Tok_FormatStr(spInstance->unkDC, gm->field_0x70, 1, 0);
+        Tok_Unpack(gm->mTarget70, &outA, &outB, &outC, &outD);
+        Tok_FormatStr(spInstance->unk98, gm->mTarget70, 0, 0);
+        Tok_FormatStr(spInstance->unkDC, gm->mTarget70, 1, 0);
 
         // Cached after the last external call.
         ml::FixStr<64>* path = &spInstance->unkDC;

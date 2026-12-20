@@ -68,17 +68,15 @@ public:
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScn::mLgtCtrl)
 
 extern "C" {
-void Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 u32 REvtCam_IsField98Set();
 s32 REvtCam_IsMode2B0Eq1();
 s32 REvtCam_IsMode2B0Eq2();
-void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* pData, void* resource);
-void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* pData, void* pFile, int flags);
 mtl::ALLOC_HANDLE getScnCounter__Fv();
 
 }
@@ -244,8 +242,8 @@ void CREvtModelMap::loadFiles()
         sLoadingGuest = this;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::update);
         mFlags |= 0x11;
-        UnkClass_80083298* mgr = cf::CfGameManager::getGameSubManager();
-        Tok_FormatStr(mBasePath, mgr->field_0x70, 1, 0);
+        cf::CfObjectMap* mgr = cf::CfGameManager::getGameSubManager();
+        Tok_FormatStr(mBasePath, mgr->mTarget70, 1, 0);
         mBasePath += ".lod";
     } else {
         ml::FixStr<32> baseBuf;
@@ -451,7 +449,7 @@ visible_store:
 set_guest_flags:
     if (mIsGuest) {
         s32 isZero = (REvtCam_IsMode2B0Eq2() == 0);
-        UnkClass_80083298* m3 = cf::CfGameManager::getGameSubManager();
+        cf::CfObjectMap* m3 = cf::CfGameManager::getGameSubManager();
         if (isZero) {
             m3->field_0xF0.field_0x10 |= 0x10;
         } else {

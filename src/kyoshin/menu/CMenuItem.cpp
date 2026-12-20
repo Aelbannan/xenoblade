@@ -22,6 +22,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // ---- Declarations private to this unit (C-style imports). ----
 
@@ -32,7 +33,6 @@
 extern "C" {
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-void CfRes_getInstPtrBC();
 
 
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)

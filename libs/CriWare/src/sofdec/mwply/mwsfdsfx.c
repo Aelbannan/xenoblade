@@ -143,8 +143,8 @@ int MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
     else
         v = entry->colAdj;
     int r = v == 1;
-    if (frm->field_0xa0)
-        r = SUD_AnalyTypeCcs(frm->field_0xa0, frm->field_0xa4) == 1;
+    if (frm->sudDat)
+        r = SUD_AnalyTypeCcs(frm->sudDat, frm->sudLen) == 1;
     return r;
 }
 

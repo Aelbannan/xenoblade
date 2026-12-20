@@ -384524,7 +384524,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "fn_80397A74",
-      "symbol": "fn_80397A74",
+      "symbol": "SJRBF_GetNumData",
       "address": "0x80397A74",
       "size": "0x10C",
       "unit": "CriWare/src/adx/sj/sj_rbf",

@@ -8,9 +8,58 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// String table for cursor layout/anim resource names
-// (declared in include/lbls_kyoshin.hpp; keep local extern for MWCC relocs)
-extern char lbl_eu_80505DE8[];
+// Pane-name quad: its literals are the first strings this TU emits (one
+// 12-byte .rodata object each), ahead of the layout/anim name pool.
+const char* sCurPaneNameTable[4] = {
+    "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",
+};
+
+// Layout/anim/pane name pool. Kept whole: its first three strings belong to
+// the dead-stripped CCur08 (mf00_reg00_curs08 layout), whose class retail
+// stripped along with its vtable, so literals cannot reproduce the pool.
+__declspec(section ".rodata") char lbl_eu_80505DE8[0x408] =
+    "mf00_reg00_curs08.brlyt\0"
+    "mf00_reg00_curs08_roop.brlan\0"
+    "mf00_reg00_curs08_on.brlan\0"
+    "mf00_reg00_curs07.brlyt\0"
+    "mf00_reg00_curs07_roop.brlan\0"
+    "mf00_reg00_curs07_on.brlan\0"
+    "mf00_reg00_curs09.brlyt\0"
+    "mf00_reg00_curs09_roop.brlan\0"
+    "pic_pgarw_r\0"
+    "pic_pgarw_l\0"
+    "mf00_reg00_curs11.brlyt\0"
+    "mf00_reg00_curs11_roop.brlan\0"
+    "mf00_reg00_curs11_on.brlan\0"
+    "pic_arrow08_l00\0"
+    "pic_arrow08_r00\0"
+    "mf00_reg00_curs14.brlyt\0"
+    "mf00_reg00_curs14_roop.brlan\0"
+    "mf00_reg00_curs14_on.brlan\0"
+    "mf00_reg00_curs15.brlyt\0"
+    "mf00_reg00_curs15_roop.brlan\0"
+    "mf00_reg00_curs15_on.brlan\0"
+    "mf00_reg00_curs16.brlyt\0"
+    "mf00_reg00_curs16_roop.brlan\0"
+    "mf00_reg00_curs16_on.brlan\0"
+    "mf00_reg00_curs17.brlyt\0"
+    "mf00_reg00_curs17_roop.brlan\0"
+    "mf00_reg00_curs17_on.brlan\0"
+    "mf00_reg00_curs18.brlyt\0"
+    "mf00_reg00_curs18_roop.brlan\0"
+    "mf00_reg00_curs18_on.brlan\0"
+    "mf00_reg00_curs21.brlyt\0"
+    "mf00_reg00_curs21_roop.brlan\0"
+    "mf00_reg00_curs21_on.brlan\0"
+    "mf00_reg00_curs22.brlyt\0"
+    "mf00_reg00_curs22_roop.brlan\0"
+    "mf00_reg00_curs22_on.brlan\0"
+    "mf01_main22_subcursor.brlyt\0"
+    "mf01_main22_subcursor_roop.brlan\0"
+    "mf01_main22_subcursor_on.brlan\0"
+    "pic_arrow_l00\0"
+    "pic_arrow_r00\0";
+
 // Retail 1.0f pool owned by CItemBoxGrid's .sdata2 tail (split
 // 0x80667F30-0x80667FA4); this TU's .text loads it as an extern symbol
 // (retail .text relocs), so no local pool is emitted and our .sdata2 is
@@ -442,65 +491,3 @@ int CSubCur::BothSubPanesOn() {
 //   extern (retail .text reloc shape), so no local pool is emitted.
 // ============================================================================
 
-// --- .rodata (retail 0x438): pane names + layout/anim name pool ---
-// MWCC packs these exact-sized arrays in source order (cf. CfScript rodata).
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_80505DB8[12] = "nul_curs06s";
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_80505DC4[12] = "nul_curs06l";
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_80505DD0[12] = "nul_curs07s";
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_80505DDC[12] = "nul_curs07l";
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_80505DE8[0x408] =
-    "mf00_reg00_curs08.brlyt\0"
-    "mf00_reg00_curs08_roop.brlan\0"
-    "mf00_reg00_curs08_on.brlan\0"
-    "mf00_reg00_curs07.brlyt\0"
-    "mf00_reg00_curs07_roop.brlan\0"
-    "mf00_reg00_curs07_on.brlan\0"
-    "mf00_reg00_curs09.brlyt\0"
-    "mf00_reg00_curs09_roop.brlan\0"
-    "pic_pgarw_r\0"
-    "pic_pgarw_l\0"
-    "mf00_reg00_curs11.brlyt\0"
-    "mf00_reg00_curs11_roop.brlan\0"
-    "mf00_reg00_curs11_on.brlan\0"
-    "pic_arrow08_l00\0"
-    "pic_arrow08_r00\0"
-    "mf00_reg00_curs14.brlyt\0"
-    "mf00_reg00_curs14_roop.brlan\0"
-    "mf00_reg00_curs14_on.brlan\0"
-    "mf00_reg00_curs15.brlyt\0"
-    "mf00_reg00_curs15_roop.brlan\0"
-    "mf00_reg00_curs15_on.brlan\0"
-    "mf00_reg00_curs16.brlyt\0"
-    "mf00_reg00_curs16_roop.brlan\0"
-    "mf00_reg00_curs16_on.brlan\0"
-    "mf00_reg00_curs17.brlyt\0"
-    "mf00_reg00_curs17_roop.brlan\0"
-    "mf00_reg00_curs17_on.brlan\0"
-    "mf00_reg00_curs18.brlyt\0"
-    "mf00_reg00_curs18_roop.brlan\0"
-    "mf00_reg00_curs18_on.brlan\0"
-    "mf00_reg00_curs21.brlyt\0"
-    "mf00_reg00_curs21_roop.brlan\0"
-    "mf00_reg00_curs21_on.brlan\0"
-    "mf00_reg00_curs22.brlyt\0"
-    "mf00_reg00_curs22_roop.brlan\0"
-    "mf00_reg00_curs22_on.brlan\0"
-    "mf01_main22_subcursor.brlyt\0"
-    "mf01_main22_subcursor_roop.brlan\0"
-    "mf01_main22_subcursor_on.brlan\0"
-    "pic_arrow_l00\0"
-    "pic_arrow_r00\0";
-
-// --- .data (retail 0x190): pane quad + vtables + descriptors, retail order ---
-// (defined without extern "C": MWCC does not mangle global data names, so
-// this merges with the header's extern "C" declaration; combining
-// __declspec(section) with an explicit linkage spec is a syntax error).
-__declspec(section ".data") __attribute__((used, aligned(8)))
-const char* sCurPaneNameTable[4] = {
-    lbl_eu_80505DB8, lbl_eu_80505DC4, lbl_eu_80505DD0, lbl_eu_80505DDC,
-};

@@ -30,7 +30,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-class UnkClass_80083298;  // cf::CfGameManager::getGameSubManager() result
 
 class CCol6Hint : public IUIWindow, public IWorkEvent, public IScnRender {
 public:

@@ -28,6 +28,7 @@ class CfGameManager;
 #include <string.h>
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 
 // CItem_initItemImplInstances uses its canonical typed decl from
 // include/kyoshin/cf/CItem.hpp; the item pointer is cast at the call site.
@@ -2079,7 +2080,7 @@ void col6DoOpenBox(CCol6System* sys) {
     CtrlRemote_SetSharedBit(0x7fd, pp);
 
     // Seed the TaskLOD/audio slots for this player's three id ranges.
-    UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
+    cf::CfObjectMap* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
         u8 v1 = (u8)(f + ((u8)sys->mCurPlayer + 1) * 10 + 1);
         CTaskLOD::activateLOD(v1);
@@ -2392,7 +2393,7 @@ void CCol6System::OpenBox_2DB4() {
         0, &mCamPos, &mCamLookAt, 0, 0.0f);
     cf::CfGameManager::notifyCameraManager();
 
-    UnkClass_80083298* gm;
+    cf::CfObjectMap* gm;
     u8 count = (u8)CtrlRemote_TouchBitByArg(0x802);
     s32 n = (s32)count + 0x14;
     gm = cf::CfGameManager::getGameSubManager();

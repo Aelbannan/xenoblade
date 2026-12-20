@@ -1,847 +1,112 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnFilterMan
-// Replace stubs with high-level C/C++ during decomp.
+// CScnFilterMan: the scene's filter list.
+//
+// Retail builds this TU with inlining off, so every reslist<CScnFilter*> and
+// reslist<reslist<CScnFilter*>::iterator> member it uses is emitted out of
+// line right after its first caller, with inline non-template helpers ahead
+// of the template members.
 
-// Retail ~CScnFilterMan calls the IScnRender base dtor out of line.
-#define ISCN_RENDER_OUT_OF_LINE_DTOR
-#include <harness_catalog.h>
-#include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // __construct_new_array
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "monolib/util/MemManager.hpp"
 #include "monolib/device/CGXCache.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CViewRoot.hpp"
 
-// Setter helpers are declared here but defined at the BOTTOM of this file;
-// the unit builds with -inline noauto so retail keeps them as separate
-// functions instead of folding them into the tail-call wrappers below.
-void ScnFilterListIter_setNode(CScnFilterListIter* iter, u32 val);
-void ScnFilterIterListIter_setNode(CScnFilterListIter* iter, u32 val);
-void ScnFilterIterList_clear(CScnFilterIteratorReslist* list);
-void ScnFilterIterList_destroyItem(CScnFilterIterator* item);
-void ScnFilterIterList_freeNode(void* unused, void* out);
-void ScnFilterList_pushBack(CScnFilterReslist* list, u32* val);
-void* ScnFilterNode_store(void* dest, u32 val);
-void ScnFilterIterListIter_copy(int* dst, int* src);
-void ScnFilterIterListIter_advance(u32* nodePtr);
-void ScnFilterList_clear(CScnFilterReslist* list);
-CScnFilterListNode* ScnFilterList_getSentinel(CScnFilterList* list);
-CScnFilterListNode* ScnFilterList_getFirst(CScnFilterList* list);
-void ScnFilterList_countNodes(CScnFilterListNode** cur, CScnFilterListNode** end, u32* out);
+// u32 flag-word helpers (testFlagMask/clearFlagMask are out of line in other
+// units). The zeroing helpers are inline: the ctor's exception range starts
+// after the first getGroupHandle call, so MWCC saw their bodies and knew they
+// cannot throw. code_800B06A4.cpp still defines a plain global zeroFirstWord
+// with the same body (called out of line there and from CMdlDynamics); the
+// two copies should fold into one shared flag-word header.
+extern "C" void clearFlagMask(u32* flags, u32 mask);
 
-// CGXCache helpers reached by their flat retail symbols (the member decls in
-// CGXCache.hpp are zero-param; updateCmd1Words actually lives on r4-r8).
-u32 ScnFilterList_size(CScnFilterReslist* list);
-CGXCache* ScnFilterMan_getGXCache(void);
+inline void ScnFilterZeroWord(void* word) { *(u32*)word = 0; }
+inline void zeroFirstWord(void* word) { *(u32*)word = 0; }
+inline void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }
 
-// Flattened template ctors defined below; forward-declared so the derived
-// ctors above them emit bl calls instead of inlining the base init.
-void __ct___reslist_base_CScnFilter(CScnFilterReslist* obj);
-extern "C" CScnFilterReslist* __ct__8049CC10(CScnFilterReslist* obj);
-extern "C" CScnFilterReslist* __dt___reslist_base_CScnFilter(CScnFilterReslist* obj, int mode);
-CScnFilterListNode* ScnFilterList_findFreeSlot(CScnFilterReslist* list);
-void ScnFilterList_setItem(CScnFilter** item, u32 val);
-CScnFilterListNode* ScnFilterIterList_findFreeSlot(CScnFilterReslist* list);
-void ScnFilterIterList_setItem(CScnFilter** item, u32 val);
-
-// reslist<CScnFilter*> ctor (retail __ct__reslist_CScnFilter): base init,
-// then install the derived vtable. The flattened retail name cannot be
-// produced by a template instantiation under Wii/1.1 (symbolic mangling),
-// so it is spelled out (MWCC_CASES "flattened constructor" pattern).
-extern "C" CScnFilterReslist* __ct__reslist_CScnFilter(CScnFilterReslist* obj) {
-    __ct___reslist_base_CScnFilter(obj);
-    obj->mVtable = lbl_eu_8056EBAC;
-    return obj;
-}
-
-// flattened base ctor for the iterator reslist (retail __ct__8049CC10):
-// zero the vptr slot, run the no-op member init helper at +8, then set up
-// the empty ring (mList/capacity/flag cleared, sentinel linked round).
-extern "C" CScnFilterReslist* __ct__8049CC10(CScnFilterReslist* obj) {
-    obj->mVtable = (u32*)lbl_eu_8056EBA0;
-    CScnFilterMan::initFilterList((CScnFilterMan*)((char*)obj + 8));
-    obj->mList = NULL;
-    obj->mCapacity = 0;
-    obj->field_0x1C = false;
-    obj->mStartNodePtr = &obj->mStartNode;
-    obj->mStartNodePtr->mNext = obj->mStartNodePtr;
-    obj->mStartNodePtr->mPrev = obj->mStartNodePtr;
-    return obj;
-}
-
-// Unknown-class ctor (retail __ct__8049CBD4): init via __ct__8049CC10, then
-// install the derived vtable. The object has a reslist-shaped layout
-// (vtable@0, sentinel@8, mList@0x14, mCapacity@0x18, flag@0x1C).
-extern "C" CScnFilterReslist* __ct__8049CBD4(CScnFilterReslist* obj) {
-    __ct__8049CC10(obj);
-    obj->mVtable = lbl_eu_8056EB88;
-    return obj;
-}
-
-// _reslist_base<CScnFilter*> ctor (retail __ct___reslist_base_CScnFilter):
-// zeroes the storage fields and links the sentinel node round. The
-// flattened retail name cannot be produced by a template instantiation under
-// Wii/1.1 (symbolic mangling), so it is spelled out (MWCC_CASES
-// "flattened constructor" pattern, cf. CVirtualLightAmb).
-void __ct___reslist_base_CScnFilter(CScnFilterReslist* obj) {
-    obj->mVtable = lbl_eu_8056EBC4;
-    obj->mList = nullptr;
-    obj->mCapacity = 0;
-    obj->field_0x1C = false;
-    obj->mStartNodePtr = &obj->mStartNode;
-    obj->mStartNodePtr->mNext = &obj->mStartNode;
-    obj->mStartNodePtr->mPrev = &obj->mStartNode;
-}
-
-// reslist<CScnFilter*> deleting destructor (retail __dt__reslist_CScnFilter):
-// destroy the base list, then free the object when mode > 0.
-extern "C" CScnFilterReslist* __dt__reslist_CScnFilter(CScnFilterReslist* obj, int mode) {
-    if (obj != NULL) {
-        __dt___reslist_base_CScnFilter(obj, 0);
-        if (mode > 0) {
-            delete obj;
-        }
-    }
-    return obj;
-}
-
-// _reslist_base<CScnFilter*> deleting destructor (retail
-// __dt___reslist_base_CScnFilter): clear the ring, free the node array
-// unless it is externally owned (field_0x1C), then free the object when
-// deleting > 0. Kept extern "C" so the derived dtor's bl stays flat-named.
-extern "C" CScnFilterReslist* __dt___reslist_base_CScnFilter(CScnFilterReslist* obj, int deleting) {
-    if (obj != NULL) {
-        obj->mVtable = lbl_eu_8056EBC4;
-        ScnFilterList_clear(obj);
-        if (obj->field_0x1C == false) {
-            if (obj->mList != NULL) {
-                delete[] obj->mList;
-                obj->mList = NULL;
-            }
-        }
-        if (deleting > 0) {
-            delete obj;
-        }
-    }
-    return obj;
-}
-
-
-// destroy a node's item (no-op in retail). Flat symbol so the bl at every
-// call site stays emitted (this unit builds with -inline noauto).
-void ScnFilterList_destroyItem(CScnFilter** item) {}
-
-void ScnFilterZeroWord(void* word) { *(u32*)word = 0; }
-
-
-// reset a node's mNext after removal (no-op-ish free marker); the call is
-// still emitted at the clearList/erase call sites.
-void ScnFilterList_freeNode(void* unused, void* out) { *(u32*)out = 0; }
-
-
-void ScnFilterList_initNoop(CScnFilterReslist* list) {}
-
-// (re)initialise the filter list member at man+8 and return man. The
-// callee ScnFilterList_initNoop is a no-op in retail; the call is still emitted
-// (retail ctor-style helper pattern).
-CScnFilterMan* CScnFilterMan::initFilterList(CScnFilterMan* man) {
-    ScnFilterList_initNoop(&man->field_08);
-    return man;
-}
-
-// Iterator-reslist base deleting destructor (retail
-// __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter):
-// clear the ring, free the node array (cookie'd delete[]: the node item has
-// a user ctor, so the array carries MWCC's 0x10 cookie; the node dtor stays
-// trivial so delete[] skips the per-element dtor loop) unless externally
-// owned, then free the object when deleting > 0. Kept extern "C" so the
-// derived dtor's bl stays flat-named.
-extern "C" CScnFilterIteratorReslist* __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter(CScnFilterIteratorReslist* obj, int deleting) {
-    if (obj != NULL) {
-        obj->mVtable = lbl_eu_8056EBA0;
-        ScnFilterIterList_clear(obj);
-        if (obj->field_0x1C == false) {
-            if (obj->mList != NULL) {
-                delete[] obj->mList;
-                obj->mList = NULL;
-            }
-        }
-        if (deleting > 0) {
-            delete obj;
-        }
-    }
-    return obj;
-}
-
-// clearList for the iterator reslist: walk the ring from the first node,
-// destroy each node's item (ScnFilterIterList_destroyItem) and reset its mNext
-// (ScnFilterIterList_freeNode), then relink the sentinel. Same shape as
-// ScnFilterList_clear (reslist.hpp clearList).
-void ScnFilterIterList_clear(CScnFilterIteratorReslist* list) {
-    CScnFilterIterNode* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        CScnFilterIterNode* cur = node;
-        node = node->mNext;
-        ScnFilterIterList_destroyItem(&cur->mItem);
-        ScnFilterIterList_freeNode(list, cur);
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-    list->mStartNodePtr->mPrev = list->mStartNodePtr;
-}
-
-// destroy an iterator item (no-op in retail). Flat symbol so the bl at the
-// clearList call site stays emitted.
-void ScnFilterIterList_destroyItem(CScnFilterIterator* item) {}
-
-void ScnFilterIterList_freeNode(void* unused, void* out) { *(u32*)out = 0; }
-
-// reslist<CScnFilter*>::iterator deleting destructor (retail
-// __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter): destroy
-// the (empty) iterator base, then free the object when mode > 0. Same shape
-// as __dt__reslist_CScnFilter. Kept extern "C" - retail callers (the man
-// dtor) and the blob vtable both use the flat name.
-extern "C" CScnFilterListIter* __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter(CScnFilterListIter* obj, int mode) {
-    if (obj != NULL) {
-        __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter((CScnFilterIteratorReslist*)obj, 0);
-        if (mode > 0) {
-            delete obj;
-        }
-    }
-    return obj;
-}
-
-// reserve the reslist node array (retail ScnFilterList_allocate): allocate
-// capacity*0xC bytes via MemManager::allocate_array (the alloc handle in r4
-// stays live in its incoming register, so retail emits no move), zero the
-// mNext of every node (MWCC auto-unrolls the fill loop 8x with overflow
-// guards), then store the capacity.
-void ScnFilterList_allocate(CScnFilterReslist* list, u32 handle, int capacity);
-void ScnFilterList_reserve(CScnFilterReslist* list, u32 handle, int capacity) { ScnFilterList_allocate(list, handle, capacity); }
-
-void ScnFilterList_allocate(CScnFilterReslist* list, u32 handle, int capacity) {
-    list->mList = (CScnFilterListNode*)mtl::MemManager::allocate_array((u32)capacity * 0xC, handle);
-    for (int i = 0; i < capacity; i++) {
-        list->mList[i].mNext = nullptr;
-    }
-    list->mCapacity = capacity;
-}
-
-void ScnFilterIterList_allocate(CScnFilterIteratorReslist* list, u32 handle, int capacity);
-void ScnFilterIterList_reserve(CScnFilterIteratorReslist* list, u32 handle, int capacity) { ScnFilterIterList_allocate(list, handle, capacity); }
-
-// reserve for the iterator reslist: the node item (CScnFilterIterator) has a
-// user-declared default ctor, so the node array carries MWCC's 0x10 cookie
-// (alloc size = capacity*0xC + 0x10) and element construction goes through
-// __construct_new_array with the flat init helper ScnFilterMan_initFilterList as the
-// per-element ctor. Afterwards clear every node's mNext.
-void ScnFilterIterList_allocate(CScnFilterIteratorReslist* list, u32 handle, int capacity) {
-    list->mList = (CScnFilterIterNode*)__construct_new_array(
-        mtl::MemManager::allocate_array((u32)capacity * 0xC + 0x10, handle),
-        &CScnFilterMan::initFilterList, nullptr, 0xC, capacity);
-    for (int i = 0; i < capacity; i++) {
-        list->mList[i].mNext = nullptr;
-    }
-    list->mCapacity = capacity;
-}
-
-// ~CScnFilterMan: deregister from the scene render-callback list, flush
-// both reslists, then run member/base destructors. MWCC auto-generates the
-// null-check prologue, the delete-flag tail (operator delete), and the
-// `this` return. The vtable store re-asserts the FMBlob vtable before the
-// callback removal (retail +0x24 lis/addi/stw).
-namespace FMDtorCalls {
-extern "C" CScnFilterReslist* __dt__reslist_CScnFilter(CScnFilterReslist* obj, int mode);
-}
-void ScnFilterList_destroy(void* obj);
-// (memberized: ScnFilterIterList_destroy -> CScnFilterIteratorReslist::IterList_destroy; declaration moved into class CScnFilterIteratorReslist)
-
-// flattened init function (retail __ct__CScnFilterMan): base IScnRender
-// init, vptr install, both reslists constructed, flags cleared, seed lists,
-// register with the scene render-callback chain.
-extern "C" void __ct__10IScnRenderFv(CScnFilterMan* obj);  // weak copy emitted by CMenuUpdate
-void zeroFirstWord(void* word);
-
-extern "C" u32 __vt__13CScnFilterMan[];
-
-extern "C" CScnFilterMan* __ct__13CScnFilterManFP4CScn(CScnFilterMan* man, CScn* scene) {
-    __ct__10IScnRenderFv(man);
-    man->mScene = scene;
-    *(u32**)man = (u32*)__vt__13CScnFilterMan;
-    __ct__reslist_CScnFilter(&man->field_08);
-    __ct__8049CBD4((CScnFilterReslist*)&man->field_28);
-    ScnFilterZeroWord(&man->field_48);
-    zeroFirstWord(&man->field_48);
-    ScnFilterList_reserve(&man->field_08, scene->getGroupHandle(), 4);
-    ScnFilterIterList_reserve(&man->field_28, scene->getGroupHandle(), 4);
-    scene->addRenderCB(man, 3, 0);
-    return man;
+CScnFilterMan::CScnFilterMan(CScn* scene) : mScene(scene) {
+    ScnFilterZeroWord(&mFlags);
+    zeroFirstWord(&mFlags);
+    mFilterList.reserve(scene->getGroupHandle(), 4);
+    mRemoveList.reserve(scene->getGroupHandle(), 4);
+    scene->addRenderCB(this, 3, 0);
 }
 
 CScnFilterMan::~CScnFilterMan() {
     mScene->removeRenderCB(this);
-    ScnFilterList_destroy(&field_08);
-    (&field_28)->IterList_destroy();
-    __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter((CScnFilterListIter*)&field_28, -1);
-    FMDtorCalls::__dt__reslist_CScnFilter(&field_08, -1);
+    mFilterList.destroy();
+    mRemoveList.destroy();
 }
 
-extern "C" void __dt__8049D130(CScnFilterReslist* list);
-void ScnFilterList_destroy(void* obj) { __dt__8049D130((CScnFilterReslist*)obj); }
-
-// destroyList for the filter reslist member: clear the ring, free the node
-// array unless it is externally owned (field_0x1C), and reset the capacity.
-extern "C" void __dt__8049D130(CScnFilterReslist* list) {
-    ScnFilterList_clear(list);
-    if (list->field_0x1C == false) {
-        if (list->mList != NULL) {
-            delete[] list->mList;
-            list->mList = NULL;
-        }
-    }
-    list->mCapacity = 0;
-}
-
-extern "C" void __dt__8049D18C(CScnFilterIteratorReslist* list);
-void CScnFilterIteratorReslist::IterList_destroy() { __dt__8049D18C(this); }
-
-
-// reslist-base dtor: clear the node array and ownership flag. The mList
-// backing block (allocated 16 bytes before the array) is freed when the
-// ownership flag is clear and the array is non-null.
-extern "C" void __dt__8049D18C(CScnFilterIteratorReslist* list) {
-    ScnFilterIterList_clear(list);
-    if (list->field_0x1C == 0 && list->mList != 0) {
-        if (list->mList != 0)
-            operator delete[]((char*)list->mList - 16);
-        list->mList = 0;
-    }
-    list->mCapacity = 0;
-}
-
-// Append `filter` to the filter reslist (+0x08): ScnFilterList_pushBack(&list, &filter).
 void CScnFilterMan::appendFilter(CScnFilter* filter) {
-    ScnFilterList_pushBack(&field_08, (u32*)&filter);
+    mFilterList.push_back(filter);
 }
 
-// iter = list end sentinel (retail: lwz r4,0x4(r4); b ScnFilterListIter_setNode)
-void ScnFilterList_getEnd(CScnFilterListIter* iter, CScnFilterList* list) {
-    ScnFilterListIter_setNode(iter, (u32)list->mStartNodePtr);
-}
-
-CScnFilterListNode* ScnFilterList_allocNode(
-    CScnFilterReslist* list, u32 val);
-
-// Allocate a node for `val`, link it into the list before `iter`'s node, and
-// point the output iterator at it.
-void ScnFilterList_insert(CScnFilterListIter* outIter, CScnFilterReslist* list,
-                   CScnFilterListIter* iter, u32* val) {
-    CScnFilterListNode* node = ScnFilterList_allocNode(list, (u32)val);
-    node->mNext = iter->mNode;
-    node->mPrev = iter->mNode->mPrev;
-    iter->mNode->mPrev->mNext = node;
-    iter->mNode->mPrev = node;
-    ScnFilterListIter_setNode(outIter, (u32)node);
-}
-
-// Insert `val` at the end of the filter list (retail: end-iterator then
-// insert via the D26C/D27C pair).
-void ScnFilterList_pushBack(CScnFilterReslist* list, u32* val) {
-    CScnFilterListIter iter2;
-    CScnFilterListIter iter;
-    ScnFilterList_getEnd(&iter, (CScnFilterList*)list);
-    ScnFilterList_insert(&iter2, list, &iter, val);
-}
-
-// Get a free node slot from the node array and install `val` into its item
-// slot, returning the node (retail: free-slot search then item setter).
-CScnFilterListNode* ScnFilterList_allocNode(
-    CScnFilterReslist* list, u32 val) {
-    CScnFilterListNode* node = ScnFilterList_findFreeSlot(list);
-    ScnFilterList_setItem(&node->mItem, val);
-    return node;
-}
-
-// setItem for the filter reslist: construct a CScnFilter* cell at *item via
-// the placement-new operator (scnVlPlaceNew), then copy *val into it. The
-// try/catch is the retail setItem shape (forces MWCC's frame-pointer prologue).
-void ScnFilterList_setItem(CScnFilter** item, u32 val) {
-    CScnFilter** p = (CScnFilter**)scnVlPlaceNew((u8*)4, (u8*)item);
-    if (p != NULL) {
-        try {
-            *p = *(CScnFilter**)val;
-        } catch (...) {
-            throw;
-        }
-    }
-}
-
-// Find the first free slot (mNext == 0) in the node array and return its
-// address. Retail uses the counted-loop form (mtctr/bdnz) with a byte
-// offset induction variable plus the index for the final mulli.
-CScnFilterListNode* ScnFilterList_findFreeSlot(CScnFilterReslist* list) {
-    int capacity = list->mCapacity;
-    int i;
-    for (i = 0; i < capacity; i++) {
-        if (list->mList[i].mNext == 0) {
-            break;
-        }
-    }
-    return &list->mList[i];
-}
-
-// Add/remove a filter value: find `val` in the filter reslist; if present,
-// either erase its node from the filter list (when the manager's flag bit 0
-// is clear) or re-insert the value into the iterator reslist (flag set).
-void ScnFilterList_getEnd(CScnFilterListIter* iter, CScnFilterList* list);
-void ScnFilterList_getBegin(CScnFilterListIter* iter, CScnFilterList* list);
-void ScnFilterList_find(int* out, CScnFilterListIter* first, u32* last, u32* value);
-u32 ScnFilterListIter_notEqual(u32* a, u32* b);
-int* ScnFilterListIter_copy(int* dst, int* src);
-void ScnFilterList_erase(CScnFilterListIter* outIter, CScnFilterReslist* list, CScnFilterListIter* it);
-void ScnFilterIterList_pushBack(CScnFilterReslist* list, u32* val);
+// Remove `filter`. While update() walks the list (mFlags bit 0) the removal
+// is queued on mRemoveList instead.
 void CScnFilterMan::toggleFilter(CScnFilter* filter) {
-    // MWCC assigns frame slots in reverse declaration order; this order
-    // reproduces the retail layout (found@0x20, begin@0x1c, end@0x18,
-    // end2@0x14, erase@0x10, tmp@0xc).
-    CScnFilterListIter itFound;
-    CScnFilterListIter itBegin;
-    CScnFilterListIter itEnd;
-    CScnFilterListIter itEnd2;
-    CScnFilterListIter itErase;
-    u32 tmpVal;
-
-    ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08);
-    ScnFilterList_getBegin(&itBegin, (CScnFilterList*)&field_08);
-    ScnFilterList_find((int*)&itFound, &itBegin, (u32*)&itEnd, (u32*)&filter);
-    ScnFilterList_getEnd(&itEnd2, (CScnFilterList*)&field_08);
-    if (ScnFilterListIter_notEqual((u32*)&itFound, (u32*)&itEnd2) != 0) {
-        if (testFlagMask(&field_48, 1) == 0) {
-            ScnFilterList_erase(&itErase, &field_08,
-                (CScnFilterListIter*)ScnFilterListIter_copy((int*)&tmpVal, (int*)&itFound));
+    reslist<CScnFilter*>::iterator it = std::find(mFilterList.begin(), mFilterList.end(), filter);
+    if (it != mFilterList.end()) {
+        if (testFlagMask(&mFlags, 1) == 0) {
+            mFilterList.erase(it);
         } else {
-            ScnFilterIterList_pushBack((CScnFilterReslist*)&field_28, (u32*)&itFound);
+            mRemoveList.push_back(it);
         }
     }
 }
-
-void ScnFilterListIter_advance(u32* nodePtr) { *nodePtr = *(*(u32**)nodePtr); }
-
-void* ScnFilterListIter_getItem(void* iter) { return &static_cast<CScnFilterListIter*>(iter)->mNode->mItem; }
-
-// iter = first node (retail: lwz r4,0x4(r4); lwz r4,0x0(r4); b ScnFilterListIter_setNode)
-void ScnFilterList_getBegin(CScnFilterListIter* iter, CScnFilterList* list) {
-    ScnFilterListIter_setNode(iter, (u32)list->mStartNodePtr->mNext);
-}
-
-u32 ScnFilterListIter_notEqual(u32* a, u32* b) { return *a != *b; }
-
-
-int* ScnFilterListIter_copy(int* dst, int* src){
-    *dst = *src;
-    return dst;   // retail callers chain the returned dst pointer
-}
-
-// Advance `first` until it hits `last` or its item equals *value, then
-// copy the resulting iterator into *out (retail performs the copy on every
-// exit path, including running off the end).
-void ScnFilterList_find(int* out, CScnFilterListIter* first, u32* last, u32* value) {
-    while (ScnFilterListIter_notEqual((u32*)first, last) &&
-           *(CScnFilter**)ScnFilterListIter_getItem(first) != *(CScnFilter**)value) {
-        ScnFilterListIter_advance((u32*)first);
-    }
-    ScnFilterListIter_copy(out, (int*)first);
-}
-
-// Remove `it`'s node from the ring (unlink prev/next), destroy its item and
-// free the node, then set outIter->mNode to the next node (retail
-// ScnFilterList_erase; node read back through it->mNode at each step).
-void ScnFilterList_erase(CScnFilterListIter* outIter, CScnFilterReslist* list, CScnFilterListIter* it) {
-    CScnFilterListNode* node = it->mNode;
-    CScnFilterListNode* prev = node->mPrev;
-    CScnFilterListNode* next = node->mNext;
-    prev->mNext = next;
-    next->mPrev = prev;
-    ScnFilterList_destroyItem(&it->mNode->mItem);
-    ScnFilterList_freeNode(list, it->mNode);
-    ScnFilterListIter_setNode(outIter, (u32)next);
-}
-
-// iter = list end sentinel via the D64C setter
-void ScnFilterIterList_getEnd(CScnFilterListIter* iter, CScnFilterList* list) {
-    ScnFilterIterListIter_setNode(iter, (u32)list->mStartNodePtr);
-}
-
-CScnFilterListNode* ScnFilterIterList_allocNode(
-    CScnFilterReslist* list, u32 val);
-void ScnFilterIterListIter_setNode(CScnFilterListIter* iter, u32 val);
-
-// Allocate a node for `val`, link it into the list before `iter`'s node, and
-// point the output iterator at it (same shape as ScnFilterList_insert).
-void ScnFilterIterList_insert(CScnFilterListIter* outIter, CScnFilterReslist* list,
-                   CScnFilterListIter* iter, u32* val) {
-    CScnFilterListNode* node = ScnFilterIterList_allocNode(list, (u32)val);
-    node->mNext = iter->mNode;
-    node->mPrev = iter->mNode->mPrev;
-    iter->mNode->mPrev->mNext = node;
-    iter->mNode->mPrev = node;
-    ScnFilterIterListIter_setNode(outIter, (u32)node);
-}
-
-// Insert `val` at the end of the filter list (retail: end-iterator then
-// insert via the D644/D654 pair; same shape as ScnFilterList_pushBack).
-void ScnFilterIterList_pushBack(CScnFilterReslist* list, u32* val) {
-    CScnFilterListIter iter2;
-    CScnFilterListIter iter;
-    ScnFilterIterList_getEnd(&iter, (CScnFilterList*)list);
-    ScnFilterIterList_insert(&iter2, list, &iter, val);
-}
-
-// Get a free node slot from the node array and install `val` into its item
-// slot, returning the node (retail: free-slot search then item setter).
-CScnFilterListNode* ScnFilterIterList_allocNode(CScnFilterReslist* list, u32 val) {
-    CScnFilterListNode* node = ScnFilterIterList_findFreeSlot(list);
-    ScnFilterIterList_setItem(&node->mItem, val);
-    return node;
-}
-
-// setItem for the second filter list: same placement-new shape as
-// ScnFilterList_setItem, but the value copy goes through ScnFilterListIter_copy.
-void ScnFilterIterList_setItem(CScnFilter** item, u32 val) {
-    CScnFilter** p = (CScnFilter**)scnVlPlaceNew((u8*)4, (u8*)item);
-    if (p != NULL) {
-        try {
-            ScnFilterListIter_copy((int*)p, (int*)val);
-        } catch (...) {
-            throw;
-        }
-    }
-}
-
-// Same free-slot search as ScnFilterList_findFreeSlot (retail bodies are identical).
-CScnFilterListNode* ScnFilterIterList_findFreeSlot(CScnFilterReslist* list) {
-    int capacity = list->mCapacity;
-    int i;
-    for (i = 0; i < capacity; i++) {
-        if (list->mList[i].mNext == 0) {
-            break;
-        }
-    }
-    return &list->mList[i];
-}
-
-// Per-frame update: mark the manager active (+0x48 |= 1), run every enabled
-// filter's update slot (vtable +0xC, fed the scene pointer), rebuild the
-// filter reslist from the iterator reslist, then flush the iterator list.
-namespace FMCb {
-struct Slot {
-    virtual void unk_04();
-    virtual void unk_08(CScn* scene);
-    // NOTE: MWCC places two implicit dtor slots ahead of these, so the next
-    // declared virtual lands at vtable+0x10 (the slot ScnFilterMan_preRender calls).
-    virtual void unk_10(CScn* scene);
-};
-} // namespace FMCb
-extern "C" void clearFlagMask(u32* flags, u32 val);
-void ScnFilterMan_setFlags(u32* word, u32 flags);
-void* ScnFilterIterListIter_getItem(void* iter);
-void ScnFilterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* src, int unused);
-void ScnFilterIterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* src, int unused);
-u32 ScnFilterIterListIter_notEqual(const u32* a, const u32* b);
-void ScnFilterIterList_flush(CScnFilterIteratorReslist* list);
-void ScnFilterIterList_getBegin(CScnFilterListIter* iter, CScnFilterList* list);
 
 void CScnFilterMan::update() {
-    ScnFilterMan_setFlags(&field_48, 1);
-    // declaration order drives MWCC's reverse slot allocation (retail:
-    // itA=36, it2=32, tmp=28, itEnd=24, itOut=20, val=16, adv=12, end2=8)
-    CScnFilterListIter itA;
-    CScnFilterListIter it2;
-    CScnFilterListIter itTmp;
-    CScnFilterListIter itEnd;
-    CScnFilterListIter itOut;
-    u32 tmpVal;
-    CScnFilterListIter itAdv;
-    CScnFilterListIter itEnd2;
-
-    ScnFilterList_getBegin(&itA, (CScnFilterList*)&field_08);
-    while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08),
-           ScnFilterListIter_notEqual((u32*)&itA, (u32*)&itEnd)) {
-        if ((*(CScnFilter**)ScnFilterListIter_getItem(&itA))->isUpdateEnabled() == 0) {
-            ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itA))->unk_08(mScene);
+    ScnFilterMan_setFlags(&mFlags, 1);
+    for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
+        if ((*it)->isUpdateEnabled() == 0) {
+            (*it)->updateIntensity((CScnFilterHost*)mScene);
         }
-        ScnFilterListIter_copyAdvance(&itTmp, &itA, 0);
     }
-    clearFlagMask(&field_48, 1);
+    clearFlagMask(&mFlags, 1);
 
-    ScnFilterIterList_getBegin(&it2, (CScnFilterList*)&field_28);
-    while (ScnFilterIterList_getEnd(&itEnd2, (CScnFilterList*)&field_28),
-           ScnFilterIterListIter_notEqual((u32*)&it2, (u32*)&itEnd2)) {
-        CScnFilterListIter* pNext =
-            (CScnFilterListIter*)ScnFilterListIter_copy((int*)&tmpVal, (int*)(u32*)ScnFilterIterListIter_getItem(&it2));
-        ScnFilterList_erase(&itOut, &field_08, pNext);
-        ScnFilterIterListIter_copyAdvance(&itAdv, &it2, 0);
+    for (reslist<reslist<CScnFilter*>::iterator>::iterator it = mRemoveList.begin(); it != mRemoveList.end(); it++) {
+        mFilterList.erase(*it);
     }
-    ScnFilterIterList_flush(&field_28);
+    mRemoveList.clear();
 }
 
-void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }
-
-// True when the filter's mFlags bit 0 is clear (retail: flag-test helper
-// call, result inverted via the cntlzw/srwi "== 0" idiom).
-s32 CScnFilter::isUpdateEnabled() {
-    CScnFilter* filter = this;
-    return testFlagMask(&filter->mFlags, 1) == 0;
-}
-
-// Copy src into dst, then advance src by one node (retail: *dst = *src via
-// ScnFilterListIter_copy, then src->mNode = src->mNode->mNext via ScnFilterListIter_advance).
-void ScnFilterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* src, int unused) {
-    ScnFilterListIter_copy((int*)dst, (int*)src);
-    ScnFilterListIter_advance((u32*)src);
-}
-
-// iter = first node via the D64C setter
-void ScnFilterIterList_getBegin(CScnFilterListIter* iter, CScnFilterList* list) {
-    ScnFilterIterListIter_setNode(iter, (u32)list->mStartNodePtr->mNext);
-}
-
-void* ScnFilterIterListIter_getItem(void* iter) { return &static_cast<CScnFilterIterator*>(iter)->mNode->mItem; }
-
-// Copy src into dst, then advance src by one node (ScnFilterIterListIter_copy copy +
-// ScnFilterIterListIter_advance advance pair).
-void ScnFilterIterListIter_copyAdvance(CScnFilterListIter* dst, CScnFilterListIter* src, int unused) {
-    ScnFilterIterListIter_copy((int*)dst, (int*)src);
-    ScnFilterIterListIter_advance((u32*)src);
-}
-
-void ScnFilterIterListIter_copy(int* dst, int* src){
-    *dst = *src;
-}
-
-void ScnFilterIterListIter_advance(u32* nodePtr) { *nodePtr = *(*(u32**)nodePtr); }
-
-// != on the u32 values at the two pointers (MWCC dual-subf idiom).
-u32 ScnFilterIterListIter_notEqual(const u32* a, const u32* b) { return *a != *b; }
-
-void ScnFilterIterList_clear(CScnFilterIteratorReslist* list);
-void ScnFilterIterList_flush(CScnFilterIteratorReslist* list) { ScnFilterIterList_clear(list); }
-
-s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b);
-
-// Bubble-sort the filter list by each filter's state byte (descending):
-// repeatedly walk the list swapping adjacent out-of-order items until a
-// full pass makes no swap. Slot layout follows retail (cur=0x1c ..
-// end2=0x8); declaration order drives MWCC's reverse allocation.
+// Bubble sort by state, lowest first.
 void CScnFilterMan::sortByState() {
-    u32 stateAdj;
     bool swapped;
-    CScnFilterListIter itCur;   // 0x1c
-    CScnFilterListIter itAdj;   // 0x18
-    CScnFilterListIter itTmp;   // 0x14
-    CScnFilterListIter itEnd;   // 0x10
-    CScnFilterListIter itCopy;  // 0xc
-    CScnFilterListIter itEnd2;  // 0x8
     do {
         swapped = false;
-        ScnFilterList_getBegin(&itCur, (CScnFilterList*)&field_08);
-        while (ScnFilterList_getEnd(&itEnd2, (CScnFilterList*)&field_08),
-               ScnFilterListIter_notEqual((u32*)&itCur, (u32*)&itEnd2)) {
-            ScnFilterListIter_copy((int*)&itAdj, (int*)&itCur);
-            ScnFilterListIter_copyAdvance(&itTmp, &itAdj, 0);
-            ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08);
-            // Adjacent iterator ran past the end: pass complete.
-            if (ScnFilterListIter_equal(&itAdj, &itEnd)) {
+        for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
+            reslist<CScnFilter*>::iterator next = it;
+            next++;
+            if (next == mFilterList.end()) {
                 break;
             }
-            stateAdj = (*(CScnFilter**)ScnFilterListIter_getItem(&itAdj))->getState();
-            u32 stateCur = (*(CScnFilter**)ScnFilterListIter_getItem(&itCur))->getState();
-            if (stateCur > stateAdj) {
-                // Swap the item payloads (full-word moves in retail).
-                u32 valAdj = *(u32*)ScnFilterListIter_getItem(&itAdj);
-                u32 valCur = *(u32*)ScnFilterListIter_getItem(&itCur);
-                *(u32*)ScnFilterListIter_getItem(&itAdj) = valCur;
-                *(u32*)ScnFilterListIter_getItem(&itCur) = valAdj;
+            if ((*it)->getState() > (*next)->getState()) {
+                CScnFilter* tmp = *next;
+                *next = *it;
+                *it = tmp;
                 swapped = true;
             }
-            ScnFilterListIter_copyAdvance(&itCopy, &itCur, 0);
         }
     } while (swapped);
 }
 
-u8 CScnFilter::getState() {
-    CScnFilter* filter = this;
-    return filter->mEnabled;
-}
-
-// reslist iterator equality: true when both iterators hold the same node.
-s32 ScnFilterListIter_equal(CScnFilterListIter* a, CScnFilterListIter* b) {
-    return a->mNode == b->mNode;
-}
-
-// Pre-render callback: bail out when the filter list is empty, reset the GX
-// cache state twice (retail re-fetches the instance between calls), notify
-// each enabled filter via its vtable+0x10 slot, advancing as we walk.
 void CScnFilterMan::preRender() {
-    if (ScnFilterList_size(&field_08) == 0) {
+    if (mFilterList.size() == 0) {
         return;
     }
-    ScnFilterMan_getGXCache()->resetGXStateA();
-    ScnFilterMan_getGXCache()->updateCmd1Words(1, 4, 5, 0, 1);
+    CDeviceGX::getCacheInstance()->resetGXStateA();
+    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 5, 0, 1);
     sortByState();
 
-    // Declaration order drives MWCC's reverse slot allocation (retail:
-    // itOut=0x10, itTmp=0xc, itEnd=0x8).
-    CScnFilterListIter itOut;
-    CScnFilterListIter itTmp;
-    CScnFilterListIter itEnd;
-
-    ScnFilterList_getBegin(&itOut, (CScnFilterList*)&field_08);
-    while (ScnFilterList_getEnd(&itEnd, (CScnFilterList*)&field_08),
-           ScnFilterListIter_notEqual((u32*)&itOut, (u32*)&itEnd)) {
-        if ((*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->isRenderEnabled()) {
-            ((FMCb::Slot*)*(CScnFilter**)ScnFilterListIter_getItem(&itOut))->unk_10(mScene);
+    for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
+        if ((*it)->isRenderEnabled()) {
+            (*it)->drawFilter((CScnFilterHost*)mScene);
         }
-        ScnFilterListIter_copyAdvance(&itTmp, &itOut, 0);
     }
-}
-
-// The CDeviceGX class owns the cache instance as a private static; its real
-// inline getter emits the same SDA21 load as the retail accessor.
-CGXCache* ScnFilterMan_getGXCache(void) { return CDeviceGX::getCacheInstance(); }
-
-// True when the filter's mFlags has bit 1 set (flag-test helper tail call).
-s32 CScnFilter::isRenderEnabled() {
-    CScnFilter* filter = this;
-    return testFlagMask(&filter->mFlags, 2);
-}
-
-// reslist size(): count the nodes from the first node to the end sentinel.
-// The walk lives in ScnFilterList_countNodes (split out by the original source).
-u32 ScnFilterList_size(CScnFilterReslist* list) {
-    u32 length = 0;
-    CScnFilterListNode* curNode;
-    CScnFilterListNode* endNode;
-    endNode = ScnFilterList_getSentinel((CScnFilterList*)list);
-    curNode = ScnFilterList_getFirst((CScnFilterList*)list);
-    ScnFilterList_countNodes(&curNode, &endNode, &length);
-    return length;
-}
-
-u32 ScnFilterNode_notEqual(const u32* a, const u32* b);
-void ScnFilterNode_advance(u32* nodePtr);
-
-void ScnFilterList_countNodes(CScnFilterListNode** cur, CScnFilterListNode** end, u32* out) {
-    while (ScnFilterNode_notEqual((const u32*)cur, (const u32*)end) != 0) {
-        ScnFilterNode_advance((u32*)cur);
-        (*out)++;
-    }
-}
-
-void ScnFilterNode_advance(u32* nodePtr) {
-    *nodePtr = *(*(u32**)nodePtr);
-}
-
-u32 ScnFilterNode_notEqual(const u32* a, const u32* b) {
-    return *a != *b;
-}
-
-// Round-trip the first node's mNext through a stack slot via ScnFilterNode_store
-// and return it (one more deref than ScnFilterList_getSentinel): the retail derefs the
-// callee's preserved r3 (the local's address), not the stack slot.
-CScnFilterListNode* ScnFilterList_getFirst(CScnFilterList* list) {
-    CScnFilterListNode* node;
-    return *(CScnFilterListNode**)ScnFilterNode_store(&node, (u32)list->mStartNodePtr->mNext);
-}
-
-void* ScnFilterNode_store(void* dest, u32 val) {
-    u32* out = static_cast<u32*>(dest);
-    *out = val;
-    return dest;
-}
-
-// Getter that round-trips the list's sentinel pointer through the node
-// setter: retail reads the pointer at list+4, stores it via ScnFilterNode_store
-// into a local, and returns that local (deref of the callee's preserved r3).
-CScnFilterListNode* ScnFilterList_getSentinel(CScnFilterList* list) {
-    CScnFilterListNode* node;
-    return *(CScnFilterListNode**)ScnFilterNode_store(&node, (u32)list->mStartNodePtr);
 }
 
 void CScnFilterMan::cbRenderBefore(CScn*) {
     preRender();
-    CGXCache* cache = ScnFilterMan_getGXCache();
-    cache->resetGXStateA();
+    CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
-
-// clearList for the filter reslist: walk the ring from the first node,
-// destroy each node's item (ScnFilterList_destroyItem) and reset its mNext
-// (ScnFilterList_freeNode), then relink the sentinel (reslist.hpp
-// clearList shape, retail ScnFilterList_clear).
-void ScnFilterList_clear(CScnFilterReslist* list) {
-    CScnFilterListNode* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        CScnFilterListNode* cur = node;
-        node = node->mNext;
-        ScnFilterList_destroyItem(&cur->mItem);
-        ScnFilterList_freeNode(list, cur);
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-    list->mStartNodePtr->mPrev = list->mStartNodePtr;
-}
-
-
-// Iterator node setters (retail flat symbols): store the node pointer into
-// the iterator. The b/bl at each call site stays emitted because this unit
-// builds with -inline noauto (auto-inlining off).
-void ScnFilterListIter_setNode(CScnFilterListIter* iter, u32 val) {
-    iter->mNode = (CScnFilterListNode*)val;
-}
-
-void ScnFilterIterListIter_setNode(CScnFilterListIter* iter, u32 val) {
-    iter->mNode = (CScnFilterListNode*)val;
-}
-
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-namespace FMBlob {
-
-extern "C" void __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();
-extern "C" void __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();
-extern "C" void __dt__reslist_CScnFilter();
-extern "C" void __dt___reslist_base_CScnFilter();
-}
-extern "C" u32 lbl_eu_80663A48;
-extern "C" u32 lbl_eu_80663A50; extern "C" u32 lbl_eu_80663A58;
-extern "C" u32 lbl_eu_80663A60;
-
-// [.data] 0x8056EB78-0x8056EBD0 (88B): 7 vtable sub-objects
-extern "C" u32 lbl_eu_8056EB88[3] = { (u32)&lbl_eu_80663A48, 0x00000000,
-    (u32)&FMBlob::__dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter };
-extern "C" u32 lbl_eu_8056EB94[3] = { (u32)&lbl_eu_80663A50, 0x00000000, 0x00000000 };
-extern "C" u32 lbl_eu_8056EBA0[3] = { (u32)&lbl_eu_80663A50, 0x00000000,
-    (u32)&FMBlob::__dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter };
-extern "C" u32 lbl_eu_8056EBAC[3] = { (u32)&lbl_eu_80663A58, 0x00000000,
-    (u32)&FMBlob::__dt__reslist_CScnFilter };
-extern "C" u32 lbl_eu_8056EBB8[3] = { (u32)&lbl_eu_80663A60, 0x00000000, 0x00000000 };
-extern "C" u32 lbl_eu_8056EBC4[3] = { (u32)&lbl_eu_80663A60, 0x00000000,
-    (u32)&FMBlob::__dt___reslist_base_CScnFilter };
-
-// [.rodata] 0x80524138-0x80524218 (224B) -- RTTI typeinfo name strings
-extern "C" __declspec(align(4)) const char lbl_eu_80524138[0xE0] = {
-    0x43,0x53,0x63,0x6E,0x46,0x69,0x6C,0x74,0x65,0x72,0x4D,0x61,0x6E,0x00,0x00,0x00,
-    0x72,0x65,0x73,0x6C,0x69,0x73,0x74,0x3C,0x5F,0x72,0x65,0x73,0x6C,0x69,0x73,0x74,
-    0x5F,0x69,0x74,0x65,0x72,0x61,0x74,0x6F,0x72,0x3C,0x43,0x53,0x63,0x6E,0x46,0x69,
-    0x6C,0x74,0x65,0x72,0x20,0x2A,0x2C,0x20,0x43,0x53,0x63,0x6E,0x46,0x69,0x6C,0x74,
-    0x65,0x72,0x20,0x2A,0x26,0x2C,0x20,0x43,0x53,0x63,0x6E,0x46,0x69,0x6C,0x74,0x65,
-    0x72,0x20,0x2A,0x2A,0x3E,0x3E,0x00,0x00,
-    0x5F,0x72,0x65,0x73,0x6C,0x69,0x73,0x74,0x5F,0x62,0x61,0x73,0x65,0x3C,0x5F,0x72,
-    0x65,0x73,0x6C,0x69,0x73,0x74,0x5F,0x69,0x74,0x65,0x72,0x61,0x74,0x6F,0x72,0x3C,
-    0x43,0x53,0x63,0x6E,0x46,0x69,0x6C,0x74,0x65,0x72,0x20,0x2A,0x2C,0x20,0x43,0x53,
-    0x63,0x6E,0x46,0x69,0x6C,0x74,0x65,0x72,0x20,0x2A,0x26,0x2C,0x20,0x43,0x53,0x63,
-    0x6E,0x46,0x69,0x6C,0x74,0x65,0x72,0x20,0x2A,0x2A,0x3E,0x3E,0x00,0x00,0x00,0x00,
-    0x72,0x65,0x73,0x6C,0x69,0x73,0x74,0x3C,0x43,0x53,0x63,0x6E,0x46,0x69,0x6C,0x74,
-    0x65,0x72,0x20,0x2A,0x3E,0x00,0x00,0x00,
-    0x5F,0x72,0x65,0x73,0x6C,0x69,0x73,0x74,0x5F,0x62,0x61,0x73,0x65,0x3C,0x43,0x53,
-    0x63,0x6E,0x46,0x69,0x6C,0x74,0x65,0x72,0x20,0x2A,0x3E,0x00,0x00,0x00,0x00,
-};

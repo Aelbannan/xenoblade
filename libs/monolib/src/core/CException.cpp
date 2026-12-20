@@ -136,7 +136,7 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
         CView* view = CDesktop::getView();
         CWorkThread* parent = CDesktop::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = (CException*)mtl::MemManager::allocate(0x218, handle);
+        result = (CException*)::operator new(0x218, handle);
         if (result != nullptr) {
             new (result) CException("CException", parent);
         }
@@ -146,7 +146,7 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
     } else {
         CWorkThread* parent = CDevice::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = (CException*)mtl::MemManager::allocate(0x218, handle);
+        result = (CException*)::operator new(0x218, handle);
         if (result != nullptr) {
             new (result) CException("CException", parent);
         }

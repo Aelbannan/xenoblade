@@ -580,7 +580,7 @@ ALLOC_HANDLE MemManager::create(ALLOC_HANDLE handle, u32 size, const char* name)
     }
 
     ALLOC_HANDLE child = create(
-        allocate_ex(dataSize, handle, 16), dataSize, name);
+        operator new(dataSize, handle, 16), dataSize, name);
     
     lbl_80667E54 = false;
     return child;
@@ -1067,47 +1067,47 @@ void MemManager::setOptimalAlloc(bool enable) {
     sIsOptimalAlloc = enable;
 }
 
+} // namespace mtl
+
 /*
 Allocates object memory from the specified region.
 */
-void* MemManager::allocate(u32 size, ALLOC_HANDLE handle) {
-    return allocate_head(handle, size, 4);
+void* operator new(size_t size, mtl::ALLOC_HANDLE handle) {
+    return mtl::MemManager::allocate_head(handle, size, 4);
 }
 
 /*
 Allocates array memory from the specified region.
 */
-void* MemManager::allocate_array(u32 size, ALLOC_HANDLE handle) {
-    return allocate_head(handle, size, 4);
+void* operator new[](size_t size, mtl::ALLOC_HANDLE handle) {
+    return mtl::MemManager::allocate_head(handle, size, 4);
 }
 
 /*
 Allocates aligned object memory from the specified region.
 Specify negative alignment to perform a tail allocation.
 */
-void* MemManager::allocate_ex(u32 size, ALLOC_HANDLE handle, int align) {
+void* operator new(size_t size, mtl::ALLOC_HANDLE handle, int align) {
     //Negative alignment signifies tail allocation
     if (align < 0) {
-        return allocate_tail(handle, size, -align);
+        return mtl::MemManager::allocate_tail(handle, size, -align);
     }
 
-    return allocate_head(handle, size, align);
+    return mtl::MemManager::allocate_head(handle, size, align);
 }
 
 /*
 Allocates aligned array memory from the specified region.
 Specify negative alignment to perform a tail allocation.
 */
-void* MemManager::allocate_array_ex(u32 size, ALLOC_HANDLE handle, int align) {
+void* operator new[](size_t size, mtl::ALLOC_HANDLE handle, int align) {
     //Negative alignment signifies tail allocation
     if (align < 0) {
-        return allocate_tail(handle, size, -align);
+        return mtl::MemManager::allocate_tail(handle, size, -align);
     }
 
-    return MemManager::allocate_head(handle, size, align);
+    return mtl::MemManager::allocate_head(handle, size, align);
 }
-
-} // namespace mtl
 
 //No way they did this shit
 #pragma ecplusplus on

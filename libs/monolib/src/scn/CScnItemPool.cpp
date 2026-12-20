@@ -269,7 +269,7 @@ void CScnItemPool::applyAll() {
 // retail CALLS this from __ct__12CScnItemPoolFP4CScnUlUlUlUlUl (x6) instead of
 // flattening the allocation loop into the constructor.
 void CScnItemPool_initNodeArray(CScnItemList* subPool, u32 handle, int count) {
-    subPool->mList = (CScnItemNode*)mtl::MemManager::allocate_array((u32)count * 0xC, handle);
+    subPool->mList = (CScnItemNode*)::operator new[]((u32)count * 0xC, handle);
     for (int i = 0; i < count; i++) {
         subPool->mList[i].mNext = nullptr;
     }

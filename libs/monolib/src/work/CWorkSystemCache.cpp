@@ -13,7 +13,7 @@ CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0) {
     sCacheInstance = this;
     mType = THREAD_CWORKSYSTEMCACHE;
-    mCache.mList = (CacheListNode*)mtl::MemManager::allocate_array(
+    mCache.mList = (CacheListNode*)::operator new[](
         0x180, CWorkThreadSystem::getWorkMem());
     for (int i = 0; i < 32; i++) {
         mCache.mList[i].mNext = 0;
@@ -101,7 +101,7 @@ bool CWorkSystemCache::wkStandbyLogout() {
         }
         node = node->mNext;
     }
-    mCache.destroyList();
+    mCache.destroy();
     return CWorkThread::wkStandbyLogout();
 }
 

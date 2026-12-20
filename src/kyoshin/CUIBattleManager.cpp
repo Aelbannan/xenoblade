@@ -3,7 +3,9 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
+#include "kyoshin/menu/CMenuBattleDamage.hpp"
+#include "kyoshin/menu/CMenuPTGauge.hpp"
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -94,8 +96,6 @@ void* UIBattleArtsSelectHandle;
 u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
-
-class CMenuPTGauge;
 
 // Defined with C linkage in kyoshin/menu/CMenuBattlePlayerState.cpp (no owner-header declaration yet).
 extern "C" void BpsStateFlag7C9Set();
@@ -202,7 +202,7 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     {
         // Child-node slot array (8 x 0xC nodes) from the scene's alloc region.
         u32* list = reinterpret_cast<u32*>(
-            mtl::MemManager::allocate_array(0x60, pScene->getAllocHandle()));
+            ::operator new[](0x60, pScene->getAllocHandle()));
         int i;
         mChildList.mList = reinterpret_cast<_reslist_node<IUIBattle*>*>(list);
         for (i = 0; i < 8; i++) {
@@ -242,13 +242,13 @@ void CUIBattleManager::Move() {
     char pathBuf178[0x8C];
     char pathBufF8[0x80];
     _reslist_node<IUIBattle*>* pending[8];
-    void* retCreate96B8;
-    void* retCreateACCE0;
-    void* retCreate87694;
-    void* retCreateB0E0C;
+    IUIBattle* retCreate96B8;
+    IUIBattle* retCreateACCE0;
+    IUIBattle* retCreate87694;
+    IUIBattle* retCreateB0E0C;
     u32 vcallRes;
-    void* retMarkA;
-    void* retMarkB;
+    IUIBattle* retMarkA;
+    IUIBattle* retMarkB;
     CUIBattleManager* inst;
     _reslist_node<IUIBattle*>* temp;
     _reslist_node<IUIBattle*>* node;
@@ -288,19 +288,7 @@ void CUIBattleManager::Move() {
                 retCreate96B8 =
                     BtlDmg_Create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreate96B8 != NULL) {
-                    inst = CUIBattleManager::spInstance;
-                    i = 0;
-                    while (i < inst->mChildList.mCapacity &&
-                           inst->mChildList.mList[i].mItem == NULL) {
-                        i++;
-                    }
-                    // First free pool slot; prepend to the active list.
-                    temp = &inst->mChildList.mList[i];
-                    temp->setItem((IUIBattle*)retCreate96B8);
-                    temp->mNext = inst->mChildList.mStartNodePtr;
-                    temp->mPrev = inst->mChildList.mStartNodePtr->mPrev;
-                    inst->mChildList.mStartNodePtr->mPrev->mNext = temp;
-                    inst->mChildList.mStartNodePtr->mPrev = temp;
+                    CUIBattleManager::spInstance->mChildList.push_back(retCreate96B8);
                 }
             }
         }
@@ -316,18 +304,7 @@ void CUIBattleManager::Move() {
                 retCreateACCE0 =
                     createVisionMenu(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateACCE0 != NULL) {
-                    inst = CUIBattleManager::spInstance;
-                    i = 0;
-                    while (i < inst->mChildList.mCapacity &&
-                           inst->mChildList.mList[i].mItem == NULL) {
-                        i++;
-                    }
-                    temp = &inst->mChildList.mList[i];
-                    temp->setItem((IUIBattle*)retCreateACCE0);
-                    temp->mNext = inst->mChildList.mStartNodePtr;
-                    temp->mPrev = inst->mChildList.mStartNodePtr->mPrev;
-                    inst->mChildList.mStartNodePtr->mPrev->mNext = temp;
-                    inst->mChildList.mStartNodePtr->mPrev = temp;
+                    CUIBattleManager::spInstance->mChildList.push_back(retCreateACCE0);
                 }
             }
         }
@@ -347,18 +324,7 @@ void CUIBattleManager::Move() {
                     PTGaugeCreate(CUIBattleManager::spInstance->unk7C,
                                   CUIBattleManager::spInstance->unk58);
                 if (retCreate87694 != NULL) {
-                    inst = CUIBattleManager::spInstance;
-                    i = 0;
-                    while (i < inst->mChildList.mCapacity &&
-                           inst->mChildList.mList[i].mItem == NULL) {
-                        i++;
-                    }
-                    temp = &inst->mChildList.mList[i];
-                    temp->setItem((IUIBattle*)retCreate87694);
-                    temp->mNext = inst->mChildList.mStartNodePtr;
-                    temp->mPrev = inst->mChildList.mStartNodePtr->mPrev;
-                    inst->mChildList.mStartNodePtr->mPrev->mNext = temp;
-                    inst->mChildList.mStartNodePtr->mPrev = temp;
+                    CUIBattleManager::spInstance->mChildList.push_back(retCreate87694);
                 }
             }
         }
@@ -374,18 +340,7 @@ void CUIBattleManager::Move() {
                 retCreateB0E0C =
                     battleCommuCreateRegister(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
                 if (retCreateB0E0C != NULL) {
-                    inst = CUIBattleManager::spInstance;
-                    i = 0;
-                    while (i < inst->mChildList.mCapacity &&
-                           inst->mChildList.mList[i].mItem == NULL) {
-                        i++;
-                    }
-                    temp = &inst->mChildList.mList[i];
-                    temp->setItem((IUIBattle*)retCreateB0E0C);
-                    temp->mNext = inst->mChildList.mStartNodePtr;
-                    temp->mPrev = inst->mChildList.mStartNodePtr->mPrev;
-                    inst->mChildList.mStartNodePtr->mPrev->mNext = temp;
-                    inst->mChildList.mStartNodePtr->mPrev = temp;
+                    CUIBattleManager::spInstance->mChildList.push_back(retCreateB0E0C);
                 }
             }
         }
@@ -464,18 +419,7 @@ void CUIBattleManager::Move() {
                             retMarkB = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->unk7C,
                                                      CUIBattleManager::spInstance->unk58);
                             if (retMarkB != NULL) {
-                                inst = CUIBattleManager::spInstance;
-                                i = 0;
-                                while (i < inst->mChildList.mCapacity &&
-                                       inst->mChildList.mList[i].mItem == NULL) {
-                                    i++;
-                                }
-                                temp = &inst->mChildList.mList[i];
-                                temp->setItem((IUIBattle*)retMarkB);
-                                temp->mNext = inst->mChildList.mStartNodePtr;
-                                temp->mPrev = inst->mChildList.mStartNodePtr->mPrev;
-                                inst->mChildList.mStartNodePtr->mPrev->mNext = temp;
-                                inst->mChildList.mStartNodePtr->mPrev = temp;
+                                CUIBattleManager::spInstance->mChildList.push_back(retMarkB);
                             }
                         }
                     }
@@ -501,25 +445,7 @@ void CUIBattleManager::Move() {
                                                 CUIBattleManager::spInstance->unk7C,
                                                 CUIBattleManager::spInstance->unk58);
                                             if (retMarkA != NULL) {
-                                                inst = CUIBattleManager::spInstance;
-                                                i = 0;
-                                                while (i < inst->mChildList.mCapacity &&
-                                                       inst->mChildList.mList[i].mItem ==
-                                                           NULL) {
-                                                    i++;
-                                                }
-                                                temp = &inst->mChildList.mList[i];
-                                                temp->setItem(
-                                                    (IUIBattle*)retMarkA);
-                                                temp->mNext =
-                                                    inst->mChildList.mStartNodePtr;
-                                                temp->mPrev =
-                                                    inst->mChildList.mStartNodePtr
-                                                        ->mPrev;
-                                                inst->mChildList.mStartNodePtr
-                                                    ->mPrev->mNext = temp;
-                                                inst->mChildList.mStartNodePtr
-                                                    ->mPrev = temp;
+                                                CUIBattleManager::spInstance->mChildList.push_back(retMarkA);
                                             }
                                         }
                                     }
@@ -802,15 +728,11 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
 }
 // Retail UIBattleCreatePlayerState: create/bind request for the main battle window.
 // Returns the created child, or NULL (re-arming the unk82 bit 1 request on
-// any failure path). Same savedRet stack-home idiom as UIBattleCreateVisionMenu.
+// any failure path). push_back takes the child as IUIBattle*: the converted
+// pointer is a temporary bound to push_back's const reference, which is the
+// stack-homed value retail reloads across the setItem try region.
 CUIBattleChild* UIBattleCreatePlayerState() {
-    void* savedRet;
-    int i;
-    int byteOff;
-    int capacity;
-    _reslist_node<IUIBattle*>* startNode;
-    _reslist_node<IUIBattle*>* temp;
-    CUIBattleManager* inst;
+    CMenuBattlePlayerState* savedRet;
 
     if (CUIBattleManager::spInstance == NULL) {
         return NULL;
@@ -833,40 +755,15 @@ CUIBattleChild* UIBattleCreatePlayerState() {
     if (savedRet == NULL) {
         return NULL;
     }
-    inst = CUIBattleManager::spInstance;
-    i = 0;
-    byteOff = 0;
-    startNode = inst->mChildList.mStartNodePtr;
-    capacity = inst->mChildList.mCapacity;
-    while (i < capacity) {
-        if (*(u32*)((u8*)inst->mChildList.mList + byteOff) == 0) {
-            break;
-        }
-        byteOff += 0xc;
-        i++;
-    }
-    temp = (_reslist_node<IUIBattle*>*)((u8*)inst->mChildList.mList + i * 0xc);
-    temp->setItem((IUIBattle*)savedRet);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIBattle*)savedRet;
+    CUIBattleManager::spInstance->mChildList.push_back(savedRet);
+    return savedRet;
 }
 
 // Retail UIBattleCreateVisionMenu: create/bind request variant using bit 3 of unk82 and
 // the createVisionMenu factory (no assets-ready gating, unlike UIBattleCreatePlayerState).
-// Same shape as the bit-2/bit-8 blocks in Move(): the call result lives in a
-// function-top savedRet local so MWCC stack-homes it across the setItem
-// try/catch region, matching the retail spill/reload/EH-save block.
+// Same push_back of the derived pointer as UIBattleCreatePlayerState.
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
-    void* savedRet;
-    int i;
-    int byteOff;
-    int capacity;
-    _reslist_node<IUIBattle*>* startNode;
-    _reslist_node<IUIBattle*>* temp;
-    CUIBattleManager* inst;
+    CMenuVision* savedRet;
 
     if (CUIBattleManager::spInstance == NULL) {
         return NULL;
@@ -880,25 +777,8 @@ CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
     if (savedRet == NULL) {
         return NULL;
     }
-    inst = CUIBattleManager::spInstance;
-    i = 0;
-    byteOff = 0;
-    startNode = inst->mChildList.mStartNodePtr;
-    capacity = inst->mChildList.mCapacity;
-    while (i < capacity) {
-        if (*(u32*)((u8*)inst->mChildList.mList + byteOff) == 0) {
-            break;
-        }
-        byteOff += 0xc;
-        i++;
-    }
-    temp = (_reslist_node<IUIBattle*>*)((u8*)inst->mChildList.mList + i * 0xc);
-    temp->setItem((IUIBattle*)savedRet);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
-    return (IUIBattle*)savedRet;
+    CUIBattleManager::spInstance->mChildList.push_back(savedRet);
+    return savedRet;
 }
 
 // Retail UIBattleReleaseAll: full battle-UI release. Waits for draw done, cancels

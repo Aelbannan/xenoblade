@@ -71,7 +71,7 @@ extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayou
 
     // Allocate and initialise node array
     base->mList = (_reslist_node<CVirtualLightObjPtr>*)
-        mtl::MemManager::allocate_array(
+        ::operator new[](
             0x180, parent->getAllocHandle());
 
     for (i = 0; i < 32; i++) {
@@ -154,22 +154,12 @@ CTimeLightGrp::~CTimeLightGrp() {
 }
 
 // ================== TimeLightPushBack ==================
-// reslist<CVirtualLightObjPtr>::push_back (inlined). Finds the first empty slot
-// (mList[i].mNext == 0), stores the item (setItem try/catch reproduces the
-// retail EH frame), and links the node before the head sentinel.
+// reslist<CVirtualLightObjPtr>::push_back, inlined.
 extern "C" void TimeLightPushBack(CTimeLightGrp_BaseLayout* grp, CVirtualLightObjPtr item) {
     reslist<CVirtualLightObjPtr>* base =
         (reslist<CVirtualLightObjPtr>*)&grp->resVtbl;
 
-    _reslist_node<CVirtualLightObjPtr>* startNode = base->mStartNodePtr;
-    int i = base->findFirstEmptySlotIndex();
-    _reslist_node<CVirtualLightObjPtr>* temp = &base->mList[i];
-
-    temp->setItem(item);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    base->push_back(item);
 }
 
 // ================== TimeLightApplyScaledColor ==================

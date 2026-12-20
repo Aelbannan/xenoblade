@@ -178,7 +178,7 @@ void CTaskGameEff::Init() {
     mScene->addRenderCB(&field_0x70, 0xe, 0);
 
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
-    mSceneList.mList = (EffResListNode*)mtl::MemManager::allocate_array(0x30, mem2);
+    mSceneList.mList = (EffResListNode*)::operator new[](0x30, mem2);
 
     // Zero the first word of each of the 4 effect-list slots (stride 0xC).
     // Access mSceneList.mList directly inside the loop so MWCC reloads it each pass.
@@ -197,7 +197,7 @@ void CTaskGameEff::Init() {
 // optimize_for_size on: retail saves r29-r31 via stmw, not individual stw.
 #pragma optimize_for_size on
 CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
-    CTaskGameEff* task = (CTaskGameEff*)mtl::MemManager::allocate(0x94, CWorkThreadSystem::getWorkMem());
+    CTaskGameEff* task = (CTaskGameEff*)::operator new(0x94, CWorkThreadSystem::getWorkMem());
     if (task != nullptr) {
         task = __ct__CTaskGameEff(task, scene);
     }

@@ -151,7 +151,7 @@ CWorkThread::~CWorkThread(){
         reslist<CWorkThread*>::iterator it = mChildren.begin();
         reslist<CWorkThread*>::iterator endIt = mChildren.end();
         for(; it != endIt; ++it){
-            mChildren.ScnFilterList_destroyItem(&*it);
+            _reslist_destroy(&*it);
         }
     }
 
@@ -162,50 +162,16 @@ CWorkThread::~CWorkThread(){
 
 void CWorkThread::wkReplaceHasChild(int capacity){
     if(capacity > 0){
-        // Inlined reslist::destroyList
-        _reslist_node<CWorkThread*>* next = mChildren.mStartNodePtr->mNext;
-        while(next != mChildren.mStartNodePtr){
-            _reslist_node<CWorkThread*>* curr = next;
-            next = curr->mNext;
-            curr->mNext = nullptr;
-        }
-        mChildren.mStartNodePtr->mNext = mChildren.mStartNodePtr;
-        mChildren.mStartNodePtr->mPrev = mChildren.mStartNodePtr;
-
-        if(mChildren.unk1C == false && mChildren.mList != nullptr){
-            delete[] mChildren.mList;
-            mChildren.mList = nullptr;
-        }
-        mChildren.mCapacity = 0;
-
-        // Inlined reslist::reserve
+        mChildren.destroy();
         mChildren.reserve(mAllocHandle, capacity);
     }
 }
 
 void CWorkThread::wkEntryChild(CWorkThread* pChild, bool prepend){
     if(prepend){
-        //Add the new child at the start (inlined reslist::push_front)
-        _reslist_node<CWorkThread*>* startNode = mChildren.mStartNodePtr->mNext;
-        int i = mChildren.findFirstEmptySlotIndex();
-
-        _reslist_node<CWorkThread*>* temp = &mChildren.mList[i];
-        temp->setItem(pChild);
-        temp->mNext = startNode;
-        temp->mPrev = startNode->mPrev;
-        startNode->mPrev->mNext = temp;
-        startNode->mPrev = temp;
+        mChildren.push_front(pChild);
     }else{
-        //Add the new child at the end (inlined reslist::push_back)
-        _reslist_node<CWorkThread*>* startNode = mChildren.mStartNodePtr;
-        int i = mChildren.findFirstEmptySlotIndex();
-
-        _reslist_node<CWorkThread*>* temp = &mChildren.mList[i];
-        temp->setItem(pChild);
-        temp->mNext = startNode;
-        temp->mPrev = startNode->mPrev;
-        startNode->mPrev->mNext = temp;
-        startNode->mPrev = temp;
+        mChildren.push_back(pChild);
     }
 
     CWorkThread* pParent = this;

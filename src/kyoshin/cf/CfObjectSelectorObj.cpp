@@ -309,8 +309,8 @@ void cf::CfObjectSelectorData::resetState() {
     if (spCfObjectSelectorDataInstance != NULL) {
         mPrimary.reset();
         mSecondary.reset();
-        mList1.destroyList();
-        mList2.destroyList();
+        mList1.destroy();
+        mList2.destroy();
         u32 zero = 0;
         mActive = (cf::CfObjectSelectorObj*)zero;
         mOwner = (cf::CfObjectActor*)zero;

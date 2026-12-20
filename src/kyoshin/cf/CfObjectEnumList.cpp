@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/math.hpp"      // ml::CVec3
-#include "monolib/util/MemManager.hpp"  // mtl::MemManager (allocate_array)
+#include "monolib/util/MemManager.hpp"  // mtl::operator new[](size, ALLOC_HANDLE)
 #include <nw4r/math.h>            // VEC3Sub (paired-single) + PSVECMag
 #include <nw4r/math/math_arithmetic.h>  // FrSqrt
 #include <nw4r/db/db_assert.h>    // nw4r::db::Warning

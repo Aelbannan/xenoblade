@@ -2307,7 +2307,7 @@ static inline void CfRes_zeroSlots(CfResSlot* slot, CfResSlot* end) {
 
 CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
     u32 handle = CWorkThreadSystem::getWorkMem();
-    CfResManager* mgr = (CfResManager*)mtl::MemManager::allocate(0x1fa4, handle);
+    CfResManager* mgr = (CfResManager*)::operator new(0x1fa4, handle);
     if (mgr != NULL) {
         __ct__8CProcessFv((CProcess*)mgr);
         // Hand-built construction: interim CTTask vtable, null PTMF slots for

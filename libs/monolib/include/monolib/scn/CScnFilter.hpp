@@ -2,6 +2,10 @@
 
 #include <types.h>
 
+// Flag-test helper shared with the CScnVirtualLight unit (retail 0x8004BAB0):
+// returns (*(u32*)flags & mask) != 0. C-linkage (flat retail symbol).
+extern "C" int testFlagMask(u32* flags, u32 mask);
+
 // Scene filter base class (size: 0x18)
 // Manages a visual filter effect with configurable parameters.
 struct CScnFilterCallback; // fwd; overflow callback at +0x14
@@ -15,9 +19,9 @@ struct CScnFilter {
     virtual void updateIntensity(CScnFilterHost* host);
     virtual void drawFilter(CScnFilterHost* host) = 0;
 
-    u8 getState();
-    s32 isUpdateEnabled();
-    s32 isRenderEnabled();
+    u8 getState() { return mEnabled; }
+    s32 isUpdateEnabled() { return testFlagMask(&mFlags, 1) == 0; }
+    s32 isRenderEnabled() { return testFlagMask(&mFlags, 2); }
 
     // vtable at 0x00
     u8 mEnabled;      // 0x04

@@ -570,7 +570,6 @@
   "main/monolib/src/scn/CScnCameraMan": 5,
   "main/monolib/src/scn/CScnEnvLgtCtrl": 4,
   "main/monolib/src/scn/CScnFilter": 1,
-  "main/monolib/src/scn/CScnFilterMan": 30,
   "main/monolib/src/scn/CScnFogMan": 2,
   "main/monolib/src/scn/CScnItemLight": 1,
   "main/monolib/src/scn/CScnItemModel": 5,

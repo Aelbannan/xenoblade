@@ -101,7 +101,7 @@ CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
         node = node->mNext;
     }
     base.clear();
-    base.destroyList();
+    base.destroy();
     if (flags & 0x8) {
         if (field_0x28 != 0) {
             delete field_0x28;

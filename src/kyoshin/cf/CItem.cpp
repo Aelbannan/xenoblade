@@ -885,7 +885,7 @@ extern "C" void __dt__801570F0() {
         spItemBlock = 0;
     }
     u32 size = 0x12120;
-    spItemBlock = (char*)mtl::MemManager::allocate(size,
+    spItemBlock = (char*)::operator new(size,
                                                       mtl::MemManager::getHandleMEM2());
     memset(spItemBlock, 0, size);
 }
@@ -1746,7 +1746,7 @@ extern "C" s32 __dt__801589BC(u32 arg) {
     s32 count, stride;      // stack out-params (count@0xc, stride@0x8)
     list = (CItemFamilyRec*)CItemBlock_getKindList(arg, &count, &stride);
     if (list == 0) return 1;
-    buf = (CItemFamilyBuf*)mtl::MemManager::allocate(0x644, mtl::MemManager::getHandleMEM2());
+    buf = (CItemFamilyBuf*)::operator new(0x644, mtl::MemManager::getHandleMEM2());
     buf->mCount = 0;
     for (i = 0; i < count; i++) {
         CItemFamilyRec* rec = (CItemFamilyRec*)((char*)list + stride * i);

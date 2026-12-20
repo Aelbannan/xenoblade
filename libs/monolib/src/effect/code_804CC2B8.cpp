@@ -730,7 +730,7 @@ void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     if (type == 0xd) {
         CETrailLight* light;
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= 8) {
-            light = (CETrailLight*)mtl::MemManager::allocate(8, gEffectSystem.allocHandle);
+            light = (CETrailLight*)::operator new(8, gEffectSystem.allocHandle);
             if (light != NULL) {
                 light = light->Init((CResHolder*)out->mSchedule->field_0x10);
             }

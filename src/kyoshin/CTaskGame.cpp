@@ -1473,7 +1473,7 @@ L_80043460:
         } else {
             // Create battery widget when idle pose + no delete flag this frame.
             if ((gmPauseFlags & 0x01000000) == 0 && flag == 0) {
-                CBattery* battery = (CBattery*)mtl::MemManager::allocate(
+                CBattery* battery = (CBattery*)::operator new(
                     0x28, CWorkThreadSystem::getWorkMem());
                 if (battery != 0) {
                     new (battery) CBattery(0);
@@ -1551,7 +1551,7 @@ void CTaskGame_setLoadScreen(int a, int b) {
                 gLoadScreen = new (handle) CLoad(0);
             } else {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
-                gLoadScreen = new (-0x20, handle) CLoad(0);
+                gLoadScreen = new (handle, -0x20) CLoad(0);
             }
             CLoadBeginFileRequest(gLoadScreen);
             gLoadStep = 0;

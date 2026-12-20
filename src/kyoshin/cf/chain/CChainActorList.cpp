@@ -80,7 +80,7 @@ namespace cf {
         // Retail clears the ring once more before releasing the node array.
         mChainActorList.clear();
         // Release the node array through the real reslist API.
-        mChainActorList.destroyList();
+        mChainActorList.destroy();
     }
 
 }
@@ -281,11 +281,8 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
         }
         pre = pre->mNext;
     }
-    // Find an empty slot in the preallocated node array and link before @p pre.
-    _reslist_node<cf::CChainActor*>* temp;
-    int i = mChainActorList.findFirstEmptySlotIndex();
-    temp = &mChainActorList.mList[i];
-    temp->setItem(actor);
+    // Take a free node for the actor and link it before @p pre.
+    _reslist_node<cf::CChainActor*>* temp = mChainActorList.allocNode(actor);
     temp->mNext = pre;
     temp->mPrev = pre->mPrev;
     pre->mPrev->mNext = temp;

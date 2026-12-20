@@ -431,24 +431,16 @@ CScnVirtualLightNode* scnVlAllocNode(CScnVirtualLightReslist* list, u32 val) {
 }
 
 // setItem for the reslist node (retail scnVlSetItem): placement-new a
-// CVirtualLightObj* cell at *item via the placement-new operator
-// (scnVlPlaceNew) and copy *val into it. try/catch is the retail setItem
-// shape (forces MWCC's frame-pointer prologue).
+// CVirtualLightObj* cell at *item and copy *val into it. Retail calls the
+// placement operator new out of line (inlining is off for the reslist
+// members); dont_inline keeps the call and emits the weak operator right
+// after this, its first caller.
+#pragma push
+#pragma dont_inline on  // noinline-ok: retail scnVlSetItem (0x804972CC) bl's the placement operator new emitted right after it (0x80497328, __nw__FUlPv); this TU's reslist members are still flattened, the inline-off conversion is a leftover
 void scnVlSetItem(CVirtualLightObj** item, u32 val) {
-    CVirtualLightObj** p = (CVirtualLightObj**)scnVlPlaceNew((u8*)4, (u8*)item);
-    if (p != NULL) {
-        try {
-            *p = *(CVirtualLightObj**)val;
-        } catch (...) {
-            throw;
-        }
-    }
+    new (item) CVirtualLightObj*(*(CVirtualLightObj**)val);
 }
-
-// Placement-new operator (retail: mr r3,r4; blr). The `bl
-// scnVlPlaceNew` at the setItem call sites out-of-line (a trivial body here
-// would be inlined by MWCC, dropping the reloc the retail call sites have).
-void* scnVlPlaceNew(void* obj, void* param){ return param; }
+#pragma pop
 
 // Find the first free slot (mNext == 0) in the node array and return its
 // address (retail scnVlFindFree). Retail uses the counted-loop form
@@ -1006,11 +998,11 @@ void CScnVirtualLightReslist::VlClearList() {
     this->mStartNodePtr->mPrev = this->mStartNodePtr;
 }
 // reserve the reslist node array (retail scnVlAllocNodes): allocate count*0xC
-// bytes via MemManager::allocate_array, zero the mNext of the first `count`
+// bytes via operator new[](size, handle), zero the mNext of the first `count`
 // nodes (MWCC auto-unrolls the fill loop 8x with its overflow guards), then
-// set the capacity. `handle` is passed through untouched to allocate_array.
+// set the capacity. `handle` is passed through untouched to operator new[].
 void CScnVirtualLightReslist::VlAllocNodes(u32 handle, int capacity) {
-    this->mList = (CScnVirtualLightNode*)mtl::MemManager::allocate_array((u32)capacity * 0xC, handle);
+    this->mList = (CScnVirtualLightNode*)::operator new[]((u32)capacity * 0xC, handle);
     for (int i = 0; i < capacity; i++) {
         this->mList[i].mNext = nullptr;
     }

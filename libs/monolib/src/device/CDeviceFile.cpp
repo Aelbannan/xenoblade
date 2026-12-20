@@ -196,7 +196,7 @@ CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 8), field_0x1C8(NULL) {
     sDeviceFileInstance = (u32)this;
     sLanguageOverride = -1;
-    mFileList.mList = (CFileHandleReslistNode*)mtl::MemManager::allocate_array(
+    mFileList.mList = (CFileHandleReslistNode*)::operator new[](
         0xC00, CWorkThreadSystem::getWorkMem());
     // Clear the leading word of every 0x0C sub-slot in all 32 entries.
     for (int i = 0; i < 32; i++) {
@@ -353,7 +353,7 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
         }
     }
 
-    CFileHandle* handle = (CFileHandle*)mtl::MemManager::allocate(
+    CFileHandle* handle = (CFileHandle*)::operator new(
         0x1A8, CWorkThreadSystem::getWorkMem());
     if (handle != NULL) {
         handle = archiveMode ? handle->setup2(pathCopy, allocHandle, pEvent)
@@ -423,7 +423,7 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
     if (!absolute) {
         if (sStandbyReadyFlag == 0) {
             CDeviceFile* dvd = CDeviceFileDvd::getInstance();
-            job = (CDeviceFileJob*)mtl::MemManager::allocate(
+            job = (CDeviceFileJob*)::operator new(
                 0x250, CWorkThreadSystem::getWorkMem());
             if (job != NULL) {
                 job = (CDeviceFileJob*)__ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(
@@ -432,7 +432,7 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
             CWorkUtil::entryWork(job, dvd, false);
         } else {
             CDeviceFile* cri = CDeviceFileCri::getInstance();
-            job = (CDeviceFileJob*)mtl::MemManager::allocate(
+            job = (CDeviceFileJob*)::operator new(
                 0x250, CWorkThreadSystem::getWorkMem());
             if (job != NULL) {
                 job = (CDeviceFileJob*)__ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(

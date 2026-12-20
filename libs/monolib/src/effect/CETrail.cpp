@@ -66,7 +66,7 @@ extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
     u32 req = (u32)count << 4;
     f32* buf;
     if (req <= max) {
-        buf = (f32*)mtl::MemManager::allocate_array(
+        buf = (f32*)::operator new[](
             req, gEffectSystem.allocHandle);
     } else {
         buf = 0;
@@ -287,7 +287,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
 CETrail::~CETrail() {
     DELETE_ARRAY(m_strip.m_verts);
     DELETE_ARRAY(m_strip.m_buffer);
-    m_points.destroyList();
+    m_points.destroy();
 }
 
 // ---------------------------------------------------------------------------

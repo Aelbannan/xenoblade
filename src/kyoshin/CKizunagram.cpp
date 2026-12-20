@@ -254,7 +254,7 @@ void CKizunaLine::buildKizLineLayout() {
 
     // Fresh overlay pane appended under the shared root.
     nw4r::lyt::Pane* newPane = NULL;
-    void* paneMem = mtl::MemManager::allocate(
+    void* paneMem = ::operator new(
         0xD8, CLibLayout::getAllocHandle());
     if (paneMem != NULL) {
         newPane = new (paneMem) nw4r::lyt::Pane();
@@ -308,7 +308,7 @@ void CKizunaLine::buildKizLineLayout() {
                 (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)field8)->GetResource(0x74696D67, (const char*)tplName, 0);
             if (pal != 0) {
                 nw4r::lyt::Picture* pic = NULL;
-                void* picMem = mtl::MemManager::allocate(
+                void* picMem = ::operator new(
                     0xF0, CLibLayout::getAllocHandle());
                 if (picMem != NULL) {
                     nw4r::lyt::TexMap texMap(pal, 0);
@@ -960,7 +960,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             nw4r::lyt::Picture* pic = NULL;
             if (pal != 0) {
                 void* raw =
-                    mtl::MemManager::allocate(0xf0, CLibLayout::getAllocHandle());
+                    ::operator new(0xf0, CLibLayout::getAllocHandle());
                 if (raw != 0) {
                     nw4r::lyt::TexMap texMap(reinterpret_cast<TPLPalette*>(pal), 0);
                     pic = new (raw) nw4r::lyt::Picture(texMap);

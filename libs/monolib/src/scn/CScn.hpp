@@ -12,6 +12,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/util/reslist.hpp"
+#include "libs/monolib/src/scn/CScnFilterMan.hpp"
 
 // View of the CScn+0x88 subobject's vtable slot 0 (the destructor entry),
 // invoked as a plain virtual so the flag register matches retail (r4=1).
@@ -151,51 +152,6 @@ public:
     u8 enabled;
     u8 _D1[3];
     f32 valueD4;
-};
-
-struct CScnFilter;
-struct CScnFilterListNode {
-    CScnFilterListNode* mNext;
-    CScnFilterListNode* mPrev;
-    CScnFilter* mItem;
-};
-struct CScnFilterReslist {
-    u32* mVtable;
-    CScnFilterListNode* mStartNodePtr;
-    CScnFilterListNode mStartNode;
-    CScnFilterListNode* mList;
-    int mCapacity;
-    bool field_0x1C;
-};
-struct CScnFilterIterNode;
-struct CScnFilterIterator {
-    CScnFilterIterNode* mNode;
-    CScnFilterIterator() : mNode(0) {}
-};
-struct CScnFilterIterNode {
-    CScnFilterIterNode* mNext;
-    CScnFilterIterNode* mPrev;
-    CScnFilterIterator mItem;
-};
-struct CScnFilterIteratorReslist {
-    u32* mVtable;
-    CScnFilterIterNode* mStartNodePtr;
-    CScnFilterIterNode mStartNode;
-    CScnFilterIterNode* mList;
-    int mCapacity;
-    bool field_0x1C;
-    void IterList_destroy();
-};
-class CScnFilterMan : public IScnRender {
-public:
-    CScnFilterMan(CScn* scene);
-    virtual ~CScnFilterMan();
-    void update();
-    virtual void cbRenderBefore(CScn* scene);
-    CScn* mScene;
-    CScnFilterReslist field_08;
-    CScnFilterIteratorReslist field_28;
-    u32 field_48;
 };
 
 CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, UNKTYPE* param);

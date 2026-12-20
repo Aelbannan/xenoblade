@@ -45,7 +45,7 @@ CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     field_0x1EC = 0;
     spDeviceFont = this;
     // reserve(handle, 8): allocate the 8-node array and clear each mNext.
-    mInfoList.mList = (CDeviceFontInfoListNode*)mtl::MemManager::allocate_array(
+    mInfoList.mList = (CDeviceFontInfoListNode*)::operator new[](
         0x60, mAllocHandle);
     for (int i = 0; i < 8; i++) {
         mInfoList.mList[i].mNext = 0;
@@ -501,8 +501,8 @@ IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == 0) return 0;
 
-    CDeviceFontInfoExt* info = CDeviceFontInfoExt::create(id, pData);
-    spDeviceFont->mInfoList.push_back((IDeviceFontInfo*)info);
+    IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
+    spDeviceFont->mInfoList.push_back(info);
     // retail re-reads the singleton here (fresh sda21 reloc)
     spDeviceFont->field_0x1EC = 2;
     return 1;
@@ -714,17 +714,21 @@ void CDeviceFont::wkRender() {
     writer.Print(sDeviceFontUtf16Buf);
 }
 
+// Register a fresh ROM font-info provider (same push_back as createFontInfo).
+// Inlined into wkStandbyLogin: retail colours its push_back one inline level
+// deeper than createFontInfo's.
+static inline void addRomFontInfo() {
+    if (spDeviceFont == 0) return;
+    IDeviceFontInfo* info = CDeviceFontInfoRom::create();
+    spDeviceFont->mInfoList.push_back(info);
+}
+
 // ---- wkStandbyLogin (0x804570FC) ----
 bool CDeviceFont::wkStandbyLogin() {
     if (CDevice::isColdStartReady()) {
         CDeviceFontLayer::allocFontHeap();
 
-        // Register a fresh ROM font-info provider in the first free list
-        // slot (reslist::push_back with the retail setItem try/catch frame).
-        if (spDeviceFont != 0) {
-            IDeviceFontInfo* info = CDeviceFontInfoRom::create();
-            spDeviceFont->mInfoList.push_back(info);
-        }
+        addRomFontInfo();
 
         // Allocate the 4-byte font layer and register it as the exception
         // layer.

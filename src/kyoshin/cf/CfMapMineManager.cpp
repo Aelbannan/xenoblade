@@ -58,12 +58,7 @@ CfMapMineManager::CfMapMineManager() : mTime(0.0f) {
 // CfMapMineManager::~CfMapMineManager
 // ---------------------------------------------------------------------------
 CfMapMineManager::~CfMapMineManager() {
-    mPoints.clearList();
-    if (mPoints.unk1C == false && mPoints.mList != nullptr) {
-        delete[] mPoints.mList;
-        mPoints.mList = nullptr;
-    }
-    mPoints.mCapacity = 0;
+    mPoints.destroy();
     sMineManagerInstance = 0;
 }
 

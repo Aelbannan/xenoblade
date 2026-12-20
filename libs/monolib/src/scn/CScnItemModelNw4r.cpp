@@ -1768,7 +1768,7 @@ CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scn, nw4r::g3d::ResFileData* resFileD
     }
     handle = scn->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
-        model = new (-0x20, mtl::MemManager::getHandleMEM2())
+        model = new (mtl::MemManager::getHandleMEM2(), -0x20)
             CScnItemModelNw4r(scn, resFile.GetResMdl(index), resFileData, param, flags);
     } else {
         model = new (handle)

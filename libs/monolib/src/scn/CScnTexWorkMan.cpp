@@ -71,7 +71,7 @@ extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 f
         sTexWorkAllocCursor = cursor;
         return 0;
     }
-    ExtendedTexObj* obj = (ExtendedTexObj*)mtl::MemManager::allocate(
+    ExtendedTexObj* obj = (ExtendedTexObj*)::operator new(
         0x2c, CWorkThreadSystem::getWorkMem());
     if (obj != 0) {
         // TexObj_InitExt returns its first argument, so r3 keeps the object

@@ -1398,7 +1398,7 @@ void NandFlushEvts(void* manager) {
         if (type == 1 || type == 8 || type == 2) {
             if (gpCfNandManager->mImageBuf == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)mtl::MemManager::allocate_ex(0x40000, handle, 0x40);
+                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
             mgr->mPending.mPayload = (u32)buf;
@@ -1406,7 +1406,7 @@ void NandFlushEvts(void* manager) {
         } else if (type == 9 || type == 10) {
             if (gpCfNandManager->mImageBuf == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)mtl::MemManager::allocate_ex(0x40000, handle, 0x40);
+                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
             mgr->mPending.mPayload = (u32)buf;
@@ -1453,7 +1453,7 @@ void NandFlushEvts(void* manager) {
         } else if (type == 34) {
             if (gpCfNandManager->mImageBuf == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)mtl::MemManager::allocate_ex(0x40000, handle, 0x40);
+                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
             if (gCfNandCaptureState == NAND_CAPTURE_COPIED) {
@@ -1463,7 +1463,7 @@ void NandFlushEvts(void* manager) {
         } else if (type == 35) {
             if (gpCfNandManager->mImageBuf == 0) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-                gpCfNandManager->mImageBuf = (u8*)mtl::MemManager::allocate_ex(0x40000, handle, 0x40);
+                gpCfNandManager->mImageBuf = (u8*)::operator new(0x40000, handle, 0x40);
             }
             u8* buf = gpCfNandManager->mImageBuf;
             if (buf == 0) {

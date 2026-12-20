@@ -37,7 +37,7 @@ extern "C" {
     // Split webs: 'raw' dies inside the new-expression, 'newItem' is born
     // from the placement-new result (the ctor's r3 return) so it survives
     // to the list insert without claiming a saved register.
-    CArcItem* raw = (CArcItem*)mtl::MemManager::allocate(0x58, CWorkThreadSystem::getWorkMem());
+    CArcItem* raw = (CArcItem*)::operator new(0x58, CWorkThreadSystem::getWorkMem());
     CArcItem* newItem = new (raw) CArcItem(pStr);
 
     CWorkSystemPack* sys = sWorkSystemPackInstance;
@@ -95,7 +95,7 @@ void registerPackFile(const char* pName, int pPartitionId) {
 // Inlined alloc+clear used by the ctor: going through the list pointer keeps
 // MWCC reloading mList every iteration (retail shape).
 static void InitPackNodeArray(PackItemList* list, u32 bytes, int count) {
-    list->mList = (PackItemListNode*)mtl::MemManager::allocate_array(bytes, CWorkThreadSystem::getWorkMem());
+    list->mList = (PackItemListNode*)::operator new[](bytes, CWorkThreadSystem::getWorkMem());
     for (int j = 0; j < count; j++) {
         list->mList[j].mNext = 0;
     }
@@ -266,8 +266,8 @@ bool CWorkSystemPack::wkStandbyLogout() {
         anode = anode->mNext;
     }
 
-    mArcList.destroyList();
-    mPackList.destroyList();
+    mArcList.destroy();
+    mPackList.destroy();
 
     mtl::MemManager::erase(sWorkPackMemHandle[0]);
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogout();

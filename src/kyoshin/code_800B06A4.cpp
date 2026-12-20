@@ -178,7 +178,9 @@ void node_copyNextU32(void* dst, void* src){*(unsigned long*)dst = *(unsigned lo
 void init_14FC(){}
 // Tail-calls reslist<cf::CfObject*>::destroy(), which MWCC emits right after
 // this first caller.
+#pragma dont_inline on  // noinline-ok: retail calls the in-class reslist::destroy out of line here (b destroy; its body inlines destroyList/clearList), while IResInfo (same noauto flags) inlines it
 void factoryListDtor(reslist<cf::CfObject*>* list) { list->destroy(); }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 void init_dispatchTarget_2(){}
 void gvar_clearF24(){lbl_eu_80663F24 = 0;}
 void cf::IFactoryEvent::FactoryEvent4() {}
@@ -311,11 +313,13 @@ void allocTboxPool(void* tboxList, unsigned long handle, unsigned long count);
 // us-800b7bfc - fetch the node list, run the teardown dtor, then
 // pass (list, handle, 0x14) to the binder helper. CfRes_getAllocHandle is declared
 // via the TU-wide extern (see line 59 family).
+#pragma dont_inline on  // noinline-ok: retail calls the in-class reslist<TboxInfo>::destroy out of line here (bl destroy), as teardownGameMgr does
 void rebuildTboxPool() {
     reslist<cf::TboxInfo>* obj = getReslistC48();
     obj->destroy();
     allocTboxPool(obj, CfRes_getAllocHandle(), 0x14);
 }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
 
 void resetTboxThenMask(void* obj) {
@@ -1032,7 +1036,7 @@ UnkClass_805764CC* getInstance() {
 // allocFactoryPool (its only caller), inflating the wrapper to 316B. Retail's
 // allocFactoryPool stays a plain wrapper, so the inline must be blocked.
 void allocNodePool(reslist<cf::CfObject*>* list, unsigned long handle, s32 count) {
-    list->mList = (_reslist_node<cf::CfObject*>*)mtl::MemManager::allocate_array(count * 0xc, handle);
+    list->mList = (_reslist_node<cf::CfObject*>*)::operator new[](count * 0xc, handle);
     // Retail re-reads the array base from the member on every store: the
     // stores may alias the member under MWCC's alias analysis, forcing a
     // reload per element (and its 8x unroll + remainder-loop shape).
@@ -1741,7 +1745,7 @@ cf::CfObject* gmInsertObject(cf::CfObject* obj) {
 // it, 112B simple loop; explicit guard+do-while - 436B, defeats unrolling.
 void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
     reslist<cf::IFactoryEvent*>* list = (reslist<cf::IFactoryEvent*>*)listv;
-    list->mList = (_reslist_node<cf::IFactoryEvent*>*)mtl::MemManager::allocate_array(count * 0xc, handle);
+    list->mList = (_reslist_node<cf::IFactoryEvent*>*)::operator new[](count * 0xc, handle);
     // Re-reads the array base through the member each iteration: the stores
     // may alias the member under MWCC's alias analysis, forcing the reload.
     for (int i = 0; i < (int)count; i++) {
@@ -1916,7 +1920,7 @@ cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float 
         copyObjVec724(obj, pos);
         obj->set_float_730(angle);
         unsigned long handle = (unsigned long)CfRes_getHeapHandle();
-        void* child = mtl::MemManager::allocate(0x7c, handle);
+        void* child = ::operator new(0x7c, handle);
         if (child != 0) {
             child = __ct__800B970C(child);
         }
@@ -2207,7 +2211,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
     switch ((u16)mask) {
     case 0x200: {
         // ObjectModel: flat ctor then a hand-inlined finisher over the block.
-        void* mem = mtl::MemManager::allocate(0x2f50, (unsigned long)CfRes_getHeapHandle());
+        void* mem = ::operator new(0x2f50, (unsigned long)CfRes_getHeapHandle());
         cf::CfObjectMap* map = new (mem) cf::CfObjectMap();
         obj = map;
         if (obj == 0) {
@@ -2226,10 +2230,10 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
             break;
         }
         if (payload->h24 != 0) {
-            void* mem = mtl::MemManager::allocate(0x724, (unsigned long)CfRes_getHeapHandle());
+            void* mem = ::operator new(0x724, (unsigned long)CfRes_getHeapHandle());
             obj = new (mem) cf::CfObjectNpc(1);
         } else {
-            void* mem = mtl::MemManager::allocate(0x45C4, (unsigned long)CfRes_getHeapHandle());
+            void* mem = ::operator new(0x45C4, (unsigned long)CfRes_getHeapHandle());
             obj = new (mem) cf::CfObjectPc();
         }
         if (obj == 0) {
@@ -2350,10 +2354,10 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
             break;
         }
         if ((u16)mask == 0x04) {
-            void* mem = mtl::MemManager::allocate(0x45d0, (unsigned long)CfRes_getHeapHandle());
+            void* mem = ::operator new(0x45d0, (unsigned long)CfRes_getHeapHandle());
             obj = new (mem) cf::CfObjectEne();
         } else {
-            void* mem = mtl::MemManager::allocate(0x724, (unsigned long)CfRes_getHeapHandle());
+            void* mem = ::operator new(0x724, (unsigned long)CfRes_getHeapHandle());
             obj = new (mem) cf::CfObjectNpc(0);
         }
         if (obj == 0) {
@@ -2370,7 +2374,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
         if (res == 0) {
             break;
         }
-        void* mem = mtl::MemManager::allocate(0x720, (unsigned long)CfRes_getHeapHandle());
+        void* mem = ::operator new(0x720, (unsigned long)CfRes_getHeapHandle());
         cf::CfObjectObj* objObj = new (mem) cf::CfObjectObj();
         obj = objObj;
         if (obj == 0) {
@@ -2384,7 +2388,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
         if (res == 0) {
             break;
         }
-        void* mem = mtl::MemManager::allocate(0x740, (unsigned long)CfRes_getHeapHandle());
+        void* mem = ::operator new(0x740, (unsigned long)CfRes_getHeapHandle());
         cf::CfObjectTbox* tbox = new (mem) cf::CfObjectTbox();
         obj = tbox;
         if (obj == 0) {
@@ -2408,7 +2412,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
                 count++;
             }
             if (count < field_0xBE8.mCapacity) {
-                void* mem = mtl::MemManager::allocate(0xc0, (unsigned long)CfRes_getAllocHandle());
+                void* mem = ::operator new(0xc0, (unsigned long)CfRes_getAllocHandle());
                 obj = new (mem) cf::CfObjectEff();
             }
         }

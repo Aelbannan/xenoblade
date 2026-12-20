@@ -6760,6 +6760,7 @@ monolib/src/scn/CScnFilter.cpp:
 	.data	start:0x8056EB60 end:0x8056EB78
 	.text	start:0x804A0954 end:0x804A0AA4
 monolib/src/scn/CScnFilterMan.cpp:
+	.sdata      start:0x80663A40 end:0x80663A68
 	.data	start:0x8056EB78 end:0x8056EBD0
 	.rodata	start:0x80524138 end:0x80524218
 	.text	start:0x804A0AA4 end:0x804A1EE8

@@ -56,7 +56,7 @@ static u32 slAllocHandle(void) {
 // Compiler-generated ScheduleList ctor installs both vptrs; only the node
 // reservation remains in the source-level constructor.
 ScheduleList::ScheduleList() {
-    mRes.mList = (SLNode*)mtl::MemManager::allocate_array(0x1800, slAllocHandle());
+    mRes.mList = (SLNode*)::operator new[](0x1800, slAllocHandle());
     for (u32 i = 0x200; i != 0; i--) {
         mRes.mList[i - 1].mNext = 0;
     }
@@ -194,14 +194,7 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, u8* pc,
         return 0;
     }
 
-    SLNode* startNode = mRes.mStartNodePtr;
-    int i = mRes.findFirstEmptySlotIndex();
-    SLNode* temp = &mRes.mList[i];
-    temp->setItem(p);
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    mRes.push_back(p);
     return p;
 }
 
@@ -311,7 +304,7 @@ void __ct__804E4B64(int arg) {
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
         list = 0;
     } else {
-        list = (SLList*)mtl::MemManager::allocate(0x24, slAllocHandle());
+        list = (SLList*)::operator new(0x24, slAllocHandle());
         if (list != 0) {
             new (list) ScheduleList();
         }
@@ -415,7 +408,7 @@ void __ct__804E4F9C() {
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
         list = 0;
     } else {
-        list = (SLList*)mtl::MemManager::allocate(0x24, slAllocHandle());
+        list = (SLList*)::operator new(0x24, slAllocHandle());
         if (list != 0) {
             new (list) ScheduleList();
         }
@@ -429,7 +422,7 @@ void __ct__804E4F9C() {
         if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
             list = 0;
         } else {
-            list = (SLList*)mtl::MemManager::allocate(0x24, slAllocHandle());
+            list = (SLList*)::operator new(0x24, slAllocHandle());
             if (list != 0) {
                 new (list) ScheduleList();
             }

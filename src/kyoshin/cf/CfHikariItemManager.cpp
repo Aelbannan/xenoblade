@@ -113,7 +113,7 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
 extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const u32* src,
                                   u16 value) {
     if ((int)manager->field_1198 < 0x40) {
-        CfHikariItemRecord* rec = (CfHikariItemRecord*)mtl::MemManager::allocate(
+        CfHikariItemRecord* rec = (CfHikariItemRecord*)::operator new(
             0x44, CfRes_getAllocHandle());
         if (rec != NULL) {
             rec = hikariInitFreshRecord(rec, value);

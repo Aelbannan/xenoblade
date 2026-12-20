@@ -225,7 +225,7 @@ void CScriptCode::registerCmd(const char* pKey, IWorkEvent* pValue) {
     // Allocate and fill a new 8-byte entry
     mtl::ALLOC_HANDLE mem = CWorkSystem::getMem();
     CScriptCodeEntry* entry =
-        (CScriptCodeEntry*)mtl::MemManager::allocate(8, mem);
+        (CScriptCodeEntry*)::operator new(8, mem);
     memset(entry, 0, 8);
     entry->key = pKey;
     entry->handler = pValue;

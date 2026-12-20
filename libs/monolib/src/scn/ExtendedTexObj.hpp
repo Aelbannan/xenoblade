@@ -4,7 +4,7 @@
 #include <revolution/gx.h>
 
 // name-guess: ExtendedTexObj. 0x2C-byte texture-work object: allocated by
-// TexMan_AllocBuffer_0208 (MemManager::allocate(0x2C)), initialised by
+// TexMan_AllocBuffer_0208 (operator new(0x2C, handle)), initialised by
 // TexObj_InitExt, released by TexMan_ReleaseArg_02D8 via its deleting
 // destructor (defined in code_8049431C.cpp).
 struct ExtendedTexObj {

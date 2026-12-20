@@ -275,7 +275,7 @@ extern "C" cf::CTaskGameCf* __ct__Q22cf11CTaskGameCfFP8CProcessi(cf::CTaskGameCf
 
 cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int arg2) {
     u32 handle = CWorkThreadSystem::getWorkMem();
-    cf::CTaskGameCf* task = (cf::CTaskGameCf*)mtl::MemManager::allocate(0x90, handle);
+    cf::CTaskGameCf* task = (cf::CTaskGameCf*)::operator new(0x90, handle);
 
     if (task != nullptr) {
         task = __ct__Q22cf11CTaskGameCfFP8CProcessi(task, pParent, arg2);

@@ -3002,7 +3002,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
         result->CfObject_applyMoveYaw(amount);
         u32 heap = CfRes_getHeapHandle();
         Unk80338Object* impl = static_cast<Unk80338Object*>(
-            mtl::MemManager::allocate(0x3A4, heap));
+            ::operator new(0x3A4, heap));
         if (impl != nullptr) {
             impl = __ct__80080254(impl);
         }
@@ -3213,7 +3213,7 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
         if (third != 0) {
             u32 heap = CfRes_getHeapHandle();
             Unk814BCObject* object = static_cast<Unk814BCObject*>(
-                mtl::MemManager::allocate(0x36C, heap));
+                ::operator new(0x36C, heap));
             if (object != nullptr) {
                 object = __ct__800814BC(object);
             }
@@ -3222,7 +3222,7 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
         } else {
             u32 heap = CfRes_getHeapHandle();
             Unk80338Object* object = static_cast<Unk80338Object*>(
-                mtl::MemManager::allocate(0x384, heap));
+                ::operator new(0x384, heap));
             if (object != nullptr) {
                 object = __ct__80080338(object);
             }
@@ -3301,7 +3301,7 @@ Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
         if (result != nullptr) {
             u32 heap = CfRes_getHeapHandle();
             Unk815A4Object* attached = static_cast<Unk815A4Object*>(
-                mtl::MemManager::allocate(0x398, heap));
+                ::operator new(0x398, heap));
             if (attached != nullptr) {
                 attached = __ct__800815A4(attached);
             }
@@ -3380,7 +3380,7 @@ Unk80EE4Data* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 i
     Unk80EE4Data* data = cf::CfGameManager::loadMapObjectByName(name, index);
     u32 heap = CfRes_getHeapHandle();
     Unk814BCObject* object = static_cast<Unk814BCObject*>(
-        mtl::MemManager::allocate(0x36C, heap));
+        ::operator new(0x36C, heap));
     if (object != nullptr) {
         object = __ct__800814BC(object);
     }
@@ -3410,7 +3410,7 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
         attachObjectText(
             result, static_cast<const char*>(textPointer), value);
         u32 heap = CfRes_getAllocHandle();
-        void* memory = mtl::MemManager::allocate(0x370, heap);
+        void* memory = ::operator new(0x370, heap);
         void* object = memory;
         if (memory != nullptr) {
             object = __ct__80081B80(static_cast<Unk81B80Object*>(memory));

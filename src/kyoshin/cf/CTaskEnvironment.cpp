@@ -173,14 +173,14 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
 
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
     // r3 across the call (retail stores the post-ctor r3 at the merge point).
-    CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
+    CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(::operator new(0x3C,
                                            self->mScene->getAllocHandle()));
     if (grpA != NULL) {
         grpA = __ct__CTimeLightGrp(grpA, self->mScene);
     }
     self->mUnkE0 = grpA;
 
-    CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(mtl::MemManager::allocate(0x3C,
+    CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(::operator new(0x3C,
                                            self->mScene->getAllocHandle()));
     if (grpB != NULL) {
         grpB = __ct__CTimeLightGrp(grpB, self->mScene);

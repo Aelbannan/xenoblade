@@ -1984,7 +1984,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnFadeMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilter.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnFilterMan.cpp", extra_cflags=["-inline noauto"]),  # wave-i A/B after auditing the retail no-op helpers: default -ipa file 73/75 == -ipa off 73/75; -inline noauto keeps the empty reslist helpers out of line
+            Object(Matching, "monolib/src/scn/CScnFilterMan.cpp", extra_cflags=["-inline off"]),  # retail builds this TU with inlining off: every reslist member it uses is out of line, emitted right after its first caller
             Object(Matching, "monolib/src/scn/CScnFogMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFrame.cpp"),
             Object(Matching, "monolib/src/scn/CScnIdMan.cpp"),

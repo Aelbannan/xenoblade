@@ -1225,7 +1225,7 @@ ResInfoTable::~ResInfoTable() {
 // Tear down the embedded reslist node pool (the CfRes task's destructor
 // path; the table itself is not destroyed here).
 void ResInfoTable::destroyResList() {
-    mResList.destroyList();
+    mResList.destroy();
 }
 
 // ============================================================

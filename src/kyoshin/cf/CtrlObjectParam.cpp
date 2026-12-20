@@ -99,7 +99,7 @@ void __ct__8009D604() {
     // buffer is always reset through CtrlObjectParam_ResetWorkBuffer afterwards.
     if (spCtrlObjectParamWork == 0) {
         cf::CtrlObjectParamWork* work = static_cast<cf::CtrlObjectParamWork*>(
-            mtl::MemManager::allocate(0x3A38C, mtl::MemManager::getHandleMEM1()));
+            ::operator new(0x3A38C, mtl::MemManager::getHandleMEM1()));
         if (work != 0) {
             // 1000 x 8-byte item slots at +0x58.
             u8* p = &work->slots_58[0][0];

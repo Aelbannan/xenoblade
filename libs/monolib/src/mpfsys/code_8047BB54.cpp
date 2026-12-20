@@ -189,7 +189,7 @@ void UnkClass_8047BB54::createMpfInstance() {
             spInstance = NULL;
         }
     }
-    spInstance = (UnkSceneDataObj*)mtl::MemManager::allocate_array_ex(
+    spInstance = (UnkSceneDataObj*)::operator new[](
         0xFA000, mtl::MemManager::getHandleMEM1(), 0x20);
 }
 
@@ -413,7 +413,7 @@ void UnkClass_8047BB54::allocMpfBuffer(u32 sizeA, u32 sizeB) {
                 field_0x14 = NULL;
             }
         }
-        field_0x14 = (UnkSceneDataObj*)mtl::MemManager::allocate_array_ex(
+        field_0x14 = (UnkSceneDataObj*)::operator new[](
             sizeA + sizeB, mtl::MemManager::getHandleMEM1(), 0x20);
     }
     if (!field_0x14) {

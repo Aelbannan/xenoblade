@@ -157,14 +157,14 @@ bool CDesktop::wkStandbyLogin(){
     // thread.
     CProcRoot* root = CProcRoot::getInstance();
 
-    void* bgMem = mtl::MemManager::allocate(0x1F0, CWorkThreadSystem::getWorkMem());
+    void* bgMem = ::operator new(0x1F0, CWorkThreadSystem::getWorkMem());
     if(bgMem != nullptr){
         CDesktopBackGround* bg = new (bgMem) CDesktopBackGround("CDesktopBackGround", root);
     }
     CWorkUtil::entryWork(static_cast<CWorkThread*>(bgMem), root, false);
     *reinterpret_cast<u32*>(static_cast<u8*>(bgMem) + 0x1E4) = getView()->mWorkID;
 
-    void* exMem = mtl::MemManager::allocate(0x1F0, CWorkThreadSystem::getWorkMem());
+    void* exMem = ::operator new(0x1F0, CWorkThreadSystem::getWorkMem());
     if(exMem != nullptr){
         CDesktopException* ex = new (exMem) CDesktopException("CDesktopException", root);
     }

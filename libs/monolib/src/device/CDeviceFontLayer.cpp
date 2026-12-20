@@ -191,33 +191,7 @@ void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
     sFontCommandCursor = cur;
     cmd->mSize = (u16)total;
 
-    // Hand-inlined reslist<const LAYER_QUE*> append (retail walks the slot
-    // array with a count + byte-offset pair, then links the node).
-    reslist<const LAYER_QUE*>* list = &this->mQueList;
-    int i;
-    int byteOff;
-    int capacity;
-    LayerQueNode* startNode;
-    startNode = list->mStartNodePtr;
-    capacity = list->mCapacity;
-    for (i = 0, byteOff = 0; i < capacity; i++) {
-        if (((LayerQueNode*)((u8*)list->mList + byteOff))->mNext == NULL)
-            break;
-        byteOff += sizeof(LayerQueNode);
-    }
-    LayerQueNode* temp = &list->mList[i];
-    const LAYER_QUE** ptr = &temp->mItem;
-    if (ptr != NULL) {
-        try {
-            *ptr = (const LAYER_QUE*)cmd;
-        } catch (...) {
-            throw;
-        }
-    }
-    temp->mNext = startNode;
-    temp->mPrev = startNode->mPrev;
-    startNode->mPrev->mNext = temp;
-    startNode->mPrev = temp;
+    this->mQueList.push_back(cmd);
 }
 
 // Look up the font-info record for this layer's font id; when found, query
@@ -356,7 +330,7 @@ void CDeviceFontLayer::setFontId(u32 arg) {
         byteOff += sizeof(LayerQueNode);
     }
     LayerQueNode* temp = &list->mList[i];
-    temp->setItem(cmd);
+    _reslist_construct<const LAYER_QUE*>(&temp->mItem, cmd);
     temp->mNext = startNode;
     temp->mPrev = startNode->mPrev;
     startNode->mPrev->mNext = temp;
@@ -399,7 +373,7 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
         byteOff += sizeof(LayerQueNode);
     }
     LayerQueNode* temp = &list->mList[i];
-    temp->setItem(cmd);
+    _reslist_construct<const LAYER_QUE*>(&temp->mItem, cmd);
     temp->mNext = startNode;
     temp->mPrev = startNode->mPrev;
     startNode->mPrev->mNext = temp;
@@ -632,7 +606,7 @@ void CDeviceFontLayer::allocFontHeap() {
     if (sFontCommandBuffer != 0)
         return;
     int handle = CDevice::getDevSys1Handle();
-    sFontCommandBuffer = mtl::MemManager::allocate_array_ex(0x10000,
+    sFontCommandBuffer = ::operator new[](0x10000,
                                                                   handle, 16);
     sFontCommandCursor = 0;
 }

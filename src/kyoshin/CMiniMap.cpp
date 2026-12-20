@@ -1851,7 +1851,7 @@ CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
     if (spMiniMap2 != 0) {
         return 0;
     }
-    CMenuMiniMap2* obj = (CMenuMiniMap2*)mtl::MemManager::allocate(
+    CMenuMiniMap2* obj = (CMenuMiniMap2*)::operator new(
         sizeof(CMenuMiniMap2), CWorkThreadSystem::getWorkMem());
     if (obj != 0) {
         new (obj) CMenuMiniMap2(scene);

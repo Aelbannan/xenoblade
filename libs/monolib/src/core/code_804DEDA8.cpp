@@ -406,7 +406,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) 
         u32 size = res->mNodeCount * sizeof(CResLookupEntry);
         CResLookupEntry* entries;
         if (size <= max) {
-            entries = (CResLookupEntry*)mtl::MemManager::allocate_array(size, gEffectSystem.allocHandle);
+            entries = (CResLookupEntry*)::operator new[](size, gEffectSystem.allocHandle);
         } else {
             entries = NULL;
         }
@@ -417,7 +417,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, SchedResData* res, u32 flagBit) 
         u32 size = res->mTableCount * sizeof(nw4r::g3d::ResFileData*);
         nw4r::g3d::ResFileData** table;
         if (size <= max) {
-            table = (nw4r::g3d::ResFileData**)mtl::MemManager::allocate_array(size, gEffectSystem.allocHandle);
+            table = (nw4r::g3d::ResFileData**)::operator new[](size, gEffectSystem.allocHandle);
         } else {
             table = NULL;
         }
@@ -576,14 +576,14 @@ void SchedRes_AllocElemTables(u32 count) {
     u32 s1 = count * 0x14;
     if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
         spSchedElemArray =
-            (CSchedElem14*)mtl::MemManager::allocate_array(s1, gEffectSystem.allocHandle);
+            (CSchedElem14*)::operator new[](s1, gEffectSystem.allocHandle);
     } else {
         spSchedElemArray = NULL;
     }
     u32 s2 = count * 0xc;
     if (s2 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
         spSchedNodeArray =
-            (CSchedNodeC*)mtl::MemManager::allocate_array(s2, gEffectSystem.allocHandle);
+            (CSchedNodeC*)::operator new[](s2, gEffectSystem.allocHandle);
     } else {
         spSchedNodeArray = NULL;
     }

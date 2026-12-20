@@ -146,11 +146,6 @@ namespace mtl {
         static bool isOptimalAlloc();
         static void setOptimalAlloc(bool enable);
 
-        static void* allocate(u32 size, ALLOC_HANDLE handle);
-        static void* allocate_array(u32 size, ALLOC_HANDLE handle);
-
-        static void* allocate_ex(u32 size, ALLOC_HANDLE handle, int align);
-        static void* allocate_array_ex(u32 size, ALLOC_HANDLE handle, int align);
 
         /* Commented out log function, which would have printed debug messages. It seems like
         monolithsoft had log functions for many classes in addition to this one. */
@@ -174,35 +169,15 @@ namespace mtl {
 
 }
 
-/*
-Allocates object memory from the specified region.
-*/
-inline void* operator new(size_t size, mtl::ALLOC_HANDLE handle) {
-    return mtl::MemManager::allocate(size, handle);
-}
-
-/*
-Allocates aligned object memory from the specified region.
-Specify negative alignment to perform a tail allocation.
-*/
-inline void* operator new(size_t size, int align, mtl::ALLOC_HANDLE handle) {
-    return mtl::MemManager::allocate_ex(size, handle, align);
-}
-
-/*
-Allocates array memory from the specified region.
-*/
-inline void* operator new[](size_t size, mtl::ALLOC_HANDLE handle) {
-    return mtl::MemManager::allocate_array(size, handle);
-}
-
-/*
-Allocates aligned array memory from the specified region.
-Specify negative alignment to perform a tail allocation.
-*/
-inline void* operator new[](size_t size, mtl::ALLOC_HANDLE handle, int align) {
-    return mtl::MemManager::allocate_array_ex(size, handle, align);
-}
+// The region allocators are the placement forms of the global operator new /
+// operator new[]: `new (handle) T`, `new (handle) T[n]`, and the aligned
+// `new (handle, align) ...` (a negative align allocates from the region's
+// tail). They are real out-of-line functions (MemManager.cpp): retail units
+// built with inlining off call them directly, with no inline copy emitted.
+void* operator new(size_t size, mtl::ALLOC_HANDLE handle);
+void* operator new[](size_t size, mtl::ALLOC_HANDLE handle);
+void* operator new(size_t size, mtl::ALLOC_HANDLE handle, int align);
+void* operator new[](size_t size, mtl::ALLOC_HANDLE handle, int align);
 
 //Utility macros
 

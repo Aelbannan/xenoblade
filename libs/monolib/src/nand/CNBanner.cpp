@@ -98,7 +98,7 @@ bool CNBanner::load() {
     this->mFlag = 0;
 
     // Allocate the NAND banner data block from the MEM2 heap.
-    void* alloc = mtl::MemManager::allocate_ex(
+    void* alloc = ::operator new(
         0xF0A0, mtl::MemManager::getHandleMEM2(), 0x20);
     this->mData = alloc;
     if (alloc == 0) {

@@ -299,17 +299,12 @@ cf::CPartsChangeMan::CPartsChangeMan() : mElemCount(0), mNearCount(0) {
     mPartyList.reserve(CfRes_getAllocHandle(), 16);
 }
 
-// 0x138: unregister the manager globals and tear down the actor list; the
+// 0x138: unregister the manager globals and destroy the party list; the
 // member reslist dtor runs inline behind its own null guard.
 cf::CPartsChangeMan::~CPartsChangeMan() {
     spPartsLandmarkTable = 0;
     spPartsActorTable = 0;
-    mPartyList.clearList();
-    if (mPartyList.unk1C == false && mPartyList.mList != nullptr) {
-        delete[] mPartyList.mList;
-        mPartyList.mList = nullptr;
-    }
-    mPartyList.mCapacity = 0;
+    mPartyList.destroy();
 }
 
 cf::CPartsChangeMan* CPartsChange_GetActorTable() { return spPartsActorTable; }
@@ -498,7 +493,10 @@ cf::CPartsChangeWorkSlot* cf::CPartsChangeMan::AcquireWorkSlot(u16 id) {
             if (mFieldB270 == 0) {
                 mFieldB270++;
             }
-            mPartyList.push_back(reinterpret_cast<cf::CfPartyInfo*>(slot));
+            // The list's element type is cf::CfPartyInfo* (retail RTTI string
+            // "reslist<cf::CfPartyInfo *>"): push_back binds the slot as one.
+            cf::CfPartyInfo* info = reinterpret_cast<cf::CfPartyInfo*>(slot);
+            mPartyList.push_back(info);
             break;
         }
     }

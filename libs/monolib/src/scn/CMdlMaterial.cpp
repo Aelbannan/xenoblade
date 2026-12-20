@@ -91,7 +91,7 @@ void CMdlMaterial::setupFromModel(CScnItemModelNw4r* arg) {
     } else {
         // Fallback: allocate via MemManager (buffer owned by this object).
         u32 handle = arg->mParent->getGroupHandle();
-        buffer = (GXColor*)mtl::MemManager::allocate_array(
+        buffer = (GXColor*)::operator new[](
             resMdl.GetResMatNumEntries() * 16, handle);
     }
 

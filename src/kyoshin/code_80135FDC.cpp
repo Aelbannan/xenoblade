@@ -535,7 +535,7 @@ void LayoutBindAnimResource(
     const nw4r::lyt::res::BinaryFileHeader* resource =
         static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
             accessor->GetResource(0, name, 0));
-    mem = (nw4r::lyt::AnimResource*)mtl::MemManager::allocate(
+    mem = (nw4r::lyt::AnimResource*)::operator new(
         0x10, CLibLayout::getAllocHandle());
     if (mem != NULL) {
         mem->Set(resource);

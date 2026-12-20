@@ -1,47 +1,47 @@
 #pragma once
 
 #include <types.h>
+#include <new>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <algorithm>
 #include <iterator>
 
-/* TODO: This breaks ctors/dtors, but it looks alot nicer than the method below. Maybe there's a way to get
-this to work */
-template <typename T>
-struct _reslist_node_item {
-    _reslist_node_item(){}
-    _reslist_node_item(const T& value) try :
-    item(value) {} catch(...){}
-    T item;
-};
+// monolib resource list: a ring of nodes taken from a fixed node array
+// (a node is free while its mNext is nullptr).
+//
+// Member shapes follow retail CScnFilterMan, which is built with inlining off
+// and so emits every member it uses out of line, each right after its first
+// caller: the item construct/destroy helpers take only the item, allocNode
+// hands insert a free node, operator++(int) is copy + prefix ++, reserve and
+// destroy forward to allocate and destroyList.
 
+//size: 0xC
 template <typename T>
-struct _reslist_node{
-    void setItem(const T& value){
-        //This doesn't work
-        //new (&mItem) _reslist_node_item<T>(value);
-        //Possibly fake?
-        T* ptr = &mItem;
-        if(ptr != nullptr) {
-            try{
-                *ptr = value;
-            }catch(...){
-                throw;
-            }
-        }
-    }
-
+struct _reslist_node {
     _reslist_node<T>* mNext; //0x0
     _reslist_node<T>* mPrev; //0x4
     T mItem; //0x8
-
 };
 
+// Construct / destroy the item held by a node. These are namespace-scope
+// function templates: allocNode calls findFreeSlot first, yet retail
+// CScnFilterMan emits the construct helper ahead of findFreeSlot. A class
+// member would be emitted in call order (findFreeSlot first); a namespace-
+// scope template is emitted in the retail order.
 template <typename T>
-class _reslist_base{
+inline void _reslist_construct(T* item, const T& value) {
+    new (item) T(value);
+}
+
+template <typename T>
+inline void _reslist_destroy(T* item) {
+}
+
+template <typename T>
+class _reslist_base {
 public:
-    _reslist_base(){
+    _reslist_base() {
         mList = nullptr;
         mCapacity = 0;
         unk1C = false;
@@ -50,50 +50,64 @@ public:
         mStartNodePtr->mPrev = mStartNodePtr;
     }
 
-    virtual ~_reslist_base(){
+    virtual ~_reslist_base() {
         clearList();
 
         if (unk1C == false) DELETE_ARRAY(mList);
     }
 
-    void ScnFilterList_destroyItem(T* item){
-
+    // Mark a node free again.
+    void freeNode(_reslist_node<T>* node) {
+        node->mNext = nullptr;
     }
 
-    void ScnFilterList_freeNode(_reslist_node<T>* r4){
-        r4->mNext = nullptr;
-    }
+    void allocate(mtl::ALLOC_HANDLE handle, int capacity) {
+        mList = new (handle) _reslist_node<T>[capacity];
 
-    int findFirstEmptySlotIndex(){
-        int i = 0;
-        
-        //Go through the list until we find an empty slot
-        while(i < mCapacity){
-            if(mList[i].mNext == nullptr) break;
-
-            //BUG: There's no handling for if no empty slot is found. As is,
-            //the last element index will get returned if that happens.
-            //if(i == mCapacity - 1) return -1;
-
-            i++;
+        for (int i = 0; i < capacity; i++) {
+            mList[i].mNext = nullptr;
         }
 
-        return i;
+        mCapacity = capacity;
     }
 
-    //ScnFilterList_clear
-    void clearList(){
-        _reslist_node<T>* r5 = mStartNodePtr->mNext;
-        
-        while (r5 != mStartNodePtr) {
-            _reslist_node<T>* r4 = r5;
-            r5 = r5->mNext;
-            ScnFilterList_destroyItem(&r4->mItem);
-            ScnFilterList_freeNode(r4);
+    // First free node of the array. There is no handling for a full array:
+    // the node one past the end is returned.
+    _reslist_node<T>* findFreeSlot() {
+        int i;
+        for (i = 0; i < mCapacity; i++) {
+            if (mList[i].mNext == nullptr) break;
         }
-    
+        return &mList[i];
+    }
+
+    _reslist_node<T>* allocNode(const T& value) {
+        _reslist_node<T>* node = findFreeSlot();
+        _reslist_construct(&node->mItem, value);
+        return node;
+    }
+
+    void clearList() {
+        _reslist_node<T>* node = mStartNodePtr->mNext;
+
+        while (node != mStartNodePtr) {
+            _reslist_node<T>* cur = node;
+            node = node->mNext;
+            _reslist_destroy(&cur->mItem);
+            freeNode(cur);
+        }
+
         mStartNodePtr->mNext = mStartNodePtr;
         mStartNodePtr->mPrev = mStartNodePtr;
+    }
+
+    void destroyList() {
+        clearList();
+        if (unk1C == false && mList != nullptr) {
+            delete[] mList;
+            mList = nullptr;
+        }
+        mCapacity = 0;
     }
 
     //0x0: vtable
@@ -126,9 +140,8 @@ public:
     }
 
     _reslist_iterator operator++(int){
-
         _reslist_iterator temp = *this;
-        mNode = mNode->mNext;
+        ++*this;
         return temp;
     }
 
@@ -139,7 +152,7 @@ public:
 
     _reslist_iterator operator--(int){
         _reslist_iterator temp = *this;
-        mNode = mNode->mPrev;
+        --*this;
         return temp;
     }
 
@@ -256,14 +269,8 @@ public:
         return this->mStartNodePtr->mNext == this->mStartNodePtr;
     }
 
-    inline void reserve(mtl::ALLOC_HANDLE handle, int capacity) {
-        this->mList = new (handle) _reslist_node<T>[capacity];
-
-        for(int i = 0; i < capacity; i++){
-            this->mList[i].mNext = nullptr;
-        }
-
-        this->mCapacity = capacity;
+    void reserve(mtl::ALLOC_HANDLE handle, int capacity) {
+        this->allocate(handle, capacity);
     }
 
     iterator find(const T& item){
@@ -271,32 +278,19 @@ public:
     }
 
     void push_front(const T& item){
-        _reslist_node<T>* startNode = this->mStartNodePtr->mNext;
-        int i = this->findFirstEmptySlotIndex();
-
-        _reslist_node<T>* temp = &this->mList[i];
-        temp->setItem(item);
-        temp->mNext = startNode;
-        temp->mPrev = startNode->mPrev;
-        startNode->mPrev->mNext = temp;
-        startNode->mPrev = temp;
+        insert(begin(), item);
     }
 
     iterator insert(iterator pos, const T& item){
-        int i = this->findFirstEmptySlotIndex();
-
-        _reslist_node<T>* temp = &this->mList[i];
-        temp->setItem(item);
-        temp->mNext = pos.mNode;
-        temp->mPrev = pos.mNode->mPrev;
-        pos.mNode->mPrev->mNext = temp;
-        pos.mNode->mPrev = temp;
-        return iterator(temp);
+        _reslist_node<T>* node = this->allocNode(item);
+        node->mNext = pos.mNode;
+        node->mPrev = pos.mNode->mPrev;
+        pos.mNode->mPrev->mNext = node;
+        pos.mNode->mPrev = node;
+        return iterator(node);
     }
 
-    // Item taken by value: retail loads the pushed value before the free-slot
-    // scan (CProc::pssCreateView lwz 76(view) ahead of the mList walk).
-    void push_back(T item){
+    void push_back(const T& item){
         insert(end(), item);
     }
 
@@ -307,7 +301,7 @@ public:
 
         head = this->mStartNodePtr;
         curr = head->mNext;
-        
+
         while(curr != head){ // walk; save next in case curr is unlinked
             next = curr->mNext;
 
@@ -323,8 +317,24 @@ public:
     }
 
     // remove() seeded from begin()/end(); used right after a find() so the walk reuses its nodes.
-    void removeAll(const T& item){ _reslist_node<T>* curr; _reslist_node<T>* next; _reslist_node<T>* head; curr = begin().mNode; head = end().mNode;
-        while(curr != head){ next = curr->mNext; if(curr->mItem == item){ _reslist_node<T>* prev = curr->mPrev; prev->mNext = next; next->mPrev = prev; curr->mNext = nullptr; } curr = next; } }
+    void removeAll(const T& item){
+        _reslist_node<T>* curr;
+        _reslist_node<T>* next;
+        _reslist_node<T>* head;
+        curr = begin().mNode;
+        head = end().mNode;
+        while(curr != head){
+            next = curr->mNext;
+            if(curr->mItem == item){
+                _reslist_node<T>* prev = curr->mPrev;
+                prev->mNext = next;
+                next->mPrev = prev;
+                curr->mNext = nullptr;
+            }
+            curr = next;
+        }
+    }
+
     void pop_front(){
         _reslist_node<T>* prevNode;
         _reslist_node<T>* nextNode;
@@ -338,44 +348,25 @@ public:
         frontNode->mNext = nullptr;
     }
 
-    void erase(iterator& it){
-        _reslist_node<T>* r5;
-        _reslist_node<T>* r4;
-        _reslist_node<T>* node = it.mNode;
-        
-        r4 = node->mPrev;
-        r5 = node->mNext;
-        r4->mNext = r5;
-        r5->mPrev = r4;
-        node->mNext = nullptr;
+    iterator erase(iterator pos){
+        _reslist_node<T>* next;
+        _reslist_node<T>* prev;
+        _reslist_node<T>* node = pos.mNode;
+
+        prev = node->mPrev;
+        next = node->mNext;
+        prev->mNext = next;
+        next->mPrev = prev;
+        _reslist_destroy(&pos.mNode->mItem);
+        this->freeNode(pos.mNode);
+        return iterator(next);
     }
 
     void clear(){
         this->clearList();
     }
 
-    void destroyList(){
-        this->clear();
-        if (this->unk1C == false && this->mList != nullptr) {
-            delete[](this->mList);
-            this->mList = nullptr;
-        }
-        this->mCapacity = 0;
+    void destroy(){
+        this->destroyList();
     }
-
-    void destroy();
 };
-
-// Same teardown as destroyList, but defined out of class (not implicitly
-// inline): -inline noauto TUs call it out of line (code_800B06A4
-// rebuildTboxPool/teardownGameMgr -> destroy__23reslist<Q22cf8TboxInfo>Fv),
-// while IResInfo (also noauto) inlines destroyList.
-template <typename T>
-void reslist<T>::destroy(){
-    this->clear();
-    if (this->unk1C == false && this->mList != nullptr) {
-        delete[](this->mList);
-        this->mList = nullptr;
-    }
-    this->mCapacity = 0;
-}

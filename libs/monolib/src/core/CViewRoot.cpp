@@ -809,7 +809,7 @@ CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
 
 CViewRoot* CViewRoot::create(CWorkThread* pParent) {
     const char* name = "CViewRoot";
-    CViewRoot* root = (CViewRoot*)mtl::MemManager::allocate(
+    CViewRoot* root = (CViewRoot*)::operator new(
         0x520, CWorkThreadSystem::getWorkMem());
 
     new (root) CViewRoot(name, pParent);

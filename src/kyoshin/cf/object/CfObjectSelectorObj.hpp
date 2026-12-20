@@ -31,7 +31,7 @@ namespace cf{
             mSource = NULL;
             mRange = 0.0f;
             mFlags = 0;
-            mList.destroyList();
+            mList.destroy();
         }
 
         // Arms a pending request: source object, enum options, result seed.

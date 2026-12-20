@@ -253,12 +253,7 @@ void CKizunaLine::buildKizLineLayout() {
     }
 
     // Fresh overlay pane appended under the shared root.
-    nw4r::lyt::Pane* newPane = NULL;
-    void* paneMem = ::operator new(
-        0xD8, CLibLayout::getAllocHandle());
-    if (paneMem != NULL) {
-        newPane = new (paneMem) nw4r::lyt::Pane();
-    }
+    nw4r::lyt::Pane* newPane = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
     newPane->SetName("face_icon");
     setPaneVisible(newPane, 1);
     nw4r::lyt::Pane* parent =
@@ -307,13 +302,8 @@ void CKizunaLine::buildKizLineLayout() {
             TPLPalette* pal =
                 (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)field8)->GetResource(0x74696D67, (const char*)tplName, 0);
             if (pal != 0) {
-                nw4r::lyt::Picture* pic = NULL;
-                void* picMem = ::operator new(
-                    0xF0, CLibLayout::getAllocHandle());
-                if (picMem != NULL) {
-                    nw4r::lyt::TexMap texMap(pal, 0);
-                    pic = new (picMem) nw4r::lyt::Picture(texMap);
-                }
+                nw4r::lyt::Picture* pic =
+                    new (CLibLayout::getAllocHandle()) nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
                 char picNameBuf[0x20];
                 sprintf(picNameBuf, "%s", texRowName);
                 pic->SetName(picNameBuf);
@@ -959,12 +949,8 @@ bool CKizunaLine::buildKizEntryPanes() {
             void* pal = ((nw4r::lyt::ArcResourceAccessor*)field8)->GetResource(texTag, (const char*)texName, 0);
             nw4r::lyt::Picture* pic = NULL;
             if (pal != 0) {
-                void* raw =
-                    ::operator new(0xf0, CLibLayout::getAllocHandle());
-                if (raw != 0) {
-                    nw4r::lyt::TexMap texMap(reinterpret_cast<TPLPalette*>(pal), 0);
-                    pic = new (raw) nw4r::lyt::Picture(texMap);
-                }
+                pic = new (CLibLayout::getAllocHandle())
+                    nw4r::lyt::Picture(nw4r::lyt::TexMap(reinterpret_cast<TPLPalette*>(pal), 0));
             }
             {
                 f32 pairA[2] = { scale, scale };

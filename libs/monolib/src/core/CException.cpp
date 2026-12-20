@@ -136,20 +136,14 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
         CView* view = CDesktop::getView();
         CWorkThread* parent = CDesktop::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = (CException*)::operator new(0x218, handle);
-        if (result != nullptr) {
-            new (result) CException("CException", parent);
-        }
+        result = new (handle) CException("CException", parent);
         CWorkUtil::entryWork(result, parent, false);
         result->unk1E4 = view->mWorkID;
         exception = result->validateExceptionType();
     } else {
         CWorkThread* parent = CDevice::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = (CException*)::operator new(0x218, handle);
-        if (result != nullptr) {
-            new (result) CException("CException", parent);
-        }
+        result = new (handle) CException("CException", parent);
         CWorkUtil::entryWork(result, parent, false);
         exception = result->validateExceptionType();
         CWorkRoot::setException(exception);

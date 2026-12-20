@@ -153,19 +153,13 @@ bool CDesktop::wkStandbyLogin(){
     // thread.
     CProcRoot* root = CProcRoot::getInstance();
 
-    void* bgMem = ::operator new(0x1F0, CWorkThreadSystem::getWorkMem());
-    if(bgMem != nullptr){
-        CDesktopBackGround* bg = new (bgMem) CDesktopBackGround("CDesktopBackGround", root);
-    }
-    CWorkUtil::entryWork(static_cast<CWorkThread*>(bgMem), root, false);
-    *reinterpret_cast<u32*>(static_cast<u8*>(bgMem) + 0x1E4) = getView()->mWorkID;
+    CDesktopBackGround* bg = new (CWorkThreadSystem::getWorkMem()) CDesktopBackGround("CDesktopBackGround", root);
+    CWorkUtil::entryWork(bg, root, false);
+    bg->unk1E4 = getView()->mWorkID;
 
-    void* exMem = ::operator new(0x1F0, CWorkThreadSystem::getWorkMem());
-    if(exMem != nullptr){
-        CDesktopException* ex = new (exMem) CDesktopException("CDesktopException", root);
-    }
-    CWorkUtil::entryWork(static_cast<CWorkThread*>(exMem), root, false);
-    *reinterpret_cast<u32*>(static_cast<u8*>(exMem) + 0x1E4) = getView()->mWorkID;
+    CDesktopException* ex = new (CWorkThreadSystem::getWorkMem()) CDesktopException("CDesktopException", root);
+    CWorkUtil::entryWork(ex, root, false);
+    ex->unk1E4 = getView()->mWorkID;
 
     //Call the desktop icon's start function if set (CGame::GameMain)
     if(sIconInitialized != 0){

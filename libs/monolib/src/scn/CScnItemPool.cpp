@@ -392,28 +392,12 @@ void CScnItemPool::update() {
     }
 }
 
-// __dt__8048C378: non-virtual teardown of a reslist sub-pool - unlinks all
-// nodes, frees the mList node array (unless externally owned), and resets the
-// capacity. The retail symbol is address-named, so this is written as an
-// extern "C" free function (repo convention for __dt__8048xxxx symbols).
-// retail CALLS this from __dt__12CScnItemPoolFv (x6) instead of flattening
-// six copies of the teardown into the dtor.
-extern "C" void __dt__8048C378(CScnItemList* list) {
-    CScnItemNode* node = list->mStartNodePtr->mNext;
-    CScnItemNode* sentinel;
-    while (node != (sentinel = list->mStartNodePtr)) {
-        CScnItemNode* cur = node;
-        node = node->mNext;
-        cur->mNext = nullptr;
-    }
-    sentinel->mNext = sentinel;
-    list->mStartNodePtr->mPrev = list->mStartNodePtr;
-    if (list->unk1C == false && list->mList != nullptr) {
-        delete[] list->mList;
-        list->mList = nullptr;
-    }
-    list->mCapacity = 0;
-}
+// __dt__8048C378: teardown of one reslist sub-pool (reslist::destroyList:
+// unlink every node, free the node array unless externally owned, zero the
+// capacity). A plain out-of-line function in definition order: retail calls
+// it from __dt__12CScnItemPoolFv (x6) instead of expanding it six times. The
+// retail name is unknown, so it keeps the address-named extern "C" symbol.
+extern "C" void __dt__8048C378(CScnItemList* list) { list->destroyList(); }
 // viAfterDrawDone: CDeviceVICb override; a 4-byte tail call to cleanupACList.
 // Reached through the compiler's @4@ thunk in the CDeviceVICb sub-vtable.
 void CScnItemPool::viAfterDrawDone() { cleanupACList(); }

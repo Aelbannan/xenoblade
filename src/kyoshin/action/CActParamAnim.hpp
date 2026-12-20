@@ -2,6 +2,7 @@
 
 #include "monolib/scn/code_804BD8E8.hpp"
 #include <types.h>
+#include "monolib/util/flagword.hpp"
 
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -468,8 +469,6 @@ extern float lbl_eu_80665F70;
 
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
-extern "C" int testFlagMask(u32* flags, u32 mask);
-extern "C" void clearFlagMask(u32* flags, u32 mask);
 f32 getOwnerFloat(CActParamAnimOwner* obj);
 extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src);
 extern "C" void* copyVec3Words(void* dst, const void* src);

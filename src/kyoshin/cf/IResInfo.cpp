@@ -1209,17 +1209,14 @@ ResInfoTable::ResInfoTable() {
 }
 
 // ============================================================
-// Destructor: destroyList() on the node pool, then the reslist<unsigned short>
+// Destructor: destroyList() on the node pool (called directly: going through
+// destroy() adds an inline level and swaps clearList's node/cur registers),
+// then the reslist<unsigned short>
 // member's own (inline) teardown. The weak reslist/_reslist_base dtors and
 // vtables this TU owns in retail are compiler-emitted from the ctor.
 // ============================================================
 ResInfoTable::~ResInfoTable() {
-    mResList.clear();
-    if (mResList.unk1C == false && mResList.mList != NULL) {
-        delete[] mResList.mList;
-        mResList.mList = NULL;
-    }
-    mResList.mCapacity = 0;
+    mResList.destroyList();
 }
 
 // Tear down the embedded reslist node pool (the CfRes task's destructor

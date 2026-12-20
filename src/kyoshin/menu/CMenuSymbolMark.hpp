@@ -97,6 +97,9 @@ struct ArrowResourceHeader {
 
 class CArrow3D : public CTTask<CArrow3D>, public IScnRender {
 public:
+    // Retail: the CTTask base ctor installs the move/draw ptmfs and both
+    // interface vtables, then the layout/data words are cleared.
+    CArrow3D() : mLayout(0), mAlignedData(0) {}
     virtual void Init();
     virtual void Term();
     virtual void Move();

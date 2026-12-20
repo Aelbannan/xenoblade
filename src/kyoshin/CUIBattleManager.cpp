@@ -578,26 +578,7 @@ void CUIBattleManager::Term() {
     releaseArcResourceAccessor(mFileArtsSysDone);
     releaseArcResourceAccessor(mFileArtsElemDone);
     reinterpret_cast<CUIBattleChild*>(unk7C)->SetRemove();
-    // Unlink every child node without destroying items, then reset the list.
-    // Retail re-spells mStartNodePtr on every access (no caching).
-    {
-        _reslist_node<IUIBattle*>* node =
-            mChildList.mStartNodePtr->mNext;
-        while (node != mChildList.mStartNodePtr) {
-            _reslist_node<IUIBattle*>* prev = node;
-            node = node->mNext;
-            prev->mNext = NULL;
-        }
-        mChildList.mStartNodePtr->mNext =
-            mChildList.mStartNodePtr;
-        mChildList.mStartNodePtr->mPrev =
-            mChildList.mStartNodePtr;
-    }
-    if (mChildList.unk1C == false && mChildList.mList != NULL) {
-        delete[] mChildList.mList;
-        mChildList.mList = NULL;
-    }
-    mChildList.mCapacity = 0;
+    mChildList.destroy();
     mtl::MemManager::erase(mHeap);
     mHeap = mtl::INVALID_HANDLE;
     CUIBattleManager::spInstance = NULL;

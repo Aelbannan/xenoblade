@@ -11,14 +11,12 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CViewRoot.hpp"
 
-// u32 flag-word helpers (testFlagMask/clearFlagMask are out of line in other
-// units). The zeroing helpers are inline: the ctor's exception range starts
-// after the first getGroupHandle call, so MWCC saw their bodies and knew they
-// cannot throw. code_800B06A4.cpp still defines a plain global zeroFirstWord
-// with the same body (called out of line there and from CMdlDynamics); the
-// two copies should fold into one shared flag-word header.
-extern "C" void clearFlagMask(u32* flags, u32 mask);
-
+// testFlagMask/clearFlagMask are out of line in CActParamAnim
+// (monolib/util/flagword.hpp). The zeroing helpers are inline here: the ctor's
+// exception range starts after the first getGroupHandle call, so MWCC saw
+// their bodies and knew they cannot throw (a throw() spec on an out-of-line
+// zeroFirstWord does not reproduce that). The retail zeroFirstWord copy that
+// survives linking is code_800B06A4's.
 inline void ScnFilterZeroWord(void* word) { *(u32*)word = 0; }
 inline void zeroFirstWord(void* word) { *(u32*)word = 0; }
 inline void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }

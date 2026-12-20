@@ -1473,11 +1473,7 @@ L_80043460:
         } else {
             // Create battery widget when idle pose + no delete flag this frame.
             if ((gmPauseFlags & 0x01000000) == 0 && flag == 0) {
-                CBattery* battery = (CBattery*)::operator new(
-                    0x28, CWorkThreadSystem::getWorkMem());
-                if (battery != 0) {
-                    new (battery) CBattery(0);
-                }
+                CBattery* battery = new (CWorkThreadSystem::getWorkMem()) CBattery(0);
                 gBatteryDisplay = battery;
                 battery->loadBatteryArchive();
             }

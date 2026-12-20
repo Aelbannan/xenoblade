@@ -30,15 +30,13 @@ extern "C" {
     DevFile_SubstLangPath(str.mString);
 
     // Named pointer web parks &str in a callee-saved reg across the two
-    // calls (retail shape); the allocation result feeds placement-new
-    // directly so it never claims a saved register - MWCC's intrinsic
-    // placement-new null guard is the cmpwi/beq retail shows.
+    // calls (retail shape); the new-expression's null guard is the
+    // cmpwi/beq retail shows.
     char* pStr = str.mString;
-    // Split webs: 'raw' dies inside the new-expression, 'newItem' is born
-    // from the placement-new result (the ctor's r3 return) so it survives
-    // to the list insert without claiming a saved register.
-    CArcItem* raw = (CArcItem*)::operator new(0x58, CWorkThreadSystem::getWorkMem());
-    CArcItem* newItem = new (raw) CArcItem(pStr);
+    // 'newItem' is born from the new-expression result (the ctor's r3
+    // return), so it survives to the list insert without claiming a saved
+    // register.
+    CArcItem* newItem = new (CWorkThreadSystem::getWorkMem()) CArcItem(pStr);
 
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     int i = 0;

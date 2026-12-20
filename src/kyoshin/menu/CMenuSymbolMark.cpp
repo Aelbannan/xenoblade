@@ -201,15 +201,7 @@ mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400,
     mInitialized = 1;
     mScn->addRenderCB(this, 7, 0);
     mUnkClass.validateHeap();
-    CArrow3D* item = (CArrow3D*)::operator new(
-        sizeof(CArrow3D), (u32)CWorkThreadSystem::getWorkMem());
-    if (item != 0) {
-        // Retail: the CTTask base ctor installs the move/draw ptmfs and both
-        // interface vtables, then the layout/data words are cleared.
-        new (item) CArrow3D;
-        item->mLayout = 0;
-        item->mAlignedData = 0;
-    }
+    CArrow3D* item = new ((u32)CWorkThreadSystem::getWorkMem()) CArrow3D;
     mRenderItem = item;
     item->Regist(static_cast<CProcess*>(GetParent()), false);
 }

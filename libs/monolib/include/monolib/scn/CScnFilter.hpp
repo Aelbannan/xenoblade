@@ -1,10 +1,7 @@
 #pragma once
 
 #include <types.h>
-
-// Flag-test helper shared with the CScnVirtualLight unit (retail 0x8004BAB0):
-// returns (*(u32*)flags & mask) != 0. C-linkage (flat retail symbol).
-extern "C" int testFlagMask(u32* flags, u32 mask);
+#include "monolib/util/flagword.hpp"
 
 // Scene filter base class (size: 0x18)
 // Manages a visual filter effect with configurable parameters.

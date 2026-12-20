@@ -2208,8 +2208,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
     switch ((u16)mask) {
     case 0x200: {
         // ObjectModel: flat ctor then a hand-inlined finisher over the block.
-        void* mem = ::operator new(0x2f50, (unsigned long)CfRes_getHeapHandle());
-        cf::CfObjectMap* map = new (mem) cf::CfObjectMap();
+        cf::CfObjectMap* map = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectMap();
         obj = map;
         if (obj == 0) {
             break;
@@ -2227,11 +2226,9 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
             break;
         }
         if (payload->h24 != 0) {
-            void* mem = ::operator new(0x724, (unsigned long)CfRes_getHeapHandle());
-            obj = new (mem) cf::CfObjectNpc(1);
+            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
         } else {
-            void* mem = ::operator new(0x45C4, (unsigned long)CfRes_getHeapHandle());
-            obj = new (mem) cf::CfObjectPc();
+            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
         }
         if (obj == 0) {
             break;
@@ -2351,11 +2348,9 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
             break;
         }
         if ((u16)mask == 0x04) {
-            void* mem = ::operator new(0x45d0, (unsigned long)CfRes_getHeapHandle());
-            obj = new (mem) cf::CfObjectEne();
+            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectEne();
         } else {
-            void* mem = ::operator new(0x724, (unsigned long)CfRes_getHeapHandle());
-            obj = new (mem) cf::CfObjectNpc(0);
+            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(0);
         }
         if (obj == 0) {
             break;
@@ -2371,8 +2366,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
         if (res == 0) {
             break;
         }
-        void* mem = ::operator new(0x720, (unsigned long)CfRes_getHeapHandle());
-        cf::CfObjectObj* objObj = new (mem) cf::CfObjectObj();
+        cf::CfObjectObj* objObj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectObj();
         obj = objObj;
         if (obj == 0) {
             break;
@@ -2385,8 +2379,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
         if (res == 0) {
             break;
         }
-        void* mem = ::operator new(0x740, (unsigned long)CfRes_getHeapHandle());
-        cf::CfObjectTbox* tbox = new (mem) cf::CfObjectTbox();
+        cf::CfObjectTbox* tbox = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectTbox();
         obj = tbox;
         if (obj == 0) {
             break;
@@ -2409,8 +2402,7 @@ cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
                 count++;
             }
             if (count < field_0xBE8.mCapacity) {
-                void* mem = ::operator new(0xc0, (unsigned long)CfRes_getAllocHandle());
-                obj = new (mem) cf::CfObjectEff();
+                obj = new ((unsigned long)CfRes_getAllocHandle()) cf::CfObjectEff();
             }
         }
         if (obj == 0) {

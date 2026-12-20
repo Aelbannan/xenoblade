@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/util/flagword.hpp"
 #include <harness_catalog.h>
 
 #include <nw4r/math/math_types.h>
@@ -30,7 +31,6 @@ extern "C" void noopAnimVec3(nw4r::math::VEC3* p);
 extern "C" void noopAnimQuat(void* p);
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* p);
 extern "C" void cfCam_zeroVec3(void* p);
-extern "C" s32 testFlagMask(u32* flagsPtr, u32 flags);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void cfCam_multMtxVec(void* out, const Mtx m, const nw4r::math::VEC3* v);
 extern "C" void subVec3f(nw4r::math::VEC3* out, const nw4r::math::VEC3* a,
@@ -51,11 +51,9 @@ extern "C" void cfCam_extractTrans(void* out, const Mtx m);
 extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* out, const nw4r::math::MTX34* m);
 extern "C" s32 cfCam_isVecNear0(void* vecData);
 extern "C" void normVec3(void* vecData);
-extern "C" void clearFlagMask(u32* flagsPtr, u32 flags);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
 float scaleByGlobal(float val);
-void zeroFirstWord(void* wordData);   // zero the u32 at wordData
 void ScnFilterMan_setFlags(u32* flagsPtr, u32 flags); // OR flag bits
 // Anchor-node tag names scanned by MdlDyn_BuildElem.
 static const char sAnchorTagBalance[6] = "DCbal";

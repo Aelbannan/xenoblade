@@ -304,10 +304,7 @@ void __ct__804E4B64(int arg) {
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
         list = 0;
     } else {
-        list = (SLList*)::operator new(0x24, slAllocHandle());
-        if (list != 0) {
-            new (list) ScheduleList();
-        }
+        list = new (slAllocHandle()) ScheduleList();
     }
     if (arg == 0) {
         sMainScheduleList = list;
@@ -408,10 +405,7 @@ void __ct__804E4F9C() {
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
         list = 0;
     } else {
-        list = (SLList*)::operator new(0x24, slAllocHandle());
-        if (list != 0) {
-            new (list) ScheduleList();
-        }
+        list = new (slAllocHandle()) ScheduleList();
     }
     sMainScheduleList = list;
 
@@ -422,10 +416,7 @@ void __ct__804E4F9C() {
         if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
             list = 0;
         } else {
-            list = (SLList*)::operator new(0x24, slAllocHandle());
-            if (list != 0) {
-                new (list) ScheduleList();
-            }
+            list = new (slAllocHandle()) ScheduleList();
         }
         sAlternateScheduleList = list;
     }

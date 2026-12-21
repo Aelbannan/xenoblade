@@ -355,7 +355,6 @@ cf::CPartsChangeMan* CPartsChange_GetLandmarkTable() { return spPartsLandmarkTab
 
 void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 
-int lookupWorkAtAddr(void* addr);
 
 // Walk the party-change list at this+0xA80C: for each node whose slot
 // table has bit0 set, resolve up to 16 object ids through findObjectById,

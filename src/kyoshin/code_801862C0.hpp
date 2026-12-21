@@ -33,7 +33,6 @@ public:
     u32 field_1700;                // cached id
     cf::CfObject* field_1704;      // cached object
 };
-class MapProxy;
 
 // Object-id registry helpers (defined in code_801862C0.cpp).
 CArtsSelectContainer* ArtsSelect_GetContainer();
@@ -66,46 +65,6 @@ struct Vec3f {
 
 #include "monolib/math/CVec3.hpp"
 
-// Map object proxy: real vtable at __vt__Q22cf16CfObjectImplMove (size 0xF0+). Slots at
-// 0xA8/0xAC/0xB8/0xBC/0xDC/0x150/0x154 are the map helpers used by
-// ArtsSelect_SpawnRow. Dummy slots are named unkXX to avoid pad pattern
-// but the layout matches retail exactly (84 virtuals through 0x154).
-class MapProxy {
-public:
-    virtual void unk08(); virtual void unk0C(); virtual void unk10(); virtual void unk14();
-    virtual void unk18(); virtual void unk1C(); virtual void unk20(); virtual void unk24();
-    virtual void unk28(); virtual void unk2C(); virtual void unk30(); virtual void unk34();
-    virtual void unk38(); virtual void unk3C(); virtual void unk40(); virtual void unk44();
-    virtual void unk48(); virtual void unk4C(); virtual void unk50(); virtual void unk54();
-    virtual void unk58(); virtual void unk5C(); virtual void unk60(); virtual void unk64();
-    virtual void unk68(); virtual void unk6C(); virtual void unk70(); virtual void unk74();
-    virtual void unk78(); virtual void unk7C(); virtual void unk80(); virtual void unk84();
-    virtual void unk88(); virtual void unk8C(); virtual void unk90(); virtual void unk94();
-    virtual void unk98(); virtual void unk9C(); virtual void unkA0(); virtual void unkA4();
-    virtual void placeOnGround(const ml::CVec3* pos, float scale); // 0xA8
-    virtual ml::CVec3* getPos(); // 0xAC
-    virtual ml::CVec3* unkB0(); // +0xB0 position triplet (CfObject view: CfObject_getPosTriple)
-    virtual void unkB4();
-    virtual void placeInAir(const ml::CVec3* pos, float scale); // 0xB8
-    virtual void applyRot(const ml::CVec3* rot); // 0xBC
-    virtual void unkC0(); virtual void unkC4(); virtual void unkC8(); virtual void unkCC();
-    virtual void unkD0(); virtual void unkD4(); virtual void unkD8();
-    virtual void setScale(float scale); // 0xDC
-    virtual void unkE0(); virtual void unkE4(); virtual void unkE8(); virtual void unkEC();
-    virtual void unkF0(); virtual void unkF4(); virtual void unkF8(); virtual void unkFC();
-    virtual void unk100(); virtual void unk104(); virtual void unk108(); virtual void unk10C();
-    virtual void unk110(); virtual void unk114(); virtual void unk118(); virtual void unk11C();
-    virtual void unk120(); virtual void unk124(); virtual void unk128(); virtual void unk12C();
-    virtual void unk130(); virtual void unk134(); virtual void unk138(); virtual void unk13C();
-    virtual void unk140(); virtual void unk144(); virtual void unk148(); virtual void unk14C();
-    virtual void setVisible(int visible); // 0x150
-    virtual void setVisible2(int visible); // 0x154
-    virtual void unk158(int flag); // 0x158 - arts entry state
-
-    u8 pad04[0x64]; // 0x04..0x67
-    u32 field_68; // 0x68
-    u32 field_6C; // 0x6C
-};
 
 class CScnItemModel;
 
@@ -118,9 +77,7 @@ namespace cf { class CfObject; }
 
 // Widget slot viewed via raw offsets to avoid a local pad type.
 struct ArtsWidgetView {
-    u8 pad_00[0x6C];
-    u32 field_6C;
-    u8 pad_70[0x28];
+    u8 pad_00[0x98];
     CScnItemModel* field_98;
 };
 

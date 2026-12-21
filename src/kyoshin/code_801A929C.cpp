@@ -133,9 +133,6 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
 // ----------------------------------------------------------------------------
 
 
-// Map object returned by ArtsSelect_GetEntry (catalog decl): the +0xB0 slot returns
-// the object's current position triplet. Real owner is MapProxy (vtable
-// __vt__Q22cf16CfObjectImplMove); MapProxy::unkB0 is that slot (CfObject view: UVF24).
 
 
 #include <nw4r/snd/snd_BasicSound.h>
@@ -162,11 +159,11 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     ml::CVec3 aim = cam->mCamera->mTransform.mPrevPos;
 
     if (mCaster != 0) {
-        MapProxy* obj = (MapProxy*)cf::CfMapObjList::getEntry(mCaster);
+        cf::CfObject* obj = cf::CfMapObjList::getEntry(mCaster);
         if (obj == NULL) {
             return;
         }
-        mPos = *obj->unkB0();
+        mPos = *obj->CfObject_getPosTriple();
     }
 
     // Presentation bit 13 or the camera gate enables the shared-singleton

@@ -269,6 +269,10 @@ public:
         return this->mStartNodePtr->mNext == this->mStartNodePtr;
     }
 
+    int capacity() const {
+        return this->mCapacity;
+    }
+
     void reserve(mtl::ALLOC_HANDLE handle, int capacity) {
         this->allocate(handle, capacity);
     }
@@ -349,9 +353,9 @@ public:
     }
 
     iterator erase(iterator pos){
+        _reslist_node<T>* node = pos.mNode;
         _reslist_node<T>* next;
         _reslist_node<T>* prev;
-        _reslist_node<T>* node = pos.mNode;
 
         prev = node->mPrev;
         next = node->mNext;

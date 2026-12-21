@@ -78,7 +78,6 @@ namespace cf { class CChainMusic; }
 }
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
-int lookupWorkAtAddr(void* addr);
 
 // Data imports (plain globals - MWCC does not mangle global data names).
 extern f32 lbl_eu_80656C40[3];

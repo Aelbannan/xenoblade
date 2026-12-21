@@ -37,41 +37,6 @@ struct TboxInfo {
 class CfObjectActor;
 }
 
-// Fixed-size pool node used by reslist<cf::IFactoryEvent*> (0xc bytes per entry).
-// node[0]=next, [4]=prev, [8]=data pointer. An empty slot has next == 0.
-struct CFactoryEventPoolNode {
-    CFactoryEventPoolNode* next; // +0x0
-    CFactoryEventPoolNode* prev; // +0x4
-    cf::IFactoryEvent* data;     // +0x8
-};
-
-// Sentinal node stored inline in every reslist (0xc bytes: next/prev/item).
-// Links are typed so chained derefs coalesce into one vreg (retail reuses
-// the same register for the address temp and the loaded value).
-struct CfReslistNode {
-    CfReslistNode* mNext;  // +0x0
-    CfReslistNode* mPrev;  // +0x4
-    void* mItem;           // +0x8
-};
-
-// Mirror of the reslist<cf::IFactoryEvent*> pool list (0x20 bytes) walked by
-// the flattened dtors (__dt__800B151C/__dt__800B18CC) and the pool-insert
-// helpers (poolInsertBack/poolInsertFront).
-struct FactoryPoolEntry; struct FactoryPoolList {
-    void* mVtable;                // 0x00
-    CfReslistNode* mStartNodePtr; // 0x04 inline sentinel node
-    CfReslistNode mStartNode;     // 0x08 (0xc bytes)
-    FactoryPoolEntry* mList; // 0x14 pool array base
-    u32 mCapacity;                // 0x18 entry count
-    u8 field_0x1C;                // 0x1C owns-pool-array flag
-};
-
-// One 0xC-stride pool entry claimed by the insert helpers.
-struct FactoryPoolEntry {
-    void* next; // 0x00
-    void* prev; // 0x04
-    void* data; // 0x08 payload copied from the source's first word
-};
 
 // NOTE: the reslist member destructors are invoked through proper member
 // syntax in ~UnkClass_805764CC so MWCC emits the exact retail flat symbols:
@@ -81,41 +46,6 @@ struct FactoryPoolEntry {
 class UnkClass_800B0AD8;
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
-// The two retail base destructors below are out-of-line symbols, and their
-// objects use the flattened layout cast in code_800B06A4.cpp rather than the
-// real base's 0x20 member map. Specialise the real template tag for them.
-
-// reslist<cf::IFactoryEvent*> keeps the real _reslist_base but has its own
-// nested iterator: retail emits iterator::begin/end(const reslist&),
-// operator* and operator++ out of line.
-template <>
-class reslist<cf::IFactoryEvent*> : public _reslist_base<cf::IFactoryEvent*> {
-public:
-    class iterator {
-    public:
-        // begin/end are static members of the iterator returning it by value;
-        // the user copy ctor sends that return through a hidden pointer
-        // (dst in r3, list in r4), and end()'s result is a loop temporary.
-        iterator(_reslist_node<cf::IFactoryEvent*>* node) : mNode(node) {}
-        iterator(const iterator& other) : mNode(other.mNode) {}
-        static iterator begin(const reslist& list);
-        static iterator end(const reslist& list);
-        iterator& operator++();
-        cf::IFactoryEvent*& operator*() const;
-        bool operator!=(const iterator& rhs) const;
-        _reslist_node<cf::IFactoryEvent*>* mNode; // 0x00
-    };
-    reslist() {}
-    virtual ~reslist() {}
-};
-typedef reslist<cf::IFactoryEvent*>::iterator FactoryEventIter;
-// Pool element view with a zeroing default ctor
-// construction over the raw array - MWCC refuses to unroll it, 112B simple
-// loop; kept for reference or future use).
-struct ResPoolNode {
-    CfReslistNode* mNext;
-    ResPoolNode() : mNext(0) {}
-};
 
 
 class UnkClass_800B0AD8 {
@@ -124,7 +54,6 @@ public:
     ~UnkClass_800B0AD8();
     void clearCounters();
     u32 getCount();
-    u32 getSize();
     u32 workBufSize();
     cf::CfObject** getRingElem(u32 index);
     union {
@@ -193,6 +122,8 @@ public:
     void releasePadObjects();
     void notifyObjCFCccc();
     void tickMineSubobject();
+    void walkReslistByMask(u32 mask);
+    void resetTboxThenMask();
     void walkReslistByType(u32 value);
     void walkReslistByName(const char* name);
     void rebuildReslistC28();
@@ -210,18 +141,6 @@ public:
     s32 scanAcquireTarget(cf::CfObjectMove* arg);
     void fillReslistC28(int id);
 
-    u32 get_u32_04();
-    u32 get_u32_18();
-    u32 get_u32_70();
-    u32 get_u32_98();
-    u32 get_u32_620();
-    void appendToBuffer(void* other);
-    void fwdTo_2DB0(int param);
-    void fwdTo_99EC(int param);
-    void set_u16_738(u16 val);
-    void set_u32_720(u32 val);
-    void set_u32_734(u32 val);
-    void* getNull();
     UnkClass_800B0AD8 field_0x20;
     reslist<cf::CfObject*> field_0xB28;
     reslist<cf::CfObject*> field_0xB48;
@@ -252,7 +171,6 @@ public:
 
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
 u32 getGlobalU32_40F4();
-extern "C" void func_800BFDE0(void* obj, u32 flag);
 
 // Selection-sort entry: 8-byte {pointer, sort-value} pair.
 // The value is accessed both as float (comparators/copies) and as a raw word
@@ -312,7 +230,6 @@ extern int sQsortIndirectPivotJitter;
 // Global factory-manager singleton defined in this TU (retail getInstance__Fv).
 UnkClass_805764CC* getInstance();
 // Retail plain-C work-address lookup (canonical spelling from the definition).
-int lookupWorkAtAddr(void* addr);
 
 // Globals used by func_800B8FC4.
 extern u32 gmPauseFlags;
@@ -322,30 +239,9 @@ extern u32 gmPauseFlags;
 
 // CfGameManager imports (retail mangled names).
 // Imports used by func_800B7AF0.
-extern "C" void func_800ABB9C(void* out, void* item);
-extern "C" int func_800AC470(void* item);
-extern "C" void func_800AC460(void* item, int flag);
-extern "C" void func_8013DCAC(u32 a, u32 b);
-extern "C" void func_80062600();
-extern "C" int func_800AB580(void* obj, void* arg, int flag, float range);
-
-
-
-
 
 // Imports used by func_800B20B4 (retail symbol names).
-extern "C" void* func_80061FE8();
-extern "C" s32 func_80063560(s32 kind, s32 a, s32 b);
 void cfResNopValueSink(u32 value);
-extern "C" u32 func_80063310(u32 a);
-extern "C" s32 func_80063394(u32 a);
-extern "C" s32 func_8006846C(void* res, s32 id);
-extern "C" void* func_80062C88(s32 id);
-extern "C" void* func_80062E04(s32 id);
-extern "C" void* func_80062E64(s32 id);
-extern "C" void* func_80062CE4(s32 id);
-extern "C" void* func_80062D44(s32 id);
-extern "C" void func_80066714(int flag);
 int scaleAboveZero();
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
@@ -377,43 +273,29 @@ cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
 cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-void poolInsertBack(FactoryPoolList* list, void* payloadSrc);
-void poolInsertFront(FactoryPoolList* list, void* payloadSrc);
 void gflagClearMask(int mask);
 void clearFixStrBuf(void* dst);
-extern "C" void gflag_setBits__FUl(int mask);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
 // the dynamic_cast uses the compiler-emitted RTTI.
-extern "C" void* func_800F6E98(void* list, int index);
 unsigned long CfRes_getAllocHandle();
-void* copyIterFrom(void* a, void* b);
-void unlinkListNode(void* a, void* b, void* c);
-void allocNodePool(reslist<cf::CfObject*>* list, unsigned long handle, s32 count);
-void walkReslistByMask(void* object, u32 arg);
-void allocEventPool(void* obj, unsigned long handle, unsigned long count);
 // CfRes.cpp import (retail exports the unmangled name).
 void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
-extern "C" void func_801742D4(void* obj);
-extern "C" void func_80173C6C(void* obj, void* arg);
 
 // --- imports for func_800B655C (us-800b6e58) ---
 // Returns the raw flag word so callers can use the value-context !=0 idiom.
-extern "C" void* func_8006A6D0();
-extern "C" u8 func_800AF7E4(void* container, const char* name);
 void CfObjectMove_setRegionAttached(void* data, int flag);
 // cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 
 // --- imports for fileObjIntoReslist (us-800b4a1c) ---
-void unlinkMatchingNode(void* list, void* obj);
+void unlinkMatchingNode(reslist<cf::CfObject*>* list, cf::CfObject* obj);
+void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key);
 
 // --- imports for func_800B83AC (us-800b8cc8) ---
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void* func_8009EC9C(u32 index);
 // func_80174C98 is owned by kyoshin/cf/CfMapItemManager.hpp.
-extern "C" int func_80148778(void* obj, int arg);
 class CScn;
 CScn* CfRes_getScene();
 
@@ -434,7 +316,6 @@ void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*
 void* testCamBit15(void* p);
 unsigned short getGlobalU16_4314();
 u32 getObjField70(void* obj);
-extern "C" u32 func_800A8C84();
 void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.
@@ -450,60 +331,21 @@ void setFieldD08Hi(UnkClass_805764CC* mgr);
 // Factory-event queue iterator primitives (retail names).
 
 // Sub-object ctors/dtors driven by func_800B1120 / teardownGameMgr.
-extern "C" void* func_800AD860__FPv(void* data);
 void CfRes_callFunc_68254();
-
-
 
 // --- batch targets: us-800b71a4 / us-800b50a4 / us-800b8e40 / us-800b4354 / us-800b379c ---
 // Runtime-tuned globals.
 extern float sReslistGaugeB;
 
-// Object behind the global pointer used by func_800B47A8; field +0xB4 holds
-// the listener instance.
-struct B47EvtRoot {
-    u8 _00[0xB4];
-    void* field_B4;
-};
-
-// nw4r imports used by func_800B47A8 (C++-mangled retail symbols).
-namespace nw4r {
-namespace db {
-void Warning(const char* file, int line, const char* msg, ...);
-}
-namespace math {
-float FrSqrt(float x);
-}
-}
-
-// Listener/dispatch object behind *(gmScene + 0xB4): the vtable entry at
-// +0x14 (fourth virtual after the RTTI/offset header) receives the shifted
-// position vectors from checkAudibleDistance and returns a hit id.
-class IBvt14 {
-public:
-    virtual void pad00();
-    virtual void pad01();
-    virtual void pad02();
-    virtual int unk05(void* a, void* b, int mode);
-};
-
 // Imports used by the batch targets (retail symbol names).
 // C++ linkage so MWCC emits the retail-mangled isGlobalCamFlagSet__Fi reloc.
 
 void refreshCamItems(UnkClass_805764CC* mgr);
-extern "C" void func_800B9C14(void* obj);
-extern "C" void func_80068358(void* obj);
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "monolib/scn/ICulling.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
-extern "C" void* func_800755B0(void* mgr, int index);
-extern "C" void func_80063900(u32 id);
-extern "C" void func_800638B4(s32 id);
-extern "C" void func_eu_801C17FC(u32 a, u32 b, int c);
-extern "C" s32 func_80198400(void* voice, u32 key);
-extern "C" void func_80197B4C(void* container, int flag);
-extern "C" void func_80197BA4(void* container, int a, int b);
 
 u32 checkAudibleDistance(int modeY, float scale, const nw4r::math::VEC3* posA,
                              const nw4r::math::VEC3* posB, int modeNear, int modeScale,

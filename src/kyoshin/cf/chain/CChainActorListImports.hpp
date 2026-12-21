@@ -19,7 +19,7 @@ extern float lbl_eu_80668A80[2];
 // Retail object is 16 bytes (8 entries); the bound spells the retail size so
 // MWCC emits exactly one 0x10 object into .rodata (see the tables at EOF).
 extern unsigned short lbl_eu_8050EDD0[8];
-int lookupWorkAtAddr(void* addr);
+#include "kyoshin/code_800B06A4Api.hpp"
 // CfGameManager pair-value query (retail Fv-form symbol; call sites pass
 // two ids even though the suffix does not reflect them) and the tuning-value
 // accessor (owner: code_8025FB10.cpp). Single winning decls: extern "C" s32

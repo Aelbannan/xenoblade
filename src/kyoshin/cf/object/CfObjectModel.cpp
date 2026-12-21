@@ -331,7 +331,7 @@ ml::CVec3* cf::CfObjectModel::CfObject_getPosVector() {
     return reinterpret_cast<ml::CVec3*>(reinterpret_cast<uintptr_t>(this) + 0x3C);
 }
 
-void* cf::CfObjectModel::CfObject_getPosTriple() { CScnItemModelNw4r* p = this->mSubObj98; if (p != 0) { return &p->mPos; } return &this->mPos; }
+ml::CVec3* cf::CfObjectModel::CfObject_getPosTriple() { CScnItemModelNw4r* p = this->mSubObj98; if (p != 0) { return &p->mPos; } return &this->mPos; }
 
 // Copies the vector into the sub-object transform's rotation and refreshes
 // it, then mirrors the vector into this object's +0x48 position (retail

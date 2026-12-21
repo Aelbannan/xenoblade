@@ -26,7 +26,7 @@ void EvtSeqSetBgmGateFlag(int a);
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
 u32 getReloadParam2();
-void gmWalkByMask(void* arg);
+void gmWalkByMask(u32 mask);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
 u32 isEventPending();

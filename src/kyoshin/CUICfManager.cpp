@@ -95,7 +95,7 @@ extern "C" {
 
 
 }
-int lookupWorkAtAddr(void*);
+#include "kyoshin/code_800B06A4Api.hpp"
 
 // Slot-reset helper below (TU-local free function, C++ linkage).
 int CUICfManager_tryResetFreeSlot(CUICfSlotList* list);

@@ -241,7 +241,7 @@ void cf::CTaskREvtSequence::BootSequence() {
         return;
     }
     gEventSequenceFlags |= 0x2;
-    gmWalkByMask((void*)4);
+    gmWalkByMask(4);
     gEventSequenceFlags |= 0x40;
 }
 

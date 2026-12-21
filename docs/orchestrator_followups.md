@@ -6680,3 +6680,11 @@ land it on its own with a snapshot refresh.
 - ResUserData getters: EvtSeqResolveAnmChr2 returns const s32** + count, EvtSeqFindResAddr returns const char**; CREvtCamera mField20/24 are CScnItemAnim*.
 - TextState globals: message table/cursor are const u8*, processed text is u16* (Proc's return), font owner is CView* and getFontSlotData is called through it (retail's unchecked +0x1C4 this-adjust).
 - Open: EvtSeqCheckRegionStatus still calls EvtSeqResolveAnmChr through a function-pointer cast; a direct call auto-inlines the 0x218 helper. The retail inline budget is exceeded somewhere in the nw4r ResAnmChr/ResUserData inline chain; not reproduced yet.
+
+## 2026-12-21 code_800B06A4 reslist pass (B06DEAD … B06LOOKUPWORK)
+- Hand-flattened void* list helpers (tbox iter/copy/erase/size, allocEventPool/allocNodePool/allocTboxPool, poolInsertBack/Front, get_u32_18) were really out-of-line `reslist<T>` template members. Retail calls them from specific callers in this `-inline noauto` TU, so those callers sit in `#pragma dont_inline on/reset` blocks (ban:pragma allowances), and the void* stand-ins and their fake node structs are gone. Several former 97% "colouring walls" matched once the real template was used.
+- `reslist::erase` declares node, next, prev (node first): matches here and holds tree-wide. `reslist::remove` keeps the shared (curr, next, head) order because inlined users (CView, CDeviceVI, CChainActorList, CPartsChange) need it. The one out-of-line copy here wants head first, so it stays the typed free function `unlinkNodesByKey(reslist<cf::CfObject*>*, cf::CfObject* const&)`.
+- `reslist::capacity()` added (retail reads +0x18 directly through the accessor).
+- walkReslistByMask / resetTboxThenMask are UnkClass_805764CC members. lookupWorkAtAddr takes cf::CfObject* (declared once in code_800B06A4Api.hpp).
+- CfMapObjList::mObjects is `cf::CfObject*[64]`. The MapProxy vtable view was a CfObject copy: retail spawnRow's 0xA8 call passes no float, so it is CfObject_syncMoveTarget, not a (pos, scale) placer. CfObject_getPosTriple returns ml::CVec3* (return type is not mangled).
+- Open: Unk80EE4Data (CfGameManager spawn returns) is still opaque. ArtsWidgetView keeps only the +0x98 CScnItemModelNw4r slot, because CScnItemModelNw4r has no definition yet.

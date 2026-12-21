@@ -182,7 +182,6 @@ extern cf::CfCamSaveState cfCamStateBackupBuffer;                   // .bss fall
 // call sites (see the extern-C-only-views pattern above).
 // cfCam_queryVoxArts -> cf::CfObjectActor::queryVoxArts
 }
-int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 
 // Imports used by CfCamFollow::updateFollowCam / cfCam_recomputeEyeTarget / CfCamFollow::syncFollowSnapshot /
 // CfCamFollow::updateCamHeading (flat retail names).

@@ -143,7 +143,7 @@ namespace cf {
     // CfObject slot overrides (retail CfObjectModel symbols in the
     // CfObjectActor / CfObjectMove vtables).
     void CfObject_setPosXZ(float a, float b);           //0xA0
-    void* CfObject_getPosTriple();                  //0xB0
+    ml::CVec3* CfObject_getPosTriple();                  //0xB0
     void* CfObject_getField48();                  //0xC0
     void CfObject_setObjScale(float value);        //0xDC
     float CfObject_getObjScale();                  //0xE0

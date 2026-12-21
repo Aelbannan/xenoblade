@@ -34,7 +34,6 @@ extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
                                        u32 size, u32 n);
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
-int lookupWorkAtAddr(void* obj);
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.

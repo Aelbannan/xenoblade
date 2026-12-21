@@ -65,7 +65,6 @@ extern "C" {
 void gmWalkByName(const char*);
 void CTaskGame_callCGameInit();
 int scanBattleReady();
-void resetTboxThenMask(void*);
 void CtrlObjectParam_RefreshAllEquipImpls();
 void CItemBlock_clearSlotCnt();
 void UIBattleReleaseAll();
@@ -1929,7 +1928,7 @@ void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
 int clearTbox() {
     UnkClass_805764CC* ptr = getInstance();
-    if (ptr) resetTboxThenMask(ptr);
+    if (ptr) ptr->resetTboxThenMask();
     return 0;
 }
 

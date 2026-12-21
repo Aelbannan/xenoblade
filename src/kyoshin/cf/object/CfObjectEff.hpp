@@ -20,7 +20,7 @@ CScn* CfRes_getScene();
 
 // C-linkage validity check used by updateEffect_/teardownEff__ (returns the
 // object when it is still live, 0 when it has been released).
-int lookupWorkAtAddr(void* obj);
+#include "kyoshin/code_800B06A4Api.hpp"
 
 class IEffectAct;
 struct ResInfoEntry;

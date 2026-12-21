@@ -121,7 +121,7 @@ u32 CfRes_getHeapHandle();
 
 // Per-frame update imports.
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
-int lookupWorkAtAddr(void*);
+#include "kyoshin/code_800B06A4Api.hpp"
 // cfCam_nop07C0/correctCamGround/applyRelPos -> cf::CfCamFollow methods
 class CScn;
 CScn* CfRes_getScene();

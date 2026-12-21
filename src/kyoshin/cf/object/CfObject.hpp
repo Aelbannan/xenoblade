@@ -117,7 +117,7 @@ namespace cf {
         // Retail returns the position-triplet pointer (+0x3C; Model override
         // returns +0x98+0x310 when the sub-object is present). void* matches
         // the retail bodies and the Coll TU view; Fv mangling unchanged.
-        virtual void* CfObject_getPosTriple() { return &mPos; } //0xB0
+        virtual ml::CVec3* CfObject_getPosTriple() { return &mPos; } //0xB0
         // Retail ground-snap / moveEffOfs: (pos, scale) in r4/f1.
         virtual void CfObject_snapMoveTarget(const ml::CVec3* pos, float scale); //0xB4
         // Forwards to UVF19 (base) or UVF25 (Eff callVirt25). First arg is a

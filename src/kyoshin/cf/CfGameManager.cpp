@@ -67,11 +67,9 @@
 #define CItem_getNameIdFromFam cbattleFunc_80158018
 
 #define __dt__Q22cf16CfObjectImplMoveFv
-#define lookupWorkAtAddr cbattleFunc_800B8920
 #define getReslistBE8 cbattleFunc_800B6C34
 #include "kyoshin/cf/CBattleManager.hpp"
 #undef __dt__Q22cf16CfObjectImplMoveFv
-#undef lookupWorkAtAddr
 #undef getReslistBE8
 
 #undef CItem_getNameIdFromFam
@@ -704,9 +702,6 @@ void CfRes_callFunc_67FE0();
 
 
 
-class UnkClass_800B07E8;
-extern "C" void* getInstance__Fv();
-void walkReslistByMask(void* object, u32 mask);
 // Party-change manager notifies (owner: include/kyoshin/code_800B06A4.hpp,
 // which this TU cannot include whole).
 // Animation-target position reset (owner: CActParamAnimGame.cpp).
@@ -4237,7 +4232,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         CfSoundMan_StopAllModes(0xF);
         UnkClass_805764CC* world = ::getInstance();
         if (world != nullptr) {
-            walkReslistByMask(world, 4);
+            world->walkReslistByMask(4);
             world->notifyObjCA0810();
             world->notifyObjCA0D48();
         }
@@ -4404,7 +4399,7 @@ void cf::CfGameManager::clearFieldFlagsA() {
     u32 checkFlags = gmGameFlags;
     if (checkFlags & 0x40) {
         cf::CfScript_ClearReq1();
-        walkReslistByMask((UnkClass_800B07E8*)getInstance__Fv(), 0x10000000);
+        ::getInstance()->walkReslistByMask(0x10000000);
         u32 flags = gmGameFlags;
         manager->field_0x86 = 0;
         gmGameFlags = flags & ~0x40;
@@ -4780,7 +4775,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
     CamEvtSearchStateVal(0);
     CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
-    walkReslistByMask(::getInstance(), 0x10000);
+    ::getInstance()->walkReslistByMask(0x10000);
     gmGameFlags &= 0xFFFB7FFF;
 
     // Re-enable the points of the party members flagged in +0x64 bit 1.

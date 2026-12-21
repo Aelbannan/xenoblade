@@ -132,8 +132,7 @@ void cf::CfMapObjList::freeSlots() {
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != 0) {
             if (lookupWorkAtAddr(mObjects[i]) != 0) {
-                // MapProxy is a CfObject vtable view (see code_801862C0.hpp).
-                gmFileObject(reinterpret_cast<cf::CfObject*>(mObjects[i]));
+                gmFileObject(mObjects[i]);
                 mObjects[i] = NULL;
             }
             mObjects[i] = NULL;
@@ -150,7 +149,7 @@ void cf::CfMapObjList::freeSlots() {
    invert-visibility flag, and the disp column sets/clears state bits in the
    object's 0x6C flag word. */
 void cf::CfMapObjList::spawnRow(int row) {
-    MapProxy** objects = mObjects;
+    cf::CfObject** objects = mObjects;
     // Refresh the bdat manager (result unused; it populates ::cf::CfBdat::spCurMapObjListFileData).
     Bdat_GetTable_AA34();
     const char* cols = (const char*)lbl_eu_805038C8;
@@ -160,7 +159,7 @@ void cf::CfMapObjList::spawnRow(int row) {
     // (lbz/lha/lhz through the slot) match retail's store/reload shape.
     u32 modelCol = getBdatStringColumnValue(bdat, cols + 0x00, row);
     u32 motionCol = getBdatStringColumnValue(bdat, cols + 0x06, row);
-    objects[row] = reinterpret_cast<MapProxy*>(
+    objects[row] = reinterpret_cast<cf::CfObject*>(
         cf::CfGameManager::createPlayerEffectInstance(*(u8*)&modelCol, *(u8*)&motionCol));
     if (objects[row] == NULL) {
         return;
@@ -196,25 +195,25 @@ void cf::CfMapObjList::spawnRow(int row) {
     rot.y = rotY * ml::deg2rad;
     rot.z = rotZ * ml::deg2rad;
     if (*(u8*)&airCol == 0) {
-        objects[row]->placeOnGround(reinterpret_cast<ml::CVec3*>(&pos), 1000.0f);
+        objects[row]->CfObject_syncMoveTarget(reinterpret_cast<ml::CVec3*>(&pos));
     } else {
-        objects[row]->placeInAir(reinterpret_cast<ml::CVec3*>(&pos), 1000.0f);
+        objects[row]->CfObject_applyMoveOffset(reinterpret_cast<ml::CVec3*>(&pos), 1000.0f);
     }
     // Retail copies the current position out (result unused) - keep it.
-    Vec3f curPos = *reinterpret_cast<Vec3f*>(objects[row]->getPos());
-    objects[row]->applyRot(reinterpret_cast<ml::CVec3*>(&rot));
-    objects[row]->setScale(scale);
+    Vec3f curPos = *reinterpret_cast<Vec3f*>(objects[row]->CfObject_getPosVector());
+    objects[row]->CfObject_setRotVec(reinterpret_cast<ml::CVec3*>(&rot));
+    objects[row]->CfObject_setObjScale(scale);
     int visible = (ground == 0);
-    objects[row]->setVisible(visible);
-    objects[row]->setVisible2(visible);
+    objects[row]->CfObject_setMoveBusyState(visible);
+    objects[row]->CfObject_setMoveReadyFlag(visible);
 
     // Re-derive the column-pool address here (retail rematerializes it for
     // the final call instead of keeping the pointer live past setVisible).
     u32 dispCol = getBdatStringColumnValue(bdat, (const char*)lbl_eu_805038C8 + 0x40, row);
     if (*(u8*)&dispCol != 0) {
-        objects[row]->field_6C |= 0x1000;
+        objects[row]->field_0x6C |= 0x1000;
     } else {
-        objects[row]->field_6C &= ~0x8;
+        objects[row]->field_0x6C &= ~0x8;
     }
 }
 
@@ -270,9 +269,9 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
 // array, restricted to the bdat table's valid row range
 // [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
 // the requested index, or the slot itself is absent.
-void* cf::CfMapObjList::getEntry(int id) {
+cf::CfObject* cf::CfMapObjList::getEntry(int id) {
     BdatFileData* bdat;
-    MapProxy** entries;
+    cf::CfObject** entries;
     int rowBase;
     int rowCount;
     int i;
@@ -300,8 +299,8 @@ void cf::CfMapObjList::notifyAll(void* context) {
     if (spInstance != NULL) {
         s32 i;
         for (i = 0; i < 64; i++) {
-            MapProxy** entries = spInstance->mObjects;
-            MapProxy* widget = entries[i];
+            cf::CfObject** entries = spInstance->mObjects;
+            cf::CfObject* widget = entries[i];
             if (widget == NULL) {
                 continue;
             }
@@ -311,7 +310,7 @@ void cf::CfMapObjList::notifyAll(void* context) {
                 continue;
             }
             int armed = 0;
-            u32 flag6C = reinterpret_cast<ArtsWidgetView*>(widget)->field_6C;
+            u32 flag6C = widget->field_0x6C;
             if ((flag6C & 0x10000000) != 0 && context != NULL) {
                 armed = 1;
             }
@@ -343,11 +342,11 @@ void cf::CfMapObjList::syncRows() {
         int avail = checkAvail(row, cols + 0xa0, cols + 0xac,
                                   cols + 0xb9, cols + 0xc6, cols + 0xd0,
                                   cols + 0xda, gateCol);
-        MapProxy* entry = mObjects[row];
+        cf::CfObject* entry = mObjects[row];
         if (entry == NULL && avail != 0) {
             spawnRow(row);
         } else if (entry != NULL && avail == 0) {
-            entry->field_68 |= 0x40;
+            entry->mFlags68 |= 0x40;
             mObjects[row] = NULL;
             mStates[row] = 0;
         }
@@ -357,7 +356,7 @@ void cf::CfMapObjList::syncRows() {
             BdatFileData* curTable = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
             u8 hasName = BdatValue::toU8(getBdatStringColumnValue(curTable, cols + 0x45, row));
             if (hasName != 0) {
-                mObjects[row]->unk158(!flag); // retail slot 0x158, takes !flag
+                mObjects[row]->setPointEnabled(!flag); // retail slot 0x158, takes !flag
             }
             // While flagged, the state refresh only runs with bit 24 of the
             // second flag word set.

@@ -27,6 +27,20 @@ extern u8    sSceneIsActiveRoot;
 // The retail GXSetFog takes the color by pointer (repo header passes by value).
 typedef void (*GXSetFogPtr)(GXFogType, const GXColor*, f32, f32, f32, f32);
 
+struct EffectSdata2F64 { f64 v; };
+extern const EffectSdata2F64 sFogMagicSigned;
+extern const EffectSdata2F64 sFogMagicUnsigned;
+
+static inline f32 sFogU32ToF32(u32 value) {
+    union {
+        f64 d;
+        u32 w[2];
+    } u;
+    u.w[1] = value;
+    u.w[0] = 0x43300000u;
+    return (f32)(u.d - sFogMagicUnsigned.v);
+}
+
 // Adjacent helpers in CScnTexWorkMan.
 extern "C" {
 void TexMan_ReleaseArg_02D8(void* self, void* arg);
@@ -112,7 +126,13 @@ void resolveEffectFog() {
     *(FogData*)&tmp = *root->GetFog(idx);
 
     // Fade weight derived from the frames-remaining counter.
-    f32 blend = 1.0f - (f32)sFogFadeFrames / 30.0f;
+    union {
+        f64 d;
+        u32 w[2];
+    } fadeConv;
+    fadeConv.w[1] = (u32)sFogFadeFrames ^ 0x80000000u;
+    fadeConv.w[0] = 0x43300000u;
+    f32 blend = 1.0f - (f32)(fadeConv.d - sFogMagicSigned.v) / 30.0f;
 
     FogState work[2];
     work[0] = *(FogState*)&sTrailFogBackup;
@@ -135,16 +155,16 @@ void resolveEffectFog() {
 
     // Colors are normalized, blended, then rescaled for the output record.
     f32 base[4];
-    base[0] = work[0].m_r / 255.0f;
-    base[1] = work[0].m_g / 255.0f;
-    base[2] = work[0].m_b / 255.0f;
-    base[3] = work[0].m_a / 255.0f;
+    base[0] = sFogU32ToF32(work[0].m_r) / 255.0f;
+    base[1] = sFogU32ToF32(work[0].m_g) / 255.0f;
+    base[2] = sFogU32ToF32(work[0].m_b) / 255.0f;
+    base[3] = sFogU32ToF32(work[0].m_a) / 255.0f;
 
     f32 tgt[4];
-    tgt[0] = work[1].m_r / 255.0f;
-    tgt[1] = work[1].m_g / 255.0f;
-    tgt[2] = work[1].m_b / 255.0f;
-    tgt[3] = work[1].m_a / 255.0f;
+    tgt[0] = sFogU32ToF32(work[1].m_r) / 255.0f;
+    tgt[1] = sFogU32ToF32(work[1].m_g) / 255.0f;
+    tgt[2] = sFogU32ToF32(work[1].m_b) / 255.0f;
+    tgt[3] = sFogU32ToF32(work[1].m_a) / 255.0f;
 
     // Past halfway the blend snaps to the scene fog record entirely.
     u32 selType;
@@ -178,6 +198,11 @@ void resolveEffectFog() {
     dst->f10 = blend * (work[1].m_farz - work[0].m_farz) + work[0].m_farz;
     dst->color = *(u32*)&color;
 }
+
+__attribute__((section(".sdata2"), used))
+extern const EffectSdata2F64 sFogMagicSigned = { 4503601774854144.0 };
+__attribute__((section(".sdata2"), used))
+extern const EffectSdata2F64 sFogMagicUnsigned = { 4503599627370496.0 };
 
 // Retail: lwz r3,0x6C(r3); b TexMan_SnapCursor_0314 / TexMan_RestoreCursor_032C -- load the
 // desktop's tex-work pointer at +0x6C and forward it (callee ignores r3).

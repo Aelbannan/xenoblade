@@ -16,17 +16,17 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 247 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 468 |
 | `self`/register-style params | 631 |
-| `void*` (params + locals) | 2451 |
+| `void*` (params + locals) | 2448 |
 | raw pointer offset arithmetic | 340 |
 | deref-through-cast arithmetic | 58 |
 | inline asm / `register` | 120 |
 | rN-named params | 104 |
-| rN/fN-named locals | 411 |
+| rN/fN-named locals | 405 |
 | goto | 774 |
 | member functions written as free `Owner_name(Owner*)` functions | 143 |
-| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 1535 |
+| `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 1529 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 2322 |
-| C-style primitive-pointer casts `(u32*)x` (project C++) | 1954 |
+| C-style primitive-pointer casts `(u32*)x` (project C++) | 1951 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 460 |
 | manual vtable / indirect fn-ptr call casts | 26 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 523 |
@@ -66,9 +66,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13464 | 2328524 |
-| **clean** | 5519 | 919600 |
-| accepted but dirty | 1629 | 475120 |
+| accepted | 13465 | 2328820 |
+| **clean** | 5525 | 921284 |
+| accepted but dirty | 1624 | 473732 |
 | accepted, body unlocated | 6316 | 933804 |
 
 - Clean TUs (every target clean): **69** / 675
@@ -78,9 +78,9 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 531 |
-| c-ptr-cast | 387 |
+| c-ptr-cast | 383 |
 | c-prim-ptr | 300 |
-| reint-cast | 259 |
+| reint-cast | 257 |
 | extC-def | 177 |
 | ptr-to-int | 136 |
 | pseudo-member | 89 |
@@ -91,7 +91,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | extCpp-decl | 49 |
 | extC-decl | 46 |
 | const-cast | 45 |
-| reg-local | 21 |
+| reg-local | 20 |
 | asm | 17 |
 | rN | 16 |
 | deref-arith | 14 |
@@ -674,9 +674,8 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfAward.cpp | 2 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfBdat.cpp | 5 | 1 | 4 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfBdat.hpp | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCam.cpp | 7 | 10 | 0 | 11 | 10 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 12 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfCam.cpp | 7 | 10 | 0 | 11 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCam.hpp | 36 | 0 | 0 | 6 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfCamBase.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.hpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 3 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 3 | 17 | 0 | 1 | 6 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
 | src/kyoshin/cf/CfCamEvent_1.hpp | 2 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -21552,7 +21551,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfCam.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 4,
+  "c_style_prim_ptr_cast": 1,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
   "const_cast": 0,
@@ -21571,12 +21570,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "reg_local": 6,
-  "reinterpret_cast": 12,
+  "reg_local": 0,
+  "reinterpret_cast": 6,
   "schedule_pragma": 0,
   "self_assign": 0,
   "self_params": 11,
-  "void_ptr": 10
+  "void_ptr": 8
  },
  "src/kyoshin/cf/CfCam.hpp": {
   "asm_insn_shim": 0,
@@ -21627,8 +21626,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 1
+  "self_assign": 0
  },
  "src/kyoshin/cf/CfCamEvent.cpp": {
   "asm_insn_shim": 0,

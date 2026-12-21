@@ -828,13 +828,15 @@ int cf::CtrlMoveEne::consumeTargetResolve() {
 // then re-probes before committing.
 // noinline keeps CtrlMoveEne_UpdateFleeWander's call site an opaque bl (retail has one): with
 // a visible body -ipa file would transform the `!= 0` test at the call site.
+extern const f32 sMoveAlignCosThreshold;
+
 int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
                                        cf::CtrlMoveEne* other, f32 f1,
                                        f32 f2, int arg) {
     cf::CfObjectMove* sub =
         static_cast<cf::CfObjectMove*>(mpDataPtr->mPosObj);
     // Random walk distance interpolated between f2 and f1.
-    f32 dist = f2 + f1 * (0.005f * (f32)ml::math::mtRand(0xC9));
+    f32 dist = f2 + f1 * (((f32)ml::math::mtRand(0xC9) * 3.0f) / 600.0f);
     // Heading index: the move sub's own heading, or a random half-turn.
     f32 ang;
     if (arg != 0) {
@@ -3184,7 +3186,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                         nw4r::math::CosRad(ph) +
                     nw4r::math::SinRad(eh) *
                         nw4r::math::SinRad(ph);
-        if (align > 0.923799991607666f) {
+        if (align > sMoveAlignCosThreshold) {
             this->mpDataPtr->field_0x14 =
                 0.0f;
             return;
@@ -3577,3 +3579,6 @@ void cf::CCtrlMoveData::commitHeadAngle(f32 f) {
         }
     }
 }
+
+// Tail 0.9238 .sdata2 slot used by RunMoveStateMachine's alignment check.
+extern const f32 sMoveAlignCosThreshold = 0.923799991607666f;

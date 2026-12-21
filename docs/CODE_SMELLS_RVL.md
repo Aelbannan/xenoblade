@@ -23,7 +23,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 207 |
 | rN-named params | 0 |
-| goto | 221 |
+| goto | 219 |
 | DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned) | 2 |
 | #pragma schedule once/twice | 0 |
 | assignment inside cast / init-list | 0 |
@@ -249,7 +249,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/si/SIBios.c | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/tpl/TPL.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 13 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -6168,7 +6168,6 @@ No files carry the `void* self` offset-deref pattern.
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_cpp_decl": 0,
-  "goto_count": 2,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,

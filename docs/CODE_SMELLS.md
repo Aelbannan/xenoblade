@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 697 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 638 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 698 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 638 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
@@ -66,18 +66,18 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13429 | 2304420 |
-| **clean** | 5490 | 911200 |
-| accepted but dirty | 1666 | 479300 |
-| accepted, body unlocated | 6273 | 913920 |
+| accepted | 13438 | 2309260 |
+| **clean** | 5489 | 911168 |
+| accepted but dirty | 1667 | 479332 |
+| accepted, body unlocated | 6282 | 918760 |
 
-- Clean TUs (every target clean): **69** / 674
+- Clean TUs (every target clean): **69** / 675
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 548 |
+| void* | 549 |
 | c-ptr-cast | 401 |
 | c-prim-ptr | 305 |
 | reint-cast | 272 |
@@ -148,10 +148,10 @@ Top TUs by raw offsets inside accepted functions:
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 12 |
 | libs/monolib/src/coli/CColiProc.cpp | 11 |
 | libs/monolib/src/core/CView.cpp | 11 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 8 |
 | libs/monolib/src/device/CDeviceFile.cpp | 8 |
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 8 |
 | libs/monolib/src/lod/LODMemMan.cpp | 8 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 7 |
 | src/kyoshin/cf/object/CActorParam.cpp | 7 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 6 |
 | libs/monolib/src/lod/code_80468434.cpp | 6 |
@@ -295,6 +295,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CRsrc.cpp | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CSchedAnimItem.cpp | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 34 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 53 | 1 |
 | libs/monolib/src/core/CSchedule.cpp | 0 | 1 | 0 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/core/CSplitFrame.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -303,7 +304,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CViewFrame.cpp | 2 | 0 | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 15 | 0 | 0 | 5 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/core/CViewRoot.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 22 | 0 | 9 | 6 | 3 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 0 | 0 | 5 | 0 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 50 | 75 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 66 | 8 |
+| libs/monolib/src/core/code_804DEDA8.cpp | 0 | 0 | 4 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 | 16 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 7 |
 | libs/monolib/src/core/code_804EE558.cpp | 4 | 0 | 0 | 0 | 7 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 5 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/core/code_804F0258.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50 | 7 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDevice.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -7385,6 +7386,33 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 3
  },
+ "libs/monolib/src/core/CSchedAnimItem.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 61,
+  "c_style_ptr_cast": 34,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 1,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_arith": 1,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 53,
+  "ptr_sites_accepted": 1,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/core/CSchedule.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 6,
@@ -7656,13 +7684,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/code_804DEDA8.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 75,
-  "c_style_ptr_cast": 50,
+  "c_style_prim_ptr_cast": 14,
+  "c_style_ptr_cast": 16,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_cpp_decl": 5,
+  "extern_cpp_decl": 4,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -7670,10 +7698,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 2,
-  "ptr_arith": 1,
   "ptr_pun_deref": 0,
-  "ptr_sites": 66,
-  "ptr_sites_accepted": 8,
+  "ptr_sites": 13,
+  "ptr_sites_accepted": 7,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,

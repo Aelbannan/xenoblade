@@ -284,18 +284,59 @@ static OSShutdownFunctionInfo ShutdownFunctionInfo = { OnShutdown, 127, NULL, NU
 
 void __VIDisplayPositionToXY(u32 hct, u32 vct, s16* x, s16* y);
 
+static void GetCurrentDisplayPosition(u32* hct, u32* vct) {
+    u32 hcount;
+    u32 prev;
+    u32 vcount;
+
+    hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
+    do {
+        prev = hcount;
+        vcount = VI_HW_REGS[VI_DPH] & 0x7FF;
+        hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
+    } while (prev != hcount);
+    *hct = hcount;
+    *vct = vcount;
+}
+
+static u32 getCurrentFieldEvenOdd(void) {
+    u32 vcount;
+    u32 hcount;
+    u32 halfLine;
+
+    GetCurrentDisplayPosition(&hcount, &vcount);
+    halfLine = ((hcount - 1) << 1) + ((vcount - 1) / CurrTiming->hlw);
+    return (halfLine < CurrTiming->nhlines) ? 1 : 0;
+}
+
+static BOOL setRegs(void) {
+    s32 regIndex;
+
+    if (shdwChangeMode != 1 || getCurrentFieldEvenOdd() != 0) {
+        while (shdwChanged != 0) {
+            regIndex = cntlzd(shdwChanged);
+            VI_HW_REGS[regIndex] = shdwRegs[regIndex];
+            shdwChanged &= ~((u64)1 << (63 - regIndex));
+        }
+
+        shdwChangeMode = 0;
+        CurrTiming = HorVer.timing;
+        CurrTvMode = HorVer.tv;
+        CurrBufAddr = NextBufAddr;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
 void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
     OSContext exceptionContext;
     u16 reg;
     u32 intrMask = 0;
-    BOOL flushNow;
     BOOL enabled;
-    u32 field;
     u32 hcount;
     u32 vcount;
     u32 prev;
-    u32 halfLine;
-    u32 nh;
     u32 dtvStatus;
     u32 tvtype;
     s16 x;
@@ -377,40 +418,7 @@ void __VIRetraceHandler(s16 intrType, OSContext* ctx) {
     }
 
     if (flushFlag) {
-        if (shdwChangeMode == 1) {
-            hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-            do {
-                vcount = VI_HW_REGS[VI_DPH] & 0x7FF;
-                prev = hcount;
-                hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-            } while (prev != hcount);
-
-            halfLine = ((hcount - 1) << 1) + (vcount - 1) / CurrTiming->hlw;
-            nh = CurrTiming->nhlines;
-            field = ((nh << __cntlzw(nh ^ halfLine)) >> 31);
-            if (field == 0) {
-                goto flushFalse;
-            }
-        }
-
-        while (shdwChanged != 0) {
-            regIndex = cntlzd(shdwChanged);
-            VI_HW_REGS[regIndex] = shdwRegs[regIndex];
-            shdwChanged &= ~((u64)1 << (63 - regIndex));
-        }
-
-        shdwChangeMode = 0;
-        CurrTiming = HorVer.timing;
-        CurrTvMode = HorVer.tv;
-        CurrBufAddr = NextBufAddr;
-        flushNow = TRUE;
-        goto flushCheck;
-
-    flushFalse:
-        flushNow = FALSE;
-
-    flushCheck:
-        if (flushNow) {
+        if (setRegs()) {
             flushFlag = 0;
             SIRefreshSamplingRate();
         }
@@ -1319,32 +1327,6 @@ void VISetBlack(BOOL black) {
 
 s32 VIGetRetraceCount(void) {
     return retraceCount;
-}
-
-
-static void GetCurrentDisplayPosition(u32* hct, u32* vct) {
-    u32 hcount;
-    u32 prev;
-    u32 vcount;
-
-    hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-    do {
-        prev = hcount;
-        vcount = VI_HW_REGS[VI_DPH] & 0x7FF;
-        hcount = VI_HW_REGS[VI_DPV] & 0x7FF;
-    } while (prev != hcount);
-    *hct = hcount;
-    *vct = vcount;
-}
-
-static u32 getCurrentFieldEvenOdd(void) {
-    u32 vcount;
-    u32 hcount;
-    u32 halfLine;
-
-    GetCurrentDisplayPosition(&hcount, &vcount);
-    halfLine = ((hcount - 1) << 1) + ((vcount - 1) / CurrTiming->hlw);
-    return (halfLine < CurrTiming->nhlines) ? 1 : 0;
 }
 
 u32 VIGetNextField(void) {

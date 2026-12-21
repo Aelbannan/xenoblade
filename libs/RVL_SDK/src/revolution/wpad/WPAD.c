@@ -460,68 +460,70 @@ BOOL __wpadIsControllerDataChanged(WPADCB* p, void* pLhs, void* pRhs) {
     return changed;
 }
 
+static s32 __wpadGetStatusSafe(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL enabled = OSDisableInterrupts();
+    s32 st = p->status;
+    OSRestoreInterrupts(enabled);
+    return st;
+}
+
+static u8 __wpadGetDevHandleSafe(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL enabled = OSDisableInterrupts();
+    /* u8 lvalue view of the s8 field: plain zero-extended lbz, no
+       sign-extend, and the load result coalesces into the pointer's
+       register (retail codegen; a conversion would force a fresh reg). */
+    u8 devHandle = *(u8*)&p->devHandle;
+    OSRestoreInterrupts(enabled);
+    return devHandle;
+}
+
 static inline s32 __wpadSendData(s32 chan, WPADCommand command) {
+    s32 status;
     WPADCB* pCur = __rvl_p_wpadcb[chan];
-    s32 devHandle;
     BOOL enabled;
 
     enabled = OSDisableInterrupts();
 
     if (pCur->statusReqBusy) {
-        devHandle = -2;
+        status = -2;
     } else {
-        WPADCB* p2 = __rvl_p_wpadcb[chan];
-        BOOL enabled2 = OSDisableInterrupts();
-
-        devHandle = p2->status;
-        OSRestoreInterrupts(enabled2);
+        status = __wpadGetStatusSafe(chan);
     }
 
     OSRestoreInterrupts(enabled);
 
-    if (devHandle == 0) {
+    if (status == 0) {
         __wpadSendDataSub(chan, command);
     }
 
-    if (devHandle == -2) {
+    if (status == -2) {
         if ((s32)OS_TICKS_TO_SEC(__OSGetSystemTime() -
                                  pCur->lastReportSendTime) > 1 &&
             *(u8*)&_wpadSleepTime != 0) {
             pCur->lastReportSendTime = __OSGetSystemTime();
 
-            {
-                s32 st;
-                WPADCB* p3 = __rvl_p_wpadcb[chan];
+            if (__wpadGetStatusSafe(chan) != WPAD_ERR_NO_CONTROLLER) {
+                u8 devHandle2;
+                BD_ADDR addr;
+                BD_ADDR_PTR pAddr;
 
-                enabled = OSDisableInterrupts();
-                st = p3->status;
-                OSRestoreInterrupts(enabled);
+                devHandle2 = __wpadGetDevHandleSafe(chan);
+                pAddr = _WUDGetDevAddr(devHandle2);
 
-                if (st != WPAD_ERR_NO_CONTROLLER) {
-                    u8 devHandle2;
-                    BD_ADDR addr;
-                    BD_ADDR_PTR pAddr;
-                    WPADCB* p4 = __rvl_p_wpadcb[chan];
-
-                    enabled = OSDisableInterrupts();
-                    devHandle2 = (u8)p4->devHandle;
-                    OSRestoreInterrupts(enabled);
-
-                    pAddr = _WUDGetDevAddr(devHandle2);
-
-                    if (pAddr != NULL) {
-                        memcpy(addr, pAddr, sizeof(BD_ADDR));
-                    } else {
-                        memset(addr, 0, sizeof(BD_ADDR));
-                    }
-
-                    btm_remove_acl(addr);
+                if (pAddr != NULL) {
+                    memcpy(addr, pAddr, sizeof(BD_ADDR));
+                } else {
+                    memset(addr, 0, sizeof(BD_ADDR));
                 }
+
+                btm_remove_acl(addr);
             }
         }
     }
 
-    return devHandle;
+    return status;
 }
 
 static BOOL __wpadManageExtQueue(s32 chan) {
@@ -933,25 +935,6 @@ u8 WPADGetSensorBarPosition(void) {
     u8 pos = _wpadSensorBarPos;
     OSRestoreInterrupts(enabled);
     return pos;
-}
-
-static s32 __wpadGetStatusSafe(s32 chan) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    BOOL enabled = OSDisableInterrupts();
-    s32 st = p->status;
-    OSRestoreInterrupts(enabled);
-    return st;
-}
-
-static u8 __wpadGetDevHandleSafe(s32 chan) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    BOOL enabled = OSDisableInterrupts();
-    /* u8 lvalue view of the s8 field: plain zero-extended lbz, no
-       sign-extend, and the load result coalesces into the pointer's
-       register (retail codegen; a conversion would force a fresh reg). */
-    u8 devHandle = *(u8*)&p->devHandle;
-    OSRestoreInterrupts(enabled);
-    return devHandle;
 }
 
 void __wpadSetupConnectionCallback(s32 chan, s32 status) {

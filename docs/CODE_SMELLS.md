@@ -29,7 +29,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 1998 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 461 |
 | manual vtable / indirect fn-ptr call casts | 26 |
-| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 576 |
+| pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 577 |
 | `const_cast` | 98 |
 | pre-`#include` `#define` toggles in `.cpp` (ODR hazard) | 42 |
 | `(char*)"..."` casts stripping const from string literals | 8 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13192 | 2070596 |
-| **clean** | 5420 | 878348 |
+| accepted | 13194 | 2071520 |
+| **clean** | 5421 | 878580 |
 | accepted but dirty | 1602 | 380856 |
-| accepted, body unlocated | 6170 | 811392 |
+| accepted, body unlocated | 6171 | 812084 |
 
 - Clean TUs (every target clean): **69** / 674
 
@@ -515,7 +515,7 @@ No view debt detected in the scanned roots.
 | libs/nw4r/src/ut/ut_IOStream.cpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/ut/ut_LockedCache.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/ut/ut_NandFileStream.cpp | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/nw4r/src/ut/ut_PackedFont.cpp | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 22 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/nw4r/src/ut/ut_PackedFont.cpp | 2 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/ut/ut_ResFont.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/nw4r/src/ut/ut_RomFont.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -16040,7 +16040,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 22,
+  "ptr_to_int_cast": 23,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,

@@ -5,12 +5,6 @@
 namespace nw4hbm {
 namespace ut {
 
-/* Emitted here to match the retail binary: only lyt_material.o defines the
- * ut::Color default ctor (other lyt TUs reference it via __construct_array). */
-Color::Color() {
-    *this = WHITE;
-}
-
 /* Defined inline here so MWCC inlines away all ~Color calls in this TU
  * (retail SetupGX/material ctor emit no dtor calls; the strong ~Color symbol
  * lives in lyt_bounding.o per retail). */
@@ -222,6 +216,18 @@ void InitTexSRT(TexSRT* pTexSrt, u32 num) {
 
 
 } // namespace
+
+namespace nw4hbm {
+namespace ut {
+
+/* Emitted here to match the retail binary: only lyt_material.o defines the
+ * ut::Color default ctor (other lyt TUs reference it via __construct_array). */
+Color::Color() {
+    *this = WHITE;
+}
+
+} // namespace ut
+} // namespace nw4hbm
 
 namespace nw4hbm {
 namespace lyt {
@@ -600,6 +606,11 @@ TexCoordGen* Material::GetTexCoordGenAry() {
         mpGXMem, CalcOffsetTexCoordGenAry(mGXMemCap));
 }
 
+TexSRT* Material::GetIndTexSRTAry() {
+    return detail::ConvertOffsToPtr<TexSRT>(mpGXMem,
+                                            CalcOffsetIndTexSRTAry(mGXMemCap));
+}
+
 void Material::SetTextureNum(u8 num) {
     if (num > 0) {
         TexMap* const pTexMap = GetTexMapAry();
@@ -629,18 +640,6 @@ void Material::SetTexCoordGenNum(u8 num) {
     }
 }
 
-TexSRT* Material::GetIndTexSRTAry() {
-    return detail::ConvertOffsToPtr<TexSRT>(mpGXMem,
-                                            CalcOffsetIndTexSRTAry(mGXMemCap));
-}
-
-void Material::SetTexture(u8 idx, const GXTexObj& rTexObj) {
-    GXTexObj* const pTexObj = reinterpret_cast<GXTexObj*>(GetTexMapAry()) + idx;
-
-    *pTexObj = rTexObj;
-    GXInitTexObjUserData(pTexObj, NULL);
-}
-
 void Material::SetTextureNoWrap(u8 idx, TPLPalette* pTpl) {
     GXTexObj* const pTexObj = reinterpret_cast<GXTexObj*>(GetTexMapAry()) + idx;
 
@@ -649,6 +648,13 @@ void Material::SetTextureNoWrap(u8 idx, TPLPalette* pTpl) {
 
     detail::InitGXTexObjFromTPL(pTexObj, pTpl, 0);
     GXInitTexObjWrapMode(pTexObj, wrapS, wrapT);
+}
+
+void Material::SetTexture(u8 idx, const GXTexObj& rTexObj) {
+    GXTexObj* const pTexObj = reinterpret_cast<GXTexObj*>(GetTexMapAry()) + idx;
+
+    *pTexObj = rTexObj;
+    GXInitTexObjUserData(pTexObj, NULL);
 }
 
 void Material::SetColorElement(u32 idx, s16 value) {

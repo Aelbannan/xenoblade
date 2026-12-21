@@ -1062,7 +1062,7 @@ config.libs = [
             # btm_acl.c: retail bte built with GC/3.0a5.2 (see btm_devctl / bta_dm_act
             # notes); -func_align 4 matches the bte btm family (btm_sec/discovery)
             # and removes the spurious mtctr nop in small loops (KB ref:a62b281252).
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_acl.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_dev.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # bte btm family: retail bte compiled with GC/3.0a5.2 (bta_dm_api/btm_devctl notes); -func_align 4 packs .text into the retail split budget
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_devctl.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family; -func_align 4 matches the bte btm family (btm_sec/discovery) and packs .text to the retail split budget; Wii/1.1 merges struct copies into lwz (see MWCC_CASES)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_discovery.c", extra_cflags=["-func_align 4"]),  # retail packed: -func_align 16 pads 0x78->0x80 and 0x130->0x140, .text 0x10 over slice (0x134)
@@ -1070,7 +1070,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_main.c"),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_pm.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte family is packed (no 16-byte fn padding); -func_align 4 packs .text into the split budget (MWCC_CASES btm_devctl/btm_inq notes)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sco.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 removes the spurious ori nop before mtctr-counted loops and matches the bte btm family layout (MWCC_CASES btm_sco notes)
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 matches retail's 4-aligned functions and packs .text into the split budget (MWCC_CASES btm_devctl size row); Wii/1.1 merges byte-copies into lwz and schedules li/stb differently; -ipa file (default) keeps forward TU function/pool emission vs retail (dropping -ipa off; see l2c_api.c/hidh_api.c MWCC_CASES)
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/btm/btm_sec.c", mw_version = "GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC 3.0a-family (see btm_devctl/btm_inq); -func_align 4 matches retail's 4-aligned functions and packs .text into the split budget (MWCC_CASES btm_devctl size row); Wii/1.1 merges byte-copies into lwz and schedules li/stb differently; -ipa file (default) keeps forward TU function/pool emission vs retail (dropping -ipa off; see l2c_api.c/hidh_api.c MWCC_CASES)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/btu/btu_init.c", extra_cflags=["-func_align 4"]),  # wave-i A/B: default 2/2 == -ipa off 2/2
                                                                                                                                                                                                             Object(Matching, "RVL_SDK/src/revolution/bte/stack/wbt/wbt_ext.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # retail bte built with GC/3.0a5.2 (bte family, see bta_dm_act/btm_devctl notes); volatile handle keeps the failure-path handle=0 store so the 0 lives in r31 across calls — FULL_MATCH
@@ -1104,7 +1104,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_api.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4"]),  # wave-i forced-rebuild A/B: default 9/9 == -ipa off 9/9; retail sdp built
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_db.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa file"]),  # retail sdp built with GC 3.0a-family, packed (see sdp_utils / btm_inq notes)
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_discovery.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # retail sdp built with GC 3.0a-family, packed (see sdp_utils / sdp_db notes); Wii/1.1 -func_align 16 + IPA inserts an alignment ori r0,r0,0 before the ARRAY_TO_STREAM loop in sdpu_build_uuid_seq; wave-i forced A/B: -ipa off 8/10, default 4/10
-            Object(NonMatching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa off"]),  # forced-rebuild A/B with current retail: -ipa off 10/11, default -ipa file 0/11, -inline noauto 0/11
+            Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_main.c", mw_version="GC/3.0a3.4", extra_cflags=["-func_align 4", "-ipa off"]),  # sdp_cb.trace_level=0 before reg_info + GC/3.0a3.4 (same as sdp_api/sdp_db): 11/11 100% FULL_MATCH
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_server.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4"]),  # wave-i A/B: default 0/4 == -ipa off 0/4; retail sdp built
             Object(Matching, "RVL_SDK/src/revolution/bte/stack/sdp/sdp_utils.c", mw_version="GC/3.0a5.2", extra_cflags=["-func_align 4", "-ipa file"]),  # retail bte built with GC 3.0a-family, -func_align 4 and no IPA (see MWCC_CASES btm_inq / l2c_utils)
         ],
@@ -1226,7 +1226,7 @@ config.libs = [
                 ],
             }),
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMCommon.cpp"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/HBMBase.cpp", extra_cflags=["-RTTI off"]),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/HBMBase.cpp", extra_cflags=["-RTTI off"]),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_animation.cpp"),
             Object(
                 Matching,
@@ -1242,11 +1242,11 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_drawInfo.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_group.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout.cpp"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_material.cpp"),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_material.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_pane.cpp"),
-            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_picture.cpp", extra_cflags=["-func_align 4"]),  # retail lyt_picture packed at 4-byte fn alignment (Append at 0x250 after 0x24C); 16-align + 2 WIP bodies blows the split
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_picture.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_resourceAccessor.cpp"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp", extra_cflags=["-func_align 4"]),  # fit split: 16-align + WIP DrawSelf dtor-call bloat overruns 0x1450
+            Object(NonMatching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/math/math_triangular.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_binaryFileFormat.cpp"),
@@ -1258,7 +1258,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFont.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TagProcessorBase.cpp"),
-            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase.cpp", extra_cflags=["-func_align 4"]),  # fit split: 16-align overruns 0x5470 (retail packed align 4; 2 PrintImpl bodies reg-swap-only; cf. lyt_picture/lyt_textBox)
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/mix.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/syn.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synctrl.c"),
@@ -1347,7 +1347,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/os/OSCache.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSContext.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSError.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/os/OSExec.c"),
+            Object(Matching, "RVL_SDK/src/revolution/os/OSExec.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSFatal.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSFont.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSInterrupt.c"),
@@ -1369,7 +1369,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/os/OSStateFlags.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSNet.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSNandbootInfo.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/os/OSPlayTime.c"),
+            Object(Matching, "RVL_SDK/src/revolution/os/OSPlayTime.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSCrc.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSLaunch.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/__ppc_eabi_init.c", extra_cflags=["-O1,p", "-inline noauto"]),  # -inline noauto: keeps the -O4 re-raised __init_cpp out of line (retail keeps a 0x20 bl trampoline in __init_user); unit is -O1,p so __init_user tail-call fold is keyed to the global -opt level; -O1,p keeps its 0x20 frame while the sibling pragmas (source) re-raise __init_cpp/exit to -O4 codegen (MWCC_CASES __init_user entry)
@@ -1393,7 +1393,7 @@ config.libs = [
     DolphinLib(
         "si",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/si/SIBios.c"),
+            Object(Matching, "RVL_SDK/src/revolution/si/SIBios.c"),
             Object(Matching, "RVL_SDK/src/revolution/si/SISamplingRate.c"),
         ],
     ),
@@ -1414,7 +1414,7 @@ config.libs = [
         [
             Object(NonMatching, "RVL_SDK/src/revolution/vi/vi.c"),
             Object(Matching, "RVL_SDK/src/revolution/vi/i2c.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/vi/vi3in1.c"),
+            Object(Matching, "RVL_SDK/src/revolution/vi/vi3in1.c"),
         ],
     ),
     DolphinLib(

@@ -540,7 +540,6 @@ void sdp_init(void)
     sdp_cb.cfg.flush_to = 0xFFFF;
     sdp_cb.max_attr_list_size = 0xF0;
     sdp_cb.max_recs_per_search = 0x15;
-    sdp_cb.trace_level = 0;
 
     /* Register the server side with the security manager */
     if (BTM_SetSecurityLevel(FALSE, "Service Discovery", 0, 0, SDP_PSM, 0, 0)
@@ -557,6 +556,7 @@ void sdp_init(void)
     }
 
     /* Register with L2CAP */
+    sdp_cb.trace_level = 0;
     sdp_cb.reg_info.pL2CA_ConnectInd_Cb = sdp_connect_ind;
     sdp_cb.reg_info.pL2CA_ConnectCfm_Cb = sdp_connect_cfm;
     sdp_cb.reg_info.pL2CA_ConnectPnd_Cb = NULL;

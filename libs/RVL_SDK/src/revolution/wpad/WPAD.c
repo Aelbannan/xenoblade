@@ -2805,13 +2805,8 @@ int WBCGetTGCWeightDummy(void) {
     return -1;
 }
 void __wpadCalcRecalibration(s32 chan, WPADStatus* pStatus) {
-    WPADCB** ppCb;
-    WPADCB* p;
-    u8 count;
-
-    ppCb = &__rvl_p_wpadcb[chan];
-    p = *ppCb;
-    count = 0;
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    u8 count = 0;
 
     if (p->dataFormat - WPAD_FMT_FS_BTN <= 2) {
         if (pStatus->button ==
@@ -2837,7 +2832,7 @@ void __wpadCalcRecalibration(s32 chan, WPADStatus* pStatus) {
     p->comboHeld += count;
 
     if (p->comboHeld > 600) {
-        WPADCB* pReset = *ppCb;
+        WPADCB* pReset = __rvl_p_wpadcb[chan];
         BOOL enabled = OSDisableInterrupts();
 
         pReset->calibrated = FALSE;

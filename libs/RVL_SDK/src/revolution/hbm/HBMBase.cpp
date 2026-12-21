@@ -31,11 +31,6 @@ namespace homebutton { namespace gui { class __declspec(novtable) EventHandler; 
  * reloc. */
 extern "C" const u32 lbl_805186C8[2] = {0x000000FF, 0x00000000};
 
-/* Retail names the pooled "bar_00" pane string sBar00PaneName (symbols.txt
- * .data:0x80549D1C); update_controller's FindPaneByName("bar_00") emits a
- * reloc against it. Pin the name via an undefined extern declaration (resolved
- * at link time from symbols.txt) so the reloc matches without adding a .data
- * object that would shift the TU string pool. */
 namespace homebutton {
 void AxSoundMain(); // defined in HBMAxSound.cpp
 void SetSoundMode(u32 mode); // defined in HBMAxSound.cpp
@@ -235,6 +230,49 @@ struct VtblObj {
     virtual void v2();
 };
 
+static void initgx() {
+    Mtx view_mtx;
+
+    GXSetCullMode(GX_CULL_NONE);
+
+    PSMTXIdentity(view_mtx);
+    GXLoadPosMtxImm(view_mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
+
+    GXClearVtxDesc();
+    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_CLR_RGB, GX_F32, 0);
+
+    GXSetNumChans(1);
+    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL,
+                  GX_DF_NONE, GX_AF_NONE);
+    GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL,
+                  GX_DF_NONE, GX_AF_NONE);
+
+    GXSetNumTexGens(0);
+
+    GXSetNumTevStages(1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
+                  GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_C0);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
+                    GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
+                    GX_TRUE, GX_TEVPREV);
+
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
+    GXSetAlphaUpdate(GX_FALSE);
+    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
+    GXSetDispCopyGamma(0);
+
+    GXSetNumIndStages(0);
+    GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE,
+                          GX_CH_ALPHA);
+    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
+}
+
 HomeButton::HomeButton(const HBMDataInfo* pDataInfo)
     : mpHBInfo(pDataInfo), unk08(NULL), mpLayout(NULL), mpPaneManager(NULL),
       mFader(30) {
@@ -334,6 +372,17 @@ HomeButton::~HomeButton() {
     OSCancelAlarm(&mSimpleSyncAlarm);
 }
 
+} // namespace homebutton
+
+namespace nw4hbm {
+namespace lyt {
+
+ArcResourceAccessor::~ArcResourceAccessor() {}
+
+} // namespace lyt
+} // namespace nw4hbm
+
+namespace homebutton {
 
 void HomeButton::createInstance(const HBMDataInfo* pDataInfo) {
     if (void* pMem = HBMAllocMem(sizeof(HomeButton))) {
@@ -1875,7 +1924,7 @@ void HomeButton::update_controller(int id) {
         if ((pController->trig & WPAD_BUTTON_HOME) && isActive()) {
             if (mSequence == eSeq_Control) {
                 mpLayout->GetRootPane()
-                    ->FindPaneByName(sBar00PaneName, true)
+                    ->FindPaneByName("bar_00", true)
                     ->SetVisible(true);
 
                 mpPaneManager->update(id, 0.0f, -180.0f, 0, 0, 0, NULL);
@@ -3151,49 +3200,6 @@ inline bool HomeButton::BlackFader::isDone() {
     return false;
 }
 
-static void initgx() {
-    Mtx view_mtx;
-
-    GXSetCullMode(GX_CULL_NONE);
-
-    PSMTXIdentity(view_mtx);
-    GXLoadPosMtxImm(view_mtx, GX_PNMTX0);
-    GXSetCurrentMtx(GX_PNMTX0);
-
-    GXClearVtxDesc();
-    GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_CLR_RGB, GX_F32, 0);
-
-    GXSetNumChans(1);
-    GXSetChanCtrl(GX_COLOR0A0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL,
-                  GX_DF_NONE, GX_AF_NONE);
-    GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL,
-                  GX_DF_NONE, GX_AF_NONE);
-
-    GXSetNumTexGens(0);
-
-    GXSetNumTevStages(1);
-    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
-                  GX_COLOR_NULL);
-    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_C0);
-    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                    GX_TRUE, GX_TEVPREV);
-    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                    GX_TRUE, GX_TEVPREV);
-
-    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-    GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
-    GXSetAlphaUpdate(GX_FALSE);
-    GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-    GXSetDispCopyGamma(0);
-
-    GXSetNumIndStages(0);
-    GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE,
-                          GX_CH_ALPHA);
-    GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
-}
-
 static void drawBlackPlate(f32 left, f32 top, f32 right, f32 bottom,
                            GXColor clr) {
     GXSetTevColor(GX_TEVREG0, clr);
@@ -3255,24 +3261,6 @@ inline void HomeButton::fadeout_sound(f32 gain) {
 }
 
 } // namespace homebutton
-
-/******************************************************************************
- *
- * nw4hbm::lyt::ArcResourceAccessor
- *
- * The destructor is declared out-of-line in lyt_arcResourceAccessor.h
- * (retail keeps the strong copy in this TU; the vtable lives in
- * lyt_arcResourceAccessor.o keyed on GetResource).
- *
- ******************************************************************************/
-
-namespace nw4hbm {
-namespace lyt {
-
-ArcResourceAccessor::~ArcResourceAccessor() {}
-
-} // namespace lyt
-} // namespace nw4hbm
 
 /******************************************************************************
  * Retail .data tail (C50..D18): HomeButtonEventHandler vtable, Home typestr,

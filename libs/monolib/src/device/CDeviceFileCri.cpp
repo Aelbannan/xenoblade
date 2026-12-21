@@ -141,7 +141,7 @@ void CDeviceFileCri::closeAdxfHandle() {
     sInstance->mADXFHandle = nullptr;
 }
 
-int CDeviceFileCri::getFileSize(const char* pPath, int arg1) {
+int CDeviceFileCri::getFileSize(const char* pPath, int substLang) {
     // Frame-order note: retail allocates these locals descending from
     // sp+0x1C8 down to sp+0x8 (fileInfo). pathLen's store is otherwise dead,
     // so it rides in one aggregate with pathBuf (whose address escapes into
@@ -174,7 +174,7 @@ int CDeviceFileCri::getFileSize(const char* pPath, int arg1) {
     path.pathLen = strlen(pPath);
     strcpy(path.pathBuf, pPath);
 
-    if (arg1 != 0) {
+    if (substLang != 0) {
         DevFile_SubstLangPath(path.pathBuf);
     }
 

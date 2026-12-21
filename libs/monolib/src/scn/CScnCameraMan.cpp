@@ -318,8 +318,8 @@ bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
 //   call/camId scheduling (-8B).
 // - retail carries a dead `cmpwi cr0,r30,0` (mCamId vs 0, result unused);
 //   no source idiom found that folds to a bare dead compare.
-// - reloc names for ScnCamDepthUp/F6D4/F824 are C++-mangled until those
-//   definitions adopt their plain retail symbol names.
+// - reloc names for depthUp/F6D4/F824 are C++-mangled member names (the
+//   plain ScnCam* names were decomp placeholders, not retail).
 bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     CEvent1* ev = (CEvent1*)payload;
     if (cmd != sCamSetCmdKey) {
@@ -368,16 +368,16 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     cam->field_0x68 = *(u32*)&rot.z;
 
     cam->mFovY = getFloatParam__7CEvent1Fv(ev, 3);
-    ScnCamDepthUp(item);
+    item->depthUp();
 
     f32 farZ = getFloatParam__7CEvent1Fv(ev, 5);
     cam->mNearZ = getFloatParam__7CEvent1Fv(ev, 4);
     cam->mFarZ = farZ;
-    ScnCamDepthUp(item);
+    item->depthUp();
 
     // Slot 1 holds the new position; slot 6 the camera distance.
-    ScnCamPlaceAt(item, (ml::CVec3*)getPtrParam__7CEvent1Fv(ev, 1));
-    ScnCamSetDist(item, getFloatParam__7CEvent1Fv(ev, 6));
+    item->placeAt((ml::CVec3*)getPtrParam__7CEvent1Fv(ev, 1));
+    item->setDist(getFloatParam__7CEvent1Fv(ev, 6));
     return true;
 }
 

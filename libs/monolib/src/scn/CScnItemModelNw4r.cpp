@@ -386,7 +386,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         }
     }
 
-    MdlMouthBindModel(&this->field_0x1700, this);
+    this->field_0x1700.bindModel(this);
 
     // CMdlLook: carve 0x74 bytes from the +0x864 pool when it fits, else
     // allocate from the scene root's MemManager handle. The placement-new
@@ -409,7 +409,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         this->field_0x17C8->buildMatrices(this);
     }
 
-    UVAnm_RegisterPairs(&this->field_0x1730, this);
+    this->field_0x1730.RegisterPairs(this);
     this->field_0x1770.RegisterMats(this);
     scanUserData();
 
@@ -657,8 +657,8 @@ void CScnItemModelNw4r::vfuncB4(u32 enable) {
 }
 
 // Mouth relays: forward the arguments to the +0x1700 CMdlMouth helpers.
-void CScnItemModelNw4r::vfunc58(int mode, int arg3) { MdlMouthSetMode(&this->field_0x1700, mode, arg3); }
-void CScnItemModelNw4r::vfunc5C(f32 val) { MdlMouthSetValue(&this->field_0x1700, val); }
+void CScnItemModelNw4r::vfunc58(int mode, int reset) { this->field_0x1700.setMode(mode, reset); }
+void CScnItemModelNw4r::vfunc5C(f32 val) { this->field_0x1700.setValue(val); }
 
 u32 CScnItemModelNw4r::vfunc60() { return (u32)this->field_0x1700.field_0x08; }
 
@@ -745,7 +745,7 @@ void CScnItemModelNw4r::update() {
     CScnItemModel::update();
     if (this->flags7A4 & 0x1000) {
         this->field_0x1770.TickBlink();
-        MdlMouthTeardown(&this->field_0x1700);
+        this->field_0x1700.teardown();
         f32 fade = this->mParent->mFrame84->mElapsed;
         f32 f = simGetLeafDist7B0(this);
         if (this->flags7A8 & 4) {
@@ -858,7 +858,7 @@ void CScnItemModelNw4r::vfuncD0() {
         this->mPos.y = src->_13;
         this->mPos.z = src->_23;
     } else {
-        ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+        ml::CAttrTransform* t = simGetLeafActData(this);
         // Two u32 copies with the +4 store first (retail's exact order and
         // register colors: x->r4, y->r0, then stores 0x314, 0x310).
         u32 lo = *(u32*)&t->mPrevPos.x;
@@ -873,7 +873,7 @@ void CScnItemModelNw4r::vfuncD0() {
 // push the +0x240 matrix into the g3d scene object (SetMtx), then copy the
 // +0x304 scale triple into its ScnLeaf scale slot.
 void CScnItemModelNw4r::pushXform() {
-    ((ml::CAttrTransform*)simGetLeafActData(this))->update();
+    simGetLeafActData(this)->update();
     this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
@@ -905,7 +905,7 @@ void CScnItemModelNw4r::apply() {
             this->value2DC = this->field_0x14B4.x;
             this->value2E0 = this->field_0x14B4.y;
             this->value2E4 = this->field_0x14B4.z;
-            PSMTXMultVec(((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat.m,
+            PSMTXMultVec(simGetLeafActData(this)->mLocalMat.m,
                          (const Vec*)&this->value2DC,
                          (Vec*)&this->value2DC);
         } else {
@@ -926,7 +926,7 @@ void CScnItemModelNw4r::apply() {
                 mx = this->mScale.z;
             }
             this->value2E8 = this->value7AC * mx;
-            PSMTXMultVec(((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat.m,
+            PSMTXMultVec(simGetLeafActData(this)->mLocalMat.m,
                          (const Vec*)&this->value2DC,
                          (Vec*)&this->value2DC);
         }
@@ -1313,17 +1313,17 @@ float sMatColorTable[12] = {
 // (applyAmbientByLight with a zero color vector), reset the anim helpers and
 // update the +0x78C..0x798 color quadruple from the 12-float table at
 // sMatColorTable (4 groups of 3), selecting the row by the +0x7A8 mode
-// bits 0x10/0x20/0x40 (falling back to `arg2`). The vtable-0x9C chain
+// bits 0x10/0x20/0x40 (falling back to `defaultMode`). The vtable-0x9C chain
 // notify (simNotifyVfunc9C) is always issued at the end.
-void CScnItemModelNw4r::vfunc9C(u32 arg2, u32 arg3) {
+void CScnItemModelNw4r::vfunc9C(u32 defaultMode, u32 keepState) {
     const float* tbl = sMatColorTable;
-    u32 mode = arg2;
+    u32 mode = defaultMode;
     ml::CVec3 vec;
     vec.x = 1.0f;
     vec.y = 1.0f;
     vec.z = 1.0f;
     if (this->mMaterial.applyAmbientByLight(&vec.x, 0) != 0) {
-        if (arg3 == 0) {
+        if (keepState == 0) {
             simSetFlag1Tree(this, 1);
             SetFlag1MTree(1);
             this->mEnvLight.mFlags |= 8;
@@ -1579,10 +1579,10 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         f32 mag = PSVECMag((const Vec*)src);
         this->value2E8 = this->value7AC * mag;
         if (this->field_854 != 0) {
-            ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+            ml::CAttrTransform* t = simGetLeafActData(this);
             t->mMtx1 = *(const ml::CMat34*)src;
             t->mFlags |= ml::CAttrTransform::FLAG_0;
-            ((ml::CAttrTransform*)simGetLeafActData(this))->update();
+            simGetLeafActData(this)->update();
         }
     } else {
         this->value2DC =
@@ -1602,7 +1602,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
             mx = this->mScale.z;
         }
         this->value2E8 = this->value7AC * mx;
-        ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+        ml::CAttrTransform* t = simGetLeafActData(this);
         PSMTXMultVec(t->mLocalMat.m, (const Vec*)&this->value2DC,
                      (Vec*)&this->value2DC);
     }
@@ -1628,7 +1628,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
 // (scn80496RefreshTRS), rotate them by the act transform's local matrix, fold
 // them into the transform's position, then (unless the bit-5 busy flag or a
 // link id is set) refresh the transform and push it into the scene object.
-// Otherwise fall back to the UV/mouth anim helpers (UVAnm_PushPairSRT /
+// Otherwise fall back to the UV/mouth anim helpers (CMdlAnmUV::PushPairSRT /
 // MdlMouthPollAnim) gated on the vtable-0x74 handled query.
 void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* frame) {
@@ -1639,27 +1639,27 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
 
             {
                 const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat;
+                    (const nw4r::math::MTX34*)&simGetLeafActData(this)->mLocalMat;
                 nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaTrans, mtx,
                                                 (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
             {
                 const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&((ml::CAttrTransform*)simGetLeafActData(this))->mLocalMat;
+                    (const nw4r::math::MTX34*)&simGetLeafActData(this)->mLocalMat;
                 nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaRot, mtx,
                                                 (nw4r::math::VEC3*)&this->mDeltaRot);
             }
             {
-            ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+            ml::CAttrTransform* t = simGetLeafActData(this);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&t->mPos,
                                 (nw4r::math::VEC3*)&t->mPos,
                                 (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
         }
         if ((this->flags7A4 & 0x20) == 0 && this->field_854 == 0) {
-            ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+            ml::CAttrTransform* t = simGetLeafActData(this);
             t->update();
-            t = (ml::CAttrTransform*)simGetLeafActData(this);
+            t = simGetLeafActData(this);
             this->field_0x147C->SetMtx(
                 nw4r::g3d::ScnObj::MTX_LOCAL,
                 *(const nw4r::math::MTX34*)&t->mLocalMat);
@@ -1667,9 +1667,9 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
         out->GetTranslate(&this->field_0x14B4);
         return;
     }
-    if (UVAnm_PushPairSRT(&this->field_0x1730, frame->GetCallbackNodeID(), out) == 0) {
+    if (this->field_0x1730.PushPairSRT(frame->GetCallbackNodeID(), out) == 0) {
         if (((CScnItemModelNw4rV74*)this)->v27() == 0) {
-            MdlMouthPollAnim(&this->field_0x1700, frame->GetCallbackNodeID(), out);
+            this->field_0x1700.pollAnim(frame->GetCallbackNodeID(), out);
         }
     }
 }
@@ -1688,7 +1688,7 @@ struct CScnItemModelNw4rNotifyV0C {
 // counter and fire the r5 callback object's vtable-0xC notify (kind 6)
 // between GX color-update disable/enable.
 void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
-                                              nw4r::g3d::ScnObj* obj, u32 arg6, void* arg7) {
+                                              nw4r::g3d::ScnObj* obj, u32 param, void* info) {
     if (mode != 1) {
         return;
     }
@@ -1704,7 +1704,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing mode,
     if (count == 0) {
         this->field_0x16C2 = count + 1;
         GXSetColorUpdate(GX_FALSE);
-        obj->G3dProc(6, arg6, arg7);
+        obj->G3dProc(6, param, info);
         GXSetColorUpdate(GX_TRUE);
     }
 }
@@ -2463,7 +2463,7 @@ void CScnItemModelNw4r::updateShadowPos() {
             (value300 + value2F4) * c;
         value2E8 = 0.0f;
     }
-    ml::CAttrTransform* t = (ml::CAttrTransform*)simGetLeafActData(this);
+    ml::CAttrTransform* t = simGetLeafActData(this);
     *(nw4r::math::VEC3*)&value2DC += *(nw4r::math::VEC3*)&t->mPrevPos;
     f32 maxDist = 0.0f;
     // Each candidate mixes components from the two stored vec3s: x from

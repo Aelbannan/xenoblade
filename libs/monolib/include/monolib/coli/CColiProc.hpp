@@ -101,7 +101,7 @@ public:
 
     // Spec-table walkers (CColiProc unit): classify/pack the target's spec
     // entries, rebuild their axes, and run them against a collision object.
-    int ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* extent);
+    int ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* halfExtent);
     void RefreshAxes(CColiAabb* bounds, ml::CVec3* pos, ml::CVec3* extent, u16 index);
     u32 RunCollideScan(nw4r::math::VEC3* pVec, ml::coli::CColiObject* obj, s32 flag);
     int ProcessSegments(ml::coli::CColiObject* obj);

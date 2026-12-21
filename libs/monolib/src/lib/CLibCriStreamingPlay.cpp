@@ -139,13 +139,13 @@ CLibCriStreamingPlay::~CLibCriStreamingPlay() {
 // Returns the stream id, or -1 on failure.
 // The shadow locals are declared in retail's colouring order (first-declared
 // gets the highest callee-saved register): slot=r31 .. forceAhx=r24.
-int CLibCriStreamingPlay::startStream(const char* filename, int param2, int loopFlag,
+int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int loopFlag,
                   int afsId, int afsSubId, bool forceAhx) {
     StreamEntry* slot;
     int subId = afsSubId;
     int fileId = afsId;
     int loop = loopFlag;
-    int handle = param2;
+    int handle = allocHandle;
     const char* file = filename;
     int found;
     bool ahx = forceAhx;

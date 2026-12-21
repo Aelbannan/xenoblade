@@ -11,7 +11,7 @@ class CScn;
 struct CSchedule;
 struct CScheduleChild;
 
-s16 SchedItem_ClaimFree(void* param0, void* param1, void* param2);
+s16 SchedItem_ClaimFree(void* base, void* data, void* owner);
 void SchedItem_ReleaseHandle(s16 handle);
 extern "C" const float lbl_eu_8066B2E4;
 

@@ -27,7 +27,7 @@ public:
     // are inline (defined in CProc.cpp, inlined into pssCreateView).
     inline CView* pssGetView();
     inline ml::CRect16 pssMakeClientRect(f32 rate);
-    CView* pssCreateView(const char* pName, CWorkThread* pThread2, int r6);
+    CView* pssCreateView(const char* pName, CWorkThread* pThread, int childCapacity);
 
     CWorkThread* pssGetParent() const {
         return mParent;

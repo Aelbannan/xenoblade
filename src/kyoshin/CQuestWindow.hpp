@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
@@ -166,7 +167,6 @@ extern u32 gQuestWindowRefCount;
 
 // Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to
 // BdatGetU8Direct (closeQuestWindow).
-extern void* gQuestBdatTables[0x1C];  // per-table quest Bdat pointers (CfBdat.cpp)
 
 // Quest-name table indexed by SearchThresholdIdx(mQuestId) then passed to getFP
 // (onQuestFileEvent stores the file pointer at +0xD0).

@@ -552,9 +552,9 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         a.x = pose->mTransform.mPrevPos.x;
         a.y = pose->mTransform.mPrevPos.y;
         a.z = pose->mTransform.mPrevPos.z;
-        b.x = pose->mCamParam0;
-        b.y = pose->mCamParam1;
-        b.z = pose->mCamParam2;
+        b.x = pose->mTarget.x;
+        b.y = pose->mTarget.y;
+        b.z = pose->mTarget.z;
         c = *actor->vfnAC();
         if (CheckViewAngle60(&a, &b, &c) == 0) {
             entry->mGrowLayout->GetRootPane()->SetVisible(false);

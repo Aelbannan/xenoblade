@@ -51,11 +51,11 @@ namespace mpfsys {
 
 class UnkClass_80471EC8 {
 public:
-    bool tryAttach(void* desc, MpfsysResFileHandle* resFile, void* view, u32 arg);
+    bool tryAttach(void* data, MpfsysResFileHandle* resHandle, void* scene, u32 view);
     void update();
-    void submitDraw(void* desc, void* arg5, void* arg6, u32 arg7);
+    void submitDraw(void* desc, void* slotChain, void* drawCfg, u32 paintMode);
     void buildDisplayList(MpfsysMapHead* src, MpfsysDlBuf* out, u32 total);
-    void setLayerScale(f32 f1);
+    void setLayerScale(f32 scale);
     void clearFlag(int index);
     void setFlag(int index);
     void getLayerColors(GXColor* outMat, GXColor* outFog);
@@ -66,8 +66,8 @@ public:
     void updateLayers();
     void* getLayerRecord(u8 layerIndex);
     static void setupLayerDraw(s32 index, f32 scale);
-    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* a6, u8* a7, u32 swapMode, f32 fovScale);
-    void pushLayerDraw(void* viewMtx, void* arg5, void* arg6, f32 fovScale);
+    static void drawMapLayer(UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* slotChain, u8* drawCfg, u32 swapMode, f32 fovScale);
+    void pushLayerDraw(void* viewMtx, void* slotChain, void* drawCfg, f32 fovScale);
     static void setupGfxMode0();
     static void setupGfxMode1();
     static void setupGfxMode2();

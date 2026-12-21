@@ -62,7 +62,7 @@ public:
     // IWorkEvent overrides (secondary base): MWCC appends their real slots
     // to the end of __vt__4CScn in this declaration order.
     virtual bool WorkEvent4();
-    virtual bool WorkEvent3(UNKTYPE* r4);
+    virtual bool WorkEvent3(UNKTYPE* event);
     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
     void addRenderPair(IScnRender* cb, u32 frame);
     void removeRenderPair(IScnRender* cb, s32 frame);

@@ -24,12 +24,12 @@ CScnLightMan::CScnLightMan(CScn* scene) {
     mLight = item;
 
     // Walk the scene pool's light-item list; keep the last item whose id is
-    // zero as the active light (the one that gets armed by setLightEnvEnable).
+    // zero as the active light (the one that gets armed by CLightEnv::setEnable).
     CScnLightList* list = (CScnLightList*)mScene->mItemPool->lookupSubPool(3);
     CScnLightNode* node = list->sentinel->next;
     while (node != list->sentinel) {
         item = node->item;
-        setLightEnvEnable(&item->mEnv, item->mIndex == 0);
+        item->mEnv.setEnable(item->mIndex == 0);
         if (item->mIndex == 0) {
             mLight = item;
         }
@@ -47,12 +47,12 @@ void CScnLightMan::armSelectedLight(CScnEnvLgtData* env) {
 }
 
 // Selects the active light: if the current pool light is armed, deactivate
-// its param block (uploadLightEnv) and clear the arm flag.
+// its param block (CLightEnv::upload) and clear the arm flag.
 // Flat retail symbol; declared extern "C" in CScnEnvLgtCtrl.hpp.
 void LightManDeactivateArmedLight(CScnLightMan* ths) {
     CScnItemLight* light = ths->mLight;
     if (light->mDirty) {
-        uploadLightEnv(&light->mEnv, 0);
+        light->mEnv.upload(0);
         ths->mLight->mDirty = 0;
     }
 }

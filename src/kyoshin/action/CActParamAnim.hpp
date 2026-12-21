@@ -165,8 +165,8 @@ u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
 // (line-neutral)
 // (line-neutral)
 // (line-neutral)
-bool setAnimSubPos(CActParamAnim* anim, const CActParamAnimData3* value);
-bool setAnimLastPos(CActParamAnim* anim, const CActParamAnimData3* value);
+bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value);
+bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setTurnScale(CActParamAnim* anim, f32 value);
 
 // pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).

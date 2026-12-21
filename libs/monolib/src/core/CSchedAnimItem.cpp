@@ -271,10 +271,10 @@ void CSchedAnimVec3x3::InitVec28(u8* base) {
 
 // Advance the item's three anim vectors: look up entry element 0x28, then
 // lerp each of the element's +0x04 / +0x10 / +0x1C vectors toward the
-// (frame span & 0xFF)-th element (0x28-byte stride) at `f1`, writing into
+// (frame span & 0xFF)-th element (0x28-byte stride) at `step`, writing into
 // the item's +0x0C / +0x18 / +0x24 vectors.
-void CSchedAnimVec3x3::AdvanceVec28(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 0x28, sched, f1);
+void CSchedAnimVec3x3::AdvanceVec28(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 0x28, sched, step);
     if (ret == NULL) {
         return;
     }
@@ -318,8 +318,8 @@ void CSchedAnimVec3x3::InitVec28B(u8* base) {
 }
 
 // Same anim-vector refresh as AdvanceVec28 (retail duplicate body).
-void CSchedAnimVec3x3::AdvanceVec28B(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 0x28, sched, f1);
+void CSchedAnimVec3x3::AdvanceVec28B(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 0x28, sched, step);
     if (ret == NULL) {
         return;
     }
@@ -445,10 +445,10 @@ void CSchedAnimFrame2::BlendFrameU16(u8* base) {
 // element's two u16 values toward their run-end targets at the current rate,
 // scaling channel A by the item's 0x14 factor (stored to slot +0x0E) and
 // channel B by its 0x10 factor, rounded to 0.1 steps (stored to slot +0x0C).
-void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 f1,
+void CSchedAnimFrame2::AdvanceColor8(u8* entries, f32 step,
                    CSchedule* sched) {
     CEntryU16PairElem* ret =
-        (CEntryU16PairElem*)ResolveElem(entries, 8, sched, f1);
+        (CEntryU16PairElem*)ResolveElem(entries, 8, sched, step);
     if (ret != NULL) {
         f32 rate = FrameRate(entries, 8);
         if (!(rate < 0.0f)) {
@@ -530,10 +530,10 @@ struct SplinePt {
 // the vector-advance path (lerp the +4 vector toward the frame-offset
 // element, accumulate the +0x10/+0x14/+0x18 channels, and advance the
 // +0x28 scalar channel with clamping against the element value).
-void CSchedAnimSpline::UpdateSpline14(u8* entries, f32 f1,
+void CSchedAnimSpline::UpdateSpline14(u8* entries, f32 step,
                    CSchedule* sched) {
     CEntryElem* ret = ResolveElem(entries, 0x14,
-                                    sched, f1);
+                                    sched, step);
     if (mSplineMode - 9 > 2) {
         // standard advance path
         if (ret != NULL) {
@@ -666,8 +666,8 @@ void CSchedAnimScalar::InitRand08(u8* base) {
 // Advance the item's animation cursor: look up the entry element at index 8,
 // then interpolate the element's float table between slot 0 and the
 // (span & 0x1F)-th entry, scaled by the item's 0x0C factor.
-void CSchedAnimScalar::AdvanceCursor(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 8, sched, f1);
+void CSchedAnimScalar::AdvanceCursor(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 8, sched, step);
     if (ret == NULL) {
         return;
     }
@@ -720,8 +720,8 @@ void CSchedAnimSlots::InitSlots(u8* base) {
 
 // Refresh slot handles 2/3 from the entry-blob element selected by
 // ResolveElem at index 8.
-void CSchedAnimSlots::RefreshSlotHandles(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 8, sched, f1);
+void CSchedAnimSlots::RefreshSlotHandles(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 8, sched, step);
     if (ret != NULL) {
         if (mSlot0C != ret->mField04) {
             mSlot0C = ret->mField04;
@@ -777,8 +777,8 @@ void CSchedAnimQuad::InitQuad14(u8* base) {
 // element's +4 vector toward the (frame span & 0xFF)-th element (0x14 stride)
 // at the current rate, then update the two deviate bits of the 0x04 flag
 // byte's 2-bit field (bits 5-6): bit5 = x/y left the 1.0 identity, bit6 = z/w.
-void CSchedAnimQuad::AdvanceScale4(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 0x14, sched, f1);
+void CSchedAnimQuad::AdvanceScale4(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 0x14, sched, step);
     if (ret == NULL) {
         return;
     }
@@ -908,8 +908,8 @@ void CSchedAnimRandVec::InitRand3Ch(u8* base) {
 // 0x10's +4 vector toward the (frame span & 0xFF)-th element (0x10-byte
 // stride) at the current rate, then scale it by the item's 0x0C..0x14
 // vector.
-void CSchedAnimRandVec::LerpVec24(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 0x10, sched, f1);
+void CSchedAnimRandVec::LerpVec24(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 0x10, sched, step);
     if (ret != NULL) {
         f32 rate = FrameRate(entries, 0x10);
         if (rate < 0.0f) {
@@ -1011,10 +1011,10 @@ void CSchedAnimPosDir::InitPosDir(u8* base, u8 negate) {
 // +0x34..+0x3C first; mode 2 scales it down by the +0x0C amount, then adds
 // the span element scaled by the caller's factor. The final +0x0C decay is
 // applied whenever it is nonzero.
-void CSchedAnimPosDir::AdvanceQuad(u8* entries, f32 f1,
+void CSchedAnimPosDir::AdvanceQuad(u8* entries, f32 step,
                    CSchedule* sched) {
     CEntryVec10* ret = (CEntryVec10*)ResolveElem(entries, 0x10,
-                                    sched, f1);
+                                    sched, step);
     if (ret == NULL) {
         return;
     }
@@ -1041,7 +1041,7 @@ void CSchedAnimPosDir::AdvanceQuad(u8* entries, f32 f1,
             nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
         }
         nw4r::math::VEC3Add(mPos, mPos,
-                            ret[mField06 - mField05].mVec * f1);
+                            ret[mField06 - mField05].mVec * step);
         break;
     }
     if (mNegate != 0) {
@@ -1165,9 +1165,9 @@ struct CEntryColor10 {
 // Advance the item's colour bytes at +0x1C and alpha at +0x20: lerp the
 // selected 0x10-stride entry's four u16 channels toward the frame-span-th
 // element at the current rate, store the bytes, then lerp its alpha float.
-void CSchedAnimColor::AdvanceColor10(u8* entries, f32 f1,
+void CSchedAnimColor::AdvanceColor10(u8* entries, f32 step,
                    CSchedule* sched) {
-    CEntryColor10* ret = (CEntryColor10*)ResolveElem(entries, 0x10, sched, f1);
+    CEntryColor10* ret = (CEntryColor10*)ResolveElem(entries, 0x10, sched, step);
     if (ret == NULL) {
         return;
     }
@@ -1252,8 +1252,8 @@ void CSchedAnimScale::InitVec10(u8* base) {
 // 0x10's +4 vector toward the (frame span & 0xFF)-th element (0x10-byte
 // stride) at the current rate, then set bit 0x20 of the 0x04 flag byte when
 // the vector is not (1,1,1).
-void CSchedAnimScale::RefreshScaleVec(u8* entries, f32 f1, CSchedule* sched) {
-    CEntryElem* ret = ResolveElem(entries, 0x10, sched, f1);
+void CSchedAnimScale::RefreshScaleVec(u8* entries, f32 step, CSchedule* sched) {
+    CEntryElem* ret = ResolveElem(entries, 0x10, sched, step);
     if (ret == NULL) {
         return;
     }

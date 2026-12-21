@@ -116,7 +116,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             } else {
                 ml::CVec3 vec88 = this->vec3A8() + this->vec520;
                 this->field488 += this->vec520.y;
-                setAnimSubPos(this, (const CActParamAnimData3*)&vec88);
+                setAnimSubPos(this, &vec88);
                 if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
             }
         }
@@ -139,7 +139,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 } else {
                     ml::CVec3 vec = this->vec3A8() + this->vec520;
                     this->field488 += this->vec520.y;
-                    setAnimSubPos(this, (const CActParamAnimData3*)&vec);
+                    setAnimSubPos(this, &vec);
                     if (localF != 0.0f) setTurnScale(this, localF + this->field444);
                     if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
                 }
@@ -152,7 +152,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 } else {
                     ml::CVec3 vec = this->vec3A8() + this->vec520;
                     this->field488 += this->vec520.y;
-                    setAnimSubPos(this, (const CActParamAnimData3*)&vec);
+                    setAnimSubPos(this, &vec);
                     if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
                 }
             }
@@ -520,7 +520,7 @@ void cf::CActParamAnimGame::applyFallMove() {
             pos.x += delta.x;
             pos.z += delta.z;
         }
-        setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+        setAnimSubPos(this, &pos);
     }
     if ((this->field0C & 0x40) == 0) {
         this->steerAnimHead();
@@ -600,7 +600,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                 }
             }
             if (this->field4E8 != 0) this->field4E8->mColi.SetPos(&pos);
-            setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+            setAnimSubPos(this, &pos);
         } else if ((flags & 0x30) != 0) {
             up2 = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
             dir2 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * this->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * this->field444));
@@ -615,7 +615,7 @@ void cf::CActParamAnimGame::runBattleMove() {
             }
             if (this->field530 & 0x20) {
                 pos.y += 0.1f * (this->vec514.y - pos.y);
-                setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+                setAnimSubPos(this, &pos);
             }
             moved = 0;
         } else if ((this->field530 & 0x100) != 0) {
@@ -626,7 +626,7 @@ void cf::CActParamAnimGame::runBattleMove() {
             } else {
                 pos.x += 0.3f * dx;
                 pos.z += 0.3f * dz;
-                setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+                setAnimSubPos(this, &pos);
                 moved = 0;
             }
         }
@@ -821,7 +821,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                     }
                 }
             }
-            setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+            setAnimSubPos(this, &pos);
             if (moved != 0) {
                 this->field530 &= 0xF7FF;
                 this->field4EC |= 0x40000;
@@ -834,7 +834,7 @@ void cf::CActParamAnimGame::runBattleMove() {
                     setAnimPosVec(this, &zero2);
                     ml::CVec3 d = ml::CVec3(0.2f * nw4r::math::SinFIdx(40.743663f * this->field444), 0.0f, 0.2f * nw4r::math::CosFIdx(40.743663f * this->field444));
                     pos = pos - d;
-                    setAnimSubPos(this, (const CActParamAnimData3*)&pos);
+                    setAnimSubPos(this, &pos);
                 }
             }
         }
@@ -884,7 +884,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
             u16 flags = this->field530;
             if (flags & 0x30) {
                 this->field530 &= 0xF5CF;
-                setAnimSubPos(this, (const CActParamAnimData3*)&this->vec514);
+                setAnimSubPos(this, &this->vec514);
             } else if (flags & 0x800) {
                 // Small lateral pull toward the facing direction. Build the
                 // position member-wise, clear the flag between the position
@@ -897,7 +897,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
                 this->field530 &= 0xF7FF;
                 p.x -= 0.3f * nw4r::math::SinFIdx(this->field444 * 40.743664f);
                 p.z -= 0.3f * nw4r::math::CosFIdx(this->field444 * 40.743664f);
-                setAnimSubPos(this, (const CActParamAnimData3*)&p);
+                setAnimSubPos(this, &p);
             }
             if (this->field4F8 > 0.0f) {
                 // Airborne: pick the ground-following scale pair from the
@@ -1440,7 +1440,7 @@ bool cf::CActParamAnimGame::probeStandGnd() {
                     if (g.y - this->field3AC <= 2.0f) {
                         ml::CVec3 t(this->field3A8, this->field3AC, this->field3B0);
                         t.y = g.y - 2.0f;
-                        setAnimSubPos(this, (const CActParamAnimData3*)&t);
+                        setAnimSubPos(this, &t);
                         this->vec514.x = g.x;
                         this->vec514.y = g.y;
                         this->vec514.z = g.z;
@@ -1484,7 +1484,7 @@ bool cf::CActParamAnimGame::snapActorDown() {
                 }
                 vec = this->vec3A8();
                 vec.y = this->vec514.y;
-                setAnimSubPos(this, (const CActParamAnimData3*)&vec);
+                setAnimSubPos(this, &vec);
                 return true;
             }
         }

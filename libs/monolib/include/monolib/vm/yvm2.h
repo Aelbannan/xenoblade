@@ -15,34 +15,34 @@ void vmExec();
 BOOL vmPluginRegist(const char* name, PluginFuncData* plugin_funcs);
 void vmStart(u8* pData);
 
-VMThread* vmThreadCreate(SBHeader* pData, u32 r4);
-void vmThreadStart(VMThread* pThread, u32 r4);
-BOOL vmThreadEnd(u32 r3);
-BOOL vmThreadIsAlive(u32 r3);
-BOOL vmThreadSleep(u32 r3);
-BOOL vmThreadWakeup(u32 r3);
+VMThread* vmThreadCreate(SBHeader* pData, u32 funcIndex);
+void vmThreadStart(VMThread* pThread, u32 threadId);
+BOOL vmThreadEnd(u32 threadId);
+BOOL vmThreadIsAlive(u32 threadId);
+BOOL vmThreadSleep(u32 threadId);
+BOOL vmThreadWakeup(u32 threadId);
 void vmThreadSleepAll(u8* pScriptData);
 void vmThreadWakeupAll(u8* pScriptData);
 BOOL vmThreadIsFinish(u8* pScriptData);
-BOOL vmThreadGetOC(VMThread* pThread, int r4, u32* outId);
+BOOL vmThreadGetOC(VMThread* pThread, int ocId, u32* outId);
 
-VMArg* vmArgPtrGet(VMThread* pThread, int r4);
-BOOL vmArgOmitChk(VMThread* pThread, int r4);
-BOOL vmArgBoolGet(u32 r3, VMArg* r4);
-int vmArgIntGet(u32 r3, VMArg* r4);
-int vmArgFixedGet(u32 r3, VMArg* r4);
-const char* vmArgStringGet(u32 r3, VMArg* r4);
-u32 vmArgFunctionGet(u32 r3, VMArg* r4);
-void* vmArgArrayGet(u32 r3, VMArg* r4);
-void* vmArgOCGet(u32 r3, VMArg* r4);
+VMArg* vmArgPtrGet(VMThread* pThread, int index);
+BOOL vmArgOmitChk(VMThread* pThread, int index);
+BOOL vmArgBoolGet(u32 index, VMArg* pArg);
+int vmArgIntGet(u32 index, VMArg* pArg);
+int vmArgFixedGet(u32 index, VMArg* pArg);
+const char* vmArgStringGet(u32 index, VMArg* pArg);
+u32 vmArgFunctionGet(u32 index, VMArg* pArg);
+void* vmArgArrayGet(u32 index, VMArg* pArg);
+void* vmArgOCGet(u32 index, VMArg* pArg);
 u32 vmDataGet(VMThread* pThread, int startIndex, int length);
 
 void vmRetValSet(VMThread* pThread, VMArg* pArg);
 void* vmOCPropertyGet(VMThread* pThread);
 void vmWaitModeSet(VMThread* pThread);
 u32 vmWkIdxGet(VMThread* pThread);
-void vmWkIdxSet(VMThread* pThread, u32 r4);
-u32* vmWkGet(VMThread* pThread, u32 r4);
+void vmWkIdxSet(VMThread* pThread, u32 mode);
+u32* vmWkGet(VMThread* pThread, u32 index);
 
 void vmPluginExceptionThrow(VMThread* pThread);
 void vmOCExceptionThrow(VMThread* pThread);
@@ -59,14 +59,14 @@ u16* vmSysAtrPoolGet(SBHeader* data, u32 no);
 u16* vmUsrAtrPoolGet(SBHeader* data, u32 no);
 
 u32 vmSysAtrSearch(SBHeader* data, u32 no);
-u32 vmPluginSearch(const char* param1, const char* param2);
+u32 vmPluginSearch(const char* pPluginName, const char* pFuncName);
 u32 vmOCSearch(const char* pName);
 u32 vmPropertySearch(OCData* pOC, const char* pName);
 u32 vmSelectorSearch(OCData* pOC, const char* pName);
 u32 vmFuncFarSearch(const char* pPackageName, const char* pFuncName);
 
 void encodeScramble(u8* data);
-int vmc_call_entry(VMThread* pThread, u32 r4, s16 r5, u32 r6);
+int vmc_call_entry(VMThread* pThread, u32 funcIndex, s16 retPackage, u32 retPc);
 
 void vmArgErr();
 void vmHalt();

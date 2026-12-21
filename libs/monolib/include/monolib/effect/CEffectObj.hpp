@@ -101,13 +101,15 @@ struct CEffectObj {
     void EffRender_PassNoHide();
     void EffRender_PassHideSet();
     s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
+    // Lifecycle / render passes (code_804C8718).
+    void EffSys_InitRoot();
+    void EffRoot_InitDefaults();
+    void EffSys_AdvanceChain();
+    void EffRender_PassBase();
+    void EffRender_PassFlag5();
+    s32 EffObj_GetPriority();
+    void EffObj_Update(f32 delta);
+    void EffFrame_Update();
+    void EffObj_StepNode();
     void PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos);
 };                           // size 0x22C
-
-// Effect-object lifecycle (defined in monolib/src/effect/code_804C8718.cpp).
-void EffSys_InitRoot(CEffectObj* obj);
-void EffRoot_InitDefaults(CEffectObj* obj);
-s32 EffObj_GetPriority(CEffectObj* obj);
-void EffObj_Update(CEffectObj* obj, f32 delta);
-void EffFrame_Update(CEffectObj* obj);
-void EffObj_StepNode(CEffectObj* obj);

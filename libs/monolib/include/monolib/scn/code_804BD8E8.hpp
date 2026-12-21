@@ -1,7 +1,9 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/coli/code_804B59C8.hpp"
 
 // Canonical declarations for libs/monolib/src/scn/code_804BD8E8.cpp, the
 // scene-side collision query layer. Each query forwards to the collision
@@ -13,8 +15,9 @@
 extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* anchor, u32 filterA, u32 filterB,
                                           s32 pushMode, u32 flag, f32 t1, f32 t2, f32 t3, f32 t4, f32 t5);
 
-// Starts a resource-registration pass over an offset vector.
-s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select);
+// Starts a resource-registration pass (sphere of `radius` at `offset`):
+// beginColiPass when `select` is set, else beginLinkPass. Returns the hit count.
+s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int select, f32 radius);
 
 // Segment query from `start` to `end`; returns the hit count.
 extern "C" s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
@@ -28,8 +31,9 @@ extern "C" s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode
 // to the ray / ground probes (retail 0x8066AF20 eu/us).
 extern f32 ScnRes_slopeCos45;
 
-// Registers a scene collision callback; arguments are raw word values.
-void ScnRes_Notify4Word_E3E0(u32 cb, u32 mtx, u32 mask, u32 flags);
+// Oriented-box query over the box `mtx` (translation = centre) scaled by
+// sx/sy/sz; `ctx` is the per-hit callback parked in the query manager.
+void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
 
 // Mover ray pass, then project the tracked position when any entry is active.
 s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,

@@ -175,8 +175,6 @@ struct EmitData {
 };
 }
 void EffRender_SetupGX(void);
-void EffRender_PassBase(CEffectObj* obj);
-void EffRender_PassFlag5(CEffectObj* obj);
 void func_804D401C(EffectNode* a, f32 f);
 void EffCtl_EmptyStub8C(void);
 void SchedRes_ClearLiveCount(void);
@@ -194,76 +192,76 @@ static __declspec(align(8)) const char sEffectHeapName[0x20] = "CEffectHeap";
 
 // EffSys_AdvanceChain: advance the per-effect node chain head (0x24) using the
 // accumulated frame fraction at 0x14.
-void EffSys_AdvanceChain(CEffectObj* obj) {
-    func_804D401C(&obj->mNodeHead, obj->mFrameDelta);
+void CEffectObj::EffSys_AdvanceChain() {
+    func_804D401C(&this->mNodeHead, this->mFrameDelta);
 }
 
 // EffSys_InitRoot: effect-object initializer, run over every pool element.
 // Clear the entry pointers (0xdc..0x11c), set the per-effect defaults (spawn
 // timer, -1 pool slot / parent pair, rotation order 4), then chain-init the
 // node head at 0x24 via tail call.
-void EffSys_InitRoot(CEffectObj* obj) {
+void CEffectObj::EffSys_InitRoot() {
     f32 f = 0.0f;
     u32 zero = 0;
     s16 neg = -1;
     u32 four = 4;
-    obj->mRangeTable = NULL;
-    obj->mExtraData = NULL;
-    obj->mAnimAData = NULL;
-    obj->mAnimAExt = NULL;
-    obj->mAnimBData = NULL;
-    obj->mSpawnData = NULL;
-    obj->mToneTable = NULL;
-    obj->mSplineData = NULL;
-    obj->mScalarData = NULL;
-    obj->mSampleData = NULL;
-    obj->mSlotsData = NULL;
-    obj->mQuadData = NULL;
-    obj->mPosDirData = NULL;
-    obj->mRandVecData = NULL;
-    obj->mColorData = NULL;
-    obj->mScaleData = NULL;
-    obj->flags1 = zero;
-    obj->mStartFrame = zero;
-    obj->mEndFrame = zero;
-    obj->mSpawnTimer = f;
-    obj->mPoolSlot = neg;
-    obj->mField20 = neg;
-    obj->mPriority = zero;
-    obj->mRotOrder = four;
-    obj->mNodeHead.EffFxInitNodeHead();
+    this->mRangeTable = NULL;
+    this->mExtraData = NULL;
+    this->mAnimAData = NULL;
+    this->mAnimAExt = NULL;
+    this->mAnimBData = NULL;
+    this->mSpawnData = NULL;
+    this->mToneTable = NULL;
+    this->mSplineData = NULL;
+    this->mScalarData = NULL;
+    this->mSampleData = NULL;
+    this->mSlotsData = NULL;
+    this->mQuadData = NULL;
+    this->mPosDirData = NULL;
+    this->mRandVecData = NULL;
+    this->mColorData = NULL;
+    this->mScaleData = NULL;
+    this->flags1 = zero;
+    this->mStartFrame = zero;
+    this->mEndFrame = zero;
+    this->mSpawnTimer = f;
+    this->mPoolSlot = neg;
+    this->mField20 = neg;
+    this->mPriority = zero;
+    this->mRotOrder = four;
+    this->mNodeHead.EffFxInitNodeHead();
 }
 
 // EffRoot_InitDefaults: effect-object release. Releases the node chain head
 // (0x24), clears the entry pointers (0xdc..0x11c), then resets the per-effect
 // defaults (time 1.0, spawn timer 0, -1 pool slot / parent pair, cleared
 // priority byte).
-void EffRoot_InitDefaults(CEffectObj* obj) {
-    obj->mNodeHead.EffFxReleaseNodeChain();
-    obj->mRangeTable = NULL;
-    obj->mExtraData = NULL;
-    obj->mAnimAData = NULL;
-    obj->mAnimAExt = NULL;
-    obj->mAnimBData = NULL;
-    obj->mSpawnData = NULL;
-    obj->mToneTable = NULL;
-    obj->mSplineData = NULL;
-    obj->mScalarData = NULL;
-    obj->mSampleData = NULL;
-    obj->mSlotsData = NULL;
-    obj->mQuadData = NULL;
-    obj->mPosDirData = NULL;
-    obj->mRandVecData = NULL;
-    obj->mColorData = NULL;
-    obj->mScaleData = NULL;
-    obj->flags1 = 0;
-    obj->mTime = 1.0f;
-    obj->mStartFrame = 0;
-    obj->mEndFrame = 0;
-    obj->mSpawnTimer = 0.0f;
-    obj->mPoolSlot = -1;
-    obj->mField20 = -1;
-    obj->mPriority = 0;
+void CEffectObj::EffRoot_InitDefaults() {
+    this->mNodeHead.EffFxReleaseNodeChain();
+    this->mRangeTable = NULL;
+    this->mExtraData = NULL;
+    this->mAnimAData = NULL;
+    this->mAnimAExt = NULL;
+    this->mAnimBData = NULL;
+    this->mSpawnData = NULL;
+    this->mToneTable = NULL;
+    this->mSplineData = NULL;
+    this->mScalarData = NULL;
+    this->mSampleData = NULL;
+    this->mSlotsData = NULL;
+    this->mQuadData = NULL;
+    this->mPosDirData = NULL;
+    this->mRandVecData = NULL;
+    this->mColorData = NULL;
+    this->mScaleData = NULL;
+    this->flags1 = 0;
+    this->mTime = 1.0f;
+    this->mStartFrame = 0;
+    this->mEndFrame = 0;
+    this->mSpawnTimer = 0.0f;
+    this->mPoolSlot = -1;
+    this->mField20 = -1;
+    this->mPriority = 0;
 }
 
 // EffRender_PassNoHide: bind-linked render pass. Requires both links, bits 5 and 10
@@ -295,16 +293,16 @@ void CEffectObj::EffRender_PassHideSet() {
     EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
 }
 
-s32 EffObj_GetPriority(CEffectObj* obj) {
+s32 CEffectObj::EffObj_GetPriority() {
     // Direct-priority path: return the signed priority byte unchanged.
-    if (obj->mObjFlags.mEmitType) {
-        return obj->mPriority;
+    if (this->mObjFlags.mEmitType) {
+        return this->mPriority;
     }
 
     Vec pos;
-    pos.x = obj->mAnimA.mVecScale.x;
-    pos.y = obj->mAnimA.mVecScale.y;
-    pos.z = obj->mAnimA.mVecScale.z;
+    pos.x = this->mAnimA.mVecScale.x;
+    pos.y = this->mAnimA.mVecScale.y;
+    pos.z = this->mAnimA.mVecScale.z;
 
     // Chained identity-matrix test over all 12 elements: flag k is only
     // computed when flag k-1 passed; all eleven flags stay live in registers.
@@ -323,35 +321,35 @@ s32 EffObj_GetPriority(CEffectObj* obj) {
     s32 c9 = 0;
     s32 c10 = 0;
 
-    c1 = ml::epsilon >= __fabs(obj->mLink0.mMtx.m[0][0] - ml::CMat34::identity.m[0][0]) &&
-         ml::epsilon >= __fabs(obj->mLink0.mMtx.m[0][1] - ml::CMat34::identity.m[0][1]);
-    if (c1 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[0][2] - ml::CMat34::identity.m[0][2])) c2 = 1;
-    if (c2 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[0][3] - ml::CMat34::identity.m[0][3])) c3 = 1;
-    if (c3 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[1][0] - ml::CMat34::identity.m[1][0])) c4 = 1;
-    if (c4 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[1][1] - ml::CMat34::identity.m[1][1])) c5 = 1;
-    if (c5 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[1][2] - ml::CMat34::identity.m[1][2])) c6 = 1;
-    if (c6 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[1][3] - ml::CMat34::identity.m[1][3])) c7 = 1;
-    if (c7 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[2][0] - ml::CMat34::identity.m[2][0])) c8 = 1;
-    if (c8 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[2][1] - ml::CMat34::identity.m[2][1])) c9 = 1;
-    if (c9 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[2][2] - ml::CMat34::identity.m[2][2])) c10 = 1;
-    if (c10 && ml::epsilon >= __fabs(obj->mLink0.mMtx.m[2][3] - ml::CMat34::identity.m[2][3])) c11 = 1;
+    c1 = ml::epsilon >= __fabs(this->mLink0.mMtx.m[0][0] - ml::CMat34::identity.m[0][0]) &&
+         ml::epsilon >= __fabs(this->mLink0.mMtx.m[0][1] - ml::CMat34::identity.m[0][1]);
+    if (c1 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[0][2] - ml::CMat34::identity.m[0][2])) c2 = 1;
+    if (c2 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[0][3] - ml::CMat34::identity.m[0][3])) c3 = 1;
+    if (c3 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[1][0] - ml::CMat34::identity.m[1][0])) c4 = 1;
+    if (c4 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[1][1] - ml::CMat34::identity.m[1][1])) c5 = 1;
+    if (c5 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[1][2] - ml::CMat34::identity.m[1][2])) c6 = 1;
+    if (c6 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[1][3] - ml::CMat34::identity.m[1][3])) c7 = 1;
+    if (c7 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[2][0] - ml::CMat34::identity.m[2][0])) c8 = 1;
+    if (c8 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[2][1] - ml::CMat34::identity.m[2][1])) c9 = 1;
+    if (c9 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[2][2] - ml::CMat34::identity.m[2][2])) c10 = 1;
+    if (c10 && ml::epsilon >= __fabs(this->mLink0.mMtx.m[2][3] - ml::CMat34::identity.m[2][3])) c11 = 1;
 
     if (c11 == 0) {
         // Non-identity rotation: transform the world position by the object matrix.
         ml::CVec3 out;
-        PSMTXMultVec(obj->mLink0.mMtx.mtx, &pos, (Vec*)&out);
+        PSMTXMultVec(this->mLink0.mMtx.mtx, &pos, (Vec*)&out);
         pos = *(Vec*)&out;
     }
 
     // Project through the bound scene's view matrix.
-    SceneViewObj* view = (SceneViewObj*)obj->mSchedule->field_0x10->findCamera(-1);
+    SceneViewObj* view = (SceneViewObj*)this->mSchedule->field_0x10->findCamera(-1);
     ml::CVec3 out2;
     PSMTXMultVec(view->field_0xcc, &pos, (Vec*)&out2);
     pos = *(Vec*)&out2;
 
-    SceneViewObj* view2 = (SceneViewObj*)obj->mSchedule->field_0x10->findCamera(-1);
+    SceneViewObj* view2 = (SceneViewObj*)this->mSchedule->field_0x10->findCamera(-1);
     // Depth = projected z + priority byte scaled by the scene depth scale.
-    f32 depth = s32ToF_b0b0((u32)(s32)obj->mPriority) * view2->field_0x1f0 + pos.z;
+    f32 depth = s32ToF_b0b0((u32)(s32)this->mPriority) * view2->field_0x1f0 + pos.z;
     return (s32)depth;
 }
 
@@ -361,7 +359,7 @@ u32 EffSys_GetConstBase() { return 0x2FDA00; }
 // arena base (each setup helper returns its input pointer for chaining), arms
 // the GQR fast-cast registers, builds the sin/cos table, seeds the CE random
 // generator, marks the 0x8800 flags, then creates the effect memory region.
-void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size) {
+void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
@@ -370,19 +368,19 @@ void EffSys_Startup(EffectRoot* root, u32 memAlloc, u32 size) {
     OSInitFastCast();
     CEBuildSinCos();
     CERand::init();
-    root->mFlags.mEnabled = 1;
-    root->mFlags.mActive = 1;
-    root->allocHandle =
+    this->mFlags.mEnabled = 1;
+    this->mFlags.mActive = 1;
+    this->allocHandle =
         mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000,
                                 sEffectHeapName);
 }
 
 // EffSys_InitScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
-void EffSys_InitScene(EffectRoot* root, CScn* scene, u32 noScene) {
-    if (root->mFlags.mEnabled) {
-        root->mFlags.mDirty = 1;
-        root->mFlags.mNoScene = (noScene == 0);
+void EffectRoot::EffSys_InitScene(CScn* scene, u32 noScene) {
+    if (this->mFlags.mEnabled) {
+        this->mFlags.mDirty = 1;
+        this->mFlags.mNoScene = (noScene == 0);
         SchedRes_AllocElemTables(SchedFx_CountTotal());
         __ct__804E4B64(0);
         SchedRes_ReleaseEntries(0);
@@ -393,8 +391,8 @@ void EffSys_InitScene(EffectRoot* root, CScn* scene, u32 noScene) {
 
 // When a scene or resource bank is bound (0x2000 / 0x1000), run the shared
 // randomizer execute (CERand::execute) and the anim driver with the frame time.
-void EffSys_DriveRandom(EffectRoot* root, f32 time) {
-    if (root->mFlags.mDirty || root->mFlags.mResBank) {
+void EffectRoot::EffSys_DriveRandom(f32 time) {
+    if (this->mFlags.mDirty || this->mFlags.mResBank) {
         CERand::execute(time);
         SchedList_StepBoth(time);
     }
@@ -405,7 +403,7 @@ void EffSys_DriveRandom(EffectRoot* root, f32 time) {
 // the fog state (retail: two bare bl's in a 16-byte frame).
 void Trail_RestoreFog(void);
 void SchedList_AdvanceBoth(void);
-void EffSys_StepSchedules(EffectRoot*) {
+void EffectRoot::EffSys_StepSchedules() {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
 }
@@ -415,20 +413,20 @@ void EffSys_StepSchedules(EffectRoot*) {
 // byte from the current scene pointer, refresh the ortho projection (0x48)
 // from the render mode, and set the 0x4000 flag. Always ends with the
 // fog-state refresh.
-void EffSys_PrepareFrame(EffectRoot* self, CScn* scene) {
-    if (self->mFlags.mActive) {
-        if (self->mFlags.mDirty || self->mFlags.mResBank) {
+void EffectRoot::EffSys_PrepareFrame(CScn* scene) {
+    if (this->mFlags.mActive) {
+        if (this->mFlags.mDirty || this->mFlags.mResBank) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
                 SchedRes_ReinitTables();
                 SchedList_FindBoth(scene);
                 sSceneIsActiveRoot = (scene == sActiveSceneRoot);
-                DbgCopyCamProj(self->mProjMtx, scene);
+                DbgCopyCamProj(this->mProjMtx, scene);
                 f32 h = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->efbHeight);
                 f32 w = u16ToF_b0c8(CDeviceVI::getRenderModeObj()->fbWidth);
-                getProjMatrix(self->mOrthoMtx, 1, w, h);
-                self->mFlags.mReady = 1;
+                getProjMatrix(this->mOrthoMtx, 1, w, h);
+                this->mFlags.mReady = 1;
             }
             resolveEffectFog();
         }
@@ -438,16 +436,16 @@ void EffSys_PrepareFrame(EffectRoot* self, CScn* scene) {
 // EffRender_PassFirst: first render pass. When the 0x4000 flag is set and the
 // registered-effect list exists, refresh the projection from the 0x08 matrix,
 // then run EffRender_PassBase over every registered effect.
-void EffRender_PassFirst(EffectRoot* root) {
-    if (!root->mFlags.mReady) return;
+void EffectRoot::EffRender_PassFirst() {
+    if (!this->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
-    DbgPushPerspective(root->mProjMtx);
+    DbgPushPerspective(this->mProjMtx);
     EffectListNode* c;
     EffectListNode* n;
     for (n = sSchedElemArray; n != 0; n = n->next) {
         for (c = n->field_0x04; c != 0; c = c->next) {
-            EffRender_PassBase(c->obj);
+            c->obj->EffRender_PassBase();
         }
     }
 }
@@ -456,24 +454,24 @@ void EffRender_PassFirst(EffectRoot* root) {
 // resolve and flags1 has bits 5, 10 and 11 all clear. Kept outlined
 // (): retail calls it via bl (different original TU), but
 // -ipa file would inline this same-cpp body into EffRender_PassFirst.
-void EffRender_PassBase(CEffectObj* obj) {
-    if (!obj->mLink0.canResolveTarget()) return;
-    if (!obj->mLink1.canResolveTarget()) return;
-    u16 flags = obj->flags1;
-    if (obj->mObjFlags.mBit10) return;
-    if (obj->mObjFlags.mTypeSet) return;
-    if (obj->mObjFlags.mEmitType) return;
-    EffFxRenderDispatch(&obj->mNodeHead, obj->mSchedule->field_0x0c);
+void CEffectObj::EffRender_PassBase() {
+    if (!this->mLink0.canResolveTarget()) return;
+    if (!this->mLink1.canResolveTarget()) return;
+    u16 flags = this->flags1;
+    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mTypeSet) return;
+    if (this->mObjFlags.mEmitType) return;
+    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
 // EffRender_PassSecond but skips outer nodes whose 0x10 child flag is clear and runs
 // the bit-7-hide render path (EffRender_PassNoHide) per inner node.
-void EffRender_PassFilteredA(EffectRoot* root) {
-    if (!root->mFlags.mReady) return;
+void EffectRoot::EffRender_PassFilteredA() {
+    if (!this->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(root->mOrthoMtx);
+    DbgPushOrtho(this->mOrthoMtx);
     EffectListNode* c;
     EffectListNode* n;
     for (n = sSchedElemArray; n != 0; n = n->next) {
@@ -482,46 +480,46 @@ void EffRender_PassFilteredA(EffectRoot* root) {
             (c->obj)->EffRender_PassNoHide();
         }
     }
-    DbgPushPerspective(root->mProjMtx);
+    DbgPushPerspective(this->mProjMtx);
 }
 
 // EffRender_PassSecond: second render pass (EffRender_PassFlag5 over the registered list),
 // with the projection refreshes in the opposite order (perspective at 0x48
 // first, orthographic at 0x08 last).
-void EffRender_PassSecond(EffectRoot* root) {
-    if (!root->mFlags.mReady) return;
+void EffectRoot::EffRender_PassSecond() {
+    if (!this->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(root->mOrthoMtx);
+    DbgPushOrtho(this->mOrthoMtx);
     EffectListNode* c;
     EffectListNode* n;
     for (n = sSchedElemArray; n != 0; n = n->next) {
         for (c = n->field_0x04; c != 0; c = c->next) {
-            EffRender_PassFlag5(c->obj);
+            c->obj->EffRender_PassFlag5();
         }
     }
-    DbgPushPerspective(root->mProjMtx);
+    DbgPushPerspective(this->mProjMtx);
 }
 
 // EffRender_PassFlag5: bind-linked render pass. Runs when both links resolve and
 // flags1 has bit 5 set and bit 10 clear. Kept outlined ()
 // like EffRender_PassBase - retail calls it via bl.
-void EffRender_PassFlag5(CEffectObj* obj) {
-    if (!obj->mLink0.canResolveTarget()) return;
-    if (!obj->mLink1.canResolveTarget()) return;
-    u16 flags = obj->flags1;
-    if (obj->mObjFlags.mBit10) return;
-    if (!obj->mObjFlags.mTypeSet) return;
-    EffFxRenderDispatch(&obj->mNodeHead, obj->mSchedule->field_0x0c);
+void CEffectObj::EffRender_PassFlag5() {
+    if (!this->mLink0.canResolveTarget()) return;
+    if (!this->mLink1.canResolveTarget()) return;
+    u16 flags = this->flags1;
+    if (this->mObjFlags.mBit10) return;
+    if (!this->mObjFlags.mTypeSet) return;
+    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide
 // path (EffRender_PassHideSet) per inner node over the same filtered list.
-void EffRender_PassFilteredB(EffectRoot* root) {
-    if (!root->mFlags.mReady) return;
+void EffectRoot::EffRender_PassFilteredB() {
+    if (!this->mFlags.mReady) return;
     if (sSchedElemArray == 0) return;
     EffRender_SetupGX();
-    DbgPushOrtho(root->mOrthoMtx);
+    DbgPushOrtho(this->mOrthoMtx);
     EffectListNode* c;
     EffectListNode* n;
     for (n = sSchedElemArray; n != 0; n = n->next) {
@@ -530,11 +528,11 @@ void EffRender_PassFilteredB(EffectRoot* root) {
             (c->obj)->EffRender_PassHideSet();
         }
     }
-    DbgPushPerspective(root->mProjMtx);
+    DbgPushPerspective(this->mProjMtx);
 }
 
 void EffCtl_EmptyStub88();
-void EffSys_Thunk8688(EffectRoot*) { EffCtl_EmptyStub88(); }
+void EffectRoot::EffSys_Thunk8688() { EffCtl_EmptyStub88(); }
 
 // EffRender_SetupGX: set up the GX vertex formats, TEV stage 1, channel/alpha
 // state and ambient color used by the effect render passes. noinline keeps
@@ -570,23 +568,23 @@ void EffRender_SetupGX() {
 
 // EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
-void EffSys_ResetAlpha(EffectRoot* root) {
+void EffectRoot::EffSys_ResetAlpha() {
     SchedRes_ClearLiveCount();
-    root->mFlags.mReady = 0;
+    this->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
 
 // EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
-void EffSys_Teardown(EffectRoot* root) {
-    if (root->mFlags.mDirty) {
+void EffectRoot::EffSys_Teardown() {
+    if (this->mFlags.mDirty) {
         SchedRes_FreeElemTables();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
         EffCtl_EmptyStub8C();
-        root->mFlags.mDirty = 0;
-        mtl::MemManager::erase(root->allocHandle);
-        root->allocHandle = 0xFFFFFFFF;
+        this->mFlags.mDirty = 0;
+        mtl::MemManager::erase(this->allocHandle);
+        this->allocHandle = 0xFFFFFFFF;
     }
 }
 
@@ -594,15 +592,15 @@ void EffSys_Teardown(EffectRoot* root) {
 // forward the key to the matching schedule-list lookup and tail-return its
 // result; otherwise 0. The retail halfword is read once (lhz) and the flag
 // extracted with rlwinm. r0,r0,17,31,31 ((flags0 >> 15) & 1).
-s32 EffSched_LookupA(EffectRoot* root, void* key) {
-    if (root->mFlags.mEnabled) {
+s32 EffectRoot::EffSched_LookupA(void* key) {
+    if (this->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(key);
     }
     return 0;
 }
 
-s32 EffSched_LookupB(EffectRoot* root, void* key) {
-    if (root->mFlags.mEnabled) {
+s32 EffectRoot::EffSched_LookupB(void* key) {
+    if (this->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(key);
     }
     return 0;
@@ -611,8 +609,8 @@ s32 EffSched_LookupB(EffectRoot* root, void* key) {
 // EffRoot_AddSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-CSchedule* EffRoot_AddSchedReq(EffectRoot* self, void* key, CScn* scene, u32 index, u32 d, u32 e) {
-    if (!self->mFlags.mDirty && !self->mFlags.mResBank) return 0;
+CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e) {
+    if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
     CResEntry* res;
     u32 value;
     if (SchedRes_FindEntryValue(&res, &value, key, index) == 0) return 0;
@@ -623,7 +621,7 @@ CSchedule* EffRoot_AddSchedReq(EffectRoot* self, void* key, CScn* scene, u32 ind
     return SchedList_RouteAddReq(value, end, (u32)res, d, e, scene);
 }
 
-void EffSys_Init4F9C(EffectRoot*) { __ct__804E4F9C(); }
+void EffectRoot::EffSys_Init4F9C() { __ct__804E4F9C(); }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 
@@ -843,140 +841,140 @@ static inline f32 EffDepthFactor(CEffectObj* obj, Vec* pos) {
     return factor;
 }
 
-void EffObj_Update(CEffectObj* obj, f32 delta) {
+void CEffectObj::EffObj_Update(f32 delta) {
 
-    if (obj->mTime <= 1.0f) {
-        obj->EffSys_RebindSceneLinks(1, 0);
+    if (this->mTime <= 1.0f) {
+        this->EffSys_RebindSceneLinks(1, 0);
     }
-    obj->mFrameDelta = delta;
+    this->mFrameDelta = delta;
     if ((f32)delta <= 0.0f) {
         return;
     }
 
-    if (obj->mObjFlags.mActive) {
+    if (this->mObjFlags.mActive) {
         // Stale-flag sweep for the 0x4000 bit.
-        if (obj->mSchedule->field_0x00.b6) {
-            obj->mObjFlags.mActive = 0;
+        if (this->mSchedule->field_0x00.b6) {
+            this->mObjFlags.mActive = 0;
         }
-        if (!obj->mObjFlags.mSigned) {
-            if (obj->mEndFrame > 0) {
+        if (!this->mObjFlags.mSigned) {
+            if (this->mEndFrame > 0) {
                 // Lifetime gate: clear once field_0x12 passes into the object lifetime.
-                double t = s32ToF64_b0b0(obj->mEndFrame);
-                if (0.0f < t && t <= (double)obj->mTime) {
-                    obj->mObjFlags.mActive = 0;
+                double t = s32ToF64_b0b0(this->mEndFrame);
+                if (0.0f < t && t <= (double)this->mTime) {
+                    this->mObjFlags.mActive = 0;
                 }
             }
-            if (obj->mSpawn.mFlags.mFinished) {
-                if (obj->mSpawn.mSlot0E == 0) {
-                    obj->mObjFlags.mActive = 0;
+            if (this->mSpawn.mFlags.mFinished) {
+                if (this->mSpawn.mSlot0E == 0) {
+                    this->mObjFlags.mActive = 0;
                 }
             }
         } else {
-            CEffectObj* parent = SchedFx_FetchByHandle(obj->mField20);
+            CEffectObj* parent = SchedFx_FetchByHandle(this->mField20);
             if (parent != 0 && !parent->mObjFlags.mAlive) {
-                obj->mObjFlags.mActive = 0;
+                this->mObjFlags.mActive = 0;
             }
         }
     }
-    if (!obj->mObjFlags.mActive) {
-        if (obj->mNodeHead.mCount <= 0) {
-            obj->mObjFlags.mAlive = 0;
+    if (!this->mObjFlags.mActive) {
+        if (this->mNodeHead.mCount <= 0) {
+            this->mObjFlags.mAlive = 0;
         }
     }
 
-    if (!obj->mObjFlags.mSigned) {
+    if (!this->mObjFlags.mSigned) {
         // ---- main path (bit 0x1000 clear): refresh regions, then self-spawn ----
         s32 ok;
-        if (obj->mStartFrame <= 0) {
+        if (this->mStartFrame <= 0) {
             ok = 1;
-        } else if (obj->mTime - 1.0f >= s32ToF64_b0b0(obj->mStartFrame)) {
+        } else if (this->mTime - 1.0f >= s32ToF64_b0b0(this->mStartFrame)) {
             ok = 1;
         } else {
             ok = 0;
         }
         if (ok) {
-            obj->mAnimA.AdvanceVec28(obj->mAnimAData,
-                          obj->mFrameDelta, obj->mSchedule);
-            obj->mAnimB.AdvanceVec28B(obj->mAnimBData,
-                          obj->mFrameDelta, obj->mSchedule);
-            obj->mSpawn.AdvanceColor8(obj->mSpawnData,
-                          obj->mFrameDelta, obj->mSchedule);
-            if (obj->mRandVecData ? obj->mRandVecData[-0x1c] : 0) {
-                obj->mRandVec.LerpVec24(obj->mRandVecData,
-                              obj->mFrameDelta, obj->mSchedule);
+            this->mAnimA.AdvanceVec28(this->mAnimAData,
+                          this->mFrameDelta, this->mSchedule);
+            this->mAnimB.AdvanceVec28B(this->mAnimBData,
+                          this->mFrameDelta, this->mSchedule);
+            this->mSpawn.AdvanceColor8(this->mSpawnData,
+                          this->mFrameDelta, this->mSchedule);
+            if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
+                this->mRandVec.LerpVec24(this->mRandVecData,
+                              this->mFrameDelta, this->mSchedule);
             }
-            if (obj->mPosDirData ? obj->mPosDirData[-0x19] : 0) {
-                obj->mPosDir.AdvanceQuad(obj->mPosDirData,
-                              obj->mFrameDelta, obj->mSchedule);
+            if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
+                this->mPosDir.AdvanceQuad(this->mPosDirData,
+                              this->mFrameDelta, this->mSchedule);
             }
-            if (obj->mColorData ? obj->mColorData[-0x18] : 0) {
-                obj->mColor.AdvanceColor10(obj->mColorData,
-                              obj->mFrameDelta, obj->mSchedule);
+            if (this->mColorData ? this->mColorData[-0x18] : 0) {
+                this->mColor.AdvanceColor10(this->mColorData,
+                              this->mFrameDelta, this->mSchedule);
             }
         }
 
-        if (!obj->mObjFlags.mActive) {
+        if (!this->mObjFlags.mActive) {
             return;
         }
-        if (obj->mStartFrame > 0 && s32ToF64_b0b0(obj->mStartFrame) > obj->mTime) {
+        if (this->mStartFrame > 0 && s32ToF64_b0b0(this->mStartFrame) > this->mTime) {
             return;
         }
-        if (obj->mEndFrame > 0 && s32ToF64_b0b0(obj->mEndFrame) <= obj->mTime) {
+        if (this->mEndFrame > 0 && s32ToF64_b0b0(this->mEndFrame) <= this->mTime) {
             return;
         }
         {
             // Burn-down of field_0x18; only spawn once it hits zero.
-            f32 old = obj->mSpawnTimer;
+            f32 old = this->mSpawnTimer;
             if (!(old <= 0.0f)) {
-                old = old - obj->mFrameDelta;
-                obj->mSpawnTimer = old;
+                old = old - this->mFrameDelta;
+                this->mSpawnTimer = old;
                 if (!(old <= 0.0f)) {
                     return;
                 }
             }
         }
-        if (obj->EffSys_RebindSceneLinks(0, 0) == 0) {
+        if (this->EffSys_RebindSceneLinks(0, 0) == 0) {
             return;
         }
 
         Vec pos;
-        pos.x = obj->mAnimA.mVecScale.x;
-        pos.y = obj->mAnimA.mVecScale.y;
-        pos.z = obj->mAnimA.mVecScale.z;
-        if (!EffMtxNearIdentity(obj)) {
+        pos.x = this->mAnimA.mVecScale.x;
+        pos.y = this->mAnimA.mVecScale.y;
+        pos.z = this->mAnimA.mVecScale.z;
+        if (!EffMtxNearIdentity(this)) {
             ml::CVec3 out;
             PSMTXMultVec(ml::CMat34::identity.mtx, &pos, (Vec*)&out);
             pos = *(Vec*)&out;
         }
 
-        f32 factor = EffDepthFactor(obj, &pos);
+        f32 factor = EffDepthFactor(this, &pos);
 
-        s32 count = (s32)(u16ToF_b0b8(obj->mSpawn.mSlot0C) * delta);
-        u8 mode = obj->mAnimAData ? obj->mAnimAData[-0xe] : 0;
+        s32 count = (s32)(u16ToF_b0b8(this->mSpawn.mSlot0C) * delta);
+        u8 mode = this->mAnimAData ? this->mAnimAData[-0xe] : 0;
         int isB = (mode == 7);
         for (u16 i = 0; i < (u16)count; i++) {
             SpawnArg arg;
-            arg.scene = obj->mSchedule;
-            arg.obj = obj;
+            arg.scene = this->mSchedule;
+            arg.obj = this;
             arg.type = (u16)-1;
             arg.b0 = 0;
-            obj->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
+            this->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
             if (isB) {
                 arg.b0 = 1;
-                obj->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
+                this->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
             }
         }
-        obj->mSpawn.BlendFrameU16(obj->mSpawnData);
-        obj->mSpawnTimer = (f32)u16ToF_b0b8(obj->mSpawn.mSlot0C);
+        this->mSpawn.BlendFrameU16(this->mSpawnData);
+        this->mSpawnTimer = (f32)u16ToF_b0b8(this->mSpawn.mSlot0C);
     } else {
         // ---- alternate path (bit 0x1000 set): walk the parent effect's node chain ----
-        if (!obj->mObjFlags.mActive) {
+        if (!this->mObjFlags.mActive) {
             return;
         }
-        CEffectObj* parent = SchedFx_FetchByHandle(obj->mField20);
+        CEffectObj* parent = SchedFx_FetchByHandle(this->mField20);
         EffectScene* node = parent->mNodeHead.EffFxFetchHeadNode();
         while (node != 0) {
-            s16 idx = obj->mStartFrame;
+            s16 idx = this->mStartFrame;
             f32 nt = node->field_0x10;
             int go = 1;
             if (idx == -1) {
@@ -986,14 +984,14 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
                     go = 0;
                 } else if (idx > 0 && nt < s32ToF64_b0b0(idx)) {
                     go = 0;
-                } else if (obj->mEndFrame > 0 && s32ToF64_b0b0(obj->mEndFrame) > nt) {
+                } else if (this->mEndFrame > 0 && s32ToF64_b0b0(this->mEndFrame) > nt) {
                     go = 0;
                 } else {
                     // Per-node spawn-timer slot burn-down (f32 slot mTimerSlot of the node).
-                    f32* slot = &((f32*)node)[obj->mTimerSlot];
+                    f32* slot = &((f32*)node)[this->mTimerSlot];
                     f32 nv = *slot;
                     if (0.0f < nv) {
-                        nv = nv - obj->mFrameDelta;
+                        nv = nv - this->mFrameDelta;
                         *slot = nv;
                         if (0.0f < nv) {
                             go = 0;
@@ -1003,60 +1001,60 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
             }
             if (go) {
                 f32 d = nt - 1.0f;
-                obj->mAnimA.mField00 = d;
-                obj->mAnimA.AdvanceVec28(obj->mAnimAData,
-                              1.0f, obj->mSchedule);
-                obj->mAnimB.mField00 = d;
-                obj->mAnimB.AdvanceVec28B(obj->mAnimBData,
-                              1.0f, obj->mSchedule);
-                obj->mSpawn.mField00 = d;
-                obj->mSpawn.AdvanceColor8(obj->mSpawnData,
-                              1.0f, obj->mSchedule);
-                if (obj->mRandVecData ? obj->mRandVecData[-0x1c] : 0) {
-                    obj->mRandVec.mField00 = d;
-                    obj->mRandVec.LerpVec24(obj->mRandVecData,
-                                  1.0f, obj->mSchedule);
+                this->mAnimA.mField00 = d;
+                this->mAnimA.AdvanceVec28(this->mAnimAData,
+                              1.0f, this->mSchedule);
+                this->mAnimB.mField00 = d;
+                this->mAnimB.AdvanceVec28B(this->mAnimBData,
+                              1.0f, this->mSchedule);
+                this->mSpawn.mField00 = d;
+                this->mSpawn.AdvanceColor8(this->mSpawnData,
+                              1.0f, this->mSchedule);
+                if (this->mRandVecData ? this->mRandVecData[-0x1c] : 0) {
+                    this->mRandVec.mField00 = d;
+                    this->mRandVec.LerpVec24(this->mRandVecData,
+                                  1.0f, this->mSchedule);
                 }
-                if (obj->mPosDirData ? obj->mPosDirData[-0x19] : 0) {
-                    obj->mPosDir.mField00 = d;
-                    obj->mPosDir.AdvanceQuad(obj->mPosDirData,
-                                  1.0f, obj->mSchedule);
+                if (this->mPosDirData ? this->mPosDirData[-0x19] : 0) {
+                    this->mPosDir.mField00 = d;
+                    this->mPosDir.AdvanceQuad(this->mPosDirData,
+                                  1.0f, this->mSchedule);
                 }
-                if (obj->mColorData ? obj->mColorData[-0x18] : 0) {
-                    obj->mColor.mField00 = d;
-                    obj->mColor.AdvanceColor10(obj->mColorData,
-                                  1.0f, obj->mSchedule);
+                if (this->mColorData ? this->mColorData[-0x18] : 0) {
+                    this->mColor.mField00 = d;
+                    this->mColor.AdvanceColor10(this->mColorData,
+                                  1.0f, this->mSchedule);
                 }
-                if (obj->EffSys_RebindSceneLinks(1, node) != 0) {
+                if (this->EffSys_RebindSceneLinks(1, node) != 0) {
                     Vec pos;
-                    pos.x = obj->mAnimA.mVecScale.x;
-                    pos.y = obj->mAnimA.mVecScale.y;
-                    pos.z = obj->mAnimA.mVecScale.z;
-                    if (!EffMtxNearIdentity(obj)) {
+                    pos.x = this->mAnimA.mVecScale.x;
+                    pos.y = this->mAnimA.mVecScale.y;
+                    pos.z = this->mAnimA.mVecScale.z;
+                    if (!EffMtxNearIdentity(this)) {
                         ml::CVec3 out;
                         PSMTXMultVec(ml::CMat34::identity.mtx, &pos, (Vec*)&out);
                         pos = *(Vec*)&out;
                     }
 
-                    f32 factor = EffDepthFactor(obj, &pos);
+                    f32 factor = EffDepthFactor(this, &pos);
 
-                    s32 count = (s32)(u16ToF_b0b8(obj->mSpawn.mSlot0C) * factor);
-                    u8 mode = obj->mAnimAData ? obj->mAnimAData[-0xe] : 0;
+                    s32 count = (s32)(u16ToF_b0b8(this->mSpawn.mSlot0C) * factor);
+                    u8 mode = this->mAnimAData ? this->mAnimAData[-0xe] : 0;
                     int isB = (mode == 7);
                     for (u16 i = 0; i < (u16)count; i++) {
                         SpawnArg arg;
-                        arg.scene = obj->mSchedule;
-                        arg.obj = obj;
+                        arg.scene = this->mSchedule;
+                        arg.obj = this;
                         arg.type = (u16)node->mIndex;
                         arg.b0 = 0;
-                        obj->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
+                        this->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
                         if (isB) {
                             arg.b0 = 1;
-                            obj->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
+                            this->mNodeHead.EffFxAppendChainNode((const EffSrc3*)&arg);
                         }
                     }
-                    obj->mSpawn.BlendFrameU16(obj->mSpawnData);
-                    ((f32*)node)[obj->mTimerSlot] = (f32)u16ToF_b0b8(obj->mSpawn.mSlot0C);
+                    this->mSpawn.BlendFrameU16(this->mSpawnData);
+                    ((f32*)node)[this->mTimerSlot] = (f32)u16ToF_b0b8(this->mSpawn.mSlot0C);
                 }
             }
             node = parent->mNodeHead.EffFxStepNextNode();
@@ -1080,7 +1078,7 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
         neg.x = -(anchorSrc).x; \
         neg.y = -(anchorSrc).y; \
         neg.z = -(anchorSrc).z; \
-        CERotEulerOrder(&anchor.mtx, &neg, obj->mRotOrder); \
+        CERotEulerOrder(&anchor.mtx, &neg, this->mRotOrder); \
         (emMain) = anchor; \
         (emMain).m[0][3] += (addSrc).x; \
         (emMain).m[1][3] += (addSrc).y; \
@@ -1088,13 +1086,13 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
         ml::CMat34 tmp; \
         PSMTXConcat((mtxObj).mtx, (emMain).mtx, tmp.mtx); \
         (emMain) = tmp; \
-        if (!obj->mSchedule->field_0x00.b11) { \
+        if (!this->mSchedule->field_0x00.b11) { \
             (emAlt) = (emMain); \
         } else { \
             (emAlt) = anchor; \
-            (emAlt).m[0][3] += (addSrc).x * obj->mSchedule->mScale.x; \
-            (emAlt).m[1][3] += (addSrc).y * obj->mSchedule->mScale.y; \
-            (emAlt).m[2][3] += (addSrc).z * obj->mSchedule->mScale.z; \
+            (emAlt).m[0][3] += (addSrc).x * this->mSchedule->mScale.x; \
+            (emAlt).m[1][3] += (addSrc).y * this->mSchedule->mScale.y; \
+            (emAlt).m[2][3] += (addSrc).z * this->mSchedule->mScale.z; \
             ml::CMat34 tmp2; \
             PSMTXConcat((mtxObj).mtx, (emAlt).mtx, tmp2.mtx); \
             (emAlt) = tmp2; \
@@ -1107,9 +1105,9 @@ void EffObj_Update(CEffectObj* obj, f32 delta) {
 // optionally rescaled by the bound scene's 0x34 factors) once up front and
 // again per node inside the chain walk, calling EffObj_EmitUpdate and folding the
 // resulting matrices back into each node.
-void EffFrame_Update(CEffectObj* obj) {
+void CEffectObj::EffFrame_Update() {
     f32 cZero;
-    if (obj->mNodeHead.mCount <= 0) return;
+    if (this->mNodeHead.mCount <= 0) return;
     s32 ok = 0;
 
     ml::CMat34 em68;            // transform pair 1: main / scaled
@@ -1117,22 +1115,22 @@ void EffFrame_Update(CEffectObj* obj) {
     ml::CMat34 emC8;            // transform pair 2
     ml::CMat34 emF8;
 
-    if (!obj->mObjFlags.mSigned) {
+    if (!this->mObjFlags.mSigned) {
         cZero = 1.0f;
-        if (obj->EffSys_RebindSceneLinks(obj->mTime <= cZero, 0) != 0) {
+        if (this->EffSys_RebindSceneLinks(this->mTime <= cZero, 0) != 0) {
             // Emission transform 1: negated 0x140 anchor + position 0x128,
             // concatenated with the 0x64 matrix.
-            EFF_BUILD_PAIR(em98, em68, obj->mLink0.mMtx, obj->mAnimA.mVecColor, obj->mAnimA.mVecScale)
+            EFF_BUILD_PAIR(em98, em68, this->mLink0.mMtx, this->mAnimA.mVecColor, this->mAnimA.mVecScale)
             // Emission transform 2: negated 0x170 anchor + vector 0x158 with
             // the 0xac matrix.
-            EFF_BUILD_PAIR(emF8, emC8, obj->mLink1.mMtx, obj->mAnimB.mVecColor, obj->mAnimB.mVecScale)
+            EFF_BUILD_PAIR(emF8, emC8, this->mLink1.mMtx, this->mAnimB.mVecColor, this->mAnimB.mVecScale)
             ok = 1;
         }
     }
 
-    EffectScene* node = obj->mNodeHead.EffFxFetchHeadNode();
+    EffectScene* node = this->mNodeHead.EffFxFetchHeadNode();
     while (node != 0) {
-        if (!obj->mObjFlags.mSigned) {
+        if (!this->mObjFlags.mSigned) {
             s32 ok2;
             if (node->field_0x04 >= 0) {
                 // Node references another effect node by index: both must be
@@ -1141,22 +1139,22 @@ void EffFrame_Update(CEffectObj* obj) {
                 if (ref == 0 || ref->mIndex < 0) {
                     ok2 = 0;
                 } else {
-                    ok2 = obj->EffSys_RebindSceneLinks(1, ref);
+                    ok2 = this->EffSys_RebindSceneLinks(1, ref);
                 }
             } else {
-                ok2 = obj->EffSys_RebindSceneLinks(obj->mTime <= cZero, 0);
+                ok2 = this->EffSys_RebindSceneLinks(this->mTime <= cZero, 0);
             }
             if (ok2) {
                 // Per-node rebuild of both emission transforms (same shape as
                 // the pre-loop build).
-                EFF_BUILD_PAIR(em98, em68, obj->mLink0.mMtx, obj->mAnimA.mVecColor, obj->mAnimA.mVecScale)
-                EFF_BUILD_PAIR(emF8, emC8, obj->mLink1.mMtx, obj->mAnimB.mVecColor, obj->mAnimB.mVecScale)
+                EFF_BUILD_PAIR(em98, em68, this->mLink0.mMtx, this->mAnimA.mVecColor, this->mAnimA.mVecScale)
+                EFF_BUILD_PAIR(emF8, emC8, this->mLink1.mMtx, this->mAnimB.mVecColor, this->mAnimB.mVecScale)
                 ok = 1;
             }
         }
         if (ok != 0) {
             if (((node->field_0x06 >> 11) & 1) == 0) {
-                EffObj_EmitUpdate(obj, node,
+                EffObj_EmitUpdate(this, node,
                               &em68.mtx, &emC8.mtx, &em98,
                               &emF8);
             }
@@ -1165,9 +1163,9 @@ void EffFrame_Update(CEffectObj* obj) {
             // sparse copies of the translation column (slot A) and the 3x3
             // rotation block (slot A again).
             EffectScene* sink = node;
-            u32 fl = obj->mObjFlags.mSelect;
+            u32 fl = this->mObjFlags.mSelect;
             if (fl != 0) {
-                if ((u32)(obj->mType - 9) <= 2) {
+                if ((u32)(this->mType - 9) <= 2) {
                     if ((fl & 1) != 0) sink->field_0x130 = em98;
                     if ((fl & 2) != 0) sink->field_0x160 = emF8;
                 } else {
@@ -1191,12 +1189,12 @@ void EffFrame_Update(CEffectObj* obj) {
             }
         }
         ((EffectScene*)node)->EffFxSceneTickDispatch();
-        node = obj->mNodeHead.EffFxStepNextNode();
+        node = this->mNodeHead.EffFxStepNextNode();
     }
 }
-void EffObj_StepNode(CEffectObj* obj) {
-    obj->mNodeHead.EffFxProcessNodeChain();
-    obj->mTime += obj->mFrameDelta;
+void CEffectObj::EffObj_StepNode() {
+    this->mNodeHead.EffFxProcessNodeChain();
+    this->mTime += this->mFrameDelta;
 }
 // EffObj_EmitUpdate: effect-object emission update. When the scene node index is
 // valid, refreshes the six anim records with (nodeTime - 1.0), then

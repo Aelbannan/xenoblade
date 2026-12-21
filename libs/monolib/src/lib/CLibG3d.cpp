@@ -1,4 +1,4 @@
-#include "CLibG3d.hpp"
+#include "monolib/lib/CLibG3d.hpp"
 #include <nw4r/g3d/g3d_init.h>
 #include <nw4r/g3d/g3d_state.h>
 #include "monolib/core/CProcRoot.hpp"

@@ -68,7 +68,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     void* bdatData = EvtSeqResolveListEntryAddr(param->mBdatId);
     mBdatData = bdatData;
     if (bdatData != 0) {
-        EffSched_LookupA(&gEffectSystem, bdatData);
+        gEffectSystem.EffSched_LookupA(bdatData);
     }
 }
 
@@ -86,7 +86,7 @@ cf::CREvtEffect::~CREvtEffect() {
 
     // Release the bdat block, material and model
     if (mBdatData != 0) {
-        EffSched_LookupB(&gEffectSystem, mBdatData);
+        gEffectSystem.EffSched_LookupB(mBdatData);
     }
     if (mMaterial != 0) {
         Scn_ReleaseItem((CScnItem*)mMaterial);
@@ -205,8 +205,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Create the effect instance and register it in the slot array
-    CEffectInst* effect = (CEffectInst*)EffRoot_AddSchedReq(
-        &gEffectSystem, mBdatData, gmScene, 0, 1, 0);
+    CEffectInst* effect = (CEffectInst*)gEffectSystem.EffRoot_AddSchedReq(mBdatData, gmScene, 0, 1, 0);
     if (effect == 0) {
         return 0;
     }

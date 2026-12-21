@@ -21,7 +21,7 @@ public:
 class IGameException {
 public:
     virtual ~IGameException() {}
-    virtual bool gameExceptionCB(u32 r4) = 0;
+    virtual bool gameExceptionCB(u32 exceptionCode) = 0;
 };
 
 class CException : public CProc {
@@ -30,10 +30,9 @@ public:
     virtual ~CException();
     
     bool isFadedIn();
-    static CException* createException(CWorkThread* pThread, const char* message, u32 r5);
+    static CException* createException(CWorkThread* pThread, const char* message, u32 value);
     CException* validateExceptionType();
     static CMsgParamEntry* getMessageQueueSlot(CMsgParamRing<8>* ring, u32 value);
-    void* getMessageQueueSlot(u32 r4);
     virtual void wkRender();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

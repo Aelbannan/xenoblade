@@ -399,7 +399,7 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
 
 // On a battle-id match on the own battle object, forwards to the walker's
 // battle-entry hook and hands the battle object to the manager helper.
-void cf::CfObjectImplWalker::onBattleEntry(void* src) {
+void cf::CfObjectImplWalker::onBattleEntry(CActParamAnim* src) {
     if (src == mActor->mTarget[0]) {
         dispatchObjectFunc48();
         cf::CBattleManager::getInstance()->evalBattleTarget(mActor);
@@ -409,7 +409,7 @@ void cf::CfObjectImplWalker::onBattleEntry(void* src) {
 // Battle-object command dispatch (battle id must match the walker's own):
 // routes sub-object commands (0x12 arts, 0x7 fight, 0x2/0x4 target queries)
 // to the move sub-object / battle manager.
-void cf::CfObjectImplWalker::driveTransition(void* src, u32 cmd, u32 a4, u32 a5, u32 a6) {
+void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4, u32 a5, u32 a6) {
     if (src != mActor->mTarget[0]) return;
     CfObjectImplPc::driveTransition(src, cmd, a4, a5, a6);
     switch (cmd) {

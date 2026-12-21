@@ -38,6 +38,19 @@ public:
     CLightEnv(u32 param);
     ~CLightEnv();
 
+    // Slot helpers (CVirtualLightObj.cpp).
+    void setEnable(u8 enable);
+    void blendSlotAmbient(const ml::CCol4* color);
+    void init();
+    void selectSlot(u32 idx);
+    void resetSlotIndex();
+    void bindOrientedLight(const ml::CCol4* color, f32 angleX, f32 angleY);
+    void bindAttenuatedLight(const ml::CCol4* color, const ml::CVec3* pos, f32 dist);
+    void bindSpotLight(f32 angleX, f32 angleY, const ml::CCol4* color, const ml::CVec3* pos,
+                       f32 dist, f32 cutoff);
+    void upload(int idx);
+    void exportSlotLights(CScnEnvLgtData* data, int slot);
+
     nw4r::g3d::LightObj mGxLights[0x20];          // +0x000..0x880
     nw4r::g3d::AmbLightObj mAmbLight[0x20];       // +0x880..0x900
     nw4r::g3d::LightSetData mLightSetData[0x4];   // +0x900..0x930
@@ -59,19 +72,6 @@ public:
     u32 mField1180;                               // +0x1180
     struct SLightColor { f32 x, y, z, w; } mSlotColors[4];  // +0x1184
 };
-
-// Light-environment slot helpers (CVirtualLightObj.cpp).
-void setLightEnvEnable(CLightEnv* env, u8 enable);
-void blendSlotAmbient(CLightEnv* env, const ml::CCol4* color);
-void initLightEnv(CLightEnv* env);
-void selectLightSlot(CLightEnv* env, u32 idx);
-void resetLightSlotIndex(CLightEnv* env);
-void bindOrientedLight(CLightEnv* env, const ml::CCol4* color, f32 angleX, f32 angleY);
-void bindAttenuatedLight(CLightEnv* env, const ml::CCol4* color, const ml::CVec3* pos, f32 dist);
-void bindSpotLight(CLightEnv* env, f32 angleX, f32 angleY, const ml::CCol4* color,
-                   const ml::CVec3* pos, f32 dist, f32 cutoff);
-void uploadLightEnv(CLightEnv* env, int idx);
-void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot);
 
 // Screen-quad GX setup / draw helpers (CVirtualLightObj.cpp).
 void setupLightVtxFormat(GXVtxFmt fmt, int mode);

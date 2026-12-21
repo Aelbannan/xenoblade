@@ -238,7 +238,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 void cf::CfObjectImplEne::runEffectVirtuals(u32 arg) { syncTargetArrow(0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
-void cf::CfObjectImplEne::driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {
+void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {
     if (src != mActor->mTarget[0]) return;
     CfObjectImplMove::driveTransition(src, kind, arg2, chainId, extra);
     switch (kind) {
@@ -339,9 +339,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
     // Create the direction-arrow effect once per engagement.
     if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
-        CSchedule* effect = EffRoot_AddSchedReq(&gEffectSystem,
-                                     CfRes_findEntryById(CfRes_getInstPtr224(), 0x70100000),
-                                     gmScene, 0xa5, 0, 0);
+        CSchedule* effect = gEffectSystem.EffRoot_AddSchedReq(CfRes_findEntryById(CfRes_getInstPtr224(), 0x70100000), gmScene, 0xa5, 0, 0);
         mArrowEffect = effect;
         if (effect != 0) {
             effect->AttachChild(static_cast<CScheduleChild*>(this));

@@ -104,7 +104,7 @@ CREvtModelObj::~CREvtModelObj() {
         if (sWeaponUsers > 0) {
             if (--sWeaponUsers == 0) {
                 if (sWeaponData != nullptr) {
-                    EffSched_LookupB(&gEffectSystem, sWeaponData);
+                    gEffectSystem.EffSched_LookupB(sWeaponData);
                     if (sWeaponData != nullptr) {
                         mtl::MemManager::deallocate(sWeaponData);
                         sWeaponData = nullptr;
@@ -128,7 +128,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind*
         if (sWeaponData != nullptr && mModel != nullptr && pData != nullptr && mSchedule == nullptr &&
             mCount80 != 0) {
             mSchedule = static_cast<CSchedule*>(
-            EffRoot_AddSchedReq(&gEffectSystem, sWeaponData, gmScene, mCount80 - 1, 1, 0));
+            gEffectSystem.EffRoot_AddSchedReq(sWeaponData, gmScene, mCount80 - 1, 1, 0));
             if (mSchedule != nullptr) {
                 mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
                 mSchedule->field_0x14 = mModel->vfuncA8();
@@ -682,7 +682,7 @@ void CREvtModelObj::scanPlayers() {
         }
 
         mSchedule = static_cast<CSchedule*>(
-            EffRoot_AddSchedReq(&gEffectSystem, sWeaponData, gmScene, mCount80 - 1, 1, 0));
+            gEffectSystem.EffRoot_AddSchedReq(sWeaponData, gmScene, mCount80 - 1, 1, 0));
         if (mSchedule == nullptr) return;
 
         mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
@@ -759,7 +759,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == sWeaponFile) {
         if (pEvent->unk0 == 1) {
             sWeaponData = sWeaponFile->getData();
-            EffSched_LookupA(&gEffectSystem, sWeaponData);
+            gEffectSystem.EffSched_LookupA(sWeaponData);
         }
         sWeaponFile = nullptr;
     }

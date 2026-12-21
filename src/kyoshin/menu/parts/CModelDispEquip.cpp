@@ -153,7 +153,7 @@ void CModelDispEquip::ResetDisplay() {
     closeFileHandle(&modelFileHandle);
     u8* md = modelData;
     if (md != NULL) {
-        EffSched_LookupB(&gEffectSystem, md);
+        gEffectSystem.EffSched_LookupB(md);
         u8* md2 = modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
@@ -346,7 +346,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     closeFileHandle(&modelFileHandle);
     // Nested re-tests: each condition reloads modelData from memory.
     if (modelData != 0) {
-        EffSched_LookupB(&gEffectSystem, modelData);
+        gEffectSystem.EffSched_LookupB(modelData);
         u8* md = modelData;
         if (md != 0) {
             mtl::MemManager::deallocate(md);
@@ -421,7 +421,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                     EquipV3() {}
                     EquipV3(f32 x, f32 y, f32 z) { writeVec3f(this, x, y, z); }
                 };
-                setAnimSubPos(&holder->actParam, (const CActParamAnimData3*)
+                setAnimSubPos(&holder->actParam, (const ml::CVec3*)
                     writeVec3f(&EquipV3().w, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
@@ -687,7 +687,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, f6);
     holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(f7));
     holder->actParam.field0C &= ~0x100;
-    setAnimSubPos(&holder->actParam, (const CActParamAnimData3*)
+    setAnimSubPos(&holder->actParam, (const ml::CVec3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
     holder->actParam.field0C |= 0x160;
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
@@ -824,7 +824,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
             modelData = d;
             // Two-arg register call: retail passes the old buffer (d, r4)
             // alongside the manager.
-            EffSched_LookupA(&gEffectSystem, d);
+            gEffectSystem.EffSched_LookupA(d);
         }
         modelFileHandle = 0;
     }
@@ -1002,7 +1002,7 @@ void CModelDispEquip::StepIdleBuildOrTick() {
 // ============================================================
 // For each occupied animation-model slot: pull the next chain object off the
 // act-param, cache it at actParams[i]+0x4B4, and replay animation `arg`.
-void CModelDispEquip::driveTransition(void* src, u32 kind, u32, u32, u32) {
+void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {
@@ -1016,7 +1016,7 @@ void CModelDispEquip::driveTransition(void* src, u32 kind, u32, u32, u32) {
 // ============================================================
 // us-80203010 | CModelDispEquip::driveRequest (empty override)
 // ============================================================
-void CModelDispEquip::driveRequest(void*, CfMoveParam*) {}
+void CModelDispEquip::driveRequest(CActParamAnim*, CfMoveParam*) {}
 
 // ============================================================
 // us-80203014 | CModelDispEquip::dispatchRequest (IActParamEvent slot 3)
@@ -1028,7 +1028,7 @@ void CModelDispEquip::driveRequest(void*, CfMoveParam*) {}
 // Retail passes the command buffer in r5: the vtable entry forwards
 // (this, unused, cmd), so the middle parameter is part of the signature.
 // Retail symbol is unmangled (global), so the free function has C linkage.
-void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
+void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd) {
     CActParamHolder* holder = &actParamHolder;
     if (cmd->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
         int val = 0xb;
@@ -1039,8 +1039,7 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    EffRoot_AddSchedReq(&gEffectSystem, modelData, somePtr,
-                                  val - 1, 1, 0);
+                    gEffectSystem.EffRoot_AddSchedReq(modelData, somePtr, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
                     // Register as a schedule child: the base conversion
@@ -1066,7 +1065,7 @@ void CModelDispEquip::dispatchRequest(void* src, const CfMoveReqParam* cmd) {
 // ============================================================
 // us-80203138 | CModelDispEquip::driveMoveSounds (empty override)
 // ============================================================
-void CModelDispEquip::driveMoveSounds(void*, CfMoveSndParam*) {}
+void CModelDispEquip::driveMoveSounds(CActParamAnim*, CfMoveSndParam*) {}
 
 // ============================================================
 // us-8020313c | CModelDispEquip::OnScheduleDelete (CScheduleChild)
@@ -1211,7 +1210,7 @@ void CModelDispEquip::ResetColorStep() {
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const CActParamAnimData3*)&colorR);
+        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&colorR);
         actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
@@ -1239,7 +1238,7 @@ void CModelDispEquip::ResetColorWhite() {
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const CActParamAnimData3*)&colorR);
+        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&colorR);
         actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {

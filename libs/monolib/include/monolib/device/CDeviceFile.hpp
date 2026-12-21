@@ -28,8 +28,8 @@ public:
     bool updateJobPriority(CFileHandle* pFileHandle, int param);
     static void setHandleParam(CFileHandle* pHandle, unsigned long param);
     static int getFileSize(const char* pPath, int param);
-    static CFileHandle* readFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int r6, int r7);
-    static CFileHandle* readCommonArchiveFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int r6, int r7);
+    static CFileHandle* readFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
+    static CFileHandle* readCommonArchiveFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
     static bool removeFileJob(CDeviceFileJob* pJob);
     static void cancel(CFileHandle* pFileHandle);
     static void setHandleFlag1(CFileHandle* pFileHandle);

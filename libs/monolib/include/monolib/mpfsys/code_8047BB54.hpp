@@ -43,8 +43,8 @@ public:
     static void initMpfDrawBuffer(nw4r::g3d::ScnProc* proc, bool opa);
     static UnkDrawObj* getMpfStatus();
     static void mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr, u32 count);
-    static void mpfDrawLayerOpa(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
-    static void mpfDrawLayerXlu(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7, nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1);
+    static void mpfDrawLayerOpa(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf, nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale);
+    static void mpfDrawLayerXlu(UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf, nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale);
 
     void setMpfFloatParam(float value);
     void forwardMpfCallA(int mode);

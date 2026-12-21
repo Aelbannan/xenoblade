@@ -54,10 +54,10 @@ public:
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
-    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
-    virtual void dispatchRequest(void* src, const CfMoveReqParam* cmd);
-    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
-    virtual void driveRequest(void* src, CfMoveParam* param);
+    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd);
+    virtual void driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param);
+    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void resetBase();

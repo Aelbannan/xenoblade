@@ -26,7 +26,6 @@ u32 Tok_Pack08(u32 a, u32 b);
 u32 Tok_Pack10(u32 a, u32 b, u32 c);
 extern u32 gCurFldMapRow;
 extern void* gEveBdatData;
-extern void* gQuestBdatTables[0x1C];
 
 // The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns
 // this .rodata block to the preceding unit, so it is referenced here and

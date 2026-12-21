@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
 
@@ -30,7 +31,6 @@ class CQstLogInfo;
 
 // Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
 // these manglings).
-extern void* gQuestBdatTables[0x1C];  // per-table quest Bdat pointers (CfBdat.cpp)
 // Pane helpers (retail unmangled).
 
 // BDAT text / name helpers (retail unmangled).

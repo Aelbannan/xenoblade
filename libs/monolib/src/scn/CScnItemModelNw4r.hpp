@@ -261,7 +261,7 @@ public:
     virtual void vfunc48(float f);                                  // 0x48
     virtual void vfunc50(u32 mode);                                 // 0x50
     virtual int vfunc54();                                          // 0x54
-    virtual void vfunc58(int mode, int arg3);                                       // 0x58
+    virtual void vfunc58(int mode, int reset);                                       // 0x58
     virtual void vfunc5C(f32 val);                                       // 0x5C
     virtual u32 vfunc60();                                          // 0x60
     virtual void vfunc64(u32 param);                                // 0x64
@@ -278,7 +278,7 @@ public:
     virtual int vfunc90(const f32* rgb, s32 lightSet);              // 0x90
     virtual void vfunc94(const CScnItemModelBlock76C* src);         // 0x94
     virtual void vfunc98();                                         // 0x98
-    virtual void vfunc9C(u32 mode, u32 arg);                        // 0x9C
+    virtual void vfunc9C(u32 defaultMode, u32 keepState);                       // 0x9C
     virtual void vfuncA0();                                         // 0xA0
     virtual void vfuncA4(u32 param);                                // 0xA4
     virtual IEffectAct* vfuncA8();                                  // 0xA8

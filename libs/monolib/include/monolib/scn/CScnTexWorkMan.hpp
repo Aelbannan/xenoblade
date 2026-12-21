@@ -4,4 +4,4 @@
 #include "monolib/util.hpp"
 
 mtl::ALLOC_HANDLE getScnCounter();
-void updateScnCounter(u32 r3);
+void updateScnCounter(u32 busy);

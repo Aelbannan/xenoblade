@@ -72,8 +72,8 @@ struct CColiObject {
         u8 _5c[0x150 - 0x5c]; struct { u8 _5c_pad[0x10]; Mtx field_0x6c; }; // 0x5c..0x14f
         struct {
             f32 field_0x5c;            // 0x5c radius / scalar
-            f32 field_0x60;            // 0x60 (ColiInitScaledSpec: sdata2 const * f2)
-            f32 field_0x64;            // 0x64 (ColiInitScaledSpec: f3)
+            f32 field_0x60;            // 0x60 (ColiInitScaledSpec: 0.5f * coneAngle)
+            f32 field_0x64;            // 0x64 (ColiInitScaledSpec: coneYaw)
             VEC3 field_0x68;           // 0x68..0x73 segment diff (y forced to 0)
             VEC3 field_0x74;           // 0x74..0x7f (SweepBoxContact / SweepSphereBound gate point)
             u32 field_0x80;            // 0x80 (SweepTriangle hit counter)
@@ -112,7 +112,7 @@ struct CColiObject {
     CColiObject(const VEC3* a, const VEC3* b, CColiProc* proc);         // kind 0x0a
     CColiObject(const VEC3* point, CColiProc* proc = NULL);             // kind 0x0f
     CColiObject(const VEC3* v, f32 f);                                  // kind 0x14
-    CColiObject(const VEC3* spec, f32 f1, f32 f2, f32 f3); // kind 0x19
+    CColiObject(const VEC3* spec, f32 radius, f32 coneAngle, f32 coneYaw); // kind 0x19
     CColiObject(const VEC3* a, const VEC3* b, f32 f);                   // kind 0x1e
 
     // Route hits to `proc`, or to the embedded default proc when none is given.
@@ -142,7 +142,7 @@ struct CColiObject {
     int SweepCylinderPair(const _VEC3* vec, f32 x, f32 y);
     int SweepBoxContact(const VEC3* extents, const Mtx m1, const Mtx m2);
     int BoxSweepClassify(const VEC3* extents, const Mtx m1, const Mtx m2);
-    int SweepVecToPoint(const VEC3* v, f32 f1, f32 f2);
+    int SweepVecToPoint(const VEC3* v, f32 extentX, f32 extentY);
     int SweepSphereBound(const VEC3* base, f32 r, f32 h);
     int SweepSphereColumn(const _VEC3* vec, f32 x, f32 y);
     int FrameSweepClassify(const _VEC3* a, const _VEC3* b, const _VEC3* c);

@@ -689,7 +689,7 @@ void cf::CfObjectImplMove::repositionEffect() {
 // Battle-entry hook: when the incoming id matches the bound actor's battle
 // id (+0x3F60), fire the vf64 entry virtual and hand the actor to the battle
 // manager's party-chain helper.
-void cf::CfObjectImplMove::onBattleEntry(void* src) {
+void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && src == actor->mTarget[0]) {
         dispatchObjectFunc48();
@@ -697,7 +697,7 @@ void cf::CfObjectImplMove::onBattleEntry(void* src) {
     }
 }
 
-void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
+void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, CfMoveParam* param) {
     // Move-request driver: gate on the driver's id, then resolve the move
     // object from the request mode, reposition it for the 0x65/0x66 event
     // pair, and finally attach partner objects / fire the count effect.
@@ -776,7 +776,7 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
 // CfMoveReqParam (CfObjectImplMove.hpp) mirrors the raw retail layout: mode
 // byte +0xa, flag byte +0xb, float +0xc (loaded with lfs) and an ASCII digit
 // string at +0x1c fed to atoi.
-void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* param) {
+void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param) {
     if (src != mDriver->mTarget[0]) {
         return;
     }
@@ -1006,7 +1006,7 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, const CfMoveReqParam* para
 // presentation cooldown runs), play the parameter block's sound at the named
 // bone, at the actor, or relayed through the driver, scaled by the percent
 // volume and the scene's master fade.
-void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
+void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param) {
     cf::CfObjectMove* drv = mDriver;
     if (src != drv->mTarget[0]) {
         return;
@@ -1054,7 +1054,7 @@ void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
 // if it is within the threshold (param override, or base constant x event
 // scale), fade a shake scale from 1 down to 0 across the threshold band and
 // fire the camera shake with the parameter block's vectors scaled by it.
-void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
+void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param) {
     CScnItemModelNw4r* evt = mActor->mSubObj98;
     if (evt == nullptr) {
         return;
@@ -1069,7 +1069,7 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
     CfMoveVec3f diff;
     Vec* pMag = (Vec*)&magIn;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                        (nw4r::math::VEC3*)&((CfMoveCd460Target*)src)->pos,
+                        (nw4r::math::VEC3*)&src->vec3A8(),
                         (nw4r::math::VEC3*)&pose->mTransform.mPrevPos);
     pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
     f32 dist = PSVECMag(pMag);
@@ -1105,7 +1105,7 @@ void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
 
 void CfObjectMove_setRegionAttached(void*, int);
 
-void cf::CfObjectImplMove::matchIdSetRegion(void* src, u32 region) {
+void cf::CfObjectImplMove::matchIdSetRegion(CActParamAnim* src, u32 region) {
     cf::CfObjectMove* inner = mDriver;
     if (src == inner->mTarget[0]) {
         CfObjectMove_setRegionAttached(inner, region);
@@ -1116,7 +1116,7 @@ void cf::CfObjectImplMove::matchIdSetRegion(void* src, u32 region) {
 // toggles the 0x1000 state bits on the driver sub-object, runs the
 // chainId==2 stats-entry presentation chain, executes the per-kind body, then
 // forwards the transition to the partner actor linked at mActionSrcHandle.
-void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId, u32 extraParam) {
+void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u32 chainId, u32 extraParam) {
     if (src != mDriver->mTarget[0]) {
         return;
     }
@@ -1775,7 +1775,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     // the shared presentation matrix + 0x48).
     void* mtx;
     if ((s8)param->field_1C == 0) {
-        mtx = (u8*)simGetLeafActData((void*)mDriver->mSubObj98) + 0x48;
+        mtx = &simGetLeafActData(mDriver->mSubObj98)->mLocalMat;
     } else {
         mtx = mDriver->CfObject_findNodeMatrix((const char*)&param->field_1C);
     }
@@ -2016,7 +2016,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     if ((s8)param->field_1C != 0) {
         mtx = drv->CfObject_findNodeMatrix((const char*)&param->field_1C);
     } else {
-        mtx = (u8*)simGetLeafActData((void*)drv->mSubObj98) + 0x48;
+        mtx = &simGetLeafActData(drv->mSubObj98)->mLocalMat;
     }
     if (mtx == nullptr)
         return;

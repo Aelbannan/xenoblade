@@ -162,8 +162,8 @@ void CTaskGameEff::Init() {
 
     mMemAlloc = (u32)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
                                                      EffSys_GetConstBase(), 0x20);
-    EffSys_Startup(&gEffectSystem, mMemAlloc, EffSys_GetConstBase());
-    EffSys_InitScene(&gEffectSystem, mScene, 1);
+    gEffectSystem.EffSys_Startup(mMemAlloc, EffSys_GetConstBase());
+    gEffectSystem.EffSys_InitScene(mScene, 1);
 
     // Register render callbacks. Retail re-evaluates the null-guard at each
     // call site via the two-statement guard idiom.
@@ -217,7 +217,7 @@ void CTaskGameEff::Term() {
     mScene->removeRenderPair(cb54, 8);
 
     mScene->removeRenderCB(&field_0x70);
-    EffSys_Teardown(&gEffectSystem);
+    gEffectSystem.EffSys_Teardown();
 
     if (mMemAlloc != 0) {
         mtl::MemManager::deallocate((void*)mMemAlloc);
@@ -232,9 +232,9 @@ void CTaskGameEff::Term() {
 // freezes the effect clock at 0; otherwise it advances by field_0x6C.
 void CTaskGameEff::Move() {
     if (field_0x68 & 0x2) {
-        EffSys_DriveRandom(&gEffectSystem, 0.0f);
+        gEffectSystem.EffSys_DriveRandom(0.0f);
     } else {
-        EffSys_DriveRandom(&gEffectSystem, field_0x6C);
+        gEffectSystem.EffSys_DriveRandom(field_0x6C);
     }
 }
 
@@ -245,7 +245,7 @@ void setEffectEnabled(u32 enable) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     f32 time = (enable != 0) ? 0.0f : gTask->field_0x6C;
-    EffSys_DriveRandom(&gEffectSystem, time);
+    gEffectSystem.EffSys_DriveRandom(time);
     gTask = spGameEffTask;
     if (enable != 0) {
         gTask->field_0x68 |= 0x2;
@@ -255,7 +255,7 @@ void setEffectEnabled(u32 enable) {
 }
 
 __declspec(noinline) void CTaskGameEff::cbRenderBefore() {
-    EffSys_StepSchedules(&gEffectSystem);
+    gEffectSystem.EffSys_StepSchedules();
 }
 
 // runEffectPassA: flush GX state, fold this->mActive into the effect
@@ -266,11 +266,11 @@ __declspec(noinline) void runEffectPassA(CTaskGameEff* task, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     gEffectSystem.mFlags.mActive = task->mActive;
-    EffSys_PrepareFrame(&gEffectSystem, scene);
-    EffRender_PassFirst(&gEffectSystem);
-    EffRender_PassFilteredA(&gEffectSystem);
-    EffRender_PassSecond(&gEffectSystem);
-    EffSys_ResetAlpha(&gEffectSystem);
+    gEffectSystem.EffSys_PrepareFrame(scene);
+    gEffectSystem.EffRender_PassFirst();
+    gEffectSystem.EffRender_PassFilteredA();
+    gEffectSystem.EffRender_PassSecond();
+    gEffectSystem.EffSys_ResetAlpha();
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
@@ -335,10 +335,10 @@ void* bindIndexedEffect(int index, void* manager) {
 void runEffectPassB(void*, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    EffSys_PrepareFrame(&gEffectSystem, scene);
-    EffRender_PassFilteredB(&gEffectSystem);
-    EffSys_ResetAlpha(&gEffectSystem);
-    EffSys_Thunk8688(&gEffectSystem);
+    gEffectSystem.EffSys_PrepareFrame(scene);
+    gEffectSystem.EffRender_PassFilteredB();
+    gEffectSystem.EffSys_ResetAlpha();
+    gEffectSystem.EffSys_Thunk8688();
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }

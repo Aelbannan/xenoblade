@@ -69,7 +69,7 @@ public:
     int QuerySpecDispatch(const nw4r::math::VEC3* point, u32 flag, u32 gate);
     bool CheckMoveGate(const nw4r::math::VEC3* v, f32 f);
     bool CheckStateGate(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b, f32 f);
-    int CheckMoveScaled(const nw4r::math::VEC3* v, f32 f1, f32 f2, f32 f3);
+    int CheckMoveScaled(const nw4r::math::VEC3* v, f32 radius, f32 coneAngle, f32 coneYaw);
     void SetMoveEnable(int enable);
     int DispatchMoveSegment(nw4r::math::VEC3* out, ml::coli::CColiObject* obj, f32 f);
     int ProcessSegmentPair(ml::coli::CColiObject* obj, u32 flag);

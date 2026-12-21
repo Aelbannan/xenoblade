@@ -28,7 +28,7 @@
 // retail symbol randVec__6CERandFPQ22ml5CVec3).
 
 
-extern void* spEffectNodeWork; // .sbss pointer slot (4 bytes)
+extern RenderNode* spEffectNodeWork; // .sbss pointer slot (4 bytes)
 
 // Zero one 0x18-byte schedule-resource entry. Callers (e.g. SchedRes_AllocEntries)
 // keep the retail direct `bl` instead of an inlined loop body.
@@ -578,7 +578,7 @@ struct CEffectPool {
             s32 last = idx;
             do {
                 if (mBase[idx].mPoolSlot < 0) {
-                    EffSys_InitRoot(&mBase[idx]);
+                    mBase[idx].EffSys_InitRoot();
                     mBase[idx].mPoolSlot = idx;
                     mLastHandle = (idx + 1) % mCount;
                     mActiveCount++;
@@ -761,12 +761,12 @@ u32 SchedItem_AllocPool(u32 size, s32 count) {
 // mPoolIndex is negative, re-initialize it, stamp its pool index and
 // advance the handle cursor. Returns its index, or -1 when the pool is
 // full / fully scanned / entry resolution fails.
-s16 SchedItem_ClaimFree(void* a, void* b, void* c) {
+s16 SchedItem_ClaimFree(void* base, void* data, void* owner) {
     CScheduleItem* node = sScheduleItemPool.claim();
     if (node == NULL) {
         return -1;
     }
-    if (node->InitFromData(static_cast<u8*>(a), static_cast<const CScheduleEntryData*>(b), static_cast<CSchedule*>(c)) != 0) {
+    if (node->InitFromData(static_cast<u8*>(base), static_cast<const CScheduleEntryData*>(data), static_cast<CSchedule*>(owner)) != 0) {
         return node->mPoolIndex;
     }
     return -1;
@@ -825,7 +825,7 @@ u32 SchedFx_AllocPool(u32 size, s32 count) {
     i = 0;
     s32 off = 0;
     while (i < count) {
-        EffSys_InitRoot((CEffectObj*)((u8*)sEffectPool.mBase + off));
+        ((CEffectObj*)((u8*)sEffectPool.mBase + off))->EffSys_InitRoot();
         off += 0x22c;
         i++;
     }
@@ -864,7 +864,7 @@ static void SchedFx_ReleaseIndex(s32 index) {
     }
     if (sEffectPool.mCount > index) {
         sEffectPool.mLastHandle = index;
-        EffRoot_InitDefaults(&sEffectPool.mBase[index]);
+        sEffectPool.mBase[index].EffRoot_InitDefaults();
         if (sEffectPool.mActiveCount > 0) {
             sEffectPool.mActiveCount--;
         }
@@ -919,7 +919,7 @@ u8* SchedNode_AllocPool(u32 size, s32 count) {
         off += 0x338;
         i++;
     }
-    spEffectNodeWork = (void*)((base + count * 0x338 + 0x1f) & ~0x1f);
+    spEffectNodeWork = (RenderNode*)((base + count * 0x338 + 0x1f) & ~0x1f);
     s32 sz = count * 0x34;
     memset(spEffectNodeWork, 0, sz);
     return (u8*)spEffectNodeWork + sz;
@@ -977,13 +977,11 @@ EffectScene* SchedNode_FetchByIndex(s32 index) {
 
 // Indexed handle lookup: returns the sbss pointer-slot value advanced by
 // arg*0x34 (retail folds the constant slot address into an sda21 load).
-u8* SchedNode_FetchSlotPtr(s32 arg) {
+RenderNode* SchedNode_FetchSlotPtr(s32 arg) {
     if (arg < 0) {
         return NULL;
     }
-    // Indexed 0x34-stride table: retail already multiplies (mulli), so the
-    // typed indexed access matches.
-    return ((u8(*)[0x34])spEffectNodeWork)[arg];
+    return &spEffectNodeWork[arg];
 }
 
 
@@ -996,5 +994,5 @@ CScheduleItemPool sScheduleItemPool;
 CEffectPool sEffectPool;
 CEffectNodePool sEffectNodePool;
 // [.sbss] 0x80665A20-0x80665A50 (48B) zero-fill (80665A20..80665A40 already defined above)
-void* spEffectNodeWork;
+RenderNode* spEffectNodeWork;
 u8 sSchedScratch[8];

@@ -13,6 +13,10 @@
 // sColiWorkArea anchor because they are defined in the same TU.
 struct CColiMover;
 
+// Volume-stream callback parked in CColiMgr::callbackFn by the OBB query pass
+// (CColiMoverState::obbVolumePass); MaruShadowStreamVerts is the retail client.
+typedef void (*ColiStreamCb)(void* entries, const float* head, u32 count, f32 offs);
+
 // Collision query box: min corner (sColiQueryVec), then max corner and
 // half-extents followed by the tail word of the retail 0x1C bss block.
 // Both defined in code_804BC9EC.cpp.
@@ -41,7 +45,7 @@ struct CColiMgr {
     ml::CVec3 obbPlaneNormals[6];         // 0x3C - six OBB plane normals
     f32 obbPlaneOffsets[6];               // 0x84 - six OBB plane offsets
     int vecCount;                         // 0x9C - vector count for the array walk
-    void* callbackFn;                     // 0xA0 - manager callback slot (invoked via Coli_InvokeMgrCb_6954)
+    ColiStreamCb callbackFn;              // 0xA0 - manager callback slot (invoked via Coli_InvokeMgrCb_6954)
     ml::CVec3 samplePoints[3];            // 0xA4 - per-vertex sampled points
     ml::CVec3 sampledNormal;              // 0xC8 - sampled normal
     f32 rayT;                             // 0xD4 - ray t (signed plane diff in the plane variants)

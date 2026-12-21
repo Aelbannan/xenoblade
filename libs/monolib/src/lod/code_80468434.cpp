@@ -163,7 +163,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
 // dispatches the record's render functions through sLodBatchDrawFuncTable.
 // ===========================================================================
 void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
-                                                u8* arg2) {
+                                                u8* viewSrc) {
     LodRenderRecord& o = self->records[0];
     u32 idx = LodObjectIndex;
     LodCurrentObject = (u8*)self;
@@ -173,8 +173,8 @@ void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
     }
 
     // Select the view matrix: from the shared matrix tables (bit 5 of the
-    // u16 at arg2+0x44) or copied from the caller's 12 floats.
-    if ((*(u16*)(arg2 + 0x44) & 0x20) != 0) {
+    // u16 at viewSrc+0x44) or copied from the caller's 12 floats.
+    if ((*(u16*)(viewSrc + 0x44) & 0x20) != 0) {
         u8* p88 = *(u8**)((u8*)&LodMatrixIndexTable + LodMatrixSlotBias);
         u8* p8C = *(u8**)((u8*)&LodMatrixDataTable + LodMatrixSlotBias * 2);
         u8* src = p8C + *(u16*)(p88 + LodMatrixSlotBias * 2) * 0x48;
@@ -185,7 +185,7 @@ void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
         }
     } else {
         f32* d = &LodViewMatrix.m[0][0];
-        const f32* s = (const f32*)arg2;
+        const f32* s = (const f32*)viewSrc;
         for (u32 i = 0; i < 12; i++) {
             d[i] = s[i];
         }

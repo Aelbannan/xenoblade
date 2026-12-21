@@ -393,28 +393,28 @@ CScnVirtualLightNode* scnVlAllocNode(CScnVirtualLightReslist* list, u32 val);
 CScnVirtualLightNode* scnVlFindFree(CScnVirtualLightReslist* list);
 void scnVlSetItem(CVirtualLightObj** item, u32 val);
 void scnVlLinkNode(u32* out, CScnVirtualLightData* lightData,
-                                                   u32* in, u32 arg2);
+                                                   u32* in, u32 item);
 
 // Copy the light-data value at lightData+4 into *inValue, then hand off to the
 // reslist insert helper (retail scnVlInsertItem). outValue is declared first so
 // MWCC gives it the higher stack slot (sp+0xC) and inValue sp+0x8 (retail
 // order: first call writes sp+8, second call reads sp+8 / writes sp+0xC).
 // The bl from scnVlCreateAmb stays out-of-line (retail calls it).
-void scnVlInsertItem(CScnVirtualLightData* lightData, u32 arg2) {
+void scnVlInsertItem(CScnVirtualLightData* lightData, u32 item) {
     u32 outValue;
     u32 inValue;
     scnVlCopyValue(&inValue, lightData);
-    scnVlLinkNode(&outValue, lightData, &inValue, arg2);
+    scnVlLinkNode(&outValue, lightData, &inValue, item);
 }
 
-// (retail scnVlLinkNode) reslist item-insert step: allocate a node for arg2,
+// (retail scnVlLinkNode) reslist item-insert step: allocate a node for item,
 // link it before the node pointed to by *in (the sentinel; this is the
 // push_back shape) and write the new node to *out via scnVlSetValue. The
 // repeated *in loads mirror the retail aliasing reloads (non-const in keeps
 // MWCC from caching the pointee across the node stores).
 void scnVlLinkNode(u32* out, CScnVirtualLightData* lightData,
-                                                   u32* in, u32 arg2) {
-    CScnVirtualLightNode* node = scnVlAllocNode((CScnVirtualLightReslist*)lightData, arg2);
+                                                   u32* in, u32 item) {
+    CScnVirtualLightNode* node = scnVlAllocNode((CScnVirtualLightReslist*)lightData, item);
     node->mNext = (CScnVirtualLightNode*)*in;
     node->mPrev = ((CScnVirtualLightNode*)*in)->mPrev;
     ((CScnVirtualLightNode*)*in)->mPrev->mNext = node;
@@ -541,7 +541,7 @@ void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
 
 // Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
 // is set, forwards (sub, env) to scnLgtDispatchEnv. Otherwise re-selects each of
-// the four light slots (selectLightSlot) and re-dispatches every node of the
+// the four light slots (CLightEnv::selectSlot) and re-dispatches every node of the
 // reslists into the env (CScnVirtualLight::dispatchNode); then - when the manager is armed
 // (mSlotCount) - walks the 128-slot light pool and copies nearby lights into the
 // env's per-slot CLight banks (mSlotPtrs/mSlotCounts/mSlotFields). The local
@@ -563,38 +563,38 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
     if (checkBitFlag(getSubField7C(mScene)) != 0) {
         getSubField7C(mScene)->dispatchEnv(env);
     } else {
-        selectLightSlot(env, 0);
+        env->selectSlot(0);
         scnVlLoadValue((CScnVirtualLightData*)&v34, (CScnVirtualLightValueSrc*)&res_0C);
         while ((scnVlCopyValue(&v20, &res_0C), scnVlWordsNe(&v34, &v20)) != 0) {
             dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v24, (int*)&v34));
             scnVlAdvance(&v34);
         }
-        resetLightSlotIndex(env);
-        selectLightSlot(env, 1);
+        env->resetSlotIndex();
+        env->selectSlot(1);
         scnVlLoadValue((CScnVirtualLightData*)&v30, (CScnVirtualLightValueSrc*)&res_4C);
         while ((scnVlCopyValue(&v18, &res_4C), scnVlWordsNe(&v30, &v18)) != 0) {
             dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v1c, (int*)&v30));
             scnVlAdvance(&v30);
         }
-        resetLightSlotIndex(env);
-        selectLightSlot(env, 2);
+        env->resetSlotIndex();
+        env->selectSlot(2);
         scnVlLoadValue((CScnVirtualLightData*)&v2c, (CScnVirtualLightValueSrc*)&res_2C);
         while ((scnVlCopyValue(&v10, &res_2C), scnVlWordsNe(&v2c, &v10)) != 0) {
             dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&v14, (int*)&v2c));
             scnVlAdvance(&v2c);
         }
-        resetLightSlotIndex(env);
-        selectLightSlot(env, 3);
+        env->resetSlotIndex();
+        env->selectSlot(3);
         scnVlLoadValue((CScnVirtualLightData*)&v28, (CScnVirtualLightValueSrc*)&res_6C);
         while ((scnVlCopyValue(&v8, &res_6C), scnVlWordsNe(&v28, &v8)) != 0) {
             dispatchNode(env,
                           (CScnVirtualLightNode*)scnVlCopyWord((int*)&vc, (int*)&v28));
             scnVlAdvance(&v28);
         }
-        resetLightSlotIndex(env);
+        env->resetSlotIndex();
     }
     if (mSlotCount != 0) {
         u32* p58;
@@ -728,21 +728,21 @@ void scnVlSetSlotFld(CLightEnv* env, u32 val, u32 idx) { env->mSlotFields[idx] =
 // every armed slot within range of `vec` gets a CLight record from the
 // data's light array (0x40 stride, at most 8), with distance-based intensity
 // falloff toward AA74 * range.
-void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 f1) {
+void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 height) {
     ml::CCol4 v18;
     ml::CVec3 v8;
     u32 enabled = getEnabled();
     CLight* dst;
-    data->updateShape(vec, mode, enabled, f1 + getFade());
+    data->updateShape(vec, mode, enabled, height + getFade());
     if (checkBitFlag(getSubField7C(mScene)) != 0) {
-        getSubField7C(mScene)->scnLgtGatherLights(data, (void*)vec, f1);
+        getSubField7C(mScene)->scnLgtGatherLights(data, (void*)vec, height);
     } else {
         scnVlInitVec4(&v18);
         CLightEnv* p = scnVlPtrVal14(scnVlGetHandle(scnVlGetVal64(mScene)));
         if (scnVlTestBit0(data) != 0) {
-            exportSlotLights(p, data, 3);
+            p->exportSlotLights(data, 3);
         } else {
-            exportSlotLights(p, data, 0);
+            p->exportSlotLights(data, 0);
         }
     }
     if (mSlotCount != 0) {
@@ -777,7 +777,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
                                       mLightSlots[j]),
                                   (Vec*)&v8, (const Vec*)vec);
                     f32 dist2 = cfCam_vecLenSq(&v8);
-                    f32 range = f1 + scnVlGetRange(
+                    f32 range = height + scnVlGetRange(
                                          mLightSlots[j]);
                     if (range * range >= dist2) {
                         dst->copy(mLightSlots[j]);
@@ -850,19 +850,19 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
     if (type == 1) {
         obj = *scnVlNodeItem(node);
         v38 = obj->getColor();
-        blendSlotAmbient(env, &v38);
+        env->blendSlotAmbient(&v38);
     } else if (type == 2) {
         obj = *scnVlNodeItem(node);
         angleY = scnVlGetAngleY(static_cast<CVirtualLightDir*>(obj));
         angleX = scnVlGetAngleX(static_cast<CVirtualLightDir*>(obj));
         v28 = obj->getColor();
-        bindOrientedLight(env, &v28, angleX, angleY);
+        env->bindOrientedLight(&v28, angleX, angleY);
     } else if (type == 3) {
         obj = *scnVlNodeItem(node);
         color = scnVlGetPointDist(static_cast<CVirtualLightPoint*>(obj));
         p34 = scnVlPtrPointPos(static_cast<CVirtualLightPoint*>(obj));
         v18 = obj->getColor();
-        bindAttenuatedLight(env, &v18, p34, color);
+        env->bindAttenuatedLight(&v18, p34, color);
     } else if (type == 4) {
         obj = *scnVlNodeItem(node);
         // Fetch order mirrors retail (+0x48, +0x4C, ptr, +0x44, +0x40); the
@@ -873,7 +873,7 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, CScnVirtualLightNode* node) 
         c = scnVlGetSpotAngleY(static_cast<CVirtualLightSpot*>(obj));
         d = scnVlGetSpotAngleX(static_cast<CVirtualLightSpot*>(obj));
         v8 = obj->getColor();
-        bindSpotLight(env, d, c, &v8, p34, b, a);
+        env->bindSpotLight(d, c, &v8, p34, b, a);
     }
 }
 

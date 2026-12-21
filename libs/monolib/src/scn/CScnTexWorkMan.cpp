@@ -130,12 +130,12 @@ extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view) 
     }
     const CScnTexWorkManCamPersp* cam =
         (const CScnTexWorkManCamPersp*)scene->getViewCamera(view);
-    // Sequenced to match retail's load order (far, mat addr, mid, near).
-    const f32 valFar = cam->field_0x1f0;
+    // Sequenced to match retail's load order (zfar, mat addr, znear, fovy).
+    const f32 zfar = cam->field_0x1f0;
     const ml::CMat34& mat = cam->field_0x9c;
-    const f32 valMid = cam->field_0x1ec;
-    const f32 valNear = cam->field_0x1e0;
-    gx->setPerspective(mat, valNear, valMid, valFar);
+    const f32 znear = cam->field_0x1ec;
+    const f32 fovy = cam->field_0x1e0;
+    gx->setPerspective(mat, fovy, znear, zfar);
     return 1;
 }
 

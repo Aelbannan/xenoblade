@@ -100,11 +100,11 @@ inline ml::CRect16 CProc::pssMakeClientRect(f32 rate) {
                        sizeX + growX, sizeY + growY);
 }
 
-CView* CProc::pssCreateView(const char* pName, CWorkThread* pThread, int param3){
+CView* CProc::pssCreateView(const char* pName, CWorkThread* pThread, int childCapacity){
     ml::FixStr<64> viewName = "(View)";
     viewName += pName;
     CView* view = CView::create(viewName.c_str(), pThread);
-    view->wkReplaceHasChild((s16)param3);
+    view->wkReplaceHasChild((s16)childCapacity);
     view->attachRenderWork(this);
     mViewIDList.push_back(view->mWorkID);
 

@@ -448,7 +448,7 @@ void CScheduleItem::StepSlots(f32 delta) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
             if (obj->mObjFlags.mAlive) {
-                EffObj_Update(obj, delta);
+                obj->EffObj_Update(delta);
             } else {
                 int referenced = 0;
                 for (int j = 0; j < this->mCount; j++) {
@@ -471,7 +471,7 @@ void CScheduleItem::StepSlots(f32 delta) {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
-            EffSys_AdvanceChain(obj);
+            obj->EffSys_AdvanceChain();
         }
     }
 }
@@ -484,13 +484,13 @@ void CScheduleItem::ReleaseObjects() {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
-            EffFrame_Update(obj);
+            obj->EffFrame_Update();
         }
     }
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
-            EffObj_StepNode(obj);
+            obj->EffObj_StepNode();
         }
     }
 }
@@ -504,7 +504,7 @@ void CScheduleItem::FeedDistance(f32 delta, CSchedule* sched) {
     for (int i = 0; i < 32; i++) {
         obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL && obj->mNodeHead.mCount > 0) {
-            SchedElem_ClaimNode(sched, EffObj_GetPriority(obj), obj, delta);
+            SchedElem_ClaimNode(sched, obj->EffObj_GetPriority(), obj, delta);
         }
     }
 }

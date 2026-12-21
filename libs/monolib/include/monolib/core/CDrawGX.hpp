@@ -27,22 +27,22 @@ public:
 
     void clear();
     void setMatrix(const ml::CMat34& mat);
-    void setPerspective(const ml::CMat34& mat, float f1, float f2, float f3);
+    void setPerspective(const ml::CMat34& mat, float fovy, float znear, float zfar);
     void setCol(const ml::CCol3& col);
     void setCol(const ml::CCol4& col);
-    void setZCompare(int r4);
-    void setZWriteEnable(int r4);
-    void setTex(GXTexObj* pTexObj, u16 r5, u16 r6);
-    void begin(u32 primType, u32 r5);
-    void add(const ml::CRect16& r4, const ml::CRect16& r5);
-    void add(const ml::CRect16& r4);
-    void add(s16 x, s16 y, s16 r6, s16 r7);
+    void setZCompare(int mode);
+    void setZWriteEnable(int enable);
+    void setTex(GXTexObj* pTexObj, u16 width, u16 height);
+    void begin(u32 primType, u32 vertCount);
+    void add(const ml::CRect16& posRect, const ml::CRect16& texRect);
+    void add(const ml::CRect16& rect);
+    void add(s16 x, s16 y, s16 x2, s16 y2);
     void add(const ml::CVec3& vec);
-    void add(s16 x, s16 y, const ml::CCol4& r6);
+    void add(s16 x, s16 y, const ml::CCol4& col);
     void add(s16 x, s16 y);
     void end();
-    void renderRect(const ml::CRect16& r4);
-    void renderCube(const ml::CVec3& r4, const ml::CVec3& r5);
+    void renderRect(const ml::CRect16& rect);
+    void renderCube(const ml::CVec3& p1, const ml::CVec3& p2);
     void renderCircle(const ml::CVec3& pos, int verts, float r);
     void setGXCacheId(u32 id) { unk1C = id; }
     const ml::CCol4& getCol() const { return mCol; }
@@ -94,9 +94,9 @@ private:
     u32 mDrawPrim; //0x18
     u32 unk1C;
     u32 mVerts; //0x20
-    float unk24;
-    float unk28;
-    float unk2C;
+    float mZFar; //0x24
+    float mZNear; //0x28
+    float mFovy; //0x2C
     ml::CMat34 unk30;
     ml::CMat34 unk60;
     ml::CMat34 unk90;

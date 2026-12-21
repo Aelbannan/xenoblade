@@ -58,7 +58,7 @@ extern f32 sMpfJitterScale;
 // parameter encoding).
 // Current-scene getter (scn TU) and its env-light controller push.
 // Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
-// on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
+// on the map descriptor with (frame+0x9C, slotChain, drawCfg, scale) from submitDraw.
 
 
 
@@ -133,11 +133,11 @@ struct MpfsysResFileHandle {
 // ResFile (alignment-panic, revision/tex checks, Init) and stash the camera /
 // view pair, before refreshing the layer state. Returns 1 on success.
 bool mpfsys::UnkClass_80471EC8::tryAttach(
-    void* a4, MpfsysResFileHandle* a5, void* a6, u32 a7) {
-    MpfsysResDesc* d = (MpfsysResDesc*)a4;
+    void* data, MpfsysResFileHandle* resHandle, void* scene, u32 view) {
+    MpfsysResDesc* d = (MpfsysResDesc*)data;
     if (d->field_0x0 == 0x4D504646 && d->field_0x4 == 0x3EA) {
         if (d->field_0x18 != 0) {
-            nw4r::g3d::ResFile resFile((u8*)a4 + d->field_0x14);
+            nw4r::g3d::ResFile resFile((u8*)data + d->field_0x14);
             // ResFile data must be 32-byte aligned.
             if ((u32)resFile.ptr() & 0x1F) {
                 nw4r::db::Panic(sG3dResfileAcFileName, 0x3C, sNw4rAssertAlign32Msg);
@@ -151,10 +151,10 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
             resFile.Init();
             // Memberwise copy: struct assignment would emit an out-of-line
             // copy-assignment operator call that retail does not have.
-            a5->mpData = resFile.ptr();
+            resHandle->mpData = resFile.ptr();
             MpfsysResState* s = (MpfsysResState*)this;
-            s->field_0x2E08 = (CScn*)a6;
-            s->field_0x2E0C = (CView*)a7;
+            s->field_0x2E08 = (CScn*)scene;
+            s->field_0x2E0C = (CView*)view;
         }
         this->initLayerRecords();
         return true;
@@ -164,7 +164,7 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
 
 void mpfsys::UnkClass_80471EC8::update(void) { updateLayers(); }
 
-void mpfsys::UnkClass_80471EC8::submitDraw(void* a4, void* a5, void* a6, u32 a7) {
+void mpfsys::UnkClass_80471EC8::submitDraw(void* desc, void* slotChain, void* drawCfg, u32 paintMode) {
     // Register this instance in the shared pointer slot, then, when the map
     // descriptor carries display lists, resolve the current view frame and
     // push the layer draws into the MPF display list. The retail leaves r3
@@ -172,15 +172,15 @@ void mpfsys::UnkClass_80471EC8::submitDraw(void* a4, void* a5, void* a6, u32 a7)
     // this returns void.
     sMpfsysDrawState = this;
     MpfsysResState* s = (MpfsysResState*)this;
-    MpfsysDescFCC* d = (MpfsysDescFCC*)a4;
+    MpfsysDescFCC* d = (MpfsysDescFCC*)desc;
     if (d->field_0x10 != 0) {
         MpfsysViewFrame* vf =
             (MpfsysViewFrame*)s->field_0x2E08->findViewCamera(s->field_0x2E0C);
         f32 scale = vf->field_0x1E0;
-        ((mpfsys::UnkClass_80471EC8*)a4)->pushLayerDraw(
-            vf->field_0x9C, a5, a6, scale);
+        ((mpfsys::UnkClass_80471EC8*)desc)->pushLayerDraw(
+            vf->field_0x9C, slotChain, drawCfg, scale);
         mpfsys::MPFDrawDisplayList* inst = mpfsys::MPFDrawDisplayList::getInstance();
-        inst->paintDrawNode((MPFDrawNode*)((u8*)a4 + d->field_0x10), s->field_0x2E10, a7);
+        inst->paintDrawNode((MPFDrawNode*)((u8*)desc + d->field_0x10), s->field_0x2E10, paintMode);
     }
     s->field_0x2E10 = 0;
 }
@@ -338,14 +338,14 @@ struct MpfsysSimState {
     f32 field_2DEC; // time scale
 };
 
-void mpfsys::UnkClass_80471EC8::setLayerScale(f32 f1) {
+void mpfsys::UnkClass_80471EC8::setLayerScale(f32 scale) {
     MpfsysLayerScaleState* state = (MpfsysLayerScaleState*)this;
     f32 limit = 8.0f;
-    state->field_0x2DFC = f1;
-    if (f1 < limit) {
-        state->field_0x2E00 = f1 - 0.25f * f1;
+    state->field_0x2DFC = scale;
+    if (scale < limit) {
+        state->field_0x2E00 = scale - 0.25f * scale;
     } else {
-        state->field_0x2E00 = f1 - 2.0f;
+        state->field_0x2E00 = scale - 2.0f;
     }
 }
 

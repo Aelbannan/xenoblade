@@ -12,6 +12,8 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/IUICf.hpp"
 
+struct BdatFileData;
+
 class CProcess;
 class CScn;
 class CArrow3D;
@@ -54,8 +56,8 @@ public:
     u8 mEntryCount; // 0x275
     u8 _pad276[2]; // 0x276
     f32 mTimer; // 0x278
-    u8* mArchiveFP; // 0x27C
-    u8* mSomeFP; // 0x280
+    BdatFileData* mArchiveFP; // 0x27C
+    BdatFileData* mSomeFP; // 0x280
     u8* mAnotherFP; // 0x284
     void* mSomeValue; // 0x288
     u32 mSomeValue2; // 0x28C

@@ -34,7 +34,6 @@ struct UnkStruct_804E36DC {
 void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
 void SchedFx_ReleaseHandle(s16 handle);    // release object handle
 CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
-void EffSys_AdvanceChain(CEffectObj* obj);
 
 // ScheduleList callbacks / lookup
 extern "C" void SchedList_DropBoth(CSchedule* sched);

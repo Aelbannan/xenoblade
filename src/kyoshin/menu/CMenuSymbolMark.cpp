@@ -10,6 +10,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CViewRoot.hpp"
 #include "monolib/device/CDeviceGX.hpp"
+#include "monolib/math/CMat34.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
 #include <nw4r/lyt/lyt_drawInfo.h>   // nw4r::lyt::DrawInfo
@@ -45,8 +46,8 @@ extern u32 sQuestLogMarkerNames[];
 // Scene pose block comes from the typed view in the header
 // (the CScnItemCamera returned by CScn::findCamera).
 // Panic/format string blobs.
-extern u8 sG3dResfileAcFileName[];
-extern u8 sNw4rAssertAlign32Msg[];
+extern char sG3dResfileAcFileName[];
+extern char sNw4rAssertAlign32Msg[];
 
 
 // Zero-body stubs for matching
@@ -156,9 +157,9 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     u32 mapIdx = mapId - 1;
     if (sQuestLogMarkerNames[mapIdx] != 0) {
         Bdat_GetTable_AA34();
-        mArchiveFP = (u8*)getFP(S + 0x39);
+        mArchiveFP = static_cast<BdatFileData*>(getFP(S + 0x39));
         Bdat_GetTable_AA34();
-        mSomeFP = (u8*)getFP(S + 0x46);
+        mSomeFP = static_cast<BdatFileData*>(getFP(S + 0x46));
         mSomeValue2 = Bdat_GetMaxRow_B1EC(mArchiveFP);
         mSomeValue3 = GetU16PairEntry((u16)mapId);
         mSomeValue = gQuestBdatTables[mapIdx];
@@ -508,7 +509,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, ml::CVec3* pos, nw4r::math::MTX34* p
     ml::FixStr<32> name;
     name.format(S + 0x86, markerName);
     nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
-    TPLPalette* palette = (TPLPalette*)acc->GetResource(0x74696d67 /* "timg" */, name.c_str(), 0);
+    TPLPalette* palette = static_cast<TPLPalette*>(acc->GetResource(0x74696d67 /* "timg" */, name.c_str(), 0));
     if (palette != 0) {
         PaneSetTexPaletteByName((nw4r::lyt::Layout*)entry->layout, S + 0x8d, palette);
     }
@@ -655,7 +656,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     memset(this->mBuffer, 0, 0x200);
     // Archive pointer and string base are hoisted into nonvolatile regs.
     const char* names = (const char*)&sSymbolMarkStrings[0];
-    u8* archive = this->mArchiveFP;
+    BdatFileData* archive = this->mArchiveFP;
     for (u32 id = 1; id <= this->mSomeValue2; id++) {
         if (func_80138574(archive, id) == 0) {
             continue;
@@ -758,9 +759,9 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
         anchor.x = scn->mTransform.mPrevPos.x;
         anchor.y = scn->mTransform.mPrevPos.y;
         anchor.z = scn->mTransform.mPrevPos.z;
-        extent.x = scn->mCamParam0;
-        extent.y = scn->mCamParam1;
-        extent.z = scn->mCamParam2;
+        extent.x = scn->mTarget.x;
+        extent.y = scn->mTarget.y;
+        extent.z = scn->mTarget.z;
         if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, *pos) == 0) {
             continue;
         }
@@ -1030,9 +1031,9 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             anchor.x = scn->mTransform.mPrevPos.x;
             anchor.y = scn->mTransform.mPrevPos.y;
             anchor.z = scn->mTransform.mPrevPos.z;
-            extent.x = scn->mCamParam0;
-            extent.y = scn->mCamParam1;
-            extent.z = scn->mCamParam2;
+            extent.x = scn->mTarget.x;
+            extent.y = scn->mTarget.y;
+            extent.z = scn->mTarget.z;
             if (CheckViewAngle60((const nw4r::math::VEC3*)&anchor, (const nw4r::math::VEC3*)&extent, *pos) == 0) {
                 continue;
             }
@@ -1088,9 +1089,9 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
         ancQ.x = scnQ->mTransform.mPrevPos.x;                                                     \
         ancQ.y = scnQ->mTransform.mPrevPos.y;                                                     \
         ancQ.z = scnQ->mTransform.mPrevPos.z;                                                     \
-        extQ.x = scnQ->mCamParam0;                                                     \
-        extQ.y = scnQ->mCamParam1;                                                     \
-        extQ.z = scnQ->mCamParam2;                                                     \
+        extQ.x = scnQ->mTarget.x;                                                     \
+        extQ.y = scnQ->mTarget.y;                                                     \
+        extQ.z = scnQ->mTarget.z;                                                     \
         CheckViewAngle60((const nw4r::math::VEC3*)&ancQ, (const nw4r::math::VEC3*)&extQ, (const nw4r::math::VEC3*)(posPtr)) != 0;                            \
     })
 
@@ -1155,7 +1156,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     // Loaded before the distance limit so MWCC pins the magic double into
     // f31 ahead of the f30 limit load (retail pool order).
     const f64 convBias = sS16ToF64Bias;
-    void* archive = this->mArchiveFP;
+    BdatFileData* archive = this->mArchiveFP;
     const f32 distLimit = sMarkRangeLimitSq;
     for (u32 i = 0; i < this->mBufferCount; i++) {
         u32 id = this->mBuffer[i];
@@ -1594,12 +1595,12 @@ CTTask<CArrow3D>::~CTTask() {}
 // Render-gate imports.
 
 // Warning/Panic string blobs.
-extern u8 sTexPaletteFileName[];
-extern u8 sNw4rTexLoaderFileName[];
-extern u8 sNw4rAssertTexLoaderMsg[];
-extern u8 sSymbolMarkPanicFunc[];
-extern u8 sMpfPlttFileName[];
-extern u8 sPlttPanicFuncName[];
+extern const char sTexPaletteFileName[];
+extern const char sNw4rTexLoaderFileName[];
+extern const char sNw4rAssertTexLoaderMsg[];
+extern const char sSymbolMarkPanicFunc[];
+extern const char sMpfPlttFileName[];
+extern const char sPlttPanicFuncName[];
 // Panic vararg module-name globals (addresses only).
 extern u32 sNw4rPanicFileStr;
 extern u32 sPanicArgA0;
@@ -1612,8 +1613,6 @@ extern const f32 lbl_eu_804FE6D8[12];
 // Current scene pointer (also used by Term/Init).
 // Light color floats (rgb triple) used by both light and chan setup.
 extern const f32 sMenuLightColorTable[8];
-// Retail ml statics (retail .sdata/.rodata labels; owning TU or extern).
-extern u32 identity__Q22ml6CMat34[12];
 
 void CArrow3D::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) {
@@ -1692,7 +1691,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         hv.z = dz;
         float hLen = hv.x * hv.x + hv.z * hv.z;
         if (hLen == 0.0f) {
-            hv = *reinterpret_cast<const nw4r::math::VEC3*>(&ml::CVec3::zero);
+            hv = *static_cast<const nw4r::math::VEC3*>(ml::CVec3::zero);
         } else {
             PSVECNormalize((Vec*)&hv, (Vec*)&hv);
         }
@@ -1705,7 +1704,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         fv.y = 0.0f;
         float fLen = fv.x * fv.x + fv.z * fv.z;
         if (fLen == 0.0f) {
-            fv = *reinterpret_cast<const nw4r::math::VEC3*>(&ml::CVec3::zero);
+            fv = *static_cast<const nw4r::math::VEC3*>(ml::CVec3::zero);
         } else {
             PSVECNormalize((Vec*)&fv, (Vec*)&fv);
         }
@@ -1788,7 +1787,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         m1[3] += view[0];
         GXSetCurrentMtx(0);
         GXLoadPosMtxImm((const f32(*)[4])&m1[0], 0);
-        GXLoadNrmMtxImm((const f32(*)[4])&identity__Q22ml6CMat34[0], 0);
+        GXLoadNrmMtxImm(ml::CMat34::identity.mtx, 0);
         // Fixed vertex format: pos + uv + color (plus CI index when present).
         GXSetVtxAttrFmt((GXVtxFmt)0, (GXAttr)9, (GXCompCnt)1, (GXCompType)4, 0);
         GXSetVtxAttrFmt((GXVtxFmt)0, (GXAttr)0xa, (GXCompCnt)0, (GXCompType)4,
@@ -1892,8 +1891,8 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
                 nw4r::g3d::ResFile resFile(mAlignedData);
                 nw4r::g3d::ResTex tex = resFile.GetResTex((int)dl->texIdx);
                 if (tex.ptr() == 0) {
-                    nw4r::db::Panic((const char*)sTexPaletteFileName, 0x26,
-                                    (const char*)sNw4rTexLoaderFileName,
+                    nw4r::db::Panic(sTexPaletteFileName, 0x26,
+                                    sNw4rTexLoaderFileName,
                                     &sNw4rPanicFileStr, &sPanicArgA0);
                 }
                 GXTexObj texObj;
@@ -1913,20 +1912,20 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
                         tmem = 0x10;
                     }
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)sNw4rAssertTexLoaderMsg, 0x2a,
-                                        (const char*)sSymbolMarkPanicFunc,
+                        nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a,
+                                        sSymbolMarkPanicFunc,
                                         &sPanicRefStr, &sPanicArgB4);
                     }
                     u16 entries = pltt.ref().numEntries;
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)sNw4rAssertTexLoaderMsg, 0x2a,
-                                        (const char*)sSymbolMarkPanicFunc,
+                        nw4r::db::Panic(sNw4rAssertTexLoaderMsg, 0x2a,
+                                        sSymbolMarkPanicFunc,
                                         &sPanicRefStr, &sPanicArgB4);
                     }
                     u32 fmtWord = (u32)pltt.ref().fmt;
                     if (pltt.ptr() == 0) {
-                        nw4r::db::Panic((const char*)sMpfPlttFileName, 0x2a,
-                                        (const char*)sPlttPanicFuncName,
+                        nw4r::db::Panic(sMpfPlttFileName, 0x2a,
+                                        sPlttPanicFuncName,
                                         &sPanicRefStr, &sPanicArgB0);
                     }
                     void* pltImg = pltt.ref().toPlttData != 0
@@ -2006,11 +2005,7 @@ void CArrow3D::Term() {
     // The `if (this)` + reassign idiom splits the IScnRender subobject
     // address (this+0x54) into its own addi; the call is unconditional
     // (CCol6System::Term pattern).
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != 0) {
-        render = reinterpret_cast<IScnRender*>((char*)this + 0x54);
-    }
-    reinterpret_cast<CScn*>(gmScene)->removeRenderCB(render);
+    gmScene->removeRenderCB(this);
 }
 
 // ---------- CArrow3D::Init ----------
@@ -2021,11 +2016,7 @@ void CArrow3D::Init() {
     const char* S = (const char*)&sSymbolMarkStrings[0];
     // The `if (this)` idiom splits the IScnRender subobject address
     // (this+0x54) into its own addi; the call itself is unconditional.
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this != 0) {
-        render = static_cast<IScnRender*>(this);
-    }
-    reinterpret_cast<CScn*>(gmScene)->addRenderCB(render, 9, 0);
+    gmScene->addRenderCB(this, 9, 0);
     u8* handle = 0;
     CLibStaticData::getStaticFileData(S, (StaticDataHandle*)&handle, 0);
     mDataHandle = handle;
@@ -2038,8 +2029,8 @@ void CArrow3D::Init() {
     if (sd->dataOffset != 0) {
         u8* aligned = handle + sd->dataOffset;
         if ((u32)aligned & 0x1F) {
-            nw4r::db::Panic((const char*)sG3dResfileAcFileName, 0x3c,
-                            (const char*)sNw4rAssertAlign32Msg, 0);
+            nw4r::db::Panic(sG3dResfileAcFileName, 0x3c,
+                            sNw4rAssertAlign32Msg, 0);
         }
         mAlignedData = aligned;
     }

@@ -69,13 +69,13 @@ public:
     // first argument is the object that raised the event; the receivers
     // compare it with the anim target they are bound to (CfObjectMove's +0xC4
     // mTarget, a void*), so it is kept as void*.
-    virtual void onBattleEntry(void* src);                               // +0x10
-    virtual void driveRequest(void* src, CfMoveParam* param);            // +0x14
-    virtual void dispatchRequest(void* src, const CfMoveReqParam* param);      // +0x18
-    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);      // +0x1C
-    virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);      // +0x20
-    virtual void matchIdSetRegion(void* src, u32 region);                // +0x24
+    virtual void onBattleEntry(CActParamAnim* src);                               // +0x10
+    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);            // +0x14
+    virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);      // +0x18
+    virtual void driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param);      // +0x1C
+    virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);      // +0x20
+    virtual void matchIdSetRegion(CActParamAnim* src, u32 region);                // +0x24
     // Last slot is overridden by CModelDisp (dispatch chain) and
     // CModelDispEquip (replay slot anims) as well.
-    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
 };

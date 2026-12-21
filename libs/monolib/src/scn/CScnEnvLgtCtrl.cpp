@@ -25,6 +25,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / CScn::getFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnBloom.hpp"
+#include "monolib/scn/CScnBloomView.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
 #include "monolib/scn/code_804BF59C.hpp"  // CScnEnvLgtData (mAmbColorBase / mFlags)
 #include "monolib/util/MemManager.hpp"    // mtl::MemManager (allocate / deallocate)
@@ -220,9 +221,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
         total += n14;
         u8* src2 = (u8*)s->alt2.field_0x48 + 0x10;
         for (u32 k = 0; k < ((CScnEnvLgtCtrlCtorElem5*)s->alt2.field_0x48)->mCount14; k++) {
-            scnLgtBuildHeader(&s->field_0x14_ptr[k],
-                          (const CScnEnvLgtCtrlLgtSrc*)(src2 + k * 0x5c),
-                          (u32)s->field_0x2C);
+            s->field_0x14_ptr[k].scnLgtBuildHeader((const CScnEnvLgtCtrlLgtSrc*)(src2 + k * 0x5c), (u32)s->field_0x2C);
         }
     }
     if (n28 != 0) {
@@ -303,7 +302,7 @@ CScnEnvLgtCtrl::~CScnEnvLgtCtrl() {
 
 // scnLgtFrameStep (us-804c7244): one-frame step of the env-light controller.
 // Guarded by +0x04 bit 31 (MSB, `clrrwi. r0, r4, 31`); the frame delta is
-// field_0xCC * f1 (kept in f31 across the virtual call and the two helper
+// field_0xCC * step (kept in f31 across the virtual call and the two helper
 // calls - MWCC FPR-save prologue).
 // With +0x04 bits 0x6000 set, advance field_0xB0 by the delta and, when the
 // old field_0xB4 no longer exceeds it, dispatch the self vtable slot 0x70
@@ -311,10 +310,10 @@ CScnEnvLgtCtrl::~CScnEnvLgtCtrl() {
 // 0x6000; otherwise write the remaining-ratio into field_0xB8 (either
 // (b4-new)/b4 when bit 0x4000 is set, or new/b4 without it). Then hand the
 // delta to the two helper calls.
-void CScnEnvLgtCtrl::scnLgtFrameStep(float f1) {
+void CScnEnvLgtCtrl::scnLgtFrameStep(float step) {
     u32 flags = this->field_0x04;
     if (flags & 0x80000000) {
-        f32 delta = this->field_0xCC * f1;
+        f32 delta = this->field_0xCC * step;
         if (flags & 0x6000) {
             f32 newB0 = this->field_0xB0 + delta;
             f32 b4 = this->field_0xB4;
@@ -475,9 +474,9 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlotColors(CLightEnv* env) {
             }
         }
         acc.w = oneF;
-        selectLightSlot(env, layer);
-        blendSlotAmbient(env, (const ml::CCol4*)&acc);
-        resetLightSlotIndex(env);
+        env->selectSlot(layer);
+        env->blendSlotAmbient((const ml::CCol4*)&acc);
+        env->resetSlotIndex();
         if (layer == 1) {
             this->field_0x04 |= 0x200;
             this->lgtRows.lgtPairs54[0] = acc.pairs[0];
@@ -527,7 +526,7 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlots(CLightEnv* env) {
 }
 
 // scnLgtApplyLightCmd (us-804c78d4): apply a light command with an implicit 1.0
-// scale (sibling of scnLgtApplyLightCmdScaled without the f1 parameter). Returns 0 when
+// scale (sibling of scnLgtApplyLightCmdScaled without the intensity parameter). Returns 0 when
 // the command's light index bit is already set in the +0x28 bit array, or
 // when the fallback path's scnLgtFillLightVec4 rejects the control. The +0x8000
 // flag path uses the +0x20 0x40-byte entry rows (indexed by the control's
@@ -582,15 +581,15 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmd(CLight* view,
 // command's light index bit is already set in the +0x28 bit array, or when
 // the fallback path's scnLgtFillLightVec4 rejects the control. The +0x8000 flag
 // path uses the +0x20 64-byte entry rows (indexed by the control's u16 at
-// +0x1E), scaling their vec3 by f1.
+// +0x1E), scaling their vec3 by intensity.
 int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
-                  CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
+                  CScnEnvLgtCtrlLgtCmd* ctl, float intensity) {
     u16 index = ctl->field_0x00;
     if (this->field_0x28[index >> 5] & (1u << (index & 31))) {
         return 0;
     }
     if (index == this->lgt2.field_0xBC) {
-        f1 *= this->lgt2.field_0xB8;
+        intensity *= this->lgt2.field_0xB8;
     }
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
@@ -598,7 +597,7 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
             &this->field_0x20_ptr[ctl->field_0x1E];
         view->setAttnMode(3);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * f1;
+        ml::CCol3 tmp = entry->mColor * intensity;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         view->setColor(&col);
         view->setPos((const ml::CVec3*)entry);
@@ -607,7 +606,7 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
         view->setEnable(1);
         return 1;
     }
-    if (scnLgtFillLightVec4(&out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
+    if (scnLgtFillLightVec4(&out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, intensity)) {
         out.a = 1.0f;
         view->setAttnMode(3);
         view->setColor(&out);
@@ -619,26 +618,26 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdScaled(CLight* view,
     return 0;
 }
 
-// scnLgtApplyLightCmdEx (us-804c7c24): apply a light command with an explicit f1
+// scnLgtApplyLightCmdEx (us-804c7c24): apply a light command with an explicit intensity
 // scale (superset of scnLgtApplyLightCmd: the entry path also pushes the row's
 // direction pair via LightCtlInitDistAttn/LightCtlInitSpot, and the fallback pushes
 // the control's +0x44/+0x50 block). Returns 0 when the index bit is already
 // set or scnLgtFillLightVec4 rejects the control.
 int CScnEnvLgtCtrl::scnLgtApplyLightCmdEx(CLight* view,
-                  CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
+                  CScnEnvLgtCtrlLgtCmd* ctl, float intensity) {
     u16 index = ctl->field_0x00;
     if (this->field_0x28[index >> 5] & (1u << (index & 31))) {
         return 0;
     }
     if (index == this->lgt2.field_0xBC) {
-        f1 *= this->lgt2.field_0xB8;
+        intensity *= this->lgt2.field_0xB8;
     }
     ml::CCol4 out;
     if (ctl->field_0x04 & 0x8000) {
         CScnEnvLgtCtrlLgtEntry40* entry = &this->field_0x20_ptr[ctl->field_0x1E];
         view->setAttnMode(4);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * f1;
+        ml::CCol3 tmp = entry->mColor * intensity;
         col.set(tmp.r, tmp.g, tmp.b, 1.0f);
         view->setColor(&col);
         view->setPos((const ml::CVec3*)entry);
@@ -649,7 +648,7 @@ int CScnEnvLgtCtrl::scnLgtApplyLightCmdEx(CLight* view,
         view->setEnable(1);
         return 1;
     }
-    if (scnLgtFillLightVec4(&out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, f1)) {
+    if (scnLgtFillLightVec4(&out, (const CScnEnvLgtCtrlLgtParamEntry*)ctl, intensity)) {
         out.a = 1.0f;
         view->setAttnMode(4);
         view->setColor(&out);
@@ -721,28 +720,28 @@ void CScnEnvLgtCtrl::scnLgtPushSlotLights(CLight* lights, int flag) {
 
 // scnLgtFillLightVec4 (us-804c80b4): fill a 4-float output from a light entry.
 // When the param control's +0x04 bit 0x10000 is clear, scale the control's
-// own +0x08 vec3 by f1*+0x14. Otherwise pick the 0x14-byte item row at
+// own +0x08 vec3 by intensity*+0x14. Otherwise pick the 0x14-byte item row at
 // +0x0C + index*0x14; bit 0 of its +0x10 flags rejects the update. When
 // +0x04 bit 0x8000 and the item's bit 2 are both set, scale the
 // controller's +0x90 vec3 and set bit 0x8000; otherwise scale the item's
 // own vec3. The +0x0C output word is the shared .sdata2 constant.
 int CScnEnvLgtCtrl::scnLgtFillLightVec4(ml::CCol4* out,
-                  const CScnEnvLgtCtrlLgtParamEntry* ctl, float f1) {
+                  const CScnEnvLgtCtrlLgtParamEntry* ctl, float intensity) {
     if (ctl->field_0x04 & 0x10000) {
         CScnEnvLgtCtrlLgtItem20* item =
             (CScnEnvLgtCtrlLgtItem20*)((u8*)this->field_0x0C +
                                        ctl->field_0x20 * 0x14);
         if (item->field_0x10 & 1) return 0;
         if (this->field_0x04 & 0x8000 && item->field_0x10 & 4) {
-            ml::CCol3 tmp = this->mColor90 * (f1 * item->f);
+            ml::CCol3 tmp = this->mColor90 * (intensity * item->f);
             out->set(tmp.r, tmp.g, tmp.b, 1.0f);
             this->field_0x04 |= 0x8000;
         } else {
-            ml::CCol3 tmp = item->mColor * (f1 * item->f);
+            ml::CCol3 tmp = item->mColor * (intensity * item->f);
             out->set(tmp.r, tmp.g, tmp.b, 1.0f);
         }
     } else {
-        f32 scale = ctl->field_0x14 * f1;
+        f32 scale = ctl->field_0x14 * intensity;
         // Batch the three products before the stores (retail emits all
         // multiplies together, no store/load interleaving).
         f32 sx = ctl->field_0x08 * scale;
@@ -837,9 +836,7 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
         j = 0;
         p = (u8*)0;
         for (; j < this->alt2.field_0x48->mCount; p += 0xd8, j++) {
-            scnLgtEvalSlotFade((CScnEnvLgtCtrlLgtTypeEntry*)((u8*)this->field_0x14_ptr + (u32)p),
-                          this->field_0xA8, i,
-                          this->lgt2.field_0xC0);
+            ((CScnEnvLgtCtrlLgtTypeEntry*)((u8*)this->field_0x14_ptr + (u32)p))->scnLgtEvalSlotFade(this->field_0xA8, i, this->lgt2.field_0xC0);
         }
     }
     // Advance the fog blend accumulator
@@ -1284,19 +1281,19 @@ void CScnEnvLgtCtrl::scnLgtCopyAmbBase(CScnEnvLgtData* data) {
 // scnLgtRefreshSlot (us-804c93c8): refresh the current light slot. When
 // this->field_0xAC (the light-count cap) does not exceed the new index r6,
 // return the stored +0xE4 slot field unchanged. Otherwise record the index,
-// the r5 color triple and f1, then (when the +0x484 bit-0 path is selected
+// the r5 color triple and radiusBias, then (when the +0x484 bit-0 path is selected
 // and the +0x30 control exists) optionally refresh the control via
 // scnLgtPushSlotLights and recompute the slot field via scnLgtRecomputeSlotField; the
 // +0x8000 flag is set around the recompute on the bit-0-clear path. The
 // return value is the recomputed slot field, or the original r6 when no
 // recompute ran.
 u32 CScnEnvLgtCtrl::scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env,
-                  const u32* color, u32 index, float f1) {
+                  const u32* color, u32 index, float radiusBias) {
     if (this->field_0xAC <= (s32)index) {
         return this->field_0xE4;
     }
     u32 ret = index;
-    this->field_0xEC = f1;
+    this->field_0xEC = radiusBias;
     this->field_0xE4 = index;
     this->field_0xD0 = color[0];
     this->field_0xD4 = color[1];
@@ -1487,11 +1484,10 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
 // scnLgtBindType1Entry (us-804c9a34): when the light-count control at +0x48 exists
 // and +0x04 bit 0 is set, scan the 0xd8-byte entry array at +0x14 for the
 // first entry whose u16 type word is 1, hand it to scnLgtFillTargetBack and toggle
-// arg +0x08 bit 1 on the result; return 1 on a hit, 0 otherwise. The loop
+// the blend filter's mFlags bit 1 on the result; return 1 on a hit, 0 otherwise. The loop
 // keeps the byte-offset (off) and index (i) double induction so MWCC emits
 // the add-for-the-type-check / mulli-for-the-call pair like retail.
-int CScnEnvLgtCtrl::scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg,
-                              int row) {
+int CScnEnvLgtCtrl::scnLgtBindType1Entry(CScnBlend* blend, int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = this->alt2.field_0x48;
     if (ctl != 0 && (this->field_0x04 & 1)) {
         u32 off = 0;
@@ -1501,10 +1497,10 @@ int CScnEnvLgtCtrl::scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg,
             if (this->field_0x14_ptr[i].field_0x02 == 1) {
                 // Forward the caller's row value (retail leaves r5 undefined
                 // at this call - both sides treat it as don't-care).
-                if (scnLgtFillTargetBack(&this->field_0x14_ptr[i], arg, row)) {
-                    arg->field_0x08 |= 2;
+                if (this->field_0x14_ptr[i].scnLgtFillTargetBack(blend, row)) {
+                    blend->mFlags |= 2;
                 } else {
-                    arg->field_0x08 &= ~2u;
+                    blend->mFlags &= ~2u;
                 }
                 return 1;
             }
@@ -1515,9 +1511,8 @@ int CScnEnvLgtCtrl::scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg,
 
 // scnLgtBindType2Entry (us-804c9aec): twin of scnLgtBindType1Entry with +0x04 bit 1 as
 // the guard, u16 type word 2 as the selector, scnLgtFillTargetFront as the dispatch
-// and arg +0x64 bit 0 toggled on the result.
-int CScnEnvLgtCtrl::scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg,
-                              int row) {
+// and the scene bloom's mFlags bit 0 toggled on the result.
+int CScnEnvLgtCtrl::scnLgtBindType2Entry(CScnBloomView* view, int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = this->alt2.field_0x48;
     if (ctl != 0 && (this->field_0x04 & 2)) {
         u32 off = 0;
@@ -1526,10 +1521,10 @@ int CScnEnvLgtCtrl::scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg,
         for (; i < count; off += 0xd8, i++) {
             if (this->field_0x14_ptr[i].field_0x02 == 2) {
                 // See scnLgtBindType1Entry: forward the caller's row value.
-                if (scnLgtFillTargetFront(&this->field_0x14_ptr[i], arg, row)) {
-                    arg->field_0x64b |= 1;
+                if (this->field_0x14_ptr[i].scnLgtFillTargetFront(view, row)) {
+                    view->mFlags |= 1;
                 } else {
-                    arg->field_0x64b &= ~1;
+                    view->mFlags &= ~1;
                 }
                 return 1;
             }
@@ -1540,9 +1535,8 @@ int CScnEnvLgtCtrl::scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg,
 
 // scnLgtBindType3Entry (us-804c9ba4): twin of scnLgtBindType1Entry with +0x04 bit 2 as
 // the guard, u16 type word 3 as the selector, scnLgtFillTargetFront as the dispatch
-// and arg +0x50 bit 1 toggled on the result.
-int CScnEnvLgtCtrl::scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg,
-                              int row) {
+// and the bloom filter's CScnFilter::mFlags bit 1 toggled on the result.
+int CScnEnvLgtCtrl::scnLgtBindType3Entry(CScnBloom* bloom, int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = this->alt2.field_0x48;
     if (ctl != 0 && (this->field_0x04 & 4)) {
         u32 off = 0;
@@ -1551,10 +1545,10 @@ int CScnEnvLgtCtrl::scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg,
         for (; i < count; off += 0xd8, i++) {
             if (this->field_0x14_ptr[i].field_0x02 == 3) {
                 // See scnLgtBindType1Entry: forward the caller's row value.
-                if (scnLgtFillTargetFront(&this->field_0x14_ptr[i], arg, row)) {
-                    arg->field_0x50 |= 2;
+                if (this->field_0x14_ptr[i].scnLgtFillTargetFront(bloom, row)) {
+                    bloom->mFlags |= 2;
                 } else {
-                    arg->field_0x50 &= ~2u;
+                    bloom->mFlags &= ~2u;
                 }
                 return 1;
             }
@@ -1569,10 +1563,10 @@ int CScnEnvLgtCtrl::scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg,
 // scnLgtRefreshLightRows when +0x04 bit 0x40 is set - the bit-0x8-set path only when
 // the stored +0xBE index differs from the new one - and otherwise reset the
 // +0xC0 color to the shared .sdata2 constant. Then the +0xC0/+0xC4 color
-// pair is derived from f1 (B014/f1, or both set to B014 when f1 equals the
+// pair is derived from duration (B014/duration, or both set to B014 when duration equals the
 // 1.0 constant).
 
-void CScnEnvLgtCtrl::scnLgtSetFlashSlot(int enable, int slot, float f1) {
+void CScnEnvLgtCtrl::scnLgtSetFlashSlot(int enable, int slot, float duration) {
     if (enable != 0) {
         if (slot >= 2) slot = 1;
         u32 flags = this->field_0x04;
@@ -1601,8 +1595,8 @@ void CScnEnvLgtCtrl::scnLgtSetFlashSlot(int enable, int slot, float f1) {
         this->field_0x04 &= ~0x8;
     }
     f32 z = 0.0f;
-    if (f1 != z) {
-        this->lgt2.field_0xC4 = 1.0f / f1;
+    if (duration != z) {
+        this->lgt2.field_0xC4 = 1.0f / duration;
     } else {
         f32 v = 1.0f;
         this->lgt2.field_0xC0 = v;
@@ -1626,18 +1620,18 @@ void CScnEnvLgtCtrl::scnLgtSetLightBit(int bit, int clear) {
 
 // scnLgtStartFlash (us-804c9dc8): update the light-flash state. With +0x04 bit
 // 0x4000 set, re-dispatch the stored s16 slot index through the controller
-// vtable slot 0x70; then clear +0x04 bits 0xC000 and, unless f1 exceeds the
+// vtable slot 0x70; then clear +0x04 bits 0xC000 and, unless duration exceeds the
 // shared .sdata2 bound, dispatch v26(r4, r5) and reset +0xBC to -1.
 // Otherwise store the new slot index, dispatch v26((s16)r4, 1), reset the
 // +0xB0/+0xB4/+0xB8 timers and record the direction bit (0x2000 when
 // r5 != 0, else 0x4000).
-void CScnEnvLgtCtrl::scnLgtStartFlash(int slot, int dir, float f1) {
+void CScnEnvLgtCtrl::scnLgtStartFlash(int slot, int dir, float duration) {
     if (this->field_0x04 & 0x4000) {
         scnLgtSetLightBit(this->field_0xBC, 0);
     }
     f32 v = 0.0f;
     this->field_0x04 &= ~0x6000;
-    if (f1 <= v) {
+    if (duration <= v) {
         scnLgtSetLightBit(slot, dir);
         this->field_0xBC = -1;
     } else {
@@ -1645,7 +1639,7 @@ void CScnEnvLgtCtrl::scnLgtStartFlash(int slot, int dir, float f1) {
         scnLgtSetLightBit((s16)slot, 1);
         f32 w = 0.0f;
         this->field_0xB0 = w;
-        this->field_0xB4 = f1;
+        this->field_0xB4 = duration;
         this->field_0xB8 = w;
         if (dir != 0) {
             this->field_0x04 |= 0x2000;
@@ -1701,9 +1695,9 @@ void CScnEnvLgtCtrl::scnLgtWriteSlotVecs(int unit, int sub,
 // scnLgtWriteSlotScale (us-804c9ff8): same slot-index math as scnLgtWriteSlotVecs with a
 // third flavor: the r6 vec3 is copied to both +0x00 and +0x0C, the +0x18
 // triple is set to a zero vector built on the stack, the +0x24 word receives
-// f1 and the +0x28 flags get bits 0 and 1 set.
+// radius and the +0x28 flags get bits 0 and 1 set.
 void CScnEnvLgtCtrl::scnLgtWriteSlotScale(int unit, int sub,
-                   const ml::CVec3* base, float f1) {
+                   const ml::CVec3* base, float radius) {
     if (this->field_0x24 == 0) return;
     if (sub > 1) sub = 0;
     f32 v = 0.0f;
@@ -1720,7 +1714,7 @@ void CScnEnvLgtCtrl::scnLgtWriteSlotScale(int unit, int sub,
     ml::CVec3 pos(v, v, v);
     slot->field_0x18 = pos;
     slot = &this->field_0x24[sub];
-    slot->field_0x24 = f1;
+    slot->field_0x24 = radius;
     slot = &this->field_0x24[sub];
     slot->field_0x28 |= 0x1;
     slot = &this->field_0x24[sub];
@@ -1922,7 +1916,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshLightRows() {
     // count are re-read from this every iteration - retail shape).
     if (LGT_VIEW->ctl48 != NULL) {
         for (u32 i = 0; i < LGT_VIEW->ctl48->mCount; i++) {
-            ((CScnEnvLgtCtrl*)(LGT_VIEW->rows14 + i))->scnLgtCopyPrevRows();
+            LGT_VIEW->rows14[i].scnLgtCopyPrevRows();
         }
     }
     LGT_VIEW->field_0xC0 = 0.0f;

@@ -248,13 +248,13 @@ void mpfsys::UnkClass_80471EC8::setupLayerDraw(s32 index, f32 scale) {
 }
 
 // Camera setup + full GX state push for the map layer draw. The retail
-// symbol is Fv-annotated but actually receives (self, texBase, srcMtx, a6,
-// a7, swapMode, fovScale); literal mangled name kept (func_8047233C
+// symbol is Fv-annotated but actually receives (desc, texBase, srcMtx, slotChain,
+// drawCfg, swapMode, fovScale); literal mangled name kept (func_8047233C
 // precedent). Mirrors the prologue of pushLayerDraw, then configures the
 // fixed TEV/vertex/light pipeline and refreshes scene fog.
 void mpfsys::UnkClass_80471EC8::drawMapLayer(
-    UnkDesc8047BB54* self, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* a6,
-    u8* a7, u32 swapMode, f32 fovScale) {
+    UnkDesc8047BB54* desc, nw4r::g3d::ResFile* texBase, const Mtx srcMtx, UnkSceneDataObj* slotChain,
+    u8* drawCfg, u32 swapMode, f32 fovScale) {
     MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
     MpfsysMtxWords* src = (MpfsysMtxWords*)srcMtx;
     // Sub-block pointers and leading source words are cached across the
@@ -317,13 +317,13 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
 
     GXSetCurrentMtx(0);
     GXLoadPosMtxImm(cam->inv.m, 0);
-    sMpfDrawDataBase = (u8*)self;
+    sMpfDrawDataBase = (u8*)desc;
 
     f32 lenSq2 = axis->x * axis->x + axis->y * axis->y +
                  axis->z * axis->z;
 
     // Refresh the display-list pointer table via the two-level offset chase.
-    u8* base = (u8*)self;
+    u8* base = (u8*)desc;
     sDispListPtrTableBase = base + *(u32*)(base + *(u32*)(base + 0x1C));
     sBillboardCornerTable = (Vec*)(base + *(u32*)(base + *(u32*)(base + 0x24)));
     sBillboardTexCoordTable = (u16*)(base + *(u32*)(base + *(u32*)(base + 0xC)));
@@ -397,8 +397,8 @@ void mpfsys::UnkClass_80471EC8::drawMapLayer(
     MpfGfxMode = 0;
     MpfTevZModeFlags = 0;
     sLastBillDrawData = 0;
-    MpfDrawWalkConfig = (MPFDrawCfg*)a7;
-    MpfSlotChainHead = (MPFDrawSlot*)a6;
+    MpfDrawWalkConfig = (MPFDrawCfg*)drawCfg;
+    MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
     GXColor kColor = sMpfWhiteColor;
     GXSetTevKColor(GX_KCOLOR0, kColor);
@@ -463,7 +463,7 @@ struct MpfsysCamView {
 // transforming the constant (0, 0, 1) vector through the rotation part,
 // then publishes the FOV scale factors and display-list pointers.
 void mpfsys::UnkClass_80471EC8::pushLayerDraw(
-    void* viewMtx, void* a5, void* a6,
+    void* viewMtx, void* slotChain, void* drawCfg,
     f32 fovScale) {
     MpfsysCamBlock* cam = (MpfsysCamBlock*)sMpfProbeRefVec3;
     MpfsysMtxWords* src = (MpfsysMtxWords*)viewMtx;
@@ -489,8 +489,8 @@ void mpfsys::UnkClass_80471EC8::pushLayerDraw(
     u32 w11 = src->w[11];
 
     MpfTevZModeFlags = flags;
-    MpfDrawWalkConfig = (MPFDrawCfg*)a6;
-    MpfSlotChainHead = (MPFDrawSlot*)a5;
+    MpfDrawWalkConfig = (MPFDrawCfg*)drawCfg;
+    MpfSlotChainHead = (MPFDrawSlot*)slotChain;
 
     // Invert a copy of the source view matrix into cam->inv.
     inv->w[0] = w0;

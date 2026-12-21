@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
-// .sdata pointer constants referenced by UVAnm_RegisterPairs (node/material name
+// .sdata pointer constants referenced by CMdlAnmUV::RegisterPairs (node/material name
 // prefixes for the UV-animation registration scan).
 extern const char* sJuViewName;
 extern const char* sMtIrisMatName;
@@ -23,6 +23,11 @@ public:
     CMdlAnmUV();
     virtual ~CMdlAnmUV();
 
+    // Model init hook: bind the owner model's UV-animated node/material pairs.
+    void RegisterPairs(CScnItemModelNw4r* model);
+    // Per-frame UV SRT push for one animated node; nonzero when any pair ran.
+    int PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result);
+
     /* 0x04 */ CScnItemModelNw4r* field_04;  // owner model object
     /* 0x08 */ u16 field_08[8];  // bound node ids
     /* 0x18 */ u16 field_18[8];  // bound material ids
@@ -32,9 +37,3 @@ public:
     /* 0x3D */ u8 field_3d;      // name-based mode flag ("pc06"/"np705011")
 };
 
-// Model init hook (retail unmangled fragment name): bind the owner model's
-// UV-animated node/material pairs.
-extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model);
-// Per-frame UV SRT push for one animated node; nonzero when any pair ran.
-extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
-                                 const nw4r::g3d::ChrAnmResult* result);

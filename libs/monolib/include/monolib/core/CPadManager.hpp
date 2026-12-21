@@ -182,10 +182,10 @@ struct CPad{
     void checkExtension(s32 chan);
     void updateMotor();
 
-    inline u32 calculateFlagValue(CWpadStatus* r28, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap);
-    inline void setJoystickValues(CWpadStatus* r28);
-    inline void setAcceleration(CWpadStatus* r28);
-    inline void setMiscValues(CWpadStatus* r28);
+    inline u32 calculateFlagValue(CWpadStatus* pPadStatus, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap);
+    inline void setJoystickValues(CWpadStatus* pPadStatus);
+    inline void setAcceleration(CWpadStatus* pPadStatus);
+    inline void setMiscValues(CWpadStatus* pPadStatus);
     void updateFlagValues(u32 buttonFlags);
     int testHeld(u32 mask); // mHeldButtonFlags & mask (out of line in kyoshin CfCam.cpp)
 
@@ -258,13 +258,12 @@ public:
     static int wpadDeallocFunc(void* pData);
     static PadUpdateFunc initialize(mtl::ALLOC_HANDLE handle);
     static void destroy();
-    static void updateLongHoldTimerThreshold(u32 r3);
+    static void updateLongHoldTimerThreshold(u32 threshold);
     static void setRightStickDeadzoneDefault();
     static void setRightStickDeadzone(float value);
     static void kpadConnectCallback(s32 chan, s32 result);
-    static void wpadExtensionCallback(s32 r3, s32 r4);
+    static void wpadExtensionCallback(s32 chan, s32 dev);
     static DECOMP_DONT_INLINE void updatePadExtensions();  // noinline-ok: retail update() keeps a real `bl`; -inline noauto / -ipa off lose kpadConnectCallback+wpadExtensionCallback+updatePadExtensions, per-function optimize_for_size does not stop the fold
-    static void updateFlagValues(CPad* r3, u32 r4);
     static void updatePadInputs();
     static DECOMP_DONT_INLINE void updateMainControllers();  // noinline-ok: retail update() keeps a real `bl`; -inline noauto / -ipa off lose kpadConnectCallback+wpadExtensionCallback+updatePadExtensions, per-function optimize_for_size does not stop the fold
     static void update();

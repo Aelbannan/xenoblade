@@ -663,12 +663,12 @@ bool CColiNode::ResolveMove(VEC3* out, const VEC3* pos, const VEC3* move) {
 // contained in self's box, sample the partner segment at +0x20 and process
 // it, forwarding the helper's status. The seg local is 0x18 bytes so the
 // second local lands at sp+0x20 exactly like the retail frame.
-int CColiNode::CheckMoveRadius(const VEC3* in, f32 d, u32 a4, CColiProc* a5) {
+int CColiNode::CheckMoveRadius(const VEC3* in, f32 d, u32 flag, CColiProc* proc) {
     CColiAabb seg;
     seg.SetRadius(in, d);
     if (seg.Overlaps(this)) {
-        CColiObject local(in, d, a5);
-        return ProcessSegmentPair(&local, a4);
+        CColiObject local(in, d, proc);
+        return ProcessSegmentPair(&local, flag);
     }
     return 0;
 }
@@ -790,7 +790,7 @@ bool CColiNode::CheckStateGate(const VEC3* a, const VEC3* b, f32 f) {
 // around (v, f1), verify it is contained in self's box, construct a local
 // object from the same sub-spec via ColiInitScaledSpec, link it to self and
 // classify it through the local proc, returning the classifier's status.
-int CColiNode::CheckMoveScaled(const VEC3* v, f32 f1, f32 f2, f32 f3) {
+int CColiNode::CheckMoveScaled(const VEC3* v, f32 radius, f32 coneAngle, f32 coneYaw) {
     CColiProcLocal proc;   // +0x8
     CColiAabb seg;  // +0x18
     if (mpBuffer == 0) goto fail;
@@ -809,10 +809,10 @@ int CColiNode::CheckMoveScaled(const VEC3* v, f32 f1, f32 f2, f32 f3) {
     }
     if (t != 0) return 0;
     if (!(flags & 0x8)) goto fail;
-    seg.SetRadius(v, f1);
+    seg.SetRadius(v, radius);
     if (!seg.Overlaps(this)) goto fail;
     {
-        CColiObject local(v, f1, f2, f3); // +0x30
+        CColiObject local(v, radius, coneAngle, coneYaw); // +0x30
         local.field_0x314 = (u32)this;
         proc.InitQuad(mpTarget, mKind, mpBuffer);
         if (proc.CheckEntries(&local) == 0) goto fail;

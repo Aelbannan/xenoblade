@@ -6,6 +6,7 @@
 #include "monolib/core/CSchedAnimItem.hpp"
 #include <revolution/gx/GXTypes.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CMat34.hpp"
 
 namespace ml {
 struct CCol4;
@@ -47,6 +48,15 @@ extern "C" CScheduleItemPool sScheduleItemPool;
 // Effect-node pool allocator defined in this TU. The effect startup code in
 // code_804C8718.cpp includes this header instead of redeclaring it locally.
 u8* SchedNode_AllocPool(u32 size, s32 count);
+
+// Per-node render record (0x34 bytes; spEffectNodeWork holds one per effect
+// node): the node's position matrix and its RGBA colour, read by the
+// quad-render functions (EffFxRenderSceneQuad / EffFxRenderChainStrip).
+struct RenderNode {
+    ml::CMat34 mtx; // 0x00..0x2f
+    GXColor col;    // 0x30
+};
+RenderNode* SchedNode_FetchSlotPtr(s32 arg);
 
 // Schedule resource / item / effect-object pools (code_804DEDA8.cpp).
 struct CResEntry;

@@ -16,29 +16,17 @@ class CMdlMouth;
 
 extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* ths, u32 value);
 
-// Shared .sdata2 constants referenced by CMdlMouth (retail linker names).
-// SRT offset table (.rodata, 3 entries), indexed by the mouth-open stage.
-extern const f32 lbl_eu_805247B4[];
-
-
-// .sdata pointers to the node/material-name strings (loaded via r13, SDA21).
-extern const char* lbl_eu_80663C58; // node name passed to ResMdl::GetResNode
-extern const char* lbl_eu_80663C5C; // material-name needle for strstr
-
-// Mouth-anim helpers are C-linkage free functions in retail (unmangled names
-// in config/*/symbols.txt); the defining CMdlMouth.cpp owns these one true
-// declarations, and callers include this header.
-void MdlMouthBindModel(CMdlMouth* ths, CScnItemModelNw4r* model);
-void MdlMouthSetMode(CMdlMouth* ths, int mode, int arg3);
-void MdlMouthSetValue(CMdlMouth* ths, float val);
-int  MdlMouthPollAnim(CMdlMouth* ths, u32 nodeId,
-                                 nw4r::g3d::ChrAnmResult* result);
-void MdlMouthTeardown(CMdlMouth* ths);
 
 class CMdlMouth {
 public:
     CMdlMouth();
     virtual ~CMdlMouth();
+
+    void bindModel(CScnItemModelNw4r* model);
+    void setMode(int mode, int reset);
+    void setValue(float val);
+    int pollAnim(u32 nodeId, nw4r::g3d::ChrAnmResult* result);
+    void teardown();
 
     /* 0x04 */ CScnItemModelNw4r* field_0x04;  // owner model
     /* 0x08 */ s32   field_0x08;

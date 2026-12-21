@@ -997,7 +997,7 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
                 CScnItemCamera* obj = cf::CfGameManager::getCameraDataBlock()->mCamera;
                 obj->mNearZ = 0.1f;
                 obj->mFarZ = 100000.0f;
-                ScnCamDepthUp(obj);
+                obj->depthUp();
             }
         }
     }

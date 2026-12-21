@@ -26,48 +26,6 @@ static ml::CVec3 sCamDefaultUp(0.0f, 0.0f, 1.0f);
 // FULL_MATCH functions
 // ============================================================
 
-// Camera fields the draft header does not lay out correctly. This
-// overlay re-describes the retail object with the true offsets: the
-// projection matrix occupies 0x154-0x1D4 (0x80 bytes), the viewport
-// fields sit at 0x1D4-0x1E0, 0x1E4 is the cot-of-half-FOV value, and
-// the sub-object arrays are at 0x1F8 / 0x258 (the header's draft
-// layout is 0x44 short). ScnCamShiftBy stores the transform
-// position bits (0x54) as raw u32s.
-struct CScnItemCameraLayout {
-    u8 pad_0x00[0x4];
-    void* mParent;              // 0x04 - parent/owner pointer
-    u8 pad_0x08[0x54 - 0x08];
-    u32 mPosX;                  // 0x54 - mTransform.mPos.x (raw bits)
-    u32 mPosY;                  // 0x58 - mTransform.mPos.y
-    u32 mPosZ;                  // 0x5C - mTransform.mPos.z
-    u8 pad_0x60[0x10C - 0x60];
-    f32 field_0x10C[3];         // 0x10C - base aim offset (turnAim)
-    u8 pad_0x118[0x138 - 0x118];
-    u32 mCamParam0;             // 0x138 (raw bits)
-    u32 mCamParam1;             // 0x13C
-    u32 mCamParam2;             // 0x140
-    f32 mDepthNear;             // 0x144
-    f32 mDepthMid;              // 0x148
-    f32 mDepthFarNear;          // 0x14C
-    f32 mDepthFar;              // 0x150
-    f32 mMtx154[4][4];          // 0x154 - depth-split projection matrix
-    Mtx44 mProj;                // 0x194 - projection matrix
-    u16 mViewportX;             // 0x1D4
-    u16 mViewportY;             // 0x1D6
-    u16 mViewportWidth;         // 0x1D8
-    u16 mViewportHeight;        // 0x1DA
-    u8 mUnk1DC;                 // 0x1DC
-    u8 pad_0x1DD[3];
-    f32 mFovY;                  // 0x1E0
-    f32 mUnk1E4;                // 0x1E4 - E / tan(half FOV)
-    f32 mAspectRatio;           // 0x1E8
-    f32 mNearZ;                 // 0x1EC
-    f32 mFarZ;                  // 0x1F0
-    f32 mUnk1F4;                // 0x1F4
-    CScnItemCameraSubObj mSubObjArray1[6];  // 0x1F8
-    CScnItemCameraSubObj mSubObjArray2[6];  // 0x258
-};
-
 // ============================================================
 // CScnItemCamera::~CScnItemCamera() - MWCC destroys the two plane arrays
 // (mSubObjArray2 first) through __destroy_arr. An empty dtor body stores
@@ -91,62 +49,57 @@ CScnItemCamera::~CScnItemCamera() {}
 
 CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
     : CScnItem(pParent, 4), mIndex(-1), mName(name),
-      mCamParam0(sCamDefaultTarget.x), mCamParam1(sCamDefaultTarget.y),
-      mCamParam2(sCamDefaultTarget.z), mDepthNear(0.0f), mDepthMid(0.0f),
+      mTarget(sCamDefaultTarget), mDepthNear(0.0f), mDepthMid(0.0f),
       mDepthFarNear(0.0f), mDepthFar(0.0f), mUnk1DC(0), mFovY(30.0f),
       mNearZ(0.1f), mFarZ(85000.0f), mUnk1F4(4.0f) {
     CScnItemCamera* obj = this;
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
     // Plain builtin casts: MWCC's u16->f32 conversion emits the retail
     // stw/stw/lfd/lfd/fsubs 2^52 idiom directly (manual union helpers add an
     // extra rounding insn - see MWCC_CASES CActorParam UnkVirtualFunc11).
     f32 width = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     f32 height = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
-    cam->mAspectRatio = 0.947f * (height / width);
+    this->mAspectRatio = 0.947f * (height / width);
 
     obj->mTransform.clear();
     obj->mTransform.mFlags |= ml::CAttrTransform::FLAG_USE_ZXY;
 
     s16 heightS = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
     s16 widthS = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
-    cam->mViewportWidth = (u16)widthS;
-    cam->mViewportX = 0;
-    cam->mViewportY = 0;
-    cam->mViewportHeight = (u16)heightS;
+    this->mViewportWidth = (u16)widthS;
+    this->mViewportX = 0;
+    this->mViewportY = 0;
+    this->mViewportHeight = (u16)heightS;
 
     // vtable slot 9: rebuild the camera (real virtual dispatch -> r12).
     rebuild();
 
-    f32 farZ = cam->mFarZ;
-    f32 nearZ = cam->mNearZ;
-    f32 fovY = cam->mFovY;
-    CDeviceGX::getCacheInstance()->makePerspProj(cam->mProj,
+    f32 farZ = this->mFarZ;
+    f32 nearZ = this->mNearZ;
+    f32 fovY = this->mFovY;
+    CDeviceGX::getCacheInstance()->makePerspProj(this->mProjMtx2,
                                fovY, nearZ, farZ);
 }
 
 // ============================================================
-// ScnCamDepthUp - rebuild the camera depth-range parameters from
+// depthUp - rebuild the camera depth-range parameters from
 // the FOV / aspect / near plane:
 //   tan(halfFov) = tan(0.5f * fovY * deg2rad * 40.743664f * 0.024543693f)
 // ============================================================
-void ScnCamDepthUp(CScnItemCamera* camera) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)camera;
-
-    f32 rad = 0.5f * cam->mFovY;
+void CScnItemCamera::depthUp() {
+    f32 rad = 0.5f * this->mFovY;
     f32 scaled = rad * ml::deg2rad;
     f32 t = (f32)tan(0.024543693f * (40.743664f * scaled));
 
     f32 inv = 1.0f / t;
-    cam->mUnk1E4 = inv;
+    this->mUnk1E4 = inv;
 
-    f32 near = -cam->mNearZ / inv;
-    camera->mDepthNear = near;
+    f32 near = -this->mNearZ / inv;
+    this->mDepthNear = near;
 
-    camera->mDepthMid = -near;
-    camera->mDepthFarNear = near * cam->mAspectRatio;
+    this->mDepthMid = -near;
+    this->mDepthFarNear = near * this->mAspectRatio;
     // Retail rounds -near through double (frsp) before the Far multiply.
-    camera->mDepthFar = (f32)(-(f64)near) * cam->mAspectRatio;
+    this->mDepthFar = (f32)(-(f64)near) * this->mAspectRatio;
 }
 
 // ============================================================
@@ -160,8 +113,8 @@ void ScnCamDepthUp(CScnItemCamera* camera) {
 // ============================================================
 void CScnItemCamera::shiftBy(const ml::CVec3* v) {
     // Aim point (0x138) += v.
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->mCamParam0,
-                        (nw4r::math::VEC3*)&this->mCamParam0,
+    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->mTarget,
+                        (nw4r::math::VEC3*)&this->mTarget,
                         (const nw4r::math::VEC3*)v);
 
     // Position (0x54) += v.
@@ -178,59 +131,55 @@ void CScnItemCamera::shiftBy(const ml::CVec3* v) {
 // ============================================================
 
 // ============================================================
-// ScnCamPlaceAt - move the camera position to `v` (raw bit copy into
+// placeAt - move the camera position to `v` (raw bit copy into
 // mTransform.mPos) and point the camera parameter vector (0x138) at
-// (mCamParam - v); store the distance and refresh via vtable slot 9.
+// (mTarget - v); store the distance and refresh via vtable slot 9.
 // ============================================================
-void ScnCamPlaceAt(CScnItemCamera* self, const ml::CVec3* v) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
-
+void CScnItemCamera::placeAt(const ml::CVec3* v) {
     // Raw bit copy of v into mTransform.mPos (0x54).
-    cam->mPosX = *(const u32*)&v->x;
-    cam->mPosY = *(const u32*)&v->y;
-    cam->mPosZ = *(const u32*)&v->z;
+    this->mTransform.mPos = *v;
 
-    ml::CVec3 dir = *(const ml::CVec3*)&self->mCamParam0 - *v;
-    self->mUnk1F4 = PSVECMag((const Vec*)&dir);
+    ml::CVec3 dir = this->mTarget - *v;
+    this->mUnk1F4 = PSVECMag((const Vec*)&dir);
 
-    self->rebuild();
+    this->rebuild();
 }
 
 // ============================================================
-// ScnCamLoadMtx - replace the camera's embedded matrix
+// loadMtx - replace the camera's embedded matrix
 // (mTransform.mMtx1 at 0x6C) with `mtx` and set FLAG_0, then
 // refresh via vtable slot 9.
 // ============================================================
-void ScnCamLoadMtx(CScnItemCamera* camera, const ml::CMat34* mtx) {
-    camera->mTransform.mMtx1 = *mtx;
-    camera->mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
+void CScnItemCamera::loadMtx(const ml::CMat34* mtx) {
+    mTransform.mMtx1 = *mtx;
+    mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
 
     // Interface-cast virtual dispatch (same shape as the ctor/F8E4 calls).
-    camera->rebuild();
+    rebuild();
 }
 
 // ============================================================
-// ScnCamSetDist - store `f1` as the camera distance, transform the
+// setDist - store `dist` as the camera distance, transform the
 // (0, 0, -f1) normal by the inverse local matrix, offset the result
 // by the camera position and write it into the camera parameter
 // vector (0x138) as raw bits.
 // ============================================================
-void ScnCamSetDist(CScnItemCamera* self, f32 f1) {
+void CScnItemCamera::setDist(f32 dist) {
 
     // Declared in retail stack-slot order (first -> highest offset):
     // normal@0x38, tmp@0x2C, v@0x20, out@0x14, sum@0x08.
     // Matrix argument computed first: MWCC schedules this addi (base r3,
-    // before the self->r31 copy) at the top of the prologue like retail.
+    // before the this->r31 copy) at the top of the prologue like retail.
     const nw4r::math::MTX34* invMtx =
-        (const nw4r::math::MTX34*)&self->mTransform.mLocalMatInv;
-    ((CScnItemCameraLayout*)self)->mUnk1F4 = f1;
+        (const nw4r::math::MTX34*)&this->mTransform.mLocalMatInv;
+    this->mUnk1F4 = dist;
 
     ml::CVec3 normal;
     ml::CVec3 tmp;
     ml::CVec3 v;
     ml::CVec3 out;
     ml::CVec3 sum;
-    normal.set(0.0f, 0.0f, -f1);
+    normal.set(0.0f, 0.0f, -dist);
     // set() from the callee's sret return pointer makes MWCC consume r3 as
     // the copy source with member-wise lfs/stfs temporaries like retail.
     v.set(*(ml::CVec3*)nw4r::math::VEC3TransformNormal(
@@ -240,15 +189,13 @@ void ScnCamSetDist(CScnItemCamera* self, f32 f1) {
 
     nw4r::math::VEC3Add((nw4r::math::VEC3*)&sum,
                         (const nw4r::math::VEC3*)&v,
-                        (const nw4r::math::VEC3*)&self->mTransform.mPos);
+                        (const nw4r::math::VEC3*)&this->mTransform.mPos);
 
     tmp.x = sum.x;
     tmp.y = sum.y;
     tmp.z = sum.z;
 
-    ((CScnItemCameraLayout*)self)->mCamParam0 = *(u32*)&tmp.x;
-    ((CScnItemCameraLayout*)self)->mCamParam1 = *(u32*)&tmp.y;
-    ((CScnItemCameraLayout*)self)->mCamParam2 = *(u32*)&tmp.z;
+    this->mTarget = tmp;
 }
 
 // Real-virtual-dispatch interface reaching vtable slot 4 (offset 0x10)
@@ -266,32 +213,26 @@ void CScnItemCamera::update() {}
 // ScnCamPointAt - point the camera at a target: copy the target
 // position into the camera parameters (0x138) and the look-at
 // origin into mTransform.mPos, then derive yaw/pitch from the
-// (mCamParam - v) vector and refresh via vtable slot 9.
+// (mTarget - v) vector and refresh via vtable slot 9.
 // ============================================================
-extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
-                   const ml::CVec3* v2, f32 f1) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
-
-    // Overwrite the aim point with v2 first (raw bit words); the direction
-    // vector is derived as (new mCamParam) - v (the sub re-reads 0x138).
-    cam->mCamParam0 = *(const u32*)&v2->x;
-    cam->mCamParam1 = *(const u32*)&v2->y;
-    cam->mCamParam2 = *(const u32*)&v2->z;
+extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* eye,
+                   const ml::CVec3* target, f32 roll) {
+    // Overwrite the aim point with target first (raw bit words); the direction
+    // vector is derived as (new mTarget) - eye (the sub re-reads 0x138).
+    self->mTarget = *target;
 
     ml::CVec3 arg;
     ml::CVec3 dir;
     nw4r::math::VEC3 out;
 
-    // Copy the target position into mTransform.mPos as raw bit words.
-    cam->mPosX = *(const u32*)&v->x;
-    cam->mPosY = *(const u32*)&v->y;
-    cam->mPosZ = *(const u32*)&v->z;
+    // Copy the eye position into mTransform.mPos as raw bit words.
+    self->mTransform.mPos = *eye;
 
     nw4r::math::VEC3Sub(&out,
-                        (const nw4r::math::VEC3*)&self->mCamParam0,
-                        (const nw4r::math::VEC3*)v);
+                        (const nw4r::math::VEC3*)&self->mTarget,
+                        (const nw4r::math::VEC3*)eye);
 
-    self->mTransform.mRot.z = f1;
+    self->mTransform.mRot.z = roll;
 
     // Two intermediate copies of the difference vector before the magnitude
     // call: member-wise float copy via set(), then a bitwise word copy via
@@ -319,35 +260,33 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
 // ============================================================
 // CScnItemCamera::rebuild (retail ScnCamRebuild) - rebuild the camera's depth-split projection and the six
 // frustum plane normals: recompute the depth-range parameters (same math as
-// ScnCamDepthUp), refresh the embedded transform, build the depth-split
+// depthUp), refresh the embedded transform, build the depth-split
 // projection matrix at 0x154, then transform each of the six local frustum
 // planes by mLocalMat and store the world-space planes into mSubObjArray2.
 // ============================================================
 void CScnItemCamera::rebuild() {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
-    // Rebuild the depth-range parameters (same computation as ScnCamDepthUp).
-    f32 tanHalf = (f32)tan(0.5f * cam->mFovY * ml::deg2rad *
+    // Rebuild the depth-range parameters (same computation as depthUp).
+    f32 tanHalf = (f32)tan(0.5f * this->mFovY * ml::deg2rad *
                            40.743664f * 0.024543693f);
     f32 invTan = 1.0f / tanHalf;
-    cam->mUnk1E4 = invTan;
-    f32 near = -cam->mNearZ / invTan;
-    cam->mDepthNear = near;
-    cam->mDepthMid = -near;
-    cam->mDepthFarNear = near * cam->mAspectRatio;
-    cam->mDepthFar = -near * cam->mAspectRatio;
+    this->mUnk1E4 = invTan;
+    f32 near = -this->mNearZ / invTan;
+    this->mDepthNear = near;
+    this->mDepthMid = -near;
+    this->mDepthFarNear = near * this->mAspectRatio;
+    this->mDepthFar = -near * this->mAspectRatio;
 
     mTransform.update();
 
-    f32 nearZ = cam->mNearZ;
-    f32 farZ = cam->mFarZ;
-    f32 nearD = cam->mDepthNear;
-    f32 midD = cam->mDepthMid;
-    f32 farNearD = cam->mDepthFarNear;
-    f32 farD = cam->mDepthFar;
+    f32 nearZ = this->mNearZ;
+    f32 farZ = this->mFarZ;
+    f32 nearD = this->mDepthNear;
+    f32 midD = this->mDepthMid;
+    f32 farNearD = this->mDepthFarNear;
+    f32 farD = this->mDepthFar;
 
     // Depth-split projection matrix at 0x154.
-    f32* mtx = &cam->mMtx154[0][0];
+    f32* mtx = &this->mProjMtx[0][0];
     mtx[0x0] = 2.0f * nearZ / (midD - nearD);
     mtx[0x1] = 0.0f;
     mtx[0x2] = (midD + nearD) / (midD - nearD);
@@ -364,13 +303,13 @@ void CScnItemCamera::rebuild() {
     mtx[0xd] = 0.0f;
     mtx[0xe] = -1.0f;
     mtx[0xf] = 0.0f;
-    cam->mUnk1DC = 1;
+    this->mUnk1DC = 1;
 
     // Frustum half-extents: cot(half-fov) and the aspect-scaled half-width.
     f32 cotHalf = 1.0f /
-                  (f32)tan(0.5f * cam->mFovY * ml::deg2rad *
+                  (f32)tan(0.5f * this->mFovY * ml::deg2rad *
                            40.743664f * 0.024543693f);
-    f32 wide = cam->mAspectRatio * CDeviceVI::getWidthScale();
+    f32 wide = this->mAspectRatio * CDeviceVI::getWidthScale();
 
     f32 h1 = cotHalf * cotHalf + 1.0f;
     f32 invH1;
@@ -383,7 +322,7 @@ void CScnItemCamera::rebuild() {
     f32 e2 = 1.0f / invH2;
 
     // Local frustum planes (4 floats each) in mSubObjArray1.
-    f32* planes = (f32*)&cam->mSubObjArray1[0];
+    f32* planes = (f32*)&this->mSubObjArray1[0];
     planes[0x0] = 0.0f;   // [0].x
     planes[0x1] = 0.0f;   // [0].y
     planes[0x2] = 1.0f;   // [0].z
@@ -413,16 +352,16 @@ void CScnItemCamera::rebuild() {
         nw4r::math::VEC3TransformNormal(
             (&out1),
             (const nw4r::math::MTX34*)&mTransform.mLocalMat,
-            (const nw4r::math::VEC3*)&cam->mSubObjArray1[i]);
+            (const nw4r::math::VEC3*)&this->mSubObjArray1[i]);
 
-        f32 w = ((f32*)&cam->mSubObjArray1[i])[3];
+        f32 w = ((f32*)&this->mSubObjArray1[i])[3];
         nw4r::math::VEC3 axis(0.0f, 0.0f, fabsf(w));
         nw4r::math::VEC3 out2;
         PSMTXMultVec(mTransform.mLocalMat.mtx, (const Vec*)&axis,
                      (Vec*)&out2);
 
-        *((nw4r::math::VEC3*)&cam->mSubObjArray2[i]) = out1;
-        ((f32*)&cam->mSubObjArray2[i])[3] =
+        *((nw4r::math::VEC3*)&this->mSubObjArray2[i]) = out1;
+        ((f32*)&this->mSubObjArray2[i])[3] =
             -(nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&out1,
                                   (const nw4r::math::VEC3*)&out2));
     }
@@ -435,32 +374,30 @@ void CScnItemCamera::rebuild() {
 // parent's scene object (vtable slot 4).
 // ============================================================
 void CScnItemCamera::apply() {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
     CGXCacheViewportRect* vp =
         CDeviceGX::getCacheInstance()->getViewRectGX();
     // Read before the aspect math: keeps f1-f3 reserved for these call
     // arguments while the conversion temporaries color into f4+.
-    f32 farZ = cam->mFarZ;
-    f32 nearZ = cam->mNearZ;
-    f32 fovY = cam->mFovY;
+    f32 farZ = this->mFarZ;
+    f32 nearZ = this->mNearZ;
+    f32 fovY = this->mFovY;
 
     s16 width;
     s16 height;
     height = vp->height;
     width = vp->width;
 
-    cam->mViewportX = 0;
-    cam->mViewportY = 0;
-    cam->mViewportWidth = (u16)width;
-    cam->mViewportHeight = (u16)height;
+    this->mViewportX = 0;
+    this->mViewportY = 0;
+    this->mViewportWidth = (u16)width;
+    this->mViewportHeight = (u16)height;
 
-    cam->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
+    this->mAspectRatio = ((f32)width / (f32)height) * 0.947f;
 
-    CDeviceGX::getCacheInstance()->makePerspProj(cam->mProj,
+    CDeviceGX::getCacheInstance()->makePerspProj(this->mProjMtx2,
                                fovY, nearZ, farZ);
 
-    CScn* parent = (CScn*)cam->mParent;
+    CScn* parent = this->mParent;
     ((CScnItemSceneRegIf*)parent->mRoot)->registerCamera(this);
 }
 
@@ -472,8 +409,6 @@ void CScnItemCamera::apply() {
 // as the new camera parameter vector, then refresh via vtable slot 9.
 // ============================================================
 void CScnItemCamera::turnAim(const ml::CVec3* delta) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
     // Add the rotation delta to the embedded rotation.
     nw4r::math::VEC3 rot;
     nw4r::math::VEC3Add(&rot,
@@ -482,9 +417,7 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
     // Retail routes the sum through a second buffer with word bit-copies
     // into mRot (sp+68..76 intermediate).
     nw4r::math::VEC3 newRot = rot;
-    this->mTransform.mRot.x = *(u32*)&newRot.x;
-    this->mTransform.mRot.y = *(u32*)&newRot.y;
-    this->mTransform.mRot.z = *(u32*)&newRot.z;
+    this->mTransform.mRot = *(const ml::CVec3*)&newRot;
 
     // All six trig values computed first (retail keeps them live across
     // the last CosFIdx call -> 9 callee-saved FPRs).
@@ -535,18 +468,16 @@ void CScnItemCamera::turnAim(const ml::CVec3* delta) {
     m._22 = m1[2][0] * my[0][2] + m1[2][1] * my[1][2] + m1[2][2] * my[2][2];
 
     // Rotate the base aim offset by the matrix scaled by the distance.
-    f32 dist = cam->mUnk1F4;
+    f32 dist = this->mUnk1F4;
     nw4r::math::VEC3 dir(-(m._02 * dist), -(m._12 * dist),
                          -(m._22 * dist));
 
-    nw4r::math::VEC3 aim;
-    nw4r::math::VEC3Sub(&aim,
-                        (const nw4r::math::VEC3*)&cam->field_0x10C,
+    ml::CVec3 aim;
+    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&aim,
+                        (const nw4r::math::VEC3*)&this->mTransform.mPrevPos,
                         (const nw4r::math::VEC3*)&dir);
 
-    cam->mCamParam0 = *(const u32*)&aim.x;
-    cam->mCamParam1 = *(const u32*)&aim.y;
-    cam->mCamParam2 = *(const u32*)&aim.z;
+    this->mTarget = aim;
 
     this->rebuild();
 }
@@ -578,23 +509,18 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
         new (alloc) CScnItemCameraNw4r(scene, (const char*)&str);
     }
 
-    CScnItemCameraLayout* lay = (CScnItemCameraLayout*)cam;
     cam->mIndex = arg2;
 
     // Seed the transform position (0x54) and the aim point (0x138) from the
     // static default tables (raw bit copies).
-    lay->mPosX = *(const u32*)&sCamDefaultPos.x;
-    lay->mPosY = *(const u32*)&sCamDefaultPos.y;
-    lay->mPosZ = *(const u32*)&sCamDefaultPos.z;
-    lay->mCamParam0 = *(const u32*)&sCamDefaultTarget.x;
-    lay->mCamParam1 = *(const u32*)&sCamDefaultTarget.y;
-    lay->mCamParam2 = *(const u32*)&sCamDefaultTarget.z;
+    cam->mTransform.mPos = sCamDefaultPos;
+    cam->mTarget = sCamDefaultTarget;
     cam->mTransform.mRot.z = 0.0f;
 
     // diff = aim point - table origin; distance + yaw/pitch derive from it.
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3Sub(&diff,
-                        (const nw4r::math::VEC3*)&cam->mCamParam0,
+                        (const nw4r::math::VEC3*)&cam->mTarget,
                         (const nw4r::math::VEC3*)&sCamDefaultPos);
 
     // Two intermediate copies before the magnitude call (retail sp+0x14 /
@@ -605,7 +531,7 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
     dir.set(*(const ml::CVec3*)&diff);
     arg = dir;
 
-    lay->mUnk1F4 = PSVECMag((const Vec*)&arg);
+    cam->mUnk1F4 = PSVECMag((const Vec*)&arg);
 
     // Yaw around Y from the x/z components (atan2(y=dx, x=-dz)).
     cam->mTransform.mRot.y =
@@ -625,16 +551,16 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int arg2) {
     // Rebuild the frustum parameters (fov 1.0, near/far from the camera).
     // Each depth/fov field is read back through the struct after being
     // written (retail forwards the register with an identity frsp).
-    lay->mFovY = 30.0f;
+    cam->mFovY = 30.0f;
     f32 t = (f32)tan(0.024543693f * (40.743664f *
-               (0.5f * lay->mFovY * ml::deg2rad)));
+               (0.5f * cam->mFovY * ml::deg2rad)));
     f32 inv = 1.0f / t;
-    lay->mUnk1E4 = inv;
-    f32 near = -lay->mNearZ / lay->mUnk1E4;
-    lay->mDepthNear = near;
-    lay->mDepthMid = -lay->mDepthNear;
-    lay->mDepthFarNear = lay->mDepthNear * lay->mAspectRatio;
-    lay->mDepthFar = lay->mDepthMid * lay->mAspectRatio;
+    cam->mUnk1E4 = inv;
+    f32 near = -cam->mNearZ / cam->mUnk1E4;
+    cam->mDepthNear = near;
+    cam->mDepthMid = -cam->mDepthNear;
+    cam->mDepthFarNear = cam->mDepthNear * cam->mAspectRatio;
+    cam->mDepthFar = cam->mDepthMid * cam->mAspectRatio;
 
     scene->mItemPool->registerOtherList(cam, 0);
     return cam;

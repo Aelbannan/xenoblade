@@ -39,7 +39,7 @@ public:
     static CView* getView();
     static CDesktopException* getException();
     static void entryTable(DESKTOP_ICON_DEF* pIcon, bool state);
-    static void setAppException(int r3);
+    static void setAppException(int enable);
 
     //0x0-1EC: CProc
     //0x0: vtable

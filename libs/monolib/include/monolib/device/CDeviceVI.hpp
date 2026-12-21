@@ -34,7 +34,7 @@ public:
     static bool isTvFormatPal();
     static u32 getXfbBuffersSize();
     static float getWidthScale();
-    static bool initBaseRenderModeStruct(u32 r3, u32 r4);
+    static bool initBaseRenderModeStruct(u32 renderModeIndex, u32 viWidth);
     bool updateMainRenderModeStruct();
     virtual void wkUpdate();
     static void beginFrame();

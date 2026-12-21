@@ -87,7 +87,7 @@ public:
     void applyDir6C(const ml::CVec4* src, f32 value);
     void pushFrame(CLightEnv* env);
     void dispatchNode(CLightEnv* env, CScnVirtualLightNode* node);
-    void update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 f1);
+    void update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 height);
     void blendStep(int flag);
     float getFade();
     // Light pool: claim / release one of the 128 mCLights records through mLightSlots.

@@ -7,8 +7,8 @@
 extern "C" {
 #endif
 
-void vmCodePut(VMThread* r3, u8 r4);
-void vmStackDump(VMThread* r3);
+void vmCodePut(VMThread* pThread, u8 code);
+void vmStackDump(VMThread* pThread);
 void vmPackageDump();
 void vmThreadDump();
 

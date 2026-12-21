@@ -201,8 +201,7 @@ void simPushWordToBuf(CScnItemModel* itemModel, u32 val) {
 // self tail-call, mirroring simSetLeafDist7B0 (MWCC does not auto-unroll
 // pointer-chasing loops; retail is this shape). extern "C" keeps the self
 // tail-call reloc name verbatim (reloc-site gate, same as simSetLeafDist7B0).
-void* simGetLeafActData(void* object) {
-    CScnItemModel* itemModel = (CScnItemModel*)object;
+ml::CAttrTransform* simGetLeafActData(CScnItemModel* itemModel) {
     CScnItemModel* n1 = itemModel->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -215,15 +214,15 @@ void* simGetLeafActData(void* object) {
                     if (n5 != 0) {
                         return simGetLeafActData(n5);
                     }
-                    return (u8*)&n4->mTransform;
+                    return &n4->mTransform;
                 }
-                return (u8*)&n3->mTransform;
+                return &n3->mTransform;
             }
-            return (u8*)&n2->mTransform;
+            return &n2->mTransform;
         }
-        return (u8*)&n1->mTransform;
+        return &n1->mTransform;
     }
-    return (u8*)&itemModel->mTransform;
+    return &itemModel->mTransform;
 }
 
 // simAttachModel: when self has no linked model, fetch the model owned by

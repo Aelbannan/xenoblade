@@ -34,22 +34,10 @@ int sprintf(char*, const char*, ...);
 extern const f32 lbl_eu_80667004;
 extern const f32 sEnemyHighlightScale;
 extern const f32 sEnemyHighlightUnknown3C;
-// Enemy-data table pointer (sdata) used by the highlight-scan helpers.
-// Texture-index table for the panel-highlight search (EneSt_SearchHighlightTexture).
-extern u32 sEnemyTextureNameTable[];
-// sdata colour/scale quads + s16 pairs used by EneSt_RegisterPanel's pane setup.
-// Declared as 4-element s16 arrays so direct element access keeps the retail
-// sda21 addressing (li lbl@sda21 + halfword ops).
-extern s16 sEnemyColorQuad0[];
+// Second words of sEnemyColorQuad0/1 (defined below): dtk split labels at
+// +0x5C/+0x64 that the panel setup reads as a separate word.
 extern u32 sEnemyColorWord0;
-extern s16 sEnemyColorQuad1[];
 extern u32 sEnemyColorWord1;
-extern s16 sEnemyColorQuad2[];
-extern s16 sEnemyColorQuad3[];
-extern s16 sEnemyColorQuad4[];
-extern s16 sEnemyColorQuad5[];
-extern s16 sEnemyColorQuad6[];
-extern s16 sEnemyColorQuad7[];
 // sdata2 constants used by the position-marker helpers.
 
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -147,17 +135,24 @@ f32 sEnemyPulseVector[4];
 // .sbss 0x50: menu state (retail sizes; the u16 gaps at 5A/5E/62/66 ride
 // inside the s16[4] overlays, so 63F5C/64 stay UNDEF decls; 63F54 and the
 // 63F98 tail are unnamed).
+// Colour/scale quad passed to PaneMatSetTevColors: filled as two words from the
+// default sdata pair, or as four signed halfwords from the selected s16 pair.
+union ColQuad {
+    u32 w[2];
+    s16 h[4];
+    GXColorS10 c;
+};
 CMenuEnemyState* CMenuEnemyState::sInstance;
 __attribute__((used))
 static u32 s_MESSbssPad54;
-s16 sEnemyColorQuad0[4];
-s16 sEnemyColorQuad1[4];
-s16 sEnemyColorQuad2[4];
-s16 sEnemyColorQuad3[4];
-s16 sEnemyColorQuad4[4];
-s16 sEnemyColorQuad5[4];
-s16 sEnemyColorQuad6[4];
-s16 sEnemyColorQuad7[4];
+ColQuad sEnemyColorQuad0;
+ColQuad sEnemyColorQuad1;
+ColQuad sEnemyColorQuad2;
+ColQuad sEnemyColorQuad3;
+ColQuad sEnemyColorQuad4;
+ColQuad sEnemyColorQuad5;
+ColQuad sEnemyColorQuad6;
+ColQuad sEnemyColorQuad7;
 // (pad first: MWCC 4-aligns array objects in .sbss, so a pad after the u8
 // scalar would leave a 3-byte gap; this order packs to exactly 0x50.)
 __attribute__((used))
@@ -171,12 +166,6 @@ u8 sEnemyMenuOnceFlag;
 // Each matches the retail layout of the accessed fields.
 // ---------------------------------------------------------------------------
 
-// Colour/scale quad passed to PaneMatSetTevColors: filled as two words from the
-// default sdata pair, or as four signed halfwords from the selected s16 pair.
-union ColQuad {
-    u32 w[2];
-    s16 h[4];
-};
 
 // Enemy animation-state byte at object +0x91. CfObjectModel.hpp types
 // +0x90 as a u8* resource handle, which this byte contradicts; until that
@@ -523,7 +512,7 @@ void CMenuEnemyState::Init() {
 
         // ---- layout1 arc + panes ----
         buildLayout(pLayout1,
-                      reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor()),
+                      CUICfManager_getArcResourceAccessor(),
                       "mf71_battle10_hpgage.brlyt");
         PaneSetVtxColorByName(*pLayout1, "pic_pcbar", colD3);
         PaneSetVtxColorByName(*pLayout1, "pic_enbar", colDD);
@@ -574,7 +563,7 @@ void CMenuEnemyState::Init() {
         // ---- layout2 arc + panes ----
         nw4r::lyt::Layout** pLayout2 = &panel->layout2;
         buildLayout(pLayout2,
-                      reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor()),
+                      CUICfManager_getArcResourceAccessor(),
                       "mf80_info00_target.brlyt");
 
         // First pass: pull the four shared colour quads off pane 0x147 and
@@ -583,21 +572,21 @@ void CMenuEnemyState::Init() {
             nw4r::lyt::Pane* pane = (*pLayout2)->GetRootPane()
                 ->FindPaneByName("pic_crs00", true);
             GXColorS10 fs0 = PaneMatGetS16Quad(pane, 0);
-            sEnemyColorQuad0[0] = fs0.r;
-            sEnemyColorQuad0[1] = fs0.g;
-            sEnemyColorQuad0[2] = fs0.b;
-            sEnemyColorQuad0[3] = fs0.a;
+            sEnemyColorQuad0.h[0] = fs0.r;
+            sEnemyColorQuad0.h[1] = fs0.g;
+            sEnemyColorQuad0.h[2] = fs0.b;
+            sEnemyColorQuad0.h[3] = fs0.a;
             GXColorS10 fs1 = PaneMatGetS16Quad(pane, 1);
-            sEnemyColorQuad1[0] = fs1.r;
-            sEnemyColorQuad1[1] = fs1.g;
-            sEnemyColorQuad1[2] = fs1.b;
-            sEnemyColorQuad1[3] = fs1.a;
-            sEnemyColorQuad2[3] = sEnemyColorQuad0[3];
-            sEnemyColorQuad3[3] = sEnemyColorQuad1[3];
-            sEnemyColorQuad4[3] = sEnemyColorQuad0[3];
-            sEnemyColorQuad5[3] = sEnemyColorQuad1[3];
-            sEnemyColorQuad6[3] = sEnemyColorQuad0[3];
-            sEnemyColorQuad7[3] = sEnemyColorQuad1[3];
+            sEnemyColorQuad1.h[0] = fs1.r;
+            sEnemyColorQuad1.h[1] = fs1.g;
+            sEnemyColorQuad1.h[2] = fs1.b;
+            sEnemyColorQuad1.h[3] = fs1.a;
+            sEnemyColorQuad2.h[3] = sEnemyColorQuad0.h[3];
+            sEnemyColorQuad3.h[3] = sEnemyColorQuad1.h[3];
+            sEnemyColorQuad4.h[3] = sEnemyColorQuad0.h[3];
+            sEnemyColorQuad5.h[3] = sEnemyColorQuad1.h[3];
+            sEnemyColorQuad6.h[3] = sEnemyColorQuad0.h[3];
+            sEnemyColorQuad7.h[3] = sEnemyColorQuad1.h[3];
         }
 
         panel->obj1 = (*pLayout2)->GetRootPane()
@@ -616,16 +605,15 @@ void CMenuEnemyState::Init() {
 
     // ---- main menu layout ----
     buildLayout(&unk74,
-                  reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor()),
+                  CUICfManager_getArcResourceAccessor(),
                   "mf80_info00_targetinfo.brlyt");
     bindLayoutAnimTransform(unk74, &unk78,
-                  reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor()),
+                  CUICfManager_getArcResourceAccessor(),
                   "mf80_info00_targetinfo_roop.brlan");
 
     // Bind the font: root pane + font object slot 0x24, push back onto root.
     nw4r::lyt::Pane* rootPane = unk74->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, unk74);
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)(reinterpret_cast<cf::CObjectState*>(fontObj)->checkStateFlags8(0)));
+    ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, unk74))->getFont());
 
     setLayoutTextBoxFont(unk74, "txt_lv00", CUICfManager_getPackedFontD8());
     setLayoutTextBoxFont(unk74, "txt_lv01", CUICfManager_getPackedFontD8());
@@ -887,9 +875,9 @@ void CMenuEnemyState::Move() {
                 a.y = pose->mTransform.mPrevPos.y;
                 a.z = pose->mTransform.mPrevPos.z;
                 nw4r::math::VEC3 b;
-                b.x = pose->mCamParam0;
-                b.y = pose->mCamParam1;
-                b.z = pose->mCamParam2;
+                b.x = pose->mTarget.x;
+                b.y = pose->mTarget.y;
+                b.z = pose->mTarget.z;
 
                 ml::CVec3* qpos = handle->CfObject_getPosVector();
                 nw4r::math::VEC3 c = *static_cast<nw4r::math::VEC3*>(*qpos);
@@ -1235,39 +1223,39 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     // Colour/scale quads from sdata; the four words are individual retail
     // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
-    quadA.w[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad0[0]);
+    quadA.w[0] = sEnemyColorQuad0.w[0];
     quadA.w[1] = sEnemyColorWord0;
-    quadB.w[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad1[0]);
+    quadB.w[0] = sEnemyColorQuad1.w[0];
     quadB.w[1] = sEnemyColorWord1;
     if (panel->unk1D != 0) {
-        quadA.h[0] = sEnemyColorQuad2[0];
-        quadA.h[1] = sEnemyColorQuad2[1];
-        quadA.h[2] = sEnemyColorQuad2[2];
-        quadA.h[3] = sEnemyColorQuad2[3];
-        quadB.h[0] = sEnemyColorQuad3[0];
-        quadB.h[1] = sEnemyColorQuad3[1];
-        quadB.h[2] = sEnemyColorQuad3[2];
-        quadB.h[3] = sEnemyColorQuad3[3];
+        quadA.h[0] = sEnemyColorQuad2.h[0];
+        quadA.h[1] = sEnemyColorQuad2.h[1];
+        quadA.h[2] = sEnemyColorQuad2.h[2];
+        quadA.h[3] = sEnemyColorQuad2.h[3];
+        quadB.h[0] = sEnemyColorQuad3.h[0];
+        quadB.h[1] = sEnemyColorQuad3.h[1];
+        quadB.h[2] = sEnemyColorQuad3.h[2];
+        quadB.h[3] = sEnemyColorQuad3.h[3];
     } else if (panel->unk1E != 0) {
-        quadA.h[0] = sEnemyColorQuad4[0];
-        quadA.h[1] = sEnemyColorQuad4[1];
-        quadA.h[2] = sEnemyColorQuad4[2];
-        quadA.h[3] = sEnemyColorQuad4[3];
-        quadB.h[0] = sEnemyColorQuad5[0];
-        quadB.h[1] = sEnemyColorQuad5[1];
-        quadB.h[2] = sEnemyColorQuad5[2];
-        quadB.h[3] = sEnemyColorQuad5[3];
+        quadA.h[0] = sEnemyColorQuad4.h[0];
+        quadA.h[1] = sEnemyColorQuad4.h[1];
+        quadA.h[2] = sEnemyColorQuad4.h[2];
+        quadA.h[3] = sEnemyColorQuad4.h[3];
+        quadB.h[0] = sEnemyColorQuad5.h[0];
+        quadB.h[1] = sEnemyColorQuad5.h[1];
+        quadB.h[2] = sEnemyColorQuad5.h[2];
+        quadB.h[3] = sEnemyColorQuad5.h[3];
     } else if (panel->unk1F != 0) {
-        quadA.h[0] = sEnemyColorQuad6[0];
-        quadA.h[1] = sEnemyColorQuad6[1];
-        quadA.h[2] = sEnemyColorQuad6[2];
-        quadA.h[3] = sEnemyColorQuad6[3];
-        quadB.h[0] = sEnemyColorQuad7[0];
-        quadB.h[1] = sEnemyColorQuad7[1];
-        quadB.h[2] = sEnemyColorQuad7[2];
-        quadB.h[3] = sEnemyColorQuad7[3];
+        quadA.h[0] = sEnemyColorQuad6.h[0];
+        quadA.h[1] = sEnemyColorQuad6.h[1];
+        quadA.h[2] = sEnemyColorQuad6.h[2];
+        quadA.h[3] = sEnemyColorQuad6.h[3];
+        quadB.h[0] = sEnemyColorQuad7.h[0];
+        quadB.h[1] = sEnemyColorQuad7.h[1];
+        quadB.h[2] = sEnemyColorQuad7.h[2];
+        quadB.h[3] = sEnemyColorQuad7.h[3];
     }
-    PaneMatSetTevColors(panel->unk38, (const GXColorS10*)quadA.w, (const GXColorS10*)quadB.w);
+    PaneMatSetTevColors(panel->unk38, &quadA.c, &quadB.c);
 
     panel->unk38->SetVisible(false);
     panel->obj2->SetVisible(false);
@@ -1289,25 +1277,25 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     // Slot-type texture by the vt[0x258] value (1/2/3 select a name offset).
     u32* p258 = actor2->CActorParam_getMarkKindPtr();
-    void* tex = NULL;
+    TPLPalette* tex = NULL;
     switch (*p258) {
     case 1:
-        tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                  ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0);
+        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                  ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
         break;
     case 2:
-        tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                  ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0);
+        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                  ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
         break;
     case 3:
-        tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                  ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0);
+        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                  ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
         break;
     default:
         break;
     }
     if (tex != NULL) {
-        PaneSetTexPalette(panel->obj2, (TPLPalette*)tex);
+        PaneSetTexPalette(panel->obj2, tex);
         panel->obj2->SetVisible(true);
     }
 
@@ -1384,9 +1372,9 @@ void CMenuEnemyState::EneSt_PositionPanel(MenuEnemyPanel* panel, nw4r::math::VEC
     a.y = pose->mTransform.mPrevPos.y;
     a.z = pose->mTransform.mPrevPos.z;
     nw4r::math::VEC3 b;
-    b.x = pose->mCamParam0;
-    b.y = pose->mCamParam1;
-    b.z = pose->mCamParam2;
+    b.x = pose->mTarget.x;
+    b.y = pose->mTarget.y;
+    b.z = pose->mTarget.z;
     // Retail stages a copy of pa into a stack temp before the frustum test.
     nw4r::math::VEC3 paCopy = *pa;
     if (!CheckViewAngle60(&a, &b, &paCopy)) {
@@ -1500,13 +1488,11 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
             LayoutSetTextBoxFmtValue(this->unk74, "txt_name_npc", npcName, 0);
         } else if (panel->unk1F != 0) {
             LayoutSetTextBoxFmtValue(this->unk74, "txt_name_npc",
-                          reinterpret_cast<char*>(
-                              reinterpret_cast<cf::CObjectParam*>(obj)->CObjectParam_getParamPtr()),
+                          static_cast<char*>(obj->CObjectParam_getParamPtr()),
                           0);
         } else {
             LayoutSetTextBoxFmtValue(this->unk74, "txt_name_npc",
-                          GetBdatNameByNumId(reinterpret_cast<char*>(
-                              reinterpret_cast<cf::CObjectParam*>(obj)->CObjectParam_getParamPtr())),
+                          GetBdatNameByNumId(static_cast<char*>(obj->CObjectParam_getParamPtr())),
                           0);
         }
     } else if (panel->unk1D != 0) {
@@ -1786,7 +1772,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
     if (pc == NULL) return;
     // Retail keeps this value in r29 and later reuses the same register for
     // the unk24 difference (subf r29,r29,r0), so one variable serves both.
-    s32 tgt = (s32)reinterpret_cast<cf::CActorParam*>(pc)->CActorParam_getActorLevel();
+    s32 tgt = (s32)pc->CActorParam_getActorLevel();
 
     // Tail locals declared early; birth order pins tail colours.
     // OPEN ITEM (us-80112c4c): residual is a pure reg_swap - sub lands in r30
@@ -1912,11 +1898,11 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                 if (id != 0) {
                     char* name = MakeTplNameSysFile(id);
                     nw4r::lyt::ArcResourceAccessor* accessor =
-                        static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
-                    void* tex = accessor->GetResource(0x74696D67, name, 0);
+                        CUICfManager_getArcResourceAccessor();
+                    TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                     if (tex != 0) {
                         f94->SetVisible(true);
-                        PaneSetTexPalette((nw4r::lyt::Pane*)f94, (TPLPalette*)tex);
+                        PaneSetTexPalette(f94, tex);
                         this->field7DC = idx;
                         break;
                     }
@@ -1948,11 +1934,11 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                     if (idx2 == 0x20) {
                         char* name = MakeTplNameSysFile(0x13d);
                         nw4r::lyt::ArcResourceAccessor* accessor =
-                            static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
-                        void* tex = accessor->GetResource(0x74696D67, name, 0);
+                            CUICfManager_getArcResourceAccessor();
+                        TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                         if (tex != 0) {
                             f98->SetVisible(true);
-                            PaneSetTexPalette(f98, (TPLPalette*)tex);
+                            PaneSetTexPalette(f98, tex);
                             this->field7E0 = idx2;
                             break;
                         }
@@ -1962,11 +1948,11 @@ void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
                         if (id != 0) {
                             char* name = MakeTplNameSysFile(id);
                             nw4r::lyt::ArcResourceAccessor* accessor =
-                                static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
-                            void* tex = accessor->GetResource(0x74696D67, name, 0);
+                                CUICfManager_getArcResourceAccessor();
+                            TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                             if (tex != 0) {
                                 f98->SetVisible(true);
-                                PaneSetTexPalette(f98, (TPLPalette*)tex);
+                                PaneSetTexPalette(f98, tex);
                                 this->field7E0 = idx2;
                                 break;
                             }
@@ -2065,48 +2051,41 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
         // Colour/scale quads from sdata; the four words are individual retail
         // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
-        u32 a[2];
-        u32 b[2];
-        a[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad0[0]);
-        a[1] = sEnemyColorWord0;
-        b[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad1[0]);
-        b[1] = sEnemyColorWord1;
+        ColQuad a;
+        ColQuad b;
+        a.w[0] = sEnemyColorQuad0.w[0];
+        a.w[1] = sEnemyColorWord0;
+        b.w[0] = sEnemyColorQuad1.w[0];
+        b.w[1] = sEnemyColorWord1;
         if (panel->unk1D != 0) {
-            u16* au = reinterpret_cast<u16*>(a);
-            u16* bu = reinterpret_cast<u16*>(b);
-            au[0] = static_cast<u16>(sEnemyColorQuad2[0]);
-            au[1] = static_cast<u16>(sEnemyColorQuad2[1]);
-            au[2] = static_cast<u16>(sEnemyColorQuad2[2]);
-            au[3] = static_cast<u16>(sEnemyColorQuad2[3]);
-            bu[0] = static_cast<u16>(sEnemyColorQuad3[0]);
-            bu[1] = static_cast<u16>(sEnemyColorQuad3[1]);
-            bu[2] = static_cast<u16>(sEnemyColorQuad3[2]);
-            bu[3] = static_cast<u16>(sEnemyColorQuad3[3]);
+            a.h[0] = sEnemyColorQuad2.h[0];
+            a.h[1] = sEnemyColorQuad2.h[1];
+            a.h[2] = sEnemyColorQuad2.h[2];
+            a.h[3] = sEnemyColorQuad2.h[3];
+            b.h[0] = sEnemyColorQuad3.h[0];
+            b.h[1] = sEnemyColorQuad3.h[1];
+            b.h[2] = sEnemyColorQuad3.h[2];
+            b.h[3] = sEnemyColorQuad3.h[3];
         } else if (panel->unk1E != 0) {
-            u16* au = reinterpret_cast<u16*>(a);
-            u16* bu = reinterpret_cast<u16*>(b);
-            au[0] = static_cast<u16>(sEnemyColorQuad4[0]);
-            au[1] = static_cast<u16>(sEnemyColorQuad4[1]);
-            au[2] = static_cast<u16>(sEnemyColorQuad4[2]);
-            au[3] = static_cast<u16>(sEnemyColorQuad4[3]);
-            bu[0] = static_cast<u16>(sEnemyColorQuad5[0]);
-            bu[1] = static_cast<u16>(sEnemyColorQuad5[1]);
-            bu[2] = static_cast<u16>(sEnemyColorQuad5[2]);
-            bu[3] = static_cast<u16>(sEnemyColorQuad5[3]);
+            a.h[0] = sEnemyColorQuad4.h[0];
+            a.h[1] = sEnemyColorQuad4.h[1];
+            a.h[2] = sEnemyColorQuad4.h[2];
+            a.h[3] = sEnemyColorQuad4.h[3];
+            b.h[0] = sEnemyColorQuad5.h[0];
+            b.h[1] = sEnemyColorQuad5.h[1];
+            b.h[2] = sEnemyColorQuad5.h[2];
+            b.h[3] = sEnemyColorQuad5.h[3];
         } else if (panel->unk1F != 0) {
-            u16* au = reinterpret_cast<u16*>(a);
-            u16* bu = reinterpret_cast<u16*>(b);
-            au[0] = static_cast<u16>(sEnemyColorQuad6[0]);
-            au[1] = static_cast<u16>(sEnemyColorQuad6[1]);
-            au[2] = static_cast<u16>(sEnemyColorQuad6[2]);
-            au[3] = static_cast<u16>(sEnemyColorQuad6[3]);
-            bu[0] = static_cast<u16>(sEnemyColorQuad7[0]);
-            bu[1] = static_cast<u16>(sEnemyColorQuad7[1]);
-            bu[2] = static_cast<u16>(sEnemyColorQuad7[2]);
-            bu[3] = static_cast<u16>(sEnemyColorQuad7[3]);
+            a.h[0] = sEnemyColorQuad6.h[0];
+            a.h[1] = sEnemyColorQuad6.h[1];
+            a.h[2] = sEnemyColorQuad6.h[2];
+            a.h[3] = sEnemyColorQuad6.h[3];
+            b.h[0] = sEnemyColorQuad7.h[0];
+            b.h[1] = sEnemyColorQuad7.h[1];
+            b.h[2] = sEnemyColorQuad7.h[2];
+            b.h[3] = sEnemyColorQuad7.h[3];
         }
-        PaneMatSetTevColors(panel->unk38, (const GXColorS10*)(reinterpret_cast<void*>(a)),
-                      (const GXColorS10*)(reinterpret_cast<void*>(b)));
+        PaneMatSetTevColors(panel->unk38, &a.c, &b.c);
 
         // Clear the highlight bits on the panel + shared panes.
         panel->obj2->SetVisible(false);
@@ -2128,23 +2107,23 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
                 this->EneSt_HighlightPane(panel, (panel->unk1C != 0) ? 1 : 2);
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
-                void* tex = NULL;
+                TPLPalette* tex = NULL;
                 switch (*actor2->CActorParam_getMarkKindPtr()) {
                 case 1:
-                    tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                              ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0);
+                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                              ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
                     break;
                 case 2:
-                    tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                              ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0);
+                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                              ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
                     break;
                 case 3:
-                    tex = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                              ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0);
+                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                              ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
                     break;
                 }
                 if (tex != NULL) {
-                    PaneSetTexPalette(panel->obj2, (TPLPalette*)tex);
+                    PaneSetTexPalette(panel->obj2, tex);
                     panel->obj2->SetVisible(true);
                 }
 
@@ -2226,48 +2205,41 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
 
         // Colour/scale quads from sdata; the four words are individual retail
         // symbols (58 / 5C / 60 / 64). unk1D/unk1E/unk1F pick s16 pairs.
-        u32 a2[2];
-        u32 b2[2];
-        a2[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad0[0]);
-        a2[1] = sEnemyColorWord0;
-        b2[0] = *reinterpret_cast<u32*>(&sEnemyColorQuad1[0]);
-        b2[1] = sEnemyColorWord1;
+        ColQuad a2;
+        ColQuad b2;
+        a2.w[0] = sEnemyColorQuad0.w[0];
+        a2.w[1] = sEnemyColorWord0;
+        b2.w[0] = sEnemyColorQuad1.w[0];
+        b2.w[1] = sEnemyColorWord1;
         if (panel->unk1D != 0) {
-            u16* au2 = reinterpret_cast<u16*>(a2);
-            u16* bu2 = reinterpret_cast<u16*>(b2);
-            au2[0] = static_cast<u16>(sEnemyColorQuad2[0]);
-            au2[1] = static_cast<u16>(sEnemyColorQuad2[1]);
-            au2[2] = static_cast<u16>(sEnemyColorQuad2[2]);
-            au2[3] = static_cast<u16>(sEnemyColorQuad2[3]);
-            bu2[0] = static_cast<u16>(sEnemyColorQuad3[0]);
-            bu2[1] = static_cast<u16>(sEnemyColorQuad3[1]);
-            bu2[2] = static_cast<u16>(sEnemyColorQuad3[2]);
-            bu2[3] = static_cast<u16>(sEnemyColorQuad3[3]);
+            a2.h[0] = sEnemyColorQuad2.h[0];
+            a2.h[1] = sEnemyColorQuad2.h[1];
+            a2.h[2] = sEnemyColorQuad2.h[2];
+            a2.h[3] = sEnemyColorQuad2.h[3];
+            b2.h[0] = sEnemyColorQuad3.h[0];
+            b2.h[1] = sEnemyColorQuad3.h[1];
+            b2.h[2] = sEnemyColorQuad3.h[2];
+            b2.h[3] = sEnemyColorQuad3.h[3];
         } else if (panel->unk1E != 0) {
-            u16* au2 = reinterpret_cast<u16*>(a2);
-            u16* bu2 = reinterpret_cast<u16*>(b2);
-            au2[0] = static_cast<u16>(sEnemyColorQuad4[0]);
-            au2[1] = static_cast<u16>(sEnemyColorQuad4[1]);
-            au2[2] = static_cast<u16>(sEnemyColorQuad4[2]);
-            au2[3] = static_cast<u16>(sEnemyColorQuad4[3]);
-            bu2[0] = static_cast<u16>(sEnemyColorQuad5[0]);
-            bu2[1] = static_cast<u16>(sEnemyColorQuad5[1]);
-            bu2[2] = static_cast<u16>(sEnemyColorQuad5[2]);
-            bu2[3] = static_cast<u16>(sEnemyColorQuad5[3]);
+            a2.h[0] = sEnemyColorQuad4.h[0];
+            a2.h[1] = sEnemyColorQuad4.h[1];
+            a2.h[2] = sEnemyColorQuad4.h[2];
+            a2.h[3] = sEnemyColorQuad4.h[3];
+            b2.h[0] = sEnemyColorQuad5.h[0];
+            b2.h[1] = sEnemyColorQuad5.h[1];
+            b2.h[2] = sEnemyColorQuad5.h[2];
+            b2.h[3] = sEnemyColorQuad5.h[3];
         } else if (panel->unk1F != 0) {
-            u16* au2 = reinterpret_cast<u16*>(a2);
-            u16* bu2 = reinterpret_cast<u16*>(b2);
-            au2[0] = static_cast<u16>(sEnemyColorQuad6[0]);
-            au2[1] = static_cast<u16>(sEnemyColorQuad6[1]);
-            au2[2] = static_cast<u16>(sEnemyColorQuad6[2]);
-            au2[3] = static_cast<u16>(sEnemyColorQuad6[3]);
-            bu2[0] = static_cast<u16>(sEnemyColorQuad7[0]);
-            bu2[1] = static_cast<u16>(sEnemyColorQuad7[1]);
-            bu2[2] = static_cast<u16>(sEnemyColorQuad7[2]);
-            bu2[3] = static_cast<u16>(sEnemyColorQuad7[3]);
+            a2.h[0] = sEnemyColorQuad6.h[0];
+            a2.h[1] = sEnemyColorQuad6.h[1];
+            a2.h[2] = sEnemyColorQuad6.h[2];
+            a2.h[3] = sEnemyColorQuad6.h[3];
+            b2.h[0] = sEnemyColorQuad7.h[0];
+            b2.h[1] = sEnemyColorQuad7.h[1];
+            b2.h[2] = sEnemyColorQuad7.h[2];
+            b2.h[3] = sEnemyColorQuad7.h[3];
         }
-        PaneMatSetTevColors(panel->unk38, (const GXColorS10*)(reinterpret_cast<void*>(a2)),
-                      (const GXColorS10*)(reinterpret_cast<void*>(b2)));
+        PaneMatSetTevColors(panel->unk38, &a2.c, &b2.c);
 
         // Clear the highlight bits on the panel + shared panes.
         panel->obj2->SetVisible(false);
@@ -2289,23 +2261,23 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
                 this->EneSt_HighlightPane(panel, (panel->unk1C != 0) ? 1 : 2);
 
                 // Slot-type texture by the vt[0x258] value (1/2/3 -> name).
-                void* tex2 = NULL;
+                TPLPalette* tex2 = NULL;
                 switch (*actor2->CActorParam_getMarkKindPtr()) {
                 case 1:
-                    tex2 = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                               ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0);
+                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                               ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
                     break;
                 case 2:
-                    tex2 = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                               ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0);
+                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                               ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
                     break;
                 case 3:
-                    tex2 = static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor())
-                               ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0);
+                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                               ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
                     break;
                 }
                 if (tex2 != NULL) {
-                    PaneSetTexPalette(panel->obj2, (TPLPalette*)tex2);
+                    PaneSetTexPalette(panel->obj2, tex2);
                     panel->obj2->SetVisible(true);
                 }
 
@@ -2346,12 +2318,12 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
             // and the texture index inside the load call.
             if (res->unk0C != 0 && res->unk0C == *((u8*)&bits + oi)) {
                 nw4r::lyt::ArcResourceAccessor* accessor =
-                    static_cast<nw4r::lyt::ArcResourceAccessor*>(CUICfManager_getArcResourceAccessor());
-                void* tex = accessor->GetResource(
-                    0x74696D67, reinterpret_cast<const char*>((&tbl32.a)[oi]), 0);
+                    CUICfManager_getArcResourceAccessor();
+                TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(
+                    0x74696D67, reinterpret_cast<const char*>((&tbl32.a)[oi]), 0));
                 if (tex != 0) {
                     obj48->SetVisible(true);
-                    PaneSetTexPalette(obj48, (TPLPalette*)tex);
+                    PaneSetTexPalette(obj48, tex);
                     break;
                 }
             }
@@ -2404,38 +2376,38 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
 // LLM-HARNESS-END: us-80111b50
 // LLM-HARNESS-BEGIN: us-80113fc4
 extern "C" void sinit_801134E8() {
-    sEnemyColorQuad0[3] = 0;
-    sEnemyColorQuad0[2] = 0;
-    sEnemyColorQuad0[1] = 0;
-    sEnemyColorQuad0[0] = 0;
-    sEnemyColorQuad1[3] = 0;
-    sEnemyColorQuad1[2] = 0;
-    sEnemyColorQuad1[1] = 0;
-    sEnemyColorQuad1[0] = 0;
-    sEnemyColorQuad2[3] = 0;
-    sEnemyColorQuad2[2] = 0;
-    sEnemyColorQuad2[1] = 0;
-    sEnemyColorQuad2[0] = 120;
-    sEnemyColorQuad3[3] = 0;
-    sEnemyColorQuad3[2] = 50;
-    sEnemyColorQuad3[1] = 90;
-    sEnemyColorQuad3[0] = 255;
-    sEnemyColorQuad4[3] = 0;
-    sEnemyColorQuad4[2] = 0;
-    sEnemyColorQuad4[1] = 67;
-    sEnemyColorQuad4[0] = 84;
-    sEnemyColorQuad5[3] = 0;
-    sEnemyColorQuad5[2] = 0;
-    sEnemyColorQuad5[1] = 255;
-    sEnemyColorQuad5[0] = 255;
-    sEnemyColorQuad6[3] = 0;
-    sEnemyColorQuad6[2] = 110;
-    sEnemyColorQuad6[1] = 35;
-    sEnemyColorQuad6[0] = 0;
-    sEnemyColorQuad7[3] = 0;
-    sEnemyColorQuad7[2] = 255;
-    sEnemyColorQuad7[1] = 180;
-    sEnemyColorQuad7[0] = 70;
+    sEnemyColorQuad0.h[3] = 0;
+    sEnemyColorQuad0.h[2] = 0;
+    sEnemyColorQuad0.h[1] = 0;
+    sEnemyColorQuad0.h[0] = 0;
+    sEnemyColorQuad1.h[3] = 0;
+    sEnemyColorQuad1.h[2] = 0;
+    sEnemyColorQuad1.h[1] = 0;
+    sEnemyColorQuad1.h[0] = 0;
+    sEnemyColorQuad2.h[3] = 0;
+    sEnemyColorQuad2.h[2] = 0;
+    sEnemyColorQuad2.h[1] = 0;
+    sEnemyColorQuad2.h[0] = 120;
+    sEnemyColorQuad3.h[3] = 0;
+    sEnemyColorQuad3.h[2] = 50;
+    sEnemyColorQuad3.h[1] = 90;
+    sEnemyColorQuad3.h[0] = 255;
+    sEnemyColorQuad4.h[3] = 0;
+    sEnemyColorQuad4.h[2] = 0;
+    sEnemyColorQuad4.h[1] = 67;
+    sEnemyColorQuad4.h[0] = 84;
+    sEnemyColorQuad5.h[3] = 0;
+    sEnemyColorQuad5.h[2] = 0;
+    sEnemyColorQuad5.h[1] = 255;
+    sEnemyColorQuad5.h[0] = 255;
+    sEnemyColorQuad6.h[3] = 0;
+    sEnemyColorQuad6.h[2] = 110;
+    sEnemyColorQuad6.h[1] = 35;
+    sEnemyColorQuad6.h[0] = 0;
+    sEnemyColorQuad7.h[3] = 0;
+    sEnemyColorQuad7.h[2] = 255;
+    sEnemyColorQuad7.h[1] = 180;
+    sEnemyColorQuad7.h[0] = 70;
 }
 // LLM-HARNESS-END: us-80113fc4
 // LLM-HARNESS-BEGIN: us-801140a4

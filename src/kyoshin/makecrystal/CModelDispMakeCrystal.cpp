@@ -695,8 +695,7 @@ void CModelDispMakeCrystal::FinishRound() {
             if (mField14 != nullptr) {
                 mField14->Retire();
             }
-            CSchedule* e = EffRoot_AddSchedReq(arc, mField1C,
-                                    mScene, 1, 1, 1);
+            CSchedule* e = arc->EffRoot_AddSchedReq(mField1C, mScene, 1, 1, 1);
             mField14 = e;
             if (e != nullptr) {
                 e->AttachChild(static_cast<CScheduleChild*>(this));
@@ -2225,7 +2224,7 @@ void CModelDispMakeCrystal::TeardownUI() {
                 mField14->Retire();
             }
             if (mField1C != nullptr) {
-                EffSched_LookupB(arc, mField1C);
+                arc->EffSched_LookupB(mField1C);
             }
         }
         mField10 = nullptr;
@@ -2383,8 +2382,7 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         *reinterpret_cast<u32*>(o2 + 0x14) = *reinterpret_cast<u32*>(s2 + 0x8);
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
-            CSchedule* e = EffRoot_AddSchedReq(arc, mField1C,
-                                    mScene, 0, 1, 1);
+            CSchedule* e = arc->EffRoot_AddSchedReq(mField1C, mScene, 0, 1, 1);
             mField10 = e;
             if (e != nullptr) {
                 e->AttachChild(this ? reinterpret_cast<CScheduleChild*>(reinterpret_cast<u8*>(this) + 0x8) : nullptr);
@@ -2487,8 +2485,8 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, reinterpret_cast<u32>(handle));
         sub->mAnim.field0C |= 0x160;
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
-        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
+        simGetLeafActData(sub->field_00)->mPos = sub->mPos1;
+        simGetLeafActData(sub->field_00)->mRot = sub->mPos2;
         sub->field_00->vfunc48(field_BE0);
         sub->field_00->vfunc9C(3, 0);
         if (sub->field_00 != nullptr) {
@@ -2573,8 +2571,8 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, reinterpret_cast<u32>(f5a4));
         sub->mAnim.field0C |= 0x160;
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mPos = sub->mPos1;
-        static_cast<ml::CAttrTransform*>(simGetLeafActData(sub->field_00))->mRot = sub->mPos2;
+        simGetLeafActData(sub->field_00)->mPos = sub->mPos1;
+        simGetLeafActData(sub->field_00)->mRot = sub->mPos2;
         sub->field_00->vfunc48(
             field_BE0);
         sub->field_00->vfunc9C(3, 0);
@@ -2613,7 +2611,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         EffectRoot* arc = &gEffectSystem;
         f18->mData = nullptr;
         mField1C = nxt;
-        if (arc != nullptr) EffSched_LookupA(arc, nxt);
+        if (arc != nullptr) arc->EffSched_LookupA(nxt);
         mFileHandle18 = 0;
         return 1;
     }

@@ -723,9 +723,9 @@ void CUICfManager::Move() {
         posA[0] = pose->mTransform.mPrevPos.x;
         posA[1] = pose->mTransform.mPrevPos.y;
         posA[2] = pose->mTransform.mPrevPos.z;
-        posB[0] = pose->mCamParam0;
-        posB[1] = pose->mCamParam1;
-        posB[2] = pose->mCamParam2;
+        posB[0] = pose->mTarget.x;
+        posB[1] = pose->mTarget.y;
+        posB[2] = pose->mTarget.z;
 
         for (enumIdx = 0; (u32)enumIdx < holder.get()->mObjList.mCount; enumIdx++) {
             obj = holder.get()->getEntryAt(enumIdx)->object;

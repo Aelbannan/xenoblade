@@ -247,15 +247,15 @@ int CActParamData::getParamByteSel(u32 sel) {
 
 
 
-void IActParamEvent::onBattleEntry(void*) {}
-void IActParamEvent::driveRequest(void*, CfMoveParam*) {}
-void IActParamEvent::dispatchRequest(void*, const CfMoveReqParam*) {}
-void IActParamEvent::driveMoveSounds(void*, CfMoveSndParam*) {}
+void IActParamEvent::onBattleEntry(CActParamAnim*) {}
+void IActParamEvent::driveRequest(CActParamAnim*, CfMoveParam*) {}
+void IActParamEvent::dispatchRequest(CActParamAnim*, const CfMoveReqParam*) {}
+void IActParamEvent::driveMoveSounds(CActParamAnim*, CfMoveSndParam*) {}
 
 
-void IActParamEvent::matchIdSetRegion(void*, u32) {}
-void IActParamEvent::driveTransition(void*, u32, u32, u32, u32) {}
-void IActParamEvent::triggerCamShake(void*, CfMoveCd460Arg*) {}
+void IActParamEvent::matchIdSetRegion(CActParamAnim*, u32) {}
+void IActParamEvent::driveTransition(CActParamAnim*, u32, u32, u32, u32) {}
+void IActParamEvent::triggerCamShake(CActParamAnim*, CfMoveCd460Arg*) {}
 
 
 char* CActParamData::getSubObjPlus14() {

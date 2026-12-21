@@ -160,7 +160,7 @@ public:
     void updateSingleElement(int id);
     void setBaseScale(float a);
     float getBaseScale();
-    void configureFadeMode(int mode, int value, f32 f1);
+    void configureFadeMode(int mode, int value, f32 fadeTime);
     void updateSubObject(int type);
     void updateViewLayers(LODViewDesc* view);
     void updateBoxElement(LODBoxElem* box);

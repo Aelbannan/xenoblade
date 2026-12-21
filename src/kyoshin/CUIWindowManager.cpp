@@ -432,7 +432,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
             return;
         }
         if (BdatGetU8Direct(
-                (const void*)gQuestBdatTables[SearchThresholdIdx(id - 0x220)],
+                gQuestBdatTables[SearchThresholdIdx(id - 0x220)],
                 (const char*)sQuestWindowText, id - 0x220) == 2) {
             return;
         }
@@ -890,7 +890,7 @@ IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
     }
     if (first == 1) {
         int idx = (int)SearchThresholdIdx(second);
-        if (BdatGetU8Direct((const void*)gQuestBdatTables[idx], (const char*)sQuestWindowText,
+        if (BdatGetU8Direct(gQuestBdatTables[idx], (const char*)sQuestWindowText,
                               second) == 2) {
             return NULL;
         }

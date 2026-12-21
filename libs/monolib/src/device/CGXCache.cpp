@@ -584,10 +584,10 @@ inline u32 CStateCacheMsg::findCmdS() {
 // shape as setZCompareMD (command 6): find the entry whose command is 5;
 // unless (param2 == 0 && the entry's wid byte already equals param1) the
 // entry is re-stamped (unk23 = 4, wid byte = val) and command 5 dispatched.
-void CGXCache::setZWriteMode(int param1, int param2) {
-    u8 val = (u8)param1;
+void CGXCache::setZWriteMode(int value, int force) {
+    u8 val = (u8)value;
     u32 i = unk4.findCmd<0x5>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
         if (same)
@@ -602,10 +602,10 @@ void CGXCache::setZWriteMode(int param1, int param2) {
 
 // Ring command-8 cache update with a one-byte wid (same shape as
 // setZWriteMode).
-void CGXCache::setAlphaBlend(int param1, int param2) {
-    u8 val = (u8)param1;
+void CGXCache::setAlphaBlend(int value, int force) {
+    u8 val = (u8)value;
     u32 i = unk4.findCmd<0x8>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
         if (same)
@@ -779,27 +779,27 @@ void CGXCache::setDirectColB(int param) {
 // Ring command-0 cache update. Same shape as setDirectColA: the entry's wid
 // is compared (when param2 == 0) against param1 and re-stamped (unk23 = 3,
 // wid = param1) before dispatching command 0.
-void CGXCache::setBlendState(int param1, int param2) {
+void CGXCache::setBlendState(int value, int force) {
     u32 i = unk4.findCmdS<0>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &param1, 4) == 0;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &value, 4) == 0;
         if (same)
             return;
     }
     u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot2].wid = param1;
+    unk4.mMsg.mRing.mArrayPtr[slot2].wid = value;
     unk4.dispatchCmdGX(0x0);
 }
 
 // Ring command-6 cache update with a one-byte wid. The byte value of param1
 // is stamped (unk23 = 4, wid byte = val) and command 6 dispatched.
-void CGXCache::setZCompareMD(int param1, int param2) {
-    u8 val = (u8)param1;
+void CGXCache::setZCompareMD(int value, int force) {
+    u8 val = (u8)value;
     u32 i = unk4.findCmd<0x6>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
         if (same)
@@ -815,27 +815,27 @@ void CGXCache::setZCompareMD(int param1, int param2) {
 // Ring command-4 cache update (GXSetZCompLoc). Dead-stripped out of line;
 // retail keeps only the copy inlined into resetGXFull (search 4, stamp 3,
 // word payload, dispatch 4).
-void CGXCache::setZCompLoc(int param1, int param2) {
+void CGXCache::setZCompLoc(int value, int force) {
     u32 i = unk4.findCmd<0x4>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &param1, 4) == 0;
+        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &value, 4) == 0;
         if (same)
             return;
     }
     u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
     unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
     u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot2].wid = param1;
+    unk4.mMsg.mRing.mArrayPtr[slot2].wid = value;
     unk4.dispatchCmdGX(0x4);
 }
 
 // Ring command-7 cache update (GXSetColorUpdate), one-byte payload. Dead-
 // stripped out of line; retail keeps only the copy inlined into resetGXFull.
-void CGXCache::setColorUpdate(int param1, int param2) {
-    u8 val = (u8)param1;
+void CGXCache::setColorUpdate(int value, int force) {
+    u8 val = (u8)value;
     u32 i = unk4.findCmd<0x7>();
-    if (param2 == 0) {
+    if (force == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
         if (same)

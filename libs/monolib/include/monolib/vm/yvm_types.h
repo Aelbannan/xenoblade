@@ -61,9 +61,9 @@ typedef struct _sVMThread{
 struct OCData;
 
 typedef int (*PluginFunc)(VMThread* pThread);
-typedef int (*OCCtorFunc)(VMThread* pThread, void* r4, int r5);
-typedef int (*OCSelectorFunc)(VMThread* pThread, int r4);
-typedef void (*OCGetSetFunc)(VMThread* pThread, int r4, struct OCData* data);
+typedef int (*OCCtorFunc)(VMThread* pThread, void* pObj, int ocIndex);
+typedef int (*OCSelectorFunc)(VMThread* pThread, int handle);
+typedef void (*OCGetSetFunc)(VMThread* pThread, int handle, struct OCData* data);
 
 typedef struct PluginFuncData{
     const char* name; //0x0

@@ -238,7 +238,7 @@ u32 cf::CfObject::kindBit7() {
 // symbol is Fv even though the body reads r4).
 void cf::CfObjectModel::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
     if (this->mSubObj98 != 0) {
-        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mSubObj98));
+        ml::CAttrTransform* transform = simGetLeafActData(this->mSubObj98);
         transform->mPos = *vec;
         transform->update();
     }
@@ -252,7 +252,7 @@ void cf::CfObjectModel::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 // symbol is Fv even though the body reads r4; same body as the +0x9C slot).
 void cf::CfObjectModel::CfObject_syncMoveTarget(const ml::CVec3* vec) {
     if (this->mSubObj98 != 0) {
-        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mSubObj98));
+        ml::CAttrTransform* transform = simGetLeafActData(this->mSubObj98);
         transform->mPos = *vec;
         transform->update();
     }
@@ -326,9 +326,9 @@ void cf::CfObjectModel::CfObject_setPosXZ(float a, float b) {
 // this +0x3C when there is no sub-object.
 ml::CVec3* cf::CfObjectModel::CfObject_getPosVector() {
     if (mSubObj98 != 0) {
-        return reinterpret_cast<ml::CVec3*>(reinterpret_cast<uintptr_t>(simGetLeafActData(mSubObj98)) + 0xB8);
+        return &simGetLeafActData(mSubObj98)->mPrevPos;
     }
-    return reinterpret_cast<ml::CVec3*>(reinterpret_cast<uintptr_t>(this) + 0x3C);
+    return &mPos;
 }
 
 ml::CVec3* cf::CfObjectModel::CfObject_getPosTriple() { CScnItemModelNw4r* p = this->mSubObj98; if (p != 0) { return &p->mPos; } return &this->mPos; }
@@ -344,7 +344,7 @@ struct ModelVec48 {
 };
 void cf::CfObjectModel::CfObject_setRotVec(const ml::CVec3* vec) {
     if (this->mSubObj98 != 0) {
-        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mSubObj98));
+        ml::CAttrTransform* transform = simGetLeafActData(this->mSubObj98);
         transform->mRot = *vec;
         transform->update();
     }
@@ -353,7 +353,7 @@ void cf::CfObjectModel::CfObject_setRotVec(const ml::CVec3* vec) {
 
 void* cf::CfObjectModel::CfObject_getField48() {
     if (mSubObj98) {
-        return reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(simGetLeafActData(mSubObj98)) + 0xC4);
+        return &simGetLeafActData(mSubObj98)->mPrevRot;
     } else {
         return &mRot.x;
     }
@@ -364,7 +364,7 @@ void* cf::CfObjectModel::CfObject_getField48() {
 // reads f1).
 void cf::CfObjectModel::CfObject_setMoveHeadAngle(float value) {
     if (this->mSubObj98 != 0) {
-        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mSubObj98));
+        ml::CAttrTransform* transform = simGetLeafActData(this->mSubObj98);
         transform->mRot.y = value;
         transform->update();
     }
@@ -374,7 +374,7 @@ void cf::CfObjectModel::CfObject_setMoveHeadAngle(float value) {
 float cf::CfObjectModel::CfObject_getMoveHeadAngle() {
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0) {
-        ml::CAttrTransform* transform = static_cast<ml::CAttrTransform*>(simGetLeafActData(sub));
+        ml::CAttrTransform* transform = simGetLeafActData(sub);
         return transform->mPrevRot.y;
     } else {
         return this->mRot.y;

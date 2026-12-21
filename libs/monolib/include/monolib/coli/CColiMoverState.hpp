@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/coli/code_804B59C8.hpp"
 
 // Collision mover state.  The single instance is the 0xC4-byte .bss global
 // sColiMoverState (defined in monolib/scn/code_804BC9EC.cpp, which fills its
@@ -144,6 +145,9 @@ public:
     int getMoverEntry(int idx);
 
     // Registration passes (code_804B59C8).
+    void beginLinkPass(const Vec* offset, u32 flags, int mode, f32 radius);
+    void beginColiPass(const Vec* offset, u32 flags, int mode, f32 radius);
+    void obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
     void segVolumePass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
     void segVolumeFrontPass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
     void updownRayPass(const Vec* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound);

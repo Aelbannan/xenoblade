@@ -106,7 +106,7 @@ void VirtLight_SetPair(CVirtualLightDir* dirLight, float a, float b);
 void copyWord4Offset(u32* dst, const u32* src);
 
 // Same-TU helpers called out of line by scnVlCreateAmb.
-void scnVlInsertItem(CScnVirtualLightData* lightData, u32 arg2);
+void scnVlInsertItem(CScnVirtualLightData* lightData, u32 item);
 void scnVlSetIntens(CScnVirtualLightData* lightData, float val);
 
 // Value-compare helper (defined in CScnVirtualLight.cpp): != on two words.

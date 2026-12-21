@@ -98,7 +98,7 @@ void CScnEffectActNw4r::EffectActNw4rSetB4(u32 enable) { this->mpMgr->vfuncB4(en
 void CScnEffectActNw4r::EffectActNw4rSet48(f32 value) { this->mpMgr->vfunc48(value); }
 
 ml::CAttrTransform* CScnEffectActNw4r::EffectActNw4rGetLeafActData() {
-    return static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr));
+    return simGetLeafActData(this->mpMgr);
 }
 
 void CScnEffectActNw4r::EffectActNw4rStoreMgrScale(const ml::CVec3* scale) {
@@ -108,19 +108,19 @@ void CScnEffectActNw4r::EffectActNw4rStoreMgrScale(const ml::CVec3* scale) {
 // const this: MWCC hoists the mpMgr load above the LR-save store (retail
 // prologue order lwz r3,4(r3) BEFORE stw r0,20(sp)); non-const emits stw-first.
 const ml::CMat34* CScnEffectActNw4r::EffectActNw4rGetLocalMat() const {
-    return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mLocalMat;
+    return &simGetLeafActData(this->mpMgr)->mLocalMat;
 }
 
 const ml::CMat34* CScnEffectActNw4r::EffectActNw4rGetLocalMatInv() const {
-    return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mLocalMatInv;
+    return &simGetLeafActData(this->mpMgr)->mLocalMatInv;
 }
 
 const ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevPos() const {
-    return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mPrevPos;
+    return &simGetLeafActData(this->mpMgr)->mPrevPos;
 }
 
 ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevRot() const {
-    return &static_cast<ml::CAttrTransform*>(simGetLeafActData(this->mpMgr))->mPrevRot;
+    return &simGetLeafActData(this->mpMgr)->mPrevRot;
 }
 
 // Name lookup, gated on the model's act flag: the model's own node first,

@@ -17,14 +17,6 @@ extern u8 ScnResAnchorArray[];
 
 using ml::CVec3;
 
-// Cross-TU imports (monolib/coli code_804B59C8). C linkage keeps the retail
-// plain symbol names (MWCC would mangle C++-linkage declarations).
-extern "C" void obbVolumePass(CColiMoverState* self, u32 a, u32 b, u32 c, u32 d);
-
-// Cross-TU imports (monolib/coli collision manager entry points).
-extern "C" void beginColiPass(CColiMoverState* state, const f32* offset, u32 flags, int mode);
-extern "C" void beginLinkPass(CColiMoverState* state, const f32* offset, u32 flags, int mode);
-
 // Cross-TU imports (monolib/coli ray/query passes; retail plain symbols).
 extern "C" {
 void ScnEnvLgt_noopF59C(void* obj, void* other);
@@ -170,7 +162,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
         e->mid.y += cur.y;
         e->mid.z += cur.z;
         e->mid.y += moveY;
-        beginColiPass(&sColiMoverState, &base.x, 0, 1);
+        sColiMoverState.beginColiPass(base, 0, 1, t1);
         if (sColiHitCount == 0) {
             continue;
         }
@@ -280,11 +272,11 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, const ml::CVec3* ancho
 }
 
 // Begin a registration pass over the scene resources.
-s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select) {
+s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int select, f32 radius) {
     if (select != 0) {
-        beginColiPass(&sColiMoverState, offset, flags, mode);
+        sColiMoverState.beginColiPass(*offset, flags, mode, radius);
     } else {
-        beginLinkPass(&sColiMoverState, offset, flags, mode);
+        sColiMoverState.beginLinkPass(*offset, flags, mode, radius);
     }
     return sColiHitCount;
 }
@@ -304,8 +296,9 @@ s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag,
     return sColiHitCount;
 }
 
-void ScnRes_Notify4Word_E3E0(u32 a1, u32 a2, u32 a3, u32 a4) {
-    obbVolumePass(&sColiMoverState, a1, a2, a3, a4);
+void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy,
+                                 f32 sz) {
+    sColiMoverState.obbVolumePass(ctx, mtx, flagsA, flagsB, sx, sy, sz);
 }
 
 // Run the mover ray pass variant, then project the tracked position when

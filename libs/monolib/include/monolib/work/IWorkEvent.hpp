@@ -26,9 +26,9 @@ compiled with inlining off (CScnItemPool, CMenuUpdate) call it out of line. */
 class IWorkEvent {
 public:
     virtual ~IWorkEvent() {}
-    virtual bool WorkEvent1(UNKTYPE* r4, const char* r5) { return false; }
+    virtual bool WorkEvent1(UNKTYPE* payload, const char* cmd) { return false; }
     virtual bool OnFileEvent(CEventFile* pEventFile) { return false; }
-    virtual bool WorkEvent3(UNKTYPE* r4) { return false; }
+    virtual bool WorkEvent3(UNKTYPE* event) { return false; }
     virtual bool WorkEvent4() { return false; }
     virtual void OnPauseTrigger(bool paused) {}
     // Completely unused, but still left in...

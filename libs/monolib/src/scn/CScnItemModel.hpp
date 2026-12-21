@@ -96,7 +96,7 @@ public:
     virtual float vfunc4C();             // 0x4C rate 0x858
     virtual void vfunc50(u32 a);         // 0x50 no-op default
     virtual int vfunc54() { return 0; }  // 0x54
-    virtual void vfunc58(int mode, int arg3) = 0;
+    virtual void vfunc58(int mode, int reset) = 0;
     virtual void vfunc5C(f32 val) = 0;
     virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
     virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
@@ -113,7 +113,7 @@ public:
     virtual int vfunc90(const f32* rgb, s32 lightSet); // 0x90 per-light-set ambient colour, propagated
     virtual void vfunc94(const CScnItemModelBlock76C* src);  // 0x94 copy the env-light block, propagated down the chain
     virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
-    virtual void vfunc9C(u32 a, u32 b);  // 0x9C (2-arg notify, propagated down the chain)
+    virtual void vfunc9C(u32 defaultMode, u32 keepState);  // 0x9C (2-arg notify, propagated down the chain)
     virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
     virtual void vfuncA4(u32 a) = 0;     // 0xA4 (1-arg notify, see simSetFlag2OnTree)
     virtual IEffectAct* vfuncA8() = 0;   // 0xA8 effect-act table (Nw4r: &mEffectAct)
@@ -225,7 +225,7 @@ extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* anim,
                                    u32 c, s32 f);
 u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
 
-void* simGetLeafActData(void* object);
+ml::CAttrTransform* simGetLeafActData(CScnItemModel* object);
 
 // Pool broadcasts (CScnItemPool::forEachSetLeafAnimTag / forEachClearNodeRefs):
 // drop the bindings of a dying anim item / the references to a dying model.

@@ -88,10 +88,10 @@ static inline CColiTable* colitable(CColiWork* work) {
 // Compute the packed buffer size for every entry, allocate it, then fill it
 // by dispatching each entry's data through ColiSpecDataHandlers[type]. Returns an
 // index/count code: 0 when no selection was made yet, else 2 (0 selected) or 1.
-int CColiWork::ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* arg4) {
+int CColiWork::ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* halfExtent) {
     CColiTable* table = colitable(this);
     g_coliSpecTable = (const char*)table;
-    g_coliHalfExtent = arg4;
+    g_coliHalfExtent = halfExtent;
 
     // Pass 1: accumulate the total byte size of all entries.
     s32 total = 0;

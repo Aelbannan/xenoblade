@@ -5,7 +5,7 @@
 
 // Point virtual light (light kind 3). Its ctor/vtable were dead-stripped from
 // retail; the layout comes from the surviving CScnVirtualLight accessors
-// (+0x34 position pointer, +0x40 float) and bindAttenuatedLight(env, color,
+// (+0x34 position pointer, +0x40 float) and bindAttenuatedLight(color,
 // pos, dist), which receives them.
 class CVirtualLightPoint : public CVirtualLightObj {
 public:

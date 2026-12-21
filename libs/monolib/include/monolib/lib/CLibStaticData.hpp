@@ -61,7 +61,7 @@ public:
     static CLibStaticData* getInstance();
     static bool isInitialized();
     static void saveStaticFileArray(StaticArcFileData*);
-    static bool getStaticFileData(const char* pName, StaticDataHandle* pHandle, u32* r5);
+    static bool getStaticFileData(const char* pName, StaticDataHandle* pHandle, u32* pLength);
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

@@ -46,10 +46,10 @@ void CDrawGX::setMatrix(const ml::CMat34& mat){
     setFlag(FLAG_INITIALIZED, false);
 }
 
-void CDrawGX::setPerspective(const ml::CMat34& mat, float f1, float f2, float f3){
-    unk24 = f3;
-    unk28 = f2;
-    unk2C = f1;
+void CDrawGX::setPerspective(const ml::CMat34& mat, float fovy, float znear, float zfar){
+    mZFar = zfar;
+    mZNear = znear;
+    mFovy = fovy;
     unk30 = mat;
     unk60 = mat;
     unk60.invert(&unk60);
@@ -189,12 +189,12 @@ void CDrawGX::setupGX(){
 
     if(checkFlag(FLAG_PERSPECTIVE)){
         if(checkFlag(FLAG_5)){
-            CDeviceGX::getCacheInstance()->setPerspProj(unk2C, unk28, unk24);
+            CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
             ml::CMat34 mat = unk90 * unk60;
             ml::CMat34 copy = mat;
             GXLoadPosMtxImm(*copy, 0);
         }else{
-            CDeviceGX::getCacheInstance()->setPerspProj(unk2C, unk28, unk24);
+            CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
             GXLoadPosMtxImm(*unk60, 0);
         }
     }else{

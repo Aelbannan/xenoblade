@@ -1581,7 +1581,7 @@ void cf::CfGameManager::func_8007D84C() {
     gmCallInit1954();
     EffectRoot* fx = &gEffectSystem;
     if (fx != nullptr) {
-        EffSys_Init4F9C(fx);
+        fx->EffSys_Init4F9C();
     }
     CfRes_updateEntry(CfRes_getInstPtr170(), false, false, false);
     Selector_GetInstance()->resetState();

@@ -61,7 +61,7 @@ public:
     static CView* getCurrentView();
     void setRect(const ml::CRect16& rect);
     bool attachRenderWork(CWorkThread* pThread);
-    void setDisp(bool r4, bool r5);
+    void setDisp(bool show, bool dropCurrent);
     s16 getSplitLine();
     void setSplitLine(s16 line);
     void setCurrent();

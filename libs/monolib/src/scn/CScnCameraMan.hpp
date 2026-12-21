@@ -69,11 +69,6 @@ struct CScnItemCameraCamTail {
     f32 mFarZ;            // 0x1F0
 };
 
-// Camera-item helpers defined in CScnItemCamera.cpp.
-void ScnCamDepthUp(CScnItemCamera* self);
-void ScnCamPlaceAt(CScnItemCamera* self, const ml::CVec3* v);
-void ScnCamSetDist(CScnItemCamera* self, f32 dist);
-
 // Work event payload for WorkEvent3 (event id 0x15 = camera select).
 struct CScnCameraEvent {
     s32 mId;        // +0x00
@@ -88,8 +83,8 @@ class CScnCameraMan : public IWorkEvent {
 public:
     CScnCameraMan(CScn* scene);
     virtual ~CScnCameraMan();
-    virtual bool WorkEvent1(UNKTYPE* r4, const char* r5);
-    virtual bool WorkEvent3(UNKTYPE* r4);
+    virtual bool WorkEvent1(UNKTYPE* payload, const char* cmd);
+    virtual bool WorkEvent3(UNKTYPE* event);
 
     // View registration / lookup helpers (out of line; retail keeps one copy
     // of each in this TU).

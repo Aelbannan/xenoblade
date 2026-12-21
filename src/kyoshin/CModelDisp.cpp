@@ -176,7 +176,7 @@ __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
         for (u8 i = 0; i < 3; i++) {
             CModelDispSub* sub = &self->mSubs[i];
             if (sub->mpController != NULL) {
-                ((CScnItemModel*)sub->mpController)->vfunc48(self->mDisplayAlpha);
+                sub->mpController->vfunc48(self->mDisplayAlpha);
             }
         }
     }
@@ -207,7 +207,7 @@ __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
         CModelDispSub* sub = &self->mSubs[i];
         if (sub->mpController != NULL) {
             // vmethod at vtable +0x48 takes the current alpha
-            ((CScnItemModel*)sub->mpController)->vfunc48(self->mDisplayAlpha);
+            sub->mpController->vfunc48(self->mDisplayAlpha);
         }
     }
 }
@@ -329,7 +329,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                     break;
                 }
             }
-            setAnimSubPos((CActParamAnim*)&h->actParam, (const CActParamAnimData3*)&ml::CVec3(f0, f1, f2));
+            setAnimSubPos(&h->actParam, &ml::CVec3(f0, f1, f2));
             ((CDispHolderWordView*)h)->flags18 |= 0x160;
             ((CDispHolderWordView*)h)->owner10 = self;
             ((CDispHolderWordView*)h)->owner40 = self;
@@ -493,8 +493,8 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
         // mSlotPointers[slotIdx] is the bound model for this slot.
         CModelDispSub* sub = &self->mSubs[idx];
         if (sub->mSlotPointers[slotIdx] != NULL) {
-            ((CScnItemModel*)sub->mpController)->vfuncC8((CScnItemModel*)sub->mSlotPointers[slotIdx]);
-            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], name, 0);
+            sub->mpController->vfuncC8(sub->mSlotPointers[slotIdx]);
+            sub->mpController->vfuncC4(sub->mSlotPointers[slotIdx], name, 0);
         }
     }
 }
@@ -508,10 +508,10 @@ int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 #pragma optimize_for_size on
 // Scans sub-objects for one whose mpController matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
-void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
+void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &this->mSubs[i];
-        if ((u32)sub->mpController == *(u32*)((u8*)src + 0x3A0)) {
+        if (sub->mpController == src->mModel) {
             if (sub->mSlotPointers[0] != NULL) {
                 sub->mActParams[0].field4B4 = sub->mObj0C.getAnimChain();
                 startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[0]), (int)kind, 0, -1, 0);

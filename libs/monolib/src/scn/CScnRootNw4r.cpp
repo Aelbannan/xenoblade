@@ -619,9 +619,9 @@ mtl::ALLOC_HANDLE getScnCounter() {
     return sScnTexWorkMemHandle;
 }
 
-void updateScnCounter(u32 param) {
+void updateScnCounter(u32 busy) {
     extern u32 sScnTexWorkBusyCount;
-    if (param) {
+    if (busy) {
         sScnTexWorkBusyCount += 1;
     } else {
         sScnTexWorkBusyCount -= 1;

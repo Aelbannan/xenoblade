@@ -32,7 +32,7 @@ public:
 
     bool checkDriveStatus();
     static void closeAdxfHandle();
-    static int getFileSize(const char* pPath, int arg1);
+    static int getFileSize(const char* pPath, int substLang);
     static void cancelJobsForPath(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static void abortRead();

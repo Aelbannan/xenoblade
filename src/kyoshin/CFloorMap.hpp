@@ -556,7 +556,6 @@ static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC
 }
 // Per-table BDAT entry pointers + flat-name helpers used by CFloorMapMarkerLayout::PlaceTypedMarkers
 // (retail symbols are unmangled).
-extern void* gQuestBdatTables[0x1C];
 
 // (Font handles dispatch through IDeviceFontInfo::getFont at +0x24;
 // see monolib/device/CDeviceFont.hpp.)

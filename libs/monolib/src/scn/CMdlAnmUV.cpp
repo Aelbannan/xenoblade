@@ -1,5 +1,5 @@
 // monolib/src/scn/CMdlAnmUV - UV-animation helper object.
-// Node / material name prefixes for UVAnm_RegisterPairs. Defined before
+// Node / material name prefixes for CMdlAnmUV::RegisterPairs. Defined before
 // the nw4r headers so the .sdata pointers precede the __FUNCTION__
 // strings created by the ResNode/ResMat inline asserts (retail order).
 const char* sJuViewName = "JUview";
@@ -37,17 +37,17 @@ const char* mdlAnmUVGetGlobal74() { return sMtIrisMatName; }
 // against hexdiff). "pc06"-prefixed models flag name-mode and bail;
 // "np705011" models flag name-mode and register the base pair plus every
 // node/mat pair sharing the prefix and trailing two-digit index.
-extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
-    self->field_04 = model;
+void CMdlAnmUV::RegisterPairs(CScnItemModelNw4r* model) {
+    this->field_04 = model;
     // Two model families animate UVs by name: "pc06xxxx" and "np705011".
     if (strlen(model->getName()) == 8) {
         if (model->getName()[0] == 'p' && model->getName()[1] == 'c' && model->getName()[2] == '0' &&
             model->getName()[3] == '6') {
-            self->field_3d = 1;
+            this->field_3d = 1;
         } else if (model->getName()[0] == 'n' && model->getName()[1] == 'p' && model->getName()[2] == '7' &&
                    model->getName()[3] == '5' && model->getName()[4] == '0' && model->getName()[5] == '1' &&
                    model->getName()[6] == '0' && model->getName()[7] == '1') {
-            self->field_3d = 1;
+            this->field_3d = 1;
         }
     }
 
@@ -58,11 +58,11 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
         nw4r::g3d::ResMat baseMat =
             nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(sMtIrisMatName);
         if (baseMat.IsValid()) {
-            self->field_08[self->field_38] = baseNode.GetID();
-            self->field_18[self->field_38] = baseMat.GetID();
-            self->field_28[self->field_38] = -1;
-            self->field_3c = 1;
-            self->field_38++;
+            this->field_08[this->field_38] = baseNode.GetID();
+            this->field_18[this->field_38] = baseMat.GetID();
+            this->field_28[this->field_38] = -1;
+            this->field_3c = 1;
+            this->field_38++;
             scnImN4AddFrameId(model, baseNode.GetID());
         }
     }
@@ -110,19 +110,19 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
             if (nodeName[sfxOfs - 2] != matName[sfxOfs - 2] || nodeName[sfxOfs - 1] != matName[sfxOfs - 1]) {
                 continue;
             }
-            self->field_08[self->field_38] = node.GetID();
-            self->field_18[self->field_38] = mat.GetID();
-            self->field_28[self->field_38] = (nodeName[sfxOfs - 2] - '0') * 10 + (nodeName[sfxOfs - 1] - '0');
-            self->field_38++;
+            this->field_08[this->field_38] = node.GetID();
+            this->field_18[this->field_38] = mat.GetID();
+            this->field_28[this->field_38] = (nodeName[sfxOfs - 2] - '0') * 10 + (nodeName[sfxOfs - 1] - '0');
+            this->field_38++;
             scnImN4AddFrameId(model, node.GetID());
             break;
         }
     }
 
-    if (self->field_3d != 0 && (s32)self->field_38 >= 3) {
-        u16 tmp = self->field_18[0];
-        self->field_18[0] = self->field_18[1];
-        self->field_18[1] = tmp;
+    if (this->field_3d != 0 && (s32)this->field_38 >= 3) {
+        u16 tmp = this->field_18[0];
+        this->field_18[0] = this->field_18[1];
+        this->field_18[1] = tmp;
     }
 }
 
@@ -130,15 +130,14 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CScnItemModelNw4r* model) {
 // id matches, fetch the node translation and push a flip/scale effect matrix
 // (diag lbl_eu_8066B350 / off-diag lbl_eu_8066B354, negated translation) into
 // the material's texture SRT. Returns whether any pair was processed.
-extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
-                                 const nw4r::g3d::ChrAnmResult* result) {
+int CMdlAnmUV::PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
     s32 count = 0;
     nw4r::g3d::ResTexSrt texSrt(NULL);
-    for (u32 i = 0; i < self->field_38; i++) {
-        if (self->field_08[i] != nodeId) {
+    for (u32 i = 0; i < this->field_38; i++) {
+        if (this->field_08[i] != nodeId) {
             continue;
         }
-        if (i == 2 && self->field_04->vfunc60() != 0) {
+        if (i == 2 && this->field_04->vfunc60() != 0) {
             continue;
         }
         ml::CVec3 t;
@@ -153,19 +152,19 @@ extern "C" int UVAnm_PushPairSRT(CMdlAnmUV* self, u32 nodeId,
             if (temp && ml::math::abs(t.z) <= ml::epsilon) {
                 allSmall = true;
             }
-            if (allSmall && self->field_04->vfunc68() != 1) {
+            if (allSmall && this->field_04->vfunc68() != 1) {
                 continue;
             }
         }
         nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            self->field_04->field_0x147C,
-            self->field_18[i]);
+            this->field_04->field_0x147C,
+            this->field_18[i]);
         texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) {
             continue;
         }
         ml::CMat34 mtx;
-        if ((self->field_3c != 0 && i == 0) || self->field_3d != 0) {
+        if ((this->field_3c != 0 && i == 0) || this->field_3d != 0) {
             mtx.set(
                 1.0f, 0.0f, 0.0f, -t.z,
                 0.0f, 1.0f, 0.0f, -t.y,

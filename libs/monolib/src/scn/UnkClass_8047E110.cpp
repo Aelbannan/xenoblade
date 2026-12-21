@@ -4,7 +4,7 @@
 // Status: Only sinit_80481E68 is FULL_MATCH (empty .ctors hook, 4 bytes).
 //         Remaining 29 functions are NOT_STARTED stubs.
 
-#include "libs/monolib/src/scn/UnkClass_8047E110.hpp"
+#include <monolib/scn/UnkClass_8047E110.hpp>
 #include <monolib/math/CVec3.hpp>
 #include <revolution/os/OSFastCast.h>
 #include <math.h>

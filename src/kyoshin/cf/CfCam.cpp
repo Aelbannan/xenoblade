@@ -3107,7 +3107,7 @@ void cf::CfCamFollow::applyRelPos(const ml::CVec3* src, const ml::CVec3* arg, in
 }
 void cfCam_setScnFovY(CScnItemCamera* cam, f32 fovY) {
     cam->mFovY = fovY;
-    ScnCamDepthUp(cam);
+    cam->depthUp();
 }
 void cf::CfCamFollow::postUpdate() {}
 // Retail cfCam_nopVirtFloat: empty body.
@@ -3898,7 +3898,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     if (hit != 0 && this->testFollowFlag(0x4040) != 0) {
-        if (ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x404a03, 0, 0) == 0
+        if (ScnRes_SegQueryForward_E348(arg2, &copyE0, 0x44a03, 0, 0) == 0
             && field_0x180.x >= 0.0f) {
             cf::CfObjectMove* actor = func_800BBC0C(unk164);
             if (actor != 0 && static_cast<cf::CfObjectMove*>(unk164)->getAnimTarget() != 0) {
@@ -3956,7 +3956,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     if (hit != 0 || allowSnap != 0) {
-        if (ScnRes_RegPassSelect_E2E8((const f32*)out, 0x404a03, 0, 1) != 0) {
+        if (ScnRes_RegPassSelect_E2E8(out, 0x4a03, 0, 1, cfCamVar_0p5f) != 0) {
             noopAnimVec3(&snapA4);
             noopAnimVec3(&snap98);
             ScnRes_CopyEntryHead(&snapA4, 0);

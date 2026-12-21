@@ -39,6 +39,10 @@ public:
 
     void shiftBy(const ml::CVec3* v);
     void turnAim(const ml::CVec3* delta);
+    void depthUp();
+    void placeAt(const ml::CVec3* v);
+    void loadMtx(const ml::CMat34* mtx);
+    void setDist(f32 dist);
 
     s32 mIndex;                                  // 0x0C = -1
     ml::FixStr<64> mName;                        // 0x10 - name (length at 0x50)
@@ -47,9 +51,7 @@ public:
     // mTransform.mFlags at 0x134: init 0, then ORed with FLAG_USE_ZXY (0x8)
 
     // Camera depth/range parameters (0x138-0x154)
-    f32 mCamParam0;                              // 0x138
-    f32 mCamParam1;                              // 0x13C
-    f32 mCamParam2;                              // 0x140
+    ml::CVec3 mTarget;                           // 0x138 - look-at target point
     f32 mDepthNear;                              // 0x144
     f32 mDepthMid;                               // 0x148
     f32 mDepthFarNear;                           // 0x14C
@@ -85,6 +87,3 @@ public:
 // Defined in monolib/src/scn/CScnCameraMan.cpp.
 BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos);
 
-// Camera helpers defined in monolib/src/scn/CScnItemCamera.cpp.
-void ScnCamDepthUp(CScnItemCamera* self);
-void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx);

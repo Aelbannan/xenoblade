@@ -183,8 +183,8 @@ u32 CScnEnvLgtCtrlResList::scnLgtStepLightItems() {
 }
 // CScnEnvLgtCtrlResList::dispatchEnv (us-804c5494): per-frame light-env dispatch. Resolves the
 // camera item through the owner's +0x68 camera-work blob, re-inits the four
-// CLightEnv slots (selectLightSlot + blendSlotAmbient with the AFD8/AFDC color
-// pair + resetLightSlotIndex), then walks the light-item ring forward dispatching
+// CLightEnv slots (selectSlot + blendSlotAmbient with the AFD8/AFDC color
+// pair + resetSlotIndex), then walks the light-item ring forward dispatching
 // v9(env) plus the v12/v13 vec4 queries (applying results through
 // CScnVirtualLight::applyDir4C / CScnVirtualLight::applyDir6C on the owner's +0x5C virtual-light manager
 // when they return nonzero), and backward dispatching v10(env,
@@ -196,13 +196,13 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     ml::CVec4 v18;   // sp+0x18 ring-walk vec4 (declared first -> higher slot)
     ml::CCol4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
-        selectLightSlot(env, i);
+        env->selectSlot(i);
         v8.r = kLgtBlendZero;
         v8.g = kLgtBlendZero;
         v8.b = kLgtBlendZero;
         v8.a = kLgtBlendOne;
-        blendSlotAmbient(env, &v8);
-        resetLightSlotIndex(env);
+        env->blendSlotAmbient(&v8);
+        env->resetSlotIndex();
     }
     CScnEnvLgtCtrlListNode* node = base.mStartNodePtr->mNext;
     while (node != base.mStartNodePtr) {
@@ -698,8 +698,9 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
             node = node->mNext;
             continue;
         }
-        hitA = (hitA | (u32)node->mItem->scnLgtBindType1Entry((CScnEnvLgtCtrlLgtTarget*)this->field_0x28, flag)) != 0;
-        hitB = (hitB | (u32)node->mItem->scnLgtBindType2Entry((CScnEnvLgtCtrlLgtTarget*)this->field_0x2C, flag)) != 0;
+        hitA = (hitA | (u32)node->mItem->scnLgtBindType1Entry(this->field_0x28, flag)) != 0;
+        node->mItem->scnLgtBindType2Entry(this->field_0x30, flag);
+        hitB = (hitB | (u32)node->mItem->scnLgtBindType3Entry(this->field_0x2C, flag)) != 0;
         node->mItem->scnLgtGetFogCount(&timeout, flag);
         node = node->mNext;
     }

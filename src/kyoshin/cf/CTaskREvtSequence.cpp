@@ -1098,11 +1098,11 @@ void cf::CTaskREvtSequence::FinishSequence() {
         if (cf::CfGameManager::getCameraDataBlock()->mCamera != 0) {
             cf::CfGameManager::getCameraDataBlock()->setFov(30.0f);
             // Local keeps the player object in one register (retail reuses r3
-            // across the two float stores and the ScnCamDepthUp call).
+            // across the two float stores and the depthUp call).
             CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
             player->mNearZ = 0.1f;
             player->mFarZ = 85000.0f;
-            ScnCamDepthUp(player);
+            player->depthUp();
         }
     }
 }

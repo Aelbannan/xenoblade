@@ -436,11 +436,11 @@ CColiObject::CColiObject(const VEC3* v, f32 f) {
 // f2) and the +0x40 sub-object offset (= 0x19). Returns self.
 // C linkage (retail symbol is unmangled); -inline noauto keeps retail's
 // `bl` here (separate TU in the original source).
-CColiObject::CColiObject(const VEC3* spec, f32 f1, f32 f2, f32 f3) {
+CColiObject::CColiObject(const VEC3* spec, f32 radius, f32 coneAngle, f32 coneYaw) {
     *(ml::CVec3*)&field_0x44 = *(const ml::CVec3*)spec;
-    field_0x5c = f1;
-    field_0x60 = 0.5f * f2;
-    field_0x64 = f3;
+    field_0x5c = radius;
+    field_0x60 = 0.5f * coneAngle;
+    field_0x64 = coneYaw;
     field_0x40 = 0x19;
     field_0x8c = 0;
 }
@@ -2086,13 +2086,13 @@ int CColiObject::CastRayAabb(const f32* a, const Mtx b, const Mtx c) {
     return 1;
 }
 
-int CColiObject::SweepVecToPoint(const VEC3* v, f32 f1, f32 f2) {
+int CColiObject::SweepVecToPoint(const VEC3* v, f32 extentX, f32 extentY) {
     CColiProc* proc = field_0x3c_p;
     proc->field_0x8 = sColiBaseName[0];
     field_0x8c &= ~2;
     VEC3 vec;
-    vec.x = f1;
-    vec.y = f2;
+    vec.x = extentX;
+    vec.y = extentY;
     vec.z = 0.0f;
     return this->CastSegmentSphere(v, &vec);
 }

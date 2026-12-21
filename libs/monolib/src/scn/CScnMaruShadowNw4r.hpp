@@ -39,7 +39,6 @@ extern void* getScnHandle();
 extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale);
 
 } // extern "C"
-void* simGetLeafActData(void* object);
 extern int ScnData_FwdBC9A0();
 
 // String / key globals referenced by the shadow setup.

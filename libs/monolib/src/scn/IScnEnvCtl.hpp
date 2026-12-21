@@ -13,7 +13,9 @@ class CScnEnvLgtData;
 namespace ml { struct CVec3; }
 struct CScnEnvLgtCtrlLgtData;
 struct CScnEnvLgtCtrlLgtEnv484;
-struct CScnEnvLgtCtrlLgtTarget;
+struct CScnBlend;
+class CScnBloom;
+class CScnBloomView;
 namespace nw4r { namespace g3d { class ScnRoot; } }
 
 // Real abstract base interface for environment light controllers (40-slot
@@ -23,7 +25,7 @@ namespace nw4r { namespace g3d { class ScnRoot; } }
 class IScnEnvCtl {
 public:
     virtual ~IScnEnvCtl() {}                                                                                              // slot  2 (+0x08)
-    virtual void scnLgtFrameStep(float f1) = 0;                                                                           // slot  3 (+0x0C)
+    virtual void scnLgtFrameStep(float step) = 0;                                                                           // slot  3 (+0x0C)
     virtual void scnLgtBlendCurveSlots(const ml::CVec3* src) = 0;                                             // slot  4 (+0x10)
     virtual void scnLgtSetDelta(float val) = 0;                                                                           // slot  5 (+0x14)
     virtual float scnLgtGetDelta() = 0;                                                                                   // slot  6 (+0x18)
@@ -37,25 +39,25 @@ public:
     virtual bool scnLgtReadLightDataWords(CScnEnvLgtCtrlLgtData* out) const = 0;                                          // slot 14 (+0x38)
     virtual bool scnLgtReadLightDataRaw(void* out) const = 0;                                                             // slot 15 (+0x3C)
     virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data) = 0;                                                             // slot 16 (+0x40)
-    virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float f1) = 0;               // slot 17 (+0x44)
+    virtual u32 scnLgtRefreshSlot(CScnEnvLgtCtrlLgtEnv484* env, const u32* color, u32 index, float radiusBias) = 0;               // slot 17 (+0x44)
     virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) = 0;                                                        // slot 18 (+0x48)
     virtual void scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) = 0;                                                        // slot 19 (+0x4C)
     virtual void scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root, float f) = 0;                                               // slot 20 (+0x50)
-    virtual int scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 21 (+0x54)
-    virtual int scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 22 (+0x58)
-    virtual int scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg, int row) = 0;                                          // slot 23 (+0x5C)
-    virtual void scnLgtSetFlashSlot(int enable, int slot, float f1) = 0;                                                  // slot 24 (+0x60)
+    virtual int scnLgtBindType1Entry(CScnBlend* blend, int row) = 0;                                          // slot 21 (+0x54)
+    virtual int scnLgtBindType2Entry(CScnBloomView* view, int row) = 0;                                          // slot 22 (+0x58)
+    virtual int scnLgtBindType3Entry(CScnBloom* bloom, int row) = 0;                                          // slot 23 (+0x5C)
+    virtual void scnLgtSetFlashSlot(int enable, int slot, float duration) = 0;                                                  // slot 24 (+0x60)
     virtual u32 scnLgtIsStepping() = 0;                                                                                   // slot 25 (+0x64)
     virtual void scnLgtSetFlag31(int flag) = 0;                                                                           // slot 26 (+0x68)
     virtual void scnLgtSetFlag30(int flag) = 0;                                                                           // slot 27 (+0x6C)
     virtual void scnLgtSetLightBit(int bit, int clear) = 0;                                                               // slot 28 (+0x70)
-    virtual void scnLgtStartFlash(int slot, int dir, float f1) = 0;                                                       // slot 29 (+0x74)
+    virtual void scnLgtStartFlash(int slot, int dir, float duration) = 0;                                                       // slot 29 (+0x74)
     virtual void scnLgtGetFogCount(u32* out, int flag) = 0;                                                               // slot 30 (+0x78)
     virtual int scnLgtGetFlag28() = 0;                                                                                    // slot 31 (+0x7C)
     virtual u32 scnLgtGetFlag29() = 0;                                                                                    // slot 32 (+0x80)
     virtual void scnLgtSetSlotBits(int set, int bit) = 0;                                                                 // slot 33 (+0x84)
     virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CVec3* base) = 0; // slot 34 (+0x88)
-    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CVec3* base, float f1) = 0;                // slot 35 (+0x8C)
+    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CVec3* base, float radius) = 0;                // slot 35 (+0x8C)
     virtual void scnLgtClearSlotEn(int unit, int sub) = 0;                                                                // slot 36 (+0x90)
     virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) = 0;            // slot 37 (+0x94)
     virtual void scnLgtClrSlotCurve(int unit, int sub) = 0;                                                               // slot 38 (+0x98)

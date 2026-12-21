@@ -29,7 +29,7 @@
 #include <nw4r/math/math_triangular.h>
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float f1, float f2, u32 unk);
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float radius, float depth, u32 unk);
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
 
@@ -251,7 +251,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
         float cx = rec->m[0][3];
         float cy = rec->m[1][3];
         float cz = rec->m[2][3];
-        ml::CAttrTransform* obj = static_cast<ml::CAttrTransform*>(simGetLeafActData(ctx));
+        ml::CAttrTransform* obj = simGetLeafActData(ctx);
         float dx = obj->mPrevPos.x - cx;
         float dy = obj->mPrevPos.y - cy;
         float dz = obj->mPrevPos.z - cz;
@@ -328,7 +328,7 @@ void CScnMaruShadowNw4r::setOffsetFrom(const void* other) {
 }
 
 // us-80491be4: MaruShadowStreamVerts (0x1A8 bytes)
-// Collision-callback vertex streamer (registered via ScnRes_Notify4Word_E3E0): the
+// Collision-callback vertex streamer (registered via ScnRes_ObbQueryForward_E3E0): the
 // collision query pass invokes this with scene-head extent words, a vertex
 // entry count and a centre offset. It opens a GX triangle batch and streams
 // `count` vertices - pairs from 24-byte-stride entries, then a remainder
@@ -388,7 +388,7 @@ void MaruShadowStreamVerts(void* entries, const float* head, u32 count, float of
 // us-80491d8c: MaruShadowDrawQuad (0x5E0 bytes)
 // Draws one maru-shadow quad: either the projected shadow-map path or the
 // billboard path depending on shadow->field_0x28 bit 0x10.
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float f1, float f2, u32 unk) {
+void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float radius, float depth, u32 unk) {
     u32 flags = shadow->field_0x28;
     float shadowScale = sMaruShadowGlobalFloat;
     u8* recBase = reinterpret_cast<u8*>(ctx->field_0x147C->GetWldMtxArray());
@@ -400,10 +400,10 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
         float ty = *(float*)(rec + 0x2C);
         float tzOff = *(float*)(rec + 0x1C);
         float* gvec = sMaruShadowCenter;
-        float depthScale = 1.0f / (2.0f * f1);
+        float depthScale = 1.0f / (2.0f * radius);
         gvec[0] = sx;
         gvec[1] = ty;
-        gvec[2] = tzOff - 0.5f * f2;
+        gvec[2] = tzOff - 0.5f * depth;
         sMaruShadowDepthScale[0] = depthScale;
 
         const float k = 1.0f;
@@ -411,17 +411,13 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
         float mtx[3][4];
         mtx[0][0] = k; mtx[0][1] = zero; mtx[0][2] = zero; mtx[0][3] = sx;
         mtx[1][0] = zero; mtx[1][1] = k; mtx[1][2] = zero; mtx[1][3] = ty;
-        mtx[2][0] = zero; mtx[2][1] = zero; mtx[2][2] = k; mtx[2][3] = tzOff - 0.5f * f2;
+        mtx[2][0] = zero; mtx[2][1] = zero; mtx[2][2] = k; mtx[2][3] = tzOff - 0.5f * depth;
 
         ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(-1);
         GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
         GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)4, 0);
 
-        float smtx[3][4];
-        smtx[0][0] = k; smtx[0][1] = zero; smtx[0][2] = zero;
-        smtx[1][0] = zero; smtx[1][1] = k; smtx[1][2] = zero;
-        smtx[2][0] = zero; smtx[2][1] = zero; smtx[2][2] = k;
-        ScnRes_Notify4Word_E3E0((u32)&MaruShadowStreamVerts, (u32)smtx, 0x00044A05, 0);
+        ScnRes_ObbQueryForward_E3E0(MaruShadowStreamVerts, mtx, 0x00044A05, 0, 0.5f * depth, radius, radius);
         GXSetVtxAttrFmt(GX_VTXFMT0, (GXAttr)0xD, GX_TEX_ST, (GXCompType)0, 0);
         return;
     }
@@ -443,7 +439,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
     } else {
         ml::CVec3 vv;
         vv.x = v2[0]; vv.y = v2[1]; vv.z = v2[2];
-        if (!ScnRes_VertRayForward_E398(&vv, 0x44A05, 0, 0, -f1, 0.0f)) {
+        if (!ScnRes_VertRayForward_E398(&vv, 0x44A05, 0, 0, -radius, 0.0f)) {
             return;
         }
         ScnRes_CopyEntryMid(&up, 0);
@@ -494,10 +490,10 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
     GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     // Four vertices: position + two attribute bytes each (matches retail pipe writes).
-    GXPosition3f32(-f1, f1, 0.0f); GXColor1x8(0); GXColor1x8(0);
-    GXPosition3f32(f1, f1, 0.0f); GXColor1x8(1); GXColor1x8(0);
-    GXPosition3f32(f1, -f1, 0.0f); GXColor1x8(1); GXColor1x8(1);
-    GXPosition3f32(-f1, -f1, 0.0f); GXColor1x8(0); GXColor1x8(1);
+    GXPosition3f32(-radius, radius, 0.0f); GXColor1x8(0); GXColor1x8(0);
+    GXPosition3f32(radius, radius, 0.0f); GXColor1x8(1); GXColor1x8(0);
+    GXPosition3f32(radius, -radius, 0.0f); GXColor1x8(1); GXColor1x8(1);
+    GXPosition3f32(-radius, -radius, 0.0f); GXColor1x8(0); GXColor1x8(1);
 }
 
 // us-8049236c: MaruShadowDrawBillboard (0x384 bytes)

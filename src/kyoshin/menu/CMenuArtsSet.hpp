@@ -19,379 +19,11 @@ class CTitleAHelp;
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Short variant of SArtsSub8022FA58 for the sub-object at 0x124 in
-// CMenuArtsSet (0x24 bytes: 0x124-0x147). The full-size sibling (mSubObj148)
-// starts at 0x148, so this view stops after field_0x21. field_0x15 lands at
-// absolute 0x139 (written by CMenuArtsSet_setArmedFlag).
-class SArtsSub8022FA58Short {
-public:
-    SArtsSub8022FA58Short(u32 a, u32 b);
-    ~SArtsSub8022FA58Short();
-    u32 field_0x00;
-    u32 field_0x04;
-    u32 field_0x08;
-    u32 field_0x0C;
-    u32 field_0x10;
-    u8  field_0x14;
-    u8  field_0x15;        // absolute 0x139 in CMenuArtsSet
-    u8  field_0x16;
-    u8  field_0x17;
-    u8  field_0x18;
-    u8  field_0x19[8];     // 0x19-0x20 (two words; includes the 0x20 cursor)
-    u8  field_0x21;
-    // 0x22-0x23: tail alignment padding - must stay unnamed so the struct
-    // assign skips it (a named pad member would be copied memberwise)
-};
-
-// Anonymous menu-sub-object constructed by __ct__8022FA58.
-// Shared by the func_8023xxxx helpers (ArtsCharList_getId, ArtsSubCursor_setVisible,
-// ArtsSlotCursor_clampFromEmpty, artsGoPrevItem).
-class SArtsSub8022FA58 {
-public:
-    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
-    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
-    nw4r::lyt::Layout* field_0x08;               // 0x08 main layout
-    u32 field_0x0C;
-    u32 field_0x10;
-    u8  field_0x14;
-    u8  field_0x15;
-    u8  field_0x16;
-    u8  field_0x17;
-    u8  field_0x18;
-    u8  field_0x19[7];       // 0x19-0x1F
-    s8  field_0x20;
-    u8  field_0x21;
-    u8  field_0x22;
-    u8  field_0x23;
-    u8  field_0x24;
-    u8  field_0x25;
-    u8  field_0x26;
-    u8  field_0x27;
-    u8  field_0x28;
-    char _pad_0x29[0x31 - 0x29];
-    u8  field_0x30;
-    u8  field_0x31;
-};
-
-// Object constructed by __ct__8023042C: 8 leading words (0x00-0x1C) then
-// byte fields 0x20-0x28.
-class SArts3042C {
-public:
-    SArts3042C(u32 a, u32 b);
-    ~SArts3042C();
-    u32 field_0x00;
-    u32 field_0x04;
-    u32 field_0x08;
-    u32 field_0x0C;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u32 field_0x1C;
-    s8  field_0x20;
-    u8  field_0x21;
-    u8  field_0x22;
-    u8  field_0x23;
-    u8  field_0x24;
-    u8  field_0x25;
-    u8  field_0x26;
-    u8  field_0x27;
-    u8  field_0x28;
-};
-
-// Arts-table widget (CMenuArtsSet +0x174, 0x130 bytes), constructed by __ct__802319AC with
-// the menu's label layout, arc accessor and scroll bar. Two layout drivers at 0x08/0x14
-// (AnimTransforms 0x0C/0x10 and 0x18/0x1C), a signed row cursor 0x20/0x21 (top row + offset),
-// phase state 0x22-0x25, the character slot at 0x26, and 16 rows of 16 bytes at 0x2C.
-// The ArtsTable* / ArtsTableLayout* helpers all operate on this object.
-class SArts319AC {
-public:
-    SArts319AC(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor, CScrollBar* scrollBar);
-    ~SArts319AC();
-    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
-    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
-    nw4r::lyt::Layout* field_0x08;               // 0x08 layout driver 1
-    nw4r::lyt::AnimTransform* field_0x0C;        // 0x0C
-    nw4r::lyt::AnimTransform* field_0x10;        // 0x10
-    nw4r::lyt::Layout* field_0x14;               // 0x14 layout driver 2
-    nw4r::lyt::AnimTransform* field_0x18;        // 0x18
-    nw4r::lyt::AnimTransform* field_0x1C;        // 0x1C
-    s8  field_0x20;       // 0x20 top row
-    s8  field_0x21;       // 0x21 cursor offset
-    u8  field_0x22;       // 0x22 enabled
-    u8  field_0x23;       // 0x23 busy
-    u8  field_0x24;       // 0x24 phase (layout in/out)
-    u8  field_0x25;       // 0x25 twin phase
-    u8  field_0x26;       // 0x26 character slot
-    // 0x27: alignment padding, kept unnamed so the struct assign skips it
-    CScrollBar* field_0x28;   // 0x28 scroll bar (CScrollBar::PlaceThumb)
-    u8 mTable[0x100];     // 0x2C-0x12B (16 rows of 16 bytes)
-    u8  field_0x12C;
-    u8  field_0x12D;      // 0x12D busy-panes toggle
-    u8  field_0x12E;      // 0x12E visible
-};
-
-
-// Object with a word at 0x1C and flags at 0x28/0x30 (CMenuArtsSet_markLayoutsReady).
-class SArts35108 {
-public:
-    char _pad[0x1C];
-    u32 field_0x1C;
-    char _pad20[0x28-0x20];
-    u8 field_0x28;
-    char _pad29[0x30-0x29];
-    u8 field_0x30;
-};
-
-
-
-// AnimTransform driver used by CMenuArtsSet_finishCloseAnim.
-class SArts3506C {
-public:
-    char _pad_00[0x20];
-    nw4r::lyt::AnimTransform* mAnim20;      // 0x20 nw4r::lyt::AnimTransform*
-    char _pad_24[0x2C - 0x24];
-    u32 field_0x2C;     // 0x2C
-    char _pad_30[0x31 - 0x30];
-    u8 field_0x31;      // 0x31
-};
-
-
-// Object with two layouts at 0x08/0x14 plus byte state at
-// 0x20/0x21/0x27. ArtsBusyPane_toggle toggles the busy flag at 0x27 and drives
-// both layouts (each via its root pane).
-class SArts313E0 {
-public:
-    nw4r::lyt::Layout* field_0x00;   // 0x00 label layout
-    char _pad_04[0x08 - 0x04];
-    nw4r::lyt::Layout* field_0x08;      // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;      // 0x14
-    char _pad_18[0x20 - 0x18];
-    u8 field_0x20;              // 0x20
-    s8 field_0x21;              // 0x21 (signed: used as an index in ArtsBusyPane_refreshCursor)
-    char _pad_22[0x27 - 0x22];
-    u8 field_0x27;              // 0x27 busy flag
-};
-
-// Object with two nw4r::lyt::Layout* pointees at 0x08/0x14, each released via
-// their virtual dtor (delete) then nulled (ArtsLayoutPair_releaseSlots / ArtsTableLayout_release).
-class SArts3066C {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;     // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;     // 0x14
-};
-
-
-
-
-// Layout driver at 0x08/0x0C/0x10 with 0x23/0x24 state. ArtsLayout_runLayoutOut/
-// ArtsTableLayout_runLayoutOut run the anim and, when not busy (0x23==0), drive two
-// sub-panels via Layout::SetAnimationEnable then bump state 0x24.
-class SArts31480 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;            // 0x08
-    nw4r::lyt::AnimTransform* field_0x0C; // 0x0C
-    nw4r::lyt::AnimTransform* field_0x10;           // 0x10
-    char _pad_14[0x23 - 0x14];
-    u8 field_0x23;                      // 0x23 busy flag
-    u8 field_0x24;                      // 0x24
-};
-
-// Layout driver at 0x14/0x18/0x1C with 0x23/0x24 state (ArtsLayout_runTwinLayoutOut /
-// ArtsTableLayout_runTwinLayoutOut). Identical shape to SArts31480 but shifted by 0xC.
-class SArts315BC {
-public:
-    char _pad_00[0x14];
-    nw4r::lyt::Layout* field_0x14;            // 0x14
-    nw4r::lyt::AnimTransform* field_0x18; // 0x18
-    nw4r::lyt::AnimTransform* field_0x1C;           // 0x1C
-    char _pad_20[0x23 - 0x20];
-    u8 field_0x23;                      // 0x23 busy flag
-    u8 field_0x24;                      // 0x24
-};
-
-
-// Object driven by ArtsLayout_runLayoutIn: a layout at 0x08, AnimTransforms at
-// 0x0C/0x10, a second layout at 0x14, and 0x23/0x24 state.
-class SArts3150C {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;        // 0x08
-    nw4r::lyt::AnimTransform* field_0x0C;            // 0x0C
-    nw4r::lyt::AnimTransform* field_0x10; // 0x10
-    nw4r::lyt::Layout* field_0x14;               // 0x14
-    char _pad_18[0x23 - 0x18];
-    u8 field_0x23;                      // 0x23
-    u8 field_0x24;                      // 0x24
-};
-
-
-
-// Layout-pair object initialized by ArtsLayoutPair_loadSlots / ArtsTableLayout_load: an arc
-// accessor at 0x04, two layout drivers at 0x08/0x14 (each parking panes via
-// SetAnimationEnable/Animate; panes found via the root pane), and AnimTransforms at
-// 0x0C/0x10/0x18/0x1C. Word-compatible with the SArtsSub8022FA58 /
-// arts-table (SArts319AC) prefixes the tail calls cast back to.
-class SArts304C4 {
-public:
-    u32 field_0x00;
-    nw4r::lyt::ArcResourceAccessor* field_0x04; // 0x04
-    nw4r::lyt::Layout* field_0x08;               // 0x08 layout driver 1
-    nw4r::lyt::AnimTransform* field_0x0C;       // 0x0C
-    nw4r::lyt::AnimTransform* field_0x10;       // 0x10
-    nw4r::lyt::Layout* field_0x14;               // 0x14 layout driver 2
-    nw4r::lyt::AnimTransform* field_0x18;       // 0x18
-    nw4r::lyt::AnimTransform* field_0x1C;       // 0x1C
-    char _pad_20[0x34 - 0x20];                  // tail matches SArtsSub8022FA58
-};
-
-// Object driven by ArtsLayoutPair_completeLayoutIn (view of the mSubObj124 sub-object): a
-// layout at 0x08, AnimTransforms at 0x0C/0x10,
-// and 0x16/0x18 state bytes.
-class SArts30070 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;        // 0x08 layout
-    nw4r::lyt::AnimTransform* field_0x0C;            // 0x0C
-    nw4r::lyt::AnimTransform* field_0x10; // 0x10
-    char _pad_14[0x16 - 0x14];
-    u8 field_0x16;                      // 0x16
-    u8 field_0x17;                      // 0x17
-    u8 field_0x18;                      // 0x18
-};
-
-// Twin of SArts30070 with the 0x0C/0x10 roles swapped (ArtsLayoutPair_completeLayoutOut): the
-// AnimTransform run at 0x0C and the one reset at 0x10.
-class SArts2FF74 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;        // 0x08 layout
-    nw4r::lyt::AnimTransform* field_0x0C; // 0x0C anim
-    nw4r::lyt::AnimTransform* field_0x10;            // 0x10
-    char _pad_14[0x16 - 0x14];
-    u8 field_0x16;                      // 0x16
-    u8 field_0x17;                      // 0x17
-    u8 field_0x18;                      // 0x18
-};
-
-
-
-// Layout-out driver for the mSubObj148+0x2C twin (ArtsLayout_runTwinLayoutIn /
-// ArtsTableLayout_runTwinLayoutIn): a layout at 0x14, AnimTransforms at
-// 0x18/0x1C, a show/hide layout at
-// 0x08, and 0x23/0x24 state.
-class SArts31648 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;               // 0x08 layout (root pane -> setPaneVisible)
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;        // 0x14 layout
-    nw4r::lyt::AnimTransform* field_0x18;            // 0x18
-    nw4r::lyt::AnimTransform* field_0x1C; // 0x1C layout-out anim
-    char _pad_20[0x23 - 0x20];
-    u8 field_0x23;                      // 0x23 busy flag
-    u8 field_0x24;                      // 0x24 state
-};
-
-
-// Object used by ArtsBusyPane_showPrimary: two pointees (each read via their field_0x10)
-// plus 0x23/0x24 byte state.
-class SArts30D18 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;      // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;      // 0x14
-    char _pad_18[0x23 - 0x18];
-    u8 field_0x23;              // 0x23
-    u8 field_0x24;              // 0x24
-};
-
-// Object for CMenuArtsSet_isDemoLockedArt/CMenuArtsSet_isLockedArtOpen: an SArtsSub8022FA58 at 0x124 whose
-// field_0x14 (absolute 0x138) is used as the table index, plus the
-// 0x168/0x16A byte flags.
-class SArts34D14 {
-public:
-    char _pad_00[0x124 - 0x00];
-    SArtsSub8022FA58 mSubObj124;     // 0x124 (0x34 bytes incl. tail pad)
-    char _pad_158[0x168 - (0x124 + sizeof(SArtsSub8022FA58))]; // to 0x168
-    u8 field_0x168;                 // 0x168
-    u8 field_0x169;                 // 0x169
-    u8 field_0x16A;                 // 0x16A
-};
-
-
-// View of the mSubObj124 layout-pair object rebuilt by artsRebuildUI: label
-// layout at 0x00, arc accessor at 0x04, main layout driver at 0x08 and its
-// two AnimTransforms at 0x0C/0x10.
-struct SArtsFAD0 {
-    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout (+0x10 pane)
-    nw4r::lyt::ArcResourceAccessor* field_0x04; // 0x04
-    nw4r::lyt::Layout* field_0x08;               // 0x08 main layout driver
-    nw4r::lyt::AnimTransform* field_0x0C;       // 0x0C close anim
-    nw4r::lyt::AnimTransform* field_0x10;       // 0x10 open anim
-};
-
-// Object used by ArtsLayoutPair_release / ArtsLayoutPair_advance.
-class SArts2FDF4 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x8;
-    char _pad_0C[0x18 - 0x0C];
-    u8 field_0x18;
-};
-
-
-// State-machine object driven by ArtsLayoutPair_advancePhases / ArtsTableLayout_advancePhases: two +0x38
-// pointees at 0x08/0x14 plus the 0x22/0x24/0x25 byte states. Overlaps the
-// SArtsSub8022FA58 sub-object at CMenuArtsSet::0x148 and the +0x2C twin.
-class SArts306F0 {
-public:
-    char _pad_00[0x08];
-    nw4r::lyt::Layout* field_0x08;        // 0x08
-    char _pad_0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* field_0x14;        // 0x14
-    char _pad_18[0x22 - 0x18];
-    u8 field_0x22;                 // 0x22
-    u8 field_0x23;                 // 0x23
-    u8 field_0x24;                 // 0x24
-    u8 field_0x25;                 // 0x25
-};
-
-// Layout-pair draw box: two layouts at 0x08/0x14 plus visibility flag at
-// 0x22 and 0x28 (and arts-table flag at 0x12E). Used by ArtsDrawBox_draw and
-// ArtsTableDrawBox_draw.
-class SArtsDrawBox {
-public:
-    char _00[0x08];
-    nw4r::lyt::Layout* mLayout08;   // 0x08
-    char _0C[0x14 - 0x0C];
-    nw4r::lyt::Layout* mLayout14;   // 0x14
-    char _18[0x22 - 0x18];
-    u8 field_0x22;                  // 0x22
-    char _23[0x28 - 0x23];
-    u8 field_0x28;                  // 0x28
-    char _29[0x12E - 0x29];
-    u8 field_0x12E;                 // 0x12E
-};
-
-
-
-
-// 8-word blocks reloaded by artsSyncSlots: lbl_eu_8050AB08 lands on the
-// object's +0x28 pane-name block, lbl_eu_8050AB88 on a stack-local copy.
-struct SArts308B0Block {
-    const char* w[8];   // 0x20 bytes (MWCC counted word-copy loop)
-};
-
-// One 16-byte row of the arts table embedded at SArts32C78 offset 0x2C,
-// indexed by ((s8)field_0x21 + i) in artsRenderRow.
+// One 16-byte row of the arts table (SArts319AC +0x2C), indexed by
+// (top row + cursor offset).
 struct SArts32C78Row {
-    u8 field_0x00;          // slot RC matched against getArtsSlotRC
-    u8 field_0x01;
+    u8 field_0x00;          // art id (matched against getArtsSlotRC)
+    u8 field_0x01;          // pc_arts index
     u8 field_0x02;          // level (below 10 draws the numeric gauge)
     u8 _pad03;
     u16 field_0x04;         // name message id
@@ -402,22 +34,158 @@ struct SArts32C78Row {
     char* field_0x0C;       // description text id for LayoutSetTextBoxFmtValue
 };
 
-// View of the CArtsList arts-table object driven by artsRenderRow (retail
-// reads offsets 0x00/0x04/0x21/0x26 plus the 16-byte rows at 0x2C and the
-// count byte at 0x12C).
-class SArts32C78 {
+// Character selector at CArtsList +0x124 (0x24 bytes), constructed by
+// __ct__80231950 with the menu's label layout and arc accessor. Owns the
+// info-window layout (0x08) and its close/open anims (0x0C/0x10), the
+// selected character index (0x14) and the list of selectable characters
+// (0x19, count at 0x21).
+class SArtsSub8022FA58Short {
 public:
-    nw4r::lyt::Layout* field_0x00; // layout owner (root pane at +0x10)
-    nw4r::lyt::ArcResourceAccessor* field_0x04;   // arc resource accessor
-    char _pad08[0x21 - 0x08];
-    s8 field_0x21;              // signed first row index
-    char _pad22[0x26 - 0x22];
-    u8 field_0x26;              // character id
-    char _pad27[0x2C - 0x27];
-    SArts32C78Row mRows[16];    // 0x2C-0x12B
-    u8 field_0x12C;             // visible row count
-    u8 field_0x12D;
-    u8 field_0x12E;
+    SArtsSub8022FA58Short(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor);
+    ~SArtsSub8022FA58Short();
+
+    void rebuildUI();
+    void release();
+    void advance();
+    void selectNext();
+    void selectPrev();
+    int getProgress();
+    void shiftProgress(int amount);
+    void completeLayoutOut();
+    void completeLayoutIn();
+    void refreshDisplay();
+    void build();
+    u8 getId(u32 idx);
+
+    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
+    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
+    nw4r::lyt::Layout* field_0x08;               // 0x08 info-window layout
+    nw4r::lyt::AnimTransform* field_0x0C;        // 0x0C close anim
+    nw4r::lyt::AnimTransform* field_0x10;        // 0x10 open anim
+    u8  field_0x14;        // selected character index (absolute 0x138)
+    u8  field_0x15;        // armed (absolute 0x139, CMenuArtsSet_setArmedFlag)
+    u8  field_0x16;
+    u8  field_0x17;
+    u8  field_0x18;        // layout phase
+    u8  field_0x19[8];     // 0x19-0x20 selectable character ids
+    u8  field_0x21;        // character count
+    // 0x22-0x23: tail alignment padding - must stay unnamed so the struct
+    // assign skips it (a named pad member would be copied memberwise)
+};
+
+// Arts-slot window at CArtsList +0x148 (0x2C bytes), constructed by
+// __ct__8023042C: two layout drivers at 0x08/0x14 (AnimTransforms 0x0C/0x10
+// and 0x18/0x1C), the slot cursor 0x20 (4 = the empty slot) and its busy
+// copy 0x21, phase state 0x22-0x25, the character id 0x26, the busy flag
+// 0x27 and the draw flag 0x28.
+class SArts3042C {
+public:
+    SArts3042C(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor);
+    ~SArts3042C();
+
+    void load();
+    void release();
+    void advancePhases();
+    void draw(nw4r::lyt::DrawInfo* info);
+    void setCursorVisible(bool val);
+    void cursorDown(int skipEmpty);
+    void cursorUp(int skipEmpty);
+    void syncSlots(u8 charId);
+    void showPrimary();
+    void claimSlot(s32 val);
+    u8 getSelectedId();
+    u8 getAvailFlag();
+    u32 isWindowEmpty();
+    void toggleBusy();
+    void clampFromEmpty();
+    void runLayoutOut();
+    void runLayoutIn();
+    void runTwinLayoutOut();
+    void runTwinLayoutIn();
+    void refreshCursor();
+    void refreshBusyCursor();
+
+    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
+    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
+    nw4r::lyt::Layout* field_0x08;               // 0x08 layout driver 1
+    nw4r::lyt::AnimTransform* field_0x0C;        // 0x0C
+    nw4r::lyt::AnimTransform* field_0x10;        // 0x10
+    nw4r::lyt::Layout* field_0x14;               // 0x14 layout driver 2
+    nw4r::lyt::AnimTransform* field_0x18;        // 0x18
+    nw4r::lyt::AnimTransform* field_0x1C;        // 0x1C
+    s8  field_0x20;       // 0x20 slot cursor (absolute 0x168)
+    s8  field_0x21;       // 0x21 busy-cursor copy
+    u8  field_0x22;       // 0x22 enabled (absolute 0x16A)
+    u8  field_0x23;       // 0x23 armed (absolute 0x16B)
+    u8  field_0x24;       // 0x24 phase (layout in/out)
+    u8  field_0x25;       // 0x25 twin phase
+    u8  field_0x26;       // 0x26 character id
+    u8  field_0x27;       // 0x27 busy (absolute 0x16F)
+    u8  field_0x28;       // 0x28 draw enable
+};
+
+// Arts table at CArtsList +0x174 (0x130 bytes), constructed by
+// __ct__802319AC with the menu's label layout, arc accessor and scroll bar.
+// Two layout drivers at 0x08/0x14 (AnimTransforms 0x0C/0x10 and 0x18/0x1C),
+// a signed row cursor 0x20/0x21 (row + top offset), phase state 0x22-0x25,
+// the character slot at 0x26, and 16 rows of 16 bytes at 0x2C.
+class SArts319AC {
+public:
+    SArts319AC(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor, CScrollBar* scrollBar);
+    ~SArts319AC();
+
+    void load();
+    void release();
+    void advancePhases();
+    void draw(nw4r::lyt::DrawInfo* info);
+    void scrollUp();
+    void scrollDown();
+    void pageUp();
+    void pageDown();
+    void fill(u8 charId);
+    u8 getSelectedId();
+    u8 getRowValue(int key);
+    u16 getRowPct(int key);
+    void bumpUsage(int key);
+    int isRowSelectable(int key);
+    int isAtTop();
+    int isAtBottom();
+    void resetCursor();
+    void clampCursor();
+    void toggleBusyPanes();
+    void runLayoutOut();
+    void runLayoutIn();
+    void runTwinLayoutOut();
+    void runTwinLayoutIn();
+    void refreshCursor();
+    void renderRows();
+
+    nw4r::lyt::Layout* field_0x00;               // 0x00 label layout
+    nw4r::lyt::ArcResourceAccessor* field_0x04;  // 0x04 arc accessor
+    nw4r::lyt::Layout* field_0x08;               // 0x08 layout driver 1
+    nw4r::lyt::AnimTransform* field_0x0C;        // 0x0C
+    nw4r::lyt::AnimTransform* field_0x10;        // 0x10
+    nw4r::lyt::Layout* field_0x14;               // 0x14 layout driver 2
+    nw4r::lyt::AnimTransform* field_0x18;        // 0x18
+    nw4r::lyt::AnimTransform* field_0x1C;        // 0x1C
+    s8  field_0x20;       // 0x20 cursor row
+    s8  field_0x21;       // 0x21 top row
+    u8  field_0x22;       // 0x22 enabled
+    u8  field_0x23;       // 0x23 busy
+    u8  field_0x24;       // 0x24 phase (layout in/out)
+    u8  field_0x25;       // 0x25 twin phase
+    u8  field_0x26;       // 0x26 character slot
+    // 0x27: alignment padding, kept unnamed so the struct assign skips it
+    CScrollBar* field_0x28;   // 0x28 scroll bar (CScrollBar::PlaceThumb)
+    SArts32C78Row mRows[16];  // 0x2C-0x12B
+    u8  field_0x12C;      // 0x12C row count
+    u8  field_0x12D;      // 0x12D busy-panes toggle
+    u8  field_0x12E;      // 0x12E visible
+};
+
+// 8-word blocks reloaded by syncSlots onto the stack.
+struct SArts308B0Block {
+    const char* w[8];   // 0x20 bytes (MWCC counted word-copy loop)
 };
 
 // Arts-slot record lookup on the receiver returned by CActorParam_getArtsSet
@@ -462,6 +230,10 @@ public:
     void CMenuArtsSet_returnFromInfo();
     void CMenuArtsSet_armSysWin();
     void artsStepState();
+    int CMenuArtsSet_isLockedArtOpen();
+    int CMenuArtsSet_isDemoLockedArt();
+    void CMenuArtsSet_finishCloseAnim();
+    void CMenuArtsSet_markLayoutsReady();
 
     UnkClass_8045F564 mMemRegion;   // 0x04 (0x10 bytes)
     CFileHandle* field_0x14;        // 0x14  file handle
@@ -511,11 +283,7 @@ public:
     float mTimer;           // 0x364
 };
 
-// Canonical declarations for the free helpers defined by
-// kyoshin/menu/code_80231950.cpp. MWCC gives these C++ linkage names, so
-// callers must use these declarations instead of per-TU prototypes.
-namespace nw4r { namespace lyt { class DrawInfo; } }
-void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self);
+// Arts-row palette byte store (defined in code_80231950.cpp).
 void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32 sub, u32 off);
 
 // ---- imports folded from the former CMenuArtsSetImports.hpp ----
@@ -535,153 +303,11 @@ void ArtsElem_setDataByte(cf::CtrlObjectParamArtsRow* rows, u8 val, u32 idx, u32
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-// Arts-slot re-arm ctor (CtrlObjectParam.cpp; plain-C retail symbol).
-extern "C" void __ct__8009F8B8(void* self);
-// Actor-param refresh + player resolution tail of artsClaimSlot.
+// Actor-param refresh + player resolution tail of claimSlot.
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 
-// Player object returned by getCfObjectPc in artsClaimSlot's tail: the u16
-// player id at +0x3F28 must equal the sub-object's 0x26 character id, then
-// the refresh virtual at vtable +0x32C runs. With the 2-entry RTTI header,
-// vtable +0x32C is declared index 201.
-// Real receiver: cf::CfObjectPc (CActorParam_UnkVirtualFunc166 at +0x32C; the
-// id is CfObjectModel::unk8C_3 of its CfObjectMove base at +0x3E9C). Kept as a
-// view: CfObjectPc.hpp's C-linkage imports (__ct__8009F8B8,
-// CtrlObjectParam_SyncParamFromActorEx) clash with this TU's declarations.
-class SArtsPlayerRefresh {
-public:
-    virtual void v000(); virtual void v001(); virtual void v002(); virtual void v003();
-    virtual void v004(); virtual void v005(); virtual void v006(); virtual void v007();
-    virtual void v008(); virtual void v009(); virtual void v010(); virtual void v011();
-    virtual void v012(); virtual void v013(); virtual void v014(); virtual void v015();
-    virtual void v016(); virtual void v017(); virtual void v018(); virtual void v019();
-    virtual void v020(); virtual void v021(); virtual void v022(); virtual void v023();
-    virtual void v024(); virtual void v025(); virtual void v026(); virtual void v027();
-    virtual void v028(); virtual void v029(); virtual void v030(); virtual void v031();
-    virtual void v032(); virtual void v033(); virtual void v034(); virtual void v035();
-    virtual void v036(); virtual void v037(); virtual void v038(); virtual void v039();
-    virtual void v040(); virtual void v041(); virtual void v042(); virtual void v043();
-    virtual void v044(); virtual void v045(); virtual void v046(); virtual void v047();
-    virtual void v048(); virtual void v049(); virtual void v050(); virtual void v051();
-    virtual void v052(); virtual void v053(); virtual void v054(); virtual void v055();
-    virtual void v056(); virtual void v057(); virtual void v058(); virtual void v059();
-    virtual void v060(); virtual void v061(); virtual void v062(); virtual void v063();
-    virtual void v064(); virtual void v065(); virtual void v066(); virtual void v067();
-    virtual void v068(); virtual void v069(); virtual void v070(); virtual void v071();
-    virtual void v072(); virtual void v073(); virtual void v074(); virtual void v075();
-    virtual void v076(); virtual void v077(); virtual void v078(); virtual void v079();
-    virtual void v080(); virtual void v081(); virtual void v082(); virtual void v083();
-    virtual void v084(); virtual void v085(); virtual void v086(); virtual void v087();
-    virtual void v088(); virtual void v089(); virtual void v090(); virtual void v091();
-    virtual void v092(); virtual void v093(); virtual void v094(); virtual void v095();
-    virtual void v096(); virtual void v097(); virtual void v098(); virtual void v099();
-    virtual void v100(); virtual void v101(); virtual void v102(); virtual void v103();
-    virtual void v104(); virtual void v105(); virtual void v106(); virtual void v107();
-    virtual void v108(); virtual void v109(); virtual void v110(); virtual void v111();
-    virtual void v112(); virtual void v113(); virtual void v114(); virtual void v115();
-    virtual void v116(); virtual void v117(); virtual void v118(); virtual void v119();
-    virtual void v120(); virtual void v121(); virtual void v122(); virtual void v123();
-    virtual void v124(); virtual void v125(); virtual void v126(); virtual void v127();
-    virtual void v128(); virtual void v129(); virtual void v130(); virtual void v131();
-    virtual void v132(); virtual void v133(); virtual void v134(); virtual void v135();
-    virtual void v136(); virtual void v137(); virtual void v138(); virtual void v139();
-    virtual void v140(); virtual void v141(); virtual void v142(); virtual void v143();
-    virtual void v144(); virtual void v145(); virtual void v146(); virtual void v147();
-    virtual void v148(); virtual void v149(); virtual void v150(); virtual void v151();
-    virtual void v152(); virtual void v153(); virtual void v154(); virtual void v155();
-    virtual void v156(); virtual void v157(); virtual void v158(); virtual void v159();
-    virtual void v160(); virtual void v161(); virtual void v162(); virtual void v163();
-    virtual void v164(); virtual void v165(); virtual void v166(); virtual void v167();
-    virtual void v168(); virtual void v169(); virtual void v170(); virtual void v171();
-    virtual void v172(); virtual void v173(); virtual void v174(); virtual void v175();
-    virtual void v176(); virtual void v177(); virtual void v178(); virtual void v179();
-    virtual void v180(); virtual void v181(); virtual void v182(); virtual void v183();
-    virtual void v184(); virtual void v185(); virtual void v186(); virtual void v187();
-    virtual void v188(); virtual void v189(); virtual void v190(); virtual void v191();
-    virtual void v192(); virtual void v193(); virtual void v194(); virtual void v195();
-    virtual void v196(); virtual void v197(); virtual void v198(); virtual void v199();
-    virtual void v200();
-    virtual void vf32C();   // index 201 -> vtable +0x32C
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
-    u8 _pad04[0x3F28 - 0x4];
-    u16 field_3F28;         // +0x3F28 player id
-};
-
-
-// Table lookup helper (defined later in this TU). Plain-C retail symbol;
-// kept out-of-line so callers emit a real bl instead of inlining.
-u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx);
-
-// BDAT message-table / texture-name helpers used by ArtsCharList_refreshDisplay (imports).
-// Mangled retail symbol declared directly so the third argument stays a
-// full register (retail passes the raw manager value without truncation).
-
-void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self);
-void ArtsSlotCursor_refresh(SArtsSub8022FA58* self);
-// Scrollbar cursor refresh (defined in CScrollBar.cpp; C-linkage retail name).
-// Layout-out animation driver (same TU, C-linkage retail name).
-void ArtsBusyPane_refreshCursor(SArts313E0* self);
-
-// Character-slot record view for artsReadSelId's mode-4/id-8 arm: the
-// signed halfword at +0x24 is the current entry id (-1 = none).
-struct SArtsCharData24 {
-    char _pad[0x24];
-    s16 field_0x24;
-};
-// Current BDAT text-table handle consumed by BdatGetU8Direct (.sdata word).
-
-// Same-TU cursor/state helpers (retail unmangled names; definitions below).
-u8 artsReadSelId(SArtsSub8022FA58* self);
-u8 artsAvailFlag(SArtsSub8022FA58* self);
-u8 ArtsTable_getSelectedId(SArts319AC* self);
-u8 ArtsTable_getRowValue(SArts319AC* self, int key);
-u16 artsGetRowPct(SArts319AC* self, int key);
-void ArtsTable_bumpUsage(SArts319AC* self, int key);
-void ArtsTableCursor_refresh(SArts319AC* self);
-void artsRenderRow(SArts319AC* self);
-void ArtsTableLayout_runLayoutOut(SArts319AC* table);
-void ArtsTableLayout_runTwinLayoutOut(SArts319AC* table);
-int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
-int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
-
-// Locked-entry refresh driven by artsDriveMenu when the 0x168 mode is 4.
-// CSysWin active/advance helpers (defined in CSysWin.cpp; C symbols).
-// CSysWin draw (defined in CSysWin.cpp; C-linkage retail name).
-// isPaneVisible is declared once in CQuestWindow_Pane.hpp.
-
-// Drive/refresh helper (same TU, defined below; C-name for reloc parity).
-
-// Scroll-bar scroll-out request (CMenuArtsSet_completeLayoutOut state-4 tail).
-// Scroll-bar scroll-in with a 3-float init vector, and the tick that
-// consumes it (CMenuArtsSet_completeLayoutIn). Declared here rather than including
-// CMenuPlayAward.hpp (same signature-clash reason as that header documents).
-// Scroll-bar teardown (CMenuArtsSet_teardown).
-void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
-void ArtsLayout_runTwinLayoutIn(SArts31648* self);
-void ArtsTableLayout_runLayoutIn(SArts319AC* self);
-void ArtsTableLayout_runTwinLayoutIn(SArts319AC* self);
-void ArtsLayout_runLayoutOut(SArts31480* self);
-void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
-void ArtsTableLayout_advancePhases(SArts319AC* obj148);
-// Arts-table row-check (defined in this TU): returns 1 when the row for key
-// (-1 = current cursor row) has state byte 4 with a clear +8 flag, or state
-// byte 7 with a clear +9 flag.
-int ArtsTable_isRowSelectable(SArts319AC* self, int key);
-void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
-// CMenuArtsSet sub-object release (CMenuArtsSet_teardown).
-void ArtsLayoutPair_releaseSlots(SArts3066C* self);
-// SArtsSub8022FA58 cursor-store helper (CMenuArtsSet_completeLayoutOut). Same-TU definition;
-// noinline so callers emit a real bl (retail shape).
-void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val);
-// Same-TU release helpers kept out-of-line for retail bl parity.
-void ArtsLayoutPair_release(SArts2FDF4* self);
-void ArtsTableLayout_release(SArts319AC* self);
-
-// CMenuArtsSet state-machine / teardown / driver entry points (defined in
-// code_80231950.cpp).
-void ArtsCharList_build(SArtsSub8022FA58* self);
-void ArtsTable_pageUp(SArts319AC* self);
-void ArtsLayout_runLayoutIn(SArts3150C* self);
 
 // code_80135FDC helpers (retail C symbols; local decls because
 // code_80135FDC.hpp cannot be co-included - BdatTouchStringCell signature clash).
@@ -691,22 +317,22 @@ void ArtsLayout_runLayoutIn(SArts3150C* self);
 // buildLayout/bindLayoutAnimTransform to the retail names (buildLayout__FPPQ...).
 // CSysWin teardown (defined in CSysWin.cpp, C symbol).
 
-// .sdata2 floats for the layout-animation drivers (ArtsLayout_runLayoutOut etc.).
+// .sdata2 floats for the layout-animation drivers (SArts3042C::runLayoutOut etc.).
 // The driver's 1.0f/0.0f are now plain literals at their use sites; MWCC
 // pools them into the same .sdata2 slots and keeps the hoisted lfs position
 // (the old extern-const declarations were only needed for those pool loads).
-// .sdata2 floats for ArtsSlotCursor_refresh's 9-entry cursor position table.
+// .sdata2 floats for SArts3042C::refreshCursor's 9-entry cursor position table.
 extern const float lbl_eu_80668650;
 extern const float lbl_eu_80668654;
-// .sdata2 zero float for ArtsTableLayout_load's pane-translate reset (VEC2).
+// .sdata2 zero float for SArts319AC::load's pane-translate reset (VEC2).
 extern const float lbl_eu_80668658;
 // .sdata2 floats for CMenuArtsSet_completeLayoutIn's scroll-in vector (stack temp fed to
 // CScrollBar::InitRootPane).
 extern const float lbl_eu_80668678;
 extern const float lbl_eu_8066867C;
 
-// Word blocks copied by the arts-table cursor drivers (ArtsTableCursor_refresh copies
-// the 5-word lbl_eu_8050AC4C, ArtsSlotCursor_refresh the 9-word lbl_eu_8050ABB4) via
+// Word blocks copied by the arts-table cursor drivers (SArts319AC::refreshCursor copies
+// the 5-word lbl_eu_8050AC4C, SArts3042C::refreshCursor the 9-word lbl_eu_8050ABB4) via
 // MWCC's counted block-copy path (lwzu/stwu loop).
 struct SArtsB88Block {
     const char* w[5];   // 0x14 bytes (pane names)
@@ -716,7 +342,7 @@ struct SArts316F8Block {
     const char* w[9];   // 0x24 bytes
 };
 
-// Per-character arts-list block copied onto the stack by artsFillTable
+// Per-character arts-list block copied onto the stack by SArts319AC::fill
 // (18 bytes: nine {id,count} pairs, indexed by character; declared as
 // words+tail so MWCC emits the counted block-copy loop).
 struct SArts320C0Entry {
@@ -728,7 +354,7 @@ struct SArts320C0Block {
                 // counted block-copy loop (2x8 bytes + lhz tail)
 };
 extern const SArts320C0Block lbl_eu_8050ABFC;
-// Scrollbar list rebuild (artsFillTable tail).
+// Scrollbar list rebuild (SArts319AC::fill tail).
 
 // Window-arm chain used by CMenuArtsSet_armSysWin: build a label string pair then
 // drive the CSysWin sub-object. sysWinApplyKind is already declared in

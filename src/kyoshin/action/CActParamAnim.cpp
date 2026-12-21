@@ -142,17 +142,11 @@ void CActParamAnim::initAnimState() {
     field4C4 = 0;
 }
 
-bool setAnimSubPos(CActParamAnim* anim, const CActParamAnimData3* value) {
-    CActParamAnimData3* destination;
+bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value) {
     if (anim->mModel != nullptr && (anim->field0C & 0x100) == 0) {
         // Commit the new position to the cached state and the attached sub-object.
-        reinterpret_cast<u32&>(anim->field3A8) = value->x;
-        reinterpret_cast<u32&>(anim->field3AC) = value->y;
-        reinterpret_cast<u32&>(anim->field3B0) = value->z;
-        destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(anim->mModel));
-        destination->x = value->x;
-        destination->y = value->y;
-        destination->z = value->z;
+        anim->vec3A8() = *value;
+        simGetLeafActData(anim->mModel)->mPos = *value;
         return true;
     }
     return false;
@@ -170,21 +164,15 @@ void* copyVec3Words(void* dst, const void* src) {
     return dst;
 }
 
-bool setAnimLastPos(CActParamAnim* anim, const CActParamAnimData3* value) {
-    anim->field488 = *reinterpret_cast<const f32*>(&value->y);
+bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value) {
+    anim->field488 = value->y;
     u32 flags = anim->field0C | 0x10;
     anim->field0C = flags;
     bool result;
-    CActParamAnimData3* destination;
     if (anim->mModel != nullptr && (flags & 0x100) == 0) {
         // Commit the new position to the cached state and the attached sub-object.
-        reinterpret_cast<u32&>(anim->field3A8) = value->x;
-        reinterpret_cast<u32&>(anim->field3AC) = value->y;
-        reinterpret_cast<u32&>(anim->field3B0) = value->z;
-        destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(anim->mModel));
-        destination->x = value->x;
-        destination->y = value->y;
-        destination->z = value->z;
+        anim->vec3A8() = *value;
+        simGetLeafActData(anim->mModel)->mPos = *value;
         result = true;
     } else {
         result = false;
@@ -458,8 +446,8 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if ((s32)param >= (s32)anim->mResFile.GetResAnmChrNumEntries())
         return;
 
-    f32 prevBlend = reinterpret_cast<CActParamAnimVt0C*>(this)->f01();
-    f32 blendTime = reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+    f32 prevBlend = getAttachedAnimTime();
+    f32 blendTime = getAttachedAnimRate();
 
     if ((this->field0C & 1) != 0) {
         // Rewind the previous anim's playback offset before switching.
@@ -539,7 +527,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         }
     }
 
-    reinterpret_cast<CActParamAnimVt18F0*>(this)->dispatchF0();
+    syncYawToLink();
 
     if (sel != 0) {
         s32 frameS = static_cast<s32>(blendFrames);
@@ -581,7 +569,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if (((this->mData.mSubA.mField04 & 0x10) != 0 || (this->mData.mSubA.mField04 & 0x8) != 0) &&
         (this->mData.mSubA.mField00 & 0x10) == 0 && (this->mData.mSubA.mField00 & 0x8) == 0 &&
         blendTime > 0.0f) {
-        f32 t = reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        f32 t = getAttachedAnimRate();
         simRefreshFlag8(this->mModel, prevBlend * t / blendTime);
     }
 
@@ -607,15 +595,15 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         while (!(ml::pi > diff)) diff -= ml::tau;
         while (diff < -ml::pi) diff += ml::tau;
         f32 absDiff = __fabs(diff);
-        f32 len = reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        f32 len = getAttachedAnimRate();
         this->field4A0 = absDiff / len;
-        this->field4D0 = reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        this->field4D0 = getAttachedAnimRate();
     } else if (0.0f == this->field4D0) {
         this->field4A0 = this->field4A4;
     }
 
     if (((this->mData.mSubA.mField04 & 0x100000) != 0) && ((this->mData.mSubA.mField00 & 0x200000) == 0))
-        reinterpret_cast<CActParamAnimVt18F0*>(this)->dispatch18();
+        aimAtActorPos();
 
     if ((this->field0C & 0x2000000) != 0) {
         if (this->mData.mField25C == NULL) {
@@ -882,7 +870,7 @@ void CActParamAnim::tickAnimFrame() {
     this->mData.checkParamBlks();
     this->mData.clearParamShadow();
     (this)->updateLeafDist();
-    reinterpret_cast<CActParamAnimVtE4*>(this)->dispatchE4();
+    stepAnimFrame();
     if ((this->field0C & 0x80000) != 0 && (this->mData.mSubA.mField00 & 0x20) == 0) {
         // Retail reloads the flag word for the clear (lwz/stw pair) -- a volatile
         // access keeps MWCC from reusing the value loaded by the test.
@@ -928,7 +916,7 @@ int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
     u32 localBig;
     // Dispatch through the vtable slot at +0x80 (retail: lwz r12, 0x80(r12));
     // proceed unless BOTH the virtual call and the child reset return 0.
-    if (reinterpret_cast<CActParamAnimVt80*>(this)->dispatch80(arg2) != 0 ||
+    if (calcAnimBlendWeight(arg2) != 0 ||
         mData.getParamByteSel(0) != 0) {
         if (mData.mField20 >= 0) {
             field374 = mData.mField20;
@@ -1393,7 +1381,7 @@ int CActParamAnim::fireParamGate(u32 param) {
     // Both gates share the out-of-line return-0 block (retail: beq/ble to
     // .L_80050474).
     if ((field0C & 2) != 0) {
-        if (reinterpret_cast<CActParamAnimVt0C*>(this)->f01() > 10.0f) {
+        if (getAttachedAnimTime() > 10.0f) {
             startAnimDual(param);
             return 1;
         }
@@ -1405,7 +1393,7 @@ int CActParamAnim::fireBlendCust(u32 param) {
     field384 = 10.0f;
     startAnimDual(param);
     if ((field0C & 0x4000000) == 0) {
-        reinterpret_cast<CActParamAnimVtEC*>(this)->dispatchEC();
+        solveHeadRate();
     }
     return 1;
 }
@@ -1459,7 +1447,7 @@ void CActParamAnim::solveHeadRate() {
         v0.y = nw4r::math::FSqrt(rate * (2.0f * field380));
     } else {
         f32 gravity = field380;
-        rate = gravity * reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        rate = gravity * getAttachedAnimRate();
         v0.y = CDeviceVI::getSecPerFrame() * rate * 0.5f;
     }
 
@@ -1815,7 +1803,7 @@ void CActParamAnim::shiftAnimPos() {
                       f31);                                                        \
         mulQuatSelf(&qa, &qb);                                                  \
         if (s->mModel != 0) {                                                  \
-            storeAnimQuat(static_cast<ml::CAttrTransform*>(simGetLeafActData(s->mModel)), reinterpret_cast<ml::CQuat*>(&qa));                       \
+            storeAnimQuat(simGetLeafActData(s->mModel), reinterpret_cast<ml::CQuat*>(&qa));                       \
         }                                                                         \
     } while (0)
 
@@ -2232,7 +2220,7 @@ void CActParamAnim::stepAnimFrame() {
 
         if (mModel != NULL && (field0C & 0x100) == 0) {
             vec3A8() = pos;
-            *reinterpret_cast<ml::CVec3*>(simGetLeafActData(mModel)) = pos;
+            simGetLeafActData(mModel)->mPos = pos;
         }
     }
 

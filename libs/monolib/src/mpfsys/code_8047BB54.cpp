@@ -271,8 +271,8 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
                                           u32 count) {
     UnkLayerView* view = (UnkLayerView*)viewPtr;
     const mpfsys::UnkClass_80471EC8* subobj = sMpfsysDrawState;
-    f32 f29 = subobj->mLayerScale;
-    f32 f28 = subobj->mFoldedLayerScale;
+    f32 layerScale = subobj->mLayerScale;
+    f32 foldedScale = subobj->mFoldedLayerScale;
     nw4r::math::VEC3 diff;
     nw4r::math::VEC3 scratch;
 
@@ -284,19 +284,19 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
         const nw4r::math::VEC3* elems = (const nw4r::math::VEC3*)(
             obj->field_0xC + view->field_0x4 * 0xC);
         f32 radiusSq = entry->field_0xC * entry->field_0xC;
-        f32 f1v = entry->field_0x10;
-        f32 f27v;
+        f32 farDist = entry->field_0x10;
+        f32 nearDist;
         int n = entry->field_0x0;
         int numElems = view->field_0x2;
-        if (f29 > f1v) {
-            f1v = f29;
-            f27v = f28;
+        if (layerScale > farDist) {
+            farDist = layerScale;
+            nearDist = foldedScale;
         } else {
-            f27v = entry->field_0x14;
+            nearDist = entry->field_0x14;
         }
-        f32 f24 = f1v * f1v;
-        f32 f23 = f27v * f27v;
-        f32 f26 = 1.0 / (f1v - f27v);
+        f32 farDistSq = farDist * farDist;
+        f32 nearDistSq = nearDist * nearDist;
+        f32 invRange = 1.0 / (farDist - nearDist);
 
         for (int j = 0; j < numElems; j++) {
             nw4r::math::VEC3Sub(&diff, &elems[j],
@@ -321,15 +321,15 @@ void UnkClass_8047BB54::mpfCullMarkLayers(UnkDrawObj* obj, u8* viewPtr,
             for (int k = 0; k <= n; k++) {
                 UnkDrawEntry* sub = &entry[k];
                 if (!(sub->field_0x8 > dist2)) continue;
-                if (dist2 < f24) {
-                    if (!(dist2 > f23)) break;
+                if (dist2 < farDistSq) {
+                    if (!(dist2 > nearDistSq)) break;
                     f32 distance = nw4r::math::FSqrt(dist2);
                     u32* slot = &obj->field_0x4[obj->field_0x4[0] *
                                                 (obj->field_0x8 + k +
                                                  view->field_0x0) + 1];
                     MpfCullMark* mark = (MpfCullMark*)&slot[slot[0]];
                     mark->element = view->field_0x4 + j;
-                    mark->height = f26 * (distance - f27v);
+                    mark->height = invRange * (distance - nearDist);
                     slot[0] += 2;
                     if (slot[0] >= obj->field_0x4[0] - 2) {
                         sMpfDrawObjects[sub->field_0x2]->drawPaired(
@@ -448,14 +448,14 @@ UnkDrawObj* UnkClass_8047BB54::getMpfStatus() { return &sMpfDrawScratch; }
 // scratch draw context, then walk the marked layers and invoke the draw
 // table's second virtual slot for each live entry.
 void UnkClass_8047BB54::mpfDrawLayerXlu(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7,
-    nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1) {
+    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf,
+    nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale) {
     obj->field_0x0 = (u32)desc;
     obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
     obj->field_0xC = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x24);
     obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
     mpfsys::UnkClass_80471EC8::drawMapLayer(
-        desc, a8, a9, a5, a6, a10, f1);
+        desc, resFile, viewMtx, slotChain, drawCfg, swapMode, fovScale);
     if (desc->field_0x28) {
         for (int i = 0, count = desc->field_0xC; i < count; i++) {
             u32* slot =
@@ -480,17 +480,17 @@ void UnkClass_8047BB54::mpfDrawLayerXlu(
 // per-element array, forwards the scale to the UnkClass_8047CA88 singleton,
 // and splits the layers by the entry flag bit.
 void UnkClass_8047BB54::mpfDrawLayerOpa(
-    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* a5, u8* a6, u8* a7,
-    nw4r::g3d::ResFile* a8, const Mtx a9, u32 a10, f32 f1) {
+    UnkDrawObj* obj, UnkDesc8047BB54* desc, UnkSceneDataObj* slotChain, u8* drawCfg, u8* markBuf,
+    nw4r::g3d::ResFile* resFile, const Mtx viewMtx, u32 swapMode, f32 fovScale) {
     obj->field_0x0 = (u32)desc;
     obj->field_0x10 = (UnkDrawEntry*)((u8*)desc + desc->field_0x8);
     UnkDescSlot24* slot = (UnkDescSlot24*)((u8*)desc + desc->field_0x24);
     obj->field_0xC = (u8*)desc + slot->field_0x0;
     obj->field_0x14 = (u8*)desc + *(u32*)((u8*)desc + desc->field_0x1C);
     mpfsys::UnkClass_80471EC8::drawMapLayer(
-        desc, a8, a9, a5, a6, a10, f1);
+        desc, resFile, viewMtx, slotChain, drawCfg, swapMode, fovScale);
     if (desc->field_0x28) {
-        obj->field_0x4 = (u32*)a7;
+        obj->field_0x4 = (u32*)markBuf;
         obj->field_0x8 = (u16)desc->field_0xC;
         int count = (int)desc->field_0xC * 2;
         for (int i = 0; i < count; i++) {

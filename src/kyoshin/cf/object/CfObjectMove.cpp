@@ -700,7 +700,7 @@ void cf::CfObjectMove::refreshPosition() {
             if ((this->mSubObj98->flags7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
                 if (this->checkStateFlags8(0x1000) == 0) {
                     this->resetMoveTarget();
-                    ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
+                    setAnimLastPos(this->mTarget[0], &this->mPos);
                     goto done_flags;
                 }
             }
@@ -722,7 +722,7 @@ if (this->CfObject_checkSubReady() != 0) {
             this->mRot.y = ((::CActParamAnim*)this->mTarget[0])->field444;
         } else {
             this->resetMoveTarget();
-            ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
+            setAnimLastPos(this->mTarget[0], &this->mPos);
         }
 done_flags:
         // Toggle the C4 target's busy bit 6 from the mFlags68 bit 0 / bit 24
@@ -1214,7 +1214,7 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(const ml::CVec3* vec, float amoun
     }
     if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
-        ((bool (*)(void*, void*))setAnimSubPos)(this->mTarget[0], &this->mPos);
+        setAnimSubPos(this->mTarget[0], &this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -1248,7 +1248,7 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
         // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
         // before the call, so pass the position through the function-pointer
         // cast (the header declares the one-arg form used by Func22).
-        ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
+        setAnimLastPos(this->mTarget[0], &this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }

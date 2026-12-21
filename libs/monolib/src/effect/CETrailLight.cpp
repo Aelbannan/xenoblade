@@ -101,7 +101,7 @@ CETrailLight::~CETrailLight() {
 // TrailLight_Drive: drive the attached light
 // ---------------------------------------------------------------------------
 
-void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2) {
+void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 refDist, f32 refBright) {
     // NOTE: this->m_light is re-read for every call (never cached in a local)
     // so MWCC keeps it in a volatile register like retail.
     if (this->m_light == nullptr) {
@@ -114,11 +114,11 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 
     }
 
     // Clamp the fade parameter
-    if (f2 < 0.1f) {
-        f2 = 0.1f;
+    if (refBright < 0.1f) {
+        refBright = 0.1f;
     }
-    if (0.99f < f2) {
-        f2 = 0.99f;
+    if (0.99f < refBright) {
+        refBright = 0.99f;
     }
 
     // Clamp the light index through a float round-trip (retail does the same);
@@ -135,7 +135,7 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 
 
     this->m_light->setEnable(1);
     this->m_light->setPos((const ml::CVec3*)arg);
-    this->m_light->initDistAttn(f1, f2, (GXDistAttnFn)m);
+    this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)m);
 
     ml::CCol4 out;
     this->m_light->unk3C = 99999.0f;

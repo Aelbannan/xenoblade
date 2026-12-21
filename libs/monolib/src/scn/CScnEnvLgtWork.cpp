@@ -59,45 +59,44 @@ static inline u32 f32bits_ref(const f32& f) { return *(u32*)&f; }
 // set, record the running base+0x58 offset into dst +0x28/+0x2C (advancing
 // it by count * (dst->field_0x18[i] + 1) * 4). Source bit 2 sets dst flag
 // 0x8.
-void scnLgtBuildHeader(CScnEnvLgtCtrlLgtTypeEntry* dst,
-                              const CScnEnvLgtCtrlLgtSrc* src, u32 base) {
-    dst->field_0x00 = (u16)src->field_0x00;
-    dst->field_0x02 = src->field_0x14;
-    dst->field_0x04w = src->field_0x16;
-    dst->field_0x06w = src->field_0x18;
-    dst->field_0x08w = src->field_0x1A;
-    dst->field_0x0Aw = src->field_0x1C;
-    dst->field_0x0Cw = src->field_0x1E;
-    dst->field_0x0Ew = src->field_0x20;
-    dst->field_0x10w = src->field_0x22;
-    dst->field_0x12w = src->field_0x24;
-    dst->field_0x14 = 0;
-    dst->field_0x16 = src->field_0x26;
+void CScnEnvLgtCtrlLgtTypeEntry::scnLgtBuildHeader(const CScnEnvLgtCtrlLgtSrc* src, u32 base) {
+    this->field_0x00 = (u16)src->field_0x00;
+    this->field_0x02 = src->field_0x14;
+    this->field_0x04w = src->field_0x16;
+    this->field_0x06w = src->field_0x18;
+    this->field_0x08w = src->field_0x1A;
+    this->field_0x0Aw = src->field_0x1C;
+    this->field_0x0Cw = src->field_0x1E;
+    this->field_0x0Ew = src->field_0x20;
+    this->field_0x10w = src->field_0x22;
+    this->field_0x12w = src->field_0x24;
+    this->field_0x14 = 0;
+    this->field_0x16 = src->field_0x26;
     for (int r = 0; r < 5; r++) {
-        for (int i = 0; i < dst->field_0x12w; i++) {
-            dst->field_0x38[r][i] = src->field_0x28[i];
+        for (int i = 0; i < this->field_0x12w; i++) {
+            this->field_0x38[r][i] = src->field_0x28[i];
         }
     }
     u32 off = base + src->field_0x58;
     for (int i = 0; i < 2; i++) {
         if (src->field_0x00 & (1u << i)) {
-            dst->field_0x14 |= (u16)(2u << i);
-            dst->field_0x18[i] = src->field_0x04[i];
-            dst->field_0x20[i] = base + src->field_0x0C[i];
+            this->field_0x14 |= (u16)(2u << i);
+            this->field_0x18[i] = src->field_0x04[i];
+            this->field_0x20[i] = base + src->field_0x0C[i];
             if (src->field_0x00 & 0x8) {
-                dst->field_0x14 |= 0x10;
-                dst->field_0x28[i].off28 = off;
-                off += dst->field_0x12w * (dst->field_0x18[i] + 1) * 4;
+                this->field_0x14 |= 0x10;
+                this->field_0x28[i].off28 = off;
+                off += this->field_0x12w * (this->field_0x18[i] + 1) * 4;
             }
             if (src->field_0x00 & 0x10) {
-                dst->field_0x14 |= 0x20;
-                dst->field_0x28[i].off2C = off;
-                off += dst->field_0x12w * (dst->field_0x18[i] + 1) * 4;
+                this->field_0x14 |= 0x20;
+                this->field_0x28[i].off2C = off;
+                off += this->field_0x12w * (this->field_0x18[i] + 1) * 4;
             }
         }
     }
     if (src->field_0x00 & 0x4) {
-        dst->field_0x14 |= 0x8;
+        this->field_0x14 |= 0x8;
     }
 }
 
@@ -109,12 +108,10 @@ void scnLgtBuildHeader(CScnEnvLgtCtrlLgtTypeEntry* dst,
 // (entry + row*0x20 + 0x38, count = +0x12) into the dst row at +0xB8 with
 // the constant weight; a dst[3] above the .sdata2 sentinel still returns 0.
 // Finally copy dst[0..3] and dst[5..7] as u32 bit patterns to +0x38/+0x48.
-int scnLgtFillTargetBack(CScnEnvLgtCtrlLgtTypeEntry* e,
-                                                    CScnEnvLgtCtrlLgtTarget* out,
-                                                    int row) {
+int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetBack(CScnBlend* out, int row) {
     // Blend temps are declared at their first use below.
-    if (e->field_0x14 & 1) return 0;
-    switch (e->field_0x04w) {
+    if (this->field_0x14 & 1) return 0;
+    switch (this->field_0x04w) {
     case 0:
         out->field_0x5C = 1;
         out->field_0x60 = 4;
@@ -140,15 +137,15 @@ int scnLgtFillTargetBack(CScnEnvLgtCtrlLgtTypeEntry* e,
         out->field_0x68 = 0;
         break;
     }
-    out->field_0x58 = sLgtTargetModeTable[e->field_0x06w];
-    Blend_SetFlag2((CScnBlend*)out, e->field_0x08w != 0);
-    f32* dst = e->field_0xB8_row;
-    if (e->field_0x14 & 0x6) {
+    out->field_0x58 = sLgtTargetModeTable[this->field_0x06w];
+    Blend_SetFlag2(out, this->field_0x08w != 0);
+    f32* dst = this->field_0xB8_row;
+    if (this->field_0x14 & 0x6) {
         f32* src;
         f32 f1 = kLgtFadeWeight;
-        src = (f32*)((u8*)e + row * 0x20);
+        src = (f32*)((u8*)this + row * 0x20);
         int i = 0;
-        while (i < e->field_0x12w) {
+        while (i < this->field_0x12w) {
             // Load the source value first, then the current row value
             // (retail keeps both live in separate registers across the
             // blend).
@@ -161,31 +158,8 @@ int scnLgtFillTargetBack(CScnEnvLgtCtrlLgtTypeEntry* e,
             return 0;
         }
     }
-    f32 v0, v1, v2, v3;
-    v3 = dst[3];
-    v2 = dst[2];
-    v1 = dst[1];
-    v0 = dst[0];
-    union { f32 f[4]; u32 u[4]; } cu;
-    cu.f[0] = v0;
-    cu.f[1] = v1;
-    cu.f[2] = v2;
-    cu.f[3] = v3;
-    out->field_0x38 = cu.u[0];
-    out->field_0x3C = cu.u[1];
-    out->field_0x40 = cu.u[2];
-    out->field_0x44 = cu.u[3];
-    f32 w0, w1, w2;
-    w2 = dst[6];
-    w1 = dst[5];
-    w0 = dst[4];
-    union { f32 f[3]; u32 u[3]; } cw;
-    cw.f[0] = w0;
-    cw.f[1] = w1;
-    cw.f[2] = w2;
-    out->field_0x48 = cw.u[0];
-    out->field_0x4C = cw.u[1];
-    out->field_0x50 = cw.u[2];
+    out->mRect.color = ml::CCol4(dst[0], dst[1], dst[2], dst[3]);
+    out->mRect.tint = ml::CCol3(dst[4], dst[5], dst[6]);
     return 1;
 }
 
@@ -196,47 +170,45 @@ int scnLgtFillTargetBack(CScnEnvLgtCtrlLgtTypeEntry* e,
 // 1-2 of +0x14, then dst[0..3] go to +0x00 as u32 bit patterns, dst[5] to
 // +0x24 as a float, dst[6] to +0x21 as a byte (int-cast) and, when +0x02 is
 // 3, dst[7]/dst[8] to +0x11/+0x10 as bytes.
-int scnLgtFillTargetFront(CScnEnvLgtCtrlLgtTypeEntry* e,
-                                                    CScnEnvLgtCtrlLgtTarget* out,
-                                                    int row) {
-    if (e->field_0x14 & 1) return 0;
-    switch (e->field_0x04w) {
+int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetFront(CScnBloomBase* out, int row) {
+    if (this->field_0x14 & 1) return 0;
+    switch (this->field_0x04w) {
     case 0:
-        out->field_0x34 = 1;
-        out->field_0x38 = 4;
-        out->field_0x3C = 5;
-        out->field_0x40 = 0;
+        out->mUnk34 = 1;
+        out->mUnk38 = 4;
+        out->mUnk3C = 5;
+        out->mUnk40 = 0;
         break;
     case 1:
-        out->field_0x34 = 1;
-        out->field_0x38 = 4;
-        out->field_0x3C = 1;
-        out->field_0x40 = 0;
+        out->mUnk34 = 1;
+        out->mUnk38 = 4;
+        out->mUnk3C = 1;
+        out->mUnk40 = 0;
         break;
     case 2:
-        out->field_0x34 = 3;
-        out->field_0x38 = 4;
-        out->field_0x3C = 5;
-        out->field_0x40 = 0;
+        out->mUnk34 = 3;
+        out->mUnk38 = 4;
+        out->mUnk3C = 5;
+        out->mUnk40 = 0;
         break;
     case 3:
-        out->field_0x34 = 1;
-        out->field_0x38 = 3;
-        out->field_0x3C = 0;
-        out->field_0x40 = 0;
+        out->mUnk34 = 1;
+        out->mUnk38 = 3;
+        out->mUnk3C = 0;
+        out->mUnk40 = 0;
         break;
     }
-    f32* dst = e->field_0xB8_row;
-    out->field_0x14 = sLgtTargetModeTable[e->field_0x0Aw];
-    out->field_0x28 = sLgtTargetModeTable[e->field_0x0Cw];
-    out->field_0x44 = sLgtTargetMaskTable[e->field_0x10w];
-    out->field_0x20 = (u8)e->field_0x0Ew;
-    if (e->field_0x14 & 0x6) {
+    f32* dst = this->field_0xB8_row;
+    out->mTexFormat = sLgtTargetModeTable[this->field_0x0Aw];
+    out->mBlurSamples = sLgtTargetModeTable[this->field_0x0Cw];
+    out->mUnk44 = sLgtTargetMaskTable[this->field_0x10w];
+    out->mEnabled = (u8)this->field_0x0Ew;
+    if (this->field_0x14 & 0x6) {
         f32* src;
         f32 f1 = kLgtFadeWeight;
-        src = (f32*)((u8*)e + row * 0x20);
+        src = (f32*)((u8*)this + row * 0x20);
         int i = 0;
-        while (i < e->field_0x12w) {
+        while (i < this->field_0x12w) {
             // Load the source value first, then the current row value
             // (retail keeps both live in separate registers across the
             // blend).
@@ -249,25 +221,12 @@ int scnLgtFillTargetFront(CScnEnvLgtCtrlLgtTypeEntry* e,
             return 0;
         }
     }
-    f32 v0, v1, v2, v3;
-    v3 = dst[3];
-    v2 = dst[2];
-    v1 = dst[1];
-    v0 = dst[0];
-    union { f32 f; u32 u; } cu3, cu2, cu1, cu0;
-    cu0.f = v0;
-    cu1.f = v1;
-    cu2.f = v2;
-    cu3.f = v3;
-    out->field_0x00 = cu0.u;
-    out->field_0x04 = cu1.u;
-    out->field_0x08 = cu2.u;
-    out->field_0x0C = cu3.u;
-    out->field_0x24 = dst[4];
-    out->field_0x21 = (u8)(int)dst[5];
-    if (e->field_0x02 == 3) {
-        out->field_0x11 = (u8)(int)dst[6];
-        out->field_0x10 = (u8)(int)dst[7];
+    out->mColor = ml::CCol4(dst[0], dst[1], dst[2], dst[3]);
+    out->mThreshold = dst[4];
+    out->mRenderMode = (u8)(int)dst[5];
+    if (this->field_0x02 == 3) {
+        out->mFilterType = (u8)(int)dst[6];
+        out->mBlendMode = (u8)(int)dst[7];
     }
     return 1;
 }
@@ -282,8 +241,7 @@ int scnLgtFillTargetFront(CScnEnvLgtCtrlLgtTypeEntry* e,
 // overridden by the color-row tables at +0x24+idx*4+layer*8 when this call
 // started a fade, and finally cross-blended with the mirror rows (+0x78)
 // while the active bit 0x8000 is set.
-void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
-                                                   int idx, float val) {
+void CScnEnvLgtCtrlLgtTypeEntry::scnLgtEvalSlotFade(u32 time, int idx, float val) {
     // Per-layer cursors mirroring the retail walk: counts/lists advance by
     // 4, destination rows by 0x20 and the color-row slot by 8 per layer.
     u8* c6;
@@ -291,27 +249,27 @@ void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
     u8* c8;
     int changed = 0;
     if (idx != 0) {
-        u16 flg = e->field_0x14;
+        u16 flg = this->field_0x14;
         if (flg & (0x10 << (idx - 1))) {
-            e->field_0x14 = flg | 0x8000;
+            this->field_0x14 = flg | 0x8000;
             changed = 1;
         }
     } else {
-        u16 flg = e->field_0x14;
+        u16 flg = this->field_0x14;
         if (flg & 0x8000) {
             // Fade finished: the global value reached this slot's target.
             if (kLgtFadeOne == val) {
-                e->field_0x14 = flg & ~0x8000;
+                this->field_0x14 = flg & ~0x8000;
             }
         }
     }
     f32 scale = kLgtFadeOne;
     f64 bias = kFadeIntToF64Magic;
-    c6 = (u8*)e;
-    c7 = (u8*)e;
-    c8 = (u8*)e + idx * 4;
+    c6 = (u8*)this;
+    c7 = (u8*)this;
+    c8 = (u8*)this + idx * 4;
     for (int layer = 0; layer < 2; layer++, c6 += 4, c7 += 0x20, c8 += 8) {
-        if (!(e->field_0x14 & (2 << layer))) continue;        CScnEnvLgtCtrlFadeList* list = *(CScnEnvLgtCtrlFadeList**)(c6 + 0x20);
+        if (!(this->field_0x14 & (2 << layer))) continue;        CScnEnvLgtCtrlFadeList* list = *(CScnEnvLgtCtrlFadeList**)(c6 + 0x20);
         // Scan for the last curve entry whose start time has passed.
         CScnEnvLgtCtrlFadeCurve* cur = NULL;
         CScnEnvLgtCtrlFadeCurve* prev = NULL;
@@ -327,10 +285,10 @@ void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
         if (cur == NULL) {
             // No curve running yet: copy the list's default row.
             f32* dst = (f32*)(c7 + 0x38);
-            for (int j = 0; j < e->field_0x12w; j++) dst[j] = list->mDefaults[j];
+            for (int j = 0; j < this->field_0x12w; j++) dst[j] = list->mDefaults[j];
             if (changed) {
                 const f32* rt = *(f32**)(c8 + 0x24);
-                for (int j = 0; j < e->field_0x12w; j++) dst[j] = rt[j];
+                for (int j = 0; j < this->field_0x12w; j++) dst[j] = rt[j];
             }
         } else {
             int end60 = cur->mEnd * 60;
@@ -338,11 +296,11 @@ void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
             if (tot60 <= (s32)time) {
                 // Past the matched entry's end: copy it out verbatim.
                 f32* dst = (f32*)(c7 + 0x38);
-                for (int j = 0; j < e->field_0x12w; j++) dst[j] = cur->mVals[j];
+                for (int j = 0; j < this->field_0x12w; j++) dst[j] = cur->mVals[j];
                 if (changed) {
                     const f32* rt = *(f32**)(c8 + 0x24);
-                    for (int j = 0; j < e->field_0x12w; j++)
-                        dst[j] = rt[pos * e->field_0x12w + j];
+                    for (int j = 0; j < this->field_0x12w; j++)
+                        dst[j] = rt[pos * this->field_0x12w + j];
                 }
             } else {
                 // Inside the entry: blend from the previous key toward the
@@ -355,31 +313,31 @@ void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
                 f32 frac = (f32)((tn.d - bias) / (td.d - bias));
                 f32 om = scale - frac;
                 f32* dst = (f32*)(c7 + 0x38);
-                for (int j = 0; j < e->field_0x12w; j++) dst[j] = om * cur->mVals[j];
+                for (int j = 0; j < this->field_0x12w; j++) dst[j] = om * cur->mVals[j];
                 // Blend source: the previous key, or the list's default row
                 // when this is the first one (both keep floats at +0x08).
                 const CScnEnvLgtCtrlFadeCurve* src2 =
                     prev ? prev : (const CScnEnvLgtCtrlFadeCurve*)(*
                         (CScnEnvLgtCtrlFadeList**)(c6 + 0x20));
-                for (int j = 0; j < e->field_0x12w; j++)
+                for (int j = 0; j < this->field_0x12w; j++)
                     dst[j] = frac * src2->mVals[j] + dst[j];
                 if (changed) {
                     // This call started the fade: fold the color-row table
                     // row (previous row when one exists) into the result.
                     const f32* rt = *(f32**)(c8 + 0x24);
-                    const f32* rCur = rt + pos * e->field_0x12w;
-                    const f32* rPrv = rt + (prev ? pos - 1 : 0) * e->field_0x12w;
-                    for (int j = 0; j < e->field_0x12w; j++)
+                    const f32* rCur = rt + pos * this->field_0x12w;
+                    const f32* rPrv = rt + (prev ? pos - 1 : 0) * this->field_0x12w;
+                    for (int j = 0; j < this->field_0x12w; j++)
                         dst[j] = frac * rPrv[j] + om * rCur[j];
                 }
             }
         }
-        if (e->field_0x14 & 0x8000) {
+        if (this->field_0x14 & 0x8000) {
             // Active fade: cross-blend the destination row with the mirror.
             f32 kf = scale - val;
             f32* dst = (f32*)(c7 + 0x38);
             f32* mir = (f32*)(c7 + 0x78);
-            for (int j = 0; j < e->field_0x12w; j++)
+            for (int j = 0; j < this->field_0x12w; j++)
                 dst[j] = val * dst[j] + kf * mir[j];
         }
     }
@@ -387,11 +345,10 @@ void scnLgtEvalSlotFade(CScnEnvLgtCtrlLgtTypeEntry* e, u32 time,
 
 // copy previous-frame light rows (0x38/0x58) to the current frame (0x78/0x98);
 // -inline noauto keeps the retail out-of-line call sites intact.
-void CScnEnvLgtCtrl::scnLgtCopyPrevRows() {
-    CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)this;
-    for (int i = 0; i < e->field_0x12w; i++) {
-        e->field_0x38[2][i] = e->field_0x38[0][i];
-        e->field_0x38[3][i] = e->field_0x38[1][i];
+void CScnEnvLgtCtrlLgtTypeEntry::scnLgtCopyPrevRows() {
+    for (int i = 0; i < field_0x12w; i++) {
+        field_0x38[2][i] = field_0x38[0][i];
+        field_0x38[3][i] = field_0x38[1][i];
     }
 }
 

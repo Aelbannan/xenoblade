@@ -61,10 +61,10 @@ struct CSchedAnimVec3x3 : CSchedAnimItem {
 
     void InitVec28(u8* base);
     void InitVec28B(u8* base);
-    // Per-frame updaters (advance the run by `f1`). The float comes before
-    // the schedule: retail callers load f1 between the r4 and r5 args.
-    void AdvanceVec28(u8* entries, f32 f1, CSchedule* sched);
-    void AdvanceVec28B(u8* entries, f32 f1, CSchedule* sched);
+    // Per-frame updaters (advance the run by `step`). The float comes before
+    // the schedule: retail callers load step between the r4 and r5 args.
+    void AdvanceVec28(u8* entries, f32 step, CSchedule* sched);
+    void AdvanceVec28B(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Two-channel frame-length anim (8-stride entry blob), 0x18 bytes.
@@ -76,7 +76,7 @@ struct CSchedAnimFrame2 : CSchedAnimItem {
 
     void RerollSlots(u8* base);
     void BlendFrameU16(u8* base);
-    void AdvanceColor8(u8* entries, f32 f1, CSchedule* sched);
+    void AdvanceColor8(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Spline-path anim (0x14-stride entry blob), 0x2C bytes.
@@ -87,7 +87,7 @@ struct CSchedAnimSpline : CSchedAnimItem {
     f32 mValue;       // 0x28: scalar channel
 
     void InitRandDir14(u8* base, u32 mode);
-    void UpdateSpline14(u8* entries, f32 f1, CSchedule* sched);
+    void UpdateSpline14(u8* entries, f32 step, CSchedule* sched);
     // Four-point spline window evaluator (`this` unused).
     void EvalSpline(ml::CVec3* outPos, f32* outVal, s32 mode, SplinePt** pts, f32 t);
 };
@@ -98,7 +98,7 @@ struct CSchedAnimScalar : CSchedAnimItem {
     f32 mValue;  // 0x10: scaled element value
 
     void InitRand08(u8* base);
-    void AdvanceCursor(u8* entries, f32 f1, CSchedule* sched);
+    void AdvanceCursor(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Slot-handle pair anim (8-stride entry blob), 0x10 bytes.
@@ -107,7 +107,7 @@ struct CSchedAnimSlots : CSchedAnimItem {
     s16 mSlot0E;  // 0x0E
 
     void InitSlots(u8* base);
-    void RefreshSlotHandles(u8* entries, f32 f1, CSchedule* sched);
+    void RefreshSlotHandles(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Four-float scale anim (0x14-stride entry blob), 0x1C bytes.
@@ -115,7 +115,7 @@ struct CSchedAnimQuad : CSchedAnimItem {
     ml::CVec4 mQuad;  // 0x0C
 
     void InitQuad14(u8* base);
-    void AdvanceScale4(u8* entries, f32 f1, CSchedule* sched);
+    void AdvanceScale4(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Pre-scaled three-channel vector anim (0x10-stride entry blob), 0x30 bytes.
@@ -125,7 +125,7 @@ struct CSchedAnimRandVec : CSchedAnimItem {
     ml::CVec3 mVec;   // 0x24: scaled element vector
 
     void InitRand3Ch(u8* base);
-    void LerpVec24(u8* entries, f32 f1, CSchedule* sched);
+    void LerpVec24(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Position/direction anim (0x10-stride entry blob), 0x40 bytes.
@@ -138,7 +138,7 @@ struct CSchedAnimPosDir : CSchedAnimItem {
     ml::CVec3 mMul;      // 0x34: per-channel multipliers
 
     void InitPosDir(u8* base, u8 negate);
-    void AdvanceQuad(u8* entries, f32 f1, CSchedule* sched);
+    void AdvanceQuad(u8* entries, f32 step, CSchedule* sched);
 };
 
 // Colour key of a colour anim: per-channel rates and the RGBA bytes. Copied
@@ -156,7 +156,7 @@ struct CSchedAnimColor : CSchedAnimItem {
     f32 mGain;     // 0x24: random value gain
 
     void InitColor10(u8* base);
-    void AdvanceColor10(u8* entries, f32 f1, CSchedule* sched);
+    void AdvanceColor10(u8* entries, f32 step, CSchedule* sched);
     // Tinted colour of this colour anim item, as bytes in a shared scratch.
     GXColor* TintColor(const ml::CCol4* tint);
     // HSV-style channel decomposition of a scaled RGB triple (`this` unused).
@@ -170,5 +170,5 @@ struct CSchedAnimScale : CSchedAnimItem {
     ml::CVec3 mVecScale;  // 0x0C
 
     void InitVec10(u8* base);
-    void RefreshScaleVec(u8* entries, f32 f1, CSchedule* sched);
+    void RefreshScaleVec(u8* entries, f32 step, CSchedule* sched);
 };

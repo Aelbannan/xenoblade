@@ -8,8 +8,8 @@
 #include "monolib/scn/code_804BF59C.hpp"
 
 // Arms/disarms the light environment (+0x1174).
-void setLightEnvEnable(CLightEnv* env, u8 enable) {
-    env->mByte1174 = enable;
+void CLightEnv::setEnable(u8 enable) {
+    mByte1174 = enable;
 }
 
 // ---------------------------------------------------------------------------
@@ -76,67 +76,67 @@ f32 CVirtualLightObj::getSentinel() {
 // then written byte-wise into the selected light set's ambient light object,
 // and the sample counter is incremented.
 // ---------------------------------------------------------------------------
-void blendSlotAmbient(CLightEnv* self, const ml::CCol4* color) {
-    u32 count = self->mField1180;
+void CLightEnv::blendSlotAmbient(const ml::CCol4* color) {
+    u32 count = mField1180;
     f32 blend = 1.0f / (f32)(count + 1);
     f32 countF = (f32)count;
 
     // Running average: new = blend*in + count*old*blend.
-    self->mSlotColors[self->mField117C].x =
-        blend * (countF * self->mSlotColors[self->mField117C].x) +
+    mSlotColors[mField117C].x =
+        blend * (countF * mSlotColors[mField117C].x) +
         color->r * blend;
-    self->mSlotColors[self->mField117C].y =
-        blend * (countF * self->mSlotColors[self->mField117C].y) +
+    mSlotColors[mField117C].y =
+        blend * (countF * mSlotColors[mField117C].y) +
         color->g * blend;
-    self->mSlotColors[self->mField117C].z =
-        blend * (countF * self->mSlotColors[self->mField117C].z) +
+    mSlotColors[mField117C].z =
+        blend * (countF * mSlotColors[mField117C].z) +
         color->b * blend;
 
     nw4r::g3d::LightSet lightSet =
-        self->mLightSetting.GetLightSet(self->mField117C);
+        mLightSetting.GetLightSet(mField117C);
     nw4r::g3d::AmbLightObj* amb = lightSet.GetAmbLightObj();
-    amb->r = (u8)(255.0f * self->mSlotColors[self->mField117C].x);
-    amb->g = (u8)(255.0f * self->mSlotColors[self->mField117C].y);
-    amb->b = (u8)(255.0f * self->mSlotColors[self->mField117C].z);
-    amb->a = (u8)(255.0f * self->mSlotColors[self->mField117C].w);
+    amb->r = (u8)(255.0f * mSlotColors[mField117C].x);
+    amb->g = (u8)(255.0f * mSlotColors[mField117C].y);
+    amb->b = (u8)(255.0f * mSlotColors[mField117C].z);
+    amb->a = (u8)(255.0f * mSlotColors[mField117C].w);
 
-    self->mField1180 = count + 1;
+    mField1180 = count + 1;
 }
 
 // Post-construction light-environment setup (retail 0x190-byte function, not
 // yet matched; kept out-of-line so the CLightEnv ctor emits the retail call).
 // ---------------------------------------------------------------------------
-// initLightEnv: post-construction light-environment setup.
+// init: post-construction light-environment setup.
 // Initializes the four slot colors (white rgb, 0.5 alpha), wires the slot
 // pointer banks to the four CLight[8] arrays, sets each slot's light count to
 // 8, zeroes the slot field counters, then for every slot selects its lights
 // into the LightSetting's LightObj array: each LightObj is cleared and bound
 // to the slot's CLight, and the slot's ambient light is selected.
 // ---------------------------------------------------------------------------
-void initLightEnv(CLightEnv* self) {
-    self->mField1180 = 0;
+void CLightEnv::init() {
+    mField1180 = 0;
     for (int i = 0; i < 4; i++) {
-        self->mSlotColors[i].x = 0.0f;
-        self->mSlotColors[i].y = 0.0f;
-        self->mSlotColors[i].z = 0.0f;
-        self->mSlotColors[i].w = 1.0f;
+        mSlotColors[i].x = 0.0f;
+        mSlotColors[i].y = 0.0f;
+        mSlotColors[i].z = 0.0f;
+        mSlotColors[i].w = 1.0f;
     }
-    self->mSlotPtrs[0] = self->mSlotLights0;
-    self->mSlotPtrs[1] = self->mSlotLights1;
-    self->mSlotPtrs[2] = self->mSlotLights2;
-    self->mSlotPtrs[3] = self->mSlotLights3;
-    self->mSlotCounts[0] = 8;
-    self->mSlotCounts[1] = 8;
-    self->mSlotCounts[2] = 8;
-    self->mSlotCounts[3] = 8;
-    memset(self->mSlotFields, 0, sizeof(self->mSlotFields));
+    mSlotPtrs[0] = mSlotLights0;
+    mSlotPtrs[1] = mSlotLights1;
+    mSlotPtrs[2] = mSlotLights2;
+    mSlotPtrs[3] = mSlotLights3;
+    mSlotCounts[0] = 8;
+    mSlotCounts[1] = 8;
+    mSlotCounts[2] = 8;
+    mSlotCounts[3] = 8;
+    memset(mSlotFields, 0, sizeof(mSlotFields));
 
     CLight* light;
     int lightIdx = 0;
     for (int slot = 0; slot < 4; slot++) {
-        nw4r::g3d::LightSet lightSet = self->mLightSetting.GetLightSet(slot);
-        light = self->mSlotPtrs[slot];
-        for (u32 i = 0; i < self->mSlotCounts[slot]; i++) {
+        nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
+        light = mSlotPtrs[slot];
+        for (u32 i = 0; i < mSlotCounts[slot]; i++) {
             lightSet.SelectLightObj(i, lightIdx);
             lightSet.GetLightObj(i)->Clear();
             light->setObj(lightSet.GetLightObj(i));
@@ -144,7 +144,7 @@ void initLightEnv(CLightEnv* self) {
             light++;
         }
         lightSet.SelectAmbLightObj(slot);
-        self->mField117C = -1;
+        mField117C = -1;
     }
 }
 
@@ -154,23 +154,23 @@ void initLightEnv(CLightEnv* self) {
 // every CLight referenced by the slot's bank, reset the slot state, and (for
 // the first slot) release the shared "current" index.
 // ---------------------------------------------------------------------------
-void selectLightSlot(CLightEnv* env, u32 idx) {
-    env->mField1180 = 0;
-    env->mSlotColors[idx].x = lbl_eu_8066AAA8;
-    env->mSlotColors[idx].y = lbl_eu_8066AAA8;
-    env->mSlotColors[idx].z = lbl_eu_8066AAA8;
-    env->mSlotColors[idx].w = lbl_eu_8066AA98;
-    for (s32 i = 0; i < (s32)env->mSlotCounts[idx]; i++) {
-        env->mSlotPtrs[idx][i].setAttnMode(0);
+void CLightEnv::selectSlot(u32 idx) {
+    mField1180 = 0;
+    mSlotColors[idx].x = lbl_eu_8066AAA8;
+    mSlotColors[idx].y = lbl_eu_8066AAA8;
+    mSlotColors[idx].z = lbl_eu_8066AAA8;
+    mSlotColors[idx].w = lbl_eu_8066AA98;
+    for (s32 i = 0; i < (s32)mSlotCounts[idx]; i++) {
+        mSlotPtrs[idx][i].setAttnMode(0);
     }
-    env->mSlotFields[idx] = 0;
+    mSlotFields[idx] = 0;
     if (idx == 0) {
-        env->mField1170 = -1;
+        mField1170 = -1;
     }
-    env->mField117C = idx;
+    mField117C = idx;
 }
 
-void resetLightSlotIndex(CLightEnv* env) { env->mField117C = -1; }
+void CLightEnv::resetSlotIndex() { mField117C = -1; }
 
 // ---------------------------------------------------------------------------
 // bindOrientedLight: bind the slot's next light, orient it and arm slot 0.
@@ -179,17 +179,17 @@ void resetLightSlotIndex(CLightEnv* env) { env->mField117C = -1; }
 // then (for slot 0 with no armed light) records the light index in
 // mField1170 and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindOrientedLight(CLightEnv* env, const ml::CCol4* color, f32 angleX, f32 angleY) {
-    u32 n = env->mSlotFields[env->mField117C];
-    CLight* light = env->mSlotPtrs[env->mField117C] + n;
+void CLightEnv::bindOrientedLight(const ml::CCol4* color, f32 angleX, f32 angleY) {
+    u32 n = mSlotFields[mField117C];
+    CLight* light = mSlotPtrs[mField117C] + n;
     light->setAttnMode(1);
     light->setColor(color);
     light->setDirFromAngle(angleX, angleY);
-    light->setEnable(env->mByte1174);
-    if (env->mField117C == 0 && env->mField1170 < 0) {
-        env->mField1170 = n;
+    light->setEnable(mByte1174);
+    if (mField117C == 0 && mField1170 < 0) {
+        mField1170 = n;
     }
-    env->mSlotFields[env->mField117C]++;
+    mSlotFields[mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
@@ -198,62 +198,62 @@ void bindOrientedLight(CLightEnv* env, const ml::CCol4* color, f32 angleX, f32 a
 // color, sets distance attenuation with the given brightness, applies the
 // slot enable byte and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-void bindAttenuatedLight(CLightEnv* env, const ml::CCol4* color, const ml::CVec3* pos, f32 dist) {
-    u32 n = env->mSlotFields[env->mField117C];
-    CLight* light = env->mSlotPtrs[env->mField117C] + n;
+void CLightEnv::bindAttenuatedLight(const ml::CCol4* color, const ml::CVec3* pos, f32 dist) {
+    u32 n = mSlotFields[mField117C];
+    CLight* light = mSlotPtrs[mField117C] + n;
     light->setAttnMode(3);
     light->setColor(color);
     light->setPos(pos);
     light->initDistAttn(dist, lbl_eu_8066AAAC, GX_DA_MEDIUM);
-    light->setEnable(env->mByte1174);
-    env->mSlotFields[env->mField117C]++;
+    light->setEnable(mByte1174);
+    mSlotFields[mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
 // bindSpotLight: full light setup for the slot's next light: reset, color,
 // direction, second color, distance attenuation, spot cutoff and enable.
 // ---------------------------------------------------------------------------
-void bindSpotLight(CLightEnv* env, f32 angleX, f32 angleY, const ml::CCol4* color,
-                   const ml::CVec3* pos, f32 dist, f32 cutoff) {
-    u32 n = env->mSlotFields[env->mField117C];
-    CLight* light = env->mSlotPtrs[env->mField117C] + n;
+void CLightEnv::bindSpotLight(f32 angleX, f32 angleY, const ml::CCol4* color, const ml::CVec3* pos,
+                              f32 dist, f32 cutoff) {
+    u32 n = mSlotFields[mField117C];
+    CLight* light = mSlotPtrs[mField117C] + n;
     light->setAttnMode(4);
     light->setColor(color);
     light->setDirFromAngle(angleX, angleY);
     light->setPos(pos);
     light->initDistAttn(dist, lbl_eu_8066AAAC, GX_DA_MEDIUM);
     light->initSpot(cutoff, GX_SP_COS);
-    light->setEnable(env->mByte1174);
-    env->mSlotFields[env->mField117C]++;
+    light->setEnable(mByte1174);
+    mSlotFields[mField117C]++;
 }
 
 // ---------------------------------------------------------------------------
-// uploadLightEnv: push this light set's lights into G3DState.
+// upload: push this light set's lights into G3DState.
 // The per-slot light range starts at the sum of the slot counts below `idx`
 // (constant-trip loop, unrolled by MWCC into the retail flat beq chain); each
 // light in the range is uploaded with G3DState::SetLightObj, then the ambient
 // light selected by `idx` (via the LightSetting's LightSet) is uploaded with
 // SetAmbLightObj.
 // ---------------------------------------------------------------------------
-void uploadLightEnv(CLightEnv* env, int idx) {
+void CLightEnv::upload(int idx) {
     nw4r::g3d::LightObj* pLight;
-    u32 bound = env->mSlotCounts[idx];
+    u32 bound = mSlotCounts[idx];
     u32 count = 0;
     for (int k = 0; k < 4; k++) {
         if (idx == k) {
             break;
         }
-        count += env->mSlotCounts[k];
+        count += mSlotCounts[k];
     }
     nw4r::g3d::G3DState::Invalidate(0x200);
-    pLight = &env->mGxLights[count];
+    pLight = &mGxLights[count];
     int lightIdx = count;
     for (int i = 0; i < (int)bound; i++) {
         nw4r::g3d::G3DState::SetLightObj(*pLight, lightIdx);
         pLight++;
         lightIdx++;
     }
-    nw4r::g3d::LightSet lightSet = env->mLightSetting.GetLightSet(idx);
+    nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(idx);
     nw4r::g3d::AmbLightObj* amb = lightSet.GetAmbLightObj();
     nw4r::g3d::G3DState::SetAmbLightObj(*amb, idx);
 }
@@ -267,19 +267,19 @@ void uploadLightEnv(CLightEnv* env, int idx) {
 // from the environment's slot light bank into the data object's CLight and
 // enables it. The number of enabled lights is recorded in mActiveLightCount.
 // ---------------------------------------------------------------------------
-void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
+void CLightEnv::exportSlotLights(CScnEnvLgtData* data, int slot) {
     data->ClearLights();
-    data->mAmbColorBase[0] = env->mSlotColors[slot].x;
-    data->mAmbColorBase[1] = env->mSlotColors[slot].y;
-    data->mAmbColorBase[2] = env->mSlotColors[slot].z;
+    data->mAmbColorBase[0] = mSlotColors[slot].x;
+    data->mAmbColorBase[1] = mSlotColors[slot].y;
+    data->mAmbColorBase[2] = mSlotColors[slot].z;
 
-    nw4r::g3d::LightSet lightSet = env->mLightSetting.GetLightSet(slot);
+    nw4r::g3d::LightSet lightSet = mLightSetting.GetLightSet(slot);
     CLight* dst = data->mLights;
     int count = 0;
     for (int i = 0; i < 8; i++) {
         if (lightSet.GetLightObj(i)->IsEnable()) {
             dst->setAttnMode(1);
-            CLight* src = env->mSlotPtrs[slot] + i;
+            CLight* src = mSlotPtrs[slot] + i;
             dst->setColor(&src->mColor);
             dst->scaleColor(src->mIntensity);
             dst->setDir(&src->mDir);
@@ -450,7 +450,7 @@ void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color, const ml:
 // ---------------------------------------------------------------------------
 // CLightEnv: light-environment constructor. Constructs the 0x20 LightObj
 // array, the LightSetting over the ambient/light-set-data arrays and the four
-// CLight[8] banks, then the per-slot bookkeeping and initLightEnv post-init.
+// CLight[8] banks, then the per-slot bookkeeping and init() post-init.
 // ---------------------------------------------------------------------------
 CLightEnv::CLightEnv(u32 param)
     : mLightSetting(mGxLights, mAmbLight, 0x20, mLightSetData, 0x4) {
@@ -459,7 +459,7 @@ CLightEnv::CLightEnv(u32 param)
     mField1178 = param;
     mField117C = -1;
     mField1180 = 0;
-    initLightEnv(this);
+    init();
 }
 
 CLightEnv::~CLightEnv() {}

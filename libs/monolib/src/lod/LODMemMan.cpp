@@ -1043,9 +1043,9 @@ void LOD::UnkClass_8046D144::attachSceneObjects(u32 param) {
 // whose +0x47 descriptor's flag bits are nonzero, refresh the element via
 // getScnHandle/ScnData_FwdB80CC and record the result byte at +0x1D.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::setLodScaleAndRefresh(float f1) {
+void LOD::UnkClass_8046D144::setLodScaleAndRefresh(float scale) {
     LOD::UnkClass_8046D144* memMan = this;
-    field_0x1CDC = f1;
+    field_0x1CDC = scale;
     if (field_0x5C == 0) return;
     LODElem48* p48 = field_0x90;
     LODElem20* p20 = field_0x4;
@@ -1172,9 +1172,9 @@ bool LOD::UnkClass_8046D144::isElementFlagClear(int task) {
 // (u16 truncation of pool*f1) and store it into field_0xE of every element
 // matching `task`.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::setElementLodLevel(int task, f32 f1) {
+void LOD::UnkClass_8046D144::setElementLodLevel(int task, f32 value) {
     if (!(field_0x6C & 1)) return;
-    u16 v = (u16)(s32)(255.0f * f1);
+    u16 v = (u16)(s32)(255.0f * value);
     LODElem48* p48 = field_0x90;
     LODElem20* p20 = field_0x4;
     int i = 0;
@@ -1555,7 +1555,7 @@ void LOD::UnkClass_8046D144::setBaseScale(float a) { mSubObject.field_0x120C = a
 // otherwise clear the flag.  Then scale +0x84 by 1/f1 unless f1 matches the
 // A6C0 pool constant (then the stored scale is used as-is).
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 f1) {
+void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 fadeTime) {
     if (mode) {
         field_0xBE = value;
         field_0x6C |= 0x100;
@@ -1565,8 +1565,8 @@ void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 f1) {
     } else {
         field_0x6C &= ~0x100;
     }
-    if (f1) {
-        field_0x84 = 1.0f / f1;
+    if (fadeTime) {
+        field_0x84 = 1.0f / fadeTime;
     } else {
         field_0x84 = 1.0f;
     }

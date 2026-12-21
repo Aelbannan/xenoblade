@@ -574,7 +574,7 @@ void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
 // slot 0x194 and mirrors the actor's +0x3F34 data block. Mode 1 resolves
 // the manager via the battle object's slot 0x220 and re-resolves the action
 // target through the slot-0x298 entry table.
-void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
+void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, CfMoveParam* moveParam)
 {
     u32 child = 0;
 
@@ -714,7 +714,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
 // findObjectById over field_3E5C), battle-manager notifications, arts
 // queries and status-effect structs. Every exit shares one tail that
 // replays the landing sound for battle state 4.
-void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqParam)
+void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* reqParam)
 {
     CfObjectImplMove::dispatchRequest(src, reqParam);
     if (src != mDriver->mTarget[0]) {
@@ -1004,7 +1004,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, const CfMoveReqParam* reqPar
 // confirm -> 0x1B state push), syncs the field_3F64/field_3F68 battle-id
 // objects, forwards the event to driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl, then dispatches on the
 // command byte (jump table over 0x00-0x31, mostly no-ops).
-void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 a6)
+void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 a3, u32 a4, u32 a5, u32 a6)
 {
     // Retail hoists the mSub address into a volatile reg before the gate
     // (addi r3, r9, 0x3E9C sits above the arg copies).

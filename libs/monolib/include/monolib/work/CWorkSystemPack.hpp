@@ -30,7 +30,7 @@ public:
     DECL_WORKTHREAD_CREATE(CWorkSystemPack);
 
     static bool isPackLoadIdle(CPackItem* pExcept);
-    static bool findPackResource(const char* r3, void* r4, u32* r5);
+    static bool findPackResource(const char* pName, void* pOut, u32* pFileId);
     static bool arePacksLoaded();
     static bool areArcsReady();
     static void SavePkhFilenamesArrayPtr(const char* const[]);

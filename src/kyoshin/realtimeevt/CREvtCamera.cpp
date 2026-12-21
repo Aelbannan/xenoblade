@@ -23,7 +23,6 @@ extern "C" {
     u32 REvtCam_IsMode2B0Eq2();
     int atoi(const char* str);
 }
-void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx);
 
 CREvtCamera* cf::CREvtCamera::sInstance;
 
@@ -96,7 +95,7 @@ cf::CREvtCamera::~CREvtCamera() {
             CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
             player->mNearZ = f31;
             player->mFarZ = f30;
-            ScnCamDepthUp(player);
+            player->depthUp();
         }
     }
 
@@ -210,12 +209,12 @@ void cf::CREvtCamera::vfunc_1C() {
         cf::CfGameManager::getCameraDataBlock()->setFov(mMatrix28[2][3]);
     }
     camObj->field_0x1E0 = mMatrix28[2][3];
-    ScnCamDepthUp((CScnItemCamera*)camObj);
+    ((CScnItemCamera*)camObj)->depthUp();
     f32 farZ = mMatrix28[1][3];
     camObj->field_0x1EC = mMatrix28[0][3];
     camObj->field_0x1F0 = farZ;
-    ScnCamDepthUp((CScnItemCamera*)camObj);
-ScnCamLoadMtx((CScnItemCamera*)camObj, (const ml::CMat34*)mMatrix58);
+    ((CScnItemCamera*)camObj)->depthUp();
+((CScnItemCamera*)camObj)->loadMtx((const ml::CMat34*)mMatrix58);
     mFieldA4 = 1;
 }
 

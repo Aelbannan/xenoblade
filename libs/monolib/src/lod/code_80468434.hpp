@@ -258,7 +258,7 @@ public:
     static void transformSpawnPos(Vec* self, Vec* vec, const Vec* src, s32 idx);
     static void transformSpawnPosAlt(Vec* self, Vec* vec, const Vec* src, s32 idx);
     static void submitLodBillMtx(u32 idx, const f32* srcMtx, u8 arg2);
-    static void dispatchLodRecord(UnkClass_80468434* self, u8* arg2);
+    static void dispatchLodRecord(UnkClass_80468434* self, u8* viewSrc);
 };
 
 } // namespace LOD

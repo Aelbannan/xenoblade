@@ -37,12 +37,12 @@ bool CRsrc::releaseCacheLocal(const void* data) {
     return false;
 }
 
-bool CRsrc::entry(void* parent, const char* name, void* arg2, void* data, u32 length, bool flag) {
+bool CRsrc::entry(void* parent, const char* name, void* path, void* data, u32 length, bool flag) {
     if (isExistData(data)) {
         return true;
     }
 
-    CRsrcData::build(parent, name, arg2, data, length, flag);
+    CRsrcData::build(parent, name, path, data, length, flag);
     CRsrc* rsrc = static_cast<CRsrc*>(parent);
     rsrc->mNameLength = strlen(name);
     strcpy(rsrc->mName, name);

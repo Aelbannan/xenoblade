@@ -1,8 +1,8 @@
 #include "monolib/work.hpp"
 #include "monolib/util.hpp"
 
-UnkStruct_80438AF0_3* CWorkUtil::getData(UnkStruct_80438AF0* arg0){
-    return arg0->unk4->unk0;
+UnkStruct_80438AF0_3* CWorkUtil::getData(UnkStruct_80438AF0* pData){
+    return pData->unk4->unk0;
 }
 
 CWorkThread* CWorkUtil::getWorkThread(WORK_ID wid){

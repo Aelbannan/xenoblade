@@ -432,7 +432,7 @@ void CfObjectEff::createEffect() {
         if (scene == 0) scene = CfRes_getScene();
         if (this->unk8C_3 != 0) {
             this->mChildEff =
-                EffRoot_AddSchedReq(&gEffectSystem, bdat, scene, this->unk8C_3 - 1, work, 0);
+                gEffectSystem.EffRoot_AddSchedReq(bdat, scene, this->unk8C_3 - 1, work, 0);
         }
         this->mField98 = bdat;
         if (this->mChildEff != 0) {

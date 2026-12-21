@@ -15,13 +15,12 @@
 #include <monolib/scn/UnkClass_8047CD0C.hpp>
 
 #include <monolib/scn/UnkClass_8047D2AC.hpp>
-#include "libs/monolib/src/scn/UnkClass_8047E110.hpp"
+#include <monolib/scn/UnkClass_8047E110.hpp>
 
 // ------------------------------------------------------------------
 // Externals: global managers + constants (retail linker names, §17.6)
 // ------------------------------------------------------------------
 
-extern u8 sUnkSceneMgrBlock[]; // UnkClass_8047E110 scene manager (bss 0xA8)
 
 // ------------------------------------------------------------------
 // UnkClass_8047E064 methods
@@ -65,27 +64,27 @@ void UnkClass_8047E064::attachScnNode(u32 index) {
 // exists in <revolution/os/OSFastCast.h> (only GQR6/GQR7), so those writes
 // cannot be emitted from this TU yet. See docs/MWCC_PATTERNS.md "Route-scene
 // GQR5 setup remains a compiler artifact".
-s32 UnkClass_8047D2AC::solveWalkStep(u32* arg1, const ml::CVec3* arg2, f32 clearanceA, f32 clearanceB) {
+s32 UnkClass_8047D2AC::solveWalkStep(u32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & 1) && (mFlags & 2)) {
-        UnkClass_8047E110* manager = (UnkClass_8047E110*)sUnkSceneMgrBlock;
-        manager->setWalkBox(clearanceA, clearanceB, (const ScnVecWords*)arg2, mSpeed);
+        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        manager->setWalkBox(clearanceA, clearanceB, (const ScnVecWords*)pos, mSpeed);
 
         s32 result = 0;
         u32 localA;
         if (mFlags & 4) {
-            if (manager->resolveNodeAtPos(&localA, arg1,
+            if (manager->resolveNodeAtPos(&localA, outSeg,
                                           mField18, mField14,
-                                          arg2, 0.5f)) {
+                                          pos, 0.5f)) {
                 result = 1;
                 mField18 = (u16)localA;
-                mField14 = (u16)*arg1;
+                mField14 = (u16)*outSeg;
             }
         }
         if (!result) {
-            if (manager->findNode(&localA, arg1, arg2, 1.0f)) {
+            if (manager->findNode(&localA, outSeg, pos, 1.0f)) {
                 result = 1;
                 mField18 = (u16)localA;
-                mField14 = (u16)*arg1;
+                mField14 = (u16)*outSeg;
             }
         }
         return result;
@@ -104,12 +103,12 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* arg, f32 ga, f32 gb) {
     if (!(mFlags & 1)) return 0;
     if (!(mFlags & 2)) return 0;
 
-    ((UnkClass_8047E110*)sUnkSceneMgrBlock)->setWalkBox(ga, gb, (const ScnVecWords*)arg, mSpeed);
+    sUnkSceneMgrBlock.setWalkBox(ga, gb, (const ScnVecWords*)arg, mSpeed);
 
     s32 result = 0;
     u32 localB, localA;
     if (mFlags & 4) {
-        if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->resolveNodeAtPos(&localA, &localB,
+        if (sUnkSceneMgrBlock.resolveNodeAtPos(&localA, &localB,
                                                   mField18, mField14,
                                                   arg, 0.5f)) {
             result = 1;
@@ -118,7 +117,7 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* arg, f32 ga, f32 gb) {
         }
     }
     if (!result) {
-        if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->findNode(&localA, &localB,
+        if (sUnkSceneMgrBlock.findNode(&localA, &localB,
                                                   arg, 1.0f)) {
             result = 1;
             mField1A = (u16)localA;
@@ -129,12 +128,12 @@ s32 UnkClass_8047D2AC::solveWalkPair(const ml::CVec3* arg, f32 ga, f32 gb) {
 }
 
 // findWalkRoute -- solve + query scene manager, copy result vector (0xC0)
-s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* arg3, const void* arg4,
-                                      f32 fx, f32 fy, f32 fz) {
+s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const void* target,
+                                      f32 range, f32 clearanceA, f32 clearanceB) {
     u32 local;
-    if (solveWalkStep(&local, arg3, fy, fz)) {
-        UnkClass_8047E110* manager = (UnkClass_8047E110*)sUnkSceneMgrBlock;
-        manager->rebuildWalkBox(arg3, (const ml::CVec3*)arg4, fx);
+    if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
+        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
+        manager->rebuildWalkBox(pos, (const ml::CVec3*)target, range);
         if (manager->searchWalkGraph(local)) {
             *out = manager->contactPos;
             return 1;
@@ -143,20 +142,20 @@ s32 UnkClass_8047D2AC::findWalkRoute(ml::CVec3* out, const ml::CVec3* arg3, cons
     return 0;
 }
 
-// updateWalker -- solve + branch on arg3 to 8169C/819C4 or 8163C/81790 (0xC8)
-s32 UnkClass_8047D2AC::updateWalker(const ml::CVec3* arg1, const ml::CVec3* arg2, f32 clearanceA,
-                                     f32 clearanceB, u32 arg3) {
+// updateWalker -- solve + branch on stepMode to 8169C/819C4 or 8163C/81790 (0xC8)
+s32 UnkClass_8047D2AC::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
+                                     f32 clearanceB, u32 stepMode) {
     u32 local;
-    if (solveWalkStep(&local, arg1, clearanceA, clearanceB)) {
-        UnkClass_8047E110* manager = (UnkClass_8047E110*)sUnkSceneMgrBlock;
+    if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
+        UnkClass_8047E110* manager = &sUnkSceneMgrBlock;
         if (manager->isNodeBlocked(local)) {
             return 0;
         }
-        if (arg3) {
-            manager->setWalkBoxBounds(arg1, arg2);
+        if (stepMode) {
+            manager->setWalkBoxBounds(pos, target);
             return manager->stepWalker(local);
         }
-        manager->setWalkBoxCenter(arg2);
+        manager->setWalkBoxCenter(target);
         return manager->searchWalkGraph(local);
     }
     return 0;
@@ -172,12 +171,12 @@ s32 UnkClass_8047D2AC::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* posA, f
         *(f32*)((u8*)outDir + 8) = 0.0f;
         return 2;
     }
-    ((UnkClass_8047E110*)sUnkSceneMgrBlock)->setWalkBox((f32)0, (f32)0, (const ScnVecWords*)posA,
+    sUnkSceneMgrBlock.setWalkBox((f32)0, (f32)0, (const ScnVecWords*)posA,
                                           mSpeed);
     if (mFlags & 4) {
         u32 localA;
         u32 localB;
-        if (((UnkClass_8047E110*)sUnkSceneMgrBlock)->resolveNodeAtPos(&localA, &localB,
+        if (sUnkSceneMgrBlock.resolveNodeAtPos(&localA, &localB,
                                                   mField18, mField14,
                                                   posA, 0.5f)) {
             mField18 = (u16)localA;

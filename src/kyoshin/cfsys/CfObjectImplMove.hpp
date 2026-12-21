@@ -138,7 +138,6 @@ extern const char* sMoveNeckJoint;
 // Same form as CfResPcImpl/CfResReloadImpl/CfResObjImpl (single shared
 // signature; retail function returns the sound id).
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
-void* simGetLeafActData(void* object);
 // CfObjectImplMove::groundProbeB shape: ground/screen probe writing the adjusted position and
 // taking the source vector plus a float constant. The canonical BE398 declaration
 // lives in CtrlMoveBase.hpp (included here); its int parameters match the other

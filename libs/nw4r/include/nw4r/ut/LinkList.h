@@ -392,7 +392,7 @@ public:
          * Gets the current element.
          */
         T* operator->() const {
-            return GetPointerFromNode(mIterator.operator->());
+            T* p = GetPointerFromNode(mIterator.operator->()); return p;
         }
 
         /**

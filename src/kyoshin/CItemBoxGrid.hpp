@@ -415,7 +415,6 @@ void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
 
 
-extern "C" void copyVEC3(void*, const void*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }

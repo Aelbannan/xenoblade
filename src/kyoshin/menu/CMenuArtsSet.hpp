@@ -400,12 +400,6 @@ struct SArts308B0Block {
     const char* w[8];   // 0x20 bytes (MWCC counted word-copy loop)
 };
 
-// Pane whose position VEC2 sits at +0x4C (copyVEC2 target/source).
-struct SArts32C78Pane {
-    char _pad[0x4C];
-    float xy[2];            // 0x4C
-};
-
 // One 16-byte row of the arts table embedded at SArts32C78 offset 0x2C,
 // indexed by ((s8)field_0x21 + i) in artsRenderRow.
 struct SArts32C78Row {

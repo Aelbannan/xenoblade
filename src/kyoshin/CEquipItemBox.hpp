@@ -344,7 +344,6 @@ void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 // returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
 // Item drop-rate helpers (code_80135FDC TU): name-table float probe and the
 // (rateA + rateB) clamp divisor shared by the equip-box/line stat displays.
-extern "C" void copyVEC3(void*, const void*);
 // Item/bdat table handles: canonical type from the owner header (cf/CItem.hpp).
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
@@ -415,7 +414,6 @@ extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-
 // Page-slot word-table accessor used by the grid-cursor scans.
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 
 // Small-data global read by getEIBNameKey (item-impl table id, .sbss).
 

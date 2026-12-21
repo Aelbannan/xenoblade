@@ -1978,17 +1978,17 @@
   },
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
-   "c_style_prim_ptr_cast": 12,
+   "c_style_prim_ptr_cast": 10,
    "c_style_ptr_cast": 6,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
-   "ptr_arith": 3,
+   "ptr_arith": 2,
    "reinterpret_cast": 9,
    "self_params": 1,
    "void_ptr": 9
   },
   "src/kyoshin/CCollepedia.hpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "self_params": 10,
    "void_ptr": 5
   },
@@ -2010,14 +2010,14 @@
    "void_ptr": 2
   },
   "src/kyoshin/CEquipItemBox.cpp": {
-   "c_style_prim_ptr_cast": 15,
+   "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 1,
    "goto_count": 3,
    "reinterpret_cast": 1,
    "void_ptr": 17
   },
   "src/kyoshin/CEquipItemBox.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 5
   },
   "src/kyoshin/CErrMes.cpp": {
@@ -2065,17 +2065,16 @@
   },
   "src/kyoshin/CItemBoxGrid.cpp": {
    "c_style_prim_ptr_cast": 27,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 6,
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 5,
    "goto_count": 9,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 18,
-   "void_ptr": 28
+   "void_ptr": 27
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 4
   },
   "src/kyoshin/CItemBoxGridApi.hpp": {},
@@ -2105,11 +2104,11 @@
   "src/kyoshin/CItemBoxLine.cpp": {
    "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 7,
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 18,
    "goto_count": 9,
    "reg_local": 3,
-   "reinterpret_cast": 6,
+   "reinterpret_cast": 5,
    "void_ptr": 9
   },
   "src/kyoshin/CItemBoxLine.hpp": {
@@ -2131,19 +2130,18 @@
    "asm_code": 4,
    "c_style_prim_ptr_cast": 11,
    "c_style_ptr_cast": 19,
-   "const_cast": 4,
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 2,
    "ptr_to_int_cast": 4,
-   "reinterpret_cast": 43,
+   "reinterpret_cast": 42,
    "rn_params": 10,
    "self_params": 10,
    "void_ptr": 12
   },
   "src/kyoshin/CKizunagram.hpp": {
-   "extern_c_nonlbl_decl": 9,
+   "extern_c_nonlbl_decl": 7,
    "hand_libc_extern": 2,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "src/kyoshin/CLoad.cpp": {
    "extern_cpp_decl": 1
@@ -2425,22 +2423,18 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/CTagProcessor.cpp": {
-   "c_style_prim_ptr_cast": 69,
-   "c_style_ptr_cast": 15,
-   "deref_arith": 1,
-   "extern_c_nonlbl_def": 1,
+   "c_style_prim_ptr_cast": 54,
+   "c_style_ptr_cast": 14,
    "goto_count": 8,
-   "ptr_arith": 6,
-   "ptr_to_int_cast": 12,
    "reinterpret_cast": 1,
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "src/kyoshin/CTagProcessor.hpp": {
    "extern_c_nonlbl_decl": 2,
    "void_ptr": 1
   },
   "src/kyoshin/CTagProcessorApi.hpp": {
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/CTagProcessorBase.hpp": {
    "void_ptr": 1
@@ -2534,10 +2528,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CTitleAHelp.hpp": {},
-  "src/kyoshin/CTitleAHelpImports.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/CTitleAHelpImports.hpp": {},
   "src/kyoshin/CTutorial.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
@@ -4040,7 +4031,6 @@
    "c_style_prim_ptr_cast": 55,
    "c_style_ptr_cast": 5,
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 1,
    "goto_count": 11,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 24,
@@ -4205,11 +4195,10 @@
   "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 1,
-   "const_cast": 1,
    "void_ptr": 4
   },
   "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/makecrystal/CMCCrystalData.hpp": {},
@@ -4238,14 +4227,13 @@
   "src/kyoshin/makecrystal/CMCEffStart.hpp": {},
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 25,
-   "extern_c_nonlbl_decl": 1,
+   "c_style_ptr_cast": 24,
    "goto_count": 2,
    "reinterpret_cast": 1,
    "void_ptr": 10
   },
   "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 4
   },
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {
@@ -4636,7 +4624,7 @@
   },
   "src/kyoshin/menu/code_80231950.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 40,
+   "c_style_ptr_cast": 37,
    "deref_arith": 1,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,

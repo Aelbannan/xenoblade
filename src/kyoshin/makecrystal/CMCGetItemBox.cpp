@@ -51,7 +51,6 @@ void* sCrystalMesTable = 0;
 void* sItemMesTable = 0;
 
 #include "kyoshin/KyoshinHeap.hpp"
-extern "C" void CopyTabSlotVec(nw4r::math::VEC3*, const u16*, u32);
 // retail reloc is unmangled
 // (the CSysWin slot-0x88 virtual goes through CSysWin::loadSystemArc --
 // see kyoshin/CSysWin.hpp.)
@@ -503,20 +502,17 @@ void CMCGetItemBox::confirmMCGetItemBox() {
 void CMCGetItemBox::moveMCGetItemBoxLeft() {
     if (sysWin_B8.isOpened() != 0) return;
     if (mField303 != 0) {
-        u16* arr = itemBox.mPage.mItemIds;
+        CItemBoxPage* arr = &itemBox.mPage;
         s8 idx = (s8)(field_305 - 1);
         while (idx != (s8)field_305) {
             if (idx < 0) idx = 3;
-            if (ArrayGet12(arr,
-                           (u8)((s8)field_304 * 4 + idx)) != 0) {
+            if (arr->GetItemId((u8)((s8)field_304 * 4 + idx)) != 0) {
                 field_305 = (u8)idx;
                 break;
             }
             idx--;
         }
-        nw4r::math::VEC3 tmp;
-        CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)field_304 * 4 + field_305));
+        nw4r::math::VEC3 tmp = arr->GetPos((u8)((s8)field_304 * 4 + field_305));
         subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         u8 v = (u8)(field_301 - 1);
@@ -534,20 +530,17 @@ void CMCGetItemBox::moveMCGetItemBoxLeft() {
 void CMCGetItemBox::moveMCGetItemBoxRight() {
     if (sysWin_B8.isOpened() != 0) return;
     if (mField303 != 0) {
-        u16* arr = itemBox.mPage.mItemIds;
+        CItemBoxPage* arr = &itemBox.mPage;
         s8 idx = (s8)(field_305 + 1);
         while (idx != (s8)field_305) {
             if (idx >= 4) idx = 0;
-            if (ArrayGet12(arr,
-                           (u8)((s8)field_304 * 4 + idx)) != 0) {
+            if (arr->GetItemId((u8)((s8)field_304 * 4 + idx)) != 0) {
                 field_305 = (u8)idx;
                 break;
             }
             idx++;
         }
-        nw4r::math::VEC3 tmp;
-        CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)field_304 * 4 + field_305));
+        nw4r::math::VEC3 tmp = arr->GetPos((u8)((s8)field_304 * 4 + field_305));
         subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         u8 v = field_301 + 1;
@@ -565,20 +558,17 @@ void CMCGetItemBox::moveMCGetItemBoxRight() {
 void CMCGetItemBox::moveMCGetItemBoxUp() {
     if (sysWin_B8.isOpened() != 0) return;
     if (mField303 != 0) {
-        u16* arr = itemBox.mPage.mItemIds;
+        CItemBoxPage* arr = &itemBox.mPage;
         s8 idx = (s8)(field_304 - 1);
         while (idx != (s8)field_304) {
             if (idx < 0) idx = 2;
-            if (ArrayGet12(arr,
-                           (u8)((s8)idx * 4 + field_305)) != 0) {
+            if (arr->GetItemId((u8)((s8)idx * 4 + field_305)) != 0) {
                 field_304 = (u8)idx;
                 break;
             }
             idx--;
         }
-        nw4r::math::VEC3 tmp;
-        CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)field_304 * 4 + field_305));
+        nw4r::math::VEC3 tmp = arr->GetPos((u8)((s8)field_304 * 4 + field_305));
         subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
@@ -603,21 +593,18 @@ void CMCGetItemBox::moveMCGetItemBoxUp() {
 void CMCGetItemBox::moveMCGetItemBoxDown() {
     if (sysWin_B8.isOpened() != 0) return;
     if (mField303 != 0) {
-        u16* arr = itemBox.mPage.mItemIds;
+        CItemBoxPage* arr = &itemBox.mPage;
         // idx walks the rows; the loop condition reloads field_304 every pass.
         s8 idx = (s8)(field_304 + 1);
         while (idx != (s8)field_304) {
             if (idx >= 3) idx = 0;
-            if (ArrayGet12(arr,
-                           (u8)((s8)idx * 4 + field_305)) != 0) {
+            if (arr->GetItemId((u8)((s8)idx * 4 + field_305)) != 0) {
                 field_304 = (u8)idx;
                 break;
             }
             idx++;
         }
-        nw4r::math::VEC3 tmp;
-        CopyTabSlotVec(&tmp, arr,
-                      (u8)((s8)field_304 * 4 + field_305));
+        nw4r::math::VEC3 tmp = arr->GetPos((u8)((s8)field_304 * 4 + field_305));
         subObj_A0.setRootPaneTranslate(&tmp);
     } else {
         // Retail reuses the loaded field_300 for the decrement (subi r3-based).
@@ -749,12 +736,12 @@ void CMCGetItemBox::advanceMCGetItemBox() {
         } else {
             CItemBoxPage* arr = &itemBox.mPage;
             u8 combined = (u8)(field_305 + (s8)field_304 * 4);
-            u16 r = ArrayGet12(arr->mItemIds, combined);
+            u16 r = arr->GetItemId(combined);
             if ((u16)r != 0) {
                 u8 v = combined < 0xc ? arr->mBytesA8[combined] : 0;
                 void* res;
                 if (v == 3) {
-                    res = ((CItemBoxPage*)(arr->mItemIds))->GetItemName(combined);
+                    res = arr->GetItemName(combined);
                 } else {
                     res = BdatTouchStringCell("MNU_skill",
                                         "help", r);
@@ -777,8 +764,7 @@ void CMCGetItemBox::advanceMCGetItemBox() {
             field_305 = v - (s8)field_304 * 4;
             subObj_58.SetVisible(0);
             subObj_A0.SetVisible(1);
-            nw4r::math::VEC3 tmp;
-            CopyTabSlotVec(&tmp, arr->mItemIds, v);
+            nw4r::math::VEC3 tmp = arr->GetPos(v);
             subObj_A0.setRootPaneTranslate(&tmp);
             playUISound(2);
         } else {
@@ -1087,7 +1073,7 @@ void CMCGetItemBox::refreshMCGetItemBoxSlots() {
         u8 page = sub->counter + 1;
         u8 unused = 3 - count;
         pos.x += 16.0f * unused + 16.0f * (page - 1);
-        copyVEC3((void*)&pagePane->GetTranslate(), &pos);
+        pagePane->SetTranslate(pos);
     } else {
         setPaneVisible(layout40->GetRootPane()->FindPaneByName("nul_pg", true), false);
     }
@@ -1215,7 +1201,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         // Remember the cursor pane's position.
         nw4r::lyt::Pane* curPane =
             this->layout40->GetRootPane()->FindPaneByName("pic_pghole03", true);
-        copyVEC3(&mPageCursorPos, &curPane->GetTranslate());
+        mPageCursorPos = curPane->GetTranslate();
 
         // Cursor sub-objects: construct on the stack with the arc accessor,
         // copy into the embedded storage, destroy the temp, then run the

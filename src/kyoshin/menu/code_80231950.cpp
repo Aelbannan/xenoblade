@@ -1627,7 +1627,7 @@ void ArtsTableCursor_refresh(SArts319AC* table) {
 // regalloc-level iteration with full asm visibility.
 void artsRenderRow(SArts319AC* selfRaw) {
     SArts32C78* table = (SArts32C78*)selfRaw;
-    float pos[2];
+    nw4r::lyt::Size pos;
     char buf[0x60];
     char* base = lbl_eu_8050AC70;
 
@@ -1716,26 +1716,26 @@ void artsRenderRow(SArts319AC* selfRaw) {
         // level via the sdata2 scale, write it back to two panes, then apply
         // the flag-selected offsets to a third.
         sprintf(buf, base + 0x2a0, i + 9);
-        SArts32C78Pane* p3 =
-            (SArts32C78Pane*)(table->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
-        pos[1] = p3->xy[1];
-        pos[0] = (float)(
+        nw4r::lyt::Pane* p3 =
+            table->field_0x00->GetRootPane()->FindPaneByName(buf, 1);
+        pos.height = p3->GetSize().height;
+        pos.width = (float)(
             (double)(row->field_0x02 - 1) * lbl_eu_8066865C + lbl_eu_8066865C);
-        copyVEC2(p3->xy, pos);
+        p3->SetSize(pos);
         sprintf(buf, base + 0x2ab, i + 9);
-        SArts32C78Pane* p4 =
-            (SArts32C78Pane*)(table->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
-        copyVEC2(p4->xy, pos);
-        pos[0] = lbl_eu_80668660;
+        nw4r::lyt::Pane* p4 =
+            table->field_0x00->GetRootPane()->FindPaneByName(buf, 1);
+        p4->SetSize(pos);
+        pos.width = lbl_eu_80668660;
         if (row->field_0x08 != 0) {
-            pos[0] = lbl_eu_80668664;
+            pos.width = lbl_eu_80668664;
         }
         if (row->field_0x09 != 0) {
-            pos[0] = lbl_eu_80668668;
+            pos.width = lbl_eu_80668668;
         }
-        SArts32C78Pane* p5 =
-            (SArts32C78Pane*)(table->field_0x00->GetRootPane()->FindPaneByName(buf, 1));
-        copyVEC2(p5->xy, pos);
+        nw4r::lyt::Pane* p5 =
+            table->field_0x00->GetRootPane()->FindPaneByName(buf, 1);
+        p5->SetSize(pos);
     }
 }
 

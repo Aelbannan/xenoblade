@@ -697,48 +697,27 @@ int TagProcStepMessage(CTagProcessor* tag,
     wchar_t namebuf[0x400];
     u16 outbuf[0x100];
     wchar_t rows[0x30];
-    // Context-walk locals: six ctx slots for the find/highlight walk pairs,
-    // then the per-walk pair arrays and the highlight color temps - declared
-    // at the top in the retail's frame order (first declared = highest
-    // address: 0xB8 ctxs, 0xB0..0x8 pairs/colors).
-    u32* ctxA;
-    u32* ctxB;
-    u32* ctxC;
-    u32* ctxD;
-    u32* ctxE;
-    u32* ctxF;
-    u32 pair1[2];
+    // Highlight color temps, declared at the top in retail frame order.
     nw4r::ut::Color cW2a;
     nw4r::ut::Color cW2b;
-    u32 pair2[2];
-    u32 pair3[2];
     nw4r::ut::Color cW4a1;
     nw4r::ut::Color cW4a2;
     nw4r::ut::Color cW4b1;
     nw4r::ut::Color cW4b2;
-    u32 pair4[2];
-    u32 pair5[2];
     nw4r::ut::Color cW6a;
     nw4r::ut::Color cW6b;
-    u32 pair6[2];
-    u32 pair5p[2];
     nw4r::ut::Color cW6pa1;
     nw4r::ut::Color cW6pa2;
     nw4r::ut::Color cW6pb1;
     nw4r::ut::Color cW6pb2;
-    u32 pair6p[2];
-    u32 pair7[2];
     nw4r::ut::Color cW8a1;
     nw4r::ut::Color cW8a2;
     nw4r::ut::Color cW8b1;
     nw4r::ut::Color cW8b2;
-    u32 pair8[2];
-    u32 pair9[2];
     nw4r::ut::Color cW10a1;
     nw4r::ut::Color cW10a2;
     nw4r::ut::Color cW10b1;
     nw4r::ut::Color cW10b2;
-    u32 pair10[2];
 
     u16 tagcode = (msg->buf + msg->field_810)[2];
     if (tagcode == 0)
@@ -1017,32 +996,26 @@ int TagProcStepMessage(CTagProcessor* tag,
                     pane->AllocStringBuffer(0x40);
                     TagProcRenderPage(msg, pane, (nw4r::lyt::TextBox*)b,
                                    (nw4r::lyt::TextBox*)c, (const wchar_t*)namebuf);
-                    u8* ctxBase = (u8*)pane->GetParent() + 0x10;
+                    nw4r::lyt::Pane::PaneList& ctxBase = pane->GetParent()->GetChildList();
                     // walk 1: find the context node matching the current text
-                    ctxA = (u32*)getContextStr(ctxBase);
+                    nw4r::lyt::Pane::PaneList::Iterator ctxA = ctxBase.GetBeginIter();
                     for (;;) {
-                        nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxA);
-                        if (strcmp(node->GetName(),
-                                   ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                        if (strcmp(ctxA->GetName(), pane->GetName()) == 0)
                             break;
-                        ctxA = (u32*)*ctxA;
-                        pair1[0] = (u32)getContextStrPtr(ctxBase);
-                        pair1[1] = (u32)ctxA;
-                        if (TagProcCompareIds(&pair1[1], &pair1[0]) == 0)
+                        ++ctxA;
+                        if (!(ctxA != ctxBase.GetEndIter()))
                             break;
                     }
-                    TagCtxAdvanceHead(&ctxA, 0);
+                    ctxA++;
                     // walk 2: create the per-name panes, set text + colors
                     u32 paneIdx = 0;
                     for (;;) {
-                        pair2[0] = (u32)getContextStrPtr(ctxBase);
-                        pair2[1] = (u32)ctxA;
-                        if (TagProcCompareIds(&pair2[1], &pair2[0]) == 0)
+                        if (!(ctxA != ctxBase.GetEndIter()))
                             break;
                         if (paneIdx >= msg->field_830)
                             break;
                         nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            TagCtxGetNodeHeader(&ctxA)->GetName(),
+                            ctxA->GetName(),
                             true));
                         np->SetSize(pane->GetSize());
                         np->FreeStringBuffer();
@@ -1053,7 +1026,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                         np->SetTextColor(0, cW2a);
                         np->SetTextColor(1, cW2b);
                         paneIdx++;
-                        ctxA = (u32*)*ctxA;
+                        ++ctxA;
                     }
                     msg->field_828 = 0;
                     msg->field_82c = 1;
@@ -1062,30 +1035,24 @@ int TagProcStepMessage(CTagProcessor* tag,
                         msg->field_844 = 0;
                         msg->field_834 = msg->field_830 - 1;
                         // walk 3: find (second ctx)
-                        ctxB = (u32*)getContextStr(ctxBase);
+                        nw4r::lyt::Pane::PaneList::Iterator ctxB = ctxBase.GetBeginIter();
                         for (;;) {
-                            nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxB);
-                            if (strcmp(node->GetName(),
-                                       ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                            if (strcmp(ctxB->GetName(), pane->GetName()) == 0)
                                 break;
-                            ctxB = (u32*)*ctxB;
-                            pair3[0] = (u32)getContextStrPtr(ctxBase);
-                            pair3[1] = (u32)ctxB;
-                            if (TagProcCompareIds(&pair3[1], &pair3[0]) == 0)
+                            ++ctxB;
+                            if (!(ctxB != ctxBase.GetEndIter()))
                                 break;
                         }
-                        TagCtxAdvanceHead(&ctxB, 0);
+                        ctxB++;
                         // walk 4: highlight (last name selected)
                         paneIdx = 0;
                         for (;;) {
-                            pair4[0] = (u32)getContextStrPtr(ctxBase);
-                            pair4[1] = (u32)ctxB;
-                            if (TagProcCompareIds(&pair4[1], &pair4[0]) == 0)
+                            if (!(ctxB != ctxBase.GetEndIter()))
                                 break;
                             if (paneIdx >= msg->field_830)
                                 break;
                             nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                TagCtxGetNodeHeader(&ctxB)->GetName(),
+                                ctxB->GetName(),
                                 true));
                             if (paneIdx == msg->field_834) {
                                 cW4a1 = nw4r::ut::Color(0x006400ff);
@@ -1099,7 +1066,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                                 np->SetTextColor(1, cW4b2);
                             }
                             paneIdx++;
-                            ctxB = (u32*)*ctxB;
+                            ++ctxB;
                         }
                     }
                     return 2;
@@ -1129,32 +1096,26 @@ int TagProcStepMessage(CTagProcessor* tag,
                             // highlight the first row
                             msg->field_844 = 0;
                             msg->field_834 = 0;
-                            u8* ctxBase2 = (u8*)pane->GetParent() + 0x10;
+                            nw4r::lyt::Pane::PaneList& ctxBase2 = pane->GetParent()->GetChildList();
                             // walk 5': find
-                            ctxD = (u32*)getContextStr(ctxBase2);
+                            nw4r::lyt::Pane::PaneList::Iterator ctxD = ctxBase2.GetBeginIter();
                             for (;;) {
-                                nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxD);
-                                if (strcmp(node->GetName(),
-                                           ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                                if (strcmp(ctxD->GetName(), pane->GetName()) == 0)
                                     break;
-                                ctxD = (u32*)*ctxD;
-                                pair5p[0] = (u32)getContextStrPtr(ctxBase2);
-                                pair5p[1] = (u32)ctxD;
-                                if (TagProcCompareIds(&pair5p[1], &pair5p[0]) == 0)
+                                ++ctxD;
+                                if (!(ctxD != ctxBase2.GetEndIter()))
                                     break;
                             }
-                            TagCtxAdvanceHead(&ctxD, 0);
+                            ctxD++;
                             // walk 6': highlight
                             u32 paneIdx2 = 0;
                             for (;;) {
-                                pair6p[0] = (u32)getContextStrPtr(ctxBase2);
-                                pair6p[1] = (u32)ctxD;
-                                if (TagProcCompareIds(&pair6p[1], &pair6p[0]) == 0)
+                                if (!(ctxD != ctxBase2.GetEndIter()))
                                     break;
                                 if (paneIdx2 >= msg->field_830)
                                     break;
                                 nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                    TagCtxGetNodeHeader(&ctxD)->GetName(),
+                                    ctxD->GetName(),
                                     true));
                                 if (paneIdx2 == msg->field_834) {
                                     cW6pa1 = nw4r::ut::Color(0x006400ff);
@@ -1168,38 +1129,32 @@ int TagProcStepMessage(CTagProcessor* tag,
                                     np->SetTextColor(1, cW6pb2);
                                 }
                                 paneIdx2++;
-                                ctxD = (u32*)*ctxD;
+                                ++ctxD;
                             }
                             return 2;
                         }
                         // accept the current selection: re-highlight every
                         // row with the accept color, then consume the tag
-                        u8* ctxBase3 = (u8*)pane->GetParent() + 0x10;
+                        nw4r::lyt::Pane::PaneList& ctxBase3 = pane->GetParent()->GetChildList();
                         // walk 5: find
-                        ctxC = (u32*)getContextStr(ctxBase3);
+                        nw4r::lyt::Pane::PaneList::Iterator ctxC = ctxBase3.GetBeginIter();
                         for (;;) {
-                            nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxC);
-                            if (strcmp(node->GetName(),
-                                       ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                            if (strcmp(ctxC->GetName(), pane->GetName()) == 0)
                                 break;
-                            ctxC = (u32*)*ctxC;
-                            pair5[0] = (u32)getContextStrPtr(ctxBase3);
-                            pair5[1] = (u32)ctxC;
-                            if (TagProcCompareIds(&pair5[1], &pair5[0]) == 0)
+                            ++ctxC;
+                            if (!(ctxC != ctxBase3.GetEndIter()))
                                 break;
                         }
-                        TagCtxAdvanceHead(&ctxC, 0);
+                        ctxC++;
                         // walk 6: accept highlight
                         u32 paneIdx3 = 0;
                         for (;;) {
-                            pair6[0] = (u32)getContextStrPtr(ctxBase3);
-                            pair6[1] = (u32)ctxC;
-                            if (TagProcCompareIds(&pair6[1], &pair6[0]) == 0)
+                            if (!(ctxC != ctxBase3.GetEndIter()))
                                 break;
                             if (paneIdx3 >= msg->field_830)
                                 break;
                             nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                                TagCtxGetNodeHeader(&ctxC)->GetName(),
+                                ctxC->GetName(),
                                 true));
                             np->FreeStringBuffer();
                             np->AllocStringBuffer(0x20);
@@ -1208,7 +1163,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                             np->SetTextColor(0, cW6a);
                             np->SetTextColor(1, cW6b);
                             paneIdx3++;
-                            ctxC = (u32*)*ctxC;
+                            ++ctxC;
                         }
                         // consume the name tag and reset the display state
                         u32 c2 = msg->field_830;
@@ -1233,32 +1188,26 @@ int TagProcStepMessage(CTagProcessor* tag,
                     msg->field_834--;
                     if (msg->field_834 < 0)
                         msg->field_834 = msg->field_830 - 1;
-                    u8* ctxBase4 = (u8*)pane->GetParent() + 0x10;
+                    nw4r::lyt::Pane::PaneList& ctxBase4 = pane->GetParent()->GetChildList();
                     // walk 7: find
-                    ctxE = (u32*)getContextStr(ctxBase4);
+                    nw4r::lyt::Pane::PaneList::Iterator ctxE = ctxBase4.GetBeginIter();
                     for (;;) {
-                        nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxE);
-                        if (strcmp(node->GetName(),
-                                   ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                        if (strcmp(ctxE->GetName(), pane->GetName()) == 0)
                             break;
-                        ctxE = (u32*)*ctxE;
-                        pair7[0] = (u32)getContextStrPtr(ctxBase4);
-                        pair7[1] = (u32)ctxE;
-                        if (TagProcCompareIds(&pair7[1], &pair7[0]) == 0)
+                        ++ctxE;
+                        if (!(ctxE != ctxBase4.GetEndIter()))
                             break;
                     }
-                    TagCtxAdvanceHead(&ctxE, 0);
+                    ctxE++;
                     // walk 8: highlight
                     u32 paneIdx4 = 0;
                     for (;;) {
-                        pair8[0] = (u32)getContextStrPtr(ctxBase4);
-                        pair8[1] = (u32)ctxE;
-                        if (TagProcCompareIds(&pair8[1], &pair8[0]) == 0)
+                        if (!(ctxE != ctxBase4.GetEndIter()))
                             break;
                         if (paneIdx4 >= msg->field_830)
                             break;
                         nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            TagCtxGetNodeHeader(&ctxE)->GetName(),
+                            ctxE->GetName(),
                             true));
                         if (paneIdx4 == msg->field_834) {
                             cW8a1 = nw4r::ut::Color(0x006400ff);
@@ -1272,7 +1221,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                             np->SetTextColor(1, cW8b2);
                         }
                         paneIdx4++;
-                        ctxE = (u32*)*ctxE;
+                        ++ctxE;
                     }
                     return 2;
                 }
@@ -1281,32 +1230,26 @@ int TagProcStepMessage(CTagProcessor* tag,
                     msg->field_834++;
                     if (msg->field_834 > msg->field_830 - 1)
                         msg->field_834 = 0;
-                    u8* ctxBase5 = (u8*)pane->GetParent() + 0x10;
+                    nw4r::lyt::Pane::PaneList& ctxBase5 = pane->GetParent()->GetChildList();
                     // walk 9: find
-                    ctxF = (u32*)getContextStr(ctxBase5);
+                    nw4r::lyt::Pane::PaneList::Iterator ctxF = ctxBase5.GetBeginIter();
                     for (;;) {
-                        nw4r::lyt::Pane* node = TagCtxGetNodeHeader(&ctxF);
-                        if (strcmp(node->GetName(),
-                                   ((nw4r::lyt::Pane*)pane)->GetName()) == 0)
+                        if (strcmp(ctxF->GetName(), pane->GetName()) == 0)
                             break;
-                        ctxF = (u32*)*ctxF;
-                        pair9[0] = (u32)getContextStrPtr(ctxBase5);
-                        pair9[1] = (u32)ctxF;
-                        if (TagProcCompareIds(&pair9[1], &pair9[0]) == 0)
+                        ++ctxF;
+                        if (!(ctxF != ctxBase5.GetEndIter()))
                             break;
                     }
-                    TagCtxAdvanceHead(&ctxF, 0);
+                    ctxF++;
                     // walk 10: highlight
                     u32 paneIdx5 = 0;
                     for (;;) {
-                        pair10[0] = (u32)getContextStrPtr(ctxBase5);
-                        pair10[1] = (u32)ctxF;
-                        if (TagProcCompareIds(&pair10[1], &pair10[0]) == 0)
+                        if (!(ctxF != ctxBase5.GetEndIter()))
                             break;
                         if (paneIdx5 >= msg->field_830)
                             break;
                         nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
-                            TagCtxGetNodeHeader(&ctxF)->GetName(),
+                            ctxF->GetName(),
                             true));
                         if (paneIdx5 == msg->field_834) {
                             cW10a1 = nw4r::ut::Color(0x006400ff);
@@ -1320,7 +1263,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                             np->SetTextColor(1, cW10b2);
                         }
                         paneIdx5++;
-                        ctxF = (u32*)*ctxF;
+                        ++ctxF;
                     }
                 }
                 return 2;
@@ -1398,54 +1341,6 @@ finish:
     return -1;
 }
 
-// same-TU body like this would otherwise be folded into the call site.
-void copyVEC2(float *dst, const float *src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-}
-// (each store emits a bl to __as__Q34nw4r2ut5ColorFRCQ34nw4r2ut5Color and
-// the RHS color is materialized on the stack) - -ipa would otherwise fold
-// the 4-byte copy into the call sites and drop the color temps.
-
-// the RHS color is materialized on the stack) - -ipa would otherwise fold
-// the 4-byte copy into the call sites and drop the color temps.
-
-// TagContext struct for the u8* context helpers
-struct TagContext {
-    u8 _pad00[0x04];
-    const wchar_t* contextStr;
-    u8 _pad08[0x0C - 0x08];
-    float charSpace;
-
-    void addToCharSpace(float val) { charSpace = *(float*)((u8*)this + 4) + val; }
-};
-
-const wchar_t* getContextStr(u8* ctx) { return ((const TagContext*)ctx)->contextStr; }
-
-const wchar_t** getContextStrPtr(u8* ctx) { return (const wchar_t**)(ctx + 0x4); }
-
-// Pane-list iterator dereference: the out-of-line copy of
-// nw4r::lyt::Pane::PaneList::Iterator::operator->() (GetPointerFromNode's
-// LinkList.h:573 assert, node - 4). The callers still hand it a raw iterator.
-nw4r::lyt::Pane* TagCtxGetNodeHeader(void* iter) {
-    return static_cast<nw4r::lyt::Pane::PaneList::Iterator*>(iter)->operator->();
-}
-
-
-
-
-// Compare two nw4r::lyt::Pane::PaneList::Iterator instances (operator!=).
-int TagProcCompareIds(const void* a, const void* b) {
-    return *static_cast<const nw4r::lyt::Pane::PaneList::Iterator*>(a) !=
-           *static_cast<const nw4r::lyt::Pane::PaneList::Iterator*>(b);
-}
-
-nw4r::ut::LinkListNode* TagCtxAdvanceHead(void* iter, int a) {
-    nw4r::ut::LinkListNode* p = *(nw4r::ut::LinkListNode**)iter;
-    *(u32*)iter = *(u32*)p;
-    return p;
-}
-
 // Tag-processor message pump: check the next tag code at buf[field_810+2]; if
 // the message is exhausted return 3, otherwise keep running the text-processing
 // step TagProcStepMessage until it reports <= 4 (page/section done).
@@ -1460,12 +1355,6 @@ int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::Pane* a,
         r = (u32)TagProcStepMessage(tag, a, b, c);
     } while (r > 4);
     return (int)r;
-}
-
-extern "C" void copyVEC3(float* dst, const float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
 }
 
 // Tag-processor page step: build the current page's text into a scratch
@@ -1556,30 +1445,30 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
     f32 meas[2];  // +0x30 measured {x, y} from the layout step
     TagProcMeasureText(meas, a, buf);
     meas[1] = 16.0f * meas[1];
-    f32 pos2[2];  // +0x28 clamped cursor position
-    pos2[0] = meas[0];
-    pos2[1] = meas[1] + 112.0f;
-    f32 dim[2];   // +0x20 {width, height}; later reused as corner xy
-    dim[0] = 0.0f;
-    dim[1] = 0.0f;
+    nw4r::lyt::Size pos2;  // +0x28 clamped cursor position
+    pos2.width = meas[0];
+    pos2.height = meas[1] + 112.0f;
+    nw4r::lyt::Size dim;   // +0x20 {width, height}; later reused as corner xy
+    dim.width = 0.0f;
+    dim.height = 0.0f;
     if (c != NULL) {
         memset(str, 0, sizeof(str));
         wcscpy(str, c->GetStringBuffer());
         f32 size[2];  // +0x10 measured name width/height
         TagMeasureTextWidth(size, msg, c, str);
-        dim[0] = size[0];
-        dim[1] = size[1];
+        dim.width = size[0];
+        dim.height = size[1];
         f32 maxX = 44.0f + size[0];
-        if (pos2[0] < maxX)
-            pos2[0] = maxX;
+        if (pos2.width < maxX)
+            pos2.width = maxX;
     }
-    pos2[0] = 2.0f * msg->field_808 + pos2[0];
-    if (pos2[0] <= 160.0f) {
-        pos2[0] = 160.0f;
-    } else if (pos2[0] < 432.0f) {
-        pos2[0] = 440.0f;
+    pos2.width = 2.0f * msg->field_808 + pos2.width;
+    if (pos2.width <= 160.0f) {
+        pos2.width = 160.0f;
+    } else if (pos2.width < 432.0f) {
+        pos2.width = 440.0f;
     }
-    b->SetSize(*(const nw4r::lyt::Size*)pos2);
+    b->SetSize(pos2);
 
     nw4r::math::VEC3 t = b->GetTranslate();
     t.y -= 6.0f;
@@ -1594,24 +1483,24 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
         nw4r::lyt::Size w = a->GetSize();  // +0x18 corner xy scratch
         nw4r::math::VEC3 bVec = b->GetTranslate();
         nw4r::lyt::Size bSize = b->GetSize();
-        copyVEC3((f32*)&s, (f32*)&bVec);
-        copyVEC2((f32*)&w, (f32*)&bSize);
+        s = bVec;
+        w = bSize;
         c->SetTranslate(s);
         nw4r::math::VEC3 cVec = c->GetTranslate();
-        copyVEC3((f32*)&s, (f32*)&cVec);
+        s = cVec;
         nw4r::lyt::Size cSize = c->GetSize();
-        copyVEC2((f32*)&w, (f32*)&cSize);
+        w = cSize;
         f32 u[2];                  // +0x08
-        u[0] = dim[0];
+        u[0] = dim.width;
         u[1] = w.height;
         c->SetSize(*(const nw4r::lyt::Size*)u);
         cSize = c->GetSize();
-        copyVEC2(dim, (f32*)&cSize);
-        copyVEC3((f32*)&s, (f32*)&bVec);
-        copyVEC2(pos2, (f32*)&bSize);
+        dim = cSize;
+        s = bVec;
+        pos2 = bSize;
         // blend the b/c corners toward the measured box
-        f32 nx = dim[0] * 0.5f + (s.x - pos2[0] * 0.5f);
-        f32 ny = (s.y + pos2[1] * 0.5f) - dim[1] * 0.5f;
+        f32 nx = dim.width * 0.5f + (s.x - pos2.width * 0.5f);
+        f32 ny = (s.y + pos2.height * 0.5f) - dim.height * 0.5f;
         s.x = nx + 46.0f;
         s.y = ny - 44.0f;
         c->SetTranslate(s);
@@ -1991,7 +1880,7 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
                    const wchar_t* str) {
     wchar_t buf2[0x400];
     f32 out[2];
-    f32 out2[3];
+    nw4r::math::VEC3 out2;
     int newline = 0;
     u16 ch;
     int nl;
@@ -2027,15 +1916,15 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
         out[1] = 16.0f * out[1] + 15.0f;
     else
         out[1] = 16.0f * out[1];
-    AccumPaneWorldPos((nw4r::math::VEC3*)out2, pane);
+    AccumPaneWorldPos(&out2, pane);
     nw4r::lyt::Size v3 = pv->GetSize();
     f32 dx = v3.width - out[0];
     f32 dy = v3.height - out[1];
     v3.width = dx / 2.0f;
     v3.height = dy / 2.0f;
-    out2[0] = v3.width;
-    out2[1] = -193.0f - v3.height;
-    copyVEC3((f32*)&pv->GetTranslate(), out2);
+    out2.x = v3.width;
+    out2.y = -193.0f - v3.height;
+    pv->SetTranslate(out2);
     pv->FreeStringBuffer();
     pv->AllocStringBuffer(0x400);
 }

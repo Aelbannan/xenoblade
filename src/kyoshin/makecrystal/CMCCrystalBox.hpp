@@ -242,7 +242,6 @@ extern unsigned long gpCrystalBoxSkillBdat;
 // Item-kind check (defined in this TU).
 int isCrystalKindGem(CItemData* item);
 // Message-resource / text helpers shared with the other kyoshin menu TUs.
-extern "C" void copyVEC3(void*, const void*);
 
 
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.

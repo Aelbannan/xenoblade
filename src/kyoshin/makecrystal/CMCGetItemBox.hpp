@@ -181,7 +181,6 @@ extern void* sItemMesTable;
 // ---------------------------------------------------------------------------
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)
 // ---------------------------------------------------------------------------
-extern "C" void copyVEC3(void*, const void*);  // canonical decl: CMCCrystalBox.hpp
 
 extern "C" void* Bdat_GetTable_AA34();  // canonical decl: CMCCrystalBox.hpp
 

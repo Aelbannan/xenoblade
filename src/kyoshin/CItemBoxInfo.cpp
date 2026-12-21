@@ -469,8 +469,8 @@ void CItemBoxPage::Clear() {
     float f = 0.0f;
     for (u8 i = 0; i < 12; i++) {
         mItemIds[i] = 0;
-        float temp[3] = {f, f, f};
-        copyVEC3(&mPos[i], temp);
+        nw4r::math::VEC3 temp(f, f, f);
+        static_cast<nw4r::math::VEC3&>(mPos[i]) = temp;
     }
 }
 
@@ -1200,7 +1200,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
                     // POD vectors: default/copy ctors would emit extra bl calls
                     // absent from retail; field-wise staging reproduces the
-                    // three lwz/stw word pairs before copyVEC3.
+                    // three lwz/stw word pairs before the VEC3 assignment.
                     nw4r::math::_VEC3 pos;
                     ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, pane2, mpLayout->GetRootPane());
                     if ((u8)i < 12) mPage.mItemIds[(u8)i] = itemVal;
@@ -1314,7 +1314,7 @@ __declspec(noinline) void CItemBoxPage::SetValue(unsigned char index, short valu
 
 inline void CItemBoxPage::SetPos(u8 index, nw4r::math::_VEC3 pos) {
     if (index < 12) {
-        copyVEC3(&mPos[index], &pos);
+        static_cast<nw4r::math::VEC3&>(mPos[index]) = static_cast<const nw4r::math::VEC3&>(pos);
     }
 }
 
@@ -1518,7 +1518,7 @@ void CItemBoxInfo::RenderSlotList(u16 arg2, CItemData* arg3) {
             }
             if ((u8)i < 12) mPage.mBytesA8[(u8)i] = slotState;
             nw4r::math::_VEC3 tmp = pos;
-            if ((u8)i < 12) copyVEC3(&mPage.mPos[(u8)i], &tmp);
+            if ((u8)i < 12) static_cast<nw4r::math::VEC3&>(mPage.mPos[(u8)i]) = static_cast<const nw4r::math::VEC3&>(tmp);
         }
         text.clear();
         sprintf(buf, "txt_value%02d", (u32)(u8)i + 0x1f);

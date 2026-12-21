@@ -6569,3 +6569,26 @@ land it on its own with a snapshot refresh.
   the latter is declared once in `CItemBoxGridApi.hpp`.
 - Floor: the `(CItemData*)((char*)list + i*stride)` walks in CItem.cpp, and the 7 offset casts in `CItemBlock_getKindSlot`,
   are retail-faithful. The stride varies by category, so there is no typed array to index.
+
+## 2026-12-21 — nw4r weak inlines replace hand stand-ins (TAGITER)
+
+- Under `-O4,s -inline auto -ipa file`, small header inlines that take or return a class by value
+  (`LinkList::GetBeginIter/GetEndIter`, `Iterator::operator!=`, `Iterator::operator++(int)`, `CItemBoxPage::GetPos`)
+  and implicit copy-assignments (`lyt::Size=`, `ut::Color=`, `math::VEC3=`) are emitted out of line as weak copies once a
+  TU uses them at least twice. With one use they inline. The hand-named stand-ins were these copies:
+  `getContextStr/getContextStrPtr/TagCtxGetNodeHeader/TagCtxAdvanceHead/TagProcCompareIds/copyVEC2/copyVEC3`,
+  `CopyTabSlotVec` (= `CItemBoxPage::GetPos(u8)`, by-value return through the hidden r3 slot) and `ArrayGet12`
+  (= `CItemBoxPage::GetItemId(u8)`). All callers now use the real iterators, `SetTranslate`/`SetSize`/assignment and the
+  page accessors. The TagContext/CIBLVec3/CibgTabSlot12/SArts32C78Pane views are gone.
+- `layoutKizLinePanes` only matched again after *all* CKizunagram `copyVEC3` uses were converted: with a single
+  `VEC3=` use the compiler inlined the copy. The scheduling difference was that, not an IPA barrier.
+- CTitleAHelp `layoutHelpRow`: retail copy-constructs `newVec` inline at the first site and calls `VEC3=` at the second,
+  so `newVec` is a loop-local `VEC3 newVec = oldVec;`.
+- `CItemBoxPage::mPos` stays `_VEC3[12]` (a `VEC3` element would give the page an implicit ctor that retail does not
+  call). Writes go through `static_cast<VEC3&>(mPos[i]) = v`, the same idiom as the existing `GetPos`.
+- `LinkList<T>::Iterator::operator->` is spelled `T* p = GetPointerFromNode(...); return p;`. Xenoblade's nw4r keeps live
+  asserts (GetPointerFromNode at line 573, operator* at line 403, which match our header), and retail keeps `operator->`
+  out of line in CTagProcessor. The stock one-line form inlines it. The ogws/SS references (NDEBUG builds) don't settle the
+  spelling. This form mirrors the adjacent `operator*`. The gate measured all 192 dependent units with no losses.
+- Next: `code80135FDC_setVec3` = `VEC3(f32,f32,f32)` ctor, `Vec3AddInto` = `VEC3::operator+=`,
+  `CMenuArtsSet_setPaneScale` = `Pane::SetScale(const VEC2&)` (same weak-copy pattern).

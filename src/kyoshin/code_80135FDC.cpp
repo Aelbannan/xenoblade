@@ -48,9 +48,6 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 
 
-// copyVEC3 (defined in CTagProcessor.cpp) is declared per caller with
-// differing pointer types; this TU uses the nw4r VEC3 form.
-extern "C" void copyVEC3(nw4r::math::VEC3*, const nw4r::math::VEC3*);
 
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -758,7 +755,7 @@ void AccumPaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* pane) {
     code80135FDC_setVec3(&tmp2, 0.0f, 0.0f, 0.0f);
     if (ggp == NULL) goto add_temp;
 
-    copyVEC3(&tmp2, &ggp->GetTranslate());
+    tmp2 = ggp->GetTranslate();
     nw4r::math::VEC3 tmp3;
     AccumPaneWorldPos(&tmp3, ggp->GetParent());
     Vec3AddInto(&tmp2, &tmp3);
@@ -832,7 +829,7 @@ void AccumPaneWorldPosB(nw4r::math::VEC3* output, nw4r::lyt::Pane* node) {
                         code80135FDC_setVec3(&recurse, z, z, z);
                         if (ggpp != NULL) {
                             if (ggpp->GetParent() != NULL) {
-                                copyVEC3(&recurse, &ggpp->GetTranslate());
+                                recurse = ggpp->GetTranslate();
                                 AccumPaneWorldPosB(&rec2, ggpp->GetParent());
                                 Vec3AddInto(&recurse, &rec2);
                             }

@@ -1413,17 +1413,17 @@ void CEIBPageCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
 
-    float vec1[3];
-    float vec2[3];
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec1, 368.0f, -17.0f, 0.0f);
+    nw4r::math::VEC3 vec1;
+    nw4r::math::VEC3 vec2;
+    code80135FDC_setVec3(&vec1, 368.0f, -17.0f, 0.0f);
     nw4r::lyt::Pane* pane1 =
         (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_r", true);
-    copyVEC3((float*)&pane1->GetTranslate(), vec1);
+    pane1->SetTranslate(vec1);
 
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec2, 129.0f, -17.0f, 0.0f);
+    code80135FDC_setVec3(&vec2, 129.0f, -17.0f, 0.0f);
     nw4r::lyt::Pane* pane2 =
         (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_l", true);
-    copyVEC3((float*)&pane2->GetTranslate(), vec2);
+    pane2->SetTranslate(vec2);
 
     (mpLayout)->UnbindAllAnimation();
     Idle();
@@ -1674,19 +1674,17 @@ void CEquipItemBox::eibNavLeft() {
             // Scan backward for next non-empty page. On a hit retail stores
             // pg back into unk_377 INSIDE the loop, and the cursor lookup
             // below uses the combined index unk_376*4 + unk_377.
-            const u16* arr = mpItemBoxInfo->mPage.mItemIds;
+            CItemBoxPage* arr = &mpItemBoxInfo->mPage;
             s8 pg = (s8)(unk_377 - 1);
             while (pg != (s8)unk_377) {
                 if (pg < 0) pg = 3;
-                if (ArrayGet12(arr, (u8)((s8)unk_376 * 4 + pg)) != 0) {
+                if (arr->GetItemId((u8)((s8)unk_376 * 4 + pg)) != 0) {
                     unk_377 = pg;
                     break;
                 }
                 pg--;
             }
-            nw4r::math::VEC3 tmp;
-            CopyTabSlotVec(&tmp, arr,
-                          (u32)((u8)((s8)unk_376 * 4 + unk_377)));
+            nw4r::math::VEC3 tmp = arr->GetPos((u8)((s8)unk_376 * 4 + unk_377));
             ccur18.setRootPaneTranslate(&tmp);
         } else {
             // Decrement unk_1f5 with wrap
@@ -1726,18 +1724,17 @@ void CEquipItemBox::eibNavDown() {
     } else if (unk_375 != 0) {
         // Name pane is up: scan the item list forward for the next column
         // (of 4) whose first entry is non-empty and move the cursor there.
-        u16* arr = mpItemBoxInfo->mPage.mItemIds;
+        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
         s8 i = (s8)(unk_377 + 1);
         while (i != (s8)unk_377) {
             if ((s8)i >= 4) i = 0;
-            if (ArrayGet12(arr, (u8)(i + (s8)unk_376 * 4)) != 0) {
+            if (arr->GetItemId((u8)(i + (s8)unk_376 * 4)) != 0) {
                 unk_377 = (u8)i;
                 break;
             }
             i++;
         }
-        nw4r::math::VEC3 tmp2;
-        CopyTabSlotVec(&tmp2, arr, (u8)(unk_377 + (s8)unk_376 * 4));
+        nw4r::math::VEC3 tmp2 = arr->GetPos((u8)(unk_377 + (s8)unk_376 * 4));
         ccur18.setRootPaneTranslate(&tmp2);
     } else {
         unk_1f5++;
@@ -1767,20 +1764,17 @@ void CEquipItemBox::eibNavUp() {
     if (unk_375 != 0) {
         // Name pane is up: scan the item list backward for the previous
         // non-empty column (of 3) and move the cursor there.
-        u16* arr = mpItemBoxInfo->mPage.mItemIds;
+        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
         s8 j = (s8)(unk_376 - 1);
         while (j != (s8)unk_376) {
             if ((s8)j < 0) j = 2;
-            if (ArrayGet12(arr,
-                            (u8)(unk_377 + j * 4)) != 0) {
+            if (arr->GetItemId((u8)(unk_377 + j * 4)) != 0) {
                 unk_376 = (u8)j;
                 break;
             }
             j--;
         }
-        nw4r::math::VEC3 tmp2;
-        CopyTabSlotVec(&tmp2, arr,
-                      (u8)(unk_377 + (s8)unk_376 * 4));
+        nw4r::math::VEC3 tmp2 = arr->GetPos((u8)(unk_377 + (s8)unk_376 * 4));
         ccur18.setRootPaneTranslate(&tmp2);
         playUISound(1);
         return;
@@ -1826,18 +1820,17 @@ void CEquipItemBox::eibNavRight() {
     if (unk_375 != 0) {
         // Name pane is up: scan the item list forward for the next non-empty
         // page (wrapping at 3 pages) and move the selection cursor to it.
-        u16* arr = mpItemBoxInfo->mPage.mItemIds;
+        CItemBoxPage* arr = &mpItemBoxInfo->mPage;
         s8 i = (s8)(unk_376 + 1);
         while (i != (s8)unk_376) {
             if (i >= 3) i = 0;
-            if (ArrayGet12(arr, (u8)(unk_377 + i * 4)) != 0) {
+            if (arr->GetItemId((u8)(unk_377 + i * 4)) != 0) {
                 unk_376 = (u8)i;
                 break;
             }
             i++;
         }
-        nw4r::math::VEC3 tmp2;
-        CopyTabSlotVec(&tmp2, arr, (u8)(unk_377 + (s8)unk_376 * 4));
+        nw4r::math::VEC3 tmp2 = arr->GetPos((u8)(unk_377 + (s8)unk_376 * 4));
         ccur18.setRootPaneTranslate(&tmp2);
         playUISound(1);
         return;
@@ -2370,7 +2363,7 @@ void CEquipItemBox::handleEIBNamePane() {
             CItemBoxPage* list =
                 &mpItemBoxInfo->mPage;
             u8 idx = (u8)(unk_377 + (s8)unk_376 * 4);
-            u16 v = ArrayGet12(&list->mItemIds[0], idx);
+            u16 v = list->GetItemId(idx);
             if (v == 0) return;
             void* text;
             if (ItemBoxGetTab(list, idx) == 3) {
@@ -2399,8 +2392,7 @@ void CEquipItemBox::handleEIBNamePane() {
             unk_377 = (u8)(sel - (s8)unk_376 * 4);
             mCur44.mActive = 0;
             ccur18.SetVisible(1);
-            nw4r::math::VEC3 tmp;
-            CopyTabSlotVec(&tmp, &list->mItemIds[0], sel);
+            nw4r::math::VEC3 tmp = list->GetPos(sel);
             ccur18.setRootPaneTranslate(&tmp);
             unk_378 = 1;
             playUISound(2);
@@ -2949,7 +2941,7 @@ void CEquipItemBox::refreshEIBPageDisp() {
         // shift x by 11 * ((10 - pages) + current page index).
         nw4r::math::VEC3 vec = mPgHolePos;
         vec.x += 11.0f * (f32)(u8)(10 - pages) + 11.0f * (f32)((u8)((u8)grid->idx + 1) - 1);
-        copyVEC3((float*)&cur->GetTranslate(), &vec);
+        cur->SetTranslate(vec);
     } else {
         nw4r::lyt::Pane* pane =
             field_38->GetRootPane()->FindPaneByName("nul_pg", true);
@@ -3003,7 +2995,7 @@ void CEquipItemBox::refreshEIBItemList() {
     dispatchEIBKind(kind, item);
     CItemBoxPage* list = &mpItemBoxInfo->mPage;
     for (u32 i = 0; i < 0xc; i++) {
-                u16 v = ArrayGet12(&mPage.mItemIds[0], (u8)i);
+                u16 v = mPage.GetItemId((u8)i);
         if (v == 0) continue;
         list->mItemIds[(u8)i] = v;
         list->mBytesA8[(u8)i] = ItemBoxGetTab(&mPage, (u8)i);
@@ -3015,9 +3007,8 @@ void CEquipItemBox::refreshEIBItemList() {
         if ((u8)i < 0xc) s = mPage.mValues[(u8)i];
         else s = 0;
         list->mValues[(u8)i] = s;
-        nw4r::math::VEC3 tmp;
-        CopyTabSlotVec(&tmp, &mPage.mItemIds[0], (u8)i);
-        copyVEC3(&list->mPos[(u8)i], (const float*)&tmp);
+        nw4r::math::VEC3 tmp = mPage.GetPos((u8)i);
+        static_cast<nw4r::math::VEC3&>(list->mPos[(u8)i]) = tmp;
     }
 }
 
@@ -3048,8 +3039,7 @@ void CEquipItemBox::updateEIBCursorPos() {
             pane = field_38->GetRootPane()
                        ->FindPaneByName("nul_proportion", true);
             pagePos.x *= pane->GetScale().x;
-            copyVEC3((float*)&mCur44.mpLayout->GetRootPane()->GetTranslate(),
-                     &pagePos);
+            mCur44.mpLayout->GetRootPane()->SetTranslate(pagePos);
         } else {
             sprintf(itemName, "pic_icon%02d", (s8)unk_1f4 + sel * 5 + 1);
             nw4r::lyt::Pane* pane =
@@ -3059,8 +3049,7 @@ void CEquipItemBox::updateEIBCursorPos() {
             pane = field_38->GetRootPane()
                        ->FindPaneByName("nul_proportion", true);
             itemPos.x *= pane->GetScale().x;
-            copyVEC3((float*)&mCur44.mpLayout->GetRootPane()->GetTranslate(),
-                     &itemPos);
+            mCur44.mpLayout->GetRootPane()->SetTranslate(itemPos);
         }
     }
 }
@@ -3332,9 +3321,8 @@ void CEquipItemBox::dispatchEIBKind(int a, CItemData* b) {
 void CEquipItemBox::resetEIBPageView() {
     for (u8 i = 0; i < 0xc; i++) {
         mPage.mItemIds[i] = 0;
-        float vec[3];
-        float* p = (float*)code80135FDC_setVec3((nw4r::math::VEC3*)vec, 0.0f, 0.0f, 0.0f);
-        copyVEC3(&mPage.mPos[i], p);
+        nw4r::math::VEC3 vec;
+        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = *code80135FDC_setVec3(&vec, 0.0f, 0.0f, 0.0f);
     }
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_50", true), 0);
@@ -3634,7 +3622,7 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
     mPage.mBytesB4[8] = (u8)CItem_initItemImplInstances(obj)->getRank(obj);
     mPage.SetValue(8, (short)CItem_initItemImplInstances(obj)->getSkillValue(obj));
     nw4r::math::VEC3 pos2 = pos;
-    copyVEC3(&mPage.mPos[8], &pos2);
+    static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
 }
 
 
@@ -3784,8 +3772,8 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
         }
         nw4r::lyt::Pane* pane193 =
             field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
-        float out[3];
-        ScalePaneWorldPos((nw4r::math::VEC3*)out, pane, pane193, field_38->GetRootPane());
+        nw4r::math::VEC3 out;
+        ScalePaneWorldPos(&out, pane, pane193, field_38->GetRootPane());
         u8 v = (u8)(idx + 8);
         if (v < 0xc) {
             mPage.mItemIds[v] = storeKind;
@@ -3800,7 +3788,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
             mPage.mValues[v] = storeKey;
         }
         if (v < 0xc) {
-            copyVEC3(&mPage.mPos[v], out);
+            static_cast<nw4r::math::VEC3&>(mPage.mPos[v]) = out;
         }
         idx++;
     } while (idx < 3);
@@ -4038,8 +4026,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         }
         nw4r::lyt::Pane* posPane =
             field_38->GetRootPane()->FindPaneByName("pic_pghole10", true);
-        copyVEC3(&mPgHolePos,
-                 (float*)&posPane->GetTranslate());
+        mPgHolePos = posPane->GetTranslate();
         GXColorS10 c0 = PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 0);
         CopyVec4s(&equipItemBox_sortMenuColorSrcTop, &c0);
         GXColorS10 c1 = PaneMatGetS16QuadByName(field_38, "pic_tbbcof01", 1);

@@ -60,15 +60,3 @@ void TagProcCalcPageLayout(CTagProcessor* tagProc, nw4r::lyt::TextBox* textBox,
 void TagMeasureTextWidth(f32* out, void* unused, nw4r::lyt::TextBox* textBox,
                          const wchar_t* str);
 
-// Out-of-line VEC2 copy.
-void copyVEC2(float* dst, const float* src);
-
-// Pane-list iterator helpers: operator-> and post-increment of a
-// nw4r::lyt::Pane::PaneList::Iterator held at iter, and operator!= of two
-// iterators (callers pass the address of the iterator's node pointer).
-nw4r::lyt::Pane* TagCtxGetNodeHeader(void* iter);
-nw4r::ut::LinkListNode* TagCtxAdvanceHead(void* iter, int);
-int TagProcCompareIds(const void* a, const void* b);
-// Pane-list begin/end node reads (ctx = &pane->GetChildList()).
-const wchar_t* getContextStr(u8* ctx);
-const wchar_t** getContextStrPtr(u8* ctx);

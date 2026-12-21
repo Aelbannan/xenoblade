@@ -45,9 +45,6 @@
 
 
 
-// Forward declarations for functions defined later in this file
-extern "C" void CopyTabSlotVec(u32*, u16*, u32);
-
 // .sbss 0x80664488: the sixteen cursor/label colour quads owned by this TU.
 CColorS10 itemBoxGrid_slotLabelNeutralTop(0);
 CColorS10 itemBoxGrid_slotLabelNeutralBottom(0);
@@ -71,11 +68,6 @@ extern BdatFileData* itemBoxGrid_shopItemIdTable;
 
 extern void* gQuestBdatTables[0x1C];
 extern u32 itemBoxGridCurrentOwner;
-
-// CibgTabSlot12: 12-byte tab-slot payload copied by CopyTabSlotVec.
-struct CibgTabSlot12 {
-    u32 w[3]; // 12-byte tab-slot payload
-};
 
 int CItemBoxGrid::GetField61() { return field_61; }
 
@@ -2629,14 +2621,13 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         s8 idx = field_546 - 1;
         for (; idx != (s8)field_546; idx--) {
             if (idx < 0) idx = 3;
-            if (ArrayGet12(page->mItemIds, (u8)((s8)field_545 * 4 + idx))) {
+            if (page->GetItemId((u8)((s8)field_545 * 4 + idx))) {
                 field_546 = (u8)idx;
                 break;
             }
         }
-        u32 tmp[3];
-        CopyTabSlotVec(tmp, page->mItemIds, (u8)((s8)field_545 * 4 + (u8)field_546));
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
+        nw4r::math::VEC3 tmp = page->GetPos((u8)((s8)field_545 * 4 + (u8)field_546));
+        mCur18.setRootPaneTranslate(&tmp);
     } else if (field_528) {
         if (field_527 == 1) {
             if (!mNumSelect.IsIdle()) return;
@@ -2683,32 +2674,6 @@ void CItemBoxGrid::GridMoveCursorLeft() {
     playUISound(1);
 }
 
-u16 ArrayGet12(const u16* p, u8 i) {
-    if (i < 12) {
-        return p[i];
-    }
-    return 0;
-}
-
-// Open item: entry-copy base/value register clash. Retail keeps the base in r5
-// (value loads into freed r4); MWCC always bases in r4 (value in r5), same
-// ABI-boundary r4<->r5 class as reslistCount. Decl-order and word-indexed
-// variants invariant; witness rejects (no bijection in [3,11)).
-// Open item: entry-copy base/value register clash. Retail keeps the base in r5
-// (value loads into freed r4); MWCC always bases in r4 (value in r5), same
-// ABI-boundary r4<->r5 class as reslistCount. Decl-order and word-indexed
-// variants invariant; witness rejects (no bijection in [3,11)).
-void CopyTabSlotVec(u32* dst, u16* src, u32 idx) {
-    if (idx >= 12) return;
-    u32 v24, v28;
-    CibgTabSlot12* slots = (CibgTabSlot12*)src;
-    u32* e = (u32*)&slots[idx];
-    v24 = e[6];
-    v28 = e[7];
-    dst[1] = v28;
-    dst[0] = v24;
-    dst[2] = e[8];
-}
 
 // Right navigation. -O4,s: retail saves r29-r31 as one stmw
 // block (-0x50 frame); sub/entry stay live across calls so MWCC colors them
@@ -2754,14 +2719,13 @@ void CItemBoxGrid::GridMoveCursorRight() {
         CItemBoxPage* page = &mInfo.mPage;
         for (; idx != (s8)field_546; idx++) {
             if (idx >= 4) idx = 0;
-            if (ArrayGet12(page->mItemIds, (u8)(idx + (s8)field_545 * 4))) {
+            if (page->GetItemId((u8)(idx + (s8)field_545 * 4))) {
                 field_546 = (u8)idx;
                 break;
             }
         }
-        u32 buf14[3];
-        CopyTabSlotVec(buf14, page->mItemIds, (u32)(u8)((s8)field_545 * 4 + field_546));
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf14));
+        nw4r::math::VEC3 buf14 = page->GetPos((u32)(u8)((s8)field_545 * 4 + field_546));
+        mCur18.setRootPaneTranslate(&buf14);
     } else if (field_528) {
             if (field_527 == 1) {
                 if (!mNumSelect.IsIdle()) return;
@@ -2861,14 +2825,13 @@ void CItemBoxGrid::GridMoveCursorDown() {
         // scan backwards for a non-empty tab slot, wrapping at 2
         for (idx = field_545 - 1; idx != (s8)field_545; idx--) {
             if (idx < 0) idx = 2;
-            if (ArrayGet12(page->mItemIds, (u8)(field_546 + idx * 4))) {
+            if (page->GetItemId((u8)(field_546 + idx * 4))) {
                 field_545 = (u8)idx;
                 break;
             }
         }
-        u32 sbuf[3];
-        CopyTabSlotVec(sbuf, page->mItemIds, (u8)(field_546 + (s8)field_545 * 4));
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(sbuf));
+        nw4r::math::VEC3 sbuf = page->GetPos((u8)(field_546 + (s8)field_545 * 4));
+        mCur18.setRootPaneTranslate(&sbuf);
         playUISound(1);
         return;
     }
@@ -2943,14 +2906,13 @@ void CItemBoxGrid::GridMoveCursorUp() {
         // scan forwards for a non-empty tab slot, wrapping at 3
         for (idx = field_545 + 1; idx != (s8)field_545; idx++) {
             if (idx >= 3) idx = 0;
-            if (ArrayGet12(page->mItemIds, (u8)(field_546 + idx * 4))) {
+            if (page->GetItemId((u8)(field_546 + idx * 4))) {
                 field_545 = (u8)idx;
                 break;
             }
         }
-        u32 buf[3];
-        CopyTabSlotVec(buf, page->mItemIds, (u8)(field_546 + (s8)field_545 * 4));
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)buf);
+        nw4r::math::VEC3 buf = page->GetPos((u8)(field_546 + (s8)field_545 * 4));
+        mCur18.setRootPaneTranslate(&buf);
         playUISound(1);
         return;
     }
@@ -3586,7 +3548,7 @@ void CItemBoxGrid::TickItemBoxGrid() {
         }
         CItemBoxPage* page = &mInfo.mPage;
         u8 idx = (u8)(field_546 + (s8)field_545 * 4);
-        u16 val = ArrayGet12(page->mItemIds, idx);
+        u16 val = page->GetItemId(idx);
         if (!val) return;
         field_58 = 0x12;
         void* obj;
@@ -3615,9 +3577,8 @@ void CItemBoxGrid::TickItemBoxGrid() {
         field_546 = v - (s8)field_545 * 4;
         mCur07.SetVisible(0);
         mCur18.SetVisible(1);
-        u32 buf[3];
-        CopyTabSlotVec(buf, page->mItemIds, (u32)v);
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
+        nw4r::math::VEC3 buf = page->GetPos((u32)v);
+        mCur18.setRootPaneTranslate(&buf);
         playUISound(2);
     } else {
         playUISound(5);
@@ -4446,11 +4407,11 @@ void CItemBoxGrid::RebuildGridUI() {
         u8 pageDisp = (u8)(sub->field_2804 + 1);
         setLayoutTextBoxNumber(field_44, "txt_pg00", pageDisp);
         nw4r::lyt::Pane* pane3 = field_44->GetRootPane();
-        void* ret3 = pane3->FindPaneByName("pic_pghole_on", 1);
-        float v[3];
-        v[0] = mPageHoleBasePos.x;
-        v[1] = mPageHoleBasePos.y;
-        v[2] = mPageHoleBasePos.z;
+        nw4r::lyt::Pane* ret3 = pane3->FindPaneByName("pic_pghole_on", 1);
+        nw4r::math::VEC3 v;
+        v.x = mPageHoleBasePos.x;
+        v.y = mPageHoleBasePos.y;
+        v.z = mPageHoleBasePos.z;
         float step = 16.0f;
         // Hand-built 0x43300000 conversions (signed page term via xoris,
         // unsigned row deficit direct) so the only pool refs are retail's
@@ -4467,8 +4428,8 @@ void CItemBoxGrid::RebuildGridUI() {
         float tPage = (float)(convPage.d - 4503601774854144.0);
         float tRows = (float)(convRows.d - 4503599627370496.0);
         float offset = step * tPage + step * tRows;
-        v[0] += offset;
-        copyVEC3((u8*)&((nw4r::lyt::Pane*)ret3)->GetTranslate(), v);
+        v.x += offset;
+        ret3->SetTranslate(v);
     } else {
         nw4r::lyt::Pane* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* ret = pane->FindPaneByName("nul_pg", 1);
@@ -5042,7 +5003,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     // Snapshot the cursor pane's initial translation.
     nw4r::lyt::Pane* posPane = paneHost->FindPaneByName("pic_pghole10", 1);
-    copyVEC3(&mPageHoleBasePos, &posPane->GetTranslate());
+    mPageHoleBasePos = posPane->GetTranslate();
     // Snapshot both cursor colour states into the global colour tables.
     GXColorS10 colA = PaneMatGetS16QuadByName(layout, "pic_tbbcof01", 0);
     CopyVec4s(&itemBoxGrid_slotLabelNeutralTop, &colA);

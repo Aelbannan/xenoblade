@@ -30,12 +30,13 @@ public:
     virtual ~CKizunaRadar();
     void releaseRadarChild();
     void buildRadarLayout();
+    void layoutKizLinePanes();
 
     void* mArg;                    // 0x04
     nw4r::lyt::Layout* mField08;   // 0x08
-    u32 mField0C;                  // 0x0C
-    u32 mField10;                  // 0x10
-    f32 mField14[2];               // 0x14
+    nw4r::lyt::Pane* mField0C;     // 0x0C marker pane (translate scaled into the radar window)
+    nw4r::lyt::Pane* mField10;     // 0x10 scale source pane
+    nw4r::lyt::Size mField14;      // 0x14 radar window base size
 };
 
 class CKizunaCur {
@@ -293,18 +294,6 @@ struct UnkKizunaFieldB4 {
 // kizCursorHoldA/CB50 self: sub (at +0x68) is the getLinePanePair argument whose
 // +0x0C field (at +0x74) is the slot-14-callable child object.
 // ---------------------------------------------------------------------------
-// layoutKizLinePanes support type.
-// ---------------------------------------------------------------------------
-
-// layoutKizLinePanes self: the line layout at +0x08 (Animate + root pane), two
-// reference panes at +0x0C/+0x10, and the +0x14 Vec2 filled by buildRadarLayout.
-struct UnkKizunaSelf57B6C {
-    u8 _00[0x08];
-    nw4r::lyt::Layout* field8;   // 0x08
-    nw4r::lyt::Pane* field0C;    // 0x0C
-    nw4r::lyt::Pane* field10;    // 0x10
-    nw4r::lyt::Size field14;     // 0x14
-};
 
 // ---------------------------------------------------------------------------
 // buildRadarLayout support types.
@@ -420,7 +409,6 @@ struct UnkKizunaAccBA38 {
 
 
 extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
-extern "C" void copyVEC3(void* dst, const void* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* obj, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
 // memberized: void publishKizScaledVals(UnkKizunaSelfCE00* self);
@@ -574,7 +562,6 @@ void lineClearSelect(void* obj);
 void lineCountUp(UnkKizunaSelf59C5C* obj);
 void lineCountDown(UnkKizunaSelf59D44* obj);
 extern "C" void tickCurAnim(UnkKizunaSelf57EE0* obj);
-extern "C" void layoutKizLinePanes(UnkKizunaSelf57B6C* obj);
 // memberized: void tryKizMode2(UnkKizunaSelfC580* self);
 // memberized: void tryKizMode3(UnkKizunaSelfC580* self);
 // memberized: void tryKizMode5(u8* self);

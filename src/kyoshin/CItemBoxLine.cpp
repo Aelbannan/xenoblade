@@ -42,7 +42,6 @@ extern "C" void* Bdat_GetTable_AA34();
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
 
 // Item-box guard words and the fourteen static colour objects defined at the
 // foot of this TU (retail .sbss 0x806645D8..0x80664640).
@@ -929,15 +928,14 @@ void CItemBoxLine::CursorPageBack() {
         s8 a = (s8)(field3A2 - 1);
         while (a != (s8)field3A2) {
             if (a < 0) a = 3;
-            if (ArrayGet12(page->mItemIds, (u8)((s8)field3A1 * 4 + a)) != 0) {
+            if (page->GetItemId((u8)((s8)field3A1 * 4 + a)) != 0) {
                 field3A2 = (u8)a;
                 break;
             }
             a--;
         }
-        CIBLVec3 vec;
-        CopyTabSlotVec(&vec, page->mItemIds, (u8)((s8)field3A1 * 4 + field3A2));
-        mCur88.setRootPaneTranslate((const nw4r::math::VEC3*)(&vec));
+        nw4r::math::VEC3 vec = page->GetPos((u8)((s8)field3A1 * 4 + field3A2));
+        mCur88.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
@@ -1010,15 +1008,14 @@ void CItemBoxLine::CursorPageDown() {
         s8 a = (s8)(field3A2 + 1);
         while (a != (s8)field3A2) {
             if (a >= 4) a = 0;
-            if (ArrayGet12(page->mItemIds, (u8)((s8)field3A1 * 4 + a)) != 0) {
+            if (page->GetItemId((u8)((s8)field3A1 * 4 + a)) != 0) {
                 field3A2 = (u8)a;
                 break;
             }
             a++;
         }
-        CIBLVec3 vec;
-        CopyTabSlotVec(&vec, page->mItemIds, (u8)((s8)field3A1 * 4 + field3A2));
-        mCur88.setRootPaneTranslate((const nw4r::math::VEC3*)(&vec));
+        nw4r::math::VEC3 vec = page->GetPos((u8)((s8)field3A1 * 4 + field3A2));
+        mCur88.setRootPaneTranslate(&vec);
     } else if (mNumSel.IsOpen() != 0) {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
@@ -1077,15 +1074,14 @@ void CItemBoxLine::CursorPageUp() {
         s8 a = (s8)(field3A1 - 1);
         while (a != (s8)field3A1) {
             if (a < 0) a = 2;
-            if (ArrayGet12(page->mItemIds, (u8)(field3A2 + (s8)a * 4)) != 0) {
+            if (page->GetItemId((u8)(field3A2 + (s8)a * 4)) != 0) {
                 field3A1 = (u8)a;
                 break;
             }
             a--;
         }
-        CIBLVec3 vec;
-        CopyTabSlotVec(&vec, page->mItemIds, (u8)(field3A2 + (s8)field3A1 * 4));
-        mCur88.setRootPaneTranslate((const nw4r::math::VEC3*)(&vec));
+        nw4r::math::VEC3 vec = page->GetPos((u8)(field3A2 + (s8)field3A1 * 4));
+        mCur88.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
@@ -1138,15 +1134,14 @@ void CItemBoxLine::CursorPageDownRow() {
         s8 a = (s8)(field3A1 + 1);
         while (a != (s8)field3A1) {
             if (a >= 3) a = 0;
-            if (ArrayGet12(page->mItemIds, (u8)(field3A2 + (s8)a * 4)) != 0) {
+            if (page->GetItemId((u8)(field3A2 + (s8)a * 4)) != 0) {
                 field3A1 = (u8)a;
                 break;
             }
             a++;
         }
-        CIBLVec3 vec;
-        CopyTabSlotVec(&vec, page->mItemIds, (u8)(field3A2 + (s8)field3A1 * 4));
-        mCur88.setRootPaneTranslate((const nw4r::math::VEC3*)(&vec));
+        nw4r::math::VEC3 vec = page->GetPos((u8)(field3A2 + (s8)field3A1 * 4));
+        mCur88.setRootPaneTranslate(&vec);
         playUISound(1);
         return;
     }
@@ -1385,7 +1380,7 @@ void CItemBoxLine::ShowDetailWin() {
         }
         CItemBoxPage* page = &mInfo2.mPage;
         u8 idx = (u8)(field3A2 + (s8)field3A1 * 4);
-        u16 v = ArrayGet12(page->mItemIds, idx);
+        u16 v = page->GetItemId(idx);
         if (v != 0) {
             u8 bt = ItemBoxGetTab(page, idx);
             char* obj;
@@ -1413,9 +1408,8 @@ void CItemBoxLine::ShowDetailWin() {
         mCurA0.SetVisible(0);
         mCur70.SetVisible(0);
         mCur88.SetVisible(1);
-        CIBLVec3 vec;
-        CopyTabSlotVec(&vec, page2->mItemIds, sel);
-        mCur88.setRootPaneTranslate((const nw4r::math::VEC3*)(&vec));
+        nw4r::math::VEC3 vec = page2->GetPos(sel);
+        mCur88.setRootPaneTranslate(&vec);
         playUISound(2);
     } else {
         playUISound(5);
@@ -1919,15 +1913,14 @@ void CItemBoxLine::RefreshPageList() {
         SetInfo2Item(item);
         CItemBoxPage* page = &mInfo2.mPage;
         for (u32 i = 0; i < 12; i++) {
-            u16 v = ArrayGet12(mPage.mItemIds, (u8)i);
+            u16 v = mPage.GetItemId((u8)i);
             if (v != 0) {
                 page->mItemIds[(u8)i] = v;
                 page->mBytesA8[(u8)i] = ItemBoxGetTab(&mPage, (u8)i);
                 page->mBytesB4[(u8)i] = (u8)i < 12 ? mPage.mBytesB4[(u8)i] : 0;
                 page->mValues[(u8)i] = (u8)i < 12 ? mPage.mValues[(u8)i] : 0;
-                CIBLVec3 vec;
-                CopyTabSlotVec(&vec, mPage.mItemIds, (u8)i);
-                copyVEC3(&page->mPos[(u8)i], &vec);
+                nw4r::math::VEC3 vec = mPage.GetPos((u8)i);
+                static_cast<nw4r::math::VEC3&>(page->mPos[(u8)i]) = vec;
             }
         }
     }
@@ -1979,7 +1972,7 @@ void CItemBoxLine::RefreshLineRows() {
         nw4r::lyt::Pane* refPane =
             field40->GetRootPane()->FindPaneByName("nul_proportion", true);
         pos.x *= refPane->GetScale().x;
-        ((CBaseCur*)&mCurA0)->setRootPaneTranslate((const nw4r::math::VEC3*)(&pos));
+        ((CBaseCur*)&mCurA0)->setRootPaneTranslate(&pos);
         mCurA0.SetVisible(1);
         mCur70.SetVisible(0);
     } else {
@@ -1992,7 +1985,7 @@ void CItemBoxLine::RefreshLineRows() {
         nw4r::lyt::Pane* refPane =
             field40->GetRootPane()->FindPaneByName("nul_proportion", true);
         pos.x *= refPane->GetScale().x;
-        mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(&pos));
+        mCur70.setRootPaneTranslate(&pos);
         mCur70.SetVisible(1);
         mCurA0.SetVisible(0);
     }
@@ -2052,10 +2045,8 @@ void CItemBoxLine::SetInfo2Item(u32 itemData) {
 void CItemBoxLine::ResetPageTables(u32 itemData) {
     for (u8 i = 0; i < 12; i++) {
         mPage.mItemIds[i] = 0;
-        CIBLVec3 vec;
-        copyVEC3(&mPage.mPos[i],
-                 reinterpret_cast<const CIBLVec3*>(code80135FDC_setVec3(
-                     (nw4r::math::VEC3*)((float*)&vec), 0.0f, 0.0f, 0.0f)));
+        nw4r::math::VEC3 vec;
+        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = *code80135FDC_setVec3(&vec, 0.0f, 0.0f, 0.0f);
     }
     // Hide every line pane (pane names from the shared pool; all hidden).
     setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
@@ -2321,7 +2312,7 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
     mPage.mItemIds[8] = cat;
     mPage.mBytesA8[8] = 9;
     nw4r::math::VEC3 pos2 = pos;
-    copyVEC3((nw4r::math::VEC3*)&mPage.mPos[8], &pos2);
+    static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
 }
 
 // ============================================================================
@@ -2461,8 +2452,8 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             setPaneVisible(pane, 0);
         }
         nw4r::lyt::Pane* find = field40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        CIBLVec3 pos;
-        ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane, find, field40->GetRootPane());
+        nw4r::math::_VEC3 pos;
+        ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, find, field40->GetRootPane());
         u8 idx = (u8)(i + 8);
         if (idx < 12) {
             mPage.mItemIds[idx] = kindV;
@@ -2476,9 +2467,9 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
         if (idx < 12) {
             mPage.mValues[idx] = a;
         }
-        CIBLVec3 tmp = pos;
+        nw4r::math::_VEC3 tmp = pos;
         if (idx < 12) {
-            copyVEC3(&mPage.mPos[idx], &tmp);
+            static_cast<nw4r::math::VEC3&>(mPage.mPos[idx]) = static_cast<const nw4r::math::VEC3&>(tmp);
         }
     }
 }

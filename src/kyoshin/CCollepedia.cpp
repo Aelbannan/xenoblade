@@ -81,22 +81,22 @@ void CCLPCur::initLayout() {
         "mf00_reg00_curs09_roop.brlan");
 
     // Set up position for first pane
-    float vec1[3];
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec1, 334.0f, 4.0f, 0.0f);
+    nw4r::math::VEC3 vec1;
+    code80135FDC_setVec3(&vec1, 334.0f, 4.0f, 0.0f);
 
     // Find first pane and copy position
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(
         "pic_pgarw_r", true);
-    copyVEC3((void*)&pane1->GetTranslate(), vec1);
+    pane1->SetTranslate(vec1);
 
     // Set up position for second pane
-    float vec2[3];
-    code80135FDC_setVec3((nw4r::math::VEC3*)vec2, -324.0f, 4.0f, 0.0f);
+    nw4r::math::VEC3 vec2;
+    code80135FDC_setVec3(&vec2, -324.0f, 4.0f, 0.0f);
 
     // Find second pane and copy position
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(
         "pic_pgarw_l", true);
-    copyVEC3((void*)&pane2->GetTranslate(), vec2);
+    pane2->SetTranslate(vec2);
 
     // Call UnbindAllAnimation, then bind specific ones
     mpLayout->UnbindAllAnimation();
@@ -1461,9 +1461,9 @@ void clpRefreshPage(CCollepedia* this_) {
     // The int->double step references the shared 2^52 pool entry explicitly.
     nw4r::lyt::Pane* cursorPane =
         this_->field_38->GetRootPane()->FindPaneByName("pic_pghole_on", true);
-    nw4r::math::VEC3 pos = *(nw4r::math::VEC3*)&this_->field_DC[0];
+    nw4r::math::VEC3 pos = this_->field_DC;
     pos.x = 16.0f * clpConvS32ToF64((s32)idx - 1) + pos.x;
-    copyVEC3((float*)((u8*)cursorPane + 0x2C), &pos);
+    cursorPane->SetTranslate(pos);
 
     LayoutSetTextBoxFmtValue(this_->field_38, "txt_map",
         clpGetPageNam(&this_->mCatalog), 0);
@@ -1559,8 +1559,7 @@ void clpSetPageVis(CCollepedia* this_) {
         setPaneVisible(this_->field_38->GetRootPane()->FindPaneByName(buf, true), i <= count);
 
         if (i == count) {
-            copyVEC3(this_->field_DC,
-                (void*)&this_->field_38->GetRootPane()->FindPaneByName(buf, true)->GetTranslate());
+            this_->field_DC = this_->field_38->GetRootPane()->FindPaneByName(buf, true)->GetTranslate();
         }
     }
 

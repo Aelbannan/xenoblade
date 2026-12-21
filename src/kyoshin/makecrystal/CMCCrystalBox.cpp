@@ -2164,8 +2164,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
         // step per unused row. The signed/unsigned int -> float conversions
         // emit the retail 2^52+2^31 and 2^52 pool words at their first uses.
         vec.x = vec.x + (16.0f * (s32)((u8)(d->current + 1) - 1) + 16.0f * (u32)(u8)(10 - active));
-        // Retail writes the pane's translate in place (copyVEC3 into Pane::mTranslate, +0x2C).
-        copyVEC3(const_cast<nw4r::math::VEC3*>(&pane->GetTranslate()), &vec);
+        pane->SetTranslate(vec);
     } else {
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           sMakeCrystalStrings + 0x137, 1),
@@ -2901,7 +2900,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         // Mirror the window-size pane's translate onto sizePaneTranslate.
         nw4r::lyt::Pane* sizePane =
             mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x523, 1);
-        copyVEC3(&sizePaneTranslate, &sizePane->GetTranslate());
+        sizePaneTranslate = sizePane->GetTranslate();
 
         // Re-init all six cursor sub-objects from temps (accessor or the
         // shared resource manager), then poke each member's slot-0x08 virtual.

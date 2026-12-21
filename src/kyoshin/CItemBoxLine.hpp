@@ -72,12 +72,6 @@ struct CIBLTab {
     };
 };
 
-/* 12-byte vector used by the copyVEC3 page entries. */
-struct CIBLVec3 {
-    float x;   // +0x0
-    float y;   // +0x4
-    float z;   // +0x8
-};
 
 
 // CBaseCur). Its vtable has no destructor slot: ~CBaseCur is non-virtual.

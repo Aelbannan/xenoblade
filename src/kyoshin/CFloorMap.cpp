@@ -2149,7 +2149,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
 // depth: every caller gets the first levels unrolled, and this body unrolls
 // three levels and then calls the out-of-line VEC3 ctor / operator= /
 // operator+= copies (retail links those to the copies named
-// code80135FDC_setVec3 / copyVEC3 / Vec3AddInto).
+// code80135FDC_setVec3 / VEC3 assignment / Vec3AddInto).
 nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
     if (mpLayout->GetRootPane() == pane)

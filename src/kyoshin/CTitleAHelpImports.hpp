@@ -17,5 +17,3 @@ extern HelpRow sTitleAHelpRowTable[];
 
 // Retail-unmangled CfGameManager static helper (takes a selector mask).
 
-// Vector copy helper (defined in CTagProcessor.cpp).
-extern "C" void copyVEC3(void* dst, const void* src);

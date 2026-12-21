@@ -174,8 +174,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
     // Second pass: flow the text boxes left to right, placing each button icon
     // just left of its text and advancing by measured text + icon width.
     u16 someWidth = 0;
-    ml::CVec3 oldVec;
-    ml::CVec3 newVec;
+    nw4r::math::VEC3 oldVec;
     char buf3[0x20];
     char buf4[0x20];
 
@@ -186,12 +185,12 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         if (!isPaneVisible(textBox)) return;
 
         if (i == 0) {
-            copyVEC3(&oldVec, &textBox->GetTranslate());
+            oldVec = textBox->GetTranslate();
         }
 
-        newVec = oldVec;
+        nw4r::math::VEC3 newVec = oldVec;
         newVec.x -= (f32)someWidth;
-        copyVEC3((void*)&textBox->GetTranslate(), &newVec);
+        textBox->SetTranslate(newVec);
 
         nw4r::ut::Font* font = const_cast<nw4r::ut::Font*>(textBox->GetFont());
         const wchar_t* text = textBox->GetString();
@@ -206,9 +205,9 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         sprintf(buf4, "pic_btn%02d", i);
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName(buf4, true);
 
-        copyVEC3(&newVec, &oldVec);
+        newVec = oldVec;
         newVec.x -= (f32)someWidth;
-        copyVEC3((void*)&picPane->GetTranslate(), &newVec);
+        picPane->SetTranslate(newVec);
 
         someWidth = (f32)someWidth + picPane->GetSize().width;
 

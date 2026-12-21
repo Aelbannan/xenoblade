@@ -164,7 +164,7 @@ struct CCollepedia : public IWorkEvent {
     /* 0xD8 */ u8 field_D8;
     /* 0xD9 */ u8 field_D9;
     /* 0xDA */ u8 field_DA;
-    /* 0xDC */ float field_DC[3]; // VEC3 copied from pane position (0xDC-0xE7)
+    /* 0xDC */ nw4r::math::VEC3 field_DC; // saved page-hole pane position
     /* 0xE8 */ CLPCatalog mCatalog; // page catalog (ends at 0x28EC)
     /* 0x28EC */ CLPPageInfo mPageInfo;
 
@@ -205,7 +205,6 @@ extern "C" void* gpClpItemMsgTable;
 
 #include "kyoshin/KyoshinHeap.hpp"
 
-extern "C" void copyVEC3(void*, const void*);
 
 
 // Imports used by OnFileEvent / clpBuildPages

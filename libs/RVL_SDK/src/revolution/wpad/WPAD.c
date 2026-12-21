@@ -28,13 +28,6 @@ void __wpadDpdCallback(s32 chan, s32 status);
 void* __wpadNoAlloc(u32 size);
 BOOL __wpadNoFree(void* pBlock);
 
-extern const char lbl_80560608[];
-extern const char lbl_805607C4[0x9C];
-extern const char lbl_80560860[];
-extern const char lbl_80560878[];
-extern const char lbl_805608AC[];
-extern const char lbl_80560900[];
-
 extern s32 WPADWriteExtReg(s32 chan, void* pData, u16 len, u32 addr,
                            WPADCallback pCallback);
 extern void WPADiClearMemBlock(int index);
@@ -1134,7 +1127,7 @@ s32 __wpadRetrieveChannel(WUDDevInfo* pInfo) {
 
     pAddr = _WUDGetDevAddr(pInfo->devHandle);
 
-    if (memcmp(pInfo->conf.devName, lbl_805607C4, 16) == 0) {
+    if (memcmp(pInfo->conf.devName, "Nintendo RVL-WBC", 16) == 0) {
         result = 3;
 
         if (__rvl_p_wpadcb[3]->used) {
@@ -1163,35 +1156,15 @@ s32 __wpadRetrieveChannel(WUDDevInfo* pInfo) {
     return result;
 }
 
-static WPADCommand WPADiBuildReadCommand(WPADCB* p) {
-    WPADCommand command;
-    u32 readAddr = WM_ADDR_MEM_1770;
-    u16 readLen = 1;
-
-    command.reportID = RPTID_READ_DATA;
-    command.dataLength = RPT17_SIZE;
-    command.cmdCB = __wpadInitConnectionCallback;
-    memcpy(&command.dataBuf[RPT17_DATA_SRC_ADDRESS], &readAddr,
-           sizeof(u32));
-    memcpy(&command.dataBuf[RPT17_DATA_LENGTH], &readLen, sizeof(u16));
-    command.dstBuf = p->wmReadDataBuf;
-    command.readLength = readLen;
-    command.readAddress = readAddr;
-    return command;
-}
-
 void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
-    const char* pStr = lbl_80560608;
-    WUDDevInfo* pDev = pInfo;
-    UINT8 devHandle = pDev->devHandle;
+    UINT8 devHandle = pInfo->devHandle;
     s32 chan;
+    WPADCB* p;
 
-    DEBUGPrint(pStr + 0x1D0, open ? lbl_80665D54 : lbl_80665D5C);
+    DEBUGPrint("connection is %s\n", open ? lbl_80665D54 : lbl_80665D5C);
 
     if (open) {
-        WPADCB* p;
-
-        chan = __wpadRetrieveChannel(pDev);
+        chan = __wpadRetrieveChannel(pInfo);
 
         if (chan < WPAD_CHAN0) {
             return;
@@ -1203,10 +1176,10 @@ void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
 
         p = __rvl_p_wpadcb[chan];
 
-        if (memcmp(pDev->conf.devName, pStr + 0x1E4, 16) == 0) {
+        if (memcmp(pInfo->conf.devName, "Nintendo RVL-CNT", 16) == 0) {
             p->devType = WPAD_DEV_CORE;
             p->dataFormat = WPAD_FMT_CORE_BTN;
-        } else if (memcmp(pDev->conf.devName, pStr + 0x1BC, 16) == 0 &&
+        } else if (memcmp(pInfo->conf.devName, "Nintendo RVL-WBC", 16) == 0 &&
                    WUDIsLinkedWBC()) {
 
             p->devType = 3; // WBC
@@ -1224,14 +1197,11 @@ void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
         p->UNK_0x98D = FALSE;
         p->UNK_0x990 = p->devType;
 
-        {
-            WPADiPushCommand(&p->stdCmdQueue,
-                             WPADiBuildReadCommand(p));
-        }
+        WPADiSendReadData(&p->stdCmdQueue, p->wmReadDataBuf, 1,
+                          WM_ADDR_MEM_1770, __wpadInitConnectionCallback);
 
         __VIResetRFIdle();
     } else {
-        WPADCB* p;
         WPADCommand command;
 
         chan = _wpadHandle2PortTable[devHandle];
@@ -1255,7 +1225,7 @@ void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
                 WPADiPopCommand(&p->stdCmdQueue);
             }
 
-            DEBUGPrint(pStr + 0x1F8);
+            DEBUGPrint("clean up command queue\n");
 
             if (p->samplingBuf != NULL) {
                 WPADSetAutoSamplingBuf(chan, p->samplingBuf,
@@ -1269,7 +1239,7 @@ void __wpadConnectionCallback(WUDDevInfo* pInfo, u8 open) {
                 p->connectCB(chan, WPAD_ERR_NO_CONTROLLER);
             }
         } else {
-            DEBUGPrint(pStr + 0x210);
+            DEBUGPrint("WARNING: disconnection for device handle not assigned to channel.\n");
         }
     }
 }
@@ -1282,7 +1252,7 @@ void __wpadReceiveCallback(UINT8 devHandle, UINT8* pReport, UINT16 len) {
         result = WPADiHIDParser(port, pReport);
 
         if (result != 0) {
-            DEBUGPrint(lbl_80560860, result);
+            DEBUGPrint("HID Parser reports: %d\n", result);
         }
     }
 }
@@ -1389,8 +1359,8 @@ WPADSamplingCallback WPADSetSamplingCallback(s32 chan,
     p = __rvl_p_wpadcb[chan];
 
     if (_wpadUsedCallback) {
-        OSReport(lbl_80560878);
-        OSReport(lbl_805608AC);
+        OSReport("WARNING: Overwritten the callback needed by KPAD.\n");
+        OSReport("         Please call KPADSetSamplingCallback instead of WPADSetSamplingCallback.\n");
     }
 
     enabled = OSDisableInterrupts();
@@ -1412,8 +1382,8 @@ WPADConnectCallback WPADSetConnectCallback(s32 chan,
     p = __rvl_p_wpadcb[chan];
 
     if (_wpadUsedCallback) {
-        OSReport(lbl_80560878);
-        OSReport(lbl_80560900);
+        OSReport("WARNING: Overwritten the callback needed by KPAD.\n");
+        OSReport("         Please call KPADSetConnectCallback instead of WPADSetConnectCallback.\n");
     }
 
     enabled = OSDisableInterrupts();
@@ -2041,6 +2011,34 @@ void WPADSetSpeakerVolume(u8 volume) {
     OSRestoreInterrupts(enabled);
 }
 
+u16 _WPADGetModuleBufferStatus(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL enabled = OSDisableInterrupts();
+    s32 status = p->status;
+    s8 devHandle = p->devHandle;
+    OSRestoreInterrupts(enabled);
+
+    if (status == WPAD_ERR_NO_CONTROLLER) {
+        return 0;
+    }
+
+    return _WUDGetQueuedSize(devHandle);
+}
+
+u16 _WPADGetStackBufferStatus(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL enabled = OSDisableInterrupts();
+    s32 status = p->status;
+    s8 devHandle = p->devHandle;
+    OSRestoreInterrupts(enabled);
+
+    if (status == WPAD_ERR_NO_CONTROLLER) {
+        return 0;
+    }
+
+    return _WUDGetNotAckedSize(devHandle);
+}
+
 BOOL __wpadIsBusyStream(s32 chan) {
     BOOL enabled;
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -2053,7 +2051,6 @@ BOOL __wpadIsBusyStream(s32 chan) {
     u8 audioFrames;
     s8 queueSize;
     u8 linkNumber;
-    BOOL enabled2;
 
     enabled = OSDisableInterrupts();
 
@@ -2061,40 +2058,9 @@ BOOL __wpadIsBusyStream(s32 chan) {
     devType = p->devType;
     bufferStatus = WUDGetBufferStatus();
 
-    enabled2 = OSDisableInterrupts();
-
-    queueSize = p->stdCmdQueue.back - p->stdCmdQueue.front;
-    if (queueSize < 0) {
-        queueSize = (s8)(queueSize + p->stdCmdQueue.capacity);
-    }
-
-    OSRestoreInterrupts(enabled2);
-
-    {
-        WPADCB* p2 = __rvl_p_wpadcb[chan];
-        BOOL enabled = OSDisableInterrupts();
-        s32 status = p2->status;
-        s8 devHandle = p2->devHandle;
-        OSRestoreInterrupts(enabled);
-
-        if (status != WPAD_ERR_NO_CONTROLLER) {
-            _WUDGetQueuedSize(devHandle);
-        }
-    }
-
-    {
-        WPADCB* p2 = __rvl_p_wpadcb[chan];
-        BOOL enabled = OSDisableInterrupts();
-        s32 status = p2->status;
-        s8 devHandle = p2->devHandle;
-        OSRestoreInterrupts(enabled);
-
-        if (status == WPAD_ERR_NO_CONTROLLER) {
-            btmBufferStatus = 0;
-        } else {
-            btmBufferStatus = _WUDGetNotAckedSize(devHandle);
-        }
-    }
+    queueSize = __GetCmdNumber(&p->stdCmdQueue);
+    _WPADGetModuleBufferStatus(chan);
+    btmBufferStatus = _WPADGetStackBufferStatus(chan);
 
     audioFrames = p->audioFrames;
 

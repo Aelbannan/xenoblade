@@ -1207,13 +1207,13 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         if (fmt >= WPAD_FMT_CLASSIC_BTN && fmt <= WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
             if (kp->unk_555 != 0) {
                 kp->unk_555 = 0;
-                ex->cl.hold = 0;
-                ex->cl.trig = 0;
-                ex->cl.release = 0;
                 ex->cl.lstick = Vec2_0;
                 ex->cl.rstick = Vec2_0;
-                ex->cl.ltrigger = 0.0f;
                 ex->cl.rtrigger = 0.0f;
+                ex->cl.ltrigger = 0.0f;
+                ex->cl.release = 0;
+                ex->cl.trig = 0;
+                ex->cl.hold = 0;
                 kp->btn_cl_repeat_time = 0;
                 kp->btn_cl_repeat_next = kp->btn_repeat_delay;
             }
@@ -1234,13 +1234,13 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         if (fmt == WPAD_FMT_BTN_ACC_DPD_EXTENDED) {
             if (kp->unk_555 != 0) {
                 kp->unk_555 = 0;
-                ex->cl.hold = 0;
-                ex->cl.trig = 0;
-                ex->cl.release = 0;
                 ex->cl.lstick = Vec2_0;
                 ex->cl.rstick = Vec2_0;
-                ex->cl.ltrigger = 0.0f;
                 ex->cl.rtrigger = 0.0f;
+                ex->cl.ltrigger = 0.0f;
+                ex->cl.release = 0;
+                ex->cl.trig = 0;
+                ex->cl.hold = 0;
                 kp->btn_cl_repeat_time = 0;
                 kp->btn_cl_repeat_next = kp->btn_repeat_delay;
             }
@@ -1263,20 +1263,20 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         if (fmt == 0x0A) {
             if (kp->unk_555 != 0) {
                 kp->unk_555 = 0;
-                ex->cl.hold = 0;
-                ex->cl.trig = 0;
-                ex->cl.release = 0;
                 ex->cl.lstick = Vec2_0;
                 ex->cl.rstick = Vec2_0;
-                ex->cl.ltrigger = 0.0f;
                 ex->cl.rtrigger = 0.0f;
+                ex->cl.ltrigger = 0.0f;
+                ex->cl.release = 0;
+                ex->cl.trig = 0;
+                ex->cl.hold = 0;
                 kp->btn_cl_repeat_time = 0;
                 kp->btn_cl_repeat_next = kp->btn_repeat_delay;
             }
-            ex->cl.lstick.x = 0.0f;
             ex->cl.lstick.y = 0.0f;
-            ex->cl.rstick.x = 0.0f;
+            ex->cl.lstick.x = 0.0f;
             ex->cl.rstick.y = 0.0f;
+            ex->cl.rstick.x = 0.0f;
             clamp_trigger(&ex->cl.ltrigger, uwp->u.tr.brake, kp_ex_trigger_min,
                           kp_ex_trigger_max);
             clamp_trigger(&ex->cl.rtrigger, uwp->u.tr.mascon, kp_ex_trigger_min,
@@ -1331,14 +1331,13 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
                 }
 
                 if (kp_wbc_tgc_weight_issued != 0) {
-                    kp_wbc_ave_sample_count++;
+                    count = kp_wbc_ave_sample_count + 1;
+                    kp_wbc_ave_sample_count = count;
                     for (i = 0; i < 4; i++) {
                         kp_wbc_ave_sample[i] =
-                            (kp_wbc_ave_sample[i] * (kp_wbc_ave_sample_count - 1) +
-                             ex->wbc.sample[i]) /
-                            kp_wbc_ave_sample_count;
+                            (kp_wbc_ave_sample[i] * (count - 1) + ex->wbc.sample[i]) / count;
                     }
-                    if ((f32)kp_wbc_ave_sample_count == kp_wbc_ave_count) {
+                    if ((f32)count == kp_wbc_ave_count) {
                         kp_wbc_tgc_weight_issued = 0;
                         err = WBCGetTGCWeightDummy(
                             kp_wbc_ave_sample[0] + kp_wbc_ave_sample[1] + kp_wbc_ave_sample[2] +
@@ -1368,15 +1367,21 @@ s32 KPADReadEx(s32 chan, KPADStatus* status, s32 count, KPADResult* result) {
 
 s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 param5) {
     KPADInternal* kp = &inside_kpads[chan];
-    s32 err = 0;
-    s32 num = 0;
-    KPADStatus* entry;
-    KPADStatus saved;
+    KPADStatus* end;
+    KPADUnifiedWpadStatus* u;
     KPADUnifiedWpadStatus* raw;
+    s32 err = 0;
+    u32 num = 0;
+    KPADStatus saved;
     BOOL enabled;
-    s32 idx;
-    u32 count;
     s32 i;
+    s32 j;
+    u32 count;
+    KPADStatus* entry;
+    s32 flag;
+    s32 changed;
+    u32 buttons, hold, cl_hold;
+    u32 dev_type;
 
     if (kp_initialized == 0) {
         err = -5;
@@ -1424,18 +1429,18 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
     }
 
     {
-        s32 flag = 0;
-        s32 changed = 0;
-        s32 j = count;
+        flag = 0;
+        changed = 0;
+        j = count;
 
-        idx = (s32)kp->state_a - 1;
-        if (idx < 0) {
-            idx += kp->kp_ex_count + 0x10;
+        i = (s32)kp->state_a - 1;
+        if (i < 0) {
+            i += kp->kp_ex_count + 0x10;
         }
-        if (idx >= 0x10) {
-            raw = kp->kp_ex_ptr + (idx - 0x10);
+        if (i >= 0x10) {
+            raw = kp->kp_ex_ptr + (i - 0x10);
         } else {
-            raw = &kp->kp_ex[idx];
+            raw = &kp->kp_ex[i];
         }
 
         do {
@@ -1459,14 +1464,14 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
                 raw->u.core.err = -4;
             }
 
-            idx--;
-            if (idx < 0) {
-                idx += kp->kp_ex_count + 0x10;
+            i--;
+            if (i < 0) {
+                i += kp->kp_ex_count + 0x10;
             }
-            if (idx >= 0x10) {
-                raw = kp->kp_ex_ptr + (idx - 0x10);
+            if (i >= 0x10) {
+                raw = kp->kp_ex_ptr + (i - 0x10);
             } else {
-                raw = &kp->kp_ex[idx];
+                raw = &kp->kp_ex[i];
             }
         } while (--j > 0);
     }
@@ -1477,37 +1482,33 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
         num = count - 1;
     }
 
-    i = num;
-    entry = sampling_bufs + i;
-    idx = (s32)kp->state_a - i - 1;
-    if (idx < 0) {
-        idx += kp->kp_ex_count + 0x10;
+    j = num;
+    entry = sampling_bufs + j;
+    i = (s32)kp->state_a - j - 1;
+    if (i < 0) {
+        i += kp->kp_ex_count + 0x10;
     }
     do {
-        if (idx >= 0x10) {
-            raw = kp->kp_ex_ptr + (idx - 0x10);
+        if (i >= 0x10) {
+            raw = kp->kp_ex_ptr + (i - 0x10);
         } else {
-            raw = &kp->kp_ex[idx];
+            raw = &kp->kp_ex[i];
         }
         entry--;
         *(KPADUnifiedWpadStatus*)entry = *raw;
-        idx++;
-        if (idx >= kp->kp_ex_count + 0x10) {
-            idx = 0;
+        i++;
+        if (i >= kp->kp_ex_count + 0x10) {
+            i = 0;
         }
-    } while (--i > 0);
+    } while (--j > 0);
     OSRestoreInterrupts(enabled);
 
     {
-        KPADStatus* end = sampling_bufs + num;
+        end = sampling_bufs + num;
         entry = end;
         i = num;
 
         if (kp->unk_55f == 1) {
-            u32 buttons, hold, cl_hold;
-            u32 dev_type;
-            KPADUnifiedWpadStatus* u;
-
             do {
                 entry--;
                 u = (KPADUnifiedWpadStatus*)entry;
@@ -1568,10 +1569,6 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
                 *entry = kp->status;
             } while (--i > 0);
         } else {
-            u32 buttons, hold, cl_hold;
-            u32 dev;
-            KPADUnifiedWpadStatus* u;
-
             buttons = hold = cl_hold = 0xFFFF;
             do {
                 entry--;
@@ -1580,13 +1577,13 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
                     kp->status.dev_type = u->u.core.dev;
                     kp->unk_555 = 1;
                 }
-                dev = u->u.core.dev;
+                dev_type = u->u.core.dev;
                 switch (u->u.core.err) {
                 case 0:
-                    if (dev == WPAD_DEV_FREESTYLE) {
+                    if (dev_type == WPAD_DEV_FREESTYLE) {
                         hold = u->u.core.button;
                         cl_hold = 0;
-                    } else if (dev == WPAD_DEV_CLASSIC || (dev - 0x10) <= 1) {
+                    } else if (dev_type == WPAD_DEV_CLASSIC || (dev_type - 0x10) <= 1) {
                         cl_hold = u->u.cl.clButton;
                         hold = 0;
                     } else {
@@ -1608,7 +1605,7 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
             if (cl_hold == 0xFFFF) {
                 cl_hold = kp->status.ex_status.cl.hold;
             }
-            read_kpad_button(kp, dev, num, buttons, hold, cl_hold);
+            read_kpad_button(kp, dev_type, num, buttons, hold, cl_hold);
 
             entry = end;
             i = num;

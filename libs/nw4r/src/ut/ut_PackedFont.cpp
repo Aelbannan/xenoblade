@@ -224,6 +224,19 @@ struct ArchiveFontBase::FontGlyphGroupsAcs {
     u32 field_0x28;        // at 0x28: C mask stride
     u32 field_0x2C;        // at 0x2C: D mask stride
 
+    bool IsGlyphIncluded(int g, int b) const {
+        u32 bitPos = b + g * field_0x24 * 8;
+        u32 word = reinterpret_cast<const u32*>(field_0x18)[bitPos >> 5];
+        return ((word << (bitPos & 31)) & 0x80000000u) != 0;
+    }
+
+    const char* GetGroupName(int g) const {
+        return static_cast<const char*>(ut::AddOffsetToPtr(
+            field_0x0,
+            reinterpret_cast<const GlyphGroupsBlock*>(field_0x4)
+                ->nameIndices[g]));
+    }
+
     FontGlyphGroupsAcs(const u8* p) {
         const GlyphGroupsBlock* pBlock =
             reinterpret_cast<const GlyphGroupsBlock*>(p + 0x10);
@@ -302,21 +315,28 @@ private:
             return GetLink(slot).next != 0xFFFF;
         }
 
-        void MoveToTail(int slot) {
+        void Erase(SheetLink* pSlot) {
             SheetLink* pBuf = mBuffer;
-            SheetLink* pSlot = &pBuf[slot];
-            if (IsLinked(slot)) {
-                u16 prev = pSlot->prev;
-                pBuf[pSlot->next].prev = prev;
-                pBuf[prev].next = pSlot->next;
+            u16 prev = pSlot->prev;
+            pBuf[pSlot->next].prev = prev;
+            pBuf[prev].next = pSlot->next;
+        }
 
-                pBuf = mBuffer;
-                SheetLink* pHead = &pBuf[mSheetCount];
-                u16 tail = pHead->prev;
-                pSlot->prev = tail;
-                pSlot->next = pBuf[tail].next;
-                pHead->prev = (u16)slot;
-                pBuf[tail].next = (u16)slot;
+        void PushBack(SheetLink* pSlot, int slot) {
+            SheetLink* pBuf = mBuffer;
+            SheetLink* pHead = &pBuf[mSheetCount];
+            u16 tail = pHead->prev;
+            pSlot->prev = tail;
+            pSlot->next = pBuf[tail].next;
+            pHead->prev = (u16)slot;
+            pBuf[tail].next = (u16)slot;
+        }
+
+        void MoveToTail(int slot) {
+            SheetLink* pSlot = &mBuffer[slot];
+            if (IsLinked(slot)) {
+                Erase(pSlot);
+                PushBack(pSlot, slot);
             }
         }
     };
@@ -621,15 +641,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            u16 nameOff =
-                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i];
-            const char* pSheet = reinterpret_cast<const char*>(
-                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
+            const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 maskB |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x18 +
-                    ((i * rGroups.field_0x24) & ~3))[g >> 5];
+                    rGroups.field_0x18)[(i * rGroups.field_0x24 >> 2) +
+                                        (g >> 5)];
             }
         }
         for (int b = 0; b < 32; b++) {
@@ -650,15 +666,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            u16 nameOff =
-                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i];
-            const char* pSheet = reinterpret_cast<const char*>(
-                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
+            const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x1C +
-                    ((i * rGroups.field_0x28) & ~3))[g >> 5];
+                    rGroups.field_0x1C)[(i * rGroups.field_0x28 >> 2) +
+                                        (g >> 5)];
             }
         }
         for (int b = 0; b < 32; b++) {
@@ -679,15 +691,11 @@ u32 PackedFont::CalcCopySize(const FontGlyphGroupsAcs& rGroups,
              i < reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
                      ->glyphsPerGroup;
              i++) {
-            u16 nameOff =
-                reinterpret_cast<const GlyphGroupsBlock*>(rGroups.field_0x4)
-                    ->nameIndices[i];
-            const char* pSheet = reinterpret_cast<const char*>(
-                nameOff + reinterpret_cast<u32>(rGroups.field_0x0));
+            const char* pSheet = rGroups.GetGroupName(i);
             if (*pName == 0 || IncludeName(pName, pSheet)) {
                 mask |= reinterpret_cast<const u32*>(
-                    rGroups.field_0x20 +
-                    ((i * rGroups.field_0x2C) & ~3))[g >> 5];
+                    rGroups.field_0x20)[(i * rGroups.field_0x2C >> 2) +
+                                        (g >> 5)];
             }
         }
         for (int b = 0; b < 32; b++) {
@@ -813,6 +821,7 @@ void PackedFont::MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const {
 // AssignMemory lays out the resident glyph map and sheet images.
 int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
                                              CachedStreamReader* pReader) {
+    u32 blockEnd;
     u32 blockSize = pCtx->field_0x14;
     u32 need = blockSize - 8;
     u32 totalSize = blockSize + 0x10;
@@ -833,7 +842,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     const u8* pCursor = reinterpret_cast<const u8*>(pCtx->field_0x4C);
     u8* pBlockRaw = const_cast<u8*>(pCursor + 0x10);
-    u32 blockEnd = reinterpret_cast<u32>(pBlockRaw) + pCtx->field_0x14;
+    blockEnd = reinterpret_cast<u32>(pBlockRaw) + pCtx->field_0x14;
 
     memcpy(pBlockRaw, &pCtx->field_0x10, 8);
     pReader->CopyTo(pBlockRaw + 8, need);
@@ -841,15 +850,14 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return 2;
     }
 
-    const GlyphGroupsBlock* pBlock =
-        reinterpret_cast<const GlyphGroupsBlock*>(pBlockRaw);
-
-    u32 avail = pCtx->field_0x48 - pCtx->field_0x4C;
+    u32 avail = pCtx->GetRemainBufferSize();
     u32 bufferEnd = (u32)pCursor + avail;
     u32 imageSize;
     u32 count = 0;
 
     FontGlyphGroupsAcs groups(pCursor);
+    const GlyphGroupsBlock* pBlock =
+        reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4);
 
     // Room for the block plus the resident glyph map?
     u16 mapCount = pBlock->groupBCount;
@@ -871,19 +879,14 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
          g < reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
                  ->glyphsPerGroup;
          g++) {
-        const char* pSheet = static_cast<const char*>(ut::AddOffsetToPtr(
-            groups.field_0x0,
-            reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
-                ->nameIndices[g]));
+        const char* pSheet = groups.GetGroupName(g);
         if (*reinterpret_cast<const char*>(pCtx->field_0x3C) != 0 &&
             !IncludeName(reinterpret_cast<const char*>(pCtx->field_0x3C),
                          pSheet)) {
             continue;
         }
         for (int b = 0; b < mapCount; b++) {
-            u32 bitPos = b + g * groups.field_0x24 * 8;
-            u32 word = reinterpret_cast<const u32*>(groups.field_0x18)[bitPos >> 5];
-            if ((word << (bitPos & 31)) & 0x80000000u) {
+            if (groups.IsGlyphIncluded(g, b)) {
                 pGlyphMap[b] = 1;
             }
         }

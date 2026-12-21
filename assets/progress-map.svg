@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="7200" height="2220" viewBox="0 0 7200 2220" font-family="ui-sans-serif, system-ui, sans-serif">
 <rect x="0" y="0" width="7200" height="2220" fill="#ffffff"/>
 <text x="96" y="252" font-size="144" font-weight="700" fill="#24292f">Xenoblade Chronicles (Wii) — code section progress</text>
-<text x="7104" y="252" font-size="114" fill="#57606a" text-anchor="end">17429/19302 accepted (90.3%)</text>
+<text x="7104" y="252" font-size="114" fill="#57606a" text-anchor="end">17520/19302 accepted (90.8%)</text>
 <rect x="0" y="450" width="7200" height="1260" fill="#ffffff" stroke="#57606a" stroke-width="6"/>
 <rect x="0.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="12.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -72,7 +72,7 @@
 <rect x="498.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="507.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="510.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="513.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="513.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="516.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="522.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="525.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -158,7 +158,7 @@
 <rect x="777.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="780.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="786.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="789.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="789.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="792.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="795.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="801.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
@@ -231,7 +231,7 @@
 <rect x="1014.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1017.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1020.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="1023.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="1023.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1026.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1029.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1032.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -261,7 +261,7 @@
 <rect x="1107.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1110.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
 <rect x="1113.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
-<rect x="1116.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="1116.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1122.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1125.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1128.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -295,12 +295,12 @@
 <rect x="1221.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1224.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1230.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
-<rect x="1254.0" y="450" width="3.0" height="1260" fill="#6e7681"/>
-<rect x="1260.0" y="450" width="3.0" height="1260" fill="#6e7681"/>
+<rect x="1254.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
+<rect x="1260.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1263.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1266.0" y="450" width="3.0" height="1260" fill="#6e7681"/>
 <rect x="1284.0" y="450" width="3.0" height="1260" fill="#6e7681"/>
-<rect x="1296.0" y="450" width="3.0" height="1260" fill="#6e7681"/>
+<rect x="1296.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1299.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1302.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1305.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -394,7 +394,7 @@
 <rect x="1680.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1683.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1686.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="1689.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="1689.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1692.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1695.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1698.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -473,7 +473,7 @@
 <rect x="1959.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1962.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1965.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
-<rect x="1968.0" y="450" width="3.0" height="1260" fill="#d4a72c"/>
+<rect x="1968.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1971.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1977.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
 <rect x="1980.0" y="450" width="3.0" height="1260" fill="#1f883d"/>
@@ -2123,11 +2123,11 @@
 <text x="5782.799999999999" y="1860" font-size="78" fill="#57606a" text-anchor="middle">0x80400000</text>
 <text x="7104" y="1860" font-size="78" fill="#57606a" text-anchor="end">0x804F9FA4</text>
 <rect x="96" y="1980" width="120" height="120" rx="18" fill="#1f883d"/>
-<text x="252" y="2061" font-size="108" fill="#24292f">FULL_MATCH · 17413</text>
+<text x="252" y="2061" font-size="108" fill="#24292f">FULL_MATCH · 17504</text>
 <rect x="1560" y="1980" width="120" height="120" rx="18" fill="#0969da"/>
 <text x="1716" y="2061" font-size="108" fill="#24292f">EQUIVALENT_MATCH · 16</text>
 <rect x="3211" y="1980" width="120" height="120" rx="18" fill="#d4a72c"/>
-<text x="3367" y="2061" font-size="108" fill="#24292f">in progress · 1822</text>
+<text x="3367" y="2061" font-size="108" fill="#24292f">in progress · 1739</text>
 <rect x="4675" y="1980" width="120" height="120" rx="18" fill="#6e7681"/>
-<text x="4831" y="2061" font-size="108" fill="#24292f">not started · 51</text>
+<text x="4831" y="2061" font-size="108" fill="#24292f">not started · 43</text>
 </svg>

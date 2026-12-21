@@ -54,6 +54,23 @@ template <typename T>
 void CalcStringRectImpl(ut::Rect* pRect, ut::TextWriterBase<T>* pWriter,
                         const T* pStr, int len, f32 width);
 
+template <typename T>
+inline int CalcLineStrNum(f32* pWidth, ut::TextWriterBase<T>* pWriter,
+                          const T* pStr, int len, f32 maxWidth, bool* pOver) {
+    ut::Rect rect;
+    rect.left = 0.0f;
+    rect.top = 0.0f;
+    rect.right = 0.0f;
+    rect.bottom = 0.0f;
+
+    ut::TextWriterBase<T> myCopy = *pWriter;
+    myCopy.SetCursor(0.0f, 0.0f);
+    int ret = CalcLineRectImpl(&rect, &myCopy, pStr, len, maxWidth, pOver);
+
+    *pWidth = rect.GetWidth();
+    return ret;
+}
+
 #pragma push
 
 template <typename T>
@@ -401,42 +418,30 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
 
     writer.SetupGX();
 
-    // Calculate the text bounding rect
+    // Calculate and align the text bounding rect
     ut::Rect rect;
-    rect.left = 0.0f;
-    rect.top = 0.0f;
-    rect.right = 0.0f;
-    rect.bottom = 0.0f;
-
-    writer.SetCursor(0.0f, 0.0f);
-
     {
-        f32 textWidth2 = mSize.width;
-        int textLen = mTextLen;
-        const wchar_t* pText = mTextBuf;
+        rect.left = 0.0f;
+        rect.top = 0.0f;
+        rect.right = 0.0f;
+        rect.bottom = 0.0f;
 
-        ut::WideTextWriter rectWriter = writer;
-        CalcStringRectImpl(&rect, &rectWriter, pText, textLen, textWidth2);
+        writer.SetCursor(0.0f, 0.0f);
+
+        {
+            f32 textWidth2 = mSize.width;
+            int textLen = mTextLen;
+            const wchar_t* pText = mTextBuf;
+
+            ut::WideTextWriter rectWriter = writer;
+            CalcStringRectImpl(&rect, &rectWriter, pText, textLen, textWidth2);
+        }
+
+        // Align rect within the pane using text position flags
+        math::VEC2 pos = GetVtxPos();
+        rect.MoveTo(pos.x + (mSize.width - rect.GetWidth()) * GetTextMagH(),
+                    pos.y + (mSize.height - rect.GetHeight()) * GetTextMagV());
     }
-
-    // Align rect within the pane using text position flags
-    math::VEC2 pos = GetVtxPos();
-
-    f32 magH = GetTextMagH();
-
-    f32 magV = GetTextMagV();
-
-    f32 textHeight = rect.GetHeight();
-    f32 dy = mSize.height - textHeight;
-    f32 textWidth = rect.GetWidth();
-    f32 dx = mSize.width - textWidth;
-    f32 offsetY = pos.y + dy * magV;
-    f32 offsetX = pos.x + dx * magH;
-
-    rect.left = offsetX;
-    rect.right = offsetX + textWidth;
-    rect.top = offsetY;
-    rect.bottom = offsetY + textHeight;
 
     // Per-line horizontal alignment factor (recomputed same way)
     f32 lineMagH = GetTextMagH();
@@ -449,24 +454,10 @@ void TextBox::DrawSelf(const DrawInfo& rInfo) {
 
     if (remaining > 0) {
         while (remaining > 0) {
-            f32 width = mSize.width;
-
-            ut::Rect lineRect;
-            lineRect.left = 0.0f;
-            lineRect.top = 0.0f;
-            lineRect.right = 0.0f;
-            lineRect.bottom = 0.0f;
-
             bool hasNextLine;
-            int consumed;
             f32 lineWidth;
-            {
-                ut::WideTextWriter lineWriter = writer;
-                lineWriter.SetCursor(0.0f, 0.0f);
-                consumed = CalcLineRectImpl(&lineRect, &lineWriter, pStr,
-                                            remaining, width, &hasNextLine);
-                lineWidth = lineRect.GetWidth();
-            }
+            int consumed = CalcLineStrNum(&lineWidth, &writer, pStr, remaining,
+                                          mSize.width, &hasNextLine);
 
             f32 x = rect.left + (totalWidth - lineWidth) * lineMagH;
             writer.SetCursorX(x);

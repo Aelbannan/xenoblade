@@ -230,6 +230,38 @@ void CEquipChange::CursorNext() {
     playUISound(1);
 }
 
+// Target us-80203e08: per-frame equip-change update. While visible (0x44),
+// dispatch on state 0x48 (jump table 0..10) to the layout-anim waiters, then
+// drive the layout vtable[0x38] hook and update the cursors / item info
+// window / equip item box.
+// The state handlers are matched targets defined above; their extern "C"
+// definitions make the call relocs use the unmangled retail names.
+void CEquipChange::AdvanceScreen() {
+    if (field_44 == 0)
+        return;
+    // Retail jumptable_eu_805355B0 routing: states 0/3/8 (and >10) are
+    // idle; the eight anim-waiter handlers sit on 1,2,4,5,6,7,9,10. The
+    // interleaved no-op rows keep the dense table bound at 10.
+    switch (field_48) {
+    case EQUIP_CHANGE_STATE_INIT: OnAnim38ToSt2(); break;
+    case EQUIP_CHANGE_STATE_OPEN_ANIM: OnAnim3CToSt3(); break;
+    case EQUIP_CHANGE_STATE_CLOSE_ANIM_A: OnAnim3CToSt5(); break;
+    case EQUIP_CHANGE_STATE_CLOSE_ANIM_B: OnAnim38ToIdle(); break;
+    case EQUIP_CHANGE_STATE_CONFIRM_ANIM: OnAnim40ToSt7(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX: OnSubPageClose(); break;
+    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnApplyToStA(); break;
+    case EQUIP_CHANGE_STATE_APPLY_ANIM: OnAnim40ToSt3(); break;
+    default:
+        break;
+    }
+    field_34->Animate(0);
+    mCur14.Update();
+    mCur15.Update();
+    mSubCur.Update();
+    mItemBoxInfo.UpdateAnims();
+    mEquipItemBox.updateEIBBox();
+}
+
 // Target us-802045dc: when both item-box gates are closed, remap the
 // cursor-run flag 0x98 (see EquipChange_MapCursorToCat's 0/2/4/6/8/10/12->... mapping) and
 // refresh the equip info window with the compressed selection word. Retail
@@ -1550,37 +1582,6 @@ int CEquipChange::MapCursorToSlot() {
     }
 }
 
-// Target us-80203e08: per-frame equip-change update. While visible (0x44),
-// dispatch on state 0x48 (jump table 0..10) to the layout-anim waiters, then
-// drive the layout vtable[0x38] hook and update the cursors / item info
-// window / equip item box.
-// The state handlers are matched targets defined above; their extern "C"
-// definitions make the call relocs use the unmangled retail names.
-void CEquipChange::AdvanceScreen() {
-    if (field_44 == 0)
-        return;
-    // Retail jumptable_eu_805355B0 routing: states 0/3/8 (and >10) are
-    // idle; the eight anim-waiter handlers sit on 1,2,4,5,6,7,9,10. The
-    // interleaved no-op rows keep the dense table bound at 10.
-    switch (field_48) {
-    case EQUIP_CHANGE_STATE_INIT: OnAnim38ToSt2(); break;
-    case EQUIP_CHANGE_STATE_OPEN_ANIM: OnAnim3CToSt3(); break;
-    case EQUIP_CHANGE_STATE_CLOSE_ANIM_A: OnAnim3CToSt5(); break;
-    case EQUIP_CHANGE_STATE_CLOSE_ANIM_B: OnAnim38ToIdle(); break;
-    case EQUIP_CHANGE_STATE_CONFIRM_ANIM: OnAnim40ToSt7(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX: OnSubPageClose(); break;
-    case EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING: OnApplyToStA(); break;
-    case EQUIP_CHANGE_STATE_APPLY_ANIM: OnAnim40ToSt3(); break;
-    default:
-        break;
-    }
-    field_34->Animate(0);
-    mCur14.Update();
-    mCur15.Update();
-    mSubCur.Update();
-    mItemBoxInfo.UpdateAnims();
-    mEquipItemBox.updateEIBBox();
-}
 // Target us-80203edc: draw the equip-change screen. Draws the main layout
 // (field_34) when visible (0x44), then the two cursors (0x50/0x68) only when
 // the sub-cursor (0x80) is idle, flags the item box (0x62B), and finally the

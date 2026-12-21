@@ -1610,6 +1610,582 @@ static inline void aiListClear(cf::CfObjEnumList* list) {
     list->mObjInfoCount = 0;
 }
 
+// Same shape as dispatchAct for the primary target: entry.b2 picks the
+// candidate set, entry.b1 filters it, and the two (condition, value) pairs in
+// entry.b5..b8 apply distance/angle/level gates unless the vision owner is us.
+u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
+    int b5  = q->entry.b1;   // 2nd switch key (0..178)
+    int b6  = q->entry.b2;   // 1st switch key
+    int b9  = q->entry.b5;
+    int b10 = q->entry.b6;
+    int b11 = q->entry.b7;
+    int b12 = q->entry.b8;
+    u32 result = 0;
+    u32 savedCount = 0;
+
+    CfEnumListHolder it;
+
+    // ---- first switch: target class ---------------------------------------
+    if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ENEMY) {
+        it.get()->appendObjectById(mOwner->getTargetId());
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_A ||
+               b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_B) {
+        u32 filter = 0x20;
+        if (mOwner->unk64 & 0x4)
+            filter = 0x80000000;
+        it.get()->startEnumObjects(filter, 0);
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ALLIES_EXCEPT_SELF) {
+        // All allies except this actor.
+        u32 filter = 0x20;
+        if (mOwner->unk64 & 0x4)
+            filter = 0x80000000;
+        it.get()->startEnumObjects(filter, 0);
+        for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
+            cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
+            cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
+            if (obj != 0 && obj == mOwner) {
+                e->field_18 = e->field_18 | 0x70;
+                break;
+            }
+        }
+        it.get()->removeMarked();
+    } else if (cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_FIRST <= b6 &&
+               b6 <= cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_LAST) {
+        // Scan the singleton node list (reslist at +0xB28) for tag b6-13.
+        getInstance();
+        cf::CfObject* node = firstReslistB28();
+        while (node != 0) {
+            if (b6 - 13 == node->unk8C_3) {
+                it.get()->appendObjectById(node->getTargetId());
+                break;
+            }
+            getInstance();
+            node = nextReslistB28(node);
+        }
+    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (vision != 0 && vision->field_04 != 0) {
+            it.get()->appendObjectById(vision->field_04);
+        }
+    } else if (mOwner->CBattleState_isStatusActive(274)) {
+        it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(274)->unk10);
+    } else {
+        switch (b6) {
+        case cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT:
+            if (mOwner->CBattleState_isStatusActive(17)) {
+                it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
+                break;
+            }
+            if (unkB18 != 0) {
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)unkB18));
+                if (obj != 0 && !obj->CActorParam_isBattleLocked())
+                    it.get()->appendObjectById(unkB18);
+                else
+                    unkB18 = 0;
+                break;
+            }
+            {
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)mOwner->CObjectParam_getSelfObjectId()));
+                if (obj != 0) {
+                    if (!obj->CActorParam_isBattleLocked()) {
+                        cf::CfObject& self = *mOwner;
+                        if (self.unk64 & 0x2) {
+                            if (!(obj->unk64 & 0x2))
+                                it.get()->appendObjectById(self.CObjectParam_getSelfObjectId());
+                        } else {
+                            if (!(obj->unk64 & 0x4))
+                                it.get()->appendObjectById(self.CObjectParam_getSelfObjectId());
+                        }
+                    } else {
+                        u32 filter = 0x80000000;
+                        if (mOwner->unk64 & 0x4)
+                            filter = 0x20;
+                        it.get()->startEnumObjects(filter, 0x800);
+                    }
+                } else {
+                    u32 filter = 0x80000000;
+                    if (mOwner->unk64 & 0x4)
+                        filter = 0x20;
+                    it.get()->startEnumObjects(filter, 0x800);
+                }
+            }
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE:
+        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE_FALLBACK:
+            if (mOwner->CBattleState_isStatusActive(17)) {
+                it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
+                break;
+            }
+            if (unkB18 != 0) {
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)unkB18));
+                if (obj != 0 && !obj->CActorParam_isBattleLocked())
+                    it.get()->appendObjectById(unkB18);
+                else
+                    unkB18 = 0;
+                break;
+            }
+            {
+                u32 filter = 0x80000000;
+                if (mOwner->unk64 & 0x4)
+                    filter = 0x20;
+                it.get()->startEnumObjects(filter, 0x800);
+                if (it.get()->mObjList.mCount == 0)
+                    it.get()->appendObjectById(mOwner->CObjectParam_getSelfObjectId());
+            }
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16:
+            it.get()->startEnumObjects(16, 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16_FIRST: {
+            // Target of the first object in category 16.
+            CfEnumListHolder it2;
+            it2.get()->startEnumObjects(16, 0);
+            if (it2.get()->mObjList.mCount != 0) {
+                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it2.get()->getObjectAt(0));
+                it.get()->appendObjectById(obj->CObjectParam_getSelfObjectId());
+            }
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_SIDE: {
+            // This actor plus every other member of its side.
+            CfEnumListHolder it3;
+            u32 filter = 0x20;
+            if (mOwner->unk64 & 0x4)
+                filter = 0x80000000;
+            it3.get()->startEnumObjects(filter, 0);
+            it.get()->appendObjectById(mOwner->CObjectParam_getSelfObjectId());
+            for (u32 i = 0; i < it3.get()->mObjList.mCount; i++) {
+                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it3.get()->getObjectAt(i));
+                if (obj != mOwner)
+                    it.get()->appendObjectById(obj->CObjectParam_getSelfObjectId());
+            }
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_VISION_A: {
+            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+            if (vision != 0 && vision->field_00 != 0) {
+                it.get()->appendObjectById(vision->field_00);
+            }
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_TARGET_FILTER_STATUS: {
+            u32 filter = 0x80000000;
+            if (mOwner->unk64 & 0x4)
+                filter = 0x20;
+            it.get()->startEnumObjects(filter, 0x800);
+            it.get()->filterActorStatus(0x10000000, 0);
+            break;
+        }
+        }
+    }
+
+    // ---- second switch setup (+0x66F0) ------------------------------------
+    if (it.get()->mObjList.mCount == 0) {
+        return 0;
+    }
+    savedCount = it.get()->mObjList.mCount;
+
+        // ---- second switch (jumptable_eu_8052EEE0, 179 entries 0..178) ----
+        switch (b5) {
+        default:
+            break;  // -> +0x7470 (no-op case; includes 0, 3..18, 58, 92, 93,
+                    //    113..115, 122, 140, 143..162)
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_1: {
+            // +0x6744
+            if (mOwner->CBattleState_isStatusActive(17)) break;
+            if (unkB18 != 0) break;
+            cf::CfObjEnumList* list = it.get();
+            list->mObjList.mCount = 0;
+            list->mObjInfoCount = 0;
+            u32 id = (u32)mOwner->CActorParam_findMaxGaugeEntry();
+            if (id == 0) {
+                id = mOwner->CObjectParam_getSelfObjectId();
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
+                if ((obj != 0 && obj->CActorParam_isBattleLocked()) || obj == 0) {
+                    if (mOwner->unk64 & 0x2) {
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
+                    }
+                }
+            }
+            it.get()->appendObjectById(id);
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_2: {
+            // +0x6828 (same as case 1 but vtable slot 0x2EC)
+            if (mOwner->CBattleState_isStatusActive(17)) break;
+            if (unkB18 != 0) break;
+            cf::CfObjEnumList* list = it.get();
+            list->mObjList.mCount = 0;
+            list->mObjInfoCount = 0;
+            u32 id = (u32)mOwner->CActorParam_findMinGaugeEntry();
+            if (id == 0) {
+                id = mOwner->CObjectParam_getSelfObjectId();
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
+                if ((obj != 0 && obj->CActorParam_isBattleLocked()) || obj == 0) {
+                    if (mOwner->unk64 & 0x2) {
+                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
+                    }
+                }
+            }
+            it.get()->appendObjectById(id);
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_19: case cf::CAIActionEntry::AI_ACTION_QUERY_20: case cf::CAIActionEntry::AI_ACTION_QUERY_21: case cf::CAIActionEntry::AI_ACTION_QUERY_22: case cf::CAIActionEntry::AI_ACTION_QUERY_23:
+        case cf::CAIActionEntry::AI_ACTION_QUERY_24: case cf::CAIActionEntry::AI_ACTION_QUERY_25: case cf::CAIActionEntry::AI_ACTION_QUERY_26: case cf::CAIActionEntry::AI_ACTION_QUERY_27:
+            // +0x690C
+            it.get()->filterValueAtLeast(0, (f32)(b5 - 18) / 10.0f);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_28: case cf::CAIActionEntry::AI_ACTION_QUERY_29: case cf::CAIActionEntry::AI_ACTION_QUERY_30: case cf::CAIActionEntry::AI_ACTION_QUERY_31: case cf::CAIActionEntry::AI_ACTION_QUERY_32:
+        case cf::CAIActionEntry::AI_ACTION_QUERY_33: case cf::CAIActionEntry::AI_ACTION_QUERY_34: case cf::CAIActionEntry::AI_ACTION_QUERY_35: case cf::CAIActionEntry::AI_ACTION_QUERY_36:
+            // +0x6940
+            it.get()->filterValueBelow(0, (f32)(b5 - 27) / 10.0f);
+            it.get()->filterActorStatus(28, 2);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_37:
+            // +0x6988
+            it.get()->filterValueAtLeast(0, 1.0f);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_38: case cf::CAIActionEntry::AI_ACTION_QUERY_39: case cf::CAIActionEntry::AI_ACTION_QUERY_40: case cf::CAIActionEntry::AI_ACTION_QUERY_41: case cf::CAIActionEntry::AI_ACTION_QUERY_42: case cf::CAIActionEntry::AI_ACTION_QUERY_43:
+        case cf::CAIActionEntry::AI_ACTION_QUERY_44: case cf::CAIActionEntry::AI_ACTION_QUERY_45: case cf::CAIActionEntry::AI_ACTION_QUERY_46:
+            // +0x69A0
+            it.get()->filterValue2AtLeast(0, (f32)(b5 - 37) / 10.0f);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_47: case cf::CAIActionEntry::AI_ACTION_QUERY_48: case cf::CAIActionEntry::AI_ACTION_QUERY_49: case cf::CAIActionEntry::AI_ACTION_QUERY_50: case cf::CAIActionEntry::AI_ACTION_QUERY_51: case cf::CAIActionEntry::AI_ACTION_QUERY_52:
+        case cf::CAIActionEntry::AI_ACTION_QUERY_53: case cf::CAIActionEntry::AI_ACTION_QUERY_54: case cf::CAIActionEntry::AI_ACTION_QUERY_55:
+            // +0x69D4
+            it.get()->filterValue2Below(0, (f32)(b5 - 46) / 10.0f);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_56:
+            // +0x6A08
+            it.get()->filterValue2AtLeast(0, 1.0f);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_57: {
+            // +0x6A20 : position-based action
+            ml::CVec3* pos = mOwner->CfObject_getPosVector();
+            it.get()->sortEntriesByDistance(pos);
+            break;
+        }
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_59:
+            // +0x6A4C
+            it.get()->resortByActorValue();
+            it.get()->filterValueBelow(0, 0.2f);
+            it.get()->filterActorStatus(28, 2);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_60:
+            // +0x6A84
+            it.get()->resortByActorValue();
+            it.get()->filterActorStatus(28, 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_61: it.get()->filterArtsGroup(1, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_62: it.get()->filterArtsGroup(2, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_63: it.get()->filterArtsGroup(3, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_64: it.get()->filterArtsGroup(4, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_65: it.get()->filterArtsGroup(5, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_66: it.get()->filterArtsGroup(6, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_67: it.get()->filterArtsGroup(7, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_68: it.get()->filterArtsGroup(8, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_69: it.get()->filterArtsGroup(9, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_70: it.get()->filterArtsGroup(10, 0); break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_71:
+            // +0x6B98
+            it.get()->filterActorStatus(2054, 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_72:
+            // +0x6BB0
+            it.get()->filterBattleStatus(15, 9, 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_73:  it.get()->filterBattleStatus(16, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_74: case cf::CAIActionEntry::AI_ACTION_QUERY_88: it.get()->filterBattleStatus(306, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_81:  it.get()->filterBattleStatus(305, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_75: case cf::CAIActionEntry::AI_ACTION_QUERY_76: case cf::CAIActionEntry::AI_ACTION_QUERY_77: case cf::CAIActionEntry::AI_ACTION_QUERY_78: case cf::CAIActionEntry::AI_ACTION_QUERY_79: case cf::CAIActionEntry::AI_ACTION_QUERY_80:
+            // +0x6C14
+            it.get()->filterBattleStatus(b5 + 238, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_82: case cf::CAIActionEntry::AI_ACTION_QUERY_83: case cf::CAIActionEntry::AI_ACTION_QUERY_84: case cf::CAIActionEntry::AI_ACTION_QUERY_85: case cf::CAIActionEntry::AI_ACTION_QUERY_86: case cf::CAIActionEntry::AI_ACTION_QUERY_87:
+            // +0x6C2C
+            it.get()->filterBattleStatus(b5 + 237, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_89:  it.get()->filterBattleStatus(206, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_90:
+            // +0x6C5C
+            it.get()->filterBattleStatus(207, 208, 0);
+            break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_91:  it.get()->filterBattleStatus(209, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_95:  it.get()->filterBattleStatus(52, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_96:  it.get()->filterBattleStatus(54, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_94:  it.get()->filterBattleStatus(248, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_97:  it.get()->filterBattleStatus(51, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_98:  it.get()->filterBattleStatus(215, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_99:  it.get()->filterBattleStatus(88, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_100: it.get()->filterBattleStatus(82, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_101: it.get()->filterBattleStatus(89, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_102: it.get()->filterBattleStatus(83, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_103: it.get()->filterBattleStatus(90, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_104: it.get()->filterBattleStatus(84, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_105: it.get()->filterBattleStatus(87, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_106: it.get()->filterBattleStatus(68, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_107: it.get()->filterBattleStatus(60, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_108: it.get()->filterBattleStatus(69, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_109: it.get()->filterBattleStatus(61, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_110: it.get()->filterBattleStatus(9, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_111: it.get()->filterBattleStatus(11, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_112: it.get()->filterBattleStatus(12, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_116: it.get()->filterBattleStatus(4, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_117: it.get()->filterBattleStatus(2, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_118: it.get()->filterBattleStatus(7, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_119: it.get()->filterBattleStatus(5, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_120: it.get()->filterBattleStatus(6, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_121: it.get()->filterBattleStatus(8, 0);   break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_123: it.get()->filterBattleStatus(42, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_124: it.get()->filterBattleStatus(43, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_125: it.get()->filterBattleStatus(44, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_126: it.get()->filterBattleStatus(45, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_127: it.get()->filterBattleStatus(17, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_128: it.get()->filterBattleStatus(18, 0);  break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_172: it.get()->filterBattleStatus(235, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_129: it.get()->filterBattleStatus(305, 2); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_130: it.get()->filterBattleStatus(306, 2); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_131: it.get()->filterBattleStatus(273, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_132: it.get()->filterBattleStatus(274, 0); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_133: it.get()->filterBattleStatus(273, 2); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_134: it.get()->filterBattleStatus(274, 2); break;
+        case cf::CAIActionEntry::AI_ACTION_QUERY_176: it.get()->filterBattleStatus(279, 2); break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_177: case cf::CAIActionEntry::AI_ACTION_QUERY_178:
+            // Drop members under status 279, members without any of 110..113,
+            // then filter on the 0x40000 flag (178) or flag/status 16 (177).
+            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
+                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
+                if (obj == 0) {
+                    e->field_18 = e->field_18 | 0x70;
+                } else if (aiStatusActive(obj, 279)) {
+                    e->field_18 = e->field_18 | 0x70;
+                } else if (aiStatusActive(obj, 110)
+                           || aiStatusActive(obj, 111)
+                           || aiStatusActive(obj, 112)
+                           || aiStatusActive(obj, 113)) {
+                    if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_178) {
+                        if (!(obj->unk3374 & 0x40000))
+                            e->field_18 = e->field_18 | 0x70;
+                    } else if ((obj->unk3374 & 0x40000) || aiStatusActive(obj, 16)) {
+                        e->field_18 = e->field_18 | 0x70;
+                    }
+                } else {
+                    e->field_18 = e->field_18 | 0x70;
+                }
+            }
+            it.get()->removeMarked();
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_135: case cf::CAIActionEntry::AI_ACTION_QUERY_136:
+            // Filter on the actor's +0x1530 word.
+            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
+                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
+                if (obj == 0) {
+                    e->field_18 = e->field_18 | 0x70;
+                } else if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_135 && obj->unk1528 == 0) {
+                    e->field_18 = e->field_18 | 0x70;
+                } else if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_136 && obj->unk1528 != 0) {
+                    e->field_18 = e->field_18 | 0x70;
+                }
+            }
+            it.get()->removeMarked();
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_137: case cf::CAIActionEntry::AI_ACTION_QUERY_138: case cf::CAIActionEntry::AI_ACTION_QUERY_173: case cf::CAIActionEntry::AI_ACTION_QUERY_174: case cf::CAIActionEntry::AI_ACTION_QUERY_175:
+            // Locked members only, filtered by their status count.
+            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
+                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
+                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
+                if (obj == 0 || obj->CActorParam_isBattleLocked()) {
+                    e->field_18 = e->field_18 | 0x70;
+                    continue;
+                }
+                switch (b5) {
+                case cf::CAIActionEntry::AI_ACTION_QUERY_174:
+                    if (obj->CActorParam_getStatusCount() <= 3)
+                        e->field_18 = e->field_18 | 0x70;
+                    break;
+                case cf::CAIActionEntry::AI_ACTION_QUERY_137:
+                    if (obj->CActorParam_getStatusCount() <= 2)
+                        e->field_18 = e->field_18 | 0x70;
+                    break;
+                case cf::CAIActionEntry::AI_ACTION_QUERY_173:
+                    if (obj->CActorParam_getStatusCount() != 2)
+                        e->field_18 = e->field_18 | 0x70;
+                    break;
+                case cf::CAIActionEntry::AI_ACTION_QUERY_138:
+                    if (obj->CActorParam_getStatusCount() >= 2)
+                        e->field_18 = e->field_18 | 0x70;
+                    break;
+                case cf::CAIActionEntry::AI_ACTION_QUERY_175:
+                    if (obj->CActorParam_getStatusCount() >= 1)
+                        e->field_18 = e->field_18 | 0x70;
+                    break;
+                }
+            }
+            it.get()->removeMarked();
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_139:
+            // +0x73D4
+            it.get()->filterHasRival(mOwner->getTargetId(), 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_141:
+            // +0x73F0
+            it.get()->filterNotTargeting(mOwner->getTargetId(), 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_142:
+            // +0x740C
+            it.get()->filterNotEngaged(mOwner->getTargetId(), 0);
+            break;
+
+        case cf::CAIActionEntry::AI_ACTION_QUERY_164: case cf::CAIActionEntry::AI_ACTION_QUERY_165: case cf::CAIActionEntry::AI_ACTION_QUERY_166: case cf::CAIActionEntry::AI_ACTION_QUERY_167:
+        case cf::CAIActionEntry::AI_ACTION_QUERY_168: case cf::CAIActionEntry::AI_ACTION_QUERY_169: case cf::CAIActionEntry::AI_ACTION_QUERY_170: case cf::CAIActionEntry::AI_ACTION_QUERY_171:
+            // Not targeting reserve-list member b5-163.
+            if (findObjB28ById(b5 - 163) != 0) {
+                it.get()->filterNotTargeting(findObjB28ById(b5 - 163)->field_0x74, 0);
+            } else {
+                aiListClear(it.get());
+            }
+            break;
+        }
+
+    // ---- common tail (+0x7470) --------------------------------------------
+    {
+        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (vision == 0 || vision->field_00 != mOwner->getTargetId()) {
+            // Two (condition, threshold) pairs: {q9,q10} and {q11,q12}.
+            int cond[2];
+            int arg[2];
+            cond[0] = b9;
+            cond[1] = b11;
+            arg[0] = b10;
+            arg[1] = b12;
+            for (int i = 0; i < 2; i++) {
+                if (cond[i] == 0) continue;
+                for (u32 j = 0; j < it.get()->mObjList.mCount; j++) {
+                    cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(j);
+                    cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
+                    if (obj == 0) continue;
+                    switch (cond[i]) {  // jumptable_eu_8052EDEC
+                    case 17: case 18: case 19:
+                        if (mOwner->getDistTo(obj) > (f32)arg[i]) {
+                            e->field_18 |= 0x70;
+                        } else {
+                            int st = mOwner->getAngleState(obj);
+                            if ((cond[i] == 17 && (u8)st != 1) || (cond[i] == 18 && (u8)st != 4) ||
+                                (cond[i] == 19 && (u8)st != 2)) {
+                                e->field_18 |= 0x70;
+                            }
+                        }
+                        break;
+                    case 21:
+                        if (mOwner->getDistTo(obj) >= (f32)arg[i]) e->field_18 |= 0x70;
+                        break;
+                    case 20:
+                        if (mOwner->getDistTo(obj) < (f32)arg[i]) e->field_18 |= 0x70;
+                        break;
+                    case 75:
+                        {
+                            f32 d = __fabs(mOwner->CfObject_getPosVector()->y - obj->CfObject_getPosVector()->y);
+                            if (d >= (f32)arg[i]) e->field_18 |= 0x70;
+                        }
+                        break;
+                    case 74:
+                        {
+                            f32 d = __fabs(mOwner->CfObject_getPosVector()->y - obj->CfObject_getPosVector()->y);
+                            if (d < (f32)arg[i]) e->field_18 |= 0x70;
+                        }
+                        break;
+                    case 22:
+                        if ((u8)obj->getAngleState(mOwner) != 1) e->field_18 |= 0x70;
+                        break;
+                    case 23:
+                        if ((u8)obj->getAngleState(mOwner) != 4) e->field_18 |= 0x70;
+                        break;
+                    case 24:
+                        if ((u8)obj->getAngleState(mOwner) != 2) e->field_18 |= 0x70;
+                        break;
+                    case 25:
+                        if (*obj->CActorParam_getBattleHitFlags() & 1) e->field_18 |= 0x70;
+                        break;
+                    case 26:
+                        if (*obj->CActorParam_getBattleHitFlags() & 4) e->field_18 |= 0x70;
+                        break;
+                    case 27:
+                        if (*obj->CActorParam_getBattleHitFlags() & 2) e->field_18 |= 0x70;
+                        break;
+                    case 60:
+                        if ((int)(obj->CActorParam_getActorLevel() - mOwner->CActorParam_getActorLevel()) < arg[i])
+                            e->field_18 |= 0x70;
+                        break;
+                    case 61:
+                        if ((int)(obj->CActorParam_getActorLevel() - mOwner->CActorParam_getActorLevel()) > arg[i])
+                            e->field_18 |= 0x70;
+                        break;
+                    case 72:
+                        if ((int)(mOwner->CActorParam_getActorLevel() - obj->CActorParam_getActorLevel()) < arg[i])
+                            e->field_18 |= 0x70;
+                        break;
+                    case 73:
+                        if ((int)(mOwner->CActorParam_getActorLevel() - obj->CActorParam_getActorLevel()) > arg[i])
+                            e->field_18 |= 0x70;
+                        break;
+                    case 76:
+                        if (!(obj->unk3374 & 0x40000)) e->field_18 |= 0x70;
+                        break;
+                    case 77:
+                        if (obj->unk3374 & 0x40000) e->field_18 |= 0x70;
+                        break;
+                    }
+                }
+            }
+            it.get()->removeMarked();
+        }
+    }
+
+    // ---- finalization (+0x7A08) -------------------------------------------
+    if (b6 == 9 || b6 == 10) {
+        cf::CfObjEnumList* list = it.get();
+        if (savedCount != list->mObjList.mCount) {
+            return 0;
+        }
+    }
+    {
+        cf::CfObjEnumList* list = it.get();
+        if (list->mObjList.mCount != 0) {
+            result = it.get()->findFirstCleanObjectId();
+        }
+    }
+    return result;
+}
+
 // Builds the candidate list for an action's secondary target: entry.b4 picks
 // the candidate set, entry.b3 filters it; returns the first surviving object
 // id, or 0 (also 0 for sets 9/10 when the filter dropped anyone).
@@ -2299,582 +2875,6 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     }
     if (holder.get()->mObjList.mCount != 0)
         result = holder.get()->findFirstCleanObjectId();
-    return result;
-}
-
-// Same shape as dispatchAct for the primary target: entry.b2 picks the
-// candidate set, entry.b1 filters it, and the two (condition, value) pairs in
-// entry.b5..b8 apply distance/angle/level gates unless the vision owner is us.
-u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
-    int b5  = q->entry.b1;   // 2nd switch key (0..178)
-    int b6  = q->entry.b2;   // 1st switch key
-    int b9  = q->entry.b5;
-    int b10 = q->entry.b6;
-    int b11 = q->entry.b7;
-    int b12 = q->entry.b8;
-    u32 result = 0;
-    u32 savedCount = 0;
-
-    CfEnumListHolder it;
-
-    // ---- first switch: target class ---------------------------------------
-    if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ENEMY) {
-        it.get()->appendObjectById(mOwner->getTargetId());
-    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_A ||
-               b6 == cf::CAIActionEntry::AI_ACTION_TARGET_PARTY_B) {
-        u32 filter = 0x20;
-        if (mOwner->unk64 & 0x4)
-            filter = 0x80000000;
-        it.get()->startEnumObjects(filter, 0);
-    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_ALLIES_EXCEPT_SELF) {
-        // All allies except this actor.
-        u32 filter = 0x20;
-        if (mOwner->unk64 & 0x4)
-            filter = 0x80000000;
-        it.get()->startEnumObjects(filter, 0);
-        for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
-            cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
-            if (obj != 0 && obj == mOwner) {
-                e->field_18 = e->field_18 | 0x70;
-                break;
-            }
-        }
-        it.get()->removeMarked();
-    } else if (cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_FIRST <= b6 &&
-               b6 <= cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_LAST) {
-        // Scan the singleton node list (reslist at +0xB28) for tag b6-13.
-        getInstance();
-        cf::CfObject* node = firstReslistB28();
-        while (node != 0) {
-            if (b6 - 13 == node->unk8C_3) {
-                it.get()->appendObjectById(node->getTargetId());
-                break;
-            }
-            getInstance();
-            node = nextReslistB28(node);
-        }
-    } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (vision != 0 && vision->field_04 != 0) {
-            it.get()->appendObjectById(vision->field_04);
-        }
-    } else if (mOwner->CBattleState_isStatusActive(274)) {
-        it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(274)->unk10);
-    } else {
-        switch (b6) {
-        case cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT:
-            if (mOwner->CBattleState_isStatusActive(17)) {
-                it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
-                break;
-            }
-            if (unkB18 != 0) {
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)unkB18));
-                if (obj != 0 && !obj->CActorParam_isBattleLocked())
-                    it.get()->appendObjectById(unkB18);
-                else
-                    unkB18 = 0;
-                break;
-            }
-            {
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)mOwner->CObjectParam_getSelfObjectId()));
-                if (obj != 0) {
-                    if (!obj->CActorParam_isBattleLocked()) {
-                        cf::CfObject& self = *mOwner;
-                        if (self.unk64 & 0x2) {
-                            if (!(obj->unk64 & 0x2))
-                                it.get()->appendObjectById(self.CObjectParam_getSelfObjectId());
-                        } else {
-                            if (!(obj->unk64 & 0x4))
-                                it.get()->appendObjectById(self.CObjectParam_getSelfObjectId());
-                        }
-                    } else {
-                        u32 filter = 0x80000000;
-                        if (mOwner->unk64 & 0x4)
-                            filter = 0x20;
-                        it.get()->startEnumObjects(filter, 0x800);
-                    }
-                } else {
-                    u32 filter = 0x80000000;
-                    if (mOwner->unk64 & 0x4)
-                        filter = 0x20;
-                    it.get()->startEnumObjects(filter, 0x800);
-                }
-            }
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE:
-        case cf::CAIActionEntry::AI_ACTION_TARGET_OWN_SIDE_FALLBACK:
-            if (mOwner->CBattleState_isStatusActive(17)) {
-                it.get()->appendObjectById(mOwner->CBattleState_findStatusEntry(17)->unk10);
-                break;
-            }
-            if (unkB18 != 0) {
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById((int)unkB18));
-                if (obj != 0 && !obj->CActorParam_isBattleLocked())
-                    it.get()->appendObjectById(unkB18);
-                else
-                    unkB18 = 0;
-                break;
-            }
-            {
-                u32 filter = 0x80000000;
-                if (mOwner->unk64 & 0x4)
-                    filter = 0x20;
-                it.get()->startEnumObjects(filter, 0x800);
-                if (it.get()->mObjList.mCount == 0)
-                    it.get()->appendObjectById(mOwner->CObjectParam_getSelfObjectId());
-            }
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16:
-            it.get()->startEnumObjects(16, 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_ENUM16_FIRST: {
-            // Target of the first object in category 16.
-            CfEnumListHolder it2;
-            it2.get()->startEnumObjects(16, 0);
-            if (it2.get()->mObjList.mCount != 0) {
-                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it2.get()->getObjectAt(0));
-                it.get()->appendObjectById(obj->CObjectParam_getSelfObjectId());
-            }
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_SIDE: {
-            // This actor plus every other member of its side.
-            CfEnumListHolder it3;
-            u32 filter = 0x20;
-            if (mOwner->unk64 & 0x4)
-                filter = 0x80000000;
-            it3.get()->startEnumObjects(filter, 0);
-            it.get()->appendObjectById(mOwner->CObjectParam_getSelfObjectId());
-            for (u32 i = 0; i < it3.get()->mObjList.mCount; i++) {
-                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it3.get()->getObjectAt(i));
-                if (obj != mOwner)
-                    it.get()->appendObjectById(obj->CObjectParam_getSelfObjectId());
-            }
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_VISION_A: {
-            cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-            if (vision != 0 && vision->field_00 != 0) {
-                it.get()->appendObjectById(vision->field_00);
-            }
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_TARGET_FILTER_STATUS: {
-            u32 filter = 0x80000000;
-            if (mOwner->unk64 & 0x4)
-                filter = 0x20;
-            it.get()->startEnumObjects(filter, 0x800);
-            it.get()->filterActorStatus(0x10000000, 0);
-            break;
-        }
-        }
-    }
-
-    // ---- second switch setup (+0x66F0) ------------------------------------
-    if (it.get()->mObjList.mCount == 0) {
-        return 0;
-    }
-    savedCount = it.get()->mObjList.mCount;
-
-        // ---- second switch (jumptable_eu_8052EEE0, 179 entries 0..178) ----
-        switch (b5) {
-        default:
-            break;  // -> +0x7470 (no-op case; includes 0, 3..18, 58, 92, 93,
-                    //    113..115, 122, 140, 143..162)
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_1: {
-            // +0x6744
-            if (mOwner->CBattleState_isStatusActive(17)) break;
-            if (unkB18 != 0) break;
-            cf::CfObjEnumList* list = it.get();
-            list->mObjList.mCount = 0;
-            list->mObjInfoCount = 0;
-            u32 id = (u32)mOwner->CActorParam_findMaxGaugeEntry();
-            if (id == 0) {
-                id = mOwner->CObjectParam_getSelfObjectId();
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
-                if ((obj != 0 && obj->CActorParam_isBattleLocked()) || obj == 0) {
-                    if (mOwner->unk64 & 0x2) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
-                    }
-                }
-            }
-            it.get()->appendObjectById(id);
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_2: {
-            // +0x6828 (same as case 1 but vtable slot 0x2EC)
-            if (mOwner->CBattleState_isStatusActive(17)) break;
-            if (unkB18 != 0) break;
-            cf::CfObjEnumList* list = it.get();
-            list->mObjList.mCount = 0;
-            list->mObjInfoCount = 0;
-            u32 id = (u32)mOwner->CActorParam_findMinGaugeEntry();
-            if (id == 0) {
-                id = mOwner->CObjectParam_getSelfObjectId();
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
-                if ((obj != 0 && obj->CActorParam_isBattleLocked()) || obj == 0) {
-                    if (mOwner->unk64 & 0x2) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->CObjectParam_getSelfObjectId();
-                    }
-                }
-            }
-            it.get()->appendObjectById(id);
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_19: case cf::CAIActionEntry::AI_ACTION_QUERY_20: case cf::CAIActionEntry::AI_ACTION_QUERY_21: case cf::CAIActionEntry::AI_ACTION_QUERY_22: case cf::CAIActionEntry::AI_ACTION_QUERY_23:
-        case cf::CAIActionEntry::AI_ACTION_QUERY_24: case cf::CAIActionEntry::AI_ACTION_QUERY_25: case cf::CAIActionEntry::AI_ACTION_QUERY_26: case cf::CAIActionEntry::AI_ACTION_QUERY_27:
-            // +0x690C
-            it.get()->filterValueAtLeast(0, (f32)(b5 - 18) / 10.0f);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_28: case cf::CAIActionEntry::AI_ACTION_QUERY_29: case cf::CAIActionEntry::AI_ACTION_QUERY_30: case cf::CAIActionEntry::AI_ACTION_QUERY_31: case cf::CAIActionEntry::AI_ACTION_QUERY_32:
-        case cf::CAIActionEntry::AI_ACTION_QUERY_33: case cf::CAIActionEntry::AI_ACTION_QUERY_34: case cf::CAIActionEntry::AI_ACTION_QUERY_35: case cf::CAIActionEntry::AI_ACTION_QUERY_36:
-            // +0x6940
-            it.get()->filterValueBelow(0, (f32)(b5 - 27) / 10.0f);
-            it.get()->filterActorStatus(28, 2);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_37:
-            // +0x6988
-            it.get()->filterValueAtLeast(0, 1.0f);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_38: case cf::CAIActionEntry::AI_ACTION_QUERY_39: case cf::CAIActionEntry::AI_ACTION_QUERY_40: case cf::CAIActionEntry::AI_ACTION_QUERY_41: case cf::CAIActionEntry::AI_ACTION_QUERY_42: case cf::CAIActionEntry::AI_ACTION_QUERY_43:
-        case cf::CAIActionEntry::AI_ACTION_QUERY_44: case cf::CAIActionEntry::AI_ACTION_QUERY_45: case cf::CAIActionEntry::AI_ACTION_QUERY_46:
-            // +0x69A0
-            it.get()->filterValue2AtLeast(0, (f32)(b5 - 37) / 10.0f);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_47: case cf::CAIActionEntry::AI_ACTION_QUERY_48: case cf::CAIActionEntry::AI_ACTION_QUERY_49: case cf::CAIActionEntry::AI_ACTION_QUERY_50: case cf::CAIActionEntry::AI_ACTION_QUERY_51: case cf::CAIActionEntry::AI_ACTION_QUERY_52:
-        case cf::CAIActionEntry::AI_ACTION_QUERY_53: case cf::CAIActionEntry::AI_ACTION_QUERY_54: case cf::CAIActionEntry::AI_ACTION_QUERY_55:
-            // +0x69D4
-            it.get()->filterValue2Below(0, (f32)(b5 - 46) / 10.0f);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_56:
-            // +0x6A08
-            it.get()->filterValue2AtLeast(0, 1.0f);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_57: {
-            // +0x6A20 : position-based action
-            ml::CVec3* pos = mOwner->CfObject_getPosVector();
-            it.get()->sortEntriesByDistance(pos);
-            break;
-        }
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_59:
-            // +0x6A4C
-            it.get()->resortByActorValue();
-            it.get()->filterValueBelow(0, 0.2f);
-            it.get()->filterActorStatus(28, 2);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_60:
-            // +0x6A84
-            it.get()->resortByActorValue();
-            it.get()->filterActorStatus(28, 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_61: it.get()->filterArtsGroup(1, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_62: it.get()->filterArtsGroup(2, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_63: it.get()->filterArtsGroup(3, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_64: it.get()->filterArtsGroup(4, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_65: it.get()->filterArtsGroup(5, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_66: it.get()->filterArtsGroup(6, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_67: it.get()->filterArtsGroup(7, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_68: it.get()->filterArtsGroup(8, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_69: it.get()->filterArtsGroup(9, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_70: it.get()->filterArtsGroup(10, 0); break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_71:
-            // +0x6B98
-            it.get()->filterActorStatus(2054, 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_72:
-            // +0x6BB0
-            it.get()->filterBattleStatus(15, 9, 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_73:  it.get()->filterBattleStatus(16, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_74: case cf::CAIActionEntry::AI_ACTION_QUERY_88: it.get()->filterBattleStatus(306, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_81:  it.get()->filterBattleStatus(305, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_75: case cf::CAIActionEntry::AI_ACTION_QUERY_76: case cf::CAIActionEntry::AI_ACTION_QUERY_77: case cf::CAIActionEntry::AI_ACTION_QUERY_78: case cf::CAIActionEntry::AI_ACTION_QUERY_79: case cf::CAIActionEntry::AI_ACTION_QUERY_80:
-            // +0x6C14
-            it.get()->filterBattleStatus(b5 + 238, 0);
-            break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_82: case cf::CAIActionEntry::AI_ACTION_QUERY_83: case cf::CAIActionEntry::AI_ACTION_QUERY_84: case cf::CAIActionEntry::AI_ACTION_QUERY_85: case cf::CAIActionEntry::AI_ACTION_QUERY_86: case cf::CAIActionEntry::AI_ACTION_QUERY_87:
-            // +0x6C2C
-            it.get()->filterBattleStatus(b5 + 237, 0);
-            break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_89:  it.get()->filterBattleStatus(206, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_90:
-            // +0x6C5C
-            it.get()->filterBattleStatus(207, 208, 0);
-            break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_91:  it.get()->filterBattleStatus(209, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_95:  it.get()->filterBattleStatus(52, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_96:  it.get()->filterBattleStatus(54, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_94:  it.get()->filterBattleStatus(248, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_97:  it.get()->filterBattleStatus(51, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_98:  it.get()->filterBattleStatus(215, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_99:  it.get()->filterBattleStatus(88, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_100: it.get()->filterBattleStatus(82, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_101: it.get()->filterBattleStatus(89, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_102: it.get()->filterBattleStatus(83, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_103: it.get()->filterBattleStatus(90, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_104: it.get()->filterBattleStatus(84, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_105: it.get()->filterBattleStatus(87, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_106: it.get()->filterBattleStatus(68, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_107: it.get()->filterBattleStatus(60, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_108: it.get()->filterBattleStatus(69, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_109: it.get()->filterBattleStatus(61, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_110: it.get()->filterBattleStatus(9, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_111: it.get()->filterBattleStatus(11, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_112: it.get()->filterBattleStatus(12, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_116: it.get()->filterBattleStatus(4, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_117: it.get()->filterBattleStatus(2, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_118: it.get()->filterBattleStatus(7, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_119: it.get()->filterBattleStatus(5, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_120: it.get()->filterBattleStatus(6, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_121: it.get()->filterBattleStatus(8, 0);   break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_123: it.get()->filterBattleStatus(42, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_124: it.get()->filterBattleStatus(43, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_125: it.get()->filterBattleStatus(44, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_126: it.get()->filterBattleStatus(45, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_127: it.get()->filterBattleStatus(17, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_128: it.get()->filterBattleStatus(18, 0);  break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_172: it.get()->filterBattleStatus(235, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_129: it.get()->filterBattleStatus(305, 2); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_130: it.get()->filterBattleStatus(306, 2); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_131: it.get()->filterBattleStatus(273, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_132: it.get()->filterBattleStatus(274, 0); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_133: it.get()->filterBattleStatus(273, 2); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_134: it.get()->filterBattleStatus(274, 2); break;
-        case cf::CAIActionEntry::AI_ACTION_QUERY_176: it.get()->filterBattleStatus(279, 2); break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_177: case cf::CAIActionEntry::AI_ACTION_QUERY_178:
-            // Drop members under status 279, members without any of 110..113,
-            // then filter on the 0x40000 flag (178) or flag/status 16 (177).
-            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
-                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
-                if (obj == 0) {
-                    e->field_18 = e->field_18 | 0x70;
-                } else if (aiStatusActive(obj, 279)) {
-                    e->field_18 = e->field_18 | 0x70;
-                } else if (aiStatusActive(obj, 110)
-                           || aiStatusActive(obj, 111)
-                           || aiStatusActive(obj, 112)
-                           || aiStatusActive(obj, 113)) {
-                    if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_178) {
-                        if (!(obj->unk3374 & 0x40000))
-                            e->field_18 = e->field_18 | 0x70;
-                    } else if ((obj->unk3374 & 0x40000) || aiStatusActive(obj, 16)) {
-                        e->field_18 = e->field_18 | 0x70;
-                    }
-                } else {
-                    e->field_18 = e->field_18 | 0x70;
-                }
-            }
-            it.get()->removeMarked();
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_135: case cf::CAIActionEntry::AI_ACTION_QUERY_136:
-            // Filter on the actor's +0x1530 word.
-            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
-                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
-                if (obj == 0) {
-                    e->field_18 = e->field_18 | 0x70;
-                } else if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_135 && obj->unk1528 == 0) {
-                    e->field_18 = e->field_18 | 0x70;
-                } else if (b5 == cf::CAIActionEntry::AI_ACTION_QUERY_136 && obj->unk1528 != 0) {
-                    e->field_18 = e->field_18 | 0x70;
-                }
-            }
-            it.get()->removeMarked();
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_137: case cf::CAIActionEntry::AI_ACTION_QUERY_138: case cf::CAIActionEntry::AI_ACTION_QUERY_173: case cf::CAIActionEntry::AI_ACTION_QUERY_174: case cf::CAIActionEntry::AI_ACTION_QUERY_175:
-            // Locked members only, filtered by their status count.
-            for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
-                cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
-                if (obj == 0 || obj->CActorParam_isBattleLocked()) {
-                    e->field_18 = e->field_18 | 0x70;
-                    continue;
-                }
-                switch (b5) {
-                case cf::CAIActionEntry::AI_ACTION_QUERY_174:
-                    if (obj->CActorParam_getStatusCount() <= 3)
-                        e->field_18 = e->field_18 | 0x70;
-                    break;
-                case cf::CAIActionEntry::AI_ACTION_QUERY_137:
-                    if (obj->CActorParam_getStatusCount() <= 2)
-                        e->field_18 = e->field_18 | 0x70;
-                    break;
-                case cf::CAIActionEntry::AI_ACTION_QUERY_173:
-                    if (obj->CActorParam_getStatusCount() != 2)
-                        e->field_18 = e->field_18 | 0x70;
-                    break;
-                case cf::CAIActionEntry::AI_ACTION_QUERY_138:
-                    if (obj->CActorParam_getStatusCount() >= 2)
-                        e->field_18 = e->field_18 | 0x70;
-                    break;
-                case cf::CAIActionEntry::AI_ACTION_QUERY_175:
-                    if (obj->CActorParam_getStatusCount() >= 1)
-                        e->field_18 = e->field_18 | 0x70;
-                    break;
-                }
-            }
-            it.get()->removeMarked();
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_139:
-            // +0x73D4
-            it.get()->filterHasRival(mOwner->getTargetId(), 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_141:
-            // +0x73F0
-            it.get()->filterNotTargeting(mOwner->getTargetId(), 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_142:
-            // +0x740C
-            it.get()->filterNotEngaged(mOwner->getTargetId(), 0);
-            break;
-
-        case cf::CAIActionEntry::AI_ACTION_QUERY_164: case cf::CAIActionEntry::AI_ACTION_QUERY_165: case cf::CAIActionEntry::AI_ACTION_QUERY_166: case cf::CAIActionEntry::AI_ACTION_QUERY_167:
-        case cf::CAIActionEntry::AI_ACTION_QUERY_168: case cf::CAIActionEntry::AI_ACTION_QUERY_169: case cf::CAIActionEntry::AI_ACTION_QUERY_170: case cf::CAIActionEntry::AI_ACTION_QUERY_171:
-            // Not targeting reserve-list member b5-163.
-            if (findObjB28ById(b5 - 163) != 0) {
-                it.get()->filterNotTargeting(findObjB28ById(b5 - 163)->field_0x74, 0);
-            } else {
-                aiListClear(it.get());
-            }
-            break;
-        }
-
-    // ---- common tail (+0x7470) --------------------------------------------
-    {
-        cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (vision == 0 || vision->field_00 != mOwner->getTargetId()) {
-            // Two (condition, threshold) pairs: {q9,q10} and {q11,q12}.
-            int cond[2];
-            int arg[2];
-            cond[0] = b9;
-            cond[1] = b11;
-            arg[0] = b10;
-            arg[1] = b12;
-            for (int i = 0; i < 2; i++) {
-                if (cond[i] == 0) continue;
-                for (u32 j = 0; j < it.get()->mObjList.mCount; j++) {
-                    cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(j);
-                    cf::CfObjectActor* obj = e ? MapFx_ResolveOwner(e->object) : 0;
-                    if (obj == 0) continue;
-                    switch (cond[i]) {  // jumptable_eu_8052EDEC
-                    case 17: case 18: case 19:
-                        if (mOwner->getDistTo(obj) > (f32)arg[i]) {
-                            e->field_18 |= 0x70;
-                        } else {
-                            int st = mOwner->getAngleState(obj);
-                            if ((cond[i] == 17 && (u8)st != 1) || (cond[i] == 18 && (u8)st != 4) ||
-                                (cond[i] == 19 && (u8)st != 2)) {
-                                e->field_18 |= 0x70;
-                            }
-                        }
-                        break;
-                    case 21:
-                        if (mOwner->getDistTo(obj) >= (f32)arg[i]) e->field_18 |= 0x70;
-                        break;
-                    case 20:
-                        if (mOwner->getDistTo(obj) < (f32)arg[i]) e->field_18 |= 0x70;
-                        break;
-                    case 75:
-                        {
-                            f32 d = __fabs(mOwner->CfObject_getPosVector()->y - obj->CfObject_getPosVector()->y);
-                            if (d >= (f32)arg[i]) e->field_18 |= 0x70;
-                        }
-                        break;
-                    case 74:
-                        {
-                            f32 d = __fabs(mOwner->CfObject_getPosVector()->y - obj->CfObject_getPosVector()->y);
-                            if (d < (f32)arg[i]) e->field_18 |= 0x70;
-                        }
-                        break;
-                    case 22:
-                        if ((u8)obj->getAngleState(mOwner) != 1) e->field_18 |= 0x70;
-                        break;
-                    case 23:
-                        if ((u8)obj->getAngleState(mOwner) != 4) e->field_18 |= 0x70;
-                        break;
-                    case 24:
-                        if ((u8)obj->getAngleState(mOwner) != 2) e->field_18 |= 0x70;
-                        break;
-                    case 25:
-                        if (*obj->CActorParam_getBattleHitFlags() & 1) e->field_18 |= 0x70;
-                        break;
-                    case 26:
-                        if (*obj->CActorParam_getBattleHitFlags() & 4) e->field_18 |= 0x70;
-                        break;
-                    case 27:
-                        if (*obj->CActorParam_getBattleHitFlags() & 2) e->field_18 |= 0x70;
-                        break;
-                    case 60:
-                        if ((int)(obj->CActorParam_getActorLevel() - mOwner->CActorParam_getActorLevel()) < arg[i])
-                            e->field_18 |= 0x70;
-                        break;
-                    case 61:
-                        if ((int)(obj->CActorParam_getActorLevel() - mOwner->CActorParam_getActorLevel()) > arg[i])
-                            e->field_18 |= 0x70;
-                        break;
-                    case 72:
-                        if ((int)(mOwner->CActorParam_getActorLevel() - obj->CActorParam_getActorLevel()) < arg[i])
-                            e->field_18 |= 0x70;
-                        break;
-                    case 73:
-                        if ((int)(mOwner->CActorParam_getActorLevel() - obj->CActorParam_getActorLevel()) > arg[i])
-                            e->field_18 |= 0x70;
-                        break;
-                    case 76:
-                        if (!(obj->unk3374 & 0x40000)) e->field_18 |= 0x70;
-                        break;
-                    case 77:
-                        if (obj->unk3374 & 0x40000) e->field_18 |= 0x70;
-                        break;
-                    }
-                }
-            }
-            it.get()->removeMarked();
-        }
-    }
-
-    // ---- finalization (+0x7A08) -------------------------------------------
-    if (b6 == 9 || b6 == 10) {
-        cf::CfObjEnumList* list = it.get();
-        if (savedCount != list->mObjList.mCount) {
-            return 0;
-        }
-    }
-    {
-        cf::CfObjEnumList* list = it.get();
-        if (list->mObjList.mCount != 0) {
-            result = it.get()->findFirstCleanObjectId();
-        }
-    }
     return result;
 }
 

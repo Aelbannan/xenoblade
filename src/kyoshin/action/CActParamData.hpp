@@ -19,6 +19,13 @@ struct CActParamDataRef {
     s16 mShort0C;       // 0x0C: returned by getParamSelS16
 };
 
+// Entry referenced by CActParamData::mEntry18: floats read by getParamFloat08 / getParamFloat0C.
+struct CActParamDataEntry {
+    u8 _pad_00[0x08];   // 0x00-0x07
+    float mFloat08;     // 0x08
+    float mFloat0C;     // 0x0C
+};
+
 // Hit-effect record held at sub-object +0x78 (selected by getLiveParamPtr):
 // the battle manager attaches effect unk0A in mode unk08, on the target when
 // (unk0C & 0x7F) is set, else on the attacker.
@@ -30,6 +37,23 @@ struct CActParamHitEffect {
     u8 unk0C;
 };
 
+// Record-chain walker driven through the handler table sActParamTbl1.
+struct ActParamT1Rec {
+    u16 mOffset0;                  // stride to the next record
+    u16 mType2;                    // handler-table index while > 1
+};
+
+// Parameter record (type 0): head of a sub-object's record walk (mRec14)
+// and the entry held by the CActParamData::mSlots30 slot table. Records of a
+// stream follow each other at their own mOffset0 stride; type 1 ends it.
+struct CActParamRec : ActParamT1Rec {
+    u8 _pad04[4];
+    u32 mId08;                     // 0x08: param id: slot index; nonzero also overrides the sub-object's model id
+    u32 mFlags0C;                  // 0x0C: flag word (bit10 selects sub-object B, bit11 keeps it)
+    u32 mAnimIdx10;                // 0x10: anim index resolved from mName14 (-1 = unlinked)
+    char mName14[4];               // 0x14: record title (NUL-terminated, may run past 4)
+};
+
 // Parameter sub-object (0x80 bytes); CActParamData embeds two at +0x260 / +0x2E0.
 struct CActParamDataSub {
     u32    mField00;           // 0x00
@@ -37,8 +61,8 @@ struct CActParamDataSub {
     u32    mField08;           // 0x08
     u32    mField0C;           // 0x0C
     u32    mField10;           // 0x10
-    void*  mPtr14;           // 0x14
-    u32    mField18;           // 0x18
+    CActParamRec* mRec14;     // 0x14: current parameter record
+    CActParamRec* mPrevRec18; // 0x18: previous record (initParamBlock)
     u32    mField1C;           // 0x1C
     u32    mField20;           // 0x20
     float  mFloat24;         // 0x24
@@ -48,31 +72,29 @@ struct CActParamDataSub {
     s8     mByte31;             // 0x31
     u8     _pad32[2];              // 0x32
     CScnItemAnim* mAnim34;     // 0x34 anim whose record was last evaluated
-    u32    mField38;           // 0x38
+    char*  mStr38;           // 0x38: record name (shifted into mStr3C)
     char*  mStr3C;           // 0x3C
     float  mFloat40;         // 0x40
     float  mFloat44;         // 0x44
-    u32    mField48;           // 0x48
+    const CActParamDataRef* mRef48; // 0x48: ref record (getParamSelS16)
     u32    mField4C;           // 0x4C
     float  mFloat50;         // 0x50
     float  mFloat54;         // 0x54
-    u32    mField58;           // 0x58
+    s32    mField58;           // 0x58: streak counter (signed: retail compares with cmpwi)
     u32    mField5C;           // 0x5C
     u32    mField60;           // 0x60
     u8     mByte64;             // 0x64
     u8     _pad65[3];              // 0x65
     float  mFloat68;         // 0x68
-    u32    mField6C;           // 0x6C
+    CActParamRec* mSavedRec6C; // 0x6C: mRec14 shadow (saveParamShadow)
     float  mFloat70;         // 0x70
-    u32    mField74;           // 0x74
+    CActParamDataRef* mRef74;  // 0x74: ref entry (getParamRefS16A/B)
     CActParamHitEffect* mPtr78; // 0x78
     s16    mShort7C;           // 0x7C
 };
 
-struct ActParamD3CMember;
 struct ActParamD3CTimeRec;
 struct ActParamStackNode;
-struct CActParamRecStream;
 struct ActParamStrRec;
 class CActParamData {
 public:
@@ -84,19 +106,19 @@ public:
 
     // +0x00: vtable
     CActParamAnim* mOwner;          // 0x04: owning anim (frame step at CActParamAnim::field388)
-    void* mNode08;                  // 0x08
-    void* mNode0C;                  // 0x0C: linked node chain head
+    ActParamStrRec* mRecs08;        // 0x08: first record of the head node
+    ActParamStackNode* mNode0C;     // 0x0C: linked node chain head
     CActParamAnim* mObj10;          // 0x10: callback anim (vt+0x1C/0x80/0xC4)
     float mFloat14;                 // 0x14
-    void* mPtr18;                   // 0x18: optional entry pointer (float getters)
+    CActParamDataEntry* mEntry18;   // 0x18: optional entry record (float getters)
     s32 mField1C;                   // 0x1C: anim slot (-1 = none; CActParamAnim switchSubAnim)
     s32 mField20;                   // 0x20: anim slot (-1 = none; CActParamAnim dispatchAnimSlot)
     IActParamEvent* mEvent;         // 0x24: event receiver (owner's CfObjectImpl)
-    u32 mField28;                   // 0x28
-    u32 mField2C;                   // 0x2C
-    u32 mWords30[(0x1D0 - 0x30) / 4];  // 0x30-0x1CF: inline record area
+    u8 mBytes28[4];                 // 0x28: inline byte list (appendParamByte)
+    s32 mCount2C;                   // 0x2C: entries used in mBytes28
+    CActParamRec* mSlots30[0x68];   // 0x30-0x1CF: param slot table (slot id -> record)
     CScnItemAnim* mKeys1D0[8];      // 0x1D0: anim per pushed stream (pushParamNode)
-    void* mNodes1F0[8];             // 0x1F0: node per key
+    ActParamStackNode* mNodes1F0[8]; // 0x1F0: node per key
     u32 mCount210;                  // 0x210: number of pushed entries
     u8 mByte214;                    // 0x214
     u8 _pad215;                     // 0x215
@@ -107,7 +129,8 @@ public:
     CActParamDataSub mSubA;         // 0x260: sub-object A
     CActParamDataSub mSubB;         // 0x2E0: sub-object B (reset block walked by resetParamSubB)
 
-    u8* getResetBlock2E0() { return (u8*)&mSubB.mField00; }
+    CActParamDataSub* getResetBlock2E0() { return &mSubB; }
+    s32 getByteCount() const { return mCount2C; }
     // Active model id: sub-object B's id (+0x2EC) overrides sub-object A's
     // (+0x26C).
     u32 getModelId() {
@@ -120,14 +143,14 @@ public:
     int getParamRefS16A();
     int getParamRefS16B();
     int getParamByteSel(u32 sel);
-    void* getSubObjPlus14();
+    char* getSubObjPlus14();     // current B record title (+0x14) or NULL
     void flushParamPair(u32 sel);
     void resetParamShorts();
     u32 evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag, u32 gate);
     int checkParamBlks();
-    void walkParamRecords(ActParamD3CMember* member);
+    void walkParamRecords(CActParamDataSub* member);
     void walkParamBlkB();
-    int evalParamTiming(ActParamD3CMember* member, ActParamD3CTimeRec* rec, int gate);
+    int evalParamTiming(CActParamDataSub* member, ActParamD3CTimeRec* rec, int gate);
     void clearParamShadow();
     void saveParamShadow();
     int hasParamSubObjB();
@@ -142,79 +165,46 @@ public:
     int testAnimBit16();
     // Full reset; optionally registers the first anim/stream pair.
     void initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim, ActParamStackNode* node);
-    int evalParamRecord(void* data, int sel, u32 gate);
+    int evalParamRecord(CActParamRec* data, int sel, u32 gate);
     void updateParamFloats(float arg1, float arg2);
     int walkParamContext(CActParamDataSub* ctx);
     int lookupParamByKey(CScnItemAnim* key);
     void pushParamNode(CScnItemAnim* anim, ActParamStackNode* node);
     // Register a stream's record chain into the slot table; returns 0.
     int registerParamSlots(CScnItemAnim* anim, ActParamStackNode* node);
-    void unlinkParamRecs(CScnItemAnim* anim, CActParamRecStream* stream);
-    void linkParamSlots(CActParamRecStream* stream);
+    void unlinkParamRecs(CScnItemAnim* anim, ActParamStackNode* node);
+    void linkParamSlots(ActParamStackNode* node);
     int linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec);
     int copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src);
 };
 
-// Destination blocks for the flag-gated setters.
-struct CActParamSet25C { u8 _pad00[0x25C]; u32 field_0x25C; };
-struct CActParamSet18  { u8 _pad00[0x18]; u32 field_0x18; };
-struct CActParamSet74  { u8 _pad00[0x74]; u32 field_0x74; };
-struct CActParamSet78  { u8 _pad00[0x78]; u32 field_0x78; };
-// Float copy pair for copyParamFlt14: read src+0x08, write dst+0x14.
+// Handler-table record payloads (sActParamTbl1): every handler is called as
+// (flags, host, sub-object, record); these name the record field it reads.
 struct CActParamFloatSrc08 { u8 _pad00[0x08]; float mFloat08; };
-struct CActParamFloatDst14 { u8 _pad00[0x14]; float mFloat14; };
-
-// Flag-gated copy helpers (copyWord20Src..copyWord08To20).
-// Word/byte/float source blocks read by each setter.
 struct CActParamWordSrc20 { u8 _pad00[0x20]; u32 mWord20; };
 struct CActParamWordSrc08 { u8 _pad00[0x08]; u32 mWord08; };
 struct CActParamByteSrc08 { u8 _pad00[0x08]; u8 mByte08; };
-struct CActParamFloatDst24 { u8 _pad00[0x24]; float mFloat24; };
-struct CActParamSet20  { u8 _pad00[0x20]; u32 field_0x20; };
-struct CActParamSet1C  { u8 _pad00[0x1C]; u32 field_0x1C; };
-struct CActParamSet4C  { u8 _pad00[0x4C]; u32 field_0x4C; };
-
-int setParamWord25C(u32 flags, CActParamSet25C* dst, void* unused, u32 val);
-int setParamWord18(u32 flags, CActParamSet18* dst, void* unused, u32 val);
-int setParamWord74(u32 flags, void* unused, CActParamSet74* dst, u32 val);
-int setParamWord78(u32 flags, void* unused, CActParamSet78* dst, u32 val);
-int copyParamFlt14(u32 flags, CActParamFloatDst14* dst, void* unused, const CActParamFloatSrc08* src);
-
-// Destination block for copyS16To7C: s16 stored at +0x7C.
-struct CActParamSet7C { u8 _pad00[0x7C]; s16 field_0x7C; };
-
-// Float/byte copy pair for copyFltByte28: read src+0x08 float and src+0x0C byte,
-// write dst+0x28 float and dst+0x30 byte.
-struct CActParamCopyDst2830 {
-    u8 _pad00[0x28];
-    float mFloat28;       // 0x28
-    u8 _pad2C[0x30 - 0x2C];
-    u8 mByte30;           // 0x30
-};
 struct CActParamCopySrc080C {
     u8 _pad00[0x08];
     float mFloat08;       // 0x08
     u8 mByte0C;           // 0x0C
 };
 
-// Global entry table: pointer-sized entries followed by the two count
-// words read by findParamEntry / findParamWide. // name-guess: the entries
-// are the table's real slots; their individual roles are not yet recovered.
-struct ActParamGlobalTable {
-    void* mEntries[0x17];         // name-guess: entry role/stride from the +0x5C/0x60 guards
-    u32 mCount5C;                 // 0x5C
-    u32 mCount60;
-};
-// Node in the linked chain at CActParamData+0x0C.
-struct ActParamNode94 {
-    u8 _pad00[0x08];
-    ActParamNode94* mPrev08;       // 0x08
-    ActParamNode94* mNext0C;       // 0x0C: next link
-    u32 mType10;                   // 0x10: only type 3 is processed
-    u32 mCount14;                  // 0x14: repeat counter
-    u8 _pad18[0x20 - 0x18];
-    u8 mBytes20;                   // 0x20: payload passed to linkParamNameRec
-};
+// Flag-gated record handlers: when bit 2 of `flags` is set, store the record
+// (or one of its fields) into the host / sub-object; always return 0.
+int setParamWord25C(u32 flags, CActParamData* host, CActParamDataSub* sub, u8* rec);
+int setParamWord18(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataEntry* rec);
+int setParamWord74(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataRef* rec);
+int setParamWord78(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamHitEffect* rec);
+int setParamWord48(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* rec);
+int copyParamFlt14(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src);
+int copyParamFlt24(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src);
+int copyWord20Src(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc20* src);
+int copyWord08To20(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src);
+int copyByteTo4C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src);
+int copyFltByte28(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamCopySrc080C* src);
+int copyS16To7C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* src);
+
 
 // The callback object stored at CActParamData+0x10 is the real
 // CActParamAnim. Its retail virtual slots are declared on that class:
@@ -239,93 +229,18 @@ struct ActParamNode94 {
 
 // setAnimGate is CActParamAnim::setAnimGate (CActParamAnim.hpp).
 
-// Slot table addressed by the record guard words at +0x5C/+0x60.
-extern ActParamGlobalTable* spActParamGlobalTable;
+// Sub-object currently being evaluated (set by evalParamRecord); the
+// findParamEntry / findParamWide guards read its +0x5C / +0x60 counts.
+extern CActParamDataSub* spCurParamSub;
 
-void* getNonNullPtr(CActParamData* param);
 // hasParamSubObjB / saveParamShadow are now CActParamData members above.
 // (line-neutral placeholder)
 // sActParamTbl19 thunks onto CActParamAnim vt+0xBC / vt+0xC0, guarded by the
 // global table's entry counts.
 int findParamEntry(CActParamAnim* obj, u32 param, u32 index);
-int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CActParamCopySrc080C* src);
-int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDataRef* src);
-
-
-// Flag-gated copies: when bit 2 of `flags` is set, copy src field into dst;
-// always return 0.
-int copyWord20Src(u32 flags, void* unused, CActParamSet20* dst, const CActParamWordSrc20* src);
-int copyParamFlt24(u32 flags, void* unused, CActParamFloatDst24* dst, const CActParamFloatSrc08* src);
-int copyByteTo4C(u32 flags, void* unused, CActParamSet4C* dst, const CActParamByteSrc08* src);
-int copyWord08To20(u32 flags, CActParamSet20* dst, void* unused, const CActParamWordSrc08* src);
-
-// Entry referenced by mPtr18: floats read by getParamFloat08 / getParamFloat0C.
-struct CActParamDataEntry {
-    u8 _pad_00[0x08];   // 0x00-0x07
-    float mFloat08;     // 0x08
-    float mFloat0C;     // 0x0C
-};
-
-// Target block whose +0x48 word is written by setParamWord48.
-struct CActParamBlock {
-    u8 _pad_00[0x48];   // 0x00-0x47
-    u32 mField48;       // 0x48
-};
-
-int setParamWord48(u32 flags, void* unused, CActParamBlock* dst, u32 val);
-
-// Inline byte-entry table: entries start at +0x28; the count word at +0x2C
-// overlaps the tail of the inline area (retail layout, hence reloads).
-struct CActParamByteList {
-    u8 _pad00[0x28];
-    union {
-        u8 mEntries[0x10];
-        struct {
-            u8 _pad28[4];
-            s32 mCount2C;
-        };
-    };
-};
-
-// Linked node chain walked by bindParamNode.
-struct CActParamNodePayload { u8 _pad00[4]; };
-struct CActParamNode {
-    u16 mOffset0;                  // 0x00: stride to the next node
-    u16 mType2;                    // 0x02: 0=payload, 1=terminator, other=skip
-    u8 _pad04[0x14 - 0x04];
-    CActParamNodePayload mPayload; // 0x14
-};
-struct CActParamNodeTable {
-    u8 _pad00[0x30];
-    CActParamNode* mNodes[0x10];   // indexed by the selector from src+0x08
-};
-struct CActParamSet1C38 {
-    u8 _pad00[0x1C];
-    u32 mField1C;                  // 0x1C: receives the selector
-    u8 _pad20[0x38 - 0x20];
-    u8* mPayload38;                // 0x38: receives &type-0 node payload
-};
-
-// Record stream walked by CActParamData::linkParamSlots (slots: mWords30).
-struct CActParamRec {
-    u16 mOffset0;                  // 0x00: stride to the next record
-    u16 mType2;                    // 0x02: 0=linkable, 1=stop, 2=yields slot
-    u8 _pad04[4];
-    u32 mSel8;                     // 0x08: slot selector
-    u8 _pad0C[0x10 - 0x0C];
-    u32 mField10;                  // 0x10: set to -1 by unlinkParamRecs
-};
-struct CActParamRecStream {
-    u8 _pad00[0x14];
-    u32 mFlag14;                   // 0x14: gate checked by unlinkParamRecs
-    u8 _pad18[0x20 - 0x18];
-    CActParamRec mFirst;
-};
 
 // Name-tagged record chain walked by linkParamNameRec / copyParamNameRec.
-struct ActParamStrRec {
-    u16 mOffset0;                  // 0x00: stride to the next record
-    u16 mType2;                    // 0x02: 0=end, 1=stop, 2=named, 6/0x29=indexed
+struct ActParamStrRec : ActParamT1Rec {    // mType2 0x02: 0=end, 1=stop, 2=named, 6/0x29=indexed
     u8 _pad04[4];
     char mName08[4];               // 0x08: NUL-terminated name (may run past 4)
     char mName0C[4];               // 0x0C: secondary name
@@ -334,29 +249,36 @@ struct ActParamStrRec {
     u32 mField24;                  // 0x24: receives the index for type-0x29 records
 };
 int findParamWide(CActParamAnim* obj, u32 param, u32 index);
-bool hasParamByteVal(CActParamByteList* list, u8 value);
-int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, const CActParamWordSrc08* src);
-int appendParamByte(u32 flags, CActParamByteList* list, u8* unused, const CActParamByteSrc08* src);
+bool hasParamByteVal(CActParamData* host, u8 value);
+int bindParamNode(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src);
+int appendParamByte(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src);
 
 // ---- dispatchParamTable ----
-struct ActParamT19ArgA { u8 _pad00[0x10]; u32 mField10; };
-struct ActParamT19ArgB { u8 _pad00[0x54]; float mFloat54; };
-struct ActParamT19ArgC {
-    u8 _pad00[8];
+// Range-gated table records: when sub->mFloat54 lies in the halfword window
+// (0 = open bound), dispatch sActParamTbl19[(u16)packed - 0x2A].
+struct ActParamT19ArgC : ActParamT1Rec {
+    u8 _pad04[4];
     u32 mField08;                  // packed lo/hi halfwords
     u8 _pad0C[0x24 - 0x0C];
     u32 mField24;
     u16 mShort28;
     u16 mShort2A;
 };
-typedef int (*ActParamTbl19Fn)(u32, u32, u32);
+struct ActParamT19ArgD : ActParamT1Rec {
+    u8 _pad04[4];
+    u32 mWord08;                   // packed lo/hi halfwords
+    u32 mField0C;
+    u16 mShort10;
+    u16 mShort12;
+};
+typedef int (*ActParamTbl19Fn)(CActParamAnim*, u32, u32);
 // name-guess: retail .bss 0x198 table written by CActParamData::initParamStatics
 extern ActParamTbl19Fn sActParamTbl19[0x66];
 // Handlers referenced by the dispatch tables but not yet decompiled.
-int actParamZero0(u32, u32, u32);
-int actParamZero1(u32, void*, void*, void*);
-int actParamZero2(u32, void*, void*, void*);
-int actParamZero3(u32, void*, void*, void*);
+int actParamZero0(CActParamAnim*, u32, u32);
+int actParamZero1(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
+int actParamZero2(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
+int actParamZero3(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
 // vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
 int actAnimSlot03(CActParamAnim*, u32);
 int actAnimSlot04(CActParamAnim*, u32);
@@ -384,23 +306,12 @@ int actAnimSlot27(CActParamAnim*, u32);
 int actAnimSlot28(CActParamAnim*, u32);
 int actAnimSlot29(CActParamAnim*, u32);
 int actAnimSlot31(CActParamAnim*, u32);
-int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActParamT19ArgC* c);
+int dispatchParamTable(u32 flags, CActParamData* host, CActParamDataSub* sub, ActParamT19ArgC* c);
 
 // ---- getParamFloatByName ----
 // (now CActParamData::getParamFloatByName member above)
 
 // ---- evalParamBase ----
-struct ActParamVals5 {
-    u32 mField00;                  // 0x00: flag mask updated on fire (applyParamMask)
-    u8 _pad04[8];
-    u32 mField0C;                  // 0x0C: forwarded by evalParamCb28
-    u32 _pad10;
-    u32 mField14;                  // 0x14: gate checked by evalParamFloat
-    u8 _pad18[0x50 - 0x18];
-    float mFloat50;                // 0x50
-    float mFloat54;                // 0x54
-    s32 mField58;                  // 0x58: signed - retail compares with cmpi
-};
 struct ActParamSrc5 {
     u8 _pad00[8];
     union {
@@ -416,13 +327,11 @@ struct ActParamSrc5 {
         char mName0C[4];           // 0x0C: node name (evalParamTimed; may run past 4)
     };
 };
-int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamBase(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 
 // ---- walkParamType9 walker ----
 // Record with a halfword selector at 0x08 and bytes at 0x0A/0x0B (type 9).
-struct CActParamWalkRec {
-    u16 mOffset0;                  // 0x00: stride to next record
-    u16 mType2;                    // 0x02
+struct CActParamWalkRec : ActParamT1Rec {    // mType2 0x02
     u8 _pad04[4];
     u16 mSel08;                    // 0x08 (halfword)
     u8 mByte0A;                    // 0x0A
@@ -437,26 +346,23 @@ struct ActParamWalkHost {
     CActParamWalkRec* volatile mRec278; // 0x278: record chain head (volatile: retail re-reads per access)
 };
 
-// ---- pushParamNode stack push ----
+// mca stream node: one per pushed anim (CActParamData::mNodes1F0), linked
+// through mPrev08/mNext0C from CActParamData::mNode0C. Its record stream
+// starts inline at +0x20; [this, this + mSize04) is the node's extent, used
+// to find the node owning a record.
 struct ActParamStackNode {
-    u8 _pad00[0x08];
-    ActParamStackNode* mPtr08;     // 0x08
-    ActParamStackNode* mPtr0C;     // 0x0C: next link
+    u8 _pad00[0x04];
+    u32 mSize04;                   // 0x04: byte extent of the node
+    ActParamStackNode* mPrev08;    // 0x08
+    ActParamStackNode* mNext0C;    // 0x0C: next link
     u32 mMode10;                   // 0x10: registration mode (3 enables registerParamSlots)
-    u32 mWord14;                   // 0x14: mode word (<=1 enables splicing)
+    u32 mCount14;                  // 0x14: registration count (<=1 enables splicing)
     ActParamStackNode* mSelf18;    // 0x18: back self-pointer when registered
     u8 _pad1C[4];
-    u8 mBytes20;                   // 0x20: payload passed to copyParamNameRec
-};
-// Record walked by registerParamSlots: linkable entries claim table slots.
-struct ActParamRegRec {
-    u16 mOffset0;                  // 0x00: stride to the next record
-    u16 mType2;                    // 0x02: 0=linkable, 1=stop
-    u8 _pad04[4];
-    u32 mSel8;                     // 0x08: slot selector (word, compared signed)
-    u8 _pad0C[0x10 - 0x0C];
-    u32 mField10;                  // 0x10: receives the anim lookup index
-    s8 mByte14;                    // 0x14: name tag; nonzero triggers lookup
+    union {                        // 0x20: first record of the inline stream
+        CActParamRec mRec20;
+        ActParamStrRec mStrRec20;
+    };
 };
 class CScnItemAnim;
 // Name-lookup import (defined in libs/monolib/src/scn/CScnItemAnim.cpp);
@@ -476,36 +382,28 @@ void walkParamType9(ActParamWalkHost* host);
 
 // evalParamTimed: like evalParamCb18 but gated on vals+0x14 and firing invokes
 // the cb object held at obj04+0x3a0 (vt+0x28) with the time word pointer.
-int evalParamTimed(u32 flags, CActParamData* host, ActParamVals5* vals,
+int evalParamTimed(u32 flags, CActParamData* host, CActParamDataSub* vals,
                   ActParamSrc5* src);
 // evalParamCb18: like evalParamBase but the range test clears the fire flag
 // instead of setting it, and firing invokes the cb object's vt+0x18.
-int evalParamCb18(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb18(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 
 // applyParamMask: like evalParamCb18 but firing applies src+0x0C as a set/clear
 // mask on vals+0x00 (selected by the byte at src+0x0A) instead of a callback.
-int applyParamMask(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int applyParamMask(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 
 // evalParamCb0C: like evalParamBase but
-int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamFloat(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+int evalParamByte(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+int evalParamFloat(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 
 // ---- walkParamRecords walker ----
 // Record walked by walkParamRecords.
-struct ActParamD3CRec {
-    u16 mOffset0;                  // stride to the next record
-    u16 mType2;                    // dispatch: 9, 0xF, 0x14
+struct ActParamD3CRec : ActParamT1Rec {    // mType2 dispatch: 9, 0xF, 0x14
     u8 _pad04[4];
     u16 mShort08;                  // converted to double for the threshold tests
     u8 mByte0A;
     u8 mByte0B;
-};
-// Stream head referenced by member+0x6C.
-struct ActParamD3CStream {
-    u16 mHeadOff00;                // offset of the first record
-    u8 _pad02[0x0C - 0x02];
-    u32 mField0C;                  // bit 9 enables type-9 handling
 };
 // Time-word view of an ActParamD3CRec used by evalParamTiming: the two
 // threshold halfwords at +0x08/+0x0A are read independently.
@@ -518,96 +416,19 @@ struct ActParamD3CTimeRec {
 // Anim-side state queries used by evalParamTiming are CActParamAnim members
 // (checkAnimDist / callAttachFn).
 
-// Owner block walked by walkParamRecords (a CActParamData sub-object).
-struct ActParamD3CMember {
-    u8 _pad00[0x50];
-    volatile float mFloat50;
-    volatile float mFloat54;
-    volatile s32 mField58;
-    u8 _pad5C[0x6C - 0x5C];
-    ActParamD3CStream* mStream6C;  // record-stream head
-    volatile float mFloat70;
-};
 // walkParamRecords / walkParamBlkB / evalParamTiming are now CActParamData members above.
 // (line-neutral)
 // (line-neutral)
 // (line-neutral)
 // (line-neutral)
 // ---- initParamBlock ----
-// Record-chain walker driven through the handler table sActParamTbl1.
-struct ActParamT1Rec {
-    u16 mOffset0;                  // stride to the next record
-    u16 mType2;                    // handler-table index while > 1
-};
-// Node whose extent [+0,+size04) is tested against the current src pointer.
-struct ActParamT1Node {
-    u8 _pad00[4];
-    u32 mSize04;
-};
-typedef int (*ActParamTbl1Fn)(u32, void*, void*, void*);
+typedef int (*ActParamTbl1Fn)(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*);
 // name-guess: retail .bss 0xA8 table written by CActParamData::initParamStatics
 extern ActParamTbl1Fn sActParamTbl1[0x2A];
 
-// Chain-entry/source view: linked list of parameter entries.
-struct ActParamT1Src {
-    u16 mOffset0;
-    u16 mType2;
-    u8 _pad04[4];
-    void* mPtr08;
-    u32 mField0C;
-};
 
-// Destination block initialized wholesale by initParamBlock.
-struct ActParamT1Dst {
-    u32 mField00;
-    u32 mField04;
-    u8 _pad08[4];
-    u32 mField0C;
-    u8 _pad10[4];
-    ActParamT1Src* mPtr14;
-    ActParamT1Src* mPtr18;
-    u32 mField1C;
-    u32 mField20;
-    float mFloat24;
-    float mFloat28;
-    float mFloat2C;
-    u8 mByte30;
-    u8 mByte31;
-    u8 _pad32[2];
-    u32 mField34;
-    u32 mField38;
-    u32 mField3C;
-    float mFloat40;
-    float mFloat44;
-    u32 mField48;
-    u32 mField4C;
-    u8 _pad50[0x5C - 0x50];
-    u32 mField5C;
-    u32 mField60;
-    u8 _pad64[4];
-    float mFloat68;
-    u8 _pad6C[0x74 - 0x6C];
-    u32 mField74;
-    u32 mField78;
-    s16 mShort7C;
-};
-
-// Host carrying the slot arrays searched for the entry containing src.
-struct ActParamT1Host {
-    u8 _pad00[0x10];
-    void* mObj10;                  // 0x10: interface object (returned)
-    float mFloat14;
-    u32 mField18;
-    u32 mField1C;
-    u32 mField20;
-    u8 _pad24[0x1D0 - 0x24];
-    ActParamT1Node* mSlots1D0[8];
-    ActParamT1Node* mSlots1F0[8];
-    u32 mCount210;
-    u8 _pad214[2];
-    u8 mByte216;
-    u8 _pad217[0x25C - 0x217];
-    u32 mField25C;
-};
-void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
+// Opens a parameter record into one of the two sub-objects (host->mSubA /
+// host->mSubB): resets its per-record state, runs the record handlers and
+// tags the anim owning the record. Returns host->mObj10.
+void* initParamBlock(CActParamData* host, CActParamDataSub* dst, CActParamRec* src);
 

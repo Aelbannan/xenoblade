@@ -198,9 +198,6 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
-void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
-void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
-void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).

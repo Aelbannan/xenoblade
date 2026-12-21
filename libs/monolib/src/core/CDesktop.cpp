@@ -116,7 +116,7 @@ bool CDesktop::wkStandbyLogin(){
     mView = this->pssCreateView(this->mName.c_str(), CViewRoot::getInstance(), 0x80);
 
     ml::CCol4 col2(0.0f, 0.0f, 0.0f, 1.0f);
-    mView->unk444 = *reinterpret_cast<ml::CVec4*>(&col2);
+    mView->mClearColor = col2;
 
     // Push a tag-3 context message (the drainer ORs unk278 with 0x3). Retail
     // copies the raw bytes of an uninitialized 0x24-byte entry local; the

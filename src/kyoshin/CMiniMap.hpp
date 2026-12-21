@@ -119,7 +119,7 @@ public:
 // name-guess: embedded gimmick table at CMiniMap+0x17C; retail name not recovered.
 struct CMiniMapGimmickData {
     CMiniMapGimmickData();
-    const char* mBdatTable;            // 0x00 - gimmick BDAT table pointer
+    void* mBdatTable;                  // 0x00 - gimmick BDAT table pointer
     nw4r::lyt::Layout* mLayout;     // 0x04 - minimap layout
     f32 mScale;                    // 0x08 - marker grid scale
     s32 mRowCount;                    // 0x0C - BDAT row count (signed)
@@ -150,7 +150,7 @@ struct CMiniMapGimmickData {
     };
     u32 mLiveRowCount;                   // 0x6A4 - live row count
     u32 FillMarkerEntry();
-    void InitGimmickTables(const char* table, nw4r::lyt::Layout* layout, f32 scale);
+    void InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale);
     void UpdateGimmickRows();
     void RebuildGimmickPanes();
 };
@@ -197,7 +197,7 @@ public:
     s16 mMinimapY;                        // 0x1E - BDAT "minimap_y" value
     f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)
     char* mMarkerListTable;                        // 0x24 - getFP("scmarkerlist") BDAT table
-    const char* mGimmickTable;                  // 0x28 - getFP-resolved gimmick BDAT table
+    void* mGimmickTable;                        // 0x28 - getFP-resolved gimmick BDAT table
     CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)
     CMiniMapGimmickData mGimmickData;      // 0x17C..0x824 (gimmick view)

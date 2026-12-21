@@ -24,6 +24,10 @@ public:
     CMdlAnmEye();
     virtual ~CMdlAnmEye();
 
+    void RegisterMats(CScnItemModelNw4r* model);
+    void SetState(u32 val);
+    void TickBlink();
+
     /* 0x04 */ CScnItemModelNw4r* field_04;   // Owner model object
     /* 0x08 */ u32 field_08[2];             // Material ids (field_08[0]=left, [1]=right)
     /* 0x10 */ u32 field_10;
@@ -36,5 +40,3 @@ public:
     /* 0x2C */ s32 value2C;                 // Global state
 };
 
-extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model);
-extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths);

@@ -42,8 +42,8 @@ extern "C" float cfCamFollowRelativePos[3];  // .bss vec3 (retail 0x80570A38)
 // .bss float (retail 0x80570A44). Sized >8B so MWCC uses full lis/@l addressing
 // (SDA threshold) - only [0] is ever referenced.
 extern "C" float cfCamFollowRelativePosMirror[3];
-extern "C" float cfCamProbeVec[3];  // .bss vec3 (retail 0x80570A50)
-extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, size 0x18)
+extern "C" ml::CVec3 cfCamProbeVec;  // .bss vec3 (retail 0x80570A50)
+extern "C" ml::CVec3 cfCamProbeWeights[2];  // .bss (retail 0x80570A5C, size 0x18): probe hit normal; only [0] is referenced
 extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
@@ -116,9 +116,9 @@ ml::CVec3* normVec3(ml::CVec3* vec);            // retail 0x8004D260 (normalize)
 void scaleVec3f(float* destination, const float* source, float scale); // retail 0x8004BE34
 f32 sinAnimFIdx(f32 angle);                        // retail 0x8004D300 (SinFIdx wrapper)
 f32 cosAnimFIdx(f32 angle);                        // retail 0x8004D30C (CosFIdx wrapper)
-void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, f32* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
+void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, ml::CVec3* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
 void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* dir,
-                   const f32* angles, float f); // in-TU def (defined below its first use)
+                   const ml::CVec3* angles, float f); // in-TU def (defined below its first use)
 // cfCam_applyRelPos/nop07C0/correctCamGround -> cf::CfCamFollow methods
 
 
@@ -133,12 +133,12 @@ ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x8007
 
 // The CfCam_ps.inl kernel body is visible in this TU; MWCC would otherwise
 // inline it. noinline keeps the retail `bl cfCam_psAddVec3` at call sites.
-extern "C" void cfCam_psAddVec3(nw4r::math::VEC3* out,
-                                                    const nw4r::math::VEC3* a,
-                                                    const nw4r::math::VEC3* b);
+extern "C" void cfCam_psAddVec3(ml::CVec3* out,
+                                                    const ml::CVec3* a,
+                                                    const ml::CVec3* b);
 // In-TU definition (CfCam.cpp) whose nw4r VEC3LenSq body MWCC would inline;
 // noinline keeps the retail `bl cfCam_vecLenSq` at call sites.
-extern "C" f32 cfCam_vecLenSq(const nw4r::math::VEC3* vector);
+extern "C" f32 cfCam_vecLenSq(const ml::CVec3* vector);
 // .bss camera-defaults block (retail 0x80570A20): nine vec3 slots followed by
 // trailing state words zeroed by the sinit.
 struct CamDefaultsBlock {

@@ -208,49 +208,33 @@ void actAnimVt88(CActParamAnim* anim, u32 a) { anim->fireAngleGate(a); }
 void actAnimVt8C(CActParamAnim* anim, u32 a) { anim->fireAngleLoGt(a); }
 
 
-// View over sub-object A/B for the ref-entry reads in getParamRefS16A/B:
-// the entry void* sits at +0x74 (mSubA.mField74 / mSubB.mField00+0x74 = mSubB.mField74)
-// and points at a CActParamDataRef (s16 at +0x08/+0x0A).
-struct ParamRefEntryBlk {
-    u8 _pad00[0x74];
-    void* mEntry74;              // 0x74
-};
+// Ref-entry reads: sub-object A's entry wins when set, else B's.
 int CActParamData::getParamRefS16A() {
-    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&this->mSubA.mField00);
-    if (this->mSubA.mField74 == 0)
-        block = reinterpret_cast<ParamRefEntryBlk*>(&this->mSubB.mField00);
-    CActParamDataRef* entry = reinterpret_cast<CActParamDataRef*>(block->mEntry74);
+    CActParamDataSub* block = &this->mSubA;
+    if (this->mSubA.mRef74 == 0)
+        block = &this->mSubB;
+    CActParamDataRef* entry = block->mRef74;
     if (entry == NULL)
         return -1;
     return entry->mShort08;
 }
 
 int CActParamData::getParamRefS16B() {
-    ParamRefEntryBlk* block = reinterpret_cast<ParamRefEntryBlk*>(&this->mSubA.mField00);
-    if (this->mSubA.mField74 == 0)
-        block = reinterpret_cast<ParamRefEntryBlk*>(&this->mSubB.mField00);
-    CActParamDataRef* entry = reinterpret_cast<CActParamDataRef*>(block->mEntry74);
+    CActParamDataSub* block = &this->mSubA;
+    if (this->mSubA.mRef74 == 0)
+        block = &this->mSubB;
+    CActParamDataRef* entry = block->mRef74;
     if (entry == NULL)
         return -1;
     return entry->mShort0A;
 }
 
-u32 actParamZero0() {
+int actParamZero0(CActParamAnim*, u32, u32) {
     return 0;
 }
 
 
 
-void initParamDefaults(){}
-void setupParamData(){}
-void calcFloatField(){}
-void findByteInArray(){}
-void updateFloatInterp(){}
-void setupWithFlag(){}
-void processDataBlock(){}
-void setupWithFlagAlt(){}
-void copyParamBlock(){}
-void iterLinkedList(){}
 
 void IActParamEvent::actParamNop0(CActParamAnim*, int, int) {}
 
@@ -261,84 +245,32 @@ int CActParamData::getParamByteSel(u32 sel) {
     return this->mSubA.mByte64;
 }
 
-unsigned char getActParamByteBySel(unsigned char* p, int sel) {
-    if (sel != 0) {
-        return p[0x344];
-    }
-    return p[0x2c4];
-}
 
-void checkBothBlocks(){}
-void validateBlockData(){}
-void processBlockCore(void* data);
-void callBlockAt2E0(CActParamData* data) { processBlockCore(data->getResetBlock2E0()); }
 
 void IActParamEvent::onBattleEntry(void*) {}
 void IActParamEvent::driveRequest(void*, CfMoveParam*) {}
 void IActParamEvent::dispatchRequest(void*, const CfMoveReqParam*) {}
 void IActParamEvent::driveMoveSounds(void*, CfMoveSndParam*) {}
 
-void processWithFlag24(){}
 
 void IActParamEvent::matchIdSetRegion(void*, u32) {}
 void IActParamEvent::driveTransition(void*, u32, u32, u32, u32) {}
 void IActParamEvent::triggerCamShake(void*, CfMoveCd460Arg*) {}
 
-void checkBlockBitFlag(){}
-void checkType3Data(){}
-void initDataEntries(){}
-void findEntryByIndex(){}
-void processCode29(){}
-void processCode29Ext(){}
-void storeResult(){}
-void processDataArray(){}
-void getFloatFieldA(){}
-void getFloatFieldB(){}
-void resetBlockFields(){}
 
-void* CActParamData::getSubObjPlus14() {
-    CActParamDataSub* val = static_cast<CActParamDataSub*>(this->mSubB.mPtr14);
-    return val ? &val->mPtr14 : 0;
+char* CActParamData::getSubObjPlus14() {
+    CActParamRec* rec = this->mSubB.mRec14;
+    return rec ? rec->mName14 : 0;
 }
 
-void hasAnyFieldSet(){}
-void saveStateFields(){}
-void clearStateFields(){}
 
-int getShortValue_A(CActParamData* data) {
-    CActParamDataRef* ptr = reinterpret_cast<CActParamDataRef*>(
-        data->mSubA.mField74 ? data->mSubA.mField74 : data->mSubB.mField74);
-    return ptr ? ptr->mShort08 : -1;
-}
 
-s16 getShortValue_B(CActParamData* data) {
-    CActParamDataRef* ptr = reinterpret_cast<CActParamDataRef*>(
-        data->mSubA.mField74 ? data->mSubA.mField74 : data->mSubB.mField74);
-    return ptr ? ptr->mShort0A : -1;
-}
 
-void clearTwoFields(CActParamData* data) {
-    data->mSubA.mField74 = 0;
-    data->mSubB.mField74 = 0;
-}
 
-void getDataFromOffset48(){}
 
-void* getNonNullPtr(CActParamData* param) {
-    if (param->mSubA.mPtr14) {
-        if (param->mSubA.mPtr78) return param->mSubA.mPtr78;
-    }
-    if (param->mSubB.mPtr14) {
-        if (param->mSubB.mPtr78) return param->mSubB.mPtr78;
-    }
-    return 0;
-}
 
-bool alwaysFalse_1() { return false; }
 
 // Former actCallVt pads removed - callers now use typed CActParamAnim methods directly.
-void actParamThunk_1(){}
-void actParamThunk_2(){}
 
 // Former former pad pad removed - wrappers now forward to CActParamAnim.
 void actAnimVt90(CActParamAnim* anim, u32 a);
@@ -376,13 +308,13 @@ int actAnimSlot31(CActParamAnim* anim, u32 a);
 // getLiveParamPtr: sub-object selector: prefers the A-side pointer when the A
 // gate byte and pointer are both live, otherwise falls back to the B side.
 CActParamHitEffect* CActParamData::getLiveParamPtr() {
-    if (mSubA.mPtr14 != 0) {
+    if (mSubA.mRec14 != 0) {
         CActParamHitEffect* p = mSubA.mPtr78;
         if (p != 0) {
             return p;
         }
     }
-    if (mSubB.mPtr14 != 0) {
+    if (mSubB.mRec14 != 0) {
         CActParamHitEffect* p = mSubB.mPtr78;
         if (p != 0) {
             return p;
@@ -435,105 +367,57 @@ void CActParamData::flushParamPair(u32 sel) {
                           tick);
 }
 
-void actParamThunk_32(){}
-void actParamThunk_33(){}
-void actParamThunk_34(){}
-void actParamThunk_35(){}
-void actParamThunk_36(){}
-void actParamThunk_37(){}
-void actParamThunk_38(){}
-void actParamThunk_39(){}
-void actParamThunk_40(){}
-void actParamThunk_41(){}
-void actParamThunk_42(){}
-void actParamThunk_43(){}
-void actParamThunk_44(){}
-void actParamThunk_45(){}
-void actParamThunk_46(){}
-void actParamThunk_47(){}
 
 // Former actCallVt* stubs removed.
 
-bool alwaysFalse_2() { return false; }
-bool alwaysFalse_3() { return false; }
-bool alwaysFalse_4() { return false; }
 
-void setterBit29_A(){}
-void setterBit29_B(){}
-void setterBit29_C(){}
-void setterBit29_D(){}
-void setterBit29_E(){}
-void setterBit28_A(){}
-void setterBit28_B(){}
-void setterBit29_F(){}
-void setterBit29_G(){}
-void setterBit29_H(){}
-void setterBit29_I(){}
-void setterBit29_J(){}
-void setterBit28_C(){}
-void setterBit29_K(){}
-void setterBit28_D(){}
-void setterBit28_E(){}
-void setterBit29_L(){}
-void setterBit29_M(){}
-void setterBit28_F(){}
-void setterBit28_G(){}
-void setterBit29_N(){}
-void setterBit28_H(){}
-void setterBit29_O(){}
-void setterBit28_I(){}
-void setterBit29_Find(){}
-void setterBit28_J(){}
-void setterBit0_ShortPair(){}
-void setterBit1_ShortPair(){}
 
 // Flag-gated setters: when bit 2 of `flags` is set, store `val` into the
 // destination field; always return 0.
-int setParamWord25C(u32 flags, CActParamSet25C* dst, void* unused, u32 val) {
+int setParamWord25C(u32 flags, CActParamData* host, CActParamDataSub* sub, u8* rec) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x25C = val;
+    host->mField25C = rec;
     return 0;
 }
 
-u32 actParamZero1() {
+int actParamZero1(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*) {
     return 0;
 }
 
-u32 actParamZero2() {
+int actParamZero2(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*) {
     return 0;
 }
 
-u32 actParamZero3() {
+int actParamZero3(u32, CActParamData*, CActParamDataSub*, ActParamT1Rec*) {
     return 0;
 }
 
-int setParamWord18(u32 flags, CActParamSet18* dst, void* unused, u32 val) {
+int setParamWord18(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataEntry* rec) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x18 = val;
+    host->mEntry18 = rec;
     return 0;
 }
 
-int setParamWord74(u32 flags, void* unused, CActParamSet74* dst, u32 val) {
+int setParamWord74(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataRef* rec) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x74 = val;
+    sub->mRef74 = rec;
     return 0;
 }
 
-int setParamWord78(u32 flags, void* unused, CActParamSet78* dst, u32 val) {
+int setParamWord78(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamHitEffect* rec) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x78 = val;
+    sub->mPtr78 = rec;
     return 0;
 }
 
 // Flag-gated float copy: when bit 2 of `flags` is set, copy the float from
 // src+0x08 to dst+0x14; always return 0.
-int copyParamFlt14(u32 flags, CActParamFloatDst14* dst, void* unused, const CActParamFloatSrc08* src) {
+int copyParamFlt14(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src) {
     if ((flags & 4) == 0) return 0;
-    dst->mFloat14 = src->mFloat08;
+    host->mFloat14 = src->mFloat08;
     return 0;
 }
 
-void buildVTable() {}
 
 // ml::FixStr<N> is defined in monolib/util/FixStr.hpp; emit only the retail
 // specialization owned by this split (format__Q22ml10FixStr<16>FPCce).
@@ -556,10 +440,10 @@ void CActParamData::resetParamShorts() {
     }
 }
 // True when any inline byte entry equals `value`.
-bool hasParamByteVal(CActParamByteList* list, u8 value) {
-    int count = list->mCount2C;
+bool hasParamByteVal(CActParamData* host, u8 value) {
+    int count = host->mCount2C;
     for (int i = 0; i < count; i++) {
-        if (value == list->mEntries[i]) {
+        if (value == host->mBytes28[i]) {
             return true;
         }
     }
@@ -573,10 +457,10 @@ bool hasParamByteVal(CActParamByteList* list, u8 value) {
     do {                                                                       \
         u32 cnt = (selfP)->mCount210;                                          \
         u32 idx = 0;                                                           \
-        ActParamT1Node* hit = reinterpret_cast<ActParamT1Node*>(targetP);      \
+        ActParamStackNode* hit = reinterpret_cast<ActParamStackNode*>(targetP);      \
         while (cnt > 0) {                                                      \
-            ActParamT1Node* nd =                                               \
-                static_cast<ActParamT1Node*>((selfP)->mNodes1F0[idx]);         \
+            ActParamStackNode* nd =                                            \
+                (selfP)->mNodes1F0[idx];                                       \
             hit = nd;                                                          \
             if (!((u32)nd > (u32)(targetP)) &&                                 \
                 (u32)nd + nd->mSize04 > (u32)(targetP)) {                      \
@@ -606,11 +490,11 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
     data->mByte216 = (data->mByte216 | ((modeWord >> 15) & 1)) != 0;
 
     // First three guards share one fail block in retail.
-    if (data->mNode08 == NULL || paramIdx == 0 || paramIdx >= 0x68) {
+    if (data->mRecs08 == NULL || paramIdx == 0 || paramIdx >= 0x68) {
         *out = 0xFFFFFFFF;
         return 0;
     }
-    u32* entry = &data->mWords30[paramIdx];
+    CActParamRec** entry = &data->mSlots30[paramIdx];
     if (*entry == 0) {
         *out = 0xFFFFFFFF;
         return 0;
@@ -618,17 +502,17 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
     if ((modeWord & 0x400) != 0) {
         data->mByte216 = 1;
     }
-    ActParamT1Src* rec = reinterpret_cast<ActParamT1Src*>(*entry);
+    CActParamRec* rec = *entry;
 
-    if ((rec->mField0C & 0x400) != 0 && gate == 0 && data->mByte216 == 0) {
+    if ((rec->mFlags0C & 0x400) != 0 && gate == 0 && data->mByte216 == 0) {
         // Sub-object B pass.
-        if (rec->mPtr08 != NULL) {
+        if (rec->mId08 != NULL) {
             data->mSubB.mField08 = data->mSubB.mField0C;
-            data->mSubB.mField0C = (u32)rec->mPtr08;
+            data->mSubB.mField0C = rec->mId08;
         }
         // Retail re-reads the entry for the walk call (the byte store
         // above blocks CSE of the load, but the slot address stays live).
-        if (data->evalParamRecord(reinterpret_cast<ActParamT1Src*>(*entry),
+        if (data->evalParamRecord(*entry,
                           1, 0) != 0) {
             data->mSubB.mFloat50 = lbl_eu_80665F80;
             data->mSubB.mFloat54 = lbl_eu_80665F80;
@@ -640,10 +524,10 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         // Retail walks a 4-byte cursor based at the object start, keeping
         // the 0x1F0 slot offset as a constant displacement.
         CScnItemAnim* res;
-        ActParamT1Node* nd;
+        ActParamStackNode* nd;
         s32 idx = 0;
         s32 cnt = data->mCount210;
-        ActParamT1Node** cur = reinterpret_cast<ActParamT1Node**>(data);
+        ActParamStackNode** cur = reinterpret_cast<ActParamStackNode**>(data);
         for (; idx < cnt; ++cur, ++idx) {
             nd = cur[0x7C];
             u32 sz = nd->mSize04;
@@ -662,11 +546,11 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         return 1;
     }
     // Sub-object A pass.
-    if (rec->mPtr08 != NULL) {
+    if (rec->mId08 != NULL) {
         data->mSubA.mField08 = data->mSubA.mField0C;
-        data->mSubA.mField0C = (u32)rec->mPtr08;
+        data->mSubA.mField0C = rec->mId08;
     }
-    if (data->evalParamRecord(reinterpret_cast<ActParamT1Src*>(*entry), 0,
+    if (data->evalParamRecord(*entry, 0,
                       0) != 0) {
         data->mSubA.mFloat50 = lbl_eu_80665F80;
         data->mSubA.mFloat54 = lbl_eu_80665F80;
@@ -675,10 +559,10 @@ u32 CActParamData::evalParamBySlot(u32* out, u32 paramIdx, u8 initFlag,
         return 0;
     }
     CScnItemAnim* res;
-    ActParamT1Node* nd;
+    ActParamStackNode* nd;
     s32 idx = 0;
     s32 cnt = data->mCount210;
-    ActParamT1Node** cur = reinterpret_cast<ActParamT1Node**>(data);
+    ActParamStackNode** cur = reinterpret_cast<ActParamStackNode**>(data);
     for (; idx < cnt; ++cur, ++idx) {
         nd = cur[0x7C];
         u32 sz = nd->mSize04;
@@ -721,7 +605,7 @@ foundA:
 // - Residual walls: (a) retail stamp scan uses mtctr/bdnz with separate idx
 //   counter; unit-locked -O4 gives addic./bdnz pointer-walk only (wall #6);
 //   (b) top-of-function scheduling of lhz/lis/stw/addi interleaving around the
-//   spActParamGlobalTable sda21 store and sActParamTbl1 HA/LO split - reloc drift
+//   spCurParamSub sda21 store and sActParamTbl1 HA/LO split - reloc drift
 //   sites 0x30-0x3e all live in this 4-instruction window; (c) mr-vs-or r5
 //   forms and lwz r0 vs r3 count-load reg choice track the same coloring.
 #define ACTPARAM_STAMP_SHORT_B(selfP, targetP)                                 \
@@ -730,10 +614,10 @@ foundA:
         u32 idx = 0;                                                           \
         u16 oldVal = *reinterpret_cast<u16*>(                                  \
             reinterpret_cast<u8*>(targetP) + 4);                               \
-        ActParamT1Node** nodes =                                               \
-            reinterpret_cast<ActParamT1Node**>((selfP)->mNodes1F0);            \
+        ActParamStackNode** nodes =                                            \
+            (selfP)->mNodes1F0;                                                \
         if (cnt > 0) {                                                         \
-            ActParamT1Node* nd = nodes[0];                                     \
+            ActParamStackNode* nd = nodes[0];                                  \
             while (!((u32)nd > (u32)(targetP)) &&                              \
                    !((u32)nd + nd->mSize04 > (u32)(targetP))) {                \
                 ++nodes;                                                       \
@@ -755,20 +639,31 @@ foundA:
             (selfP)->mField258 = 0;                                            \
     } while (0)
 
-int CActParamData::evalParamRecord(void* data, int sel, u32 gate) {
+// Record at byte offset `off` from `rec` (records carry their own stride).
+static inline ActParamT1Rec* nextT1Rec(ActParamT1Rec* rec, u32 off) {
+    return reinterpret_cast<ActParamT1Rec*>(reinterpret_cast<u8*>(rec) + off);
+}
+static inline ActParamT1Rec* nextT1Rec(ActParamT1Rec* rec) {
+    return nextT1Rec(rec, rec->mOffset0);
+}
+static inline CActParamRec* nextParamRec(CActParamRec* rec) {
+    return static_cast<CActParamRec*>(nextT1Rec(rec));
+}
+
+int CActParamData::evalParamRecord(CActParamRec* data, int sel, u32 gate) {
     // sel picks which sub-object receives the record walk.
-    u8* sub;
+    CActParamDataSub* sub;
     if (sel != 0) {
         sub = this->getResetBlock2E0();
     } else {
-        sub = reinterpret_cast<u8*>(&this->mSubA.mField00);
+        sub = &this->mSubA;
     }
-    u16 off = *reinterpret_cast<u16*>(data);
-    u8* cur = reinterpret_cast<u8*>(data) + off;
-    // Register the sub-object in the global registration slot.
-    *reinterpret_cast<u32*>(&spActParamGlobalTable) = reinterpret_cast<u32>(sub);
-    while (*reinterpret_cast<u16*>(cur + 2) > 1) {
-        u16 type = *reinterpret_cast<u16*>(cur + 2);
+    u16 off = data->mOffset0;
+    ActParamT1Rec* cur = nextT1Rec(data, off);
+    // Publish the sub-object being evaluated for the record handlers.
+    spCurParamSub = sub;
+    while (cur->mType2 > 1) {
+        u16 type = cur->mType2;
         // gate==0 or a type-2/0x29 record avoids the early exit; only 0x29
         // records actually dispatch through the handler table.
         if (gate == 0 || type == 0x29 || type == 2) {
@@ -778,13 +673,13 @@ int CActParamData::evalParamRecord(void* data, int sel, u32 gate) {
                 return 1;
             }
         }
-        cur += *reinterpret_cast<u16*>(cur);
+        cur = nextT1Rec(cur, cur->mOffset0);
     }
     return 0;
 }
 // walkParamRecords is now a CActParamData member.
 // Open-item packet (evalParamChain @ ~92%, size-exact 0x1c0, no reloc drift):
-// - Fixed this session: proper types (CActParamData* / ActParamT1Src* params,
+// - Fixed this session: proper types (CActParamData* / CActParamRec* params,
 //   struct field access instead of raw u8* offsets) cut structural 112 -> 2.
 // - Residual (35 = 33 reg_swap + 2 structural):
 //   (a) Callee-saved color cycle rotated by one start position: retail ranks
@@ -803,9 +698,13 @@ int CActParamData::evalParamRecord(void* data, int sel, u32 gate) {
 // - Confirmed semantics: active==0 (NOT !=0) gates the bit10 sub-select;
 //   retail fail blocks are DUPLICATED per guard (two separate early-return
 //   guards, not one shared tail); sub uses li0/tests/li1 form, not ternary.
-u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) {
+// The untyped `dataRaw` is kept: typing it CActParamData* drops the
+// function from 77.7% to 74.1% (data/out/rec colour order rotates; a local
+// copy of a typed param is coalesced and does not restore it).
+u32 evalParamChain(void* dataRaw, u32* out, u32 param, u32 initFlag, u32 gate) {
     CActParamData* data = static_cast<CActParamData*>(dataRaw);
-    ActParamT1Src* rec = reinterpret_cast<ActParamT1Src*>(recRaw);
+    // Anim ids from 0x68 up are the parameter record's own address.
+    CActParamRec* rec = reinterpret_cast<CActParamRec*>(param);
     if (data->mByte216 == 0) {
         data->mByte216 = initFlag;
     }
@@ -815,7 +714,7 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
     active = (active != 0);
     data->mByte216 = (u8)active;
 
-    if (rec == NULL || data->mNode08 == NULL) {
+    if (rec == NULL || data->mRecs08 == NULL) {
         *out = 0xFFFFFFFF;
         return 0;
     }
@@ -826,7 +725,7 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
     // bit10 of the flags word selects the sub-object-B state block, but only
     // while the action is gated off and currently disabled.
     int sub = 0;
-    if ((rec->mField0C & 0x400) != 0 && gate == 0 && active == 0) {
+    if ((rec->mFlags0C & 0x400) != 0 && gate == 0 && active == 0) {
         sub = 1;
     }
     int result;
@@ -844,11 +743,9 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
         result = 0;
     } else if (sub != 0) {
         // Sub-object B pass: a successful walk arms the byte214 flag.
-        data->walkParamRecords(reinterpret_cast<ActParamD3CMember*>(
-                                data->getResetBlock2E0()));
+        data->walkParamRecords(data->getResetBlock2E0());
         int ret = (int)(intptr_t)initParamBlock(
-            reinterpret_cast<ActParamT1Host*>(data),
-            reinterpret_cast<ActParamT1Dst*>(data->getResetBlock2E0()), rec);
+            data, &data->mSubB, rec);
         *out = (u32)ret;
         if (ret >= 0) {
             data->mByte214 = 1;
@@ -856,14 +753,12 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
         result = 1;
     } else {
         // Sub-object A pass; on miss also reset B unless flag bit11 suppresses it.
-        data->walkParamRecords(reinterpret_cast<ActParamD3CMember*>(&data->mSubA.mField00));
-        if ((rec->mField0C & 0x800) == 0) {
-            data->walkParamRecords(reinterpret_cast<ActParamD3CMember*>(
-                                    data->getResetBlock2E0()));
+        data->walkParamRecords(&data->mSubA);
+        if ((rec->mFlags0C & 0x800) == 0) {
+            data->walkParamRecords(data->getResetBlock2E0());
         }
         int ret2 = (int)(intptr_t)initParamBlock(
-            reinterpret_cast<ActParamT1Host*>(data),
-            reinterpret_cast<ActParamT1Dst*>(&data->mSubA.mField00), rec);
+            data, &data->mSubA, rec);
         *out = (u32)ret2;
         data->mByte214 = 0;
         result = 0;
@@ -878,7 +773,7 @@ u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) 
 void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim,
                                      ActParamStackNode* node) {
     this->mOwner = entry;
-    unlinkParamRecs(anim, reinterpret_cast<CActParamRecStream*>(node));
+    unlinkParamRecs(anim, node);
 
     // Sub-object A defaults
     this->mSubA.mField00 = 0;
@@ -886,8 +781,8 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubA.mField08 = 0;
     this->mSubA.mField0C = 0;
     this->mSubA.mField10 = 0;
-    this->mSubA.mPtr14 = 0;
-    this->mSubA.mField18 = 0;
+    this->mSubA.mRec14 = 0;
+    this->mSubA.mPrevRec18 = 0;
     this->mSubA.mField1C = 0;
     this->mSubA.mField20 = 0;
     this->mSubA.mFloat24 = 8.0f;
@@ -897,9 +792,9 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubA.mByte31 = 0;
     this->mSubA.mFloat40 = 0.0f;
     this->mSubA.mFloat44 = 0.0f;
-    this->mSubA.mField48 = 0;
+    this->mSubA.mRef48 = 0;
     this->mSubA.mAnim34 = 0;
-    this->mSubA.mField38 = 0;
+    this->mSubA.mStr38 = 0;
     this->mSubA.mStr3C = 0;
     this->mSubA.mField4C = 0;
     this->mSubA.mFloat50 = 0.0f;
@@ -909,9 +804,9 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubA.mField60 = 0;
     this->mSubA.mByte64 = 0;
     this->mSubA.mFloat68 = 0.0f;
-    this->mSubA.mField6C = 0;
+    this->mSubA.mSavedRec6C = 0;
     this->mSubA.mFloat70 = -1.0f;
-    this->mSubA.mField74 = 0;
+    this->mSubA.mRef74 = 0;
     this->mSubA.mPtr78 = 0;
     this->mSubA.mShort7C = -1;
     // Sub-object B defaults
@@ -920,8 +815,8 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubB.mField08 = 0;
     this->mSubB.mField0C = 0;
     this->mSubB.mField10 = 0;
-    this->mSubB.mPtr14 = 0;
-    this->mSubB.mField18 = 0;
+    this->mSubB.mRec14 = 0;
+    this->mSubB.mPrevRec18 = 0;
     this->mSubB.mField1C = 0;
     this->mSubB.mField20 = 0;
     this->mSubB.mFloat24 = 8.0f;
@@ -931,9 +826,9 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubB.mByte31 = 0;
     this->mSubB.mFloat40 = 0.0f;
     this->mSubB.mFloat44 = 0.0f;
-    this->mSubB.mField48 = 0;
+    this->mSubB.mRef48 = 0;
     this->mSubB.mAnim34 = 0;
-    this->mSubB.mField38 = 0;
+    this->mSubB.mStr38 = 0;
     this->mSubB.mStr3C = 0;
     this->mSubB.mField4C = 0;
     this->mSubB.mFloat50 = 0.0f;
@@ -943,9 +838,9 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mSubB.mField60 = 0;
     this->mSubB.mByte64 = 0;
     this->mSubB.mFloat68 = 0.0f;
-    this->mSubB.mField6C = 0;
+    this->mSubB.mSavedRec6C = 0;
     this->mSubB.mFloat70 = -1.0f;
-    this->mSubB.mField74 = 0;
+    this->mSubB.mRef74 = 0;
     this->mSubB.mPtr78 = 0;
     this->mSubB.mShort7C = -1;
     // Top-level fields
@@ -955,11 +850,11 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mEvent = 0;
     this->mCount210 = 0;
     this->mNode0C = 0;
-    this->mNode08 = 0;
-    this->mPtr18 = 0;
+    this->mRecs08 = 0;
+    this->mEntry18 = 0;
     this->mByte214 = 0;
     this->mByte216 = 0;
-    this->mField2C = 0;
+    this->mCount2C = 0;
     this->mField25C = 0;
     this->mField258 = 0;
     for (int i = 0; i < 32; i++) {
@@ -984,7 +879,7 @@ void CActParamData::initActParamData(CActParamAnim* entry, CActParamAnim* obj, C
     this->mObj10 = obj;
     if (anim != 0 && node != 0) {
         this->mNode0C = node;
-        this->mNode08 = &node->mBytes20;
+        this->mRecs08 = &node->mStrRec20;
         registerParamSlots(anim, node);
         u32 cnt = this->mCount210;
         this->mKeys1D0[cnt] = anim;
@@ -1067,7 +962,7 @@ void CActParamData::updateParamFloats(float arg1, float arg2) {
 }
 // Step to the next record in the chain.
 static inline CActParamWalkRec* advanceWalkRec(CActParamWalkRec* rec) {
-    return (CActParamWalkRec*)((u8*)rec + rec->mOffset0);
+    return static_cast<CActParamWalkRec*>(nextT1Rec(rec));
 }
 
 // Walk the type-9 record chain at +0x278; each type-9 record with a zero
@@ -1102,12 +997,12 @@ check:
 #define ACTPARAM_STAMP_SHORT_94(selfP, targetP)                                \
     do {                                                                       \
         u32 cnt = (selfP)->mCount210;                                          \
-        s32 idx;                                                           \
+        s32 idx;                                                               \
         u16 oldVal =                                                           \
             *reinterpret_cast<u16*>(reinterpret_cast<u8*>(targetP) + 4);       \
         for (idx = 0; idx < cnt; idx++) {                                      \
-            ActParamT1Node* nd =                                               \
-                static_cast<ActParamT1Node*>((selfP)->mNodes1F0[idx]);       \
+            ActParamStackNode* nd =                                            \
+                (selfP)->mNodes1F0[idx];                                       \
             if (!((u32)nd > (u32)(targetP)) &&                                 \
                 (u32)nd + nd->mSize04 > (u32)(targetP)) {                      \
                 break;                                                         \
@@ -1126,7 +1021,7 @@ check:
 // sel flag: nonzero iff ctx IS this object's own sub-object-B reset block
 // (retail tests with subf/cntlzw/srwi).
 #define ACTPARAM_CTX_SEL(selfP, ctxP)                                          \
-    (reinterpret_cast<u8*>(ctxP) == (selfP)->getResetBlock2E0())
+    ((ctxP) == (selfP)->getResetBlock2E0())
 
 // Walk the record chain with handler id 9, then run the ctx gate callbacks.
 // Retail shares one type-check block between loop entry and back-edge (goto
@@ -1135,7 +1030,7 @@ int CActParamData::walkParamContext(CActParamDataSub* ctx) {
     // ctx is one of the two real 0x80-byte reset blocks; use its actual
     // CActParamData members instead of an offset view.
     bool isB = ACTPARAM_CTX_SEL(this, ctx);
-    void* rec14 = isB ? this->mSubB.mPtr14 : this->mSubA.mPtr14;
+    CActParamRec* rec14 = isB ? this->mSubB.mRec14 : this->mSubA.mRec14;
     if (rec14 == 0 || this->mObj10 == 0) {
         return 0;
     }
@@ -1147,9 +1042,8 @@ int CActParamData::walkParamContext(CActParamDataSub* ctx) {
 
     // Re-read mRec14 after the walk call (the opaque call blocks CSE, so
     // retail reloads the field here).
-    void* rec14Reload = isB ? this->mSubB.mPtr14 : this->mSubA.mPtr14;
-    u8* cur = reinterpret_cast<u8*>(rec14Reload) +
-              *reinterpret_cast<u16*>(rec14Reload);
+    CActParamRec* rec14Reload = isB ? this->mSubB.mRec14 : this->mSubA.mRec14;
+    ActParamT1Rec* cur = nextT1Rec(rec14Reload);
     u16 type;
     goto check;
 body:
@@ -1160,9 +1054,9 @@ body:
         ACTPARAM_STAMP_SHORT_94(this, rec14);
         return 1;
     }
-    cur += *reinterpret_cast<u16*>(cur);
+    cur = nextT1Rec(cur);
 check:
-    type = *reinterpret_cast<u16*>(cur + 2);
+    type = cur->mType2;
     if (type > 1) {
         goto body;
     }
@@ -1171,7 +1065,7 @@ check:
     // the ctx-is-own-block flag), then vt+0xC4.
     u32 field1C = isB ? this->mSubB.mField1C : this->mSubA.mField1C;
     u32 field20 = isB ? this->mSubB.mField20 : this->mSubA.mField20;
-    u32 field74 = isB ? this->mSubB.mField74 : this->mSubA.mField74;
+    CActParamDataRef* ref74 = isB ? this->mSubB.mRef74 : this->mSubA.mRef74;
     if (field1C != 0) {
         if (this->mObj10->dispatchAnimSlot(isB, field1C)) {
             return 1;
@@ -1181,7 +1075,7 @@ check:
             return 1;
         }
     }
-    if (field74 != 0) {
+    if (ref74 != 0) {
         if (this->mObj10->checkDelayedAnim()) {
             return 1;
         }
@@ -1234,17 +1128,17 @@ int CActParamData::checkParamBlks() {
 //      +0x2dc vs retail +0x338 for the same reason (layout shift).
 // - Next experiments: none known at this opt level; revisit with the
 //   family-level allocator insight or finer-grained diff tooling.
-void CActParamData::walkParamRecords(ActParamD3CMember* member) {
+void CActParamData::walkParamRecords(CActParamDataSub* member) {
     CActParamData* paramData = this;
     // Magic high word for every u16->double conversion below; declared first
     // so its live range ranks ahead of the parameter spills.
     u32 convHi = 0x43300000;
-    ActParamD3CStream* stream = member->mStream6C;
+    CActParamRec* stream = member->mSavedRec6C;
     if (stream == NULL || paramData->mObj10 == NULL) {
         return;
     }
-    u32 mode = stream->mField0C;
-    u16 off = stream->mHeadOff00;
+    u32 mode = stream->mFlags0C;
+    u16 off = stream->mOffset0;
     // 2^52 magic shared by every u16->double conversion below.
     double base = 4503599627370496.0;
     u32 bitSel = (mode >> 9) & 1;
@@ -1252,8 +1146,8 @@ void CActParamData::walkParamRecords(ActParamD3CMember* member) {
     // at every zero test below (a folded literal 0.0f would pool a second,
     // separate zero and cost a callee-saved FPR).
     f32 zero = 0.0f;
-    ActParamD3CRec* rec = reinterpret_cast<ActParamD3CRec*>(
-        reinterpret_cast<u8*>(stream) + off);
+    ActParamD3CRec* rec = static_cast<ActParamD3CRec*>(
+        nextT1Rec(stream, off));
     goto check;
 body9:
     if (bitSel != 0) {
@@ -1388,8 +1282,7 @@ body14:
     paramData->evalParamTiming(member, reinterpret_cast<ActParamD3CTimeRec*>(rec), 1);
     goto advance;
 advance:
-    rec = reinterpret_cast<ActParamD3CRec*>(reinterpret_cast<u8*>(rec) +
-                                            rec->mOffset0);
+    rec = static_cast<ActParamD3CRec*>(nextT1Rec(rec));
 check:
     u16 type = rec->mType2;
     if (type <= 1)
@@ -1406,7 +1299,7 @@ check:
 void CActParamData::walkParamBlkB() {
     // Tail-branch to walkParamRecords with the B reset block (retail addi).
     this->walkParamRecords(
-        reinterpret_cast<ActParamD3CMember*>(&this->mSubB.mField00));
+        &this->mSubB);
 }
 // vtable-dispatch wrappers (retail: lwz r12,0(r3); lwz r12,N(r12); mtctr; bctr).
 // A real C++ virtual call forces MWCC's r12 dispatch (fn-pointer form uses r4).
@@ -1423,7 +1316,7 @@ void CActParamData::walkParamBlkB() {
 // Open-item packet (evalParamTiming @ best 175 mismatch = 133 structural + 42
 // reg_swap, frame-aligned 32B, no extra callee saves):
 // - Fixed this session: proper typed signature (CActParamData* /
-//   ActParamD3CMember* / ActParamD3CTimeRec*), getAttachedAnimRate result ASSIGNED
+//   CActParamDataSub* / ActParamD3CTimeRec*), getAttachedAnimRate result ASSIGNED
 //   to the converted time value (t = getAttachedAnimRate()) - keeps t in f1 across
 //   the bctrl like retail and kills the f31 spill; single shared cvt union
 //   for both phases (frame 48 -> 32); goto noFire shared zero-return tail
@@ -1442,7 +1335,7 @@ void CActParamData::walkParamBlkB() {
 //       ours CSEs the constant into a register across opaque calls.
 //   (c) ~100B size gap, retail larger; shared-tail shapes partially closed
 //       by goto noFire but branch-target offsets still shift downstream.
-int CActParamData::evalParamTiming(ActParamD3CMember* member,
+int CActParamData::evalParamTiming(CActParamDataSub* member,
                                    ActParamD3CTimeRec* rec, int gate) {
     CActParamData* paramData = this;
     if (paramData->mEvent == 0) {
@@ -1572,41 +1465,38 @@ noFire:
 }
 // us-80057a94: if (flags & 8) call evalParamTiming(a, b, c, 0); always return 0.
 // Early return keeps the call block out-of-line with li r3, 0 on both paths.
-int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {
+int fireParamPhaseA(u32 flags, CActParamData* host, CActParamDataSub* sub, ActParamD3CTimeRec* rec) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    static_cast<CActParamData*>(a)->evalParamTiming(
-                  reinterpret_cast<ActParamD3CMember*>(b),
-                  reinterpret_cast<ActParamD3CTimeRec*>(c), 0);
+    host->evalParamTiming(sub, rec, 0);
     return 0;
 }
 // Clear the stream's record chain: unlink each linkable record from its table
 // slot and stop after the terminator record.
-void CActParamData::unlinkParamRecs(CScnItemAnim* anim, CActParamRecStream* stream) {
+void CActParamData::unlinkParamRecs(CScnItemAnim* anim, ActParamStackNode* node) {
     if (anim == 0) return;
-    if (stream->mFlag14 == 0) return;
-    u8* recBase = (u8*)&stream->mFirst;
-    CActParamRec* rec = (CActParamRec*)recBase;
+    if (node->mCount14 == 0) return;
+    ActParamStrRec* names = &node->mStrRec20;
+    CActParamRec* rec = &node->mRec20;
     for (;;) {
         u16 type = rec->mType2;
         if (type == 0) {
-            rec->mField10 = -1;
-            u32 sel = rec->mSel8;
+            rec->mAnimIdx10 = -1;
+            u32 sel = rec->mId08;
             if (sel != 0) {
-                u32 slotVal = this->mWords30[sel];
-                if (slotVal == (u32)rec) {
-                    this->mWords30[sel] = 0;
+                CActParamRec* slotVal = this->mSlots30[sel];
+                if (slotVal == rec) {
+                    this->mSlots30[sel] = 0;
                 }
             }
         } else if (type == 1) {
             break;
         }
-        rec = (CActParamRec*)((u8*)rec + rec->mOffset0);
+        rec = nextParamRec(rec);
     }
     // Tail call with both args pointing at the inline first record.
-    linkParamNameRec(reinterpret_cast<ActParamStrRec*>(recBase),
-                  reinterpret_cast<ActParamStrRec*>(recBase));
+    linkParamNameRec(names, names);
 }
 // Register a stream node's record chain into the table slots. Each type-0
 // record resolves its name tag against the anim resource, then claims its
@@ -1616,37 +1506,35 @@ int CActParamData::registerParamSlots(CScnItemAnim* anim, ActParamStackNode* nod
     if (node->mMode10 != 3) {
         return 0;
     }
-    ActParamRegRec* recBase = reinterpret_cast<ActParamRegRec*>(&node->mBytes20);
-    ActParamRegRec* rec = recBase;
-    node->mWord14++;
+    ActParamStrRec* names = &node->mStrRec20;
+    CActParamRec* rec = &node->mRec20;
+    node->mCount14++;
     for (;;) {
         u16 type = rec->mType2;
         if (type == 0) {
-            if ((s8)rec->mByte14 != 0) {
-                rec->mField10 = ItemAnim_FindIndex_E648(anim, reinterpret_cast<const char*>(&rec->mByte14));
+            if ((s8)rec->mName14[0] != 0) {
+                rec->mAnimIdx10 = ItemAnim_FindIndex_E648(anim, rec->mName14);
             }
-            u32 sel = rec->mSel8;
+            u32 sel = rec->mId08;
             if (sel != 0) {
-                u32* slot = &this->mWords30[sel];
-                ActParamRegRec* next =
-                    reinterpret_cast<ActParamRegRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
+                CActParamRec** slot = &this->mSlots30[sel];
+                CActParamRec* next = nextParamRec(rec);
                 if (*slot == 0) {
-                    *slot = reinterpret_cast<u32>(rec);
+                    *slot = rec;
                 } else if (next->mType2 != 2) {
-                    *slot = reinterpret_cast<u32>(rec);
+                    *slot = rec;
                 }
             }
         } else if (type == 1) {
             break;
         }
-        rec = reinterpret_cast<ActParamRegRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
+        rec = nextParamRec(rec);
     }
     int ret = 0;
-    if (node->mWord14 == 1) {
-        node->mPtr08 = 0;
-        node->mPtr0C = 0;
-        ret = copyParamNameRec(reinterpret_cast<ActParamStrRec*>(recBase),
-                      reinterpret_cast<ActParamStrRec*>(recBase));
+    if (node->mCount14 == 1) {
+        node->mPrev08 = 0;
+        node->mNext0C = 0;
+        ret = copyParamNameRec(names, names);
     }
     if (node->mSelf18 == 0) {
         node->mSelf18 = node;
@@ -1662,23 +1550,21 @@ void CActParamData::pushParamNode(CScnItemAnim* a, ActParamStackNode* b) {
     // Post-increment inside the subscript: one load feeds both the address
     // and the deferred count store-back.
     this->mNodes1F0[this->mCount210++] = b;
-    if (b->mWord14 <= 1) {
+    if (b->mCount14 <= 1) {
         // Walk toward b: only the payload swaps are skipped once we reach it;
         // the append-at-tail step runs regardless.
-        ActParamStackNode* node = static_cast<ActParamStackNode*>(this->mNode0C);
+        ActParamStackNode* node = this->mNode0C;
         for (;;) {
             if (node != b) {
-                copyParamNameRec(reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
-                              reinterpret_cast<ActParamStrRec*>(&b->mBytes20));
-                copyParamNameRec(reinterpret_cast<ActParamStrRec*>(&b->mBytes20),
-                              reinterpret_cast<ActParamStrRec*>(&node->mBytes20));
+                copyParamNameRec(&node->mStrRec20, &b->mStrRec20);
+                copyParamNameRec(&b->mStrRec20, &node->mStrRec20);
             }
-            if (node->mPtr0C == 0) {
-                node->mPtr0C = b;
-                b->mPtr08 = node;
+            if (node->mNext0C == 0) {
+                node->mNext0C = b;
+                b->mPrev08 = node;
                 break;
             }
-            node = node->mPtr0C;
+            node = node->mNext0C;
         }
     }
 }
@@ -1715,22 +1601,22 @@ void CActParamData::pushParamNode(CScnItemAnim* a, ActParamStackNode* b) {
 //   equal; bloat sits between the walk loop and the splice call block).
 int CActParamData::lookupParamByKey(CScnItemAnim* key) {
     // The key is the second argument; retail overwrites r5 before reading it.
-    ActParamNode94* head = static_cast<ActParamNode94*>(this->mNode0C);
+    ActParamStackNode* head = this->mNode0C;
     u32 count = this->mCount210;
     // Hoisted successor of the head, used to fix up the head slot after the
     // unlink (retail loads it before the search loop).
-    ActParamNode94* headNext = head->mNext0C;
-    ActParamNode94* node = 0;
+    ActParamStackNode* headNext = head->mNext0C;
+    ActParamStackNode* node = 0;
     u32 i = 0;
     // Find the registered node whose key matches.
     for (s32 n = (s32)this->mCount210; n > 0; n--) {
         if (this->mKeys1D0[i] == key) {
-            node = static_cast<ActParamNode94*>(this->mNodes1F0[i]);
+            node = this->mNodes1F0[i];
             break;
         }
         i++;
     }
-    if (node->mType10 != 3) {
+    if (node->mMode10 != 3) {
         return 1;
     }
     if (--node->mCount14 != 0) {
@@ -1738,7 +1624,7 @@ int CActParamData::lookupParamByKey(CScnItemAnim* key) {
     }
 
     // Unlink: walk from the head until the node is found.
-    ActParamNode94* cur = head;
+    ActParamStackNode* cur = head;
     do {
         if (cur == node) {
             if (cur->mPrev08 != 0) {
@@ -1777,27 +1663,25 @@ splice:
     if (this->mNode0C == node) {
         this->mNode0C = headNext;
     }
-    ActParamNode94* it = static_cast<ActParamNode94*>(this->mNode0C);
+    ActParamStackNode* it = this->mNode0C;
     while (it != 0) {
         if (it != node) {
-            linkParamNameRec(reinterpret_cast<ActParamStrRec*>(&it->mBytes20),
-                          reinterpret_cast<ActParamStrRec*>(&node->mBytes20));
-            linkParamNameRec(reinterpret_cast<ActParamStrRec*>(&node->mBytes20),
-                          reinterpret_cast<ActParamStrRec*>(&it->mBytes20));
+            linkParamNameRec(&it->mStrRec20, &node->mStrRec20);
+            linkParamNameRec(&node->mStrRec20, &it->mStrRec20);
         }
-        ActParamNode94* nx = it->mNext0C;
+        ActParamStackNode* nx = it->mNext0C;
         if (it == nx) {
             break;
         }
         it = nx;
     }
 
-    unlinkParamRecs(key, reinterpret_cast<CActParamRecStream*>(node));
+    unlinkParamRecs(key, node);
     // Re-register each remaining stream.
-    it = static_cast<ActParamNode94*>(this->mNode0C);
+    it = this->mNode0C;
     while (it != 0) {
-        linkParamSlots(reinterpret_cast<CActParamRecStream*>(it));
-        ActParamNode94* nx = it->mNext0C;
+        linkParamSlots(it);
+        ActParamStackNode* nx = it->mNext0C;
         if (it == nx) {
             break;
         }
@@ -1815,7 +1699,7 @@ splice:
 // Float getter: read the float at +0x08 of the optional mPtr18 entry,
 // falling back to the default sdata2 constant when no entry is set.
 float CActParamData::getParamFloat08() {
-    CActParamDataEntry* entry = static_cast<CActParamDataEntry*>(mPtr18);
+    CActParamDataEntry* entry = mEntry18;
     if (entry == NULL) {
         return -1.0f;
     }
@@ -1823,7 +1707,7 @@ float CActParamData::getParamFloat08() {
 }
 // Same shape as getParamFloat08 but reads the +0x0C float.
 float CActParamData::getParamFloat0C() {
-    CActParamDataEntry* entry = static_cast<CActParamDataEntry*>(mPtr18);
+    CActParamDataEntry* entry = mEntry18;
     if (entry == NULL) {
         return -1.0f;
     }
@@ -1839,8 +1723,8 @@ void CActParamData::resetParamSubB() {
     mSubB.mField04 = 0;
     mSubB.mField08 = 0;
     mSubB.mField0C = 0;
-    mSubB.mPtr14 = 0;
-    mSubB.mField18 = 0;
+    mSubB.mRec14 = 0;
+    mSubB.mPrevRec18 = 0;
     mSubB.mField1C = 0;
     mSubB.mField20 = 0;
     mSubB.mFloat24 = 8.0f;
@@ -1850,9 +1734,9 @@ void CActParamData::resetParamSubB() {
     mSubB.mByte31 = 0;
     mSubB.mFloat40 = 0.0f;
     mSubB.mFloat44 = 0.0f;
-    mSubB.mField48 = 0;
+    mSubB.mRef48 = 0;
     mSubB.mAnim34 = 0;
-    mSubB.mField38 = 0;
+    mSubB.mStr38 = 0;
     mSubB.mStr3C = 0;
     mSubB.mField4C = 0;
     mSubB.mFloat50 = 0.0f;
@@ -1862,9 +1746,9 @@ void CActParamData::resetParamSubB() {
     mSubB.mField60 = 0;
     mSubB.mByte64 = 0;
     mSubB.mFloat68 = 0.0f;
-    mSubB.mField6C = 0;
+    mSubB.mSavedRec6C = 0;
     mSubB.mFloat70 = -1.0f;
-    mSubB.mField74 = 0;
+    mSubB.mRef74 = 0;
     mSubB.mPtr78 = 0;
     mSubB.mShort7C = -1;
     mSubB.mField10 = tag;
@@ -1873,31 +1757,31 @@ void CActParamData::resetParamSubB() {
 // Reset both sub-objects' saved flag/float shadow slots to defaults.
 void CActParamData::clearParamShadow() {
     float defaultValue = -1.0f;
-    this->mSubA.mField6C = 0;
+    this->mSubA.mSavedRec6C = 0;
     this->mSubA.mFloat70 = defaultValue;
-    this->mSubB.mField6C = 0;
+    this->mSubB.mSavedRec6C = 0;
     this->mSubB.mFloat70 = defaultValue;
 }
 void actAnimSlot18(CActParamAnim* anim, u32 a) { anim->fireTimerGate(a, 0x12); }
 // Save the SubObjA flag/float and SubObjB tag/float into their shadow slots.
 void CActParamData::saveParamShadow() {
-    this->mSubA.mField6C = (u32)this->mSubA.mPtr14;
+    this->mSubA.mSavedRec6C = this->mSubA.mRec14;
     this->mSubA.mFloat70 = this->mSubA.mFloat54;
-    this->mSubB.mField6C = (u32)this->mSubB.mPtr14;
+    this->mSubB.mSavedRec6C = this->mSubB.mRec14;
     this->mSubB.mFloat70 = this->mSubB.mFloat54;
 }
 
 // True when SubObjB has a tag pointer, or its fallback word at +0x2F8 is set.
 int CActParamData::hasParamSubObjB() {
     int result = 0;
-    if (this->mSubB.mPtr14 != 0 || this->mSubB.mField18 != 0)
+    if (this->mSubB.mRec14 != 0 || this->mSubB.mPrevRec18 != 0)
         result = 1;
     return result;
 }
 
 void CActParamData::clearParamTags() {
-    this->mSubA.mField74 = 0;
-    this->mSubB.mField74 = 0;
+    this->mSubA.mRef74 = 0;
+    this->mSubB.mRef74 = 0;
 }
 
 int CActParamData::getParamSelS16(int sel) {
@@ -1907,7 +1791,7 @@ int CActParamData::getParamSelS16(int sel) {
     } else {
         blk = &this->mSubA;
     }
-    const CActParamDataRef* ref = reinterpret_cast<const CActParamDataRef*>(blk->mField48);
+    const CActParamDataRef* ref = blk->mRef48;
     if (ref == NULL) {
         return 0;
     }
@@ -1930,7 +1814,7 @@ int CActParamData::getParamSelS16(int sel) {
 // Tail-call the vt+0xC0 lookup with a 16-bit-truncated index, guarded by the
 // global table's entry count at +0x60.
 int findParamWide(CActParamAnim* anim, u32 param, u32 index) {
-    if (spActParamGlobalTable->mCount60 < index) {
+    if (spCurParamSub->mField60 < index) {
         return 0;
     }
     return anim->fireOpenGate2(param, index);
@@ -1938,48 +1822,48 @@ int findParamWide(CActParamAnim* anim, u32 param, u32 index) {
 
 // Flag-gated copies: when bit 2 of `flags` is set, copy src field into dst;
 // always return 0.
-int copyWord20Src(u32 flags, void* unused, CActParamSet20* dst, const CActParamWordSrc20* src) {
+int copyWord20Src(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc20* src) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x20 = src->mWord20;
+    sub->mField20 = src->mWord20;
     return 0;
 }
 
-int copyParamFlt24(u32 flags, void* unused, CActParamFloatDst24* dst, const CActParamFloatSrc08* src) {
+int copyParamFlt24(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src) {
     if ((flags & 4) == 0) return 0;
-    dst->mFloat24 = src->mFloat08;
+    sub->mFloat24 = src->mFloat08;
     return 0;
 }
 
-int copyWord1CSrc(u32 flags, CActParamSet1C* dst, void* unused, const CActParamWordSrc08* src) {
+int copyWord1CSrc(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x1C = src->mWord08;
+    host->mField1C = src->mWord08;
     return 0;
 }
 // Byte source zero-extended to a full word on store.
-int copyByteTo4C(u32 flags, void* unused, CActParamSet4C* dst, const CActParamByteSrc08* src) {
+int copyByteTo4C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x4C = src->mByte08;
+    sub->mField4C = src->mByte08;
     return 0;
 }
 // Bit-2-gated word store into dst+0x48; always returns 0.
-int setParamWord48(u32 flags, void* unused, CActParamBlock* dst, u32 val) {
+int setParamWord48(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* rec) {
     if ((flags & 4) == 0) return 0;
-    dst->mField48 = val;
+    sub->mRef48 = rec;
     return 0;
 }
 // Tail-call virtual slot 0xBC with a 16-bit-truncated index, guarded by the
 // global table's entry count.
 int findParamEntry(CActParamAnim* anim, u32 param, u32 index) {
-    if (spActParamGlobalTable->mCount5C < index) {
+    if (spCurParamSub->mField5C < index) {
         return 0;
     }
     return anim->fireOpenGate3(param, index);
 }
 // Flag-gated s16 copy: sign-extended load from src+0x08 stored as a halfword
 // at dst+0x7C; always return 0.
-int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDataRef* src) {
+int copyS16To7C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* src) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x7C = src->mShort08;
+    sub->mShort7C = src->mShort08;
     return 0;
 }
 // ============================================================
@@ -1990,23 +1874,23 @@ int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDat
 static inline float actParamRate388(CActParamData* host) {
     return host->mOwner->field388;
 }
-static inline bool actParamPastStart(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamPastStart(CActParamData* host, CActParamDataSub* vals, float t) {
     return t > vals->mFloat50 && actParamRate388(host) > 0.0f;
 }
-static inline bool actParamInWindow(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamInWindow(CActParamData* host, CActParamDataSub* vals, float t) {
     return t <= vals->mFloat54 && actParamPastStart(host, vals, t);
 }
-static inline bool actParamAtStart(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamAtStart(CActParamData* host, CActParamDataSub* vals, float t) {
     return t == vals->mFloat50 && actParamRate388(host) > 0.0f;
 }
-static inline bool actParamAtPoint(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamAtPoint(CActParamData* host, CActParamDataSub* vals, float t) {
     return t == vals->mFloat54 && actParamAtStart(host, vals, t);
 }
-static inline bool actParamFirstHit(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamFirstHit(CActParamData* host, CActParamDataSub* vals, float t) {
     return actParamAtPoint(host, vals, t) && vals->mField58 < 1;
 }
 
-static inline bool actParamShouldFire(CActParamData* host, ActParamVals5* vals, float t) {
+static inline bool actParamShouldFire(CActParamData* host, CActParamDataSub* vals, float t) {
     if (vals->mFloat50 <= 0.0f && vals->mFloat54 >= 8.0f) {
         return false;
     }
@@ -2020,7 +1904,7 @@ static inline bool actParamShouldFire(CActParamData* host, ActParamVals5* vals, 
 // Open: retail also reads src->mShort08 on the not-fired path (lhz/cmpwi
 // with both branches to the return); the source shape is unknown.
 // ============================================================
-int evalParamCb18(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb18(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
@@ -2043,11 +1927,11 @@ int evalParamCb18(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
 // invoke a callback object; instead the mask word at src+0x0C is OR-ed into
 // (byte src+0x0A nonzero) or ANDC-ed out of the flag word at vals+0x00.
 // ============================================================
-int applyParamMask(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int applyParamMask(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 != 0) {
+    if (vals->mRec14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
             t = host->mOwner->getAttachedAnimRate();
@@ -2065,21 +1949,21 @@ int applyParamMask(u32 flags, CActParamData* host, ActParamVals5* vals, ActParam
     return 0;
 }
 
-// Bit-2-gated: store the selector from src+0x08 into dst+0x1C, then walk the
-// node chain table->mNodes[sel] until a type-1 terminator; a type-0 node's
-// payload address lands in dst+0x38. Always returns 0.
-int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, const CActParamWordSrc08* src) {
+// Bit-2-gated: store the slot id from src+0x08 into sub+0x1C, then walk the
+// record stream from that slot's record until a type-1 terminator; the first
+// type-0 record's name becomes the sub-object's current name. Returns 0.
+int bindParamNode(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src) {
     if ((flags & 4) == 0) return 0;
     u32 sel = src->mWord08;
-    dst->mField1C = sel;
-    CActParamNode* node = table->mNodes[sel];
+    sub->mField1C = sel;
+    CActParamRec* node = host->mSlots30[sel];
     if (node != 0) {
         while (node->mType2 != 1) {
             if (node->mType2 == 0) {
-                dst->mPayload38 = (u8*)&node->mPayload;
+                sub->mStr38 = node->mName14;
                 break;
             }
-            node = (CActParamNode*)((u8*)node + node->mOffset0);
+            node = nextParamRec(node);
         }
     }
     return 0;
@@ -2088,59 +1972,59 @@ int bindParamNode(u32 flags, CActParamNodeTable* table, CActParamSet1C38* dst, c
 // Walk the record stream at stream+0x20; each type-0 record with a nonzero
 // selector claims its table slot unless the slot is already held and the next
 // record is type 2. Stops after a type-1 record.
-void CActParamData::linkParamSlots(CActParamRecStream* stream) {
-    CActParamRec* rec = &stream->mFirst;
+void CActParamData::linkParamSlots(ActParamStackNode* node) {
+    CActParamRec* rec = &node->mRec20;
     for (;;) {
         u16 type = rec->mType2;
         if (type == 0) {
-            u32 sel = rec->mSel8;
+            u32 sel = rec->mId08;
             if (sel != 0) {
-                u32* slot = &this->mWords30[sel];
-                CActParamRec* next = (CActParamRec*)((u8*)rec + rec->mOffset0);
+                CActParamRec** slot = &this->mSlots30[sel];
+                CActParamRec* next = nextParamRec(rec);
                 if (*slot == 0) {
-                    *slot = (u32)rec;
+                    *slot = rec;
                 } else if (next->mType2 != 2) {
-                    *slot = (u32)rec;
+                    *slot = rec;
                 }
             }
         } else if (type == 1) {
             return;
         }
-        rec = (CActParamRec*)((u8*)rec + rec->mOffset0);
+        rec = nextParamRec(rec);
     }
 }
 
 // Bit-2-gated: append src's byte to the list if the list is empty and the
 // value is not already present. Always returns 0.
-int appendParamByte(u32 flags, CActParamByteList* list, u8* unused, const CActParamByteSrc08* src) {
+int appendParamByte(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src) {
     // Declared first so it claims src's dead argument register (r6) at the
     // tail, matching retail's allocation.
     int cnt;
     if ((flags & 4) == 0) return 0;
-    if (list->mCount2C >= 1) {
+    if (host->mCount2C >= 1) {
         return 0;
     }
     u32 value = src->mByte08;
-    for (int i = 0; i < list->mCount2C; i++) {
-        if (value == list->mEntries[i]) {
+    for (int i = 0; i < host->mCount2C; i++) {
+        if (value == host->mBytes28[i]) {
             return 0;
         }
     }
-    cnt = static_cast<CActParamByteList*>(list)->mCount2C;
-    list->mEntries[cnt] = value;
-    list->mCount2C = cnt + 1;
+    cnt = host->getByteCount();
+    host->mBytes28[cnt] = value;
+    host->mCount2C = cnt + 1;
     return 0;
 }
-int copyWord08To20(u32 flags, CActParamSet20* dst, void* unused, const CActParamWordSrc08* src) {
+int copyWord08To20(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src) {
     if ((flags & 4) == 0) return 0;
-    dst->field_0x20 = src->mWord08;
+    host->mField20 = src->mWord08;
     return 0;
 }
 // Flag-gated float+byte copy from src+0x08/+0x0C to dst+0x28/+0x30.
-int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CActParamCopySrc080C* src) {
+int copyFltByte28(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamCopySrc080C* src) {
     if ((flags & 4) == 0) return 0;
-    dst->mFloat28 = src->mFloat08;
-    dst->mByte30 = src->mByte0C;
+    sub->mFloat28 = src->mFloat08;
+    sub->mByte30 = src->mByte0C;
     return 0;
 }
 
@@ -2150,11 +2034,11 @@ int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CAct
 // object's driveTransition with the source word, vals+0x14/+0x0C and the
 // owner's anim tick.
 // ============================================================
-int evalParamCb28(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb28(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 != 0) {
+    if (vals->mRec14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
             t = host->mOwner->getAttachedAnimRate();
@@ -2162,7 +2046,7 @@ int evalParamCb28(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
         if (actParamShouldFire(host, vals, t)) {
             host->mEvent->driveTransition(
                 host->mOwner, src->mWord0C,
-                vals->mField14, vals->mField0C,
+                reinterpret_cast<u32>(vals->mRec14), vals->mField0C,
                 host->mOwner->getAnimTick());
         }
     }
@@ -2174,11 +2058,11 @@ int evalParamCb28(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
 // Bit-3-gated threshold check gated on vals+0x14: on fire it forwards the
 // node name at src+0x0C and the flag byte at src+0x0A to the owner model.
 // ============================================================
-int evalParamTimed(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamTimed(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 != 0) {
+    if (vals->mRec14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
             t = host->mOwner->getAttachedAnimRate();
@@ -2198,13 +2082,13 @@ int evalParamTimed(u32 flags, CActParamData* host, ActParamVals5* vals, ActParam
 // the record-chain walkers. Unimplemented slot ranges default to the generic
 // handlers actParamZero3 (table1) / actParamZero0 (table2).
 // Defined further down in this TU.
-int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamCb0C(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
-int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src);
+int evalParamBase(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+int evalParamCb0C(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
+int evalParamByte(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
 
 void CActParamData::initParamStatics() {
-    ActParamTbl1Fn* t1 = (ActParamTbl1Fn*)sActParamTbl1;
+    ActParamTbl1Fn* t1 = sActParamTbl1;
     t1[0] = actParamZero1;
     t1[1] = actParamZero2;
     t1[2] = actParamZero3;
@@ -2227,7 +2111,7 @@ void CActParamData::initParamStatics() {
     t1[19] = (ActParamTbl1Fn)evalParamCb14;
     t1[20] = (ActParamTbl1Fn)fireParamPhaseA;
 
-    ActParamTbl19Fn* t2 = (ActParamTbl19Fn*)sActParamTbl19;
+    ActParamTbl19Fn* t2 = sActParamTbl19;
     t2[0] = actParamZero0;
     t2[1] = (ActParamTbl19Fn)actAnimVt38;
     t2[2] = (ActParamTbl19Fn)actAnimVt40;
@@ -2334,12 +2218,11 @@ void CActParamData::initParamStatics() {
 
 // When bit 2 of the flag is set, convert the source ref's s16 to a float via
 // the signed 2^52 double-magic and store it in the destination's +0x40 slot.
-u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
+u32 copyS16ToFlt(u32 flag, CActParamData* host, CActParamDataSub* dst, const CActParamDataRef* src) {
     if ((flag & 4) == 0) {
         return 0;
     }
-    ((ActParamT1Dst*)dst)->mFloat40 =
-        (f32)((const CActParamDataRef*)src)->mShort08 * ml::deg2rad;
+    dst->mFloat40 = (f32)src->mShort08 * ml::deg2rad;
     return 0;
 }
 
@@ -2349,7 +2232,7 @@ u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
 // bound is open. In range, dispatch through sActParamTbl19[(u16)lo - 0x2A]
 // with (a->mField10, c->mField24, hi).
 // ============================================================
-int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActParamT19ArgC* c) {
+int dispatchParamTable(u32 flags, CActParamData* host, CActParamDataSub* b, ActParamT19ArgC* c) {
     if ((flags & 2) == 0) {
         return 0;
     }
@@ -2359,7 +2242,7 @@ int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActPar
         (c->mShort28 != 0 && c->mShort2A != 0 && b->mFloat54 >= c->mShort28 &&
          b->mFloat54 < c->mShort2A)) {
         u32 packed = c->mField08;
-        if (sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField24, packed >> 16)) {
+        if (sActParamTbl19[(u16)packed - 0x2A](host->mObj10, c->mField24, packed >> 16)) {
             return 1;
         }
     }
@@ -2372,14 +2255,7 @@ int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActPar
 // c+0x12, flag bit 0 gates, and the dispatch passes (vals->mField10,
 // c->mField0C, hi) into sActParamTbl19[(u16)lo - 0x2A].
 // ============================================================
-struct ActParamT19ArgD {
-    u8 _pad00[8];
-    u32 mWord08;
-    u32 mField0C;
-    u16 mShort10;
-    u16 mShort12;
-};
-int evalParamTableOp(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b,
+int evalParamTableOp(u32 flags, CActParamData* host, CActParamDataSub* b,
                   ActParamT19ArgD* c) {
     if ((flags & 1) == 0) {
         return 0;
@@ -2390,7 +2266,7 @@ int evalParamTableOp(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b,
         (c->mShort10 != 0 && c->mShort12 != 0 && b->mFloat54 >= c->mShort10 &&
          b->mFloat54 < c->mShort12)) {
         u32 packed = c->mWord08;
-        if (sActParamTbl19[(u16)packed - 0x2A](a->mField10, c->mField0C, packed >> 16)) {
+        if (sActParamTbl19[(u16)packed - 0x2A](host->mObj10, c->mField0C, packed >> 16)) {
             return 1;
         }
     }
@@ -2409,11 +2285,11 @@ float CActParamData::getParamFloatByName(int sel) {
     if (hasAlt) {
         res = sel != 0 ? paramData->mSubB.mFloat2C : paramData->mSubA.mFloat2C;
     } else if ((sel != 0 ? paramData->mSubB.mStr3C : paramData->mSubA.mStr3C) != 0 &&
-               (sel != 0 ? paramData->mSubB.mPtr14 : paramData->mSubA.mPtr14) != 0) {
+               (sel != 0 ? paramData->mSubB.mRec14 : paramData->mSubA.mRec14) != 0) {
         // Name lookup against the linked reference's title at +0x14.
-        char* ref = (char*)(sel != 0 ? paramData->mSubB.mPtr14 : paramData->mSubA.mPtr14);
+        CActParamRec* ref = sel != 0 ? paramData->mSubB.mRec14 : paramData->mSubA.mRec14;
         char* name = sel != 0 ? paramData->mSubB.mStr3C : paramData->mSubA.mStr3C;
-        if (strcmp(name, ref + 0x14) == 0 &&
+        if (strcmp(name, ref->mName14) == 0 &&
             (sel != 0 ? paramData->mSubB.mFloat2C : paramData->mSubA.mFloat2C) >= 0.0f) {
             res = sel != 0 ? paramData->mSubB.mFloat2C : paramData->mSubA.mFloat2C;
         }
@@ -2428,7 +2304,7 @@ float CActParamData::getParamFloatByName(int sel) {
 // stamp the index into the record; type-1 stops and reports the misses.
 // ============================================================
 static inline ActParamStrRec* nextStrRec(ActParamStrRec* rec) {
-    return reinterpret_cast<ActParamStrRec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
+    return static_cast<ActParamStrRec*>(nextT1Rec(rec));
 }
 
 int CActParamData::linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec) {
@@ -2439,7 +2315,7 @@ int CActParamData::linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec) {
         if (type == 0x29) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = list;
-            if (this->mNode08 != 0) {
+            if (this->mRecs08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2464,7 +2340,7 @@ int CActParamData::linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec) {
         } else if (type == 6) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = list;
-            if (this->mNode08 != 0) {
+            if (this->mRecs08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2499,7 +2375,7 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
         if (type == 0x29) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (this->mNode08 != 0) {
+            if (this->mRecs08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2526,7 +2402,7 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
         } else if (type == 6) {
             ActParamStrRec* found = 0;
             ActParamStrRec* cur = dst;
-            if (this->mNode08 != 0) {
+            if (this->mRecs08 != 0) {
                 for (;;) {
                     u16 t2 = cur->mType2;
                     if (t2 == 0) {
@@ -2561,7 +2437,7 @@ int CActParamData::copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src) {
 // Bit-3-gated threshold check: notify the data object once, then decide
 // via range/edge tests whether to fire the host's callback.
 // ============================================================
-int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamBase(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
@@ -2583,7 +2459,7 @@ int evalParamBase(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
 // vt+0x14 (with src), vt+0x1C (with src), vt+0x0C (two bytes from src),
 // and vt+0x20 (with src, gated on vals+0x14 being set).
 // ============================================================
-int evalParamCb0C(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb0C(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
@@ -2599,7 +2475,7 @@ int evalParamCb0C(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
     return 0;
 }
 
-int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
@@ -2615,7 +2491,7 @@ int evalParamCb14(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
     return 0;
 }
 
-int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamByte(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
@@ -2632,11 +2508,11 @@ int evalParamByte(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamS
     return 0;
 }
 
-int evalParamFloat(u32 flags, CActParamData* host, ActParamVals5* vals, ActParamSrc5* src) {
+int evalParamFloat(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src) {
     if ((flags & 8) == 0) {
         return 0;
     }
-    if (vals->mField14 != 0) {
+    if (vals->mRec14 != 0) {
         float t = src->mShort08;
         if (lbl_eu_80665F80 == t) {
             t = host->mOwner->getAttachedAnimRate();
@@ -2656,28 +2532,25 @@ int evalParamFloat(u32 flags, CActParamData* host, ActParamVals5* vals, ActParam
 // walk the record chain dispatching through sActParamTbl1, then locate
 // which host slot's node extent contains src.
 // ============================================================
-static inline ActParamT1Rec* nextT1Rec(ActParamT1Rec* rec) {
-    return reinterpret_cast<ActParamT1Rec*>(reinterpret_cast<u8*>(rec) + rec->mOffset0);
-}
 
 
-void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src) {
-    if (src->mPtr08 != 0) {
-        dst->mField0C = reinterpret_cast<u32>(src->mPtr08);
+void* initParamBlock(CActParamData* host, CActParamDataSub* dst, CActParamRec* src) {
+    if (src->mId08 != 0) {
+        dst->mField0C = src->mId08;
     }
     // Inherit fields from the previous entry in the chain.
-    ActParamT1Src* prev = dst->mPtr14;
+    CActParamRec* prev = dst->mRec14;
     if (prev != 0) {
-        dst->mField04 = prev->mField0C;
+        dst->mField04 = prev->mFlags0C;
     }
     u8 byte30 = dst->mByte30;
-    u32 old38 = dst->mField38;
+    char* old38 = dst->mStr38;
     float f28 = dst->mFloat28;
     const ActParamTbl1Fn* tbl = sActParamTbl1;
     float f40 = dst->mFloat40;
-    u32 field0C = src->mField0C;
-    dst->mPtr18 = dst->mPtr14;
-    dst->mPtr14 = src;
+    u32 field0C = src->mFlags0C;
+    dst->mPrevRec18 = dst->mRec14;
+    dst->mRec14 = src;
     dst->mField1C = 0;
     dst->mFloat24 = 8.0f;
     dst->mField20 = 0;
@@ -2689,34 +2562,34 @@ void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* sr
     dst->mFloat28 = -1.0f;
     dst->mFloat44 = f40;
     dst->mFloat40 = 0.0f;
-    dst->mField48 = 0;
+    dst->mRef48 = 0;
     dst->mFloat68 = 0.0f;
-    dst->mField78 = 0;
-    dst->mField3C = old38;
-    dst->mField38 = 0;
+    dst->mPtr78 = 0;
+    dst->mStr3C = old38;
+    dst->mStr38 = 0;
     dst->mShort7C = -1;
     host->mField1C = -1;
     host->mField20 = -1;
     host->mField25C = 0;
-    host->mField18 = 0;
+    host->mEntry18 = 0;
     dst->mField5C = 0;
     dst->mField60 = 0;
-    dst->mField74 = 0;
+    dst->mRef74 = 0;
     host->mFloat14 = 22.0f;
 
     // Walk the record chain starting past the head; each live record is
     // dispatched through the handler table indexed by its type word.
-    ActParamT1Rec* rec = nextT1Rec(reinterpret_cast<ActParamT1Rec*>(dst->mPtr14));
+    ActParamT1Rec* rec = nextT1Rec(dst->mRec14);
     while (rec->mType2 > 1) {
         tbl[rec->mType2](4, host, dst, rec);
         rec = nextT1Rec(rec);
     }
 
     // Find the slot whose node extent [p, p+size) contains src.
-    int found = 0;
+    CScnItemAnim* found = 0;
     u32 count = host->mCount210;
     for (u32 i = 0; i < count; i++) {
-        ActParamT1Node* p = host->mSlots1F0[i];
+        ActParamStackNode* p = host->mNodes1F0[i];
         u32 size = p->mSize04;
         if (reinterpret_cast<u32>(p) >= reinterpret_cast<u32>(src)) {
             continue;
@@ -2724,10 +2597,10 @@ void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* sr
         if (reinterpret_cast<u32>(p) + size <= reinterpret_cast<u32>(src)) {
             continue;
         }
-        found = reinterpret_cast<u32>(host->mSlots1D0[i]);
+        found = host->mKeys1D0[i];
         break;
     }
-    dst->mField34 = found;
+    dst->mAnim34 = found;
     host->mByte216 = 0;
     return host->mObj10;
 }

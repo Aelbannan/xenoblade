@@ -211,10 +211,14 @@ public:
     // Default mode: the BpsStateRefreshSlot caller passes no third argument
     // (retail leaves r5 stale from an earlier callee), so the parameter defaults.
     void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode = BPS_SLOT_ANIM_MODE_PALETTE01);
+    // Set by UIBattleReleaseAll before the menu is unlinked.
+    void setSkipRender();
 };
 
 // The live battle player-state menu (spBpsState), or NULL.
 CMenuBattlePlayerState* BpsStateSingletonToInt();
+// Creates the singleton under `parent` (NULL if it already exists).
+CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn);
 
 // cbRenderBefore is a real virtual member declared above; the render thunk
 // declares the retail C-linkage entry locally where its ABI is required.

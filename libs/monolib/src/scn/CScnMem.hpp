@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/util/MemManager.hpp"
 #include <nw4r/g3d/g3d_scnroot.h>
+#include <revolution/MEM.h>
 
 // String/data labels this TU references (declared here so they resolve as
 // properly-typed imports; no local extern "C" needed at global scope).
@@ -55,3 +56,11 @@ public:
 // Free functions in this TU (retail kept plain unmangled names).
 void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c);
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx);
+
+// Scene-root allocator getters (CScnNw4r.cpp): each resolves one of the
+// CScnRootNw4r MEMAllocator slots for the scene.
+MEMAllocator* getScnRoot44C(CScn* scn);
+MEMAllocator* getScnRoot45C(CScn* scn);
+MEMAllocator* getScnRootSel46C(CScn* scn);
+MEMAllocator* getScnRootSel47C(CScn* scn);
+MEMAllocator* getScnRoot49C(CScn* scn);

@@ -47,9 +47,6 @@ void dropPendingFx(int value);
 
 }
 u32 CfRes_getHeapHandle();
-void CCharVoiceMan_EnqueuePcStateVoice(void* obj);
-void CCharVoiceMan_EnqueuePcActionVoice(void* obj);
-void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b);
 int isBattleEventKind1(int id);
 int isBattleEventKind3(int val);
 

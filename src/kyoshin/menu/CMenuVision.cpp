@@ -643,11 +643,11 @@ void driveVisionUpdate(int flags) {
         }
         void* actorBase;
         void* image = 0;
-        void* actor = findObjectById(battle->field_00);
+        cf::CfObject* actor = findObjectById(battle->field_00);
         if (actor == 0) {
             return;
         }
-        if (static_cast<CUIBattleAction*>(actor)->field_64 & 4) {
+        if (actor->unk64 & 4) {
             void* actorBase = actor;
             if (actor != 0) {
                 actorBase = menuVisionActorBase(actor);
@@ -815,7 +815,7 @@ void driveVisionUpdate(int flags) {
             if (actor == 0) {
                 return;
             }
-            u32 actorFlags = static_cast<CUIBattleAction*>(actor)->field_64;
+            u32 actorFlags = static_cast<cf::CfObject*>(actor)->unk64;
             if (actorFlags & 4) {
                 void* actorBase = actor;
                 if (actor != 0) {

@@ -38,9 +38,9 @@ CScnBlend::CScnBlend() {
     tmp.color.g = 1.0f;
     tmp.color.b = 1.0f;
     tmp.color.a = 0.5f;
-    tmp.tR = 0.0f;
-    tmp.tG = 0.0f;
-    tmp.tB = 0.0f;
+    tmp.tint.r = 0.0f;
+    tmp.tint.g = 0.0f;
+    tmp.tint.b = 0.0f;
     mRect = tmp;
 
     mBlendFlags = (u8)((u32)field_0x68 | 3);
@@ -144,9 +144,9 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                 // Single TEV stage: raster color * texture * (-tint*255)
                 // held in TEV register 3.
                 GXColorS10 tevColor = {0, 0, 0, 0};
-                tevColor.r = (s16)(255.0f * -ths->mRect.tR);
-                tevColor.g = (s16)(255.0f * -ths->mRect.tG);
-                tevColor.b = (s16)(255.0f * -ths->mRect.tB);
+                tevColor.r = (s16)(255.0f * -ths->mRect.tint.r);
+                tevColor.g = (s16)(255.0f * -ths->mRect.tint.g);
+                tevColor.b = (s16)(255.0f * -ths->mRect.tint.b);
                 GXSetTevColorS10((GXTevRegID)3, tevColor);
                 GXSetNumTevStages(1);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,

@@ -6767,3 +6767,39 @@ land it on its own with a snapshot refresh.
 - **CActorParam base typing.** The ctor is `(CObjectParam*, CActorParamStatusTable*)`; `CActorState(CObjectState*)`; `unk15DC` is a `CObjectParam*`. The no-op `CObjectState*` casts on `CActorState::unk4` were stripped in 10 cf TUs (code_8028130C.cpp still has one), as were 72 redundant `CBattleStateEntry*` casts on `CBattleState_findStatusEntry`. The `reinterpret_cast<CBattleState*>(this)->` calls are plain base calls: retail passes this+8.
 - **monolib coli (worker A).** The handlers sit in 4-byte .data function-pointer tables, so they stay free functions with an object first parameter (floor). The shape records are folded into code_804B2FF0.hpp. The model argument is CScnItemModelNw4r. Open: retype CColiWork::field_0x4 / CColiNode::mKind to the model class.
 - **CMiniMap (worker B).** MiniMapInitTable3x5/MiniMapResetGimmickTables were out-of-line member ctors; CMMMapImg was folded into CMMTex. A string literal inside an explicitly `inline` function is not pooled into the TU's @stringBase; define it non-inline and let auto-inlining inline it. `MiniMapHasGlobalData` is C++ now (callers include CMiniMap.hpp). Floor: sinit_8011C418, because the 11.0f .sdata2 constant would land after the weak IUICf RTTI name.
+
+## 2026-12-22 — Hub typing pass 2 (CfCam vectors, CItem block, CCharVoiceMan) + worker batches
+
+- **Data-order debt (class2 pools).** The near-miss agent's named `.sdata2` pool constants (UnkClass_8046368C, CfGimmickObject, CfSoundMan, CtrlPc; reviewed ceiling raises) restore pool order. They are not source shape. Fold each back into a literal once the definition order that emits the pool is found (see the ipa definition-order note).
+- **Weak inline identity (CfCam, open).** Several retail out-of-line CfCam helpers are byte-identical to inline math members:
+  - `cfCam_psAddVec3` = `ml::CVec3::add`
+  - `cfCam_psScaleVec` = nw4r `VEC3::operator*=`
+  - `cfCam_vecLenSq` = `VEC3LenSq`
+  - `cfCam_vecLength` = `VEC3Len`
+  - `copyVec3Words` = the CVec3 copy
+  - `noopAnimVec3` = the empty `CVec3()` ctor
+  - `writeVec3f` = `CVec3(x, y, z)`
+  
+  Monolib TUs (CMdlDynamics, CScnVirtualLight) call the same addresses. They are most likely weak copies of the inline library functions, emitted out of line. Writing the inline form at a CfCam call site inlines it fully (`-inline noauto` TU; nopC1C8 drops to 43%). So they stay as named helpers until the emission rule is known. Retyping `writeVec3f`/`noopAnimVec3` to `ml::CVec3*` is a cross-TU project, because other headers declare them `void*`.
+- **CfCam floor.** These stay:
+  - the void* extern-C decls (getFP, noopAnimVec3, writeVec3f, memset)
+  - the bdat `reinterpret_cast<short*>` cell pointer
+  - the `sCameraDefaults.rest` tail casts and cfCam_getColiAabbMin
+  - `(const f32*)out` into ScnRes_RegPassSelect_E2E8
+  
+  Vector locals and params are `ml::CVec3` throughout, which took severity from 181 to 86.
+- **CItem block (ITEM-01..03).** `spItemBlock` is now a real `CItemBlock*` (0x12120 bytes). The layout is attested by CfNandManager's per-table save copy:
+  - the six equipment kinds as `CItemData[0xA3]` (entry idx+0x96 = party member idx)
+  - the packed kinds as byte tables (records are stored at their category size)
+  - the per-member kind-3 sockets, the `CItemGemOwner` table, money, flags
+  
+  The old "u16 slot table" holds 2-byte (equip slot+1, gem index) owners: retail clears it with two `stb`. `getKindList` returns `CItemData*`. `CItem_resolveFamilyBdat(u32, u16*, u16*)` returns `BdatFileData*`; retail reads the outs with `lhz`, so CfMapMineManager's u8 outs were wrong. ItemPurifyKessyouImpl::setup reloads the word through a const accessor `getItemCat() const` (CSE qualifier split), which replaced the volatile ItemWordCat view.
+  - Floor: the `(CItemData*)((char*)list + stride*i)` walks (variable record stride), the bdat `const char*` cells, and `rollTwoCol*` `*(u8*)&rate`. `BdatValue` there costs 97.6 -> 75%.
+  - Open: refreshSlots' `cdc + 0x1c` byte walk. `cd->equip.items[s]` gives the same code with r26 colouring (100 -> 63%).
+- **CCharVoiceMan (VOICE-01/02).** 34 hand-expanded list appends are `addVoiceThread(node)`, a bool inline. `EnqueueFaintVoice`/`AllocChainVoiceId` keep its result, and retail's null-first branch order matches. `tail` is declared before `m`, which gives retail's m=r4/tail=r5. Tick keeps the cached-manager `appendVoiceNode`: the reloading helper grows it.
+  - Open: ResetAndAppend keeps the hand form. Its retail beq-to-end layout does not come from the bool helper, even with the result discarded.
+  - The `void*` entry points are now `cf::CfObjectActor*`, declared once in CCharVoiceMan.hpp (the duplicate decls in CtrlRemote/CtrlAct/CfObjectImplPc/CfObjectImplMove/CActorParam were removed).
+- **Worker notes.**
+  - CScn_80496B0C floor: the 4-byte-stride walking-pointer casts, and the unmangled extern-C sim helpers called cross-TU.
+  - CActParamData floor: 21 retail shared-tail gotos.
+  - CPartyStateWin: retail keeps implicit copy-assignment helpers out of line, which our build inlines. Not yet reproduced.

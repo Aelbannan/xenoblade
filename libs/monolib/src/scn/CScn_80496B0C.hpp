@@ -11,7 +11,7 @@ class CScnItemModelNw4r;
 struct CScnChild80496B0C;
 struct CScnNode80496B0C;
 struct CScnChrAnmListener;
-namespace nw4r { namespace g3d { class AnmObjChrBlend; class AnmObjChrRes; class ScnMdl; } }
+namespace nw4r { namespace g3d { class AnmObjChrBlend; class AnmObjChrRes; class ScnMdl; class ResAnmChr; struct ChrAnmResult; } }
 
 // Leaf node reached via child->field_0x84: one chr-animation binding record.
 struct CScnNode80496B0C {
@@ -34,6 +34,13 @@ struct CScnChild80496B0C {
     CScnChild80496B0C();  // retail body walks elems itself (no node ctor)
     ~CScnChild80496B0C(); // releases the bound nodes (inlined into ~CScn80496B0C)
 
+    void RefreshTag(CScnItemAnim* tag);
+    u32 BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjChrRes* pAnmObj, CScnItemAnim* tag,
+                    u32 value, u32 flag);
+    void StepBlendWeight(f32 rate);
+    void AdvanceChrAnims(ml::CVec3* outDelta, ml::CVec3* vecB, ml::CVec3* vecC, u32 arg);
+    inline void ReleaseNode(CScnChild80496B0C* walk, CScnNode80496B0C* node);
+
     CScnNode80496B0C elems[3];            // +0x00 binding records
     CScnNode80496B0C* field_0x84[3];      // +0x84 (node-binding slots)
     s16 field_0x90;                       // +0x90
@@ -53,6 +60,29 @@ struct CScn80496B0C {
     CScn80496B0C();
     ~CScn80496B0C();
 
+    void SetFloat178(float val);
+    f32 GetChild1V6();
+    void CallChild1V5(f32 frame);
+    float GetChild1Float();
+    float GetChild2Float();
+    f32 GetChild2V6();
+    void RefreshBlendTag(CScnItemAnim* tag);
+    u32 HasChild1Node();
+    u32 ChildIdsDiffer();
+    u32 IsComplete();
+    u32 HasChild2Node();
+    void RefreshTRS(ml::CVec3* outA, ml::CVec3* outB, ml::CVec3* outC, u32 nodeIdx);
+    void UpdateCrossfade();
+    void ReleaseChildren();
+    nw4r::g3d::ChrAnmResult* FindChrAnm(const char* name, f32 frame);
+    u32 IsNodeFlagBit();
+    u32 SetupChrAnim(CScnChild80496B0C* child, CScnItemAnim* anim, nw4r::g3d::ResAnmChr* anmRes,
+                     u32 c, u32 e, int f);
+    u32 BindChrAnmPack(CScnItemAnim* anim, int index, u32 c, u32 d, u32 e, u32 f);
+    void SetNodeIdByName(const char* name);
+    void SetupChildren(CScn* scn, CScnItemModelNw4r* model, u16 slot);
+    u32 CrossfadeStep(CScnItemAnim* anim, int index, unsigned int frame, u32 g);
+
     CScn* field_0x0;                      // +0x00
     CScnItemModelNw4r* field_0x4;         // +0x04 owning model
     CScnChild80496B0C* field_0x8;         // +0x08
@@ -71,26 +101,3 @@ struct CScn80496B0C {
     s32 field_0x1D8;                      // +0x1D8
     CScnChrAnmListener* field_0x1DC[4];   // +0x1DC model listener slots
 };
-
-
-// Canonical declarations for the free helpers defined by
-// libs/monolib/src/scn/CScn_80496B0C.cpp. MWCC gives these C++ linkage names;
-// callers include this header instead of keeping flat extern "C" copies.
-void scn80496ReleaseChildren(CScn80496B0C* self);
-void scn80496SetupChildren(CScn80496B0C* self, CScn* scn,
-                           CScnItemModelNw4r* model, u16 slot);
-void scn80496SetNodeIdByName(CScn80496B0C* self, const char* name);
-u32 scn80496IsNodeFlagBit(CScn80496B0C* self);
-u32 scn80496BindChrAnmPack(CScn80496B0C* self, CScnItemAnim* anim, int index,
-                           u32 c, u32 d, u32 e, u32 f);
-void scn80496SetFloat178(CScn80496B0C* self, float val);
-u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
-                          unsigned int frame, u32 g);
-f32 scn80496GetChild1V6(CScn80496B0C* self);
-f32 scn80496GetChild2V6(CScn80496B0C* self);
-void scn80496RefreshBlendTag(CScn80496B0C* self, CScnItemAnim* tag);
-u32 scn80496ChildIdsDiffer(CScn80496B0C* self);
-extern "C" u32 scn80496IsComplete(CScn80496B0C* self);
-u32 scn80496HasChild2Node(CScn80496B0C* self);
-void scn80496RefreshTRS(CScn80496B0C* self, ml::CVec3* outA, ml::CVec3* outB,
-                        ml::CVec3* outC, u32 nodeIdx);

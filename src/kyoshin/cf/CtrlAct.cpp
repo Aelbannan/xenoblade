@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlAct
 // Replace stubs with high-level C/C++ during decomp.
@@ -618,19 +619,19 @@ void cf::CtrlAct::parseActEntry() {
         this->mPlayer->setAnimModeArgs(0x1b, 0, 4, 1);
         break;
     case cf::CAIActionEntry::AI_ACTION_TYPE_5: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
+        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 1, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceA(this->mPlayer, src);
         break;
     }
     case cf::CAIActionEntry::AI_ACTION_TYPE_6: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
+        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 0, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceB(this->mPlayer, src);
         break;
     }
     case cf::CAIActionEntry::AI_ACTION_TYPE_7: {
-        void* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
+        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry.unk00));
         this->mPlayer->setAnimModeArgs(0x1b, 0, 2, 1);
         CCharVoiceMan_EnqueueCtrlActVoiceC(this->mPlayer, src);
         break;

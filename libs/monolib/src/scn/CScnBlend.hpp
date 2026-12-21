@@ -2,17 +2,14 @@
 
 #include <monolib/scn/CScnFilter.hpp>
 #include "monolib/math/CCol4.hpp"
+#include "monolib/math/CCol3.hpp"
 
 // Blend color (RGBA, drawn as the flat quad color; alpha 0 skips the filter)
-// plus the per-channel tint for the render-to-texture path. Anonymous
-// aggregates make MWCC struct-copy it via lwz/stw.
+// plus the per-channel tint for the render-to-texture path. CCol3's nameless
+// member aggregate makes MWCC struct-copy the tint via lwz/stw.
 struct RectRegion {
     ml::CCol4 color;    // 0x38
-    struct {
-        f32 tR;         // 0x48
-        f32 tG;         // 0x4C
-        f32 tB;         // 0x50
-    };
+    ml::CCol3 tint;     // 0x48
 };
 
 struct CScnFilterHost;

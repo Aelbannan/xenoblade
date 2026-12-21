@@ -96,6 +96,15 @@ void CCharVoiceMan_EnqueueGaugePairVoice(cf::CfObjectActor* owner, f32 cur, f32 
 void CCharVoiceMan_EnqueueDownedActorVoice(cf::CfObjectActor* actor);
 void CCharVoiceMan_EnqueueArtsVoice(cf::CfObjectActor* actor, s32 artsSlot);
 void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_PushChainVoiceNode(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueueCtrlActVoiceA(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueueCtrlActVoiceB(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueueCtrlActVoiceC(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueueGaugeResultVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target);
+void CCharVoiceMan_EnqueuePcStateVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_EnqueuePcActionVoice(cf::CfObjectActor* actor);
+void CCharVoiceMan_EnqueueRebindVoice(cf::CfObjectActor* actor, u32 oldId, u32 newId);
+void CCharVoiceMan_EnqueueGaugeClampVoice(cf::CfObjectActor* actor, int level, int prev);
 int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag);
 void CCharVoiceMan_CreateSingleton();
 void CCharVoiceMan_DestroySingleton();

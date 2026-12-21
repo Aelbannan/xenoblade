@@ -77,161 +77,6 @@ struct CViewMsgPayload {
 // weak out-of-line destructors and vtables retail keeps in this slice.
 
 
-// Fake interface for the +0xC4 vt-dispatch in CView_UnkVirtualFunc7: real
-// virtuals emit the retail r12 dispatch (lwz r12,0(r3); lwz r12,0xC4(r12))
-// instead of the manual cast's scratch r4. 41 fillers + 8 hidden = slot 49.
-// Fake interface for the +0xC4 vt-dispatch in CView_UnkVirtualFunc7: real
-// virtuals emit the retail r12 dispatch (lwz r12,0(r3); lwz r12,0xC4(r12))
-// instead of the manual cast's scratch r4. 41 fillers + 8 hidden = slot 49.
-// Same trick, tuned for the +0xB8 slot used by CView_UnkVirtualFunc4: the
-// dispatched method takes the forwarded event in r4.
-struct CViewVtB8If {
-    virtual void f00();
-    virtual void f01();
-    virtual void f02();
-    virtual void f03();
-    virtual void f04();
-    virtual void f05();
-    virtual void f06();
-    virtual void f07();
-    virtual void f08();
-    virtual void f09();
-    virtual void f0A();
-    virtual void f0B();
-    virtual void f0C();
-    virtual void f0D();
-    virtual void f0E();
-    virtual void f0F();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void f16();
-    virtual void f17();
-    virtual void f18();
-    virtual void f19();
-    virtual void f1A();
-    virtual void f1B();
-    virtual void f1C();
-    virtual void f1D();
-    virtual void f1E();
-    virtual void f1F();
-    virtual void f20();
-    virtual void f21();
-    virtual void f22();
-    virtual void f23();
-    virtual void f24();
-    virtual void f25();
-    virtual void f26();
-    virtual void f27();
-    virtual void f28();
-    virtual void f29();
-    virtual void f2A();
-    virtual void f2B();
-    virtual void fnB8(IWorkEvent* event);
-};
-
-// Same trick, one slot below CViewVtB8If: the +0xB4 slot dispatched by
-// CView_UnkVirtualFunc3 to each split-frame pane (takes the forwarded event).
-struct CViewVtB4If {
-    virtual void f00();
-    virtual void f01();
-    virtual void f02();
-    virtual void f03();
-    virtual void f04();
-    virtual void f05();
-    virtual void f06();
-    virtual void f07();
-    virtual void f08();
-    virtual void f09();
-    virtual void f0A();
-    virtual void f0B();
-    virtual void f0C();
-    virtual void f0D();
-    virtual void f0E();
-    virtual void f0F();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void f16();
-    virtual void f17();
-    virtual void f18();
-    virtual void f19();
-    virtual void f1A();
-    virtual void f1B();
-    virtual void f1C();
-    virtual void f1D();
-    virtual void f1E();
-    virtual void f1F();
-    virtual void f20();
-    virtual void f21();
-    virtual void f22();
-    virtual void f23();
-    virtual void f24();
-    virtual void f25();
-    virtual void f26();
-    virtual void f27();
-    virtual void f28();
-    virtual void f29();
-    virtual void f2A();
-    virtual void fnB4(IWorkEvent* event);
-};
-
-struct CViewVtC4If {
-    virtual void f00();
-    virtual void f01();
-    virtual void f02();
-    virtual void f03();
-    virtual void f04();
-    virtual void f05();
-    virtual void f06();
-    virtual void f07();
-    virtual void f08();
-    virtual void f09();
-    virtual void f0A();
-    virtual void f0B();
-    virtual void f0C();
-    virtual void f0D();
-    virtual void f0E();
-    virtual void f0F();
-    virtual void f10();
-    virtual void f11();
-    virtual void f12();
-    virtual void f13();
-    virtual void f14();
-    virtual void f15();
-    virtual void f16();
-    virtual void f17();
-    virtual void f18();
-    virtual void f19();
-    virtual void f1A();
-    virtual void f1B();
-    virtual void f1C();
-    virtual void f1D();
-    virtual void f1E();
-    virtual void f1F();
-    virtual void f20();
-    virtual void f21();
-    virtual void f22();
-    virtual void f23();
-    virtual void f24();
-    virtual void f25();
-    virtual void f26();
-    virtual void f27();
-    virtual void f28();
-    virtual void f29();
-    virtual void f2A();
-    virtual void f2B();
-    virtual void f2C();
-    virtual void f2D();
-    virtual void f2E();
-    virtual void fnC4();
-};
 
 
 // Real JP name sCurrentView__5CView (retail slot 8 bytes: 4-byte pointer +
@@ -639,8 +484,8 @@ void CView::updateMsg() {
     CWorkThread* parentSnap;
     CWorkThread* parentView;
     CWorkThread* workThread;
-    void** childSentinel;
-    void** childNode;
+    _reslist_node<CWorkThread*>* childSentinel;
+    _reslist_node<CWorkThread*>* childNode;
     CWorkThread* childThread;
     CView* childView;
     u32 writeIdx;
@@ -679,7 +524,8 @@ void CView::updateMsg() {
                         node238 = node238->mNext;
                     }
                     if (node238 == sentinel238) {
-                        reinterpret_cast<reslist<u32>*>(&mWorkIDList)->push_back(msgItem);
+                        reslist<WORK_ID>* ids = &mWorkIDList;
+                        ids->push_back(msgItem);
                     }
                 }
 
@@ -702,10 +548,10 @@ void CView::updateMsg() {
                 }
 
                 workThread = CWorkUtil::getWorkThread(entry->wid);
-                childSentinel = (void**)mChildren.mStartNodePtr;
-                childNode = (void**)childSentinel[0];
+                childSentinel = mChildren.mStartNodePtr;
+                childNode = childSentinel->mNext;
                 while (childNode != childSentinel) {
-                    childThread = (CWorkThread*)childNode[2];
+                    childThread = childNode->mItem;
                     childView = CView::convertToView(childThread);
                     if (childView != nullptr) {
                         // Fan-out tag 0 (attach the child-facing work ID) then
@@ -723,7 +569,7 @@ void CView::updateMsg() {
                         childView->mContextMsg.last().unk23 = 3;
                         childView->mContextMsg.last().wid = (u32)workThread;
                     }
-                    childNode = (void**)childNode[0];
+                    childNode = childNode->mNext;
                 }
                 break;
             }
@@ -764,10 +610,10 @@ void CView::updateMsg() {
                 }
 
                 msgItem = entry->wid;
-                childSentinel = (void**)mChildren.mStartNodePtr;
-                childNode = (void**)childSentinel[0];
+                childSentinel = mChildren.mStartNodePtr;
+                childNode = childSentinel->mNext;
                 while (childNode != childSentinel) {
-                    childThread = (CWorkThread*)childNode[2];
+                    childThread = childNode->mItem;
                     childView = CView::convertToView(childThread);
                     if (childView != nullptr) {
                         // Fan-out tag 1 (attach the event pointer) with the
@@ -780,7 +626,7 @@ void CView::updateMsg() {
                         childView->mContextMsg.last().unk23 = 3;
                         childView->mContextMsg.last().wid = msgItem;
                     }
-                    childNode = (void**)childNode[0];
+                    childNode = childNode->mNext;
                 }
                 break;
             }
@@ -956,10 +802,10 @@ void CView::renderView() {
         ml::CCol4 cacheColor;
         // Retail: lfs scale->f4, z, y, x; fmuls b; lfs w; fmuls g/r; stfs a,r,g,b
         float scale = mAlpha;
-        float b = unk444.z * scale;
-        float a = unk444.w;
-        float g = unk444.y * scale;
-        float r = unk444.x * scale;
+        float b = mClearColor.b * scale;
+        float a = mClearColor.a;
+        float g = mClearColor.g * scale;
+        float r = mClearColor.r * scale;
         cacheColor.a = a;
         cacheColor.r = r;
         cacheColor.g = g;
@@ -998,7 +844,7 @@ void CView::renderView() {
                 GXSetColorUpdate(GX_FALSE);
             } else {
                 ml::CCol4 clearColor;
-                clearColor = *reinterpret_cast<ml::CCol4*>(&unk444);
+                clearColor = mClearColor;
                 clearColor.a *= mAlpha;
                 draw.setCol(clearColor);
             }
@@ -1211,10 +1057,10 @@ CView::CView(const char* pName, CWorkThread* pParent)
     mWorkIDList.reserve(mAllocHandle, 0x10);
     mEventList.reserve(mAllocHandle, 0x10);
 
-    unk444.x = 0.6f;
-    unk444.y = 0.6f;
-    unk444.z = 0.6f;
-    unk444.w = 1.0f;
+    mClearColor.r = 0.6f;
+    mClearColor.g = 0.6f;
+    mClearColor.b = 0.6f;
+    mClearColor.a = 1.0f;
     unk464 = 0;
     unk466 = 0;
     unk468 = 0;
@@ -1228,39 +1074,14 @@ CView::CView(const char* pName, CWorkThread* pParent)
 // returns to the head); for each node calls vtable+0xC4 on the item when its
 // +0x50 code is in [48,53), otherwise on NULL (retail keeps the call for the
 // NULL/invalid case - genuine low-memory read on Wii).
-// Range-check shape: retail emits two raw cmpi's (48/53) instead of the
-// -O4-folded subi/cmpli.  Writing the test with the constant on the left
-// (`THREAD_CVIEW <= code && code < THREAD_CVIEW_MAX`) keeps MWCC's
-// range-fold pattern (`v >= lo && v <= hi`) from matching, per
-// docs/MWCC_PATTERNS.md "Unfolded [1, N] range test needs the constant on
-// the left".  The inner test has no `else`, so MWCC branches true to the
-// dispatch and falls through to the single `li r3,0` null-set.
-// The outer `node->mItem == NULL` test assigns the uninitialised `child`
-// local in both arms, so the NULL arm emits its own `li r3,0; b` while the
-// range-check arm stays the fallthrough block; layout and branch polarity
-// match retail exactly (34 instructions, 0x88 bytes).
-// Probed forms that folded (all `code < 48` / `code >= 53` spellings,
-// ||, &&, else-if, nested ifs, gotos) fail on either the range-fold or the
-// null-block layout; this constant-left shape keeps both raw cmpi's.
-// Result: FULL_MATCH; see docs/MWCC_CASES.md range-fold and MWCC_PATTERNS
-// constant-on-left.  The `child = NULL` on the already-null path is not a
-// duplicate store: `child` is uninitialised, so each arm must define it.
-// `child = node->mItem` plus the range check is the natural resolution path.
+// Each child goes through CView::convertToView (null + [THREAD_CVIEW,
+// THREAD_CVIEW_MAX) range check); the inline helper's early-return shape
+// gives retail's two raw cmpi's and the separate NULL-arm block.
 void CView::CView_UnkVirtualFunc7() {
     _reslist_node<CWorkThread*>* head = mChildren.mStartNodePtr;
     _reslist_node<CWorkThread*>* node = head->mNext;
     while (node != mChildren.mStartNodePtr) {
-        CWorkThread* child;
-        if (node->mItem == NULL) {
-            child = NULL;
-        } else {
-            child = node->mItem;
-            s32 code = child->mType;
-            if (!(THREAD_CVIEW <= code && code < THREAD_CVIEW_MAX)) {
-                child = NULL;
-            }
-        }
-        reinterpret_cast<CViewVtC4If*>(child)->fnC4();
+        convertToView(node->mItem)->CView_UnkVirtualFunc7();
         node = node->mNext;
     }
 }
@@ -1276,7 +1097,7 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
     // retail's register allocation).
     const WORK_ID removedId = pThread->mWorkID;
     _reslist_node<WORK_ID>* head =
-        reinterpret_cast<reslist<WORK_ID>*>(&this->mWorkIDList)->mStartNodePtr;
+        this->mWorkIDList.mStartNodePtr;
     _reslist_node<WORK_ID>* next = head->mNext;
     _reslist_node<WORK_ID>* curr = next;
     while (curr != head) {
@@ -1293,16 +1114,16 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
     // Pane 1: three-way guard into saved-reg flags, ternary select of pane 1,
     // test, then recompute the guard and the pane for the dispatch itself.
     if (getSplitView1() != nullptr) {
-        reinterpret_cast<CViewVtB4If*>(getSplitView1())->fnB4((IWorkEvent*)pThread);
+        getSplitView1()->detachRenderWork(pThread);
     }
 
     // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
     if (getSplitView2() != nullptr) {
-        reinterpret_cast<CViewVtB4If*>(getSplitView2())->fnB4((IWorkEvent*)pThread);
+        getSplitView2()->detachRenderWork(pThread);
     }
 
     // Final hop: forward the event to this view's own virtual slot 0xB8.
-    reinterpret_cast<CViewVtB8If*>(this)->fnB8((IWorkEvent*)pThread);
+    CView_UnkVirtualFunc4(pThread);
 
     return 1;
 }
@@ -1315,18 +1136,18 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
 bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
     // Unlink every node whose item matches, marking removed nodes mNext=NULL
     // (inlined reslist<IWorkEvent*>::remove).
-    reinterpret_cast<reslist<IWorkEvent*>*>(&this->mEventList)->remove(event);
+    this->mEventList.remove(event);
 
     // Pane 1: retail computes the three-way guard into saved-reg flags,
     // selects pane 1 through a ternary, tests it, then recomputes the guard
     // and the pane for the dispatch itself.
     if (getSplitView1() != nullptr) {
-        reinterpret_cast<CViewVtB8If*>(getSplitView1())->fnB8(event);
+        getSplitView1()->CView_UnkVirtualFunc4(event);
     }
 
     // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
     if (getSplitView2() != nullptr) {
-        reinterpret_cast<CViewVtB8If*>(getSplitView2())->fnB8(event);
+        getSplitView2()->CView_UnkVirtualFunc4(event);
     }
 
     return 1;

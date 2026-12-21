@@ -45,9 +45,21 @@ public:
     /* 80470FA8 */ void getLodVisState();
 
 private:
-    u8 mPad_00[0x120];
-    LODElement_8046A530 mElems[24];
-    u8 mTail[0x1220 - 0x1200];
+    u32 field_0x00;                 // 0x000  flag word (checkLodFlagState)
+    u8 mPad_04[0x120 - 0x04];       // 0x004..0x11f
+    LODElement_8046A530 mElems[24]; // 0x120..0x11ff
+    f32 field_0x1200;               // 0x1200
+    f32 field_0x1204;               // 0x1204
+    f32 field_0x1208;               // 0x1208
+
+public:
+    f32 field_0x120C;               // 0x120c base scale copy (UnkClass_8046D144::setBaseScale)
+
+private:
+    f32 field_0x1210;               // 0x1210
+    f32 field_0x1214;               // 0x1214
+    f32 field_0x1218;               // 0x1218
+    u32 field_0x121C;               // 0x121c variation type (setVariation)
 };
 
 } // namespace LOD

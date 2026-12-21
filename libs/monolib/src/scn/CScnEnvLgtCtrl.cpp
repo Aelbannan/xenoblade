@@ -41,10 +41,6 @@ static inline u32 f32tou32(f32 f) {
 
 
 
-// Compact light-header builder (defined later in this TU; forward decl so
-// the ctor can call it).
-void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
-                              const CScnEnvLgtCtrlLgtSrc* src, u32 base);
 
 CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
     CScnEnvLgtCtrl* s = this;
@@ -198,11 +194,10 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
     if (n24 != 0) {
         s->field_0x24 = (CScnEnvLgtCtrlLgtSlot*)((u8*)s->field_0x08 + total);
         total += n24;
-        u8* p24 = (u8*)s->field_0x24;
-        *(u16*)(p24 + 0x28) = 0;
-        *(u16*)(p24 + 0x58) = 0;
-        *(u16*)(p24 + 0x88) = 0;
-        *(u16*)(p24 + 0xb8) = 0;
+        s->field_0x24[0].field_0x28 = 0;
+        s->field_0x24[1].field_0x28 = 0;
+        s->field_0x24[2].field_0x28 = 0;
+        s->field_0x24[3].field_0x28 = 0;
     }
     if (n10 != 0 || n1C != 0) {
         s->rows10 = (CScnEnvLgtCtrlRow1C*)((u8*)s->field_0x08 + total);
@@ -225,7 +220,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
         total += n14;
         u8* src2 = (u8*)s->alt2.field_0x48 + 0x10;
         for (u32 k = 0; k < ((CScnEnvLgtCtrlCtorElem5*)s->alt2.field_0x48)->mCount14; k++) {
-            scnLgtBuildHeader((CScnEnvLgtCtrlLgtHeader*)((u8*)s->field_0x14_ptr + k * 0xd8),
+            scnLgtBuildHeader(&s->field_0x14_ptr[k],
                           (const CScnEnvLgtCtrlLgtSrc*)(src2 + k * 0x5c),
                           (u32)s->field_0x2C);
         }
@@ -273,14 +268,14 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
         }
     }
     s->field_0x04 |= 0x80000000;
-    f32 f0 = 1.0f;
-    s->lgtRows.mFlashWeights[0] = f0;
-    s->lgtRows.mFlashWeights[1] = f0;
-    s->lgtRows.mFlashWeights[2] = f0;
-    s->lgtRows.mFlashWeights[3] = f0;
-    s->lgtRows.mFlashWeights[4] = f0;
-    s->lgtRows.mFlashWeights[5] = f0;
-    s->lgtRows.mFlashWeights[6] = f0;
+    f32 one = 1.0f;
+    s->lgtRows.mFlashWeights[0] = one;
+    s->lgtRows.mFlashWeights[1] = one;
+    s->lgtRows.mFlashWeights[2] = one;
+    s->lgtRows.mFlashWeights[3] = one;
+    s->lgtRows.mFlashWeights[4] = one;
+    s->lgtRows.mFlashWeights[5] = one;
+    s->lgtRows.mFlashWeights[6] = one;
 }
 
 // us-804c71c8: full object destructor (key function of CScnEnvLgtCtrl).
@@ -298,10 +293,6 @@ CScnEnvLgtCtrl::~CScnEnvLgtCtrl() {
     }
 }
 
-// Compact light-header builder (defined later in this TU; forward decl so
-// the ctor can call it).
-void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
-                   const CScnEnvLgtCtrlLgtSrc* src, u32 base);
 
 // Forward decls for the two per-frame light-update helpers called at the end
 // of scnLgtFrameStep (stubs below; separate targets). extern "C" keeps the flat
@@ -846,7 +837,7 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
         j = 0;
         p = (u8*)0;
         for (; j < this->alt2.field_0x48->mCount; p += 0xd8, j++) {
-            scnLgtEvalSlotFade((u8*)this->field_0x14_ptr + (u32)p,
+            scnLgtEvalSlotFade((CScnEnvLgtCtrlLgtTypeEntry*)((u8*)this->field_0x14_ptr + (u32)p),
                           this->field_0xA8, i,
                           this->lgt2.field_0xC0);
         }
@@ -865,12 +856,6 @@ void CScnEnvLgtCtrl::scnLgtDispatchFadeEntries(float f) {
     this->field_0x04 |= 0x40;
 }
 
-// Work-blob builder (matched, defined below); extern "C" keeps the flat
-// retail name on the call-site reloc and -inline noauto keeps the call
-// out-of-line (the retail bl must survive).
-void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
-                                                    float f, u32 c);
-void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry);
 
 // scnLgtStepWorkBlob (us-804c8404): frame-step the env-light controller when
 // +0x04 bit 0x80 is set: accumulate the delta into field_0xC8 and clamp it
@@ -908,7 +893,7 @@ void CScnEnvLgtCtrl::StepWorkBlob(float f) {
         u32 i;
         for (i = 0, off = 0; i < this->alt2.field_0x48->mCount;
              off += 0xd8, i++) {
-            scnLgtDispatchEntryEvents(&blob, (u8*)&this->field_0x14_ptr[i]);
+            scnLgtDispatchEntryEvents(&blob, &this->field_0x14_ptr[i]);
         }
     }
 }
@@ -1097,11 +1082,11 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(CScnEnvLgtCtrlFadeEntry* item) {
 
 // scnLgtBlendRow5 (us-804c8e84): copy the 5-float row selected by (r7, r8) out
 // of the light-row array at +0x50 into three outputs (vec3 -> r4, row[3] ->
-// r5, row[4] -> r6). Unless the caller's f1 equals the shared .sdata2
-// constant, scale the outputs by f2 and blend in the previous row (r8-1)
-// scaled by f1 (fmadds).
+// r5, row[4] -> r6). Unless the caller's prevWeight equals the shared .sdata2
+// constant, scale the outputs by scale and blend in the previous row (r8-1)
+// scaled by prevWeight (fmadds).
 void CScnEnvLgtCtrl::scnLgtBlendRow5(f32* out4, f32* out5, f32* out6,
-                   f32 f1, f32 f2, u32 col, u32 rowIdx) {
+                   f32 prevWeight, f32 scale, u32 col, u32 rowIdx) {
     f32 v = 0.0f;
     f32* row = this->alt2.field_0x50 + col + rowIdx * 5;
     f32 x = row[0];
@@ -1114,20 +1099,20 @@ void CScnEnvLgtCtrl::scnLgtBlendRow5(f32* out4, f32* out5, f32* out6,
     out4[2] = z;
     out5[0] = row[3];
     out6[0] = row[4];
-    if (v == f1) return;
+    if (v == prevWeight) return;
     // computed before the output rescale so the base/offset math schedules
     // with the first blend block (retail subi/mulli/add right after beqlr)
     f32* prev = this->alt2.field_0x50 + col + (rowIdx - 1) * 5;
-    out5[0] *= f2;
-    out6[0] *= f2;
-    out4[0] *= f2;
-    out4[1] *= f2;
-    out4[2] *= f2;
-    out4[0] += prev[0] * f1;
-    out4[1] += prev[1] * f1;
-    out4[2] += prev[2] * f1;
-    out5[0] += prev[3] * f1;
-    out6[0] += prev[4] * f1;
+    out5[0] *= scale;
+    out6[0] *= scale;
+    out4[0] *= scale;
+    out4[1] *= scale;
+    out4[2] *= scale;
+    out4[0] += prev[0] * prevWeight;
+    out4[1] += prev[1] * prevWeight;
+    out4[2] += prev[2] * prevWeight;
+    out5[0] += prev[3] * prevWeight;
+    out6[0] += prev[4] * prevWeight;
 }
 
 // scnLgtWalkFogGateEntry (us-804c8ab0): blend one fog-gate entry into its
@@ -1513,10 +1498,10 @@ int CScnEnvLgtCtrl::scnLgtBindType1Entry(CScnEnvLgtCtrlLgtTarget* arg,
         u32 count = ctl->mCount;
         u32 i = 0;
         for (; i < count; off += 0xd8, i++) {
-            if (*(u16*)((u8*)this->field_0x14_ptr + i * 0xd8 + 2) == 1) {
+            if (this->field_0x14_ptr[i].field_0x02 == 1) {
                 // Forward the caller's row value (retail leaves r5 undefined
                 // at this call - both sides treat it as don't-care).
-                if (scnLgtFillTargetBack((u8*)this->field_0x14_ptr + i * 0xd8, arg, row)) {
+                if (scnLgtFillTargetBack(&this->field_0x14_ptr[i], arg, row)) {
                     arg->field_0x08 |= 2;
                 } else {
                     arg->field_0x08 &= ~2u;
@@ -1539,9 +1524,9 @@ int CScnEnvLgtCtrl::scnLgtBindType2Entry(CScnEnvLgtCtrlLgtTarget* arg,
         u32 count = ctl->mCount;
         u32 i = 0;
         for (; i < count; off += 0xd8, i++) {
-            if (*(u16*)((u8*)this->field_0x14_ptr + i * 0xd8 + 2) == 2) {
+            if (this->field_0x14_ptr[i].field_0x02 == 2) {
                 // See scnLgtBindType1Entry: forward the caller's row value.
-                if (scnLgtFillTargetFront((u8*)this->field_0x14_ptr + i * 0xd8, arg, row)) {
+                if (scnLgtFillTargetFront(&this->field_0x14_ptr[i], arg, row)) {
                     arg->field_0x64b |= 1;
                 } else {
                     arg->field_0x64b &= ~1;
@@ -1564,9 +1549,9 @@ int CScnEnvLgtCtrl::scnLgtBindType3Entry(CScnEnvLgtCtrlLgtTarget* arg,
         u32 count = ctl->mCount;
         u32 i = 0;
         for (; i < count; off += 0xd8, i++) {
-            if (*(u16*)((u8*)this->field_0x14_ptr + i * 0xd8 + 2) == 3) {
+            if (this->field_0x14_ptr[i].field_0x02 == 3) {
                 // See scnLgtBindType1Entry: forward the caller's row value.
-                if (scnLgtFillTargetFront((u8*)this->field_0x14_ptr + i * 0xd8, arg, row)) {
+                if (scnLgtFillTargetFront(&this->field_0x14_ptr[i], arg, row)) {
                     arg->field_0x50 |= 2;
                 } else {
                     arg->field_0x50 &= ~2u;

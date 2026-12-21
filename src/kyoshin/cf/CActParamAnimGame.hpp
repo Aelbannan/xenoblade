@@ -15,16 +15,7 @@
 
 namespace cf {
 
-// Region/link object referenced by the +0x4E8 / +0x4F4 slots; only the
-// +0x714 active byte is consumed by this TU (tryLinkActive).
-struct CActParamAnimGameLink {
-    u8 _00[0x64];
-    u32 f64;                       // +0x64 (func_8005EEB4 flag)
-    u8 _68[0x60C - 0x68];
-    CColiNode mColi;               // +0x60C collision node
-    u8 _6C0[0x714 - 0x6C0];
-    u8 active;                     // +0x714
-};
+class CfObjectMove;
 
 // Retail hierarchy: cf::CActParamAnimGame : CActParamAnim (base ctor/dtor are
 // __ct__13CActParamAnimFv / __dt__13CActParamAnimFv). Object size 0x53C.
@@ -32,7 +23,7 @@ class CActParamAnimGame : public ::CActParamAnim {
 public:
     CActParamAnimGame();
     // Target ctor used by CfObjectMove_ensureAnimTargets (retail 0x8005AA64).
-    CActParamAnimGame(CActParamAnimGameLink* link);
+    CActParamAnimGame(CfObjectMove* owner);
     virtual ~CActParamAnimGame();
     // CActParamAnim virtual overrides (retail vtable slots +0xE0 / +0xE4).
     void initAnimState();
@@ -90,10 +81,10 @@ public:
 
     // Only the class's own tail lives here; all fields up to +0x4E7 are
     // declared in ::CActParamAnim.
-    CActParamAnimGameLink* field4E8;     // +0x4E8 region/link pointer
+    CfObjectMove* field4E8;     // +0x4E8 owning object (CfObjectMove sets it to itself)
     u32 field4EC;                         // +0x4EC flags
     u32 field4F0;                         // +0x4F0
-    CActParamAnimGameLink* field4F4;      // +0x4F4
+    CfObjectMove* field4F4;      // +0x4F4 parent object of a sub anim target
     f32 field4F8;                         // +0x4F8
     f32 field4FC;                         // +0x4FC
     f32 field500;                         // +0x500
@@ -109,69 +100,6 @@ public:
     u16 field534;                         // +0x534
     u16 field536;                         // +0x536
     u16 field538;                         // +0x538
-};
-
-// Absolute-offset view of the whole actor object. The ::CActParamAnim base
-// compiles larger than the retail layout, so direct class-member access emits
-// displacements shifted +0x36C vs retail; the state-machine routines below go
-// through this view so every load/store uses the retail byte offset.
-struct CActParamAnimGameView {
-    u8 _00[0x0C];
-    u32 flags0C;                     // 0x0C
-    u8 _10[0x270 - 0x10];            // 0x10 embedded CActParamData (child data)
-    u32 flags270;                    // 0x270
-    u8 _274[0x374 - 0x274];
-    s32 state374;                    // 0x374 (signed: cmpwi)
-    u8 _378[0x380 - 0x378];
-    f32 f380;                        // 0x380
-    u8 _384[0x390 - 0x384];
-    f32 f390;                        // 0x390
-    f32 f394;                        // 0x394
-    f32 f398;                        // 0x398
-    u8 _39C[0x3A0 - 0x39C];
-    void* obj3A0;                    // 0x3A0
-    u8 _3A4[0x3A8 - 0x3A4];
-    ml::CVec3 pos3A8;                // 0x3A8 position
-    ml::CVec3 ground3B4;             // 0x3B4 ground-probe ref
-    ml::CVec3 vel3C0;                // 0x3C0 velocity
-    ml::CVec3 face3CC;               // 0x3CC facing dir
-    ml::CVec3 hit3D8;                // 0x3D8 hit pos
-    ml::CVec3 tgt3E4;                // 0x3E4 target pos
-    ml::CVec3 move3F0;               // 0x3F0 move vec
-    f32 f3FC;                        // 0x3FC
-    u8 _400[0x444 - 0x400];
-    f32 f444;                        // 0x444 facing fidx
-    f32 f448;                        // 0x448 normalized speed
-    u8 _44C[0x47C - 0x44C];
-    f32 f47C;                        // 0x47C
-    u8 _480[0x488 - 0x480];
-    f32 f488;                        // 0x488 ground height accum
-    u8 _48C[0x4A8 - 0x48C];
-    u32 filter4A8;                   // 0x4A8 collision filter
-    s32 field4AC;                    // 0x4AC
-    u32 id4B0;                       // 0x4B0 probe result tag
-    u8 _4B4[0x4E8 - 0x4B4];
-    CActParamAnimGameLink* link4E8;  // 0x4E8 region/link pointer
-    u32 flags4EC;                    // 0x4EC
-    u32 flags4F0;                    // 0x4F0 snapshot
-    CActParamAnimGameLink* link4F4;  // 0x4F4 second link slot
-    f32 f4F8;                        // 0x4F8 air timer
-    f32 f4FC;                        // 0x4FC ground height
-    f32 f500;                        // 0x500
-    f32 f504;                        // 0x504
-    f32 f508;                        // 0x508 fall timer
-    f32 f50C;                        // 0x50C
-    u8 _510[0x514 - 0x510];
-    f32 f514;                        // 0x514 saved ground point x
-    f32 f518;                        // 0x518 saved ground point y
-    f32 f51C;                        // 0x51C saved ground point z
-    ml::CVec3 probe520;              // 0x520 probe step vec
-    s32 state52C;                    // 0x52C move state
-    u16 flags530;                    // 0x530
-    u16 state532;                    // 0x532
-    u16 state534;                    // 0x534
-    u16 state536;                    // 0x536
-    u16 state538;                    // 0x538
 };
 
 } // namespace cf

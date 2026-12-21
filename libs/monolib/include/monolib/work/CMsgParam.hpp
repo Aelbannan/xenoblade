@@ -126,6 +126,18 @@ public:
     }
 
     int find(u32 msg) const;
+    // Unsigned ring scan used by CGXCache's command ring: index of the first
+    // entry whose command is msg, or 0xFFFFFFFF. The two returns give retail's
+    // `bne skip; b found` loop; the compare order is retail's reversed
+    // cmplw msg, command.
+    u32 findIndex(u32 msg){
+        for (u32 i = 0; i < size(); i++) {
+            u32 idx = mRing.mFront + i;
+            u32 slot = idx % mRing.mCapacity;
+            if (msg == mRing.mArrayPtr[slot].command) return i;
+        }
+        return 0xFFFFFFFF;
+    }
 
     void storeMsg1W(unsigned long msg, u32* src);
     void storeMsg2W(unsigned long msg, u32* src);

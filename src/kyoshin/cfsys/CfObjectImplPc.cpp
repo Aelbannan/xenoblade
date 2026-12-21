@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"

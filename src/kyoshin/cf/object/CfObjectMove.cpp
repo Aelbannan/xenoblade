@@ -771,7 +771,7 @@ void cf::CfObjectMove::initAnimTarget() {
         this->mTarget[0] = reinterpret_cast<cf::CActParamAnimGame*>(this->_D0);
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
         ((::CActParamAnim*)this->mTarget[0])->initAnimState();
-        ((cf::CActParamAnimGame*)this->mTarget[0])->field4E8 = (cf::CActParamAnimGameLink*)this;
+        this->mTarget[0]->field4E8 = this;
         u32 flags = this->unk64;
         if ((flags & 0x2) != 0) {
             CActParamAnim* c4 = this->mTarget[0];
@@ -963,7 +963,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
                 // alloc result deterministically.
                 cf::CActParamAnimGame* obj = 0;
                 obj = new (CfRes_getHeapHandle())
-                    cf::CActParamAnimGame(reinterpret_cast<cf::CActParamAnimGameLink*>(this));
+                    cf::CActParamAnimGame(this);
                 // Retail stores the (possibly null) result to the slot
                 // BEFORE the field writes, and writes field_378 straight
                 // from the alloc result; the remaining fields re-read the
@@ -974,7 +974,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
                 cf::CfObjectImpl* sub = mSubObj38;
                 ta->field04 = (u32)sub;
                 ta->mData.mEvent = sub;
-                mTarget[i + 1]->field4F4 = (cf::CActParamAnimGameLink*)this;
+                mTarget[i + 1]->field4F4 = this;
             }
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);

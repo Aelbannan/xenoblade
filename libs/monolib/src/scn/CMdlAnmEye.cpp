@@ -35,8 +35,8 @@ CMdlAnmEye::~CMdlAnmEye() {}
 
 // Register the left- and right-eye materials. Each scan stops at the first
 // material whose name starts with the eye prefix (strstr == name).
-extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model) {
-    self->field_04 = model;
+void CMdlAnmEye::RegisterMats(CScnItemModelNw4r* model) {
+    this->field_04 = model;
     u32 num = nw4r::g3d::ResMdl(model->field_0x146C)
                   .GetResMatNumEntries();
     u32 j;
@@ -48,10 +48,10 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model) 
                 .GetResMat(i);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, sLeftEyeMaterialPrefix)) {
-            self->field_08[self->field_1C] = mat.GetID();
-            s32 n = self->field_1C + 1;
-            self->field_18[self->field_1C] = 0;
-            self->field_1C = n;
+            this->field_08[this->field_1C] = mat.GetID();
+            s32 n = this->field_1C + 1;
+            this->field_18[this->field_1C] = 0;
+            this->field_1C = n;
             break;
         }
     }
@@ -62,70 +62,70 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CScnItemModelNw4r* model) 
                 .GetResMat(j);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, mdlAnmUVGetGlobal74())) {
-            self->field_08[self->field_1C] = mat.GetID();
-            s32 n = self->field_1C + 1;
-            self->field_18[self->field_1C] = flag;
-            self->field_1C = n;
+            this->field_08[this->field_1C] = mat.GetID();
+            s32 n = this->field_1C + 1;
+            this->field_18[this->field_1C] = flag;
+            this->field_1C = n;
             if (n == 2) break;
         }
     }
 }
 
 // Eye-anim state setter (called from CScnItemModelNw4r.cpp).
-void EyeAnm_SetState(CMdlAnmEye* ths, u32 val) {
-    ths->value2C = val;
+void CMdlAnmEye::SetState(u32 val) {
+    this->value2C = val;
 }
 
 // Per-frame blink update: integrate the owner model's scale*delta into the
 // anim offset, run the blink state machine, then push the resulting eye
 // offset (per-eye angle table indexed by field_20) into each registered
 // eye's texture SRT effect matrix.
-extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths) {
-    if (ths->value2C == 4) return;
-    if (ths->field_1C == 0) return;
-    f32 scale = simGetLeafDist7B0(ths->field_04);
-    if (ths->field_04->flags7A8 & 4) {
+void CMdlAnmEye::TickBlink() {
+    if (this->value2C == 4) return;
+    if (this->field_1C == 0) return;
+    f32 scale = simGetLeafDist7B0(this->field_04);
+    if (this->field_04->flags7A8 & 4) {
         scale = 1.0f;
     }
-    f32 dt = ths->field_04->mParent->getFrameDelta();
-    f32 v = ths->field_28 + scale * dt;
-    ths->field_28 = v;
-    switch (ths->field_20) {
+    f32 dt = this->field_04->mParent->getFrameDelta();
+    f32 v = this->field_28 + scale * dt;
+    this->field_28 = v;
+    switch (this->field_20) {
     case 0:
-        if (ths->value2C == 1) return;
-        if (v >= 10.0f || ths->value2C == 2 || ths->value2C == 3) {
-            ths->field_28 = 0.0f;
-            if (ml::math::mtRand(10) != 4 && ths->value2C == 0) {
+        if (this->value2C == 1) return;
+        if (v >= 10.0f || this->value2C == 2 || this->value2C == 3) {
+            this->field_28 = 0.0f;
+            if (ml::math::mtRand(10) != 4 && this->value2C == 0) {
                 s32 r = ml::math::mtRand(7) + 12;
-                ths->field_24 = ths->field_24 + 1;
-                if (ths->field_24 < r) return;
+                this->field_24 = this->field_24 + 1;
+                if (this->field_24 < r) return;
             }
-            ths->field_24 = 0;
-            ths->field_20 = ths->field_20 + 1;
+            this->field_24 = 0;
+            this->field_20 = this->field_20 + 1;
         }
         break;
     case 1:
-        if (ths->value2C != 3 && v >= 0.2f) {
-            ths->field_28 = 0.0f;
-            ths->field_20 = ths->field_20 + 1;
+        if (this->value2C != 3 && v >= 0.2f) {
+            this->field_28 = 0.0f;
+            this->field_20 = this->field_20 + 1;
         }
         break;
     case 2:
-        if (v > 0.2f && ths->value2C != 2) {
-            ths->field_28 = 0.0f;
-            ths->field_20 = 0;
+        if (v > 0.2f && this->value2C != 2) {
+            this->field_28 = 0.0f;
+            this->field_20 = 0;
         }
         break;
     }
-    for (s32 i = 0; i < ths->field_1C; i++) {
+    for (s32 i = 0; i < this->field_1C; i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess cma(
-            ths->field_04->field_0x147C,
-            ths->field_08[i]);
+            this->field_04->field_0x147C,
+            this->field_08[i]);
         nw4r::g3d::ResTexSrt texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) continue;
         nw4r::math::MTX34 mtx;
-        if (ths->field_18[i] == 0) {
-            f32 ang = sLeftEyeBlinkAngles[ths->field_20];
+        if (this->field_18[i] == 0) {
+            f32 ang = sLeftEyeBlinkAngles[this->field_20];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
             mtx._03 = 0.0f;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
@@ -133,7 +133,7 @@ extern "C" void EyeAnm_TickBlink(CMdlAnmEye* ths) {
             mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f;
             mtx._23 = 0.0f;
         } else {
-            f32 ang = sRightEyeBlinkAngles[ths->field_20];
+            f32 ang = sRightEyeBlinkAngles[this->field_20];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
             mtx._03 = -ang;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;

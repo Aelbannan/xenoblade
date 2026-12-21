@@ -112,19 +112,6 @@ struct MPFColor {              // float color used for the interpolation
     f32 b;
 };
 
-struct MPFDrawDisplayListLayout {
-    u8 gap00[4];              // +0x00
-    u8 gap04[4];              // +0x04 bounds data
-    MPFDrawVert* verts;       // +0x08
-    MPFDrawTri* tris;         // +0x0C
-    MPFDrawCol* cols;         // +0x10
-    MPFDrawProbe* pos;        // +0x14
-    u8 gap18[0x18];           // +0x18
-    MPFDrawEntry* entries;    // +0x30
-    u8 gap34[4];              // +0x34
-    u32 flags;                // +0x38
-};
-
 // Draw-data chain handed to setPlainDrawNode / setColorDrawNode (retail r4).  The
 // pointer is stored at self+0x04 and forwarded to the sibling draw walkers
 // (drawPlainList / drawColoredList) when the chain carries data.
@@ -167,6 +154,8 @@ struct MPFDrawSlot {
     u16 field_0x28;           // +0x28
     u16 field_0x2a;           // +0x2a
     MPFDrawProbe probes[2];   // +0x2c two embedded 0x10-byte probe records
+
+    bool checkProbeRange();
 };
 
 // 0xC-byte walk cells (self+0x34).  The grid at self+0x20 holds indices into
@@ -240,27 +229,6 @@ struct MPFBillMtx {
     u8 gap84[0x30];           // +0x84
 };
 
-// Layout used by the draw-list management functions (setPlainDrawNode,
-// setColorDrawNode, allocateDrawSlot, checkProbeRange).  Kept separate from
-// MPFDrawDisplayListLayout because those functions read +0x04/+0x0e/+0x14 as
-// pointer/flag/vector fields rather than the map-walk layout.
-struct MPFDrawMgrLayout {
-    u8 gap00[4];              // +0x00
-    MPFDrawNode* field_0x4;   // +0x04 current node chain
-    u8 gap08[6];              // +0x08
-    u8 field_0xe;             // +0x0e flags
-    u8 gap0f[5];              // +0x0f
-    ml::CVec3 field_0x14;     // +0x14 probe vector (x,y,z at +0x14..+0x1c)
-    u8 gap20[0x34];           // +0x20
-    MPFDrawSlot* field_0x54;  // +0x54 best-fit insertion slot
-};
-
-// self layout for updateSlotChain: only the +0x3c gate field is read.
-struct MPFDrawGateLayout {
-    u8 gap00[0x3c];           // +0x00
-    u32 field_0x3c;           // +0x3c
-};
-
 // Draw-list buffer header used by createSlotFromPool.  Slots (0x2c bytes each)
 // are carved out of the buffer at 16-byte-unit offsets past the header.
 struct MPFDrawListHdr {
@@ -320,41 +288,6 @@ struct MPFDrawCmd {
     s32 field_0xc;            // +0x0c byte size
     u8 gap10[8];              // +0x10
     u8* field_0x18;           // +0x18 destination buffer
-};
-
-// Source buffers for setupDrawCmds (self+0x28 / self+0x2c).
-struct MPFDrawSrcLayout {
-    u8 gap00[0x28];           // +0x00
-    u8* field_0x28;           // +0x28 source arena (0x300-byte slots)
-    u8* field_0x2c;           // +0x2c destination arena (0x600-byte slots)
-};
-
-// Full recovered layout of MPFDrawDisplayList (offsets from the retail
-// assembly; the class header has no data members yet).
-struct MPFDrawListLayout {
-    u8 gap00[4];              // +0x00
-    MPFDrawNode* field_0x4;   // +0x04 current node chain
-    MPFDrawVert* field_0x8;   // +0x08 vertex array
-    MPFDrawTri* field_0xC;    // +0x0C triangle-height array
-    MPFDrawCol* field_0x10;   // +0x10 vertex-color array
-    MPFDrawProbe* field_0x14; // +0x14 current probe record
-    MPFDrawItem* field_0x18;  // +0x18 per-item cursor
-    MPFDrawVert* field_0x1C;  // +0x1C vertex array (cell walk)
-    u32* field_0x20;          // +0x20 cell grid
-    u16* field_0x24;          // +0x24 cell index array
-    u32 field_0x28;           // +0x28 arena base A
-    u32 field_0x2C;           // +0x2C arena base B
-    MPFDrawEntry* field_0x30; // +0x30 draw entries (0x10 stride)
-    MPFDrawCell* field_0x34;  // +0x34 walk cells (0xC stride)
-    u32 field_0x38;           // +0x38 flag mask
-    u32 field_0x3c;           // +0x3C gate
-    f32 field_0x40;           // +0x40 bounds min X
-    f32 field_0x44;           // +0x44 bounds min Z
-    f32 field_0x48;           // +0x48 bounds max X
-    f32 field_0x4C;           // +0x4C bounds max Z
-    MPFDrawSlot* field_0x50;  // +0x50 current slot
-    MPFDrawSlot* field_0x54;  // +0x54 best-fit insertion slot
-    MPFDrawSlot* field_0x58;  // +0x58 chained slot head
 };
 
 // Singleton block (.bss, 0x60 bytes = 0x18 pointer slots): the first slot is
@@ -427,7 +360,6 @@ void* Coli_GetBitTable_5A68(void);
 // into 16 buckets keyed by slot->field_0xc, then splice the buckets into a
 // single list whose head is stored at self+0x58.
 void mpfsys::MPFDrawDisplayList::collectActiveSlots() {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     MPFDrawSlot* buckets[16];
     MPFDrawSlot* tails[16];
     MPFDrawSlot* s = MpfSlotChainHead;
@@ -446,12 +378,12 @@ void mpfsys::MPFDrawDisplayList::collectActiveSlots() {
         s = s->next;
     }
 
-    d->field_0x58 = 0;
+    mSlotHead = 0;
     MPFDrawSlot* prev = 0;
     for (u32 i = 0; i < 16; i++) {
         if (buckets[i] != 0) {
-            if (d->field_0x58 == 0) {
-                d->field_0x58 = buckets[i];
+            if (mSlotHead == 0) {
+                mSlotHead = buckets[i];
             }
             if (prev != 0) {
                 prev->field_0x8 = buckets[i];
@@ -469,7 +401,6 @@ void mpfsys::MPFDrawDisplayList::collectActiveSlots() {
 // (shiftDrawSlot).  The x coordinate re-reads the i1 vertex x as its own
 // multiplier (retail shape).
 bool mpfsys::MPFDrawDisplayList::walkDrawCells() {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     // Declarations in MWCC scratch-color priority (ascending); assignments
     // keep the retail load/statement order.
     u32 mask;
@@ -479,37 +410,37 @@ bool mpfsys::MPFDrawDisplayList::walkDrawCells() {
     MPFDrawNode* node;
     MPFDrawCell* cells;
     MPFDrawProbe* pos;
-    pos = d->field_0x14;
-    node = d->field_0x4;
+    pos = mProbe;
+    node = mNode;
 
     // Gate: the walk position must lie inside the node's X/Z extents.
     if (node->field_0x34 > pos->x || node->field_0x2c < pos->x) return false;
     if (node->field_0x38 > pos->z || node->field_0x30 < pos->z) return false;
 
-    mask = d->field_0x38;
-    cells = d->field_0x34;
+    mask = mFlagMask;
+    cells = mCells;
 
     MPFDrawCell* e = cells;
     while (true) {
         if (!(e->mask & mask)) break;
-        v1 = &d->field_0x1C[e->i1];
-        ix = (s32)((pos->x - d->field_0x1C[e->i1].x) * d->field_0x1C[e->i0].x);
-        iz = (s32)((pos->z - v1->y) * d->field_0x1C[e->i0].y);
+        v1 = &mCellVerts[e->i1];
+        ix = (s32)((pos->x - mCellVerts[e->i1].x) * mCellVerts[e->i0].x);
+        iz = (s32)((pos->z - v1->y) * mCellVerts[e->i0].y);
         if (ix < 0 || ix >= e->w) return false;
         if (iz < 0 || iz >= e->h) return false;
 
-        u32 cell = d->field_0x20[e->offset + ix * e->w + iz];
+        u32 cell = mCellGrid[e->offset + ix * e->w + iz];
         if (cell != 0) {
             s32 odd = cell & 1;
             if (odd != 0) {
                 // Declaration order drives saved-reg colors: n -> r30,
                 // p -> r29, i -> r28.
-                s32 n = d->field_0x24[cell];
-                const u16* p = &d->field_0x24[cell];
+                s32 n = mCellIndex[cell];
+                const u16* p = &mCellIndex[cell];
                 p++;
                 s32 i = 0;
                 while (i < n) {
-                    if (this->testDrawEntry(&d->field_0x30[*p])) {
+                    if (this->testDrawEntry(&mEntries[*p])) {
                         if (this->shiftDrawSlot()) return true;
                     }
                     i++;
@@ -530,12 +461,11 @@ bool mpfsys::MPFDrawDisplayList::walkDrawCells() {
 // exceeds its limit the position is moved to the embedded second slot, and
 // when the slot list is exhausted a fresh slot is allocated from the arena.
 //
-// All state is reached through d->... on every use (no caching): retail
+// All state is reached through the members on every use (no caching): retail
 // reloads the walk position and the current slot around every call/store.
 // Declaration order drives scratch colors to r27/r26 and the third clamp
 // result stays in r0.
 bool mpfsys::MPFDrawDisplayList::shiftDrawSlot() {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     s32 n;
     s32 rnd;
     s32 off;
@@ -544,67 +474,67 @@ bool mpfsys::MPFDrawDisplayList::shiftDrawSlot() {
     s32 b;
     f32 height;
 
-    d->field_0x14->counter = (u8)d->field_0x3c;
+    mProbe->counter = (u8)mGate;
 
-    if (d->field_0x18->field_0x18 != 0) {
+    if (mItem->field_0x18 != 0) {
         // Jitter the interpolated vertex color by +/- n over each channel,
         // clamped to the u8 range.  rnd = 2n, off = 4n.
-        n = d->field_0x18->field_0x18;
+        n = mItem->field_0x18;
         rnd = n << 1;
         off = n << 2;
-        r = d->field_0x14->r + (rand() % rnd) * 4 - off;
-        g = d->field_0x14->g + (rand() % rnd) * 4 - off;
-        b = d->field_0x14->b + (rand() % rnd) * 4 - off;
+        r = mProbe->r + (rand() % rnd) * 4 - off;
+        g = mProbe->g + (rand() % rnd) * 4 - off;
+        b = mProbe->b + (rand() % rnd) * 4 - off;
         if (r > 0xff) r = 0xff;
         else if (r < 0) r = 0;
         if (g > 0xff) g = 0xff;
         else if (g < 0) g = 0;
         if (b > 0xff) b = 0xff;
         else if (b < 0) b = 0;
-        d->field_0x14->r = (u8)r;
-        d->field_0x14->g = (u8)g;
-        d->field_0x14->b = (u8)b;
+        mProbe->r = (u8)r;
+        mProbe->g = (u8)g;
+        mProbe->b = (u8)b;
     }
 
     // Grow the slot's Y bounds to include the walk position.
-    if (d->field_0x50->field_0x18 >= d->field_0x14->y) d->field_0x50->field_0x18 = d->field_0x14->y;
-    if (d->field_0x50->field_0x20 <= d->field_0x14->y) d->field_0x50->field_0x20 = d->field_0x14->y;
+    if (mCurSlot->field_0x18 >= mProbe->y) mCurSlot->field_0x18 = mProbe->y;
+    if (mCurSlot->field_0x20 <= mProbe->y) mCurSlot->field_0x20 = mProbe->y;
 
-    d->field_0x50->field_0x28++;
+    mCurSlot->field_0x28++;
     // Unsigned compare (cmplw).  if/else keeps the allocation path as the
     // fall-through and shares one `return false` exit with the slide path,
     // matching the retail branch layout.
-    if ((u32)d->field_0x50->field_0x2a <= (u32)d->field_0x50->field_0x28) {
+    if ((u32)mCurSlot->field_0x2a <= (u32)mCurSlot->field_0x28) {
         // Slot exhausted: grow the buffer chain, then claim a fresh slot
         // carrying over the color, dimensions and height of the filled one.
-        this->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
-        height = d->field_0x50->field_0x24;
+        this->createSlotFromPool((MPFDrawListHdr*)mCurSlot);
+        height = mCurSlot->field_0x24;
         // Reuses `off` (dead after the jitter block) to hold the carried
         // slot color across the allocation call - this is what pins it to
         // the same saved register (r29) as retail.
-        off = d->field_0x50->field_0xc;
+        off = mCurSlot->field_0xc;
         MPFDrawSlot* slot = this->allocateDrawSlot(
-            0x20, off, d->field_0x50->field_0xd + 1, d->field_0x50->field_0x10,
-            d->field_0x50->field_0x12, d->field_0x50->field_0x14, d->field_0x50->field_0x1c);
-        d->field_0x50 = slot;
+            0x20, off, mCurSlot->field_0xd + 1, mCurSlot->field_0x10,
+            mCurSlot->field_0x12, mCurSlot->field_0x14, mCurSlot->field_0x1c);
+        mCurSlot = slot;
         if (slot != NULL) {
             // Carry the walk position into the new slot's embedded position
             // area; x/z are read from the old position after the allocation.
-            f32 x = d->field_0x14->x;
-            f32 z = d->field_0x14->z;
-            d->field_0x14 = &slot->probes[0];
+            f32 x = mProbe->x;
+            f32 z = mProbe->z;
+            mProbe = &slot->probes[0];
             slot->field_0xc = (u8)off;
-            d->field_0x50->field_0x24 = height;
-            d->field_0x14->x = x;
-            d->field_0x14->z = z;
+            mCurSlot->field_0x24 = height;
+            mProbe->x = x;
+            mProbe->z = z;
         } else {
             return true;
         }
     } else {
         // Slot not full yet: slide to the embedded second position slot.
-        d->field_0x14[1].x = d->field_0x14->x;
-        d->field_0x14[1].z = d->field_0x14->z;
-        d->field_0x14 = &d->field_0x14[1];
+        mProbe[1].x = mProbe->x;
+        mProbe[1].z = mProbe->z;
+        mProbe = &mProbe[1];
     }
     return false;
 }
@@ -612,8 +542,7 @@ bool mpfsys::MPFDrawDisplayList::shiftDrawSlot() {
 // setPlainDrawNode: attach a node chain and hand it to the plain draw walker
 // when the chain carries data.
 void mpfsys::MPFDrawDisplayList::setPlainDrawNode(MPFDrawNode* node) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
-    d->field_0x4 = node;
+    mNode = node;
     if (node->field_0x4 != 0) {
         this->drawPlainList();
     }
@@ -621,8 +550,7 @@ void mpfsys::MPFDrawDisplayList::setPlainDrawNode(MPFDrawNode* node) {
 
 // setColorDrawNode: same as setPlainDrawNode but for the colored draw walker.
 void mpfsys::MPFDrawDisplayList::setColorDrawNode(MPFDrawNode* node) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
-    d->field_0x4 = node;
+    mNode = node;
     if (node->field_0x4 != 0) {
         this->drawColoredList();
     }
@@ -632,13 +560,12 @@ void mpfsys::MPFDrawDisplayList::setColorDrawNode(MPFDrawNode* node) {
 // given 16-byte-unit position and fill it; otherwise record the best-fit
 // insertion slot in self+0x54 and report failure.
 MPFDrawSlot* mpfsys::MPFDrawDisplayList::allocateDrawSlot(u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     u32 key;
     MPFDrawSlot* best;
     MPFDrawSlot* slot;
     u32 limit;
 
-    d->field_0x54 = 0;
+    mBestSlot = 0;
     limit = (index << 4) + 0x2c;
     slot = MpfSlotChainHead;
     while (slot != 0) {
@@ -657,11 +584,11 @@ MPFDrawSlot* mpfsys::MPFDrawDisplayList::allocateDrawSlot(u32 index, s32 v1, s32
                 slot->field_0x2a = index + ((slot->field_0x0 - limit) >> 4);
                 return slot;
             }
-            best = d->field_0x54;
+            best = mBestSlot;
             if (best == 0) {
-                d->field_0x54 = slot;
+                mBestSlot = slot;
             } else if (best->field_0x0 > key) {
-                d->field_0x54 = slot;
+                mBestSlot = slot;
             }
         }
         slot = slot->next;
@@ -672,18 +599,17 @@ MPFDrawSlot* mpfsys::MPFDrawDisplayList::allocateDrawSlot(u32 index, s32 v1, s32
 // checkProbeRange: probe test - is the probe vector (self+0x14) still inside
 // the moving display range?  The VEC3Sub inline lowers to paired-single
 // psq_l/ps_sub/psq_st so the x/z deltas are computed in one pass.
-bool mpfsys::MPFDrawDisplayList::checkProbeRange() {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
+bool MPFDrawSlot::checkProbeRange() {
     ml::CVec3 diff;
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&d->field_0x14,
+    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&field_0x14,
                        (const nw4r::math::VEC3*)&sMpfProbeRefVec3);
     f32 val = sColiProbeCoefVec.x * diff.x + sColiProbeCoefVec.z * diff.z;
     if (val <= 0.0f) {
         f32 d2 = diff.x * diff.x + diff.z * diff.z;
         f32 sel;
-        if (d->field_0xe & 0x40) {
+        if (field_0xe & 0x40) {
             sel = lbl_eu_8066A838;
-        } else if (d->field_0xe & 0x20) {
+        } else if (field_0xe & 0x20) {
             sel = lbl_eu_8066A840;
         } else {
             sel = lbl_eu_8066A824;
@@ -699,7 +625,6 @@ bool mpfsys::MPFDrawDisplayList::checkProbeRange() {
 // Height/color walker: test the current position against the map triangle
 // grid, then interpolate the height plane and vertex colors at the position.
 bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
-    MPFDrawDisplayListLayout& d = *(MPFDrawDisplayListLayout*)this;
     const MPFDrawVert* v0;
     const MPFDrawVert* v1;
     const MPFDrawVert* v2;
@@ -712,18 +637,18 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
     f32 yCross[2];
     s32 i;
 
-    if (!(d.flags & e->mask)) return false;
+    if (!(mFlagMask & e->mask)) return false;
 
-    v0 = &d.verts[e->i0];
-    v1 = &d.verts[e->i1];
-    v2 = &d.verts[e->i1 + e->i2];
+    v0 = &mVerts[e->i0];
+    v1 = &mVerts[e->i1];
+    v2 = &mVerts[e->i1 + e->i2];
 
-    v0x = v0->x - d.pos->x;
-    v0y = v0->y - d.pos->z;
-    v1x = v1->x - d.pos->x;
-    v1y = v1->y - d.pos->z;
-    v2x = v2->x - d.pos->x;
-    v2y = v2->y - d.pos->z;
+    v0x = v0->x - mProbe->x;
+    v0y = v0->y - mProbe->z;
+    v1x = v1->x - mProbe->x;
+    v1y = v1->y - mProbe->z;
+    v2x = v2->x - mProbe->x;
+    v2y = v2->y - mProbe->z;
 
     // 2D cross products of (vertex - position); all must share a sign for the
     // position to lie inside (or on) the triangle.
@@ -736,15 +661,15 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
     // Height plane of the containing triangle (quantized s16 gradients via
     // the Gekko fast-cast, plus a full-precision offset).
     f32 h0, h1;
-    OSs16tof32(&d.tris[e->tri].h0, &h0);
-    OSs16tof32(&d.tris[e->tri].h1, &h1);
-    f32 off = d.tris[e->tri].off;
-    d.pos->y = h1 * v0y + (h0 * v0x + off);
+    OSs16tof32(&mTris[e->tri].h0, &h0);
+    OSs16tof32(&mTris[e->tri].h1, &h1);
+    f32 off = mTris[e->tri].off;
+    mProbe->y = h1 * v0y + (h0 * v0x + off);
 
     // Vertex colors as floats (pointer cached for the degenerate-copy paths).
-    const MPFDrawCol* pc0 = &d.cols[e->c0];
-    const MPFDrawCol* pc1 = &d.cols[e->c1];
-    const MPFDrawCol* pc2 = &d.cols[e->c2];
+    const MPFDrawCol* pc0 = &mCols[e->c0];
+    const MPFDrawCol* pc1 = &mCols[e->c1];
+    const MPFDrawCol* pc2 = &mCols[e->c2];
     c0.b = u8ToF_a7f8(pc0->b);
     c0.g = u8ToF_a7f8(pc0->g);
     c0.r = u8ToF_a7f8(pc0->r);
@@ -774,14 +699,14 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c0, lbl_eu_8066A7F0 - a0 * t);
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a1 * t);
                 nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
-                d.pos->r = (u8)out.x;
-                d.pos->g = (u8)out.y;
-                d.pos->b = (u8)out.z;
+                mProbe->r = (u8)out.x;
+                mProbe->g = (u8)out.y;
+                mProbe->b = (u8)out.z;
                 return true;
             }
-            d.pos->r = pc0->r;
-            d.pos->g = pc0->g;
-            d.pos->b = pc0->b;
+            mProbe->r = pc0->r;
+            mProbe->g = pc0->g;
+            mProbe->b = pc0->b;
             return true;
         }
 
@@ -813,14 +738,14 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
                     nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c1, lbl_eu_8066A7F0 - a0 * t);
                     nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c2, lbl_eu_8066A7F0 - a1 * t);
                     nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
-                    d.pos->r = (u8)out.x;
-                    d.pos->g = (u8)out.y;
-                    d.pos->b = (u8)out.z;
+                    mProbe->r = (u8)out.x;
+                    mProbe->g = (u8)out.y;
+                    mProbe->b = (u8)out.z;
                     return true;
                 }
-                d.pos->r = pc1->r;
-                d.pos->g = pc1->g;
-                d.pos->b = pc1->b;
+                mProbe->r = pc1->r;
+                mProbe->g = pc1->g;
+                mProbe->b = pc1->b;
                 return true;
             }
 
@@ -853,14 +778,14 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&c2, lbl_eu_8066A7F0 - a2 * t);
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&c0, lbl_eu_8066A7F0 - a0 * t);
                 nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
-                d.pos->r = (u8)out.x;
-                d.pos->g = (u8)out.y;
-                d.pos->b = (u8)out.z;
+                mProbe->r = (u8)out.x;
+                mProbe->g = (u8)out.y;
+                mProbe->b = (u8)out.z;
                 return true;
             }
-            d.pos->r = pc2->r;
-            d.pos->g = pc2->g;
-            d.pos->b = pc2->b;
+            mProbe->r = pc2->r;
+            mProbe->g = pc2->g;
+            mProbe->b = pc2->b;
             return true;
         }
         // vertical-line crossing of edge (v0, v2)
@@ -879,15 +804,15 @@ bool mpfsys::MPFDrawDisplayList::testDrawEntry(const MPFDrawEntry* e) {
     // Blend the two vertical-crossing colors by the position of pos.z between
     // their crossing heights.
     {
-        f32 d0 = ml::math::abs(yCross[0] - d.pos->z);
-        f32 d1 = ml::math::abs(yCross[1] - d.pos->z);
+        f32 d0 = ml::math::abs(yCross[0] - mProbe->z);
+        f32 d1 = ml::math::abs(yCross[1] - mProbe->z);
         f32 t = lbl_eu_8066A7F0 / (d0 + d1);
         nw4r::math::VEC3Scale((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&outSlot[0], lbl_eu_8066A7F0 - d0 * t);
         nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, (const nw4r::math::VEC3*)&outSlot[1], lbl_eu_8066A7F0 - d1 * t);
         nw4r::math::VEC3Add((nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&out, (const nw4r::math::VEC3*)&tmp);
-        d.pos->r = (u8)out.x;
-        d.pos->g = (u8)out.y;
-        d.pos->b = (u8)out.z;
+        mProbe->r = (u8)out.x;
+        mProbe->g = (u8)out.y;
+        mProbe->b = (u8)out.z;
     }
     return true;
 }
@@ -923,14 +848,13 @@ void mpfsys::MPFDrawDisplayList::createSlotFromPool(MPFDrawListHdr* hdr) {
 // (then the slot key is merged into the previous slot); free slots are
 // re-marked in-use, with the bit-2 transition gated on the mask argument.
 void mpfsys::MPFDrawDisplayList::updateSlotChain(u32 mask) {
-    MPFDrawGateLayout* g = (MPFDrawGateLayout*)this;
     MPFDrawSlot* slot = MpfSlotChainHead;
     MPFDrawSlot* prev = 0;
     while (slot != 0) {
         u8 flags = slot->field_0xe;
         if (flags & 1) {
             if (flags & 4) {
-                if (!(flags & 8) || g->field_0x3c != 0) {
+                if (!(flags & 8) || mGate != 0) {
                     slot->field_0xe = 0;
                     if (prev && !(prev->field_0xe & 2)) {
                         prev->next = slot->next;
@@ -967,19 +891,18 @@ void mpfsys::MPFDrawDisplayList::updateSlotChain(u32 mask) {
 // this+0x2c arena, the size is rounded up to a 32-byte boundary, the source
 // is memcpy'd from the this+0x28 arena and the tail is zero-filled.
 void mpfsys::MPFDrawDisplayList::setupDrawCmds(MPFDrawCmd* arg) {
-    MPFDrawSrcLayout* s = (MPFDrawSrcLayout*)this;
     if (arg->field_0x4 == 0xfc) {
         u16 idx = arg->field_0x0;
         u32 sz = 0x300;
         u32 prod = idx * sz;
-        u8* src = s->field_0x28;
+        u8* src = mSrcArena;
         arg->field_0xc = sz;
         arg->field_0x18 = src + prod;
     } else {
         if (arg->field_0x2 & 2) {
-            arg->field_0x18 = &s->field_0x2c[arg->field_0x0 * 0x600 + 0x300];
+            arg->field_0x18 = &mDstArena[arg->field_0x0 * 0x600 + 0x300];
         } else {
-            arg->field_0x18 = &s->field_0x2c[arg->field_0x0 * 0x600];
+            arg->field_0x18 = &mDstArena[arg->field_0x0 * 0x600];
         }
         s32 n = (arg->field_0x4 + 1) * 3;
         if (n & 0x1f) {
@@ -987,7 +910,7 @@ void mpfsys::MPFDrawDisplayList::setupDrawCmds(MPFDrawCmd* arg) {
         } else {
             arg->field_0xc = n;
         }
-        memcpy(arg->field_0x18, &s->field_0x28[arg->field_0x0 * 0x300], arg->field_0xc);
+        memcpy(arg->field_0x18, &mSrcArena[arg->field_0x0 * 0x300], arg->field_0xc);
         while (n < arg->field_0xc) {
             arg->field_0x18[n] = 0;
             n++;
@@ -1012,7 +935,7 @@ void mpfsys::MPFDrawDisplayList::drawPlainList() {
     // retail allocation order: off, posOff, clrOff, dataBase, entries,
     // count, i, entry.
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
-    MPFDrawNode* chain = ((MPFDrawMgrLayout*)this)->field_0x4;
+    MPFDrawNode* chain = mNode;
     u8* base = sMpfDrawDataBase;
     u32 off;
     u32 posOff;
@@ -1070,7 +993,7 @@ void mpfsys::MPFDrawDisplayList::drawPlainList() {
 void mpfsys::MPFDrawDisplayList::drawColoredList() {
     s32 flags;
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
-    MPFDrawNode* chain = ((MPFDrawMgrLayout*)this)->field_0x4;
+    MPFDrawNode* chain = mNode;
     u8* base = sMpfDrawDataBase;
     flags = cfg->field_0x8;
     u32 off;
@@ -1134,8 +1057,7 @@ void mpfsys::MPFDrawDisplayList::drawColoredList() {
 // probe + arena[i .. i+1] with the arena index derived from the probe colour
 // sum, so consecutive quads tile the arena buffer.
 void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* counter, s32 limit) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
-    MPFDrawNode* node = d->field_0x4;
+    MPFDrawNode* node = mNode;
     s32 prevLayer = -1;
     // Retail keeps the item base in a stack home (sp+0x3c) across the
     // outer loop iterations.
@@ -1145,34 +1067,34 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
     s32 countA = 8;
     Vec diff;
     Vec tmp;
-    MPFDrawSlot* slot = ((MPFDrawListLayout*)this)->field_0x58;
-    f32 f28 = sMpfsysDrawState->mLayerScale;
-    f32 f27 = sMpfsysDrawState->mFoldedLayerScale;
+    MPFDrawSlot* slot = mSlotHead;
+    f32 layerScale = sMpfsysDrawState->mLayerScale;
+    f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
     MPFDispEntryFull* pendingA = 0;
     MPFDispEntryFull* pendingB = 0;
-    f32 f31 = 0.0f;
-    f32 f30 = lbl_eu_8066A7F0;
-    f32 f20 = 255.0f;
+    f32 zero = 0.0f;
+    f32 one = lbl_eu_8066A7F0;
+    f32 alphaMax = 255.0f;
     const nw4r::math::VEC3* ref = (const nw4r::math::VEC3*)&sMpfProbeRefVec3;
     const nw4r::math::VEC3* coeff = (const nw4r::math::VEC3*)&sColiProbeCoefVec;
 
     while (slot != 0) {
-        if (((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange()) {
+        if (slot->checkProbeRange()) {
             s32 layer = slot->field_0xc;
             MPFBillItem* item = &itemBase[layer]; 
             if (!(sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31)))) {
-                f32 f1 = item->field_0x30;
-                f32 f26;
-                if (f28 > f1) {
-                    f1 = f28;
-                    f26 = f27;
+                f32 outerR = item->field_0x30;
+                f32 innerR;
+                if (layerScale > outerR) {
+                    outerR = layerScale;
+                    innerR = foldedScale;
                 } else {
-                    f26 = item->field_0x38;
+                    innerR = item->field_0x38;
                 }
-                f32 f0 = f1 - f26;
-                f32 f24 = f1 * f1;
-                f32 f23 = f26 * f26;
-                f32 f25 = f30 / f0;
+                f32 ringWidth = outerR - innerR;
+                f32 outerR2 = outerR * outerR;
+                f32 innerR2 = innerR * innerR;
+                f32 invRingWidth = one / ringWidth;
 
                 if (prevLayer != layer) {
                     if (pendingA != 0) {
@@ -1194,9 +1116,9 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                 }
 
                 // Inner walk over the slot's probe array (0x10-byte stride).
-                f32 f22 = slot->field_0x24 * slot->field_0x24;
+                f32 slotRange2 = slot->field_0x24 * slot->field_0x24;
                 MPFDrawProbe* probe = &slot->probes[0];
-                f32 f21 = item->field_0x2c;
+                f32 probeRadius = item->field_0x2c;
                 s32 k = 0;
                 u16 probeCount = slot->field_0x28;
                 for (; k < probeCount; k++, probe++) {
@@ -1207,12 +1129,12 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                         if (probe->counter != 0) {
                             nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)probe, ref);
                             f32 dot = nw4r::math::VEC3Dot(coeff, (const nw4r::math::VEC3*)&diff);
-                            if (dot <= f31) {
+                            if (dot <= zero) {
                                 probe->counter = 0;
                             } else {
-                                f32 f5 = dot * sBillboardProbeScaleA;
-                                f32 rad = f5 * sBillboardProbeScaleB + f21;
-                                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
+                                f32 along = dot * sBillboardProbeScaleA;
+                                f32 rad = along * sBillboardProbeScaleB + probeRadius;
+                                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, along);
                                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                 f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
                                 if (d2 <= rad * rad) {
@@ -1227,17 +1149,17 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                         }
                     } else {
                         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)probe, ref);
-                        f32 f29 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
-                        if (f22 > f29) {
-                            if (f21 < f29) {
+                        f32 dist2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
+                        if (slotRange2 > dist2) {
+                            if (probeRadius < dist2) {
                                 f32 dot = nw4r::math::VEC3Dot(coeff, (const nw4r::math::VEC3*)&diff);
-                                if (dot <= f31) {
+                                if (dot <= zero) {
                                     probe->counter = 15;
                                     continue;
                                 }
-                                f32 f5 = dot * sBillboardProbeScaleA;
-                                f32 rad = f5 * sBillboardProbeScaleB + f21;
-                                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
+                                f32 along = dot * sBillboardProbeScaleA;
+                                f32 rad = along * sBillboardProbeScaleB + probeRadius;
+                                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, along);
                                 nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                 f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
                                 if (d2 <= rad * rad) {
@@ -1253,26 +1175,26 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             } else {
                                 shade = 0xff;
                             }
-                            if (!(f29 >= f24)) {
-                                if (f29 <= f23) {
+                            if (!(dist2 >= outerR2)) {
+                                if (dist2 <= innerR2) {
                                     continue;
                                 }
                                 // Ring band: alpha from the distance to the
                                 // inner ring.
-                                f0 = nw4r::math::FSqrt(f29);
-                                shade = (s32)(f20 * f25 * (f0 - f26));
+                                f32 dist = nw4r::math::FSqrt(dist2);
+                                shade = (s32)(alphaMax * invRingWidth * (dist - innerR));
                             }
                             emit = true;
                         } else {
                             // Outside the outer ring: decay the counter.
                             if (probe->counter != 0) {
                                 f32 dot = nw4r::math::VEC3Dot(coeff, (const nw4r::math::VEC3*)&diff);
-                                if (dot <= f31) {
+                                if (dot <= zero) {
                                     probe->counter = 0;
                                 } else {
-                                    f32 f5 = dot * sBillboardProbeScaleA;
-                                    f32 rad = f5 * sBillboardProbeScaleB + f21;
-                                    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, f5);
+                                    f32 along = dot * sBillboardProbeScaleA;
+                                    f32 rad = along * sBillboardProbeScaleB + probeRadius;
+                                    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&tmp, coeff, along);
                                     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&tmp);
                                     f32 d2 = nw4r::math::VEC3LenSq((const nw4r::math::VEC3*)&diff);
                                     if (d2 <= rad * rad) {
@@ -1396,7 +1318,6 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
 // caller retries; otherwise a fresh slot is allocated for every in-range grid
 // position and the walk is handed to probeDrawCell.
 bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     mpfsys::UnkClass_80471EC8* g = sMpfsysDrawState;
     f32* cell = (f32*)((u8*)g + 0x2d20 + index * 0xc);
     f32 oldx = cell[0];
@@ -1433,7 +1354,7 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     // the cell index is advanced and this call bails out early.
     if (ix - (ix / spacing) * spacing == ox - (ox / spacing) * spacing &&
         iz - (iz / spacing) * spacing == oz - (oz / spacing) * spacing) {
-        MPFDrawNode* node = d->field_0x4;
+        MPFDrawNode* node = mNode;
         s16 next = g->mCellIndex + 1;
         if (node->field_0x4 <= (u32)next) {
             next = 0;
@@ -1451,14 +1372,14 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
 
     // Fast-cast the spacing and validate the probe disc; degenerate spacing
     // raises the retail diagnostic and the normalized radius falls back to 0.
-    f32 f26 = s32ToF32_a808(spacing, &cvtA);
-    f32 sq = f26 * f26;
-    f32 dd = f26 * f26 + sq;
+    f32 cellSize = s32ToF32_a808(spacing, &cvtA);
+    f32 sq = cellSize * cellSize;
+    f32 dd = cellSize * cellSize + sq;
     f32 norm = nw4r::math::FSqrt(dd);
-    f32 f27 = norm * 2.0f;
+    f32 discRadius = norm * 2.0f;
 
-    s32 gridDim = ((s32)(scale / f26) + 4) * 2;
-    f32 f25 = (scale + f27) * (scale + f27);
+    s32 gridDim = ((s32)(scale / cellSize) + 4) * 2;
+    f32 rangeSq = (scale + discRadius) * (scale + discRadius);
     s32 scatterCount = span * span;
     s32 halfExtent = spacing * (gridDim / 2);
     s32 tileX = ix / 10;
@@ -1468,8 +1389,8 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     s32 halfRange = (gridDim * step) / 2;
     s32 baseCellX = tileX + 0x2710 - halfRange;
     s32 baseCellZ = rz + 0x2710 - halfRange;
-    f32 f24 = s32ToF32_a808(startX, &cvtB);
-    f32 f23 = s32ToF32_a808(startZ, &cvtA);
+    f32 originX = s32ToF32_a808(startX, &cvtB);
+    f32 originZ = s32ToF32_a808(startZ, &cvtA);
 
     // Bit array of grid positions claimed by surviving slots.
     u32* bits = (u32*)Coli_GetBitTable_5A68();
@@ -1484,7 +1405,7 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
             if ((slot->field_0xe & 2) && slot->field_0xc == (u8)index) {
                 f32 dx = slot->field_0x1c - sMpfProbeRefVec3.z;
                 f32 dz = slot->field_0x14 - sMpfProbeRefVec3.x;
-                f32 rr = slot->field_0x24 + f27;
+                f32 rr = slot->field_0x24 + discRadius;
                 f32 d2 = dx * dx + dz * dz;
                 if (d2 <= rr * rr) {
                     slot->field_0xe &= (u8)~one;
@@ -1498,11 +1419,11 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
         }
     }
 
-    f32 f22 = f26 / s32ToF32_a808(span, &cvtB);
-    f32 f21 = 0.5f * f22 - f26;
-    f32 f28 = 0.5f;
-    f32 f30 = 0.01f;
-    f32 f29 = 0.25f;
+    f32 subStep = cellSize / s32ToF32_a808(span, &cvtB);
+    f32 subOffset = 0.5f * subStep - cellSize;
+    f32 half = 0.5f;
+    f32 hundredth = 0.01f;
+    f32 quarter = 0.25f;
     s32 bitBase = 0;
     s32 slotVal = 0;
     s32 drawCount = 0;
@@ -1511,66 +1432,66 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
 
     bool aborted = false;
     for (s32 row = 0; row < gridDim; row++) {
-        f32 f20 = s32ToF32_a808(row, &cvtA) * f26 + f24;
-        f32 f19 = f28 * f26 + f20 - sMpfProbeRefVec3.x;
+        f32 cellX = s32ToF32_a808(row, &cvtA) * cellSize + originX;
+        f32 cellDx = half * cellSize + cellX - sMpfProbeRefVec3.x;
         s32 rowBase = bitBase;
         s32 vx = baseCellX + rowOff;
         for (s32 col = 0; col < gridDim; col++, gridZOff += step) {
-            f32 f18 = s32ToF32_a808(col, &cvtB) * f26 + f23;
-            f32 dz = f28 * f26 + f18 - sMpfProbeRefVec3.z;
+            f32 cellZ = s32ToF32_a808(col, &cvtB) * cellSize + originZ;
+            f32 dz = half * cellSize + cellZ - sMpfProbeRefVec3.z;
             s32 bitOff = col + rowBase;
             if (bits[bitOff >> 5] & (1u << (bitOff & 31))) {
                 continue;
             }
-            if (f19 * f19 + dz * dz > f25) {
+            if (cellDx * cellDx + dz * dz > rangeSq) {
                 continue;
             }
             {
                 MPFDrawSlot* slot = this->allocateDrawSlot(
-                    scatterCount, index, 0, (u16)vx, (u16)(baseCellZ + gridZOff), f20, f18);
-                d->field_0x50 = slot;
+                    scatterCount, index, 0, (u16)vx, (u16)(baseCellZ + gridZOff), cellX, cellZ);
+                mCurSlot = slot;
                 if (slot == 0) {
                     aborted = true;
                     break;
                 }
-                d->field_0x14 = &slot->probes[0];
+                mProbe = &slot->probes[0];
                 slot->field_0x24 = scale;
-                f32 f2 = f20 + f26;
-                f32 f1 = f18 + f26;
-                MPFDrawNode* node = d->field_0x4;
+                f32 cellMaxX = cellX + cellSize;
+                f32 cellMaxZ = cellZ + cellSize;
+                MPFDrawNode* node = mNode;
                 s32 walked = 0;
-                if (node->field_0x34 <= f2 && node->field_0x2c <= f20 &&
-                    node->field_0x38 <= f1 && node->field_0x30 <= f18) {
-                    d->field_0x40 = f20;
-                    d->field_0x44 = f18;
-                    d->field_0x48 = f2;
-                    d->field_0x4C = f1;
-                    walked = this->probeDrawCell(d->field_0x34);
+                if (node->field_0x34 <= cellMaxX && node->field_0x2c <= cellX &&
+                    node->field_0x38 <= cellMaxZ && node->field_0x30 <= cellZ) {
+                    mBoundsMinX = cellX;
+                    mBoundsMinZ = cellZ;
+                    mBoundsMaxX = cellMaxX;
+                    mBoundsMaxZ = cellMaxZ;
+                    walked = this->probeDrawCell(mCells);
                 }
                 if (walked) {
                     // Grid walk hit: scatter billboards over the fresh quad.
-                    s32 kind = d->field_0x18->field_0x17;
+                    s32 kind = mItem->field_0x17;
                     if (kind == 1) {
                         // Jittered scatter: two draws per billboard, the jitter
                         // scaled by the span-normalized step.
-                        f32 f31 = f30 * (f28 * f22);
+                        f32 jitterScale = hundredth * (half * subStep);
                         for (s32 i = 0; i < scatterCount; i++) {
                             s32 rv = rand();
-                            f32 base = f22 * s32ToF32_a808(i % span, &cvtB) + f20 - f21;
-                            d->field_0x14->x = f31 * s32ToF32_a808(rv % 100, &cvtA) + (base - f29 * f22);
+                            f32 base = subStep * s32ToF32_a808(i % span, &cvtB) + cellX - subOffset;
+                            mProbe->x = jitterScale * s32ToF32_a808(rv % 100, &cvtA) + (base - quarter * subStep);
                             s32 rv2 = rand();
-                            f32 base2 = f22 * s32ToF32_a808(i % span, &cvtB) + f18 - f21;
-                            d->field_0x14->z = f31 * s32ToF32_a808(rv2 % 100, &cvtA) + (base2 - f29 * f22);
+                            f32 base2 = subStep * s32ToF32_a808(i % span, &cvtB) + cellZ - subOffset;
+                            mProbe->z = jitterScale * s32ToF32_a808(rv2 % 100, &cvtA) + (base2 - quarter * subStep);
                             if (this->walkDrawCells()) {
                                 break;
                             }
                         }
                     } else if (kind == 2) {
                         // Uniform random scatter across the quad.
-                        f32 f31 = f30 * f22;
+                        f32 jitterScale = hundredth * subStep;
                         for (s32 i = 0; i < scatterCount; i++) {
-                            d->field_0x14->x = f31 * s32ToF32_a808(rand() % (span * 100), &cvtA) + f20 - f21;
-                            d->field_0x14->z = f31 * s32ToF32_a808(rand() % (span * 100), &cvtB) + f18 - f21;
+                            mProbe->x = jitterScale * s32ToF32_a808(rand() % (span * 100), &cvtA) + cellX - subOffset;
+                            mProbe->z = jitterScale * s32ToF32_a808(rand() % (span * 100), &cvtB) + cellZ - subOffset;
                             if (this->walkDrawCells()) {
                                 break;
                             }
@@ -1578,20 +1499,20 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
                     } else {
                         // Deterministic sweep along the span diagonal.
                         for (s32 i = 0; i < scatterCount; i++) {
-                            d->field_0x14->x = f22 * s32ToF32_a808(i % span, &cvtA) + f20 - f21;
-                            d->field_0x14->z = f22 * s32ToF32_a808(i / span, &cvtB) + i - f21;
+                            mProbe->x = subStep * s32ToF32_a808(i % span, &cvtA) + cellX - subOffset;
+                            mProbe->z = subStep * s32ToF32_a808(i / span, &cvtB) + i - subOffset;
                             if (this->walkDrawCells()) {
                                 break;
                             }
                         }
                     }
-                    if (d->field_0x50 == 0) {
+                    if (mCurSlot == 0) {
                         aborted = true;
                         break;
                     }
-                    if (d->field_0x50->field_0x28 == 0 && d->field_0x54 != 0) {
-                        MPFDrawSlot* cur = d->field_0x50;
-                        MPFDrawSlot* best = d->field_0x54;
+                    if (mCurSlot->field_0x28 == 0 && mBestSlot != 0) {
+                        MPFDrawSlot* cur = mCurSlot;
+                        MPFDrawSlot* best = mBestSlot;
                         best->field_0x28 = (u16)slotVal;
                         best->field_0x2a = (u16)slotVal;
                         best->field_0xc = cur->field_0xc;
@@ -1603,13 +1524,13 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
                         best->field_0x18 = cur->field_0x18;
                         best->field_0x20 = cur->field_0x20;
                         best->field_0x24 = cur->field_0x24;
-                        d->field_0x50 = best;
+                        mCurSlot = best;
                     }
-                    this->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
+                    this->createSlotFromPool((MPFDrawListHdr*)mCurSlot);
                 } else {
                     // Walk missed: splice in the best-fit slot and advance it.
-                    if (d->field_0x54 != 0) {
-                        MPFDrawSlot* best = d->field_0x54;
+                    if (mBestSlot != 0) {
+                        MPFDrawSlot* best = mBestSlot;
                         best->field_0x28 = (u16)slotVal;
                         best->field_0x2a = (u16)slotVal;
                         best->field_0xc = slot->field_0xc;
@@ -1621,12 +1542,12 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
                         best->field_0x18 = slot->field_0x18;
                         best->field_0x20 = slot->field_0x20;
                         best->field_0x24 = slot->field_0x24;
-                        d->field_0x50 = best;
+                        mCurSlot = best;
                     }
-                    this->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
+                    this->createSlotFromPool((MPFDrawListHdr*)mCurSlot);
                 }
                 drawCount++;
-                if (drawCount > 0x14 && d->field_0x3c == 0) {
+                if (drawCount > 0x14 && mGate == 0) {
                     aborted = true;
                     break;
                 }
@@ -1643,7 +1564,7 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     cell[0] = -10000.0f;
     cell[2] = -10000.0f;
     {
-        MPFDrawNode* node = d->field_0x4;
+        MPFDrawNode* node = mNode;
         s16 next = g->mCellIndex + 1;
         if (node->field_0x4 <= (u32)next) {
             next = 0;
@@ -1657,7 +1578,6 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
 // with an interpolated half-step refinement between the density rows.  Called
 // from paintDrawNode with the cell index, density mode and scale.
 bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     mpfsys::UnkClass_80471EC8* g = sMpfsysDrawState;
     // Two persistent int->float bit-cast slots (retail stores both 0x43300000
     // headers once in the prologue and only rewrites the low word).
@@ -1676,16 +1596,16 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     s32 iz = (s32)refz;
     s32 ox = (s32)oldx;
     s32 oz = (s32)oldz;
-    f32 f18 = scale;
+    f32 radius = scale;
 
-    f32 f27 = 10.0f;
-    f32 f1 = 200.0f;
-    f32 f30 = f1 * nw4r::math::FrSqrt(f1);
-    f32 f22 = scale - 30.0f;
+    f32 cellSize = 10.0f;
+    f32 probeRef = 200.0f;
+    f32 probeMargin = probeRef * nw4r::math::FrSqrt(probeRef);
+    f32 excess = scale - 30.0f;
 
     if (ix - ix % 10 == ox - ox % 10 && iz % 10 == oz % 10) {
         s16 next = g->mCellIndex + 1;
-        if (next >= (s32)d->field_0x4->field_0x4) {
+        if (next >= (s32)mNode->field_0x4) {
             next = 0;
         }
         g->mCellIndex = next;
@@ -1694,11 +1614,11 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
 
     // Density step selection from the scale/fallback comparison.
     s32 subSteps;
-    if (f22 <= 0.0f) {
+    if (excess <= 0.0f) {
         subSteps = 2;
-    } else if (f22 <= 70.0f) {
+    } else if (excess <= 70.0f) {
         subSteps = (mode > 8) ? 4 : 3;
-    } else if (f18 <= 100.0f) {
+    } else if (radius <= 100.0f) {
         subSteps = (mode > 8) ? 5 : 4;
     } else {
         s32 v = mode ^ 6;
@@ -1706,16 +1626,16 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     }
 
     // Probe spacing factor for the step-count rows.
-    f32 f21 = 0.0f;
+    f32 stepRatio = 0.0f;
     if (subSteps >= 3) {
-        f21 = 0.5f * s32ToF32_a808(subSteps, &cvtA) /
+        stepRatio = 0.5f * s32ToF32_a808(subSteps, &cvtA) /
               s32ToF32_a808(subSteps - 2, &cvtB);
     }
 
-    s32 gridDim = ((s32)(f18 / f27) + 1) * 2;
+    s32 gridDim = ((s32)(radius / cellSize) + 1) * 2;
     s32 modeSq = mode * mode;
     s32 randRange = mode * 100;
-    f32 f15 = lbl_eu_8066A808;
+    f32 magic = lbl_eu_8066A808;
     s32 snapX = ix - ix % 10;
     s32 snapZ = iz - iz % 10;
     s32 fracX = ix % 10;
@@ -1750,7 +1670,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                     f32 dx = slot->field_0x1c - sMpfProbeRefVec3.z;
                     f32 dz = slot->field_0x14 - sMpfProbeRefVec3.x;
                     f32 d2 = dx * dx + dz * dz;
-                    f32 rr = slot->field_0x24 + f30;
+                    f32 rr = slot->field_0x24 + probeMargin;
                     if (d2 <= rr * rr) {
                         slot->field_0xe &= ~1u;
                     }
@@ -1761,31 +1681,31 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     }
 
     // Grid walk.  Position bases mirror the retail stack-slot scheme:
-    // slot40 = A814*A824 + (float)floor10(ix), f25 = A824/(rem) ramp bases,
+    // originX = half cell + floor10(ix), originZ/subStep = the z ramp bases,
     // xb/zb are the 10000-offset integer bases shared by both axes.
-    f32 f16 = 0.01f;
-    f32 f14 = 0.25f;
-    f32 f31 = 0.5f;
-    f32 f40 = f31 * f27 + (f32)snapX;
-    f32 f25 = f31 * f27 + (f32)(snapZ - gridDim / 2 * 10);
-    f32 f26 = (f32)snapZ;
-    f32 f24 = f27 / (f32)(snapZ - gridDim / 2 * 10);
-    f32 f23 = -(f31 * f24) + f27;
+    f32 hundredth = 0.01f;
+    f32 quarter = 0.25f;
+    f32 half = 0.5f;
+    f32 originX = half * cellSize + (f32)snapX;
+    f32 originZ = half * cellSize + (f32)(snapZ - gridDim / 2 * 10);
+    f32 snapZf = (f32)snapZ;
+    f32 subStep = cellSize / (f32)(snapZ - gridDim / 2 * 10);
+    f32 subOffset = -(half * subStep) + cellSize;
     s32 xb = snapX / 10 + 10000 - gridDim / 2;
     s32 zb = snapZ / 10 + 10000 - gridDim / 2;
-    s32 t0 = modeSq >> 1;
+    s32 halfModeSq = modeSq >> 1;
     s32 placed = 0;
 
     for (s32 zz = 0; zz < gridDim; zz++) {
         cvtA.w[1] = (u32)zz ^ 0x80000000u;
-        f32 f20 = (f32)(cvtA.d - f15) * f27 + f40;
-        f32 f29 = f20 - (f32)snapX;
-        s32 s60 = xb + zz;
+        f32 cellX = (f32)(cvtA.d - magic) * cellSize + originX;
+        f32 cellDx = cellX - (f32)snapX;
+        s32 cellIdX = xb + zz;
         for (s32 xx = 0; xx < gridDim; xx++) {
             cvtB.w[1] = (u32)xx ^ 0x80000000u;
-            f32 f19 = (f32)(cvtB.d - f15) * f27 + f25;
-            f32 f28 = f19 - f26;
-            s32 s5c = zb + xx;
+            f32 cellZ = (f32)(cvtB.d - magic) * cellSize + originZ;
+            f32 cellDz = cellZ - snapZf;
+            s32 cellIdZ = zb + xx;
             s32 bitRow = 0;
             s32 extraIdx = 0;
             for (s32 s = 0; s < subSteps; s++) {
@@ -1794,16 +1714,16 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                     continue;
                 }
                 // Interpolated position for this sub-step.
-                f32 f17;
+                f32 stepRadius;
                 if (s == 0) {
-                    f17 = f18;
+                    stepRadius = radius;
                 } else if (s == subSteps - 1) {
-                    f17 = 30.0f;
+                    stepRadius = 30.0f;
                 } else {
                     cvtA.w[1] = (u32)(s - 1) ^ 0x80000000u;
-                    f17 = -f31 * f22 + f18 + f21 * (f32)(cvtA.d - f15);
+                    stepRadius = -half * excess + radius + stepRatio * (f32)(cvtA.d - magic);
                 }
-                if (f29 * f29 + f28 * f28 > (f17 + f30) * (f17 + f30)) {
+                if (cellDx * cellDx + cellDz * cellDz > (stepRadius + probeMargin) * (stepRadius + probeMargin)) {
                     continue;
                 }
                 {
@@ -1813,7 +1733,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                     s32 rv;
                     if (s == subSteps - 1) {
                         rr = modeSq;
-                        s32 t = t0;
+                        s32 t = halfModeSq;
                         for (s32 i = 1; i < subSteps; i++) {
                             t >>= 1;
                             rr -= t;
@@ -1826,12 +1746,12 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                             rr >>= 1;
                             rv += rr;
                         }
-                        rv = rr + t0 - rv;
+                        rv = rr + halfModeSq - rv;
                     }
                     MPFDrawSlot* slot = this->allocateDrawSlot(
-                        rr, index, extraIdx, (u16)s60,
-                        (u16)s5c, f20, f19);
-                    d->field_0x50 = slot;
+                        rr, index, extraIdx, (u16)cellIdX,
+                        (u16)cellIdZ, cellX, cellZ);
+                    mCurSlot = slot;
                     if (slot == 0) {
                         cell[0] = -10000.0f;
                         cell[2] = -10000.0f;
@@ -1839,17 +1759,17 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                     }
                     if (s == 0) {
                         // Row start: bound the walk and hand it over.
-                        f32 f2 = f20 + f27;
-                        MPFDrawNode* node = d->field_0x4;
-                        if (node->field_0x34 <= f2 && node->field_0x2c <= f20 &&
-                            node->field_0x38 <= f19 && node->field_0x30 <= f19) {
-                            d->field_0x40 = f20;
-                            d->field_0x44 = f19;
-                            d->field_0x48 = f2;
-                            d->field_0x4C = f19;
-                            if (this->probeDrawCell(d->field_0x34)) {
+                        f32 cellMaxX = cellX + cellSize;
+                        MPFDrawNode* node = mNode;
+                        if (node->field_0x34 <= cellMaxX && node->field_0x2c <= cellX &&
+                            node->field_0x38 <= cellZ && node->field_0x30 <= cellZ) {
+                            mBoundsMinX = cellX;
+                            mBoundsMinZ = cellZ;
+                            mBoundsMaxX = cellMaxX;
+                            mBoundsMaxZ = cellZ;
+                            if (this->probeDrawCell(mCells)) {
                                 placed++;
-                                if (placed > 0x14 && d->field_0x3c == 0) {
+                                if (placed > 0x14 && mGate == 0) {
                                     cell[0] = -10000.0f;
                                     cell[2] = -10000.0f;
                                     return false;
@@ -1858,8 +1778,8 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                             }
                         }
                         // Merge the best-fit slot and advance the walk.
-                        if (d->field_0x54 != 0) {
-                            MPFDrawSlot* best = d->field_0x54;
+                        if (mBestSlot != 0) {
+                            MPFDrawSlot* best = mBestSlot;
                             best->field_0x28 = 0;
                             best->field_0x2a = 0;
                             best->field_0xc = slot->field_0xc;
@@ -1871,37 +1791,37 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                             best->field_0x18 = slot->field_0x18;
                             best->field_0x20 = slot->field_0x20;
                             best->field_0x24 = slot->field_0x24;
-                            d->field_0x50 = best;
+                            mCurSlot = best;
                         }
-                        this->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
-                        if (d->field_0x18->field_0x17 != 1 && d->field_0x18->field_0x17 != 2) {
+                        this->createSlotFromPool((MPFDrawListHdr*)mCurSlot);
+                        if (mItem->field_0x17 != 1 && mItem->field_0x17 != 2) {
                             // Deterministic sub-grid: index v picks a cell;
                             // its /mode and %mode parts give the z/x offsets.
                             s32 cnt = 0;
                             while (cnt < rr) {
-                                s32 v = s60 + (cnt + rv) * pickStride;
+                                s32 v = cellIdX + (cnt + rv) * pickStride;
                                 s32 m = v % modeSq;
-                                d->field_0x14->x = f24 * (m % mode) + f20 - f23;
-                                d->field_0x14->z = f24 * (m / mode) + f19 - f23;
+                                mProbe->x = subStep * (m % mode) + cellX - subOffset;
+                                mProbe->z = subStep * (m / mode) + cellZ - subOffset;
                                 if (this->walkDrawCells()) {
                                     break;
                                 }
                                 cnt++;
                             }
-                        } else if (d->field_0x18->field_0x17 == 1) {
+                        } else if (mItem->field_0x17 == 1) {
                             // Jittered: deterministic base plus a
                             // rand()%100 term scaled by A820*A814*step.
-                            f32 ramp = f16 * f31 * f24;
+                            f32 ramp = hundredth * half * subStep;
                             s32 cnt = 0;
                             while (cnt < rr) {
-                                s32 v = s60 + (cnt + rv) * pickStride;
+                                s32 v = cellIdX + (cnt + rv) * pickStride;
                                 s32 m = v % modeSq;
                                 s32 q = m % mode;
                                 s32 rnd1 = rand() % 100;
-                                d->field_0x14->x = f24 * q + f20 - f23 - f14 * f24 +
+                                mProbe->x = subStep * q + cellX - subOffset - quarter * subStep +
                                                    ramp * s32ToF_a808(rnd1);
                                 s32 rnd2 = rand() % 100;
-                                d->field_0x14->z = f24 * q + f19 - f23 - f14 * f24 +
+                                mProbe->z = subStep * q + cellZ - subOffset - quarter * subStep +
                                                    ramp * s32ToF_a808(rnd2);
                                 if (this->walkDrawCells()) {
                                     break;
@@ -1910,13 +1830,13 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                             }
                         } else {
                             // Fully random over mode*100 positions.
-                            f32 ramp = f16 * f24;
+                            f32 ramp = hundredth * subStep;
                             s32 cnt = 0;
                             while (cnt < rr) {
                                 s32 rnd1 = rand() % randRange;
-                                d->field_0x14->x = ramp * s32ToF_a808(rnd1) + f20 - f23;
+                                mProbe->x = ramp * s32ToF_a808(rnd1) + cellX - subOffset;
                                 s32 rnd2 = rand() % randRange;
-                                d->field_0x14->z = ramp * s32ToF_a808(rnd2) + f19 - f23;
+                                mProbe->z = ramp * s32ToF_a808(rnd2) + cellZ - subOffset;
                                 if (this->walkDrawCells()) {
                                     break;
                                 }
@@ -1924,15 +1844,15 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
                             }
                         }
                         placed++;
-                        if (placed > 0x14 && d->field_0x3c == 0) {
+                        if (placed > 0x14 && mGate == 0) {
                             cell[0] = -10000.0f;
                             cell[2] = -10000.0f;
                             return false;
                         }
                     } else {
                         // Sub-step: just position and store the slot.
-                        d->field_0x14 = &slot->probes[0];
-                        slot->field_0x24 = f17;
+                        mProbe = &slot->probes[0];
+                        slot->field_0x24 = stepRadius;
                         this->createSlotFromPool((MPFDrawListHdr*)slot);
                     }
                 }
@@ -1943,7 +1863,7 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
     cell[0] = -10000.0f;
     cell[2] = -10000.0f;
     s16 next = g->mCellIndex + 1;
-    if (next >= (s32)d->field_0x4->field_0x4) {
+    if (next >= (s32)mNode->field_0x4) {
         next = 0;
     }
     g->mCellIndex = next;
@@ -1957,7 +1877,6 @@ bool mpfsys::MPFDrawDisplayList::buildDrawItem(s32 index, s32 mode, f32 scale) {
 // is tested: empty cells are skipped, odd values report a hit and even
 // values recurse into the referenced sub-cell.
 bool mpfsys::MPFDrawDisplayList::probeDrawCell(MPFDrawCell* cell) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     // Two alternating bit-cast slots (retail pre-stores both 0x43300000
     // headers up front, then reuses slot A for the min bounds and slot B
     // for the max bounds).
@@ -1965,35 +1884,35 @@ bool mpfsys::MPFDrawDisplayList::probeDrawCell(MPFDrawCell* cell) {
     S32Cast cvtB;
     cvtA.w[0] = 0x43300000u;
     cvtB.w[0] = 0x43300000u;
-    if (!(cell->mask & d->field_0x38)) return false;
+    if (!(cell->mask & mFlagMask)) return false;
 
-    const MPFDrawVert* v1 = &d->field_0x1C[cell->i1];
-    const MPFDrawVert* v0 = &d->field_0x1C[cell->i0];
+    const MPFDrawVert* v1 = &mCellVerts[cell->i1];
+    const MPFDrawVert* v0 = &mCellVerts[cell->i0];
     u8 h = cell->h;
 
     // Grid X start from the min-X bound (floor with an inclusive-equal step).
-    f32 fx = (d->field_0x40 - v1->x) * v0->x;
+    f32 fx = (mBoundsMinX - v1->x) * v0->x;
     s32 ix = (s32)fx;
     if (fx - s32ToF64_a808(ix, &cvtA) <= 0.2f) ix--;
     if (ix > cell->w - 1) return false;
     if (ix < 0) ix = 0;
 
     // Grid Z start from the min-Z bound.
-    f32 fz = (d->field_0x44 - v1->y) * v0->y;
+    f32 fz = (mBoundsMinZ - v1->y) * v0->y;
     s32 iz0 = (s32)fz;
     if (fz - s32ToF64_a808(iz0, &cvtB) <= 0.2f) iz0--;
     if (iz0 > h - 1) return false;
     if (iz0 < 0) iz0 = 0;
 
     // Grid X end from the max-X bound (rounded to nearest).
-    f32 gx = (d->field_0x48 - v1->x) * v0->x;
+    f32 gx = (mBoundsMaxX - v1->x) * v0->x;
     s32 ex = (s32)gx;
     if (gx - s32ToF64_a808(ex, &cvtA) >= 0.8f) ex++;
     if (ex < 0) return false;
     if (ex > cell->w - 1) ex = cell->w - 1;
 
     // Grid Z end from the max-Z bound.
-    f32 gz = (d->field_0x4C - v1->y) * v0->y;
+    f32 gz = (mBoundsMaxZ - v1->y) * v0->y;
     s32 ez = (s32)gz;
     if (gz - s32ToF64_a808(ez, &cvtB) >= 0.8f) ez++;
     if (ez < 0) return false;
@@ -2002,10 +1921,10 @@ bool mpfsys::MPFDrawDisplayList::probeDrawCell(MPFDrawCell* cell) {
     s32 stride = ix * h;
     for (; ix <= ex; ix++) {
         for (s32 iz = iz0; iz <= ez; iz++) {
-            u32 val = d->field_0x20[cell->offset + stride + iz];
+            u32 val = mCellGrid[cell->offset + stride + iz];
             if (val == 0) continue;
             if (val & 1) return true;
-            if (this->probeDrawCell(&d->field_0x34[val])) return true;
+            if (this->probeDrawCell(&mCells[val])) return true;
         }
         stride += h;
     }
@@ -2187,9 +2106,8 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     s32 cellIdx;
     u32 doneMask;
     u32 k;
-    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
 
-    d->field_0x4 = node;
+    mNode = node;
     if (node->field_0x4 == 0) {
         return;
     }
@@ -2199,22 +2117,22 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     count = 1;
     // Each region sits at arena-base + its node offset; the base global is
     // re-read per statement (retail emits one SDA reference each).
-    d->field_0x10 = (MPFDrawCol*)(sMpfDrawDataBase + node->field_0x14);
-    d->field_0x1C = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0x28);
-    d->field_0x20 = (u32*)(sMpfDrawDataBase + node->field_0x20);
-    d->field_0x24 = (u16*)(sMpfDrawDataBase + node->field_0x1C);
-    d->field_0x30 = (MPFDrawEntry*)(sMpfDrawDataBase + node->field_0x8);
-    d->field_0x34 = (MPFDrawCell*)(sMpfDrawDataBase + node->field_0x18);
-    d->field_0x8 = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0xC);
-    d->field_0xC = (MPFDrawTri*)(sMpfDrawDataBase + node->field_0x10);
-    d->field_0x18 = (MPFDrawItem*)(sMpfDrawDataBase + node->field_0x0);
+    mCols = (MPFDrawCol*)(sMpfDrawDataBase + node->field_0x14);
+    mCellVerts = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0x28);
+    mCellGrid = (u32*)(sMpfDrawDataBase + node->field_0x20);
+    mCellIndex = (u16*)(sMpfDrawDataBase + node->field_0x1C);
+    mEntries = (MPFDrawEntry*)(sMpfDrawDataBase + node->field_0x8);
+    mCells = (MPFDrawCell*)(sMpfDrawDataBase + node->field_0x18);
+    mVerts = (MPFDrawVert*)(sMpfDrawDataBase + node->field_0xC);
+    mTris = (MPFDrawTri*)(sMpfDrawDataBase + node->field_0x10);
+    mItem = (MPFDrawItem*)(sMpfDrawDataBase + node->field_0x0);
 
     // Multi-cell mode: open the gate.
     if (flagA != 0) {
-        d->field_0x3c = 0xf;
+        mGate = 0xf;
         count = node->field_0x4;
     } else {
-        d->field_0x3c = 0;
+        mGate = 0;
     }
 
     f32 threshold = 40.0f;
@@ -2222,15 +2140,15 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     for (i = 0; i < count; i++) {
         cellIdx = sMpfsysDrawState->mCellIndex;
         doneMask = 0;
-        for (k = 0; k < d->field_0x4->field_0x4; k++) {
+        for (k = 0; k < mNode->field_0x4; k++) {
             // Cells outside the current round-robin slot are only touched in
             // multi-cell mode (mask bit alone).
             if (cellIdx == (s32)k || flagA != 0) {
-                MPFDrawItem* item = d->field_0x18;
+                MPFDrawItem* item = mItem;
                 if (sMpfDispListBitMaskTable[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31))) {
                     // Due for regeneration: advance the round-robin index.
                     s16 next = (s16)(sMpfsysDrawState->mCellIndex + 1);
-                    if (next >= (s32)d->field_0x4->field_0x4) {
+                    if (next >= (s32)mNode->field_0x4) {
                         next = 0;
                     }
                     sMpfsysDrawState->mCellIndex = next;
@@ -2239,7 +2157,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
                     // Regenerate now; the density split picks the interpolated
                     // walker when the scatter mode is dense and the scale is
                     // under the fast-path threshold.
-                    d->field_0x38 = 1u << k;
+                    mFlagMask = 1u << k;
                     f32 scale = item->field_0x28;
                     bool ok;
                     if (item->field_0x16 >= 6 && scale < threshold) {
@@ -2254,7 +2172,7 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
                     doneMask |= 1u << k;
                 }
             }
-            d->field_0x18 = (MPFDrawItem*)((u8*)d->field_0x18 + sizeof(MPFDrawItem));
+            mItem = (MPFDrawItem*)((u8*)mItem + sizeof(MPFDrawItem));
         }
         this->updateSlotChain(doneMask);
         this->collectActiveSlots();
@@ -2267,25 +2185,25 @@ void mpfsys::MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node,
     // arena gets the larger 0x900-per-cell reservation.
     MPFDrawCfg* cfg = MpfDrawWalkConfig;
     u8* entries = (u8*)cfg->field_0x10;
-    d->field_0x28 = (u32)&cfg->field_0x20;
+    mSrcArena = (u8*)&cfg->field_0x20;
     u32 flags = cfg->field_0x8;
     if (flags & 1) {
         cfg->field_0x8 = (u16)((flags & ~0xFFFFu) | 4);
         cfg->field_0x4 = 0;
         entries += cfg->field_0xc * sizeof(MPFDispEntryFull);
-        d->field_0x2C = d->field_0x28 + d->field_0x4->field_0x4 * 0x300;
+        mDstArena = mSrcArena + mNode->field_0x4 * 0x300;
         this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x4,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x4 * 0xcc0);
     } else {
         cfg->field_0x8 = (u16)(flags | 3);
         cfg->field_0x0 = 0;
-        d->field_0x2C = d->field_0x28 + d->field_0x4->field_0x4 * 0x900;
+        mDstArena = mSrcArena + mNode->field_0x4 * 0x900;
         this->writeDispList((MPFDispEntryFull*)entries, &cfg->field_0x0,
                             cfg->field_0xc);
         DCStoreRange(entries, cfg->field_0x0 * 0xcc0);
     }
-    DCStoreRange((void*)d->field_0x2C, d->field_0x4->field_0x4 * 0x600);
+    DCStoreRange(mDstArena, mNode->field_0x4 * 0x600);
 }
 
 } // extern "C"

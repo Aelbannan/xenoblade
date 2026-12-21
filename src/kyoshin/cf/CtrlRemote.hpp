@@ -219,7 +219,6 @@ struct CtrlEnumListSweep {
 
 extern "C" int CfCmd_PickChain(void* res, void* actor, int mode, void* filter);
 extern "C" void AddZealEffect(void* obj, int arg);
-void CCharVoiceMan_PushChainVoiceNode(void* a, void* b);
 
 namespace cf {
 class CChainState;

@@ -559,11 +559,11 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
 // `beq found` that is 4 bytes shorter and cannot match the retail bytes
 // (docs/MWCC_CASES.md BD-address search loops).
 template <u32 CMD>
-static inline u32 ringFindIndex(CGXCache* self) {
-    for (u32 i = 0; i < self->unk4.mMsg.mRing.mSize; i++) {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        if (self->unk4.mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
+inline u32 CStateCacheMsg::findCmd() {
+    for (u32 i = 0; i < this->mMsg.mRing.mSize; i++) {
+        u32 idx = this->mMsg.mRing.mFront + i;
+        u32 slot = idx % this->mMsg.mRing.mCapacity;
+        if (this->mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
     }
     return 0xFFFFFFFF;
 }
@@ -571,11 +571,11 @@ static inline u32 ringFindIndex(CGXCache* self) {
 // Signed-command variant (setBlendState): retail tests the command word with
 // a signed `cmpwi` against 0 instead of the unsigned `cmplwi`.
 template <s32 CMD>
-static inline u32 ringFindIndexS(CGXCache* self) {
-    for (u32 i = 0; i < self->unk4.mMsg.mRing.mSize; i++) {
-        u32 idx = self->unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % self->unk4.mMsg.mRing.mCapacity;
-        if ((s32)self->unk4.mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
+inline u32 CStateCacheMsg::findCmdS() {
+    for (u32 i = 0; i < this->mMsg.mRing.mSize; i++) {
+        u32 idx = this->mMsg.mRing.mFront + i;
+        u32 slot = idx % this->mMsg.mRing.mCapacity;
+        if ((s32)this->mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
     }
     return 0xFFFFFFFF;
 }
@@ -586,7 +586,7 @@ static inline u32 ringFindIndexS(CGXCache* self) {
 // entry is re-stamped (unk23 = 4, wid byte = val) and command 5 dispatched.
 void CGXCache::setZWriteMode(int param1, int param2) {
     u8 val = (u8)param1;
-    u32 i = ringFindIndex<0x5>(this);
+    u32 i = unk4.findCmd<0x5>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
@@ -604,7 +604,7 @@ void CGXCache::setZWriteMode(int param1, int param2) {
 // setZWriteMode).
 void CGXCache::setAlphaBlend(int param1, int param2) {
     u8 val = (u8)param1;
-    u32 i = ringFindIndex<0x8>(this);
+    u32 i = unk4.findCmd<0x8>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
@@ -623,7 +623,7 @@ void CGXCache::setAlphaBlend(int param1, int param2) {
 // entry is re-stamped (unk23 = 0xb, wid..unk10 = color) and command 2 is
 // dispatched.
 void CGXCache::updateCmd2Color(const ml::CCol4& color, int flag) {
-    u32 i = ringFindIndex<0x2>(this);
+    u32 i = unk4.findCmd<0x2>();
     if (flag == 0) {
         u32 idx = unk4.mMsg.mRing.mFront + i;
         u32 slot = idx % unk4.mMsg.mRing.mCapacity;
@@ -654,7 +654,7 @@ struct CGXCmdWords {
 
 void CGXCache::updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
     CGXCmdWords payload = {{w0, w1, w2, w3}};
-    u32 i = ringFindIndex<0x1>(this);
+    u32 i = unk4.findCmd<0x1>();
     if (flag == 0) {
         u32 idx = unk4.mMsg.mRing.mFront + i;
         u32 slot = idx % unk4.mMsg.mRing.mCapacity;
@@ -698,29 +698,29 @@ static inline GXColor scaleColor255(f32 scale, const ml::CCol4& c) {
 // Shared command-9 ring update (stamp 3, word payload *wid). Retail inlines
 // setTevColorNo into resetGXFull: the goto form it replaced blocked MWCC's
 // auto-inline, and the materialised `same` bool is retail's cntlzw/rlwinm test.
-static inline void ringSetTevMode(CGXCache* self, const u32* wid, int flag) {
-    u32 i = ringFindIndex<0x9>(self);
+inline void CStateCacheMsg::setWordCmd9(const u32* wid, int flag) {
+    u32 i = findCmd<0x9>();
     if (flag == 0) {
-        u32 slot = (self->unk4.mMsg.mRing.mFront + i) % self->unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&self->unk4.mMsg.mRing.mArrayPtr[slot].wid, wid, 4) == 0;
+        u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
+        bool same = memcmp(&this->mMsg.mRing.mArrayPtr[slot].wid, wid, 4) == 0;
         if (same)
             return;
     }
-    u32 slot = (self->unk4.mMsg.mRing.mFront + i) % self->unk4.mMsg.mRing.mCapacity;
-    self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (self->unk4.mMsg.mRing.mFront + i) % self->unk4.mMsg.mRing.mCapacity;
-    self->unk4.mMsg.mRing.mArrayPtr[slot2].wid = *wid;
-    self->unk4.dispatchCmdGX(0x9);
+    u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
+    this->mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
+    u32 slot2 = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
+    this->mMsg.mRing.mArrayPtr[slot2].wid = *wid;
+    dispatchCmdGX(0x9);
 }
 
 void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {
-    ringSetTevMode(this, &sTevColorNoWid, flag);
+    unk4.setWordCmd9(&sTevColorNoWid, flag);
     GXSetTevColor(GX_TEVREG0, scaleColor255(lbl_eu_8066A37C, color));
 }
 
 // Same cache update as setTevColorNo but for the sTevColorTxWid slot.
 void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
-    ringSetTevMode(this, &sTevColorTxWid, flag);
+    unk4.setWordCmd9(&sTevColorTxWid, flag);
     GXSetTevColor(GX_TEVREG0, scaleColor255(lbl_eu_8066A37C, color));
 }
 
@@ -731,15 +731,15 @@ void CGXCache::clearStubFunc(u32 cmd) {}
 // the deltas + rect are enqueued as ring commands 0xB / 0xC. Plain struct
 // copies (not CPnt16 locals, which block MWCC's auto-inline into resetGXFull).
 template <u32 CMD>
-static inline void ringSetRect(CGXCache* self, const u32* pair) {
-    u32 i = ringFindIndex<CMD>(self);
-    u32 slot = (self->unk4.mMsg.mRing.mFront + i) % self->unk4.mMsg.mRing.mCapacity;
-    self->unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xd;
-    slot = (self->unk4.mMsg.mRing.mFront + i) % self->unk4.mMsg.mRing.mCapacity;
-    CMsgParamEntry* entry = &self->unk4.mMsg.mRing.mArrayPtr[slot];
+inline void CStateCacheMsg::setRectCmd(const u32* pair) {
+    u32 i = findCmd<CMD>();
+    u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
+    this->mMsg.mRing.mArrayPtr[slot].unk23 = 0xd;
+    slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
+    CMsgParamEntry* entry = &this->mMsg.mRing.mArrayPtr[slot];
     entry->wid = pair[0];
     entry->unk8 = pair[1];
-    self->unk4.dispatchCmdGX(CMD);
+    dispatchCmdGX(CMD);
 }
 
 void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
@@ -759,8 +759,8 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     stack[1] = (s16)(rect4A8.mPos.y - rect4B0.mPos.y);
     stack[2] = rect4B8.mSize.x;
     stack[3] = rect4B8.mSize.y;
-    ringSetRect<0xb>(this, (u32*)stack);
-    ringSetRect<0xc>(this, (u32*)insetPair);
+    unk4.setRectCmd<0xb>((u32*)stack);
+    unk4.setRectCmd<0xc>((u32*)insetPair);
 }
 
 // Ring command-9 cache update (texture slot 0x6364C). Searches the ring for
@@ -768,19 +768,19 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
 // equals sDirectColAWid) it re-stamps the entry (unk23 = 3, wid =
 // sDirectColAWid) and dispatches command 9 to the device.
 void CGXCache::setDirectColA(int param) {
-    ringSetTevMode(this, &sDirectColAWid, param);
+    unk4.setWordCmd9(&sDirectColAWid, param);
 }
 
 // Same cache-update as setDirectColA but for texture slot 0x63650.
 void CGXCache::setDirectColB(int param) {
-    ringSetTevMode(this, &sDirectColBWid, param);
+    unk4.setWordCmd9(&sDirectColBWid, param);
 }
 
 // Ring command-0 cache update. Same shape as setDirectColA: the entry's wid
 // is compared (when param2 == 0) against param1 and re-stamped (unk23 = 3,
 // wid = param1) before dispatching command 0.
 void CGXCache::setBlendState(int param1, int param2) {
-    u32 i = ringFindIndexS<0>(this);
+    u32 i = unk4.findCmdS<0>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &param1, 4) == 0;
@@ -798,7 +798,7 @@ void CGXCache::setBlendState(int param1, int param2) {
 // is stamped (unk23 = 4, wid byte = val) and command 6 dispatched.
 void CGXCache::setZCompareMD(int param1, int param2) {
     u8 val = (u8)param1;
-    u32 i = ringFindIndex<0x6>(this);
+    u32 i = unk4.findCmd<0x6>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
@@ -816,7 +816,7 @@ void CGXCache::setZCompareMD(int param1, int param2) {
 // retail keeps only the copy inlined into resetGXFull (search 4, stamp 3,
 // word payload, dispatch 4).
 void CGXCache::setZCompLoc(int param1, int param2) {
-    u32 i = ringFindIndex<0x4>(this);
+    u32 i = unk4.findCmd<0x4>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &param1, 4) == 0;
@@ -834,7 +834,7 @@ void CGXCache::setZCompLoc(int param1, int param2) {
 // stripped out of line; retail keeps only the copy inlined into resetGXFull.
 void CGXCache::setColorUpdate(int param1, int param2) {
     u8 val = (u8)param1;
-    u32 i = ringFindIndex<0x7>(this);
+    u32 i = unk4.findCmd<0x7>();
     if (param2 == 0) {
         u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
         bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
@@ -1268,22 +1268,6 @@ u32* CStateCacheMsg::findRingEntry(u32 id) {
     return &mMsg.mRing.mArrayPtr[slot].wid;
 }
 
-// Ring search helper for CMsgParam<N> (inlined at every call site by
-// -inline auto). The inlined `return i` / `return 0xFFFFFFFF` reproduce
-// retail's `bne skip; b found` two-branch search loop, same rationale as
-// ringFindIndex above.
-template <int N>
-static inline u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
-    // Loop bound kept inline so MWCC hoists it into a short-lived temp
-    // register (retail holds the count in r0 for mtctr+cmplwi).
-    for (u32 i = 0; i < self->size(); i++) {
-        u32 idx = self->mRing.mFront + i;
-        u32 slot = idx % self->mRing.mCapacity;
-        // Compare order matches retail's reversed cmplw r4(msg), r0(command).
-        if (msg == self->mRing.mArrayPtr[slot].command) return i;
-    }
-    return 0xFFFFFFFF;
-}
 
 // Ring push for a message whose payload comes from a volatile, uninitialized
 // stack entry (retail reads 0xc..0x2a(r1) verbatim - MWCC keeps the volatile
@@ -1294,7 +1278,7 @@ static inline u32 cmsgFindIndex(CMsgParam<N>* self, u32 msg) {
 // wid source, e.g. lbl_eu_8066362x). Retail symbol is FUl-mangled but the
 // body also reads r5, so the declared signature carries the extra u32*.
 template <> void CMsgParam<32>::storeMsg1W(unsigned long msg, u32* widSrc) {
-    u32 i = cmsgFindIndex<32>(this, msg);
+    u32 i = findIndex(msg);
     if ((s32)i >= 0) {
         mRing.field6 = i;
     } else {
@@ -1347,7 +1331,7 @@ template <> void CMsgParam<32>::storeMsg1W(unsigned long msg, u32* widSrc) {
 // way the entry at field6 is then stamped unk23 = 0xd and wid/unk8 =
 // payload[0..1]. Retail symbol is FUl-mangled but the body also reads r5.
 template <> void CMsgParam<32>::storeMsg2W(unsigned long msg, u32* payload) {
-    u32 i = cmsgFindIndex<32>(this, msg);
+    u32 i = findIndex(msg);
     if ((s32)i >= 0) {
         mRing.field6 = i;
     } else {
@@ -1408,7 +1392,7 @@ template <> void CMsgParam<32>::storeMsg2W(unsigned long msg, u32* payload) {
 // Ring command-0x5 cache update carrying a 4-byte color payload (byte-wise
 // copy into wid). Same find/append/stamp shape as storeMsg2W.
 template <> void CMsgParam<32>::storeMsg4B(unsigned long msg, u8* payload) {
-    u32 i = cmsgFindIndex<32>(this, msg);
+    u32 i = findIndex(msg);
     if ((s32)i >= 0) {
         mRing.field6 = i;
     } else {
@@ -1459,7 +1443,7 @@ template <> void CMsgParam<32>::storeMsg4B(unsigned long msg, u8* payload) {
 // Ring command-0xB cache update carrying a 16-byte payload (four words from
 // r5). Same find/append/stamp shape as storeMsg2W.
 template <> void CMsgParam<32>::storeMsg4WB(unsigned long msg, u32* payload) {
-    u32 i = cmsgFindIndex<32>(this, msg);
+    u32 i = findIndex(msg);
     if ((s32)i >= 0) {
         mRing.field6 = i;
     } else {
@@ -1522,7 +1506,7 @@ template <> void CMsgParam<32>::storeMsg4WB(unsigned long msg, u32* payload) {
 // Ring command-0x9 cache update carrying a 16-byte payload (four words from
 // r5). Identical shape to storeMsg4WB (same helper, different command id).
 template <> void CMsgParam<32>::storeMsg4W9(unsigned long msg, u32* payload) {
-    u32 i = cmsgFindIndex<32>(this, msg);
+    u32 i = findIndex(msg);
     if ((s32)i >= 0) {
         mRing.field6 = i;
     } else {

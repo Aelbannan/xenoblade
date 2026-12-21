@@ -154,7 +154,7 @@ CMiniMap::CMiniMap()
     mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
     mMarkerScale = (f32)BdatGetU8Direct(bdat, "minimap_rate", row) * 0.1f;
     mMarkerListTable = (char*)getFP("scmarkerlist");
-    mGimmickTable = (const char*)getFP(sMiniMapLayoutNames[gCurFldMapRow - 1u]);
+    mGimmickTable = getFP(sMiniMapLayoutNames[gCurFldMapRow - 1u]);
 }
 
 // m834 then m824 destroyed in reverse construction order by their real members.
@@ -935,7 +935,7 @@ void CMiniMap::UpdateMapIcons() {
                         if (BdatGetU16Direct(bdat2, "npc_id", k) !=
                             o->unk8C_3)
                             continue;
-                        if (!CheckEntryConditions((const char*)bdat2, (u32)k)) continue;
+                        if (!CheckEntryConditions(bdat2, (u32)k)) continue;
                         {
                             ml::CVec3* otherPos = o->CfObject_getPosVector();
                             ml::CVec3* selfPos =
@@ -2048,7 +2048,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
 // via the layout's pane manager (+0x10), then fill the per-row enable/id/valid
 // entries for rows 1..count and seed both name-lookup tables.
 // ============================================================================
-void CMiniMapGimmickData::InitGimmickTables(const char* table, nw4r::lyt::Layout* layout, f32 scale) {
+void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale) {
     this->mBdatTable = table;
     this->mLayout = layout;
     this->mScale = scale;

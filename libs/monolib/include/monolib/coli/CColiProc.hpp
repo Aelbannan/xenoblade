@@ -3,6 +3,7 @@
 #include <types.h>
 #include <nw4r/math/math_types.h>
 #include <monolib/math/CVec3.hpp>
+#include <monolib/coli/coli_types.hpp>
 
 // Collision-procedure class hierarchy (monolib/src/coli CColiProc unit).
 //
@@ -79,14 +80,14 @@ public:
     u8 field_0x41[0x48 - 0x41];    // +0x41
 };
 
-struct CColiObjDispatch;
+struct CColiAabb;
 
 class CColiResCall : public CColiProc {
 public:
     virtual void Update(u32 id); // ColiMoverUpdate
     nw4r::math::VEC3 acc;          // +0x38 accumulated displacement
     CColiMtxOut* src;              // +0x44 matrix source (cleared by the walkers)
-    CColiObjDispatch* target;      // +0x48 object the points are resolved against
+    ml::coli::CColiObject* target; // +0x48 object the points are resolved against
     u32 field_0x4c;                // +0x4C
 };
 
@@ -97,6 +98,15 @@ public:
     void InitQuad(CColiProcTarget* target, u32 a, u8* b);
     bool IsTargetFlagged();
     bool TestBit18State();
+
+    // Spec-table walkers (CColiProc unit): classify/pack the target's spec
+    // entries, rebuild their axes, and run them against a collision object.
+    int ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* extent);
+    void RefreshAxes(CColiAabb* bounds, ml::CVec3* pos, ml::CVec3* extent, u16 index);
+    u32 RunCollideScan(nw4r::math::VEC3* pVec, ml::coli::CColiObject* obj, s32 flag);
+    int ProcessSegments(ml::coli::CColiObject* obj);
+    int CheckEntries(ml::coli::CColiObject* obj);
+    int DispatchSpec(ml::coli::CColiObject* obj);
 
     CColiProcTarget* field_0x0; // +0x00 target data
     u32 field_0x4;              // +0x04

@@ -128,7 +128,7 @@ public:
     u32 unk27C; //0x27C
     CMsgParam<10> mContextMsg; //0x280
     ml::FixStr<64> mName; //0x400
-    ml::CVec4 unk444; //0x444
+    ml::CCol4 mClearColor; //0x444 clear colour
     u32 mGXCacheId; //0x454
     float mAlpha; //0x458
     CSplitFrame* unk45C; //0x45C split-frame layout attached to this view

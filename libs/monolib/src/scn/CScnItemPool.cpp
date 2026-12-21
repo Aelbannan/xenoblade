@@ -223,7 +223,7 @@ void CScnItemPool::forEachClearNodeRefs(CScnItemModel* node) {
     while ((CScnItemPool_getStartNode(&sentinel, &mList0C),
             CScnItemPool_nodesNotEqual(&iter, &sentinel)) != 0) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*CScnItemPool_getItemPtr(&iter));
-        simClearNodeRefs(model, node);
+        model->ClearNodeRefs(node);
         CScnItemPool_advanceIter(&iter);
     }
 }
@@ -311,7 +311,7 @@ u32 CScnItemPool::hasFreeSlot(s32 kind) {
 }
 // CScnItemPool::registerOtherList: links `item` into the sub-pool selected by its kind,
 // then reports success. Every caller passes a key in r5; retail never reads it.
-u32 CScnItemPool::registerOtherList(CScnItem* item, u32 key) {
+u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
     u16 kind = CScnItemPool_getItemKind(item);
     CScnItemList* slot = lookupSubPool(kind);
     CScnItemPool_pushOtherToList(this, slot, item);

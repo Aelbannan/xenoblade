@@ -38,6 +38,7 @@ struct ResMdlData;
 // Forward declarations for cross-TU callees (defined in CScnRootNw4r.cpp;
 // only the call-site types are needed here).
 #include "libs/monolib/src/scn/CScnRootNw4r.hpp"
+#include "libs/monolib/src/scn/CScnMem.hpp"
 class CScn;
 class CScnItemModelNw4r;
 
@@ -194,60 +195,6 @@ struct CScnItemModelNw4rName {
     const char* p;
 };
 
-// Virtual-dispatch view for the CScnItemModelNw4r primary vtable (declared
-// virtual N lands at 8+4*N, MWCC RTTI header). Only the slots used by this
-// TU's call sites are declared with their observed return types; the
-// pure-virtual chain keeps the offsets exact.
-struct CScnItemModelNw4rVtbl {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual u32 v04() = 0;   // vtable 0x18 (scnImN4CreateModel: returns list id)
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual void v09() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual u32 v14(u32 arg) = 0;   // vtable 0x40 (scnImN4LinkList2: takes priority, returns link id)
-    virtual void v15() = 0;
-    virtual void v16() = 0;  // vtable 0x48 (scnImN4LinkList2)
-    virtual void v17() = 0;  // vtable 0x4C (scnImN4LinkList2)
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual void v25() = 0;
-    virtual void v26() = 0;
-    virtual void v27() = 0;
-    virtual void v28() = 0;
-    virtual void v29() = 0;
-    virtual void v30() = 0;
-    virtual void v31() = 0;
-    virtual void v32() = 0;
-    virtual void v33() = 0;
-    virtual void v34() = 0;
-    virtual void v35() = 0;
-    virtual void v36() = 0;
-    virtual void v37() = 0;
-    virtual void v38() = 0;
-    virtual void v39() = 0;
-    virtual void* v40() = 0;  // vtable 0xA8 (scnImN4CreateModel tail call; retail re-uses its r3 result as the return value)
-    virtual void v41() = 0;
-    virtual void v42() = 0;
-    virtual void v43() = 0;
-    virtual void v44() = 0;  // vtable 0xB8 (scnImN4Teardown)
-    virtual void v45() = 0;
-    virtual u32 v46(u32 param, u32 nodeVal, u32 arg6) = 0;  // vtable 0xC0 (scnImN4FwdByName tail)
-};
-
 // Virtual-dispatch view for the +0x7F0 hook-table entries (vtable-0xC slot
 // called with the model as the sole arg by scnImN4UpdateBounds).
 struct CScnItemModelNw4rHookV0C {
@@ -387,7 +334,7 @@ public:
     /* 0x14A4 */ u8 _pad_0x14A4[0x4];                 // to 0x14A8
     /* 0x14A8 */ u32 field_0x14A8;                    // link id (-1 = unlinked, vfuncC8)
     /* 0x14AC */ nw4r::math::MTX34* field_0x14AC;   // bound node's world matrix (ScnMdl world-mtx array)
-    /* 0x14B0 */ u32 field_0x14B0;                   // link id written by vfuncC0
+    /* 0x14B0 */ nw4r::math::MTX34* field_0x14B0;   // parent node matrix written by vfuncC0
     /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by ExecCallbackA)
     /* 0x14C0 */ IEffectAct* field_0x14C0;          // &mEffectAct (set after model build)
     /* 0x14C4 */ CScnEffectActNw4r mEffectAct;       // effect-act sub-object
@@ -432,7 +379,6 @@ namespace ml { struct CVec3; }
 // CMdlLook handle feed (defined in CMdlLook.cpp): (handle, model, frame,
 // param).
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
-extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
 // model release (defined in CScn.cpp), chain-wide 2-arg notify (defined in
@@ -442,10 +388,8 @@ extern "C" void simSetFlag1MTree(CScnItemModel* self, u32 param);
 // defined in CScnItemModel.cpp with the canonical void*(void*) ABI).
 // Env-light propagation (defined in CScnItemModel.cpp): with a null env,
 // self's own +0x31C env data is pushed to every linked model.
-void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
 // Fade-distance refresh (defined in CScnItemModel.cpp).
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
-void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 // Light-env init / clear (defined in CScnEnvLgtCtrl.cpp).
 
 // Dynamics start/stop relays (CScnItemModelNw4r.cpp); DynStop forwards the
@@ -496,10 +440,7 @@ extern const char* spScnImN4NodeName;
 
 // Fade refresh (defined in CScnItemModel.cpp).
 // Handled-state queries (defined in CScnItemModel.cpp).
-extern "C" u32 simGetLeafFlagBit9(CScnItemModel* self);
-extern "C" u32 simQueryLeafAnim(CScnItemModel* self);
 // Flag-bit setter for scnImN4UpdateVis (defined in CScnItemModel.cpp).
-extern "C" void simSetFlag2000000(CScnItemModel* self, u32 enable);
 // Material fade apply (defined in CScnItemModel.cpp), scnImN4UpdateMatFade tail.
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.
@@ -567,11 +508,7 @@ extern char sNw4rAssertAlign32Msg[];
 // verbatim.
 // ===========================================================================
 
-// CScn allocator/root getters (defined in CScnMem.cpp): resolve the owner's
-// MEMAllocator variants and the g3d scene root.
-void* getScnRoot49C(CScn* self);
-void* getScnRoot44C(CScn* self);
-void* getScnRootSel46C(CScn* self);
+// Scene-root getter (CScnNw4r.cpp); the allocator getters are in CScnMem.hpp.
 u32 getScnRootPtr(CScn* self);
 
 // Sub-object init hooks (retail unmangled fragment names): CMdlDynamics

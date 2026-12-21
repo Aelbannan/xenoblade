@@ -45,7 +45,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     bindLayoutAnimTransform(mLayout, &mAnimDefault, mAccessor, "mf70_cf60_syswin07_in.brlan");
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                        (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout))->getFont());
+                        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
     nw4r::ut::PackedFont* font = getPackedFont();
     setLayoutTextBoxFont(mLayout, "txt_point", font);
@@ -66,10 +66,10 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
 
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
                                      cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 0x2b);
-    u8* tex = (u8*)MakeTplNameSysFile(msgId);
+    char* tex = MakeTplNameSysFile(msgId);
 
-    TPLPalette* pal = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
-                          ->GetResource(0x74696d67, (const char*)tex, 0);
+    TPLPalette* pal = static_cast<TPLPalette*>(
+        CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, tex, 0));
     if (pal != NULL) {
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* th = pal->descriptorArray->textureHeader;
@@ -98,9 +98,9 @@ void CItemBoxGridSubMenu::GridSubMenu_Move() {
     }
 }
 
-void CItemBoxGridSubMenu::GridSubMenu_DrawLayoutGated(void* drawInfo) {
+void CItemBoxGridSubMenu::GridSubMenu_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo) {
     if (mIsVisible == 0) return;
-    drawLayout(mLayout, (nw4r::lyt::DrawInfo*)drawInfo, 0, 1);
+    drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CItemBoxGridSubMenu::GridSubMenu_TermLayout() {

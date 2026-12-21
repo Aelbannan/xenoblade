@@ -1,4 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "monolib/lib/UnkClass_80460C34.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
@@ -1420,7 +1421,7 @@ void cf::CtrlRemote::artsWindowDispatch()
             chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
             if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
                     (cf::CfObjectActor*)player(), (cf::CfObjectActor*)obj374, chainId) != 0) {
-                CCharVoiceMan_PushChainVoiceNode(player(), obj374);
+                CCharVoiceMan_PushChainVoiceNode(player(), (cf::CfObjectActor*)obj374);
                 gaugeBase[0x261a4] = 1;
                 cf::CBattleManager::getInstance()->unk194.addClamped(-100);
             }

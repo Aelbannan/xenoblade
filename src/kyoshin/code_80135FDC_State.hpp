@@ -92,8 +92,8 @@ u32 SearchThresholdIdx(u32 value);
 u16 GetU16PairEntry(u32 idx);
 f32 GetFloatTableEntry(u32 idx);
 f32 BlendFloatAvgScale(u32 a, u32 b, u32 c, f32 scale);
-u32 func_80138574(const char* name, u32 id);
-u32 CheckEntryConditions(const char* name, u32 id);
+u32 func_80138574(void* bdat, u32 id);
+u32 CheckEntryConditions(void* bdat, u32 id);
 void ItemBlockSetDefaultFlags();
 
 // --- affinity (relate) table ---

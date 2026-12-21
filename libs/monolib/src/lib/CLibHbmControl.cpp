@@ -168,10 +168,10 @@ bool CLibHbmControl::wkStandbyLogin() {
 
     // Set position to zero (four floats loaded from sdata)
     float zero = 0.0f;
-    subView->unk444.x = zero;
-    subView->unk444.y = zero;
-    subView->unk444.z = zero;
-    subView->unk444.w = zero;
+    subView->mClearColor.r = zero;
+    subView->mClearColor.g = zero;
+    subView->mClearColor.b = zero;
+    subView->mClearColor.a = zero;
 
     CWorkControl::pause(true);
     return CProc::wkStandbyLogin();

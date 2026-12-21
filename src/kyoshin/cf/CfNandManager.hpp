@@ -5,6 +5,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -21,7 +22,8 @@ u32 NandImageLive();
 // name-guess: pending NAND request result/callback pump. No retail name
 // survived; the old numeric symbol was an address-derived placeholder, not a
 // destructor (its 0x480-byte body is a direct call from NandFileEvent).
-void NandDispatchPendingEvent(void* manager);
+namespace cf { class CfNandManager; }
+void NandDispatchPendingEvent(cf::CfNandManager* manager);
 
 // C-linkage runtime imports
 extern "C" long __ptmf_test(void* ptmf);
@@ -339,17 +341,6 @@ extern u8 sNandDirEntryBuffer[];
 extern "C" void KizunagramPackChart(u8* dst, const u8* src);   // kizuna compaction
 
 
-// Player-side view for NandPackEntry's placement bit: getPlayer(0)+0xC4 points
-// at an object whose +0x4EC word bit30 becomes the per-entry flag byte.
-struct CfNandSub4EC {
-    u8 _pad[0x4EC];
-    u32 mFlags; // +0x4EC flags word (CActParamAnimGame::field4EC); bit30 is read as the placement flag by NandPackEntry
-};
-struct CfNandPlayerC4 {
-    u8 _pad[0xC4];
-    CfNandSub4EC* mTarget0; // player+0xC4: CfObjectMove::mTarget[0] (see CfObjectMove.hpp); null-checked before the flag read in NandPackEntry
-};
-
 // Records copied whole between a live work entry and its save image. The
 // 12-byte records sit at halfword offsets (+0x02/+0x0E) and at +0x1C.
 struct CfNandEntryRec12 { u16 h[6]; };
@@ -504,7 +495,6 @@ void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 f32 getMasterVolume();                                // mangled __Fv in retail
 
 // Retail symbol is CfGameManager's static member but returns its result in r3.
-extern char* spItemBlock;                       // item blob (see CItem.hpp)
 extern u16 gCfTCalendarDay;
 extern u16 gCfTCalendarYear;
 extern f32 gCfTPlayClockSeconds;                         // progress-area float default
@@ -545,49 +535,9 @@ struct CfNandCamBlock {
     f32 f0C;                 // 0x0C follow distance
 };
 
-// Container whose +0x04 roots the circular name-directory chain.
-struct CfNandNameNode;
-struct CfNandNameRoot {
-    u8 _pad0[4];
-    CfNandNameNode* mNext;
-    // reslist-like registry embedded before the slot table
-    u32 mStartNodeNext;      // 0x08
-    u32 mStartNodePrev;      // 0x0C
-    u32 mStartItem00;        // 0x10
-    u32 mStartItem04;        // 0x14
-    u32 mStartItem08;        // 0x18
-    u32 mList;               // 0x1C
-    s32 mCapacity;           // 0x20
-    u32 mFlags;              // 0x24
-    u32 mReserved;           // 0x28
-    CfNandNameNode* slots;  // 0x2C
-    s32 slotCount;          // 0x30
-};
-
-// One compacted 0x1C-byte directory entry in the save image.
-struct __attribute__((packed)) CfNandSaveNameEntry {
-    u32 f04; // copied first, then cleared (retail keeps both stores)
-    u32 f08;
-    u32 f0C;
-    u32 f10;
-    f32 f14;
-    u32 f18;
-    u16 f1C;
-    u8 f1E;
-    u8 f1F;
-}; // 0x1C
-
-// Node of the circular save-name directory chain rooted by getReslistC48; the
-// payload after the links is saved as-is (minus its +0x00 word).
-struct CfNandNameNode {
-    CfNandNameNode* mNext;    // 0x00
-    CfNandNameNode* mPrev;    // 0x04
-    CfNandSaveNameEntry data; // 0x08
-}; // 0x24
-
 struct CfNandSaveNameTable {
     s32 count; // live entry counter (kept at table+0)
-    CfNandSaveNameEntry entries[20];
+    cf::TboxInfo entries[20]; // tbox list payloads (box id cleared)
 }; // 0x234
 
 // Full on-media save image assembled by NandImageMake (0x248F0 bytes,

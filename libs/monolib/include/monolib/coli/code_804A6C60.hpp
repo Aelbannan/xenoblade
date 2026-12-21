@@ -29,6 +29,7 @@ using nw4r::math::_VEC3;
  * 0x60/0x64 are scalars (ColiInitScaledSpec); 0x310/0x314 tail fields.
  */
 class CColiProc;
+struct CColiRec16;
 
 // Transformed partner shape reached through CColiObject::field_0x00: the
 // local->world matrix at +0x04 (group members map hits through it), its
@@ -122,6 +123,20 @@ struct CColiObject {
             field_0x3c_p = &mProc;
         }
     }
+
+    // Spec registration and dispatch (code_804A7878): publish the spec
+    // table's sub-object arrays, link a sweep record, pick the partner
+    // column and run the sColiSweepDispatch handler for it.
+    void RegisterSubObjects(const CColiSpecHead* spec);
+    void LinkSweepRecord(u32 cls, u8* entry);
+    void SetDispatchIndex(u32 val);
+    void TranslatePoints(const VEC3* v);
+    int DispatchByIndex(u8* shape);
+
+    // Recursive record-tree walks used by ResolveContacts / ProcessBoxTree.
+    void TraverseRecordRadius(CColiRec16* rec);
+    void TraverseRecordTree(CColiRec16* rec);
+    inline bool TestPointCone(const VEC3* p, f32 r);
 
     int SweepSphereClip(const _VEC3* vec, f32 x, f32 y);
     int SweepCylinderPair(const _VEC3* vec, f32 x, f32 y);

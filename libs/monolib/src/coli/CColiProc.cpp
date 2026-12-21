@@ -8,22 +8,10 @@
 #include <cstring>
 #include "monolib/coli/CColiProc.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/code_804A6C60.hpp"
 #include "monolib/util/MemManager.hpp"
 
 // CColiProcTarget/CColiProc definitions live in CColiProc.hpp (single source).
-
-// The collision object a spec dispatch runs against: field_0x4/field_0x3C are
-// used by ColiProc_RunCollideScan, and field_0x210/field_0x2d4 are cleared by
-// the spec walkers.
-struct CColiObjDispatch {
-    u32 field_0x0;
-    u8 field_0x4[0x38];
-    CColiProc* field_0x3C;
-    u8 _40[0x210 - 0x40];
-    u32 field_0x210;
-    u8 _214[0x2d4 - 0x214];
-    u32 field_0x2d4;
-};
 
 // The single global CColiResCall instance (retail .bss 0x8065D0E8, size 0x50)
 // is defined at the end of this file; its static initializer
@@ -31,13 +19,10 @@ struct CColiObjDispatch {
 // ctor and then installs __vt__12CColiResCall into the instance.
 CColiResCall g_coliResCall;
 // .sdata2 0x8066AEA8 (0.0f) is this TU's own pool literal.
-extern "C" int ColiProc_ProcessSegments(CColiWork* work,
-                                         struct CColiObjDispatch* obj);
 
 // Object-view types the shared bounds/transform globals point at; defined with
 // their real layouts in the code_804B2FF0 unit (see
 // monolib/coli/code_804B2FF0.hpp), used here only as opaque pointers.
-struct CColiBounds;
 
 void CColiWork::InitTriple(CColiProcTarget* target, u32 a) {
     this->field_0x0 = target;
@@ -103,9 +88,8 @@ static inline CColiTable* colitable(CColiWork* work) {
 // Compute the packed buffer size for every entry, allocate it, then fill it
 // by dispatching each entry's data through ColiSpecDataHandlers[type]. Returns an
 // index/count code: 0 when no selection was made yet, else 2 (0 selected) or 1.
-extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** outBuf,
-                             ml::CVec3* arg4) {
-    CColiTable* table = colitable(work);
+int CColiWork::ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* arg4) {
+    CColiTable* table = colitable(this);
     g_coliSpecTable = (const char*)table;
     g_coliHalfExtent = arg4;
 
@@ -134,19 +118,19 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
     // Pass 2: dispatch each entry's handler and pack its data into buf.
     u32 cntBit0 = 0;
     u32 offset = 0;
-    CColiEntry* q = (CColiEntry*)((u8*)colitable(work) + table->field_0x8);
+    CColiEntry* q = (CColiEntry*)((u8*)colitable(this) + table->field_0x8);
     g_coliNodeIndex = -1;
     for (u32 i = 0; i < table->field_0xC; i++) {
         if (q->field_0x2 & 1) {
             cntBit0++;
         }
         if (q->field_0x2 & 0x10) {
-            work->field_0xC |= 0x40000;
+            this->field_0xC |= 0x40000;
         }
         if ((q->field_0x2 & 2) && q->field_0x0 != 8) {
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
-                dst, (u32)colitable(work) + q->field_0x4, work->field_0x4,
+                dst, (u32)colitable(this) + q->field_0x4, this->field_0x4,
                 q->field_0x10);
             memcpy(dst + (s32)ColiSpecEntrySize[q->field_0x0], dst,
                    (size_t)ColiSpecEntrySize[q->field_0x0]);
@@ -154,7 +138,7 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
         } else {
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
-                dst, (u32)colitable(work) + q->field_0x4, work->field_0x4,
+                dst, (u32)colitable(this) + q->field_0x4, this->field_0x4,
                 q->field_0x10);
             offset += ColiSpecEntrySize[q->field_0x0];
         }
@@ -171,13 +155,9 @@ extern "C" int ColiProc_ClassifyEntries(CColiWork* work, u16* outIndex, void** o
 }
 
 // ---------------------------------------------------------------------------
-// Sweep-link helper shared with the object units (retail ColiLinkSweepRecord,
-// code_804A6C60 unit): records the dispatch class on the object for the entry.
-extern "C" void ColiLinkSweepRecord(CColiObjDispatch* obj, u32 cls, u8* entry);
 
 // --- ColiProc_DispatchSpec dependencies ---
 
-struct CColiDispatchTarget; // object the method-table dispatcher runs on
 
 
 // Per-type spec record sizes: step (next-entry advance), payload size and
@@ -186,10 +166,6 @@ static inline s32 colistep(u32 type) { return ColiSpecEntryStep[type]; }
 static inline s32 colisize(u32 type) { return ColiSpecEntrySize[type]; }
 static inline s32 coliclass(u32 type) { return ColiSpecDispatchClass[type]; }
 
-// Sibling helpers (defined in the code_804A6C60 unit).
-extern "C" void ColiRegisterSubObjects(CColiObjDispatch* obj, const CColiSpecHead* spec);
-extern "C" u32 ColiSetDispatchIndex(CColiObjDispatch* obj, u32 val);
-extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u8* shape);
 
 // Per-type matrix handlers (retail .data ColiSpecMtxHandlers): fill one
 // instance record (CColiHead + payload) from the node's bone/root matrix. The
@@ -202,11 +178,11 @@ extern "C" int ColiDispatchByIndex(CColiDispatchTarget* target, u8* shape);
 // their payload) duplicate the record, expand the copy and rebuild the matrix
 // pair when the instance head asks for it (bit 0), and only copy the bone
 // matrix otherwise.
-extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
-                                     ml::CVec3* q, ml::CVec3* h, s16 index) {
-    CColiTable* table = colitable(work);
+void CColiWork::RefreshAxes(CColiAabb* bounds, ml::CVec3* q, ml::CVec3* h, u16 index) {
+    CColiTable* table = colitable(this);
     CColiEntry* e = (CColiEntry*)((u8*)table + table->field_0x8);
-    g_coliBounds = bounds;
+    // The expand handlers grow the box through the indexed max/min view.
+    g_coliBounds = (CColiBounds*)bounds;
     g_coliXformPos = q;
     g_coliHalfExtent = h;
     g_coliNodeIndex = index;
@@ -214,39 +190,39 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
     u32 offset = 0;
     for (u32 i = 0; i < table->field_0xC; i++) {
         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {
-            CColiHead* p = (CColiHead*)((u8*)work->field_0x8 + offset);
+            CColiHead* p = (CColiHead*)((u8*)this->field_0x8 + offset);
             if (p->flags & 1) {
                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +
-                             (u32)(work->field_0x8 + offset)),
+                             (u32)(this->field_0x8 + offset)),
                        p, (size_t)ColiSpecEntrySize[e->field_0x0]);
                 ColiSpecExpandHandlers[e->field_0x0](
-                    (u8*)work->field_0x8 + offset +
+                    (u8*)this->field_0x8 + offset +
                     ColiSpecEntrySize[e->field_0x0]);
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)work->field_0x8 + offset, work->field_0x4,
+                    (u8*)this->field_0x8 + offset, this->field_0x4,
                     e->field_0x10);
                 p->ShiftMtxHist(
-                    (CColiMtxOut*)((u8*)work->field_0x8 + offset +
+                    (CColiMtxOut*)((u8*)this->field_0x8 + offset +
                         2 * ColiSpecEntrySize[e->field_0x0]),
-                    (CScnItemModelNw4r*)work->field_0x4);
+                    (CScnItemModelNw4r*)this->field_0x4);
             } else {
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)work->field_0x8 + offset, work->field_0x4,
+                    (u8*)this->field_0x8 + offset, this->field_0x4,
                     e->field_0x10);
                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +
-                             (u32)(work->field_0x8 + offset)),
-                       (u8*)work->field_0x8 + offset,
+                             (u32)(this->field_0x8 + offset)),
+                       (u8*)this->field_0x8 + offset,
                        (size_t)ColiSpecEntrySize[e->field_0x0]);
                 p->CopyBoneMtx(
-                    (CColiMtxOut*)((u8*)work->field_0x8 + offset +
+                    (CColiMtxOut*)((u8*)this->field_0x8 + offset +
                         2 * ColiSpecEntrySize[e->field_0x0]),
-                    (CScnItemModelNw4r*)work->field_0x4);
+                    (CScnItemModelNw4r*)this->field_0x4);
             }
             offset += 2 * ColiSpecEntrySize[e->field_0x0] + 0xc0;
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         } else {
             ColiSpecMtxHandlers[e->field_0x0](
-                (u8*)work->field_0x8 + offset, work->field_0x4,
+                (u8*)this->field_0x8 + offset, this->field_0x4,
                 e->field_0x10);
             offset += ColiSpecEntrySize[e->field_0x0];
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
@@ -255,8 +231,7 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
 }
 // Prepare the shared CColiProc instance against a work object, pass it to the
 // generic position update, then (on success) add the instance's offet vector.
-extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
-                             CColiObjDispatch* pLink, s32 flag) {
+u32 CColiWork::RunCollideScan(nw4r::math::VEC3* pVec, CColiObject* pLink, s32 flag) {
     CColiResCall* pColi = &g_coliResCall;
     f32 zero = 0.0f;
 
@@ -266,17 +241,13 @@ extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
     pColi->acc.z = zero;
     pColi->target = pLink;
 
-    if (pColi != 0) {
-        pLink->field_0x3C = pColi;
-    } else {
-        pLink->field_0x3C = (CColiProc*)pLink->field_0x4;
-    }
+    pLink->SetProc(pColi);
 
     if (flag != 0) {
-        work->field_0xC |= 1;
+        this->field_0xC |= 1;
     }
 
-    if (ColiProc_ProcessSegments(work, pLink) != 0) {
+    if (ProcessSegments(pLink) != 0) {
         nw4r::math::VEC3* pG =
             &g_coliResCall.acc;
         nw4r::math::VEC3Add(pVec, pVec, pG);
@@ -292,15 +263,15 @@ extern "C" u32 ColiProc_RunCollideScan(CColiWork* work, nw4r::math::VEC3* pVec,
 // the duplicated copy first and only fall back to the primary record when
 // that misses; the accumulator makes the walk exhaustive instead of
 // first-hit.
-extern "C" int ColiProc_ProcessSegments(CColiWork* work, CColiObjDispatch* obj) {
+int CColiWork::ProcessSegments(CColiObject* obj) {
     obj->field_0x210 = 0;
     obj->field_0x2d4 = 0;
-    CColiTable* table = colitable(work);
+    CColiTable* table = colitable(this);
     u32 result = 0;
     u32 offset = 0;
     u32 i;
     CColiEntry* e = (CColiEntry*)((u8*)table + table->field_0x8);
-    ColiRegisterSubObjects(obj, (CColiSpecHead*)table);
+    obj->RegisterSubObjects((CColiSpecHead*)table);
     for (i = 0; i < table->field_0xC; i++) {
         u32 extra = 0;
         if (e->field_0x0 != 8) {
@@ -308,9 +279,9 @@ extern "C" int ColiProc_ProcessSegments(CColiWork* work, CColiObjDispatch* obj) 
             if (e->field_0x2 & 0x1c) {
                 if (e->field_0x2 & 0x10) {
                     sel = true;
-                } else if ((work->field_0xC & 1) && (e->field_0x2 & 4)) {
+                } else if ((this->field_0xC & 1) && (e->field_0x2 & 4)) {
                     sel = true;
-                } else if ((work->field_0xC & 4) && (e->field_0x2 & 8)) {
+                } else if ((this->field_0xC & 4) && (e->field_0x2 & 8)) {
                     sel = true;
                 }
             }
@@ -322,16 +293,13 @@ extern "C" int ColiProc_ProcessSegments(CColiWork* work, CColiObjDispatch* obj) 
                 e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
                 continue;
             }
-            ColiLinkSweepRecord(obj, (u32)coliclass(e->field_0x0), (u8*)e);
+            obj->LinkSweepRecord((u32)coliclass(e->field_0x0), (u8*)e);
             if (e->field_0x2 & 2) {
-                if (work->field_0xC & 2) {
+                if (this->field_0xC & 2) {
                     g_coliResCall.src = (CColiMtxOut*)(
-                        work->field_0x8 + offset +
+                        this->field_0x8 + offset +
                         2 * (u32)colisize(e->field_0x0));
-                    if (ColiDispatchByIndex(
-                            (CColiDispatchTarget*)obj,
-                            work->field_0x8 + offset +
-                                (u32)colisize(e->field_0x0)) != 0) {
+                    if (obj->DispatchByIndex(this->field_0x8 + offset + (u32)colisize(e->field_0x0)) != 0) {
                         result |= 1;
                         offset += 2 * (u32)colisize(e->field_0x0) + 0xc0;
                         e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
@@ -341,8 +309,7 @@ extern "C" int ColiProc_ProcessSegments(CColiWork* work, CColiObjDispatch* obj) 
                 extra = (u32)colisize(e->field_0x0) + 0xc0;
             }
             g_coliResCall.src = (CColiMtxOut*)0;
-            result |= (u32)ColiDispatchByIndex((CColiDispatchTarget*)obj,
-                                               work->field_0x8 + offset);
+            result |= (u32)obj->DispatchByIndex(this->field_0x8 + offset);
         }
         offset += (u32)colisize(e->field_0x0) + extra;
         e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
@@ -353,21 +320,21 @@ extern "C" int ColiProc_ProcessSegments(CColiWork* work, CColiObjDispatch* obj) 
 // ones the walk passes over: an entry is skipped when its +0x2 bits 2-3
 // intersect the work object's selection state (+0xC bit 0 against entry bit 2,
 // state bit 2 against entry bit 3); every other entry goes to the method table.
-extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
+int CColiWork::CheckEntries(CColiObject* obj) {
     obj->field_0x210 = 0;
     obj->field_0x2d4 = 0;
-    CColiTable* table = colitable(work);
+    CColiTable* table = colitable(this);
     CColiEntry* e = (CColiEntry*)((u8*)table + table->field_0x8);
-    ColiRegisterSubObjects(obj, (CColiSpecHead*)table);
+    obj->RegisterSubObjects((CColiSpecHead*)table);
     u32 offset = 0;
     for (u32 i = 0; i < table->field_0xC; i++) {
         u32 extra = 0;
         if (e->field_0x0 != 8) {
             if (e->field_0x2 & 0xC) {
                 bool sel = false;
-                if ((work->field_0xC & 1) && (e->field_0x2 & 4)) {
+                if ((this->field_0xC & 1) && (e->field_0x2 & 4)) {
                     sel = true;
-                } else if ((work->field_0xC & 4) && (e->field_0x2 & 8)) {
+                } else if ((this->field_0xC & 4) && (e->field_0x2 & 8)) {
                     sel = true;
                 }
                 if (sel) {
@@ -379,12 +346,11 @@ extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
                     continue;
                 }
             }
-            ColiSetDispatchIndex(obj, (u32)coliclass(e->field_0x0));
+            obj->SetDispatchIndex((u32)coliclass(e->field_0x0));
             if (e->field_0x2 & 2) {
                 extra = (u32)colisize(e->field_0x0) + 0xc0;
             }
-            if (ColiDispatchByIndex((CColiDispatchTarget*)obj,
-                                    work->field_0x8 + offset) != 0) {
+            if (obj->DispatchByIndex(this->field_0x8 + offset) != 0) {
                 return 1;
             }
         }
@@ -398,13 +364,12 @@ extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
 // carry bit 4 to the object's method table: the entry type selects the
 // dispatch class (ColiSpecDispatchClass) and the running data offset is the
 // dispatch key. Returns 1 as soon as a handler reports a hit.
-extern "C" int ColiProc_DispatchSpec(CColiWork* work,
-                                     CColiObjDispatch* obj) {
+int CColiWork::DispatchSpec(CColiObject* obj) {
     obj->field_0x210 = 0;
     obj->field_0x2d4 = 0;
-    CColiTable* table = colitable(work);
+    CColiTable* table = colitable(this);
     CColiEntry* e = (CColiEntry*)((u8*)table + table->field_0x8);
-    ColiRegisterSubObjects(obj, (CColiSpecHead*)table);
+    obj->RegisterSubObjects((CColiSpecHead*)table);
     u32 offset = 0;
     for (u32 i = 0; i < table->field_0xC; i++) {
         u32 extra = 0;
@@ -417,12 +382,11 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
                 e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
                 continue;
             }
-            ColiSetDispatchIndex(obj, (u32)coliclass(e->field_0x0));
+            obj->SetDispatchIndex((u32)coliclass(e->field_0x0));
             if (e->field_0x2 & 2) {
                 extra = (u32)colisize(e->field_0x0) + 0xc0;
             }
-            if (ColiDispatchByIndex((CColiDispatchTarget*)obj,
-                                    work->field_0x8 + offset) != 0) {
+            if (obj->DispatchByIndex(this->field_0x8 + offset) != 0) {
                 return 1;
             }
         }
@@ -442,7 +406,6 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
 // through the two bone matrices, fold the delta into the accumulated offset,
 // then add the linear offset component. Both stages notify the target object.
 // ---------------------------------------------------------------------------
-extern "C" void ColiTranslatePoints(CColiObjDispatch* target, const nw4r::math::VEC3* v);
 
 // CColiResCall's virtual slot 0 (retail ColiMoverUpdate): the object itself,
 // reached through the CColiProc members pos (+0x0C) / off (+0x24) and the
@@ -460,11 +423,11 @@ void CColiResCall::Update(u32) {
             PSMTXMultVec(this->src->cur.m0.m, (Vec*)&tmp, (Vec*)&tmp);
             tmp -= *(const nw4r::math::VEC3*)&this->pos;
             nw4r::math::VEC3Add(&this->acc, &this->acc, &tmp);
-            ColiTranslatePoints(this->target, &tmp);
+            this->target->TranslatePoints(&tmp);
         }
     }
 
     // Tail: acc += off, then notify the target object.
     nw4r::math::VEC3Add(&this->acc, &this->acc, (const nw4r::math::VEC3*)&this->off);
-    ColiTranslatePoints(this->target, (const nw4r::math::VEC3*)&this->off);
+    this->target->TranslatePoints((const nw4r::math::VEC3*)&this->off);
 }

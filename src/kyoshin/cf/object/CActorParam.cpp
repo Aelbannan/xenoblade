@@ -51,7 +51,6 @@ u32 countPcEffectSlots(u32);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 
 
 // Arts-stats helpers (unmangled globals). CtrlObjectParam_GetArtsStatsRow walks the sub-row at
@@ -3008,9 +3007,9 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
         }
     }
     s16 clamped = mTension.mLevel;
-    u8* obj = (u8*)this->CBattleState_getOwner();
+    cf::CfObjectActor* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice((int)obj, clamped, orig);
+        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f5f0: retail symbol is Fv; the real ABI passes (self, val).
@@ -3073,9 +3072,9 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
     SysWinLog_TickCounter2C(arg);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
-    u8* obj = (u8*)this->CBattleState_getOwner();
+    cf::CfObjectActor* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice((int)obj, clamped, orig);
+        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f858: retail symbol is Fv; the real ABI passes (self, delta). Adds
@@ -3096,9 +3095,9 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
     SysWinLog_TickCounter2C(delta);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
-    u8* obj = (u8*)this->CBattleState_getOwner();
+    cf::CfObjectActor* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice((int)obj, clamped, orig);
+        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f8fc: retail symbol is Fv; the real ABI passes (self, arg).
@@ -3150,9 +3149,9 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
         }
     }
     clamped = this->mTension.mLevel;
-    u8* o = (u8*)this->CBattleState_getOwner();
+    cf::CfObjectActor* o = this->CBattleState_getOwner();
     if (o != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice((int)o, clamped, orig);
+        CCharVoiceMan_EnqueueGaugeClampVoice(o, clamped, orig);
     }
 }
 // Returns (vtable slot 0x1F0) - (vtable slot 0x1E8): CActorParam_getLevelExp

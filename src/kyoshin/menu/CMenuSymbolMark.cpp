@@ -657,7 +657,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     const char* names = (const char*)&sSymbolMarkStrings[0];
     u8* archive = this->mArchiveFP;
     for (u32 id = 1; id <= this->mSomeValue2; id++) {
-        if (func_80138574((const char*)archive, id) == 0) {
+        if (func_80138574(archive, id) == 0) {
             continue;
         }
         if ((u8)BdatGetU8Direct(archive, &names[0x96], id) == 0) {
@@ -1022,7 +1022,7 @@ void CMenuSymbolMark::SymMark_AddRangeMarks() {
             if (id != actorV->unk8C_3) {
                 continue;
             }
-            if (CheckEntryConditions((const char*)this->mSomeValue, j) == 0) {
+            if (CheckEntryConditions(this->mSomeValue, j) == 0) {
                 continue;
             }
             ml::CVec3* pos = actorV->CfObject_getPosVector();

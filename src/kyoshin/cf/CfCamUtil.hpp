@@ -35,7 +35,7 @@ void cfCam_invertRigid(nw4r::math::MTX34* m);
 void cfCam_mtxGetTrans(float* dst, const float* src);
 void cfCam_nopBef8(Vec* hist);
 ml::CQuat* cfCam_normQuat(ml::CQuat* q);
-void cfCam_offsetFromDir(ml::CVec3* a, cf::CfCamFollow* b, ml::CVec3* c, const f32* d, float f);
+void cfCam_offsetFromDir(ml::CVec3* a, cf::CfCamFollow* b, ml::CVec3* c, const ml::CVec3* d, float f);
 void cfCam_pickFollowAim(ml::CVec3* out, cf::CfObject* src, ml::CVec3* pos, int sel);
 void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir, f32 speed);
 void cfCam_posMinusOff(ml::CVec3* out, ml::CVec3* pos, const ml::CVec3* dir, f32 speed);

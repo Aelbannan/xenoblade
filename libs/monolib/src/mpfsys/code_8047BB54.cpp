@@ -12,6 +12,7 @@
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
 #include "monolib/mpfsys/code_8047CA88.hpp"
 #include "libs/monolib/src/scn/CScnRootNw4r.hpp"
+#include "libs/monolib/src/scn/CScnMem.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <cstring>
 #include <nw4r/math.h>
@@ -114,7 +115,6 @@ struct UnkBuf8047BB54 {
 
 class CView;
 
-void* getScnRoot45C(CScn* self);
 CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
 
 
@@ -246,7 +246,7 @@ int UnkClass_8047BB54::initMpfSystem(UnkDesc8047BB54* desc, CScn* cscn, CView* v
         mSub.setLayerScale(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
-            (MEMAllocator*)getScnRoot45C(cscn), &size,
+            getScnRoot45C(cscn), &size,
             &UnkClass_8047BB54::initMpfDrawBuffer, true, true, 0);
         field_0x2E38 = proc;
         proc->SetUserData(this);

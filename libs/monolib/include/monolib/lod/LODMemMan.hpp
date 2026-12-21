@@ -87,13 +87,6 @@ public:
     void adjustBufferOffsets(int unused, int unused2, int delta);
 
     static void handleViewUpdate(nw4r::g3d::ScnProc* proc, int param);
-    static int bindResMdl(UnkClass_8046D144* memMan, CScn* archive, u32 mdlIdx,
-                          u32 packed, const f32* mtxSrc);
-    static s32 acquireResFileSlot(UnkClass_8046D144* memMan,
-                                  UnkClass_8046D144* pool, s32 id, s32* out);
-    static int bindModelToSlot(UnkClass_8046D144* memMan, CScn* archive,
-                               nw4r::g3d::ResFile* resFile, u32 id, int mdlIdx,
-                               const f32* mtxSrc);
     static void delegateMergeToSub(LODMemMan* memMan, u32 target);
     static void mergeElementList(LODElem20* list, u32 target);
     static u8* allocatePoolBlock(LODPoolBlock* memMan, u32 size, int id);

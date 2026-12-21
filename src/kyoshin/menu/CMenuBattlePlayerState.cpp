@@ -45,8 +45,6 @@ extern const f32 lbl_eu_80666F98; // 110.0f
 extern const f32 lbl_eu_80666F9C; // 86.0f
 extern const f32 lbl_eu_80666FA0; // -178.0f
 
-// CUIBattleManager.cpp (def returns the +0xEC word as int; no owner header).
-extern nw4r::lyt::ArcResourceAccessor* UIBattleGetWordEC();
 extern void playUISound(u32);
 
 GXColorS10 sBpsPaneColorWhite;
@@ -215,8 +213,8 @@ CMenuBattlePlayerState::~CMenuBattlePlayerState() {}
 
 void CMenuBattlePlayerState::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    nw4r::lyt::ArcResourceAccessor* accessor = UIBattleGetWordEC();
-    mMemRegion.createRegion(reinterpret_cast<int>(accessor), 0xE00,
+    nw4r::lyt::ArcResourceAccessor* accessor;
+    mMemRegion.createRegion(UIBattleGetWordEC(), 0xE00,
                        lbl_eu_804FD720 + 0xF7, 0);
 
     {
@@ -870,8 +868,8 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
 }
 
 CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
-extern "C" void BpsStateFlag7C9Set(CMenuBattlePlayerState* p) {
-    p->mSkipRender = 1;
+void CMenuBattlePlayerState::setSkipRender() {
+    mSkipRender = 1;
 }
 extern "C" void sinit_8010E9F8() { sBpsPaneColorWhite.a = 0xff; sBpsPaneColorWhite.b = 0xff; sBpsPaneColorWhite.g = 0xff; sBpsPaneColorWhite.r = 0xff; sBpsPaneColorGold.a = 0xff; sBpsPaneColorGold.b = 0x5c; sBpsPaneColorGold.g = 0x92; sBpsPaneColorGold.r = 0xb9; sBpsPaneColorGray.a = 0xff; sBpsPaneColorGray.b = 0x50; sBpsPaneColorGray.g = 0x50; sBpsPaneColorGray.r = 0x50; }
 // This-adjusting deleting-dtor thunk (secondary base at +0x58):
@@ -898,11 +896,6 @@ CMenuBattlePlayerState* BpsStateDtorThunk5C(void* base, int deleteFlag) {
         deleteFlag);
 }
 
-// Battle-menu imports (retail unmangled names; see CUIBattleManager.hpp for
-// UIBattleReleaseAll semantics - pane/material helpers shared by menu TUs).
-void* UIBattleGetTableB8();
-void UIBattleReleaseAll();
-
 // ---------------------------------------------------------------------------
 // Target us-8010d8a8: singleton factory. Allocates the player-state process
 // from work memory, runs its constructor, stores the global pointer, and
@@ -920,41 +913,34 @@ CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn) {
     return spBpsState;
 }
 // ---------------------------------------------------------------------------
-// Target us-8010dbb0: per-slot animation select. Picks an entry from the
-// shared battle-UI animation table indexed by the slot number, chosen by
-// `mode`; a zero entry (or missing table) resets via UIBattleReleaseAll.
+// Target us-8010dbb0: per-slot face select. Picks one of the slot's three
+// face textures from the battle manager (UIBattleGetTableB8) by `mode`; a
+// missing texture resets the battle UI via UIBattleReleaseAll.
 // ---------------------------------------------------------------------------
-struct MenuBpsModeEntry {
-    u32 mPaletteMode2;
-    u32 mPaletteMode34;
-    u32 mPaletteMode01;
-};
-
 void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode) {
-    MenuBpsModeEntry* table =
-        reinterpret_cast<MenuBpsModeEntry*>(UIBattleGetTableB8());
+    TPLPalette* (*table)[3] = UIBattleGetTableB8();
     if (table != NULL) {
         // Retail lowers this as a switch: range tests 0/1 and 3/4 unsigned
         // with deferred case bodies in source order, equality test 2 last.
-        u32 sel = 0;
+        TPLPalette* sel = NULL;
         switch (mode) {
         case BPS_SLOT_ANIM_MODE_PALETTE01:
         case BPS_SLOT_ANIM_MODE_PALETTE01_ALT:
-            sel = table[slot->mSlotIndex].mPaletteMode01;
+            sel = table[slot->mSlotIndex][2];
             break;
         case BPS_SLOT_ANIM_MODE_PALETTE2:
-            sel = table[slot->mSlotIndex].mPaletteMode2;
+            sel = table[slot->mSlotIndex][0];
             break;
         case BPS_SLOT_ANIM_MODE_PALETTE34:
         case BPS_SLOT_ANIM_MODE_PALETTE34_ALT:
-            sel = table[slot->mSlotIndex].mPaletteMode34;
+            sel = table[slot->mSlotIndex][1];
             break;
         }
         if (sel != 0) {
-            PaneSetTexPalette(slot->mTensionGaugePane, (TPLPalette*)sel);
-            PaneSetTexPalette(slot->mPartyOnPane, (TPLPalette*)sel);
-            PaneSetTexPalette(slot->mArtsEnPane, (TPLPalette*)sel);
-            PaneSetTexPalette(slot->mTensionStarPane, (TPLPalette*)sel);
+            PaneSetTexPalette(slot->mTensionGaugePane, sel);
+            PaneSetTexPalette(slot->mPartyOnPane, sel);
+            PaneSetTexPalette(slot->mArtsEnPane, sel);
+            PaneSetTexPalette(slot->mTensionStarPane, sel);
         } else {
             UIBattleReleaseAll();
         }

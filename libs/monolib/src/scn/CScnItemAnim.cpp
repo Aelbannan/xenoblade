@@ -60,7 +60,7 @@ extern "C" CScnItemAnim* __ct__8049E710(CScn* pScn, nw4r::g3d::ResFileData* data
     CScnItemAnim* item =
         new (pScn->mItemPool->allocSmallSlot()) CScnItemAnim(pScn, data);
 
-    pScn->mItemPool->registerOtherList(item, (u32)name);
+    pScn->mItemPool->registerOtherList(item, name);
     return item;
 }
 

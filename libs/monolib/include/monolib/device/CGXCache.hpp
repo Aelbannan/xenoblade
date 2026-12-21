@@ -42,6 +42,12 @@ public:
     u32* getCmdPayload(u32 cmd);
     u32* findRingEntry(u32 cmd);
 
+    // Inline ring helpers (defined in CGXCache.cpp, expanded at each call).
+    template <u32 CMD> u32 findCmd();
+    template <s32 CMD> u32 findCmdS();
+    void setWordCmd9(const u32* wid, int flag);
+    template <u32 CMD> void setRectCmd(const u32* pair);
+
     CMsgParam<32> mMsg;   //0x0
     IStateCache* mOwner;  //0x498
 };

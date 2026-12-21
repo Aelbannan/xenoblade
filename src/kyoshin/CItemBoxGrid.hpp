@@ -74,14 +74,6 @@ struct CItemBoxLangWordTable {
     u32 w[7];
 };
 
-// Cast-only view of the object returned by the vt+0x2C equipped-state
-// fetch: bit 0 of the +0x04 halfword marks the slot as equipped.
-struct CItemBoxSlotState {
-    u16 field_00;
-    u16 field_02;
-    u16 state;
-};
-
 // (Fake-vtable cleanup: CItemBoxObjVt08 deleted - the +0x44 delete is now
 // `delete (nw4r::lyt::Layout*)` and the +0x5C delete goes through the
 // nw4r::ut::TagProcessorBase<wchar_t> base, both with the virtual dtor at
@@ -186,6 +178,8 @@ public:
     CItemBoxGridFull();
     ~CItemBoxGridFull();
 
+    static CItemBoxGridFull* spInstance;  // set by the ctor, cleared by the dtor
+
     void PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, int valueMode);
     u32 CalcGridRowCount();
     void IncGridPageIndex();
@@ -207,7 +201,7 @@ public:
     u8 GetCategoryCap();
     int LookupIndexedByte();
     void InitGridItems();
-    u32 FormatCellName(u32 idx);
+    char* FormatCellName(u32 idx);
     char* FormatCellItemName(u16 idx);
     void ResortGridEntries(u16 idx);
     void CompactGridEntries();
@@ -223,9 +217,9 @@ public:
     void GroupByCapKey(u32 target);
     void SortGridByMsgKeyDesc();
     void GroupByKindName(u32 target);
-    float GetItemValueFloat(void* entry);
+    float GetItemValueFloat(CItemData* item);
     u32 HasEquippedSlot(CItemData* item);
-    u8 FindKindPoolIdx(void* entry);
+    u8 FindKindPoolIdx(CItemData* item);
     void SortByItemU16();
     void SortByPriceDesc();
     void SortByKindNameD();
@@ -327,7 +321,7 @@ public:
     void FinishSysWin();
     void SetGridReady();
     void SetCellCaption(s8 kind, CItemData* item, u16 idx);
-    void ShowCellCount(u32 kind, void* flag2, void* flag3, u32 idx);
+    void ShowCellCount(u32 kind, int flag2, int flag3, u32 idx);
     void SetTabHeader(int cat, int idx);
     void SetCellMarkVis(bool val, u32 idx);
     void RefreshCategoryTabs();
@@ -339,7 +333,7 @@ public:
     void func_801D0BD8();
     void UnequipPartyItem(int kind, int id);
     void DispatchItemEvt(CItemData* item, int count);
-    u32 GetCatLabelMsg();
+    char* GetCatLabelMsg();
     u32 IsItemTeachable(u32 kind);
     void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
     void ShowCellBadge(u32 kind, CItemData* item, u16 idx);

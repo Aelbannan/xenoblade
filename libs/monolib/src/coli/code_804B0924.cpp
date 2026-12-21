@@ -34,32 +34,23 @@ typedef CColiWork CColiProcLocal;
 // Local proc seeded by ColiProc_InitQuad and classified by ColiProc_CheckEntries (both
 // defined in the sibling CColiProc TU; same-TU stubs are declared below).
 // (memberized: ColiProc_InitQuad -> CColiProc::InitQuad; declaration moved into class CColiProc)
-extern "C" int ColiProc_CheckEntries(CColiProcLocal* proc, CColiObject* obj);
 
 // Local-proc classifier used by ColiProcessSegmentPair / ColiProcessSegmentSelect (sibling
 // CColiProc TU): classifies the linked object against the seeded proc.
-extern "C" int ColiProc_ProcessSegments(CColiProcLocal* proc, CColiObject* obj);
 
 // Sibling CColiProc TU helpers used by ColiNodeRebuildClassify: seed/classify the
 // local proc (ColiProc_InitTriple, ColiProc_ClassifyEntries) and query its result bits
 // (ColiProc_IsTargetFlagged, ColiProc_TestBit18State).
 // (memberized: ColiProc_InitTriple -> CColiProc::InitTriple; declaration moved into class CColiProc)
-extern "C" int ColiProc_ClassifyEntries(CColiProcLocal* work, u16* outIndex,
-                             void** outBuf, void* arg4);
 
 
 // Sibling CColiProc TU helpers used by ColiNodeRefreshAxes / ColiQuerySpecDispatch: the
 // segment classifier (ColiProc_RefreshAxes), the local-object classifier
 // (ColiProc_DispatchSpec) and the node query helper (ColiQueryNodePoint).
-extern "C" void ColiProc_RefreshAxes(CColiProcLocal* proc, CColiAabb* box, VEC3* pos, VEC3* extent,
-                              u16 select);
 
-extern "C" int ColiProc_DispatchSpec(CColiProcLocal* proc, CColiObject* obj);
 
 
 // Local-proc seed + classify used by ColiDispatchMoveSegment (sibling CColiProc TU).
-extern "C" int ColiProc_RunCollideScan(CColiProcLocal* proc, const VEC3* v,
-                             CColiObject* obj, u32 bit9);
 
 // Kind/behaviour record pointed at by CColiNode::field_0x08: the
 // word at +0x7a4 carries the collision flags (bits 1/16/26) that gate the
@@ -279,7 +270,7 @@ void CColiNode::RefreshAxes() {
             mBox.mMin.z = c2;
             CColiProcLocal proc;
             proc.InitQuad(mpTarget, mKind, mpBuffer);
-            ColiProc_RefreshAxes(&proc, &mBox, mPos, mExtent, mSelect);
+            proc.RefreshAxes(&mBox, &mPos, &mExtent, mSelect);
             if (mFlags & 0xC0) {
                 GrowMoveAabb();
             }
@@ -400,8 +391,7 @@ void CColiNode::RebuildClassify() {
         mFlags &= 0xFFFFBB01;
         CColiProcLocal proc;
         proc.InitTriple(mpTarget, mKind);
-        switch (ColiProc_ClassifyEntries(&proc, &mSelect,
-                              (void**)&mpBuffer, &mExtent.x)) {
+        switch (proc.ClassifyEntries(&mSelect, (void**)&mpBuffer, &mExtent)) {
         case 1:
             mFlags |= 0x80;
             break;
@@ -713,7 +703,7 @@ int CColiNode::QuerySpecDispatch(const VEC3* point, u32 flag, u32 gate) {
         local.field_0x314 = (u32)this;
         if (mpBuffer != 0 && (mFlags & 0x8)) {
             proc.InitQuad(mpTarget, mKind, mpBuffer);
-            if (ColiProc_DispatchSpec(&proc, &local) != 0) return 1;
+            if (proc.DispatchSpec(&local) != 0) return 1;
         }
         return 0;
     }
@@ -755,7 +745,7 @@ bool CColiNode::CheckMoveGate(const VEC3* v, f32 f) {
         CColiObject local(v, f);
         local.field_0x314 = (u32)this;
         proc.InitQuad(mpTarget, mKind, mpBuffer);
-        if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
+        if (proc.CheckEntries(&local) == 0) goto fail;
         return true;
     }
 fail:
@@ -789,7 +779,7 @@ bool CColiNode::CheckStateGate(const VEC3* a, const VEC3* b, f32 f) {
             local.field_0x314 = (u32)this;
             CColiProcTarget* tgt = mpTarget;
             proc.InitQuad(tgt, mKind, mpBuffer);
-            if (ColiProc_CheckEntries(&proc, &local) != 0) return true;
+            if (proc.CheckEntries(&local) != 0) return true;
         }
     }
     return false;
@@ -825,7 +815,7 @@ int CColiNode::CheckMoveScaled(const VEC3* v, f32 f1, f32 f2, f32 f3) {
         CColiObject local(v, f1, f2, f3); // +0x30
         local.field_0x314 = (u32)this;
         proc.InitQuad(mpTarget, mKind, mpBuffer);
-        if (ColiProc_CheckEntries(&proc, &local) == 0) goto fail;
+        if (proc.CheckEntries(&local) == 0) goto fail;
         return 1;
     }
 fail:
@@ -874,8 +864,7 @@ int CColiNode::DispatchMoveSegment(VEC3* outVec, CColiObject* obj, f32 f) {
         CColiProcLocal proc;
         proc.InitQuad(mpTarget, mKind, mpBuffer);
         proc.field_0xC |= 0x2;
-        result = (result | ColiProc_RunCollideScan(&proc, outVec, obj,
-                                         (mFlags >> 9) & 1)) != 0;
+        result = (result | proc.RunCollideScan(outVec, obj, (mFlags >> 9) & 1)) != 0;
     }
 
     u32 fl = mFlags;
@@ -949,7 +938,7 @@ int CColiNode::ProcessSegmentPair(CColiObject* v, u32 flag) {
         }
         // result is provably 0 here, so MWCC folds `result | r3` into the
         // or-with-zero (ori r3, r3, 0) before the neg/or/srwi booleanize.
-        result = (result | ColiProc_ProcessSegments(&proc, v)) != 0;
+        result = (result | proc.ProcessSegments(v)) != 0;
     }
     if (flag != 0) {
         if (mFlags & 0x50) {
@@ -995,7 +984,7 @@ int CColiNode::ProcessSegmentSelect(CColiObject* v, u32 flag) {
         }
         // result is provably 0 here, so MWCC folds `result | r3` into the
         // or-with-zero (ori r3, r3, 0) before the neg/or/srwi booleanize.
-        result = (result | ColiProc_ProcessSegments(&proc, v)) != 0;
+        result = (result | proc.ProcessSegments(v)) != 0;
     }
     if (flag != 0) {
         u32 fl = mFlags;
@@ -1050,7 +1039,7 @@ int CColiNode::QueryNodePoint(CColiObject* v, u32 flag) {
         if (mFlags & 0x1000) {
             proc.field_0xC |= 0x4;
         }
-        if (ColiProc_CheckEntries(&proc, v) != 0) return 1;
+        if (proc.CheckEntries(v) != 0) return 1;
     }
     if (flag != 0) {
         u32 a8 = mFlags;

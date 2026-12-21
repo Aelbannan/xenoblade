@@ -118,7 +118,7 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
             t->mLODMemMan.setPauseFlag(0);
         }
         return spInstance->mpActiveLOD->resetAndReload(
-            (u32)data, (u8*)spInstance->mScn);
+            (u32)data, spInstance->mScn);
     }
     return 0;
 }

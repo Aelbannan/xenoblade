@@ -329,7 +329,7 @@ int CActParamAnim::checkAnimDist(int param) const {
     if (param == 0) {
         return simGetLeafAnimDist(obj) <= 1.0f;
     }
-    if (scn80496HasChild2Node(&obj->mChrAnim) != 0) {
+    if (obj->mChrAnim.HasChild2Node() != 0) {
         CScnItemModel* obj2 = mModel;
         return simGetLeafAnimDist4(obj2) <= 1.0f;
     }
@@ -658,10 +658,10 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     this->field4BF = 0;
     this->field4C0 = 0;
     if (sel == 0) {
-        if (scn80496ChildIdsDiffer(&this->mModel->mChrAnim) == 0)
+        if (this->mModel->mChrAnim.ChildIdsDiffer() == 0)
             this->mData.flushParamPair(0);
     } else {
-        if (scn80496IsComplete(&this->mModel->mChrAnim) == 0)
+        if (this->mModel->mChrAnim.IsComplete() == 0)
             this->mData.flushParamPair(1);
     }
     this->field4C4 = 0;

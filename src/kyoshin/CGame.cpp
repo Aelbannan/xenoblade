@@ -213,7 +213,7 @@ bool CGame::wkStandbyLogin() {
                 - ((u32)(u16)mLetterboxBorder << 1)));
     }
 
-    mView->unk444 = CVec4(0.0f, 0.0f, 0.0f, 1.0f);
+    mView->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f);
 
     setLetterbox(CDeviceSC::isWideAspectRatio());
     CDeviceGX::updateVerticalFilter(VFILTER_NONE);

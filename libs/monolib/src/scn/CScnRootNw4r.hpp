@@ -40,24 +40,9 @@ class CScnLightMan;
 class CScnFogMan;
 struct CScnEnvLgtCtrlResList;
 class CScnItemPool;
+class CScnItemModelNw4r;
+class CScnItemCamera;
 
-
-// Camera blob passed to the CScnRootNw4r camera callbacks; the owning class
-// is not yet identified (fields recovered from the retail accessors).
-struct CScnCamLayout {
-    u8 pad_0x0[0xC];                  // +0x00
-    u32 field_0xC;                    // +0x0C camera id
-    u8 pad_0x10[0xCC - 0x10];         // +0x10
-    nw4r::math::MTX34 mCamMtx;        // +0xCC (SetCameraMtxDirectly)
-    u8 pad_0xFC[0x194 - 0xFC];        // +0xFC
-    nw4r::math::MTX44 mProjMtx;       // +0x194 (SetProjectionMtxDirectly)
-    u8 pad_0x1D4[0x1470 - 0x1D4];     // +0x1D4
-    nw4r::g3d::ScnObj* field_0x1470;  // +0x1470
-    u8 pad_0x1474[0x147C - 0x1474];   // +0x1474
-    nw4r::g3d::ScnObj* field_0x147C;  // +0x147C
-    u8 pad_0x1480[0x16C0 - 0x1480];   // +0x1480
-    s16 field_0x16C0;                 // +0x16C0 camera index
-};
 
 // CGXCacheViewportRect (viewport rect returned by CGXCache::getViewRectGX)
 // is defined in monolib/device/CGXCache.hpp.
@@ -95,7 +80,6 @@ class CScnBloomView;
 
 // Scene-item model pool item drawn through the kind-1 draw list.
 class CScnItemModel;
-int simSyncBuf824Flags(CScnItemModel* self, u32 param);
 
 int MaruShadowSetupTexturePipe(CScn* scene);
 
@@ -126,7 +110,7 @@ public:
     CScnRootNw4r(CScn* scn, void* param);
     virtual ~CScnRootNw4r();
     virtual void RemoveId(u32 id);
-    virtual void ApplyCamera(CScnCamLayout* cam);
+    virtual void ApplyCamera(CScnItemCamera* cam);
     virtual void UpdateFrame();
     virtual void DrawFrame();
     virtual void AttachQueued();
@@ -140,8 +124,8 @@ public:
                                          nw4r::g3d::ScnObj* obj, u32 param,
                                          void* info);
 
-    s32 AttachCamOne(CScnCamLayout* cam);
-    s32 DetachCamChild(CScnCamLayout* cam);
+    s32 AttachCamOne(CScnItemModelNw4r* model);
+    s32 DetachCamChild(CScnItemModelNw4r* model);
     void DrawDispatch(int flag);
     MEMAllocator* getAlloc0();
     MEMAllocator* getAlloc1();

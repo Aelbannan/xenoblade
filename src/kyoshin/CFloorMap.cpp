@@ -1600,16 +1600,16 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // the whole marker walk.
     const u8 world = gCurFldMapRow;
     Bdat_GetTable_AA34();
-    u32 fp = (u32)getFP(markerNameTable[sCurrentMapId - 1]);
-    int count = Bdat_GetMaxRow_B1EC((void*)fp);
+    void* fp = getFP(markerNameTable[sCurrentMapId - 1]);
+    int count = Bdat_GetMaxRow_B1EC(fp);
 
     // Constants kept live across the whole walk (retail f27-f31).
 
     for (int i = 0; i < count; i++) {
-        if (!func_80138574((const char*)fp, i + 1)) continue;
-        u8 type = BdatGetU8Direct((const void*)fp, "type", i + 1);
+        if (!func_80138574(fp, i + 1)) continue;
+        u8 type = BdatGetU8Direct(fp, "type", i + 1);
         if (!type) continue;
-        u16 rowId = BdatGetU16Direct((const void*)fp, "marker", i + 1);
+        u16 rowId = BdatGetU16Direct(fp, "marker", i + 1);
 
         nw4r::math::VEC3 foundPos;
         foundPos.x = 0.0f;

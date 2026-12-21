@@ -62,15 +62,8 @@ void CTTask<CUIBattleManager::CTest>::Draw() {
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
-// CfObjectPc.hpp is NOT included here: its chain (CfObjectActor.hpp ->
-// CAIAction.hpp vs ocBdat.hpp) currently carries divergent extern "C"
-// declarations of getBdatStringColumnValue (MWCC 10197). Only opaque pointer
-// casts on these types are needed, so forward declarations suffice.
-namespace cf {
-class CfObjectMove;
-class CfObjectActor;
-class CfObjectPc;
-}
+#include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -87,153 +80,45 @@ class CfObjectPc;
 CUIBattleManager::MoveFunc UIBattleInitialMovePmf = &CUIBattleManager::parkMoveHandler;
 CUIBattleManager::MoveFunc UIBattleParkMovePmf = &CUIBattleManager::UIBattleMoveNoopMember;
 
-struct CUIBattleInitProcess {
-    u8 unk00[0x3C];
-    u32 callbacks[6]; // 0x3C-0x53 - two null-pmf triples
-};
-
-void* UIBattleArtsSelectHandle;
+u32 UIBattleArtsSelectHandle;
 u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;
 
-// Defined with C linkage in kyoshin/menu/CMenuBattlePlayerState.cpp (no owner-header declaration yet).
-extern "C" void BpsStateFlag7C9Set();
-
-CMenuPTGauge* PTGaugeCreate(CProcess* proc, CScn* scn);
-int CMainMenu_IsOpen();
-
-// Defined in CMenuBattlePlayerState.cpp with C++ linkage.
-class CMenuBattlePlayerState;
-class CProcess;
-class CScn;
-CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* proc, CScn* scn);
-
-
-// Resource getter renamed by the parallel Track-B pass
-// (CtrlRemote_TouchBitByArg -> CtrlRemote_TouchBitByArg); plain C++ decl mirrors the
-// pre-rename TU state (cf. CMiniMap.cpp) so call-site codegen is unchanged.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-typedef u32* (*GetU32Fn)(void*);
-typedef int (*GetIntFn)(void*);
 
-template <typename Fn>
-static inline Fn vslot(void* obj, u32 offset) {
-    return reinterpret_cast<Fn>((*reinterpret_cast<void***>(obj))[offset / 4]);
-}
-
-static IWorkEvent* battleWorkEvent(CUIBattleManager* self) {
-    if (self == NULL) return NULL;
-    return static_cast<IWorkEvent*>(self);
-}
-
-// The real constructor lets MWCC emit the CTTask/base and CUIBattleManager
-// vtables (including the IWorkEvent secondary vptr) in retail order.
-// The body mirrors the retail store order: null move/draw PTMF triples into
-// 0x3C..0x50 (each triple stores its middle word first), child reslist at
-// 0x5C with the sentinel node self-looped at 0x64, per-party resource slots
-// zeroed in the retail interleaved pass order, then the node-pool allocation
-// and the battle heap install.
+// The CTTask / IWorkEvent / reslist base constructors run first; the body
+// clears the per-party slots, allocates the 8-node child pool from the
+// scene's heap, installs the initial move hook and creates the face heap.
 CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
-    : unk58(pScene) {
-    u32 movePmf0;
-    u32 movePmf1;
-    u32 drawPmf2;
-    u32 hookPmf1;
-    u32 hookPmf2;
-    u32 zero;
-
-    u32* const self = reinterpret_cast<u32*>(this);
-    zero = 0;
-    {
-        // Null move/draw PTMF copies from __ptmf_null (first word read with
-        // update addressing, as in retail).
-        u32* np = __ptmf_null;
-        movePmf0 = *np++;
-        movePmf1 = *np;
-        drawPmf2 = np[1];
+    : unk58(pScene), unk7C(NULL), unk80(0), unk81(0),
+      mFileArtsElem(NULL), mFileArtsElemDone(NULL), mFileArtsSys(NULL),
+      mFileArtsSysDone(NULL), unkE8(0), unkE9(0),
+      mHeap(static_cast<mtl::ALLOC_HANDLE>(-1)) {
+    for (int i = 0; i < 3; i++) {
+        mFileArtsPc[i] = NULL;
+        mFileArtsPcBusy[i] = NULL;
+        mFileFacePc[i] = NULL;
+        mFaceTex[i][0] = NULL;
+        mFaceTex[i][1] = NULL;
+        mFaceTex[i][2] = NULL;
+        mFaceAccessor[i] = NULL;
     }
-    reinterpret_cast<u32*>(self)[0x10] = movePmf1;
-    reinterpret_cast<u32*>(self)[0xF] = movePmf0;
-    reinterpret_cast<u32*>(self)[0x11] = drawPmf2;
-    reinterpret_cast<u32*>(self)[0x13] = movePmf1;
-    reinterpret_cast<u32*>(self)[0x12] = movePmf0;
-    reinterpret_cast<u32*>(self)[0x14] = drawPmf2;
-    // Child reslist at 0x5C: empty slot array/capacity and sentinel node
-    // self-looped at 0x64 (the reslist base ctor installs the vptr).
-    reinterpret_cast<u32*>(self)[0x1C] = zero;
-    reinterpret_cast<u32*>(self)[0x1D] = zero;
-    reinterpret_cast<u8*>(self)[0x78] = (u8)zero;
-    {
-        u32* sentinel = reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 0x64);
-        reinterpret_cast<u32*>(self)[0x18] = reinterpret_cast<u32>(sentinel);
-        sentinel[0] = reinterpret_cast<u32>(sentinel);
-        sentinel[1] = reinterpret_cast<u32>(sentinel);
-    }
-    reinterpret_cast<u32*>(self)[0x1F] = zero;
-    reinterpret_cast<u8*>(self)[0x80] = (u8)zero;
-    reinterpret_cast<u8*>(self)[0x81] = (u8)zero;
-    // Arc-handle/accessor slots.
-    mFileArtsElem = NULL;
-    mFileArtsElemDone = NULL;
-    mFileArtsSys = NULL;
-    mFileArtsSysDone = NULL;
-    unkE8 = 0;
-    unkE9 = 0;
-    mHeap = static_cast<mtl::ALLOC_HANDLE>(-1);
-    // Per-party resource slots; MWCC unrolls this into the retail
-    // three-pass interleaved store order (arts arc, busy accessor, face arc,
-    // three face textures, face accessor per party).
-    {
-        int i;
-        for (i = zero; i < 3; i++) {
-            mFileArtsPc[i] = NULL;
-            mFileArtsPcBusy[i] = NULL;
-            mFileFacePc[i] = NULL;
-            mFaceTex[i][0] = NULL;
-            mFaceTex[i][1] = NULL;
-            mFaceTex[i][2] = NULL;
-            mFaceAccessor[i] = NULL;
-        }
-    }
-    unk82 = (u8)(zero | 8);
-    {
-        // Child-node slot array (8 x 0xC nodes) from the scene's alloc region.
-        u32* list = reinterpret_cast<u32*>(
-            ::operator new[](0x60, pScene->getAllocHandle()));
-        int i;
-        mChildList.mList = reinterpret_cast<_reslist_node<IUIBattle*>*>(list);
-        for (i = 0; i < 8; i++) {
-            list[i * 3] = zero;
-        }
-        mChildList.mCapacity = 8;
-    }
-    // Initial move-hook pmf from the split1 pool (w1 word stored first).
-    {
-        u32* ip = reinterpret_cast<u32*>(&UIBattleInitialMovePmf);
-        movePmf0 = *ip++;   // w0
-        hookPmf1 = *ip;     // w1
-        hookPmf2 = *(ip + 1); // w2
-    }
-    reinterpret_cast<u32*>(self)[0x10] = hookPmf1;
-    reinterpret_cast<u32*>(self)[0xF] = movePmf0;
-    reinterpret_cast<u32*>(self)[0x11] = hookPmf2;
+    unk82 = 0;
+    unk82 |= 8;
+    mChildList.allocate(pScene->getAllocHandle(), 8);
+    mMoveFunc = UIBattleInitialMovePmf;
     mtl::MemManager::getHandleMEM2();
-    reinterpret_cast<u32*>(self)[0x3B] = mtl::MemManager::create(
-        mtl::MemManager::getHandleMEM1(), 0x44800, "ARTS_FACE");
+    mHeap = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x44800, "ARTS_FACE");
     CMenuArtsSelect_clearArtsRef();
-    UIBattleArtsSelectHandle = reinterpret_cast<void*>(zero);
+    UIBattleArtsSelectHandle = 0;
 }
 
 void CUIBattleManager::Init() {
-    CUIBattleInitProcess* process;
-
-    process = reinterpret_cast<CUIBattleInitProcess*>(
-        new (CWorkThreadSystem::getWorkMem()) CUIBattleManager::CTest());
-    unk7C = reinterpret_cast<CProcess*>(process);
-    reinterpret_cast<CProcess*>(process)->Regist(CUIBattleManager::spInstance, false);
+    unk7C = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager::CTest();
+    unk7C->Regist(CUIBattleManager::spInstance, false);
 }
 
 // Insert helper shape used six times below (retail inlines it each site):
@@ -241,26 +126,23 @@ void CUIBattleManager::Init() {
 void CUIBattleManager::Move() {
     char pathBuf178[0x8C];
     char pathBufF8[0x80];
-    _reslist_node<IUIBattle*>* pending[8];
-    IUIBattle* retCreate96B8;
-    IUIBattle* retCreateACCE0;
-    IUIBattle* retCreate87694;
-    IUIBattle* retCreateB0E0C;
-    u32 vcallRes;
-    IUIBattle* retMarkA;
-    IUIBattle* retMarkB;
-    CUIBattleManager* inst;
+    _reslist_node<IUIBattle*>* pending[16];
+    CMenuBattleDamage* retCreate96B8;
+    CMenuVision* retCreateACCE0;
+    CMenuPTGauge* retCreate87694;
+    CMenuBattleCommu* retCreateB0E0C;
+    CMenuArtsSelect* retMarkA;
+    CMenuArtsSelect* retMarkB;
     _reslist_node<IUIBattle*>* temp;
     _reslist_node<IUIBattle*>* node;
     _reslist_node<IUIBattle*>* prev;
     _reslist_node<IUIBattle*>* next;
     _reslist_node<IUIBattle*>* it;
     cf::CfObjectMove* player;
-    CUIBattleActor* actor;
-    cf::CfObjectPc* objPc;
-    void* obj;
-    void* flagObj;
-    int handle;
+    cf::CfObjectActor* actor;
+    cf::CActParamAnimGame* anim;
+    cf::CfObject* obj;
+    u32 handle;
     int partyId;
     u8 faceId;
     int i;
@@ -350,11 +232,11 @@ void CUIBattleManager::Move() {
         if (cf::CfGameManager::getPlayer(0) != NULL) {
             if (mFileArtsElemDone == NULL) {
                 mFileArtsElem = CDeviceFile::readFile(
-                    mHeap, "menu/jp/tpl/arts_elem.arc", battleWorkEvent(), 0, 0);
+                    mHeap, "menu/jp/tpl/arts_elem.arc", this, 0, 0);
             }
             if (mFileArtsSysDone == NULL) {
                 mFileArtsSys = CDeviceFile::readFile(
-                    mHeap, "menu/jp/tpl/arts_sys.arc", battleWorkEvent(), 0, 0);
+                    mHeap, "menu/jp/tpl/arts_sys.arc", this, 0, 0);
             }
             for (i = 0; i < 3; i++) {
                 partyId = CtrlObjectParam_GetSlotTableBase()->ids.arr1[i];
@@ -363,17 +245,17 @@ void CUIBattleManager::Move() {
                         faceId = (u8)partyId;
                         // Party slot 4 remaps to slot 12 while the 0x20
                         // system flag is under 0x21 and 0x3508 is unset.
-                        if (faceId == 4 && (int)CtrlRemote_TouchBitByArg(0x20) < 0x21 &&
-                            (int)CtrlRemote_TouchBitByArg(0x3508) == 0) {
+                        if (faceId == 4 && CtrlRemote_TouchBitByArg(0x20) < 0x21 &&
+                            CtrlRemote_TouchBitByArg(0x3508) == 0) {
                             faceId = 0xC;
                         }
                         sprintf(pathBuf178, "menu/jp/tpl/arts_pc%02d.arc", faceId);
                         mFileArtsPc[i] = CDeviceFile::readFile(
-                            mHeap, pathBuf178, battleWorkEvent(), 0, 0);
+                            mHeap, pathBuf178, this, 0, 0);
                     }
                     sprintf(pathBufF8, "menu/jp/tpl/face_pc%02d.arc", partyId);
                     mFileFacePc[i] = CDeviceFile::readFile(
-                        mHeap, pathBufF8, battleWorkEvent(), 0, 0);
+                        mHeap, pathBufF8, this, 0, 0);
                 }
             }
             unkE9 = 1;
@@ -402,44 +284,23 @@ void CUIBattleManager::Move() {
         }
     }
 
-    inst = CUIBattleManager::spInstance;
-    if (inst != NULL && inst->unkE8 != 0 &&
-        CMenuArtsSelect_isFinished() == 0) {
+    if (CUIBattleManager::spInstance->unkE8 != 0 && CMenuArtsSelect_isFinished() == 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) == 0) {
             player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                actor = reinterpret_cast<CUIBattleActor*>(MapFx_ResolveOwner(NULL));
-                vcallRes = *vslot<GetU32Fn>(actor->field_04, 0x30)(actor->field_04);
-                if (testActorStatus(actor, &vcallRes, 0x803) != 0) {
-                    if (CMenuArtsSelect_isCreated() == 0) {
-                        handle = vslot<GetIntFn>(actor->field_3E9C, 0x4C)(
-                            actor->field_3E9C);
-                        UIBattleArtsSelectHandle = (void*)handle;
-                        if (CUIBattleManager::spInstance != NULL) {
-                            retMarkB = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->unk7C,
-                                                     CUIBattleManager::spInstance->unk58);
-                            if (retMarkB != NULL) {
-                                CUIBattleManager::spInstance->mChildList.push_back(retMarkB);
-                            }
-                        }
-                    }
-                } else {
-                    flagObj = actor->field_3F60;
-                    if (flagObj != NULL &&
-                        (((CUIBattleFlagObj*)flagObj)->field_530 & 1) == 0) {
-                        objPc = getCfObjectPc(player);
-                        handle = vslot<GetIntFn>(objPc, 0x4C)(objPc);
-                        if (handle == 0) {
-                            UIBattleArtsSelectHandle = NULL;
-                        } else {
+                actor = MapFx_ResolveOwner(player);
+                if (!actor->hasActorStatus(0x803)) {
+                    anim = actor->mTarget[0];
+                    if (anim != NULL && (anim->field530 & 1) == 0) {
+                        handle = getCfObjectPc(player)->CObjectParam_getSelfObjectId();
+                        if (handle != 0) {
                             obj = findObjectById(handle);
-                            if (obj != NULL &&
-                                (((CUIBattleAction*)obj)->field_64 & 4) != 0) {
+                            if (obj != NULL && (obj->unk64 & 4) != 0) {
                                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0 &&
                                     CMainMenu_IsOpen() == 0) {
-                                    if (UIBattleArtsSelectHandle != (void*)handle ||
+                                    if (UIBattleArtsSelectHandle != handle ||
                                         CMenuArtsSelect_isCreated() == 0) {
-                                        UIBattleArtsSelectHandle = (void*)handle;
+                                        UIBattleArtsSelectHandle = handle;
                                         if (CUIBattleManager::spInstance != NULL) {
                                             retMarkA = CMenuArtsSelect_CreateMenu(
                                                 CUIBattleManager::spInstance->unk7C,
@@ -450,6 +311,19 @@ void CUIBattleManager::Move() {
                                         }
                                     }
                                 }
+                            }
+                        } else {
+                            UIBattleArtsSelectHandle = 0;
+                        }
+                    }
+                } else {
+                    if (CMenuArtsSelect_isCreated() == 0) {
+                        UIBattleArtsSelectHandle = actor->CObjectParam_getSelfObjectId();
+                        if (CUIBattleManager::spInstance != NULL) {
+                            retMarkB = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->unk7C,
+                                                     CUIBattleManager::spInstance->unk58);
+                            if (retMarkB != NULL) {
+                                CUIBattleManager::spInstance->mChildList.push_back(retMarkB);
                             }
                         }
                     }
@@ -476,8 +350,7 @@ void CUIBattleManager::Move() {
          node != mChildList.mStartNodePtr; node = node->mNext) {
         if (node->mItem->unk54 != 0 || unk80 != 0) {
             node->mItem->SetRemove();
-            pending[count] = node;
-            count++;
+            pending[count++] = node;
         }
     }
     for (i = 0; i < count; i++) {
@@ -515,7 +388,7 @@ void CUIBattleManager::parkMoveHandler() {
 void CUIBattleManager::UIBattleMoveNoopMember() {}
 void UIBattleMarkFlags82() {
     if (CUIBattleManager::spInstance != 0) {
-        reinterpret_cast<unsigned char *>(CUIBattleManager::spInstance)[0x82] |= 0x3b;
+        CUIBattleManager::spInstance->unk82 |= 0x3b;
     }
 }
 // Retail UIBattleRemoveAll: remove-request processor. arg != 0 defers removal to
@@ -553,9 +426,19 @@ void UIBattleRemoveAll(u32 arg) {
     // Final request-bit clear re-reads the singleton in retail.
     CUIBattleManager::spInstance->unk82 = 0;
 }
-unsigned char UIBattleGetFlagE8() { return CUIBattleManager::spInstance == 0 ? 0 : *(unsigned char *)((char *)CUIBattleManager::spInstance + 0xe8); }
-void* UIBattleGetTableB8() { void* p = CUIBattleManager::spInstance; if (p == 0) return 0; if (*(unsigned char*)((char*)p + 0xe8) != 0) return (char*)p + 0xb8; return 0; }
-int UIBattleGetWordEC() { if (CUIBattleManager::spInstance == 0) return -1; return *(int*)((char*)CUIBattleManager::spInstance + 0xec); }
+int UIBattleGetFlagE8() {
+    return CUIBattleManager::spInstance == 0 ? 0 : CUIBattleManager::spInstance->unkE8;
+}
+TPLPalette* (*UIBattleGetTableB8())[3] {
+    CUIBattleManager* p = CUIBattleManager::spInstance;
+    if (p == 0) return 0;
+    if (p->unkE8 != 0) return p->mFaceTex;
+    return 0;
+}
+mtl::ALLOC_HANDLE UIBattleGetWordEC() {
+    if (CUIBattleManager::spInstance == 0) return mtl::INVALID_HANDLE;
+    return CUIBattleManager::spInstance->mHeap;
+}
 void CUIBattleManager::CTest::Draw() {}
 void CUIBattleManager::CTest::Move() {}
 void CUIBattleManager::CTest::Term() {}
@@ -567,7 +450,7 @@ void CUIBattleManager::CTest::Init() {}
 void CUIBattleManager::Term() {
     int i;
 
-    UIBattleCancelPendingLoads(this);
+    cancelPendingLoads();
     for (i = 0; i < 3; i++) {
         mFaceTex[i][0] = NULL;
         mFaceTex[i][1] = NULL;
@@ -577,81 +460,75 @@ void CUIBattleManager::Term() {
     }
     releaseArcResourceAccessor(mFileArtsSysDone);
     releaseArcResourceAccessor(mFileArtsElemDone);
-    reinterpret_cast<CUIBattleChild*>(unk7C)->SetRemove();
+    unk7C->SetRemove();
     mChildList.destroy();
     mtl::MemManager::erase(mHeap);
     mHeap = mtl::INVALID_HANDLE;
     CUIBattleManager::spInstance = NULL;
 }
 
-void UIBattleCancelPendingLoads(CUIBattleManager* self) {
+void CUIBattleManager::cancelPendingLoads() {
     int i;
 
-    if (self->mFileArtsElem != NULL) {
-        CDeviceFile::cancel(self->mFileArtsElem);
-        self->mFileArtsElem = NULL;
+    if (mFileArtsElem != NULL) {
+        CDeviceFile::cancel(mFileArtsElem);
+        mFileArtsElem = NULL;
     }
-    if (self->mFileArtsSys != NULL) {
-        CDeviceFile::cancel(self->mFileArtsSys);
-        self->mFileArtsSys = NULL;
+    if (mFileArtsSys != NULL) {
+        CDeviceFile::cancel(mFileArtsSys);
+        mFileArtsSys = NULL;
     }
     for (i = 0; i < 3; i++) {
-        if (self->mFileArtsPc[i] != NULL) {
-            CDeviceFile::cancel(self->mFileArtsPc[i]);
-            self->mFileArtsPc[i] = NULL;
+        if (mFileArtsPc[i] != NULL) {
+            CDeviceFile::cancel(mFileArtsPc[i]);
+            mFileArtsPc[i] = NULL;
         }
-        if (self->mFileFacePc[i] != NULL) {
-            CDeviceFile::cancel(self->mFileFacePc[i]);
-            self->mFileFacePc[i] = NULL;
+        if (mFileFacePc[i] != NULL) {
+            CDeviceFile::cancel(mFileFacePc[i]);
+            mFileFacePc[i] = NULL;
         }
     }
 }
-
-// File-event descriptor passed to UIBattleOnFileEvent (OnFileEvent worker).
-struct CUIBattleFileEvt {
-    s32 unk00;              // 0x0 - completion kind (1 = party arts arc; retail compares SIGNED cmpi)
-    CFileHandle* unk04;     // 0x4 - completed file handle
-};
 
 // CUIBattleManager::OnFileEvent: dispatches a completed file load. Elem/sys arcs get an
 // ArcResourceAccessor attached immediately; per-party arts arcs (kind 1) also
 // pull the three face 'timg' textures out of the face accessor. getData()
 // detaches the arc buffer (reads +4, stores NULL back).
-int CUIBattleManager::OnFileEvent(CUIBattleFileEvt* evt) {
+bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     int i;
     u32 partyId;
-    void* tex;
+    TPLPalette* tex;
     nw4r::lyt::ArcResourceAccessor* acc;
     CFileHandle* fh;
 
-    if (mFileArtsElem == evt->unk04) {
+    if (mFileArtsElem == evt->mFileHandle) {
         void* buf = mFileArtsElem->getData();
         acc = CLibLayout::createArcResourceAccessor();
         mFileArtsElemDone = acc;
         acc->Attach(buf, "arc");
         mFileArtsElem = NULL;
-        return 1;
+        return true;
     }
-    if (mFileArtsSys == evt->unk04) {
+    if (mFileArtsSys == evt->mFileHandle) {
         void* buf = mFileArtsSys->getData();
         acc = CLibLayout::createArcResourceAccessor();
         mFileArtsSysDone = acc;
         acc->Attach(buf, "arc");
         mFileArtsSys = NULL;
-        return 1;
+        return true;
     }
     for (i = 0; i < 3; i++) {
-        if (mFileArtsPc[i] == evt->unk04) {
-            if (evt->unk00 == 1) {
+        if (mFileArtsPc[i] == evt->mFileHandle) {
+            if (evt->unk0 == 1) {
                 void* buf = mFileArtsPc[i]->getData();
                 acc = CLibLayout::createArcResourceAccessor();
                 mFileArtsPcBusy[i] = acc;
                 acc->Attach(buf, "arc");
             }
             mFileArtsPc[i] = NULL;
-            return 1;
+            return true;
         }
-        if (mFileFacePc[i] != evt->unk04) {
+        if (mFileFacePc[i] != evt->mFileHandle) {
             continue;
         }
         void* buf = mFileFacePc[i]->getData();
@@ -664,33 +541,33 @@ int CUIBattleManager::OnFileEvent(CUIBattleFileEvt* evt) {
         if (partyId == 0) {
             continue;
         }
-        tex = acc->GetResource(
+        tex = static_cast<TPLPalette*>(acc->GetResource(
             0x74696D67,
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2",
                                         (int)(u8)partyId)),
-            0);
+            0));
         if (tex != NULL) {
             mFaceTex[i][0] = tex;
         }
-        tex = acc->GetResource(
+        tex = static_cast<TPLPalette*>(acc->GetResource(
             0x74696D67,
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3",
                                         (int)(u8)partyId)),
-            0);
+            0));
         if (tex != NULL) {
             mFaceTex[i][1] = tex;
         }
-        tex = acc->GetResource(
+        tex = static_cast<TPLPalette*>(acc->GetResource(
             0x74696D67,
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type",
                                         (int)(u8)partyId)),
-            0);
+            0));
         if (tex != NULL) {
             mFaceTex[i][2] = tex;
         }
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
                                 mtl::ALLOC_HANDLE handle) {
@@ -731,7 +608,7 @@ CUIBattleChild* UIBattleCreatePlayerState() {
         return NULL;
     }
     CUIBattleManager::spInstance->unk82 &= ~1u;
-    savedRet = BpsStateCreateSingleton((CProcess*)CUIBattleManager::spInstance->unk7C,
+    savedRet = BpsStateCreateSingleton(CUIBattleManager::spInstance->unk7C,
                                        CUIBattleManager::spInstance->unk58);
     if (savedRet == NULL) {
         return NULL;
@@ -770,11 +647,11 @@ void UIBattleReleaseAll() {
     if (CUIBattleManager::spInstance == NULL) {
         return;
     }
-    UIBattleCancelPendingLoads(CUIBattleManager::spInstance);
+    CUIBattleManager::spInstance->cancelPendingLoads();
     {
-        CUIBattleChild* matchItem = static_cast<CUIBattleChild*>(BpsStateSingletonToInt());
+        CMenuBattlePlayerState* matchItem = BpsStateSingletonToInt();
         if (matchItem != NULL) {
-            BpsStateFlag7C9Set();
+            matchItem->setSkipRender();
             {
                 reslist<IUIBattle*>::iterator it =
                     CUIBattleManager::spInstance->mChildList.begin();
@@ -875,10 +752,3 @@ void* UIBattleFindPartyTimg(const char* name) {
 // the inlined empty CTTask<CUIBattleManager> dtor's __dt__8CProcessFv call.
 CUIBattleManager::~CUIBattleManager() {}
 
-// This-adjusting thunk: subi r3, r3, 0x54; b OnFileEvent member
-// MWCC does not generate this automatically for non-dtor virtual overrides.
-// A real member override emits a 0x2C-byte body (11 structural diffs, 0%) instead.
-extern "C" void OnFileEvent__16CUIBattleManagerFP10CEventFile(void* self, void* file) {
-    reinterpret_cast<CUIBattleManager*>((char*)self - 0x54)->CUIBattleManager::OnFileEvent(
-        static_cast<CUIBattleFileEvt*>(file));
-}

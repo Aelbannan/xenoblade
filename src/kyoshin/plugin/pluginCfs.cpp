@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 // Plugin script functions
 
-// Retail calls CItemBlock_getKindSlot/CItemBlock_getSlotU16 with a full-width character id (no truncation
+// Retail calls CItemBlock_getKindSlot/CItemBlock_getGemOwner with a full-width character id (no truncation
 // mask at call sites); CfGameManager.hpp declares dataId as u16,
 // which forces a rlwinm mask on every call and trips the illegal-overload
 // rule if redeclared alongside. Rename the header forms out of the way for
@@ -1309,8 +1309,8 @@ int equipItem(VMThread* vmThread) {
                 }
 
                 for (int k = 0; k < 8; k++) {
-                    s8* ref = (s8*)CItemBlock_getSlotU16(charId, k);
-                    if (*ref == slot + 1) {
+                    CItemGemOwner* ref = CItemBlock_getGemOwner(charId, k);
+                    if (ref->mSlot == slot + 1) {
                         CItem_clearCharSubSlot(charId, k, &scratch);
                     }
                 }
@@ -1377,8 +1377,8 @@ int equipWeapon(VMThread* pThread) {
             }
 
             for (int k = 0; k < 8; k++) {
-                u8* slotRef = (u8*)CItemBlock_getSlotU16(charId, k);
-                if (*slotRef == 6) {
+                CItemGemOwner* slotRef = CItemBlock_getGemOwner(charId, k);
+                if (slotRef->mSlot == 6) {
                     CItem_clearCharSubSlot(charId, k, &syncId);
                 }
             }
@@ -1824,8 +1824,8 @@ int delHoldBox(VMThread* vmThread) {
 
     s16 buf;
     for (int k = 0; k < 8; k++) {
-        char* slotRef = CItemBlock_getSlotU16(charId, k);
-        if ((signed char)(*slotRef) != 0) {
+        CItemGemOwner* slotRef = CItemBlock_getGemOwner(charId, k);
+        if (slotRef->mSlot != 0) {
             CItem_clearCharSubSlot(charId, k, &buf);
         }
     }

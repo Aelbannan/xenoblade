@@ -859,45 +859,45 @@ u32 SearchThresholdIdx(u32 val) {
     }
     return 0;
 }
-static inline u16 readBdatU16(const char* name, const char* col, u32 id) {
-    if (name == NULL) {
+static inline u16 readBdatU16(void* bdat, const char* col, u32 id) {
+    if (bdat == NULL) {
         return 0;
     }
     (Bdat_GetTable_AA34)();
     BdatValue result;
-    result.w = getBdatStringColumnValue((void*)name, col, id);
+    result.w = getBdatStringColumnValue(bdat, col, id);
     return result.h;
 }
 
-static inline u8 readBdatU8(const char* name, const char* col, u32 id) {
-    if (name == NULL) {
+static inline u8 readBdatU8(void* bdat, const char* col, u32 id) {
+    if (bdat == NULL) {
         return 0;
     }
     (Bdat_GetTable_AA34)();
     BdatValue result;
-    result.w = getBdatStringColumnValue((void*)name, col, id);
+    result.w = getBdatStringColumnValue(bdat, col, id);
     return result.b;
 }
 
-u32 CheckEntryConditions(const char* name, u32 id) {
+u32 CheckEntryConditions(void* bdat, u32 id) {
     if (CtrlRemote_TouchBitByArg(id + 0x220) != 0) return 0;
 
     const char* c1 = "flg_s";
-    u16 v1 = readBdatU16(name, c1, id);
+    u16 v1 = readBdatU16(bdat, c1, id);
     const char* c2 = "cnd_questID";
-    u16 v2 = readBdatU16(name, c2, id);
+    u16 v2 = readBdatU16(bdat, c2, id);
     const char* c3 = "flg_famous";
-    u8 v3 = readBdatU8(name, c3, id);
+    u8 v3 = readBdatU8(bdat, c3, id);
     const char* c4 = "cnd_famous";
-    u16 v4 = readBdatU16(name, c4, id);
+    u16 v4 = readBdatU16(bdat, c4, id);
     const char* c5 = "npcmeetID1";
-    u16 v5 = readBdatU16(name, c5, id);
+    u16 v5 = readBdatU16(bdat, c5, id);
     const char* c6 = "npcmeetID2";
-    u16 v6 = readBdatU16(name, c6, id);
+    u16 v6 = readBdatU16(bdat, c6, id);
     const char* c7 = "flg_relate";
-    u16 v7 = readBdatU16(name, c7, id);
+    u16 v7 = readBdatU16(bdat, c7, id);
     const char* c8 = "cnd_relate";
-    u8 v8 = readBdatU8(name, c8, id);
+    u8 v8 = readBdatU8(bdat, c8, id);
 
     // Retail sums the eight cells in this exact pairwise grouping.
     if (((u32)(v5 + v4) + (u32)(v8 + v2)) + ((u32)(v6 + v3) + (u32)(v7 + v1)) == 0) {
@@ -938,31 +938,31 @@ u32 CheckEntryConditions(const char* name, u32 id) {
     return (v8 - cur) == 0;
 }
 
-u32 func_80138574(const char* name, u32 id) {
+u32 func_80138574(void* bdat, u32 id) {
     cf::CfObject* player = reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getPlayer(0));
     if (player == NULL) return 0;
 
     u8 v1 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "main_PC", id);
+        result.w = getBdatStringColumnValue(bdat, "main_PC", id);
         v1 = result.b;
     }
     if (v1 != 0 && v1 != player->unk8C_3) return 0;
 
     u16 v2 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "scenario_s", id);
+        result.w = getBdatStringColumnValue(bdat, "scenario_s", id);
         v2 = result.h;
     }
     u16 v3 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "scenario_e", id);
+        result.w = getBdatStringColumnValue(bdat, "scenario_e", id);
         v3 = result.h;
     }
 
@@ -970,19 +970,19 @@ u32 func_80138574(const char* name, u32 id) {
     if (v2 > check || check > v3) return 0;
 
     u8 v4 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "type", id);
+        result.w = getBdatStringColumnValue(bdat, "type", id);
         v4 = result.b;
     }
     if (v4 == 5) {
         void* fp = getFP("FLD_valpoplist");
         u16 key = 0;
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
             BdatValue result;
-            result.w = getBdatStringColumnValue((void*)name, "marker", id);
+            result.w = getBdatStringColumnValue(bdat, "marker", id);
             key = result.h;
         }
         u8 v5 = 0;
@@ -1008,73 +1008,73 @@ u32 func_80138574(const char* name, u32 id) {
         CfT_GetPlayClock(&tick, &other);
         if (tick >= 21) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_21", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_21", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 18) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_18", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_18", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 15) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_15", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_15", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 12) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_12", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_12", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 9) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_9", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_9", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 6) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_6", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_6", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else if (tick >= 3) {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_3", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_3", id);
                 v = result.b;
             }
             if (v == 0) return 0;
         } else {
             u8 v = 0;
-            if (name != NULL) {
+            if (bdat != NULL) {
                 (Bdat_GetTable_AA34)();
                 BdatValue result;
-                result.w = getBdatStringColumnValue((void*)name, "OCLOCK_0", id);
+                result.w = getBdatStringColumnValue(bdat, "OCLOCK_0", id);
                 v = result.b;
             }
             if (v == 0) return 0;
@@ -1082,94 +1082,94 @@ u32 func_80138574(const char* name, u32 id) {
     }
 
     u16 v7 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "quest_no", id);
+        result.w = getBdatStringColumnValue(bdat, "quest_no", id);
         v7 = result.h;
     }
     if (v7 != 0) {
         u8 v8 = 0;
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
             BdatValue result;
-            result.w = getBdatStringColumnValue((void*)name, "quest", id);
+            result.w = getBdatStringColumnValue(bdat, "quest", id);
             v8 = result.b;
         }
         if ((CtrlRemote_TouchBitByArg(v7 + 0x220) & 0xFF) != v8) return 0;
     }
     u8 v9 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "select_no", id);
+        result.w = getBdatStringColumnValue(bdat, "select_no", id);
         v9 = result.b;
     }
     if (v9 != 0) {
         u8 v10 = 0;
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
             BdatValue result;
-            result.w = getBdatStringColumnValue((void*)name, "select", id);
+            result.w = getBdatStringColumnValue(bdat, "select", id);
             v10 = result.b;
         }
         if ((CtrlRemote_TouchBitByArg(v9 + 0x798) & 0xFF) != v10) return 0;
     }
     u8 v11 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "popular_no", id);
+        result.w = getBdatStringColumnValue(bdat, "popular_no", id);
         v11 = result.b;
     }
     if (v11 != 0) {
         u16 v12 = 0;
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
             BdatValue result;
-            result.w = getBdatStringColumnValue((void*)name, "popular", id);
+            result.w = getBdatStringColumnValue(bdat, "popular", id);
             v12 = result.h;
         }
         if ((u16)CtrlRemote_TouchBitByArg(v11 + 0x21) < v12) return 0;
     }
     u16 v13 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "npcmeet_no", id);
+        result.w = getBdatStringColumnValue(bdat, "npcmeet_no", id);
         v13 = result.h;
     }
     if (v13 != 0) {
         if (CtrlRemote_TouchBitByArg(v13 + 0xA20) == 0) return 0;
     }
     u8 v14 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "col6_h_no", id);
+        result.w = getBdatStringColumnValue(bdat, "col6_h_no", id);
         v14 = result.b;
     }
     if (v14 != 0) {
         u16 v15 = 0;
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
             BdatValue result;
-            result.w = getBdatStringColumnValue((void*)name, "col6_h", id);
+            result.w = getBdatStringColumnValue(bdat, "col6_h", id);
             v15 = result.h;
         }
         if ((u16)CtrlRemote_TouchBitByArg(v14 + 0x7FC) < v15) return 0;
     }
     u8 v16 = 0;
-    if (name != NULL) {
+    if (bdat != NULL) {
         (Bdat_GetTable_AA34)();
         BdatValue result;
-        result.w = getBdatStringColumnValue((void*)name, "col6_k_no", id);
+        result.w = getBdatStringColumnValue(bdat, "col6_k_no", id);
         v16 = result.b;
     }
     if (v16 != 0) {
-        if (name != NULL) {
+        if (bdat != NULL) {
             (Bdat_GetTable_AA34)();
-            getBdatStringColumnValue((void*)name, "col6_k", id);
+            getBdatStringColumnValue(bdat, "col6_k", id);
         }
         if (CtrlRemote_TouchBitByArg(v16 + 0x2578) == 0) return 0;
     }

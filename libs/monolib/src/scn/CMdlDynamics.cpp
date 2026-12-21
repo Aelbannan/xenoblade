@@ -182,6 +182,11 @@ struct CMdlDynSub {
 
 struct CMdlDynHolder {
     CMdlDynSub* field_0x0; // 0x0
+
+    u32 GetMatrixIndex() const;
+    u8* GetShapeOffset() const;
+    u32 GetShapeKind() const;
+    u8* ResolveSubData();
 };
 
 bool MdlDyn_HasDictEntry(const nw4r::g3d::ResUserDataItem* item) { return item->IsValid(); }
@@ -215,7 +220,6 @@ struct DynShapeData {
 // pass 2 allocates a 0x98-stride element array and fills each element with
 // the node pointer, the node's animated matrix and its inverse, and the
 // shape kind byte (ball shapes skip the animation solve).
-u32 MdlDyn_GetShapeKind(const CMdlDynHolder* holder);
 // Retail symbol is the unmangled C name.
 void CMdlDynamics::scanShapes() {
     u32 ids[16];
@@ -299,7 +303,7 @@ void CMdlDynamics::scanShapes() {
         if (shape != 0) {
             CMdlDynHolder wrap;
             wrap.field_0x0 = (CMdlDynSub*)node;
-            ids[count] = MdlDyn_GetShapeKind(&wrap);
+            ids[count] = wrap.GetShapeKind();
             count++;
         }
     }
@@ -424,20 +428,21 @@ struct CMdlDynElem {
     CMdlDynBuffer bufA0;         // 0xA0..0xAF (embedded buffer 2)
 };
 
+struct CMdlDynElemRaw;
+
 // Dynamic-model list: base pointer of the 0xB0-stride array + element count.
 struct CMdlDynList {
     CMdlDynElem* field_0x0; // 0x0 base of the 0xB0-stride element array
     u32 field_0x4;          // 0x4 element count
     u32 field_0x8;          // 0x8
     u32 field_0xC;          // 0xC allocation sentinel (0xFFFFFFFF = not owned)
+
+    void AppendElem(const CMdlDynElemRaw* src);
 };
 
 
-struct CMdlDynElemRaw;
-
 // Resolved dictionary-entry scratch wrapper used while reading the shape
 // user-data dictionaries (entry pointer + typed accessors).
-u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder);
 bool MdlDyn_IsDictPresent(const nw4r::g3d::ResUserData* userData);
 nw4r::g3d::ResUserDataItem* MdlDyn_InitDictHolder(nw4r::g3d::ResUserDataItem* item, void* p);
 nw4r::g3d::ResUserDataItem MdlDyn_FindDictEntry(const nw4r::g3d::ResUserData* userData, const char* name);
@@ -447,8 +452,6 @@ u32 MdlDyn_GetEntryCount(const nw4r::g3d::ResUserDataItem* item);
 void MdlDyn_StoreDictHolder(nw4r::g3d::ResUserData* dst, const nw4r::g3d::ResUserData* src);
 void MdlDyn_ClearElemBuffers(u8* elemData);
 void MdlDyn_StoreEntryPtr(nw4r::g3d::ResUserDataItem* dst, const nw4r::g3d::ResUserDataItem* src);
-u32 MdlDyn_GetShapeKind(const CMdlDynHolder* holder);
-void MdlDyn_AppendElem(CMdlDynList* list, const CMdlDynElemRaw* src);
 u8* MdlDyn_GetAnchorElem(u8* listData, u32 idx);
 u32 MdlDyn_GetAnchorCount(u8* bufData);
 u8* MdlDyn_GetDynElem(u8* listData, u32 idx);
@@ -456,7 +459,6 @@ u32 MdlDyn_InitIdBuffer(u8* bufData, u32 a, u32 b);
 void MdlDyn_AppendWord(u8* bufData, const void* src);
 u32 MdlDyn_InitLinkBuffer(u8* bufData, u32 a, u32 b);
 void MdlDyn_StoreLensHolder(u8* lensData, const void* src);
-void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc);
 CMdlDynElem* __dt__804EA0E8(CMdlDynElem* elem, s32 freeIt);
 
 // us-804eeed4: builds one 0xB0 dynamic-model element from the shape node's
@@ -476,7 +478,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
 
     CMdlDynHolder holderNode;
     MdlDyn_StoreResRef((u8*)&holderNode, &resNode);
-    u8* subData = MdlDyn_ResolveSubData(&holderNode);
+    u8* subData = holderNode.ResolveSubData();
     nw4r::g3d::ResNode subNode;
     MdlDyn_StoreResRef((u8*)&subNode, &subData);
 
@@ -496,7 +498,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
     nw4r::g3d::ResUserDataItem entry;
     MdlDyn_InitDictHolder(&entry, NULL);
     zeroFirstWord(&elem.field_0x8C);
-    elem.field_0x0 = MdlDyn_GetShapeKind(&holderNode);
+    elem.field_0x0 = holderNode.GetShapeKind();
 
     // Scalar tags from the node dictionary; absent entries read 0.
     nw4r::g3d::ResUserDataItem found = MdlDyn_FindDictEntry(&dictA, "Dwet");
@@ -630,7 +632,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
     cfCam_zeroVec3(&v188);
     nw4r::math::VEC3 v17c;
     cfCam_zeroVec3(&v17c);
-    MdlDyn_AppendElem(list, (CMdlDynElemRaw*)&elem);
+    list->AppendElem((CMdlDynElemRaw*)&elem);
 
     // Anchor-tag scan: for each of "DCbal"/"DCpla"/"DCcyl" present in the
     // dictionary, match every listed id against the model's 0x98-stride
@@ -707,7 +709,7 @@ void CMdlDynamics::buildElem(CMdlDynList* list, u32 index) {
             rec[1] =
                 (u32)(unsigned long)*(f32*)((u8*)MdlDyn_GetEntryData(&lens) + i * 4);
             rec[2] = recIdx;
-            MdlDyn_AppendRec(&last->bufA0, rec);
+            last->bufA0.AppendRec(rec);
         }
     }
 
@@ -783,11 +785,11 @@ struct CMdlDynElemRaw {
 // bumps the element count. Field copies are written explicitly (rather than
 // a struct assignment, which MWCC would copy word-by-word) so the head
 // floats use lfs/stfs like retail.
-void MdlDyn_AppendElem(CMdlDynList* list, const CMdlDynElemRaw* src) {
-    u32 idx = list->field_0x4;
-    u32 base = (u32)list->field_0x0;
+void CMdlDynList::AppendElem(const CMdlDynElemRaw* src) {
+    u32 idx = this->field_0x4;
+    u32 base = (u32)this->field_0x0;
     u32 off = idx * 0xB0;
-    list->field_0x4 = idx + 1;
+    this->field_0x4 = idx + 1;
     CMdlDynElemRaw* dst = (CMdlDynElemRaw*)(base + off);
     dst->field_0x0 = src->field_0x0;
     dst->field_0x4[0] = src->field_0x4[0];
@@ -873,8 +875,8 @@ u32 MdlDyn_InitLinkBuffer(u8* bufData, u32 a, u32 b) {
 
 void MdlDyn_StoreLensHolder(u8* lensData, const void* src) { *(u32*)lensData = *(const u32*)src; }
 
-void MdlDyn_AppendRec(CMdlDynBuffer* pRec, const u32* pSrc) {
-    int* p = (int*)pRec;
+void CMdlDynBuffer::AppendRec(const u32* pSrc) {
+    int* p = (int*)this;
     int* src = (int*)pSrc;
     int idx = p[1];
     int base = p[0];
@@ -1075,7 +1077,6 @@ u32 MdlDyn_GetFrameCount(CScnItemModel* model) { return model->value7E8; }
 
 // Resolved dictionary-entry scratch wrapper used while reading the shape
 // user-data dictionaries (entry pointer + typed accessors below).
-u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder);
 
 
 
@@ -1100,8 +1101,6 @@ struct CMdlDynTarget {
 };
 
 // Forward declarations (linkage matches each definition below).
-u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* holder);
-u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder);
 void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                    const nw4r::math::MTX34* b);
 s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out);
@@ -1111,7 +1110,6 @@ void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
 void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
 void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
-u8* MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer);
 u8* MdlDyn_GetAnchorEnd(u8* bufData);
 u32 MdlDyn_IsEnabled(CScnItemModel* model);
 u32 MdlDyn_IsSuspended(CScnItemModel* model);
@@ -1121,7 +1119,6 @@ u32 MdlDyn_IsPoseFrozen(CScnItemModel* model);
 void MdlDyn_FetchVec3(u8* mtxData, nw4r::math::VEC3* out);
 void MdlDyn_SetVec3(u8* vecData, float a, float b, float c);
 void MdlDyn_CopyVec3(nw4r::math::VEC3* dstData, const nw4r::math::VEC3* src);
-u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* holder);
 void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b);
 
 // us-804f0088: main dynamic-model update driver. First inverts every anchor
@@ -1142,7 +1139,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
 
     // Pass 1: matrices[slot n]^-1 -> element local matrix, for kind-1 elements
     // of the dynamics' own 0x98-stride anchor array (buf18).
-    u8* it98 = MdlDyn_GetAnchorBase(&this->buf18);
+    u8* it98 = this->buf18.GetAnchorBase();
     while (it98 != MdlDyn_GetAnchorEnd((u8*)&this->buf18)) {
         if (((CMdlDynElem98*)it98)->field_0x94 == 1) {
             nw4r::g3d::ResMdl mdl(
@@ -1152,8 +1149,8 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
             CMdlDynHolder wrapNode;
             MdlDyn_StoreResRef((u8*)&wrapNode, &node);
             CMdlDynHolder wrapData;
-            wrapData.field_0x0 = (CMdlDynSub*)MdlDyn_ResolveSubData(&wrapNode);
-            u32 n = MdlDyn_GetMatrixIndex(&wrapData);
+            wrapData.field_0x0 = (CMdlDynSub*)wrapNode.ResolveSubData();
+            u32 n = wrapData.GetMatrixIndex();
             MdlDyn_InvertMatrix(matrices[n].mtx, (f32 (*)[4])it98);
         }
         it98 += sizeof(CMdlDynElem98);
@@ -1163,7 +1160,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
     s32 flag = 0;
     if (MdlDyn_IsAnimHeldA(this->field_0x4) != 0 &&
         MdlDyn_IsAnimHeldB(this->field_0x4) != 0 &&
-        simQueryLeafAnim(this->field_0x4) != 0) {
+        this->field_0x4->QueryLeafAnim() != 0) {
         flag = 1;
     }
 
@@ -1187,10 +1184,10 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                 CMdlDynHolder wrapNode; // node wrapper
                 MdlDyn_StoreResRef((u8*)&wrapNode, &node);
                 CMdlDynHolder wrapData;
-                wrapData.field_0x0 = (CMdlDynSub*)MdlDyn_ResolveSubData(&wrapNode);
-                u32 nD = MdlDyn_GetMatrixIndex(&wrapData);
+                wrapData.field_0x0 = (CMdlDynSub*)wrapNode.ResolveSubData();
+                u32 nD = wrapData.GetMatrixIndex();
                 nw4r::math::MTX34* mD = &matrices[nD];
-                u32 nN = MdlDyn_GetMatrixIndex(&wrapNode);
+                u32 nN = wrapNode.GetMatrixIndex();
                 nw4r::math::MTX34* mN = &matrices[nN];
 
                 s32 dynOk = 1;
@@ -1211,7 +1208,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                         noopAnimVec3(&v130);
                         nw4r::math::VEC3 vC8;
                         MdlDyn_CopyVec3(&vC8,
-                                      (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset(&wrapNode));
+                                      (const nw4r::math::VEC3*)wrapNode.GetShapeOffset());
                         nw4r::math::VEC3 vD4;
                         cfCam_multMtxVec(&vD4, mD->mtx, &vC8);
                         copyVec3Words(&v130, &vD4);
@@ -1281,7 +1278,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                 normVec3(&v100);
                 nw4r::math::VEC3 v50;
                 MdlDyn_CopyVec3(&v50,
-                              (const nw4r::math::VEC3*)MdlDyn_GetShapeOffset(&wrapNode));
+                              (const nw4r::math::VEC3*)wrapNode.GetShapeOffset());
                 copyVec3Words(&v10C, &v50);
                 normVec3(&v10C);
                 Quaternion vF0;
@@ -1372,8 +1369,8 @@ u32 MdlDyn_IsEnabled(CScnItemModel* model) { return (model->flags7A4 >> 3) & 1; 
 u32 MdlDyn_IsSuspended(CScnItemModel* model) { return (model->flags7A4 >> 19) & 1; }
 
 // Out-of-line copy of nw4r::g3d::ResNode::GetMtxID.
-u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* holder) {
-    return reinterpret_cast<const nw4r::g3d::ResNode*>(holder)->GetMtxID();
+u32 CMdlDynHolder::GetMatrixIndex() const {
+    return reinterpret_cast<const nw4r::g3d::ResNode*>(this)->GetMtxID();
 }
 
 u32 MdlDyn_IsAnimHeldA(CScnItemModel* model) { return (model->flags7A4 >> 20) & 1; }
@@ -1409,8 +1406,8 @@ void MdlDyn_CopyVec3(nw4r::math::VEC3* dstData, const nw4r::math::VEC3* src) {
 }
 
 // Out-of-line copy of nw4r::g3d::ResNode::GetTranslate.
-u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* holder) {
-    return (u8*)&reinterpret_cast<const nw4r::g3d::ResNode*>(holder)->GetTranslate();
+u8* CMdlDynHolder::GetShapeOffset() const {
+    return (u8*)&reinterpret_cast<const nw4r::g3d::ResNode*>(this)->GetTranslate();
 }
 
 void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b) {
@@ -1539,7 +1536,7 @@ void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
     }
 }
 
-u8* MdlDyn_GetAnchorBase(CMdlDynBuffer* buffer) { return buffer->field_0x0; }
+u8* CMdlDynBuffer::GetAnchorBase() { return this->field_0x0; }
 
 u8* MdlDyn_GetAnchorEnd(u8* bufData) { return (u8*)*(void**)bufData + *(u32*)(bufData + 4) * 0x98; }
 
@@ -2260,13 +2257,13 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* root) {
     }
 }
 // Out-of-line copy of nw4r::g3d::ResNode::GetID.
-u32 MdlDyn_GetShapeKind(const CMdlDynHolder* holder) {
-    return reinterpret_cast<const nw4r::g3d::ResNode*>(holder)->GetID();
+u32 CMdlDynHolder::GetShapeKind() const {
+    return reinterpret_cast<const nw4r::g3d::ResNode*>(this)->GetID();
 }
 
 // Out-of-line copy of nw4r::g3d::ResNode::GetParentNode.
-u8* MdlDyn_ResolveSubData(CMdlDynHolder* holder) {
-    return (u8*)reinterpret_cast<nw4r::g3d::ResNode*>(holder)->GetParentNode().ptr();
+u8* CMdlDynHolder::ResolveSubData() {
+    return (u8*)reinterpret_cast<nw4r::g3d::ResNode*>(this)->GetParentNode().ptr();
 }
 
 

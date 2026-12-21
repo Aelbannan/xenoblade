@@ -38,8 +38,6 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 
-// (UIBattleFindElemTimg/UIBattleFindPartyTimg: single extern "C" decls now live on
-// CUIBattleManager.hpp - no guard needed.)
 #include "kyoshin/CUIBattleManager.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -131,7 +129,6 @@ extern char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
-int UIBattleGetFlagE8();
 
 // Plain member-init ctor: IUIBattle/CTTask base init, interface vptrs, then
 // the per-slot pointer clears.

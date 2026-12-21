@@ -5,6 +5,7 @@
 struct MPFDrawSlot; struct MPFDrawListHdr;
 struct MPFDrawNode; struct MPFDrawEntry; struct MPFDrawCell; struct MPFDrawCmd;
 struct MPFDispEntryFull; struct MPFBillItem; struct MPFDrawCfg;
+struct MPFDrawVert; struct MPFDrawTri; struct MPFDrawCol; struct MPFDrawProbe; struct MPFDrawItem;
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 // Per-view draw walk state, published by UnkClass_80471EC8's draw setup.
@@ -32,7 +33,6 @@ public:
     void func_80477F80();
     void func_804782C4();
     void func_804783D0();
-    bool checkProbeRange();
     void func_80478C94();
     void setPlainDrawNode(MPFDrawNode* node);
     void setColorDrawNode(MPFDrawNode* node);
@@ -53,7 +53,29 @@ public:
     bool shiftDrawSlot();
     bool walkDrawCells();
 
-    u8 mData[0x5C]; // +0x04..+0x5F (sizeof(MPFDrawDisplayList) == 0x60)
+    MPFDrawNode* mNode;         // +0x04 current node chain
+    MPFDrawVert* mVerts;        // +0x08 vertex array
+    MPFDrawTri* mTris;          // +0x0C triangle-height array
+    MPFDrawCol* mCols;          // +0x10 vertex-color array
+    MPFDrawProbe* mProbe;       // +0x14 current probe record
+    MPFDrawItem* mItem;         // +0x18 per-item cursor
+    MPFDrawVert* mCellVerts;    // +0x1C vertex array (cell walk)
+    u32* mCellGrid;             // +0x20 cell grid
+    u16* mCellIndex;            // +0x24 cell index array
+    u8* mSrcArena;              // +0x28 source arena (0x300-byte slots)
+    u8* mDstArena;              // +0x2C destination arena (0x600-byte slots)
+    MPFDrawEntry* mEntries;     // +0x30 draw entries (0x10 stride)
+    MPFDrawCell* mCells;        // +0x34 walk cells (0xC stride)
+    u32 mFlagMask;              // +0x38 flag mask
+    u32 mGate;                  // +0x3C slot-merge gate
+    f32 mBoundsMinX;            // +0x40
+    f32 mBoundsMinZ;            // +0x44
+    f32 mBoundsMaxX;            // +0x48
+    f32 mBoundsMaxZ;            // +0x4C
+    MPFDrawSlot* mCurSlot;      // +0x50 current slot
+    MPFDrawSlot* mBestSlot;     // +0x54 best-fit insertion slot
+    MPFDrawSlot* mSlotHead;     // +0x58 chained slot head
+    u8 pad_0x5C[4];             // +0x5C (sizeof(MPFDrawDisplayList) == 0x60)
 };
 
 } // namespace mpfsys

@@ -16,6 +16,7 @@ namespace nw4r { namespace math { struct VEC3; } }
 namespace cf {
 
 class CfObject;
+class CfObjectMove;
 
 // Base camera object (+0x00..+0x10). Retail vtable __vt__Q22cf5CfCam
 // (emitted in CfCam.o: ~CfCam is the key function). Pure slots are zero
@@ -28,7 +29,7 @@ public:
     virtual void resetCamEntry(int arg) = 0;                     // 0x0C
     virtual ml::CVec3* getTargetPos() = 0;                       // 0x10
     virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
-    virtual void updateFollowPos(void* arg, float f) = 0;        // 0x18
+    virtual void updateFollowPos(const ml::CVec3* arg, float f) = 0;        // 0x18
     virtual ml::CVec3* getDir();                                 // 0x1C
     // Retail callers (CfCamEventManager::checkAimAngles) dispatch 0x20 with
     // no f1 set up; the follow body's float test reads a call result.
@@ -158,7 +159,7 @@ public:
     virtual void resetCamEntry(int arg);                         // 0x0C
     virtual ml::CVec3* getTargetPos() { return &mTarget; }       // 0x10
     virtual void setPos(const ml::CVec3* pos) { mEye = *pos; }   // 0x14
-    virtual void updateFollowPos(void* arg, float f);            // 0x18
+    virtual void updateFollowPos(const ml::CVec3* arg, float f);            // 0x18
     virtual void frameDriver();                                  // 0x20
     virtual void postUpdate();                                   // 0x24
     virtual void resetCamConsts();                               // 0x28
@@ -175,13 +176,13 @@ public:
     virtual int runCamAction(int id);                            // 0x74
 
     // Non-virtual follow-camera helpers (CfCam.cpp; retail keeps them out of line).
-    bool nop2194(void* arg);
+    bool nop2194(ml::CVec3* target);
     int canAimFree();
-    void frameUpdate(void* arg, int a, int b, int c, int d, int e);
-    void resetHist(u8* src);
+    void frameUpdate(ml::CVec3* arg, int a, int b, int c, int d, int e);
+    void resetHist(const ml::CVec3* src);
     int clampHeading(float* angle);
     int maintainFlg(float val);
-    int selectCamTarget(void* arg, float* out1, float* out2);
+    int selectCamTarget(ml::CVec3* arg, float* out1, float* out2);
     void advanceFollowCam(ml::CVec3* arg2);
     void andcUnk1D4(u32 mask);
     void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
@@ -190,19 +191,19 @@ public:
     void rampFollowY(int flag);
     void selectDistance(float* outA, float* outB);
     void setClear1D4(u32 mask, int flag);
-    void syncFollowSnapshot(void* arg, void* srcPos);
+    void syncFollowSnapshot(ml::CVec3* arg, const ml::CVec3* srcPos);
     void syncSelFlags();
     void tuneZoomDist();
-    void updateCamHeading(const nw4r::math::VEC3* arg, float input);
-    void updateFollowCam(void* arg);
+    void updateCamHeading(const ml::CVec3* arg, float input);
+    void updateFollowCam(ml::CVec3* arg);
     void updateFrame();
     void zero1D4Word();
     void zeroUnk04();
-    void recomputeEyeTarget(void* argA, void* argB, f32 dist, int argC, int modeA, int modeB);
-    void syncCamFlags(void* arg);
+    void recomputeEyeTarget(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
+    void syncCamFlags(CfObjectMove* arg);
     int aimOnCollide(float* arg2, float* arg3);
     void nop07C0(ml::CVec3* a, ml::CVec3* b);
-    void applyRelPos(void* src, void* arg, int c, float f1, float f2);
+    void applyRelPos(const ml::CVec3* src, const ml::CVec3* arg, int c, float f1, float f2);
     int groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
     int correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 };

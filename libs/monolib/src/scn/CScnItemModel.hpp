@@ -29,19 +29,24 @@ struct CScnItemModelRefs {
 };
 
 // Sub-object at CScnItemModel+0x824 (0x10 bytes): owns a MemManager-backed
-// buffer (field_0) guarded by an ownership sentinel (field_C == 0xFFFFFFFF
-// means the buffer is not owned). field_4 is the buffer's element count
-// (walked by simSyncBuf824Flags); field_8 is cleared on destroy. The dtor is
+// node-entry buffer (mEntries) guarded by an ownership sentinel (mCapacity ==
+// 0xFFFFFFFF means the buffer is not owned). mCount is the buffer's element
+// count (walked by simSyncBuf824Flags); mHeap is cleared on destroy. The dtor is
 // defined in CScnItemModel.cpp right after the model ctor (retail
 // 0x8048268C) and auto-inlined into ~CScnItemModel.
+struct CScnItemModel824Entry {
+    u16 field_0;  // 0x00
+    u16 flags;    // 0x02
+};
+
 struct CScnItemModel824 {
-    CScnItemModel824() : field_0(0), field_4(0), field_C(-1) {}
+    CScnItemModel824() : mEntries(0), mCount(0), mCapacity(-1) {}
     ~CScnItemModel824();
 
-    u8* field_0;   // 0x00 owned buffer (released when owned)
-    u32 field_4;   // 0x04 element count of the buffer
-    u8* field_8;   // 0x08
-    u32 field_C;   // 0x0C ownership sentinel (0xFFFFFFFF = not owned)
+    CScnItemModel824Entry* mEntries; // 0x00 node-entry buffer (released when owned)
+    u32 mCount;                      // 0x04 entries in use
+    u32 mHeap;                       // 0x08 heap handle of an allocated buffer
+    u32 mCapacity;                   // 0x0C capacity (0xFFFFFFFF = buffer not owned)
 };
 
 // 4-byte buffer element owned by CScnItemModel824; simSyncBuf824Flags toggles
@@ -53,10 +58,6 @@ struct CScnItemModelBlock76C {
     u32 tail;   // 0x774..0x778
 };
 
-struct CScnItemModel824Entry {
-    u16 field_0;  // 0x00
-    u16 flags;    // 0x02
-};
 
 /**
  * CScnItemModel - scene model item (kind 1): the common base of the nw4r
@@ -144,6 +145,18 @@ public:
     void notifyModelAttached() { vfuncA0(); }                   // +0xA0
     IEffectAct* getEffectActOwner() { return vfuncA8(); }       // +0xA8
 
+    // Leaf / chain walkers (CScnItemModel.cpp): descend the 0x7C4 / 0x7C8
+    // link chain to the leaf model and query or update it.
+    u32 QueryLeafAnim();
+    u32 GetLeafFlagBit9();
+    int SyncBuf824Flags(u32 param);
+    float GetLeafAnimDist3();
+    u32 GetLeafAnimStatus();
+    void PropagateEnvLgt(CScnEnvLgtData* param);
+    void ClearNodeRefs(CScnItemModel* node);
+    void SetFlag2000000(u32 enable);
+    void SetFlag1MTree(u32 enable);
+
     CScn80496B0C mChrAnim;         // 0x0C..0x1F8 chr-anim binding root (scn80496* helpers)
     ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by simGetLeafActData)
     f32 value2DC;                  // 0x2DC
@@ -175,7 +188,7 @@ public:
     int count820;                  // 0x820 (signed: retail cmpw/cmpwi compares)
     CScnItemModel824 member824;    // 0x824..0x834 (buffer holder)
     CScnItemModel* slots834[4];    // 0x834..0x844 (second reference list, iterated by simNotifyReadyTree)
-    u32 field_844[4];              // 0x844..0x854 per-slot link ids (parallel to slots834)
+    nw4r::math::MTX34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
     u32 field_854;                 // 0x854
     f32 value858;                  // 0x858
     u32 field_85C;                 // 0x85C
@@ -193,11 +206,6 @@ struct CScnItemModelEnvLight {
 // Cross-TU imports (retail C-ABI free functions defined in
 // CScn_80496B0C.cpp). extern "C" keeps the call reloc names verbatim
 // (reloc-site gate; MWCC would otherwise mangle C++ linkage names).
-float scn80496GetChild1Float(CScn80496B0C* self);
-float scn80496GetChild2Float(CScn80496B0C* self);
-extern "C" void scn80496CallChild1V5(CScn80496B0C* self, float frame);
-extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self);
-u32 scn80496HasChild1Node(CScn80496B0C* self);
 
 // Model factories. The CScnItemModel TU forwards to the Nw4r creators
 // (defined in CScnItemModelNw4r.cpp): BuildByIdx builds model `index` of the
@@ -222,7 +230,6 @@ void* simGetLeafActData(void* object);
 // Pool broadcasts (CScnItemPool::forEachSetLeafAnimTag / forEachClearNodeRefs):
 // drop the bindings of a dying anim item / the references to a dying model.
 void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag);
-void simClearNodeRefs(CScnItemModel* itemModel, CScnItemModel* node);
 
 // CScnItemModel helpers still known only by their retail placeholder names
 // (plain C symbols; defined in CScnItemModel.cpp). One declaration for every

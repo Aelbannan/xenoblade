@@ -70,7 +70,7 @@ const u8 sPassiveSkillCharRows[0x40] = {
 
 // Cursor step helper (defined later in this TU).
 
-void CPassiveSkillLine_confirmAcquire(void* obj);
+void CPassiveSkillLine_confirmAcquire(UI::CPassiveSkillLine* obj);
 
 // State-step helpers defined later in this TU. C linkage so the call relocs
 // are the plain retail names (CPassiveSkillLine::enterState8 / CPassiveSkillLine::enterState3 / CPassiveSkillLine::updateSkillTabs).
@@ -562,7 +562,7 @@ void UI::CPassiveSkillLine::refreshSkillCell(int state, int id,
         for (u8 i = 1; i <= 5; i++) {
             if (rec->entries[i].word == 0) {
                 sprintf(buf3, "val%d", i);
-                u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, (const char*)buf3, idx);
+                u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf3, idx);
                 if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                     rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
                     char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
@@ -1289,7 +1289,7 @@ void UI::CPassiveSkillLine::openRefresh() {
     for (found = 1, i = 1; i <= 5; i++) {
         if (rec->entries[i].word == 0) {
             sprintf(buf, "val%d", i);
-            u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, (const char*)buf, idx);
+            u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
             if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                 rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
                 char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
@@ -1947,8 +1947,7 @@ void UI::CPassiveSkillLine::learnedClose() {
 // Learned entries with SP cost: set state 16, push three messages, open the
 // syswin close sequence and quiet the cursor (two message-set variants by
 // item category 0x85/0x84). Unlearned or free: play a sound, run the state-15
-void CPassiveSkillLine_confirmAcquire(void* rawObj) {
-    UI::CPassiveSkillLine* obj = static_cast<UI::CPassiveSkillLine*>(rawObj);
+void CPassiveSkillLine_confirmAcquire(UI::CPassiveSkillLine* obj) {
     if (obj->mpSysWin != 0) {
         if (obj->mpSysWin->isOpened() != 0) {
             return;
@@ -2421,7 +2420,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         TPLPalette* res = (TPLPalette*)mArg->GetResource(0x74696d67, bufTab, 0);
         if (res != 0) {
             sprintf(bufTab, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(field_8, (const char*)bufTab, res);
+            PaneSetTexPaletteByName(field_8, bufTab, res);
         }
     }
     field_F9 = 0;
@@ -2524,14 +2523,14 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)buf, res2);
+                PaneSetTexPaletteByName(field_8, buf, res2);
             }
             u32 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", (u8)gridIdx);
             char* text = MakeTplNameSysFile((u16)msgId);
             TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, text, 0);
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)buf, res3);
+                PaneSetTexPaletteByName(field_8, buf, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, buf, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, buf, 1);
@@ -2630,7 +2629,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             for (u8 i = 1; i <= 5; i++) {
                 if (i == (s8)field_FE + 1) {
                     sprintf(bufB, "rvs_effect%02d", i);
-                    v = BdatGetU8Direct(gpPassiveSkillIconBdat, (const char*)bufB, catBase + entry);
+                    v = BdatGetU8Direct(gpPassiveSkillIconBdat, bufB, catBase + entry);
                     break;
                 }
             }
@@ -2653,7 +2652,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
         TPLPalette* res2 = (TPLPalette*)mArg->GetResource(0x74696d67, bufA, 0);
         if (res2 != 0) {
             sprintf(bufA, "pic_cat%02d", i);
-            PaneSetTexPaletteByName(field_8, (const char*)bufA, res2);
+            PaneSetTexPaletteByName(field_8, bufA, res2);
         }
     }
     field_FB = 0;
@@ -2740,14 +2739,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             }
             if (res2 != 0) {
                 sprintf(bufB, "pic_icbs_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)bufB, res2);
+                PaneSetTexPaletteByName(field_8, bufB, res2);
             }
             u32 msgId2 = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
             char* text2 = MakeTplNameSysFile((u16)msgId2);
             TPLPalette* res3 = (TPLPalette*)mArg->GetResource(0x74696d67, text2, 0);
             if (res3 != 0) {
                 sprintf(bufB, "pic_ic_sl%02d_%02d", rowP1, i);
-                PaneSetTexPaletteByName(field_8, (const char*)bufB, res3);
+                PaneSetTexPaletteByName(field_8, bufB, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, bufB, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
@@ -2776,7 +2775,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             if (res4 != 0) {
                 nw4r::lyt::Pane* pane2 = field_8->GetRootPane()->FindPaneByName(bufB, true);
                 if (pane2 != 0) {
-                    PaneSetTexPaletteByName(field_8, (const char*)bufB, res4);
+                    PaneSetTexPaletteByName(field_8, bufB, res4);
                     GXColorS10 fs0 = PaneMatGetS16QuadByName(field_8, bufB, 0);
                     GXColorS10 fs1 = fs0;
                     GXColorS10 fs2 = PaneMatGetS16QuadByName(field_8, bufB, 1);
@@ -2896,7 +2895,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
         TPLPalette* res = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, text, 0);
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slot);
-            PaneSetTexPaletteByName(field_18, (const char*)buf, res);
+            PaneSetTexPaletteByName(field_18, buf, res);
         }
         u8 row = table[entry - 1];
         CPcKizunaSlot* rec = &charSkills->charSlots[row];
@@ -2904,7 +2903,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
         u8 learnedCount = 0;
         for (u8 s = 1; s <= 5; s++) {
             sprintf(buf, "rvs_effect%02d", s);
-            u8 v = BdatGetU8Direct(gpPassiveSkillIconBdat, (const char*)buf, cat);
+            u8 v = BdatGetU8Direct(gpPassiveSkillIconBdat, buf, cat);
             CPcKizunaSlotEntry* slotPtr = &rec->entries[s];
             TPLPalette* res2 = 0;
             TPLPalette* res3;
@@ -2951,11 +2950,11 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(field_18, (const char*)buf, res2);
+                PaneSetTexPaletteByName(field_18, buf, res2);
             }
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_pt%02d_%02d", slot, s);
-                PaneSetTexPaletteByName(field_18, (const char*)buf, res3);
+                PaneSetTexPaletteByName(field_18, buf, res3);
                 GXColorS10 fs0 = PaneMatGetS16QuadByName(field_18, buf, 0);
                 GXColorS10 fs1 = fs0;
                 GXColorS10 fs2 = PaneMatGetS16QuadByName(field_18, buf, 1);
@@ -3035,7 +3034,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         if (word != 0) {
             char* msgS = BdatGetPtrDirect(gpPassiveSkillValueBdat, "name", v);
             sprintf(buf, "val%d", si);
-            u16 sp = BdatGetU8Direct(gpPassiveSkillValueBdat, (const char*)buf, v);
+            u16 sp = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, v);
             if (sp != 0 && sp != 0xe && sp != 0x4b && sp != 0xa5 && sp != 0xc8) {
                 char* msgA = BdatTouchStringCell("MNU_passive",
                                            "name", 0x12);
@@ -3421,10 +3420,10 @@ void UI::CPassiveSkill::loadSkillData() {
     UI::CPassiveSkill* obj = this;
     obj->field_18 = CDeviceFile::readFile(
         (mtl::ALLOC_HANDLE)mtl::MemManager::getHandleMEM2(), "menu/jp/PassiveSkill.arc",
-        (IWorkEvent*)obj, 0, 0);
+        obj, 0, 0);
     obj->field_1C = CDeviceFile::readCommonArchiveFile(
         (mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(), "common/jp/bdat_menu_psv.bin",
-        (IWorkEvent*)obj, 0, 0);
+        obj, 0, 0);
 
     obj->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
     obj->mSysWin.loadSystemArc();

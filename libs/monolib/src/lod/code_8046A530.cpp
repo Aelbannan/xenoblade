@@ -29,24 +29,6 @@ extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity cons
 
 // Warning() file / format rodata strings (nw4r db assert).
 
-// Local mirror of the UnkClass_8046A530 field layout for the offsets used by
-// this TU.  The shared header only exposes opaque padding up to 0xa44, so the
-// recovered fields are declared here and the object is viewed through this
-// struct instead of raw pointer arithmetic.
-struct LODLayout_8046A530 {
-    u32 field_0x00;                 // 0x000  flag word (checkLodFlagState)
-    u8  mPad_04[0xa44 - 0x04];      // 0x004..0xa43
-    u8  mPad_A44[0x1200 - 0xa44];   // 0xa44..0x11ff
-    f32 field_0x1200;               // 0x1200
-    f32 field_0x1204;               // 0x1204
-    f32 field_0x1208;               // 0x1208
-    f32 field_0x120C;               // 0x120c
-    f32 field_0x1210;               // 0x1210
-    f32 field_0x1214;               // 0x1214
-    f32 field_0x1218;               // 0x1218
-    u32 field_0x121C;               // 0x121c
-};
-
 // LODElement_8046A530 is declared in UnkClass_8046A530.hpp.
 using LOD::LODElement_8046A530;
 
@@ -75,13 +57,12 @@ void LOD::UnkClass_8046D144::initElementBuffers(u32 handle, u32 size) {
 // 0x100.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::checkLodFlagState() {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
-    u32 v = l->field_0x00 | 0x20000;
-    l->field_0x00 = v;
+    u32 v = field_0x00 | 0x20000;
+    field_0x00 = v;
     if (!(v & 0x40)) {
         return;
     }
-    l->field_0x00 = (v & ~0x40) | 0x100;
+    field_0x00 = (v & ~0x40) | 0x100;
 }
 
 // ---------------------------------------------------------------------------
@@ -110,7 +91,6 @@ LOD::UnkClass_8046A530::UnkClass_8046A530() {
 // defaults.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::initLodState() {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     LODElement_8046A530* elems = mElems;
 
     // The two 0x90-byte front sub-objects: four 9-float groups each, all
@@ -180,14 +160,14 @@ void LOD::UnkClass_8046A530::initLodState() {
     }
 
     // Tail fields: blend limits, frame step and the 10-frame reset counter.
-    l->field_0x1200 = 0.3f;
-    l->field_0x1204 = 0.1f;
-    l->field_0x1208 = 0.6f;
-    l->field_0x120C = 1.0f;
-    l->field_0x1210 = 1.0f;
-    l->field_0x1214 = 10.0f;
-    l->field_0x1218 = 10.0f;
-    l->field_0x121C = 0xa;
+    field_0x1200 = 0.3f;
+    field_0x1204 = 0.1f;
+    field_0x1208 = 0.6f;
+    field_0x120C = 1.0f;
+    field_0x1210 = 1.0f;
+    field_0x1214 = 10.0f;
+    field_0x1218 = 10.0f;
+    field_0x121C = 0xa;
 }
 
 // ---------------------------------------------------------------------------
@@ -202,29 +182,28 @@ void LOD::UnkClass_8046A530::isLodActive(int flags, f32 scale) { advanceLodAnim(
 // floats from per-type constants.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::setVariation(int type) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
-    l->field_0x121C = type;
+    field_0x121C = type;
     if (type == 0) {
-        l->field_0x1200 = 0.0f;
-        l->field_0x1204 = 0.0f;
-        l->field_0x1208 = 0.0f;
+        field_0x1200 = 0.0f;
+        field_0x1204 = 0.0f;
+        field_0x1208 = 0.0f;
         return;
     }
     if (type == 1) {
-        l->field_0x1200 = 0.3f;
-        l->field_0x1204 = 0.1f;
-        l->field_0x1208 = 0.3f;
+        field_0x1200 = 0.3f;
+        field_0x1204 = 0.1f;
+        field_0x1208 = 0.3f;
         return;
     }
     if (type == 2) {
-        l->field_0x1200 = 0.5f;
-        l->field_0x1204 = 0.1f;
-        l->field_0x1208 = 0.5f;
+        field_0x1200 = 0.5f;
+        field_0x1204 = 0.1f;
+        field_0x1208 = 0.5f;
         return;
     }
-    l->field_0x1200 = 1.5f;
-    l->field_0x1204 = 0.5f;
-    l->field_0x1208 = 1.5f;
+    field_0x1200 = 1.5f;
+    field_0x1204 = 0.5f;
+    field_0x1208 = 1.5f;
 }
 
 // ---------------------------------------------------------------------------
@@ -244,16 +223,15 @@ void LOD::UnkClass_8046A530::setVariation(int type) {
 #pragma push
 #pragma auto_inline off  // noinline-ok: retail keeps the updateLod* walk helpers out of line; -ipa off / -inline noauto both lose all 4 fns
 void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
-    f32 step = l->field_0x120C * scale;
-    l->field_0x1210 = step;
-    f32 counter = l->field_0x1218 - step;
-    l->field_0x1218 = counter;
+    f32 step = field_0x120C * scale;
+    field_0x1210 = step;
+    f32 counter = field_0x1218 - step;
+    field_0x1218 = counter;
     if (counter <= 0.0f) {
         // Randomize the countdown (0..999 / 1000 of the 0x1214 range) and the
         // 0x1208 element (blend 0x1200 / 0x1204 by a 0..19 / 20 factor).
-        l->field_0x1218 = l->field_0x1214 * (s32ToF_678(rand() % 1000) / 1000.0f);
-        l->field_0x1208 = l->field_0x1200 * (s32ToF_678(rand() % 20) / 20.0f) + l->field_0x1204;
+        field_0x1218 = field_0x1214 * (s32ToF_678(rand() % 1000) / 1000.0f);
+        field_0x1208 = field_0x1200 * (s32ToF_678(rand() % 20) / 20.0f) + field_0x1204;
     }
     if (flags & 0x8) {
         u8* p = reinterpret_cast<u8*>(this);
@@ -292,7 +270,6 @@ void LOD::UnkClass_8046A530::advanceLodAnim(int flags, f32 scale) {
 // the element origin.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
 
     // Working vectors.  MWCC assigns stack slots in reverse declaration
@@ -306,10 +283,10 @@ void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
     // (f31, f30, f29) so the 2nd draw lands in f29 and the 3rd in f30 like
     // retail.
     f32 f31, f30, f29;
-    f31 = 0.11f * (l->field_0x1208 * (0.002f * s32ToF_678(rand() % 500)));
-    f29 = l->field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
-    f30 = l->field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
-    f32 f0 = l->field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
+    f31 = 0.11f * (field_0x1208 * (0.002f * s32ToF_678(rand() % 500)));
+    f29 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
+    f30 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
+    f32 f0 = field_0x1210 * (0.002f * s32ToF_678(rand() % 500) - 0.5f);
 
     // v[2] += (f0, f30, f29)
     tmp.x = f0;
@@ -330,7 +307,7 @@ void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
     t.y = e->v[2].y * f31;
     t.x = e->v[2].x * f31;
     t.z = e->v[2].z * f31;
-    nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * l->field_0x1210);
+    nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * field_0x1210);
     nw4r::math::VEC3Add(e->v[0], e->v[0], tmp3);
 
     // Repulsion: when -v[1] is long enough, push v[0] away from the origin.
@@ -341,14 +318,14 @@ void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
     if (mag >= 0.0001f) {
         f32 inv = 1.0f / mag;
         f32 s = 0.02f * mag;
-        nw4r::math::VEC3Scale(tmp3, t, l->field_0x1210 * (inv * s));
+        nw4r::math::VEC3Scale(tmp3, t, field_0x1210 * (inv * s));
         nw4r::math::VEC3Add(e->v[0], e->v[0], tmp3);
     }
 
     // Integrate v[0] into v[1] and damp v[0].
-    nw4r::math::VEC3Scale(tmp3, e->v[0], l->field_0x1210);
+    nw4r::math::VEC3Scale(tmp3, e->v[0], field_0x1210);
     nw4r::math::VEC3Add(e->v[1], e->v[1], tmp3);
-    nw4r::math::VEC3Scale(e->v[0], e->v[0], 1.0f - 0.03f * l->field_0x1210);
+    nw4r::math::VEC3Scale(e->v[0], e->v[0], 1.0f - 0.03f * field_0x1210);
 }
 
 // ---------------------------------------------------------------------------
@@ -358,13 +335,12 @@ void LOD::UnkClass_8046A530::updateLodWalk(u8* elem) {
 // v[2]-v[0] / v[1]-v[0] axes against the global Y axis.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch0(u8* elem, f32 c) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
 
-    f32 f31 = l->field_0x1210 * c;
-    f32 f30 = l->field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 f31 = field_0x1210 * c;
+    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
+    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
 
     // Randomize the orientation direction (y stays 0) and normalize it.
     ml::CVec3 tmp;
@@ -524,14 +500,13 @@ tmp.x *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
 // the global Y axis.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch1(u8* elem, f32 c) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
 
-    f32 f31 = l->field_0x1210 * c;
-    f32 f30 = l->field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a4 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 f31 = field_0x1210 * c;
+    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
+    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 a4 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
 
     ml::CVec3 tmp;
     tmp.x = a4;
@@ -684,13 +659,12 @@ tmp.x *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
 // built against the global X axis instead of the Y axis.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046A530::updateLodBatch2(u8* elem, f32 c) {
-    LODLayout_8046A530* l = reinterpret_cast<LODLayout_8046A530*>(this);
     LODElement_8046A530* e = reinterpret_cast<LODElement_8046A530*>(elem);
 
-    f32 f31 = l->field_0x1210 * c;
-    f32 f30 = l->field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
-    f32 a2 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
-    f32 a3 = l->field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 f31 = field_0x1210 * c;
+    f32 f30 = field_0x1208 * (0.002f * s32ToF_678(rand() % 500));
+    f32 a2 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
+    f32 a3 = field_0x1210 * (0.4f * (0.002f * s32ToF_678(rand() % 500) - 0.5f));
 
     ml::CVec3 tmp;
     tmp.x = a3;

@@ -588,8 +588,8 @@ int CfMapMineManager::DropItem(MinePoint* pt,
     CItemImpl* impl = CItem_initItemImplInstances(item);
     impl->setup(item);
 
-    u8 colA;
-    u8 colB;
+    u16 colA;
+    u16 colB;
     CItem_resolveFamilyBdat(rowVal, &colA, &colB);
     u8 kind = getBdatStringColumnValue(file, cols + 0x53, colB);
 

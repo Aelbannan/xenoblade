@@ -48,7 +48,7 @@ public:
     void drainAllSubPools();
     void applyAll();
     u32 hasFreeSlot(s32 kind);
-    u32 registerOtherList(CScnItem* item, u32 key);
+    u32 registerOtherList(CScnItem* item, const void* key);
     CScnItemCameraNw4r* allocBigSlot();
     CScnItemAnim* allocSmallSlot();
 

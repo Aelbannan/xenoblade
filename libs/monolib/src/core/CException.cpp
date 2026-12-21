@@ -433,7 +433,7 @@ bool CException::wkStandbyLogin() {
                                                                CDesktop::getView(), 0);
         ml::CCol4 color(0.0f, 0.0f, 0.0f, 1.0f);
         CMsgParamEntry entry;
-        view->unk444 = *(ml::CVec4*)&color;
+        view->mClearColor = color;
 
         // Enqueue an EVT_4 message into the view's context ring.
         u32 sum = view->mContextMsg.mRing.mFront + view->mContextMsg.mRing.mSize;

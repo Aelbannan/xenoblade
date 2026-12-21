@@ -7,6 +7,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamData.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/code_802B8A3C.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -295,9 +296,7 @@ bool CCharEffect::isSlotOccupied(int idx) {
 void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (mManager->mSubObj98 == NULL) return;
 
-    u8* p = reinterpret_cast<u8*>(mManager->mTarget[0]);
-    p += 0x10;
-    u32 x = ((flags >> 7) & 1) | hasParamByteVal(reinterpret_cast<CActParamByteList*>(p), type);
+    u32 x = ((flags >> 7) & 1) | hasParamByteVal(&mManager->mTarget[0]->mData, type);
     bool lock = (x != 0);
     if (strstr(mManager->mSubObj98->getName(), "en014911") != NULL && type == 3) {
         lock = 1;

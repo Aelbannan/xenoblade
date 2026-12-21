@@ -21,6 +21,7 @@ struct LODBoxElem;    // TU-local box element (LODMemMan.cpp)
 namespace nw4r {
 namespace g3d {
 class ScnObj;
+class ScnMdl;
 class ScnProc;
 class ScnGroup;
 }
@@ -33,7 +34,7 @@ class UnkClass_8046D144;
 
 /** One g3d object slot of the sub-manager (0xC bytes). */
 struct LODG3dSlot {
-    /* 0x00 */ nw4r::g3d::ScnObj* mObject; // g3d scene object
+    /* 0x00 */ nw4r::g3d::ScnMdl* mObject; // g3d model (bindModelToSlot)
     /* 0x04 */ s32 mId;                    // -1 while the slot is free
     /* 0x08 */ u16 field_0x08;             // (only ever cleared)
     /* 0x0A */ u16 mFlags;                 // bit 0: busy, bit 2: torn down
@@ -90,6 +91,12 @@ public:
     void reloadChildGxLights(int childIdx);
     void registerChildSlot(CLight* light, const f32 mtx[3][4], int index);
 
+    // Model/resource slot binding (LODMemMan.cpp).
+    int bindResMdl(CScn* archive, u32 mdlIdx, u32 packed, const f32* mtxSrc);
+    s32 acquireResFileSlot(LODMemMan* pool, s32 id, s32* out);
+    int bindModelToSlot(CScn* archive, nw4r::g3d::ResFile* resFile, u32 id,
+                        int mdlIdx, const f32* mtxSrc);
+
     /* 0x000 */ nw4r::g3d::ScnGroup* mGroup;   // scene group holding the objects
     /* 0x004 */ nw4r::g3d::ResFile mResFile;   // bound g3d resource file
     /* 0x008 */ LODChildEntry mChildren[16];   // 0x008..0x0C8
@@ -123,7 +130,7 @@ public:
     void initElementBuffers(u32 handle, u32 size);
 
     void rebuildFromSharedBuffer(u32 arg);
-    bool resetAndReload(u32 arg, u8* view);
+    bool resetAndReload(u32 arg, CScn* view);
     void resetFrameFields();
     void clearManagers();
     void teardownG3dObjects(int param);
@@ -172,12 +179,12 @@ public:
 public:
     /* 0x000 */ nw4r::g3d::ScnGroup* field_0x0;    // scene group holding the models
     /* 0x004 */ LODElem20* field_0x4;             // 0x20-strided element list
-    /* 0x008 */ u8* field_0x8;                    // element-record buffer
+    /* 0x008 */ LODElem20** mPairs;               // { elem, next } chain pairs (rebuildElementChains)
     /* 0x00C */ u8* field_0xC;                    // descriptor/pool region
     /* 0x010 */ LODElem20* field_0x10;            // index-list head
     /* 0x014 */ LODElem20* field_0x14;            // index-list tail
     /* 0x018 */ s32 mCount_18;                    // element count
-    /* 0x01C */ u8* mView_1C;                     // view pointer
+    /* 0x01C */ CScn* mView_1C;                   // owning scene
     /* 0x020 */ f32 field_0x20;                   // manager position x
     /* 0x024 */ f32 field_0x24;                   // manager position y
     /* 0x028 */ f32 field_0x28;                   // manager position z
@@ -185,12 +192,8 @@ public:
     /* 0x030 */ f32 field_0x30;                   // plane origin y
     /* 0x034 */ f32 field_0x34;                   // plane origin z
     /* 0x038 */ f32 field_0x38;                   // plane distance scale
-    /* 0x03C */ u32 field_0x3C;                   // per-frame scratch (float bits)
-    /* 0x040 */ u32 field_0x40;                   // per-frame scratch
-    /* 0x044 */ u32 field_0x44;                   // per-frame scratch
-    /* 0x048 */ u32 field_0x48;                   // per-frame scratch
-    /* 0x04C */ u32 field_0x4C;                   // per-frame scratch
-    /* 0x050 */ u32 field_0x50;                   // per-frame scratch
+    /* 0x03C */ LODElem20* mHeadClr[3];           // chain heads of bit0-clear elements
+    /* 0x048 */ LODElem20* mHeadSet[3];           // chain heads of bit0-set elements
     /* 0x054 */ u32 field_0x54;                   // cached element slot 0
     /* 0x058 */ u32 field_0x58;                   // cached element slot 1
     /* 0x05C */ u8* field_0x5C;                   // shared buffer base
@@ -227,9 +230,6 @@ public:
     /* 0x0A44 */ LOD::LODMemMan mMemMan;          // embedded archive/element manager
     /* 0x0ABC */ LOD::UnkClass_8046A530 mSubObject; // embedded scene sub-object
     /* 0x1CDC */ f32 field_0x1CDC;                // shared LOD distance scale
-
-    // NOTE: the +0x1CC8 scale slot sits inside the mSubObject tail; setBaseScale
-    // reaches it through the LODMemManLayout overlay (open layout item).
 };
 
 } // namespace LOD

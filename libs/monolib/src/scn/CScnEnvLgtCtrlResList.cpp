@@ -39,19 +39,6 @@
 // shared float constant in .sdata2 (referenced via @sda21 by this TU)
 extern const float kLgtZeroShared;
 
-// Float -> u32 bit-pattern helper: forces the retail stfs-to-stack/lwz
-// roundtrip per element (scnLgtWriteSlotScale / scnLgtPushSlotBlend).
-static inline u32 f32tou32(f32 f) {
-    union { f32 f; u32 u; } cv;
-    cv.f = f;
-    return cv.u;
-}
-
-// Float -> u32 bit-cast via address-of: MWCC spills the FPR to a stack temp
-// (ascending temp-slot allocation, cf. scnLgtFillTargetBack/6F78 tail roundtrips)
-// instead of the union-local form above (descending local slots).
-static inline u32 f32tou32b(f32 f) { return *(u32*)&f; }
-
 // Signed u32 -> f32 through the .sdata2 2^52 magic this TU owns
 // (scnLgtPushSlotBlend's slot-blend bounds are the only users).
 static inline f32 u32ToF_b0e8(u32 v) {
@@ -590,9 +577,8 @@ void CScnEnvLgtCtrlResList::CallLightV27(void* a, void* b, float f) {
 
 // scnLgtPushSlotBlend (us-804c6280): interpolate the +0x3C word against four
 // .sdata bounds (signed) to pick a blend factor, then blend the +0x34/+0x38
-// float pair toward it and push a 7-word color/scale block into the +0x28
-// object (each float bit pattern lands as a u32 via the stfs-to-stack/lwz
-// roundtrip) plus a direction selector at +0x5C (1 or 3).
+// float pair toward it and push the blend filter's (+0x28) rect color and tint
+// (CCol4/CCol3 temporaries, word-copied) plus its blend mode (1 or 3).
 void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
     int v = (int)this->field_0x3C;
     f32 f1;
@@ -616,24 +602,14 @@ void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
     this->field_0x34 = n34;
     f32 f2;
     if (n38 < kLgtBlendZero) {
-        ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x5C = 3;
+        this->field_0x28->field_0x5C = 3;
         f2 = -this->field_0x38;
     } else {
-        ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x5C = 1;
+        this->field_0x28->field_0x5C = 1;
         f2 = this->field_0x38;
     }
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x38 =
-        f32tou32(kLgtBlendOne);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x3C =
-        f32tou32(kLgtBlendOne);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x40 = f32tou32(f2);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x44 = f32tou32(f2);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x48 =
-        f32tou32(this->field_0x34);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x4C =
-        f32tou32(this->field_0x34);
-    ((CScnEnvLgtCtrlLgtSink*)this->field_0x28)->field_0x50 =
-        f32tou32(this->field_0x34);
+    this->field_0x28->mRect.color = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, f2);
+    this->field_0x28->mRect.tint = ml::CCol3(this->field_0x34, this->field_0x34, this->field_0x34);
 }
 
 // scnLgtUpdateSceneLights (us-804c644c): per-frame scene light update. Refreshes the
@@ -762,13 +738,12 @@ void CScnEnvLgtCtrlResList::scnLgtBindCamera() {
     }
 }
 
-// scnLgtResetLightState (us-804c684c): reset the light-param control (+0x30), the
-// bit-array object (+0x28) and the secondary object (+0x2C) to their default
-// state, gated by +0x00 bit 0x8. Float constants land as raw words via stack
-// temps (f32tou32 union form); the +0x24 fields keep direct float stores. The base
-// pointers are re-read from self per statement (retail reloads 0x30(r3) /
-// 0x28(r26) / 0x2C(r26) between store groups), and the small int constants
-// stay live in nonvolatiles across both waves (retail r27..r31).
+// scnLgtResetLightState (us-804c684c): reset the scene bloom (+0x30), the blend
+// filter (+0x28) and the bloom filter (+0x2C) to their defaults, gated by +0x00
+// bit 0x8. The colors are CCol4/CCol3/CVec3 temporaries word-copied into the
+// members; the members are re-read from this per statement (retail reloads
+// 0x30(r3) / 0x28(r26) / 0x2C(r26)), and the small int constants stay live in
+// nonvolatiles across both waves (retail r27..r31).
 void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     if (!(this->flags & 0x8)) {
         return;
@@ -781,84 +756,49 @@ void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     u32 four = 4;
     u32 zero = 0;
 
-    // Wave A: reset the +0x30 control blob (float-bit quads, then scalars).
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[0] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[1] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[2] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x00[3] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[0] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[1] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[2] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x68[3] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[0] =
-        f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[1] =
-        f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x78[2] =
-        f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x64 &= ~4;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x20 = one;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x24 = kLgtTwo;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x21 = 3;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x10 = maskF;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x11 = valEB;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x34 = one;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x38 = four;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x3C = one;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x40 = zero;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[0] = one;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[1] = four;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[2] = one;
-    ((CScnEnvLgtCtrlParamInit*)this->field_0x30)->field_0x84[3] = zero;
+    // Wave A: reset the scene bloom (+0x30).
+    this->field_0x30->mColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
+    this->field_0x30->mBlurColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
+    this->field_0x30->mBlurScale = ml::CVec3(kLgtBlendHalf, kLgtBlendHalf, kLgtBlendHalf);
+    this->field_0x30->mFlags &= ~4;
+    this->field_0x30->mEnabled = one;
+    this->field_0x30->mThreshold = kLgtTwo;
+    this->field_0x30->mRenderMode = 3;
+    this->field_0x30->mBlendMode = maskF;
+    this->field_0x30->mFilterType = valEB;
+    this->field_0x30->mUnk34 = one;
+    this->field_0x30->mUnk38 = four;
+    this->field_0x30->mUnk3C = one;
+    this->field_0x30->mUnk40 = zero;
+    this->field_0x30->mViewportX = one;
+    this->field_0x30->mViewportY = four;
+    this->field_0x30->mViewportW = one;
+    this->field_0x30->mViewportH = zero;
 
-    // Wave B: defaults for the bit-array float septet and the +0x2C object.
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x5C = one;
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x60 = four;
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x64 = one;
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x68 = zero;
-    func_80498D98((CScnEnvLgtCtrlBits28*)this->field_0x28);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x58 = four;
-    Blend_SetFlag2((u8*)((CScnEnvLgtCtrlBits28*)this->field_0x28), 1);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[0] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[1] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[2] =
-        f32tou32b(kLgtBlendOne);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[3] =
-        f32tou32b(kLgtBlendHalf);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[4] =
-        f32tou32b(kLgtBlendWeightLo);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[5] =
-        f32tou32b(kLgtBlendWeightLo);
-    ((CScnEnvLgtCtrlBits28*)this->field_0x28)->field_0x38[6] =
-        f32tou32b(kLgtBlendWeightLo);
+    // Wave B: the blend filter (+0x28), then the bloom filter (+0x2C).
+    this->field_0x28->field_0x5C = one;
+    this->field_0x28->field_0x60 = four;
+    this->field_0x28->field_0x64 = one;
+    this->field_0x28->field_0x68 = zero;
+    func_80498D98(this->field_0x28, 1);
+    this->field_0x28->field_0x58 = four;
+    Blend_SetFlag2(this->field_0x28, 1);
+    this->field_0x28->mRect.color = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendHalf);
+    this->field_0x28->mRect.tint = ml::CCol3(kLgtBlendWeightLo, kLgtBlendWeightLo, kLgtBlendWeightLo);
 
-    CScnEnvLgtCtrlBits2C* obj2 = (CScnEnvLgtCtrlBits2C*)this->field_0x2C;
-    obj2->field_0x34 = one;
-    obj2->field_0x38 = four;
-    obj2->field_0x3C = one;
-    obj2->field_0x40 = zero;
-    obj2->field_0x14 = four;
-    obj2->field_0x28 = four;
-    obj2->field_0x44 = 8;
-    obj2->field_0x20 = zero;
-    obj2->field_0x21 = 2;
-    obj2->field_0x24 = kLgtOneAndHalf[0];
-    obj2->field_0x00[0] = f32tou32b(kLgtBlendOne);
-    obj2->field_0x00[1] = f32tou32b(kLgtBlendOne);
-    obj2->field_0x00[2] = f32tou32b(kLgtBlendOne);
-    obj2->field_0x00[3] = f32tou32b(kLgtBlendOne);
-    obj2->field_0x10 = maskF;
-    obj2->field_0x11 = valEB;
+    this->field_0x2C->mUnk34 = one;
+    this->field_0x2C->mUnk38 = four;
+    this->field_0x2C->mUnk3C = one;
+    this->field_0x2C->mUnk40 = zero;
+    this->field_0x2C->mTexFormat = four;
+    this->field_0x2C->mBlurSamples = four;
+    this->field_0x2C->mUnk44 = 8;
+    this->field_0x2C->CScnBloomBase::mEnabled = zero;
+    this->field_0x2C->mRenderMode = 2;
+    this->field_0x2C->mThreshold = kLgtOneAndHalf[0];
+    this->field_0x2C->mColor = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendOne);
+    this->field_0x2C->mBlendMode = maskF;
+    this->field_0x2C->mFilterType = valEB;
 }
 
 

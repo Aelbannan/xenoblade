@@ -88,7 +88,6 @@ void updatePosition(void* self);
 
 extern "C" void stopVoiceA(void* self);
 }
-void CCharVoiceMan_EnqueueRebindVoice(void* actor, u32 oldId, u32 newId);
 
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).

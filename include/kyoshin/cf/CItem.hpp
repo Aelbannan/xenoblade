@@ -40,9 +40,6 @@ extern "C" int sprintf(char*, const char*, ...);
 // BDAT handle used by CItem_rollWeighted4's weighted random-roll lookups.
 
 
-// Global item block base pointer (allocated once; freed by CItemBlock_free).
-extern char* spItemBlock;
-
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
 s32 CItem_rebuildBoxTables();
 void CItemBlock_clearSlotCnt();
@@ -188,15 +185,6 @@ struct CItemRec {
     void packFromBdat(u32 a, u16 b, u32 c, u32 d);
 };
 
-// Bitfield view over CItemData::field_00: bits 2-4 (LSB, i.e. MSB 27-29)
-// are the item category. A category write re-reads the word (retail reloads
-// before the rlwimi in CItemData_ensureCatPack). PPC bitfields allocate from the MSB.
-struct ItemWordCat {
-    u32 pad0 : 27;
-    /* MSB bits 27-29 */ u32 mCat : 3;
-    u32 pad1 : 2;
-};
-
 // ---------------------------------------------------------------------------
 // Item data types (unit kyoshin/cf/CItem)
 // ---------------------------------------------------------------------------
@@ -246,9 +234,12 @@ struct CItemData {
         mWord.mRow = row;
     }
     u8 getSlotNum() const { return mCount; }
+    // Rank/sub-category bits of the item word. Const read: retail reloads the
+    // word before a following rank store (const and non-const loads do not CSE).
+    u32 getItemCat() const { return mWord.mCat; }
     s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
     void clearSlotGems();
-    CItemRec* slotRec(s32 idx);
+    CItemData* slotRec(s32 idx);
     // Recount the gem slots from the family's "jwl_slot" column.
     void reCount();
 
@@ -405,16 +396,30 @@ void CItem_introSort(u32* base, u32* end,
 // Comparator used by __dt__801589BC's sort: 1 when a's family id < b's.
 u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b);
 
-// Window over the global item block (lbl_eu_806641B8). 0x10000 is the base of
-// the per-slot region (CItemBlock_getKindSlot / CItemBlock_getSlotU16 index it), 0x12038 holds a
-// u16 slot/sub-slot table, 0x120E8 the party's money (CItemBlock_setMoney),
-// 0x120EC a u16 flag table (CItemBlock_getFlag120EC / CItemBlock_setFlag120EC), and 0x12108 the
-// 32-bit counters.
-struct CItemBlockCounters {
-    u8 field_00000[0x10000];
-    u8 field_10000[0x2038];
-    /* 0x12038 */ u16 mSlots12038[1];  // grows: CItemBlock_getSlotU16 indexes (b + (a-1)*8) beyond [0]
-    u8 field_1203A[0xAE];
+// Global item inventory (spItemBlock; 0x12120 bytes from MEM2, saved
+// verbatim by CfNandManager). Records are stored at their category size
+// (CItem_catSize): the six equipment kinds hold full 0x34-byte CItemData
+// records, the other kinds pack shorter record prefixes. Each equipment table
+// holds 0xA3 records; CItemBlock_getKindSlot addresses entry idx + 0x96 for
+// party member idx (1..11). CItemBlock_getKindList hands the per-kind tables
+// out as raw byte ranges with their stride.
+struct CItemBlock {
+    /* 0x00000 */ CItemData mKind4[0xA3];
+    /* 0x0211C */ CItemData mKind5[0xA3];
+    /* 0x04238 */ CItemData mKind6[0xA3];
+    /* 0x06354 */ CItemData mKind7[0xA3];
+    /* 0x08470 */ CItemData mKind8[0xA3];
+    /* 0x0A58C */ CItemData mKind2[0xA3];
+    /* 0x0C6A8 */ u8 mKind9[300 * 0x1C];
+    /* 0x0E778 */ u8 mKind3[300 * 0x10];
+    /* 0x0FA38 */ u8 mKind13[240 * 8];
+    /* 0x101B8 */ u8 mKind10[300 * 8];
+    /* 0x10B18 */ u8 mKind11[300 * 8];
+    /* 0x11478 */ u8 mKind12[200 * 8];
+    // Kind-3 records socketed per party member (8 sub-slots of 0x10 bytes).
+    /* 0x11AB8 */ u8 mCharKind3[11 * 8][0x10];
+    // Owner of each socketed kind-3 record above.
+    /* 0x12038 */ CItemGemOwner mGemOwners[11 * 8];
     /* 0x120E8 */ u32 mMoney;
     /* 0x120EC */ u16 mFlags120EC[0x0E];
     /* 0x12108 */ u32 mCount08;
@@ -426,6 +431,9 @@ struct CItemBlockCounters {
     /* 0x1211A */ u16 mFlag1A;
     /* 0x1211C */ u16 mFlag1C;
 };
+
+// Global item block (allocated once; freed by CItemBlock_free).
+extern CItemBlock* spItemBlock;
 
 // u16 flag table compared against the item kind by CItem_famFlag.
 extern u16 sItemFamFlagTable[];

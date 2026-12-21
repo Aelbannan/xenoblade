@@ -12,6 +12,7 @@
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
 #include <stdlib.h>                                // labs
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
@@ -237,10 +238,10 @@ CScnRootNw4r::~CScnRootNw4r() {
 
 // us-80493544: apply the camera matrices plus the GX viewport/scissor from
 // the GX cache, then select the camera on the nw4r scene root.
-void CScnRootNw4r::ApplyCamera(CScnCamLayout* cam) {
-    nw4r::g3d::Camera camera = mScnRoot->GetCamera((int)cam->field_0xC);
-    camera.SetProjectionMtxDirectly(&cam->mProjMtx);
-    camera.SetCameraMtxDirectly(cam->mCamMtx);
+void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
+    nw4r::g3d::Camera camera = mScnRoot->GetCamera(cam->mIndex);
+    camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)cam->mProjMtx2);
+    camera.SetCameraMtxDirectly(*(const nw4r::math::MTX34*)&cam->mTransform.mLocalMatInv);
 
     CGXCacheViewportRect* viewport =
         CDeviceGX::getCacheInstance()->getViewRectGX();
@@ -252,7 +253,7 @@ void CScnRootNw4r::ApplyCamera(CScnCamLayout* cam) {
     camera.SetScissor((u32)scissor->field_0x4A0, (u32)scissor->field_0x4A2,
                       (u32)scissor->field_0x4A4, (u32)scissor->field_0x4A6);
 
-    mScnRoot->SetCurrentCamera((int)cam->field_0xC);
+    mScnRoot->SetCurrentCamera(cam->mIndex);
 }
 
 // us-8049363c: remove the entry equal to `value`, shifting later entries down.
@@ -275,15 +276,15 @@ void CScnRootNw4r::RemoveId(u32 value) {
 // pass and 1 is returned; otherwise the camera's registered child object is
 // inserted into the group at the child-array tail, bumping the attach
 // counter. Returns whether an insertion happened.
-s32 CScnRootNw4r::AttachCamOne(CScnCamLayout* cam) {
+s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
     u8 ready = mpScn->unk_3E8;
     if (ready == 0) {
         // Not ready yet: push back onto the queue and retry next frame.
-        mIds[mIdCount++] = (u32)cam;
+        mIds[mIdCount++] = (u32)model;
         return 1;
     }
 
-    s16 idx = cam->field_0x16C0;
+    s16 idx = model->field_0x16C0;
     nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
         nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
@@ -298,13 +299,13 @@ s32 CScnRootNw4r::AttachCamOne(CScnCamLayout* cam) {
     nw4r::g3d::ScnGroup* group =
         isGroup ? static_cast<nw4r::g3d::ScnGroup*>(obj) : NULL;
 
-    if (cam->field_0x1470 != NULL) {
-        if (group->Insert(group->Size(), cam->field_0x1470)) {
+    if (model->field_0x1470 != NULL) {
+        if (group->Insert(group->Size(), model->field_0x1470)) {
             mAttachCount++;
             return 1;
         }
     } else {
-        if (group->Insert(group->Size(), cam->field_0x147C)) {
+        if (group->Insert(group->Size(), model->field_0x147C)) {
             mAttachCount++;
             return 1;
         }
@@ -314,9 +315,9 @@ s32 CScnRootNw4r::AttachCamOne(CScnCamLayout* cam) {
 
 // us-8049381c: remove a child from the camera's ScnGroup. The child must be
 // ScnGroup-derived; which of the two candidate pointers is removed depends
-// on cam->field_0x1470 being set. Returns 1 when a removal happened.
-s32 CScnRootNw4r::DetachCamChild(CScnCamLayout* cam) {
-    s16 idx = cam->field_0x16C0;
+// on model->field_0x1470 being set. Returns 1 when a removal happened.
+s32 CScnRootNw4r::DetachCamChild(CScnItemModelNw4r* model) {
+    s16 idx = model->field_0x16C0;
     nw4r::g3d::ScnRoot* scnRoot = mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
         nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
@@ -331,13 +332,13 @@ s32 CScnRootNw4r::DetachCamChild(CScnCamLayout* cam) {
     nw4r::g3d::ScnGroup* group =
         isGroup ? static_cast<nw4r::g3d::ScnGroup*>(obj) : NULL;
 
-    if (cam->field_0x1470 != NULL) {
-        if (group->Remove(cam->field_0x1470)) {
+    if (model->field_0x1470 != NULL) {
+        if (group->Remove(model->field_0x1470)) {
             mAttachCount--;
             return 1;
         }
     } else {
-        if (group->Remove(cam->field_0x147C)) {
+        if (group->Remove(model->field_0x147C)) {
             mAttachCount--;
             return 1;
         }
@@ -455,7 +456,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         mRedrawReq = 0;
         for (node = list->mStartNodePtr->mNext;
              node != list->mStartNodePtr; node = node->mNext) {
-            pending = (simSyncBuf824Flags(node->mItem, 1) | pending) != 0;
+            pending = (node->mItem->SyncBuf824Flags(1) | pending) != 0;
         }
 
         if (pending != 0) {
@@ -472,7 +473,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         // Clear the per-item request flags.
         for (nodeClear = list->mStartNodePtr->mNext;
              nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
-            simSyncBuf824Flags(nodeClear->mItem, 0);
+            nodeClear->mItem->SyncBuf824Flags(0);
         }
         mInBloomPass = 0;
     }
@@ -486,16 +487,16 @@ void CScnRootNw4r::DrawDispatch(int flag) {
 void CScnRootNw4r::AttachQueued() {
     // Signed loop compare (retail emits cmpw/blt against the queue count).
     for (int i = 0; i < (int)mIdCount; i++) {
-        CScnCamLayout* cam = (CScnCamLayout*)mIds[i];
+        CScnItemModelNw4r* model = (CScnItemModelNw4r*)mIds[i];
 
         if (mpScn->unk_3E8 == 0) {
             // Not ready yet: push back onto the queue and retry next frame.
-            mIds[mIdCount++] = (u32)cam;
+            mIds[mIdCount++] = (u32)model;
             continue;
         }
 
         nw4r::g3d::ScnRoot* root = mScnRoot;
-        s16 idx = cam->field_0x16C0;
+        s16 idx = model->field_0x16C0;
         if ((u32)idx >= root->Size()) {
             nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, sNw4rAssertGroupChildIdxMsg);
         }
@@ -503,12 +504,12 @@ void CScnRootNw4r::AttachQueued() {
         nw4r::g3d::ScnGroup* group =
             nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*root)[(u32)idx]);
 
-        if (cam->field_0x1470 != NULL) {
-            if (group->Insert(group->Size(), cam->field_0x1470)) {
+        if (model->field_0x1470 != NULL) {
+            if (group->Insert(group->Size(), model->field_0x1470)) {
                 mAttachCount++;
             }
         } else {
-            if (group->Insert(group->Size(), cam->field_0x147C)) {
+            if (group->Insert(group->Size(), model->field_0x147C)) {
                 mAttachCount++;
             }
         }

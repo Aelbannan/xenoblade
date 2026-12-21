@@ -35,7 +35,7 @@ public:
 
     void GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor* accessor);
     void GridSubMenu_Move();
-    void GridSubMenu_DrawLayoutGated(void* drawInfo);
+    void GridSubMenu_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo);
     void GridSubMenu_TermLayout();
     void GridSubMenu_AdvanceState2To3();
     void GridSubMenu_ClearSelection();

@@ -15,6 +15,8 @@ struct CMdlDynBuffer {
     u32 field_0xC; // 0xC allocation sentinel
 
     ~CMdlDynBuffer();
+    void AppendRec(const u32* pSrc);
+    u8* GetAnchorBase();
 };
 
 class CScnItemModelNw4r;

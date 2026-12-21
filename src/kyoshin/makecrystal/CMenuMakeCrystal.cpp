@@ -1,3 +1,4 @@
+#include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -21,7 +22,6 @@ extern u32 gmPauseFlags;
 // ---------------------------------------------------------------------------
 extern "C" {
 
-void CUICfManager_createQueuedMenus();
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 

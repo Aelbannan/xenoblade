@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/menu/CMenuKizunagram
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/CUICfManager.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
@@ -58,7 +59,6 @@ class CTaskGame;
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // code_80135FDC helpers (retail-unmangled).
-extern "C" void CUICfManager_createQueuedMenus();
 
 // CTitleAHelp / CFade helpers used by Term / cbRenderBefore (retail strips
 // the mangling for these member helpers).

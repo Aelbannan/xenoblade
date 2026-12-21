@@ -162,16 +162,16 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pB
     model->flags7A4 |= 0x20000000;
     mField2C = 0;
     mField30 = 0;
-    { int tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "Monochrome", (s32*)&tmp); mField2C = tmp; }
-    { int tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "MonoRGB", (s32*)&tmp); mField30 = tmp; }
+    { s32 tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "Monochrome", &tmp); mField2C = tmp; }
+    { s32 tmp = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "MonoRGB", &tmp); mField30 = tmp; }
     if (REvtCam_IsField98Set() == 0) {
         setVisible((mField2C - 1) == 0 ? 1 : 0);
     } else {
         setVisible((mField2C != 2) ? 1 : 0);
     }
-    int sv = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "noDynamics", (s32*)&sv);
+    s32 sv = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "noDynamics", &sv);
     if (sv >= 1) { simMarkTree80000(model, 1); }
-    int sv2 = 1; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "LgtID", (s32*)&sv2);
+    s32 sv2 = 1; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "LgtID", &sv2);
     if (sv2 != 0) { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 |= 0x8; }
     else { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 &= ~0x8; }
     if (REvtCam_GetFieldA5Flag() == 0) { applyHideParts(newData, model, 0); }
@@ -186,10 +186,10 @@ void CREvtModel::setVisible(int visible) {
 }
 
 void CREvtModel::setupShadow(CScnItemModel* pModel) {
-    int type = 0;
+    s32 type = 0;
     f32 radius = 0.9f;
     f32 pow = 0.35f;
-    EvtSeqResolveAnmChr((CScnItemAnim*)mData, "SdwType", (s32*)&type);
+    EvtSeqResolveAnmChr((CScnItemAnim*)mData, "SdwType", &type);
     if (type > 0) {
         type--;
         EvtSeqFindResFloat((CScnItemAnim*)mData, "SdwRadius", &radius);

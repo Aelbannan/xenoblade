@@ -27,7 +27,7 @@ struct ResFileData;
 // from mKind and keeps the record in mPtr1C.
 struct CREvtModelParam : CREvtRecord {
     /* 0x08 */ u8 _08[0x0C - 0x08];
-    /* 0x0C */ u32 mNameId;           // matched against CBdatEntry name data
+    /* 0x0C */ u32 mNameId;           // matched against EvtSeqEffectBind::mNameId
     /* 0x10 */ char mName[0x10];      // model name ("ma.." = map model)
     /* 0x20 */ u32 mResId;            // packed resource token (Tok_Unpack)
     /* 0x24 */ u8 _24[0x28 - 0x24];

@@ -7,6 +7,8 @@
 #include "monolib/core/CSchedule.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
+class IEffectAct;
+
 // ---------------------------------------------------------------------------
 // Opaque helper objects touched by this TU (only the fields used here are
 // declared; the rest of each object is unknown).
@@ -18,7 +20,7 @@
 struct CEffectInst {
     /* 0x00 */ u16 mFlags;         // bit 0x4000 = parent-bound
     /* 0x02 */ u8 mPad2[0x12];
-    /* 0x14 */ void* mParent;
+    /* 0x14 */ IEffectAct* mParent;
     /* 0x18 */ u8 mPad18[0x4];
     /* 0x1C */ s32 mRot[3];        // rotation params (mAnm2Translate raw copy)
     /* 0x28 */ s32 mRotScaled[3];  // rotation * frame-rate divisor
@@ -120,7 +122,6 @@ using cf::CREvtEffect;
 
 
 // Bdat / data loading
-class IEffectAct;
 IEffectAct* EvtSeqFindEventByNameData(u32 nameId);
 extern "C" u32 REvtCam_GetFieldA5Flag();
 class CScnItemAnim;

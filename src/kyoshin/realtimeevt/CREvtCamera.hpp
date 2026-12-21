@@ -17,12 +17,6 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
-// Minimal view of cf::CTaskREvent (instance returned by evtGetManagerAddr) --
-// only the 0x1B8 flag word is accessed from this TU.
-struct CREvtCamTaskEvent {
-    u8 pad[0x1B8];
-    u32 field_1B8;
-};
 
 // Scene model object stored in CREvtCamera::mField1C (created by
 // Scn_SetupAnim) is a CScnItemModel: slot 0x3C is vfunc3C (animation handle
@@ -76,9 +70,9 @@ public:
     // +0x1C: pointer to a scene/model object (loaded by REvtCam_SetupSceneModel)
     CScnItemModel* mField1C;
     // +0x20: pointer to something (freed in destructor)
-    u32 mField20;
+    CScnItemAnim* mField20;
     // +0x24: pointer to something (freed in REvtCam_ClearAnimHandle)
-    u32 mField24;
+    CScnItemAnim* mField24;
 
     // +0x28: first 3x4 matrix (MTX34)
     f32 mMatrix28[3][4];
@@ -93,11 +87,11 @@ public:
     // +0x94: scene-item handle (set by REvtCam_SetupSceneModel)
     u32 mField94;
     // +0x98: task-related counter/flag
-    u32 mField98;
+    s32 mField98;
     // +0x9C: task-related counter/flag
-    u32 mField9C;
+    s32 mField9C;
     // +0xA0: task-related counter/flag
-    u32 mFieldA0;
+    s32 mFieldA0;
     // +0xA4: byte flag (set to 0/1)
     u8 mFieldA4;
     // +0xA5: byte flag (set in setupEvent)
@@ -113,7 +107,7 @@ public:
     // +0x2AC: count for mTaskArray1A6
     u32 mTaskCount2AC;
     // +0x2B0: some state/counter (checked against 1 and 2)
-    u32 mField2B0;
+    s32 mField2B0;
 
     // +0x2B4: per-task flag byte array (indexed by mTaskCount434,
     //         associated with mTaskArray334)

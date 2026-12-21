@@ -6669,3 +6669,14 @@ land it on its own with a snapshot refresh.
     `EvtSeqOffsetPtr<T>` helper in CREvtRecord.hpp.
   - `GetBindList` must be written as `EvtSeqOffsetPtr<T>(GetData<u8>(off), 0xC)`. The form `(this, off + 0xC)`
     loses 0.2% in DispatchObjs.
+
+## 2026-12-21 CTaskREvtSequence leftovers (EVTSEQEXTC / EVTSEQVIEWS / EVTSEQUSERDATA / TEXTSTATE)
+- getScnCounter/updateScnCounter are C++ (retail `__Fv`/`__FUl`): CScnRootNw4r defines them as plain C++, every caller includes monolib/scn/CScnTexWorkMan.hpp (never inside an extern "C" block, which silently drops the mangling).
+- Ad-hoc imports in CTaskREvtSequence.hpp replaced by owner headers (CfResReloadImpl, CTaskREvent, CTaskGame, CMiniMap, code_800AA008, CUICfManager). CUICfManager_createQueuedMenus/queueEventMenu are declared once in CUICfManager.hpp with their real CMenuMiniMap2*/CMenuEnemyState* returns.
+- mCxBuffer is CXUncompContextLH (sizeof == 0x8A8 exactly); CFileHandle +0x8 is u8* mDest (the read destination; CEventFile::field_10 copies it), so the CX source position field_0x124 is const u8*.
+- evtGetManagerAddr returns cf::CTaskREvent* (return type is not mangled); the EvtSeqMgrTaskView / CREvtCamTaskEvent views are gone. CScn views folded: +0x5C is CScnVirtualLight::valueD4, +0x7C is CScnEnvLgtCtrlResList::flags.
+- CREvtMovie start/toggle playback are non-virtual members (text sits between the class's virtuals): startPlayback/togglePlayback, all 7 CREvtMovie functions byte-exact.
+- UnkE8Table +0x10 is a per-type union (s8 mVolume for type 5, char mBgmName[] for BGM types).
+- ResUserData getters: EvtSeqResolveAnmChr2 returns const s32** + count, EvtSeqFindResAddr returns const char**; CREvtCamera mField20/24 are CScnItemAnim*.
+- TextState globals: message table/cursor are const u8*, processed text is u16* (Proc's return), font owner is CView* and getFontSlotData is called through it (retail's unchecked +0x1C4 this-adjust).
+- Open: EvtSeqCheckRegionStatus still calls EvtSeqResolveAnmChr through a function-pointer cast; a direct call auto-inlines the 0x218 helper. The retail inline budget is exceeded somewhere in the nw4r ResAnmChr/ResUserData inline chain; not reproduced yet.

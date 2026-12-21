@@ -46,6 +46,10 @@ extern "C" void CUICfManager_sortSlotsByFlag(CUICfSlotList* list);          // s
 extern "C" void CUICfManager_sortSlotList(CUICfSlotList* list);          // slot re-sort helper (this unit)
 extern "C" void CUICfManager_dispatchFreeSlot(CUICfSlotList* list);          // slot dispatch + rebuild (this unit)
 extern "C" int CUICfManager_prepareMenus(); // flat helper using the real manager fields
+class CMenuMiniMap2;
+class CMenuEnemyState;
+CMenuMiniMap2* CUICfManager_createQueuedMenus();   // create + queue the minimap menu
+CMenuEnemyState* CUICfManager_queueEventMenu();     // create + queue the event menu
 // --- flat imports for the free-menu helpers (CUICfManager_dispatchFreeSlot family) ---
 // Caller-shape CTaskGame imports (the full CTaskGame.hpp conflicts with this
 // TU's local flat decls for gmScene; declared with

@@ -9,6 +9,7 @@
 #include "monolib/math/CVec4.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "monolib/lib/CLibStaticData.hpp"
 
 
@@ -23,7 +24,6 @@ extern "C" {
     int atoi(const char* str);
 }
 void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx);
-u32 evtGetManagerAddr();
 
 CREvtCamera* cf::CREvtCamera::sInstance;
 
@@ -104,7 +104,7 @@ cf::CREvtCamera::~CREvtCamera() {
     vfunc_08();
 
     if (mField20) {
-        if (gmScene) Scn_ReleaseItem((CScnItem*)mField20);
+        if (gmScene) Scn_ReleaseItem(mField20);
         mField20 = 0;
     }
     if (mField1C) {
@@ -224,7 +224,7 @@ ScnCamLoadMtx((CScnItemCamera*)camObj, (const ml::CMat34*)mMatrix58);
 // ============================================================================
 void cf::CREvtCamera::vfunc_08() {
     if (mField24) {
-        Scn_ReleaseItem((CScnItem*)mField24);
+        Scn_ReleaseItem(mField24);
         mField24 = 0;
     }
 }
@@ -253,23 +253,23 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBin
             mField20 = 0;
         }
         if (eventData) {
-            void* taskObj = gmScene->createItemAnim(eventData, 0);
-            mField20 = (u32)taskObj;
-            simBindChrAnim(mField1C, (CScnItemAnim*)taskObj, 0, 0, 0, 1, -1);
+            CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, 0);
+            mField20 = taskObj;
+            simBindChrAnim(mField1C, taskObj, 0, 0, 0, 1, -1);
             mField43C = (s32)(u32)simGetLeafAnimDist2(mField1C);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 4, (s32*)&mField98);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 15, (s32*)&mField9C);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 23, (s32*)&mFieldA0);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 30, (s32*)&mField2B0);
+            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 4, &mField98);
+            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 15, &mField9C);
+            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 23, &mFieldA0);
+            EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 30, &mField2B0);
 
             if (!CREvtCamera::sInstance->mFieldA5) {
-                ((CREvtCamTaskEvent*)(uintptr_t)evtGetManagerAddr())->field_1B8 = 1;
+                evtGetManagerAddr()->field_0x1B8 = 1;
             }
 
             const char* timeStr;
-            u32* taskBuf;
+            const s32* taskBuf;
             s32 taskCount;
-            if (EvtSeqFindResAddr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 38, (s32*)&timeStr)) {
+            if (EvtSeqFindResAddr(mField20, lbl_eu_805036D8 + 38, &timeStr)) {
                 int val = atoi(timeStr);
                 u16 v = (u16)val;
                 if ((u32)(u16)(v / 100) == 99 && (u32)(u16)(v % 100) == 99) {
@@ -282,14 +282,14 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBin
 
             // The two task-id lists reuse the same stack locals (retail
             // reloads taskBuf/taskCount from 8(sp)/12(sp) for both loops).
-            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 43, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2(mField20, lbl_eu_805036D8 + 43, &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
                     mTaskArrayA6[mTaskCount2A8] = (s16)taskBuf[i];
                     mTaskCount2A8++;
                 }
             }
 
-            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 51, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2(mField20, lbl_eu_805036D8 + 51, &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
                     mTaskArray1A6[mTaskCount2AC] = (s16)taskBuf[i];
                     mTaskCount2AC++;

@@ -129,7 +129,7 @@ float evtCalcStreamVolume() {
 
 const char* evtGetBaseNameAddr() { return gpEventBaseName; }
 
-u32 evtGetManagerAddr() { return (u32)gEventMgr; }
+cf::CTaskREvent* evtGetManagerAddr() { return gEventMgr; }
 void setAutoSleep(u32 arg) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;

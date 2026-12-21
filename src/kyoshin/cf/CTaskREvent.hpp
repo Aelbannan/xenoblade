@@ -98,6 +98,7 @@ extern u16 gmGlobalFlag44; // OnFileEvent expected event-id halfword
 // directly by the event id.
 extern u8 sCTaskREventSubtitleTable[];
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
+cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern u32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
 // Frame-target word: getTargetFramerate() * 300 (ctor + evtSyncBusyDimming/80166150).
 extern u32 gEventFrameCounter[2];
@@ -163,7 +164,7 @@ int CTaskGame_playTimeGate();
 s32 CTaskGame_getStreamPos();
 void CTaskGame_setStreamVol(float v);
 extern "C" int CTaskGame_isStreamPaused();
-u32 EvtSeqGetSharedState();
+cf::CTaskREvtSequence* EvtSeqGetSharedState();
 void EvtSeqSetBgmGateFlag(int arg);
 u8* getGlobalSda();
 

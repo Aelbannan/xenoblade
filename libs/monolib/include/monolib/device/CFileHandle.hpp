@@ -7,7 +7,8 @@
 struct CFileHandle {
     int unk0;
     u8* mData; //0x4 (loaded file buffer)
-    u8 unk8[0x10 - 0x8];
+    u8* mDest; //0x8 (read destination buffer; CEventFile::field_10)
+    u8 unkC[0x10 - 0xC];
     int unk10;
     u32 unk14;
     u8 unk18[0x3C - 0x18];

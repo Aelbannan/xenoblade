@@ -23,13 +23,13 @@ cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
 int EvtSeqCheckWalkGate(cf::CTaskREvtSequence* seq);
 
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim);
-int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, s32* out);
+int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out);
 int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
 // Retail callers compare the counter signed (cmpw), so it returns int.
 int EvtSeqGetCounter100();
 u32 EvtSeqIsSlotIndexFour();
 int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
-int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, s32* out, s32* out2);
+int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count);
 void* EvtSeqResolveListEntryAddr(int idx);
 u32 EvtSeqResolvePackedResId(u32 resId);
 void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);

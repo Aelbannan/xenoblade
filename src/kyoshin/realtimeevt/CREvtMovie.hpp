@@ -51,6 +51,9 @@ public:
     virtual void vfunc_08();  // stop playback one tick before the trigger
     virtual void vfunc_1C();  // preload the SFD ahead of its trigger tick
 
+    void startPlayback();   // start the SFD on its trigger tick
+    void togglePlayback();  // resume a paused SFD, else start it
+
     /* 0x14 */ CREvtMovieScript* mScriptData;
     /* 0x18 */ u8 mFlag18;
     /* 0x19 */ u8 mFlag19;
@@ -60,23 +63,6 @@ public:
 
 using cf::CREvtMovie;
 
-// C-linkage imports and TU targets (retail symbol names - keep
-// linkage/signatures verbatim so the definitions emit the unmangled names).
-extern "C" {
-
-// Counter/timing functions.
-// EvtSeqGetWalkIndex is an unsigned tick counter; 8016A378/8016A35C return
-// signed timestamps (compared with a signed `cmpi` in retail).
-// EvtSeqGetCounter100 is declared in kyoshin/cf/EvtSeqApi.hpp.
-
-// Memory availability probe (CLibCri member, defined in the CLibCri TU).
-
-// Targets defined in this TU (declared here so the definitions keep C
-// linkage and emit the retail unmangled symbol names).
-void EvtMovie_StartPlayback_4980(CREvtMovie* movie);
-void EvtMovie_TogglePlayback_4BA4(CREvtMovie* movie);
-
-} // extern "C"
 
 // Defined in CTaskREvent.cpp (C++ linkage).
 int evtHasMoviePlayer(void);

@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/IEffectAct.hpp"
 
 static const char* effTgt = "effTgt";
 static const char* effAtr = "effAtr";
@@ -177,13 +178,6 @@ void cf::CREvtEffect::refreshChrAnim() {
     }
 }
 
-class CREvtNameObj {
-public:
-    virtual ~CREvtNameObj() {}
-    virtual void vfunc_04() = 0;
-    virtual const char* getName() = 0;
-};
-
 // ============================================================================
 // EvtFx_SpawnEffect (0x801863D0)
 // Spawns an effect
@@ -241,10 +235,10 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Copy the entry's name into a local buffer
-    CREvtNameObj* nameObj = (CREvtNameObj*)EvtSeqFindEventByNameData(mBind->mNameId);
+    IEffectAct* nameObj = EvtSeqFindEventByNameData(mBind->mNameId);
     ml::FixStr<32> nameBuf;
     if (nameObj != 0) {
-        nameBuf = nameObj->getName();
+        nameBuf = nameObj->EffectActNw4rGetName();
     }
 
     // Mark the effect as spawned this frame
@@ -278,7 +272,7 @@ bool cf::CREvtEffect::spawnEffect() {
 void cf::CREvtEffect::updateEffects() {
     if (mBind != 0) {
         // Resolve the entry's name object; used for parent binding below.
-        void* nameObj = 0;
+        IEffectAct* nameObj = 0;
         s32 nameId = mBind->mNameId;
         if (nameId >= 0) {
             nameObj = EvtSeqFindEventByNameData(nameId);
@@ -325,7 +319,7 @@ void cf::CREvtEffect::updateEffects() {
 
             // Bind the effect to the name object's model when it accepts it.
             if (effect->mParent == 0 && nameObj != 0) {
-                if (((bool (*)(void*))((void**)nameObj)[0x19])(nameObj)) {
+                if (nameObj->EffectActNw4rHasDirectAct()) {
                     effect->mFlags |= 0x4000;
                     effect->mParent = nameObj;
                 } else {

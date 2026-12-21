@@ -9,6 +9,7 @@
 #include "libs/monolib/src/scn/CScnRootNw4r.hpp"  // CScnRootNw4r class + fields
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
 #include "monolib/util/MemManager.hpp"            // mtl::MemManager
+#include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
@@ -612,12 +613,12 @@ u32 CScnRootNw4r::getAllocHandle() {
     return result;
 }
 
-extern "C" u32 getScnCounter__Fv(void) {
+mtl::ALLOC_HANDLE getScnCounter() {
     extern u32 sScnTexWorkMemHandle;
     return sScnTexWorkMemHandle;
 }
 
-extern "C" void updateScnCounter__FUl(u32 param) {
+void updateScnCounter(u32 param) {
     extern u32 sScnTexWorkBusyCount;
     if (param) {
         sScnTexWorkBusyCount += 1;

@@ -27,12 +27,13 @@
 
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (CScn::mLgtCtrl)
 
+#include "monolib/scn/CScnTexWorkMan.hpp"
+
 extern "C" {
 
 u32 REvtCam_IsField98Set();
 s32 REvtCam_IsMode2B0Eq1();
 s32 REvtCam_IsMode2B0Eq2();
-mtl::ALLOC_HANDLE getScnCounter__Fv();
 
 }
 u32 EvtSeqGetStateBit5();
@@ -221,7 +222,7 @@ void CREvtModelMap::loadFiles()
                 CDeviceFile::setHandleParam(mFileHandle1, gmScene->getBaseHandle());
             }
             if (EvtSeqGetStateBit5()) {
-                CDeviceFile::setHandleParam(mFileHandle1, getScnCounter__Fv());
+                CDeviceFile::setHandleParam(mFileHandle1, getScnCounter());
             }
             CDeviceFile::setHandleParam(mFileHandle1, mtl::MemManager::getHandleMEM1());
             if (mPtr1C->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
@@ -243,7 +244,7 @@ void CREvtModelMap::loadFiles()
                     CDeviceFile::setHandleParam(mFileHandle2, gmScene->getBaseHandle());
                 }
                 if (EvtSeqGetStateBit5()) {
-                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
+                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::setHandleParam(mFileHandle2, mtl::MemManager::getHandleMEM1());
                 if (mPtr1C->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {
@@ -266,7 +267,7 @@ void CREvtModelMap::loadFiles()
                     CDeviceFile::setHandleParam(mFileHandle3, gmScene->getBaseHandle());
                 }
                 if (EvtSeqGetStateBit5()) {
-                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
+                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::setHandleParam(mFileHandle3, mtl::MemManager::getHandleMEM1());
                 if (mPtr1C->mFlags & CREvtModelParam::FLAG_KEEP_HANDLE) {

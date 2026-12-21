@@ -10,6 +10,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/FixStr.hpp"
+#include <revolution/cx/CXStreamingUncompression.h>
 #include "monolib/util/resvector.hpp"
 
 void TextState_DrawStaged();
@@ -30,9 +31,6 @@ void gmWalkByMask(void* arg);
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
 u32 isEventPending();
 
-// CProcess base destructor (retail __dt__8CProcessFv).
-class CProcess;
-extern "C" void __dt__8CProcessFv(CProcess* obj, int flag);
 // Realtime-event arena allocator (initEvtMemArena / allocEvtMemAligned).
 #include "kyoshin/realtimeevt/CREvtMem.hpp"
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
@@ -65,16 +63,10 @@ extern char lbl_eu_80503098[];
 // per this header's existing C-linkage pattern).
 // Forward decls so the extern "C" imports below can name the return/arg
 // types before their full definitions.
-// seedReloadTmr: reload-count selector (CfResReloadImpl.cpp).
-extern "C" void seedReloadTmr(u32 type);
 
 // (CREvtCamera.cpp / CTaskREvent.cpp).
-u32 evtGetManagerAddr();
-extern "C" void evtTeardownActive();
 // CCharVoiceMan_FlushAll: voice-event manager reset (CCharVoiceMan.cpp).
 void CCharVoiceMan_FlushAll();
-// Tok_ParseFile: path -> packed id (code_800AA008.cpp; flat retail name).
-extern "C" u32 Tok_ParseFile(const char* path);
 
 // Imports for EvtSeqDispatchObjs (event-sequence dispatch): the four realtime-event
 // object setup helpers (kyoshin/realtimeevt/*.cpp). The third argument is the
@@ -113,18 +105,6 @@ extern u16 gEventWindowFlags;
 
 // .sdata2 BGM volume used by EvtSeqPumpCxStream's fade calls.
 
-// Object behind CScn+0x5C: float written at +0xD4 by EvtSeqFinishSequence.
-struct UnkScn5C {
-    u8 gap00[0xD4];   // 0x00
-    f32 field_0xD4;   // 0xD4
-};
-
-// Layout view of CScn exposing the +0x5C pointer (EvtSeqFinishSequence writes
-// through it). Mirrors the monolib CScn head (CTTask + IWorkEvent).
-struct EvtSeqScnView {
-    u8 gap00[0x5C];       // 0x00
-    UnkScn5C* field_0x5C; // 0x5C
-};
 
 // Pointer at CTaskREvtSequence::field_0x120: walk header of the loaded
 // sequence buffer. The word offsets at +0x14..+0x28 locate the entry table
@@ -201,12 +181,6 @@ struct EvtSeqData {
     u32 field_0x80;                 // 0x80: slot-table base id
 };
 
-// Scene view exposing the +0x7C pointer whose target word is OR'd/AND'd by
-// EvtSeqDispatchObjs (driven by bits 0/1 of the entry flag word).
-struct EvtSeqScn7C {
-    u8 gap00[0x7C];
-    u32* field_0x7C;
-};
 
 
 
@@ -252,7 +226,10 @@ struct UnkE8Table : CREvtRecord {
     u8 gap0B;         // 0x0B
     s16 field_0xC;    // 0x0C: signed duration (frames when negative)
     u16 field_0xE;    // 0x0E: gate halfword (type-2 entries)
-    s8 field_0x10;    // 0x10: signed value (type-5 entries)
+    union {
+        s8 mVolume;       // 0x10: slot volume percent (type-5 entries)
+        char mBgmName[1]; // 0x10: BGM name, NUL-terminated (type-1/2 entries)
+    };
 
     enum EntryType {
         EVT_SEQ_ENTRY_TYPE_BGM_SET = 1,
@@ -263,12 +240,6 @@ struct UnkE8Table : CREvtRecord {
         EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_6 = 6,
         EVT_SEQ_ENTRY_TYPE_RESTRICT = 7
     };
-};
-
-// CFileHandle word at +0x8 read by EvtSeqOnFileEvent (CX stream size/state).
-struct EvtSeqHandle8 {
-    u8 gap00[0x08];
-    u32 field_0x8;
 };
 
 // Buffer encrypted in place by EvtSeqXorSeqBuffer (retail arg1): the cipher writes
@@ -350,9 +321,9 @@ public:
     u16 field_0x116;  // 0x116 (id halfword pair published by EvtSeqBootSequence)
     u16 field_0x118;  // 0x118
     u8 gap11A[0x02];  // 0x11A-0x11B
-    u32 field_0x11C;  // 0x11C (getEvtMemSlot arena pointer)
+    u8* field_0x11C;  // 0x11C (getEvtMemSlot arena slot: CX decompression target)
     UnkSeq120* field_0x120;    // 0x120 (walk cursor advanced by EvtSeqAdvanceSequence)
-    u32 field_0x124;  // 0x124 (CX stream position written by EvtSeqOnFileEvent)
+    const u8* field_0x124;  // 0x124 (CX source position: read buffer of field_0xFC)
     u32 field_0x128;  // 0x128 (arena chunk size from initEvtMemArena)
     f32 field_0x12C;  // 0x12C (Init stores MaruShadowLoadGlobalFloat() here)
     u32 field_0x130;  // 0x130 (zero-check by EvtSeqAdvanceSequence)
@@ -366,7 +337,7 @@ public:
     EvtSeqCamBind* field_0x244;    // 0x244 (camera bind list)
     EvtSeqLightBind* field_0x248;  // 0x248 (light bind list)
     UnkStateEntry_E4* field_0x24C; // 0x24C (bind data table)
-    u8 mCxBuffer[0x8A8]; // 0x250-0xAF7 (CX streaming-uncompression context)
+    CXUncompContextLH mCxBuffer; // 0x250-0xAF7 (CX streaming-uncompression context)
 };
 } // namespace cf
 
@@ -389,7 +360,6 @@ u32 Env_RegionCode();
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates
 // (CMiniMap.cpp / CMenuKizunagram.cpp), tag-processor notify (code_8025FB10.cpp)
 // and the menu BGM/voice helpers (code_80187F14.cpp / code_801A929C.cpp).
-extern "C" s32 MiniMapHasGlobalData();
 void MiniMapSetActiveFlag();
 void IdTable_SeekIndex(int index);
 
@@ -410,26 +380,12 @@ void REvtCam_ActivateLodTasks();
 // Base event-name string getter (CTaskREvent.cpp).
 const char* evtGetBaseNameAddr();
 // Scene alloc-handle getter (CTaskGame.cpp).
-// BGM stream starter (CTaskGame.cpp): volume arrives in f1.
-extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 handle, u32 a4,
-                              u32 a5, u32 a6);
-// Fade-volume scale source (CTaskREvent.cpp): returns a float in f1.
-extern "C" f32 evtCalcStreamVolume();
 
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;
-extern "C" void MapModel_EnablePoints();
 void CTaskGame_resetStream();
 // Static shutdown for the shared menu-text state (code_8025FB10.cpp).
 void __dt__80261B1C();
-extern "C" void CUICfManager_createQueuedMenus();
-extern "C" u32 CUICfManager_queueEventMenu();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
-extern "C" void updateScnCounter__FUl(u32 arg);
 
-// Event-task object behind evtGetManagerAddr(): teardown-arm word at +0x1B8.
-struct EvtSeqMgrTaskView {
-    u8 gap00[0x1B8];
-    u32 field_0x1B8;
-};
 

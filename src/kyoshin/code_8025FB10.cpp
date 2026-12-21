@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/code_8025FB10
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "monolib/core/CView.hpp"
 #include <nw4r/ut/ut_WideTextWriter.h>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
@@ -460,13 +461,13 @@ void cf::CActorParamStatusTable::DeepCopy(const CActorParamStatusTable* src) {
 // processor + text buffer on the lib-layout alloc handle.
 // These globals are owned by this TU: the -1 initializer puts the index in
 // .sdata; the rest are .sbss in retail's declaration order.
-void* textStateFontLayer;
-int textStateEnabled;
-int textStateMessageCursor;
+CView* textStateFontLayer;
+const u8* textStateEnabled;       // message table (0 = no messages)
+const u8* textStateMessageCursor; // scan position in the message table
 nw4r::ut::TagProcessorBase<wchar_t>* textStateTagProcessor;
 u8* textStateTextBuffer;
 int textStateMessageIndex = -1;
-int textStateMessageText;
+u16* textStateMessageText;   // processed text of the current message
 
 void TextState_Init(CView* arg) {
     textStateEnabled = 0;
@@ -481,7 +482,7 @@ void TextState_Init(CView* arg) {
     textStateTextBuffer = (u8*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);
 }
 
-void TextState_Reset(int arg) {
+void TextState_Reset(const u8* arg) {
     textStateEnabled = arg;
     textStateMessageCursor = arg;
     textStateMessageIndex = -1;
@@ -512,8 +513,8 @@ void IdTable_SeekIndex(int idx) {
         return;
     }
 
-    u8* p = (u8*)textStateMessageCursor;
-    u8* found = NULL;
+    const u8* p = textStateMessageCursor;
+    const u8* found = NULL;
     while (true) {
         u8 idHi = p[0];
         if (idHi == 0xB8 && p[1] == 0x18) {
@@ -526,7 +527,7 @@ void IdTable_SeekIndex(int idx) {
         found = p + 2;
         p = found;
         while (*p++) {}
-        textStateMessageCursor = (int)p;
+        textStateMessageCursor = p;
     }
 
     textStateMessageIndex = idx;
@@ -539,7 +540,7 @@ void IdTable_SeekIndex(int idx) {
         return;
     }
     Utf8ToWcsCopyFix((const char*)found, (u16*)textStateTextBuffer, 0x200);
-    textStateMessageText = (s32)((CTagProcessorBase*)textStateTagProcessor)
+    textStateMessageText = ((CTagProcessorBase*)textStateTagProcessor)
                           ->Proc((wchar_t*)textStateTextBuffer, 0,
                                  38.0f, 38.0f);
 }
@@ -659,12 +660,10 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     writer.SetScale(1.0f, 1.2658228f);
     writer.SetCharSpace(0.0f);
 
-    // The text-state owner is a view; its CFontLayer base sits at +0x1C4
-    // (retail adds the offset without CView's null-checked base cast).
-    CFontLayer* fontLayer =
-        reinterpret_cast<CFontLayer*>(static_cast<u8*>(textStateFontLayer) + 0x1c4);
+    // CFontLayer member called through the view (its base at +0x1C4: a
+    // this-adjust, no null check).
     const nw4r::ut::Font* font =
-        static_cast<const nw4r::ut::Font*>(fontLayer->getFontSlotData(1));
+        static_cast<const nw4r::ut::Font*>(textStateFontLayer->getFontSlotData(1));
     writer.SetFont(*font);
 
     // Shadow pass: four black copies around the final position.

@@ -233,7 +233,7 @@ void CTaskGameCf::setPooledMove(){
 
             ::UIBattleRemoveAll(0);
 
-            ((CProcess*)evtGetManagerAddr())->SetRemove();
+            evtGetManagerAddr()->SetRemove();
 
             mMoveFunc = &CTaskGameCf::beginExit;
         }

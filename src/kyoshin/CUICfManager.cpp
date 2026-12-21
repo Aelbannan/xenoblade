@@ -88,8 +88,6 @@ u16 lbl_eu_804FFFDC[];
 
 // Flat retail symbol (Move calls it by the unmangled name).
 extern "C" CMainMenu* CUICfManager_queueMoveBaseMenu();
-extern "C" CMenuMiniMap2* CUICfManager_createQueuedMenus();
-extern "C" CMenuEnemyState* CUICfManager_queueEventMenu();
 extern "C" {
 // gmGameFlags and gmPauseFlags are defined in CfGameManager.cpp; the canonical
 // extern declarations come from CfGameManagerData.hpp (via CMiniMap.hpp).
@@ -1103,7 +1101,7 @@ extern "C" CMainMenu* CUICfManager_queueMoveBaseMenu() {
 
 // CUICfManager_createQueuedMenus: create the menu via CMenuMiniMap2::create and queue it
 // (mFlags bit 0x2; busy-bit/accessor gates + scene-mode guard).
-extern "C" CMenuMiniMap2* CUICfManager_createQueuedMenus() {
+CMenuMiniMap2* CUICfManager_createQueuedMenus() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }
@@ -1162,7 +1160,7 @@ extern "C" int CUICfManager_prepareMenus() {
 
 // CUICfManager_queueEventMenu: create the event menu via CMenuEnemyState::create and queue it
 // (mFlags bit 0x10; busy-bit and accessor gates, same as Move's flag path).
-extern "C" CMenuEnemyState* CUICfManager_queueEventMenu() {
+CMenuEnemyState* CUICfManager_queueEventMenu() {
     if (CUICfManager::spInstance == NULL) {
         return NULL;
     }

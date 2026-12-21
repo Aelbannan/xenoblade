@@ -25,6 +25,8 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include <nw4r/db/db_assert.h>
 
+#include "monolib/scn/CScnTexWorkMan.hpp"
+
 extern "C" {
 // CTaskREvtSequence.cpp helpers that take the model as `this` (still C-linkage there).
 
@@ -35,7 +37,6 @@ extern int evtLookupEntryWord(const char* key, int slot);
 extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
-extern u32 getScnCounter__Fv(void);
 
 
 
@@ -410,7 +411,7 @@ void CREvtModelObj::stepLoad() {
                 } else {
                     mFileHandle = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
                     if (EvtSeqGetStateBit5()) {
-                        CDeviceFile::setHandleParam(mFileHandle, getScnCounter__Fv());
+                        CDeviceFile::setHandleParam(mFileHandle, getScnCounter());
                     }
                     setFileHeaps(mFileHandle, mPtr1C->mFlags, 0x40000);
                     if (mPtr1C->mFlags & 1) {

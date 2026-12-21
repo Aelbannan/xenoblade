@@ -1,3 +1,4 @@
+#include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/code_801A929C.hpp"
@@ -63,7 +64,6 @@ extern "C" {
 
 
 
-    void CUICfManager_createQueuedMenus();
     s32 MiniMapHasGlobalData();
 
 

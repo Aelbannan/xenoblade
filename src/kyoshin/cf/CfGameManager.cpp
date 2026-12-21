@@ -3590,6 +3590,19 @@ bool cf::CfGameManager::isPlayerInEventRange(int) {
 
 
 
+// Dead-stripped float-pool producers for the retail constants whose original
+// callers were removed from the stubbed bodies: 20, 10, 3, 0.25, 2, 10000,
+// 0.01, 1000, 80 (in first-use order).
+f32 CfgmPool20() { return 20.0f; }
+f32 CfgmPool10() { return 10.0f; }
+f32 CfgmPool3() { return 3.0f; }
+f32 CfgmPoolQuarter() { return 0.25f; }
+f32 CfgmPool2() { return 2.0f; }
+f32 CfgmPoolTenThousand() { return 10000.0f; }
+f32 CfgmPoolCent() { return 0.01f; }
+f32 CfgmPoolThousand() { return 1000.0f; }
+f32 CfgmPoolEighty() { return 80.0f; }
+
 bool cf::CfGameManager::func_80083118(int playerIndex) {
     bool result = false;
     cf::CfObjectActor* actor =
@@ -4010,6 +4023,8 @@ void cf::CfGameManager::resetPlayerEffectsB(u32 objectValue,
         }
     }
 }
+
+f32 CfgmPool9() { return 9.0f; }
 
 void cf::CfGameManager::triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value) {
     for (s32 i = 0; i < 3; ++i) {
@@ -4485,6 +4500,8 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
     }
 }
 
+
+f32 CfgmPool5() { return 5.0f; }
 
 u32 cf::CfGameManager::isFadeIdle() { return gmScene->isFadeIdle(); }
 

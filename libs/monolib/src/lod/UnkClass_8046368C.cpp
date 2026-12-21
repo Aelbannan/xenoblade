@@ -21,7 +21,18 @@
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
-extern "C" const f32 lbl_eu_8066A5F4; // 0.0f (setLodFadeScalars pool label)
+struct LodSdata2F32 { f32 v; };
+struct LodSdata2U32 { u32 v; };
+struct LodSdata2Tail { f32 zero; f32 one; f32 million; };
+__attribute__((section(".sdata2"), used))
+extern const LodSdata2F32 sLodScale = { 40.743664f };
+__attribute__((section(".sdata2"), used))
+extern const f32 sLodPad = 0.0f;
+__attribute__((section(".sdata2"), used))
+extern const LodSdata2U32 sLodMask = { 0x000000FEu };
+__attribute__((section(".sdata2"), used))
+extern const LodSdata2Tail sLodTail = { 0.0f, 1.0f, 1000000.0f };
+extern "C" const f32 lbl_eu_8066A5F8;
 
 // sbss state globals (small data, r13-relative).
 // ---------------------------------------------------------------------------
@@ -139,8 +150,8 @@ typedef struct LodVtxPool {
 // us-8046773c  func_8046376C  (rotation table entry, angle in f1)
 // ===========================================================================
 void LOD::UnkClass_8046368C::setLodRotation(LodRotObj* self, f32 angle) {
-    f32 s = nw4r::math::SinFIdx(40.743664f * angle);
-    f32 c = nw4r::math::CosFIdx(40.743664f * angle);
+    f32 s = nw4r::math::SinFIdx(sLodScale.v * angle);
+    f32 c = nw4r::math::CosFIdx(sLodScale.v * angle);
     self->f00 = c;
     self->f04 = -s;
     self->f10 = s;
@@ -211,27 +222,27 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     prev.words[0] = g->words[0];
     prev.words[1] = g->words[1];
     prev.words[2] = g->words[2];
-    prev.words[3] = *(const u32*)&lbl_eu_8066A5F4;
+    prev.words[3] = *(const u32*)&sLodTail.zero;
     prev.words[4] = g->words[4];
     prev.words[5] = g->words[5];
     prev.words[6] = g->words[6];
-    prev.words[7] = *(const u32*)&lbl_eu_8066A5F4;
+    prev.words[7] = *(const u32*)&sLodTail.zero;
     prev.words[8] = g->words[8];
     prev.words[9] = g->words[9];
     prev.words[10] = ((const LodMtxCopy*)g->mtx28)->words[0];
-    prev.words[11] = *(const u32*)&lbl_eu_8066A5F4;
+    prev.words[11] = *(const u32*)&sLodTail.zero;
 
     // Reset basis: unit x/y axes plus the input translation column.
     const LodMtxCopy* inputBits = (const LodMtxCopy*)input;
     g->words[6] = inputBits->words[3];
     g->words[7] = inputBits->words[7];
     g->words[8] = inputBits->words[11];
-    g->v[0] = 1.0f;
-    g->v[1] = 0.0f;
-    g->v[2] = 0.0f;
-    g->v[3] = 0.0f;
-    g->v[4] = 1.0f;
-    g->v[5] = 0.0f;
+    g->v[0] = sLodTail.one;
+    g->v[1] = sLodTail.zero;
+    g->v[2] = sLodTail.zero;
+    g->v[3] = sLodTail.zero;
+    g->v[4] = sLodTail.one;
+    g->v[5] = sLodTail.zero;
 
     // Re-derive the working axes from the previous basis and normalize
     // (zero-length axes fall back to ml::CVec3::zero).
@@ -241,21 +252,21 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     PSMTXMultVec(prev.m, axis1, axis1);
 
     f32 sq0 = g->v[0] * g->v[0] + g->v[1] * g->v[1] + g->v[2] * g->v[2];
-    if (sq0 == 0.0f) {
+    if (sq0 == sLodTail.zero) {
         *reinterpret_cast<ml::CVec3*>(&g->v[0]) = ml::CVec3::zero;
     } else {
         PSVECNormalize(axis0, axis0);
     }
 
     f32 sq1 = g->v[3] * g->v[3] + g->v[4] * g->v[4] + g->v[5] * g->v[5];
-    if (sq1 == 0.0f) {
+    if (sq1 == sLodTail.zero) {
         *reinterpret_cast<ml::CVec3*>(&g->v[3]) = ml::CVec3::zero;
     } else {
         PSVECNormalize(axis1, axis1);
     }
 
     LodCurrentRecordId = (u32)-1;
-    LodCachedDistance = 1000000.0f;
+    LodCachedDistance = sLodTail.million;
     GXLoadPosMtxImm(g->mtx28, 0);
 }
 
@@ -367,15 +378,15 @@ s32 LOD::UnkClass_8046368C::dispatchLodPick(const LodPickObj* obj) {
 // us-80467f5c  func_80463F8C  (conditional scalar updates, args in f1..f3)
 // ===========================================================================
 void setLodFadeScalars(f32 a, f32 b, f32 c) {
-    if (lbl_eu_8066A5F4 != a) {
+    if (sLodTail.zero != a) {
         LodFadeScalars[0] = a;
         LodStateFlags |= 0x8;
     }
-    if (lbl_eu_8066A5F4 != b) {
+    if (sLodTail.zero != b) {
         LodStateFlags |= 0x10;
         LodFadeScalars[1] = b;
     }
-    if (lbl_eu_8066A5F4 == c) {
+    if (sLodTail.zero == c) {
         return;
     }
     LodStateFlags |= 0x20;
@@ -436,14 +447,14 @@ s32 updateLodFade(u32 arg) {
     if (LodStateFlags & 0x38) {
         if (arg & 0x78) {
             if ((arg & 0x18) == 0x18) {
-                if (1.0f == LodFadeScalars[2]) {
+                if (lbl_eu_8066A5F8 == LodFadeScalars[2]) {
                     return 1;
                 }
-                scaleLodFadeAlpha(1.0f - LodFadeScalars[2]);
+                scaleLodFadeAlpha(lbl_eu_8066A5F8 - LodFadeScalars[2]);
                 return 0;
             }
             if ((arg & 0x60) == 0x60) {
-                if (1.0f != LodFadeScalars[2]) {
+                if (lbl_eu_8066A5F8 != LodFadeScalars[2]) {
                     scaleLodFadeAlpha(LodFadeScalars[2]);
                 }
                 return 0;
@@ -451,14 +462,14 @@ s32 updateLodFade(u32 arg) {
             for (s32 i = 0; i < 2; ++i) {
                 if (LodStateFlags & (8u << i)) {
                     if (arg & (8u << i)) {
-                        if (1.0f == LodFadeScalars[i]) {
+                        if (lbl_eu_8066A5F8 == LodFadeScalars[i]) {
                             return 1;
                         }
-                        scaleLodFadeAlpha(1.0f - LodFadeScalars[i]);
+                        scaleLodFadeAlpha(lbl_eu_8066A5F8 - LodFadeScalars[i]);
                         return 0;
                     }
                     if (arg & (0x20u << i)) {
-                        if (1.0f != LodFadeScalars[i]) {
+                        if (lbl_eu_8066A5F8 != LodFadeScalars[i]) {
                             scaleLodFadeAlpha(LodFadeScalars[i]);
                         }
                         return 0;
@@ -498,7 +509,7 @@ s32 getLodFadeRatio(s32 a, u32 b) {
                 return 1;
             }
             LodStateFlags |= 0x80;
-            scaleLodFadeAlpha(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
+            scaleLodFadeAlpha(sLodTail.one - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
             return 0;
         }
         return 1;

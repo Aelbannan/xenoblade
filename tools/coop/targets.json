@@ -495680,8 +495680,8 @@
       "size": "0x194",
       "unit": "monolib/src/lod/UnkClass_8046368C",
       "required_level": "EQUIVALENT_MATCH",
-      "workflow_status": "ACTIVE",
-      "status": "HIGH_MATCH",
+      "workflow_status": "ACCEPTED",
+      "status": "FULL_MATCH",
       "origin": "symbols.txt",
       "called_functions": [
         "us-804696d4",
@@ -495693,8 +495693,8 @@
       "callgraph_source": "build/us/asm/monolib/src/lod/UnkClass_8046368C.s",
       "abi_helper_calls": [],
       "source": "libs/monolib/src/lod/UnkClass_8046368C.cpp",
-      "instruction_match": 92.525,
-      "equivalence_status": "inconclusive_smt_disabled",
+      "instruction_match": 100.0,
+      "equivalence_status": "equivalent",
       "source_present": true
     },
     {

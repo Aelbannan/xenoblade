@@ -3,6 +3,36 @@
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/core/CViewRectData.hpp"
 
+// Real constructor: MWCC stores the vptr itself at the head of an out-of-line
+// ctor and emits __vt__10CViewFrame in this TU. Initialises the whole 0x5C-byte
+// layout; defined first so its float literals take the leading sdata2 slots.
+CViewFrame::CViewFrame() {
+    this->mOwner = 0;
+    this->unk38 = 8;
+    this->unk3C = 0.0f;
+    this->unk40 = 0.0f;
+    this->unk44 = 0.0f;
+    this->unk48 = 0.0f;
+    this->unk4C = 0.0f;
+    this->mBorder = 4;
+    this->mFrameColor.r = 0.5f;
+    this->mFrameColor.g = 0.5f;
+    this->mFrameColor.b = 0.5f;
+    this->mFrameColor.a = 1.0f;
+    this->mColor18.r = 0.8f;
+    this->mColor18.g = 0.8f;
+    this->mColor18.b = 0.8f;
+    this->mColor18.a = 1.0f;
+    this->mColor28.r = 0.4f;
+    this->mColor28.g = 0.5f;
+    this->mColor28.b = 0.6f;
+    this->mColor28.a = 1.0f;
+    this->unk50 = 0;
+    this->unk52 = 0;
+    this->mContentX = 0;
+    this->mContentY = 0;
+}
+
 // Opaque pointer-item layout shared by the frame layout functions: the retail
 // ABI hands these a CWorkThread* whose first 4 bytes are a CPnt16 position
 // and whose +0x10 word is a type tag (the work-type gate).
@@ -1271,36 +1301,6 @@ int CViewFrame::hitTestFrame(CWorkThread* pThread) {
     }
 done:
     return result;
-}
-
-// Real constructor: MWCC stores the vptr itself at the head of an out-of-line
-// ctor and emits __vt__10CViewFrame in this TU. Initialises the whole 0x5C-byte
-// layout; the float constants are imports from the shared sdata2 pool.
-CViewFrame::CViewFrame() {
-    this->mOwner = 0;
-    this->unk38 = 8;
-    this->unk3C = 0.0f;
-    this->unk40 = 0.0f;
-    this->unk44 = 0.0f;
-    this->unk48 = 0.0f;
-    this->unk4C = 0.0f;
-    this->mBorder = 4;
-    this->mFrameColor.r = 0.5f;
-    this->mFrameColor.g = 0.5f;
-    this->mFrameColor.b = 0.5f;
-    this->mFrameColor.a = 1.0f;
-    this->mColor18.r = 0.8f;
-    this->mColor18.g = 0.8f;
-    this->mColor18.b = 0.8f;
-    this->mColor18.a = 1.0f;
-    this->mColor28.r = 0.4f;
-    this->mColor28.g = 0.5f;
-    this->mColor28.b = 0.6f;
-    this->mColor28.a = 1.0f;
-    this->unk50 = 0;
-    this->unk52 = 0;
-    this->mContentX = 0;
-    this->mContentY = 0;
 }
 
 // Expand a rect (copied field by field from 'src') into the frame's view

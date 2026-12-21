@@ -415,6 +415,9 @@ u16 UUSB_Read(u8 channel, void* p_buf, u16 len) {
  * Returns the submit result (0 on queue). */
 s32 UUSB_Write(s32 type, void* data, u16 length) {
     IPCResult rc = 0;
+    BT_HDR* bulk_buf;
+    u8* p;
+    BT_HDR* ctrl_buf;
 
     if (usb.state != UUSB_STATE_OPEN) {
         return 0;
@@ -424,25 +427,23 @@ s32 UUSB_Write(s32 type, void* data, u16 length) {
     if (type == 2) goto bulk;
     goto ret;
 ctrl: {
-    BT_HDR* buf;
-    u8* p;
-    buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
-    if (buf == NULL) {
+    ctrl_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
+    if (ctrl_buf == NULL) {
         return 0;
     }
-    p = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
-    buf->len = length;
-    buf->offset = (u16)(p - ((u8*)buf + BT_HDR_SIZE));
+    p = (u8*)(((u32)ctrl_buf + 0x27) & ~0x1Fu);
+    ctrl_buf->len = length;
+    ctrl_buf->offset = (u16)(p - ((u8*)ctrl_buf + BT_HDR_SIZE));
     memcpy(p, data, length);
     if (usb.ctrl_pending < 5 && usb.ctrl_write_q.count == 0) {
         rc = IUSB_WriteCtrlMsgAsync(usb.fd, 0x20, 0, 0, 0, length, p,
-                                    uusb_WriteCtrlDataCB, buf);
+                                    uusb_WriteCtrlDataCB, ctrl_buf);
     } else {
-        GKI_enqueue(&usb.ctrl_write_q, buf);
+        GKI_enqueue(&usb.ctrl_write_q, ctrl_buf);
         return 0;
     }
     if (rc != 0) {
-        GKI_freebuf(buf);
+        GKI_freebuf(ctrl_buf);
     } else {
         GKI_disable();
         usb.ctrl_pending += 1;
@@ -451,25 +452,23 @@ ctrl: {
     goto ret;
 }
 bulk: {
-    BT_HDR* buf;
-    u8* p;
-    buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
-    if (buf == NULL) {
+    bulk_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
+    if (bulk_buf == NULL) {
         return 0;
     }
-    p = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
-    buf->len = length;
-    buf->offset = (u16)(p - ((u8*)buf + BT_HDR_SIZE));
+    p = (u8*)(((u32)bulk_buf + 0x27) & ~0x1Fu);
+    bulk_buf->len = length;
+    bulk_buf->offset = (u16)(p - ((u8*)bulk_buf + BT_HDR_SIZE));
     memcpy(p, data, length);
     if (usb.bulk_pending < 5 && usb.bulk_write_q.count == 0) {
         rc = IUSB_WriteBlkMsgAsync(usb.fd, usb.field_0x10, length, p,
-                                   uusb_WriteBulkDataCB, buf);
+                                   uusb_WriteBulkDataCB, bulk_buf);
     } else {
-        GKI_enqueue(&usb.bulk_write_q, buf);
+        GKI_enqueue(&usb.bulk_write_q, bulk_buf);
         return 0;
     }
     if (rc != 0) {
-        GKI_freebuf(buf);
+        GKI_freebuf(bulk_buf);
     } else {
         GKI_disable();
         usb.bulk_pending += 1;

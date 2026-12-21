@@ -1855,7 +1855,7 @@ void __a1_3e_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     enable = OSDisableInterrupts();
     _recv_3e[chan] = 1;
 
-    if (_recv_3f[chan] != 0) {
+    if (_recv_3e[chan] != 0 && _recv_3f[chan] != 0) {
         status->accZ = (s16)(status->accZ - cb->devConfig.accZ0g);
         cb->rxBufIndex = !cb->rxBufIndex;
         _recv_3f[chan] = 0;

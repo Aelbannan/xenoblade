@@ -107,11 +107,14 @@ void CToken::findTokenName(char* pOutBuffer, int bufferLen, const char* pName) {
     // entry (0) terminates the walk). If found, writes the matching index byte to
     // pOutBuffer. If not found, copies the original name and null-terminates
     // at the name's length.
-    int nameLen = strlen(pName);
+    const char** format = sTokenFormatStrings;
+    const u32* length = sTokenNameLengths;
+    int i = 0;
+    u32 nameLen = strlen(pName);
 
-    for (int i = 0; sTokenNameLengths[i] != 0; i++) {
-        if (strlen(sTokenFormatStrings[i]) == static_cast<u32>(nameLen) &&
-            strncmp(sTokenFormatStrings[i], pName, nameLen) == 0) {
+    for (; *format != 0; format++, length++, i++) {
+        if (*length == nameLen &&
+            strncmp(*format, pName, nameLen) == 0) {
             pOutBuffer[0] = static_cast<char>(i);
             return;
         }

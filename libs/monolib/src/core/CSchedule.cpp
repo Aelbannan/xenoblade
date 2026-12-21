@@ -409,20 +409,23 @@ int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSc
 
 // us-804e844c: load the entry blob into slots (once).
 void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
+    s16 slotVal;
+    s16 count = 0;
     CItemEntry* entry = (CItemEntry*)this->mEntryData;
-    u32 count = 0;
     while (entry->mType != 0x4000) {
-        s16 slotIndex = entry->mSlotIndex;
-        s16 slotVal;
-        if (slotIndex >= 0 && slotIndex < 32) {
-            slotVal = this->mSlots[slotIndex];
+        if (entry->mSlotIndex >= 0) {
+            if (entry->mSlotIndex < 32) {
+                slotVal = this->mSlots[entry->mSlotIndex];
+            } else {
+                slotVal = -1;
+            }
         } else {
             slotVal = -1;
         }
         s16 handle = SchedFx_ClaimConstruct(entries, entry, sched, slotVal, count & 0xFF);
-        this->mSlots[count] = handle;
+        this->mSlots[(u32)count] = handle;
         if (handle >= 0) {
-            if (slotIndex >= 0) {
+            if (entry->mSlotIndex >= 0) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != NULL) {
                     obj = SchedFx_FetchByHandle(slotVal);

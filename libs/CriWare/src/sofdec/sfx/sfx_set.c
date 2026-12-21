@@ -74,14 +74,13 @@ u32 SFX_GetCnvBottomUp(SFXSetState* self) {
    each plane gains evenOffset * stride + evenOffset elements, while the chroma
    line counts shrink by half the (rounded) Y offset. */
 void SFX_ShiftYccPtrByPix(SFXStmInf* self, s32 pixX, s32 pixY) {
-    s32 roundY = pixY + ((u32)pixY >> 31);   /* round toward zero */
-    s32 roundX = pixX + ((u32)pixX >> 31);
-    s32 halfY = ((roundY & ~1) + (s32)((u32)roundY >> 31)) >> 1;
+    s32 y = (pixY / 2) * 2;
+    s32 x = (pixX / 2) * 2;
 
-    self->_04 += (roundY & ~1) * self->_08 + (roundX & ~1);
-    self->_0C -= roundY & ~1;
-    self->_14 += halfY * self->_18 + (((roundX & ~1) + (s32)((u32)roundX >> 31)) >> 1);
-    self->_1C -= halfY;
-    self->_24 += halfY * self->_28 + (((roundX & ~1) + (s32)((u32)roundX >> 31)) >> 1);
-    self->_2C -= halfY;
+    self->_04 += y * self->_08 + x;
+    self->_0C -= y;
+    self->_14 += (y / 2) * self->_18 + x / 2;
+    self->_1C -= y / 2;
+    self->_24 += (y / 2) * self->_28 + x / 2;
+    self->_2C -= y / 2;
 }

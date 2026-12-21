@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13181 | 2068760 |
-| **clean** | 5413 | 877160 |
-| accepted but dirty | 1600 | 380536 |
-| accepted, body unlocated | 6168 | 811064 |
+| accepted | 13192 | 2070596 |
+| **clean** | 5420 | 878348 |
+| accepted but dirty | 1602 | 380856 |
+| accepted, body unlocated | 6170 | 811392 |
 
 - Clean TUs (every target clean): **69** / 674
 
@@ -78,18 +78,18 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 521 |
-| c-ptr-cast | 375 |
+| c-ptr-cast | 376 |
 | c-prim-ptr | 284 |
 | reint-cast | 264 |
 | extC-def | 179 |
 | ptr-to-int | 131 |
 | pseudo-member | 88 |
-| self | 69 |
-| ptr-pun | 63 |
+| self | 70 |
+| ptr-pun | 64 |
 | goto | 55 |
 | ptr-arith | 53 |
+| extC-decl | 46 |
 | const-cast | 45 |
-| extC-decl | 45 |
 | extCpp-decl | 45 |
 | asm | 17 |
 | reg-local | 17 |
@@ -120,7 +120,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CItem.cpp | 17 | 4260 | 14 | 1692 |
 | src/kyoshin/cf/CfCam.cpp | 24 | 4072 | 31 | 3456 |
 | src/kyoshin/code_80135FDC.cpp | 32 | 4028 | 51 | 7780 |
-| src/kyoshin/menu/code_80231950.cpp | 12 | 4016 | 73 | 12220 |
+| src/kyoshin/menu/code_80231950.cpp | 12 | 4016 | 74 | 12336 |
 | src/kyoshin/plugin/ocUnit.cpp | 17 | 3992 | 57 | 9024 |
 
 ## Actionable pointer arithmetic (curated, per-expression)

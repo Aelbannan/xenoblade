@@ -11,13 +11,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 3013 |
-| extern "C" declarations (non-lbl_*, imports) | 1071 |
-| extern "C" definitions (forced names) | 253 |
+| extern "C" (total lines) | 3008 |
+| extern "C" declarations (non-lbl_*, imports) | 1070 |
+| extern "C" definitions (forced names) | 252 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 467 |
-| `self`/register-style params | 680 |
-| `void*` (params + locals) | 2671 |
-| raw pointer offset arithmetic | 361 |
+| `self`/register-style params | 679 |
+| `void*` (params + locals) | 2645 |
+| raw pointer offset arithmetic | 354 |
 | deref-through-cast arithmetic | 58 |
 | inline asm / `register` | 120 |
 | rN-named params | 107 |
@@ -25,8 +25,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 774 |
 | member functions written as free `Owner_name(Owner*)` functions | 152 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 1874 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 2404 |
-| C-style primitive-pointer casts `(u32*)x` (project C++) | 2013 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 2400 |
+| C-style primitive-pointer casts `(u32*)x` (project C++) | 2004 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 470 |
 | manual vtable / indirect fn-ptr call casts | 26 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 602 |
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 2 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 1023 |
+| #pragma | 1025 |
 
 ## Top offenders (by cleanable severity)
 
@@ -67,9 +67,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13179 | 2067884 |
-| **clean** | 5395 | 873440 |
-| accepted but dirty | 1636 | 385504 |
-| accepted, body unlocated | 6148 | 808940 |
+| **clean** | 5397 | 874284 |
+| accepted but dirty | 1623 | 384348 |
+| accepted, body unlocated | 6159 | 809252 |
 
 - Clean TUs (every target clean): **69** / 674
 
@@ -77,19 +77,19 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| void* | 547 |
-| c-ptr-cast | 378 |
-| c-prim-ptr | 287 |
+| void* | 535 |
+| c-ptr-cast | 376 |
+| c-prim-ptr | 285 |
 | reint-cast | 276 |
-| extC-def | 180 |
+| extC-def | 179 |
 | ptr-to-int | 136 |
 | pseudo-member | 94 |
 | self | 70 |
 | ptr-pun | 63 |
 | goto | 55 |
-| ptr-arith | 54 |
-| extC-decl | 46 |
+| ptr-arith | 53 |
 | const-cast | 45 |
+| extC-decl | 45 |
 | extCpp-decl | 45 |
 | asm | 17 |
 | reg-local | 17 |
@@ -127,13 +127,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 912  |  inside accepted functions: **197**  |  unmatched: 715
+- expression sites: 900  |  inside accepted functions: **196**  |  unmatched: 704
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 326 | 81 |
-| `ptr_offset_deref` | 270 | 48 |
-| `subscript_on_cast` | 141 | 20 |
+| `ptr_offset_deref` | 259 | 48 |
+| `subscript_on_cast` | 140 | 19 |
 | `cast_byte_offset_deref` | 94 | 23 |
 | `reinterpret_arith` | 68 | 16 |
 | `cast_int_arith` | 13 | 9 |
@@ -180,7 +180,7 @@ No view debt detected in the scanned roots.
 | include/kyoshin/cf/code_800C17DC.hpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | include/kyoshin/cf/object/CfObjectPoint.hpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | include/kyoshin/code_800A75FC.hpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| include/kyoshin/code_800B06A4.hpp | 1 | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| include/kyoshin/code_800B06A4.hpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | include/kyoshin/code_802B9064.hpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | include/macros.h | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/coli/CColiNode.hpp | 2 | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -653,7 +653,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CItem.cpp | 0 | 2 | 1 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 7 | 4 | 1 | 84 | 34 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/cf/CMcaFile.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CMcaFile.hpp | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CPartsChange.cpp | 2 | 1 | 13 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 27 | 18 | 37 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CPartsChange.cpp | 2 | 1 | 13 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 27 | 18 | 37 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPartsChange.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 2 | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -735,7 +735,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CtrlMoveBase.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveBase.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveEne.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 25 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlMoveEne.hpp | 2 | 0 | 0 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CtrlMoveEne.hpp | 2 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 6 | 0 | 6 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveNpc.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 11 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -807,7 +807,6 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectPc.hpp | 6 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectPoint.cpp | 0 | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/object/CfObjectTbox.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/CCharVoice.cpp | 8 | 0 | 1 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 5 | 5 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/voice/CCharVoice.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 1 | 2 | 0 | 0 | 10 | 1 | 0 | 0 | 0 | 7 | 5 | 9 | 1 | 0 | 2 | 0 | 0 | 84 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -854,7 +853,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/code_800A75FC.cpp | 0 | 0 | 0 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800AA008.hpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 1 | 3 | 16 | 0 | 27 | 10 | 0 | 0 | 0 | 19 | 33 | 0 | 8 | 46 | 18 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 2 |
+| src/kyoshin/code_800B06A4.cpp | 0 | 2 | 16 | 0 | 12 | 3 | 0 | 0 | 0 | 19 | 33 | 0 | 8 | 42 | 9 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_800B06A4Api.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_80135FDC.cpp | 0 | 0 | 0 | 0 | 35 | 0 | 1 | 0 | 0 | 0 | 7 | 0 | 24 | 5 | 55 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_80135FDC.hpp | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -862,8 +861,8 @@ No view debt detected in the scanned roots.
 | src/kyoshin/code_801862C0.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 7 | 0 | 3 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801862C0.hpp | 3 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_801A929C.cpp | 2 | 0 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 1 | 11 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_801F3BE0.hpp | 0 | 0 | 0 | 20 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_801F3BE0.cpp | 0 | 0 | 1 | 11 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/code_801F3BE0.hpp | 0 | 0 | 0 | 20 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802405F4.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_8025FB10.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_8028130C.cpp | 0 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1495,7 +1494,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 11
+  "void_ptr": 5
  },
  "include/kyoshin/code_802B9064.hpp": {
   "asm_insn_shim": 0,
@@ -20908,7 +20907,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "view_total": 1,
-  "void_ptr": 7
+  "void_ptr": 6
  },
  "src/kyoshin/cf/CPartsChange.hpp": {
   "asm_insn_shim": 0,
@@ -23632,8 +23631,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "self_params": 1,
-  "void_ptr": 4
+  "void_ptr": 3
  },
  "src/kyoshin/cf/CtrlMoveNpc.cpp": {
   "asm_insn_shim": 0,
@@ -26170,8 +26168,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 1
+  "self_assign": 0
  },
  "src/kyoshin/cf/object/IObjectInfo.hpp": {
   "asm_insn_shim": 0,
@@ -27899,14 +27896,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_800B06A4.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 18,
-  "c_style_ptr_cast": 46,
+  "c_style_prim_ptr_cast": 9,
+  "c_style_ptr_cast": 42,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 2,
   "extern_cpp_decl": 16,
   "goto_count": 33,
   "hand_libc_extern": 0,
@@ -27916,17 +27912,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 10,
+  "ptr_arith": 3,
   "ptr_pun_deref": 0,
-  "ptr_sites": 16,
-  "ptr_sites_accepted": 2,
+  "ptr_sites": 4,
+  "ptr_sites_accepted": 1,
   "ptr_to_int_cast": 3,
   "raw_hex_escape_str": 0,
   "reg_local": 19,
   "reinterpret_cast": 8,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 27
+  "void_ptr": 12
  },
  "src/kyoshin/code_800B06A4Api.hpp": {
   "asm_insn_shim": 0,
@@ -28207,7 +28203,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "self_params": 11,
-  "void_ptr": 3
+  "void_ptr": 2
  },
  "src/kyoshin/code_801F3BE0.hpp": {
   "asm_insn_shim": 0,
@@ -28233,7 +28229,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "self_params": 20,
-  "void_ptr": 2
+  "void_ptr": 1
  },
  "src/kyoshin/code_802405F4.cpp": {
   "asm_insn_shim": 0,

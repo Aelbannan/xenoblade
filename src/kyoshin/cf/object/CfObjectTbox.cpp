@@ -25,9 +25,9 @@ cf::CfObjectTbox::CfObjectTbox() {
         delete mSubObjB0;
         mSubObjB0 = 0;
     }
-    field_734 = 1;
-    field_738 = 0;
-    field_720 = 0;
+    mTbox.field_14 = 1;
+    mTbox.field_18 = 0;
+    mTbox.field_00 = 0;
     mSubObjB0 = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
 }
 

@@ -18,22 +18,12 @@ namespace cf { class CfHikariItemManager; }
 namespace cf { class CfObjectMap; }
 void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
 
 namespace cf {
 class CfMapItemManager;
 class CfMapMineManager;
-// One treasure-box record (0x1C). The CVec3 member's user ctor makes the
-// pool array a cookie'd __construct_new_array (retail allocTboxPool).
-struct TboxInfo {
-    u32 field_00;
-    ml::CVec3 field_04;
-    float field_10;
-    u32 field_14;
-    u16 field_18;
-    u8 field_1A;
-    u8 field_1B;
-};
 class CfObjectActor;
 }
 
@@ -121,6 +111,8 @@ public:
     void tickPadSubobjects();
     void releasePadObjects();
     void notifyObjCFCccc();
+    void notifyObjCFC5b4();
+    void notifyObjCAC();
     void tickMineSubobject();
     void walkReslistByMask(u32 mask);
     void resetTboxThenMask();
@@ -194,26 +186,28 @@ struct SortEntryF {
     float mValue;   // +0x04
 };
 
-// Stack scratch owned by tickSpeedPass: 0xE0 eight-byte records followed by
-// the count at +0x700. A real local object with named members.
-struct SpeedSortRecord {
-    cf::CfObject* mId; // +0x00
-    float mValue;      // +0x04
-};
+// Stack scratch of the speed pass, owned by tickSpeedPass: 0xE0 (object,
+// weight) records with the count at +0x700. A fixed container with no ctor:
+// retail declares it and calls clear() (never a constructor), and calls its
+// accessors out of line.
 struct SpeedSortBuffer {
-    SpeedSortRecord mRecords[0xE0];  // 0x000..0x6FF
-    int mCount;                      // 0x700
-    void clear_700();
+    SortEntryF mRecords[0xE0];  // 0x000..0x6FF
+    int mCount;                 // 0x700
+    void clear();
+    SortEntryF* begin();
+    SortEntryF* end();
+    void push_back(const SortEntryF& rec);
 };
 
-// Stack dedup list of object keys built by the speed pass (count at +0x380).
+// Dedup list of object keys built by processSortedBuffer (count at +0x380).
 struct SpeedIdBuffer {
     u32 mItems[0xE0];  // 0x000..0x37F
     u32 mCount;        // 0x380
-    void clear_380();
-    u32 get_u32_380();
+    void clear();
+    u32 size();
+    u32& operator[](u32 index);
+    void push_back(const u32& value);
 };
-void pushWordToBuf(SpeedIdBuffer* buf, const u32* val);
 
 // --- batch targets: introsort family / ring buffer (us-800b58a8 etc.) ---
 // The sort helpers take the comparator by reference: every call loads the
@@ -274,7 +268,7 @@ unsigned long gflagTestBit6();
 s32 gflagHasMask(u32 mask);
 cf::CfObject* reslistFindObj(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void gflagClearMask(int mask);
-void clearFixStrBuf(void* dst);
+void clearFixStrBuf(ml::FixStr<64>* str);
 extern "C" void __dt__800B18CC(reslist<cf::CfObject*>* list);
 // Enum-list holder helpers (cf::CfObjEnumList) used by func_800B98C8.
 // startEnumObjects/getObjectIdAt are cf::CfObjEnumList members (CfObjectEnumList.hpp);
@@ -308,14 +302,9 @@ extern float sReslistGaugeBSq;
 
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
-SortEntryF* sortBufIdentity(void* buf);
-SortEntryF* sortBufEnd(void* buf);
-u32* sortBufAt(void* it, u32 index);
 int cmpFloatAt4(const void* a, const void* b);
 void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*));
-void* testCamBit15(void* p);
 unsigned short getGlobalU16_4314();
-u32 getObjField70(void* obj);
 void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.
@@ -354,7 +343,6 @@ u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int m
 u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 
 // --- imports for func_800B5994 dispatch (retail symbol names) ---
-void emitSpeedEvent(SpeedSortBuffer* buf, const SpeedSortRecord& rec);
 // Game heap handle query (defined in CfRes.cpp).
 u32 CfRes_getHeapHandle();
 
@@ -364,5 +352,4 @@ void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare
 void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
 void poolInsertThunk(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 namespace cf { class CfObjectTbox; }
-void setObjField720(cf::CfObjectTbox* obj, u32 val);
 #endif

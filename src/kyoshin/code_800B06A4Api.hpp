@@ -22,6 +22,10 @@ struct CfSpawnRecord;
 cf::CfObject* findObjectById(int id);
 // Nonzero when obj is a plausible heap pointer whose work id is still live.
 int lookupWorkAtAddr(cf::CfObject* obj);
+// Copy a treasure box's TboxInfo into the manager's tbox list.
+void copyTboxFromObj(cf::CfObjectTbox* obj);
+// Parts-change actor registered for enemy `obj` (0 when none).
+cf::CfObjectActor* lookupCA0BySelf(cf::CfObjectEne* obj);
 // Spawn a treasure-box actor (mask 0x100) for box `tag` / row `row` at `pos`
 // facing `angle`.
 cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle);

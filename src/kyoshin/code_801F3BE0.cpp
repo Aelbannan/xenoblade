@@ -383,7 +383,7 @@ void GimTeardownAll(CGimmickGlobal* gimmickGlobal) {
     CfGimmick_InitPartyGlobals();
 }
 
-void GimUpdateGlobal(CGimmickGlobal* self, void* obj) {}
+void GimUpdateGlobal(CGimmickGlobal* self) {}
 
 void cf::CfGimmick::CfGimmick_Update() {}
 

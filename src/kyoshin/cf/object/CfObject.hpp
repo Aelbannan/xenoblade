@@ -342,6 +342,7 @@ namespace cf {
         u32 field_0x74;             // 0x74 actor id / manager counter snapshot
         u32 getTargetId() const { return field_0x74; }
         u32 get_u32_74();
+        u32 getTarget70(); // out of line in code_800B06A4
         void maskField_6C(u32 mask, int enable);
         char mObjectName[0x10];     // 0x78-0x87 bdat/object name
         u32 mObjectNameLen;         // 0x88 name length

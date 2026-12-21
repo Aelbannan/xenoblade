@@ -199,7 +199,6 @@ extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
 // Global coli probe object (typed C-linkage declaration in the monolib coli owner header).
 #include "monolib/coli/code_804B2FF0.hpp"
 // Battle-object probe (code_800B06A4.cpp) and parts-element lookup (CPartsChange.cpp).
-void* lookupCA0BySelf(void* self);
 cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id);
 // C runtime rand() for the StepMoveList turn jitter.
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>

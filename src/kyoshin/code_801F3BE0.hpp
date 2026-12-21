@@ -37,6 +37,8 @@ struct CGimmickGlobal {
     u32 mFlags;                      // 0x214 - flag word
     void* field_0x218;               // 0x218 - actor latched by CfObjectImplWalker (cleared on teardown)
     f32 field_0x21C;                 // 0x21C - fade value
+
+    u32 testFlag15(); // flag word bit 15 (out of line in code_800B06A4)
 };
 
 CGimmickGlobal* getUnk80664658();
@@ -49,7 +51,7 @@ bool GimSpawnWarps(CGimmickGlobal* self);
 bool GimSpawnJumps(CGimmickGlobal* self);
 bool GimSpawnItems(CGimmickGlobal* self);
 bool GimSpawnEnemies(CGimmickGlobal* self);
-void GimUpdateGlobal(CGimmickGlobal* self, void* obj);
+void GimUpdateGlobal(CGimmickGlobal* self);
 void GimSetVisionResumeDist(CGimmickGlobal* self, f32 value);
 void GimDispatch14ByRow(CGimmickGlobal* self, s32 id);
 void GimDispatch18ByRow(CGimmickGlobal* self, s32 id);

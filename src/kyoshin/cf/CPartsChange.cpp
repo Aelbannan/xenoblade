@@ -1871,7 +1871,6 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
 // the id at +0x73C, the Tbox copy, and a per-row sound.
 s32 CItem_rollBoxContents(u32 row, u32 flag);
 void evictTboxOverflow();
-void copyTboxFromObj(void* arg);
 // Sound played for each box roll result (name-guess).
 u16 sPartsChangeDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 

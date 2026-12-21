@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CtrlMoveEne
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/code_800B06A4Api.hpp"  // lookupCA0BySelf
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"

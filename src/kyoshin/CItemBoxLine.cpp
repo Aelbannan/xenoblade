@@ -383,16 +383,6 @@ CIBLTabCur::CIBLTabCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arc
 CIBLTabCur::~CIBLTabCur() {}
 
 // ============================================================================
-// ItemBoxGetTab: byte at this+0xA8, index bounded to a 12-entry table
-// ============================================================================
-u8 ItemBoxGetTab(const CItemBoxPage* page, unsigned int index) {
-    if (index < 12u) {
-        return page->mBytesA8[index];
-    }
-    return 0;
-}
-
-// ============================================================================
 // ItemBoxLine_ResetTabBytes: reset tab byte entries + two counters
 // ============================================================================
 void CItemBoxLine::ResetTabBytes() {
@@ -1379,7 +1369,7 @@ void CItemBoxLine::ShowDetailWin() {
         u8 idx = (u8)(field3A2 + (s8)field3A1 * 4);
         u16 v = page->GetItemId(idx);
         if (v != 0) {
-            u8 bt = ItemBoxGetTab(page, idx);
+            u8 bt = page->GetKind(idx);
             char* obj;
             if (bt == 3) {
                 obj = page->GetItemName(idx);
@@ -1911,7 +1901,7 @@ void CItemBoxLine::RefreshPageList() {
             u16 v = mPage.GetItemId((u8)i);
             if (v != 0) {
                 page->mItemIds[(u8)i] = v;
-                page->mBytesA8[(u8)i] = ItemBoxGetTab(&mPage, (u8)i);
+                page->mBytesA8[(u8)i] = mPage.GetKind((u8)i);
                 page->mBytesB4[(u8)i] = (u8)i < 12 ? mPage.mBytesB4[(u8)i] : 0;
                 page->mValues[(u8)i] = (u8)i < 12 ? mPage.mValues[(u8)i] : 0;
                 nw4r::math::VEC3 vec = mPage.GetPos((u8)i);

@@ -38,6 +38,9 @@ extern "C" void __dt__8CProcessFv(CProcess* obj, int flag);
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
+#include "kyoshin/realtimeevt/CREvtMovie.hpp"
+#include "kyoshin/realtimeevt/CREvtRecord.hpp"
+#include "kyoshin/realtimeevt/CREvtModel.hpp"
 
 // .sbss presentation/mode flag (co-op secondary mode bitfield)
 extern u32 gmPauseFlags;
@@ -62,7 +65,6 @@ extern char lbl_eu_80503098[];
 // per this header's existing C-linkage pattern).
 // Forward decls so the extern "C" imports below can name the return/arg
 // types before their full definitions.
-class UnkEvtListEntry;  // full layout below (CTaskREvtSequence::field_0x10C)
 // seedReloadTmr: reload-count selector (CfResReloadImpl.cpp).
 extern "C" void seedReloadTmr(u32 type);
 
@@ -78,22 +80,13 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // object setup helpers (kyoshin/realtimeevt/*.cpp). The third argument is the
 // address of the id-list element (the callees store it into +0x43C/+0x1C
 // etc.).
-class CREvtMovie;
-struct CREvtMovieScript;
-void REvtCam_SetupEvent(CREvtCamera* obj, void* eventData,
-                              void* elemAddr);
-extern "C" void CREvtLight_SetResource(cf::CREvtLight* obj, const char* resourceName, u32 fieldValue);
-extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* obj);
 // Imports for EvtSeqSetupObjLists (event-sequence setup): realtime-event arena
 // allocator + object ctors (kyoshin/realtimeevt/*.cpp), the name-matching
 // helper (CREvtModel.cpp), CfGameManager gates and the vision-arm pair
 // (CMenuVision.cpp).
-extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
-    CREvtMovie* obj, CREvtMovieScript* scriptData);
 // updatePresentationTick is now cf::CfGameManager::updatePresentationTick().
 u32 isVisionMenuActive();
 void activateVisionMenu();
-extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* obj);
 
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper
 // (CfObjectImplWalker.cpp) and the menu tag-processor (re)init pair
@@ -145,11 +138,17 @@ struct UnkSeq120 {
     u32 field_0x20;   // 0x20: offset to id-list C (+0xC data start)
     u32 field_0x24;   // 0x24: offset to id-list D (+0xC data start)
     u32 field_0x28;   // 0x28: walk cursor advance (EvtSeqAdvanceSequence)
+
+    // Data block at `offset` from the start of the step.
+    template <typename T> T* GetData(u32 offset) { return EvtSeqOffsetPtr<T>(this, offset); }
+    // Bind list at `offset`: elements follow its 0xC-byte header.
+    template <typename T> T* GetBindList(u32 offset) { return EvtSeqOffsetPtr<T>(GetData<u8>(offset), 0xC); }
 };
 
+
 // Entry of the 0x14-byte-stride table pointed to by CTaskREvtSequence::field_0xE4
-struct UnkStateEntry_E4 {
-    u8 gap00[0x0C];   // 0x00
+struct UnkStateEntry_E4 : CREvtRecord {
+    u8 gap08[0x04];   // 0x08
     u32 field_0x0C;   // 0x0C
     u8 gap10[0x04];   // 0x10
 };  // size 0x14
@@ -157,9 +156,7 @@ struct UnkStateEntry_E4 {
 // Element of the table pointed to by CTaskREvtSequence::field_0xD0.
 // EvtSeqGetEntryLimit walks it: entry index = field_0xF8, byte stride = field_0x4,
 // then reads the word at +0xC of the selected entry.
-struct UnkStateTable_D0 {
-    u8 gap00[0x04];   // 0x00
-    u32 field_0x4;    // 0x04: byte stride between entries
+struct UnkStateTable_D0 : CREvtRecord {
     u8 gap08[0x04];   // 0x08
     u32 field_0xC;    // 0x0C: count word read by EvtSeqGetEntryLimit
     u32 field_0x10;   // 0x10: size word read by EvtSeqAdvanceSequence
@@ -182,7 +179,10 @@ struct EvtSeqLangEntry {
 // and +0x80 the slot-table base id.
 struct EvtSeqData {
     u8 gap00[0x8];                  // 0x00
-    u32 field_0x8;                  // 0x08: offset to the first walk entry
+    u32 field_0x8;                  // 0x08: offset to the first record
+
+    CREvtRecord* GetFirstRecord() { return EvtSeqOffsetPtr<CREvtRecord>(this, field_0x8); }
+
     u8 gap0C[0x14];                 // 0x0C-0x1F
     u32 field_0x20;                 // 0x20: type-3 (model/effect) count / id-list A count
     u32 field_0x24;                 // 0x24: id-list B count
@@ -211,111 +211,6 @@ struct EvtSeqScn7C {
 
 
 
-// Object at CREvtModel::mPtr1C (EvtSeqProbeEvtSlot): id word at +0x30, eight
-// halfword event slots at +0x38, flag word at +0x58.
-struct EvtBdabPtr1C {
-    u8 gap00[0x30];      // 0x00
-    u32 field_0x30;      // 0x30: claimed id word
-    u16 field_0x38[8];   // 0x38: halfword slots (low byte = packed id)
-    u16 gap48[0x08];     // 0x48-0x57
-    u32 field_0x58;      // 0x58: flag word (bit 9 read by EvtSeqProbeEvtSlot)
-};
-
-
-// Name-data block at UnkEvtListEntry::field_0x1C: id word at +0x0C (compared
-// against CBdatEntry mNameData by EvtSeqFindEventByNameData), name string at +0x10
-// (evtModelDataPtr returns field_0x1C + 0x10).
-struct UnkEvtNameData {
-    u8 gap00[0x0C];      // 0x00
-    u32 field_0x0C;      // 0x0C
-    char mName[0x20];    // 0x10
-    u32 field_0x30;      // 0x30 (priority word compared by EvtSeqInsertRtEvent)
-    u8 gap34[0x1C];      // 0x34
-};  // size 0x50
-
-// Realtime-event list entry (CTaskREvtSequence::mEvtList): vtable at +0x0
-// with the resolve slot at absolute offset 0x14 (MWCC vtables carry a 2-word
-// offset-to-top/RTTI header, so that is user-virtual index 3), type word at
-// +0x14, name-data pointer at +0x1C (same first 0x20 bytes as CREvtModel).
-class UnkEvtListEntry {
-public:
-    virtual void* vf_0x08(int flag);   // user 0 -> vtable+0x08: release/stop
-    virtual void vf_0x0C();   // user 1 -> vtable+0x0C
-    virtual void vf_0x10();   // user 2 -> vtable+0x10
-    virtual void* vf_0x14();   // user 3 -> vtable+0x14: resolve the name object
-    virtual void* vf_0x18();   // user 4 -> vtable+0x18 (EvtSeqUpdateRealtimeEvents busy probe)
-    virtual void vf_0x1C();   // user 5
-    virtual int vf_0x20();     // user 6
-    virtual void* vf_0x24();   // user 7 -> vtable+0x24 (EvtSeqUpdateRealtimeEvents walk call)
-    virtual void vf_0x28();   // user 8
-    virtual void* vf_0x2C();   // user 9 -> vtable+0x2C (EvtSeqAdvanceSequence match call)
-    virtual void vf_0x30();            // user 10 -> vtable+0x30
-    virtual void* vf_0x34(void* arg, void* elem);  // user 11 -> vtable+0x34 (EvtSeqDispatchObjs loop 2 call)
-    virtual void vf_0x38();   // user 12 -> vtable+0x38
-    virtual void* vf_0x3C();   // user 13 -> vtable+0x3C (EvtSeqStopSequence stop call)
-    u8 gap04[0x10];            // 0x04-0x13
-    s32 field_0x14;            // 0x14: type word (3 = realtime event)
-    u32 field_0x18;            // 0x18: flag word (bit 7 read by EvtSeqStopSequence)
-    UnkEvtNameData* field_0x1C; // 0x1C: name-data pointer
-    u8 gap20[0x1C];            // 0x20-0x3B
-    u8 field_0x3C;             // 0x3C: byte gate (EvtSeqRefreshEventLod returns when 0)
-    u8 gap3D[0x03];            // 0x3D-0x3F
-    u32 field_0x40;            // 0x40: busy flag (tested by EvtSeqIsSameNameType3Busy)
-    u8 gap44[0x04];            // 0x44-0x47
-    u32 field_0x48;            // 0x48: busy flag (tested by EvtSeqIsSameNameType3Busy)
-    u8 gap4C[0x3F0];           // 0x4C-0x43B
-    u32 field_0x43C;           // 0x43C: name-data id word read by EvtSeqDispatchObjs
-    int SeqIsSameNameType3Busy();
-    int SeqCheckRunGate();
-};  // size 0x440
-
-// Object returned by UnkEvtListEntry::vf_0x14() on success; its vtable slot
-// at absolute offset 0xA8 (user-virtual index 40) yields the final name
-// object (only that slot is dispatched here).
-class UnkEvtResolved {
-public:
-    virtual void vf_0x08();
-    virtual void vf_0x0C();
-    virtual void vf_0x10();
-    virtual void vf_0x14();
-    virtual void vf_0x18();
-    virtual void vf_0x1C();
-    virtual void vf_0x20();
-    virtual void vf_0x24();
-    virtual void vf_0x28();
-    virtual void vf_0x2C();
-    virtual void vf_0x30();
-    virtual void vf_0x34();
-    virtual void vf_0x38();
-    virtual void vf_0x3C();
-    virtual void vf_0x40();
-    virtual void vf_0x44();
-    virtual void vf_0x48();
-    virtual void vf_0x4C();
-    virtual void vf_0x50();
-    virtual void vf_0x54();
-    virtual void vf_0x58();
-    virtual void vf_0x5C();
-    virtual void vf_0x60();
-    virtual void vf_0x64();
-    virtual void vf_0x68();
-    virtual void vf_0x6C();
-    virtual void vf_0x70();
-    virtual void vf_0x74();
-    virtual void vf_0x78();
-    virtual void vf_0x7C();
-    virtual void vf_0x80();
-    virtual void vf_0x84();
-    virtual void vf_0x88();
-    virtual void vf_0x8C();
-    virtual void vf_0x90();
-    virtual void vf_0x94();
-    virtual void vf_0x98();
-    virtual void vf_0x9C();
-    virtual void vf_0xA0();
-    virtual void vf_0xA4();
-    virtual void* vf_0xA8();   // user 40 -> vtable+0xA8: final name object
-};
 
 // File-header object at CTaskREvtSequence::field_0xC0: size word at +0x18,
 // flags halfword at +0x46 (both read by EvtSeqLoadSeqFile).
@@ -329,67 +224,29 @@ struct UnkFileHeader {
 // Table at cf::CTaskREvtSequence::field_0xF0 (walked by EvtSeqRefreshEventLod):
 // byte stride at +0x4; each entry has a byte at +0x9, a signed halfword at
 // +0xA and a name string at +0xC.
-struct UnkBB38Table {
-    u8 gap00[0x04];    // 0x00
-    u32 field_0x4;     // 0x04: byte stride between entries
+struct UnkBB38Table : CREvtRecord {
     u8 gap08[0x01];    // 0x08
     u8 field_0x9;      // 0x09
     s16 field_0xA;     // 0x0A
     char mName[0x40];  // 0x0C
 };  // size 0x4C
 
-// Type-2 event entry name object (UnkEvtListEntry::field_0x1C): packed
-// token word at +0x20 passed to Tok_Unpack by EvtSeqCheckRunGate.
-struct UnkEvtName2 {
-    u8 gap00[0x20];    // 0x00
-    u32 field_0x20;    // 0x20
-};  // size 0x24
 
-// Object behind CREvtModel::mPtr1C as read by checkRunGuard: id word at +0x34 (tested against
-// 0xFFFFFFFF) and packed halfword at +0x38 (bits 8-15 compared against
-// CTaskREvtSequence::field_0xF8).
-struct UnkObj1C80168514 {
-    u8 gap00[0x34];    // 0x00
-    u32 field_0x34;    // 0x34
-    u16 field_0x38;    // 0x38
-};  // size 0x3A
-
-
-// Entry of the type-tagged walk tables inside the sequence buffer
-// (CTaskREvtSequence::field_0xC4): type word at +0, byte stride at +4; a -1
-// type terminates the walk. The type-2/0xb/0xe tables are also viewed as
-// UnkStateTable_D0 / UnkE8Table / UnkBB38Table respectively.
-struct EvtSeqWalkEntry {
-    s32 field_0x0;   // 0x00: entry type (-1 = terminator)
-    u32 field_0x4;   // 0x04: byte stride to the next entry
-};
 
 // Object behind CTaskREvtSequence::field_0xCC (type-1 walk entry): the
 // float at +0x10 is compared against the fade volume by EvtSeqSetupObjLists.
-struct EvtSeqCC {
-    u8 gap00[0x8];    // 0x00 (walk type/stride words)
+struct EvtSeqCC : CREvtRecord {
     u32 field_0x8;    // 0x08: sequence step count (UpdateSeqAlt while F8+1 < this)
     u8 gap0C[0x4];    // 0x0C
     f32 field_0x10;   // 0x10
 };
 
-// Type-3 walk entry (CTaskREvtSequence::field_0xD4): name string at +0x10
-// (matched/replaced by EvtSeqSetupObjLists), packed id at +0x20 and type word at
-// +0x28.
-struct EvtSeqType3Entry {
-    u8 gap00[0x10];   // 0x00
-    char mName[0x10]; // 0x10: name string
-    u32 field_0x20;   // 0x20: packed id written on rename
-    u32 field_0x28;   // 0x28: type word (3)
-};  // size 0x2C
 
 // Table at CTaskREvtSequence::field_0xE8 (walked by EvtSeqPumpCxStream and
 // EvtSeqUpdateEvtTable): byte stride at +0x4; entries have an id halfword at +0x8, a
 // type byte at +0xA, a signed duration halfword at +0xC, a gate halfword at
 // +0xE and a signed value byte at +0x10 (data area starts at +0x10).
-struct UnkE8Table {
-    u8 gap00[0x04];   // 0x00
-    u32 field_0x4;    // 0x04: byte stride between entries
+struct UnkE8Table : CREvtRecord {
     u16 field_0x8;    // 0x08: entry id (matched against field_0x104)
     u8 field_0xA;     // 0x0A: entry type (1/2/3/5/7 handled by EvtSeqUpdateEvtTable)
     u8 gap0B;         // 0x0B
@@ -419,6 +276,13 @@ struct EvtSeqHandle8 {
 struct EvtC450Buf {
     u8 gap00[0x10];
     u8* field_0x10;  // +0x10: end-of-buffer marker (end = field_0x10 + 0x800)
+};
+
+// Type-0xa record (CTaskREvtSequence::field_0xE0): subtitle stream name at
+// +0xC, appended to the base event path by EvtSeqStartSequence.
+struct EvtSeqSubtitleRecord : CREvtRecord {
+    u8 gap08[0x04];   // 0x08
+    char mName[1];    // 0x0C
 };
 
 namespace cf {
@@ -455,7 +319,7 @@ public:
     //0x058-0x05C IScnRender
     u32 field_0x5C;   // 0x5C (flag word; bits 2/4 handled by AdvanceSequence)
     ml::FixStr<64> mPath; // 0x60-0xA3 (sequence file name)
-    resvector<UnkEvtListEntry*> mEvtList; // 0xA4-0xB3 (realtime-event objects)
+    resvector<cf::CREvtObj*> mEvtList; // 0xA4-0xB3 (realtime-event objects)
     u32 field_0xB4;   // 0xB4
     CFileHandle* field_0xB8;  // 0xB8 (header read issued by BeginFileRead)
     CFileHandle* field_0xBC;  // 0xBC (sequence-data read from readCommonArchiveFile)
@@ -464,22 +328,22 @@ public:
     u32 field_0xC8;   // 0xC8
     EvtSeqCC* field_0xCC;     // 0xCC (type-1 walk entry)
     UnkStateTable_D0* field_0xD0; // 0xD0 (event table walked by EvtSeqAdvanceSequence)
-    u32 field_0xD4;   // 0xD4
-    u32 field_0xD8;   // 0xD8
-    u32 field_0xDC;   // 0xDC
-    u32 field_0xE0;   // 0xE0
+    CREvtModelParam* field_0xD4; // 0xD4 (type-3 records: models)
+    CREvtParam* field_0xD8;       // 0xD8 (type-5 records: effects)
+    CREvtRecord* field_0xDC;      // 0xDC (type-4 records: cameras)
+    EvtSeqSubtitleRecord* field_0xE0; // 0xE0 (type-0xa record: subtitle stream)
     UnkStateEntry_E4* field_0xE4; // 0xE4 (type-6 walk entry: 0x14-stride table, 0 when absent)
     UnkE8Table* field_0xE8;  // 0xE8 (event table walked by EvtSeqPumpCxStream)
-    u32 field_0xEC;   // 0xEC
+    CREvtRecord* field_0xEC;      // 0xEC (type-0xc records: lights)
     UnkBB38Table* field_0xF0;  // 0xF0 (event table walked by EvtSeqRefreshEventLod)
-    u32 field_0xF4;   // 0xF4
+    CREvtMovieScript* field_0xF4; // 0xF4 (type-0xf records: movies)
     u32 field_0xF8;            // 0xF8 (event index passed to EvtSeqAdvanceSequence)
     CFileHandle* field_0xFC;   // 0xFC (sequence-chunk read handle / busy gate)
     u32 field_0x100;           // 0x100
     u32 field_0x104;           // 0x104
     u8 field_0x108;            // 0x108
     u8 field_0x109;            // 0x109 (ctor arms this to 1)
-    UnkEvtListEntry** field_0x10C; // 0x10C (realtime-event entry pointer list, 0x400 bytes)
+    cf::CREvtModel** field_0x10C; // 0x10C (realtime-event entry pointer list, 0x400 bytes)
     s32 field_0x110;           // 0x110 (entry count of field_0x10C)
     u8 field_0x114;            // 0x114 (byte cleared by EvtSeqUpdateRealtimeEvents)
     u8 field_0x115;            // 0x115 (Term tests this byte)
@@ -497,11 +361,11 @@ public:
     u32 field_0x138;  // 0x138 (frame counter incremented by EvtSeqUpdateRealtimeEvents)
     u8 mBuf13C[0x100]; // 0x13C-0x23B (zeroed by the ctor; per-state-index byte
                        // counters bumped by EvtSeqProbeEvtSlot)
-    u32 field_0x23C;   // 0x23C (id-list A base; EvtSeqDispatchObjs scratch word)
-    u32 field_0x240;   // 0x240 (id-list B base)
-    u32 field_0x244;   // 0x244 (id-list C base)
-    u32 field_0x248;   // 0x248 (id-list D base)
-    u32 field_0x24C;   // 0x24C (entry-table base)
+    EvtSeqModelBind* field_0x23C;  // 0x23C (model bind list, cached by DispatchObjs)
+    EvtSeqEffectBind* field_0x240; // 0x240 (effect bind list)
+    EvtSeqCamBind* field_0x244;    // 0x244 (camera bind list)
+    EvtSeqLightBind* field_0x248;  // 0x248 (light bind list)
+    UnkStateEntry_E4* field_0x24C; // 0x24C (bind data table)
     u8 mCxBuffer[0x8A8]; // 0x250-0xAF7 (CX streaming-uncompression context)
 };
 } // namespace cf
@@ -521,8 +385,6 @@ u32 Env_RegionCode();
 // CTaskLOD helpers (code_80135FDC.cpp): task id -> active flag. s16 id so the
 // call site passes the halfword directly (retail emits lha, no u8 conversion).
 
-// (memberized: EvtSeqIsSameNameType3Busy -> UnkEvtListEntry::SeqIsSameNameType3Busy; declaration moved into class UnkEvtListEntry)
-// (memberized: EvtSeqCheckRunGate -> UnkEvtListEntry::SeqCheckRunGate; declaration moved into class UnkEvtListEntry)
 
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates
 // (CMiniMap.cpp / CMenuKizunagram.cpp), tag-processor notify (code_8025FB10.cpp)

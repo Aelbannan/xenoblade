@@ -10,25 +10,6 @@
 
 class IScnEnvCtl;
 
-// Name/script info block pointed to by CREvtModelMap::mPtr1C; the 2-char
-// model name sits at +0x10 (isMapModel tests it for "ma"), a flags word at
-// +0x58 (bit0 = keep handle, bit1 = archive read, bit6 = external pack).
-struct CREvtModelMapNameInfo {
-    u8 field_0x0[0x10];
-    char mName[2];
-    u8 field_0x12[0x20 - 0x12];
-    u32 mPackedToken;   // +0x20: packed token decoded by Tok_Unpack
-    u8 field_0x24[0x30 - 0x24];
-    s32 mHasExtMapFlags;   // +0x30: nonzero selects extended map flags
-    u8 field_0x34[0x58 - 0x34];
-    u32 mLoadFlags;   // +0x58: load flags
-
-    enum LoadFlags {
-        LOAD_FLAG_KEEP_HANDLE = 1,
-        LOAD_FLAG_ARCHIVE_READ = 2,
-        LOAD_FLAG_EXTERNAL_PACK = 0x40
-    };
-};
 
 // Fake single-inheritance views of foreign vtables called by this TU.
 // MWCC colors real virtual dispatch through r12 (ABI scratch); manual
@@ -61,7 +42,7 @@ namespace cf {
 // vtable (the secondary slot holds the @56@ thunk).
 class CREvtModelMap : public CREvtModel, IWorkEvent {
 public:
-    CREvtModelMap(void* pData);
+    CREvtModelMap(CREvtModelParam* pData);
     virtual ~CREvtModelMap();
     int isMapModel();
     virtual bool isBusy();

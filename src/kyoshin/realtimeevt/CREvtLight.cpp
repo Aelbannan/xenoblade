@@ -25,7 +25,7 @@ extern "C" u32   REvtCam_IsTaskListEmpty(void);
 // ============================================================================
 // Constructor: base CREvtObj(2) (light kind), then the light fields.
 // ============================================================================
-cf::CREvtLight::CREvtLight(u32 arg) : CREvtObj(2) {
+cf::CREvtLight::CREvtLight(CREvtRecord* arg) : CREvtObj(2) {
     field_14 = 0;
     field_18 = arg;
     field_20 = nullptr;
@@ -52,17 +52,17 @@ cf::CREvtLight::~CREvtLight() {
 }
 
 // ============================================================================
-// CREvtLight_SetResource: Set resource
-// r3 = this, r4 = resource_name, r5 = field_value
+// CREvtLight::setResource
+// r3 = this, r4 = resource_name, r5 = bind
 // Releases old resource if present, loads new resource if name != null,
-// stores field_value at +0x1C.
+// stores the bind entry at +0x1C.
 // ============================================================================
-extern "C" void CREvtLight_SetResource(CREvtLight* light, const char* resourceName, u32 fieldValue) {
+void cf::CREvtLight::setResource(const char* resourceName, EvtSeqLightBind* bind) {
     // Release old resource
-    if (light->field_20 != nullptr) {
+    if (field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        mgr->scnLgtRemoveLgtItem(light->field_20);
-        light->field_20 = nullptr;
+        mgr->scnLgtRemoveLgtItem(field_20);
+        field_20 = nullptr;
 
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
                 if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
@@ -75,7 +75,7 @@ extern "C" void CREvtLight_SetResource(CREvtLight* light, const char* resourceNa
     // Load new resource
     if (resourceName != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        light->field_20 = mgr->scnLgtCreateEnvController(resourceName, 7);
+        field_20 = mgr->scnLgtCreateEnvController(resourceName, 7);
 
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
             if (cf::CfGameManager::getGameSubManager()->mEnvLgtCtrl != nullptr) {
@@ -85,7 +85,7 @@ extern "C" void CREvtLight_SetResource(CREvtLight* light, const char* resourceNa
         }
     }
 
-    light->field_1C = fieldValue;
+    field_1C = bind;
 }
 
 // ============================================================================

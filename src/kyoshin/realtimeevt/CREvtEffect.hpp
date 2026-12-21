@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "monolib/core/CSchedule.hpp"
@@ -41,18 +42,18 @@ struct CLibLayoutModel {
 };
 
 // Param block passed to the CREvtEffect constructor (r4).
-struct CREvtParam {
-    /* 0x00 */ u8 mPad0[0x0C];
+struct CREvtParam : CREvtRecord {
+    /* 0x08 */ u8 mPad8[0x04];
     /* 0x0C */ u32 mLangInfo;   // language byte in bits 24..31
     /* 0x10 */ u32 mBdatId;
 };
 
-// Bdat animation entry (mBdatEntry).
-struct CBdatEntry {
-    /* 0x00 */ u8 mPad0[0x04];
-    /* 0x04 */ s32 mPriority;
-    /* 0x08 */ void* mNameData;
-};
+namespace nw4r {
+namespace g3d {
+struct ChrAnmResult;
+struct ResFileData;
+}
+} // namespace nw4r::g3d
 
 namespace cf {
 
@@ -67,22 +68,22 @@ public:
     virtual ~CREvtEffect();
     virtual void vfunc_04();
     virtual void vfunc_08();
-    virtual int vfunc_0C();
+    virtual CScnItemModel* vfunc_0C();
     virtual void vfunc_1C();
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void refreshChrAnim();
     bool spawnEffect();
     void updateEffects();
-    void initModel(void* src, void* bdatEntry);
+    void initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* bind);
 
     // CScheduleChild subobject at 0x14
     /* 0x18 */ void* mPtr18;
     /* 0x1C */ CREvtParam* mParam1C;
-    /* 0x20 */ void* mModel;          // CLibLayoutModel*
+    /* 0x20 */ CScnItemModel* mModel;  // built by scnImN4BuildByIdx
     /* 0x24 */ void* mMaterial;
     /* 0x28 */ void* mAnim28;
-    /* 0x2C */ void* mBdatEntry;
+    /* 0x2C */ EvtSeqEffectBind* mBind;
     /* 0x30 */ void* mEffects[32];    // effect pointer array
     /* 0xB0 */ s32 mEffectCount;
     /* 0xB4 */ void* mNodeB4;
@@ -117,14 +118,10 @@ using cf::CREvtEffect;
 // from this header instead of inline pseudo-import declarations.
 // ---------------------------------------------------------------------------
 
-namespace nw4r {
-namespace g3d {
-struct ChrAnmResult;
-}
-} // namespace nw4r::g3d
 
 // Bdat / data loading
-void* EvtSeqFindEventByNameData(void* ptr);
+class IEffectAct;
+IEffectAct* EvtSeqFindEventByNameData(u32 nameId);
 extern "C" u32 REvtCam_GetFieldA5Flag();
 class CScnItemAnim;
 

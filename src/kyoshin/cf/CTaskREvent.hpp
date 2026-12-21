@@ -121,7 +121,7 @@ extern "C" {
     void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg);
     void evtSyncBusyDimming(cf::CTaskREvent* task, int arg);
     void evtFillCharEntry(u32 index);
-    void evtStartMoviePlayback(const char* path, bool flag, u8* handle);
+    void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
     int evtIsFullyIdle();
     void evtTeardownActive();
     void evtInitDataTable(CEventDataTable* self);

@@ -10,21 +10,6 @@
 
 namespace cf {
 
-// Event data block at CREvtModel::mPtr1C as seen by the object model.
-struct CREvtModelObjData {
-    /* 0x00 */ u8 _pad00[0x10];
-    /* 0x10 */ char mName[0x10];      // model name (appended to "/chr/jp/np/")
-    /* 0x20 */ u32 mResId;            // packed resource token
-    /* 0x24 */ u8 _pad24[0x28 - 0x24];
-    /* 0x28 */ u32 mKind;             // 2..6: model category
-    /* 0x2C */ u8 _pad2C[0x30 - 0x2C];
-    /* 0x30 */ u32 mField30;          // 0xFFFF0000-range: standalone mode
-    /* 0x34 */ u8 _pad34[0x48 - 0x34];
-    /* 0x48 */ char mSuffix[0x10];    // event-name suffix key
-    /* 0x58 */ u32 mFlags;
-    /* 0x5C */ struct { s16 mStart; s16 mPeer; } mSlots[4];
-};
-
 // cf::CREvtModelObj - realtime-event object model (kind 3, 0x88 bytes).
 // Bases (retail vtable 0x80531FA0 + RTTI base list): public cf::CREvtModel
 // at 0x00, private IWorkEvent at 0x38, private CScheduleChild at 0x3C (the
@@ -33,14 +18,14 @@ struct CREvtModelObjData {
 // direct entries after the secondary vtables.
 class CREvtModelObj : public CREvtModel, IWorkEvent, CScheduleChild {
 public:
-    CREvtModelObj(void* pData);
+    CREvtModelObj(CREvtModelParam* pData);
     virtual ~CREvtModelObj();
     virtual int vfunc_10();          // waiting in stepProbe / stepUpdate
     virtual int vfunc_14();          // flags 0x1 and 0x40 both set
     virtual bool isBusy();           // walk slot reached while loading
     virtual int vfunc_20();          // returns 1
     virtual void vfunc_24();         // clears flag 0x20
-    virtual void setEventData(void* pData, void* pModelData);
+    virtual void setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind);
     virtual int reset();
     virtual void releaseAnims();
     virtual bool OnFileEvent(CEventFile* pEvent);
@@ -52,8 +37,9 @@ public:
     void stepSetup();
     void stepUpdate();
     void scanPlayers();
-
-    CREvtModelObjData* evtData() { return static_cast<CREvtModelObjData*>(mPtr1C); }
+    // Same-name lookups over the sequence's model list (CTaskREvtSequence.cpp).
+    CREvtModelObj* findSameName();
+    int isSameNameBusy();
 
     // IWorkEvent at 0x38, CScheduleChild at 0x3C
     /* 0x40 */ CFileHandle* mFileHandle;

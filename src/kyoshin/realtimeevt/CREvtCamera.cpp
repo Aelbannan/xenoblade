@@ -35,7 +35,7 @@ const char* sCamAnimName = "cam";
 // ============================================================================
 // Constructor (0x80181374, size 0x110): base CREvtObj(0) (camera kind).
 // ============================================================================
-cf::CREvtCamera::CREvtCamera(u32 param)
+cf::CREvtCamera::CREvtCamera(CREvtRecord* param)
     : CREvtObj(0), mField14(0), mField18(param), mField1C(0), mField20(0), mField24(0),
       mField88(0), mField8C(30.0f), mField90(0), mField94(0), mField98(0),
       mField9C(0), mFieldA0(0), mFieldA4(0), mFieldA5(0), mTaskCount2A8(0), mTaskCount2AC(0),
@@ -108,7 +108,7 @@ cf::CREvtCamera::~CREvtCamera() {
         mField20 = 0;
     }
     if (mField1C) {
-        if (gmScene) Scn_ReleaseItem((CScnItem*)mField1C);
+        if (gmScene) Scn_ReleaseItem(mField1C);
         mField1C = 0;
     }
 }
@@ -173,12 +173,12 @@ void cf::CREvtCamera::vfunc_04() {
     CLibStaticData::getStaticFileData(lbl_eu_805036D8, &handle, 0);
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
-        mField1C = (u32)obj;
+        mField1C = obj;
         simSetFlag2000Chain(obj, 1);
-        simSetLeafDist7B0((CScnItemModel*)mField1C, 0.0f);
-        ((CScnItemModel*)mField1C)->flags7A8 |= 4;
-        mField90 = (u32)((CScnItemModel*)mField1C)->vfunc3C(sCamAtrAnimName);
-        mField94 = (u32)((CScnItemModel*)mField1C)->vfunc3C(sCamAnimName);
+        simSetLeafDist7B0(mField1C, 0.0f);
+        mField1C->flags7A8 |= 4;
+        mField90 = (u32)mField1C->vfunc3C(sCamAtrAnimName);
+        mField94 = (u32)mField1C->vfunc3C(sCamAnimName);
     }
 }
 
@@ -195,7 +195,7 @@ void cf::CREvtCamera::vfunc_1C() {
     if (!mField1C) return;
     if (cf::CfGameManager::isSceneLoading()) return;
 
-    CScnItemModel* sceneObj = (CScnItemModel*)mField1C;
+    CScnItemModel* sceneObj = mField1C;
     nw4r::g3d::ChrAnmResult* result =
         scnImN4AnimFn(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetCounter100());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix58);
@@ -230,37 +230,37 @@ void cf::CREvtCamera::vfunc_08() {
 }
 
 // ============================================================================
-// REvtCam_SetupEvent (0x80181A60, size 0x2DC)
+// CREvtCamera::setupEvent (0x80181A60, size 0x2DC)
 // ============================================================================
-void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
+void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBind* bind) {
     // Mirror the event-file descriptor's flag word into mFieldA5.
-    if (self->mField88) {
-        self->mFieldA5 = self->mField88->field_04 != 0;
+    if (mField88) {
+        mFieldA5 = mField88->mFlags != 0;
     } else {
-        self->mFieldA5 = 0;
+        mFieldA5 = 0;
     }
 
-    self->mTaskCount2A8 = 0;
-    self->mTaskCount2AC = 0;
-    if (self->mField1C) {
-        self->mField98 = 0;
-        self->mField9C = 0;
-        self->mFieldA0 = 0;
-        if (self->mField20) {
+    mTaskCount2A8 = 0;
+    mTaskCount2AC = 0;
+    if (mField1C) {
+        mField98 = 0;
+        mField9C = 0;
+        mFieldA0 = 0;
+        if (mField20) {
             // vtable+0x10: release the animation handle (vfunc_08).
-            self->vfunc_08();
-            self->mField24 = self->mField20;
-            self->mField20 = 0;
+            vfunc_08();
+            mField24 = mField20;
+            mField20 = 0;
         }
         if (eventData) {
-            void* taskObj = gmScene->createItemAnim((nw4r::g3d::ResFileData*)eventData, 0);
-            self->mField20 = (u32)taskObj;
-            simBindChrAnim((CScnItemModel*)self->mField1C, (CScnItemAnim*)taskObj, 0, 0, 0, 1, -1);
-            self->mField43C = (s32)(u32)simGetLeafAnimDist2((CScnItemModel*)self->mField1C);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 4, (s32*)&self->mField98);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 15, (s32*)&self->mField9C);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 23, (s32*)&self->mFieldA0);
-            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 30, (s32*)&self->mField2B0);
+            void* taskObj = gmScene->createItemAnim(eventData, 0);
+            mField20 = (u32)taskObj;
+            simBindChrAnim(mField1C, (CScnItemAnim*)taskObj, 0, 0, 0, 1, -1);
+            mField43C = (s32)(u32)simGetLeafAnimDist2(mField1C);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 4, (s32*)&mField98);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 15, (s32*)&mField9C);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 23, (s32*)&mFieldA0);
+            EvtSeqResolveAnmChr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 30, (s32*)&mField2B0);
 
             if (!CREvtCamera::sInstance->mFieldA5) {
                 ((CREvtCamTaskEvent*)(uintptr_t)evtGetManagerAddr())->field_1B8 = 1;
@@ -269,7 +269,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
             const char* timeStr;
             u32* taskBuf;
             s32 taskCount;
-            if (EvtSeqFindResAddr((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 38, (s32*)&timeStr)) {
+            if (EvtSeqFindResAddr((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 38, (s32*)&timeStr)) {
                 int val = atoi(timeStr);
                 u16 v = (u16)val;
                 if ((u32)(u16)(v / 100) == 99 && (u32)(u16)(v % 100) == 99) {
@@ -282,22 +282,22 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
 
             // The two task-id lists reuse the same stack locals (retail
             // reloads taskBuf/taskCount from 8(sp)/12(sp) for both loops).
-            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 43, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 43, (s32*)&taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    self->mTaskArrayA6[self->mTaskCount2A8] = (s16)taskBuf[i];
-                    self->mTaskCount2A8++;
+                    mTaskArrayA6[mTaskCount2A8] = (s16)taskBuf[i];
+                    mTaskCount2A8++;
                 }
             }
 
-            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)self->mField20, lbl_eu_805036D8 + 51, (s32*)&taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2((CScnItemAnim*)(uintptr_t)mField20, lbl_eu_805036D8 + 51, (s32*)&taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    self->mTaskArray1A6[self->mTaskCount2AC] = (s16)taskBuf[i];
-                    self->mTaskCount2AC++;
+                    mTaskArray1A6[mTaskCount2AC] = (s16)taskBuf[i];
+                    mTaskCount2AC++;
                 }
             }
         }
     }
-    self->mField88 = (CREvtCamFile*)someParam;
+    mField88 = bind;
 }
 
 // ============================================================================
@@ -343,4 +343,4 @@ int cf::CREvtObj::vfunc_14() { return 1; }
 // ============================================================================
 // vfunc_0C (0x80181DAC): the scene model pointer.
 // ============================================================================
-int cf::CREvtCamera::vfunc_0C() { return mField1C; }
+CScnItemModel* cf::CREvtCamera::vfunc_0C() { return mField1C; }

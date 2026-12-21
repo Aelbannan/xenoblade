@@ -6627,3 +6627,45 @@ land it on its own with a snapshot refresh.
     and a pointer-out Scale (its own body mismatches).
   - Regain idea: retail may have used a real member helper that returns a `VEC3` reference. Re-try once
     CCol6System's members are fully typed.
+
+## 2026-12-21 — CItemBoxPage::GetKind and CREvtRecord (GETKIND, EVTSEQREC)
+
+- `ItemBoxGetTab` was the weak inline `CItemBoxPage::GetKind(u8)`. The evidence is that its body is emitted right
+  after its first caller, which is how MWCC places weak inlines. Callers now use the member. CEquipItemBox writes
+  `mBytesB4[i]` instead of `mBytesA8[i + 0xc]`.
+- Realtime-event sequence records share an 8-byte header: `{ s32 type (-1 ends the list), u32 size/stride }`. That
+  header is now `CREvtRecord` (`realtimeevt/CREvtRecord.hpp`), with `At(n)` and `GetNext()`. The sequence tables,
+  `CREvtParam` and `CREvtMovieScript` derive from it.
+- The camera and light ctors take `CREvtRecord*`, so `new CREvtCamera(entry)` and the other `new` calls replace
+  the hand-written operator new + extern ctor calls.
+- The `scaled += 4` pointer-walk loops were MWCC's own strength reduction of natural `mEvtList[n]` indexing.
+  Every loop in the TU matches in the indexed form.
+- A member `At()` was needed: a free template accessor shifted the register numbering in RefreshEventLod.
+- Result: +1 ✓ (UpdateSequence). DispatchObjs went from 93.1% to 94.1%, using typed bind lists
+  (`EvtSeq{Cam,Model,Effect,Light}Bind`).
+- Stage 2 (EVTSEQOBJ): `mEvtList` is now `resvector<cf::CREvtObj*>` and `field_0x10C` is `cf::CREvtModel**`. The
+  fake `UnkEvtListEntry`/`UnkEvtResolved` classes are gone.
+  - The real virtuals map to the old absolute slots like this: +0xC `vfunc_04`, +0x10 `vfunc_08`, +0x14 `vfunc_0C`,
+    +0x18 `vfunc_10`, +0x20 `isBusy`, +0x24 `vfunc_1C`, +0x2C `vfunc_24`, +0x34 `setEventData`, +0x3C `reset`.
+  - `vfunc_0C` returns `CScnItemModel*`, which matches retail calling `vfuncA8` on its result. Camera `mField1C`
+    and effect `mModel` are typed accordingly.
+- One record type, `CREvtModelParam : CREvtRecord`, replaces the nine views of the model record:
+  - The `CREvtModel::create` dispatch shows it is the type-3 table entry.
+  - Folded: EvtSeqType3Entry, UnkEvtNameData, EvtBdabPtr1C, UnkEvtName2, UnkObj1C80168514, CREvtModelData,
+    CREvtModelObjData, CREvtModelMapNameInfo and CREvtModelPcEvtData.
+  - The CREvtModel/Map/Obj/Pc ctors and `create` take it.
+- `CREvtModel::mField14` is `s32`, because retail compares it with `cmpwi`.
+- StopSequence previously tested `+0x14 == 3`. Retail tests `CREvtObj::mType` (+4, `cmplwi`), which is now fixed.
+- Memberized: `EvtSeqFindSameNameType3` and `SeqIsSameNameType3Busy` are `CREvtModelObj::findSameName` and
+  `isSameNameBusy` (they test Obj fields 0x40/0x48). `SeqCheckRunGate` is `CREvtModelPc::checkRunGate`.
+- Bind entries (EVTSEQBIND/EVTSEQRES/EVTSEQOFF):
+  - `EvtSeq{Cam,Model,Effect,Light}Bind` live in CREvtRecord.hpp. They absorbed `CREvtCamFile` (camera bind,
+    +4 flags) and `CBdatEntry` (effect bind: priority, then the model name id that `EvtSeqFindEventByNameData(u32)`
+    matches with `cmplw`).
+  - `REvtCam_SetupEvent` and the extern "C" `CREvtLight_SetResource` are now `CREvtCamera::setupEvent` and
+    `CREvtLight::setResource`.
+  - The camera, model and effect step data is `nw4r::g3d::ResFileData*`, since every callee passes it to
+    `createItemAnim`. The sequence's `GetData<T>`/`GetBindList<T>` resolve offsets through one
+    `EvtSeqOffsetPtr<T>` helper in CREvtRecord.hpp.
+  - `GetBindList` must be written as `EvtSeqOffsetPtr<T>(GetData<u8>(off), 0xC)`. The form `(this, off + 0xC)`
+    loses 0.2% in DispatchObjs.

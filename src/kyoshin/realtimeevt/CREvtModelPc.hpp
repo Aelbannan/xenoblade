@@ -22,14 +22,14 @@ namespace cf {
 // (1 = arena, 2 = archive heap, 3 = streamed MEM2).
 class CREvtModelPc : public CREvtModel, IWorkEvent {
 public:
-    CREvtModelPc(void* pData);
+    CREvtModelPc(CREvtModelParam* pData);
     virtual ~CREvtModelPc();
-    virtual int vfunc_0C();
+    virtual CScnItemModel* vfunc_0C();
     virtual int vfunc_14();
     virtual bool isBusy();
     virtual int vfunc_20();
     virtual void vfunc_24();
-    virtual void setEventData(void* pData, void* pModelData);
+    virtual void setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind);
     virtual int reset();
     virtual void releaseAnims();
     virtual bool OnFileEvent(CEventFile* pEvent);
@@ -41,6 +41,8 @@ public:
     void updatePos();
 
     void createModel();
+    // Run gate over the sequence's pc models (CTaskREvtSequence.cpp).
+    int checkRunGate();
 
     /* 0x3C */ u32 mFileHandle[6];      // packed resource tokens
     /* 0x54 */ CFileHandle* mFileReq[6];

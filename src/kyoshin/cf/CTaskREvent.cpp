@@ -493,11 +493,11 @@ void cf::CTaskREvent::Init() {
 // handle vs the scene alloc handle (gmScene->getBaseHandle()). The
 // finished player is stored back through the global, re-read after the call
 // because it may have been replaced.
-void evtStartMoviePlayback(const char* path, bool flag, u8* handle) {
+void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0 && (u32)mgr->mCri == 0xFFFFFFFF) {
         u32 buffer;
-        if (handle != 0) {
+        if (useMem2 != 0) {
             buffer = mtl::MemManager::getHandleMEM2();
         } else {
             buffer = gmScene->getBaseHandle();

@@ -12,15 +12,10 @@
  */
 
 #include <types.h>
+#include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
-
-// Opaque event-file descriptor (mField88 target; +0x04 is a flag word)
-struct CREvtCamFile {
-    u32 field_00;
-    u32 field_04;
-};
 
 // Minimal view of cf::CTaskREvent (instance returned by evtGetManagerAddr) --
 // only the 0x1B8 flag word is accessed from this TU.
@@ -46,6 +41,7 @@ struct CREvtCamObj {
 namespace nw4r {
 namespace g3d {
 struct ChrAnmResult;
+struct ResFileData;
 }
 } // namespace nw4r::g3d
 
@@ -55,13 +51,14 @@ namespace cf {
 // Derives from cf::CREvtObj (type 0); vtable at 0x80531CE8; size 0x448.
 class CREvtCamera : public CREvtObj {
 public:
-    CREvtCamera(u32 param);
+    CREvtCamera(CREvtRecord* param);
     virtual ~CREvtCamera();
     static CREvtCamera* sInstance;
     virtual void vfunc_04();  // load the camera scene model ("Cam"/"Cam2" handles)
     virtual void vfunc_08();  // release the animation handle at +0x24
-    virtual int vfunc_0C();   // returns the scene model pointer (mField1C)
+    virtual CScnItemModel* vfunc_0C();   // returns the scene model (mField1C)
     virtual void vfunc_1C();  // per-frame update from the scene model animation
+    void setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBind* bind);
 
     bool hasRegisteredTask(s16 taskID) const {
         for (s32 j = 0; j < (s32)mTaskCount434; j++) {
@@ -74,10 +71,10 @@ public:
 
     // +0x14: unknown (always 0)
     u32 mField14;
-    // +0x18: constructor parameter (stores the second arg)
-    u32 mField18;
+    // +0x18: the camera's sequence record (constructor parameter)
+    CREvtRecord* mField18;
     // +0x1C: pointer to a scene/model object (loaded by REvtCam_SetupSceneModel)
-    u32 mField1C;
+    CScnItemModel* mField1C;
     // +0x20: pointer to something (freed in destructor)
     u32 mField20;
     // +0x24: pointer to something (freed in REvtCam_ClearAnimHandle)
@@ -88,8 +85,8 @@ public:
     // +0x58: second 3x4 matrix (MTX34)
     f32 mMatrix58[3][4];
 
-    // +0x88: event-file descriptor pointer (set in REvtCam_SetupEvent)
-    CREvtCamFile* mField88;
+    // +0x88: the step's camera bind entry (set in setupEvent)
+    EvtSeqCamBind* mField88;
     f32 mField8C;
     // +0x90: scene-item handle (set by REvtCam_SetupSceneModel)
     u32 mField90;
@@ -103,7 +100,7 @@ public:
     u32 mFieldA0;
     // +0xA4: byte flag (set to 0/1)
     u8 mFieldA4;
-    // +0xA5: byte flag (set in REvtCam_SetupEvent)
+    // +0xA5: byte flag (set in setupEvent)
     u8 mFieldA5;
 
     // +0xA6: array of short task IDs (count at mTaskCount2A8)

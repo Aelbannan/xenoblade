@@ -29,14 +29,6 @@ void simMarkTree80000(CScnItemModel* self, u32 param);
 
 // Event-data block
 // +0x58, four toggle frame numbers at +0x6C.
-struct CREvtModelData {
-    /* 0x00 */ u8 _pad00[0x10];
-    /* 0x10 */ char mName[0x58 - 0x10];
-    /* 0x58 */ u32 mFlags;
-    /* 0x5C */ u8 _pad5C[0x6C - 0x5C];
-    /* 0x6C */ u16 mToggleFrame[4];
-};
-
 // Model internals touched here (CScnItemModel is a partial view).
 struct CREvtItemModelView {
     /* 0x000 */ u8 _pad000[0x7A0];
@@ -46,7 +38,7 @@ struct CREvtItemModelView {
 
 namespace cf {
 
-CREvtModel::CREvtModel(void* pData, int kind)
+CREvtModel::CREvtModel(CREvtModelParam* pData, int kind)
     : CREvtObj(3), mField14(kind), mFlags(0), mPtr1C(pData), mModel(nullptr), mData(nullptr),
       mPtr28(nullptr), mField2C(0), mField30(0), mField34(0) {
     setFlag(0x8);
@@ -86,15 +78,15 @@ void CREvtModel::releaseAnims() {
 }
 
 void* CREvtModel::evtModelDataPtr() {
-    return static_cast<CREvtModelData*>(mPtr1C)->mName;
+    return mPtr1C->mName;
 }
 
 void CREvtModel::vfunc_1C() {
     CREvtObj::vfunc_1C();
     if (mField34 < 4) {
-        CREvtModelData* data = static_cast<CREvtModelData*>(mPtr1C);
+        CREvtModelParam* data = mPtr1C;
         if (data->mToggleFrame[mField34] != 0 &&
-            EvtSeqGetCounter104() == static_cast<CREvtModelData*>(mPtr1C)->mToggleFrame[mField34]) {
+            EvtSeqGetCounter104() == mPtr1C->mToggleFrame[mField34]) {
             if (!isFlag(0x400)) {
                 setFlag(0x400);
             } else {
@@ -136,17 +128,17 @@ void CREvtModel::vfunc_08() {
 }
 
 int CREvtModel::isEvtDataFlagSet() {
-    CREvtModelData* data = static_cast<CREvtModelData*>(mPtr1C);
+    CREvtModelParam* data = mPtr1C;
     if (data == nullptr) { return 0; }
     return (data->mFlags >> 4) & 1;
 }
 
-void CREvtModel::setEventData(void* pData, void* pModelData) {
-    u32 flags = *(u32*)((char*)pModelData + 4);
+void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
+    u32 flags = pBind->mFlags;
     onEvent(flags & 1);
     CScnItemModel* model = mModel;
     if (model == nullptr) return;
-    simSetFlag2OnTree(model, *(u32*)((char*)pModelData + 4) & 1);
+    simSetFlag2OnTree(model, pBind->mFlags & 1);
     void* anim = mData;
     if (anim != nullptr) {
         vfunc_08();
@@ -155,12 +147,12 @@ void CREvtModel::setEventData(void* pData, void* pModelData) {
         mData = nullptr;
     }
     if (pData == nullptr) {
-        if (!(static_cast<CREvtModelData*>(mPtr1C)->mFlags & 0x8)) {
+        if (!(mPtr1C->mFlags & 0x8)) {
             mModel->vfunc84(1);
         }
         return;
     }
-    void* newData = gmScene->createItemAnim((nw4r::g3d::ResFileData*)pData, 0);
+    void* newData = gmScene->createItemAnim(pData, 0);
     mData = newData;
     simMarkTree100000(model, REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
     simBindChrAnim(model, (CScnItemAnim*)newData, 0, 0, 0, 1, -1);
@@ -235,7 +227,7 @@ void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
         }
     }
     if (flag == 0) {
-        if (static_cast<CREvtModelData*>(mPtr1C)->mFlags & 0x100) {
+        if (mPtr1C->mFlags & 0x100) {
             pModel->vfunc28("core", 0);
         }
     }
@@ -243,13 +235,13 @@ void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
 
 // Factory used by CTaskREvtSequence: kind 1 = map model, kind 2 = pc model
 // (unless the name is "00"), otherwise an object model.
-CREvtModel* CREvtModel::create(void* pData) {
-    u32 type = *(u32*)((char*)pData + 0x28);
+CREvtModel* CREvtModel::create(CREvtModelParam* pData) {
+    u32 type = pData->mKind;
     if (type == 1) {
         return new CREvtModelMap(pData);
     } else if (type == 2) {
-        if (static_cast<EvtSeqType3Entry*>(pData)->mName[6] != '0' ||
-            static_cast<EvtSeqType3Entry*>(pData)->mName[7] != '0') {
+        if (pData->mName[6] != '0' ||
+            pData->mName[7] != '0') {
             return new CREvtModelPc(pData);
         }
     }

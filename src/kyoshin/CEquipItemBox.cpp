@@ -2363,7 +2363,7 @@ void CEquipItemBox::handleEIBNamePane() {
             u16 v = list->GetItemId(idx);
             if (v == 0) return;
             void* text;
-            if (ItemBoxGetTab(list, idx) == 3) {
+            if (list->GetKind(idx) == 3) {
                 text = list->GetItemName(idx);
             } else {
                 text = BdatGetPtrDirect((const void*)equipItemBoxEquipListFilePtr,
@@ -2995,11 +2995,11 @@ void CEquipItemBox::refreshEIBItemList() {
                 u16 v = mPage.GetItemId((u8)i);
         if (v == 0) continue;
         list->mItemIds[(u8)i] = v;
-        list->mBytesA8[(u8)i] = ItemBoxGetTab(&mPage, (u8)i);
+        list->mBytesA8[(u8)i] = mPage.GetKind((u8)i);
         u8 b;
         if ((u8)i < 0xc) b = mPage.mBytesB4[(u8)i];
         else b = 0;
-        list->mBytesA8[(u8)i + 0xc] = b;
+        list->mBytesB4[(u8)i] = b;
         s16 s;
         if ((u8)i < 0xc) s = mPage.mValues[(u8)i];
         else s = 0;

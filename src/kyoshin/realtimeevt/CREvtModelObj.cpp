@@ -45,7 +45,6 @@ extern int labs(int);
 extern char sG3dResfileAcFileName[];   // nw4r assert file
 extern char sNw4rAssertAlign32Msg[];   // nw4r assert message
 }
-extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);
 
@@ -70,7 +69,7 @@ namespace cf {
 
 typedef void (CREvtObj::*EvtStep)();
 
-CREvtModelObj::CREvtModelObj(void* pData)
+CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
     : CREvtModel(pData, 3), mFileHandle(nullptr), mFileState(0), mAllocData(nullptr), mRefCount(0),
       mModelType(0), mRefOwner(nullptr), mFileId(-1), mResId5C(0), mResId60(0), mFlag64(0),
       mExtractData(nullptr), mFileHandle2(nullptr), mAllocData2(nullptr), mField74(-1),
@@ -78,7 +77,7 @@ CREvtModelObj::CREvtModelObj(void* pData)
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepProbe);
     insertRtEvent();
 
-    u32 mode = evtData()->mField30;
+    u32 mode = mPtr1C->mField30;
     if (mode == 0xFFFFFFFF) {
         mFlags |= 0x50;
         mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
@@ -116,13 +115,13 @@ CREvtModelObj::~CREvtModelObj() {
     }
 }
 
-void CREvtModelObj::setEventData(void* pData, void* pModelData) {
+void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
     if (mSchedule != nullptr) {
         mSchedule->Retire();
         mSchedule = nullptr;
     }
 
-    CREvtModel::setEventData(pData, pModelData);
+    CREvtModel::setEventData(pData, pBind);
 
     if (mState84 == 1) {
         if (sWeaponData != nullptr && mModel != nullptr && pData != nullptr && mSchedule == nullptr &&
@@ -137,7 +136,7 @@ void CREvtModelObj::setEventData(void* pData, void* pModelData) {
         }
     }
 
-    if ((evtData()->mFlags & 0x80) && mModel != nullptr) {
+    if ((mPtr1C->mFlags & 0x80) && mModel != nullptr) {
         if (cf::CfGameManager::isVisionPackLoaded()) {
             simSetFlag2OnTree(mModel, 0);
         }
@@ -300,13 +299,13 @@ void CREvtModelObj::stepLoad() {
     scanPlayers();
     mFlags |= 0x40;
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepSetup);
-    mResId5C = evtData()->mResId;
+    mResId5C = mPtr1C->mResId;
 
     u32 kind, chara, sub, ext;
     Tok_Unpack(mResId5C, &kind, &chara, &sub, &ext);
     if (kind == 3 && ext == 9) {
         mResId5C = (kind << 27) | (chara << 20) | (sub << 10) | 1;
-        mResId60 = evtData()->mResId;
+        mResId60 = mPtr1C->mResId;
     }
 
     if (kind == 5) {
@@ -314,7 +313,7 @@ void CREvtModelObj::stepLoad() {
         if (resId != mResId5C) {
             mResId5C = resId;
         }
-        char* suffix = evtData()->mSuffix;
+        char* suffix = mPtr1C->mSuffix;
         if (suffix[0] != 0) {
             int word = evtLookupEntryWord(suffix, chara / 10);
             if (word != 0) {
@@ -345,7 +344,7 @@ void CREvtModelObj::stepLoad() {
     }
 
     int delegated = 0;
-    if (evtData()->mKind != 2) {
+    if (mPtr1C->mKind != 2) {
         int resKind;
         delegated = CfRes_tryDelegateLoad1(mResId5C, 4);
         CfRes_tryResolveToken(mResId5C, &resKind);
@@ -361,16 +360,16 @@ void CREvtModelObj::stepLoad() {
             base = ml::FixStr<32>(base, 0, sep);
         }
 
-        u32 type = evtData()->mKind;
+        u32 type = mPtr1C->mKind;
         if (type - 3 <= 3) {
             ml::FixStr<64> path(true);
-            if (evtData()->mKind == 4) {
+            if (mPtr1C->mKind == 4) {
                 path = "/chr/jp/en/";
                 mModelType = 2;
-            } else if (evtData()->mKind == 3) {
+            } else if (mPtr1C->mKind == 3) {
                 path = "/chr/jp/np/";
                 mModelType = 1;
-            } else if (evtData()->mKind == 5) {
+            } else if (mPtr1C->mKind == 5) {
                 path = "/chr/jp/wp/";
                 mModelType = 1;
             } else {
@@ -394,7 +393,7 @@ void CREvtModelObj::stepLoad() {
 
             if (size < 0) {
                 mFlags |= 4;
-            } else if (reinterpret_cast<UnkEvtListEntry*>(this)->SeqIsSameNameType3Busy() == 0) {
+            } else if (isSameNameBusy() == 0) {
                 void* buf = allocEvtMemAligned(size, 0x20, 0);
                 if (buf != nullptr) {
                     mFileState = 1;
@@ -413,8 +412,8 @@ void CREvtModelObj::stepLoad() {
                     if (EvtSeqGetStateBit5()) {
                         CDeviceFile::setHandleParam(mFileHandle, getScnCounter__Fv());
                     }
-                    setFileHeaps(mFileHandle, evtData()->mFlags, 0x40000);
-                    if (evtData()->mFlags & 1) {
+                    setFileHeaps(mFileHandle, mPtr1C->mFlags, 0x40000);
+                    if (mPtr1C->mFlags & 1) {
                         CDeviceFile::setHandleFlag1(mFileHandle);
                     }
                     if (EvtSeqGetStateBit14()) {
@@ -434,14 +433,14 @@ void CREvtModelObj::stepLoad() {
         }
     }
 
-    if (mResId60 != 0 && evtData()->mKind == 3) {
+    if (mResId60 != 0 && mPtr1C->mKind == 3) {
         ml::FixStr<64> path(true);
         path = "/chr/jp/np/";
-        path += evtData()->mName;
+        path += mPtr1C->mName;
         path += ".chr";
         mFileHandle2 = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
-        setFileHeaps(mFileHandle2, evtData()->mFlags, 0x20000);
-        if (evtData()->mFlags & 1) {
+        setFileHeaps(mFileHandle2, mPtr1C->mFlags, 0x20000);
+        if (mPtr1C->mFlags & 1) {
             CDeviceFile::setHandleFlag1(mFileHandle2);
         }
         if (EvtSeqGetStateBit14()) {
@@ -455,13 +454,13 @@ void CREvtModelObj::stepSetup() {
     if (mFileHandle2 != nullptr) return;
 
     if (mFlags & 2) {
-        if ((mFlags & 0x200) && reinterpret_cast<UnkEvtListEntry*>(this)->SeqIsSameNameType3Busy() == 0) {
+        if ((mFlags & 0x200) && isSameNameBusy() == 0) {
             mFlags &= ~0x200;
             mCallback = static_cast<EvtStep>(&CREvtModelObj::stepLoad);
             return;
         }
 
-        CREvtModelObj* other = EvtSeqFindSameNameType3(this);
+        CREvtModelObj* other = findSameName();
         u8* otherData = nullptr;
         if (other != nullptr) {
             otherData = other->mAllocData;
@@ -472,7 +471,7 @@ void CREvtModelObj::stepSetup() {
             u8* data = mAllocData;
             mFlags |= 0x11;
             if (data == nullptr) {
-                CREvtModelObj* owner = EvtSeqFindSameNameType3(this);
+                CREvtModelObj* owner = findSameName();
                 mRefOwner = owner;
                 if (owner->mAllocData == nullptr) {
                     data = nullptr;
@@ -507,7 +506,7 @@ void CREvtModelObj::stepSetup() {
             CScn* scn = gmScene;
             u8* modelData = mExtractData;
             int priority = 7;
-            if (evtData()->mFlags & 4) {
+            if (mPtr1C->mFlags & 4) {
                 priority = 8;
             }
             mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
@@ -516,13 +515,13 @@ void CREvtModelObj::stepSetup() {
                 simSetLeafDist7B0(mModel, 0.0f);
                 mModel->flags7A8 |= 4;
                 CScnItemModel* model = mModel;
-                if (evtData()->mFlags & 8) {
+                if (mPtr1C->mFlags & 8) {
                     model->flags7A8 |= 0x80;
                 } else {
                     model->flags7A8 &= ~0x80;
                 }
-                if (evtData()->mKind - 2 <= 1) {
-                    if (evtData()->mFlags & 0x400) {
+                if (mPtr1C->mKind - 2 <= 1) {
+                    if (mPtr1C->mFlags & 0x400) {
                         mModel->vfunc64(4);
                     } else {
                         mModel->vfunc64(0);
@@ -538,7 +537,7 @@ void CREvtModelObj::stepSetup() {
                     simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
-                if (mCount80 == 0 && !(evtData()->mFlags & 8)) {
+                if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
                     mModel->vfunc84(1);
                 }
                 simSetFlag2OnTree(mModel, 0);
@@ -591,8 +590,8 @@ void CREvtModelObj::stepSetup() {
                 simSetLeafDist7B0(mModel, 0.0f);
                 mModel->flags7A4 |= 0x20000000;
                 mModel->flags7A8 |= 4;
-                if (evtData()->mKind - 2 <= 1) {
-                    if (evtData()->mFlags & 0x400) {
+                if (mPtr1C->mKind - 2 <= 1) {
+                    if (mPtr1C->mFlags & 0x400) {
                         mModel->vfunc64(4);
                     } else {
                         mModel->vfunc64(0);
@@ -608,7 +607,7 @@ void CREvtModelObj::stepSetup() {
                     simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
-                if (mCount80 == 0 && !(evtData()->mFlags & 8)) {
+                if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
                     mModel->vfunc84(1);
                 }
                 simSetFlag2OnTree(mModel, 0);
@@ -663,10 +662,10 @@ void CREvtModelObj::scanPlayers() {
         int found = 0;
         int peer = -1;
         for (int i = 0; i < 4; i++) {
-            s16 start = evtData()->mSlots[i].mStart;
+            s16 start = mPtr1C->mSlots[i].mStart;
             if (start > 0 && start <= EvtSeqGetCounter104() + 1) {
                 found = 1;
-                peer = evtData()->mSlots[i].mPeer;
+                peer = mPtr1C->mSlots[i].mPeer;
             } else if (start < 0) {
                 int count = labs(start);
                 if (count <= EvtSeqGetCounter104() + 1) {
@@ -694,14 +693,14 @@ void CREvtModelObj::scanPlayers() {
     }
 
     for (int i = 0; i < 4; i++) {
-        s16 start = evtData()->mSlots[i].mStart;
+        s16 start = mPtr1C->mSlots[i].mStart;
         if (start >= 0) continue;
         int count = labs(start);
         if (count == EvtSeqGetCounter104() + 1) {
             CSchedule* sched = mSchedule;
             mState84 = 2;
             if (sched == nullptr) return;
-            if (evtData()->mSlots[i].mPeer != 0) {
+            if (mPtr1C->mSlots[i].mPeer != 0) {
                 sched->mChannel = 1;
             } else {
                 sched->Retire();
@@ -719,7 +718,7 @@ bool CREvtModelObj::isBusy() {
 
     bool result;
     // Only active while multiple players are running
-    if (evtData()->mField30 <= 1) {
+    if (mPtr1C->mField30 <= 1) {
         result = false;
     } else {
         result = mCallback == static_cast<EvtStep>(&CREvtModelObj::stepLoad) ||

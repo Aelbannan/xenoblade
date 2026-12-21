@@ -12,6 +12,7 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 static const char* effTgt = "effTgt";
 static const char* effAtr = "effAtr";
@@ -26,7 +27,7 @@ static const char* eff = "eff";
 // ============================================================================
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     : CREvtObj(1), mPtr18(0), mParam1C(param), mModel(0), mMaterial(0), mAnim28(0),
-      mBdatEntry(0), mEffectCount(0), mNodeIdC0(-1), mNodeIdC4(-1), mNodeIdC8(-1) {
+      mBind(0), mEffectCount(0), mNodeIdC0(-1), mNodeIdC4(-1), mNodeIdC8(-1) {
     mAnm1Translate[0] = 0.0f;
     mAnm1Translate[1] = 0.0f;
     mAnm1Translate[2] = 0.0f;
@@ -91,7 +92,7 @@ cf::CREvtEffect::~CREvtEffect() {
         mMaterial = 0;
     }
     if (mModel != 0) {
-        Scn_ReleaseItem((CScnItem*)mModel);
+        Scn_ReleaseItem(mModel);
         mModel = 0;
     }
 }
@@ -235,12 +236,12 @@ bool cf::CREvtEffect::spawnEffect() {
     ((CSchedule*)effect)->SetStepIntervals(mAnm1Scale[0], scale);
 
     // Priority from the bdat entry
-    if (((CBdatEntry*)mBdatEntry)->mPriority >= 0) {
-        effect->mPriority = (u8)((CBdatEntry*)mBdatEntry)->mPriority;
+    if (mBind->mPriority >= 0) {
+        effect->mPriority = (u8)mBind->mPriority;
     }
 
     // Copy the entry's name into a local buffer
-    CREvtNameObj* nameObj = (CREvtNameObj*)EvtSeqFindEventByNameData(((CBdatEntry*)mBdatEntry)->mNameData);
+    CREvtNameObj* nameObj = (CREvtNameObj*)EvtSeqFindEventByNameData(mBind->mNameId);
     ml::FixStr<32> nameBuf;
     if (nameObj != 0) {
         nameBuf = nameObj->getName();
@@ -275,12 +276,12 @@ bool cf::CREvtEffect::spawnEffect() {
 // Updates all effects
 // ============================================================================
 void cf::CREvtEffect::updateEffects() {
-    if (mBdatEntry != 0) {
+    if (mBind != 0) {
         // Resolve the entry's name object; used for parent binding below.
         void* nameObj = 0;
-        void* nameData = ((CBdatEntry*)mBdatEntry)->mNameData;
-        if ((s32)nameData >= 0) {
-            nameObj = EvtSeqFindEventByNameData(nameData);
+        s32 nameId = mBind->mNameId;
+        if (nameId >= 0) {
+            nameObj = EvtSeqFindEventByNameData(nameId);
         }
 
         f32 fpsDiv = ml::pi / 180.0f;
@@ -351,9 +352,9 @@ void cf::CREvtEffect::updateEffects() {
 // ============================================================================
 // EvtFx_InitModel (0x80186800)
 // Initializes with model and bdat data
-// r3 = this, r4 = src, r5 = bdatEntry
+// r3 = this, r4 = src, r5 = bind
 // ============================================================================
-void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
+void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* bind) {
     if (mMaterial != 0) {
         // Release the previous animation resource (virtual, vtable[4]).
         vfunc_08();
@@ -372,7 +373,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
 
         // Free the old model when no new source is provided.
         if (src == 0 && mModel != 0) {
-            Scn_ReleaseItem((CScnItem*)mModel);
+            Scn_ReleaseItem(mModel);
             mModel = 0;
         }
     }
@@ -385,17 +386,17 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
                 &lbl_eu_80503800[0], &handle, 0);
 
             mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
-            simSetLeafDist7B0((CScnItemModel*)mModel, 0.0f);
-            ((CScnItemModel*)mModel)->flags7A8 |= 4;
+            simSetLeafDist7B0(mModel, 0.0f);
+            mModel->flags7A8 |= 4;
 
             // Bind the three anim nodes by name.
-            mNodeB4 = ((CScnItemModel*)mModel)->vfunc3C(effAtr);
-            mNodeB8 = ((CScnItemModel*)mModel)->vfunc3C(eff);
-            mNodeBC = ((CScnItemModel*)mModel)->vfunc3C(effTgt);
+            mNodeB4 = mModel->vfunc3C(effAtr);
+            mNodeB8 = mModel->vfunc3C(eff);
+            mNodeBC = mModel->vfunc3C(effTgt);
 
             // Cache the anim node ids; retail keeps the model in a register
             // across all three calls.
-            CScnItemModel* animModel = (CScnItemModel*)mModel;
+            CScnItemModel* animModel = mModel;
             mNodeIdC0 = animModel->vfunc44(eff);
             mNodeIdC4 = animModel->vfunc44(effAtr);
             mNodeIdC8 = animModel->vfunc44(effTgt);
@@ -404,10 +405,10 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
         }
 
         // Load the material entry for the source.
-        void* material = gmScene->createItemAnim((nw4r::g3d::ResFileData*)src, 0);
+        void* material = gmScene->createItemAnim(src, 0);
         mMaterial = material;
         if (material != 0) {
-            simBindChrAnim((CScnItemModel*)mModel, (CScnItemAnim*)material, 0, 0, 0, 1, -1);
+            simBindChrAnim(mModel, (CScnItemAnim*)material, 0, 0, 0, 1, -1);
 
             // Read the duration/type properties from the entry (retail reloads
             // mMaterial for each call rather than keeping a local alive).
@@ -418,7 +419,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
         }
     }
 
-    mBdatEntry = bdatEntry;
+    mBind = bind;
 }
 
 // ============================================================================
@@ -446,8 +447,8 @@ void cf::CREvtEffect::OnScheduleDelete(CSchedule* effect) {
 // EvtFx_GetModel (0x80186AFC)
 // Returns mModel
 // ============================================================================
-int cf::CREvtEffect::vfunc_0C() {
-    return (int)mModel;
+CScnItemModel* cf::CREvtEffect::vfunc_0C() {
+    return mModel;
 }
 
 // ============================================================================

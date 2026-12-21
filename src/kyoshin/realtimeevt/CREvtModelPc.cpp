@@ -61,18 +61,6 @@ extern "C" {
 extern int EvtSeqGetStateBit14();
 extern int EvtSeqGetStateBit12();
 
-// Event data block at CREvtModel::mPtr1C as read by this TU.
-struct CREvtModelPcEvtData {
-    /* 0x00 */ u8 _00[0x20];
-    /* 0x20 */ u32 mToken;          // packed character token
-    /* 0x24 */ u8 _24[0x30 - 0x24];
-    /* 0x30 */ s32 mField30;        // -1: model only needs updating
-    /* 0x34 */ u8 _34[0x48 - 0x34];
-    /* 0x48 */ s8 mCmd48;           // command-word block (evtLookupCmdWord)
-    /* 0x49 */ u8 _49[0x58 - 0x49];
-    /* 0x58 */ u32 mLoadFlags;      // bit0: handle flag 1, bit1: swap heaps
-};
-
 // Packed resource token: kind:5 | chara:7 | variant:10 | slot:10.
 static inline u32 packToken(u32 kind, u32 chara, u32 variant, u32 slot) {
     return (kind << 27) | (chara << 20) | (variant << 10) | slot;
@@ -82,7 +70,7 @@ typedef void (cf::CREvtObj::*CREvtObjCallback)();
 
 namespace cf {
 
-CREvtModelPc::CREvtModelPc(void* pData) : CREvtModel(pData, 2) {
+CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
     mSpeed = 0.0f;
     mLoaded = 0;
     mCounter = -1;
@@ -97,7 +85,7 @@ CREvtModelPc::CREvtModelPc(void* pData) : CREvtModel(pData, 2) {
     mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::initCounter);
     insertRtEvent();
 
-    u32 field30 = ((CREvtModelPcEvtData*)mPtr1C)->mField30;
+    u32 field30 = mPtr1C->mField30;
     if (field30 == 0xFFFFFFFF) {
         mFlags |= 0x50;
         mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::updatePos);
@@ -116,7 +104,7 @@ bool CREvtModelPc::isBusy() {
     }
 
     bool result;
-    if ((u32)((CREvtModelPcEvtData*)mPtr1C)->mField30 <= 1) {
+    if (mPtr1C->mField30 <= 1) {
         result = false;
     } else {
         result = false;
@@ -159,7 +147,7 @@ int CREvtModelPc::reset() {
 }
 
 void CREvtModelPc::releaseAnims() {
-    if ((u32)((CREvtModelPcEvtData*)mPtr1C)->mField30 == 0xFFFFFFFF) {
+    if (mPtr1C->mField30 == 0xFFFFFFFF) {
         mFlags |= 0x50;
         mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::updatePos);
         return;
@@ -222,14 +210,14 @@ void CREvtModelPc::loadFiles() {
     int typeOut;
 
     mFlags |= 0x40;
-    CREvtModelPcEvtData* evt = (CREvtModelPcEvtData*)mPtr1C;
-    Tok_Unpack(evt->mToken, &decA, &decB, &decC, &decD);
+    CREvtModelParam* evt = mPtr1C;
+    Tok_Unpack(evt->mResId, &decA, &decB, &decC, &decD);
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
     // is already on the field.
     int forceLoad = 0;
     if (decB == 3 || decB == 8) {
-        forceLoad = reinterpret_cast<UnkEvtListEntry*>(this)->SeqCheckRunGate();
+        forceLoad = checkRunGate();
         if (forceLoad == 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
                  it != cf::CfGameManager::getGimmickListHead()->end(); it++) {
@@ -255,12 +243,12 @@ void CREvtModelPc::loadFiles() {
         }
 
         int haveTokens = 0;
-        if (((CREvtModelPcEvtData*)mPtr1C)->mCmd48 != 0 && !EvtSeqGetStateBit12()) {
-            mFileHandle[0] = evtLookupCmdWord(&((CREvtModelPcEvtData*)mPtr1C)->mCmd48, decB, 1);
-            mFileHandle[1] = evtLookupCmdWord(&((CREvtModelPcEvtData*)mPtr1C)->mCmd48, decB, 2);
-            mFileHandle[2] = evtLookupCmdWord(&((CREvtModelPcEvtData*)mPtr1C)->mCmd48, decB, 3);
-            mFileHandle[3] = evtLookupCmdWord(&((CREvtModelPcEvtData*)mPtr1C)->mCmd48, decB, 4);
-            mFileHandle[4] = evtLookupCmdWord(&((CREvtModelPcEvtData*)mPtr1C)->mCmd48, decB, 5);
+        if (mPtr1C->mSuffix[0] != 0 && !EvtSeqGetStateBit12()) {
+            mFileHandle[0] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 1);
+            mFileHandle[1] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 2);
+            mFileHandle[2] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 3);
+            mFileHandle[3] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 4);
+            mFileHandle[4] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 5);
             if (mFileHandle[0] != 0 && mFileHandle[1] != 0 && mFileHandle[2] != 0 &&
                 mFileHandle[3] != 0 && mFileHandle[4] != 0) {
                 haveTokens = 1;
@@ -344,13 +332,13 @@ void CREvtModelPc::loadFiles() {
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-                    if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
+                    if (mPtr1C->mFlags & 2) {
                         heap = gmScene->getBaseHandle();
                         param = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     CDeviceFile::setHandleParam(mFileReq[i], param);
-                    if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
+                    if (mPtr1C->mFlags & 1) {
                         CDeviceFile::setHandleFlag1(mFileReq[i]);
                     }
                     if (EvtSeqGetStateBit14()) {
@@ -383,13 +371,13 @@ void CREvtModelPc::loadFiles() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
+            if (mPtr1C->mFlags & 2) {
                 heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
             CDeviceFile::setHandleParam(mFileReq[0], param);
-            if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
+            if (mPtr1C->mFlags & 1) {
                 CDeviceFile::setHandleFlag1(mFileReq[0]);
             }
             if (EvtSeqGetStateBit14()) {
@@ -420,13 +408,13 @@ void CREvtModelPc::loadFiles() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 2) {
+            if (mPtr1C->mFlags & 2) {
                 heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
             CDeviceFile::setHandleParam(mFileReq[5], param);
-            if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
+            if (mPtr1C->mFlags & 1) {
                 CDeviceFile::setHandleFlag1(mFileReq[5]);
             }
             if (EvtSeqGetStateBit14()) {
@@ -472,8 +460,8 @@ void CREvtModelPc::updatePos() {
     }
 }
 
-int CREvtModelPc::vfunc_0C() {
-    return (int)mModel;
+CScnItemModel* CREvtModelPc::vfunc_0C() {
+    return mModel;
 }
 
 void CREvtModelPc::createModel() {
@@ -521,7 +509,7 @@ void CREvtModelPc::createModel() {
     }
 }
 
-void CREvtModelPc::setEventData(void* pData, void* pModelData) {
+void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pBind) {
     if (mFileHandle[0] == 0) {
         return;
     }
@@ -531,7 +519,7 @@ void CREvtModelPc::setEventData(void* pData, void* pModelData) {
     }
 
     if (mLoaded != 0) {
-        CREvtModel::setEventData(pData, pModelData);
+        CREvtModel::setEventData(pData, pBind);
     }
 }
 
@@ -541,7 +529,7 @@ void CREvtModelPc::vfunc_24() {
 
 int CREvtModelPc::vfunc_20() {
     u32 entryId, param1, param2, param3;
-    Tok_Unpack(((CREvtModelPcEvtData*)mPtr1C)->mToken, &entryId, &param1, &param2, &param3);
+    Tok_Unpack(mPtr1C->mResId, &entryId, &param1, &param2, &param3);
 
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getGimmickListHead()->begin();
          it != cf::CfGameManager::getGimmickListHead()->end(); it++) {

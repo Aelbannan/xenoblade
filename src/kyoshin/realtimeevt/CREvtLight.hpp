@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include <nw4r/math.h>
 #include <revolution/MTX.h>
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
@@ -14,14 +15,15 @@ namespace cf {
 // Total size: 0x24 (allocated from the CREvtMem arena).
 class CREvtLight : public CREvtObj {
 public:
-    CREvtLight(u32 arg);
+    CREvtLight(CREvtRecord* arg);
     virtual ~CREvtLight();
     virtual void vfunc_04();  // empty override of the pure slot
     virtual void vfunc_1C();  // empty override
+    void setResource(const char* resourceName, EvtSeqLightBind* bind);
 
     /* 0x14 */ u32 field_14;  // initialized to 0
-    /* 0x18 */ u32 field_18;  // constructor arg
-    /* 0x1C */ u32 field_1C;  // set by CREvtLight_SetResource
+    /* 0x18 */ CREvtRecord* field_18;  // the light's sequence record (constructor arg)
+    /* 0x1C */ EvtSeqLightBind* field_1C;  // the step's bind entry (setResource)
     /* 0x20 */ IScnEnvCtl* field_20; // env-light controller (nullptr initially)
 };
 

@@ -5,6 +5,8 @@
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
+class CScnItemModel;
+
 namespace cf {
 
 // CREvtObj - base class for realtime event objects.
@@ -22,7 +24,7 @@ public:
     virtual ~CREvtObj();
     virtual void vfunc_04() = 0;
     virtual void vfunc_08();
-    virtual int vfunc_0C();   // returns 0
+    virtual CScnItemModel* vfunc_0C();   // returns 0 (no model)
     virtual int vfunc_10();   // returns 1 (defined in CTaskREvtSequence.cpp)
     virtual int vfunc_14();   // returns 1 (defined in CREvtCamera.cpp)
     virtual bool isBusy();    // returns false (defined in CTaskREvtSequence.cpp)

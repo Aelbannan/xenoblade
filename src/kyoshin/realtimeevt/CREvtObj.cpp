@@ -28,6 +28,6 @@ void CREvtObj::operator delete(void* p) {
     freeEvtMemPtr(static_cast<u8*>(p));
 }
 
-int CREvtObj::vfunc_0C() { return 0; }
+CScnItemModel* CREvtObj::vfunc_0C() { return 0; }
 
 } // namespace cf

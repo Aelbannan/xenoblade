@@ -191,5 +191,4 @@ public:
     CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
 };
 
-u8 ItemBoxGetTab(const CItemBoxPage* page, unsigned int index);
 void sinit_801F32EC();

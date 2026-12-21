@@ -775,7 +775,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc161(u32 val) { this->unk336C = v
 
 
 
-u16* cf::CActorParam::CActorParam_UnkVirtualFunc151() { return &this->unk3358; }
+const CTensionGauge* cf::CActorParam::CActorParam_getTensionGauge() const { return &this->mTension; }
 
 
 

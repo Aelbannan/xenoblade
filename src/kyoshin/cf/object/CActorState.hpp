@@ -14,9 +14,9 @@ namespace cf {
         }
         void CActorState_UnkVirtualFunc1() { CActorState_setObjStateBit3(); } // legacy Unk spelling
 
-        // r4 = owning actor's CfObjectMove subobject (typically this+0x3E9C).
-        CActorState(UNKTYPE* r4){
-            unk4 = static_cast<CObjectState*>(r4);
+        // state = owning actor's object state (its CfObjectMove subobject).
+        CActorState(CObjectState* state){
+            unk4 = state;
         }
 
         CObjectState* unk4;   // owning actor's CfObjectMove state sub-object

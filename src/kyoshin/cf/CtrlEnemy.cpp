@@ -286,7 +286,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         }
         sub = static_cast<cf::CfObjectMove*>(obj);
         if (sub != cf::CfGameManager::getPlayer(0)) {
-            cmdWord = *reinterpret_cast<cf::CObjectState*>(obj->CActorState::unk4)->getStateData();
+            cmdWord = *obj->CActorState::unk4->getStateData();
             if (testActorStatus(obj, &cmdWord, 0x802) != 0) {
                 continue;
             }
@@ -321,7 +321,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
                      distSq * distSq;
             if (obj->CBattleState_isStatusActive(artId) != 0) {
                 cf::CBattleStateEntry* info =
-                    (cf::CBattleStateEntry*)obj->CBattleState_findStatusEntry(artId);
+                    obj->CBattleState_findStatusEntry(artId);
                 // Remaining-power ratio, squared, as a distance wall.
                 f32 scale = *actor->CActorParam_UnkVirtualFunc117();
                 f32 reach = (f32)(0x64 - info->unk10) * scale / 100.0f;

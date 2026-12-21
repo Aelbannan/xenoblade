@@ -117,12 +117,12 @@ void cf::CtrlAct::updateActMain() {
     // 0x5c(r28)) and uses a fresh this->mPlayer for the arts probes.
     {
         cf::CfObjectActor* player = this->mPlayer;
-        u32 local18 = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local18 = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local18, 0x4000) != 0) {
             stuckFlag = 1;
         } else {
             cf::CfObjectActor* player2 = this->mPlayer;
-            u32 local14 = *((cf::CObjectState*)player2->CActorState::unk4)->getStateData();
+            u32 local14 = *(player2->CActorState::unk4)->getStateData();
             if (testActorStatus(player2, &local14, 0xa) != 0) {
                 stuckFlag = 1;
             } else if (this->mPlayer->CBattleState_isStatusActive(6) != 0) {
@@ -270,7 +270,7 @@ void cf::CtrlAct::updateActMain() {
             this->mField74 &= ~0x8000;
             this->mField14 = 0.0f;
         } else {
-            u32 local10 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+            u32 local10 = *(this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &local10, 0x1000) != 0) {
                 this->mField14 = 0.0f;
             } else {
@@ -354,7 +354,7 @@ void cf::CtrlAct::updateActMain() {
     if ((this->mPlayer->unk3374 & 0x800) == 0) {
         int doAim = 0;
         if (this->mPlayer->checkStateFlags(4) == 0) {
-            u32 localC = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+            u32 localC = *(this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &localC, 0x806) == 0) {
                 if (this->mField14 != 0.0f) {
                     doAim = 1;
@@ -370,7 +370,7 @@ void cf::CtrlAct::updateActMain() {
                 scanPlayerTgt(p);
             }
         } else {
-            u32 local8 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+            u32 local8 = *(this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &local8, 0x1f) == 0) {
                 if (this->mPlayer->checkStateFlags(0x800) == 0) {
                     ml::CVec3* pp = this->mPlayer->CfObject_getPosVector();
@@ -418,7 +418,7 @@ void cf::CtrlAct::aimVoiceOwner() {
     }
     {
         cf::CfObjectActor* player = this->mPlayer;
-        u32 localC = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 localC = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &localC, 0x1000) != 0) {
             return;
         }
@@ -445,7 +445,7 @@ void cf::CtrlAct::aimVoiceOwner() {
     }
     {
         cf::CfObjectActor* player = this->mPlayer;
-        u32 local8 = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local8 = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local8, 0x1000) != 0) {
             return;
         }
@@ -474,7 +474,7 @@ void cf::CtrlAct::parseActEntry() {
 
     if (this->mPlayer->CBattleState_isStatusActive(0xf) == 0 &&
         this->mPlayer->CBattleState_isStatusActive(9) == 0) {
-        u32 cmd805 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+        u32 cmd805 = *(this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &cmd805, 0x805) == 0) {
             f32 h = this->mPlayer->CfObject_getMoveSpeedRate();
             if (h != 0.0f) {
@@ -495,19 +495,19 @@ void cf::CtrlAct::parseActEntry() {
     {
         // Retail pins mPlayer in r29 across this whole cascade.
         cf::CfObjectActor* p = this->mPlayer;
-        u32 gate9 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+        u32 gate9 = *(p->CActorState::unk4)->getStateData();
         if (testActorStatus(p, &gate9, 9) == 0) {
-            u32 gateA = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+            u32 gateA = *(p->CActorState::unk4)->getStateData();
             if (testActorStatus(p, &gateA, 0xa) == 0) {
-                u32 gateB = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                u32 gateB = *(p->CActorState::unk4)->getStateData();
                 if (testActorStatus(p, &gateB, 0xb) == 0) {
-                    u32 gate6 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                    u32 gate6 = *(p->CActorState::unk4)->getStateData();
                     if (testActorStatus(p, &gate6, 6) == 0) {
-                        u32 gate806 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                        u32 gate806 = *(p->CActorState::unk4)->getStateData();
                         if (testActorStatus(p, &gate806, 0x806) == 0) {
-                            u32 gate14 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                            u32 gate14 = *(p->CActorState::unk4)->getStateData();
                             if (testActorStatus(p, &gate14, 0x14) == 0) {
-                                u32 gate1F = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+                                u32 gate1F = *(p->CActorState::unk4)->getStateData();
                                 if (testActorStatus(p, &gate1F, 0x1f) == 0 &&
                                     p->ring.queue.mSize == 0) {
                                     return;
@@ -544,10 +544,10 @@ void cf::CtrlAct::parseActEntry() {
             this->mPlayer->clearTrailer();
         } else if (st == 2) {
             // L_33B8: restart via command gates 0x806/0x10/0x18.
-            u32 c1 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+            u32 c1 = *(this->mPlayer->CActorState::unk4)->getStateData();
             if (testActorStatus(this->mPlayer, &c1, 0x806) == 0 &&
                 this->mPlayer->CBattleState_isStatusActive(0x10) == 0) {
-                u32 c2 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+                u32 c2 = *(this->mPlayer->CActorState::unk4)->getStateData();
                 if (testActorStatus(this->mPlayer, &c2, 0x18) == 0) {
                     this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
                 }
@@ -591,7 +591,7 @@ void cf::CtrlAct::parseActEntry() {
         if (ap->unk78 & 0x8000) {
             this->mPlayer->CfObjectMove_setTargetC4Arg(1);
         }
-        u32 g806 = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+        u32 g806 = *(this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
             this->mPlayer->setAnimModeArgs(0x11, 0, -1, 1);
             cf::CAttackParam* eo = entry.unk18;
@@ -853,7 +853,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         return 0;
     }
     {
-        u32 local = *((cf::CObjectState*)src->CActorState::unk4)->getStateData();
+        u32 local = *(src->CActorState::unk4)->getStateData();
         if (testActorStatus(src, &local, 0x100000) == 0) {
             return 0;
         }
@@ -944,7 +944,7 @@ int cf::CtrlAct::handleActKind() {
         // Retail colors this gate's player cache into r30 (or r3,r30,r30
         // move before the call).
         cf::CfObjectActor* player = this->mPlayer;
-        u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x1000) != 0) {
             return 0;
         }
@@ -993,7 +993,7 @@ int cf::CtrlAct::handleActKind() {
         break;
     case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_A:
     case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER_B: {
-        u32 local = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+        u32 local = *(this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1063,7 +1063,7 @@ int cf::CtrlAct::handleActKind() {
         }
     }
     {
-        u32 local = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+        u32 local = *(this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x4000) == 0
             && this->mPlayer->CBattleState_isStatusActive(6) == 0
             && this->mPlayer->CBattleState_isStatusActive(0xcd) == 0) {
@@ -1085,7 +1085,7 @@ void cf::CtrlAct::setupActTimer() {
     // re-read s->mPlayer after memset (retail reloads 0x5c(r30) there).
     cf::CfObjectActor* src;
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
-    u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+    u32 local = *(player->CActorState::unk4)->getStateData();
     if (testActorStatus(player, &local, 0x807) == 0) {
         memset(&this->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1181,7 +1181,7 @@ void cf::CtrlAct::progressPhase() {
     // Cached player pointer: MWCC keeps it in a saved register across the
     // state gate.
     cf::CfObjectActor* player = this->mPlayer;
-    u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+    u32 local = *(player->CActorState::unk4)->getStateData();
     if (testActorStatus(player, &local, 0x807) == 0) {
         memset(&this->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1254,7 +1254,7 @@ void cf::CtrlAct::progressPhase() {
 // the player or the stored anchor. The common tail walks the action toward
 // the player while the timer is live and re-aims via vf26 + ground probe.
 void cf::CtrlAct::rotateActPose() {
-    u32 local = *(u32*)((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+    u32 local = *(u32*)(this->mPlayer->CActorState::unk4)->getStateData();
     if (testActorStatus(this->mPlayer, &local, 0x807) == 0) {
         memset(&this->mPos30, 0, 0x2c);
         requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1423,7 +1423,7 @@ void cf::CtrlAct::ctrlActState4Handler() {
     f32 x8;
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
     {
-        u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1481,7 +1481,7 @@ int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src
 void cf::CtrlAct::testAimWobble() {
     {
         cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
-        u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1615,7 +1615,7 @@ void cf::CtrlAct::testAimWobble() {
 void cf::CtrlAct::stepActMotion() {
     {
         cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
-        u32 local = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+        u32 local = *(player->CActorState::unk4)->getStateData();
         if (testActorStatus(player, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1719,7 +1719,7 @@ void cf::CtrlAct::loadActionSrc() {
     cf::CfObjectActor* src;
     int blocked;
     {
-        u32 local = *((cf::CObjectState*)this->mPlayer->CActorState::unk4)->getStateData();
+        u32 local = *(this->mPlayer->CActorState::unk4)->getStateData();
         if (testActorStatus(this->mPlayer, &local, 0x807) == 0) {
             memset(&this->mPos30, 0, 0x2c);
             requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->mPlayer), 0x40);
@@ -1806,7 +1806,7 @@ void cf::CtrlAct::loadActionSrc() {
 // path.
 void cf::CtrlAct::ctrlActHandleCase4Move() {
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
-    u32 id = *((cf::CObjectState*)player->CActorState::unk4)->getStateData();
+    u32 id = *(player->CActorState::unk4)->getStateData();
     u32 local = id;
     if (testActorStatus(player, &local, 0x807) == 0) {
         memset(&this->mPos30, 0, 0x2c);

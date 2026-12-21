@@ -1199,7 +1199,7 @@ WUDDevInfo* WUDiGetDevInfo(BD_ADDR addr) {
 
 
 
-static WUDDevInfo* WUDiGetDevInfoIndex(int idx) {
+static __inline WUDDevInfo* WUDiGetDevInfoIndex(int idx) {
     WUDCB* p = &_wcb;
     WUDDevInfo* pInfo;
     BOOL enabled = OSDisableInterrupts();
@@ -1591,12 +1591,12 @@ void __wudSyncFlushCallback(SCStatus status) {
 }
 
 #pragma push
-#pragma optimize_for_size on
 #pragma dont_inline on  // noinline-ok: single-call-site fold into __wudSyncHandler; -ipa off / -inline noauto lose 2 handlers
+u8 __wudSyncPrepareSearch(void);
+#pragma pop
 u8 __wudSyncPrepareSearch(void) {
     BOOL enabled;
     WUDCB* p = &_wcb;
-    u8 num;
     WUDDevInfo* pDev;
     tBTM_PM_PWR_MD block;
     int i;
@@ -1612,16 +1612,8 @@ u8 __wudSyncPrepareSearch(void) {
         return WUD_STATE_SYNC_DONE;
     }
 
-    enabled = OSDisableInterrupts();
-    num = p->linkedNum;
-    OSRestoreInterrupts(enabled);
-
-    if (num == 4) {
-        enabled = OSDisableInterrupts();
-        num = p->connectedNum;
-        OSRestoreInterrupts(enabled);
-
-        if (num == 4) {
+    if (WUDiGetLinkNum() == 4) {
+        if (WUDiGetConnNumber() == 4) {
             return WUD_STATE_SYNC_DONE;
         }
     }
@@ -1629,10 +1621,7 @@ u8 __wudSyncPrepareSearch(void) {
     if (p->syncSkipChecks != 0) {
         pDev = NULL;
         for (i = 0; i < WUD_MAX_DEV_ENTRY; i++) {
-            enabled = OSDisableInterrupts();
-            pDev = ((u32)i <= 9) ? &_wcb.stdDevs[i]
-                                 : &_wcb.smpDevs[i - WUD_MAX_DEV_ENTRY_FOR_STD];
-            OSRestoreInterrupts(enabled);
+            pDev = WUDiGetDevInfoIndex(i);
 
             if (pDev->status == 9) {
                 block.mode = BTM_PM_MD_ACTIVE;
@@ -1654,7 +1643,6 @@ u8 __wudSyncPrepareSearch(void) {
     p->UNK_0x748 = 0x32;
     return WUD_STATE_SYNC_WAIT_FOR_START_SEARCH;
 }
-#pragma pop
 
 u8 __wudSyncTryConnect(void) {
     BOOL enabled;
@@ -1719,19 +1707,45 @@ u8 __wudSyncTryConnect(void) {
 }
 
 
-u8 __wudSyncVirginStandard(void) {
+static __inline WUDDevInfo* __wudGetNewDevInfo(char* pMsg) {
+    WUDDevInfo* pWork;
+    int i;
     BOOL enabled;
+    WUDCB* p = &_wcb;
+
+    enabled = OSDisableInterrupts();
+
+    if (p->syncType == WUD_SYNC_TYPE_STANDARD) {
+        pWork = NULL;
+
+        for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
+            if (p->stdDevs[i].status == 0) {
+                DEBUGPrint(pMsg + 0x2CC, i);
+                pWork = &p->stdDevs[i];
+                break;
+            }
+        }
+    } else {
+        pWork = p->smpListTail->devInfo;
+    }
+
+    OSRestoreInterrupts(enabled);
+    return pWork;
+}
+
+u8 __wudSyncVirginStandard(void) {
+    WUDCB* p;
+    WUDDevInfo* pFound;
+    WUDDevInfoList* pIt;
     WUDCB* pDev2;
     WUDDevInfo* pWork;
     char* pMsg = _wudWiiRemoteDescriptor;
-    WUDDevInfoList* pIt;
-    WUDDevInfo* pFound;
-    WUDCB* p = &_wcb;
+    BOOL enabled;
     WUDCB* pDev;
-    WUDCB* pDev3;
     u8 devNum;
     u32 crc;
-    int i;
+
+    p = &_wcb;
 
     if (_linkedWBC != 0) {
         if (memcmp(&_wudDiscWork, pMsg + 0x268, sizeof(LINK_KEY)) == 0) {
@@ -1754,9 +1768,9 @@ u8 __wudSyncVirginStandard(void) {
                 OSRestoreInterrupts(enabled);
 
                 if (devNum == WUD_MAX_DEV_ENTRY_FOR_STD) {
-                    WUDDevInfo* pTail = p->stdListTail->prev->devInfo;
-                    WUDiMoveBottomStdDevInfoPtr(pTail);
-                    WUDiRemoveDevice(pTail->devAddr);
+                    pWork = p->stdListTail->prev->devInfo;
+                    WUDiMoveBottomStdDevInfoPtr(pWork);
+                    WUDiRemoveDevice(pWork->devAddr);
                 }
             }
         }
@@ -1771,23 +1785,7 @@ u8 __wudSyncVirginStandard(void) {
         WUDiRemoveDevice(pDev2->stdListTail->devInfo->devAddr);
     }
 
-    pDev3 = &_wcb;
-    enabled = OSDisableInterrupts();
-
-    if (pDev3->syncType == WUD_SYNC_TYPE_STANDARD) {
-        pWork = NULL;
-        for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
-            if (pDev3->stdDevs[i].status == 0) {
-                DEBUGPrint(pMsg + 0x2CC, i);
-                pWork = &pDev3->stdDevs[i];
-                break;
-            }
-        }
-    } else {
-        pWork = pDev3->smpListTail->devInfo;
-    }
-
-    OSRestoreInterrupts(enabled);
+    pWork = __wudGetNewDevInfo(pMsg);
 
     if (pWork == NULL) {
         return 0xFF;
@@ -1854,14 +1852,12 @@ u8 __wudSyncVirginStandard(void) {
 #pragma optimize_for_size on
 #pragma dont_inline on  // noinline-ok: single-call-site fold into __wudSyncHandler (70.3%->2.4%); -ipa off / -inline noauto lose 2 handlers
 u8 __wudSyncStoredDevInfoToNand(void) {
-    extern char lbl_805625AC[];
-    extern char lbl_80562544[];
-    WUDDevInfoList* pIt;
     BOOL enabled;
     BOOL busy;
     u8 num;
     u8 result;
     u8 count;
+    WUDDevInfoList* pIt;
 
     busy = (SCCheckStatus() == SC_STATUS_BUSY);
     if (busy) {
@@ -1875,13 +1871,10 @@ u8 __wudSyncStoredDevInfoToNand(void) {
     OSRestoreInterrupts(enabled);
 
     _scArray.numRegist = num;
-    count = 0;
 
-    for (pIt = _wcb.stdListHead; pIt != NULL; pIt = pIt->next) {
-        memcpy(&_scArray.regist[count].addr, pIt->devInfo->devAddr,
-               sizeof(BD_ADDR));
-        memcpy(&_scArray.regist[count].info, pIt->devInfo, sizeof(SCDevInfo));
-        count++;
+    for (count = 0, pIt = _wcb.stdListHead; pIt != NULL; pIt = pIt->next, count++) {
+        WUD_BDCPY(_scArray.regist[count].addr, pIt->devInfo->devAddr);
+        memcpy(&_scArray.regist[count].info, &pIt->devInfo->conf, sizeof(SCDevInfo));
     }
 
     DEBUGPrint(lbl_805625AC, count);
@@ -2000,8 +1993,59 @@ u8 __wudSyncDone(void) {
     DEBUGPrint(lbl_80562618);
     return WUD_STATE_SYNC_START;
 }
+static u8 __wudSyncPrepareForExistedDevice(void) {
+    WUDDevInfo* pWork = &_wudDiscWork;
+
+    pWork->status = 1;
+
+    switch (pWork->UNK_0x5B) {
+    case 0:
+    case 2:
+    case 4:
+    case 5: {
+        if (_wcb.syncType == WUD_SYNC_TYPE_STANDARD) {
+            WUDiMoveBottomStdDevInfoPtr(pWork);
+            WUDiRemoveDevice(pWork->devAddr);
+            return WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
+        }
+
+        pWork->UNK_0x5B = 4;
+        break;
+    }
+
+    case 1:
+    case 3: {
+        WUDiMoveBottomSmpDevInfoPtr(pWork);
+        WUDiRemoveDevice(_wcb.smpListTail->devInfo->devAddr);
+        return WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
+    }
+
+    default: {
+        break;
+    }
+    }
+
+    return WUD_STATE_SYNC_TRY_CONNECT;
+}
+
+static u8 __wudSyncPrepareForUnknownDevice(void) {
+    WUDDevInfo* pWork = &_wudDiscWork;
+
+    pWork->status = 1;
+    pWork->UNK_0x5B =
+        _wcb.syncType == WUD_SYNC_TYPE_STANDARD ? 0 : 1;
+
+    WUD_BDCPY(pWork->devAddr, _wudDiscResp.devAddr);
+    memcpy(&pWork->conf, _wudDiscResp.devName,
+           sizeof(_wudDiscResp.devName));
+    memset(pWork->linkKey, 0, sizeof(LINK_KEY));
+
+    return WUD_STATE_SYNC_TRY_CONNECT;
+}
+
 void __wudSyncHandler(void) {
     char* pMsg = _wudWiiRemoteDescriptor;
+    u8 nextState;
     WUDCB* p = &_wcb;
     BOOL enabled;
 
@@ -2072,8 +2116,9 @@ void __wudSyncHandler(void) {
     }
 
     case WUD_STATE_SYNC_CHECK_SEARCH_RESULT: {
-        u8 nextState = WUD_STATE_SYNC_PREPARE_SEARCH;
         u8 linkNum;
+
+        nextState = WUD_STATE_SYNC_PREPARE_SEARCH;
 
         if (_wudDiscNumResps > 0) {
             if (memcmp(&_wudDiscResp.devName, pMsg + 0x268,
@@ -2110,8 +2155,10 @@ void __wudSyncHandler(void) {
     }
 
     case WUD_STATE_SYNC_IS_EXISTED_DEVICE: {
-        u8 nextState = WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
-        WUDDevInfo* pInfo = WUDiGetDevInfo(_wudDiscResp.devAddr);
+        WUDDevInfo* pInfo;
+
+        nextState = WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
+        pInfo = WUDiGetDevInfo(_wudDiscResp.devAddr);
 
         if (pInfo != NULL) {
             memcpy(&_wudDiscWork, pInfo, sizeof(WUDDevInfo));
@@ -2123,57 +2170,12 @@ void __wudSyncHandler(void) {
     }
 
     case WUD_STATE_SYNC_PREPARE_FOR_EXISTED_DEVICE: {
-        u8 nextState;
-        WUDDevInfo* pWork = &_wudDiscWork;
-
-        pWork->status = 1;
-
-        switch (pWork->UNK_0x5B) {
-        case 0:
-        case 2:
-        case 4:
-        case 5: {
-            if (_wcb.syncType == WUD_SYNC_TYPE_STANDARD) {
-                WUDiMoveBottomStdDevInfoPtr(pWork);
-                WUDiRemoveDevice(pWork->devAddr);
-                nextState = WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
-                break;
-            }
-
-            pWork->UNK_0x5B = 4;
-            nextState = WUD_STATE_SYNC_TRY_CONNECT;
-            break;
-        }
-
-        case 1:
-        case 3: {
-            WUDiMoveBottomSmpDevInfoPtr(pWork);
-            WUDiRemoveDevice(_wcb.smpListTail->devInfo->devAddr);
-            nextState = WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE;
-            break;
-        }
-
-        default: {
-            nextState = WUD_STATE_SYNC_TRY_CONNECT;
-            break;
-        }
-        }
-
-        p->syncState = nextState;
+        p->syncState = __wudSyncPrepareForExistedDevice();
         break;
     }
 
     case WUD_STATE_SYNC_PREPARE_FOR_UNKNOWN_DEVICE: {
-        _wudDiscWork.status = 1;
-        _wudDiscWork.UNK_0x5B =
-            p->syncType == WUD_SYNC_TYPE_STANDARD ? 0 : 1;
-
-        WUD_BDCPY(_wudDiscWork.devAddr, _wudDiscResp.devAddr);
-        memcpy(&_wudDiscWork.conf, _wudDiscResp.devName,
-               sizeof(_wudDiscResp.devName));
-        memset(_wudDiscWork.linkKey, 0, sizeof(LINK_KEY));
-
-        p->syncState = WUD_STATE_SYNC_TRY_CONNECT;
+        p->syncState = __wudSyncPrepareForUnknownDevice();
         break;
     }
 
@@ -2192,18 +2194,13 @@ void __wudSyncHandler(void) {
         u8 nextState = _wudDiscWork.UNK_0x5B;
 
         switch (nextState) {
-        case 0: {
-            nextState = WUD_STATE_SYNC_VIRGIN_STANDARD;
-            break;
-        }
-
         case 1: {
             nextState = WUD_STATE_SYNC_VIRGIN_SIMPLE;
             break;
         }
 
-        case 3: {
-            nextState = WUD_STATE_SYNC_COMPLETE;
+        case 0: {
+            nextState = WUD_STATE_SYNC_VIRGIN_STANDARD;
             break;
         }
 
@@ -2212,9 +2209,22 @@ void __wudSyncHandler(void) {
             break;
         }
 
-        default: {
-            // retail: any other status (incl. 2/4) goes to the EEPROM path
+        case 3: {
+            nextState = WUD_STATE_SYNC_COMPLETE;
+            break;
+        }
+
+        case 4: {
             nextState = WUD_STATE_SYNC_STORED_LINK_KEY_TO_EEPROM;
+            break;
+        }
+
+        case 2: {
+            nextState = WUD_STATE_SYNC_STORED_LINK_KEY_TO_EEPROM;
+            break;
+        }
+
+        default: {
             break;
         }
         }
@@ -2226,31 +2236,17 @@ void __wudSyncHandler(void) {
     case WUD_STATE_SYNC_VIRGIN_SIMPLE: {
         WUDDevInfo* pWork;
         u8 nextState;
-        int i;
+        u8 devNum;
 
         enabled = OSDisableInterrupts();
-        if (p->devSmpNums == WUD_MAX_DEV_ENTRY_FOR_SMP) {
+        devNum = p->devSmpNums;
+        OSRestoreInterrupts(enabled);
+
+        if (devNum == WUD_MAX_DEV_ENTRY_FOR_SMP) {
             WUDiRemoveDevice(p->smpListTail->devInfo->devAddr);
         }
-        OSRestoreInterrupts(enabled);
 
-        enabled = OSDisableInterrupts();
-
-        if (_wcb.syncType == WUD_SYNC_TYPE_STANDARD) {
-            pWork = NULL;
-
-            for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
-                if (_wcb.stdDevs[i].status == 0) {
-                    DEBUGPrint(pMsg + 0x2CC, i);
-                    pWork = &_wcb.stdDevs[i];
-                    break;
-                }
-            }
-        } else {
-            pWork = _wcb.smpListTail->devInfo;
-        }
-
-        OSRestoreInterrupts(enabled);
+        pWork = __wudGetNewDevInfo(pMsg);
 
         if (pWork == NULL) {
             nextState = WUD_STATE_SYNC_ERROR;
@@ -2336,10 +2332,10 @@ void __wudSyncHandler(void) {
             linkKeyState = FALSE;
         }
 
-        if (linkKeyState) {
-            nextState = WUD_STATE_SYNC_WAIT_FOR_STORING;
-        } else {
+        if (!linkKeyState) {
             nextState = WUD_STATE_SYNC_STORED_DEV_INFO_TO_NAND;
+        } else {
+            nextState = WUD_STATE_SYNC_WAIT_FOR_STORING;
         }
 
         p->syncState = nextState;
@@ -2626,8 +2622,8 @@ u8 __wudDeleteCleanupDatabase(void) {
 
 void __wudDeleteHandler(void) {
     char* pFmt2;
-    WUDCB* p = &_wcb;
     char* pMsg = _wudWiiRemoteDescriptor;
+    WUDCB* p = &_wcb;
     // Retail keeps a second CB pointer for the state-machine fields while the
     // folded .bss globals (_scArray/_spArray/NAND handles) hang off p.
     WUDCB* pState = &_wcb;
@@ -2826,23 +2822,20 @@ u16 _WUDGetNotAckedSize(s8 handle) {
 }
 
 #pragma push
-#pragma optimize_for_size on
 // Same single-call-site fold as __wudDeleteDisconnectAll -> __wudStackHandler.
 #pragma dont_inline on  // noinline-ok: -ipa off loses __wudDeleteHandler, -inline noauto loses __wudStackHandler
+u8 __wudStackCheckDeviceInfo(void);
+#pragma pop
 u8 __wudStackCheckDeviceInfo(void) {
-    WUDDevInfo* pInfo;
-    WUDDevInfo* pDev;
-    WUDCB* p = &_wcb;
     BOOL enabled;
+    WUDDevInfo* pInfo;
+    WUDCB* p = &_wcb;
+    WUDDevInfo* pDev;
     int i;
 
     if (p->linkKeyState == 0) {
         for (i = 0; i < WUD_MAX_DEV_ENTRY; i++) {
-            enabled = OSDisableInterrupts();
-            pDev = ((u32)i <= 9)
-                       ? &_wcb.stdDevs[i]
-                       : &_wcb.smpDevs[i - WUD_MAX_DEV_ENTRY_FOR_STD];
-            OSRestoreInterrupts(enabled);
+            pDev = WUDiGetDevInfoIndex(i);
 
             if (pDev->status == 0) {
                 continue;
@@ -2873,7 +2866,6 @@ u8 __wudStackCheckDeviceInfo(void) {
 
     return WUD_STATE_STACK_CHECK_DEVICE_INFO;
 }
-#pragma pop
 
 void __wudStackHandler(void) {
     char* pMsg = _wudWiiRemoteDescriptor;
@@ -2939,7 +2931,6 @@ void __wudInitFlushCallback(s32 result) {
 }
 
 int __wudInitDevInfo(void) {
-    extern char _wudWiiRemoteDescriptor[];
     WUDDevInfo* pDev;
     char* pMsg = _wudWiiRemoteDescriptor;
     BD_ADDR zeroAddr;
@@ -2993,26 +2984,7 @@ int __wudInitDevInfo(void) {
         continue;
 
     process:
-        {
-            WUDCB* p = &_wcb;
-
-            enabled = OSDisableInterrupts();
-
-            if (p->syncType == WUD_SYNC_TYPE_STANDARD) {
-                pDev = NULL;
-                for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
-                    if (p->stdDevs[j].status == 0) {
-                        DEBUGPrint(pMsg + 0x2CC, j);
-                        pDev = &p->stdDevs[j];
-                        break;
-                    }
-                }
-            } else {
-                pDev = p->smpListTail->devInfo;
-            }
-
-            OSRestoreInterrupts(enabled);
-        }
+        pDev = __wudGetNewDevInfo(pMsg);
 
         if (pDev != NULL) {
             memcpy(pDev->devAddr, &_scArray.regist[i].addr, sizeof(BD_ADDR));
@@ -3098,10 +3070,9 @@ int __wudInitDevInfo(void) {
     _scArray.numRegist = count;
 
     {
-        WUDCB* pSmp = &_wcb;
         int cmpNum;
 
-        pSmp->syncType = WUD_SYNC_TYPE_SIMPLE;
+        _wcb.syncType = WUD_SYNC_TYPE_SIMPLE;
 
         cmpNum = _spArray.numRegist;
 
@@ -3130,23 +3101,7 @@ int __wudInitDevInfo(void) {
                 continue;
             }
 
-            enabled = OSDisableInterrupts();
-
-            if (pSmp->syncType == WUD_SYNC_TYPE_STANDARD) {
-                pDev = NULL;
-
-                for (j = 0; j < WUD_MAX_DEV_ENTRY_FOR_STD; j++) {
-                    if (pSmp->stdDevs[j].status == 0) {
-                        DEBUGPrint(pMsg + 0x2CC, j);
-                        pDev = &pSmp->stdDevs[j];
-                        break;
-                    }
-                }
-            } else {
-                pDev = pSmp->smpListTail->devInfo;
-            }
-
-        OSRestoreInterrupts(enabled);
+            pDev = __wudGetNewDevInfo(pMsg);
 
         if (pDev != NULL) {
             memcpy(pDev->devAddr, &_spArray.regist[i].addr, sizeof(BD_ADDR));
@@ -3230,8 +3185,8 @@ void __wudNandFlushCallback(void) {
     _wudNandPhase = _wudNandPhase + 1;
 }
 u8 __wudGetDevInfoFromWiiFit(void) {
-    WUDCB* p = &_wcb;
     char* pMsg = _wudWiiRemoteDescriptor;
+    WUDCB* p = &_wcb;
     const char* pAppName = lbl_80665D70_80663440;
     char* pFile = pMsg + 0x428;
     u8 nextState = WUD_STATE_INIT_GET_DEV_INFO;
@@ -4406,7 +4361,6 @@ static inline void WUDiDeleteAllKeysProc(char* pMsg) {
     WUDCB* p = &_wcb;
     u32 libStatus;
     BOOL enabled;
-    BOOL busy2;
 
     DEBUGPrint(pMsg + 0x800);
 
@@ -4414,31 +4368,15 @@ static inline void WUDiDeleteAllKeysProc(char* pMsg) {
     libStatus = p->libStatus;
     OSRestoreInterrupts(enabled);
 
-    if (libStatus == WUD_LIB_STATUS_3) {
+    if (libStatus == WUD_LIB_STATUS_3 && !WUDIsBusy()) {
         enabled = OSDisableInterrupts();
+        p->deleteState = WUD_STATE_DELETE_DISALLOW_INCOMING;
 
-        if (p->syncState == WUD_STATE_SYNC_START &&
-            p->deleteState == WUD_STATE_DELETE_START &&
-            p->stackState == WUD_STATE_STACK_INITIALIZED &&
-            p->initState == 6) {
+        OSCreateAlarm(&p->alarm);
+        OSSetPeriodicAlarm(&p->alarm, OSGetTime(),
+                           OS_MSEC_TO_TICKS(20), __wudDeleteHandler0);
 
-            OSRestoreInterrupts(enabled);
-            busy2 = FALSE;
-        } else {
-            OSRestoreInterrupts(enabled);
-            busy2 = TRUE;
-        }
-
-        if (!busy2) {
-            enabled = OSDisableInterrupts();
-            p->deleteState = WUD_STATE_DELETE_DISALLOW_INCOMING;
-
-            OSCreateAlarm(&p->alarm);
-            OSSetPeriodicAlarm(&p->alarm, OSGetTime(),
-                               OS_MSEC_TO_TICKS(20), __wudDeleteHandler0);
-
-            OSRestoreInterrupts(enabled);
-        }
+        OSRestoreInterrupts(enabled);
     }
 }
 
@@ -4449,29 +4387,14 @@ void __wudVendorSpecificEventStackCallback(UINT8 len, UINT8* pData) {
     WUDClearDeviceCallback pClearCallback;
     WUDCB* p = &_wcb;
     BOOL enabled;
+    s32 result;
     u8 event = pData[0];
 
     switch (event) {
     case WUD_VSE_INITIATE_PAIRING: {
-        BOOL busy;
-
         DEBUGPrint(pMsg + 0xDE8);
 
-        enabled = OSDisableInterrupts();
-
-        if (p->syncState == WUD_STATE_SYNC_START &&
-            p->deleteState == WUD_STATE_DELETE_START &&
-            p->stackState == WUD_STATE_STACK_INITIALIZED &&
-            p->initState == 6) {
-
-            OSRestoreInterrupts(enabled);
-            busy = FALSE;
-        } else {
-            OSRestoreInterrupts(enabled);
-            busy = TRUE;
-        }
-
-        if (busy) {
+        if (WUDIsBusy()) {
             break;
         }
 
@@ -4488,34 +4411,15 @@ void __wudVendorSpecificEventStackCallback(UINT8 len, UINT8* pData) {
     }
 
     case WUD_VSE_DELETE_ALL_KEYS: {
-        BOOL busyEnabled;
-        BOOL busy;
-        u32 libStatus;
-
         DEBUGPrint(pMsg + 0xE00);
 
         enabled = OSDisableInterrupts();
         pClearCallback = p->clearDevCB;
-        busyEnabled = OSDisableInterrupts();
-
-        if (p->syncState == WUD_STATE_SYNC_START &&
-            p->deleteState == WUD_STATE_DELETE_START &&
-            p->stackState == WUD_STATE_STACK_INITIALIZED &&
-            p->initState == 6) {
-
-            OSRestoreInterrupts(busyEnabled);
-            busy = FALSE;
-        } else {
-            OSRestoreInterrupts(busyEnabled);
-            busy = TRUE;
-        }
-
-        busyEnabled = enabled;
-        enabled = -(busy ? 1 : 0);
-        OSRestoreInterrupts(busyEnabled);
+        result = WUDIsBusy() ? -1 : 0;
+        OSRestoreInterrupts(enabled);
 
         if (pClearCallback != NULL) {
-            pClearCallback(enabled);
+            pClearCallback(result);
             break;
         }
 

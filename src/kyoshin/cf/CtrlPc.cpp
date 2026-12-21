@@ -71,12 +71,12 @@ void cf::CtrlPad::updateAim() {
     cf::CfObjectSelectorData* g = Selector_GetInstance();
     vh = (cf::CfObjectMove*)findObjectById((int)g->mPrimary.mResult);
     p = player();
-    v1 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v1 = *(p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v1, 1) != 0) {
         return;
     }
     p = player();
-    v2 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v2 = *(p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v2, 2) != 0) {
         return;
     }
@@ -147,7 +147,7 @@ void cf::CtrlPad::updateAim() {
         }
     }
     p = player();
-    v3 = *((cf::CObjectState*)p->CActorState::unk4)->getStateData();
+    v3 = *(p->CActorState::unk4)->getStateData();
     if (testActorStatus(p, &v3, 3) != 0) {
         aimOff = 1;
         aimOn = 0;

@@ -71,7 +71,7 @@ struct CColiKind804B0CE8 {
 
 // Node query helper (sibling of ColiProcessSegmentPair): shared flag gate, then the
 // proc-seeded classify pass, then an argument-gated geometry dispatch -
-u32 g_coliSpecTable;
+const char* g_coliSpecTable;
 
 extern "C" CColiNode* ColiNodeInit(CColiNode* self) {
     self->mpBuffer = 0;

@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
+#include "kyoshin/CMiniMap.hpp"  // MiniMapHasGlobalData
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -97,7 +98,6 @@
 
 // No owner header yet for these unmangled helpers.
 extern void clearReloadGlobals();
-extern "C" s32 MiniMapHasGlobalData();
 cf::CfObjectMap* gmSpawnAfterAA2(u32 first, u32 second);
 
 

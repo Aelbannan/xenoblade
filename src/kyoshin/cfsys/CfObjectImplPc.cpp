@@ -319,8 +319,8 @@ void cf::CfObjectImplPc::onBattleChange()
                             h48.get()->getObjectAt(i));
                     if (o2 != mActor && o2->CActorParam_getStatusCount() == 4) {
                         o2->CActorParam_resetTensionState(1);
-                        CfMapItem* t = (CfMapItem*)o2->CActorParam_getTensionStatus();
-                        o2->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
+                        CTensionGauge* t = o2->CActorParam_getTensionGauge();
+                        o2->CActorParam_raiseTensionValue((s32)(t->mScale * t->mThresholds[t->mLevel]) / 2);
                     }
                 }
                 mActor->setAnimModeArgs(5, 0, -1, 1);
@@ -1187,10 +1187,10 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
         if (flagged == 0) {
             if (mActor->CActorParam_getStatusCount() == 4) {
                 mActor->CActorParam_resetTensionState(3);
-                CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
+                CTensionGauge* t = mActor->CActorParam_getTensionGauge();
                 // Scale byte selected by t's s16 offset, converted via
                 // MWCC's implicit uint->double path, halved toward zero.
-                                mActor->CActorParam_raiseTensionValue((s32)(t->field_10_f * t->data[t->field_02]) / 2);
+                                mActor->CActorParam_raiseTensionValue((s32)(t->mScale * t->mThresholds[t->mLevel]) / 2);
             } else if (mActor->CActorParam_getStatusCount() == 1) {
                 mActor->CActorParam_resetTensionState(0);
             } else {
@@ -1509,16 +1509,16 @@ void cf::CfObjectImplPc::resetStateDriver()
         // s16 offset, converted through MWCC's uint->double path.
         if (mActor->CActorParam_getStatusCount() == 4) {
             mActor->CActorParam_resetTensionState(3);
-            CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
+            CTensionGauge* t = mActor->CActorParam_getTensionGauge();
             // Scale byte selected by t's s16 offset into the table at +0x04,
             // scaled by the entry's own factor and truncated (MWCC's 2^52
             // conversion bias is the compiler's own pooled double).
-            s32 scaled = (s32)(t->field_10_f * t->data[t->field_02]);
+            s32 scaled = (s32)(t->mScale * t->mThresholds[t->mLevel]);
             mActor->CActorParam_raiseTensionValue(scaled);
         } else if (mActor->CActorParam_getStatusCount() == 0) {
             mActor->CActorParam_resetTensionState(1);
-            CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
-            s32 scaled = (s32)(t->field_10_f * t->data[t->field_02]);
+            CTensionGauge* t = mActor->CActorParam_getTensionGauge();
+            s32 scaled = (s32)(t->mScale * t->mThresholds[t->mLevel]);
             mActor->CActorParam_raiseTensionValue(scaled);
         }
     }
@@ -1562,11 +1562,11 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
         case 0x10:
             if (mActor->CActorParam_getStatusCount() == 4) {
                 mActor->CActorParam_resetTensionState(3);
-                CfMapItem* t = (CfMapItem*)mActor->CActorParam_getTensionStatus();
+                CTensionGauge* t = mActor->CActorParam_getTensionGauge();
                 // Scale byte selected by t's s16 offset, converted through
                 // MWCC's implicit uint->double path (0x43300000 magic),
                 // single-precision scale, fctiwz, halved toward zero.
-                s32 half = (s32)(t->field_10_f * t->data[t->field_02]) / 2;
+                s32 half = (s32)(t->mScale * t->mThresholds[t->mLevel]) / 2;
                 mActor->CActorParam_raiseTensionValue(half);
             } else if (mActor->CActorParam_getStatusCount() == 1) {
                 mActor->CActorParam_resetTensionState(0);

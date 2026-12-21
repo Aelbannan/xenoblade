@@ -801,8 +801,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             u32 vC6 = getBdatStringColumnValue(bdat, &strBase[0xC6], field_00);
             u32 vCE = getBdatStringColumnValue(bdat, &strBase[0xCE], field_00);
             u32 vD5 = getBdatStringColumnValue(bdat, &strBase[0xD5], field_00);
-            MapItemStoreBytes567(&view->unk3358, (u8)vD5, (u8)vCE, (u8)vC6);
-            initItemNotch((CfMapItem*)&view->unk3358);
+            view->mTension.setThresholds((u8)vD5, (u8)vCE, (u8)vC6);
+            view->mTension.resetToMid();
             u32 vDC = getBdatStringColumnValue(bdat, &strBase[0xDC], field_00);
             if ((u8)vDC != 0) view->unk15F0 = 1;
             dispatchItemLoad(&mParam, 3);
@@ -859,8 +859,8 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             u32 vC6 = getBdatStringColumnValue(bdat, &strBase[0xC6], field_00);
             u32 vCE = getBdatStringColumnValue(bdat, &strBase[0xCE], field_00);
             u32 vD5 = getBdatStringColumnValue(bdat, &strBase[0xD5], field_00);
-            MapItemStoreBytes567(&view->unk3358, (u8)vD5, (u8)vCE, (u8)vC6);
-            initItemNotch((CfMapItem*)&view->unk3358);
+            view->mTension.setThresholds((u8)vD5, (u8)vCE, (u8)vC6);
+            view->mTension.resetToMid();
             u32 vDC = getBdatStringColumnValue(bdat, &strBase[0xDC], field_00);
             if ((u8)vDC != 0) view->unk15F0 = 1;
             rampArtsLevel(record->field_00);
@@ -942,12 +942,10 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
         this->mParam.CActorParam_resetArtsStatus(this);
     }
     this->mParam.CActorParam_resetTensionState(2);
-    cf::CtrlObjectParamF2F4View* rec = reinterpret_cast<cf::CtrlObjectParamF2F4View*>(
-        this->mParam.CActorParam_getTensionStatus());
-    const u8* p = reinterpret_cast<const u8*>(rec) + rec->field_02;
+    CTensionGauge* gauge = this->mParam.CActorParam_getTensionGauge();
     // (f32)(u32): MWCC emits its own TU-local conversion double and the
     // single-precision fsub/fmul sequence (matches retail bytes).
-    s32 x = (s32)(rec->field_10 * (f32)(u32)p[4]);
+    s32 x = (s32)(gauge->mScale * (f32)(u32)gauge->mThresholds[gauge->mLevel]);
     this->mParam.CActorParam_raiseTensionValue(x / 2);
     if (actor != 0) {
         cf::CActorParam* a3 = findObjB28ById(field_00);
@@ -958,8 +956,8 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     }
 }
 
-void* cf::CActorParam::CActorParam_getTensionStatus() {
-    return &this->unk3358;
+CTensionGauge* cf::CActorParam::CActorParam_getTensionGauge() {
+    return &this->mTension;
 }
 
 // Arts-list / slot re-arm hook (called by CtrlObjectParam_ClaimArtsSlotRow). The

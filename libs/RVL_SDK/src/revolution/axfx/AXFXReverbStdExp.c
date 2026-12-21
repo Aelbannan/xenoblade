@@ -121,10 +121,6 @@ void AXFXReverbStdExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBSTD_EX
     u32 ch;
     u32 samp;
     s32* input[3];
-    f32* earlyLine;
-    f32* preDelayLine;
-    f32* combLine;
-    f32* allpass;
     /* Long-lived coefs first: MWCC colors these into f0..f7; i2f magic wants f11. */
     f32 lpfCoef2;
     f32 earlyCoef;
@@ -200,40 +196,34 @@ void AXFXReverbStdExpCallback(AXFX_BUFFERUPDATE* bufferUpdate, AXFX_REVERBSTD_EX
                 data = (f32)(*input[ch]);
             }
 
-            earlyLine = reverb->earlyLine[ch];
-            earlySample = earlyLine[earlyPos];
-            earlyLine[earlyPos] = data + earlySample * earlyCoef;
+            earlySample = reverb->earlyLine[ch][earlyPos];
+            reverb->earlyLine[ch][earlyPos] = data + earlySample * earlyCoef;
 
             if (reverb->preDelayLength != 0) {
-                preDelayLine = reverb->preDelayLine[ch];
-                preDelayOut = preDelayLine[preDelayPos];
-                preDelayLine[preDelayPos] = data;
+                preDelayOut = reverb->preDelayLine[ch][preDelayPos];
+                reverb->preDelayLine[ch][preDelayPos] = data;
             } else {
                 preDelayOut = data;
             }
 
-            combLine = reverb->combLine[ch][0];
-            combOut0 = combLine[combPos0];
-            combLine[combPos0] = preDelayOut + (combOut0 * combCoef0);
+            combOut0 = reverb->combLine[ch][0][combPos0];
+            reverb->combLine[ch][0][combPos0] = preDelayOut + (combOut0 * combCoef0);
 
-            combLine = reverb->combLine[ch][1];
-            combOut1 = combLine[combPos1];
+            combOut1 = reverb->combLine[ch][1][combPos1];
+            reverb->combLine[ch][1][combPos1] = preDelayOut + (combOut1 * combCoef1);
             filterOut = combOut0 + combOut1;
-            combLine[combPos1] = preDelayOut + (combOut1 * combCoef1);
 
-            allpass = reverb->allpassLine[ch][0];
-            outTmp = allpass[allpassPos0];
+            outTmp = reverb->allpassLine[ch][0][allpassPos0];
             allpassIn = filterOut + outTmp * allpassCoef;
-            allpass[allpassPos0] = allpassIn;
+            reverb->allpassLine[ch][0][allpassPos0] = allpassIn;
             filterOut = outTmp - allpassIn * allpassCoef;
 
             lpfOut = lpfCoef1 * filterOut + lpfCoef2 * reverb->lastLpfOut[ch];
             reverb->lastLpfOut[ch] = lpfOut;
 
-            allpass = reverb->allpassLine[ch][1];
-            outTmp = allpass[allpassPos1];
+            outTmp = reverb->allpassLine[ch][1][allpassPos1];
             allpassIn = lpfOut + outTmp * allpassCoef;
-            allpass[allpassPos1] = allpassIn;
+            reverb->allpassLine[ch][1][allpassPos1] = allpassIn;
             fusedOut = outTmp - allpassIn * allpassCoef;
 
             output = earlySample * earlyGain + fusedOut * fusedGain;

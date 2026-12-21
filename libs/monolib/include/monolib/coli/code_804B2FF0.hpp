@@ -2,24 +2,138 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <nw4r/math/math_types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
+#include "monolib/coli/CColiProc.hpp" // CObjMtx, CColiMtxOut
+#include <monolib/math/CVec3.hpp>
 
-// Partial layouts / forward decls for cross-TU data declared below (retail
-// C-linkage pseudo-imports relocated from code_804B2FF0.cpp). Keep
-// signatures/linkage identical - the names are the retail symbol names.
-struct CColiBounds;
-struct CColiHx;
-struct CColiQx;
 class CColiManCall;
-class CColiProc;
 class CColiNode;
+class CScnItemModelNw4r;
 
+// ---------------------------------------------------------------------------
+// Collision shape instance records (code_804B2FF0). The per-type spec walk in
+// CColiProc packs one record per spec entry into the node's work buffer; the
+// three .data handler tables below are indexed by the entry type and each
+// handler receives the record by pointer. Every record starts with the
+// CColiHead node header.
+// ---------------------------------------------------------------------------
 
-// C-linkage imports
-extern "C" CColiBounds* g_coliBounds;
-extern "C" CColiHx* g_coliHalfExtent;
-extern "C" CColiQx* g_coliXformPos;
-extern "C" s16 g_coliNodeIndex; // master node index (lha)
+// Node header shared by every record: signed bone index at +0x0 and flags at
+// +0x2 (bit 1 selects the model's world matrix instead of the bone table;
+// bit 0 marks the record dirty after a bounds update).
+struct CColiHead {
+    s16 index; //0x0
+    u16 flags; //0x2
+
+    // Matrix-history helpers for the dual-buffer records (CColiProc
+    // ColiProc_RefreshAxes calls them directly, not through a table).
+    void ShiftMtxHist(CColiMtxOut* dst, CScnItemModelNw4r* model);
+    void CopyBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model);
+};
+
+// Global axis-aligned bounding box the expand helpers grow. Layout: max x/y/z
+// at +0x0/+0x4/+0x8, min x/y/z at +0xC/+0x10/+0x14.
+struct CColiBounds {
+    f32 max[3]; //0x0 max x/y/z
+    f32 min[3]; //0xC min x/y/z
+};
+
+// Types 0/1: sphere (position + radius).
+struct CColiSphereOb {
+    CColiHead hd; //0x0
+    f32 pos[3];   //0x4
+    f32 radius;   //0x10
+};
+
+// Types 2/3: ellipsoid with separate horizontal (x/z) and vertical (y) radii.
+struct CColiEllipsoidOb {
+    CColiHead hd;     //0x0
+    f32 pos[3];       //0x4
+    f32 radiusXZ;     //0x10
+    f32 radiusY;      //0x14
+    f32 extentZ;          //0x18
+};
+
+// Types 4/5: capsule (segment swept by a radius). Primary bone index in the
+// head and a secondary index at 0x30 (both written by ColiFindNodePair).
+struct CColiCapsuleNode {
+    CColiHead hd;    //0x0 (index + flags)
+    f32 posA[3];     //0x4
+    f32 posB[3];     //0x10
+    f32 dir[3];      //0x1C
+    f32 radius;      //0x28
+    f32 lenSq;       //0x2C
+    s16 index2;      //0x30
+};
+
+// Type 6: rigid transform (world matrix, inverse world matrix, a local vector
+// at +0x64 and a scalar bounds radius at +0x70).
+struct CColiXformShape {
+    CColiHead hd;            //0x0
+    nw4r::math::MTX34 mtxW;  //0x4
+    nw4r::math::MTX34 invW;  //0x34
+    f32 vec[3];   //0x64
+    f32 radius;   //0x70
+};
+
+// Type 7: world matrix copied from the bone/root source, its inverse, and a
+// scalar radius at +0x64.
+struct CColiMtxNode {
+    CColiHead hd;            //0x0
+    nw4r::math::MTX34 mtxW;  //0x4
+    nw4r::math::MTX34 invW;  //0x34
+    f32 radius;      //0x64
+};
+
+// Spec payloads (the entry data the matrix handlers read).
+
+// Second-name reference: a byte offset (+0x4) into the shared spec table.
+struct CNameRef {
+    char pad[0x4];
+    s32 offset; //0x4
+};
+
+// Rigid reference matrix (+0x0) and position (+0x30), used for PSMTXConcat.
+struct CColiRigid {
+    Mtx mtx;    //0x0
+    f32 pos[3]; //0x30
+};
+
+// Position (transform source) plus a secondary extent vector at +0xC.
+struct CColiPosVec {
+    Vec pos; //0x0
+    Vec v;   //0xC
+};
+
+// Sphere seed: local position (+0x0) and radius (+0xC).
+struct CColiSphereSeed {
+    Vec pos;    //0x0
+    f32 radius; //0xC
+};
+
+// Handler families (.data 0x8056F3FC..0x8056F468), one entry per type.
+typedef void (*CColiDataFn)(u8* dst, u32 src, u32 data, u8* raw);
+typedef void (*CColiMtxFn)(u8* inst, u32 mgr, u8* data);
+typedef void (*CColiExpandFn)(u8* inst);
+
+extern s16 ColiSpecEntryStep[];
+extern s16 ColiSpecEntrySize[];
+extern s16 ColiSpecDispatchClass[];
+extern CColiDataFn ColiSpecDataHandlers[];
+extern CColiMtxFn ColiSpecMtxHandlers[];
+extern CColiExpandFn ColiSpecExpandHandlers[];
+
+// .sbss holders the handlers share (seeded by the CColiProc walkers).
+extern CColiBounds* g_coliBounds;
+// The caller's node position and extent (CColiNode::mPos / mExtent); the
+// type-8 (fixed bone) record rewrites them in place.
+extern ml::CVec3* g_coliHalfExtent;
+extern ml::CVec3* g_coliXformPos;
+extern s16 g_coliNodeIndex; // master node index (lha)
+// Spec table base (code_804B0924); second names are byte offsets into it.
+extern const char* g_coliSpecTable;
+
 // .sdata2 0x8066AEB0.. (0, 1, 0.5) and 0x8066AEC0.. (0, 1, 1e6) are the
 // TU-local literal pools of code_804B2FF0 / CTaskColiManager.
 extern CColiManCall sColiWalkState;

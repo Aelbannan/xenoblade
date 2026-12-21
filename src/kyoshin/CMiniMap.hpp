@@ -11,8 +11,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Defined in CMiniMap.cpp; retail exports the plain C name.
-extern "C" s32 MiniMapHasGlobalData();
+// Minimap process singleton probe (defined in CMiniMap.cpp).
+s32 MiniMapHasGlobalData();
 
 // Forward declarations (full definitions live in the monolib/nw4r headers,
 // included by the TU that needs them).
@@ -42,13 +42,12 @@ extern float sClockFrameBase;
 // const .sdata2 symbols so MWCC's constant pool reuses the retail names for
 // the (f32) casts instead of emitting TU-local @N labels.
 // Panic file/format strings used by MiniMapUpdateMapView (u8 pools).
-extern u8 sMiniMapFileName[];
-extern u8 sMiniMapPanicFuncName[];
-extern u8 sMiniMapPanicFileB[];
-extern u8 sCMiniMapAssertField3C28Msg[];
-extern u8 sMiniMapPanicFileA[];
-extern u8 sCMiniMapAssertField3C4Msg[];
-// BDAT row-filter helper defined in code_80135FDC.cpp (extern "C" there too).
+extern const char sMiniMapFileName[];
+extern const char sMiniMapPanicFuncName[];
+extern const char sMiniMapPanicFileB[];
+extern const char sCMiniMapAssertField3C28Msg[];
+extern const char sMiniMapPanicFileA[];
+extern const char sCMiniMapAssertField3C4Msg[];
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 __ptmf_null[3];      // null pointer-to-member-function constant
@@ -68,21 +67,14 @@ extern const char* sMiniMapLayoutNames[];
 
 // Cross-TU layout/BDAT helpers. Plain C++ declarations so MWCC re-derives the
 // retail mangled names (buildLayout__FPP... / drawLayout__FPP... / ...).
-// BDAT/string helpers with unmangled retail symbols: extern "C" keeps the
-// emitted call relocs matching retail (Bdat_GetTable_AA34 / getFP__FPCc).
-extern "C" void* Bdat_GetTable_AA34();   // matches code_801862C0.hpp's declaration
+#include "kyoshin/code_801862C0.hpp"  // Bdat_GetTable_AA34
 // Gimmick-row helpers used by CMiniMapGimmickData::RebuildGimmickPanes (unmangled retail symbols;
 // same declaration scheme as CFloorMap.hpp).
 unsigned long CtrlObjectParam_GetWorkField50();
 int isVisionAnimating();
-// Move() gate/state helpers (unmangled retail symbols - C linkage).
+// Move() gate/state helpers.
 u32 isMapSelectActive();
 bool MapSelectSCIsCreated();
-
-// cf::CfGameManager pad-mode probe with an explicit int arg: the retail symbol
-// is the pre-mangled name, so it must stay C linkage (inside extern "C") or
-// MWCC appends a __Fi suffix (see CQuestWindow.hpp:280 block). The s16 inline
-// wrapper in CfGameManager.hpp would DCE the `li r3,-1` arg setup.
 
 class CMMClock : public IWorkEvent {
 public:
@@ -103,65 +95,36 @@ public:
     UnkClass_8045F564 mScratchHeap;   // 0x1C..0x2C - MEM2 scratch heap for the layout load
 };
 
+// Minimap map-image loader (CMiniMap+0x2C). The inline ctor also resolves the
+// current map's "minimaplist%04d" BDAT table into spMiniMapBdat (retail runs
+// it between this member's field stores and the marker-table ctor).
+// RequestMapImage requests the current map's image arc into MEM2 and records
+// the selected BDAT row / resource variant.
 class CMMTex : public IWorkEvent {
 public:
-    CMMTex() : mFileHandle(0), mData(0), mReady(0), mRow(0), mMode(0) {}
+    CMMTex();
     virtual ~CMMTex();
     bool OnFileEvent(CEventFile* pEventFile);
+    void RequestMapImage();
 
     CFileHandle* mFileHandle; // 0x4 - requested file handle
-    u8* mData;                // 0x8 - loaded file data buffer
+    TPLPalette* mData;        // 0x8 - loaded map-image TPL file
     u8 mReady;                // 0xC - load-complete flag
-    u8 mRow;                  // 0xD - selected row
-    u8 mMode;                 // 0xE - resource variant
+    u8 mRow;                  // 0xD - selected BDAT row (forced min 1)
+    u8 mMode;                 // 0xE - selected unlock-gated resource variant
 };
 
-// Unknown loader subobject embedded at CMiniMap+0x2C. Retail's inlined member
-// ctor writes the lbl_eu_8052C9F0 vtable and zeroes every field.
-struct CMMSub {
-    void* mVtable;   // 0x00
-    void* mPtr04;    // 0x30
-    u8* mPtr08;      // 0x34 - cached 'timg' resource (Move)
-    u8 mFlag0C;      // 0x38 - clock-show flag (Move)
-    u8 mFlag0D;      // 0x39
-    u8 mFlag0E;      // 0x3A
-};
-
-// Loader-subobject head stored at CMiniMap+0x2C. The three flag bytes live at
-// the head of CMMTableBlock (+0x38) so Init's whole-region copies line up with
-// retail's block-copy loop bounds.
-struct CMMSubHead {
-    void* mVtable;   // 0x00 (lbl_eu_8052C9F0)
-    void* mPtr04;    // 0x30 abs
-    u8* mPtr08;      // 0x34 abs - cached 'timg' resource (Move)
-};
-
-
-
-// Minimap map-image loader object (MiniMapRequestMapImage): requests the current map's
-// image arc into MEM2 and records the selected BDAT row / resource variant.
-struct CMMMapImg {
-    void* mVtable;              // 0x00 (untouched here)
-    CFileHandle* mFileHandle;   // 0x04 - requested file handle
-    u8* mData;                  // 0x08 - loaded buffer (freed on re-request)
-    u8 mReady;                  // 0x0C - load-complete flag
-    u8 mRow;                    // 0x0D - selected BDAT row (forced min 1)
-    u8 mMode;                   // 0x0E - selected unlock-gated resource variant
-    void MiniMapRequestMapImage();
-};
-
-// Gimmick/marker view tables used by MiniMapResetGimmickTables / MiniMapFillMarkerEntry /
-// MiniMapUpdateGimmickRows (subobject of the minimap object at +0x17C).
+// Gimmick/marker view tables used by FillMarkerEntry / UpdateGimmickRows (subobject of the minimap object at +0x17C).
 
 // name-guess: embedded gimmick table at CMiniMap+0x17C; retail name not recovered.
 struct CMiniMapGimmickData {
     CMiniMapGimmickData();
     const char* mBdatTable;            // 0x00 - gimmick BDAT table pointer
-    u32 mLayout;                    // 0x04 - layout pointer (stored as u32)
+    nw4r::lyt::Layout* mLayout;     // 0x04 - minimap layout
     f32 mScale;                    // 0x08 - marker grid scale
     s32 mRowCount;                    // 0x0C - BDAT row count (signed)
     s32 mFillCursor;                    // 0x10 - FillMarkerEntry cursor (signed)
-    u32 mMarkerParentPane;                    // 0x14 - 'txt_qst3' marker parent pane (stored as u32)
+    nw4r::lyt::Pane* mMarkerParentPane;       // 0x14 - 'txt_qst3' marker parent pane
     u8 mRowTypes[0xE0 - 0x18];        // 0x18..0xE0 - per-row BDAT "type" values
     s16 mMarkerIds[25];                 // 0xE0..0x112 - per-row BDAT "marker" display ids
     u8 field_0x112[0x270 - 0x112];      // 0x112..0x270
@@ -187,18 +150,19 @@ struct CMiniMapGimmickData {
     };
     u32 mLiveRowCount;                   // 0x6A4 - live row count
     u32 FillMarkerEntry();
-    void InitGimmickTables(u32 table, void* layout, f32 scale);
+    void InitGimmickTables(const char* table, nw4r::lyt::Layout* layout, f32 scale);
+    void UpdateGimmickRows();
     void RebuildGimmickPanes();
 };
 
 
-// Table object initialized by MiniMapInitTable3x5: BDAT table pointer plus 3x5
+// Marker table (out-of-line ctor): BDAT table pointer plus 3x5
 // element columns (row strides 0xA/0x5/0x5/0x14).
 struct MiniMapTable {
-    MiniMapTable(const char* fmt);
+    MiniMapTable();
     u32 field_00;                 // 0x00
-    u32 mBdatTable;               // 0x04 - name-guess: getFP() BDAT table pointer ("landmarklist"; BuildMarkerPanes table arg)
-    u32 mLayout;                  // 0x08 - name-guess: layout pointer stored as u32 (nonzero = live; BuildMarkerPanes layout arg)
+    void* mBdatTable;             // 0x04 - name-guess: getFP() BDAT table pointer ("landmarklist"; BuildMarkerPanes table arg)
+    nw4r::lyt::Layout* mLayout;   // 0x08 - name-guess: minimap layout (nonzero = live; BuildMarkerPanes layout arg)
     f32 mScale;                   // 0x0C - name-guess: grid scale divisor (BuildMarkerPanes scale arg)
     u16 mMarkerIds[3][5];         // 0x10..0x2E - name-guess: per-marker BDAT row ids (0 = end)
     u8 field_2E[15];              // 0x2E..0x3D
@@ -206,7 +170,7 @@ struct MiniMapTable {
     ml::CVec3 mMarkerPositions[3][5]; // 0x4C..0x100 - name-guess: per-marker world position
     nw4r::lyt::Pane* mMarkerPanes[3][5]; // 0x100..0x13C - name-guess: per-marker pane
     nw4r::lyt::Pane* mMarkerParentPane; // 0x13C - name-guess: marker parent pane ("txt_land" via layout root)
-    void BuildMarkerPanes(void* table, void* layout, f32 scale);
+    void BuildMarkerPanes(void* table, nw4r::lyt::Layout* layout, f32 scale);
     void PlaceMarkers(u32 row);
 };
 
@@ -215,6 +179,10 @@ public:
     CMiniMap();
     virtual ~CMiniMap();
     virtual bool OnFileEvent(CEventFile* pEventFile);
+    void UpdateSubobject();
+    void TeardownMarkerPanes();
+    void UpdateMapIcons();
+    void UpdateMapView();
 
     CFileHandle* mFileHandle;              // 0x04 - requested file handle
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x08 - arc resource accessor
@@ -229,7 +197,7 @@ public:
     s16 mMinimapY;                        // 0x1E - BDAT "minimap_y" value
     f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)
     char* mMarkerListTable;                        // 0x24 - getFP("scmarkerlist") BDAT table
-    u32 mGimmickTable;                          // 0x28 - getFP-resolved gimmick BDAT table
+    const char* mGimmickTable;                  // 0x28 - getFP-resolved gimmick BDAT table
     CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)
     CMiniMapGimmickData mGimmickData;      // 0x17C..0x824 (gimmick view)
@@ -271,11 +239,3 @@ public:
 };
 
 
-// Same-unit minimap helpers whose retail symbols are unmangled (func_*):
-// extern "C" keeps the emitted call reloc matching retail
-// (MiniMapTeardownMarkerPanes) instead of re-deriving a mangled name.
-void MiniMapTeardownMarkerPanes(CMiniMap* self);
-MiniMapTable* MiniMapInitTable3x5(MiniMapTable* table);
-void MiniMapResetGimmickTables(CMiniMapGimmickData* self);
-// Per-frame gimmick-view updater (retail unmangled symbol).
-void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self);

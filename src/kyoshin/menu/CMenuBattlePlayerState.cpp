@@ -648,10 +648,9 @@ void CMenuBattlePlayerState::Move() {
             }
 
             {
-                s16* pair = reinterpret_cast<s16*>(
-                    actor->CActorParam_getTensionStatus());
-                slot->mMode = pair[1];
-                slot->mMode2 = pair[0];
+                CTensionGauge* gauge = actor->CActorParam_getTensionGauge();
+                slot->mMode = gauge->mLevel;
+                slot->mMode2 = gauge->mValue;
             }
 
             {

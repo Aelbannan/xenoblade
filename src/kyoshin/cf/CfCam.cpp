@@ -1297,7 +1297,7 @@ void cf::CfCamFollow::syncCamFlags(void* arg) {
 // cfCam_queryVoxArts: read the actor's state word (CActorState's owner state,
 // getStateData) and feed it to the testActorStatus arts-state gate. noinline keeps the retail `bl cfCam_queryVoxArts` at call sites.
 int cf::CfObjectActor::queryVoxArts(int flags) {
-    u32 val = *static_cast<cf::CObjectState*>(CActorState::unk4)->getStateData();
+    u32 val = *CActorState::unk4->getStateData();
     return testActorStatus(this, &val, flags);
 }
 // func_8006DC* probe series: flag bits of the word at +0x4EC / floats at +0x4F8..+0x508.

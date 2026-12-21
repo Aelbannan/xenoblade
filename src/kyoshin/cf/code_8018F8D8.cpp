@@ -48,6 +48,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/CMiniMap.hpp"  // MiniMapHasGlobalData
 
 // Imports used only by CfCmd_PickChain.
 
@@ -64,7 +65,6 @@ extern "C" {
 
 
 
-    s32 MiniMapHasGlobalData();
 
 
 

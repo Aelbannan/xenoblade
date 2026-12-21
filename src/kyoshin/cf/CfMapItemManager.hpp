@@ -20,7 +20,6 @@ struct ItemWorkState {
 
 
 // Real C++ entry points defined in this TU
-void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);
 void requestItemLoad(CfMapItemLoader* self, u32 id);
 
 // Owner module header for kyoshin/cf/CfMapItemManager.cpp
@@ -47,15 +46,8 @@ struct CfMapItemPos {
 // Layout from the retail ctor: each record gets stws for handle/position,
 // an stfs for the +0x10 scale and an sth for the +0x14 kind.
 struct CfMapItem {
+    u32 handle;                    // 0x00: hikari scene-object handle
     union {
-        u32 handle;                // 0x00: hikari scene-object handle
-        struct {
-            s16 field_00;          // 0x00 low half (timer notch funcs)
-            s16 field_02;          // 0x02 type selector (1..3), indexes data[]
-        };
-    };
-    union {
-        u8 data[12];               // 0x04 raw bytes over the position
         CfMapItemPos pos;          // 0x04 world position
         u32 field_04;              // 0x04 raw word view
     };

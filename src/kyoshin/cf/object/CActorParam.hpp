@@ -6,7 +6,9 @@
 #include "kyoshin/cf/object/CDebugState.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CActorState.hpp"
+#include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/object/CTensionGauge.hpp"
 #include <cstring>
 
 // `const` so MWCC treats the sdata2 pool load as a constant and hoists it
@@ -416,7 +418,7 @@ namespace cf {
     //size: 0x3384
     class CActorParam : public CActorState, public CBattleState, public CDebugState {
     public:
-        CActorParam(UNKTYPE* r4, UNKTYPE* r5);
+        CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable);
     #pragma region vtable
         // 0x98/0x9C/0xA0 and 0x360/0x364 re-declare CBattleState slots
         // (CBattleState is the secondary base at +0x8, so MWCC appends them to
@@ -575,8 +577,8 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
         virtual void* CActorParam_findMaxGaugeEntry(); //0x2E8
         virtual void* CActorParam_findMinGaugeEntry(); //0x2EC
-        virtual u16* CActorParam_UnkVirtualFunc151(); //0x2F0
-        virtual void* CActorParam_getTensionStatus(); //0x2F4
+        virtual const CTensionGauge* CActorParam_getTensionGauge() const; //0x2F0
+        virtual CTensionGauge* CActorParam_getTensionGauge(); //0x2F4
         virtual void CActorParam_accumulateTension(int arg); //0x2F8
         virtual void CActorParam_raiseTensionValue(int arg); //0x2FC
         virtual s16 CActorParam_UnkVirtualFunc155(); //0x300
@@ -687,7 +689,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
     // virtuals above; the CREvtModel.cpp hand-built vtable now spells the
     // behavior names.)
 
-        UNKTYPE* unk15DC;
+        CObjectParam* unk15DC;
         CActorParamStatusTable* unk15E0;
         s32 unk15E4;
         float unk15E8;
@@ -740,12 +742,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         CActorParam_UnkStruct1 unk3298;
         u8 unk3354;
         u8 unk3355[3]; //padding?
-        u16 unk3358;
-        s16 unk335A;
-        u8 unk335C[5];
-        u8 unk3361[3]; //padding?
-        float unk3364;
-        float unk3368;
+        CTensionGauge mTension; // 0x3358
         u32 unk336C;
         u32 unk3370;
         u32 unk3374;

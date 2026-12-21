@@ -69,7 +69,7 @@ state5_check:
     }
     if (isChainActorStatus(unk0, 0xb)) {
         if (isChainActorStatus(unk0, 0xb)) {
-            static_cast<CObjectState*>(unk0->CActorState::unk4)->clearStateFlags8(0xb);
+            unk0->CActorState::unk4->clearStateFlags8(0xb);
         }
     }
     {
@@ -235,7 +235,7 @@ int CChainActorPc::isLocked() {
             return 1;
         }
         CfObjectActor* obj = unk0;
-        int id = *(int*)static_cast<CObjectState*>(obj->CActorState::unk4)->getStateData();
+        int id = *(int*)obj->CActorState::unk4->getStateData();
         if (testActorStatus(obj, &id, 0xb)) {
             return 1;
         }

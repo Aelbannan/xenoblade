@@ -73,8 +73,6 @@ extern "C" void KizunagramStoreTotalEntry(cf::CActorParamStatusTable* artsSet, u
 extern "C" void KizunagramStoreChartEntry(cf::CActorParamStatusTable* artsSet, u32 row, u32 slot);            // slot clear
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
-void initItemNotch(struct CfMapItem* paramObj);                                 // CfMapItemManager.cpp (row-sync helper)
-void MapItemStoreBytes567(void* paramObj, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
 
 struct cf::CActorParamStatusTable;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 
@@ -405,18 +403,6 @@ namespace cf {
             return false;
         }
     };
-
-
-    // -- CtrlObjectParam_ActivateCharRow view: vt[0x2F4] result (relative-offset record) ------
-    // field_02 is a signed byte offset added to the record base; field_10 is
-    // the f32 scale multiplied by the byte at (record + offset)[4].
-    struct CtrlObjectParamF2F4View {
-        u8  pad_00[2];
-        s16 field_02;           // +0x02: relative offset to a sub-record
-        u8  pad_04[0x10 - 0x04];
-        f32 field_10;           // +0x10: f32 scale
-    };
-
 
 
     // -- CtrlObjectParam_ClaimArtsSlotRow view: 8-word offset table (sCtrlObjectParamOffsetTable) ---------

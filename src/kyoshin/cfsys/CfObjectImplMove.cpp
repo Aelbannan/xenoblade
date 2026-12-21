@@ -595,7 +595,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 f32 height = evt->field4FC;
                 pos.y = 0.01f + height;
                 if (mLinkEff == nullptr) {
-                    mLinkEff = (CfObjectEff*)cf::CfGameManager::createNpcActor(0x16);
+                    mLinkEff = static_cast<CfObjectEff*>(cf::CfGameManager::createNpcActor(0x16));
                     if (mLinkEff != nullptr) {
                         mLinkEff->mFieldB0 = this;
                     }
@@ -714,7 +714,7 @@ void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     } else if (mode == 2) {
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(param->field_0xC, 0));
     } else if (mode == 1) {
-        obj = static_cast<cf::CfObjectEff*>(mDriver->CfObjectMove_loadResourceById(param->field_0xC));
+        obj = mDriver->CfObjectMove_loadResourceById(param->field_0xC);
     }
     if (obj == nullptr) {
         return;

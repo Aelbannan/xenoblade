@@ -6692,3 +6692,19 @@ land it on its own with a snapshot refresh.
 - GimUpdateGlobal takes only the CGimmickGlobal* (retail overwrites r4 before reading it). notifyObjCFC5b4 / notifyObjCAC are UnkClass_805764CC members (the function-pointer casts are gone).
 - TboxInfo (B06TBOXINFO) now lives in the existing `src/kyoshin/cf/object/TBoxInfo.hpp`. The upstream empty `class TBoxInfo {}` stub had no users and no retail evidence for its name, so it was replaced. CfObjectTbox holds `TboxInfo mTbox` at 0x720.
 - CfObjectImplTbox (B06IMPLTBOX): spawnVoiceActor does `new (heap) cf::CfObjectImplTbox` through the real class. The hand `__ct__800B970C` extern is gone, and the CfObjectTbox setters are inline in-class (retail inlines them in this TU).
+
+## 2026-12-21 — CfGameManager spawn/actor types (retail-faithful decisions)
+
+- Spawn APIs (loadMapObjectByName, lookupResourceByKeys, createMapObjectInstance, createItemObjectWrapper,
+  getOrCreateBdatObj, createBdatCollisionObj, createBattleActor/NpcActor, …) return `cf::CfObject*`; the opaque
+  Unk80EE4Data / Unk8187CData / Unk81CA0Data views were folded. Callers downcast with `static_cast`, which is what
+  retail's codegen shows (no adjust, no RTTI). Shim calls are the real CfObject virtuals.
+- CfGimmickWork / CfGimmickItemMgr views are CfObjectEff (owner back-pointer = mFieldB0, an IObjectInfo*).
+- getFirstGimmick/clearGimmickFlags return `reslist<CfObject*>*`; the camera-event and effect-chain node views were folded
+  onto `_reslist_node<CfObject*>`.
+- Scene-event queue (func_800838F4, queueSceneEventA/B/C) takes `const ml::CVec3* pos, const char* name`. This fixed a real
+  bug: copyVec3Words copied from `first` instead of `pos` (retail r6).
+- func_8007D84C: retail reloads gEventSequenceFlags after the test. A `const u32&` read reproduces it (Wii CSE does not merge
+  const and non-const loads), and the function is now 100%.
+- getDataArray219C(u8*) is `cf::CBattleManager::getVision()` (out-of-line, returns &mVision). Retail calls it after a second
+  getInstance().

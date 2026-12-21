@@ -896,9 +896,9 @@ cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id) {
 // us-800b9380 - lookupCA0By45C0
 // Same singleton pattern as lookupCA0ById, but reads a u16 from
 // this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
-void* lookupCA0By45C0(cf::CfObjectEne* obj) {
+cf::CPartsChangeWorkSlot* lookupCA0By45C0(cf::CfObjectEne* obj) {
     u16 id = obj->field_0x45c0;
-    void* result = NULL;
+    cf::CPartsChangeWorkSlot* result = NULL;
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
@@ -967,7 +967,7 @@ void gmDispatchPair(cf::CfObjectMove* player, int flag) {
 // (bits 27..5) and translates it into a spawnMaskedObject spawn mask, then
 // spawns into the manager singleton, forwarding the record as payload.
 u32 getWordAt4(const CfSpawnRecord* record);
-void* mapKindToSpawn(const CfSpawnRecord* record, u32 arg) {
+cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
     u32 idx = CfRes_extractBits27_5(getWordAt4(record));
     u32 mask = 0;
     switch (idx) {
@@ -981,18 +981,17 @@ void* mapKindToSpawn(const CfSpawnRecord* record, u32 arg) {
     case 16:
     case 17: mask = 0x800020; break;
     }
-    // The impl handle arrives as a word through CfGameManager's spawn API.
-    return getInstance()->spawnMaskedObject(mask, record, reinterpret_cast<cf::CfObjectImpl*>(arg));
+    return getInstance()->spawnMaskedObject(mask, record, impl);
 }
 // us-800ba178: build a scratch spawn record on the stack, seed it from
 // the three arguments, then hand it to
 // mapKindToSpawn.
-void* spawnFromRecord(u32 resA, u32 resB, u32 kind) {
+cf::CfObject* spawnFromRecord(u32 resA, u32 resB, cf::CfObjectImpl* impl) {
     CfSpawnRecord rec;
     rec.clear();
     rec.setW04(resA);
     rec.setW00(resB);
-    return mapKindToSpawn(&rec, kind);
+    return mapKindToSpawn(&rec, impl);
 }
 
 
@@ -1547,8 +1546,8 @@ void gmWalkByName(const char* name) {
 }
 // us-800b9e64 - gmSpawnMask8000
 // Fetch the singleton and forward (singleton, 0x8000, 0, 0) to spawnMaskedObject.
-void gmSpawnMask8000() {
-    getInstance()->spawnMaskedObject(0x8000, 0, 0);
+cf::CfObject* gmSpawnMask8000() {
+    return getInstance()->spawnMaskedObject(0x8000, 0, 0);
 }
 // us-800b9ff4 - setter storing val at +0x720
 
@@ -2942,8 +2941,8 @@ void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
                 u32 key = obj->get_u32_74();
                 CfSoundMan_StopSoundSlots(key, (u32)((cf::CfObjectMove*)obj)->relaySubB0Slot60(), 0xa);
             }
-            void* voice = lookupCA0By45C0(container);
-            if (voice != 0 && static_cast<cf::CPartsChangeWorkSlot*>(voice)->FindVoiceIndex(obj->get_u32_74()) >= 0) {
+            cf::CPartsChangeWorkSlot* voice = lookupCA0By45C0(container);
+            if (voice != 0 && voice->FindVoiceIndex(obj->get_u32_74()) >= 0) {
                 CPartsChange_ResetBattleEntry(container, 0, 0);
             }
         }
@@ -3474,8 +3473,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                             CollObjLerpVecPair(&out30, item);
                             float fv = item->field_0x148;
                             cf::CfGameManager::queueSceneEventB(
-                                lo, hi, (u32)(unsigned long)&out30,
-                                (u32)(unsigned long)item->mNames[0].c_str(), fv);
+                                lo, hi, &out30, item->mNames[0].c_str(), fv);
                         }
                     } else if (ty == 6) {
                         if (gate69 == 0 && gate13 == 0) {
@@ -3494,8 +3492,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                                 CollObjLerpVecPair(&out24, item);
                                 float fv = item->field_0x148;
                                 cf::CfGameManager::queueSceneEventC(
-                                    lo, hi, (u32)(unsigned long)&out24,
-                                    (u32)(unsigned long)item->mNames[0].c_str(),
+                                    lo, hi, &out24, item->mNames[0].c_str(),
                                     item->field_0x15C, item->field_0x15A, item->field_0x160, item->field_0x15E,
                                     fv);
                             }

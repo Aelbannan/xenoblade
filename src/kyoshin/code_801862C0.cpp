@@ -159,8 +159,8 @@ void cf::CfMapObjList::spawnRow(int row) {
     // (lbz/lha/lhz through the slot) match retail's store/reload shape.
     u32 modelCol = getBdatStringColumnValue(bdat, cols + 0x00, row);
     u32 motionCol = getBdatStringColumnValue(bdat, cols + 0x06, row);
-    objects[row] = reinterpret_cast<cf::CfObject*>(
-        cf::CfGameManager::createPlayerEffectInstance(*(u8*)&modelCol, *(u8*)&motionCol));
+    objects[row] =
+        cf::CfGameManager::createPlayerEffectInstance(*(u8*)&modelCol, *(u8*)&motionCol);
     if (objects[row] == NULL) {
         return;
     }

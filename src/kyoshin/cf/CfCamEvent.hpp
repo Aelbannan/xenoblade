@@ -52,20 +52,6 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
-// Linked-list node iterated by the cam-event flush loop in CfCamEvt_Update.
-struct CfCamNode {
-    CfCamNode* next;      // 0x00
-    u8 unk04[4];          // 0x04
-    void* payload;      // 0x08 - payload object (name-guess: flushed as CfObjectModel* in frameDriver)
-};
-
-// List head returned by CfGameManager::getFirstGimmick. field_4 is a sentinel
-// node: iteration starts at sentinel->next and stops back at the sentinel.
-struct CfCamNodeList {
-    CfCamNode* field_0;    // 0x00
-    CfCamNode* sentinel;   // 0x04
-};
-
 // Event camera pose (0x34 bytes at CfCamEvent+0x25C). Retail addresses all
 // of it relative to the block's own base, so it is a sub-object rather than
 // loose CfCamEvent fields.

@@ -8,6 +8,7 @@
  */
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGimmickItem.hpp"
 #include "kyoshin/cf/CItem.hpp"
@@ -274,11 +275,11 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* item) {
         }
 
         if (item->field_9B != 0) {
-            cf::CfGimmickItemMgr* obj =
-                (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(item->field_9B, 0);
-            item->field_78 = (cf::CfObjectEff*)obj;
+            cf::CfObjectEff* obj =
+                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(item->field_9B, 0));
+            item->field_78 = obj;
             if (obj != 0) {
-                obj->mOwningGimmick = item;
+                obj->mFieldB0 = item;
             }
         }
 

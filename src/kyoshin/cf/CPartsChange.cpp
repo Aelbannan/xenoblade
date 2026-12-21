@@ -734,7 +734,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
         return 0;
     }
     CfObjectEne* ene = static_cast<CfObjectEne*>(
-        (CfObject*)CfGameManager::func_80081A40(sPartsChangeColumnNames + 0x58, id, row, group));
+        CfGameManager::func_80081A40(sPartsChangeColumnNames + 0x58, id, row, group));
     if (ene != 0) {
         if (scatter) {
             ene->CfObject_applyMoveOffset(&pos, 1000.0f);

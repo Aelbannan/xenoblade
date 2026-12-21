@@ -112,7 +112,7 @@ int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     gmGameFlags = (extra != 0) ? (flags | 0x40000u) : (flags & ~0x2000u);
     cf::CfObject* found = NULL;
     if (strcmp(str, lbl_eu_804FA74C) == 0 || strcmp(str, lbl_eu_804FA74C + 0xC) == 0) {
-        found = (cf::CfObject*)cf::CfGameManager::createItemObjectWrapper(lbl_eu_804FA74C, (u16)idx);
+        found = cf::CfGameManager::createItemObjectWrapper(lbl_eu_804FA74C, (u16)idx);
         if (found != NULL) {
             Bdat_GetTable_AA34();
             getFP(lbl_eu_804FA74C); // init side effect only; result unused
@@ -122,9 +122,9 @@ int getUnitObject(VMThread* pThread, int handle, u16 unk) {
             }
         }
     } else if (strcmp(str, lbl_eu_804FA74C + 0x17) == 0 || strcmp(str, lbl_eu_804FA74C + 0x23) == 0) {
-        found = (cf::CfObject*)cf::CfGameManager::func_80081A40(lbl_eu_804FA74C + 0x17, (u16)idx, 0, 0);
+        found = cf::CfGameManager::func_80081A40(lbl_eu_804FA74C + 0x17, (u16)idx, 0, 0);
     } else if (strcmp(str, lbl_eu_804FA74C + 0x27) == 0 || strcmp(str, lbl_eu_804FA74C + 0x32) == 0) {
-        found = (cf::CfObject*)cf::CfGameManager::createMapObjectInstance(lbl_eu_804FA74C + 0x27, (u16)idx, 1, 0);
+        found = cf::CfGameManager::createMapObjectInstance(lbl_eu_804FA74C + 0x27, (u16)idx, 1, 0);
     } else if (strcmp(str, lbl_eu_804FA74C + 0x35) == 0) {
         if (idx > 0) {
             idx--;
@@ -1404,7 +1404,7 @@ int spawnParty(VMThread* pThread, int handle, int retType) {
     } else {
         gmGameFlags &= ~0x40000u;
     }
-    cf::CfObject* obj = (cf::CfObject*)cf::CfGameManager::createPlayerEffectInstance((u16)partyId, (u16)arg2);
+    cf::CfObject* obj = cf::CfGameManager::createPlayerEffectInstance((u16)partyId, (u16)arg2);
     if (savedFlag != 0) {
         gmGameFlags |= 0x40000u;
     } else {
@@ -1481,9 +1481,9 @@ int findParty(VMThread* pThread, int handle, int retType) {
     gmGameFlags = (arg3 != 0) ? (gmGameFlags | 0x00040000u)
                                   : (gmGameFlags & ~0x00040000u);
     if (strcmp(name, &lbl_eu_804FA74C[0x6B]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x54]) == 0) {
-        result = (cf::CfObject*)cf::CfGameManager::getOrCreateBdatObj(&lbl_eu_804FA74C[0x6B], (u16)param);
+        result = cf::CfGameManager::getOrCreateBdatObj(&lbl_eu_804FA74C[0x6B], (u16)param);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x79]) == 0) {
-        result = (cf::CfObject*)cf::CfGameManager::createBdatCollisionObj();
+        result = cf::CfGameManager::createBdatCollisionObj();
     }
     if (!result) {
         vmOCExceptionThrow(pThread);
@@ -1552,9 +1552,9 @@ int findBattleActor(VMThread* pThread, int handle, int retType) {
                                   : (gmGameFlags & ~0x00040000u);
     cf::CfObject* result = NULL;
     if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
-        result = (cf::CfObject*)cf::CfGameManager::createBattleActor(index, 0);
+        result = cf::CfGameManager::createBattleActor(index, 0);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x8C]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x93]) == 0) {
-        result = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
+        result = cf::CfGameManager::createNpcActor(index);
     }
     if (!result) {
         vmOCExceptionThrow(pThread);
@@ -1704,7 +1704,7 @@ int startBattle(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
     int param = vmArgIntGet(3, ptr2);
-    cf::CfObject* battleMgr = (cf::CfObject*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObject* battleMgr = cf::CfGameManager::createBdatCollisionObj();
     if (battleMgr) {
         ((cf::CfObjectModel*)battleMgr)->field_0x94 = 5;
         static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);

@@ -5,10 +5,12 @@
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CActParamAnim;
+struct ResInfoEntry;
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 namespace cf {
+class CfObjectEff;
 class CtrlNpc;
 class CActParamAnimGame;
 class CfObjectMove;
@@ -30,9 +32,6 @@ struct CVec3;
 // CfGimmickLock.hpp's __dt__Q22cf9CfGimmickFv declaration).
 extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* moveObj);
 extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* moveObj, int flag);
-// CfGameManager resource loader (defined in CfGameManagerUnityHelpers.hpp as
-// extern "C" with Unk8187CData* return; declared void* here to avoid pulling
-// that unity-TU header into this TU).
 
 // Retail data labels referenced by this unit.
 extern const char lbl_eu_804FC550[];   // bdat column-name table (CfObjectMove_lookupBdatCol7 / CfObjectMove_lookupBdatCol11)
@@ -197,7 +196,7 @@ namespace cf {
         virtual void CfObjectMove_signalEffectSlot(u32 arg); //0x214
         virtual void CfObjectMove_flushEffectSlots(); //0x218
         virtual void CfObjectMove_setAllEffectBits(); //0x21C
-        virtual void* CfObjectMove_loadResourceById(u32 id); //0x220 (loader result; 0 when mField6DC/mField6E0 NULL)
+        virtual CfObjectEff* CfObjectMove_loadResourceById(u32 id); //0x220 (loader result; 0 when mField6DC/mField6E0 NULL)
 
         void detachMoveRegion();
         void resetMoveSpeed();
@@ -267,7 +266,7 @@ namespace cf {
         u8 _6D2[2];             // 0x6D2-0x6D3
         CScnItemAnim* mField6D4; // 0x6D4-0x6D7 anim item (initMcaFile of mField708)
         CScnItemAnim* mField6D8; // 0x6D8-0x6DB anim item (CScn::createItemAnim)
-        void* mField6DC;         // 0x6DC-0x6DF (CfObjectMove_loadResourceById)
+        ResInfoEntry* mField6DC; // 0x6DC-0x6DF loaded resource entry (CfObjectMove_loadResourceById)
         u32 mField6E0;           // 0x6E0-0x6E3 packed resource token (CfObjectMove_loadResourceById)
         float mField6E4;          // 0x6E4-0x6E7 (CfObject_setMoveValue stores f1)
         float mField6E8;          // 0x6E8-0x6EB (CfObjectMove_recordMoveValue)

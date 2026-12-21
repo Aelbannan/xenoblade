@@ -30,11 +30,11 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
                     obj->bindPartnerO_(mManager, NULL);
                 }
             } else {
-                obj = static_cast<CfObjectEff*>(mManager->CfObjectMove_loadResourceById(entry - 0x200));
+                obj = mManager->CfObjectMove_loadResourceById(entry - 0x200);
             }
         }
     } else {
-        obj = static_cast<CfObjectEff*>(mManager->CfObjectMove_loadResourceById((u32)id));
+        obj = mManager->CfObjectMove_loadResourceById((u32)id);
     }
     return obj;
 }

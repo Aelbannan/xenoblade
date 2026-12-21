@@ -43,14 +43,6 @@ public:
     /* 0xA0 */ u16 field_A0;             // countdown timer vs field_98
 };
 
-// Area manager object (createBattleActor result); +0xB0 back-pointer to the
-// owning gimmick (same shape as CfGimmickObjectMgr in CfGimmickObject.hpp).
-struct CfGimmickItemMgr {
-    u32* vtable;                // +0x00
-    u8 gap_B0[0xB0 - 0x04];
-    CfGimmickItem* mOwningGimmick;    // +0xB0: owning gimmick
-};
-
 // Pointer-to-member state table indexed by field_9E (12-byte entries).
 typedef void (CfGimmickItem::*CfGimmickItemState)();
 

@@ -286,11 +286,11 @@ void noopGameEffTask() {}
 extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
-        obj = (cf::CfObjectEff*)host->CfObjectMove_loadResourceById(id);
+        obj = host->CfObjectMove_loadResourceById(id);
     } else if (mode == 2) {
-        obj = (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(id, 0);
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(id, 0));
     } else {
-        obj = (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(id);
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(id));
     }
     if (obj != nullptr) {
         // Null-checked CfObjectActor -> CfObjectMove base conversion (+0x3E9C).
@@ -312,7 +312,7 @@ void* bindIndexedEffect(int index, void* manager) {
     if (spGameEffTask == nullptr) {
         return nullptr;
     }
-    cf::CfObject* eff = (cf::CfObject*)cf::CfGameManager::createNpcActor(index);
+    cf::CfObject* eff = cf::CfGameManager::createNpcActor(index);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && manager != nullptr) {
         obj->bindPartnerO_((cf::CfObjectModel*)manager, NULL);

@@ -134,8 +134,8 @@ void CfCamEvent::frameDriver() {
     ml::CVec3 probe1;
     ml::CVec3 probe2;
     ml::CMat34 srcBlock;
-    CfCamNodeList* nodeList;
-    CfCamNode* node;
+    reslist<CfObject*>* nodeList;
+    _reslist_node<CfObject*>* node;
     cf::CfObjectModel* payload;
     CfObject* o164;
     int follow;
@@ -244,10 +244,10 @@ void CfCamEvent::frameDriver() {
     }
     if (mAngleTriggerCountdown > 0 && --mAngleTriggerCountdown == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
-        nodeList = reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick());
-        node = nodeList->sentinel->next;
-        while (node != reinterpret_cast<cf::CfCamNodeList*>(cf::CfGameManager::getFirstGimmick())->sentinel) {
-            payload = static_cast<cf::CfObjectModel*>(node->payload);
+        nodeList = cf::CfGameManager::getFirstGimmick();
+        node = nodeList->mStartNodePtr->mNext;
+        while (node != cf::CfGameManager::getFirstGimmick()->mStartNodePtr) {
+            payload = static_cast<cf::CfObjectModel*>(node->mItem);
             if (payload->mSubObj98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
                     scnImN4DynStart(payload->mSubObj98);
@@ -255,7 +255,7 @@ void CfCamEvent::frameDriver() {
                 simSetValue7E8(payload->mSubObj98, 1);
                 scnImN4SetShadFlg(payload->mSubObj98);
             }
-            node = node->next;
+            node = node->mNext;
         }
     }
 }

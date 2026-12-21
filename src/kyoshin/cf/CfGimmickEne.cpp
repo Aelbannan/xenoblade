@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-#include "kyoshin/cf/CfGimmickJump.hpp"      // CfGimmickWork
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -200,10 +200,10 @@ void CfGimmickEne::start() {
     }
     if (mEffect != 0) {
         clearManagerBinding();
-        CfGimmickWork* work = (CfGimmickWork*)cf::CfGameManager::createBattleActor(mEffect, 0);
-        field_78 = (CfObjectEff*)work;
+        CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mEffect, 0));
+        field_78 = work;
         if (work != 0) {
-            work->field_B0 = this;
+            work->mFieldB0 = this;
         }
     }
     if (mSe != 0) {

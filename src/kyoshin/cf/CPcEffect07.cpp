@@ -289,11 +289,11 @@ int countActiveSlots() {
 CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
     CfObjectEff* result;
     if (sel >= 0) {
-        result = (CfObjectEff*)mField0C->CfObjectMove_loadResourceById(0);
+        result = mField0C->CfObjectMove_loadResourceById(0);
     } else {
         // Negative selectors index the wstring table of slot ids (id - 0x700).
         s32 tblIdx = id - 0x700;
-        result = (CfObjectEff*)mField0C->CfObjectMove_loadResourceById(sEffectResIds[tblIdx]);
+        result = mField0C->CfObjectMove_loadResourceById(sEffectResIds[tblIdx]);
     }
     if (amount > 0 && result != NULL && result->mChildEff != NULL) {
         result->mChildEff->SetStepIntervals((f32)amount, 1.0f);

@@ -1181,13 +1181,12 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                         } else {
                             gmGameFlags &= ~0x02000000;
                             f32 f = 0.0f;
-                            f32 v[3] = { f, f, f };
+                            ml::CVec3 v(f, f, f);
                             // Retail zero-narrows both ids to 16 bits
                             // (clrlwi) before the shared-header call.
                             cf::CfGameManager::queueSceneEventA(
                                 (u32)(u16)out1, (u32)(u16)out2,
-                                reinterpret_cast<u32>(v),
-                                reinterpret_cast<u32>(&lbl_eu_80503008[0xe]), f);
+                                &v, &lbl_eu_80503008[0xe], f);
                             gmPauseFlags &= ~0x00100000;
                             this->field_0x1D0 = EVENT_FILE_STATE_LOADED;
                         }

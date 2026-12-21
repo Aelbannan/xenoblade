@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfGimmickJump.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -35,10 +36,6 @@ static inline f32 wrapRad(f32 angle) {
         angle += ml::tau;
     }
     return angle;
-}
-
-static inline CfGimmickWork* jumpWork(CfGimmickJump* self) {
-    return (CfGimmickWork*)self->field_78;
 }
 
 // Lift sound position: the pad's position, at the leading player's height
@@ -280,12 +277,12 @@ void CfGimmickJump::startLift() {
 
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
-        field_78 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mJumpEffect, 0);
+        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mJumpEffect, 0));
         if (field_78 != 0) {
-            jumpWork(this)->field_B0 = this;
+            field_78->mFieldB0 = this;
             if ((mEffectAttr & 0x10) != 0) {
-                jumpWork(this)->CfObject_setMoveTargetVec(&field_04);
-                jumpWork(this)->CfObject_setMoveHeadAngle(field_10.y);
+                field_78->CfObject_setMoveTargetVec(&field_04);
+                field_78->CfObject_setMoveHeadAngle(field_10.y);
             }
         } else {
             return;

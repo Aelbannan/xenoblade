@@ -293,7 +293,7 @@ void CfGimmickElv::waitArmed() {
 inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
     if (mSwitchEffect != 0) {
         clearManagerBinding();
-        switchEffect() = (CfObjectEff*)cf::CfGameManager::createBattleActor(mSwitchEffect, 0);
+        switchEffect() = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mSwitchEffect, 0));
         if (switchEffect() != 0) {
             switchEffect()->mFieldB0 = this;
             switchEffect()->CfObject_setMoveTargetVec(pos);

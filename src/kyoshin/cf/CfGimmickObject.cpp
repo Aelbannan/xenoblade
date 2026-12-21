@@ -442,7 +442,7 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
     if (mgrId != 0) {
         this->clearManagerBinding();
         cf::CfObjectEff* eff =
-            (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(mgrId, 0);
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(mgrId, 0));
         this->field_78 = eff;
         if (eff != 0)
             eff->mFieldB0 = this;
@@ -778,7 +778,7 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
     if (step->field_07 != 0) {
         this->clearManagerBinding();
         cf::CfObjectEff* eff =
-            (cf::CfObjectEff*)cf::CfGameManager::createBattleActor(step->field_07, 0);
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(step->field_07, 0));
         this->field_78 = eff;
         if (eff != 0) {
             eff->mFieldB0 = this;

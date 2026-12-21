@@ -22,12 +22,9 @@ class CfCamEventManager;
 struct CfResBuffer;
 class CtrlWork;
 class CSysWinBuff;
-struct Unk80EE4Data;
-class UnkClass_800817BC;
 struct Unk87588Data;
-struct Unk81CA0Data;
 struct BdatTextEntry;
-typedef UnkClass_800817BC Unk8187CData;
+struct ResInfoEntry;
 namespace ml { struct CVec3; struct CCol4; }
 
 namespace cf {
@@ -36,6 +33,8 @@ class CfMapEffectManager;
 class CfTFile;
 class CfMapObjList;
 class CfObject;
+class CfObjectEff;
+class CfObjectImpl;
 class CfObjectMap;
 // Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
@@ -229,29 +228,29 @@ public:
     static void func_80080888(u32 id, u32 flag);
     u8 getVoiceFlag5D();
     u8 getVoiceFlag6D();
-    static Unk80EE4Data* loadMapObjectByName(const char* name, u32 index);
-    static Unk8187CData* lookupResourceByKeys(u32 first, u32 second, u32 third);
+    static CfObject* loadMapObjectByName(const char* name, u32 index);
+    static CfObject* lookupResourceByKeys(u32 first, u32 second, CfObjectImpl* impl);
     // Release a spawned object (tail call into gmFileObject).
     static void releaseObject(CfObject* obj);
     // Fill a pc spawn record for character `charId` (mode: equip slots vs
     // base part rows; flag: weapon id column).
     static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag);
     static u32 packThreeFieldIds(u32 first, u32 second, u32 third);
-    static Unk80EE4Data* createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth);
-    static Unk80EE4Data* createPlayerEffectInstance(u32 firstKey, u32 secondKey);
+    static CfObject* createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth);
+    static CfObject* createPlayerEffectInstance(u32 firstKey, u32 secondKey);
     CfTFile* getManagerObjectA8();
     // Creates the area's work/effect object for a gimmick or effect id (r3);
     // the second argument is always 0 at the call sites.
-    static void* createBattleActor(u32 id, u32 mode);
+    static CfObject* createBattleActor(u32 id, u32 mode);
     // Retail passes the effect index in r3 and uses the r3 result.
-    static void* createNpcActor(u32 index);
-    static Unk8187CData* createEffectForPlayer(u32 first, u32 value, u32 resource);
-    static Unk80EE4Data* createItemObjectWrapper(const char* name, u16 index);
+    static CfObject* createNpcActor(u32 index);
+    static CfObjectEff* createEffectForPlayer(u32 first, ResInfoEntry* source, u32 resource);
+    static CfObject* createItemObjectWrapper(const char* name, u16 index);
     static CfObjectMove* createItemFromBdatId(u16 value);
-    static Unk80EE4Data* func_80081A40(const char* name, u32 value, u16 third, u32 fourth);
-    static void* createBdatCollisionObj();
-    static Unk80EE4Data* getOrCreateBdatObj(const char* text, u16 value);
-    static Unk80EE4Data* isObjectFlagSet(u32 first, u32 second, u32 value);
+    static CfObject* func_80081A40(const char* name, u32 value, u16 third, u32 fourth);
+    static CfObject* createBdatCollisionObj();
+    static CfObject* getOrCreateBdatObj(const char* text, u16 value);
+    static CfObject* isObjectFlagSet(u32 first, u32 second, CfObjectImpl* impl);
     static void assignCameraTarget(u32 value);
     static void maybeCreateCameraMember(bool special, u32 value);
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
@@ -315,14 +314,14 @@ public:
     static void func_8008372C(const char* first, const char* second, u32 value);
     static void enableFlag40();
     static void notifyFieldChange(const char* text);
-    static void func_800838F4(u32 mode, u32 first, u32 second, u32 third, u32 fourth, float value);
+    static void func_800838F4(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static bool compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second);
-    static void setPackedSlotId(Unk81CA0Data* data, u16 index, u32 offset);
+    static void setPackedSlotId(CfObjectMove* obj, u16 index, u32 offset);
     static void disableFlag20();
     static BdatTextEntry* copyBdatTextEntryFull(BdatTextEntry* destination, const BdatTextEntry* source);
-    static void queueSceneEventA(u32 first, u32 second, u32 third, u32 fourth, float value);
-    static void queueSceneEventB(u32 first, u32 second, u32 third, u32 fourth, float value);
-    static void queueSceneEventC(u32 first, u32 second, u32 third, u32 fourth, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value);
+    static void queueSceneEventA(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
+    static void queueSceneEventB(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
+    static void queueSceneEventC(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float yaw);
     static void resetPlayerEffectsA();
     static void resetPlayerEffectsB(u32 objectValue, u32 triggerFirstPlayer, float value);
     static void triggerPlayerEffects(u32 objectValue, u32 triggerFirstPlayer, float value);
@@ -361,9 +360,9 @@ public:
     // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
     static reslist<CfObject*>* getGimmickListHead();
     static reslist<CfObject*>* getGimmickList();
-    static void* getFirstGimmick();
+    static reslist<CfObject*>* getFirstGimmick();
     static reslist<CfObject*>* spawnGimmickEntity();
-    static void* clearGimmickFlags();
+    static reslist<CfObject*>* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
     static u32 getGlobalWord64184Dup();
     static u32 getGlobalPtr6409C();

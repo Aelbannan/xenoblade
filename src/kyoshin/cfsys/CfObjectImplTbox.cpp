@@ -81,7 +81,7 @@ void cf::CfObjectImplTbox::tickState0() {
                 }
 
                 cf::CfObjectEff* eff =
-                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(type);
+                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
                 if (eff != nullptr) {
                     // Nudge the fetched position up by 0.01. ml::CVec3::add is
                     // { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the ps
@@ -119,7 +119,7 @@ void cf::CfObjectImplTbox::tickState0() {
         if (!cf::CfGameManager::isTimerActive()) {
             if (mChild == nullptr) {
                 cf::CfObjectEff* eff =
-                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
+                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190)); // 0xbe
                 if (eff != nullptr) {
                     // The effect's owner is this impl's IObjectInfo base.
                     eff->mFieldB0 = this;
@@ -166,7 +166,7 @@ void cf::CfObjectImplTbox::tickState1() {
     }
 
     cf::CfObjectEff* eff =
-        (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190)); // 0xbe
     if (eff == nullptr) {
         return;
     }

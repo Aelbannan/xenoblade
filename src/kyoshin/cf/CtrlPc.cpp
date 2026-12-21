@@ -341,25 +341,25 @@ void cf::CtrlPc::handleMenuSelect() {
         case 2: {
             player()->CActorParam_accumulateTension(0x19);
             dispatchPadAction(5);
-            void* hand = player()->CfObjectMove_loadResourceById(0x5f);
+            cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                ((cf::CfObjectEff*)hand)->bindPartnerO_(tgt, NULL);
+                hand->bindPartnerO_(tgt, NULL);
             }
             break;
         }
         case 1: {
             dispatchPadAction(5);
-            void* hand = player()->CfObjectMove_loadResourceById(0x5f);
+            cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
                 cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
                 if (player() != 0) {
                     tgt = &static_cast<cf::CfObjectMove&>(*player());
                 }
-                ((cf::CfObjectEff*)hand)->bindPartnerO_(tgt, NULL);
+                hand->bindPartnerO_(tgt, NULL);
             }
             break;
         }

@@ -190,7 +190,7 @@ int setMapJumpArea(VMThread* pThread) {
     float warpH = (float)(s32)radius / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         mgr->setupVecPair(&cornerB, &cornerA, warpH, 360.0f);
         mgr->setupVecsState1(&cornerMin, &cornerMax, warpH);
@@ -321,7 +321,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     corners[2] = (float)(s32)highV[2] / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         mgr->setupVecPair((const ml::CVec3*)&corners[3], (const ml::CVec3*)&corners[3], 0.1f, 360.0f);
         mgr->setupRotBoxFromAVec((ml::CVec3*)&corners[6],
@@ -454,7 +454,7 @@ int setWarpArea(VMThread* pThread) {
     float warpH = (float)(s32)fw / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         mgr->setupVecsState6(&cornerMin, &cornerMax, g0, g1, g2, g3, warpH);
         mgr->setupVecPair(&cornerB, &cornerA, warpH, 360.0f);
@@ -519,7 +519,7 @@ int setMapPreloadArea(VMThread* pThread) {
     float scale = (float)(s32)fw / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         mgr->setupVecsState0((const ml::CVec3*)boxMax, (const ml::CVec3*)boxMin, scale);
         mgr->setResIdPairName(argA, argB, 0);
@@ -567,13 +567,13 @@ int mapJump(VMThread* pThread) {
 
     // Fixed-point -> float position (MWCC 0x4330/xoris conversion idiom);
     // separate assignments let each result die immediately (no FPR saves)
-    float pt[3];
-    pt[0] = (float)(s32)fx / 4096.0f;
-    pt[1] = (float)(s32)fy / 4096.0f;
-    pt[2] = (float)(s32)fz / 4096.0f;
+    ml::CVec3 pt;
+    pt.x = (float)(s32)fx / 4096.0f;
+    pt.y = (float)(s32)fy / 4096.0f;
+    pt.z = (float)(s32)fz / 4096.0f;
 
     cf::CfGameManager::queueSceneEventA(areaId & 0xFFFF, subId & 0xFFFF,
-                                           (u32)&pt[0], (u32)name,
+                                           &pt, name,
                                            (float)(s32)rot / 4096.0f);
     cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
     return 0;
@@ -626,7 +626,7 @@ int setEventArea(VMThread* pThread) {
     float top = (float)(s32)topFixed / 4096.0f;
     float bottom = (float)(s32)bottomFixed / 4096.0f;
 
-    cf::CfObjectColl* mgr = (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         ml::CVec3 pt;
         pt.x = box[0];
@@ -720,7 +720,7 @@ int setTownArea(VMThread* pThread) {
     height = (float)(s32)fh / 4096.0f;
     topOff = (float)(s32)ft / 4096.0f;
 
-    cf::CfObjectColl* mgr = (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
         // Struct copy from box then y-patch: reproduces retail's integer
         // lwz/stw bit-copy triple plus the lfs/fadds/stfs y update.

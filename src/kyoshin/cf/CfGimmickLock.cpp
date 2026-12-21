@@ -424,9 +424,9 @@ void cf::CfGimmickLock::Refresh() {
 void cf::CfGimmickLock::Activate() {
     if ((field_74 & 2) == 0) {
         if (mCollider.kind - 3 <= 1) {
-            field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4d, 0));
+            field_78 = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(0x4d, 0));
         } else if (mCollider.kind - 1 <= 1) {
-            field_78 = (cf::CfObjectEff*)(cf::CfGameManager::createBattleActor(0x4c, 0));
+            field_78 = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(0x4c, 0));
         } else {
             return;
         }

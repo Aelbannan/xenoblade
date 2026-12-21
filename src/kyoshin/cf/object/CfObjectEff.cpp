@@ -515,35 +515,21 @@ int CfObjectEff::CfObject_checkSubReady() {
 }
 } // namespace cf
 
-// Chain node/mgr views for detachTrgPrt_: the manager returned by
-// clearGimmickFlags holds a circular list whose sentinel lives at +0x4; each
-// node's +0x8 is a CfObjectEff.
-struct EffChainNode {
-    EffChainNode* next;   // 0x00
-    u32 field_04;         // 0x04
-    u8* object;           // 0x08
-};
-struct EffChainMgr {
-    u32 field_00;              // 0x00
-    EffChainNode* sentinel;    // 0x04 - circular-list sentinel
-};
-
 
 // Iterates the effect chain, downcasting each node's CfObject to CfObjectEff
 // and calling detachPrtnrA_ (slot 0x198) with it; the call's side effects
 // are the point (both branches advance to the same node).
 void cf::CfObjectEff::notifyDetach_(CfObjectModel* target) {
     // Static member called through the instance: getInstance() is still evaluated.
-    EffChainMgr* mgr =
-        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
-    EffChainNode* node = mgr->sentinel->next;
-    while (node != mgr->sentinel) {
-        EffChainNode* next = node->next;
-        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(reinterpret_cast<cf::CfObject*>(node->object));
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        _reslist_node<cf::CfObject*>* next = node->mNext;
+        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(node->mItem);
         if (obj->detachPrtnrA_(target) != 0) {
             node = next;
         } else {
-            node = node->next;
+            node = node->mNext;
         }
     }
 }
@@ -551,11 +537,10 @@ void cf::CfObjectEff::notifyDetach_(CfObjectModel* target) {
 void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
     if (arg == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
-    EffChainMgr* mgr =
-        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
-    EffChainNode* node = mgr->sentinel->next;
-    while (node != mgr->sentinel) {
-        cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(node->object);
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
         if (obj->mChildEff != nullptr) {
             if (obj->mChildEff->field_0x14 == arg) {
                 obj->mChildEff->field_0x14 = nullptr;
@@ -567,7 +552,7 @@ void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
                 obj->mFieldB8 = arg;
             }
         }
-        node = node->next;
+        node = node->mNext;
     }
 }
 // Reattaches a detached target: walks the effect chain and restores `arg1`
@@ -576,11 +561,10 @@ void cf::CfObjectEff::detachTrgPrt_(IEffectAct* arg) {
 void cf::CfObjectEff::reattachTrg__(IEffectAct* arg0, IEffectAct* arg1) {
     if (arg0 == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
-    EffChainMgr* mgr =
-        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
-    EffChainNode* node = mgr->sentinel->next;
-    while (node != mgr->sentinel) {
-        cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(node->object);
+    reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->clearGimmickFlags();
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
         if (obj->mChildEff != nullptr) {
             if (obj->mFieldB8 == arg0) {
                 obj->mChildEff->field_0x14 = arg1;
@@ -592,7 +576,7 @@ void cf::CfObjectEff::reattachTrg__(IEffectAct* arg0, IEffectAct* arg1) {
                 obj->mFieldB8 = nullptr;
             }
         }
-        node = node->next;
+        node = node->mNext;
     }
 }
 

@@ -8,17 +8,6 @@ namespace cf {
 
 class CfGimmickJump;
 
-// Work object returned by createBattleActor (CfGameManager's per-gimmick
-// manager object). The only slots used here are +0x9C
-// (CfObject_setMoveTargetVec) and +0xC4 (CfObject_setMoveHeadAngle); +0xB0
-// links the object back to the gimmick that spawned it.
-class CfGimmickWork : public CfObject {
-public:
-    // CfObject is 0x90; gap to 0xB0 back-pointer
-    u8 _gap90[0x20];
-    CfGimmick* field_B0; // +0xB0 back-pointer to owning gimmick
-};
-
 // Jump pad (size 0x170).  When fired it spawns the jump effect actor, raises
 // the players standing in its lift collider to the top height and, when the
 // bdat row gives a landing point, pulls them towards it.  Base fields used:

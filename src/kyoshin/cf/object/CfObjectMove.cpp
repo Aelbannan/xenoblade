@@ -1781,10 +1781,10 @@ namespace cf {
 
 
 // Slot 0x220: the CfGameManager loader result, or 0.
-void* cf::CfObjectMove::CfObjectMove_loadResourceById(u32 param) {
+cf::CfObjectEff* cf::CfObjectMove::CfObjectMove_loadResourceById(u32 param) {
     bool cond = (this->mField6DC != 0 && this->mField6E0 != 0);
     if (cond) {
-        return cf::CfGameManager::createEffectForPlayer(param, (u32)this->mField6DC, this->mField6E0);
+        return cf::CfGameManager::createEffectForPlayer(param, this->mField6DC, this->mField6E0);
     }
     return 0;
 }

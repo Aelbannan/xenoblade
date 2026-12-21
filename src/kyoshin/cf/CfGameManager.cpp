@@ -178,10 +178,6 @@ struct Unk87588Data {
 
 
 
-struct Unk81CA0Data {
-    u8 field_0x0[0x6D0];
-    u16 field_0x6D0;
-};
 
 
 struct Unk82FCCData {
@@ -356,16 +352,6 @@ struct UnkLinkedNode {
     UnkLinkedNode* next;
 };
 
-struct PlayerStateCDA8 {
-    u8 field_0x0[0x4EC];
-    u32 flags_0x4EC;
-};
-
-struct PlayerCDA8View {
-    u8 field_0x0[0xC4];
-    PlayerStateCDA8* state_0xC4;
-};
-
 struct SceneStateCDA8 {
     u32 flags_0x0;
 };
@@ -379,83 +365,6 @@ struct SceneCDA8View {
 #include "kyoshin/code_801A929C.hpp"
 
 
-
-// Dispatch-only shim for the item/effect record returned by gmSpawnMask8000 /
-// loadMapObjectByName. Vtable slots used here: initEffect +0x48 (index 16),
-// attachEffect +0x70 (index 26), setEffectMode +0x10C (index 65).
-struct Unk80EE4Data {
-    virtual void vf_00() = 0;
-    virtual void vf_01() = 0;
-    virtual void vf_02() = 0;
-    virtual void vf_03() = 0;
-    virtual void vf_04() = 0;
-    virtual void vf_05() = 0;
-    virtual void vf_06() = 0;
-    virtual void vf_07() = 0;
-    virtual void vf_08() = 0;
-    virtual void vf_09() = 0;
-    virtual void vf_0A() = 0;
-    virtual void vf_0B() = 0;
-    virtual void vf_0C() = 0;
-    virtual void vf_0D() = 0;
-    virtual void vf_0E() = 0;
-    virtual void vf_0F() = 0;
-    virtual void initEffect() = 0; // +0x48
-    virtual void vf_11() = 0;
-    virtual void vf_12() = 0;
-    virtual void vf_13() = 0;
-    virtual void vf_14() = 0;
-    virtual void vf_15() = 0;
-    virtual void vf_16() = 0;
-    virtual void vf_17() = 0;
-    virtual void vf_18() = 0;
-    virtual void vf_19() = 0;
-    virtual void attachEffect(void* object) = 0; // +0x70
-    virtual void vf_1B() = 0;
-    virtual void vf_1C() = 0;
-    virtual void vf_1D() = 0;
-    virtual void vf_1E() = 0;
-    virtual void vf_1F() = 0;
-    virtual void vf_20() = 0;
-    virtual void vf_21() = 0;
-    virtual void vf_22() = 0;
-    virtual void vf_23() = 0;
-    virtual void vf_24() = 0;
-    virtual void vf_25() = 0;
-    virtual void vf_26() = 0;
-    virtual void vf_27() = 0;
-    virtual void vf_28() = 0;
-    virtual void vf_29() = 0;
-    virtual void vf_2A() = 0;
-    virtual void vf_2B() = 0;
-    virtual void vf_2C() = 0;
-    virtual void vf_2D() = 0;
-    virtual void vf_2E() = 0;
-    virtual void vf_2F() = 0;
-    virtual void vf_30() = 0;
-    virtual void vf_31() = 0;
-    virtual void vf_32() = 0;
-    virtual void vf_33() = 0;
-    virtual void vf_34() = 0;
-    virtual void vf_35() = 0;
-    virtual void vf_36() = 0;
-    virtual void vf_37() = 0;
-    virtual void vf_38() = 0;
-    virtual void vf_39() = 0;
-    virtual void vf_3A() = 0;
-    virtual void vf_3B() = 0;
-    virtual void vf_3C() = 0;
-    virtual void vf_3D() = 0;
-    virtual void vf_3E() = 0;
-    virtual void vf_3F() = 0;
-    virtual void vf_40() = 0;
-    virtual void setEffectMode(u32 mode) = 0; // +0x10C
-
-    u8 field_0x4[0x74];
-    char text_0x78[0x10];
-    u32 textLength_0x88;
-    u16 value_0x8C;
-};
 
 
 
@@ -587,13 +496,6 @@ void cf::CObjectState::clearStateFlags8(int mask) {
 
 
 extern const float lbl_eu_80666538;
-class UnkClass_800817BC {
-public:
-    u8 field_0x0[0x64];
-    u32 flags_0x64;
-    u8 field_0x68[0xA8 - 0x68];
-    u32 field_0xA8;
-};
 
 extern const float lbl_eu_80666564;
 
@@ -604,7 +506,7 @@ extern "C" float lbl_eu_8066653C;
 
 
 extern "C" char lbl_eu_804FB824[];
-void setObjectFlags64(Unk8187CData* data, u32 flags);
+void setObjectFlags64(cf::CfObject* obj, u32 flags);
 struct ResourceLookup81694 {
     u32 value;
 };
@@ -612,16 +514,16 @@ struct ResourceLookup81694 {
 
 u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 
-Unk80EE4Data* createEffectForResource(
-    const CfSpawnRecord* record, u32 value);
+cf::CfObject* createEffectForResource(
+    const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 u32 CfRes_getHeapHandle();
 void attachObjectText(
-    Unk80EE4Data* data, const char* text, u32 value);
+    cf::CfObject* obj, const char* text, u32 value);
 extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 u32 CfRes_getAllocHandle();
-void setObjectItemId(u8* data, u16 value);
+void setObjectItemId(cf::CfObject* obj, u16 value);
 struct FixStr32Storage {
     u8 data[0x24];
 };
@@ -645,7 +547,7 @@ extern "C" const ResourceIndexTable lbl_eu_804FB7B0;
 extern "C" void cfCam_zeroVec3(ml::CVec3* out);
 
 
-Unk80EE4Data* gmSpawnMask8000();
+cf::CfObject* gmSpawnMask8000();
 
 
 
@@ -846,9 +748,8 @@ int ItemEx_HasInstance();
 // each input row through the item-instance factory.
 
 // Forward declarations of free functions defined below in retail order.
-void setObjectFieldA8(Unk8187CData* data, u32 value);
+void setObjectFieldA8(cf::CfObjectEff* eff, ResInfoEntry* source);
 extern "C" Unk87588TypedData* __dt__8008753C(Unk87588TypedData* object, s32 deleteFlag);
-void* getDataArray219C(u8* data);
 
 namespace cf {
 
@@ -1280,8 +1181,7 @@ void cf::CfGameManager::updateCameraState() {
         --gmCommandCounter;
     } else {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        PlayerStateCDA8* state =
-            reinterpret_cast<PlayerCDA8View*>(player)->state_0xC4;
+        cf::CActParamAnimGame* state = player->mTarget[0];
         if (state != nullptr) {
             if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46()) {
                 SceneStateCDA8* sceneState =
@@ -1292,7 +1192,7 @@ void cf::CfGameManager::updateCameraState() {
                     goto stateUpdated;
                 }
             }
-            gmGlobalFlag34 = (state->flags_0x4EC >> 23) & 1;
+            gmGlobalFlag34 = (state->field4EC >> 23) & 1;
 stateUpdated:
             ;
         }
@@ -1527,9 +1427,9 @@ void cf::CfGameManager::func_8007D1A0() {
 
         if (checkParty != 0) {
             for (s32 i = 0; i < 3; i++) {
-                void* member = MapFx_ResolveOwner(getPlayer(i));
+                cf::CfObjectActor* member = MapFx_ResolveOwner(getPlayer(i));
                 if (member != nullptr &&
-                    ((cf::CActorParam*)member)->CActorParam_getStatusCount() == 0) {
+                    member->CActorParam_getStatusCount() == 0) {
                     bgm = 8;
                     unique = 0;
                 }
@@ -1646,7 +1546,8 @@ void cf::CfGameManager::func_8007D84C() {
     CfSoundMan_ClearFxEffect(1, 0);
     UIBattleRemoveAll(0);
     CUICfManager_setFlagState(0);
-    if ((gEventSequenceFlags & 0x40) != 0) {
+    const u32& seqFlags = gEventSequenceFlags;
+    if ((seqFlags & 0x40) != 0) {
         gEventSequenceFlags &= ~0x40;
     }
     memset(unk94, 0, sizeof(unk94));
@@ -1657,7 +1558,7 @@ void cf::CfGameManager::func_8007D84C() {
     gmEventCounterA = 0;
     gmTimerCounter = 0;
     gmTransitionCounter = 0;
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x80) = 0;
+    unk80 = 0;
     gmGlobalFlag34 = 0;
     gmEventFlag35 = 0;
     gmFloat68 = zeroF;
@@ -1673,12 +1574,7 @@ void cf::CfGameManager::func_8007D84C() {
         mMapObjList->freeSlots();
     }
     CfCamEventManager* camManager = unkB4;
-    {
-        ml::CVec3* zeroVec = &ml::CVec3::zero;
-        *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x18) = zeroVec->x;
-        *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x1C) = zeroVec->y;
-        *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x20) = zeroVec->z;
-    }
+    mPlayerMove = ml::CVec3::zero;
     if (camManager != nullptr) {
         camManager->releaseAllSlots();
     }
@@ -1690,8 +1586,7 @@ void cf::CfGameManager::func_8007D84C() {
     if (fx != nullptr) {
         EffSys_Init4F9C(fx);
     }
-    CfRes_getInstPtr170();
-    CfRes_updateEntry(nullptr, false, false, false);
+    CfRes_updateEntry(CfRes_getInstPtr170(), false, false, false);
     Selector_GetInstance()->resetState();
     cf::CBattleManager::getInstance()->resetBattleState();
     cf::CfScript_ClearReq0();
@@ -2519,12 +2414,8 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
                 // NOTE (W58): same no-auto-inline caveat as the 0x5C site
                 // above - `bl` to the aliases where retail has `bctrl`;
                 // recorded non-pad residual, collapses on virtual-rename.
-                cf::CActorParam* sub3 = reinterpret_cast<cf::CActorParam*>(
-                    reinterpret_cast<u8*>(obj3) + 0x17C);
-                u32 r = sub3->CActorParam_getSecondCurrency();
-                cf::CActorParam* sub2 = reinterpret_cast<cf::CActorParam*>(
-                    reinterpret_cast<u8*>(obj) + 0x17C);
-                sub2->CActorParam_setSecondCurrency(r);
+                u32 r = obj3->mParam.CActorParam_getSecondCurrency();
+                obj->mParam.CActorParam_setSecondCurrency(r);
             }
         }
     }
@@ -2536,12 +2427,12 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
 
 // Slot +0x1F8/+0x200 base impls: store/load +0x1608.
 void cf::CActorParam::CActorParam_setSecondCurrency(u32 value) {
-    *reinterpret_cast<u32*>(reinterpret_cast<u8*>(this) + 0x1608) = value;
+    unk1608 = value;
 }
 
 
 u32 cf::CActorParam::CActorParam_getSecondCurrency() {
-    return *reinterpret_cast<const u32*>(reinterpret_cast<const u8*>(this) + 0x1608);
+    return unk1608;
 }
 
   // CtrlObjectParam.cpp
@@ -2779,8 +2670,8 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
             *getPlayerSlotPtr(manager->unk94, i) = nullptr;
         }
     }
-    cf::CfObjectMove* result = (cf::CfObjectMove*)cf::CfGameManager::createMapObjectInstance(
-        &lbl_eu_804FB824[0x6F], objectId, 0, 1);
+    cf::CfObjectMove* result = static_cast<cf::CfObjectMove*>(cf::CfGameManager::createMapObjectInstance(
+        &lbl_eu_804FB824[0x6F], objectId, 0, 1));
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(objectId);
     BdatFilePointer* file = (BdatFilePointer*)cf::CfGameManager::getGlobalWord640F4();
     getBdatStringColumnValue(
@@ -2849,29 +2740,28 @@ void cf::CfObject::clearFlags(u32 mask) {
     mFlags68 &= ~(mask & ~0x40000000);
 }
 
-Unk80EE4Data* cf::CfGameManager::loadMapObjectByName(const char* name, u32 index) {
+cf::CfObject* cf::CfGameManager::loadMapObjectByName(const char* name, u32 index) {
     Bdat_GetTable_AA34();
     const char* value;
     BdatFilePointer* file = (BdatFilePointer*)getFP(name);
     value = (const char*)getBdatStringColumnValue(file, &lbl_eu_804FB824[0x84], index);
     Bdat_GetMaxRow_B1EC(file);
     Bdat_GetRowBase_B41C(file);
-    Unk80EE4Data* data = cf::CfGameManager::isObjectFlagSet(
+    cf::CfObject* obj = cf::CfGameManager::isObjectFlagSet(
         reinterpret_cast<u32>(value), 0, 0);
-    attachObjectText(data, name, index);
-    return data;
+    attachObjectText(obj, name, index);
+    return obj;
 }
 
-void attachObjectText(Unk80EE4Data* data,
-                                                        const char* text, u32 value) {
-    data->textLength_0x88 = strlen(text);
-    strcpy(data->text_0x78, text);
-    data->value_0x8C = value;
+void attachObjectText(cf::CfObject* obj, const char* text, u32 value) {
+    obj->mObjectNameLen = strlen(text);
+    strcpy(obj->mObjectName, text);
+    obj->unk8C_3 = value;
 }
 
 
-Unk8187CData* cf::CfGameManager::lookupResourceByKeys(u32 first, u32 second, u32 third) {
-    return static_cast<Unk8187CData*>(spawnFromRecord(first, second, third));
+cf::CfObject* cf::CfGameManager::lookupResourceByKeys(u32 first, u32 second, cf::CfObjectImpl* impl) {
+    return spawnFromRecord(first, second, impl);
 }
 
 
@@ -2985,26 +2875,26 @@ void CfSpawnRecord::setH1C(u16 value) { h1C = value; }
 
 void CfSpawnRecord::setH1E(u16 value) { h1E = value; }
 
-Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth) {
+cf::CfObject* cf::CfGameManager::createMapObjectInstance(const char* name, u16 value, u32 third, u32 fourth) {
     cf::CfGameManager::getInstance();
     if (static_cast<u16>(value + 0xFFFF) > 12) {
         return nullptr;
     }
     CfSpawnRecord resource;
     cf::CfGameManager::fillPcSpawnRecord(value, &resource, third, true);
-    Unk80EE4Data* result =
+    cf::CfObject* result =
         createEffectForResource(&resource, 0);
     if (result != nullptr) {
         attachObjectText(
             result, name, value);
         if (third != 0) {
-            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
-            result->setEffectMode(9);
+            result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
+            result->CfObject_createMoveTarget(9);
         } else {
-            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplPc);
-            result->setEffectMode(10);
+            result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplPc);
+            result->CfObject_createMoveTarget(10);
         }
-        result->initEffect();
+        result->CObjectParam_UnkVirtualFunc4();
     }
     return result;
 }
@@ -3014,9 +2904,9 @@ Unk80EE4Data* cf::CfGameManager::createMapObjectInstance(const char* name, u16 v
 // -inline noauto: this unit flag is what keeps the ctor calls inside this
 // helper out-of-line (see MWCC_CASES CScnFilterMan note); with auto-inlining
 // MWCC folds the CCharVoice-style ctor bodies in.
-Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 secondKey) {
+cf::CfObject* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 secondKey) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
-    Unk80EE4Data* result = nullptr;
+    cf::CfObject* result = nullptr;
     ResourceLookup81694* first;
     ResourceLookup81694* second;
     if (file->isFlag82C()) {
@@ -3029,15 +2919,14 @@ Unk80EE4Data* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
     }
     {
         u32 secondValue = second != nullptr ? second->value : 0;
-        result = reinterpret_cast<Unk80EE4Data*>(
-            cf::CfGameManager::lookupResourceByKeys(
-                first->value, secondValue, 0));
+        result = cf::CfGameManager::lookupResourceByKeys(
+            first->value, secondValue, 0);
         if (result != nullptr) {
-            result->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
+            result->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplObj);
         }
     }
     if (result != nullptr) {
-        result->initEffect();
+        result->CObjectParam_UnkVirtualFunc4();
     }
 done:
     return result;
@@ -3053,9 +2942,9 @@ bool cf::CfTFile::isFlag82C() {
     return (mField82C >> 2) & 1;
 }
 
-void* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
+cf::CfObject* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
-    UnkClass_800817BC* result = nullptr;
+    cf::CfObject* result = nullptr;
     if (!file->isFlag82C() &&
         CfTFile_FirstEntry3(file) != nullptr) {
         u32 packed = CfRes_packThreeFields(12, gmGlobalFlag42,
@@ -3071,14 +2960,14 @@ void* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
 }
 
 
-void setObjectFlags64(Unk8187CData* data, u32 value) { data->flags_0x64 = value; }
+void setObjectFlags64(cf::CfObject* obj, u32 value) { obj->unk64 = value; }
 
 
-void* cf::CfGameManager::createNpcActor(u32 value) {
+cf::CfObject* cf::CfGameManager::createNpcActor(u32 value) {
     cf::CfGameManager::getInstance();
     u32 packedId = packResourceId(14, 1);
     u32 resource = CfRes_packFourFields(14, 1, 0, value);
-    Unk8187CData* result =
+    cf::CfObject* result =
         cf::CfGameManager::lookupResourceByKeys(packedId, resource, 0);
     if (result != nullptr) {
         setObjectFlags64(result, 0x400020);
@@ -3087,38 +2976,38 @@ void* cf::CfGameManager::createNpcActor(u32 value) {
 }
 
 
-Unk8187CData* cf::CfGameManager::createEffectForPlayer(u32 first, u32 value, u32 resource) {
-    Unk8187CData* result = nullptr;
-    if (resource != 0 && value != 0) {
+cf::CfObjectEff* cf::CfGameManager::createEffectForPlayer(u32 first, ResInfoEntry* source, u32 resource) {
+    cf::CfObjectEff* result = nullptr;
+    if (resource != 0 && source != nullptr) {
         cf::CfGameManager::getInstance();
-        result = cf::CfGameManager::lookupResourceByKeys(resource, first, 0);
+        result = static_cast<cf::CfObjectEff*>(cf::CfGameManager::lookupResourceByKeys(resource, first, 0));
         if (result != nullptr) {
-            setObjectFieldA8(result, value);
+            setObjectFieldA8(result, source);
         }
     }
     return result;
 }
 
 
-void setObjectFieldA8(Unk8187CData* data, u32 value) {
-    data->field_0xA8 = value;
+void setObjectFieldA8(cf::CfObjectEff* eff, ResInfoEntry* source) {
+    eff->mFieldA8 = source;
 }
 
-Unk80EE4Data* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 index) {
-    Unk80EE4Data* data = cf::CfGameManager::loadMapObjectByName(name, index);
-    data->attachEffect(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
-    data->setEffectMode(9);
-    data->initEffect();
-    return data;
+cf::CfObject* cf::CfGameManager::createItemObjectWrapper(const char* name, u16 index) {
+    cf::CfObject* obj = cf::CfGameManager::loadMapObjectByName(name, index);
+    obj->CfObject_setImpl(new (CfRes_getHeapHandle()) cf::CfObjectImplNpc);
+    obj->CfObject_createMoveTarget(9);
+    obj->CObjectParam_UnkVirtualFunc4();
+    return obj;
 }
 
 cf::CfObjectMove* cf::CfGameManager::createItemFromBdatId(u16 value) {
-    return (cf::CfObjectMove*)cf::CfGameManager::createMapObjectInstance(
-        &lbl_eu_804FB824[0x6F], value, 0, 0);
+    return static_cast<cf::CfObjectMove*>(cf::CfGameManager::createMapObjectInstance(
+        &lbl_eu_804FB824[0x6F], value, 0, 0));
 }
 
-Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 third, u32 fourth) {
-    Unk80EE4Data* result =
+cf::CfObject* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 third, u32 fourth) {
+    cf::CfObject* result =
         cf::CfGameManager::loadMapObjectByName(name, value);
     if (result != nullptr) {
         FixStr32Storage text;
@@ -3131,10 +3020,10 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
         attachObjectText(
             result, static_cast<const char*>(textPointer), value);
-        result->attachEffect(new (CfRes_getAllocHandle()) cf::CfObjectImplEne);
-        result->setEffectMode(8);
+        result->CfObject_setImpl(new (CfRes_getAllocHandle()) cf::CfObjectImplEne);
+        result->CfObject_createMoveTarget(8);
         cf::CfGameManager::setPackedSlotId(
-            reinterpret_cast<Unk81CA0Data*>(result), third, fourth);
+            static_cast<cf::CfObjectMove*>(result), third, fourth);
         textPointer =
             reinterpret_cast<cf::CfGameManager*>(&text)->getSelf();
         void* file = getFP(static_cast<const char*>(textPointer));
@@ -3143,49 +3032,48 @@ Unk80EE4Data* cf::CfGameManager::func_80081A40(const char* name, u32 value, u16 
         s32 end = first + count;
         if (static_cast<s32>(value) < first ||
             static_cast<s32>(value) >= end) {
-            setObjectItemId(
-                reinterpret_cast<u8*>(result), 1);
+            setObjectItemId(result, 1);
         }
-        result->initEffect();
+        result->CObjectParam_UnkVirtualFunc4();
     }
     return result;
 }
 
 
 
-void cf::CfGameManager::setPackedSlotId(Unk81CA0Data* data, u16 index, u32 offset) {
+void cf::CfGameManager::setPackedSlotId(cf::CfObjectMove* obj, u16 index, u32 offset) {
     u32 value = index * 16;
     value += offset;
-    data->field_0x6D0 = value;
+    obj->mGroupId = value;
 }
 
 
-void setObjectItemId(u8* data, u16 value) { *reinterpret_cast<u16*>(data + 0x8C) = value; }
+void setObjectItemId(cf::CfObject* obj, u16 value) { obj->unk8C_3 = value; }
 
 
 // Static member (same mangled Fv symbol as retail): the body is a bare
 // tail-call to gmSpawnMask8000, so the returned object rides in r3.
 // Retail calls this out-of-line from spawnLandmarkColliders - keep it a real function.
-void* cf::CfGameManager::createBdatCollisionObj() { return gmSpawnMask8000(); }
+cf::CfObject* cf::CfGameManager::createBdatCollisionObj() { return gmSpawnMask8000(); }
 
-Unk80EE4Data* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value) {
-    Unk80EE4Data* data = gmSpawnMask8000();
-    if (data != nullptr) {
-        attachObjectText(data, text, value);
-        data->initEffect();
+cf::CfObject* cf::CfGameManager::getOrCreateBdatObj(const char* text, u16 value) {
+    cf::CfObject* obj = gmSpawnMask8000();
+    if (obj != nullptr) {
+        attachObjectText(obj, text, value);
+        obj->CObjectParam_UnkVirtualFunc4();
     }
-    return data;
+    return obj;
 }
 
-Unk80EE4Data* cf::CfGameManager::isObjectFlagSet(u32 first, u32 second, u32 value) {
+cf::CfObject* cf::CfGameManager::isObjectFlagSet(u32 first, u32 second, cf::CfObjectImpl* impl) {
     u32 firstRes = Tok_ParseFile((const char*)first);
     u32 secondRes = Tok_ParseFile((const char*)second);
-    return static_cast<Unk80EE4Data*>(spawnFromRecord(firstRes, secondRes, value));
+    return spawnFromRecord(firstRes, secondRes, impl);
 }
 
-Unk80EE4Data* createEffectForResource(
-    const CfSpawnRecord* record, u32 value) {
-    return static_cast<Unk80EE4Data*>(mapKindToSpawn(record, value));
+cf::CfObject* createEffectForResource(
+    const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
+    return mapKindToSpawn(record, impl);
 }
 
 
@@ -3638,7 +3526,7 @@ u32 cf::CfGameManager::playerHasSkillId(int playerIndex, u32 id) {
 
 
 cf::CActorParamStatusTable* cf::CActorParam::CActorParam_getStatusTable() {
-    return *reinterpret_cast<cf::CActorParamStatusTable**>(reinterpret_cast<u8*>(this) + 0x15E0);
+    return unk15E0;
 }
 
 u32 cf::CActorParamStatusTable::testIdBit(u32 id) { return TestBit(id); }
@@ -3953,24 +3841,16 @@ void cf::CfGameManager::notifyFieldChange(const char* text) {
 // func_800838F4 - battle-start presentation driver. mode selects which screen
 // region gets the tint/color refresh (0 = none, 1/2 = the two sub-screens);
 // `value` is the fade factor stored back into the manager.
-void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
-                                                        u32 second, u32 third,
-                                                        u32 fourth, float value) {
+void cf::CfGameManager::func_800838F4(u32 mode, u32 first, u32 second,
+                                      const ml::CVec3* pos, const char* name, float value) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
     if (mgr->isGlobalCamFlagSet(4)) {
         return;
     }
     func_80084CA4(first, second, 1, false);
-    if (cf::CBattleManager::getInstance() != nullptr) {
-        if (((cf::CBattleManager*)nullptr)->CBattleMan_FetchVisionObj() != nullptr) {
-            // battle+0x219C is CBattleManager::mVision (CBattleManager.hpp).
-            cf::CVision* sub = reinterpret_cast<cf::CVision*>(
-                getDataArray219C(
-                    reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
-            sub->teardownVisionFx(1);
-            CfRes_getGameScene();
-            (CfRes_getGameScene())->setTimeScale(1.0f);
-        }
+    if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr) {
+        cf::CBattleManager::getInstance()->getVision()->teardownVisionFx(1);
+        CfRes_getGameScene()->setTimeScale(1.0f);
     }
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
 
@@ -4016,7 +3896,7 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     cf::CfGameManager::enableGameFlag(4);
     cf::CfGameManager::disableGameFlag(0x80);
     cf::CfGameManager::queueCameraRequest(0xb, first, second, 0, 0);
-    copyVec3Words(&mgr->mWarpPos, reinterpret_cast<const ml::CVec3*>(first));
+    copyVec3Words(&mgr->mWarpPos, pos);
 
     // Fade-factor bookkeeping: zero the halfword mirrors, compare the incoming
     // factor against the shared threshold and stash it in the manager.
@@ -4038,15 +3918,14 @@ void cf::CfGameManager::func_800838F4(u32 mode, u32 first,
     }
     mgr->mWarpYaw = out;
 
-    cf::CfScript_MakeName(&mgr->mScriptName, first, second,
-                          reinterpret_cast<const char*>(fourth));
+    cf::CfScript_MakeName(&mgr->mScriptName, first, second, name);
     cf::CfGameManager::copyBdatTextEntryFull(&gmBdatTextEntries[0],
                                            &gmBdatTextEntries[1]);
     cfCam_syncFollowD();
 }
 
 
-void* getDataArray219C(u8* data) { return data + 0x219C; }
+cf::CVision* cf::CBattleManager::getVision() { return &mVision; }
 
 
 bool cf::CfGameManager::compareFloatVectors(const ml::CCol4* first, const ml::CCol4* second) {
@@ -4077,23 +3956,23 @@ BdatTextEntry* cf::CfGameManager::copyBdatTextEntryFull(BdatTextEntry* destinati
 }
 
 
-void cf::CfGameManager::queueSceneEventA(u32 first, u32 second, u32 third, u32 fourth, float value) {
-    cf::CfGameManager::func_800838F4(0, first, second, third, fourth, value);
+void cf::CfGameManager::queueSceneEventA(u32 first, u32 second, const ml::CVec3* pos, const char* name, float value) {
+    cf::CfGameManager::func_800838F4(0, first, second, pos, name, value);
 }
 
-void cf::CfGameManager::queueSceneEventB(u32 first, u32 second, u32 third, u32 fourth, float value) {
+void cf::CfGameManager::queueSceneEventB(u32 first, u32 second, const ml::CVec3* pos, const char* name, float value) {
     CUICfManager_setFlagState(0);
-    cf::CfGameManager::func_800838F4(1, first, second, third, fourth, value);
+    cf::CfGameManager::func_800838F4(1, first, second, pos, name, value);
 }
 
-void cf::CfGameManager::queueSceneEventC(u32 first, u32 second, u32 third, u32 fourth, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value) {
+void cf::CfGameManager::queueSceneEventC(u32 first, u32 second, const ml::CVec3* pos, const char* name, u32 fifth, u32 sixth, u32 seventh, u32 eighth, float value) {
     CUICfManager_setFlagState(0);
     cf::CfGameManager::getInstance();
     gmFlagPairs48[1] = seventh;
     gmFlagPairs48[0] = fifth;
     gmFlagPairs4C[0] = sixth;
     gmFlagPairs4C[1] = eighth;
-    cf::CfGameManager::func_800838F4(2, first, second, third, fourth, value);
+    cf::CfGameManager::func_800838F4(2, first, second, pos, name, value);
     cf::CfGameManager::enableGameFlag(0x80000);
     cf::CfGameManager::resetPlayerEffectsB(fifth, sixth, lbl_eu_8066653C);
 }
@@ -4266,7 +4145,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         cf::CfScript_ClearReq1();
         cf::CfScript_ClearReq2();
         gmResetSubMgrs();
-        cf::CfGameManager::queueSceneEventA(mapId, areaId, reinterpret_cast<u32>(&pos), 0, yaw);
+        cf::CfGameManager::queueSceneEventA(mapId, areaId, &pos, nullptr, yaw);
     }
 
     if (restart && cf::CBattleManager::getInstance() != nullptr) {
@@ -4500,8 +4379,8 @@ void cf::CfGameManager::resetBattlePresentation() {
         CtrlObjectParam_GetSlotTableBase()->moveToHead(gmInitArg);
         cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
         cf::CfGameManager::queueSceneEventA(
-            work->copy.ids.field_02, work->copy.ids.field_00, reinterpret_cast<u32>(&snap->mEntry[0].mPos),
-            reinterpret_cast<u32>(work->copy.str), snap->mEntry[0].mAngle);
+            work->copy.ids.field_02, work->copy.ids.field_00, &snap->mEntry[0].mPos,
+            work->copy.str, snap->mEntry[0].mAngle);
         u16 eventDone = gCfNandRestoredEventFlag;
         gmPauseFlags =
             (eventDone != 0) ? (gmPauseFlags | 0x8000)
@@ -4988,12 +4867,12 @@ reslist<cf::CfObject*>* cf::CfGameManager::getGimmickListHead() { return getList
 
 reslist<cf::CfObject*>* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
 
-void* cf::CfGameManager::getFirstGimmick() { return getReslistB68(); }
+reslist<cf::CfObject*>* cf::CfGameManager::getFirstGimmick() { return getReslistB68(); }
 
 reslist<cf::CfObject*>* cf::CfGameManager::spawnGimmickEntity() { return getReslistB88(); }
 
 
-void* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }
+reslist<cf::CfObject*>* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }
 
 
 int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtAddr(obj); }
@@ -5040,16 +4919,14 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         reslist<cf::CfObject*>* list = getReslistB68();
         for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
              node = node->mNext) {
-            void* rawObj = MapFx_ResolveOwner(node->mItem);
-            if (rawObj == nullptr) {
+            cf::CfObjectActor* actor = MapFx_ResolveOwner(node->mItem);
+            if (actor == nullptr) {
                 continue;
             }
-            // +0x3E9C CfObjectMove subobject (CfObjectActor.cpp spells the
-            // same (u8*)self + 16028): refresh it directly, then dispatch
-            // its real slots 0x10 (CObjectState::setStateBitFlag) and 0x20
+            // Refresh the actor's CfObjectMove base (+0x3E9C), then dispatch
+            // its slots 0x10 (CObjectState::setStateBitFlag) and 0x20
             // (CObjectState::clearStateFlags8).
-            cf::CfObjectMove* container = reinterpret_cast<cf::CfObjectMove*>(
-                reinterpret_cast<u8*>(rawObj) + 0x3E9C);
+            cf::CfObjectMove* container = actor;
             container->setAnimModeArgs(1, 0, -1, 1);
             container->setStateBitFlag(4);
             container->clearStateFlags8(0x1000);
@@ -5063,13 +4940,12 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
     reslist<cf::CfObject*>* list = getReslistB68();
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr;
          node = node->mNext) {
-        void* rawObj = MapFx_ResolveOwner(node->mItem);
-        if (rawObj == nullptr) {
+        cf::CfObjectActor* actor = MapFx_ResolveOwner(node->mItem);
+        if (actor == nullptr) {
             continue;
         }
-        // Same +0x3E9C CfObjectMove subobject refresh as above.
-        cf::CfObjectMove* container = reinterpret_cast<cf::CfObjectMove*>(
-            reinterpret_cast<u8*>(rawObj) + 0x3E9C);
+        // Same CfObjectMove-base refresh as above.
+        cf::CfObjectMove* container = actor;
         container->setAnimModeArgs(1, 0, -1, 1);
         container->setStateBitFlag(4);
         container->clearStateFlags8(0x1000);

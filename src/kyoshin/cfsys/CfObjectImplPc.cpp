@@ -624,7 +624,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
             // or - with no query result - for the 0x6b event on battle 6.
             if (res != 0 && (((res->mFlagsArray[0].flags & 1) != 0) ||
                              ((res->mFlagsArray[1].flags & 0x80) != 0))) {
-                mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
+                mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
                 if (mgr != 0) {
                     // Advance the carrier onto the embedded sub-object.
                     mgr->bindPartnerO_(actor, (IEffectAct*)child);
@@ -635,7 +635,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                 }
             } else if (res == 0 && actor->unk8C_3 == 6 &&
                        moveParam->field_0xC == 0x6b) {
-                mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
+                mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
                 if (mgr != 0) {
                     mgr->bindPartnerO_(actor, (IEffectAct*)child);
                     mgr->setEffLockFg_(bit7);
@@ -647,7 +647,7 @@ void cf::CfObjectImplPc::driveRequest(void* src, CfMoveParam* moveParam)
                 return;
             }
         } else {
-            mgr = static_cast<cf::CfObjectEff*>(actor->CfObjectMove_loadResourceById(moveParam->field_0xC));
+            mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
             if (mgr != 0) {
                 mgr->bindPartnerO_(actor, (IEffectAct*)child);
                 mgr->setEffLockFg_(bit7);

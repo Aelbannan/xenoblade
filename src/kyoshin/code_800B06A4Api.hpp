@@ -13,6 +13,8 @@ class CfObjectTbox;
 class CfObjectActor;
 class CfObjectEne;
 class CfObjectMove;
+class CfObjectImpl;
+struct CPartsChangeWorkSlot;
 }
 namespace ml {
 struct CVec3;
@@ -58,7 +60,7 @@ void rebuildTboxPool();
 // Drop the tbox pool entry whose id matches obj (no-op for null).
 void removeTboxById(cf::CfObject* obj);
 // The parts-change work slot of an enemy's spawn id (field_0x45c0).
-void* lookupCA0By45C0(cf::CfObjectEne* ene);
+cf::CPartsChangeWorkSlot* lookupCA0By45C0(cf::CfObjectEne* ene);
 // Relay sub-B0 slot 0x28 on every party/enemy object of `type` (type >= 0).
 void triggerObjsByType(s32 type);
 // Walk the manager's reslists for objects of `type`.
@@ -90,9 +92,9 @@ s32 evtTypeSlot7E(cf::CfObjectMove* obj);
 s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
 // Spawn the object a record's resource token (+0x4) selects; `kind` is
 // forwarded to spawnMaskedObject.
-void* mapKindToSpawn(const CfSpawnRecord* record, u32 kind);
+cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 // Build a scratch record from two resource tokens, then mapKindToSpawn it.
-void* spawnFromRecord(u32 resA, u32 resB, u32 kind);
+cf::CfObject* spawnFromRecord(u32 resA, u32 resB, cf::CfObjectImpl* impl);
 // Script setMono: set or clear the red-mono flag on every enumerated model.
 void setMonoFlag(u32 enable);
 cf::CfObject* nextReslistB28(cf::CfObject* obj);

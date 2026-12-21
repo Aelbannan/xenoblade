@@ -299,7 +299,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         }
         float flashArg = 1.0f;
         CfObjectEff* newObj =
-            (CfObjectEff*)cf::CfGameManager::createBattleActor((u16)modelCol, 0);
+            static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor((u16)modelCol, 0));
         if (newObj != 0) {
             *slot = newObj;
             if (onceCol != 0) {

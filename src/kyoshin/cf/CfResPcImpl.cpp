@@ -284,11 +284,11 @@ int cf::CfResPcImpl::CfResObj_false38() {
 // clears the entry/reload slots at +0x6DC/+0x6E0. All parent accesses go
 // through impl->field_00 directly (retail reloads it at every site).
 void cf::CfResPcImpl::CfResObj_noop44() {
-    ResInfoEntry* entry = (ResInfoEntry*)field_00->mField6DC;
+    ResInfoEntry* entry = field_00->mField6DC;
     if (entry != 0) {
         entry->field_0x2C->cancelPendingRead(entry);
         if (field_00->unk64 & 0x2) {
-            CfRes_releaseCachedBase((ResInfoEntry*)field_00->mField6DC, true);
+            CfRes_releaseCachedBase(field_00->mField6DC, true);
         }
     }
     field_00->mField6DC = 0;

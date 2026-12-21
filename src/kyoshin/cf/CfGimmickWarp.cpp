@@ -183,15 +183,15 @@ inline void CfGimmickWarp::spawnEffects() {
         }
         field_74 &= ~1;
 
-        warpEffect0(this) = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
+        warpEffect0(this) = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
         if (warpEffect0(this) != 0) {
             (warpEffect0(this))->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
         }
-        mEffect1 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
+        mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
         if (mEffect1 != 0) {
             mEffect1->bindPartnerO_(CfGameManager::getPlayer(1), NULL);
         }
-        mEffect2 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
+        mEffect2 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
         if (mEffect2 != 0) {
             mEffect2->bindPartnerO_(CfGameManager::getPlayer(2), NULL);
         }

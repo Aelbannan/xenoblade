@@ -2675,10 +2675,10 @@
    "ptr_to_int_cast": 2,
    "reg_local": 8,
    "reinterpret_cast": 12,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "src/kyoshin/cf/CArtsParam.hpp": {
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CArtsSet.hpp": {},
   "src/kyoshin/cf/CBattleManager.cpp": {
@@ -3231,7 +3231,7 @@
    "ptr_arith": 4,
    "reg_local": 41,
    "reinterpret_cast": 39,
-   "void_ptr": 15
+   "void_ptr": 14
   },
   "src/kyoshin/cf/CtrlAct.hpp": {
    "extern_c_nonlbl_decl": 3,
@@ -3311,8 +3311,8 @@
    "ptr_pun_deref": 25,
    "ptr_to_int_cast": 8,
    "reg_local": 8,
-   "reinterpret_cast": 130,
-   "void_ptr": 35
+   "reinterpret_cast": 55,
+   "void_ptr": 25
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
    "extern_c_nonlbl_decl": 8,
@@ -3533,7 +3533,7 @@
    "reg_local": 29,
    "reinterpret_cast": 33,
    "self_params": 15,
-   "void_ptr": 18
+   "void_ptr": 17
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -3605,7 +3605,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
-   "c_style_prim_ptr_cast": 19,
+   "c_style_prim_ptr_cast": 18,
    "deref_arith": 2,
    "ptr_pun_deref": 4,
    "reinterpret_cast": 1,

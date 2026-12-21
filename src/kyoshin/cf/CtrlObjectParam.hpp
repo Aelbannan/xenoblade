@@ -103,36 +103,6 @@ namespace cf {
         u8  bytes[8];
     };
 
-    // -- CtrlObjectParam_InitArtsSlotSet view: attack-parameter record (getAtkParam result) ---
-    struct CtrlObjectParamAtkView {
-        char name[0x20];        // +0x00 (strcpy target)
-        u32  field_20;          // +0x20 (strlen result)
-        u8   pad_24[0x2C - 0x24];
-        f32  field_2C;          // +0x2C
-        f32  field_30;          // +0x30
-        u8   pad_34[0x36 - 0x34];
-        s16  field_36;          // +0x36 (sign-extended byte)
-        s16  field_38;          // +0x38
-        s16  field_3A;          // +0x3A
-        s16  field_3C;          // +0x3C
-        s16  field_40;          // +0x40
-        u8   field_42;          // +0x42
-        u8   field_43;          // +0x43
-        u8   field_44;          // +0x44
-        s16  field_46;          // +0x46
-        u8   pad_48[0x58 - 0x48];
-        s16  field_58;          // +0x58
-        s16  field_5A;          // +0x5A
-        s16  field_5C;          // +0x5C
-        s16  field_5E;          // +0x5E
-        u8   pad_60[0x64 - 0x60];
-        s16  field_64;          // +0x64 (fctiwz float product)
-        u8   pad_66[0x76 - 0x66];
-        u8   field_76;          // +0x76
-        u8   field_77;          // +0x77
-        u32  field_78;          // +0x78 (flag word)
-    };
-
     // -- CtrlObjectParam_LearnArtsSlots view: arts-slot record (getArtsParamRC2 result) -------
     // The row pointer at +0x88 is stamped with the claimed arts-slot pointer.
     struct CtrlObjectParamArtsRecRC2 {
@@ -401,55 +371,7 @@ namespace cf {
         f32 field_10;           // +0x10: f32 scale
     };
 
-    // -- CtrlObjectParamEntry::rampArtsStatStep view: arts stat object (getArtsDataBlock result) ----
-    // The 0x78-byte stat record copied to the slot-0x224 result: u32 head,
-    // f32s at +4..+0x18, s16s at +0x1C/+0x1E/+0x20, more f32/s16/u8 fields
-    // and a u32 tail.
-    struct CtrlObjectParamStats {
-        u32  field_00;   // +0x00
-        f32  field_04;   // +0x04
-        f32  field_08;   // +0x08
-        f32  field_0C;   // +0x0C
-        f32  field_10;   // +0x10
-        f32  field_14;   // +0x14
-        f32  field_18;   // +0x18
-        s16  field_1C;   // +0x1C
-        s16  field_1E;   // +0x1E
-        s16  field_20;   // +0x20
-        f32  field_24;   // +0x24
-        f32  field_28;   // +0x28
-        s16  field_2C;   // +0x2C
-        s16  field_2E;   // +0x2E
-        s16  field_30;   // +0x30
-        s16  field_32;   // +0x32
-        s16  field_34;   // +0x34
-        s16  field_36;   // +0x36
-        s16  field_38;   // +0x38
-        s16  field_3A;   // +0x3A
-        u8   field_3C;   // +0x3C
-        f32  field_40;   // +0x40
-        f32  field_44;   // +0x44
-        f32  field_48;   // +0x48
-        f32  field_4C;   // +0x4C
-        f32  field_50;   // +0x50
-        u8   field_54;   // +0x54
-        u8   field_55;   // +0x55
-        u8   field_56;   // +0x56
-        u8   field_57;   // +0x57
-        u8   field_58;   // +0x58
-        f32  field_5C;   // +0x5C
-        u32  field_60[2]; // +0x60
-        u32  field_68[2]; // +0x68
-        u32  field_70;   // +0x70
-        u32  field_74;   // +0x74
-    };
 
-
-    // -- CtrlObjectParam_RefreshEquipSlotBlock view: item instance word (arts id in bits 15..5) -----
-    // The retail extracts (word0 >> 5) & 0x7FF from the first word.
-    struct CtrlObjectParamItemWord {
-        u32 word0;
-    };
 
     // -- CtrlObjectParam_WriteArtsSlotIn view: source row (stride 0x40, 4 slots of 0x10) ------
     // u32 header at +0 (level + 11-bit signed fields), u16 row id at +4 whose

@@ -1349,9 +1349,8 @@ union CamWordBits {
 int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 rowOverride) {
     // Declared low-to-high in retail's stack map: MWCC gives the first
     //-declared local the lowest address.
-    s32 colVal[14];   // 0x08..0x3C
-    u32 row;          // 0x40 - filled via the picker's 6th arg / override
     u32 colTmp;       // 0x44 - picker's 5th arg, unused afterwards
+    u32 row;          // 0x40 - filled via the picker's 6th arg / override
     CfCamDataTable tbl;
     CamConvTmp convA;
     CamConvTmp convB;
@@ -1386,62 +1385,63 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     // Retail materialises the bdat pointer and column-name base only here,
     // after the row has been picked.
     bdat = cf::CfBdat::spBtlCamDataListFileData;
-    colVal[0] = getBdatStringColumnValue(bdat, "cammove", row);
-    tbl.h00 = colVal[0];
-    colVal[1] = getBdatStringColumnValue(bdat, "camATR", row);
-    tbl.h02 = colVal[1];
-    colVal[2] = getBdatStringColumnValue(bdat, "coltype", row);
-    tbl.h04 = colVal[2];
-    colVal[3] = getBdatStringColumnValue(bdat, "time", row);
-    tbl.h06 = colVal[3];
-    colVal[4] = getBdatStringColumnValue(bdat, "path", row);
-    tbl.h08 = colVal[4];
-    colVal[5] = getBdatStringColumnValue(bdat, "s_ofspostype", row);
-    tbl.h0A = colVal[5];
-    colVal[6] = getBdatStringColumnValue(bdat, "s_ofslooktype", row);
-    tbl.h0C = colVal[6];
-    colVal[7] = getBdatStringColumnValue(bdat, "e_ofspostype", row);
-    tbl.h0E = colVal[7];
-    colVal[8] = getBdatStringColumnValue(bdat, "e_ofslooktype", row);
-    tbl.h10 = colVal[8];
-    colVal[9] = getBdatStringColumnValue(bdat, "s_fov", row);
-    tbl.f14 = (f32)(u8)colVal[9];
-    colVal[10] = getBdatStringColumnValue(bdat, "e_fov", row);
-    tbl.f18 = (f32)(u8)colVal[10];
+    tbl.h00 = BdatValue::toU8(getBdatStringColumnValue(bdat, "cammove", row));
+    tbl.h02 = BdatValue::toU8(getBdatStringColumnValue(bdat, "camATR", row));
+    tbl.h04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "coltype", row));
+    tbl.h06 = BdatValue::toU16(getBdatStringColumnValue(bdat, "time", row));
+    tbl.h08 = BdatValue::toU8(getBdatStringColumnValue(bdat, "path", row));
+    tbl.h0A = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_ofspostype", row));
+    tbl.h0C = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_ofslooktype", row));
+    tbl.h0E = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofspostype", row));
+    tbl.h10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofslooktype", row));
+    tbl.f14 = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_fov", row));
+    tbl.f18 = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_fov", row));
 
-    tbl.sPos = ml::CVec3(0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_posx", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_posy", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_posz", row));
+    {
+        ml::CVec3 v;
+        v.z = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_posz", row);
+        v.y = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_posy", row);
+        v.x = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_posx", row);
+        tbl.sPos = v;
+    }
 
-    tbl.sLook = ml::CVec3(0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_lookx", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_looky", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "s_lookz", row));
+    {
+        ml::CVec3 v;
+        v.z = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_lookz", row);
+        v.y = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_looky", row);
+        v.x = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "s_lookx", row);
+        tbl.sLook = v;
+    }
 
-    tbl.ePos = ml::CVec3(0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_posx", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_posy", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_posz", row));
+    {
+        ml::CVec3 v;
+        v.z = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_posz", row);
+        v.y = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_posy", row);
+        v.x = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_posx", row);
+        tbl.ePos = v;
+    }
 
-    tbl.eLook = ml::CVec3(0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_lookx", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_looky", row),
-        0.01f * (f32)(s16)getBdatStringColumnValue(bdat, "e_lookz", row));
+    {
+        ml::CVec3 v;
+        v.z = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_lookz", row);
+        v.y = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_looky", row);
+        v.x = 0.01f * (f32)(s32)getBdatStringColumnValue(bdat, "e_lookx", row);
+        tbl.eLook = v;
+    }
 
     if (setupFollowCam(unk34, srcArg, &tbl) == 0)
         return 0;
 
     // Patch the cam-table entry picked by this row's speed columns.
-    colVal[11] = getBdatStringColumnValue(bdat, "shakePOW", row);
-    u8 flag = (u8)colVal[11];
-    colVal[12] = getBdatStringColumnValue(bdat, "shakeStart", row);
-    colVal[13] = getBdatStringColumnValue(bdat, "shakeTIME", row);
-    u16 hEA = (u16)colVal[13];
+    u8 flag = BdatValue::toU8(getBdatStringColumnValue(bdat, "shakePOW", row));
+    u16 hDF = BdatValue::toU16(getBdatStringColumnValue(bdat, "shakeStart", row));
+    u16 hEA = BdatValue::toU16(getBdatStringColumnValue(bdat, "shakeTIME", row));
     if (flag != 0 && hEA != 0) {
         FxParams* e = &cfCamEventWeightTable[(u16)(flag - 1)];
-        u16 hDF = (u16)colVal[12];
-        e->holdInTime = (f32)((f32)hDF / 3e+01f);
-        f32 t = (f32)hEA / 3e+01f;
+        e->holdInTime = hDF / 30.0f;
+        f32 t = hEA / 30.0f;
         e->durationAfterHoldIn = t;
-        e->leadInFadeTime = 0.2f * ((f32)hEA /
-                                     3e+01f);
+        e->leadInFadeTime = 0.2f * t;
         e->tailFadeTime = 0.2f * t;
         CfCamEventManager* g = cfCamEventManagerPtr;
         if (g != 0 && g->mFxList != 0) {

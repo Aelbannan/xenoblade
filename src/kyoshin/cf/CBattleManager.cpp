@@ -8105,9 +8105,9 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 case260ActorEvent.unk10 = 10;                     // r18 = 0xa
                 case260PlayerEvent.unk0C = 0x58;                  // r19 = 0x58
                 {
-                    cf::CtrlObjectParamStats* accArts = (cf::CtrlObjectParamStats*)acc->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* accArts = acc->CActorParam_getArtsDataBlock();
                     s32 pct = ml::math::round(0.1f * accArts->field_1C);
-                    cf::CtrlObjectParamStats* pcArts = (cf::CtrlObjectParamStats*)(pc)->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* pcArts = (pc)->CActorParam_getArtsDataBlock();
                     s32 v2 = pcArts->field_1C;
                     case260PlayerEvent.unk18 = 50;                     // r21 = 0x32
                     case260PlayerEvent.unk10 = pct * 100 / v2;     // mulli 0x64 ; divw
@@ -8120,9 +8120,9 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 case260ActorEvent.unk10 = 10;
                 case260PlayerEvent.unk0C = 0x59;                  // r14 = 0x59
                 {
-                    cf::CtrlObjectParamStats* accArts = (cf::CtrlObjectParamStats*)acc->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* accArts = acc->CActorParam_getArtsDataBlock();
                     s32 pct = ml::math::round(0.1f * accArts->field_1E);
-                    cf::CtrlObjectParamStats* pcArts = (cf::CtrlObjectParamStats*)(pc)->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* pcArts = (pc)->CActorParam_getArtsDataBlock();
                     s32 v2 = pcArts->field_1E;
                     case260PlayerEvent.unk18 = 50;                     // r21 = 0x32
                     case260PlayerEvent.unk10 = pct * 100 / v2;
@@ -8135,9 +8135,9 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 case260ActorEvent.unk10 = 10;
                 case260PlayerEvent.unk0C = 0x5A;
                 {
-                    cf::CtrlObjectParamStats* accArts = (cf::CtrlObjectParamStats*)acc->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* accArts = acc->CActorParam_getArtsDataBlock();
                     s32 pct = ml::math::round(0.1f * accArts->field_20);
-                    cf::CtrlObjectParamStats* pcArts = (cf::CtrlObjectParamStats*)(pc)->CActorParam_getArtsDataBlock();
+                    cf::CActorParam_UnkStruct3* pcArts = (pc)->CActorParam_getArtsDataBlock();
                     s32 v2 = pcArts->field_20;
                     case260PlayerEvent.unk18 = 50;                     // r21 = 0x32
                     case260PlayerEvent.unk10 = pct * 100 / v2;

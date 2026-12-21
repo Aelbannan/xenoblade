@@ -190,8 +190,7 @@ namespace cf {
     // The first 8 bytes are one array (copied as a single block by the
     // implicit CAttackSet::operator=, retail copyAtkSetBlock).
     struct _sAttackSet {
-        u32 unk0[2];
-        u32 unk8;
+        u16 mArtsIds[6]; // arts id per attack slot
     };
 
     // size: 0x340. The virtual is declared before the records, so the vptr
@@ -200,6 +199,7 @@ namespace cf {
     public:
         CAttackSet(){}
         virtual void resetAttackSetArts(); // +0x08
+        CAttackParam* getAtkParam(int index);
 
         CAttackParam mAttackParams[6]; // 0x10
     };

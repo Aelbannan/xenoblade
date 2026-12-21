@@ -424,7 +424,7 @@
   "main/kyoshin/cf/CtrlMoveNpc": 3,
   "main/kyoshin/cf/CtrlMovePC": 2,
   "main/kyoshin/cf/CtrlNpc": 1,
-  "main/kyoshin/cf/CtrlObjectParam": 46,
+  "main/kyoshin/cf/CtrlObjectParam": 44,
   "main/kyoshin/cf/CtrlPc": 10,
   "main/kyoshin/cf/CtrlRemote": 16,
   "main/kyoshin/cf/IResInfo": 3,

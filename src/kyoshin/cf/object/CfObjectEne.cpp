@@ -542,7 +542,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
         // offset copy (retail keeps both r29/r30 base forms)
         u16 atkId = ((u16*)this->CActorParam_getArtsSlotIds())[(s16)i];
         if (atkId == 0) continue;
-        cf::CAttackParam* atk = (cf::CAttackParam*)getAtkParam(((u16*)this->CActorParam_getArtsSlotIds()), i);
+        cf::CAttackParam* atk = this->CActorParam_getArtsSlotIds()->getAtkParam(i);
         char* nm = (char*)getBdatStringColumnValue(bdat2, "name", atkId);
         atk->mName = nm;
         u32 v1D = getBdatStringColumnValue(bdat2, "flag", atkId);

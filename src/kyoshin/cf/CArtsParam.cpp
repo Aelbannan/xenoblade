@@ -207,10 +207,9 @@ void cf::CAttackSet::resetAttackSetArts() {
     }
 }
 
-// C-ABI accessor (retail symbol is unmangled): returns the attack-param
-// record at base + index*0x88 + 0x10.
-cf::CAttackParam* getAtkParam(void* set, int index) {
-    return &static_cast<cf::CAttackSet*>(set)->mAttackParams[index];
+// Attack-param record for slot `index` (base + index*0x88 + 0x10).
+cf::CAttackParam* cf::CAttackSet::getAtkParam(int index) {
+    return &mAttackParams[index];
 }
 
 

@@ -2118,8 +2118,8 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     for (int i = 0; i < 6; i++) {
         void* arts = this->CActorParam_getArtsSlotIds();
         if (((u16*)arts)[i] == 0) continue;
-        void* arts2 = this->CActorParam_getArtsSlotIds();
-        cf::CAttackParam* atk = (cf::CAttackParam*)getAtkParam(arts2, i);
+        cf::CAttackSet* arts2 = this->CActorParam_getArtsSlotIds();
+        cf::CAttackParam* atk = arts2->getAtkParam(i);
         atk->unk40 = row5->field_1D;
         atk->unk3C = (u16)getArtsTier(row5->field_1D);
         float gauge = this->unk17E4.field_48;

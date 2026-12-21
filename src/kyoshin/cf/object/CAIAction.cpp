@@ -724,7 +724,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
         int idx = out->entry.b9 - 0x56;
         if (((u16*)mOwner->CActorParam_getArtsSlotIds())[(s16)idx] != 0) {
-            out->unk18 = getAtkParam(mOwner->CActorParam_getArtsSlotIds(), idx);
+            out->unk18 = mOwner->CActorParam_getArtsSlotIds()->getAtkParam(idx);
             out->unk12 = idx;
             return 1;
         }
@@ -1075,7 +1075,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 }
             }
             if (((u16*)mOwner->CActorParam_getArtsSlotIds())[(s16)idx] != 0) {
-                in->unk18 = getAtkParam(mOwner->CActorParam_getArtsSlotIds(), idx);
+                in->unk18 = mOwner->CActorParam_getArtsSlotIds()->getAtkParam(idx);
             } else {
                 in->unk1C = 9;
                 return 0;
@@ -1162,7 +1162,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (in->unk18 == 0) {
             int idx = in->entry.b9 - 0x56;
             if (((u16*)mOwner->CActorParam_getArtsSlotIds())[(s16)idx] != 0) {
-                in->unk18 = getAtkParam(mOwner->CActorParam_getArtsSlotIds(), idx);
+                in->unk18 = mOwner->CActorParam_getArtsSlotIds()->getAtkParam(idx);
             } else {
                 in->unk1C = 9;
                 return 0;

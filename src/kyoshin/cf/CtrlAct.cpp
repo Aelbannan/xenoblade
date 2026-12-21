@@ -812,8 +812,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     }
     if (atkIndex >= 0) {
         this->mField4 |= 2;
-        void* base = this->mPlayer->CActorParam_getArtsSlotIds();
-        cf::CAttackParam* atk = getAtkParam(base, atkIndex);
+        cf::CAttackSet* base = this->mPlayer->CActorParam_getArtsSlotIds();
+        cf::CAttackParam* atk = base->getAtkParam(atkIndex);
         cf::CActorParam_UnkStruct1* state = this->mPlayer->CActorParam_getMoveRecord();
         state->init();
         state->unk50 = entry->unk18;

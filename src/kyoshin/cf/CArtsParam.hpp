@@ -20,7 +20,6 @@ float getArtsGaugeRate(const cf::CAttackParam* artsParam);    // table[clamp(idx
 int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index);
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
 cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id);
-cf::CAttackParam* getAtkParam(void* set, int index);
 
 // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
 // accepts the arts only when every set flag was allowed by the caller.

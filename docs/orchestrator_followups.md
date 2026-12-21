@@ -6724,3 +6724,25 @@ land it on its own with a snapshot refresh.
 - pickWeightedRow bug: retail reads the +0x5E/+0x60 fields from the battle-stats record's CAttackParam (unk50), not from the record
   itself. Column reads go through BdatValue::toU8 (retail stack round-trip). 84.1% -> 97.2%.
 - CfTFile_TestField828(u8*) is now CfTFile::isFileIdle(). CfMapObjList::notifyAll takes `int enable` (retail cmpwi, not a pointer).
+
+## 2026-12-21 — CtrlObjectParam real types; buildFollowState bdat reads
+
+- CfCamEvent_1 `buildFollowState`: byte/half columns through `BdatValue::toU8/toU16`, the
+  aim triplets as `ml::CVec3 v; v.z/v.y/v.x = 0.01f*(f32)(s32)col; tbl.X = v;` (retail pools
+  the column strings z,y,x, so the reads run z first), shake times `t = hEA/30.0f` once.
+  46.85% -> 68.3%; rodata identical.
+- `_sAttackSet` is `u16 mArtsIds[6]` (the six arts ids; copyAtkSetBlock stays 100%).
+  `getAtkParam(void*, int)` is `cf::CAttackSet::getAtkParam(int)` (renamed; callers in
+  CAIAction/CActorParam/CfObjectEne/CtrlAct/CtrlObjectParam).
+- CtrlObjectParam: item locals are `CItemData*` (31 casts gone), item word reads use
+  `CItemWord` (mRow/mId); `CtrlObjectParamItemWord`, `CtrlObjectParamAtkView` (-> real
+  `CAttackParam`, `mName = name` is FixStr::operator=) and `CtrlObjectParamStats` (-> real
+  `CActorParam_UnkStruct3`, also in CBattleManager) views removed; arts-data level reads
+  are `->field_00`. AccumCharLevelRank reads status through `entry->mParam` (kept 100%).
+- Kept on purpose: the eight `*reinterpret_cast<u16*>(&row.arts[i])` copies. Retail moves
+  the 2-byte state with lhz/sth, and the 0x49-byte row forbids 2-alignment (struct copy =
+  byte copies, writeEquipSlot 85% -> 67%).
+- Open: entry+0x34FC is an embedded `cf::CObjectParam` (0x38 bytes; vtable
+  lbl_eu_805280E8 = __vt__Q22cf12CObjectParam, 0x54, data owned by code_800A3B24's split
+  next to __vt__CObjectState). Folding it needs that vtable emitted from source first.
+  The `lbl_eu_804FBCB0` hand string pool still needs converting to literals TU-wide.

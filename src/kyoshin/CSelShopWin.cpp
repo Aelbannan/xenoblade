@@ -126,12 +126,12 @@ void CSelShopWin::hideShopWin() {
    window layout (format a pane-name from idx+1, find both panes, sum ancestor
 translates via ScalePaneWorldPos). C-linkage (retail unmangled getShopWinPanePos).
    Each GetRootPane() is a fresh load, matching retail's per-use reload. */
-extern "C" void getShopWinPanePos(nw4r::math::VEC3* pOutPos, CSelShopWin* window, int idx) {
+extern "C" nw4r::math::VEC3 getShopWinPanePos(CSelShopWin* window, int idx) {
     char buf[0x28];
     sprintf(buf, "txt_%02d", idx + 1);
     nw4r::lyt::Pane* pane1 = window->mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = window->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(pOutPos, pane1, pane2, window->mLayout->GetRootPane());
+    return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
 #pragma pop
 

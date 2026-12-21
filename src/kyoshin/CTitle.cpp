@@ -314,8 +314,7 @@ __declspec(noinline) nw4r::math::VEC3 CTitleMenu::calcCursorPos(u8 val) {
     sprintf(buf, "nul_menu%02d", val);
     nw4r::lyt::Pane* pPaneA = mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pPaneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, pPaneA, pPaneB, mLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pPaneA, pPaneB, mLayout->GetRootPane());
     return pos;
 }
 #pragma optimize_for_size off

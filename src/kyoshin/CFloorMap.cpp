@@ -264,8 +264,7 @@ void CFloorMapCursor::SetCurToFloorPane(CFloorCur& cur) {
     char buf[0x20];
     sprintf(buf, "pic_flr%02d", field_09 + 1);
     nw4r::lyt::Pane* pane = mData->GetRootPane()->FindPaneByName(buf, 1);
-    nw4r::math::VEC3 pos;
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     nw4r::lyt::Pane* scalePane = mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x = pos.x * scalePane->GetScale().x;
     CFloorMapSetSlotPos(cur.mpLayout, pos);
@@ -287,8 +286,7 @@ void CFloorMapCursor::UpdateLandCur() {
     char buf[0x20];
     sprintf(buf, "txt_land%02d", field_0A);
     nw4r::lyt::Pane* pane = mData->GetRootPane()->FindPaneByName(buf, 1);
-    nw4r::math::VEC3 pos;
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     nw4r::lyt::Pane* scalePane =
         mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
     pos.x *= scalePane->GetScale().x;
@@ -562,7 +560,6 @@ void CFloorMapCursor::RebuildMarkers() {
     // Map coordinates are widened with ordinary casts; MWCC materializes its
     // own stack temps and pool entries for those conversions.
     f32 vec[3];
-    nw4r::math::VEC3 pos;
     char buf[0x20];
     CFloorMapMarkerEntry entries[32];
 
@@ -622,7 +619,7 @@ void CFloorMapCursor::RebuildMarkers() {
     sprintf(buf, "txt_land%02d", field_0A);
 
     nw4r::lyt::Pane* pane = mData->GetRootPane()->FindPaneByName(buf, 1);
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
 
     nw4r::lyt::Pane* scalePane =
         mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
@@ -2147,9 +2144,8 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
 // Sum of the translates of `pane` and its parents up to (not including) the
 // layout root. Retail calls the out-of-line copy only past MWCC's inline
 // depth: every caller gets the first levels unrolled, and this body unrolls
-// three levels and then calls the out-of-line VEC3 ctor / operator= /
-// operator+= copies (retail links those to the copies named
-// code80135FDC_setVec3 / VEC3 assignment / Vec3AddInto).
+// three levels and then calls the out-of-line (weak) VEC3 ctor, operator=
+// and operator+= copies.
 nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
     if (mpLayout->GetRootPane() == pane)
@@ -2791,8 +2787,7 @@ void CFloorMap::CursorNextFloor() {
 // name-guess: SetCursorToSysWin. Puts the map cursor on the syswin row
 // picked by cursor_idx_5C.
 void CFloorMap::SetCursorToSysWin() {
-    nw4r::math::VEC3 pos;
-    CSysWin::getPaneScreenPos(&pos, &mSysWinB8, cursor_idx_5C);
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWinB8, cursor_idx_5C);
     ((CBaseCur*)&mCursorA0)->setRootPaneTranslate(&pos);
 }
 
@@ -3066,8 +3061,7 @@ void CFloorMap::OpenRowWindow() {
     mSysWinB8.applyKind(0);
     mSysWinB8.openPhase1();
     cursor_idx_5C = 0;
-    nw4r::math::VEC3 pos;
-    CSysWin::getPaneScreenPos(&pos, &mSysWinB8, 0);
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWinB8, 0);
     ((CBaseCur*)&mCursorA0)->setRootPaneTranslate(&pos);
     ((CBaseCur*)&mCursorA0)->SetVisible(1);
     cursor_active_58 = 1;

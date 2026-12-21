@@ -605,7 +605,6 @@ void CKizunaTalkList::renderTalkRows() {
 // two layout panes named after the current row, build the cursor target
 // position from them and hand it to the cursor via its vtable slot 4.
 void CKizunaTalkList::moveTalkCursor() {
-    nw4r::math::VEC3 pos;
     u32 _pad;
     char name[0x28];
     sprintf(name, "txt_tit%02d", (int)this->mUnknown88 + 1);
@@ -618,7 +617,7 @@ void CKizunaTalkList::moveTalkCursor() {
     nw4r::lyt::Pane* paneB =
         this->mpLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
 
-    ScalePaneWorldPos(&pos, paneA, paneB, this->mpLayout20->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, this->mpLayout20->GetRootPane());
 
     this->mCursor.setRootPaneTranslate(&pos);
 }

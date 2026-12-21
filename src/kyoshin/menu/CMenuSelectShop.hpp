@@ -75,7 +75,7 @@ public:
 // CMenuUpdate, CSysWinSelect).
 
 
-extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
+extern "C" nw4r::math::VEC3 getShopWinPanePos(CSelShopWin*, int);
 
 // Singleton factory (called from CUIWindowManager).
 CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, CScn* pScene, u32 id);

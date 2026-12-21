@@ -633,14 +633,13 @@ void CArtsInfo::RefreshLayout() {
 // (cursor hidden). retail symbol; inlining would balloon their bodies.
 void CArtsInfo::UpdateCursor() {
     char buf[0x20]; // sprintf at +0x18
-    nw4r::math::VEC3 pos; // ScalePaneWorldPos output at +0x8
     s8 idx = field_0x5A;
     if (idx < 0) return;
 
     sprintf(buf, "txt_slct%02d", idx + 1);
     nw4r::lyt::Pane* pane1 = mpLayout1->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = mpLayout1->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(&pos, pane1, pane2, mpLayout1->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mpLayout1->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 

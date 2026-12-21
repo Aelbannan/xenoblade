@@ -718,195 +718,29 @@ u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
     return result;
 }
 
-void AccumPaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* pane) {
-    output->x = 0.0f;
-    output->y = 0.0f;
-    output->z = 0.0f;
-    if (pane == NULL) return;
-
-    output->x = pane->GetTranslate().x;
-    output->y = pane->GetTranslate().y;
-    output->z = pane->GetTranslate().z;
-
-    nw4r::lyt::Pane* parent = pane->GetParent();
-    nw4r::math::VEC3 accum;
-    accum.x = 0.0f;
-    accum.y = 0.0f;
-    accum.z = 0.0f;
-    if (parent == NULL) goto add_out;
-
-    accum.x = parent->GetTranslate().x;
-    accum.y = parent->GetTranslate().y;
-    accum.z = parent->GetTranslate().z;
-
-    nw4r::lyt::Pane* grandparent = parent->GetParent();
-    nw4r::math::VEC3 temp;
-    temp.x = 0.0f;
-    temp.y = 0.0f;
-    temp.z = 0.0f;
-    if (grandparent == NULL) goto add_accum;
-
-    temp.x = grandparent->GetTranslate().x;
-    temp.y = grandparent->GetTranslate().y;
-    temp.z = grandparent->GetTranslate().z;
-
-    nw4r::lyt::Pane* ggp = grandparent->GetParent();
-    nw4r::math::VEC3 tmp2;
-    code80135FDC_setVec3(&tmp2, 0.0f, 0.0f, 0.0f);
-    if (ggp == NULL) goto add_temp;
-
-    tmp2 = ggp->GetTranslate();
-    nw4r::math::VEC3 tmp3;
-    AccumPaneWorldPos(&tmp3, ggp->GetParent());
-    Vec3AddInto(&tmp2, &tmp3);
-
-add_temp:
-    nw4r::math::VEC3Add(&temp, &temp, &tmp2);
-add_accum:
-    nw4r::math::VEC3Add(&accum, &accum, &temp);
-add_out:
-    nw4r::math::VEC3Add(output, output, &accum);
+nw4r::math::VEC3 AccumPaneWorldPos(nw4r::lyt::Pane* pane) {
+    nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
+    if (pane == NULL) return v;
+    v = pane->GetTranslate();
+    v += AccumPaneWorldPos(pane->GetParent());
+    return v;
 }
 
-// These helpers stay out-of-line in retail (bl relocs at every call site).
-// The TU's -inline noauto flag expresses that policy for all same-TU helpers.
-nw4r::math::VEC3* code80135FDC_setVec3(nw4r::math::VEC3* out, float x, float y, float z) {
-    out->x = x;
-    out->y = y;
-    out->z = z;
-    return out;
+nw4r::math::VEC3 AccumPaneWorldPosB(nw4r::lyt::Pane* pane) {
+    nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
+    if (pane == NULL) return v;
+    if (pane->GetParent() == NULL) return v;
+    v = pane->GetTranslate();
+    v += AccumPaneWorldPosB(pane->GetParent());
+    return v;
 }
 
-void Vec3AddInto(nw4r::math::VEC3* output,
-                             const nw4r::math::VEC3* value) {
-    nw4r::math::VEC3Add(output, output, value);
-}
-
-void AccumPaneWorldPosB(nw4r::math::VEC3* output, nw4r::lyt::Pane* node) {
-    // Single load: retail keeps the zero constant live in f1 across the whole
-    // function (one lfs up front, stfs at every init site).
-    float z = 0.0f;
-    output->x = z;
-    output->y = z;
-    output->z = z;
-    if (node != NULL && node->GetParent() != NULL) {
-        output->x = node->GetTranslate().x;
-        output->y = node->GetTranslate().y;
-        output->z = node->GetTranslate().z;
-
-        // Stack-slot order matches retail: rec2 @0x8, recurse @0x14,
-        // temp @0x20, accum @0x2C (declared in that order).
-        nw4r::math::VEC3 rec2;
-        nw4r::math::VEC3 recurse;
-        nw4r::math::VEC3 temp;
-        nw4r::math::VEC3 accum;
-
-        nw4r::lyt::Pane* parent = node->GetParent();
-        accum.x = z;
-        accum.y = z;
-        accum.z = z;
-
-        if (parent != NULL) {
-            nw4r::lyt::Pane* grandparent = parent->GetParent();
-            // Retail re-tests the same pointers redundantly; each re-test
-            // reuses the cached register/cr0 instead of reloading.
-            if (grandparent != NULL) {
-                accum.x = parent->GetTranslate().x;
-                accum.y = parent->GetTranslate().y;
-                accum.z = parent->GetTranslate().z;
-
-                temp.x = z;
-                temp.y = z;
-                temp.z = z;
-
-                if (grandparent != NULL) {
-                    nw4r::lyt::Pane* ggpp = grandparent->GetParent();
-                    if (ggpp != NULL) {
-                        temp.x = grandparent->GetTranslate().x;
-                        temp.y = grandparent->GetTranslate().y;
-                        temp.z = grandparent->GetTranslate().z;
-
-                        code80135FDC_setVec3(&recurse, z, z, z);
-                        if (ggpp != NULL) {
-                            if (ggpp->GetParent() != NULL) {
-                                recurse = ggpp->GetTranslate();
-                                AccumPaneWorldPosB(&rec2, ggpp->GetParent());
-                                Vec3AddInto(&recurse, &rec2);
-                            }
-                        }
-                        nw4r::math::VEC3Add(&temp, &temp, &recurse);
-                    }
-                }
-                nw4r::math::VEC3Add(&accum, &accum, &temp);
-            }
-        }
-        nw4r::math::VEC3Add(output, output, &accum);
-    } else {
-        goto done;
-    }
-done:;
-}
-
-void ScalePaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* node,
-                              nw4r::lyt::Pane* scale, nw4r::lyt::Pane* offset) {
-    output->x = 0.0f;
-    output->y = 0.0f;
-    output->z = 0.0f;
-    if (node != NULL) {
-        if (node->GetParent() != NULL) {
-            output->x = node->GetTranslate().x;
-            output->y = node->GetTranslate().y;
-            output->z = node->GetTranslate().z;
-
-            nw4r::lyt::Pane* parent = node->GetParent();
-            nw4r::math::VEC3 recurse;
-            nw4r::math::VEC3 tmp2;
-            nw4r::math::VEC3 temp;
-            nw4r::math::VEC3 accum;
-            accum.x = 0.0f;
-            accum.y = 0.0f;
-            accum.z = 0.0f;
-            if (parent != NULL) {
-                nw4r::lyt::Pane* grandparent = parent->GetParent();
-                if (grandparent != NULL) {
-                    accum.x = parent->GetTranslate().x;
-                    accum.y = parent->GetTranslate().y;
-                    accum.z = parent->GetTranslate().z;
-
-                    temp.x = 0.0f;
-                    temp.y = 0.0f;
-                    temp.z = 0.0f;
-                    if (grandparent != NULL) {
-                        nw4r::lyt::Pane* ggp = grandparent->GetParent();
-                        if (ggp != NULL) {
-                            temp.x = grandparent->GetTranslate().x;
-                            temp.y = grandparent->GetTranslate().y;
-                            temp.z = grandparent->GetTranslate().z;
-
-                            tmp2.x = 0.0f;
-                            tmp2.y = 0.0f;
-                            tmp2.z = 0.0f;
-                            if (ggp != NULL) {
-                                nw4r::lyt::Pane* gggp = ggp->GetParent();
-                                if (gggp != NULL) {
-                                    tmp2.x = ggp->GetTranslate().x;
-                                    tmp2.y = ggp->GetTranslate().y;
-                                    tmp2.z = ggp->GetTranslate().z;
-                                    AccumPaneWorldPosB(&recurse, gggp);
-                                    nw4r::math::VEC3Add(&tmp2, &tmp2, &recurse);
-                                }
-                            }
-                            nw4r::math::VEC3Add(&temp, &temp, &tmp2);
-                        }
-                    }
-                    nw4r::math::VEC3Add(&accum, &accum, &temp);
-                }
-            }
-            nw4r::math::VEC3Add(output, output, &accum);
-        }
-    }
-    output->x *= scale->GetScale().x;
-    nw4r::math::VEC3Add(output, output, &offset->GetTranslate());
+nw4r::math::VEC3 ScalePaneWorldPos(nw4r::lyt::Pane* node, nw4r::lyt::Pane* scale,
+                                   nw4r::lyt::Pane* offset) {
+    nw4r::math::VEC3 v = AccumPaneWorldPosB(node);
+    v.x *= scale->GetScale().x;
+    v += offset->GetTranslate();
+    return v;
 }
 
 // Top/bottom vertex gradient: both top corners take `top`, both bottom

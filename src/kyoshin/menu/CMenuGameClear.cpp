@@ -203,8 +203,7 @@ void CMenuGameClear::Move() {
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_3;
             mCursor.SetVisible(1);
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin, mField71);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mField71);
             mCursor.setRootPaneTranslate(&pos);
         }
         break;
@@ -258,8 +257,7 @@ void CMenuGameClear::Move() {
         if (mSysWin.isActive()) {
             mField70 = CMenuGameClear::GAME_CLEAR_STATE_7;
             mCursor.SetVisible(1);
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin, mField71);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mField71);
             mCursor.setRootPaneTranslate(&pos);
         }
         break;
@@ -609,16 +607,14 @@ void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
         if ((s8)(u8)(menu->mField71 = menu->mField71 - 1) < 0) {
             menu->mField71 = 1;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
         if ((s8)(u8)(menu->mField71 = menu->mField71 + 1) > 1) {
             menu->mField71 = 0;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }
@@ -651,16 +647,14 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
         if ((s8)(u8)(menu->mField71 = menu->mField71 - 1) < 0) {
             menu->mField71 = 1;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
         if ((s8)(u8)(menu->mField71 = menu->mField71 + 1) > 1) {
             menu->mField71 = 0;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &menu->mSysWin, menu->mField71);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mField71);
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }

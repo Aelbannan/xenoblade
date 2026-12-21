@@ -720,8 +720,7 @@ void CMenuGetItemMulti::SetCursorToSelection() {
     }
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 
@@ -759,8 +758,7 @@ void CMenuGetItemMulti::Move() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 2;
@@ -779,8 +777,7 @@ void CMenuGetItemMulti::Move() {
         if (mSystemWindow.isActive() == 0) break;
         mCursor.SetVisible(1);
         {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSystemWindow, mWindowPaneIndex);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 6;
@@ -809,8 +806,7 @@ void CMenuGetItemMulti::Move() {
         if (mSystemWindow.isActive() == 0) break;
         mCursor.SetVisible(1);
         {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSystemWindow, mWindowPaneIndex);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 9;
@@ -845,8 +841,7 @@ void CMenuGetItemMulti::Move() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
         mMoveState = 2;
@@ -1300,8 +1295,7 @@ void CMenuGetItemMulti::RefreshList() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 pos;
-        ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&pos);
     }
 
@@ -1809,8 +1803,7 @@ void CMenuGetItemMulti::ShowItemRank(int arg2, CItemData* arg3) {
         "txt_para51", true);
     nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
         "nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, slotPane, refPane, mLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
     mPage.mItemIds[8] = (u16)itemId2;
     mPage.mBytesA8[8] = 0;
@@ -1894,8 +1887,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
             mLayout->GetRootPane()->FindPaneByName(paneName, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 pos;
-        ScalePaneWorldPos(&pos, slotPane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
         u8 idx = (u8)(i + 8);
         if (idx < 0xc) {
@@ -2059,8 +2051,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
 
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(i + 8);
             if (idx < 0xc) {
                 mPage.mItemIds[idx] = slotItemId;
@@ -2161,8 +2152,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
 
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(j + 8);
             if (idx < 0xc) {
                 mPage.mItemIds[idx] = slotId;
@@ -2498,8 +2488,7 @@ void CMenuGetItemMulti::PruneEntries() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
         if (mVisibleItemCount == 0) {
@@ -2538,8 +2527,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
                 nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                     "nul_proportion", true);
-                nw4r::math::VEC3 pos;
-                ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+                nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
                 mCursor.setRootPaneTranslate(&pos);
             }
             if (mVisibleItemCount == 0) {
@@ -2624,8 +2612,7 @@ void CMenuGetItemMulti::PruneEntries() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
                 "nul_proportion", true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, pane, refPane, mLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             mCursor.setRootPaneTranslate(&pos);
         }
         if (mVisibleItemCount == 0) {
@@ -2721,8 +2708,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 out;
-        ScalePaneWorldPos(&out, pane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&out);
         playUISound(3);
     } else if (down) {
@@ -2741,8 +2727,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 out;
-        ScalePaneWorldPos(&out, pane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&out);
         mWindowPaneIndex = 1;
         playUISound(6);
@@ -2751,8 +2736,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         if ((s8)mWindowPaneIndex < 0) {
             mWindowPaneIndex = 1;
         }
-        nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
+        nw4r::math::VEC3 out = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
@@ -2760,8 +2744,7 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         if ((s8)mWindowPaneIndex > 1) {
             mWindowPaneIndex = 0;
         }
-        nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
+        nw4r::math::VEC3 out = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }
@@ -2807,8 +2790,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 out;
-        ScalePaneWorldPos(&out, pane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&out);
         playUISound(3);
     } else if (down) {
@@ -2827,8 +2809,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", true);
-        nw4r::math::VEC3 out;
-        ScalePaneWorldPos(&out, pane, refPane, mLayout->GetRootPane());
+        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
         mCursor.setRootPaneTranslate(&out);
         playUISound(6);
     } else if (maskHeld) {
@@ -2836,8 +2817,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         if ((s8)mWindowPaneIndex < 0) {
             mWindowPaneIndex = 1;
         }
-        nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
+        nw4r::math::VEC3 out = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     } else if (curHeld) {
@@ -2845,8 +2825,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         if ((s8)mWindowPaneIndex > 1) {
             mWindowPaneIndex = 0;
         }
-        nw4r::math::VEC3 out;
-        CSysWin::getPaneScreenPos(&out, &mSystemWindow, mWindowPaneIndex);
+        nw4r::math::VEC3 out = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
         mCursor.setRootPaneTranslate(&out);
         playUISound(1);
     }

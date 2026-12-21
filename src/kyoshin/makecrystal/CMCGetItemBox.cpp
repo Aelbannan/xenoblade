@@ -1109,15 +1109,13 @@ void CMCGetItemBox::refreshMCGetItemBoxTexts() {
 // branch-local positions get disjoint stack slots (no overlay across branches).
 void CMCGetItemBox::moveMCGetItemBoxCursor() {
     char nameBuf[0x20];
-    nw4r::math::VEC3 posIf;
-    nw4r::math::VEC3 posElse;
     nw4r::lyt::Pane* p1;
     nw4r::lyt::Pane* p2;
     s8 page = (s8)field_301;
     if (page == -1) {
         p1 = layout40->GetRootPane()->FindPaneByName("nul_button00", true);
         p2 = layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posIf, p1, p2, layout40->GetRootPane());
+        nw4r::math::VEC3 posIf = ScalePaneWorldPos(p1, p2, layout40->GetRootPane());
         subObj_88.setRootPaneTranslate(&posIf);
         subObj_88.SetVisible(1);
         subObj_58.SetVisible(0);
@@ -1125,7 +1123,7 @@ void CMCGetItemBox::moveMCGetItemBoxCursor() {
         sprintf(nameBuf, "pic_icon%02d", (int)(s8)field_300 + (int)page * 10 + 1);
         p1 = layout40->GetRootPane()->FindPaneByName(nameBuf, true);
         p2 = layout40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(&posElse, p1, p2, layout40->GetRootPane());
+        nw4r::math::VEC3 posElse = ScalePaneWorldPos(p1, p2, layout40->GetRootPane());
         subObj_58.setRootPaneTranslate(&posElse);
         subObj_88.SetVisible(0);
         subObj_58.SetVisible(1);
@@ -1214,8 +1212,8 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
 
         // Two anchor vectors on cursor 09: the second pair swaps the x base.
         this->subObj_70.SetTwoPanes(
-            &nw4r::math::VEC3(*code80135FDC_setVec3(&nw4r::math::VEC3(), 371.0f, -51.0f, 0.0f)),
-            &nw4r::math::VEC3(*code80135FDC_setVec3(&nw4r::math::VEC3(), -58.0f, -51.0f, 0.0f)));
+            nw4r::math::VEC3(371.0f, -51.0f, 0.0f),
+            nw4r::math::VEC3(-58.0f, -51.0f, 0.0f));
 
         this->subObj_88 = CCur16(this->arcAcc1);
         this->subObj_88.initLayout();

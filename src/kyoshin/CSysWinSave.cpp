@@ -149,9 +149,7 @@ void CSysWinSave::Move() {
         if (mSysWin.isActive()) {
             mFlagDC = SYS_WIN_SAVE_STATE_INPUT;
             mCur18.SetVisible(1);
-            u8 tmp[0x18]; // retail frame keeps a 0x18-byte position buffer
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, mFlagDD);
-            mCur18.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
+            mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, mFlagDD));
         }
         break;
     case SYS_WIN_SAVE_STATE_INPUT:
@@ -265,8 +263,7 @@ void CSysWinSave::HandleInput() {
         if (mFlagDD < 0) {
             mFlagDD = 1;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &mSysWin, mFlagDD);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mFlagDD);
         mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
@@ -275,8 +272,7 @@ void CSysWinSave::HandleInput() {
         if (mFlagDD > 1) {
             mFlagDD = 0;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &mSysWin, mFlagDD);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mFlagDD);
         mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     }

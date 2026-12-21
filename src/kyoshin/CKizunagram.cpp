@@ -29,8 +29,8 @@ extern "C" void kizAddVec3(float* dst, const float* a, const float* b);
 extern "C" void kizScaleVec3(float* dst, const float* src, float scale);
 
 // --- C-linkage / mangled-symbol callees used by the target functions ---
-// advanceAnimTransform is C++-linkage (mangled retail), AnimRewindFrame / CMenuArtsSet_setPaneScale
-// are unmangled (extern "C"), and buildLayout is referenced
+// advanceAnimTransform is C++-linkage (mangled retail), AnimRewindFrame is
+// unmangled (extern "C"), and buildLayout is referenced
 // by its mangled retail identifier (see CSaveLoad for the same pattern).
 
 
@@ -339,9 +339,8 @@ void CKizunaLine::buildKizLineLayout() {
         kizScaleVec3(&scaled.x, &posBase.x, -1.0f);
         field18 = scaled;
         this->field24 = 1;
-        nw4r::math::VEC3 out = field18;
         (void)posCur;
-        placeKizMarker( &out);
+        placeKizMarker(field18);
     }
 
     sKizRowCursor = 0;
@@ -627,9 +626,9 @@ bool kizAnimAtEnd(UnkKizunaSelf592D8* obj) {
 // selecting it via findKizByName when well inside), play the confirm sound
 // once, and return. After the list is exhausted, ease toward the registered
 // pane position instead.
-UnkKizunaPair CKizunaLine::getLinePanePair() {
+nw4r::math::_VEC2 CKizunaLine::getLinePanePair() {
     nw4r::lyt::Pane* res = this->field0C->GetRootPane()->FindPaneByName("nul_all", true);
-    return *reinterpret_cast<const UnkKizunaPair*>(&res->GetScale());
+    return res->GetScale();
 }
 
 // us-8025ba5c (0x80259820): refresh the kizuna entry panes for the selected
@@ -640,7 +639,7 @@ UnkKizunaPair CKizunaLine::getLinePanePair() {
 // Same-TU callee defined below (retail links both unmangled).
 void copyKizName3(char* dest, const char* src);
 
-void CKizunaLine::placeKizMarker(nw4r::math::VEC3* arg) {
+void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
     nw4r::lyt::Pane* res =
         this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
@@ -650,11 +649,11 @@ void CKizunaLine::placeKizMarker(nw4r::math::VEC3* arg) {
     // The `arg` parameter must stay non-const: const-qualified TBAA changes
     // the store/commit schedule and breaks the match. Residual vs retail is
     // pure float register coloring only (0 structural, no reloc drift).
-    pos.x = pos.x + arg->x;
+    pos.x = pos.x + arg.x;
     f32 minX, minY, maxX, maxY;
     minX = 0.5f * size.width;
     minY = 0.5f * size.height;
-    pos.y += arg->y;
+    pos.y += arg.y;
     maxX = -1.0f * minX;
     maxY = -1.0f * minY;
     if (pos.x > minX) pos.x = minX;
@@ -694,8 +693,7 @@ int CKizunaLine::tickKizMarker() {
         if (distSq <= nearThr) {
             nw4r::math::VEC3 scaled;
             nw4r::math::VEC2 snapA(1.0f, 1.0f);
-            CMenuArtsSet_setPaneScale((UnkKizunaFunc31848Obj*)cur.operator->(),
-                          reinterpret_cast<const UnkKizunaPair*>(&snapA));
+            cur->SetScale(snapA);
             kizScaleVec3(&scaled.x, &work.x, -1.0f);
             this->field18 = scaled;
             // threshold recomputed from the constant at the use site
@@ -711,8 +709,7 @@ int CKizunaLine::tickKizMarker() {
             return 1;
         } else {
             nw4r::math::VEC2 far_(0.5f, 0.5f);
-            CMenuArtsSet_setPaneScale((UnkKizunaFunc31848Obj*)cur.operator->(),
-                          reinterpret_cast<const UnkKizunaPair*>(&far_));
+            cur->SetScale(far_);
             cur++;
         }
     }
@@ -921,9 +918,8 @@ bool CKizunaLine::buildKizEntryPanes() {
                     nw4r::lyt::Picture(nw4r::lyt::TexMap(reinterpret_cast<TPLPalette*>(pal), 0));
             }
             {
-                f32 pairA[2] = { scale, scale };
-                CMenuArtsSet_setPaneScale(reinterpret_cast<UnkKizunaFunc31848Obj*>(pic),
-                              reinterpret_cast<const UnkKizunaPair*>(&pairA[0]));
+                nw4r::math::VEC2 pairA(scale, scale);
+                pic->SetScale(pairA);
                 char name[0x40];
                 sprintf(name, "%s", nameStr);
                 pic->SetName(name);
@@ -1786,17 +1782,7 @@ void CKizunagram::kizOpenWinNop() {}
 // (retail loads f2 first then fmr f3, so the source order is x/y/z with the
 // shared constant in y/z).
 void CKizunagram::kizCursorDir1() {
-    // Array member forces a block copy on assignment (retail's interleaved
-    // lwz/stw shape); last-declared tmp sits at sp+8, v spans sp+0x14+.
-    struct VecA { u32 a[3]; };
-    VecA v;
-    VecA tmp;
-    VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), 0.0f,
-        -20.0f, 0.0f));
-    v = *src;
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(0.0f, -20.0f, 0.0f));
     mLine.tickKizMarker();
     field3A = 0;
     mCur.setCurPanePhase(0);
@@ -1809,17 +1795,7 @@ void CKizunagram::kizCursorDir1() {
 // (retail loads f2 first then fmr f3, so the source order is x/y/z with the
 // shared constant in y/z).
 void CKizunagram::kizCursorDir2() {
-    // Array member forces a block copy on assignment (retail's interleaved
-    // lwz/stw shape); last-declared tmp sits at sp+8, v spans sp+0x14+.
-    struct VecA { u32 a[3]; };
-    VecA v;
-    VecA tmp;
-    VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), 0.0f,
-        20.0f, 0.0f));
-    v = *src;
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(0.0f, 20.0f, 0.0f));
     mLine.tickKizMarker();
     field3A = 0;
     mCur.setCurPanePhase(0);
@@ -1827,16 +1803,7 @@ void CKizunagram::kizCursorDir2() {
     mLine.refreshKizEntryPanes();
 }
 void CKizunagram::kizCursorDir3() {
-    // u32-array view forces retail's word-copy shape; declaring v first puts
-    // it at sp+0x14 and the setVec3 temp at sp+8, matching retail's layout.
-    struct VecW { u32 w[3]; };
-    VecW v;
-    VecW tmp;
-    v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), 20.0f,
-        0.0f, 0.0f));
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
     field3A = 0;
     mCur.setCurPanePhase(0);
@@ -1848,17 +1815,7 @@ void CKizunagram::kizCursorDir3() {
 // the embedded getLinePanePair sub at +0x68) on vtable slot 14, rebuild the
 // two-word pair, and copy it into the +0xB4 object's child.
 void CKizunagram::kizCursorDir4() {
-    // u32-array view forces retail's word-copy shape (lwz/stw, not lfs/stfs);
-    // declaring v first puts it at sp+0x14 and the setVec3 temp at sp+8
-    // (matches retail's slot assignment; see kizCursorDir3)
-    struct VecW { u32 w[3]; };
-    VecW v;
-    VecW tmp;
-    v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), -20.0f,
-        0.0f, 0.0f));
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(-20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
     field3A = 0;
     mCur.setCurPanePhase(0);
@@ -1880,15 +1837,15 @@ void CKizunagram::tickKizMove() {
 void CKizunagram::kizCursorHoldA() {
     advanceAnimTransform((nw4r::lyt::AnimTransform*)mLine.field10, 1.0f);
     ((nw4r::lyt::Layout*)mLine.field0C)->Animate(0);
-    UnkKizunaPair p = mLine.getLinePanePair();
-    CMenuArtsSet_setPaneScale(((UnkKizunaFieldB4*)mCur.mField08)->field10, &p);
+    nw4r::math::_VEC2 p = mLine.getLinePanePair();
+    mCur.mField08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
 void CKizunagram::kizCursorHoldB() {
     AnimRewindFrame((nw4r::lyt::AnimTransform*)mLine.field10, 1.0f);
     ((nw4r::lyt::Layout*)mLine.field0C)->Animate(0);
-    UnkKizunaPair p = mLine.getLinePanePair();
-    CMenuArtsSet_setPaneScale(((UnkKizunaFieldB4*)mCur.mField08)->field10, &p);
+    nw4r::math::_VEC2 p = mLine.getLinePanePair();
+    mCur.mField08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
 
@@ -1970,15 +1927,7 @@ void CKizunagram::tryKizIdle() {
 // Move the line target down by the +0x48 step; once it reaches the floor,
 // latch state 2 and refresh the info/line displays.
 void CKizunagram::tickKizLine() {
-    struct VecA { u32 a[3]; };
-    VecA v;
-    VecA tmp;
-    VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), field40,
-        field44, 0.0f));
-    v = *src;
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(field40, field44, 0.0f));
     field48 -= 1.0f;
     if (field48 <= 0.0f) {
         field39 = 3;
@@ -2013,16 +1962,7 @@ void CKizunagram::publishKizScaledVals() {
 // manual vtable word is not part of the copy).
 
 void CKizunagram::slideKizDown() {
-    // u32 words force retail's lwz/stw struct copy of the setVec3 result
-    // (see kizCursorDir4); v lands at sp+0x14 and the setVec3 temp at sp+8.
-    struct VecW { u32 w[3]; };
-    VecW v;
-    VecW tmp;
-    v = *reinterpret_cast<VecW*>(code80135FDC_setVec3(
-        (nw4r::math::VEC3*)(reinterpret_cast<f32*>(&tmp.w[0])), field40, field44,
-        0.0f));
-    mLine.placeKizMarker(
-                  reinterpret_cast<nw4r::math::VEC3*>(&v));
+    mLine.placeKizMarker(nw4r::math::VEC3(field40, field44, 0.0f));
     f32 f = field48 - 1.0f;
     field48 = f;
     if (f <= 0.0f) {

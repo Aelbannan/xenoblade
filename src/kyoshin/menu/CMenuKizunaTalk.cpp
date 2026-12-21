@@ -283,9 +283,7 @@ void advanceKizunaWindow(CMenuKizunaTalk* window) {
         if (window->mSysWin.isActive() != 0) {
             window->mMoveState = 3;
             window->mCur.SetVisible(1);
-            u8 tmp[0x10];
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &window->mSysWin, (u8)window->mPage);
-            window->mCur.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
+            window->mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage));
         }
         break;
     }
@@ -350,16 +348,14 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
             window->mPage = (s8)(window->mPage - 1);
             if (window->mPage < 0) window->mPage = 1;
             playUISound(1);
-            nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, (u8)window->mPage);
+            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage);
             window->mCur.setRootPaneTranslate(&tmp);
         } else if (confirm != 0) {
             // Confirm: move the cursor page down (wrap over 1 to 0).
             window->mPage = (s8)(window->mPage + 1);
             if (window->mPage > 1) window->mPage = 0;
             playUISound(1);
-            nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, (u8)window->mPage);
+            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage);
             window->mCur.setRootPaneTranslate(&tmp);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.

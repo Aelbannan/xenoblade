@@ -207,8 +207,7 @@ void refreshPartyCursor(CPartyState* partyState) {
     char buf[0x28];
     sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mPartySelectIndex]);
     nw4r::lyt::Pane* pane = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::math::VEC3 tmp;
-    AccumPaneWorldPos(&tmp, pane);
+    nw4r::math::VEC3 tmp = AccumPaneWorldPos(pane);
     if ((s8)partyState->mPartySelectIndex < 3) {
         partyState->mCur22.PlacePaneByIndex(&tmp, 2);
         partyState->mCur22.HighlightPane(2);
@@ -219,8 +218,7 @@ void refreshPartyCursor(CPartyState* partyState) {
     if ((s8)partyState->mHighlightIndex >= 0) {
         sprintf(buf, "nul_pc%02d", partyState->field_0x4F[(s8)partyState->mHighlightIndex]);
         nw4r::lyt::Pane* pane2 = partyState->mLayout->GetRootPane()->FindPaneByName(buf, true);
-        nw4r::math::VEC3 tmp2;
-        AccumPaneWorldPos(&tmp2, pane2);
+        nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
         tmp = tmp2;
         if ((s8)partyState->mHighlightIndex < 3) {
             partyState->mCur22.PlacePaneByIndex(&tmp, 0);

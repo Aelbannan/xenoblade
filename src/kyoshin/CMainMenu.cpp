@@ -595,8 +595,7 @@ static void updateSubCursorPos(CMainMenu* menu) {
         menu->field_0x7C->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 =
         menu->field_0x7C->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 vec;
-    ScalePaneWorldPos(&vec, pane1, pane2,
+    nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                   menu->field_0x7C->GetRootPane());
     menu->mSubCur.setRootPaneTranslate(&vec);
 }
@@ -968,8 +967,7 @@ void CMainMenu::handleSubInput() {
         nw4r::lyt::Pane* pane2 =
             (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
                 ->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
         menu->mSubCur.setRootPaneTranslate(&vec);
         playUISound(0x6a);
@@ -1001,8 +999,7 @@ void CMainMenu::handleSubInput() {
         nw4r::lyt::Pane* pane2 =
             (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
                 ->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
         menu->mSubCur.setRootPaneTranslate(&vec);
         playUISound(0x6a);

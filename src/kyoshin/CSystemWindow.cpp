@@ -235,8 +235,7 @@ void CSysWinSelect::Move() {
         // Window open: put the cursor on the current choice and show it.
         if (mSysWin.isActive()) {
             mState = SYS_WIN_SELECT_STATE_INPUT;
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin, mCursorSel);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
             mCur18.setRootPaneTranslate(&pos);
             mCur18.SetVisible(1);
         }
@@ -319,16 +318,14 @@ void SysWinSelectHandleInput(CSysWinSelect* window) {
         // Up: move the cursor up one row, wrapping below 0 to 1.
         window->mCursorSel = (u8)(window->mCursorSel - 1);
         if ((s8)window->mCursorSel < 0) window->mCursorSel = 1;
-        nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, window->mCursorSel);
+        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, window->mCursorSel);
         window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     } else if (down != 0) {
         // Down: move the cursor down one row, wrapping over 1 to 0.
         window->mCursorSel = (u8)(window->mCursorSel + 1);
         if ((s8)window->mCursorSel > 1) window->mCursorSel = 0;
-        nw4r::math::VEC3 tmp;
-        CSysWin::getPaneScreenPos(&tmp, &window->mSysWin, window->mCursorSel);
+        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, window->mCursorSel);
         window->mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     }

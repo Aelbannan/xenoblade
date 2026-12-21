@@ -73,7 +73,7 @@ public:
     // Screen position of the idx-th "txt_slct%02d" pane of `window`, scaled by
     // its "nul_proportion" pane. Retail passes the destination first and the
     // window second (r3/r4), so this is a static member, not a `this` method.
-    static void getPaneScreenPos(nw4r::math::VEC3* out, CSysWin* window, u8 idx);
+    static nw4r::math::VEC3 getPaneScreenPos(CSysWin* window, u8 idx);
 
     UnkClass_8045F564 mMemRegion;     // +0x04 - scratch region for layout build
     CFileHandle* mFileHandle;         // +0x14 - loaded System.arc file handle

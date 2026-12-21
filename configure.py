@@ -540,7 +540,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CTalkWindow.cpp"),
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
-            Object(NonMatching, "kyoshin/code_80135FDC.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/cf/CfBdat.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),

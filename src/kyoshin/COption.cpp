@@ -959,24 +959,21 @@ void COption::setupSubAnim24() {
 
 void COption::refreshCursorPanes() {
     if (mSysWin.isOpened()) {
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &mSysWin, mDialogChoice);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mDialogChoice);
         mCurE4.setRootPaneTranslate(&pos);
     } else if (mIsEditing != 0) {
         char name[32];
         sprintf(name, "nul_btn%02d", mRowTop + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 pos;
-        ScalePaneWorldPos(&pos, pane, scale, mLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
         mCur90.setRootPaneTranslate(&pos);
     } else {
         char name[32];
         sprintf(name, "txt_head%02d", mRowTop + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 pos;
-        ScalePaneWorldPos(&pos, pane, scale, mLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
         mCur78.setRootPaneTranslate(&pos);
     }
 }

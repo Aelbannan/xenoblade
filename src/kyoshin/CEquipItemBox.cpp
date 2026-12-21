@@ -1413,14 +1413,12 @@ void CEIBPageCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
 
-    nw4r::math::VEC3 vec1;
-    nw4r::math::VEC3 vec2;
-    code80135FDC_setVec3(&vec1, 368.0f, -17.0f, 0.0f);
+    nw4r::math::VEC3 vec1(368.0f, -17.0f, 0.0f);
     nw4r::lyt::Pane* pane1 =
         (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_r", true);
     pane1->SetTranslate(vec1);
 
-    code80135FDC_setVec3(&vec2, 129.0f, -17.0f, 0.0f);
+    nw4r::math::VEC3 vec2(129.0f, -17.0f, 0.0f);
     nw4r::lyt::Pane* pane2 =
         (mpLayout)->GetRootPane()->FindPaneByName("pic_pgarw_l", true);
     pane2->SetTranslate(vec2);
@@ -1912,11 +1910,10 @@ void CEquipItemBox::eibConfirmSort() {
         return;
     }
     if (mSortMenu.IsIdle() == 0) return;
-    nw4r::math::VEC3 result;
     nw4r::lyt::Pane* root = field_38->GetRootPane();
     // Args evaluated right-to-left by MWCC: paneA's lookup runs first and its
     // result stays live across paneB's call (retail saves it to r31).
-    ScalePaneWorldPos(&result,
+    nw4r::math::VEC3 result = ScalePaneWorldPos(
                   root->FindPaneByName("nul_sort", true),
                   root->FindPaneByName("nul_proportion", true),
                   root);
@@ -3021,13 +3018,9 @@ void CEquipItemBox::refreshEIBItemList() {
 void CEquipItemBox::updateEIBCursorPos() {
     char pageName[0x28];
     char itemName[0x20];
-    nw4r::math::VEC3 pagePos;
-    nw4r::math::VEC3 itemPos;
-    nw4r::math::VEC3 winPos;
     // Polarity per retail: menu OPEN (!= 0) takes the win-name path.
     if (mSysWin1.isOpened() != 0) {
-        CSysWin::getPaneScreenPos(&winPos, &mSysWin1, unk_374);
-        ccur18.setRootPaneTranslate(&winPos);
+        ccur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin1, unk_374));
     } else {
         s8 sel = unk_1f5;
         if (sel == -1) {
@@ -3035,7 +3028,7 @@ void CEquipItemBox::updateEIBCursorPos() {
             nw4r::lyt::Pane* pane =
                 field_38->GetRootPane()
                     ->FindPaneByName(pageName, true);
-            AccumPaneWorldPos(&pagePos, pane);
+            nw4r::math::VEC3 pagePos = AccumPaneWorldPos(pane);
             pane = field_38->GetRootPane()
                        ->FindPaneByName("nul_proportion", true);
             pagePos.x *= pane->GetScale().x;
@@ -3045,7 +3038,7 @@ void CEquipItemBox::updateEIBCursorPos() {
             nw4r::lyt::Pane* pane =
                 field_38->GetRootPane()
                     ->FindPaneByName(itemName, true);
-            AccumPaneWorldPos(&itemPos, pane);
+            nw4r::math::VEC3 itemPos = AccumPaneWorldPos(pane);
             pane = field_38->GetRootPane()
                        ->FindPaneByName("nul_proportion", true);
             itemPos.x *= pane->GetScale().x;
@@ -3321,8 +3314,7 @@ void CEquipItemBox::dispatchEIBKind(int a, CItemData* b) {
 void CEquipItemBox::resetEIBPageView() {
     for (u8 i = 0; i < 0xc; i++) {
         mPage.mItemIds[i] = 0;
-        nw4r::math::VEC3 vec;
-        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = *code80135FDC_setVec3(&vec, 0.0f, 0.0f, 0.0f);
+        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     }
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("nul_para_50", true), 0);
@@ -3615,8 +3607,7 @@ void CEquipItemBox::rebuildEIBKind3Page(int kind, CItemData* item) {
     nw4r::lyt::Pane* paneAnchor =
         field_38->GetRootPane()
             ->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, paneDetail, paneAnchor, field_38->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, field_38->GetRootPane());
     mPage.mItemIds[8] = (u16)key;
     mPage.mBytesA8[8] = 3;
     mPage.mBytesB4[8] = (u8)CItem_initItemImplInstances(obj)->getRank(obj);
@@ -3772,8 +3763,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
         }
         nw4r::lyt::Pane* pane193 =
             field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 out;
-        ScalePaneWorldPos(&out, pane, pane193, field_38->GetRootPane());
+        nw4r::math::VEC3 out = ScalePaneWorldPos(pane, pane193, field_38->GetRootPane());
         u8 v = (u8)(idx + 8);
         if (v < 0xc) {
             mPage.mItemIds[v] = storeKind;

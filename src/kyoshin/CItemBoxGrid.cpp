@@ -2601,9 +2601,8 @@ void CItemBoxGrid::GridMoveCursorLeft() {
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
         if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
             mSubMenu.GridSubMenu_MoveSelectionPrev();
-            u8 temp[12];
-            GridSubMenu_GetCursorPos(temp, &mSubMenu);
-            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+            nw4r::math::VEC3 pos = GridSubMenu_GetCursorPos(&mSubMenu);
+            mCur18.setRootPaneTranslate(&pos);
             playUISound(1);
         }
         return;
@@ -2647,9 +2646,8 @@ void CItemBoxGrid::GridMoveCursorLeft() {
             if (!mExchangeWin.getField27()) return;
             field_529 -= 1;
             if (field_529 < 0) field_529 = 1;
-            u8 temp[12];
-            ExWin_CopyPanePair(temp, &mExchangeWin, field_529);
-            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+            nw4r::math::VEC3 pos = ExWin_CopyPanePair(&mExchangeWin, field_529);
+            mCur18.setRootPaneTranslate(&pos);
         }
     } else if (field_527 == 4) {
         // Row left, wrapping through the -2 sentinel.
@@ -2677,8 +2675,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
 
 // Right navigation. -O4,s: retail saves r29-r31 as one stmw
 // block (-0x50 frame); sub/entry stay live across calls so MWCC colors them
-// into the saved regs. Stack buffers mirror retail slots: 0x08/0x14/0x20 are
-// 12-byte payloads, 0x2c is a 24-byte buffer filled by GridSubMenu_GetCursorPos. The
+// into the saved regs. The
 // do/while(0) gives every sound path one shared tail (retail branches to a
 // single li r3,1/bl site) without goto-forced spills.
 void CItemBoxGrid::GridMoveCursorRight() {
@@ -2699,9 +2696,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
         if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
             mSubMenu.GridSubMenu_MoveSelectionNext();
-            u32 buf2c[3];
-            GridSubMenu_GetCursorPos(buf2c, &mSubMenu);
-            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf2c));
+            nw4r::math::VEC3 pos = GridSubMenu_GetCursorPos(&mSubMenu);
+            mCur18.setRootPaneTranslate(&pos);
             playUISound(1);
         }
         return;
@@ -2746,9 +2742,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
                 u8 val = field_529 + 1;
                 field_529 = val;
                 if ((s8)val > 1) field_529 = 0;
-                u32 buf08[3];
-                ExWin_CopyPanePair(buf08, &mExchangeWin, field_529);
-                mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf08));
+                nw4r::math::VEC3 pos = ExWin_CopyPanePair(&mExchangeWin, field_529);
+                mCur18.setRootPaneTranslate(&pos);
             }
     } else if (field_527 == 4) {
             // Row right, wrapping through the -2 sentinel.
@@ -3006,8 +3001,7 @@ void CItemBoxGrid::OpenSortMenu() {
         nw4r::lyt::Pane* pane = obj->GetRootPane();
         // MWCC evaluates args right-to-left, so listing the 0x301 fetch as
         // the third argument makes it execute first, matching retail.
-        nw4r::math::VEC3 basePos;
-        ScalePaneWorldPos(&basePos, pane->FindPaneByName("nul_sort", 1),
+        nw4r::math::VEC3 basePos = ScalePaneWorldPos(pane->FindPaneByName("nul_sort", 1),
                       pane->FindPaneByName("nul_proportion", 1), pane);
         mSortMenu.SetPos(&basePos);
         mSortMenu.SetSelect((u8)(this->field_547 + this->field_548));
@@ -3064,9 +3058,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
             mCur11.SetVisible(0);
         } else if (mPresentWin.getPath()) {
             mPresentWin.togglePath();
-            u32 buf[4];
-            getPresentPaneWorldPos((nw4r::math::VEC3*)buf, &mPresentWin);
-            mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
+            mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
         } else {
             mPresentWin.advanceState();
             this->field_58 = 0x11;
@@ -3236,9 +3228,7 @@ void CItemBoxGrid::func_801CCAF0() {
             }
         } else {
             mPresentWin.togglePath();
-            u8 temp[16];
-            getPresentPaneWorldPos((nw4r::math::VEC3*)temp, &mPresentWin);
-            mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)temp);
+            mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
         }
         playUISound(3);
         return;
@@ -3717,9 +3707,7 @@ void CItemBoxGrid::FinishNumSelect() {
 void CItemBoxGrid::ShowSubMenuCur() {
     if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
     this->field_58 = 7;
-    u8 temp[16];
-    GridSubMenu_GetCursorPos(temp, &mSubMenu);
-    mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur18.setRootPaneTranslate(&GridSubMenu_GetCursorPos(&mSubMenu));
     mCur18.SetVisible(1);
 }
 
@@ -3855,10 +3843,8 @@ void CItemBoxGrid::ShowExchangeCur() {
     if (!mExchangeWin.getField27()) return;
     this->field_58 = 0xd;
     mCur18.SetVisible(1);
-    u8 temp[16];
     u8 val529 = field_529;
-    ExWin_CopyPanePair(temp, &mExchangeWin, val529);
-    mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur18.setRootPaneTranslate(&ExWin_CopyPanePair(&mExchangeWin, val529));
 }
 
 // Check if sub-obj is active; set state to 3 and clear flag.
@@ -3873,9 +3859,7 @@ void CItemBoxGrid::FinishExchange() {
 void CItemBoxGrid::ShowPresentCur() {
     if (!mPresentWin.isSettled()) return;
     this->field_58 = 0x10;
-    u8 temp[16];
-    getPresentPaneWorldPos((nw4r::math::VEC3*)temp, &mPresentWin);
-    mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur11.setRootPaneTranslate(&getPresentPaneWorldPos(&mPresentWin));
     mCur11.SetVisible(1);
 }
 
@@ -4594,22 +4578,17 @@ void CItemBoxGrid::MoveTabPage(int val) {
 // cell's pane position (AccumPaneWorldPos), scale its x by the label pane's
 // +0x44 factor, and drive the +0x70/+0xb8 cursors with it.
 void CItemBoxGrid::UpdateCursors() {
-    nw4r::math::VEC3 posT2;
-    nw4r::math::VEC3 posT1;
-    nw4r::math::VEC3 posDef;
-    nw4r::math::VEC3 posWin;
     if (mSysWin4AC.isOpened()) {
-        CSysWin::getPaneScreenPos(&posWin, &mSysWin4AC, field_540);
-        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(&posWin));
+        mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin4AC, field_540));
         return;
     }
     s8 idx = field_525;
     if (idx == -2) {
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName("nul_button", 1);
-        AccumPaneWorldPos(&posT2, (nw4r::lyt::Pane*)((void*)t1));
+        nw4r::math::VEC3 posT2 = AccumPaneWorldPos(t1);
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posT2.x = posT2.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        mCur16.setRootPaneTranslate((const nw4r::math::VEC3*)(&posT2));
+        posT2.x = posT2.x * t2->GetScale().x;
+        mCur16.setRootPaneTranslate(&posT2);
         mCur07.SetVisible(0);
         mCur16.SetVisible(1);
         return;
@@ -4618,10 +4597,10 @@ void CItemBoxGrid::UpdateCursors() {
         char str[32];
         sprintf(str, "pic_cat%02d", (s8)this->field_6F + 1);
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName(str, 1);
-        AccumPaneWorldPos(&posT1, (nw4r::lyt::Pane*)((void*)t1));
+        nw4r::math::VEC3 posT1 = AccumPaneWorldPos(t1);
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posT1.x = posT1.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        mCur07.setRootPaneTranslate((const nw4r::math::VEC3*)(&posT1));
+        posT1.x = posT1.x * t2->GetScale().x;
+        mCur07.setRootPaneTranslate(&posT1);
         mCur07.SetVisible(1);
         mCur16.SetVisible(0);
         return;
@@ -4630,10 +4609,10 @@ void CItemBoxGrid::UpdateCursors() {
         char str[32];
         sprintf(str, "pic_icon%02d", (s8)field_524 + idx * 10 + 1);
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName(str, 1);
-        AccumPaneWorldPos(&posDef, (nw4r::lyt::Pane*)((void*)t1));
+        nw4r::math::VEC3 posDef = AccumPaneWorldPos(t1);
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
-        posDef.x = posDef.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        mCur07.setRootPaneTranslate((const nw4r::math::VEC3*)(&posDef));
+        posDef.x = posDef.x * t2->GetScale().x;
+        mCur07.setRootPaneTranslate(&posDef);
         mCur07.SetVisible(1);
         mCur16.SetVisible(0);
     }
@@ -5026,12 +5005,9 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     *&mCur09 = CCur09(field_3C);
     mCur09.initLayout();
     // Cursor-09 move bounds.
-    CibgVec3 vecMin;
-    code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&vecMin), -56.0f, -68.0f, 0.0f);
-    CibgVec3 vecMax;
-    code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&vecMax), 368.0f, -68.0f, 0.0f);
-    mCur09.SetTwoPanes(reinterpret_cast<const nw4r::math::VEC3*>(&vecMax),
-                                       reinterpret_cast<const nw4r::math::VEC3*>(&vecMin));
+    nw4r::math::VEC3 vecMin(-56.0f, -68.0f, 0.0f);
+    nw4r::math::VEC3 vecMax(368.0f, -68.0f, 0.0f);
+    mCur09.SetTwoPanes(vecMax, vecMin);
     *&mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
     mCur18.initLayout();
     *&mCur16 = CCur16(field_3C);

@@ -204,23 +204,17 @@ case0:
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 170.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, -23.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
         } else if (h >= 150.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, -14.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
         } else if (h >= 130.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, -5.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
         } else if (h >= 110.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, 4.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
         } else if (h >= 90.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, 13.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         } else {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, 22.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
         }
     }
     goto end;
@@ -247,8 +241,7 @@ case1:
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 90.0f;
         pane0->SetSize(pick);
-        nw4r::math::VEC3 v;
-        CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, 13.0f, 0.0f));
+        CBaseCur::SetPaneTranslate(field_2C, &nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
     }
     goto end;
 case2:
@@ -267,17 +260,13 @@ case2:
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 130.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -82.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
         } else if (h >= 110.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -70.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
         } else if (h >= 90.0f) {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -58.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
         } else {
-            nw4r::math::VEC3 v;
-            CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -46.0f, 0.0f));
+            CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         }
     }
     goto end;
@@ -304,8 +293,7 @@ case3:
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 70.0f;
         pane0->SetSize(pick);
-        nw4r::math::VEC3 v;
-        CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -46.0f, 0.0f));
+        CBaseCur::SetPaneTranslate(field_30, &nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
     }
 end:
     ;
@@ -365,13 +353,13 @@ void CSysWin::applyKind(u8 kind) {
 // position into out (ancestor translate sum via ScalePaneWorldPos). Same shape as
 // getShopWinPanePos / clpCalcCurPos: each GetRootPane() is a fresh load (retail
 // reloads window->mLayout per use).
-void CSysWin::getPaneScreenPos(nw4r::math::VEC3* out, CSysWin* window, u8 idx) {
+nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", idx + 1);
     nw4r::lyt::Pane* pane1 = window->mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 =
         window->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(out, pane1, pane2, window->mLayout->GetRootPane());
+    return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
 
 // us-8022e150 - advance the window animation; mark it active (phase 2)

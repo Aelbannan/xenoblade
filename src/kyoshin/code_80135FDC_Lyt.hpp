@@ -57,13 +57,10 @@ void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res)
 void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res);
 
 // --- pane world positions / vectors ---
-void AccumPaneWorldPos(nw4r::math::VEC3* out, nw4r::lyt::Pane* pane);
-void AccumPaneWorldPosB(nw4r::math::VEC3* out, nw4r::lyt::Pane* pane);
-void ScalePaneWorldPos(nw4r::math::VEC3* out, nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
-                       nw4r::lyt::Pane* offset);
-// Returns `out` (r3 untouched); callers chain it into the next call.
-nw4r::math::VEC3* code80135FDC_setVec3(nw4r::math::VEC3* out, f32 x, f32 y, f32 z);
-void Vec3AddInto(nw4r::math::VEC3* out, const nw4r::math::VEC3* value);
+nw4r::math::VEC3 AccumPaneWorldPos(nw4r::lyt::Pane* pane);
+nw4r::math::VEC3 AccumPaneWorldPosB(nw4r::lyt::Pane* pane);
+nw4r::math::VEC3 ScalePaneWorldPos(nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
+                                   nw4r::lyt::Pane* offset);
 int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
                      const nw4r::math::VEC3* c);
 

@@ -19,19 +19,6 @@ class CTitleAHelp;
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Pane object whose +0x44/+0x48 floats receive the scale (CMenuArtsSet_setPaneScale).
-struct SArtsPaneScaleObj {
-    char _pad[0x44];
-    float mField44;
-    float mField48;
-};
-
-// 2D position used as source for CMenuArtsSet_setPaneScale.
-struct SArtsVec2 {
-    float x;
-    float y;
-};
-
 // Short variant of SArtsSub8022FA58 for the sub-object at 0x124 in
 // CMenuArtsSet (0x24 bytes: 0x124-0x147). The full-size sibling (mSubObj148)
 // starts at 0x148, so this view stops after field_0x21. field_0x15 lands at
@@ -711,7 +698,7 @@ void ArtsLayout_runLayoutIn(SArts3150C* self);
 // .sdata2 floats for ArtsSlotCursor_refresh's 9-entry cursor position table.
 extern const float lbl_eu_80668650;
 extern const float lbl_eu_80668654;
-// .sdata2 zero float for ArtsTableLayout_load's pane-translate reset (SArtsVec2).
+// .sdata2 zero float for ArtsTableLayout_load's pane-translate reset (VEC2).
 extern const float lbl_eu_80668658;
 // .sdata2 floats for CMenuArtsSet_completeLayoutIn's scroll-in vector (stack temp fed to
 // CScrollBar::InitRootPane).
@@ -742,9 +729,6 @@ struct SArts320C0Block {
 };
 extern const SArts320C0Block lbl_eu_8050ABFC;
 // Scrollbar list rebuild (artsFillTable tail).
-
-// Accumulated pane translate (AccumPaneWorldPos, defined in code_80135FDC.cpp)
-// and pane translate setter (CBaseCur::SetPaneTranslate, defined in CCur.cpp).
 
 // Window-arm chain used by CMenuArtsSet_armSysWin: build a label string pair then
 // drive the CSysWin sub-object. sysWinApplyKind is already declared in

@@ -276,8 +276,7 @@ nw4r::math::VEC3 CMCCrystalInfo::GetListPanePos(u32 paneIdx) {
     nw4r::lyt::Pane* r1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
     // Retail reloads mLayout and its root pane for every lookup.
     nw4r::lyt::Pane* r2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, r1, r2, mLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(r1, r2, mLayout->GetRootPane());
     return pos;
 }
 

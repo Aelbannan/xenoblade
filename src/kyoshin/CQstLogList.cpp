@@ -198,10 +198,9 @@ void CQstLogList::ToggleSort() {
         // Nested-call argument form (right-to-left eval): pane1 is
         // evaluated first and must survive the second FindPaneByName call,
         // reproducing the retail r29/r30/r31 assignment.
-        nw4r::math::VEC3 pos;
         char* const s = lbl_eu_80509AB4;
         nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-        ScalePaneWorldPos(&pos, root->FindPaneByName(&s[0x2a], true),
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName(&s[0x2a], true),
                       root->FindPaneByName(&s[0x33], true), root);
         mSortMenu.SetPos(&pos);
         FillSortMenu();
@@ -442,10 +441,8 @@ void CQstLogList::RefreshRows() {
 // offsets (buf 0x20, pos 0x14, tmp 0x08) keeping r29/r30/r31 live (stmw).
 void CQstLogList::MoveCursor() {
     char buf[0x20];
-    nw4r::math::VEC3 pos;
     if (mSortDescending != 0) {
-        nw4r::math::VEC3 tmp = mSortMenu.GetCursorPos();
-        mCur18.setRootPaneTranslate(&tmp);
+        mCur18.setRootPaneTranslate(&mSortMenu.GetCursorPos());
     } else {
         char* const s = lbl_eu_80509AB4;
         sprintf(buf, &s[0xBA], field_0x17D + 1);
@@ -453,7 +450,7 @@ void CQstLogList::MoveCursor() {
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()
                                       ->FindPaneByName(&s[0x33], true);
-        ScalePaneWorldPos(&pos, pane1, pane2, mpLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mpLayout->GetRootPane());
         mCur18.setRootPaneTranslate(&pos);
     }
 }

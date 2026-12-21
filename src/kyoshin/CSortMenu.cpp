@@ -106,8 +106,7 @@ void CSortMenu::Open() {
 
     nw4r::lyt::Pane* paneScr = mpLayout->GetRootPane()->FindPaneByName("nul_scr", true);
     nw4r::lyt::Pane* paneProp = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, paneScr, paneProp, mpLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneScr, paneProp, mpLayout->GetRootPane());
 
     mScrollBar.InitRootPane(&pos);
     mScrollBar.UpdateThumb(5, mCount);
@@ -131,7 +130,6 @@ void CSortMenu::SetPos(const nw4r::math::VEC3* pos) {
 // World position of the cursor row (returned by value: the result pointer
 // arrives in r3, this in r4).
 nw4r::math::VEC3 CSortMenu::GetCursorPos() {
-    nw4r::math::VEC3 pos;
     char name[0x1c];
     sprintf(name, "%s", sRowPaneNames[mCursor]);
 
@@ -139,8 +137,7 @@ nw4r::math::VEC3 CSortMenu::GetCursorPos() {
     nw4r::lyt::Pane* paneProp = rootPane->FindPaneByName("nul_proportion", true);
     nw4r::lyt::Pane* paneRow = mpLayout->GetRootPane()->FindPaneByName(name, true);
 
-    ScalePaneWorldPos(&pos, paneRow, paneProp, rootPane);
-    return pos;
+    return ScalePaneWorldPos(paneRow, paneProp, rootPane);
 }
 
 void CSortMenu::Clear() {

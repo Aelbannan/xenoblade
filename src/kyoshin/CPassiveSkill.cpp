@@ -8,13 +8,6 @@
 // (real `bl`s) and produces the retail stmw/lmw frames - no per-function
 // noinline/optimize_for_size pragmas are needed or wanted here.
 
-// ScalePaneWorldPos: CSysWin.hpp declares the sret spelling (void(VEC3*,...));
-// this TU needs the value-returning spelling (VEC3(Pane*,Pane*,Pane*)) so
-// the nested-call form allocates the sret buffer and the by-value argument
-// copy in retail's stack-slot order. Same PPC ABI (hidden pointer in r3).
-// The value view lives in its own namespace (extern "C" keeps the retail
-// symbol) so it cannot collide with CSysWin.hpp's pointer-form decl - same
-// pattern as CMenuArtsSet.cpp's artsFAD0View.
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -1048,8 +1041,7 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
             char buf[0x20];
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
             nw4r::lyt::Pane* pane = field_8->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::math::VEC3 pos;
-            AccumPaneWorldPosB(&pos, pane);
+            nw4r::math::VEC3 pos = AccumPaneWorldPosB(pane);
             CBaseCur::SetPaneTranslate(
                 cells[row][col].mpLayout->GetRootPane()->FindPaneByName("pic_lock00", true), &pos);
             CBaseCur::SetPaneTranslate(
@@ -1429,8 +1421,7 @@ void UI::CPassiveSkillLine::cursorDown() {
             if ((s8)v < 0) {
                 line->field_11D = 1;
             }
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos((&pos), line->mpSysWin, line->field_11D);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(line->mpSysWin, line->field_11D);
             line->mCur.setRootPaneTranslate(&pos);
             playUISound(1);
         }
@@ -1472,8 +1463,7 @@ void UI::CPassiveSkillLine::cursorUp() {
             if ((s8)v >= 2) {
                 field_11D = 0;
             }
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos((&pos), mpSysWin, field_11D);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(mpSysWin, field_11D);
             mCur.setRootPaneTranslate(&pos);
             playUISound(1);
         }
@@ -2064,8 +2054,7 @@ void UI::CPassiveSkillLine::maybeEnterState2() {
 // position of `pane` relative to `scale` (by value).
 static inline nw4r::math::VEC3 scaledPanePos(nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
                                              nw4r::lyt::Pane* root) {
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, pane, scale, root);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, root);
     return pos;
 }
 
@@ -2281,8 +2270,7 @@ void UI::CPassiveSkillLine::closeMoveCur() {
             field_E8 = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_LEARNED;
         }
         field_11D = 1;
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos((&pos), mpSysWin, 1);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(mpSysWin, 1);
         mCur.setRootPaneTranslate(&pos);
         mCur.SetVisible(1);
     }
@@ -3017,8 +3005,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         field_8->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* paneF = field_8->GetRootPane()->FindPaneByName(
         "nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, paneE, paneF, field_8->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneE, paneF, field_8->GetRootPane());
     CBaseCur::SetPaneTranslate(mInfo.mInit.field_4->GetRootPane(), &pos);
     if ((s8)field_F6 != 0) {
         u8 chId = GetCollectedFlagByte((s8)field_F3);
@@ -3090,8 +3077,7 @@ nw4r::lyt::Pane* paneC =
 field_8->GetRootPane()->FindPaneByName(buf, true);
 nw4r::lyt::Pane* paneD = field_8->GetRootPane()->FindPaneByName(
 "nul_proportion", true);
-nw4r::math::VEC3 pos;
-ScalePaneWorldPos(&pos, paneC, paneD, field_8->GetRootPane());
+nw4r::math::VEC3 pos = ScalePaneWorldPos(paneC, paneD, field_8->GetRootPane());
 CBaseCur::SetPaneTranslate(mInfo.mInit.field_4->GetRootPane(), &pos);
 u8 ch = GetCollectedFlagByte((s8)field_F3);
 CtrlObjectParam_GetCharEntry(ch);
@@ -3127,8 +3113,7 @@ nw4r::lyt::Pane* paneA =
     field_8->GetRootPane()->FindPaneByName(buf, true);
 nw4r::lyt::Pane* paneB = field_8->GetRootPane()->FindPaneByName(
     "nul_proportion", true);
-nw4r::math::VEC3 pos;
-ScalePaneWorldPos(&pos, paneA, paneB, field_8->GetRootPane());
+nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, field_8->GetRootPane());
     CBaseCur::SetPaneTranslate(mInfo.mInit.field_4->GetRootPane(), &pos);
 refreshSkillCell(2, 0, GetCollectedFlagByte((s8)field_F3),
               (s8)field_F7, (s8)field_F8);
@@ -3306,8 +3291,7 @@ void UI::CPassiveSkillLine::refreshGridPositions() {
             sprintf(buf, "pic_icbs_sl%02d_%02d", row + 1, col + 1);
             nw4r::lyt::Pane* pane =
                 field_8->GetRootPane()->FindPaneByName(buf, true);
-            nw4r::math::VEC3 pos;
-            AccumPaneWorldPosB(&pos, pane);
+            nw4r::math::VEC3 pos = AccumPaneWorldPosB(pane);
             CBaseCur::SetPaneTranslate(
                 cell->mpLayout->GetRootPane()->FindPaneByName(
                     "pic_lock00", true),

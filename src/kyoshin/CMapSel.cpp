@@ -515,8 +515,7 @@ void CMapSel::updateCursor() {
         mLayout->GetRootPane()->FindPaneByName(buf + 4, true);
     nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(
         base + 0x88, true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, pane1, pane2, mLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 

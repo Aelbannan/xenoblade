@@ -1514,8 +1514,7 @@ void CModelDispMakeCrystal::StateSysWinPrompt() {
     field_BDD = 0x1b;
     mCurEB4.SetVisible(1);
     u8 param = mResultSel;
-    nw4r::math::VEC3 buf;
-    CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
     mCurEB4.setRootPaneTranslate(&buf);
 }
 
@@ -1561,8 +1560,7 @@ void CModelDispMakeCrystal::ShowCursorPane() {
         mResultSel = v;
         if ((s8)v < 0) mResultSel = 1;
         u8 param = mResultSel;
-        nw4r::math::VEC3 buf;
-        CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
         mCurEB4.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
@@ -1571,8 +1569,7 @@ void CModelDispMakeCrystal::ShowCursorPane() {
         mResultSel = v;
         if ((s8)v > 1) mResultSel = 0;
         u8 param = mResultSel;
-        nw4r::math::VEC3 buf;
-        CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
         mCurEB4.setRootPaneTranslate(&buf);
         playUISound(1);
     }
@@ -1688,8 +1685,7 @@ void CModelDispMakeCrystal::StateConfirmPrompt() {
     field_BDD = 0x22;
     mCurEB4.SetVisible(1);
     u8 param = mResultSel;
-    nw4r::math::VEC3 buf;
-    CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
     mCurEB4.setRootPaneTranslate(&buf);
 }
 
@@ -1729,8 +1725,7 @@ void CModelDispMakeCrystal::CheckItemMenuDone() {
         mResultSel = v;
         if ((s8)v < 0) mResultSel = 1;
         u8 param = mResultSel;
-        nw4r::math::VEC3 buf;
-        CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
         mCurEB4.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
@@ -1738,8 +1733,7 @@ void CModelDispMakeCrystal::CheckItemMenuDone() {
         mResultSel = v;
         if ((s8)v > 1) mResultSel = 0;
         u8 param = mResultSel;
-        nw4r::math::VEC3 buf;
-        CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
         mCurEB4.setRootPaneTranslate(&buf);
         playUISound(1);
     }
@@ -1788,8 +1782,7 @@ void CModelDispMakeCrystal::StateResultPrompt() {
     field_BDD = 0x27;
     mCurEB4.SetVisible(1);
     u8 param = mResultSel;
-    nw4r::math::VEC3 buf;
-    CSysWin::getPaneScreenPos(&buf, &mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
     mCurEB4.setRootPaneTranslate(&buf);
 }
 
@@ -1828,8 +1821,7 @@ void CModelDispMakeCrystal::ReadResultInput() {
         if (mResultSel < 0) {
             mResultSel = 1;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &mSysWin, mResultSel);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mCurEB4.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
@@ -1837,8 +1829,7 @@ void CModelDispMakeCrystal::ReadResultInput() {
         if (mResultSel > 1) {
             mResultSel = 0;
         }
-        nw4r::math::VEC3 pos;
-        CSysWin::getPaneScreenPos(&pos, &mSysWin, mResultSel);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mCurEB4.setRootPaneTranslate(&pos);
         playUISound(1);
     }

@@ -119,7 +119,7 @@ void CExchangeWin::ExWin_RequestClose() {
 // Pane world position of option `val` scaled into the caller's space. The
 // destination is the caller's VEC3 (retail r3), the window is r4, so this
 // stays a free function.
-void ExWin_CopyPanePair(void* dst, CExchangeWin* src, u8 val) {
+nw4r::math::VEC3 ExWin_CopyPanePair(CExchangeWin* src, u8 val) {
     char buf[40];
     CExchangeWin* win;
     nw4r::lyt::Pane* pane1;
@@ -129,7 +129,7 @@ void ExWin_CopyPanePair(void* dst, CExchangeWin* src, u8 val) {
     sprintf(buf, "txt_slct%02d", val + 1);
     pane1 = win->mLayout->GetRootPane()->FindPaneByName(buf, true);
     pane2 = win->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos((nw4r::math::VEC3*)dst, pane1, pane2, win->mLayout->GetRootPane());
+    return ScalePaneWorldPos(pane1, pane2, win->mLayout->GetRootPane());
 }
 
 void CExchangeWin::ExWin_SetTwoTexts(char* text1, char* text2) {

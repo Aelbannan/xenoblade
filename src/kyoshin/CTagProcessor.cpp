@@ -1880,7 +1880,6 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
                    const wchar_t* str) {
     wchar_t buf2[0x400];
     f32 out[2];
-    nw4r::math::VEC3 out2;
     int newline = 0;
     u16 ch;
     int nl;
@@ -1916,7 +1915,7 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
         out[1] = 16.0f * out[1] + 15.0f;
     else
         out[1] = 16.0f * out[1];
-    AccumPaneWorldPos(&out2, pane);
+    nw4r::math::VEC3 out2 = AccumPaneWorldPos(pane);
     nw4r::lyt::Size v3 = pv->GetSize();
     f32 dx = v3.width - out[0];
     f32 dy = v3.height - out[1];

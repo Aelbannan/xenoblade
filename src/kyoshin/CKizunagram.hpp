@@ -55,7 +55,6 @@ public:
     u8 mField12;                                  // 0x12
 };
 
-struct UnkKizunaPair;
 
 class CKizunaLine {
 public:
@@ -66,12 +65,12 @@ public:
     void freeLinePanes();
     void lineEnterMode1();
     void lineEnterMode3();
-    UnkKizunaPair getLinePanePair();
+    nw4r::math::_VEC2 getLinePanePair();
     int tickKizMarker();
     void refreshKizEntryPanes();
     void resetKizPaneTags();
     void lineCountUp();
-    void placeKizMarker(nw4r::math::VEC3* v);
+    void placeKizMarker(nw4r::math::VEC3 v);
     bool buildKizEntryPanes();
     u16 findKizByName(const char* name);
     void lineStartSelect();
@@ -193,11 +192,6 @@ public:
 // getLinePanePair support types.
 // ---------------------------------------------------------------------------
 
-// Two-word (8-byte) struct return building block for getLinePanePair.
-struct UnkKizunaPair {
-    u32 field_00;
-    u32 field_04;
-};
 
 
 // getLinePanePair receives: +0x0C -> the layout.
@@ -281,15 +275,6 @@ struct UnkKizunaSelf592D8 {
 // Targets 8/9 (kizCursorHoldA / kizCursorHoldB) support types.
 // ---------------------------------------------------------------------------
 
-// Opaque first argument of CMenuArtsSet_setPaneScale (object whose +0x44/+0x48 receive
-// the copied pair).
-struct UnkKizunaFunc31848Obj;
-
-// Object stored at +0x10 of the +0xB4 holder; passed to CMenuArtsSet_setPaneScale.
-struct UnkKizunaFieldB4 {
-    u8 _00[0x10];
-    UnkKizunaFunc31848Obj* field10; // 0x10
-};
 
 // kizCursorHoldA/CB50 self: sub (at +0x68) is the getLinePanePair argument whose
 // +0x0C field (at +0x74) is the slot-14-callable child object.
@@ -379,9 +364,6 @@ struct UnkKizunaObj57E58 {
 // Targets 11/12/13 (kizCursorDir1 / kizCursorDir2 / kizCursorDir3) types.
 // ---------------------------------------------------------------------------
 
-// 3-float vector used with the code80135FDC_setVec3 C-ABI helper. The helper
-// writes x/y/z at the passed pointer and leaves the pointer in r3, so callers
-// copy the returned struct by value (retail emits lwz/stw word copies).
 
 // kizCursorDir1/C904/C994 self: mode byte at +0x3A, sub-objects at +0x4C /
 // +0x68 / +0xAC, and a u16 counter at +0x8E.
@@ -408,7 +390,6 @@ struct UnkKizunaAccBA38 {
 
 
 
-extern "C" void CMenuArtsSet_setPaneScale(UnkKizunaFunc31848Obj* obj, const UnkKizunaPair* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* obj, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
 // memberized: void publishKizScaledVals(UnkKizunaSelfCE00* self);

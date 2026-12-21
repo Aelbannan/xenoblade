@@ -525,11 +525,7 @@ void CMCCrystalBox::openCrystalBox() {
     // like retail.
     this->crystalInfo.ShowItem(d->getSubCategory(idx), d->getItemObject(idx));
     rebuildCrystalGridTable();
-    nw4r::math::VEC3 vec;
-    // Retail reuses setVec3's returned dest pointer as the vec argument.
-    this->mScrollBar.InitRootPane(code80135FDC_setVec3(&vec, -71.0f,
-                                                     44.0f,
-                                                     0.0f));
+    this->mScrollBar.InitRootPane(&nw4r::math::VEC3(-71.0f, 44.0f, 0.0f));
     // Distinct expression shapes per call keep MWCC from CSE-ing the
     // +0x250 base address into one register (retail recomputes it).
     this->mScrollBar.UpdateThumb(8, 0);
@@ -986,8 +982,7 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
         nw4r::lyt::Pane* sub = mLayout->GetRootPane();
         // MWCC evaluates the two inline vf_3C argument calls right-to-left,
         // matching retail's pane-fetch order (base+0x63 before base+0x5a).
-        nw4r::math::VEC3 local;
-        ScalePaneWorldPos(&local, sub->FindPaneByName(base + 0x5a, 1),
+        nw4r::math::VEC3 local = ScalePaneWorldPos(sub->FindPaneByName(base + 0x5a, 1),
                       sub->FindPaneByName(base + 0x63, 1), sub);
         this->sortMenu.SetPos(&local);
         this->sortMenu.SetSelect((u8)(this->sortCursor + this->sortTop));
@@ -2274,12 +2269,9 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char buf90[0x20];   // normal sprintf
     char buf70[0x20];   // window-kind <2 sprintf
     char buf50[0x20];   // window-kind >=2 sprintf
-    nw4r::math::VEC3 buf44;      // window-kind <2 quad
-    nw4r::math::VEC3 buf38;      // window-kind >=2 quad
     bool flag;          // window-kind <2 guard (retail keeps it in r30; bool: no int->bool convert)
     if (this->gridActive != 0) {
-        nw4r::math::VEC3 buf2C = this->crystalInfo.GetListPanePos(static_cast<u32>(this->gridCursorRow));
-        this->mCur18B.setRootPaneTranslate(&buf2C);
+        this->mCur18B.setRootPaneTranslate(&this->crystalInfo.GetListPanePos(static_cast<u32>(this->gridCursorRow)));
         this->mCur18B.SetVisible(1);
         this->mCur07.SetVisible(0);
         this->mCur16.SetVisible(0);
@@ -2292,9 +2284,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 sprintf(bufD0, sMakeCrystalStrings + 0x197);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufD0, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                nw4r::math::VEC3 buf20;
-                ScalePaneWorldPos(&buf20, paneA, paneB, mLayout->GetRootPane());
-                this->mCur16.setRootPaneTranslate(&buf20);
+                this->mCur16.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
                 this->mCur16.SetVisible(1);
                 this->mCur07.SetVisible(0);
             } else if ((s8)this->cursorRow == -1) {
@@ -2302,9 +2292,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 sprintf(bufB0, sMakeCrystalStrings + 0x1a2, (s8)this->pageIndex + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(bufB0, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                nw4r::math::VEC3 buf14;
-                ScalePaneWorldPos(&buf14, paneA, paneB, mLayout->GetRootPane());
-                this->mCur07.setRootPaneTranslate(&buf14);
+                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
                 this->mCur07.SetVisible(1);
                 this->mCur16.SetVisible(0);
             } else {
@@ -2313,9 +2301,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                         (s8)this->cursorCol + (s8)this->cursorRow * 10 + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf90, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
-                nw4r::math::VEC3 buf8;
-                ScalePaneWorldPos(&buf8, paneA, paneB, mLayout->GetRootPane());
-                this->mCur07.setRootPaneTranslate(&buf8);
+                this->mCur07.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
                 this->mCur07.SetVisible(1);
                 this->mCur16.SetVisible(0);
             }
@@ -2324,7 +2310,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 // window-kind counter path: scale the quad by the pane float.
                 sprintf(buf70, sMakeCrystalStrings + 0x1ae, (s8)this->kindPhase + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf70, 1);
-                AccumPaneWorldPos(&buf44, paneA);
+                nw4r::math::VEC3 buf44 = AccumPaneWorldPos(paneA);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
                 buf44.x *= paneB->GetScale().x;
                 this->mCur11.setRootPaneTranslate(&buf44);
@@ -2339,7 +2325,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 // window-kind done path: +0xCC cursor.
                 sprintf(buf50, sMakeCrystalStrings + 0x1bd);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf50, 1);
-                AccumPaneWorldPos(&buf38, paneA);
+                nw4r::math::VEC3 buf38 = AccumPaneWorldPos(paneA);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(sMakeCrystalStrings + 0x63, 1);
                 buf38.x *= paneB->GetScale().x;
                 this->mCur16.setRootPaneTranslate(&buf38);
@@ -2910,13 +2896,10 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mCur09 = CCur09(mArcAcc0);
         mCur09.initLayout();
 
-        // Two direction vectors for the +0x84 cursor's quad: build each with
-        // setVec3 into a temp, then copy to the passed-by-address destination.
+        // Two direction vectors for the +0x84 cursor.s quad.
         this->mCur09.SetTwoPanes(
-            &nw4r::math::VEC3(*code80135FDC_setVec3(
-                &nw4r::math::VEC3(), 370.0f, -57.0f, 0.0f)),
-            &nw4r::math::VEC3(*code80135FDC_setVec3(
-                &nw4r::math::VEC3(), -58.0f, -57.0f, 0.0f)));
+            nw4r::math::VEC3(370.0f, -57.0f, 0.0f),
+            nw4r::math::VEC3(-58.0f, -57.0f, 0.0f));
 
         mCur18A = CCur18(CUICfManager_getArcResourceAccessor());
         mCur18A.initLayout();

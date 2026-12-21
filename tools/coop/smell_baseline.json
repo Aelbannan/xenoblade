@@ -1983,7 +1983,7 @@
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "ptr_arith": 2,
-   "reinterpret_cast": 9,
+   "reinterpret_cast": 4,
    "self_params": 1,
    "void_ptr": 9
   },
@@ -2030,11 +2030,9 @@
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1,
    "reinterpret_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
-  "src/kyoshin/CExchangeWin.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/CExchangeWin.hpp": {},
   "src/kyoshin/CFade.cpp": {
    "const_cast": 1
   },
@@ -2070,7 +2068,7 @@
    "extern_cpp_decl": 5,
    "goto_count": 9,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 18,
+   "reinterpret_cast": 16,
    "void_ptr": 27
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
@@ -2082,12 +2080,12 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
    "pseudo_member": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "self_params": 2,
-   "void_ptr": 2
+   "self_params": 1,
+   "void_ptr": 1
   },
   "src/kyoshin/CItemBoxGrid_Color.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -2108,7 +2106,7 @@
    "extern_cpp_decl": 18,
    "goto_count": 9,
    "reg_local": 3,
-   "reinterpret_cast": 5,
+   "reinterpret_cast": 1,
    "void_ptr": 9
   },
   "src/kyoshin/CItemBoxLine.hpp": {
@@ -2129,17 +2127,17 @@
   "src/kyoshin/CKizunagram.cpp": {
    "asm_code": 4,
    "c_style_prim_ptr_cast": 11,
-   "c_style_ptr_cast": 19,
+   "c_style_ptr_cast": 15,
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 2,
    "ptr_to_int_cast": 4,
-   "reinterpret_cast": 42,
+   "reinterpret_cast": 19,
    "rn_params": 10,
    "self_params": 10,
    "void_ptr": 12
   },
   "src/kyoshin/CKizunagram.hpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "hand_libc_extern": 2,
    "void_ptr": 7
   },
@@ -2271,8 +2269,7 @@
   },
   "src/kyoshin/CPcKizunagram.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 8,
-   "ptr_pun_deref": 3,
+   "c_style_ptr_cast": 7,
    "void_ptr": 5
   },
   "src/kyoshin/CPcKizunagram.hpp": {
@@ -2339,15 +2336,14 @@
    "extern_cpp_decl": 4,
    "goto_count": 14,
    "ptr_to_int_cast": 14,
-   "reinterpret_cast": 18,
-   "void_ptr": 6
+   "reinterpret_cast": 15,
+   "void_ptr": 4
   },
   "src/kyoshin/CSaveLoad.hpp": {
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 2
   },
   "src/kyoshin/CScrollBar.cpp": {
-   "reinterpret_cast": 3,
    "void_ptr": 1
   },
   "src/kyoshin/CScrollBar.hpp": {},
@@ -2395,7 +2391,7 @@
   },
   "src/kyoshin/CSysWinSave.cpp": {
    "pre_include_define": 2,
-   "reinterpret_cast": 8
+   "reinterpret_cast": 6
   },
   "src/kyoshin/CSysWinSave.hpp": {
    "void_ptr": 1
@@ -4031,7 +4027,7 @@
    "c_style_prim_ptr_cast": 55,
    "c_style_ptr_cast": 5,
    "deref_arith": 1,
-   "goto_count": 11,
+   "goto_count": 7,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 24,
    "void_ptr": 35
@@ -4408,7 +4404,7 @@
   "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "reinterpret_cast": 5,
+   "reinterpret_cast": 3,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
@@ -4624,10 +4620,8 @@
   },
   "src/kyoshin/menu/code_80231950.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 37,
+   "c_style_ptr_cast": 33,
    "deref_arith": 1,
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2,
    "pre_include_define": 1,
    "pseudo_member": 1,

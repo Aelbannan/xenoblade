@@ -6592,3 +6592,38 @@ land it on its own with a snapshot refresh.
   spelling. This form mirrors the adjacent `operator*`. The gate measured all 192 dependent units with no losses.
 - Next: `code80135FDC_setVec3` = `VEC3(f32,f32,f32)` ctor, `Vec3AddInto` = `VEC3::operator+=`,
   `CMenuArtsSet_setPaneScale` = `Pane::SetScale(const VEC2&)` (same weak-copy pattern).
+
+## 2026-12-21 — VEC3 by-value pane helpers (SETSCALE + VEC3CTOR)
+
+- `CMenuArtsSet_setPaneScale` is `Pane::SetScale(const VEC2&)`. `code80135FDC_setVec3` is the weak
+  `VEC3(f32,f32,f32)` ctor and `Vec3AddInto` is the weak `VEC3::operator+=` (same weak-copy pattern as TAGITER).
+- The pane helpers return `VEC3` by value: `AccumPaneWorldPos(Pane*)`, `AccumPaneWorldPosB(Pane*)`,
+  `ScalePaneWorldPos(Pane*, Pane*, Pane*)`, `CSysWin::getPaneScreenPos`, `ExWin_CopyPanePair`,
+  `getPresentPaneWorldPos`, `clpCalcCurPos`, `GridSubMenu_GetCursorPos` and `getShopWinPanePos`.
+  - Evidence: retail ScalePaneWorldPos inlines AccumPaneWorldPosB four levels deep and constructs straight into
+    r3 (NRVO). The pointer-out spellings add a temp copy: frame 0x230, and AccumPaneWorldPosB drops to 73%.
+  - code_80135FDC no longer needs `-inline noauto`; AccumPaneWorldPos self-inlines under `-inline auto`, as in retail.
+- By-value class parameters: `CCur09::SetTwoPanes(VEC3, VEC3)`, `KizunaTreeSetLeafPos(CPcKizunaTreeRoot*, VEC3)`
+  and `CKizunaLine::placeKizMarker(VEC3)`.
+  - Evidence: retail copies the ctor result (or member) word-wise from r3 into an argument slot and then passes that
+    slot's address. Earlier we imitated this with u32-array views (CPcKizunaVec3, CibgVec3, VecA/VecW).
+  - All those views are gone, along with the CItemBoxPage SetPos `_VEC3` overload (folded into one in-class
+    `SetPos(u8, VEC3)`).
+- Stack-slot rules (from the wii_detour frame trace):
+  - Named small locals are placed in reverse declaration order.
+  - Temporaries (`&f()` rvalues) always take the lowest slots.
+  - Arrays sit above the small locals.
+  - When a by-value conversion swaps two slots, flip one site between the named form `VEC3 p = f(); g(&p);` and
+    the temp form `g(&f());`.
+  - `VEC3 p; p = f();` never matches: it adds a temp plus a `VEC3=` call.
+- Residuals:
+  - AccumPaneWorldPosB is 99.47% (an r3/r4 swap) and ScalePaneWorldPos is 97.94% (0x218 vs 0x220, from
+    top-level `bne +8; b` pairs). Both were ✗ before this change.
+  - CCol6System col6PadHandle, col6SwitchBox and col6WinScroll went ✓ to ✗, from slot order alone. Retail places
+    the else-branch ScalePaneWorldPos result above the if-branch local, which needs a declaration order that
+    initialize-at-declaration cannot express.
+  - Ruled out for col6: named/temp combinations, an outer local plus assignment (+0x30 temp copy), `*&v =`,
+    an inline `updateCursor()` helper and an else-only `calcRowPos()` helper (each shifts the string pool, 8 losses),
+    and a pointer-out Scale (its own body mismatches).
+  - Regain idea: retail may have used a real member helper that returns a `VEC3` reference. Re-try once
+    CCol6System's members are fully typed.

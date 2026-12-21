@@ -783,16 +783,14 @@ void placeQuestCursor(QuestWinObj* self) {
                 (const char*)&arr[self->mCursorIndex], true);
             nw4r::lyt::Pane* p2 = self->mpLayout->GetRootPane()->FindPaneByName(
                 &lbl_eu_804FEC84[0x2f7], true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, p1, p2, self->mpLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, self->mpLayout->GetRootPane());
             self->mCursor.setRootPaneTranslate(&pos);
         } else {
             nw4r::lyt::Pane* p1 = self->mpLayout->GetRootPane()->FindPaneByName(
                 &lbl_eu_804FEC84[0x306], true);
             nw4r::lyt::Pane* p2 = self->mpLayout->GetRootPane()->FindPaneByName(
                 &lbl_eu_804FEC84[0x2f7], true);
-            nw4r::math::VEC3 pos;
-            ScalePaneWorldPos(&pos, p1, p2, self->mpLayout->GetRootPane());
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, self->mpLayout->GetRootPane());
             self->mCursor.setRootPaneTranslate(&pos);
         }
     } else {
@@ -800,8 +798,7 @@ void placeQuestCursor(QuestWinObj* self) {
             &lbl_eu_804FEC84[0x306], true);
         nw4r::lyt::Pane* p2 = self->mpLayout->GetRootPane()->FindPaneByName(
             &lbl_eu_804FEC84[0x2f7], true);
-        nw4r::math::VEC3 pos;
-        ScalePaneWorldPos(&pos, p1, p2, self->mpLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(p1, p2, self->mpLayout->GetRootPane());
         self->mCursor.setRootPaneTranslate(&pos);
     }
 }

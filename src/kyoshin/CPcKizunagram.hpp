@@ -109,12 +109,6 @@ struct CPcKizunaTreeRoot {
     CPcKizunaTreeMid* field8;                 // 0x08
 };
 
-struct CPcKizunaVec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (relocated from the pseudo-import block in
 // CPcKizunagram.cpp). Names are the retail symbol names - do not rename or

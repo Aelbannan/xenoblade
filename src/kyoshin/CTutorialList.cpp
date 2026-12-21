@@ -426,11 +426,10 @@ void CTutorialList::TutorialList_ConfirmOpenMenu() {
         playUISound(6);
         return;
     }
-    nw4r::math::VEC3 pos;
     nw4r::lyt::Pane* root = mLayout->GetRootPane();
     // Both panes resolved inline in the call: MWCC evaluates args
     // right-to-left, so the bar pane (arg 3) is looked up and spilled first.
-    ScalePaneWorldPos(&pos,
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(
                   root->FindPaneByName("nul_btn", true),
                   root->FindPaneByName("nul_proportion", true),
                   root);
@@ -566,17 +565,15 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
 // pane, ask ScalePaneWorldPos for the position between them and feed it to the
 // cursor's Move virtual (vtable +0x10).
 void CTutorialList::TutorialList_MoveCursorToRow() {
-    // Retail frame: pos at sp+0x08 (16-byte slot), name buffer at sp+0x18.
     char name[0x28];
-    f32 pos[4];
     sprintf(name, "nul_tit%02d", (int)mSelRow + 1);
     mCursor.SetVisible(1);
     nw4r::lyt::Pane* pagePane =
         mLayout->GetRootPane()->FindPaneByName(name, true);
     nw4r::lyt::Pane* barPane =
         mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos((nw4r::math::VEC3*)pos, pagePane, barPane, mLayout->GetRootPane());
-    mCursor.setRootPaneTranslate((const nw4r::math::VEC3*)pos);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pagePane, barPane, mLayout->GetRootPane());
+    mCursor.setRootPaneTranslate(&pos);
 }
 
 // Rebuild the sort menu entries: reset the menu, push the four tutorial-row

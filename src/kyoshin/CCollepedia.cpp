@@ -81,8 +81,7 @@ void CCLPCur::initLayout() {
         "mf00_reg00_curs09_roop.brlan");
 
     // Set up position for first pane
-    nw4r::math::VEC3 vec1;
-    code80135FDC_setVec3(&vec1, 334.0f, 4.0f, 0.0f);
+    nw4r::math::VEC3 vec1(334.0f, 4.0f, 0.0f);
 
     // Find first pane and copy position
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(
@@ -90,8 +89,7 @@ void CCLPCur::initLayout() {
     pane1->SetTranslate(vec1);
 
     // Set up position for second pane
-    nw4r::math::VEC3 vec2;
-    code80135FDC_setVec3(&vec2, -324.0f, 4.0f, 0.0f);
+    nw4r::math::VEC3 vec2(-324.0f, 4.0f, 0.0f);
 
     // Find second pane and copy position
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(
@@ -306,12 +304,12 @@ void clpSetPageTex(CLPPageInfo* this_, char* arg2, char* arg3) {
 // Format a pane name, find two panes by name, and call ScalePaneWorldPos to copy text
 // Retail saves r28-r31 with stmw and uses a 0x40-byte stack frame
 // Retail reloads rootPane from *(layout+0x10) each time (no caching)
-void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
+nw4r::math::VEC3 clpCalcCurPos(CLPPageInfo* container, int arg3) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", arg3 + 1);
     nw4r::lyt::Pane* pane1 = container->mpLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = container->mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(out, pane1, pane2, container->mpLayout->GetRootPane());
+    return ScalePaneWorldPos(pane1, pane2, container->mpLayout->GetRootPane());
 }
 
 // Check if the open animation is finished; if so, set state to 2
@@ -1524,27 +1522,17 @@ void clpSetSelTxt(CCollepedia* this_) {
 // us-80258550 Refresh the collepedia display: detail view routes through the shared
 // formatter, list view formats the current entry name and moves the cursor.
 void clpRefreshCur(CCollepedia* this_) {
-    // Scratch block: detail-path pane-name buffer at +0x00, cursor
-    // position VEC3 at +0x0C, list-path page-name buffer at +0x18.
-    u8 work[0x38];
     if (this_->mPageInfo.mDetailShown != 0) {
-        clpCalcCurPos(reinterpret_cast<nw4r::math::VEC3*>(work),
-            &this_->mPageInfo, this_->field_DA);
-
-        this_->mCur18.setRootPaneTranslate((nw4r::math::VEC3*)work);
+        this_->mCur18.setRootPaneTranslate(&clpCalcCurPos(&this_->mPageInfo, this_->field_DA));
     } else {
-        char* name = reinterpret_cast<char*>(work + 0x18);
-        sprintf(reinterpret_cast<char*>(work + 0x18), "pic_btnbs%02d",
-            (s8)this_->field_D9 * 5 + (s8)this_->field_D8 + 1);
+        char name[0x20];
+        sprintf(name, "pic_btnbs%02d", (s8)this_->field_D9 * 5 + (s8)this_->field_D8 + 1);
 
         nw4r::lyt::Pane* pane1 = this_->field_38->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* pane2 = this_->field_38->GetRootPane()->FindPaneByName("nul_proportion", true);
 
-        ScalePaneWorldPos(reinterpret_cast<nw4r::math::VEC3*>(work + 0x0C), pane1, pane2,
-            this_->field_38->GetRootPane());
-
-        this_->mCur07.setRootPaneTranslate(
-            reinterpret_cast<nw4r::math::VEC3*>(work + 0x0C));
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, this_->field_38->GetRootPane());
+        this_->mCur07.setRootPaneTranslate(&pos);
     }
 }
 

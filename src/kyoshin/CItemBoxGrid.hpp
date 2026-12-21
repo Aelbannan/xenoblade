@@ -128,10 +128,6 @@ struct CItemBoxSlotState {
 
 // Plain 3-float view of the two cursor-09 move bounds (the caller-side struct
 // copies land in the argument area; CCur09::SetTwoPanes takes them by address).
-struct CibgVec3 {
-    float x, y, z;
-};
-
 // (Fake-vtable cleanup: CibgFontVt24 deleted - font calls are now
 // IDeviceFontInfo::getFont.)
 
@@ -411,7 +407,7 @@ public:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
-void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
+nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu*);
 
 
 

@@ -221,8 +221,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 80.0f;
         pane1->SetSize(sz);
 
-        nw4r::math::VEC3 v;
-        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, 3.0f, 0.0f));
+        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, 3.0f, 0.0f));
         break;
     }
     case 2: {
@@ -230,8 +229,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 100.0f;
         pane1->SetSize(sz);
 
-        nw4r::math::VEC3 v;
-        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, -17.0f, 0.0f));
+        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, -17.0f, 0.0f));
         break;
     }
     case 3: {
@@ -239,8 +237,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         sz.height = 120.0f;
         pane1->SetSize(sz);
 
-        nw4r::math::VEC3 v;
-        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, -37.0f, 0.0f));
+        CBaseCur::SetPaneTranslate(pane2, &nw4r::math::VEC3(0.0f, -37.0f, 0.0f));
         break;
     }
     }
@@ -249,10 +246,10 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 // Select one of the three +0x14/+0x18/+0x1C pointers by the sign-extended
 // +0x24 index and forward the pair through ScalePaneWorldPos. The VEC3
 // destination is r3 and the submenu r4, so this stays a free function.
-void GridSubMenu_GetCursorPos(void* outPos, CItemBoxGridSubMenu* src) {
+nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu* src) {
     nw4r::lyt::Pane* options[3] = { src->mTxtBoxA, src->mTxtBoxB, src->mTxtBoxC };
     nw4r::lyt::Pane* sel = options[(s8)src->mSelectedIdx];
-    ScalePaneWorldPos((nw4r::math::VEC3*)outPos, sel, src->mRootPane,
+    return ScalePaneWorldPos(sel, src->mRootPane,
                       src->mLayout->GetRootPane());
 }
 

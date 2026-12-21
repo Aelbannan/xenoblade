@@ -74,7 +74,7 @@ public:
     CCur09(nw4r::lyt::ArcResourceAccessor* = nullptr);
     ~CCur09();
     virtual void initLayout();
-    void SetTwoPanes(const nw4r::math::VEC3* trans0, const nw4r::math::VEC3* trans1);
+    void SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1);
 };
 
 class CCur11 : public CBaseCur {

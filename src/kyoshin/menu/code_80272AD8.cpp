@@ -519,13 +519,12 @@ void CPlayAwardList::RefreshEntryPanes() {
 // find the two anchor panes, translate the cursor's target position and move
 // the cursor to it (retail reloads the root pane each time).
 void CPlayAwardList::RefreshCursor() {
-    nw4r::math::VEC3 pos;
     char buf[0x20];
     sprintf(buf, "txt_tit%02d", field_0x8C + 1);
     mCursor.SetVisible(1);
     nw4r::lyt::Pane* pane1 = mLayout20->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = mLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
-    ScalePaneWorldPos(&pos, pane1, pane2, mLayout20->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mLayout20->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 

@@ -57,6 +57,6 @@ public:
     };
 };
 
-void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src);
+nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu* src);
 extern "C" u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* self); // retail symbol is unmangled
 

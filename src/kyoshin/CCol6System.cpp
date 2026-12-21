@@ -289,8 +289,7 @@ void CCol6Hint::Move() {
                     mLayout->GetRootPane()->FindPaneByName(buf, true);
                 nw4r::lyt::Pane* pane2 =
                     mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-                nw4r::math::VEC3 vec;
-                ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+                nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
                 mCur18.setRootPaneTranslate(&vec);
             }
             break;
@@ -598,8 +597,7 @@ void col6HintInput(CCol6Hint* hint) {
         // across the virtual calls costs an extra callee-saved register.
         nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
         nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       hint->mLayout->GetRootPane());
         hint->mCur18.setRootPaneTranslate(&vec);
         hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
@@ -645,8 +643,7 @@ void col6HintInput(CCol6Hint* hint) {
         sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
         nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
         nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       hint->mLayout->GetRootPane());
         hint->mCur18.setRootPaneTranslate(&vec);
         hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
@@ -688,8 +685,7 @@ void col6HintInput(CCol6Hint* hint) {
         sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
         nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
         nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       hint->mLayout->GetRootPane());
         hint->mCur18.setRootPaneTranslate(&vec);
         hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
@@ -735,8 +731,7 @@ void col6HintInput(CCol6Hint* hint) {
         sprintf(buf2, "txt_%02d", hint->mCursorRow + 1);
         nw4r::lyt::Pane* pane1 = hint->mLayout->GetRootPane()->FindPaneByName(buf2, true);
         nw4r::lyt::Pane* pane2 = hint->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec;
-        ScalePaneWorldPos(&vec, pane1, pane2,
+        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
                       hint->mLayout->GetRootPane());
         hint->mCur18.setRootPaneTranslate(&vec);
         hint->mScrollBar.PlaceThumb((u16)hint->mTopRow);
@@ -869,8 +864,7 @@ void CCol6System::Move() {
         mFieldA4 = CCol6System::COL6_SYS_STATE_3;
         mCur1.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin1, mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
@@ -881,8 +875,7 @@ void CCol6System::Move() {
             }
             nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec;
-            ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
             mCur1.setRootPaneTranslate(&vec);
         }
         break;
@@ -922,8 +915,7 @@ void CCol6System::Move() {
         mCurPlayer = 0;
         mCur1.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin1, mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
@@ -934,8 +926,7 @@ void CCol6System::Move() {
             }
             nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec;
-            ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
             mCur1.setRootPaneTranslate(&vec);
         }
         break;
@@ -958,8 +949,7 @@ void CCol6System::Move() {
         mCurPlayer = 0;
         mCur1.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin1, mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
@@ -970,8 +960,7 @@ void CCol6System::Move() {
             }
             nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec;
-            ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
             mCur1.setRootPaneTranslate(&vec);
         }
         break;
@@ -983,8 +972,7 @@ void CCol6System::Move() {
         mPadA5_1 = 0;
         mCur2.SetVisible(1);
         if (mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &mSysWin1, mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
             mCur2.setRootPaneTranslate(&pos);
         } else {
             char buf[0x20];
@@ -995,8 +983,7 @@ void CCol6System::Move() {
             }
             nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            nw4r::math::VEC3 vec;
-            ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
             mCur1.setRootPaneTranslate(&vec);
         }
         break;
@@ -1017,8 +1004,7 @@ void CCol6System::Move() {
             mFieldA4 = CCol6System::COL6_SYS_STATE_7;
             mCur1.SetVisible(1);
             if (mSysWin1.isOpened() != 0) {
-                nw4r::math::VEC3 pos;
-                CSysWin::getPaneScreenPos(&pos, &mSysWin1, mPadA5_1);
+                nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin1, mPadA5_1);
                 mCur2.setRootPaneTranslate(&pos);
             } else {
                 char buf[0x20];
@@ -1029,8 +1015,7 @@ void CCol6System::Move() {
                 }
                 nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
                 nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-                nw4r::math::VEC3 vec;
-                ScalePaneWorldPos(&vec, pane1, pane2, mLayout->GetRootPane());
+                nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
                 mCur1.setRootPaneTranslate(&vec);
             }
         }
@@ -1787,10 +1772,8 @@ void col6PadHandle(CCol6System* sys) {
         // Player index down (wrap to 2).
         sys->mCurPlayer = sys->mCurPlayer - 1;
         if (sys->mCurPlayer < 0) sys->mCurPlayer = 2;
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -1803,8 +1786,8 @@ void col6PadHandle(CCol6System* sys) {
             }
             nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }
@@ -1813,10 +1796,8 @@ void col6PadHandle(CCol6System* sys) {
         // Player index up (wrap to 0).
         sys->mCurPlayer = sys->mCurPlayer + 1;
         if (sys->mCurPlayer > 2) sys->mCurPlayer = 0;
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -1829,8 +1810,8 @@ void col6PadHandle(CCol6System* sys) {
             }
             nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }
@@ -1910,10 +1891,8 @@ void col6SwitchBox(CCol6System* sys) {
         sys->mCurPlayer = sys->mCurPlayer - 1;
         if (sys->mCurPlayer < 0) sys->mCurPlayer = 4;
         col6FillSlots(sys, sys->mCurPlayer);
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -1926,8 +1905,8 @@ void col6SwitchBox(CCol6System* sys) {
             }
             pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }
@@ -1937,10 +1916,8 @@ void col6SwitchBox(CCol6System* sys) {
         sys->mCurPlayer = sys->mCurPlayer + 1;
         if (sys->mCurPlayer > 4) sys->mCurPlayer = 0;
         col6FillSlots(sys, sys->mCurPlayer);
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -1953,8 +1930,8 @@ void col6SwitchBox(CCol6System* sys) {
             }
             pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }
@@ -1984,10 +1961,8 @@ void col6WinScroll(CCol6System* sys) {
         // Scroll the slot counter down (wrap to 1), reposition the cursor.
         sys->mPadA5_1 = sys->mPadA5_1 - 1;
         if ((s8)sys->mPadA5_1 < 0) sys->mPadA5_1 = 1;
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -2000,8 +1975,8 @@ void col6WinScroll(CCol6System* sys) {
             }
             nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }
@@ -2010,10 +1985,8 @@ void col6WinScroll(CCol6System* sys) {
         // Scroll the slot counter up (wrap to 0).
         sys->mPadA5_1 = sys->mPadA5_1 + 1;
         if ((s8)sys->mPadA5_1 > 1) sys->mPadA5_1 = 0;
-        nw4r::math::VEC3 vec;
         if (sys->mSysWin1.isOpened() != 0) {
-            nw4r::math::VEC3 pos;
-            CSysWin::getPaneScreenPos(&pos, &sys->mSysWin1, sys->mPadA5_1);
+            nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
                 &pos);
         } else {
@@ -2026,8 +1999,8 @@ void col6WinScroll(CCol6System* sys) {
             }
             nw4r::lyt::Pane* pane1 = sys->mLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 = sys->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(
-                &vec, pane1, pane2,
+            nw4r::math::VEC3 vec = ScalePaneWorldPos(
+                pane1, pane2,
                 sys->mLayout->GetRootPane());
             sys->mCur1.setRootPaneTranslate(&vec);
         }

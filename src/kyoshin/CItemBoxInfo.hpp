@@ -50,7 +50,6 @@ public:
     char* GetItemName(u8 index);
     void Clear();
     void SetValue(u8 index, s16 value);
-    void SetPos(u8 index, nw4r::math::_VEC3 pos);
     // name-guess: bounds-checked slot getters/setters (inlined in
     // CMenuGetItemMulti; no out-of-line copies in retail).
     u16 GetItemId(u8 index) {
@@ -85,14 +84,12 @@ public:
         }
         return nw4r::math::VEC3();
     }
-    // The position is taken by value: CMenuGetItemMulti's rank-slot fill
-    // (retail 0x801B933C) copies each ScalePaneWorldPos result into a separate
-    // temporary slot below the named locals before the bounds-checked store.
+    // The position is taken by value: callers copy the ScalePaneWorldPos
+    // result into a separate argument slot below the named locals before the
+    // bounds-checked store (CItemBoxInfo, CMenuGetItemMulti 0x801B933C).
     void SetPos(u8 index, nw4r::math::VEC3 pos) {
         if (index < 12) {
-            mPos[index].x = pos.x;
-            mPos[index].y = pos.y;
-            mPos[index].z = pos.z;
+            static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
         }
     }
 

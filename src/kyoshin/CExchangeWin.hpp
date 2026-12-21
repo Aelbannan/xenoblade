@@ -6,7 +6,7 @@
 
 class CFileHandle;
 class CExchangeWin;
-void ExWin_CopyPanePair(void* dst, CExchangeWin* src, u8 val);
+nw4r::math::VEC3 ExWin_CopyPanePair(CExchangeWin* src, u8 val);
 class CEventFile;
 
 #include "monolib/work/IWorkEvent.hpp"

@@ -376,9 +376,10 @@ u32 CPresentWin::isBusy() { return mField36; }
 
 // Get the world position of the selected pane of another present window and
 // scale its x by that window's label pane (+0x14) horizontal scale factor.
-void getPresentPaneWorldPos(nw4r::math::VEC3* out, CPresentWin* src) {
-    AccumPaneWorldPos(out, src->mField31 != 0 ? src->mPane1C : src->mPane18);
-    out->x = out->x * src->mPane14->GetScale().x;
+nw4r::math::VEC3 getPresentPaneWorldPos(CPresentWin* src) {
+    nw4r::math::VEC3 v = AccumPaneWorldPos(src->mField31 != 0 ? src->mPane1C : src->mPane18);
+    v.x = v.x * src->mPane14->GetScale().x;
+    return v;
 }
 
 // retail: lbz r4,0x32(r3); b lookupPresentRank

@@ -274,12 +274,11 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
 // by-value VEC3 result uses the caller's hidden r3 pointer).
 nw4r::math::VEC3 CMCCrystalList::crystalListAlignSlot(u8 idx)
 {
-    nw4r::math::VEC3 pos;
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    ScalePaneWorldPos(
-        &pos,
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(
+        
         rootPane->FindPaneByName(buf, true),
         rootPane->FindPaneByName("nul_proportion", true),
         rootPane);

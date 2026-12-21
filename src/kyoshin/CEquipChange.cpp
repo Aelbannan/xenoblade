@@ -816,7 +816,6 @@ void CEquipChange::MaybeRebuild() {
 // Opt-space keeps the palette copy as a retail mtctr/bdnz loop (unrolled
 // under -O4,p); the block-copy form gives the lwzu/stwu update addressing.
 void CEquipChange::RefreshCursorPos() {
-    nw4r::math::VEC3 pos;
     // Word view of the 7-pair block: the cursor byte selects one of the 14
     // words. Same 0x38-byte stack slot, so the frame layout is unchanged.
     union {
@@ -833,7 +832,7 @@ void CEquipChange::RefreshCursorPos() {
     CEquipColorPair scale;
     nw4r::lyt::Pane* pane =
         field_34->GetRootPane()->FindPaneByName((const char*)palette.word[field_98], true);
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
 
     pane = field_34->GetRootPane()->FindPaneByName(lbl_eu_80508168 + 0x3E, true);
     scale = ((const CPaneScaleView*)pane)->mScale;

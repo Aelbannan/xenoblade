@@ -1033,20 +1033,18 @@ void CSaveLoad::enAnimB() {
 void CSaveLoad::refresh() {
     if ((&mSysWin98)->isOpened() != 0) {
         // Window open: refresh the L/R button highlight on the cursor object
-        char btnBuf[0xC];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(btnBuf), &mSysWin98, mConfirmCursor);
-        mCur40.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(btnBuf));
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin98, mConfirmCursor);
+        mCur40.setRootPaneTranslate(&pos);
     } else {
         char numBuf[0x18];
-        char paneBuf[0xC];
 
         // Format the slot number text and set it on the root panes
         sprintf(numBuf, "pic_shbs%02d", (s8)mCursorRow + 1);
-        void* paneA = mLayout->GetRootPane()->FindPaneByName(numBuf, 1);
-        void* paneB = mLayout->GetRootPane()->FindPaneByName(
+        nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(numBuf, 1);
+        nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(
             "nul_proportion", 1);
-        ScalePaneWorldPos((nw4r::math::VEC3*)paneBuf, (nw4r::lyt::Pane*)paneA, (nw4r::lyt::Pane*)paneB, mLayout->GetRootPane());
-        mCur.setPos(reinterpret_cast<nw4r::math::VEC3*>(paneBuf));
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane());
+        mCur.setPos(&pos);
     }
 }
 

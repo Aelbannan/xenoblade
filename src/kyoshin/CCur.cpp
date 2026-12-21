@@ -247,9 +247,9 @@ void CCur09::initLayout() {
 // ============================================================================
 // Retail reloads mpLayout/root pane for each lookup (no caching) - caching
 // the root pane changes MWCC's register allocation away from stmw r28-r31.
-void CCur09::SetTwoPanes(const nw4r::math::VEC3* trans0, const nw4r::math::VEC3* trans1) {
-    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xd5, true), trans0);
-    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xe1, true), trans1);
+void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
+    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xd5, true), &trans0);
+    SetPaneTranslate(mpLayout->GetRootPane()->FindPaneByName(lbl_eu_80505DE8 + 0xe1, true), &trans1);
 }
 
 // ============================================================================

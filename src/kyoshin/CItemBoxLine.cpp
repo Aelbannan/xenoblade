@@ -823,8 +823,7 @@ void CItemBoxLine::OpenLine() {
     mInfo2.SetNamedText(0, (char*)tabs->formatTabEntryName(idx));
     u16 item = tabs->getTabEntryItem(idx);
     SetInfo2Item(item);
-    float vec[3];
-    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(code80135FDC_setVec3((nw4r::math::VEC3*)vec, 276.0f, 53.0f, 0.0f)));
+    mScrollBar.InitRootPane(&nw4r::math::VEC3(276.0f, 53.0f, 0.0f));
     mScrollBar.UpdateThumb(7, tabs->count);
     mScrollBar.requestScrollIn();
 }
@@ -915,9 +914,8 @@ void CItemBoxLine::CursorPageBack() {
                 if ((s8)v < 0) {
                     field3A3 = 1;
                 }
-                u8 tmp[12];
-                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
-                mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
+                nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, field3A3);
+                mCur70.setRootPaneTranslate(&pos);
                 playUISound(1);
             }
         }
@@ -995,9 +993,8 @@ void CItemBoxLine::CursorPageDown() {
                 if ((s8)field3A3 > 1) {
                     field3A3 = 0;
                 }
-                u8 tmp[12];
-                CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
-                mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
+                nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, field3A3);
+                mCur70.setRootPaneTranslate(&pos);
                 playUISound(1);
             }
         }
@@ -1801,9 +1798,7 @@ void CItemBoxLine::PushSyswinCursor() {
     if (mSysWin.isActive()) {
         field50 = 0xa;
         mCur70.SetVisible(1);
-        u8 tmp[0x10];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &mSysWin, field3A3);
-        mCur70.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
+        mCur70.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, field3A3));
     }
 }
 
@@ -1967,8 +1962,7 @@ void CItemBoxLine::RefreshLineRows() {
         sprintf(name, "pic_cat%02d", (s8)field6D + 1);
         nw4r::lyt::Pane* pane =
             field40->GetRootPane()->FindPaneByName(name, true);
-        nw4r::math::VEC3 pos;
-        AccumPaneWorldPos(&pos, pane);
+        nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
         nw4r::lyt::Pane* refPane =
             field40->GetRootPane()->FindPaneByName("nul_proportion", true);
         pos.x *= refPane->GetScale().x;
@@ -1980,8 +1974,7 @@ void CItemBoxLine::RefreshLineRows() {
         sprintf(name, "nulbtn%02d", sel + 1);
         nw4r::lyt::Pane* pane =
             field40->GetRootPane()->FindPaneByName(name, true);
-        nw4r::math::VEC3 pos;
-        AccumPaneWorldPos(&pos, pane);
+        nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
         nw4r::lyt::Pane* refPane =
             field40->GetRootPane()->FindPaneByName("nul_proportion", true);
         pos.x *= refPane->GetScale().x;
@@ -2045,8 +2038,7 @@ void CItemBoxLine::SetInfo2Item(u32 itemData) {
 void CItemBoxLine::ResetPageTables(u32 itemData) {
     for (u8 i = 0; i < 12; i++) {
         mPage.mItemIds[i] = 0;
-        nw4r::math::VEC3 vec;
-        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = *code80135FDC_setVec3(&vec, 0.0f, 0.0f, 0.0f);
+        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
     }
     // Hide every line pane (pane names from the shared pool; all hidden).
     setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
@@ -2307,8 +2299,7 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
         field40->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* ref =
         field40->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos;
-    ScalePaneWorldPos(&pos, anchor, ref, field40->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(anchor, ref, field40->GetRootPane());
     mPage.mItemIds[8] = cat;
     mPage.mBytesA8[8] = 9;
     nw4r::math::VEC3 pos2 = pos;
@@ -2452,8 +2443,7 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             setPaneVisible(pane, 0);
         }
         nw4r::lyt::Pane* find = field40->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::_VEC3 pos;
-        ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, find, field40->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, find, field40->GetRootPane());
         u8 idx = (u8)(i + 8);
         if (idx < 12) {
             mPage.mItemIds[idx] = kindV;

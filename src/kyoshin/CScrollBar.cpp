@@ -10,9 +10,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Retail code80135FDC_setVec3 leaves its first arg (a pointer) in r3, so
-// callers (UpdateThumb) reuse it as the returned pointer for CBaseCur::SetPaneTranslate.
-
 // Pane-name tables: sBarPaneNames[] are the 6 scroll-position/bar panes hidden
 // while idle (sBarPaneNames[mDirection] is re-shown); sThumbPaneNames[mDirection]
 // is the drag thumb.
@@ -125,11 +122,7 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         sz.height = mScrollPosY;
         pane->SetSize(sz);
         mScrollRatio = 0.0f;
-        nw4r::math::VEC3 vec;
-        CBaseCur::SetPaneTranslate(pane,
-                      reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-                          (nw4r::math::VEC3*)&vec.x, mThumbHeight, mContentHeight,
-                          0.0f)));
+        CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
         setPaneVisible(pane, 0);
     } else {
         // Map the current scroll position onto the thumb track; the stick
@@ -143,11 +136,7 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         sz.height = ratio;
         pane->SetSize(sz);
         mScrollRatio = (mScrollPosY - ratio) / (f32)delta;
-        nw4r::math::VEC3 vec;
-        CBaseCur::SetPaneTranslate(pane,
-                      reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-                          (nw4r::math::VEC3*)&vec.x, mThumbHeight, mContentHeight,
-                          0.0f)));
+        CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
         setPaneVisible(pane, 1);
     }
 }
@@ -155,14 +144,9 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
 void CScrollBar::PlaceThumb(u16 count) {
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    nw4r::math::VEC3 vec;
     // Place the drag thumb on the track: X is the thumb height, Y pinned so
     // the thumb stays inside the content as the scroll ratio advances.
-    CBaseCur::SetPaneTranslate(pane,
-                  reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
-                      (nw4r::math::VEC3*)&vec.x, mThumbHeight,
-                      -mScrollRatio * (f32)count + mContentHeight,
-                      0.0f)));
+    CBaseCur::SetPaneTranslate(pane, &nw4r::math::VEC3(mThumbHeight, -mScrollRatio * (f32)count + mContentHeight, 0.0f));
 }
 
 /* Entering state: advance the scroll-in animation offset by a frame step; once

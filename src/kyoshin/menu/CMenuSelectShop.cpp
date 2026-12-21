@@ -166,8 +166,7 @@ void CMenuSelectShop::State0Show() {
 void CMenuSelectShop::State1Cursor() {
     if (mSelShop.isShopWinAnimActive() != 0) {
         mCursor.SetVisible(1);
-        nw4r::math::VEC3 out;
-        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
         mState = SHOP_SELECT_STATE_INPUT;
     }
@@ -211,21 +210,19 @@ void CMenuSelectShop::State2Input() {
 
     if (dirButton != 0) {
         // DPAD left: decrease the selection, wrapping 0 -> 2.
-        nw4r::math::VEC3 out;
         s32 v = (s32)mSelIndex - 1;
         mSelIndex = (u32)v;
         if (v < 0) mSelIndex = 2;
         playUISound(1);
-        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (cancelButton != 0) {
         // DPAD right: increase the selection, wrapping 2 -> 0.
-        nw4r::math::VEC3 out;
         s32 v = (s32)mSelIndex + 1;
         mSelIndex = (u32)v;
         if (v > 2) mSelIndex = 0;
         playUISound(1);
-        getShopWinPanePos(&out, &mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (okButton != 0) {
         // Confirm: act on the selected shop entry (signed compare like retail).

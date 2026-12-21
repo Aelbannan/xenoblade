@@ -483,10 +483,9 @@ void CItemBoxInfo::SetNamedText(int index, char* text) {
 
 nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u32 arg2) {
     char buf[0x20];
-    nw4r::math::VEC3 pos;
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-    ScalePaneWorldPos(&pos, root->FindPaneByName(buf, true),
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName(buf, true),
                       root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
@@ -1198,11 +1197,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                 if (tex != NULL) PaneSetTexPalette(pane, tex);
                 if (mKind != 4) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-                    // POD vectors: default/copy ctors would emit extra bl calls
-                    // absent from retail; field-wise staging reproduces the
-                    // three lwz/stw word pairs before the VEC3 assignment.
-                    nw4r::math::_VEC3 pos;
-                    ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, pane2, mpLayout->GetRootPane());
+                    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     if ((u8)i < 12) mPage.mItemIds[(u8)i] = itemVal;
                     if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
                     if ((u8)i < 12) mPage.mBytesB4[(u8)i] = itemCount;
@@ -1292,8 +1287,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                 if (tex != NULL) PaneSetTexPalette(pane, tex);
                 if (mKind != 4) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-                    nw4r::math::_VEC3 pos;
-                    ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, pane2, mpLayout->GetRootPane());
+                    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     if ((u8)i < 12) mPage.mItemIds[(u8)i] = (s16)itemVal;
                     if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
                     if ((u8)i < 12) mPage.mBytesB4[(u8)i] = (u8)itemCount;
@@ -1310,12 +1304,6 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
 __declspec(noinline) void CItemBoxPage::SetValue(unsigned char index, short value) { // noinline-ok: retail order (0x801D9310 above RenderKind3 0x801D9564), -O4,s/-inline noauto/-ipa off/#pragma inline_max_size(0)/5 MWCC versions all auto-inline SetValue(0, ...)
     if (index >= 12) return;
     mValues[index] = value;
-}
-
-inline void CItemBoxPage::SetPos(u8 index, nw4r::math::_VEC3 pos) {
-    if (index < 12) {
-        static_cast<nw4r::math::VEC3&>(mPos[index]) = static_cast<const nw4r::math::VEC3&>(pos);
-    }
 }
 
 void CItemBoxInfo::RefreshSlotRows(u16 arg2) {
@@ -1398,10 +1386,9 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", txt, 0);
 
     if (mKind != 4) {
-        nw4r::math::_VEC3 pos;
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, pane2, mpLayout->GetRootPane());
+        nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
         u16 id;
         if (arg3 != NULL) {
             id = CItem_initItemImplInstances(item)->getSkillId(item);
@@ -1493,7 +1480,6 @@ void CItemBoxInfo::RenderSlotList(u16 arg2, CItemData* arg3) {
     // The 9 constant claims r31 first (Rule A).
     u8 slotState = 9;
     char buf[0x20];
-    nw4r::math::_VEC3 pos;
     ClearSlotTexts();
     ResetRowPanes();
     CItemBoxSlotRecord1 cur = BuildSlotRec(arg2, arg3);
@@ -1508,7 +1494,7 @@ void CItemBoxInfo::RenderSlotList(u16 arg2, CItemData* arg3) {
                 mpLayout->GetRootPane()->FindPaneByName(buf, true);
             nw4r::lyt::Pane* pane2 =
                 mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-            ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&pos), pane, pane2,
+            nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2,
                           mpLayout->GetRootPane());
             // Bounds-checked per-slot cache writes; the count is loaded before
             // the index check, and the _VEC3 copy-init is a lwz/stw block copy.
@@ -2948,7 +2934,6 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
         }
 
         // per-slot render
-        nw4r::math::_VEC3 quad;
         u8 row = 0;
         for (u8 i = 0; i < 8; i++) {
             u16 id = ids2[i];
@@ -2959,7 +2944,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             sprintf(buf1, "txt_para7%02d", row * 2 + 0x13);
             sprintf(buf2, "txt_value7%02d", row + 0x10);
             nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
-            ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&quad), pane1, root, layoutRoot);
+            nw4r::math::VEC3 quad = ScalePaneWorldPos(pane1, root, layoutRoot);
             // Transpose alternating UI rows into the two four-slot columns.
             u8 idx = 0.5f * (f32)row;
             if ((row % 2) != 0) idx += 4;
@@ -3774,11 +3759,10 @@ void CItemBoxInfo2::SetNamedText(int index, char* text) {
 
 // Retail calcItemBox2PaneVec (CItemBoxInfo2 variant) uses the same stmw/lmw frame.
 nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u32 arg2) {
-    nw4r::math::VEC3 pos;
     char buf[0x20];
     sprintf(buf, "pic_pcbs%02d", arg2 + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-    ScalePaneWorldPos(&pos, root->FindPaneByName(buf, true),
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName(buf, true),
                       root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
@@ -5575,7 +5559,6 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
         }
 
         // per-slot render
-        nw4r::math::_VEC3 quad;
         u8 row = 0;
         for (u8 i = 0; i < 8; i++) {
             u16 id = ids2[i];
@@ -5586,7 +5569,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             sprintf(buf1, "txt_para7%02d", row * 2 + 0x13);
             sprintf(buf2, "txt_value7%02d", row + 0x10);
             nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
-            ScalePaneWorldPos(static_cast<nw4r::math::VEC3*>(&quad), pane1, root, layoutRoot);
+            nw4r::math::VEC3 quad = ScalePaneWorldPos(pane1, root, layoutRoot);
             u8 idx = 0.5f * (f32)row;
             if ((row % 2) != 0) idx += 4;
             if ((u8)idx < 12) {

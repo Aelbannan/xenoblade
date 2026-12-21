@@ -74,11 +74,11 @@ void KizunaCurDestroyLayout(CPcKizunaCur* pKizunaCur) {
     }
 }
 
-void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* pRoot, CPcKizunaVec3* src) {
+void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* pRoot, nw4r::math::VEC3 pos) {
     CPcKizunaTreeLeaf* leaf = pRoot->field8->field10;
-    leaf->x = src->x;
-    leaf->y = src->y;
-    leaf->z = src->z;
+    leaf->x = pos.x;
+    leaf->y = pos.y;
+    leaf->z = pos.z;
 }
 
 void KizunaCurAdvanceSwapAnim(CPcKizunaCur* pKizunaCur) {
@@ -428,15 +428,8 @@ void KizunagramPlaceCursor(CPcKizunagram* pKizunagram) {
     nw4r::lyt::Pane* pane1 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
         pKizunagram->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    CPcKizunaVec3 pos;
-    // Word-wise temp copy: retail moves the 12 bytes as integers (lwz/stw),
-    // not through the FP registers.
-    u32 tmp[3];
-    ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane1, pane2, pKizunagram->mLayout->GetRootPane());
-    tmp[0] = *(u32*)&pos.x;
-    tmp[1] = *(u32*)&pos.y;
-    tmp[2] = *(u32*)&pos.z;
-    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&pKizunagram->mKizunaCur, (CPcKizunaVec3*)tmp);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, pKizunagram->mLayout->GetRootPane());
+    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&pKizunagram->mKizunaCur, pos);
 }
 
 void KizunagramPulseRise(CPcKizunagram* pKizunagram) {

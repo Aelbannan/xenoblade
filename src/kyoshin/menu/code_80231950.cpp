@@ -132,8 +132,7 @@ void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
         artsUI->field_0x00->GetRootPane()->FindPaneByName(base + 0x9f, 1);
     nw4r::lyt::Pane* rootPane =
         artsUI->field_0x00->GetRootPane()->FindPaneByName(base + 0xa6, 1);
-    nw4r::math::VEC3 tmp;
-    ScalePaneWorldPos(&tmp, anchor, rootPane, artsUI->field_0x00->GetRootPane());
+    nw4r::math::VEC3 tmp = ScalePaneWorldPos(anchor, rootPane, artsUI->field_0x00->GetRootPane());
     nw4r::math::VEC3 pos = tmp;
     CBaseCur::SetPaneTranslate(artsUI->field_0x08->GetRootPane(), &pos);
 
@@ -931,27 +930,21 @@ void ArtsSlotCursor_clampFromEmpty(SArtsSub8022FA58* slotCursor) {
     return ArtsSlotCursor_refresh(slotCursor);
 }
 
-// CMenuArtsSet_setPaneScale is defined later in this TU (writes the 0x44/0x48 floats of
-// the pane-like object passed to ArtsSlotCursor_refresh). C-linkage retail name.
-extern "C" void CMenuArtsSet_setPaneScale(SArtsPaneScaleObj* paneObj, const SArtsVec2* src);
-
 // Refresh the arts-list cursor: copy the 9-word label block, look up the
 // pane for the current 0x20 cursor entry, scale its translate by the 0xA6
 // label pane's scale, move the 0x08 sub-pane onto it, then write the
 // precomputed 9-entry position table (entry 4 uses the smaller
-// lbl_eu_80668654 value) into the pane's layout offsets via
-// CMenuArtsSet_setPaneScale.
+// lbl_eu_80668654 value) into the pane scale.
 static const SArts316F8Block sArtsSlotPaneNamePtrs = {
     "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
     "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
 };
 void ArtsSlotCursor_refresh(SArtsSub8022FA58* slotCursor) {
-    nw4r::math::VEC3 pos;
     SArts316F8Block tmp;
     tmp = sArtsSlotPaneNamePtrs;
     // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
     // a short list makes MWCC emit a zero-fill loop instead of stores.
-    SArtsVec2 vecs[9] = {
+    nw4r::math::_VEC2 vecs[9] = {
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
         {lbl_eu_80668654, lbl_eu_80668654},
@@ -960,12 +953,11 @@ void ArtsSlotCursor_refresh(SArtsSub8022FA58* slotCursor) {
     };
     nw4r::lyt::Pane* pane =
         slotCursor->field_0x00->GetRootPane()->FindPaneByName(tmp.w[slotCursor->field_0x20], 1);
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = slotCursor->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(slotCursor->field_0x08->GetRootPane(), &pos);
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)slotCursor->field_0x08->GetRootPane(),
-                  &vecs[slotCursor->field_0x20]);
+    slotCursor->field_0x08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(vecs[slotCursor->field_0x20]));
 }
 
 // Run the layout-out animation; when the busy flag (0x23) is clear, drive
@@ -1028,23 +1020,16 @@ void ArtsLayout_runTwinLayoutIn(SArts31648* layout) {
     }
 }
 
-// Writes the 0x44/0x48 floats (pane scale view) of the object passed in.
-extern "C" void CMenuArtsSet_setPaneScale(SArtsPaneScaleObj* paneObj, const SArtsVec2* src) {
-    paneObj->mField44 = src->x;
-    paneObj->mField48 = src->y;
-}
-
 static const SArts316F8Block sArtsBusyPaneNamePtrs = {
     "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
     "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
 };
 void ArtsBusyPane_refreshCursor(SArts313E0* busyPane) {
-    nw4r::math::VEC3 pos;
     SArts316F8Block tmp;
     tmp = sArtsBusyPaneNamePtrs;
     // Retail lays 9 fully-initialized entries (entry 4 is the 654 pair);
     // a short list makes MWCC emit a zero-fill loop instead of stores.
-    SArtsVec2 vecs[9] = {
+    nw4r::math::_VEC2 vecs[9] = {
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
         {lbl_eu_80668650, lbl_eu_80668650}, {lbl_eu_80668650, lbl_eu_80668650},
         {lbl_eu_80668654, lbl_eu_80668654},
@@ -1053,11 +1038,11 @@ void ArtsBusyPane_refreshCursor(SArts313E0* busyPane) {
     };
     nw4r::lyt::Pane* pane =
         busyPane->field_0x00->GetRootPane()->FindPaneByName(tmp.w[busyPane->field_0x21], 1);
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = busyPane->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(busyPane->field_0x14->GetRootPane(), &pos);
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)busyPane->field_0x14->GetRootPane(), &vecs[busyPane->field_0x21]);
+    busyPane->field_0x14->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(vecs[busyPane->field_0x21]));
 }
 
 SArts319AC::SArts319AC(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b, CScrollBar* c) {
@@ -1086,7 +1071,7 @@ SArts319AC::~SArts319AC() {}
 
 // Layout-pair init twin of ArtsLayoutPair_loadSlots with different label strings
 // (+0x202/+0x210): after parking both panes, reset the pane translate of
-// each layout's root pane scale via CMenuArtsSet_setPaneScale, then refresh the
+// each layout's root pane scale, then refresh the
 // cursor drivers (ArtsTableCursor_refresh).
 void ArtsTableLayout_load(SArts319AC* layoutPair) {
     buildLayout(&layoutPair->field_0x08, layoutPair->field_0x04,
@@ -1100,8 +1085,8 @@ void ArtsTableLayout_load(SArts319AC* layoutPair) {
     layoutPair->field_0x08->Animate(0);
     setPaneVisible(layoutPair->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x202, 1), 0);
     setPaneVisible(layoutPair->field_0x08->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0x210, 1), 0);
-    SArtsVec2 v1 = {lbl_eu_80668658, lbl_eu_80668658};
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)layoutPair->field_0x08->GetRootPane(), &v1);
+    nw4r::math::VEC2 v1(lbl_eu_80668658, lbl_eu_80668658);
+    layoutPair->field_0x08->GetRootPane()->SetScale(v1);
     buildLayout(&layoutPair->field_0x14, layoutPair->field_0x04,
                   lbl_eu_8050AC70 + 0x178);
     bindLayoutAnimTransform(layoutPair->field_0x14, &layoutPair->field_0x18,
@@ -1112,8 +1097,8 @@ void ArtsTableLayout_load(SArts319AC* layoutPair) {
     layoutPair->field_0x14->SetAnimationEnable(layoutPair->field_0x18, 1);
     layoutPair->field_0x14->Animate(0);
     setPaneVisible(layoutPair->field_0x14->GetRootPane(), 0);
-    SArtsVec2 v2 = {lbl_eu_80668658, lbl_eu_80668658};
-    CMenuArtsSet_setPaneScale((SArtsPaneScaleObj*)layoutPair->field_0x14->GetRootPane(), &v2);
+    nw4r::math::VEC2 v2(lbl_eu_80668658, lbl_eu_80668658);
+    layoutPair->field_0x14->GetRootPane()->SetScale(v2);
     ArtsTableCursor_refresh(layoutPair);
 }
 
@@ -1603,12 +1588,11 @@ void ArtsTableLayout_runTwinLayoutIn(SArts319AC* layout) {
 // its translate by the 0xA6 label pane's scale, then position both the
 // 0x08/0x14 sub-panes onto it.
 void ArtsTableCursor_refresh(SArts319AC* table) {
-    nw4r::math::VEC3 pos;
     SArtsB88Block tmp;
     tmp = lbl_eu_8050AC4C;
     nw4r::lyt::Pane* pane =
         table->field_0x00->GetRootPane()->FindPaneByName(tmp.w[table->field_0x20], 1);
-    AccumPaneWorldPos(&pos, pane);
+    nw4r::math::VEC3 pos = AccumPaneWorldPos(pane);
     pane = table->field_0x00->GetRootPane()->FindPaneByName(lbl_eu_8050AC70 + 0xA6, 1);
     pos.x *= pane->GetScale().x;
     CBaseCur::SetPaneTranslate(table->field_0x08->GetRootPane(), &pos);

@@ -5,6 +5,7 @@
 #include <types.h>
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CActParamAnim;
+class CActInput;
 struct ResInfoEntry;
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -136,7 +137,7 @@ namespace cf {
         virtual int CfObject_armAnimSlot1(u32 id, u32 tag);             //0xF8
         virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);        //0xFC
         virtual void CfObject_rearmAnimSlot(u32 value, u32 index);      //0x104
-        virtual void CfObject_setMoveTargetPtr(void* arg);              //0x108
+        virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
         virtual void CfObject_createMoveTarget(int kind);               //0x10C
         virtual void* CfObject_getCurrentTarget();                      //0x110
         virtual void CfObject_forwardNpcAction(int action);             //0x114
@@ -254,7 +255,7 @@ namespace cf {
         // field_0xac (0x6B8) is set to 2 when the region attaches
         // (CfResObjImpl); field_0xb2 (0x6BE) the chain actor's 0x64/0xEC.
         CColiNode mColi;
-        void* mTarget6C0;         // 0x6C0-0x6C3
+        CActInput* mTarget6C0;    // 0x6C0-0x6C3 input controller (Ctrl*; owned)
         u32 mField6C4;           // 0x6C4-0x6C7 (CfObjectMove::resetAnimModeArgs stores 1)
         s8 mField6C8;            // 0x6C8 (CfObjectMove::resetAnimModeArgs stores -1)
         union {

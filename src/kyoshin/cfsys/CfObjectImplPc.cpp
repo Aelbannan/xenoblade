@@ -474,11 +474,9 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // Non-empty list: reset iteration (holder passed directly), publish
         // the result via vtable 0x70, and forward entry 0's actor to 0x2C4.
         rebindHandler(holder.get()->findFirstCleanObjectId());
-        u8* item = (u8*)holder.get()->getObjectAt(0);
-        u8* target = item;
-        if (target != 0) {
-            target -= 0x3e9c;  // back up from the embedded mSub to the owner
-        }
+        // Back up from the embedded CfObjectMove entry to the owning actor.
+        cf::CfObjectActor* target =
+            static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(0)));
         mActor->CActorParam_addHate(target, 0.0f, 0.0f,
                               0.0f);
     } else {
@@ -948,7 +946,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 }
                 if (mActor->field_0x74 == 0) {
                     obj->CObjectParam_signalActionEnd(mActor->field_0x74);
-                    obj->CActorParam_addHate((u8*)mActor, 10.0f,
+                    obj->CActorParam_addHate(mActor, 10.0f,
                                0.0f, 0.0f);
                 }
                 if (cf::CBattleManager::getInstance()->listHasValue(obj) == 0) {
@@ -1221,7 +1219,7 @@ void cf::CfObjectImplPc::sweepReposition()
         while (i < holder.get()->mObjList.mCount) {
             cf::CfObjectActor* obj = MapFx_ResolveOwner(
                 holder.get()->getObjectAt(i));
-            mActor->CActorParam_addHate((u8*)obj, 0.0f, 0.0f, 0.0f);
+            mActor->CActorParam_addHate(obj, 0.0f, 0.0f, 0.0f);
             i++;
         }
         listId = holder.get()->findFirstCleanObjectId();
@@ -1235,7 +1233,7 @@ void cf::CfObjectImplPc::sweepReposition()
                 return;
             }
             mActor->CObjectParam_signalActionEnd(pobj->field_0x74);
-            mActor->CActorParam_addHate((u8*)pobj, 0.0f, 0.0f, 0.0f);
+            mActor->CActorParam_addHate(pobj, 0.0f, 0.0f, 0.0f);
         }
     }
     battleStartEffects();

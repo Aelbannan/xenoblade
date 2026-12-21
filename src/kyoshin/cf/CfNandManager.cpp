@@ -183,7 +183,6 @@ class CScn;
 
 CScn* CfRes_getScene();
 extern char lbl_eu_8050B470[];
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 namespace cf { struct CfGameManager {
     static void resetBattlePresentation();
@@ -201,9 +200,7 @@ void mineLoadFromSave(u8* rec);
 reslist<cf::TboxInfo>* getReslistC48();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void setMasterVolume__Fff(f32 a, f32 b);
-extern "C" void MenuSnd_SetSeVolPush_95F4(f32 v);
-extern "C" void MenuSnd_SetMasterAndPush_9510(f32 v);
+void setMasterVolume(f32 volume, f32 fadeTime);  // CfSoundMan.cpp
 
 // Save-file name stem passed to kNandSaveNameFormat (first .sdata object;
 // its literal is the first .sdata2 constant of this TU).
@@ -540,8 +537,8 @@ int NandApplySave(CfNandSaveImage* img) {
         if (valid == 0) {
             return 0;
         }
-        u32 flagLen = CtrlRemote_GetFixedSize1214((void*)0);
-        memcpy((u8*)CtrlRemote_GetSharedBufPtr(), image->flagData, flagLen);
+        u32 flagLen = CtrlRemote_GetFixedSize1214(nullptr);
+        memcpy(CtrlRemote_GetSharedBufPtr(), image->flagData, flagLen);
         gCfNandRestoredEventFlag = image->slot.mSlotId;
         live = CtrlRemote_GetFileEventIds();
         memcpy(live, image->work.head, 0x41F0);
@@ -592,7 +589,7 @@ int NandApplySave(CfNandSaveImage* img) {
     }
 
     CfNandSaveImageV1* v1 = (CfNandSaveImageV1*)image;
-    if ((mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214((void*)0)) & 0xFFFF) != v1->flagTag.crc) {
+    if ((mtl::MemManager::calculateCrc(v1->flagData, CtrlRemote_GetFixedSize1214(nullptr)) & 0xFFFF) != v1->flagTag.crc) {
         ok = 0;
     }
     if ((mtl::MemManager::calculateCrc(v1->workHead, 0x6C28) & 0xFFFF) != v1->gameTag.crc) {
@@ -646,8 +643,8 @@ int NandApplySave(CfNandSaveImage* img) {
         ok = 0;
     }
 
-    u32 flagLen = CtrlRemote_GetFixedSize1214((void*)0);
-    memcpy((u8*)CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
+    u32 flagLen = CtrlRemote_GetFixedSize1214(nullptr);
+    memcpy(CtrlRemote_GetSharedBufPtr(), v1->flagData, flagLen);
     live = CtrlRemote_GetFileEventIds();
     memcpy(live, v1->workHead, 0x41F0);
     src = (CfNandWorkEntrySrc*)&live->entries[1];
@@ -692,7 +689,7 @@ int NandApplySave(CfNandSaveImage* img) {
 
     cfCam_storeFollowD(&v1->camBlock.mRelativePos, v1->camBlock.f0C);
     loadReloadInfo(&v1->wthrBlock);
-    setMasterVolume__Fff(v1->sndArea.f00, 0.0f);
+    setMasterVolume(v1->sndArea.f00, 0.0f);
     MenuSnd_SetSeVolPush_95F4(v1->sndArea.f04);
     MenuSnd_SetMasterAndPush_9510(v1->sndArea.f08);
     mineLoadFromSave(v1->mineRegion);
@@ -779,11 +776,11 @@ u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
     }
     CfNandPartyEntry* entry = snapshot->mEntry;
     for (int i = 0; i < 3; i++) {
-        void* player = cf::CfGameManager::getPlayer(i);
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != 0) {
-            ml::CVec3* pos = ((cf::CfObjectMove*)player)->CfObject_getPosVector();
+            ml::CVec3* pos = player->CfObject_getPosVector();
             entry->mPos = *pos;
-            entry->mAngle = ((cf::CfObjectMove*)player)->CfObject_getScaledAngle();
+            entry->mAngle = player->CfObject_getScaledAngle();
         } else {
             entry->mPos = gmAimPoint;
             entry->mAngle = gmNandFloat54;

@@ -56,6 +56,7 @@ public:
 
 // Stop the voice playing on `voice` (retail unmangled name; defined in CCharVoice.cpp).
 extern "C" void stopVoiceB(cf::CCharVoice* voice);
+extern "C" bool playGated(cf::CCharVoice* voice, float volume, int voiceId, int priority);
 
 // 4-byte zero blob at .rodata:0x805106D4 (empty default voice name).
 // Declared as a struct so a struct-pointer local makes MWCC materialize

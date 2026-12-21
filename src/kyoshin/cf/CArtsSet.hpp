@@ -184,7 +184,7 @@ namespace cf {
         CArtsParam* getArtsParamByIdx(int index);
 
         //0x0-0x38: _sArtsSet (vptr at 0x34)
-        CArtsParam mArtsParams[24]; //0x38
+        CArtsParam mArtsParams[3][8]; //0x38: row x column
     };
 
     // 0xC-byte header of CAttackSet (cleared by resetAttackSetArts).

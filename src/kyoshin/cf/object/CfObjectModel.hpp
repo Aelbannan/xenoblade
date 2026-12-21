@@ -107,7 +107,13 @@ namespace cf {
         // CfObject ends at 0x90 (0x70-0x8F: mTarget70 / field_0x74 actor id /
         // mObjectName / mObjectNameLen / unk8C_3 / field_0x8E).
         u8* field_0x90;              // 0x90-0x93: resource handle (CfRes_findEntryById result; CfResObjImpl/CfResPcImpl)
-        s32 field_0x94;              // 0x94-0x97: object type selector
+        // 0x94-0x97: motion (mca) resource of the reload/obj impls
+        // (lookupNameSlot1 -> initMcaFile); code_800B06A4 reads the same word
+        // as a type id through CfObject list payloads.
+        union {
+            s32 field_0x94;
+            u8* mMcaRes94;
+        };
         CScnItemModelNw4r* mSubObj98; // 0x98 model
         CScnItemAnim* field_0x9C;    // 0x9C-0x9F: anim item (initMcaFile result)
         float field_A0;              // 0xA0-0xA3

@@ -146,7 +146,7 @@ int IsThreadVoiceActive(cf::CVS_THREAD* thread) {
 
 // Sub-state id of the actor's current voice target, or -1 without one.
 static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
-    return actor->mTarget[0] != NULL ? actor->mTarget[0]->owner08->field18 : -1;
+    return actor->mTarget[0] != NULL ? actor->mTarget[0]->owner08->mField18 : -1;
 }
 
 // Mode-3 actors only talk while the file-event queue is short.
@@ -389,7 +389,7 @@ cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (actor->mTarget[0] == NULL) {
         return NULL;
     }
-    int sub = actor->mTarget[0]->owner08->field18;
+    int sub = actor->mTarget[0]->owner08->mField18;
     if (!(1 <= sub && sub <= 6)) {
         return NULL;
     }

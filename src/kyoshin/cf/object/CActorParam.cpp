@@ -2771,15 +2771,14 @@ bool cf::CActorParam::CActorParam_isBattleLocked() {
 // the entry tracking the actor (id from arg+0x3F10), clamping to
 // [1.0f, 30000.0f]; if no entry matches, a fresh slot is
 // initialised with the deltas (f1 clamped, 0x10 = f2/f3 spread).
-void cf::CActorParam::CActorParam_addHate(void* target, float f1, float f2, float f3) {
-    CActorParam140Target* arg = static_cast<CActorParam140Target*>(target);
+void cf::CActorParam::CActorParam_addHate(cf::CfObjectActor* arg, float f1, float f2, float f3) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     if (arg == NULL) return;
-    u32 actorId = arg->field_0x3F10;
+    u32 actorId = arg->field_0x74;
     int firstFree = -1; // live across the probes below (retail keeps it in a saved reg)
     if (this->CBattleState_isStatusActive(0xF)) return;
-    if (((cf::CBattleState*)arg->cbstate)->CBattleState_isStatusActive(0xC7)) return;
-    if (((cf::CBattleState*)arg->cbstate)->CBattleState_isStatusActive(0x101)) {
+    if (arg->CBattleState_isStatusActive(0xC7)) return;
+    if (arg->CBattleState_isStatusActive(0x101)) {
         if (f1) f1 = 1.0f;
         if (f2) f2 = 1.0f;
         if (f3) f3 = 1.0f;
@@ -2915,15 +2914,15 @@ cf::CActorParam_UnkStruct5* cf::CActorParam::CActorParam_findGaugeEntry(unsigned
 // unrolls the loop by two) for the entry with the largest rounded sum
 // unk4 + (unk10 + unk0). Returns the winner's unk14 pointer (the first entry
 // to reach the strictly-maximum value), else NULL.
-void* cf::CActorParam::CActorParam_findMaxGaugeEntry() {
-    void* best = NULL;
+u32 cf::CActorParam::CActorParam_findMaxGaugeEntry() {
+    u32 best = 0;
     int bestVal = 0;
     for (int i = 0; i < 8; i++) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 != 0) {
             int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
             if (bestVal < v) {
-                best = (void*)e->unk14;
+                best = e->unk14;
                 bestVal = v;
             }
         }
@@ -2935,15 +2934,15 @@ void* cf::CActorParam::CActorParam_findMaxGaugeEntry() {
 // unk4 + (unk10 + unk0); the initial bestVal of 30000 acts as a sentinel
 // (only candidates at/below it can win). Returns the winner's unk14 (the
 // last entry to reach the minimum value), else NULL.
-void* cf::CActorParam::CActorParam_findMinGaugeEntry() {
-    void* best = NULL;
+u32 cf::CActorParam::CActorParam_findMinGaugeEntry() {
+    u32 best = 0;
     int bestVal = 30000;
     for (int i = 0; i < 8; i++) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 != 0) {
             int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
             if (bestVal >= v) {
-                best = (void*)e->unk14;
+                best = e->unk14;
                 bestVal = v;
             }
         }
@@ -3060,7 +3059,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
 int cf::CActorParam::CActorParam_getStatusCount() { return this->mTension.mLevel; }
 void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
     s16 cur = this->mTension.mLevel;
-    s16 orig = *(const s16*)&this->mTension.mLevel;
+    s16 orig = this->mTension.getLevel();
     s16 sum = (s16)(cur + (s16)delta);
     this->mTension.mLevel = (u16)sum;
     if (sum < 0) {
@@ -3092,7 +3091,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
         }
     }
     s16 cur = this->mTension.mLevel;
-    s16 orig = *(const s16*)&this->mTension.mLevel; // signed reload (retail lha at +0x335A)
+    s16 orig = this->mTension.getLevel(); // signed reload (retail lha at +0x335A)
     int raw = cur - (s16)arg;
     s16 sum = (s16)raw;
     this->mTension.mLevel = (u16)raw;
@@ -3102,7 +3101,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
         this->mTension.mLevel = 4;
     }
     SysWinLog_TickCounter2C(arg);
-    s16 idx = *(const s16*)&this->mTension.mLevel; // signed counter read (retail lha at +0xa8)
+    s16 idx = this->mTension.getLevel(); // signed counter read (retail lha at +0xa8)
     this->mTension.mValue = (u16)(int)(this->mTension.mScale * (float)this->mTension.mThresholds[idx]);
     if (this->mTension.mLevel <= 0) {
         if (this->CActorParam_getStatusTable() != NULL) {

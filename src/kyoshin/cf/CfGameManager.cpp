@@ -5107,7 +5107,7 @@ void cf::CfObjectImpl::dispatchObjectFunc48() {
 }
 
 
-void cf::CfObjectImpl::dispatchObjectFunc46(void* arg) {
+void cf::CfObjectImpl::dispatchObjectFunc46(CActInput* arg) {
     mObject->CfObject_setMoveTargetPtr(arg);
 }
 

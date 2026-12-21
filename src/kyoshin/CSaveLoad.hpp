@@ -179,7 +179,7 @@ public:
     u8 mField12D;                                  // 0x12D
     u8 mErrorPending;                              // 0x12E - error message pending
     u8 mMsgKind;                                   // 0x12F - onFile msgKind
-    void* mSlotTex[3];                             // 0x130 - per-slot thumbnail buffers
+    TPLPalette* mSlotTex[3];                       // 0x130 - per-slot thumbnail TPLs (0x9C00)
     CSLData mData;                                 // 0x13C
 
     enum State {
@@ -214,4 +214,5 @@ struct CfAward : public IFlagEvent {
 
 } // namespace cf
 
-extern "C" u32 getSaveLoadOp(void);
+extern "C" int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)
+extern CSaveLoad* gCSaveLoadInstance; // .sbss, set while a CSaveLoad task is alive

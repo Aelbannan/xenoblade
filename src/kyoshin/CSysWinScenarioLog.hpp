@@ -144,14 +144,6 @@ struct CSysWinDevEntry {
     u32 field_0;                          // +0x0
 };
 
-// arg2 view for SysWinLog_PollSequenceProgress: window/state dword at +0x74 (bit 8) and
-// +0x78 (bit 1).
-struct CScenarioLogArg2 {
-    u8 _0[0x74];
-    u32 field_0x74;                      // +0x74 (bit 8 = battle window)
-    u32 field_0x78;                      // +0x78 (bit 1)
-};
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - do not "fix" the mangled forms).
 // Relocated from CSysWinScenarioLog.cpp so every TU that uses these symbols

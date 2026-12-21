@@ -69,16 +69,9 @@ extern "C" void startMode2Con(cf::CTaskGameCf* instance);
 // Sound-state reset helper (flat retail name; defined in code_80187F14.cpp).
 // Retail CTaskGame_resetStream calls it behind the unk68 bit 0x80 gate.
 
-// NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
-// Retail call sites (CTaskGame::moveNandChk690 / CTaskGame::moveNandChkBA0 / CTaskGame::moveNandChkCCC) pass the
-// address of the CTaskGame_nandCallback callback and branch on a non-zero result.
-int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
-int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
-int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
-// CTaskGame::moveNandChk5CC passes just the callback; CTaskGame::moveNandChkFc passes (unkFC, cb).
-int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
-int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
-// Address-taken callback passed to the NAND state checks above (flat retail
+// NAND state-check helpers (NandQueueChk*, NandQueueReset, NandResetMode) are
+// declared in kyoshin/cf/CfNandManager.hpp.
+// Address-taken callback passed to the NAND state checks (flat retail
 // name; stub body in this TU, DISCOVERY target us-80043adc). Retail
 // dispatches (mode, a, b, c) to the per-mode helpers above by tail call.
 void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
@@ -90,11 +83,6 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 // CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
 u32 isSaveMenuActive();
 extern "C" u32 hasOptionMenu();
-// NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
-// NandQueueReset is called with the CTaskGame_nandCallback callback and branched on
-// (CTaskGame::moveNandReset); NandResetMode takes a single int mode.
-int NandQueueReset(void (*cb)(u32, u32, u32, u32));
-void NandResetMode(int mode);
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
 extern "C" void DevFile_SetByteA9(int value);
@@ -264,7 +252,6 @@ extern u32 gLoadStep;
 extern u32 gLoadIdleCounter;
 extern u32 gLoadTimeoutCounter;
 extern u32 gLoadDelayCounter;
-extern u32 gCSaveLoadInstance;
 extern const f32 lbl_eu_80665D78;
 
 // CLoad helpers: declared by CLoad.hpp (proper C++ linkage).

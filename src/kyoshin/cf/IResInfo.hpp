@@ -169,7 +169,7 @@ struct ResInfoEntry {
     u32 field_0x00;             // 0x00 - flags
     u32 field_0x04;             // 0x04
     u32* data;                  // 0x08 - data pointer (passed to CfRes_lookupNameTable)
-    u32 field_0x0C;             // 0x0C - 0x0F
+    u32* field_0x0C;            // 0x0C - 0x0F: data pointer saved at fade start (freed when the fade ends)
     void* field_0x10;           // 0x10 - cached effect resource base (registered with gEffectSystem)
     void* field_0x14;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
     u32 field_0x18;             // 0x18 - data word (returned by lookup accessors)

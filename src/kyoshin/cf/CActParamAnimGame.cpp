@@ -627,12 +627,12 @@ void cf::CActParamAnimGame::runBattleMove() {
             }
         }
         if (this->field530 & 0x200) {
-            if (((cf::CBattleState*)this->owner08)->CObjectParam_getParamPtr() != 0 || this->isSpeedBelow() != 0) {
+            if (this->owner08->vfunc10() != 0 || this->isSpeedBelow() != 0) {
                 this->field530 &= 0xFDFF;
             } else {
                 static f32 yawUpper = 60.0f * ml::deg2rad;
                 static f32 yawLower = -60.0f * ml::deg2rad;
-                f32 ang = this->owner08->field0C;
+                f32 ang = this->owner08->mFieldC;
                 if (!(ang <= yawUpper) || ang <= yawLower) {
                     this->field530 &= 0xFDFF;
                 }
@@ -643,13 +643,13 @@ void cf::CActParamAnimGame::runBattleMove() {
             f28v = 0.0f;
             accel = ml::CVec3(0.0f, 0.0f, 0.0f);
             if ((this->field530 & 0x200) == 0) {
-                f29v = this->owner08->field14;
+                f29v = this->owner08->mField14;
                 if (f29v * this->field430 >= getAnimMinSpeed()) {
-                    f28v = this->owner08->field14 * this->field394;
+                    f28v = this->owner08->mField14 * this->field394;
                 }
                 f31v = f28v * (1000.0f * this->getAnimWalkKmh() / 3600.0f) * (this->field390 * CDeviceVI::getSecPerFrame());
                 if (this->field530 & 0x400) {
-                    f32 a = this->owner08->field0C;
+                    f32 a = this->owner08->mFieldC;
                     f30v = fabsf(f31v * nw4r::math::SinFIdx(40.743663f * a));
                     accel.y = f31v * nw4r::math::CosFIdx(40.743663f * a);
                     ml::CVec3 d2 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * this->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * this->field444));
@@ -961,7 +961,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 // forwarded to startAnimDual untouched (retail leaves r4 as-is), so keeping
 // it a live parameter pins r4 and colors the locals into retail's r5/r6.
 bool cf::CActParamAnimGame::isActionReady(u32 type) {
-    CActParamAnimOwner* owner = this->owner08;
+    CActInput* owner = this->owner08;
     if (owner == 0) return false;
     // Filter gate: retail folds the compare against 0x44a05 (too big for a
     // cmpli immediate) into addis(-0x40000)+cmpli(0x4a05).
@@ -970,7 +970,7 @@ bool cf::CActParamAnimGame::isActionReady(u32 type) {
         bool over = this->field4F8 > this->field508;
         if (over) goto fail;
     }
-    if ((owner->field04 & 4) != 0) {
+    if ((owner->mField4 & 4) != 0) {
         startAnimDual(type);
         return true;
     }
@@ -1034,7 +1034,7 @@ bool cf::CActParamAnimGame::startMoveGate(u32 type, u32 state) {
     } else if (state == 1) {
         if (refineHitNorm()) {
             field530 = (field530 | 8) & 0xFEFF;
-            if (((cf::CBattleState*)this->owner08)->CObjectParam_getParamPtr() == 0 && (this)->isSpeedBelow() == 0) {
+            if (this->owner08->vfunc10() == 0 && (this)->isSpeedBelow() == 0) {
                 field530 |= 0x200;
             }
             startAnimDual(type);

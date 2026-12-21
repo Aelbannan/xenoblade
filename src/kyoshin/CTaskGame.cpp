@@ -55,11 +55,7 @@ struct CTaskGameFlag1000Object {
     u8 gap0[0xEA];
     u8 flagEA;
 };
-// NandQueueChk860 is declared void in CSaveLoad.hpp (call sites discard the
-// result); retail CTaskGame::moveNandChk860 branches on the return value, so declare the
-// caller's shape here (same scheme as the CLibCri caller-shape imports).
-extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
-extern "C" int getSaveLoadOp();
+#include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/CTaskGamePic.hpp"
 #include "kyoshin/menu/CMenuTitle.hpp"
 
@@ -1289,7 +1285,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
 
     // ===== Hbm disabled: loading-screen state machine =====
     if (gLoadScreen != 0) {
-        gLoadScreen->field_29 = (gCSaveLoadInstance == 0);
+        gLoadScreen->field_29 = (gCSaveLoadInstance == nullptr);
         // Pure if/else-if chain (no gotos): MWCC compiles each failed test
         // as a direct branch to the next test label, matching retail.
         if (gLoadStep == 0) {
@@ -1445,7 +1441,7 @@ L_8004321C:
                     gBatteryDisplay->updateLayout();
                 }
             }
-            gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == 0);
+            gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == nullptr);
             // Camera at idle pose with non-origin x -> D34-gated draw.
             if (scene->getFadeColor()->g == scene->getFadeColor()->r &&
                 scene->getFadeColor()->b == scene->getFadeColor()->g &&

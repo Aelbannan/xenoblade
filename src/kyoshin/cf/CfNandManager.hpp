@@ -586,5 +586,21 @@ struct CfNandSaveImage {
 // Party snapshot / save-queue probes (CfNandManager.cpp).
 CfNandPartySnapshot* NandPartySnap();
 int NandQueueBusy();
+
+// NAND request helpers (CfNandManager.cpp). Each queues one or more manager
+// events and returns nonzero when they were queued; cb is stored as the
+// event's raw completion word.
+int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
+int NandQueueSaveCk(int slot, void* cb, u8 flag);
+int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
+int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
+extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
+int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8));
+int NandQueueLoadCk(int slot, void* cb);
+int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
+int NandQueueReset(void (*cb)(u32, u32, u32, u32));
+int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
+int NandResetMode(int mode);
+int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char));
 // NAND save teardown under its retail flat name (CfNandManager.cpp).
 extern "C" int __dt__8023E448();

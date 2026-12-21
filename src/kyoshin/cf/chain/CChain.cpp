@@ -1920,9 +1920,9 @@ int cf::CChainActor::checkFacing() {
         int skip = 0;
         if (i >= 0 && i < 8) {
             cf::CfObjectActor* battleObj = unk0;
-            void* arts = getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i);
+            cf::CArtsParam* arts = getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i);
             if (checkArtsFull(arts, battleObj, -2) == 0)
-                skip = (((cf::CAttackParam*)arts)->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
+                skip = (arts->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
         }
         if (skip == 0) {
             int cond = 0;

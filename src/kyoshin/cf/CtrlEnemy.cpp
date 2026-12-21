@@ -110,7 +110,7 @@ void cf::CtrlEnemy::decideAction() {
             if (enemy == 0) {
                 enemy = this->pickNearestEnemy();
                 if (enemy == 0) {
-                    enemy = (int)this->field_0x80->CActorParam_findMaxGaugeEntry();
+                    enemy = this->field_0x80->CActorParam_findMaxGaugeEntry();
                 }
                 if (enemy == 0) {
                     enemy = this->pickSameTypeEnemy();
@@ -129,7 +129,7 @@ void cf::CtrlEnemy::decideAction() {
             this->field_0x80->CObjectParam_signalActionEnd(enemy);
             if (this->field_0x80->checkStateFlags(0x100) == 0) {
                 this->field_0x80->setStateBitMask(0x100);
-                void* obj = MapFx_ResolveOwner(findObjectById(enemy));
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(enemy));
                 this->field_0x80->CActorParam_addHate(obj, 10.0f, 0.0f, 0.0f);
             }
         } else {
@@ -366,7 +366,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
         // Reuse objId's (now-dead) register web for the v2E8 result so it
         // keeps the same saved register across the dtor call (retail puts
         // both values in r31).
-        objId = (int)obj->CActorParam_findMaxGaugeEntry();
+        objId = obj->CActorParam_findMaxGaugeEntry();
         return objId;
     }
     return 0;

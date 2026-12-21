@@ -141,7 +141,7 @@ extern "C" int BmVoice_FindGated(cf::CfObjectActor* thread,
     } else if (HpVoice_MapSubState(handle) != 1) {
         gated = 0;
     } else {
-        int st = handle->mTarget[0]->owner08->field18;
+        int st = handle->mTarget[0]->owner08->mField18;
         if (st < 0x10 || 0x17 < st)
             gated = 0;
         else
@@ -209,8 +209,8 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     cf::CActParamAnimGame* target = owner->mTarget[0];
     if (target == NULL)
         return -1;
-    CActParamAnimOwner* inner = target->owner08;
-    int state = inner->field18;
+    CActInput* inner = target->owner08;
+    int state = inner->mField18;
     // Constant-first lower bound keeps retail's two cmpi tests (the
     // `state >= 0x10` spelling folds to subi/cmpli).
     if (!(0x10 <= state && state <= 0x18))

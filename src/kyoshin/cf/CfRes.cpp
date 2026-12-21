@@ -823,16 +823,14 @@ ResInfoEntry* ResInfoTable::getEntry10() { return &entries[10]; }
 
 ResInfoEntry* ResInfoTable::getEntry7() { return &entries[7]; }
 
-// CfRes_initArchiveTables: publish the owning scene, init the embedded subobject, and
-// register it into both lookup tables with a -1 id
+// initArchiveTables: publish the owning scene, init the resource table, and
+// reset every slot of both entry tables (-1 = all).
 void CfRes_initResEntries(u32 arg);
 void CfRes_initTblEntries(u32 arg);
-// The unit's -inline noauto leaves the retail ctor's
-// CfRes_initArchiveTables call out-of-line (bl); with auto-inlining this body
-// folds into __ct__Q22cf5CfResFv and the call relocs shift.
-void CfRes_initArchiveTables(u8* self, CScn* scene) {
+// The unit's -inline noauto leaves the retail ctor's call out-of-line (bl).
+void cf::CfRes::initArchiveTables(CScn* scene) {
     gCfResScene = scene;
-    ((ResInfoTable*)(self + 4))->initWork();
+    mTable.initWork();
     CfRes_initResEntries(-1);
     CfRes_initTblEntries(-1);
 }
@@ -986,91 +984,85 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
     if (inst != 0) {
         idx = CfRes_findResByHandle(id);
         if (idx < 0) {
-            switch (uid) {
-            case 3:
-                if (cf::CfGameManager::initParticleSystem(8)) {
+            // Ids 3 and 8 share a slot: take over the partner's slot unless
+            // the game manager still needs it.
+            if (uid == 3) {
+                if (!cf::CfGameManager::initParticleSystem(8)) {
+                    idx = CfRes_findResByHandle(8);
+                    if (idx >= 0) {
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
+                        cfResNopValueSink(0);
+                    }
+                } else {
                     return -1;
                 }
-                idx = CfRes_findResByHandle(8);
-                if (idx >= 0) {
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
-                    cfResNopValueSink(0);
-                }
-                break;
-            case 8:
-                if (cf::CfGameManager::initParticleSystem(3)) {
+            } else if (uid == 8) {
+                if (!cf::CfGameManager::initParticleSystem(3)) {
+                    idx = CfRes_findResByHandle(3);
+                    if (idx >= 0) {
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
+                        (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
+                        cfResNopValueSink(0);
+                    }
+                } else {
                     return -1;
                 }
-                idx = CfRes_findResByHandle(3);
-                if (idx >= 0) {
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField4();
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->clearField8();
-                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->setHandle(uid);
-                    cfResNopValueSink(0);
-                }
-                break;
-            default:
-                break;
             }
         }
 
         if (idx >= 0) {
             if (incRef != 0) {
                 (CfRes_getResEntry(inst->mTable7, (u32)idx))->incRefCount();
-            }
-            if (incCount != 0) {
-                (CfRes_getResEntry(inst->mTable7, (u32)idx))->incField8();
+                if (incCount != 0) {
+                    (CfRes_getResEntry(inst->mTable7, (u32)idx))->incField8();
+                }
             }
             return idx;
         }
 
-        // Preferred-slot fallback: ids 1-8 prefer slot id-1 (slot 0 -> 2);
-        // ids 9-13 have per-id preferred slots; then a linear free-slot scan.
+        // Preferred slots: ids 1-8 use slot id-1 (id 8 -> slot 2), ids 8-13
+        // have per-id preferred slots; then a linear free-slot scan.
         if (uid <= 8) {
             u32 slot = uid - 1;
-            if (slot == 0) {
+            if (uid == 8) {
                 slot = 2;
             }
             if ((CfRes_getResEntry(inst->mTable7, slot))->getField4() == 0) {
                 (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
                     (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
-                }
-                if (incCount != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    if (incCount != 0) {
+                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    }
                 }
                 return (int)slot;
             }
-        } else {
+        }
+        if (uid >= 8) {
             u32 slot = 6;
-            switch (uid) {
-            case 9:
+            if (uid == 8) {
+                slot = 2;
+            } else if (uid == 9) {
                 slot = 5;
-                break;
-            case 10:
+            } else if (uid == 10) {
                 slot = 6;
-                break;
-            case 11:
+            } else if (uid == 11) {
                 slot = 5;
-                break;
-            case 12:
+            } else if (uid == 12) {
                 slot = 3;
-                break;
-            case 13:
+            } else if (uid == 13) {
                 slot = 3;
-                break;
-            default:
-                break;
             }
             if ((CfRes_getResEntry(inst->mTable7, slot))->getField4() == 0) {
                 (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
                     (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
-                }
-                if (incCount != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    if (incCount != 0) {
+                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    }
                 }
                 return (int)slot;
             }
@@ -1080,9 +1072,9 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 (CfRes_getResEntry(inst->mTable7, slot))->setHandle(uid);
                 if (incRef != 0) {
                     (CfRes_getResEntry(inst->mTable7, slot))->incRefCount();
-                }
-                if (incCount != 0) {
-                    (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    if (incCount != 0) {
+                        (CfRes_getResEntry(inst->mTable7, slot))->incField8();
+                    }
                 }
                 return (int)slot;
             }
@@ -1234,37 +1226,13 @@ void ResInfoEntry::onLoaded() {
 inline const char* CfRes_extSep() { return "."; }
 
 int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src) {
-    dest.mLength = strlen(src);
-    strcpy(dest.mString, src);
-
-    int extPos;
-    if (dest.mLength == 0) {
-        extPos = -1;
-    } else {
-        u32 sepLen = strlen(CfRes_extSep());
-        char* searchEnd = dest.mString - 1;
-        char* searchPos = (dest.mString - 1) + dest.mLength;
-        while (searchPos > searchEnd) {
-            if (strncmp(searchPos, CfRes_extSep(), sepLen) == 0) {
-                extPos = (int)(searchPos - dest.mString);
-                goto found_ext;
-            }
-            searchPos--;
-        }
-        extPos = -1;
+    dest = src;
+    int extPos = dest.rfind(CfRes_extSep(), -1);
+    if ((u32)(extPos + 1) <= 1) {
+        return 0;
     }
-
-found_ext:
-    // Named u32 keeps MWCC's literal addi/cmplwi guard pair (retail shape).
-    u32 posCheck = extPos + 1;
-    if (posCheck > 1u) {
-        // Strip the extension: rebuild dest from its first extPos characters
-        // (inlined FixStr range copy-ctor + assignment).
-        ml::FixStr<64> stripped(dest, 0, extPos);
-        dest = stripped;
-        return 1;
-    }
-    return 0;
+    dest = ml::FixStr<64>(dest, 0, extPos);
+    return 1;
 }
 
 int CfRes_streq(const char* s1, const char* s2) {
@@ -1394,11 +1362,18 @@ bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
     return 0;
 }
 
+// True when the entry's pending device-file handle is `h`. Callers pass NULL
+// (read finished); the inlined parameter compare keeps retail's
+// neg/cntlzw/srwi form instead of a plain cntlzw.
+static inline int CfRes_isFileHandle(const ResInfoEntry* e, CFileHandle* h) {
+    return e->field_0x28 == h;
+}
+
 int cf::CfRes::isLocalResReady(u32 b) {
     int result = -1;
     ResInfoEntry* r = scanTableById(b, 0, 130, 1, 0);
     if (r)
-        result = (0 - (u32)(uintptr_t)r->field_0x28) == 0;
+        result = CfRes_isFileHandle(r, NULL);
     return result;
 }
 
@@ -1433,49 +1408,58 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     }
     u32 bits = CfRes_extractBits27_5(packed);
     int vcflag = CfRes_isPackedMarker(packed);
-    // special marks the bits classes handled by the finalize switch below;
-    // every case assigns it so MWCC keeps the dispatch as one jump table.
-    int special;
-    special = 1;
-    if ((u32)(bits - 3) > 19) {
-        special = 0;
-    } else {
-        if (bits == 7) {
-            packed = CfRes_packShift27(packed, 4);
-        } else if (bits == 8 && vcflag == 0) {
+    // Model categories (bits 3/4, 8/9, 16/17, 21/22) re-key the token to the
+    // pair's base class before the table scan; everything else is a plain
+    // resource looked up by its own token.
+    int special = 1;
+    switch (bits) {
+    case 4:
+    case 9:
+    case 16:
+    case 21:
+        packed = CfRes_packShift27(packed, 4);
+        break;
+    case 3:
+    case 8:
+    case 17:
+    case 22:
+        if (vcflag == 0) {
             packed = CfRes_packShift27(packed, 3);
         }
+        break;
+    default:
+        special = 0;
+        break;
     }
-    ResInfoEntry* entry = scanTableById((int)packed, 0, 0x82, 1, 0);
+    ResInfoEntry* entry = scanTableById(packed, 0, 0x82, 1, 0);
     if (entry != NULL) {
-        int done = (entry->field_0x28 == 0);
+        int done = CfRes_isFileHandle(entry, NULL);
         *out = done;
         if (special != 0 && done == 1) {
-            if (bits - 3 <= 0x13) {
-                switch (bits - 3) {
-                case 1:   // bits 4
-                    result = entry->lookupNameSlot0();
-                    break;
-                case 5:   // bits 8: pure form -> getResourceBase, else lookupNameSlot1
-                    if (vcflag != 0) {
-                        result = entry->getResourceBase(0);
-                    } else {
-                        result = entry->lookupNameSlot1();
-                    }
-                    break;
-                case 0xF:   // bits 0x12
-                    result = (void*)entry->lookupNameSlot2cached();
-                    break;
-                case 0x10:  // bits 0x13
-                    result = entry->lookupNameSlot4();
-                    break;
-                default:
-                    result = entry->getResourceBase((int)CfRes_extractBits20_7(packed));
-                    break;
+            switch (bits) {
+            case 3:
+            case 4:
+                result = entry->lookupNameSlot0();
+                break;
+            case 8:
+            case 9:
+                if (vcflag != 0) {
+                    result = entry->getResourceBase(0);
+                } else {
+                    result = entry->lookupNameSlot1();
                 }
+                break;
+            case 16:
+            case 17:
+                result = (void*)entry->lookupNameSlot2cached();
+                break;
+            case 21:
+            case 22:
+                result = entry->lookupNameSlot4();
+                break;
             }
         } else {
-            result = entry->getResourceBase((int)CfRes_extractBits20_7(packed));
+            result = entry->getResourceBase(CfRes_extractBits20_7(packed));
         }
     }
     return result;
@@ -1520,6 +1504,8 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     u32 bits;
     int queued;
     u32 e24bit;
+    u32 out10;
+    u32 outC;
 
     if (packed == 0) {
         return 0;
@@ -1538,40 +1524,58 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     check = CfRes_isPackedMarker(packed);
     e24bit = cf::CfGameManager::getE24Bit18();
 
-    if (bits == 0) {
+    switch (bits) {
+    case 2: {
+        int slot = -1;
         if (low != 9) {
-            result = CfRes_acquireSlot(CfRes_extractBits20_7(packed), 1, flag);
+            slot = CfRes_acquireSlot(CfRes_extractBits20_7(packed), 1, flag);
         }
-        if (low == 9 || result < 0) {
+        if (low == 9 || slot < 0) {
             queued = 1;
         } else {
-            result = CfRes_tryResolveByBits(packed, packed, flag != 0 ? 4 : 5) != 0;
+            u32 mode = 5;
+            if (flag != 0) {
+                mode = 4;
+            }
+            result = CfRes_tryResolveByBits(packed, packed, mode) != 0;
         }
-    } else if (bits == 1) {
+        break;
+    }
+    case 5: {
         int pending;
         CfRes_tryResolveToken(packed, &pending);
         if (pending != -1) {
             return 1;
         }
         queued = 1;
-    } else if (bits == 2) {
+        break;
+    }
+    case 6:
         queued = 1;
-    } else if (bits == 3) {
+        break;
+    case 4:
+    case 9:
+    case 16:
+    case 21:
         packed = CfRes_packShift27(packed, 4);
         queued = 1;
-    } else if (bits == 4) {
+        break;
+    case 3:
+    case 8:
+    case 17:
+    case 22:
         if (check == 0) {
             packed = CfRes_packShift27(packed, 3);
             queued = 1;
         }
-    } else if (bits == 5) {
+        break;
+    case 11:
         if (flag != 0) {
             check = 1;
         }
+        break;
     }
 
-    u32 out10;
-    u32 outC;
     if (flag != 0 && inst->findResEntry(packed, &out10, &outC)) {
         return 1;
     }
@@ -2337,7 +2341,7 @@ CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
         tbl2[2] = 0;
         CfRes_zeroSlots(s2, s2 + 6);
         gCfResInstance = (cf::CfRes*)base54;
-        CfRes_initArchiveTables((u8*)&base54[1], scene);
+        ((cf::CfRes*)base54)->initArchiveTables(scene);
     }
     gCfResManager = (u32)mgr;
     ((CProcess*)mgr)->Regist(parent, false);

@@ -112,7 +112,7 @@ namespace cf {
         virtual void CActorParam_applyDamage(float value, int a, int b, int c);  //0x120
         virtual void CActorParam_addGauge(int delta);   //0x16C
         virtual void CActorParam_addSecondGauge(int delta);  //0x184
-        virtual void CActorParam_addHate(void* arg, float x, float y, float z); //0x2C4
+        virtual void CActorParam_addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
         virtual void CBattleState_notifyEntryUpdated(CBattleStateEntry* entry); //0x360
         virtual void CBattleState_getLinkedActorId(CBattleStateEntry* entry); //0x364
 

@@ -501,7 +501,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             break;
         case 0x1C: case 0x1D: case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22: case 0x23:
         case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2A: case 0x2B: {
-            void* artsParam = lookupArtsParamById(mOwner->CActorParam_getArtsSet(), k - 0x1C);
+            cf::CArtsParam* artsParam = lookupArtsParamById(mOwner->CActorParam_getArtsSet(), k - 0x1C);
             if (canAIUseArts(artsParam, mOwner, 0) == 0)
                 return 0;
             break;
@@ -1804,7 +1804,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             cf::CfObjEnumList* list = it.get();
             list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
-            u32 id = (u32)mOwner->CActorParam_findMaxGaugeEntry();
+            u32 id = mOwner->CActorParam_findMaxGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
@@ -1825,7 +1825,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             cf::CfObjEnumList* list = it.get();
             list->mObjList.mCount = 0;
             list->mObjInfoCount = 0;
-            u32 id = (u32)mOwner->CActorParam_findMinGaugeEntry();
+            u32 id = mOwner->CActorParam_findMinGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
@@ -2431,7 +2431,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_1:
         if (!mOwner->CBattleState_isStatusActive(0x11)) {
             aiListClear(holder.get());
-            u32 id = (u32)mOwner->CActorParam_findMaxGaugeEntry();
+            u32 id = mOwner->CActorParam_findMaxGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
@@ -2447,7 +2447,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_2:
         if (!mOwner->CBattleState_isStatusActive(0x11)) {
             aiListClear(holder.get());
-            u32 id = (u32)mOwner->CActorParam_findMinGaugeEntry();
+            u32 id = mOwner->CActorParam_findMinGaugeEntry();
             if (id == 0) {
                 id = mOwner->CObjectParam_getSelfObjectId();
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));

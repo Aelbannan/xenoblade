@@ -60,36 +60,21 @@ namespace cf {
     // (mirrors getArtsSlotByFlatIdx), so MWCC keeps `this`(r3) as the accumulator and
     // reuses each source register for its own shift.
     void CArtsSet::setArtsSlotRC(unsigned short value, unsigned short row, unsigned short index) {
-        // Match-pinned (u8*)this strides (row*0x10 + col*2 + 4).
-        u8* p = (u8*)this;
-        p += row * 0x10;
-        p += index * 0x2;
-        *(u16*)(p + 0x4) = value;
+        mArtsSlots[row][index] = value;
     }
 
     int CArtsSet::getArtsSlotRC(short index, short subindex) {
-        u8* p = (u8*)this;
-        p += index * 0x10;
-        p += subindex * 0x2;
-        return *(u16*)(p + 0x4);
+        return mArtsSlots[index][subindex];
     }
 
     // Decompose the flat index into row/col and store into the slot entry.
     void CArtsSet::setArtsSlotByIdx(unsigned short value, int index) {
-        u8* p = (u8*)this;
-        p += (index / 8) * 0x10;
-        p += (index % 8) * 0x2;
-        *(u16*)(p + 0x4) = value;
+        mArtsSlots[index / 8][index % 8] = value;
     }
 }
 
 int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
-    int row = index / 8;
-    int col = index % 8;
-    const char* p = reinterpret_cast<const char*>(set);
-    p += row * 0x10;
-    p += col * 2;
-    return *reinterpret_cast<const unsigned short*>(p + 4);
+    return set->mArtsSlots[index / 8][index % 8];
 }
 
 namespace cf {
@@ -99,12 +84,7 @@ namespace cf {
     // as getArtsSlotRC. Out-of-range index reads past the declared grid,
     // which is intentional (retail performs the same raw memory access).
     int CArtsSet::getArtsSlotAtCnt(unsigned int index) {
-        unsigned short count = unk0;
-        // Match-pinned: count*0x10 + index*2 at +4 (same grid as getArtsSlotRC).
-        u8* p = (u8*)this;
-        p += count * 0x10;
-        p += index * 0x2;
-        return *(u16*)(p + 0x4);
+        return mArtsSlots[unk0][index];
     }
 
     void CArtsSet::reset() {
@@ -118,7 +98,7 @@ namespace cf {
         CArtsParam* p;
         int row;
 
-        rowBase = &mArtsParams[0];
+        rowBase = mArtsParams[0];
         for (row = 0; row < 3; row++) {
             p = rowBase;
             for (int col = 0; col < 8; col++) {
@@ -133,10 +113,7 @@ namespace cf {
         // Explicit strides: `&mArtsParams[index460 * 8 + index8c]` folds the
         // x8 into the 0x8c mulli (rlwinm + mulli); the explicit 0x460/0x8c
         // strides emit the retail pair of mullis.
-        u8* p = (u8*)this;
-        p += index460 * 0x460;
-        p += index8c * 0x8c;
-        return reinterpret_cast<CArtsParam*>(p + 0x38);
+        return &mArtsParams[index460][index8c];
     }
 }
 
@@ -144,9 +121,7 @@ namespace cf {
 // at the row stamped in the first word (count*0x460) plus the given index
 // stride (index*0x8c), 0x38 bytes past the CArtsSet base.
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
-    unsigned short count = set->unk0;
-    return reinterpret_cast<cf::CArtsParam*>(
-        reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);
+    return &set->mArtsParams[set->unk0][index];
 }
 
 // name-guess: retail sArtsParamDefaultRec (.bss, constructed by this TU's
@@ -154,27 +129,14 @@ cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
 cf::CArtsParam sArtsParamDefaultRec;
 
 cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id) {
-    unsigned char* outer = reinterpret_cast<unsigned char*>(artsSet);
-    unsigned char* inner;
-    int row = 0;
-    do {
-        inner = outer;
+    for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 8; col++) {
-            // The CArtsParam record starts 0x38 bytes in; unk77/unk20 land
-            // on the retail 0xaf/0x58 loads after offset folding.
-            cf::CArtsParam* rec = reinterpret_cast<cf::CArtsParam*>(inner + 0x38);
-            if (id == rec->unk77 &&
-                rec->mName.size() != 0) {
-                unsigned char* rp = reinterpret_cast<unsigned char*>(artsSet);
-                rp += row * 0x460;
-                rp += col * 0x8c;
-                return reinterpret_cast<cf::CArtsParam*>(rp + 0x38);
+            if (id == artsSet->mArtsParams[row][col].unk77 &&
+                artsSet->mArtsParams[row][col].mName.size() != 0) {
+                return &artsSet->mArtsParams[row][col];
             }
-            inner += 0x8c;
         }
-        row++;
-        outer += 0x460;
-    } while (row < 3);
+    }
     return &sArtsParamDefaultRec;
 }
 
@@ -185,18 +147,12 @@ namespace cf {
     // Accumulate the index1*0x460 and index2*0x8c strides into this(r3), so the
     // two mullis land in the source registers (r4/r0) like the retail build.
     CArtsParam* CArtsSet::getArtsParamRC2(int index1, int index2) {
-        u8* p = (u8*)this;
-        p += index1 * 0x460;
-        p += index2 * 0x8c;
-        return reinterpret_cast<CArtsParam*>(p + 0x38);
+        return &mArtsParams[index1][index2];
     }
 
     // Decompose the flat index into row/col and return the CArtsParam entry.
     CArtsParam* CArtsSet::getArtsParamByIdx(int index) {
-        u8* p = (u8*)this;
-        p += (index / 8) * 0x460;
-        p += (index % 8) * 0x8c;
-        return reinterpret_cast<CArtsParam*>(p + 0x38);
+        return &mArtsParams[index / 8][index % 8];
     }
 }
 
@@ -339,7 +295,7 @@ bool hasArtsGauge(const cf::CAttackParam* artsParam) {
 // Runs the full arts check (checkArtsFull) and rejects the arts unless the
 // caller explicitly allowed every modifier flag the check may have set.
 // ---------------------------------------------------------------------------
-int canAIUseArts(void* param, void* actor, int flags) {
+int canAIUseArts(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
     int result = checkArtsFull(param, actor, flags);
     if (result & 1) return 0;
     if (!(flags & 0x200) && (result & 0x80)) return 0;
@@ -375,9 +331,9 @@ extern int getEffectBankByte();
 // 0x20 = no valid target, 0x40 = ?, 0x80 = ?, 0x100 = ?). Returns the raw
 // flag word; callers (canAIUseArts / ArtsGateClear) interpret it.
 // ---------------------------------------------------------------------------
-int checkArtsFull(void* param, void* actor, int flags) {
-    cf::CArtsParam* p = (cf::CArtsParam*)param;            // r24
-    cf::CfObjectActor* a = (cf::CfObjectActor*)actor;  // r25
+int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
+    cf::CAttackParam* p = param;            // r24
+    cf::CfObjectActor* a = actor;  // r25
     cf::CfObjectActor* obj = (cf::CfObjectActor*)a->CBattleState_callOwnerObject(); // r30
     int result = 0;                                        // r31
     if (p->mName.empty()) return 1;
@@ -387,8 +343,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
     if (!(flags & 0x40)) {
         if (p->unk78 & 2) {
             if (((p->unk78 & 0x4000) != 0 || (p->unk78 & ~1u) != 0) ||
-                ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xc) == 0) {
-                if (((cf::CActorParam*)a)->CBattleState_isStatusActive(9) != 0 || ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xb) != 0) {
+                a->CBattleState_isStatusActive(0xc) == 0) {
+                if (a->CBattleState_isStatusActive(9) != 0 || a->CBattleState_isStatusActive(0xb) != 0) {
                     result |= 0x40;
                 }
             } else {
@@ -400,10 +356,10 @@ int checkArtsFull(void* param, void* actor, int flags) {
     // Gate: arts-hold flag (0x80) - attack type / voice-action checks.
     if (!(flags & 0x80)) {
         if (p->unk78 & 2) {
-            if (((cf::CActorParam*)a)->CBattleState_isStatusActive(0xcb) == 0 &&
-                ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf8) == 0 &&
-                ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf) == 0 &&
-                ((cf::CActorParam*)a)->CBattleState_isStatusActive(0x10) == 0) {
+            if (a->CBattleState_isStatusActive(0xcb) == 0 &&
+                a->CBattleState_isStatusActive(0xf8) == 0 &&
+                a->CBattleState_isStatusActive(0xf) == 0 &&
+                a->CBattleState_isStatusActive(0x10) == 0) {
                 u32 val = *a->CActorState::unk4->getStateData();
                 if (testActorStatus(a, &val, 0x18) == 0 && a->CActorParam_isBattleLocked() != 0) {
                     result |= 0x80;
@@ -427,8 +383,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             result |= 0x20;
                         } else {
                             for (int i = 1; i < 8; i++) {
-                                u8* rec = (u8*)obj->CActorParam_getArtsSetBlock() + 0x8f8 + i * 0x8c;
-                                if (chain == *(u16*)(rec + 0x40)) {
+                                cf::CArtsParam* rec = &obj->CActorParam_getArtsSetBlock()->mArtsParams[2][i];
+                                if (chain == rec->unk40) {
                                     result |= checkArtsFull(rec, obj, -0x21);
                                     break;
                                 }
@@ -492,7 +448,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
                         }
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
-                        u8 chainByte = ((u8*)bm2)[0x1AA];
+                        u8 chainByte = bm2->mChain.mHead.field_2;
                         if (1 <= chainByte && chainByte <= 0x18) {
                             vec70.x = ((f32*)obj->CfObject_getPosVector())[0];
                             vec70.y = ((f32*)obj->CfObject_getPosVector())[4];
@@ -567,9 +523,9 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 cf::CfObjEnumList* list = holder.get();
                                 list->startEnumObjects(tblWord, 0x1000);
                             } else {
-                                void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
+                                int idObj = obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
-                                list->appendObjectById((int)idObj);
+                                list->appendObjectById(idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);
@@ -585,9 +541,9 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 cf::CfObjEnumList* list = holder.get();
                                 list->startEnumObjects(tblWord, 0x1000);
                             } else {
-                                void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
+                                int idObj = obj->CObjectParam_getSelfObjectId();
                                 cf::CfObjEnumList* list = holder.get();
-                                list->appendObjectById((int)idObj);
+                                list->appendObjectById(idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
                             list->filterInRange(&vec70, dmgKind, f31);
@@ -755,12 +711,11 @@ int checkArtsFull(void* param, void* actor, int flags) {
                     } else {
                         int chain2 = getEffectBankByte();
                         int found = 0;
-                        u8* base2 = (u8*)obj->CActorParam_getArtsSetBlock();
+                        cf::CArtsSet* base2 = obj->CActorParam_getArtsSetBlock();
                         for (int row = 0; row < 2; row++) {
-                            u8* rowp = base2 + row * 0x460;
                             for (int col = 0; col < 8; col++) {
-                                u8* rec = rowp + 0x38 + col * 0x8c;
-                                if (*(u16*)(rec + 0x3c) == 4 && *(u16*)(rec + 0x40) == (u16)chain2) {
+                                if (base2->mArtsParams[row][col].unk3C == cf::CAttackParam::ARTS_ATK_TYPE_4 &&
+                                    base2->mArtsParams[row][col].unk40 == (u16)chain2) {
                                     found = 1;
                                 }
                             }
@@ -783,7 +738,7 @@ void* cf::CActorParam::CBattleState_callOwnerObject() { return 0; }
 
 // ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.
-int ArtsGateClear(void* param, void* actor, int flags) {
+int ArtsGateClear(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
     int result = checkArtsFull(param, actor, ~(flags & 0xFFF));
     return result == 0;
 }

@@ -277,7 +277,7 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                result = (p->owner08->field18 == 7);
+                result = (p->owner08->mField18 == 7);
             }
         }
         if (result != 0) {
@@ -297,7 +297,7 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                s32 val = (s32)p->owner08->field18;
+                s32 val = (s32)p->owner08->mField18;
                 switch (val) {
                 default:
                     result = 0;
@@ -380,7 +380,7 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
 // the 0x26/0x38 counters, then marks the global flags and increments the
 // open-window counter.
 // ---------------------------------------------------------------------------
-void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, CScenarioLogArg2* arg) {
+void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, cf::CActorParam_UnkStruct1* arg) {
     if (owner->unk64 & 0x2) {
         if (value >= 0xBB8) {
             scenarioClose(0x1);
@@ -397,7 +397,7 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, CScenar
         if (value == 0x309) {
             scenarioClose(0x60);
         }
-        if (arg->field_0x74 & 0x100) {
+        if (arg->mFlagsArray[0].flags & 0x100) {
             u32 v26 = scenarioBump(0x26);
             if (v26 >= 0x32) {
                 scenarioClose(0x26);
@@ -414,7 +414,7 @@ void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value, CScenar
         // the first player slot, or the forced-player flag is set.
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
-            if (arg->field_0x78 & 0x2) {
+            if (arg->mFlagsArray[1].flags & 0x2) {
                 u32 v38 = scenarioBump(0x38);
                 if (v38 >= 1) {
                     scenarioClose(0x38);

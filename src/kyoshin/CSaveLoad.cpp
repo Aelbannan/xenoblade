@@ -7,10 +7,6 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
-extern "C" {
-    void func_80138078(int);
-    void CtrlRemote_SetSharedBit(u32, u32);
-}
 #include "kyoshin/CSaveLoad.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkSystem.hpp"
@@ -27,46 +23,24 @@ extern "C" {
 #include <revolution/os/OSCache.h>
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
-
-// C-linkage imports - retail symbol names; extern "C" so calls bind to the
-// literal (un)mangled identifiers. (Retail names are the true symbol names;
-// do not rename.) Forward decls for structs whose full definitions live in
-// the TU.
-
-
-extern "C" u32 gSaveLoadOperation;
-extern "C" s32 gSaveSlotCount;
-extern "C" u32 gSelectedSaveSlot;
-extern "C" void MenuUpdate_SignalGlobalField64();
-void CMenuGetItem_SetField54();
-void invalidateQstFlag();
-void CTaskGame_offerLoadCap();
-
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/menu/CMenuUpdate.hpp"
+#include "kyoshin/menu/CMenuQstCnt.hpp"
+#include "kyoshin/menu/CMenuGetItem.hpp"
+#include "kyoshin/CSysWinScenarioLog.hpp"
+#include "kyoshin/cf/CfNandManager.hpp"
 
 #include "kyoshin/cf/CfAward.hpp"
 
-void NandRegHeapCb(void*, int, void (*)(int, int, u8));
-extern "C" void DevFile_SetByteA9(int);
-extern "C" void NandQueueChk860(int, void*);
-void NandQueueLoadCk(int, void*);
-void NandQueueSaveCk(int, void*, u8);
-extern "C" void CtrlRemote_SetSharedBit(u32, u32);
-extern "C" void SysWinLog_QueueEvent(u32);
-extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
+// Save/load state words (this TU's .sdata / .sbss; not yet defined here).
+extern u32 gSaveLoadOperation;
+extern s32 gSaveSlotCount;
+extern u32 gSelectedSaveSlot;
+extern CSLData* gCSLDataInstance;
 
-// External function declarations
-// AnimRewindFrame declared in code_80135FDC.hpp
+// DevFile_SetByteA9 is defined in monolib CDeviceFile.cpp.
+extern "C" void DevFile_SetByteA9(int);
 
 // Global CfAward instance is defined below so MWCC emits __sinit_\CSaveLoad_cpp.
-
-// CDeviceFile / MemManager / CSysWin / game system function declarations
-extern u32 gmPauseFlags;
-// External function declarations needed by OnFileEvent
-// Declared as void* by kyoshin/cf/CfGameManager.hpp (via CWorkSystem.hpp)
-
-extern CSLData* gCSLDataInstance;
-extern CSaveLoad* gCSaveLoadInstance;
 
 CSLData::CSLData() {
     mBuf[0] = nullptr;
@@ -85,9 +59,9 @@ CSLData::~CSLData() {}
 // Allocate the three 0xA000-byte slot header buffers from MEM2
 void CSLData::allocBufs() {
     gCSLDataInstance = this;
-    mBuf[0] = (CSLBuffer*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40);
-    mBuf[1] = (CSLBuffer*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40);
-    mBuf[2] = (CSLBuffer*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40);
+    mBuf[0] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
+    mBuf[1] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
+    mBuf[2] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
 }
 
 void CSLData::freeBufs() {
@@ -333,7 +307,7 @@ void CSaveLoad::update() {
         break;
     case SAVE_LOAD_STATE_6:
         // Second window finished: drop back to the selection state
-        if ((&mSysWinD4)->isActive() != 0) {
+        if (mSysWinD4.isActive() != 0) {
             mState = SAVE_LOAD_STATE_3;
         }
         break;
@@ -356,9 +330,9 @@ void CSaveLoad::update() {
     mLayout->Animate(0);
     mCur.update();
     mScrollBar.UpdateDispatch();
-    (&mSysWin98)->dispatchPhase();
+    mSysWin98.dispatchPhase();
     mCur40.Update();
-    (&mSysWinD4)->dispatchPhase();
+    mSysWinD4.dispatchPhase();
     mSub.update();
 }
 
@@ -370,14 +344,14 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
     mScrollBar.draw(drawInfo);
 
     // Cursor pane is only drawn while both windows are idle
-    if ((&mSysWin98)->isOpened() == 0 && (&mSysWinD4)->isOpened() == 0 &&
+    if (mSysWin98.isOpened() == 0 && mSysWinD4.isOpened() == 0 &&
         mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_5) {
         mCur.draw(drawInfo);
     }
 
-    (&mSysWin98)->drawLayout(drawInfo);
+    mSysWin98.drawLayout(drawInfo);
     mCur40.DrawLayout(drawInfo);
-    (&mSysWinD4)->drawLayout(drawInfo);
+    mSysWinD4.drawLayout(drawInfo);
 
     if (mSub.mLayout != nullptr) {
         drawLayout(mSub.mLayout, drawInfo, 0, 1);
@@ -415,9 +389,9 @@ void CSaveLoad::reset() {
     
     mCur.destroy();
     mScrollBar.Teardown();
-    (&mSysWin98)->termLayout();
+    mSysWin98.termLayout();
     mCur40.cleanup();
-    (&mSysWinD4)->termLayout();
+    mSysWinD4.termLayout();
     mSub.destroy();
     mMemRegion.deleteRegion();
     gCSaveLoadInstance = nullptr;
@@ -425,8 +399,8 @@ void CSaveLoad::reset() {
 
 int CSaveLoad::isReady() {
     if (!mScrollBar.isVisible()) return 0;
-    if (!(&mSysWin98)->isReady()) return 0;
-    if (!(&mSysWinD4)->isReady()) return 0;
+    if (!mSysWin98.isReady()) return 0;
+    if (!mSysWinD4.isReady()) return 0;
     if (!mData.isReady()) return 0;
     if (mSub.mShown != 0) return 0;
     return mReady;
@@ -438,8 +412,8 @@ int CSaveLoad::getIdle() { return mIdle; }
 // or mSub.mShown if both windows are idle
 int CSaveLoad::isBusy() {
     if (mState != SAVE_LOAD_STATE_3) return 1;
-    if ((&mSysWin98)->isOpened() != 0) return 1;
-    if ((&mSysWinD4)->isOpened() != 0) return 1;
+    if (mSysWin98.isOpened() != 0) return 1;
+    if (mSysWinD4.isOpened() != 0) return 1;
     return mSub.mShown;
 }
 
@@ -453,11 +427,11 @@ void CSaveLoad::open() {
     refresh();
 
     // Set up float array for scrollbar init
-    float vec[3];
-    vec[0] = 210.0f;
-    vec[1] = 118.0f;
-    vec[2] = 0.0f;
-    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
+    nw4r::math::VEC3 vec;
+    vec.x = 210.0f;
+    vec.y = 118.0f;
+    vec.z = 0.0f;
+    mScrollBar.InitRootPane(&vec);
 
     int val = (int)(u16)gSaveSlotCount;
     mScrollBar.UpdateThumb(3, val);
@@ -479,11 +453,11 @@ void CSaveLoad::close() {
 // Decrements cursor position with wrap-around logic for both rows and columns.
 void CSaveLoad::curUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if ((&mSysWinD4)->isOpened() != 0) return;
+    if (mSysWinD4.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if ((&mSysWin98)->isOpened() != 0) {
-        if ((&mSysWin98)->isActive() == 0) return;
+    if (mSysWin98.isOpened() != 0) {
+        if (mSysWin98.isActive() == 0) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
         u8 val = mConfirmCursor - 1;
@@ -500,32 +474,29 @@ void CSaveLoad::curUp() {
     // Decrement mCursorRow
     u8 f124 = mCursorRow - 1;
     mCursorRow = f124;
-    if ((s8)f124 >= 0) goto normalPath;
-    
-    // Underflow: move to previous row
-    // Signed predecrement of the field: MWCC loads with lha, decrements in
-    // place, stores, and sign-extends into a scratch reg for the test
-    // (subi/extsh./sth on one register), matching retail.
-    mCursorRow = 0;
-    if (--mScrollTop >= 0) goto normalPath;
-    
-    // Underflow again: wrap to last row
-    {
-        s32 maxRows = gSaveSlotCount;
-        if (maxRows >= 3) {
-            mCursorRow = 2;
-            mScrollTop = (u16)(gSaveSlotCount - 3);
-        } else {
-            u8 prev = (u8)(maxRows - 1);
-            mCursorRow = prev;
-            mScrollTop = 0;
-            if ((s8)prev < 0) {
-                mCursorRow = 0;
+    if ((s8)f124 < 0) {
+        // Underflow: move to previous row
+        // Signed predecrement of the field: MWCC loads with lha, decrements in
+        // place, stores, and sign-extends into a scratch reg for the test
+        // (subi/extsh./sth on one register), matching retail.
+        mCursorRow = 0;
+        if (--mScrollTop < 0) {
+            // Underflow again: wrap to last row
+            s32 maxRows = gSaveSlotCount;
+            if (maxRows >= 3) {
+                mCursorRow = 2;
+                mScrollTop = (u16)(gSaveSlotCount - 3);
+            } else {
+                u8 prev = (u8)(maxRows - 1);
+                mCursorRow = prev;
+                mScrollTop = 0;
+                if ((s8)prev < 0) {
+                    mCursorRow = 0;
+                }
             }
         }
     }
-    
-normalPath:
+
     refresh();
     mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
@@ -535,11 +506,11 @@ normalPath:
 // Increments cursor position with wrap-around logic.
 void CSaveLoad::curDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if ((&mSysWinD4)->isOpened() != 0) return;
+    if (mSysWinD4.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if ((&mSysWin98)->isOpened() != 0) {
-        if ((&mSysWin98)->isActive() == 0) return;
+    if (mSysWin98.isOpened() != 0) {
+        if (mSysWin98.isActive() == 0) return;
         
         u8 val = mConfirmCursor + 1;
         mConfirmCursor = val;
@@ -566,7 +537,6 @@ void CSaveLoad::curDown() {
                 mCursorRow = 0;
                 mScrollTop = 0;
             }
-            goto updatePath;
         }
     } else {
         u8 f124;
@@ -578,7 +548,6 @@ void CSaveLoad::curDown() {
         }
     }
 
-updatePath:
     refresh();
     mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
@@ -588,8 +557,8 @@ updatePath:
 // with underflow handling. Otherwise reset cursor to 0.
 void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if ((&mSysWin98)->isOpened() != 0) return;
-    if ((&mSysWinD4)->isOpened() != 0) return;
+    if (mSysWin98.isOpened() != 0) return;
+    if (mSysWinD4.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
@@ -617,8 +586,8 @@ void CSaveLoad::pageUp() {
 // Page-down / advance the save-slot cursor by one entry (wraps every 3 rows).
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if ((&mSysWin98)->isOpened() != 0) return;
-    if ((&mSysWinD4)->isOpened() != 0) return;
+    if (mSysWin98.isOpened() != 0) return;
+    if (mSysWinD4.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
@@ -657,24 +626,24 @@ void CSaveLoad::confirm() {
     char* s2;
     char* s3;
 
-    if ((&mSysWin98)->isOpened() != 0) {
-        if ((&mSysWin98)->isActive() != 0) {
+    if (mSysWin98.isOpened() != 0) {
+        if (mSysWin98.isActive() != 0) {
             if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
                 playUISound(6);
                 mDeleteMode = 0;
             }
-            (&mSysWin98)->advancePhase3();
+            mSysWin98.advancePhase3();
             mCur40.SetVisible(0);
             mState = SAVE_LOAD_STATE_7;
         }
         return;
     }
 
-    if ((&mSysWinD4)->isOpened() != 0) {
-        if ((&mSysWinD4)->isActive() != 0) {
-            (&mSysWinD4)->advancePhase3();
+    if (mSysWinD4.isOpened() != 0) {
+        if (mSysWinD4.isActive() != 0) {
+            mSysWinD4.advancePhase3();
             mState = SAVE_LOAD_STATE_9;
             if (mDeleteMode != 0) {
                 mDeleteMode = 0;
@@ -686,31 +655,27 @@ void CSaveLoad::confirm() {
 
     if (mState != SAVE_LOAD_STATE_3) return;
 
-    if (mData.getSlot(mCursorRow) == 0) goto noCursor;
-
-    if (mLoadMode != 0) {
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
-        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
-        s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
-        goto common;
+    if (mData.getSlot(mCursorRow) != 0) {
+        if (mLoadMode != 0) {
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
+            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
+            s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
+        } else {
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
+            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
+            s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
+        }
+    } else {
+        if (mLoadMode != 0) return;
+        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
+        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
+        s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
     }
 
-    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
-    s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
-    s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
-    goto common;
-
-noCursor:
-    if (mLoadMode != 0) return;
-    s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
-    s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
-    s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
-
-common:
-    (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-    (&mSysWin98)->applyKind(0);
-    (&mSysWin98)->openPhase1();
+    mSysWin98.setKindContent(s1, 0);
+    mSysWin98.setTwoTextValues(s2, s3);
+    mSysWin98.applyKind(0);
+    mSysWin98.openPhase1();
     mConfirmCursor = 1;
     mState = SAVE_LOAD_STATE_6;
     playUISound(3);
@@ -719,10 +684,10 @@ common:
 // Handle window close event: if the first syswin is active and ready,
 // close it, reset the sub-object state, and update status fields
 void CSaveLoad::cancel() {
-    if ((&mSysWin98)->isOpened() == 0) return;
-    if ((&mSysWin98)->isActive() == 0) return;
+    if (mSysWin98.isOpened() == 0) return;
+    if (mSysWin98.isActive() == 0) return;
 
-    (&mSysWin98)->advancePhase3();
+    mSysWin98.advancePhase3();
     mCur40.SetVisible(0);
 
     mState = SAVE_LOAD_STATE_7;
@@ -735,18 +700,18 @@ int CSaveLoad::getDone() { return mDone; }
 // Open the delete-confirm window for the selected slot.
 void CSaveLoad::openDel() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if ((&mSysWin98)->isOpened() != 0) return;
-    if ((&mSysWinD4)->isOpened() != 0) return;
+    if (mSysWin98.isOpened() != 0) return;
+    if (mSysWinD4.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     if (mData.getSlot(mCursorRow) == 0) return;
 
     char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
     char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
     char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
-    (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-    (&mSysWin98)->applyKind(0);
-    (&mSysWin98)->openPhase1();
+    mSysWin98.setKindContent(s1, 0);
+    mSysWin98.setTwoTextValues(s2, s3);
+    mSysWin98.applyKind(0);
+    mSysWin98.openPhase1();
     mConfirmCursor = 1;
     mDeleteMode = 1;
     mState = SAVE_LOAD_STATE_6;
@@ -760,8 +725,8 @@ void CSaveLoad::openDel() {
 // 0x6B = ready (has cursor, mLoadMode != 0) - CSLData::getSlot returns > 0
 u8 CSaveLoad::getHelpKind() {
     if (mState != SAVE_LOAD_STATE_3) return 0;
-    if ((&mSysWin98)->isOpened() != 0) return 0;
-    if ((&mSysWinD4)->isOpened() != 0) return 0;
+    if (mSysWin98.isOpened() != 0) return 0;
+    if (mSysWinD4.isOpened() != 0) return 0;
     if (mSub.mShown != 0) return 0;
 
     u8 kind;
@@ -808,7 +773,7 @@ void CSaveLoad::tickCloseA() {
 }
 
 void CSaveLoad::tickConf() {
-    if ((&mSysWin98)->isActive() != 0) {
+    if (mSysWin98.isActive() != 0) {
         mState = SAVE_LOAD_STATE_3;
         mCur40.SetVisible(1);
         refresh();
@@ -818,7 +783,7 @@ void CSaveLoad::tickConf() {
 // Handle save/load operation execution (state 5).
 // Checks window state, cursor status, and dispatches to delete/load/save logic.
 void CSaveLoad::execOp() {
-    if ((&mSysWin98)->isActive() == 0) return;
+    if (mSysWin98.isActive() == 0) return;
 
     mState = SAVE_LOAD_STATE_3;
     if ((s8)mConfirmCursor != 0) return;
@@ -836,7 +801,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueChk860((s8)mCursorRow + 1, (void*)onFile);
+        NandQueueChk860((s8)mCursorRow + 1, (void (*)(u32, u32, u32, u32))onFile);
 
         gSaveLoadOperation = 0;
     } else if (mLoadMode != 0) {
@@ -880,19 +845,16 @@ void CSaveLoad::execOp() {
 }
 
 void CSaveLoad::finish() {
-    if (!(&mSysWinD4)->isActive()) return;
+    if (!mSysWinD4.isActive()) return;
 
-    if (mLoadMode == 0) goto setError3;
-    if (mField12D == 0) goto setError3;
+    if (mLoadMode != 0 && mField12D != 0) {
+        mDone = 1;
+        requestLandTelop();
+        MenuUpdate_SignalGlobalField64();
+        CMenuGetItem_SetField54();
+        invalidateQstFlag();
 
-    mDone = 1;
-    requestLandTelop();
-    MenuUpdate_SignalGlobalField64();
-    CMenuGetItem_SetField54();
-    invalidateQstFlag();
-
-    // Load global after function calls to prevent reordering
-    {
+        // Load global after function calls to prevent reordering
         u32 flags = gmPauseFlags;
         if ((flags & 0x01000000u) != 0) {
             CTaskGame::getInstance();
@@ -900,11 +862,9 @@ void CSaveLoad::finish() {
         } else {
             cf::CfGameManager::resetBattlePresentation();
         }
+    } else {
+        mState = SAVE_LOAD_STATE_3;
     }
-    return;
-
-setError3:
-    mState = SAVE_LOAD_STATE_3;
 }
 
 void CSaveLoad::tickWait() {
@@ -935,15 +895,15 @@ void CSaveLoad::tickWindow() {
         goto clear12E;
 win54:
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        (&mSysWinD4)->applyKind(1);
-        (&mSysWinD4)->openPhase1();
+        mSysWinD4.setKindContent(s1, 0);
+        mSysWinD4.applyKind(1);
+        mSysWinD4.openPhase1();
         goto clear12E;
 win55:
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        (&mSysWinD4)->applyKind(1);
-        (&mSysWinD4)->openPhase1();
+        mSysWinD4.setKindContent(s1, 0);
+        mSysWinD4.applyKind(1);
+        mSysWinD4.openPhase1();
         goto clear12E;
 threeString:
         // 3-string path: update syswin 0x98 with strings
@@ -958,10 +918,10 @@ threeString:
         // Single call site
         s3 = BdatTouchStringCell("MNU_sysmes", "name",
                                   msgIdx);
-        (&mSysWin98)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        (&mSysWin98)->setTwoTextValues(reinterpret_cast<char*>((u32)s2), reinterpret_cast<char*>((u32)s3));
-        (&mSysWin98)->applyKind(0);
-        (&mSysWin98)->openPhase1();
+        mSysWin98.setKindContent(s1, 0);
+        mSysWin98.setTwoTextValues(s2, s3);
+        mSysWin98.applyKind(0);
+        mSysWin98.openPhase1();
         mConfirmCursor = 1;
         mDeleteMode = 1;
         mState = SAVE_LOAD_STATE_6;
@@ -975,18 +935,18 @@ clear12E:
         DevFile_SetByteA9(1);
         CLibHbm::setHbmStopFlag(false);
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
-        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        (&mSysWinD4)->applyKind(1);
-        (&mSysWinD4)->openPhase1();
+        mSysWinD4.setKindContent(s1, 0);
+        mSysWinD4.applyKind(1);
+        mSysWinD4.openPhase1();
         playUISound(0x7A);
         return;
     }
 
     if (mLoadMode != 0) {
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
-        (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-        (&mSysWinD4)->applyKind(1);
-        (&mSysWinD4)->openPhase1();
+        mSysWinD4.setKindContent(s1, 0);
+        mSysWinD4.applyKind(1);
+        mSysWinD4.openPhase1();
         gSelectedSaveSlot = (u32)(s8)mCursorRow;
         mField12D = 1;
         playUISound(0x28);
@@ -1001,9 +961,9 @@ clear12E:
     DevFile_SetByteA9(1);
     CLibHbm::setHbmStopFlag(false);
     s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
-    (&mSysWinD4)->setKindContent(reinterpret_cast<char*>((u32)s1), 0);
-    (&mSysWinD4)->applyKind(1);
-    (&mSysWinD4)->openPhase1();
+    mSysWinD4.setKindContent(s1, 0);
+    mSysWinD4.applyKind(1);
+    mSysWinD4.openPhase1();
     gSelectedSaveSlot = (u32)(s8)mCursorRow;
     playUISound(0x28);
 }
@@ -1031,7 +991,7 @@ void CSaveLoad::enAnimB() {
 
 // Refresh cursor/button display state for the save/load screen.
 void CSaveLoad::refresh() {
-    if ((&mSysWin98)->isOpened() != 0) {
+    if (mSysWin98.isOpened() != 0) {
         // Window open: refresh the L/R button highlight on the cursor object
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin98, mConfirmCursor);
         mCur40.setRootPaneTranslate(&pos);
@@ -1126,10 +1086,11 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", 0u);
 
             // Check for award data
-            void* awardData = mArcAccessor->GetResource(0x74696D67, "mf95_sys10_new.tpl", 0);
+            TPLPalette* awardData = static_cast<TPLPalette*>(
+                mArcAccessor->GetResource(0x74696D67, "mf95_sys10_new.tpl", 0));
             if (awardData != 0) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
-                PaneSetTexPaletteByName(mLayout, (const char*)slotNameBuf, (TPLPalette*)awardData);
+                PaneSetTexPaletteByName(mLayout, slotNameBuf, awardData);
             }
 
             // Hide the main slot button
@@ -1204,13 +1165,12 @@ void CSaveLoad::renderSlots() {
                     // Look up the award icon texture and attach it
                     char* iconName = MakeTplNameSysFile(
                         BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", (u8)rec));
-                    void* awardRes =
-                        ((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
-                            ->GetResource(0x74696D67, iconName, 0);
+                    TPLPalette* awardRes = static_cast<TPLPalette*>(
+                        CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, iconName, 0));
                     if (awardRes != 0) {
                         sprintf(textBuf, "pic_face%02d_%02d", slotNum, btn + 1);
                         mLayout->GetRootPane()->FindPaneByName(textBuf, 1);
-                        PaneSetTexPaletteByName(mLayout, (const char*)textBuf, (TPLPalette*)awardRes);
+                        PaneSetTexPaletteByName(mLayout, textBuf, awardRes);
                     }
                 } else {
                     if (pane != 0) {
@@ -1241,16 +1201,17 @@ void CSaveLoad::renderSlots() {
             DCStoreRange(mSlotTex[slot], 0x9C00);
 
             // Handle class-specific data
-            void* classData;
+            TPLPalette* classData;
             if (slotData->mClassFlag != 0) {
-                classData = mArcAccessor->GetResource(0x74696D67, "mf95_sys10_sys.tpl", 0);
+                classData = static_cast<TPLPalette*>(
+                    mArcAccessor->GetResource(0x74696D67, "mf95_sys10_sys.tpl", 0));
             } else {
                 classData = mSlotTex[slot];
             }
 
             if (classData != 0) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
-                PaneSetTexPaletteByName(mLayout, (const char*)slotNameBuf, (TPLPalette*)classData);
+                PaneSetTexPaletteByName(mLayout, slotNameBuf, classData);
             }
 
             // Show/hide the final button depending on the character's sex flag
@@ -1444,16 +1405,15 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mFileHandle = nullptr;
     mMemRegion.validateHeap();
 
-    mSlotTex[0] = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20);
-    mSlotTex[1] = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20);
-    mSlotTex[2] = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20);
+    mSlotTex[0] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
+    mSlotTex[1] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
+    mSlotTex[2] = static_cast<TPLPalette*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x9C00, 0x20));
     return true;
     }
     return false;
 }
 
-u32 getSaveLoadOp(void) {
-    extern u32 gSaveLoadOperation;
+int getSaveLoadOp(void) {
     return gSaveLoadOperation;
 }
 

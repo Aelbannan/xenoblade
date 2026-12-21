@@ -682,14 +682,14 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                     // mode bits and the entry flags.
                     int st = KyoshinHeap_GetCount38();
                     // Global mode word is read twice (retail keeps two loads).
-                    u32 f24a = *(volatile u32*)&gmGameFlags;
+                    u32 f24a = gmGameFlags;
                     int mode = 1;
-                    u32 f24b = *(volatile u32*)&gmGameFlags;
+                    u32 f24b = static_cast<const u32&>(gmGameFlags);
                     if ((((f24a & 0x2000000) | (f24a & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
                         mode = 0;
                     }
                     if (self->field_0x0C == 0) {
-                        self->field_0x0C = (u32)self->data;
+                        self->field_0x0C = self->data;
                         if (mode != 0) {
                             if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
                                 walkReslistBE8vt(self->field_0x10);
@@ -753,7 +753,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                                 CfSoundMan_CloseRecord(self->field_0x32 + 5);
                                 self->field_0x00 &= ~0x800;
                             }
-                            KyoshinHeap_Free38((void*)self->field_0x0C);
+                            KyoshinHeap_Free38(self->field_0x0C);
                             didWork = true;
                         }
                     }
@@ -763,7 +763,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                         CfSoundMan_CloseRecord(self->field_0x32 + 5);
                         self->field_0x00 &= ~0x800;
                     }
-                    KyoshinHeap_Free38((void*)self->data);
+                    KyoshinHeap_Free38(self->data);
                     didWork = true;
                 }
             }
@@ -1047,7 +1047,7 @@ void ResInfoTable::updateHighGrid(bool param) {
 void ResInfoTable::updateHighGridFiltered(bool param) {
     if (KyoshinHeap_HasActive54()) return;
     for (int i = 0x61; i < 0x81; i++) {
-        u8* r = (u8*)entries[i].field_0x2C->getResourceBase(&entries[i], 0);
+        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
         if (r != 0) {
             u32 cat = entries[i].field_0x04 >> 27;
             bool skip = (cat == 8) || (cat == 11);
@@ -1078,7 +1078,7 @@ void ResInfoTable::reloadLoadedEntries() {
     // Walks the 0x59..0x80 grid; entries whose resolved base is a loaded MCA
     // are force-reloaded.
     for (int i = 0x59; i < 0x81; i++) {
-        u8* r = (u8*)entries[i].field_0x2C->getResourceBase(&entries[i], 0);
+        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
         if (r != 0) {
             if (KyoshinHeap_Contains38(r)) {
                 CfRes_updateEntry(&entries[i], 1, 1, 0);
@@ -1097,7 +1097,7 @@ void ResInfoTable::updateLowGrid(bool param) {
     u32 flags24 = gmGameFlags;
     bool flagResult = (flags24 & 0x40000) | (flags24 & 0x8000);
     for (int i = 0x59; i < 0x61; i++) {
-        u8* r = (u8*)entries[i].field_0x2C->getResourceBase(&entries[i], 0);
+        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
         if (r != 0 && KyoshinHeap_Contains38(r)) {
             if (entries[i].field_0x3A == 0) {
                 if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {
@@ -1125,7 +1125,7 @@ void ResInfoTable::updateLowGrid(bool param) {
 void ResInfoTable::updateFlaggedGrid() {
     bool waited = false;
     for (int i = 0x59; i < 0x81; i++) {
-        u8* r = (u8*)entries[i].field_0x2C->getResourceBase(&entries[i], 0);
+        void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
         if (r != 0 && KyoshinHeap_Contains38(r)) {
             if (entries[i].field_0x3A == 0) {
                 if (entries[i].field_0x2C->isInUse(&entries[i]) != 0) {

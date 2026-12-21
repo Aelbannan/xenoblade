@@ -31,12 +31,6 @@ CScn* CfRes_getScene();
 // declaring header) is not included by this TU and CfBdat.hpp does not
 // declare it.
 
-// Retail unmangled import used by the CfObjectMove wrappers: voice-request
-// helper (defined in kyoshin/cf/voice/CCharVoice.cpp). The CCharVoice member
-// declaration takes three args; retail func_800BE898 forwards only `this`
-// (addi r3,+0x28; b), so a one-arg C-ABI form is declared here to
-// reproduce the call site exactly.
-extern "C" bool playGated(void* moveObj);
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
 // in kyoshin/action/CActParamAnim.cpp). Retail CfObject_UnkVirtualFunc22
 // calls it with only r3 set - r4 is left as the incoming vec, which the

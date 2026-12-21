@@ -8,6 +8,7 @@ namespace cf {
 class CAttackParam;
 class CArtsParam;
 class CArtsSet;
+class CfObjectActor;
 }
 
 // Arts-table lookups indexed by the clamped CAttackParam::unk5A rate class.
@@ -23,10 +24,10 @@ cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id);
 
 // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
 // accepts the arts only when every set flag was allowed by the caller.
-int checkArtsFull(void* param, void* actor, int flags);
+int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags);
 // True for arts whose gauge kind (unk5C) is 11.
 int isArtsSpecialKind(const cf::CAttackParam* artsParam);
 bool hasArtsGauge(const cf::CAttackParam* artsParam);
-int canAIUseArts(void* param, void* actor, int flags);
+int canAIUseArts(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags);
 // Inverted gate: 1 only when no flag outside the allowed mask is set.
-int ArtsGateClear(void* param, void* actor, int flags);
+int ArtsGateClear(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags);

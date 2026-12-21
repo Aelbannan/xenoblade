@@ -1,5 +1,7 @@
 #pragma once
 
+class CActInput;
+
 #include <types.h>
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
@@ -82,7 +84,7 @@ public:
     virtual CfObjectSub54* getObjectSub54Ptr(); // +0x54
     virtual void dispatchObjectFunc58();        // +0x58
     virtual void dispatchObjectFunc56();        // +0x5C
-    virtual void dispatchObjectFunc46(void* arg); // +0x60
+    virtual void dispatchObjectFunc46(CActInput* arg); // +0x60
     virtual void dispatchObjectFunc48();        // +0x64
     virtual void* dispatchObjectFunc52b(const char* name); // +0x68
     virtual void dispatchObjectFunc53(u32 arg); // +0x6C

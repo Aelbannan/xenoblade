@@ -137,6 +137,7 @@ public:
     virtual ~CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
     bool onFileEventDone(CEventFile* ev, u32 field); // name-guess: memberized from CfRes_onFileEventDone
+    void initArchiveTables(CScn* scene); // name-guess: memberized from CfRes_initArchiveTables
     void destroyResList();
 
     // Packed-token resource resolvers (CfRes.cpp, 0x800648C0-0x80065F48).
@@ -277,9 +278,6 @@ extern "C" long __ptmf_test(void* ptmf);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" int CfSoundMan_CloseRecord(int);
-// Same-TU archive-registration helper (defined in CfRes.cpp; C linkage so
-// the call reloc from __ct__Q22cf5CfResFv carries the retail name).
-extern "C" void CfRes_initArchiveTables(u8* self, CScn* scene);
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -

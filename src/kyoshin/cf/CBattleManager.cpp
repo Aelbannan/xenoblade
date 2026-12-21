@@ -3624,7 +3624,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 attacker->CActorParam_applyDamage((f32)-(s32)(power * rate + (power * rate > 0.0f ? 0.5 : -0.5)), 2, 0, dmgFlags);
                 CCharVoiceMan_EnqueueDamageVoice(attacker, target, (s32)(rate * -move->unk5C));
                 CCharVoiceMan_ClearPlayerVoiceCount(target);
-                SysWinLog_PollSequenceProgress(target, (s32)(move->unk5C * rate), (CScenarioLogArg2*)move);
+                SysWinLog_PollSequenceProgress(target, (s32)(move->unk5C * rate), move);
                 attacker->CActorParam_applyEventStatus((cf::CActorParam12Arg*)move);
             }
         }
@@ -3777,7 +3777,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             target->CActorParam_applyDamage((f32)-appliedDamage, mvType, attackerKind, move->mFlagsArray[0].flags);
             CCharVoiceMan_EnqueueDamageVoice(target, attacker, -appliedDamage);
             CCharVoiceMan_ClearPlayerVoiceCount(attacker);
-SysWinLog_PollSequenceProgress(attacker, appliedDamage, (CScenarioLogArg2*)move);
+SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
             if (move->unk50 == nullptr) return;
 
             if (appliedDamage >= 0) mSuddenCommu.dispatchAttacker(attacker, target, &localMove);
@@ -4303,7 +4303,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                 actor->CActorParam_applyDamage((f32)-(s32)(power * rate + (power * rate > 0.0f ? 0.5 : -0.5)), 2, 0, dmgFlags);
                 CCharVoiceMan_EnqueueDamageVoice(actor, victim, (s32)(rate * (f32)-move->getRoundedDamage()));
                 CCharVoiceMan_ClearPlayerVoiceCount(victim);
-                SysWinLog_PollSequenceProgress(victim, (s32)(rate * (f32)move->getRoundedDamage()), (CScenarioLogArg2*)move);
+                SysWinLog_PollSequenceProgress(victim, (s32)(rate * (f32)move->getRoundedDamage()), move);
                 actor->CActorParam_applyEventStatus((cf::CActorParam12Arg*)move);
             }
         }

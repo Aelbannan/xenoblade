@@ -46,10 +46,10 @@ void Vision_CopyFxActor(void* self, void* dst) { (void)self; (void)dst; }
 
 namespace cf {
 
-void CfObjectActor::CActorParam_addHate(void* arg, float a, float b, float c) {
+void CfObjectActor::CActorParam_addHate(CfObjectActor* arg, float a, float b, float c) {
     if (arg == 0) return;
     u32 selfId = field_0x74;
-    if (selfId == static_cast<cf::CfObjectActor*>(arg)->field_0x74) return;
+    if (selfId == arg->field_0x74) return;
     // Non-virtual call of the CActorParam base (retail: tail-branch).
     this->cf::CActorParam::CActorParam_addHate(arg, a, b, c);
 }

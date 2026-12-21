@@ -78,3 +78,4 @@ CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn* parent, u
 CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
 u32 CMenuGetItem_IsActive();
 int CMenuGetItem_GetField90();
+void CMenuGetItem_SetField54();

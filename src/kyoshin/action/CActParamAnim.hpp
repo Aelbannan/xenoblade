@@ -14,7 +14,7 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 class CActParamAnim; // real retail class; owning declaration for global-scope users
-struct CActParamAnimOwner; // pointer-only owner of the anim-state region
+class CActInput; // input/controller object driving the anim (owner08)
 struct ActParamStackNode;  // mca stream node (CActParamData.hpp)
 class CScnItemAnim;
 class CScnItemModel;
@@ -273,7 +273,7 @@ public:
     void releaseAnimObj(CScnItemAnim* anim);
     void pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node);
     void tickAnimFrame();
-    void setAnimOwner(CActParamAnimOwner* val);
+    void setAnimOwner(CActInput* val);
     u32 getAnimModelId();
     void startAnimModeA();
     void startAnimModeA2();
@@ -297,7 +297,7 @@ public:
     // derived classes add only their own tail at +0x4E8.
 
     u32 field04;                // +0x04
-    CActParamAnimOwner* owner08;  // +0x08: owner object
+    CActInput* owner08;  // +0x08: owner object
     u32 field0C;                // +0x0C: flags
     CActParamData mData;        // +0x10..+0x36F: embedded parameter block
     s32 field370;               // +0x370
@@ -439,7 +439,7 @@ public:
     void setBlendGate(s32 param);
     void setAttachRate(f32 value);
     CActParamData* getAnimChild();
-    CActParamAnimOwner* getAnimOwner();
+    CActInput* getAnimOwner();
     f32 getTurnTarget();
     f32 getAnimPlayRate();
 };
@@ -469,7 +469,7 @@ extern float lbl_eu_80665F70;
 
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
-f32 getOwnerFloat(CActParamAnimOwner* obj);
+f32 getOwnerFloat(CActInput* obj);
 extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);

@@ -8,14 +8,13 @@ namespace cf { struct CtrlObjectParamArtsRow; }
 // retail emits their mangled names). The argument record types are declared
 // with their owning header, CSysWinScenarioLog.hpp; only pointers cross this
 // boundary here.
-namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; }
-struct CScenarioLogArg2;
+namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorParam_UnkStruct1; }
 
 void SysWinLog_PollBattleEnd();
 void SysWinLog_ResetState();
 void SysWinLog_PollBattleStart();
 void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value,
-                                    CScenarioLogArg2* arg);
+                                    cf::CActorParam_UnkStruct1* arg);
 void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second);
 void SysWinLog_LatchOneShot(cf::CActorParam* device);
 void SysWinLog_GateDevice(cf::CActorParam* device);

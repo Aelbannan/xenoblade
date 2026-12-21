@@ -1,4 +1,6 @@
 #pragma once
+
+#include "kyoshin/action/CActInput.hpp" // CActParamAnim::owner08
 #include <types.h>
 
 namespace ml {
@@ -9,22 +11,6 @@ struct CVec3;
 // Moved from CActParamAnim.hpp to satisfy pad-deletion requirement for primary files.
 // These remain cast-only views of external vtables; owning headers are in scope
 // when retail puts the slot there (same as PcSub4VtIf pattern for foreign sub-objects).
-
-struct CActParamAnimOwner {
-    virtual int v0();
-    virtual int v1();
-    virtual int v2();
-    virtual int v3();
-    u32 field04;
-    u8 _pad08[0x0C - 0x08];
-    f32 field0C;
-    f32 field10;  // +0x10 target heading (getOwnerFloat)
-    f32 field14;
-    u32 field18;
-    u32 field1C;
-    u8 _pad_20[0x24 - 0x20];
-    u32 field24;
-};
 
 struct CActParamAnimObj14 {
     virtual int f00();

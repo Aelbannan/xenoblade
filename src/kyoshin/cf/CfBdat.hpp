@@ -8,7 +8,8 @@
 // Opaque bdat file-data table type (actual layout handled by ocBdat helpers).
 struct BdatFileData;
 
-// C-linkage imports for the bdat helpers.
+// Tok_ParseFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
+// the CfBdat.hpp users that read bdat "resource" tokens.
 extern "C" u32 Tok_ParseFile(const char* path);
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none or unknown).
 extern "C" u32 lookupExwpTag(const char* tag);
@@ -24,6 +25,7 @@ extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern void* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
 extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
+extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
 
 namespace cf{
 

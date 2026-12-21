@@ -197,6 +197,8 @@ protected:
 
 // Drop the game task's pending load (CTaskGame.cpp).
 void CTaskGame_deleteLoad();
+// Show the loading caption when a save-load load operation is pending.
+void CTaskGame_offerLoadCap();
 
 // Flat retail-name CRI streaming helper defined in CTaskGame.cpp. Callers in
 // other TUs (e.g. CCollepedia) use this one canonical declaration.

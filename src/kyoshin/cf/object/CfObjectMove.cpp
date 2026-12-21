@@ -40,16 +40,7 @@
 
 #include "kyoshin/cf/CfCamBase.hpp"
 
-// Shared Ctrl* movement-target prefix (CtrlEnemy/Npc/Pc/Pad/Remote):
-// dtor at +0x08, reset at +0x0C (CtrlEnemy_UnkFunc_8008772C family). Two
-// real virtuals only - no dummy pad slots. Used for mTarget6C0 +0x0C.
-namespace cf {
-class CtrlMoveTarget {
-public:
-    virtual ~CtrlMoveTarget();
-    virtual void resetMoveTarget();  // +0x0C
-};
-} // namespace cf
+#include "kyoshin/action/CActInput.hpp"
 
 
 
@@ -221,14 +212,11 @@ void cf::CfObjectMove::CfObject_releaseMoveTargets() {
     if (this->mTarget[0] != 0) {
         // C4 target is the +0xD0 CActParamAnimGame: +0xE0 is CActParamAnim::
         // initAnimState (retail table lbl_eu_80526458, method 54).
-        reinterpret_cast< ::CActParamAnim*>(this->mTarget[0])->initAnimState();
+        this->mTarget[0]->initAnimState();
         this->mTarget[0] = 0;
     }
     if (this->mTarget6C0 != 0) {
-        // Redundant nested check mirrors retail's two beq targets.
-        if (this->mTarget6C0 != 0) {
-            reinterpret_cast<cf::CObjectState*>(this->mTarget6C0)->setStateBitMask(1);
-        }
+        delete this->mTarget6C0;
         this->mTarget6C0 = 0;
     }
 }
@@ -242,14 +230,10 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     this->CfObjectMove_releaseSlotById(0);
     this->CfObjectMove_releaseSlotById(1);
     for (int i = 0; i < 2; i++) {
-        void* t = this->mTarget[i + 1];
-        // Redundant nested checks mirror retail's three beq targets (MWCC
-        // keeps them; the final clear only runs when the first two pass).
+        cf::CActParamAnimGame* t = this->mTarget[i + 1];
         if (t != 0) {
             if (t != 0) {
-                if (t != 0) {
-                    reinterpret_cast<cf::CObjectState*>(t)->setStateBitMask(1);
-                }
+                delete t;
                 this->mTarget[i + 1] = 0;
             }
         }
@@ -266,7 +250,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     this->mColi.ReleaseBuffer();
     if (this->mTarget[0] != 0) {
         // Same owning-class slot as above (CActParamAnim +0xE0).
-        reinterpret_cast< ::CActParamAnim*>(this->mTarget[0])->initAnimState();
+        this->mTarget[0]->initAnimState();
         this->mTarget[0] = 0;
     }
 }
@@ -458,10 +442,10 @@ int cf::CfObjectMove::testMoveProximity() {
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
                     cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
-                    if (mgr == 0 || (void*)this != mgr->getTarget()) {
+                    if (mgr == 0 || this != mgr->getTarget()) {
                         dist += 1.4f;
                     }
-                } else if ((void*)this != cf::CfGameManager::getPlayer(0)) {
+                } else if (this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
                 result = this->mColi.CheckMoveRadius(scene->mTransform.mPrevPos, dist, 1, 0);
@@ -620,13 +604,13 @@ void cf::CfObjectMove::resetMoveTarget() {
     origPos.x = pos->x;
     origPos.y = pos->y;
     origPos.z = pos->z;
-    cf::CtrlNpc* tgt = (cf::CtrlNpc*)this->mTarget6C0;
+    CActInput* tgt = this->mTarget6C0;
     tgt->mField14 = 0.0f;
-    ((cf::CtrlMoveTarget*)tgt)->resetMoveTarget();
+    tgt->updateInput();
     // Declared angle-first so MWCC colours rate into f30 (retail order).
     f32 angle = tgt->mFieldC;
     f32 rate = tgt->mField14;
-    if (cf::CfGameManager::getPlayer(0) == (void*)this && this->CfObject_isMoveActiveNow() == 0) {
+    if (cf::CfGameManager::getPlayer(0) == this && this->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
         this->mColi.SetPos(&this->mPos);
     }
@@ -643,7 +627,7 @@ void cf::CfObjectMove::resetMoveTarget() {
     if (ml::math::abs(rate) > ml::epsilon || force != 0) {
         // Circular sweep: scale the position X by the rate, sweep the angle
         // through Sin/Cos, then step the +0x60C region toward the swept point.
-        float sx = rate * *(const float*)this->CfObject_getMoveRateScale();
+        float sx = rate * *this->CfObject_getMoveRateScale();
         rate = 0.009259259f * sx;
         f32 ang = 40.743664f * angle;
         ml::CVec3 step;
@@ -748,7 +732,7 @@ done_flags:
             this->mSubObj54.mPos.x = delta.x;
             this->mSubObj54.mPos.y = delta.y;
             this->mSubObj54.mPos.z = delta.z;
-            this->mRot.y = ((cf::CtrlNpc*)this->mTarget6C0)->mFieldC;
+            this->mRot.y = this->mTarget6C0->mFieldC;
         } else {
             // Zero the +0x54 area and reattach the position region.
             this->mSubObj54.mPos.x = 0.0f;
@@ -775,7 +759,7 @@ void cf::CfObjectMove::initAnimTarget() {
         u32 flags = this->unk64;
         if ((flags & 0x2) != 0) {
             CActParamAnim* c4 = this->mTarget[0];
-            if (cf::CfGameManager::getPlayer(0) == (void*)this) {
+            if (cf::CfGameManager::getPlayer(0) == this) {
                 c4->startAnimModeA();
                 ((cf::CActParamAnimGame*)this->mTarget[0])->field530 |= 0x400;
             } else {
@@ -824,13 +808,13 @@ void cf::CfObjectMove::initAnimTarget() {
     if (this->mTarget[0] != 0) {
         if (wasC4Null) {
             if (this->mTarget6C0 != 0) {
-                this->mTarget[0]->setAnimOwner(reinterpret_cast<CActParamAnimOwner*>(this->mTarget6C0));
+                this->mTarget[0]->setAnimOwner(this->mTarget6C0);
             }
-            float x = *(float*)this->CfObject_getMoveRateScale();
+            float x = *this->CfObject_getMoveRateScale();
             ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             c4->field430 = x;
             c4->field43C = c4->field438 * x;
-            float y = *(float*)this->CfObject_getMoveRateScale();
+            float y = *this->CfObject_getMoveRateScale();
             ((::CActParamAnim*)this->mTarget[0])->field434 = 0.5f * y;
             void* c4b = this->mTarget[0];
             ((cf::CActParamAnimGame*)c4b)->field04 = (u32)this->mSubObj38;
@@ -843,7 +827,7 @@ void cf::CfObjectMove::initAnimTarget() {
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
         int top3 = this->mMode6C9.top3;
-        startAnimSlot(reinterpret_cast<CActParamAnim*>(this->mTarget[0]), this->mField6C4,
+        startAnimSlot(this->mTarget[0], this->mField6C4,
                       top3 != 0, this->mField6C8, 0);
         if ((this->unk64 & 0x8) == 0) {
             this->mField6C4 = 1;
@@ -953,7 +937,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
     // Walk the two +0x6F8 animation slots; both per-slot reads (the slot
     // array and the +0xC8/+0xCC target pair) index the same i so MWCC
     // strength-reduces them onto one stepped cursor.
-    void* slot;
+    CScnItemModel* slot;
     for (int i = 0; i < 2; i++) {
         slot = mField6F8[i];
         if (slot != 0 && mField6D8 != 0) {
@@ -979,11 +963,11 @@ void cf::CfObjectMove::ensureAnimTargets() {
             if (mTarget[i + 1] != 0) {
                 AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
                 u32 anim = reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
-                (mTarget[i + 1])->attachAnimObj(reinterpret_cast<CScnItemModel*>(slot), mField6D8, anim);
+                (mTarget[i + 1])->attachAnimObj(slot, mField6D8, anim);
                 if (mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl startAnimSlot.
-                    startAnimSlot(reinterpret_cast<CActParamAnim*>(mTarget[i + 1]),
+                    startAnimSlot(mTarget[i + 1],
                                   mTarget[0]->getAnimModelId(), 0, -1, 0);
                 }
             }
@@ -1009,27 +993,25 @@ namespace cf {
 // run the position query (vtable +0x138) and write its x component into the
 // C4 target's scale fields (0x430/0x43C, then 0x434 scaled by
 // 0.5f).
-void cf::CfObjectMove::CfObject_setMoveTargetPtr(void* arg) {
+void cf::CfObjectMove::CfObject_setMoveTargetPtr(CActInput* arg) {
     cf::CfObjectMove* moveObj = this;
     if (moveObj->mTarget6C0 != 0) {
         if (arg != moveObj->mTarget6C0) {
             if (moveObj->mTarget6C0 != 0) {
-                if (moveObj->mTarget6C0 != 0) {
-                    reinterpret_cast<cf::CObjectState*>(moveObj->mTarget6C0)->setStateBitMask(1);
-                }
+                delete moveObj->mTarget6C0;
                 moveObj->mTarget6C0 = 0;
             }
             moveObj->mTarget6C0 = 0;
         }
     }
     if (moveObj->mTarget[0] != 0) {
-        moveObj->mTarget[0]->setAnimOwner(reinterpret_cast<CActParamAnimOwner*>(arg));
+        moveObj->mTarget[0]->setAnimOwner(arg);
         moveObj->mTarget6C0 = arg;
-        float x = *(float*)moveObj->CfObject_getMoveRateScale();
+        float x = *moveObj->CfObject_getMoveRateScale();
         ::CActParamAnim* c4 = (::CActParamAnim*)moveObj->mTarget[0];
         c4->field430 = x;
         c4->field43C = c4->field438 * x;
-        float y = *(float*)moveObj->CfObject_getMoveRateScale();
+        float y = *moveObj->CfObject_getMoveRateScale();
         ::CActParamAnim* c4b = (::CActParamAnim*)moveObj->mTarget[0];
         c4b->field434 = 0.5f * y;
     } else {
@@ -1072,7 +1054,7 @@ void cf::CfObjectMove::CfObject_createMoveTarget(int arg) {
             obj = new (heap) cf::CtrlPad(this, arg);
         }
         if (this->mTarget6C0 != 0) {
-            *(float*)((char*)this->mTarget6C0 + 0xC) = f;
+            this->mTarget6C0->mFieldC = f;
         }
     }
     this->CfObject_setMoveTargetPtr(obj);
@@ -1086,7 +1068,7 @@ namespace cf {
 // and the incoming id in the +0x6CF/+0x6CE bytes, then dispatch the id to
 // CtrlNpc::setAction (ids 1,2,3,5,4 map to themselves; anything else maps to 0).
 void cf::CfObjectMove::CfObject_forwardNpcAction(int arg) {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         this->field_6CF = (u8)target->field_C0;
         this->field_6CE = (u8)arg;
@@ -1303,7 +1285,7 @@ void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
     if (target != 0 && ((moveObj->mFlags68 & 0x4) != 0)) {
         target->setTurnAngle(value);
     }
-    cf::CtrlNpc* moveTarget = (cf::CtrlNpc*)moveObj->mTarget6C0;
+    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mTarget6C0);
     if (moveTarget != 0) {
         moveTarget->mFieldC = value;
     }
@@ -1323,7 +1305,7 @@ void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
         setTurnScale(target, value);
         ((::CActParamAnim*)moveObj->mTarget[0])->field0C |= 0x400;
     }
-    cf::CtrlNpc* moveTarget = (cf::CtrlNpc*)moveObj->mTarget6C0;
+    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mTarget6C0);
     if (moveTarget != 0) {
         moveTarget->mFieldC = value;
     }
@@ -1504,7 +1486,7 @@ namespace cf {
 void cf::CfObjectMove::CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle) {
     (void)modeA; (void)modeB; (void)count; (void)start; (void)angle;
     // Dispatch to the NPC movement-target handler (tail call, r3 only).
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         typedef void (*CtrlNpcInitMoveWindowTail)(cf::CtrlNpc*);  // DEBT(callcast): retail tail-calls 6-arg CtrlNpcInitMoveWindow with r4-r7/f1 inherited (size 0x14; LOSTFIX proof)
         ((CtrlNpcInitMoveWindowTail)CtrlNpcInitMoveWindow)(target);
@@ -1516,7 +1498,7 @@ namespace cf {
 
 // Forward the move-to request to the NPC movement target.
 void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle) {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         target->setupAction(vec, flag, step, angle);
     }
@@ -1524,7 +1506,7 @@ void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float 
 } // namespace cf
 
 void cf::CfObjectMove::forwardNpcSignal(u8 enable) {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mTarget6C0);
     if (target != 0) {
         target->setFlagActivate(enable);
     }
@@ -1534,7 +1516,7 @@ namespace cf {
 
 // Slot 0x1E8: 1, or the CtrlNpc action-advance query result.
 int CfObjectMove::CfObjectMove_queryNpcAdvance() const {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mTarget6C0);
     int result = 1;
     if (target != 0) {
         result = target->canAdvanceAction();
@@ -1549,7 +1531,7 @@ namespace cf {
 // incoming float to the +0x6C0 movement target's +0xD4 arrival range
 // (ocUnit walkR feeds it the walk range).
 void cf::CfObjectMove::CfObjectMove_setNpcMoveRange(float value) {
-    cf::CtrlNpc* o = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* o = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (o != 0) {
         o->field_D4 = value;
     }
@@ -1559,7 +1541,7 @@ void cf::CfObjectMove::CfObjectMove_setNpcMoveRange(float value) {
 namespace cf {
 
 void cf::CfObjectMove::CfObjectMove_writeTargetField(int v) {
-    cf::CtrlNpc* o = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* o = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (o) o->field_DE = v;
 }
 } // namespace cf
@@ -1567,7 +1549,7 @@ void cf::CfObjectMove::CfObjectMove_writeTargetField(int v) {
 namespace cf {
 
 void cf::CfObjectMove::CfObjectMove_advanceNpcTarget(const ml::CVec3* vec) {
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         target->storeTargetActivate(vec);
     }
@@ -1578,7 +1560,7 @@ namespace cf {
 
 void cf::CfObjectMove::CfObjectMove_commandNpcTarget(int arg) {
     (void)arg;
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         target->armMoveTarget4((u32)arg);
     }
@@ -1590,7 +1572,7 @@ namespace cf {
 void cf::CfObjectMove::CfObjectMove_restartNpcTarget(int a, int b, int c) {
     (void)a; (void)b; (void)c;
     // Tail-call the NPC movement-target handler (r3 only); see Func7/8/12/13.
-    cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
+    cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mTarget6C0);
     if (target != 0) {
         target->armMoveTarget5(a, b, c);
     }
@@ -1797,10 +1779,9 @@ namespace cf {
 // (Old func_800BE898 forced-name label renamed onto the true retail method
 // name; CfObject.hpp decl return fixed void -> bool.)
 bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
-    struct VoiceSub28View { u8 _00[0x28]; u8 sub28; };
-    CfObjectImpl* sub = mSubObj38;
+    CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        return playGated(&((VoiceSub28View*)sub)->sub28);
+        return playGated(&sub->mVoice, c, a, b);
     }
     return false;
 }
@@ -1809,13 +1790,12 @@ bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
 int cf::CfObjectMove::checkSubCounter(int value) {
     // Sub-object state query: returns whether the sub's +0x2C counter equals
     // `value`, or (for negative values) whether the counter is non-negative.
-    struct SubObj { int dummy0[11]; int field_2c; };
-    SubObj* sub = (SubObj*)mSubObj38;
+    CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
         if (value >= 0) {
-            return (sub->field_2c - value) == 0;
+            return (sub->mVoice.mVoiceId - value) == 0;
         }
-        return ((u32)sub->field_2c >> 31) ^ 1;
+        return ((u32)sub->mVoice.mVoiceId >> 31) ^ 1;
     }
     return 0;
 }
@@ -1823,11 +1803,10 @@ int cf::CfObjectMove::checkSubCounter(int value) {
 // Retail func_800BE8F4: sub-object state query - null sub-object or negative
 // +0x2C counter yields -1, else the +0x30 word.
 int func_800BE8F4(cf::CfObjectMove* moveObj) {
-    struct SubObj { int dummy0[11]; int field_2c; int field_30; };
-    SubObj* sub = (SubObj*)moveObj->mSubObj38;
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38);
     if (sub != 0) {
-        if (sub->field_2c >= 0) {
-            return sub->field_30;
+        if (sub->mVoice.mVoiceId >= 0) {
+            return sub->mVoice.mPriorityCheck;
         }
         return -1;
     }
@@ -1839,9 +1818,9 @@ namespace cf {
 // Retail CfObjectMove::releaseVoiceHandle: release the +0x38 sub-object's voice handle.
 // (Old freeSub method body moved verbatim onto the retail unmangled name.)
 void cf::CfObjectMove::releaseVoiceHandle() {
-    char* sub = (char*)mSubObj38;
+    CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        stopVoiceB((cf::CCharVoice*)(sub + 0x28));
+        stopVoiceB(&sub->mVoice);
     }
 }
 } // namespace cf
@@ -1961,16 +1940,16 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
     if (index < 2) {
         if (moveObj->mField6F8[index] != 0) {
             if (moveObj->mSubObj98 != 0) {
-                moveObj->mSubObj98->vfuncC8((CScnItemModel*)moveObj->mField6F8[index]);
+                moveObj->mSubObj98->vfuncC8(moveObj->mField6F8[index]);
             }
             cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38);
             if (sub38 != 0) {
                 if (sub38->getCharEffect() != 0) {
                     cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(moveObj->mSubObj38)->getCharEffect();
-                    q->detachBySubId((CScnItemModel*)moveObj->mField6F8[index]);
+                    q->detachBySubId(moveObj->mField6F8[index]);
                 }
             }
-            Scn_ReleaseItem((CScnItem*)moveObj->mField6F8[index]);
+            Scn_ReleaseItem(moveObj->mField6F8[index]);
             moveObj->mField6F8[index] = 0;
         }
         if (index == 1) {
@@ -2013,9 +1992,9 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
         this->mFlags68 &= ~0x00200000;
     }
     for (int i = 0; i < 2; i++) {
-        CScnItemModelNw4r* s = (CScnItemModelNw4r*)this->mField6F8[i];
+        CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mField6F8[i]);
         if (s != 0 && (((s->flags7A4 >> 1) & 1) != flag)) {
-            simSetFlag2OnTree((CScnItemModel*)s, flag);
+            simSetFlag2OnTree(s, flag);
         }
     }
 }
@@ -2214,9 +2193,9 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
     if (result > 0) {
         if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
             if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
-                this->mSubObj98->vfuncC8((CScnItemModel*)this->mField6F8[index]);
+                this->mSubObj98->vfuncC8(this->mField6F8[index]);
             }
-            this->mSubObj98->vfuncC4((CScnItemModel*)this->mField6F8[index], (const char*)value, 0);
+            this->mSubObj98->vfuncC4(this->mField6F8[index], (const char*)value, 0);
         }
     }
     this->field_70C[index] = (u16)result;

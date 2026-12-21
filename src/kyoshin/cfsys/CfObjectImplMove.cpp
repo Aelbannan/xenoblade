@@ -502,11 +502,10 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
             rebindHandler(holder.get()->findFirstCleanObjectId());
-            void* entry = holder.get()->getObjectAt(0);
-            void* arg = entry;
-            if (entry != nullptr) {
-                arg = (u8*)entry - 0x3e9c;
-            }
+            // Enum entries are the embedded CfObjectMove subobjects; the
+            // downcast backs up to the owning actor (null-preserving).
+            cf::CfObjectActor* arg =
+                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(0)));
             mActor->CActorParam_addHate(arg, 0.0f, 0.0f, 0.0f);
             if (actorHasStatus(mActor, 0x806) == 0) {
                 mActor->clearTrailer();
@@ -1494,7 +1493,7 @@ void cf::CfObjectImplMove::sweepReposition() {
     // a fresh call each time).
     if (holder.get()->mObjList.mCount != 0) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-            void* entry =
+            cf::CfObjectActor* entry =
                 MapFx_ResolveOwner(holder.get()->getObjectAt(i));
             mActor->CActorParam_addHate(entry, 0.0f, 0.0f,
                 0.0f);

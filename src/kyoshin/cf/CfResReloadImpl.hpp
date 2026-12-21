@@ -24,60 +24,9 @@ extern "C" void seedReloadTmr(u32 type);
 
 namespace cf { class IResInfo; }
 class CScnItemAnim;
-class CScnItemModel; // fwd; real owner of parent+0x98 model (vfunc64/vfunc88)
 namespace cf { class CfObjectModel; }  // CfModel_ReattachTrg operand
 
 namespace cf {
-
-// Forward decl (needed by the vtable struct below).
-class CfResReloadImpl;
-struct CfResLookupEntry;
-
-// Sub-object at parent +0xC4 (CfObject-derived); the flag words at +0x0C and
-// +0x4EC are read by tickReloadState.
-struct CfResReloadParentSub {
-    u8 field_00[0x0C];
-    /* 0x0C */ u32 field_0C;    // flags (bits 1 / 6 / 16 tested)
-    u8 field_10[0x4DC];         // 0x10..0x4EB
-    /* 0x4EC */ u32 field_4EC;  // flags (bit 1 tested)
-};
-
-// Minimal CfGameManager view note: the shared CfGameManager.hpp is already
-// pulled in transitively (harness_catalog.hpp -> CTaskGameEff.hpp), so the
-// cf::CfGameManager methods used by this unit come from there. CfT_PlayRateGet
-// is declared void by that header but really returns float - call it through
-// a cast at the use site.
-// Parent object referenced at +0x00 of CfResReloadImpl; the flag words at
-// +0x68/+0x6C and the resource pointer at +0x70 are read/written here.
-struct CfResReloadParent {
-    u8 field_00[0x64];
-    /* 0x64 */ u32 field_64;  // flags (bit 16 = 0x10000 tested by tryResolveReloadSlot30)
-    /* 0x68 */ u32 field_68;  // flags (bit 26 = 0x04000000 tested by tryResolveReloadSlot10)
-    /* 0x6C */ u32 field_6C;  // flags (bit 2 tested by resetReloadIfFlagged)
-    /* 0x70 */ u8* field_70;  // resource pointer passed to CfRes_tryReregisterSlot
-    /* 0x74 */ u8* field_74;  // sound-related pointer passed to CfSoundMan_PlayActorParam
-    u8 field_78[0x18];        // 0x78..0x8F
-    /* 0x90 */ u8* field_90;  // slot +0x18 result (cleared by runReloadDrive)
-    /* 0x94 */ u8* field_94;  // slot +0x1C result (cleared by runReloadDrive)
-    /* 0x98 */ ::CScnItemModel* field_98;  // model object (vtable slots 0x64/0x88 -> CScnItemModel::vfunc64/vfunc88)
-    /* 0x9C */ CScnItemAnim* field_9C; // anim item (initMcaFile result)
-    u8 field_A0[0x24];        // 0xA0..0xC3
-    /* 0xC4 */ CfResReloadParentSub* field_C4;  // sub-object (flag words at +0x0C/+0x4EC)
-    u8 field_C8[0x544];       // 0xC8..0x60B
-    /* 0x60C */ CColiNode field_60C;  // collision node (ColiNodeSetWord0Rebuild)
-    /* 0x6C0 */ u32 field_6C0;
-    /* 0x6C4 */ u32 field_6C4;
-    u8 field_6C8[0x14];       // 0x6C8..0x6DB
-    /* 0x6DC */ CfResLookupEntry* field_6DC;
-    /* 0x6E0 */ u32 field_6E0;
-    /* 0x6E4 */ u8 field_6E4[0x20];   // tail padding (struct ends at 0x704)
-};
-
-// CfResParent deleted: use cf::CfObject / CfObjectModel real virtuals
-// slot98 -> CfObject_checkTargetState (0x98, int)
-// slot168 -> CfObject_syncModelRate (0x168, float)
-// slot178 -> CfObjectModel_releaseModelSub (0x178)
-// slot17C -> CfObjectModel_releaseModelList (0x17C)
 
 // Real class tree for cf::CfResReloadImpl (retail __vt__Q22cf15CfResReloadImpl
 // at 0x80530FF0: 0x6C = RTTI + 0 + 25 slots; base list names cf::CfResImpl).
@@ -110,10 +59,9 @@ public:
     void advanceReload();
     void tickReloadState();
     void resetReloadIfFlagged();
+    // Attribute id (entry +0x32 + 5) of the current state index, or -1.
+    inline int resolveReloadAttrId() const;
 
-    inline CfResReloadParent* parentView() const {
-        return reinterpret_cast<CfResReloadParent*>(field_00);
-    }
 
     /* 0x14 */ u32 field_14[2]; // work buffer (2 words)
     /* 0x1C */ s16 field_1C;    // reload count/state
@@ -121,17 +69,6 @@ public:
     /* 0x1F */ u8 field_1F;     // flags
 };
 
-// Entry returned by the CfRes table lookup CfRes_getEntryPtrCol0 (indexed by the
-// state field); +0x00 (flags), +0x32 (attribute id), +0x04 (resource ptr) and
-// +0x2C (resource object) are read by this unit.
-struct CfResLookupEntry {
-    /* 0x00 */ u32 field_00;  // flags (bit 0x800 = present, bit 0x1000 = sound)
-    /* 0x04 */ u8* field_04;  // resource pointer (compared against parent +0x70)
-    u8 field_08[0x24];        // 0x08..0x2B
-    /* 0x2C */ cf::IResInfo* field_2C;  // resource object (virtual +0x40 in-use test)
-    u8 field_30[0x2];         // 0x30..0x31
-    /* 0x32 */ u8 field_32;   // attribute id
-};
 
 
 

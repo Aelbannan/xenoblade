@@ -15,17 +15,11 @@ __declspec(section ".sdata") __attribute__((used, aligned(8))) char gBdatPcColum
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <cstring>
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/code_800AA008.hpp"
 
 extern "C" void Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 u32 Bdat_GetRowBase_B41C(void* bdat);
-extern "C" u32 Tok_ParseFile(const char* path);
-extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-u32 Tok_Pack08(u32 a, u32 b);
-u32 Tok_Pack10(u32 a, u32 b, u32 c);
-extern u32 gCurFldMapRow;
-extern void* gEveBdatData;
 
 // The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns
 // this .rodata block to the preceding unit, so it is referenced here and
@@ -265,7 +259,7 @@ void bdatFetchCache(const char* name) {
 // us-80142558: one past the last row id of the current map's route table.
 u32 bdatTotalRows() {
     Bdat_GetTable_AA34();
-    void* table = ::cf::CfBdat::spCurRouteListFileData;
+    BdatFileData* table = ::cf::CfBdat::spCurRouteListFileData;
     return Bdat_GetRowBase_B41C(table) + Bdat_GetMaxRow_B1EC(table);
 }
 
@@ -309,13 +303,16 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
 // us-801427c8: a landmark row's position (posX/posY/posZ are s16 columns).
 void bdatGetPosXYZ(Vec* out, int row) {
     Bdat_GetTable_AA34();
-    void* table = ::cf::CfBdat::spLandmarkListFileData;
-    u32 vx = getBdatStringColumnValue(table, "posX", row);
-    s16 x = *(s16*)&vx;
-    u32 vy = getBdatStringColumnValue(table, "posY", row);
-    s16 y = *(s16*)&vy;
-    u32 vz = getBdatStringColumnValue(table, "posZ", row);
-    s16 z = *(s16*)&vz;
+    BdatFileData* table = ::cf::CfBdat::spLandmarkListFileData;
+    BdatValue vx;
+    vx.w = getBdatStringColumnValue(table, "posX", row);
+    s16 x = vx.s;
+    BdatValue vy;
+    vy.w = getBdatStringColumnValue(table, "posY", row);
+    s16 y = vy.s;
+    BdatValue vz;
+    vz.w = getBdatStringColumnValue(table, "posZ", row);
+    s16 z = vz.s;
     OSs16tof32(&x, &out->x);
     OSs16tof32(&y, &out->y);
     OSs16tof32(&z, &out->z);
@@ -325,7 +322,7 @@ void bdatGetPosXYZ(Vec* out, int row) {
 // parts (no index) pack a fixed token; otherwise ITM_equiplist gives the
 // part-table row (column "pc<owner>") and the slot when none is given.
 u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
-    void* equip;
+    BdatFileData* equip;
     u32 result = 0;
     if (slot != 0 && index <= 0 && slot < 6) {
         if (owner == 8) {
@@ -336,14 +333,16 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     if (index != 0) {
         snprintf(gBdatPcColumn, sizeof(gBdatPcColumn), "pc%d", owner);
         equip = ::cf::CfBdat::spItmEquipListFileData;
-        u32 vrow = getBdatStringColumnValue(equip, gBdatPcColumn, index);
-        u8 row = *(u8*)&vrow;
-        u32 vparts = getBdatStringColumnValue(equip, "parts", index);
-        u8 parts = *(u8*)&vparts;
+        BdatValue vrow;
+        vrow.w = getBdatStringColumnValue(equip, gBdatPcColumn, index);
+        u8 row = vrow.b;
+        BdatValue vparts;
+        vparts.w = getBdatStringColumnValue(equip, "parts", index);
+        u8 parts = vparts.b;
         if (slot == 0) {
             slot = parts;
         }
-        void* table;
+        BdatFileData* table;
         u16 kind = slot;
         if (kind == 1) {
             table = ::cf::CfBdat::spItmHeadListFileData;
@@ -413,23 +412,26 @@ u8 bdatMountValue(int row, int which) {
     if (row != 0) {
         Bdat_GetTable_AA34();
         void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
-        u32 v = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
-        result = *(u8*)&v;
+        BdatValue v;
+        v.w = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
+        result = v.b;
     }
     return result;
 }
 
 // Name column of an item-family table row. Every caller inlines it, so mwld
 // dead-strips the out-of-line copy; its "name" literal stays in the pool.
-const char* bdatNameColumn(void* table, int row) {
+const char* bdatNameColumn(BdatFileData* table, int row) {
     return (const char*)getBdatStringColumnValue(table, "name", row);
 }
 
 const char* bdatGetItemName(u16 index) {
-    u32 vtype = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
-    u32 type = *(u16*)&vtype;
-    u32 vid = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
-    u16 id = *(u16*)&vid;
+    BdatValue vtype;
+    vtype.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
+    u32 type = vtype.h;
+    BdatValue vid;
+    vid.w = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
+    u32 id = vid.h;
     if (index == 0) {
         return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
     }
@@ -473,8 +475,9 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
         void* table = (void*)cf::CfGameManager::getGlobalWord640F4();
         u32 base = Bdat_GetRowBase_B41C(table);
         if (row < base + Bdat_GetMaxRow_B1EC(table)) {
-            u32 v = getBdatStringColumnValue(table, column, row);
-            kind = *(u8*)&v;
+            BdatValue v;
+            v.w = getBdatStringColumnValue(table, column, row);
+            kind = v.b;
             if (kind == 3) {
                 return (flag == 0) + 1;
             }

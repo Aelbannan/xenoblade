@@ -386,14 +386,6 @@ namespace cf {
         u32 field_0x74;
     };
 
-    // Target-object view for CActorParam_addHate (retail ABI r4):
-    // CBattleState subobject at +8 (probed with isBattleStatusActive), actor id at
-    // +0x3F10.
-    struct CActorParam140Target {
-        u8 _pad8[0x8];
-        u8 cbstate[0x3F10 - 0x8]; // +8: CBattleState subobject
-        u32 field_0x3F10; // 0x3F10: actor id
-    };
 
     // Argument passed through the CActorParam_applyTargetEvent slot (retail
     // ABI r4): target-object pointer at +0x50, status word at +0x74 (bit 0
@@ -568,7 +560,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_UnkVirtualFunc137(); //0x2B8
         virtual bool CActorParam_isBattleLocked(); //0x2BC
         virtual u32 CActorParam_UnkVirtualFunc139(); //0x2C0
-        virtual void CActorParam_addHate(void* arg, float x, float y, float z); //0x2C4
+        virtual void CActorParam_addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
         virtual void CActorParam_resetGaugeEntry(u32 id); //0x2C8
         virtual void CActorParam_resetAllGaugeEntries(); //0x2CC
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
@@ -577,8 +569,8 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual void CActorParam_UnkVirtualFunc146(const CActorParam* src); //0x2DC
         virtual void* CActorParam_UnkVirtualFunc147(); //0x2E0
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
-        virtual void* CActorParam_findMaxGaugeEntry(); //0x2E8
-        virtual void* CActorParam_findMinGaugeEntry(); //0x2EC
+        virtual u32 CActorParam_findMaxGaugeEntry(); //0x2E8: actor id with the highest hate
+        virtual u32 CActorParam_findMinGaugeEntry(); //0x2EC: actor id with the lowest hate
         virtual const CTensionGauge* CActorParam_getTensionGauge() const; //0x2F0
         virtual CTensionGauge* CActorParam_getTensionGauge(); //0x2F4
         virtual void CActorParam_accumulateTension(int arg); //0x2F8

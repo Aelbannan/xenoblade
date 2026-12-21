@@ -476,6 +476,9 @@ int cf::CtrlPc::isPadIdle() {
     return !player()->hasActorStatus(2);
 }
 
+// Padding producer for retail's post-0.0245437f word gap.
+extern const float CtrlPc_PoolPadZero = 0.0f;
+
 // Retail 0x80098B6C (installArtsAction): queue an arts action on the
 // player's AI ring. The action's target comes from the enum-list selection
 // (0: the player's current target, 1/2: an object enumeration); with no
@@ -779,3 +782,6 @@ u32 getPadConfigEntry(int index) {
 void setPadConfigEntry(int index, u32 value) {
     sPadMasks[index] = value;
 }
+
+// Trailing zero pad word rounding retail's 0x18-byte .sdata2 section.
+extern const float CtrlPc_PoolTailZero = 0.0f;

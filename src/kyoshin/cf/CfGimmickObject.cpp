@@ -83,6 +83,13 @@ static inline u8 ctorCol8(BdatFileData* table, const char* col, s32 row) {
  * a duplicate area id suppresses the initial step-machine start, and the
  * first LOD-matching peer becomes the linked object at +0x168 (both sides).
  */
+// Dead-stripped float-pool prefix: retail pools 0/1/signed-magic/20 before
+// the step-refresh constants gathered by the functions below.
+f32 GimObjPoolZero() { return 0.0f; }
+f32 GimObjPoolOne() { return 1.0f; }
+f32 GimObjPoolMagic(s32 v) { return (f32)v; }
+f32 GimObjPoolTwenty() { return 20.0f; }
+
 cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
                                      u32* flagWords) {
     field_82 = 1;
@@ -1773,3 +1780,6 @@ int cf::CfGimmickObject::GimObjRefreshStepState() {
 }
 
 // absorb: removed for build fix
+
+// Trailing zero pad word rounding retail's 0x68-byte .sdata2 section.
+extern const float GimObjPoolTailZero = 0.0f;

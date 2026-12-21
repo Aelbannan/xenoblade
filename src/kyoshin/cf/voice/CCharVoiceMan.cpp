@@ -65,7 +65,8 @@ __declspec(section ".sdata2") __attribute__((used, aligned(8)))
 const Sdata2_CCharVoiceManTail sdata2_CCharVoiceManTail = { 30.0f, 0.0f };
 #define lbl_eu_80668C68 sdata2_CCharVoiceMan.f0
 #define lbl_eu_80668C7C sdata2_CCharVoiceMan.f5
-#define lbl_eu_80668C80 sdata2_CCharVoiceManTail.c30
+#define CCharVoiceMan_ThirtyFrames sdata2_CCharVoiceManTail.c30
+extern const float lbl_eu_80668C70;
 
 
 // include chain; C++ linkage mangles to the retail names).
@@ -754,8 +755,8 @@ void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* ot
     if ((other->unk64 & 0x4) == 0)
         return;
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    float f = m->mVoiceTimer / lbl_eu_80668C80;
-    if (lbl_eu_80668C80 < f)
+    float f = m->mVoiceTimer / CCharVoiceMan_ThirtyFrames;
+    if (CCharVoiceMan_ThirtyFrames < f)
         return;
     if (ml::math::mtRand(0x64) >= 0x32)
         return;
@@ -1402,7 +1403,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     if ((int)other->CActorParam_getActorLevel() < diff)
         return 0;
 
-    if (0.5f < other->CActorParam_UnkVirtualFunc39())
+    if (lbl_eu_80668C70 < other->CActorParam_UnkVirtualFunc39())
         return 0;
 
     cf::CfObjectActor* arr[3];
@@ -1413,7 +1414,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     // between cmpwi r3,1 and bgt.
     if ((cnt = HpVoice_CollectIdle(arr, 3, 0)) <= 1)
         return 0;
-    float limit = 0.5f;
+    float limit = lbl_eu_80668C70;
     for (it = arr, i = 0; i < cnt; i++) {
         cf::CfObjectActor* obj = *it;
         if (obj->CActorParam_UnkVirtualFunc39() < limit)

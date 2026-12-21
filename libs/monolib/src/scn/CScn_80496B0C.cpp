@@ -206,6 +206,15 @@ void scn80496RefreshTRS(CScn80496B0C* root, ml::CVec3* outA, ml::CVec3* outB,
     scn80496AdvanceChrAnims(childRef, outA, outB, outC, nodeIdx);
 }
 
+// Dead-stripped float-pool prefix: retail pools 1.0f then the u32/s32
+// conversion magics before the cross-fade's 0.5f literal.
+f32 Scn80496PoolPrefix(u32 u, s32 s) {
+    f32 x = 1.0f;
+    x = x + (f32)u;
+    x = x + (f32)s;
+    return x;
+}
+
 // Per-frame cross-fade update: advances both children's animations toward the
 // shared frame counter, then when the two heads belong to the same item anim
 // releases the fading child completely and re-arms the model release.

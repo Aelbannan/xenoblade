@@ -549,6 +549,12 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     return (ml::CMat34*)mActor->mSubObj98->vfunc40(mField20);
 }
 
+// Dead-stripped float-pool prefix: retail pools 4.0f between 1.0f and
+// the move-effect update's 0.6f literal.
+f32 CfObjectImplMove_PoolFour() {
+    return 4.0f;
+}
+
 // Move-effect update driver. While the bound event (+0x3F60) runs and the
 // actor sits low enough, keeps the linked effect (npc 0x16) at the neck joint
 // just above the event height; otherwise releases it. Then applies the

@@ -14,9 +14,7 @@
 u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
-// Variadic format helper (MWCC emits the crclr cr1eq varargs marker before
-// the call; C linkage keeps the call-site reloc on the plain name).
-extern "C" int sprintf(char*, const char*, ...);
+#include <stdio.h>  // sprintf
 
 // Global BDAT handles used by CItemRec_packFromBdat's lookups.
 
@@ -42,6 +40,7 @@ extern "C" int sprintf(char*, const char*, ...);
 
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
 s32 CItem_rebuildBoxTables();
+u16 CItem_getKindFromFamily(int param);
 void CItemBlock_clearSlotCnt();
 
 // Per-category name tables indexed by (itemWord >> 7) & 7.
@@ -333,11 +332,11 @@ struct CItemFour {
     }
 
     s32 rollTwoColPick(u32 a, u32 unused, BdatFileData* c, u32 d, u32 e);
-    s32 rollThreeCol(u32 a, u32 unused, void* c, u32 d);
+    s32 rollThreeCol(u32 a, u32 unused, BdatFileData* c, u32 d);
     s32 rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d);
-    s32 rollTwoCol(u32 a, u32 unused, void* c, u32 d);
-    s32 rollTwoColAlt(u32 a, u32 unused, void* c, u32 d);
-    s32 rollSubColumns(u32 item, u32 count, void* handle, u32 x);
+    s32 rollTwoCol(u32 a, u32 unused, BdatFileData* c, u32 d);
+    s32 rollTwoColAlt(u32 a, u32 unused, BdatFileData* c, u32 d);
+    s32 rollSubColumns(u32 item, u32 count, BdatFileData* handle, u32 x);
     void rollForced(u32 row, s32 maxCount, u32 forceA, u32 randomize, u32 forceB);
     void rollWeighted4B(u32 item, u32 count);
     void refreshFourRec();

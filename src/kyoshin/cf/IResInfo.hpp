@@ -170,7 +170,7 @@ struct ResInfoEntry {
     u32 field_0x04;             // 0x04
     u32* data;                  // 0x08 - data pointer (passed to CfRes_lookupNameTable)
     u32 field_0x0C;             // 0x0C - 0x0F
-    u32 field_0x10;             // 0x10
+    void* field_0x10;           // 0x10 - cached effect resource base (registered with gEffectSystem)
     void* field_0x14;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
     u32 field_0x18;             // 0x18 - data word (returned by lookup accessors)
     u32 field_0x1C;             // 0x1C
@@ -208,53 +208,6 @@ struct ResInfoEntry {
     int cmpField4Eq(u32 val);
     u32 getField18();
     void setBits11();
-};
-
-// Doubly-linked list node used by the reslist-style container at 0x1EB0
-// (next at +0, prev at +4, 4-byte item at +8 -> node stride 0xC).
-struct ResInfoListNode {
-    ResInfoListNode* next;
-    ResInfoListNode* prev;
-    u32 item;
-};
-
-// Embedded reslist-style container (mirrors _reslist_base<T> layout; the
-// vtable slot at +0x1EB0 is not touched by this unit).
-struct ResInfoStorage {
-    union { u8 _00[0x1EB0]; struct { u8 _hdr[4]; ResInfoEntry entries[0x82]; }; };
-    void* vtable;               // 0x1EB0 - reslist vtable (unused here)
-    ResInfoListNode* mStartNodePtr; // 0x1EB4 - &mStartNode
-    ResInfoListNode mStartNode;     // 0x1EB8 - sentinel node
-    ResInfoListNode* mList;         // 0x1EC4 - slot array (freed on destroy)
-    int mCapacity;                  // 0x1EC8
-    u8 mOwnsList;                   // 0x1ECC - 0 => slot array is owned
-};
-
-// 0x3C-byte record initialized by CfRes_initWork (the tables at 0x2D0,
-// 0x14DC and 0x16BC share this shape).
-struct ResInitEntry {
-    u8 _00[0x30];
-    ResInfoListNode* field_0x30; // reslist sentinel node or scratch lookup slot
-    s16 field_0x34;              // logical index
-    u8 field_0x36;               // column (n % 11 for the 0x2D0 grid)
-    u8 field_0x37;               // row (n / 11 for the 0x2D0 grid)
-    u8 _38[4];
-};
-
-// Object layout driven by CfRes_initWork.
-struct ResInfoWork {
-    u32 flags;                    // 0x00
-    u8 _04[0x74];
-    ResInitEntry preTable[10];    // 0x78 - sound categories 2..11
-    ResInitEntry entries[0x4D];   // 0x2D0 - logical indices 0xC..0x58
-    ResInitEntry gridLow[8];      // 0x14DC - ids 0x59..0x60
-    ResInitEntry gridHigh[0x20];  // 0x16BC - ids 0x61..0x80
-    u8 _1E3C[0x40];
-    u32 slots[14];                // 0x1E7C - scratch lookup slots
-    ResInfoListNode* mStartNodePtr; // 0x1EB4
-    ResInfoListNode mStartNode;     // 0x1EB8
-    u8 _1EC4[0xC];
-    float counter;                // 0x1ED0
 };
 
 // Constructor view of the IResInfo container - see ResInfoTable below.

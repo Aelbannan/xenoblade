@@ -142,7 +142,6 @@ extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index 
 int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
-cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
 bool isBattleStatusKind1(int value);
 // BDAT select table + global bdat root (data imports).
 extern u8 lbl_eu_80501968[];

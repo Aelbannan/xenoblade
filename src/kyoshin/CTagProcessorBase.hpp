@@ -51,8 +51,8 @@ struct CTagProcessorBase
     virtual u16* Proc(const void* src, u32 flags, f32 a, f32 b);
 
     u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
-    u32 field_804;      // +0x804
-    f32 field_808;      // +0x808
+    u32 field_804;      // +0x804 talk-source index (findObjectById arg)
+    f32 field_808;      // +0x808 current char scale
     f32 field_80c;      // +0x80c
     u16 field_810;      // +0x810 next-tag write position
     u8  pad_812[2];     // +0x812
@@ -65,19 +65,19 @@ struct CTagProcessor : public CTagProcessorBase {
 
     u16 field_820;       // +0x820 text-done flag
     u8  pad_822[2];      // +0x822
-    f32 field_824;       // +0x824
+    f32 field_824;       // +0x824 auto-advance speed (negative steps)
     u32 field_828;       // +0x828
-    u8  field_82c;       // +0x82c
+    u8  field_82c;       // +0x82c name-display active flag
     u8  pad_82d[3];      // +0x82d
-    u32 field_830;       // +0x830
-    u32 field_834;       // +0x834 (init -1)
-    u8  m838[0xC];       // +0x838 zeroed block (memset 0xc)
-    u32 field_844;       // +0x844 (init 10)
-    u32 field_848;       // +0x848
-    u8  field_84c;       // +0x84c
+    u32 field_830;       // +0x830 name count
+    s32 field_834;       // +0x834 current name index (-1 = none)
+    u32 m838[3];         // +0x838 per-name char counts
+    u32 field_844;       // +0x844 input hold counter (init 10)
+    u32 field_848;       // +0x848 icon 1 id
+    u8  field_84c;       // +0x84c icon 1 pending flag
     u8  pad_84d[3];      // +0x84d
-    u32 field_850;       // +0x850
-    u8  field_854;       // +0x854
+    u32 field_850;       // +0x850 icon 2 id
+    u8  field_854;       // +0x854 icon 2 pending flag
     u8  pad_855[3];      // +0x855
 };
 

@@ -96,7 +96,7 @@ namespace cf { struct CAIActionSlot; }
 namespace cf {
 class CtrlAct : public CtrlBase {
 public:
-    CtrlAct(void* owner);
+    CtrlAct(CfObjectMove* owner);
     virtual ~CtrlAct() {}
 
     // 0x14 (CActInput::vfunc14): no action latched.

@@ -25,6 +25,7 @@ class CSysWinBuff;
 struct Unk87588Data;
 struct BdatTextEntry;
 struct ResInfoEntry;
+struct BdatFileData;
 namespace ml { struct CVec3; struct CCol4; }
 
 namespace cf {
@@ -173,7 +174,6 @@ public:
     static void disableGameFlag(u32 flags);
     void func_8007D1A0();
     static void prepareTextBuffer();
-    void clearTempTextBuffer();
     void notifyObjectMapChange();
     void func_8007D84C();
     static void* getResetDataPtr();
@@ -365,7 +365,7 @@ public:
     static reslist<CfObject*>* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
     static u32 getGlobalWord64184Dup();
-    static u32 getGlobalPtr6409C();
+    static BdatFileData* getGlobalPtr6409C();
     static u32 getGlobalPtr640A8();
     static u32 getGlobalWord640A4();
     static u32 getGlobalWord640F4();
@@ -402,6 +402,13 @@ cf::CfObject* firstObjB48();
 cf::CfObject* firstObjB68();
 cf::CfObject* nextObjB48(cf::CfObject* obj);
 cf::CfObject* nextObjB68(cf::CfObject* obj);
+
+// Object setup helpers (defined in CfGameManager.cpp).
+bool isGameFlagMaskSet(u32 mask);
+void setObjectFlags64(cf::CfObject* obj, u32 flags);
+void attachObjectText(cf::CfObject* obj, const char* text, u32 value);
+void setObjectItemId(cf::CfObject* obj, u16 value);
+void setObjectFieldA8(cf::CfObjectEff* eff, ResInfoEntry* source);
 
 // CfRes manager factory under its retail pre-mangled name (defined in
 // kyoshin/cf/CfRes.cpp, called from UnkClass_8007DAE0::init). Kept here, not

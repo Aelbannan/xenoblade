@@ -109,7 +109,7 @@ void CSuddenCommu::driveFrame() {
 }
 
 unsigned long CSuddenCommu::isStateActive() {
-    unsigned long v = ((CSuddenCommu*)this)->field_14;
+    unsigned long v = field_14;
     return !!v;
 }
 

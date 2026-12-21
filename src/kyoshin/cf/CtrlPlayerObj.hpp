@@ -28,18 +28,6 @@ class CtrlRemote;
 class CtrlPad;
 } // namespace cf
 
-// CBattleManager view for the fields this TU touches. Named distinctly from
-// include/kyoshin/cf/CfGameManager.hpp's CBattleManagerView (different field
-// set); cast the shared getInstance result to this at the use sites.
-struct CBattleManagerViewPc {
-    u8 _00[0x1A8];
-    u8 mField1A8;            // 0x1A8 chain region (handed to CChain_TryActivateChain)
-    u8 _1A9[0x1AA - 0x1A9];
-    u8 mField1AA;            // 0x1AA battle-state byte
-    u8 _1AB[0x20C8 - 0x1AB];
-    s16 mField20C8;          // 0x20C8 chain/timer state (signed)
-};
-
 // CfObjEnumList stack-holder helpers (retail C-ABI names).
 // CBattleManager singleton + actor-id query helper (retail C-ABI names).
 // Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.

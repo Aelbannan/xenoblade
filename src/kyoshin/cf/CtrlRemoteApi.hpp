@@ -12,13 +12,9 @@
 // consumed by callers (e.g. checkArtsFull compares it against 0x108/0x116).
 extern "C" u32 CtrlRemote_TouchBitByArg(int arg);
 
-namespace cf {
-class CtrlRemote;
-}
-
 struct CtrlRemoteBuf;
 
-u32 CtrlRemote_DispatchBufOp(cf::CtrlRemote* self, CtrlRemoteBuf* src, s32 type, u32 arg);
+u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);
 u32* CtrlRemote_GetSharedBufPtr();
 int CtrlRemote_GetFixedSize1214(void* self);
 u32* CtrlRemote_FetchSharedBufPtr();

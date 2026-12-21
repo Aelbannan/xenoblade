@@ -475,7 +475,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         void* obj = findObjectById(holder.get()->getObjectIdAt(i));
         if (obj != cf::CfGameManager::getPlayer(0)) {
-            ((cf::CfObjectActor*)MapFx_ResolveOwner(obj))->setStateBitMask(0x100);
+            (MapFx_ResolveOwner(obj))->setStateBitMask(0x100);
         }
     }
     // With no battle running, arm the walker's battle-exit notification.
@@ -1237,7 +1237,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         CfEnumListHolder holderA;
         holderA.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < holderA.get()->mObjList.mCount; i++) {
-            cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
+            cf::CfObjectActor* rec = MapFx_ResolveOwner(
                 holderA.get()->getObjectAt((int)i));
             if (rec->CActorParam_getStatusCount() == 0) {
                 rec->CActorParam_resetTensionState(1);
@@ -1262,7 +1262,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     const u16 effB = 0x45;
     const u16 effC = 0x2;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
+        cf::CfObjectActor* rec = MapFx_ResolveOwner(
             holder.get()->getObjectAt((int)i));
         if (rec->CActorParam_getStatusTable() == 0) continue;
 
@@ -1319,7 +1319,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         sub = rec->CActorParam_getStatusTable();
         if (sub->GetSum(0x36, &val10) != 0) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
-                cf::CfObjectActor* item = (cf::CfObjectActor*)MapFx_ResolveOwner(
+                cf::CfObjectActor* item = MapFx_ResolveOwner(
                     holder.get()->getObjectAt((int)j));
                 item->CActorParam_accumulateTension(val10);
             }
@@ -1369,7 +1369,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     if (bm->mActorList1.size() != 0) return;
     if (gmGameFlags & 0xD2C8004) return;
     if (UIWin_HasPendingUpdate(1) != 0) return;
-    cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
+    cf::CfObjectActor* rec = MapFx_ResolveOwner(
         cf::CfGameManager::getPlayer(0));
     if (rec != 0) {
         if (rec->mTarget[0] != 0 &&
@@ -1409,7 +1409,7 @@ void cf::CfObjectImplWalker::finishLeave() {
     if (!(obj->flags & 0x100)) return;
     // Validate that the player really is out of battle before leaving.
     u32 ok = 1;
-    cf::CfObjectActor* rec = (cf::CfObjectActor*)MapFx_ResolveOwner(
+    cf::CfObjectActor* rec = MapFx_ResolveOwner(
         cf::CfGameManager::getPlayer(0));
     if (rec == nullptr || rec->CActorParam_isBattleLocked() != 0) {
         ok = 0;

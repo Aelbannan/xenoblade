@@ -61,11 +61,12 @@ u32 hikariAddRecord(u8* a, u32* b, int c);
 }
 u32 Bdat_GetRowBase_B41C(void* p);
 int MapSelectSCIsCreated();
-u32 getReloadParam0();
 int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
 extern u32 gmGameFlags;
@@ -76,16 +77,6 @@ extern u32 gCurFldMapRow;
 
 // Buffer filled by the +0x10 virtual (rollItemLottery / placeValueItem).
 // Layout is identical to CfMapItem - callers copy it record-wise.
-struct MapItemBuffer {
-    u32 field_00;              // 0x00
-    u32 field_04;              // 0x04: pos x
-    u32 field_08;              // 0x08: pos y
-    u32 field_0C;              // 0x0C: pos z
-    f32 field_10;              // 0x10
-    u16 field_14;              // 0x14
-    s16 field_16;              // 0x16
-    u32 field_18;              // 0x18
-};
 
 using cf::CfMapItemManager;
 using cf::CfValueItemManager;
@@ -119,7 +110,7 @@ void CfMapItemManager::clearMapItems() {
 #pragma auto_inline off
 int CfMapItemManager::placeMapItemPick(u32 row, void* c, int pick) {
     CfMapItemManager* self = this;
-    MapItemBuffer* buf = static_cast<MapItemBuffer*>(c);
+    CfMapItem* buf = static_cast<CfMapItem*>(c);
 
     void* table = (void*)self->getItemTable();
     // Build the "itm<pick>Per" weight-column key for this lottery slot.
@@ -218,15 +209,12 @@ int CfMapItemManager::placeMapItemPick(u32 row, void* c, int pick) {
             // Commit the resolved position: y is lifted by the ground offset,
             // x/z are transferred as raw bit patterns.
             cur.y += 0.5f;
-            buf->field_08 = *(u32*)&cur.y;
-
-            buf->field_04 = *(u32*)&cur.x;
-            buf->field_0C = *(u32*)&cur.z;
+            buf->pos = reinterpret_cast<CfMapItemPos&>(cur);
             buf->field_14 = (u16)sel;
-            buf->field_00 = 0;
+            buf->handle = 0;
             buf->field_18 =
                 (buf->field_18 | ((row >> 12) & 0xFFFu)) & ~0x38000u;
-            buf->field_10 = 0.0f;
+            buf->field_10_f = 0.0f;
             buf->field_16 = 0;
         } else {
             self->isEventActive();
@@ -307,22 +295,19 @@ void CfMapItemManager::collectItems() {
     void* table = (void*)getItemTable();
     s32 end;
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
-    end = row + (s32)Bdat_GetMaxRow_B1EC(table);    f32 one;
+    end = row + (s32)Bdat_GetMaxRow_B1EC(table);
     f32 scale = 0.0f;
     if (gFixedMapItemFlag != 0) {
         scale = 60.0f * (30.0f * (f32)gFixedMapItemFlag);
     }
     self->mCount = 1;
-    const u32* zeroW = reinterpret_cast<const u32*>(&ml::CVec3::zero);
-    one = 0.0f;
-    MapItemBuffer buf;
+    const CfMapItemPos* zeroPos = reinterpret_cast<const CfMapItemPos*>(&ml::CVec3::zero);
 
     while (row < end) {
         // Column value consumed as its low byte.
         u8 count = (u8)getBdatStringColumnValue(table, "popNum", row);
         u16 i = 0;
-        buf.field_10 = one;
-        buf.field_14 = 0;
+        CfMapItem buf;
         while (i < count) {
             if (gFixedMapItemFlag != 0) {
                 // Fixed-position path: synthesize flags from the row number
@@ -331,38 +316,22 @@ void CfMapItemManager::collectItems() {
                 fl &= ~0x40000u;
                 fl |= (row << 20) & 0xFFF00000u;
                 fl |= 0x10000u;
-                buf.field_04 = zeroW[0];
-                buf.field_08 = zeroW[1];
-                buf.field_0C = zeroW[2];
+                buf.pos = *zeroPos;
                 buf.field_16 = 0;
                 buf.field_14 = 0;
-                buf.field_00 = 0;
+                buf.handle = 0;
                 buf.field_18 = fl;
-                buf.field_10 = scale;
+                buf.field_10_f = scale;
 
                 u16 n2 = self->mCount;
                 CfMapItem* item = &self->mItems[n2];
                 self->mCount = n2 + 1;
-                item->handle = buf.field_00;
-                *(u32*)&item->pos.x = buf.field_04;
-                *(u32*)&item->pos.y = buf.field_08;
-                *(u32*)&item->pos.z = buf.field_0C;
-                item->field_10_f = buf.field_10;
-                item->field_14 = buf.field_14;
-                item->field_16 = buf.field_16;
-                item->field_18 = buf.field_18;
+                *item = buf;
             } else if (placeItem(row, &buf)) {
                 u16 n2 = self->mCount;
                 CfMapItem* item = &self->mItems[n2];
                 self->mCount = n2 + 1;
-                item->handle = buf.field_00;
-                *(u32*)&item->pos.x = buf.field_04;
-                *(u32*)&item->pos.y = buf.field_08;
-                *(u32*)&item->pos.z = buf.field_0C;
-                item->field_10_f = buf.field_10;
-                item->field_14 = buf.field_14;
-                item->field_16 = buf.field_16;
-                item->field_18 = buf.field_18;
+                *item = buf;
             }
             i++;
         }
@@ -380,26 +349,16 @@ void CfValueItemManager::collectItems() {
     u32 cnt = Bdat_GetMaxRow_B1EC(table);
     self->mCount = 1;
     s32 end = row + (s32)cnt;
-    f32 one = 0.0f;
 
     while (row < end) {
         u8 type = (u8)getBdatStringColumnValue(table, "mapID", row);
         if (type == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
             u8 count = (u8)getBdatStringColumnValue(table, "popNum", row);
-            MapItemBuffer buf;
-            buf.field_10 = one;
-            buf.field_14 = 0;
+            CfMapItem buf;
             for (u16 i = 0; i < count; i++) {
                 if (placeItem(row, &buf)) {
                     CfMapItem* item = &self->mItems[self->mCount];
-                    item->handle = buf.field_00;
-                    *(u32*)&item->pos.x = buf.field_04;
-                    *(u32*)&item->pos.y = buf.field_08;
-                    *(u32*)&item->pos.z = buf.field_0C;
-                    item->field_10_f = buf.field_10;
-                    item->field_14 = buf.field_14;
-                    item->field_16 = buf.field_16;
-                    item->field_18 = buf.field_18;
+                    *item = buf;
                     self->mCount++;
                 }
             }
@@ -616,15 +575,6 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     return resultIdx;
 }
 
-// Minimal views for the battle-manager singleton list walk.
-struct CBmSingletonView {
-    u8 pad_00[8];
-    u32* field_8;              // sentinel node of the instance ring
-};
-struct CBmNode {
-    u32* next;
-};
-
 // tryPickupMapItem - pick-up handling: find the map item under the player,
 // gate it on battle/story state, then either clear the record or convert it
 // to a timed respawn entry from the bdat column at +0x6a.
@@ -654,35 +604,26 @@ void CfMapItemManager::tryPickupMapItem() {
     idx = self->updateMapItems(&pos);
     if (idx == 0) return;
     if (!cf::CfGameManager::func_80083118(0)) return;
-    u8* loader = (u8*)MapFx_ResolveOwner((void*)pv);
+    cf::CfObjectActor* loader = MapFx_ResolveOwner((void*)pv);
     if (loader == 0) return;
     if (CMainMenu_CheckOpenState() != 0) return;
     if (MapSelectSCIsCreated() != 0) return;
 
-    // Battle-state gate: the singleton's instance ring is walked once; a
-    // non-zero walk result skips the category probes and aborts the pick-up.
-    void* bm = cf::CBattleManager::getInstance();
+    // Battle-state gate: any registered battle actor skips the category
+    // probes and aborts the pick-up.
+    cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm != 0) {
-        CBmNode* sentinel = (CBmNode*)((CBmSingletonView*)bm)->field_8;
-        CBmNode* cur = *(CBmNode**)sentinel;
-        u32 count = 0;
-        do {
-            cur = *(CBmNode**)cur;
-            count++;
-        } while (cur != sentinel);
-        // Retail-shaped nonzero test on the walked length.
-        pv = ((-(s32)count | count)) >> 31;
+        pv = bm->mActorList1.size() != 0;
     }
     pick = 0;
     if (pv == 0) {
         // Probe the loader object's flag words for categories 3 then 4; both
         // must fail to abort the pick-up.
         pv = 1;
-        cf::CActorState* po = (cf::CActorState*)loader;
-        u32 flagv = *((cf::CObjectState*)po->unk4)->getStateData();
-        if (!testActorStatus(po, &flagv, 3)) {
-            flagv = *((cf::CObjectState*)po->unk4)->getStateData();
-            if (!testActorStatus(po, &flagv, 4)) pv = 0;
+        u32 flagv = *loader->cf::CActorState::unk4->getStateData();
+        if (!testActorStatus(loader, &flagv, 3)) {
+            flagv = *loader->cf::CActorState::unk4->getStateData();
+            if (!testActorStatus(loader, &flagv, 4)) pv = 0;
         }
         if (pv != 0) pick = (CfMapItem*)1;
     }

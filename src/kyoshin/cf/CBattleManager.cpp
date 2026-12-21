@@ -999,17 +999,17 @@ namespace cf {
         // Kinds 0x02 / 0x04 are battle actors: drop them from the lists.
         if(!(obj->unk64 & 0x02) && !(obj->unk64 & 0x04)) return;
 
-        cf::CfObjectActor* target = (cf::CfObjectActor*)MapFx_ResolveOwner(obj);
+        cf::CfObjectActor* target = MapFx_ResolveOwner(obj);
 
         // If the target is a member of mActorList1, unregister it everywhere.
-        if(mActorList1.find((CfObjectActor*)target) != mActorList1.end()){
-            mActorList1.removeAll((CfObjectActor*)target);
+        if(mActorList1.find(target) != mActorList1.end()){
+            mActorList1.removeAll(target);
             mChain.NotifyStateChange((u32)target);
 
             if(target->unk64 & 0x02){
-                mActorList2.remove((CfObjectActor*)target);
+                mActorList2.remove(target);
             }else{
-                mActorList3.remove((CfObjectActor*)target);
+                mActorList3.remove(target);
             }
 
             if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList3.size() != 0) return;
@@ -4959,24 +4959,24 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
     cf::CBattleStateEntry ev;
     u32 sid;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {                       // 0x800EA664 (lis r3,0x400)
-        ((cf::CActorParam*)target)->CActorParam_refreshBattleStatus();
+        target->CActorParam_refreshBattleStatus();
         return;
     }
 
     // 0x800EA68C: status-id via the +4 holder, then the 0x2000000 gate
     {
-        cf::CObjectState* holder4 = reinterpret_cast<cf::CObjectState*>(reinterpret_cast<cf::CActorState*>(target)->unk4);
+        cf::CObjectState* holder4 = target->cf::CActorState::unk4;
         sid = *holder4->getStateData();
         if (testActorStatus(target, &sid, 0x02000000)) return;
     }
 
-((cf::CActorParam*)target)->CActorParam_resetGaugesAndRefresh();                            // slot 0xC8 (0x800EA6C0)
+target->CActorParam_resetGaugesAndRefresh();                            // slot 0xC8 (0x800EA6C0)
 
     if (attacker != nullptr && (target->unk64 & 0x4)) {
         // 0x800EA6E8: find target in the this+8 list, then the 0x800EA71C call
-        SimpleListNode* s = (SimpleListNode*)mActorList1.mStartNodePtr;
-        SimpleListNode* c;
-        for (c = s->next; c != s && c->data != target; c = c->next) {}
+        _reslist_node<cf::CfObjectActor*>* s = mActorList1.mStartNodePtr;
+        _reslist_node<cf::CfObjectActor*>* c;
+        for (c = s->mNext; c != s && c->mItem != target; c = c->mNext) {}
         // retail: the D9978 call fires when the target was NOT found in the list
         if (c == s) {
             registerBattleActor(target);
@@ -4985,7 +4985,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
 
     if (attacker == nullptr) {                               // 0x800EA720
         s32 subId = target->CObjectParam_getSelfObjectId();
-        attacker = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(subId));
+        attacker = MapFx_ResolveOwner(findObjectById(subId));
     }
 
     if (attacker != nullptr &&
@@ -5021,7 +5021,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                 holder.get()->startEnumObjects(0x20, 0x800);
 
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                     cf::CfObjectActor* listActor = obj;
                     if (obj == attacker) {                       // 0x800EA8A0
                         if (((cf::CActorParam*)obj)->CActorParam_getStatusTable() &&       // called twice (retail)
@@ -5034,7 +5034,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                             ev.unk20 = out0c;
                             ev.unk0C = 2;
                             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
-                                cf::CfObjectActor* sub = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(j));
+                                cf::CfObjectActor* sub = MapFx_ResolveOwner(holder.get()->getObjectAt(j));
                                 ev.unk00 = sub->field_0x74;
                                 ev.unk04 = 0x35;
                                 ev.unk08 = 0x1000;
@@ -5238,11 +5238,11 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                     cf::CfObjectEff* typeObj = dynamic_cast<cf::CfObjectEff*>(o2);
                     if (typeObj->mField9C == actorObj)
                         ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
-                    cf::CfObjectActor* a = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
+                    cf::CfObjectActor* a = MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
                     if (a != nullptr) {
                         u32 b = a->mActionSrcHandle;
                         if (b != 0) {
-                            cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
+                            cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
                             if (typeObj->mField9C == c)
                                 ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
                         }
@@ -5302,8 +5302,8 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                 vision = nullptr;
             }
             if (vision != nullptr) {
-                cf::CfObjectActor* ownerA = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vision->field_00));
-                cf::CfObjectActor* ownerB = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)vision->field_04));
+                cf::CfObjectActor* ownerA = MapFx_ResolveOwner(findObjectById((s32)vision->field_00));
+                cf::CfObjectActor* ownerB = MapFx_ResolveOwner(findObjectById((s32)vision->field_04));
     ownerA->CfObject_pushRefreshValue((float)value);
     ownerB->CfObject_pushRefreshValue((float)value);
                 h2.get()->startEnumObjects(0x80000, 0);
@@ -5317,7 +5317,7 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
                     if (ownerA != nullptr) {
                         u32 b = ownerA->mActionSrcHandle;
                         if (b != 0) {
-                            cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
+                            cf::CfObjectMove* c = static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)b)));
                             if (typeObj->mField9C == c)
                                 ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
                         }
@@ -8298,7 +8298,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (!func_800EC918(pc, acc, &case290Event, tgt)) return 0;
         // .L_800F3D10
         case290Event.unk0C = 0x5A;
-        cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)matchBattleStatusEntry((u8*)pc + 8, 0x5A, case290Event.unk00, case290Event.unk04, 0);
+        cf::CBattleStateEntry* entry = pc->CBattleState_matchStatusEntry(0x5A, case290Event.unk00, case290Event.unk04, 0);
         if (entry != nullptr) {
             entry->unk10 += 5;           // addi r0,r4,0x5
             entry->unk20 = evt->unk20; // stfs evt->20
@@ -8317,7 +8317,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (!func_800EC918(pc, acc, &case291Event, tgt)) return 0;
         // .L_800F3E1C
         case291Event.unk0C = 0x58;
-        cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)matchBattleStatusEntry((u8*)pc + 8, 0x58, case291Event.unk00, case291Event.unk04, 0);
+        cf::CBattleStateEntry* entry = pc->CBattleState_matchStatusEntry(0x58, case291Event.unk00, case291Event.unk04, 0);
         if (entry != nullptr) {
             entry->unk10 += 5;
             entry->unk20 = evt->unk20;
@@ -8635,7 +8635,7 @@ s32 cf::CBattleManager::findActorByKind(s32 arg1) {
             s32 vresult = actor->CObjectParam_getSelfObjectId();
             if (vresult != 0) {
                 cf::CfObjectActor* found =
-                    (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(vresult));
+                    MapFx_ResolveOwner(findObjectById(vresult));
                 if (found != nullptr && (found->unk64 & 4) &&
                     found->unk15F0 == arg1) {
                     return 1;
@@ -8731,7 +8731,6 @@ void cf::CBattleManager::refreshChainEnum() {
 // Handles battle finish / state transition logic.
 // Checks various battle state flags and performs cleanup.
 void cf::CBattleManager::onActorsEmpty() {
-    struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
     if (sCItemFourSharedBlock.mCount == 0) return;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
@@ -8756,8 +8755,8 @@ void cf::CBattleManager::onActorsEmpty() {
                             // (real cf::CfGameManager::getPlayer(int) declaration in its header)
                             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
                             if (player != nullptr) {
-                                if (((Player8CView*)player)->field_8c == 6) {
-                                    cf::CfObjectActor* action = (cf::CfObjectActor*)MapFx_ResolveOwner(player);
+                                if (player->unk8C_3 == 6) {
+                                    cf::CfObjectActor* action = MapFx_ResolveOwner(player);
                                     CCharVoiceMan_EnqueueItemVoice(action);
                                     break;
                                 }

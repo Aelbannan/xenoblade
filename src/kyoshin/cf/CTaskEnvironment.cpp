@@ -321,7 +321,7 @@ void CTaskEnvironment::Move() {
     float fm = (float)(conv.d - lbl_eu_80665FB8);
     float t1 = fm / c3 + fd / c1 / c2 / c3 + fh / c1 / c2 / c3;
     f32 sunAngle = ml::tau * t1;
-    nopFunc();
+    ml::CMat33 mtx;
 
     // Time-of-day factor: second/minute/hour progress through the day.
     conv.w[1] = (u32)(int)this->field_0x6C ^ 0x80000000;
@@ -337,7 +337,6 @@ void CTaskEnvironment::Move() {
     field_0x8C =
         90.0f + field_0x78 + field_0x74 * cosAnimFIdx(sunAngle);
 
-    CTaskEnvRotMtx mtx;
     Env_BuildRotY(&mtx, scaleByGlobal(field_0x88));
     Env_ApplyRotX(&mtx, scaleByGlobal(field_0x8C));
 
@@ -572,22 +571,26 @@ postUpdate:
 #undef FC4
 #undef FC8
 
-void nopFunc() {}
+// Retail 0x80059C74 is the out-of-line ml::CMat33 default ctor: Move's
+// `ml::CMat33 mtx;` emits it weak right after Move, at this address. CfCam
+// still calls it by this name (its CMat33 locals inline the ctor in our build),
+// so the stand-in stays until CfCam reproduces the out-of-line call.
+void nopFunc(ml::CMat33* mtx) {}
 
 // Y-axis rotation matrix: [cos,0,sin; 0,FAC,0; -sin,0,cos]. Angles are
 // scaled into fidx units by FEC before SinFIdx/CosFIdx.
-CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle) {
+ml::CMat33* Env_BuildRotY(ml::CMat33* mtx, float angle) {
     float s = nw4r::math::SinFIdx(lbl_eu_80665FEC * angle);
     float c = nw4r::math::CosFIdx(lbl_eu_80665FEC * angle);
-    mtx->m00 = c;
-    mtx->m01 = 0.0f;
-    mtx->m02 = s;
-    mtx->m10 = 0.0f;
-    mtx->m11 = 1.0f;
-    mtx->m12 = 0.0f;
-    mtx->m20 = -s;
-    mtx->m21 = 0.0f;
-    mtx->m22 = c;
+    mtx->m[0][0] = c;
+    mtx->m[0][1] = 0.0f;
+    mtx->m[0][2] = s;
+    mtx->m[1][0] = 0.0f;
+    mtx->m[1][1] = 1.0f;
+    mtx->m[1][2] = 0.0f;
+    mtx->m[2][0] = -s;
+    mtx->m[2][1] = 0.0f;
+    mtx->m[2][2] = c;
     return mtx;
 }
 
@@ -597,70 +600,70 @@ float scaleByGlobal(float val) { return val * ml::deg2rad; }
 // built by an inlined helper that takes the matrix by pointer: the escaped
 // address keeps its member stores alive, and MWCC sinks them to just before
 // the '*mtx = out' write (which may alias 'rot').
-static void BuildRotX(CTaskEnvRotMtx* m, float angle) {
+static void BuildRotX(ml::CMat33* m, float angle) {
     float s = nw4r::math::SinFIdx(40.743664f * angle);
     float c = nw4r::math::CosFIdx(40.743664f * angle);
-    m->m00 = 1.0f;
-    m->m01 = 0.0f;
-    m->m02 = 0.0f;
-    m->m10 = 0.0f;
-    m->m11 = c;
-    m->m12 = -s;
-    m->m20 = 0.0f;
-    m->m21 = s;
-    m->m22 = c;
+    m->m[0][0] = 1.0f;
+    m->m[0][1] = 0.0f;
+    m->m[0][2] = 0.0f;
+    m->m[1][0] = 0.0f;
+    m->m[1][1] = c;
+    m->m[1][2] = -s;
+    m->m[2][0] = 0.0f;
+    m->m[2][1] = s;
+    m->m[2][2] = c;
 }
 
-static void MulRotX(CTaskEnvRotMtx* out, const CTaskEnvRotMtx* a,
-                    const CTaskEnvRotMtx* b) {
-    out->m00 = a->m00 * b->m00 + a->m01 * b->m10 + a->m02 * b->m20;
-    out->m01 = a->m00 * b->m01 + a->m01 * b->m11 + a->m02 * b->m21;
-    out->m02 = a->m00 * b->m02 + a->m01 * b->m12 + a->m02 * b->m22;
-    out->m10 = a->m10 * b->m00 + a->m11 * b->m10 + a->m12 * b->m20;
-    out->m11 = a->m10 * b->m01 + a->m11 * b->m11 + a->m12 * b->m21;
-    out->m12 = a->m10 * b->m02 + a->m11 * b->m12 + a->m12 * b->m22;
-    out->m20 = a->m20 * b->m00 + a->m21 * b->m10 + a->m22 * b->m20;
-    out->m21 = a->m20 * b->m01 + a->m21 * b->m11 + a->m22 * b->m21;
-    out->m22 = a->m20 * b->m02 + a->m21 * b->m12 + a->m22 * b->m22;
+static void MulRotX(ml::CMat33* out, const ml::CMat33* a,
+                    const ml::CMat33* b) {
+    out->m[0][0] = a->m[0][0] * b->m[0][0] + a->m[0][1] * b->m[1][0] + a->m[0][2] * b->m[2][0];
+    out->m[0][1] = a->m[0][0] * b->m[0][1] + a->m[0][1] * b->m[1][1] + a->m[0][2] * b->m[2][1];
+    out->m[0][2] = a->m[0][0] * b->m[0][2] + a->m[0][1] * b->m[1][2] + a->m[0][2] * b->m[2][2];
+    out->m[1][0] = a->m[1][0] * b->m[0][0] + a->m[1][1] * b->m[1][0] + a->m[1][2] * b->m[2][0];
+    out->m[1][1] = a->m[1][0] * b->m[0][1] + a->m[1][1] * b->m[1][1] + a->m[1][2] * b->m[2][1];
+    out->m[1][2] = a->m[1][0] * b->m[0][2] + a->m[1][1] * b->m[1][2] + a->m[1][2] * b->m[2][2];
+    out->m[2][0] = a->m[2][0] * b->m[0][0] + a->m[2][1] * b->m[1][0] + a->m[2][2] * b->m[2][0];
+    out->m[2][1] = a->m[2][0] * b->m[0][1] + a->m[2][1] * b->m[1][1] + a->m[2][2] * b->m[2][1];
+    out->m[2][2] = a->m[2][0] * b->m[0][2] + a->m[2][1] * b->m[1][2] + a->m[2][2] * b->m[2][2];
 }
 
 // Rotate the row vectors of 'mtx' about the X axis: build the X-rotation
 // matrix as a local (identity row plus cos/-sin and sin/cos of the
 // fidx-scaled angle), multiply into a temporary, then store back.
-void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle) {
+void Env_ApplyRotX(ml::CMat33* mtx, float angle) {
     float s = nw4r::math::SinFIdx(40.743664f * angle);
     float c = nw4r::math::CosFIdx(40.743664f * angle);
     float ns = -s;
-    CTaskEnvRotMtx rot;
-    rot.m00 = 1.0f;
-    rot.m01 = 0.0f;
-    rot.m02 = 0.0f;
-    rot.m10 = 0.0f;
-    rot.m11 = c;
-    rot.m12 = ns;
-    rot.m20 = 0.0f;
-    rot.m21 = s;
-    rot.m22 = c;
-    CTaskEnvRotMtx out;
-    out.m22 = rot.m20 * mtx->m02 + rot.m21 * mtx->m12 + rot.m22 * mtx->m22;
-    out.m01 = rot.m00 * mtx->m01 + rot.m01 * mtx->m11 + rot.m02 * mtx->m21;
-    out.m00 = rot.m00 * mtx->m00 + rot.m01 * mtx->m10 + rot.m02 * mtx->m20;
-    out.m10 = rot.m10 * mtx->m00 + rot.m11 * mtx->m10 + rot.m12 * mtx->m20;
-    out.m02 = rot.m00 * mtx->m02 + rot.m01 * mtx->m12 + rot.m02 * mtx->m22;
-    out.m20 = rot.m20 * mtx->m00 + rot.m21 * mtx->m10 + rot.m22 * mtx->m20;
-    out.m11 = rot.m10 * mtx->m01 + rot.m11 * mtx->m11 + rot.m12 * mtx->m21;
-    out.m12 = rot.m10 * mtx->m02 + rot.m11 * mtx->m12 + rot.m12 * mtx->m22;
-    out.m21 = rot.m20 * mtx->m01 + rot.m21 * mtx->m11 + rot.m22 * mtx->m21;
+    ml::CMat33 rot;
+    rot.m[0][0] = 1.0f;
+    rot.m[0][1] = 0.0f;
+    rot.m[0][2] = 0.0f;
+    rot.m[1][0] = 0.0f;
+    rot.m[1][1] = c;
+    rot.m[1][2] = ns;
+    rot.m[2][0] = 0.0f;
+    rot.m[2][1] = s;
+    rot.m[2][2] = c;
+    ml::CMat33 out;
+    out.m[2][2] = rot.m[2][0] * mtx->m[0][2] + rot.m[2][1] * mtx->m[1][2] + rot.m[2][2] * mtx->m[2][2];
+    out.m[0][1] = rot.m[0][0] * mtx->m[0][1] + rot.m[0][1] * mtx->m[1][1] + rot.m[0][2] * mtx->m[2][1];
+    out.m[0][0] = rot.m[0][0] * mtx->m[0][0] + rot.m[0][1] * mtx->m[1][0] + rot.m[0][2] * mtx->m[2][0];
+    out.m[1][0] = rot.m[1][0] * mtx->m[0][0] + rot.m[1][1] * mtx->m[1][0] + rot.m[1][2] * mtx->m[2][0];
+    out.m[0][2] = rot.m[0][0] * mtx->m[0][2] + rot.m[0][1] * mtx->m[1][2] + rot.m[0][2] * mtx->m[2][2];
+    out.m[2][0] = rot.m[2][0] * mtx->m[0][0] + rot.m[2][1] * mtx->m[1][0] + rot.m[2][2] * mtx->m[2][0];
+    out.m[1][1] = rot.m[1][0] * mtx->m[0][1] + rot.m[1][1] * mtx->m[1][1] + rot.m[1][2] * mtx->m[2][1];
+    out.m[1][2] = rot.m[1][0] * mtx->m[0][2] + rot.m[1][1] * mtx->m[1][2] + rot.m[1][2] * mtx->m[2][2];
+    out.m[2][1] = rot.m[2][0] * mtx->m[0][1] + rot.m[2][1] * mtx->m[1][1] + rot.m[2][2] * mtx->m[2][1];
     *mtx = out;
 }
 
 // Row-major 3x3 matrix * vector, sequenced for the retail codegen order.
-void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
+void Env_MtxMulVec(ml::CVec3* out, const ml::CMat33* m,
                               const ml::CVec3* v) {
     // Compute all three lanes before storing; retail stores z, x, y.
-    float zc = v->x * m->m20 + v->y * m->m21 + v->z * m->m22;
-    float yc = v->x * m->m10 + v->y * m->m11 + v->z * m->m12;
-    float xc = v->x * m->m00 + v->y * m->m01 + v->z * m->m02;
+    float zc = v->x * m->m[2][0] + v->y * m->m[2][1] + v->z * m->m[2][2];
+    float yc = v->x * m->m[1][0] + v->y * m->m[1][1] + v->z * m->m[1][2];
+    float xc = v->x * m->m[0][0] + v->y * m->m[0][1] + v->z * m->m[0][2];
     out->z = zc;
     out->x = xc;
     out->y = yc;

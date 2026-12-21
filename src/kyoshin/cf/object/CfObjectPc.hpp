@@ -88,7 +88,7 @@ namespace cf {
         virtual void CfObjectMove_attachEffectSlot(int a, u32 b, int c, u16 d, u8 e); //0x608 (CfObjectMove slot 0x204)
 
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
-        virtual void CActorParam_resetArtsStatus(void* arts);            //0xA4
+        virtual void CActorParam_resetArtsStatus(CtrlObjectParamEntry* arts);            //0xA4
         virtual int CActorParam_getCurrencyBalance();                    //0x1EC
         virtual void CActorParam_UnkVirtualFunc88(u32 a, u32 b, u32 c);  //0x1F4
         virtual void CActorParam_UnkVirtualFunc166();                    //0x32C

@@ -882,8 +882,8 @@ int lookupWorkAtAddr(cf::CfObject* obj) {
 // Singleton accessor, then CPartsChange_FindActorById(field_0xCA0, id);
 // 0 when field_0xCA0 is NULL.
 
-cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id) {
-    cf::CPartsChangeWorkSlot* result = NULL;
+cf::CfPartyInfo* lookupCA0ById(u32 id) {
+    cf::CfPartyInfo* result = NULL;
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
@@ -896,9 +896,9 @@ cf::CPartsChangeWorkSlot* lookupCA0ById(u32 id) {
 // us-800b9380 - lookupCA0By45C0
 // Same singleton pattern as lookupCA0ById, but reads a u16 from
 // this->field_0x45C0 and passes it as the id to CPartsChange_FindActorById.
-cf::CPartsChangeWorkSlot* lookupCA0By45C0(cf::CfObjectEne* obj) {
+cf::CfPartyInfo* lookupCA0By45C0(cf::CfObjectEne* obj) {
     u16 id = obj->field_0x45c0;
-    cf::CPartsChangeWorkSlot* result = NULL;
+    cf::CfPartyInfo* result = NULL;
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->field_0xCA0;
     if (ca0 != NULL) {
@@ -1338,7 +1338,6 @@ cf::CfObject* gmInsertObject(cf::CfObject* obj) {
 // ---------------------------------------------------------------------------
 // us-800b18c0 / us-800b25a8 / us-800b77e0 / us-800b1c48 / us-800b9e98
 
-bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
 
 // us-800b25a8 - syncPlayerSubMgr
@@ -2941,7 +2940,7 @@ void UnkClass_805764CC::removeManagedObject(cf::CfObject* obj) {
                 u32 key = obj->get_u32_74();
                 CfSoundMan_StopSoundSlots(key, (u32)((cf::CfObjectMove*)obj)->relaySubB0Slot60(), 0xa);
             }
-            cf::CPartsChangeWorkSlot* voice = lookupCA0By45C0(container);
+            cf::CfPartyInfo* voice = lookupCA0By45C0(container);
             if (voice != 0 && voice->FindVoiceIndex(obj->get_u32_74()) >= 0) {
                 CPartsChange_ResetBattleEntry(container, 0, 0);
             }

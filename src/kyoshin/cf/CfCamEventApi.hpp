@@ -4,7 +4,6 @@
 
 class CfCamEventManager;
 struct FxParams;
-struct CfCamEventCopySrc;
 struct CfCamDataTable;
 namespace cf {
 class CfCam;

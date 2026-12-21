@@ -366,9 +366,9 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
 // Gauge-scale refresh: runs the CActorParam base handler, then reads a text
 // literal through slot 0x308 and scales/divides +0x1824 by an indexed s16
 // from it, normalized by the three float constants.
-void cf::CfObjectPc::CActorParam_resetArtsStatus(void* arts) {
+void cf::CfObjectPc::CActorParam_resetArtsStatus(cf::CtrlObjectParamEntry* arts) {
     // Direct (non-virtual) call to the CActorParam base implementation.
-    ((cf::CActorParam*)this)->cf::CActorParam::CActorParam_resetArtsStatus(arts);
+    this->cf::CActorParam::CActorParam_resetArtsStatus(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
     int n = this->CActorParam_getStatusCount();
     if (n <= 1) {

@@ -34,6 +34,7 @@
 
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/device/CFileHandle.hpp"
+#include <revolution/TPL.h>
 
 // Talk list entry (0x14 bytes each, 256 max).
 // Retail emits the inline members weak after their first user
@@ -54,7 +55,7 @@ public:
         mEntryType = -1;
         mSortOrder = 0;
     }
-    TalkListEntry(u32 title, u32 cond, u32 icon1, u32 icon2, s8 type, s16 value, u8 order) {
+    TalkListEntry(const char* title, const char* cond, TPLPalette* icon1, TPLPalette* icon2, s8 type, s16 value, u8 order) {
         mTitleText = title;
         mCondText = cond;
         mIcon1 = icon1;
@@ -74,10 +75,10 @@ public:
     }
     ~TalkListEntry() {}
 
-    u32 mTitleText;       // 0x00 title string (txt_tit pane)
-    u32 mCondText;        // 0x04 condition string (txt_exp pane, BDAT map name)
-    u32 mIcon1;           // 0x08 icon palette 1 (chara_01)
-    u32 mIcon2;           // 0x0C icon palette 2 (chara_02)
+    const char* mTitleText; // 0x00 title string (txt_tit pane)
+    const char* mCondText;  // 0x04 condition string (txt_exp pane, BDAT map name)
+    TPLPalette* mIcon1;     // 0x08 icon palette 1 (chara_01)
+    TPLPalette* mIcon2;     // 0x0C icon palette 2 (chara_02)
     s16 mAffinityValue;   // 0x10 affinity value (BDAT "friendly")
     s8 mEntryType;        // 0x12 entry type (0-3), initialised to -1
     u8 mSortOrder;        // 0x13 sort order (BDAT "list", bubble-sort key)
@@ -94,7 +95,7 @@ public:
     TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent);
     void Build();
     TalkListEntry* GetEntry(int idx);
-    u32 FindIcon(u8 type);
+    TPLPalette* FindIcon(u8 type);
 };
 
 // Kizuna (affinity) talk list widget; receives archive completion through IWorkEvent.
@@ -156,7 +157,7 @@ public:
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 
 // File-scope data owned by kyoshin/CKizunaTalkList.cpp (retail .sbss).
-extern "C" void* sKizunaTalkBdatData;
+extern void* sKizunaTalkBdatData;   // getFP("JNL_kizunalist")
 extern CColorS10 sKizunaTalkRowColorNeutralA;
 extern CColorS10 sKizunaTalkRowColorNeutralB;
 extern CColorS10 sKizunaTalkRowColorSelectedA;

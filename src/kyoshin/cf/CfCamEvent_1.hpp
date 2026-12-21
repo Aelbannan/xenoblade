@@ -66,27 +66,6 @@ struct CfCamEventShakeElem {
     s16 count;             // +0x4D2
 };
 
-// Camera-data block read by CamEvtCopyBlk (source: object from
-// CScn::findCamera). Three f32 triplets at 0x10C/0x118/0x138 and an f32 at
-// 0x1E0 are copied into the manager's 0x54..0x78 range (bit patterns, so
-// the triplet members are f32 to keep the lwz/stw copy schedule).
-struct CfCamEventCopySrc {
-    u8  _000[0x10C - 0x000];
-    ml::CVec3 v_10C;   // 0x10C -> mgr 0x54
-    ml::CVec3 v_118;   // 0x118 -> mgr 0x6C
-    u8  _124[0x138 - 0x124];
-    ml::CVec3 v_138;   // 0x138 -> mgr 0x60
-    u8  _144[0x1E0 - 0x144];
-    f32 f_1E0;   // 0x1E0 -> mgr 0x78
-};
-
-// Word-wise region of an ml::CVec3 (kept for reference; the ctor uses plain
-// struct assigns which MWCC lowers to the same GPR block copy).
-struct CfCamEventVecWords {
-    u32 w[3];
-};
-
-
 // Camera event manager - only forward-declared elsewhere; the complete layout
 // is reconstructed here from the cam-event accessors.
 // Word region of a camera-vector triplet: retail copies/fills these triplets as
@@ -113,8 +92,8 @@ struct CfCamDataTable {
     u16 h0E;
     u16 h10;
     u8  _12[0x14 - 0x12];
-    f32 f14;   // 0x14
-    f32 f18;   // 0x18
+    f32 mStartFov; // 0x14 - s_fov
+    f32 mEndFov;   // 0x18 - e_fov
     ml::CVec3 sPos;    // 0x1C - s_posx/y/z columns (x0.01)
     ml::CVec3 sLook;   // 0x28 - s_lookx/y/z
     ml::CVec3 ePos;    // 0x34 - e_posx/y/z
@@ -146,7 +125,7 @@ using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" CfCamDataTable cfCamEventDataTable;
 #include "kyoshin/cf/CfGameManager.hpp"
-extern "C" u32   Bdat_GetMaxRow_B1EC(void* self);
+extern "C" u32   Bdat_GetMaxRow_B1EC(void* p);
 extern "C" void* Bdat_GetTable_AA34(void);
 u32   Bdat_GetRowBase_B41C(void* bdat);
 extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)

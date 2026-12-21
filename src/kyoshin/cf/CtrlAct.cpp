@@ -49,9 +49,9 @@ f32 gCtrlActFacingAnglePair[2] = {
 // Target us-800d1bc4. CActInput/CtrlBase clear the input state and resolve
 // the owner's move object (func_800BBC0C); CtrlAct zeroes the 0x2C position
 // block, resolves the player via MapFx_ResolveOwner and clears the tail.
-cf::CtrlAct::CtrlAct(void* owner) : CtrlBase(owner) {
+cf::CtrlAct::CtrlAct(CfObjectMove* owner) : CtrlBase(owner) {
     memset(&mPos30, 0, 0x2c);
-    mPlayer = (cf::CfObjectActor*)MapFx_ResolveOwner(owner);
+    mPlayer = MapFx_ResolveOwner(owner);
     mField78 = 0;
     mField79 = 0;
     mField74 = 0;
@@ -99,13 +99,13 @@ void cf::CtrlAct::updateActMain() {
             src = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             srcFlag = 0;
         } else {
-            src = (cf::CfObjectActor*)MapFx_ResolveOwner(
+            src = MapFx_ResolveOwner(
                 findObjectById(this->mPlayer->CObjectParam_getSelfObjectId()));
             this->mField7A = 0;
             this->mField74 &= ~0x10;
         }
     } else {
-        src = (cf::CfObjectActor*)MapFx_ResolveOwner(
+        src = MapFx_ResolveOwner(
             findObjectById(this->mPlayer->CObjectParam_getSelfObjectId()));
     }
     if (src == 0) {
@@ -796,7 +796,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         }
     }
     cf::CfObjectActor* src =
-        (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
+        MapFx_ResolveOwner(findObjectById((int)entry->unk00));
     if (src == NULL) {
         return 0;
     }
@@ -844,7 +844,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
 // virtuals run before the block is committed.
 int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     s16 atkIndex = entry->unk12;
-    cf::CfObjectActor* src = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)entry->unk00));
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry->unk00));
     int arts = getArtsSlotByFlatIdx(this->mPlayer->CActorParam_getArtsSet(), atkIndex);
     cf::CAttackParam* atk = this->mPlayer->CActorParam_getArtsSet()->getArtsParamByIdx(atkIndex);
     if (arts == 0) {
@@ -1431,7 +1431,7 @@ void cf::CtrlAct::ctrlActState4Handler() {
             return;
         }
     }
-    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
+    cf::CfObjectActor* t = MapFx_ResolveOwner(findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
     cf::CfObjectActor* other;
     if (t != 0) {
         other = t;
@@ -1489,7 +1489,7 @@ void cf::CtrlAct::testAimWobble() {
             return;
         }
     }
-    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(
+    cf::CfObjectActor* t = MapFx_ResolveOwner(
         findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
     cf::CfObjectActor* src;
     if (t != 0) {
@@ -1623,7 +1623,7 @@ void cf::CtrlAct::stepActMotion() {
             return;
         }
     }
-    cf::CfObjectActor* t = (cf::CfObjectActor*)MapFx_ResolveOwner(
+    cf::CfObjectActor* t = MapFx_ResolveOwner(
         findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getSelfObjectId()));
     cf::CfObjectActor* src;
     if (t != 0) {

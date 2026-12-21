@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for kyoshin/CKizunaTalkList
-// Replace stubs with high-level C/C++ during decomp.
+// CKizunaTalkList - the affinity (Kizuna) talk list widget and its entry table.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
@@ -12,19 +11,14 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Single definitions of this TU's retail .sbss globals.
-extern "C" void* sKizunaTalkBdatData = nullptr;
+void* sKizunaTalkBdatData = nullptr;
 CColorS10 sKizunaTalkRowColorNeutralA(0x8c, 0x8c, 0x8c, 0);
 CColorS10 sKizunaTalkRowColorNeutralB(0x8c, 0x8c, 0x8c, 0xff);
 CColorS10 sKizunaTalkRowColorSelectedA(0x48, 0x3a, 0x21, 0);
 CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
 
-// Retail-unmangled helper (canonical spelling from the calling TUs).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-// Retail-unmangled callees that have no canonical header declaration yet.
 #include "kyoshin/KyoshinHeap.hpp"
-// UnkClass_8045F564::deleteRegion is declared in its own header; call it as a member.
-
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
@@ -73,8 +67,8 @@ void TalkListEntryArray::Build() {
         if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
@@ -85,13 +79,13 @@ void TalkListEntryArray::Build() {
         }
         if ((u32)n4 > (u32)LookupRelateValue(m1, m2)) continue;
 
-        u32 v1 = FindIcon(m1);
-        u32 v2 = FindIcon(m2);
-        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
-        char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
+        TPLPalette* v1 = FindIcon(m1);
+        TPLPalette* v2 = FindIcon(m2);
+        u8 x = BdatGetU8Direct(fp, "mapID", id);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)1, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)1, (s16)n4, y);
         collect[k] = 0;
     }
 
@@ -106,8 +100,8 @@ void TalkListEntryArray::Build() {
         if ((u32)a > CtrlRemote_TouchBitByArg(0x20)) continue;
 
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
@@ -117,13 +111,13 @@ void TalkListEntryArray::Build() {
             if ((u32)m2 == 3) m2 = 8;
         }
 
-        u32 v1 = FindIcon(m1);
-        u32 v2 = FindIcon(m2);
-        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
-        char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
+        TPLPalette* v1 = FindIcon(m1);
+        TPLPalette* v2 = FindIcon(m2);
+        u8 x = BdatGetU8Direct(fp, "mapID", id);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)2, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)2, (s16)n4, y);
         collect[k] = 0;
     }
 
@@ -135,21 +129,21 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (CtrlRemote_TouchBitByArg((u32)(id + 0x24b0)) != 0) continue;
 
-        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x2a && (u32)v < 0x113) {
             if ((u32)m1 == 3) continue;
             if ((u32)m2 == 3) continue;
         }
 
-        u32 v1 = FindIcon(0);
-        u32 v2 = FindIcon(0);
-        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
-        char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
+        TPLPalette* v1 = FindIcon(0);
+        TPLPalette* v2 = FindIcon(0);
+        u8 x = BdatGetU8Direct(fp, "mapID", id);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry((u32)fmt12, (u32)cond, v1, v2, (s8)3, (s16)-1, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)3, (s16)-1, y);
         collect[k] = 0;
     }
 
@@ -162,21 +156,21 @@ void TalkListEntryArray::Build() {
 
         char* name0 = BdatGetPtrDirect(fp, "title", id);
         u16 n4 = BdatGetU16Direct(fp, "friendly", id);
-        u8 m1 = BdatGetU8Direct((const void*)fp, "chara_01", id);
-        u8 m2 = BdatGetU8Direct((const void*)fp, "chara_02", id);
+        u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
+        u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
         if ((u32)v >= 0x113) {
             if ((u32)m1 == 3) m1 = 8;
             if ((u32)m2 == 3) m2 = 8;
         }
 
-        u32 v1 = FindIcon(m1);
-        u32 v2 = FindIcon(m2);
-        u8 x = BdatGetU8Direct((const void*)fp, "mapID", id);
-        char* cond = BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", (int)x);
-        u8 y = BdatGetU8Direct((const void*)fp, "list", id);
+        TPLPalette* v1 = FindIcon(m1);
+        TPLPalette* v2 = FindIcon(m2);
+        u8 x = BdatGetU8Direct(fp, "mapID", id);
+        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
+        u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry((u32)name0, (u32)cond, v1, v2, (s8)0, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(name0, cond, v1, v2, (s8)0, (s16)n4, y);
         collect[k] = 0;
     }
 
@@ -208,21 +202,21 @@ TalkListEntry* TalkListEntryArray::GetEntry(int idx) {
 // owning layout's shared resource accessor for the "timg" resource (retail
 // findTalkIcon). v==0 queries the parent accessor directly; v!=0 re-resolves
 // the icon name through the shared character table first. 
-u32 TalkListEntryArray::FindIcon(u8 v) {
+TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
     if (v == 0) {
-        void* found = mParent->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf31_kiztalk_face00.tpl", NULL);
+        TPLPalette* found = static_cast<TPLPalette*>(mParent->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf31_kiztalk_face00.tpl", NULL));
         if (found != 0)
-            return (u32)found;
+            return found;
         return 0;
     }
     u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", v);
     char* name = MakeTplNameSysFile(id);
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager_getArcResourceAccessor();
-    void* found = resAcc->GetResource(
-        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, NULL);
+    TPLPalette* found = static_cast<TPLPalette*>(resAcc->GetResource(
+        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, NULL));
     if (found != 0)
-        return (u32)found;
+        return found;
     return 0;
 }
 
@@ -326,11 +320,11 @@ void CKizunaTalkList::showTalkList() {
         this->mNeedsRebuild = 0;
         bindScrollOutAnims();
         moveTalkCursor();
-        f32 vec[3];
-        vec[0] = 238.0f;
-        vec[1] = 118.0f;
-        vec[2] = 0.0f;
-        this->mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
+        nw4r::math::VEC3 vec;
+        vec.x = 238.0f;
+        vec.y = 118.0f;
+        vec.z = 0.0f;
+        this->mScrollBar.InitRootPane(&vec);
         this->mScrollBar.UpdateThumb(7, this->mEntryArray.mCount);
         this->mScrollBar.requestScrollIn();
     }
@@ -505,40 +499,40 @@ void CKizunaTalkList::renderTalkRows() {
 
         // Row number ("00/01") style panes x3, each with an optional highlight.
         sprintf(buf, "pic_pcbs%02d_00", dispIdx);
-        void* pane = ((void* (*)(void*))(((void**)*(void**)((char*)this->mpLayout20 + 0x10))[0x3c / 4]))(*(void**)((char*)this->mpLayout20 + 0x10));
+        nw4r::lyt::Pane* pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible((nw4r::lyt::Pane*)pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_pcbs%02d_01", dispIdx);
-        pane = ((void* (*)(void*))(((void**)*(void**)((char*)this->mpLayout20 + 0x10))[0x3c / 4]))(*(void**)((char*)this->mpLayout20 + 0x10));
+        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible((nw4r::lyt::Pane*)pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_chbx%02d", dispIdx);
-        pane = ((void* (*)(void*))(((void**)*(void**)((char*)this->mpLayout20 + 0x10))[0x3c / 4]))(*(void**)((char*)this->mpLayout20 + 0x10));
+        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible((nw4r::lyt::Pane*)pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         // Title / description text.
         sprintf(buf, "txt_tit%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->mTitleText, 0u);
+        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, entry->mTitleText, 0u);
         sprintf(buf, "txt_exp%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, (char*)entry->mCondText, 0u);
+        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, entry->mCondText, 0u);
 
         if (entry->mEntryType != -1) {
             sprintf(buf, "pic_pc%02d_00", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->mIcon1));
+            PaneSetTexPaletteByName(this->mpLayout20, buf, entry->mIcon1);
             sprintf(buf, "pic_pc%02d_01", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)((void*)entry->mIcon2));
+            PaneSetTexPaletteByName(this->mpLayout20, buf, entry->mIcon2);
         }
 
         sprintf(buf, "pic_kizicon%02d", dispIdx);
-        pane = ((void* (*)(void*))(((void**)*(void**)((char*)this->mpLayout20 + 0x10))[0x3c / 4]))(*(void**)((char*)this->mpLayout20 + 0x10));
+        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            setPaneVisible((nw4r::lyt::Pane*)pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
         // Resolve the affinity-level animation string. The six names are
@@ -564,9 +558,9 @@ void CKizunaTalkList::renderTalkRows() {
         else
             lvlStr = iconF;
 
-        void* anim = this->mAccessor->GetResource(0x74696d67, lvlStr, 0);
-        if (anim)
-            PaneSetTexPaletteByName(this->mpLayout20, (const char*)buf, (TPLPalette*)anim);
+        TPLPalette* icon = static_cast<TPLPalette*>(this->mAccessor->GetResource(0x74696d67, lvlStr, 0));
+        if (icon)
+            PaneSetTexPaletteByName(this->mpLayout20, buf, icon);
 
         // Row highlight colour / visibility from the entry subtype.
         GXColorS10* c0;
@@ -593,9 +587,9 @@ void CKizunaTalkList::renderTalkRows() {
         sprintf(buf, "pic_chbx%02d", dispIdx);
         PaneMatSetTevColorsByName(this->mpLayout20, buf, c0, c1);
         sprintf(buf, "pic_ch%02d", dispIdx);
-        pane = ((void* (*)(void*))(((void**)*(void**)((char*)this->mpLayout20 + 0x10))[0x3c / 4]))(*(void**)((char*)this->mpLayout20 + 0x10));
+        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane)
-            setPaneVisible((nw4r::lyt::Pane*)pane, vis);
+            setPaneVisible(pane, vis);
 
         i++;
     } while (i < 7);
@@ -667,9 +661,9 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
 
         // Bind the font pane onto the layout.
         nw4r::lyt::Pane* rootPane = this->mpLayout20->GetRootPane();
-        u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(
+        nw4r::ut::Font* font = static_cast<IDeviceFontInfo*>(
                              CDeviceFont::getFontInfo(1, this->mpLayout20))->getFont();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        ApplyFontToTxtPanes(rootPane, font);
 
         bindScrollOutAnims();
 

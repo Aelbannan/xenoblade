@@ -135,7 +135,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     return 0;
 }
 
-inline cf::CPartsChangeWorkSlot* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
+inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
         return CPartsChange_GetActorTable()->FindActorById(obj->field_0x45c0);
     }
@@ -145,13 +145,13 @@ inline cf::CPartsChangeWorkSlot* cf::CChainActorEne::findChainEneActor(cf::CfObj
 int cf::CChainActorEne::hasStock() const {
     cf::CfObject* a0 = unk0;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a0))) {
-        cf::CPartsChangeWorkSlot* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        cf::CPartsChangeWorkSlot* act = CPartsChange_GetActorTable()->FindActorById(o2->field_0x45c0);
+        cf::CfPartyInfo* act = CPartsChange_GetActorTable()->FindActorById(o2->field_0x45c0);
         if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
     return 0;
@@ -163,13 +163,13 @@ int cf::CChainActorEne::hasStock() const {
 void cf::CChainActorEne::clearStock() const {
     cf::CfObject* a1 = unk0;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a1))) {
-        cf::CPartsChangeWorkSlot* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
+        cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) act->mFieldA0 &= ~2;
     }
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        cf::CPartsChangeWorkSlot* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->field_0x45c0);
+        cf::CfPartyInfo* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->field_0x45c0);
         if (act2 != 0) act2->mFieldA0 &= ~2;
     }
 }

@@ -83,8 +83,9 @@ public:
     /* 0x2C */ u8 mField2C;
 };
 
-// Struct filled by InitRecord (likely CfPartyInfo)
-struct CfPartyInfo {
+// Spawn-placement record (0x30, stack-local in its users) filled by InitRecord;
+// ComputeSpawnPose places one spawn around mPos. The name is ours.
+struct CfSpawnPose {
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ s32 field_0C;
     /* 0x10 */ u32 field_10;
@@ -118,11 +119,10 @@ struct CfPartyInfo {
     int ProbePartyCollisions(ml::CVec3* pos);
 };
 
-// Party-change manager (0xB27C heap block owned by the game manager at
-// +0xCA0; name is a placeholder, retail symbols are unnamed). Registers itself
-// in spPartsActorTable / spPartsLandmarkTable. Only the members its ctor/dtor
-// touch are named; the rest of the TU still addresses it by offset.
-struct CPartsChangeWorkSlot {
+// One live enemy party (0xA4): up to 16 member object ids plus its serial
+// (+0x94) and state words. Named by the retail RTTI string of the manager's
+// list, "reslist<cf::CfPartyInfo *>", which holds pointers to these slots.
+struct CfPartyInfo {
     u32 GetField94();
     u16 GetField9E();
     void SetField8C(float val);
@@ -132,6 +132,11 @@ struct CPartsChangeWorkSlot {
     CfObjectActor* GetEnemySlotAt(u32 idx);
     u32 GetSlotEntryAt(unsigned long idx);  // object id of slot idx
     int FindVoiceIndex(u32 key);
+    int RegisterEntry(CfObjectEne* obj, u32 row, u32 flags);
+    int UnregisterEntry(CfObjectActor* obj);
+    int HasAnyEntry();
+    void ResolveSlotReplayIds();
+    void Init();  // out-of-line reset()
 
     /* 0x00 */ u32 mSlots[16][2];
     /* 0x80 */ u8 mPad80[0xC];
@@ -151,8 +156,8 @@ public:
     CPartsChangeMan();
     ~CPartsChangeMan();
 
-    CPartsChangeWorkSlot* AcquireWorkSlot(u16 id);
-    CPartsChangeWorkSlot* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
+    CfPartyInfo* AcquireWorkSlot(u16 id);
+    CfPartyInfo* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
     void DispatchChangeList();
     void FlushChangeList();
     void LoadBdatTables();
@@ -162,8 +167,10 @@ public:
     void UpdatePartyState(f32 radius);
     void RebuildPartyTable(f32 radius);
     CfPartsElem4C* findElemById(u32 id);
-    CPartsChangeWorkSlot* findWorkSlot(u32 id);
-    CPartsChangeWorkSlot* FindActorById(u32 id);
+    CfPartsElem4C* FindEntryById(u32 id);  // out-of-line findElemById
+    void ResolveActorEntry(u32 id);
+    CfPartyInfo* findWorkSlot(u32 id);
+    CfPartyInfo* FindActorById(u32 id);
     CfObjectActor* FindActorByObj(CfObjectEne* obj);
     CfPartsElem4C* FindPartsElem(CfObjectActor* obj);
     void InitChangeRecord(u32 id);
@@ -176,13 +183,15 @@ public:
     static bool isQuestStepOk(BdatFileData* bdat, u16 row);
     static bool inScenarioWindow(BdatFileData* bdat, u16 row);
     static bool isRowActive(BdatFileData* bdat, u16 row);
+    // Whether a drop box with this id is already out (TboxInfo list scan).
+    static bool isDropBoxSpawned(u32 id);
 
     /* 0x0000 */ CfPartsElem4C mElems[0x200];
     /* 0x9800 */ u32 mElemCount;
     /* 0x9804 */ CfPartyInfoSortKey mNear[0x200];
     /* 0xA804 */ u32 mNearCount;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
-    /* 0xA828 */ CPartsChangeWorkSlot mWork[16];
+    /* 0xA828 */ CfPartyInfo mWork[16];
     /* 0xB268 */ f32 mFieldB268;
     /* 0xB26C */ f32 mFieldB26C;
     /* 0xB270 */ u16 mFieldB270;
@@ -198,21 +207,6 @@ public:
 extern cf::CPartsChangeMan* spPartsActorTable;
 // Second registration of the live manager (read by CPartsChange_GetLandmarkTable).
 extern cf::CPartsChangeMan* spPartsLandmarkTable;
-
-namespace cf {
-
-
-
-// Accessor spelling retained for the recorded retail symbols. No data
-// members: the tail fields still need the counted view in the .cpp.
-struct CfObjectPcExt {
-    void SetField45C4(u16 val);
-    void SetField45C8(u16 val);
-    u16 GetField45C6();
-};
-
-} // namespace cf
-
 
 namespace cf {
 

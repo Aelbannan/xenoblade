@@ -682,7 +682,7 @@ void* cf::CBattleState::CBattleState_getStagingRecord(unsigned long index) {
 
 
 
-void* cf::CBattleState::CBattleState_getStatusBlock() { return &this->unk152C; }
+cf::CBattleStateArtsTable* cf::CBattleState::CBattleState_getStatusBlock() { return &this->unk152C; }
 
 
 

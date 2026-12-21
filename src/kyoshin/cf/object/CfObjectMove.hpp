@@ -98,6 +98,9 @@ namespace cf {
     class CfObjectMove : public CfObjectModel {
     public:
         CActParamAnimGame* getAnimTarget(); // mTarget[0] (out of line in CfCam.cpp)
+        // Primary anim target present with its sub-object A 0x100000 hold bit
+        // set and 0x200000 release bit clear (defined where CActParamAnimGame is complete).
+        inline bool isAnimTargetHeld();
         CfObjectMove();
         virtual ~CfObjectMove();                                        //0x54
 
@@ -286,3 +289,4 @@ namespace cf {
     };
 }
 int func_800BE8F4(cf::CfObjectMove* moveObj);
+

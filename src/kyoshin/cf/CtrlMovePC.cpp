@@ -54,7 +54,7 @@ extern const f32 lbl_eu_80667C40;    // 36.0f (pool slot still drifts: unmatched
 // ============================================================================
 // CtrlMovePC::CtrlMovePC - constructor
 // ============================================================================
-CtrlMovePC::CtrlMovePC(void* owner, void* obj) : CtrlMoveBase(owner) {
+CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
     mStateFunc = 0;
     this->resetState();
@@ -908,7 +908,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     mArr124[8] = 0;
     ml::CVec3 tmp = mPos;                  // stack +0xa8 source spot
     u32 rnd = (u32)ml::math::mtRand() & 0xffffu;
-    cf::CfPartyInfo info;                        // stack +0xe8 planner block
+    cf::CfSpawnPose info;                        // stack +0xe8 planner block
     info.InitRecord(&tmp, mFloat100, 1, rnd, 2.0f, 4.0f);
     ml::CVec3 out;                               // stack +0xc0 candidate spot
     int planned = info.ComputeSpawnPose(&out);
@@ -1253,7 +1253,7 @@ int cf::CtrlMovePC::enterApproach() {
         mVec54 = mVecCC;
     } else {
         ml::CVec3 pos = mPos;
-        cf::CfPartyInfo info;
+        cf::CfSpawnPose info;
         info.InitRecord(&pos, mFloat100, 6, mShort120, 2.0f, 0.0f);
         if (info.ComputeSpawnPose(&mVec54) == 0) {
             // Planner failed: head straight for our own position.
@@ -2000,7 +2000,7 @@ int cf::CtrlMovePC::updateReposition() {
         if (!(f4C & 0x4000)) {
             mFlags4C |= 0x20000;
             ml::CVec3 v0 = mPos;
-            cf::CfPartyInfo p1;
+            cf::CfSpawnPose p1;
             p1.InitRecord(&v0, mFloat100, 6, mShort120, 2.0f, 0.0f);
             mArr124[9] = 0;
             p1.field_2E = 1;
@@ -2014,7 +2014,7 @@ int cf::CtrlMovePC::updateReposition() {
         } else {
             ml::CVec3 v0 = mPos;
             u32 rnd = ml::math::mtRand();
-            cf::CfPartyInfo p2;
+            cf::CfSpawnPose p2;
             p2.InitRecord(&v0, mFloat100, 1, rnd & 0xffff, 2.0f, 4.0f);
             s16 cnt = mArr124[9];
             mArr124[9] = (s16)(cnt + 1);

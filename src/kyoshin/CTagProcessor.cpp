@@ -3,6 +3,9 @@
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/action/CActParamAnim.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
@@ -31,35 +34,35 @@ public:
     virtual ~ITagCode();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm) = 0;
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm) = 0;
 };
 
 class CTagCodeCL : public ITagCode {
 public:
     CTagCodeCL() {}
     virtual ~CTagCodeCL();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeCP : public ITagCode {
 public:
     CTagCodeCP() {}
     virtual ~CTagCodeCP();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeWait : public ITagCode {
 public:
     CTagCodeWait() {}
     virtual ~CTagCodeWait();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeDel : public ITagCode {
 public:
     CTagCodeDel() {}
     virtual ~CTagCodeDel();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeRuby : public ITagCode {
@@ -68,7 +71,7 @@ public:
     virtual ~CTagCodeRuby();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeCol : public ITagCode {
@@ -77,35 +80,35 @@ public:
     virtual ~CTagCodeCol();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeTrust : public ITagCode {
 public:
     CTagCodeTrust() {}
     virtual ~CTagCodeTrust();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeType : public ITagCode {
 public:
     CTagCodeType() {}
     virtual ~CTagCodeType();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodePos : public ITagCode {
 public:
     CTagCodePos() {}
     virtual ~CTagCodePos();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeMouth : public ITagCode {
 public:
     CTagCodeMouth() {}
     virtual ~CTagCodeMouth();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeLine : public ITagCode {
@@ -114,91 +117,91 @@ public:
     virtual ~CTagCodeLine();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeSelect : public ITagCode {
 public:
     CTagCodeSelect() {}
     virtual ~CTagCodeSelect();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeSelect2 : public ITagCode {
 public:
     CTagCodeSelect2() {}
     virtual ~CTagCodeSelect2();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeAct : public ITagCode {
 public:
     CTagCodeAct() {}
     virtual ~CTagCodeAct();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeFade : public ITagCode {
 public:
     CTagCodeFade() {}
     virtual ~CTagCodeFade();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeQuest : public ITagCode {
 public:
     CTagCodeQuest() {}
     virtual ~CTagCodeQuest();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeInvisible : public ITagCode {
 public:
     CTagCodeInvisible() {}
     virtual ~CTagCodeInvisible();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeQstStart : public ITagCode {
 public:
     CTagCodeQstStart() {}
     virtual ~CTagCodeQstStart();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodePresent : public ITagCode {
 public:
     CTagCodePresent() {}
     virtual ~CTagCodePresent();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeTailOff : public ITagCode {
 public:
     CTagCodeTailOff() {}
     virtual ~CTagCodeTailOff();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeExchange : public ITagCode {
 public:
     CTagCodeExchange() {}
     virtual ~CTagCodeExchange();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeShop : public ITagCode {
 public:
     CTagCodeShop() {}
     virtual ~CTagCodeShop();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeMakeCrystal : public ITagCode {
 public:
     CTagCodeMakeCrystal() {}
     virtual ~CTagCodeMakeCrystal();
-    virtual u16* v14(u16* buf, const wchar_t* arg, TagParam* prm);
+    virtual u16* v14(u16* buf, wchar_t* arg, TagParam* prm);
 };
 
 /* Empty destructors: MWCC emits the retail `if (this && deleting) operator
@@ -255,11 +258,11 @@ CTagCodeMakeCrystal s_MakeCrystal;
 // Action tag <ACT=name:name:name>: look up each ':'-separated token in the
 // action-name table (null-terminated, at most 0x40 entries) and store its
 // id; unmatched slots keep 0xFF. Writes the block <8, (a0<<8)|a1, (a2<<8)|0xff>.
-u16* CTagCodeAct::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+u16* CTagCodeAct::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* dst = buf;
-    wchar_t* str = (wchar_t*)arg;
+    wchar_t* str = arg;
     wchar_t* tokens[16];
-    int count = SplitWStringTrim((u16*)str, 0x3a, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x3a, tokens);
     int ids[55] = {
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -282,7 +285,7 @@ u16* CTagCodeAct::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     };
     s16 out[3] = { 0xff, 0xff, 0xff };
     for (int i = 0; i < count; i++) {
-        WcsToUpperInPlace((u16*)tokens[i]);
+        WcsToUpperInPlace(tokens[i]);
         for (int j = 0; j < 0x40; j++) {
             if (names[j] == 0)
                 break;
@@ -396,20 +399,18 @@ CTagProcessorBase::CTagProcessorBase() {
     memset(mBuf, 0, sizeof(mBuf));
     TagParam tmp;
     TagParamClear(&tmp);
-    copyTagParam((u8*)&field_814, (const u8*)&tmp);
+    copyTagParam(&field_814, &tmp);
 }
 
 // Copy a 12-byte tag-param block byte-by-byte.
-void copyTagParam(u8* dst, const u8* src) {
-    unsigned char* d = (unsigned char*)dst;
-    const unsigned char* s = (const unsigned char*)src;
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
-    ((TagParam*)d)->field_04 = ((const TagParam*)s)->field_04;
-    d[6] = s[6];
-    ((TagParam*)d)->field_08 = ((const TagParam*)s)->field_08;
+void copyTagParam(TagParam* dst, const TagParam* src) {
+    dst->field_00 = src->field_00;
+    dst->field_01 = src->field_01;
+    dst->field_02 = src->field_02;
+    dst->field_03 = src->field_03;
+    dst->field_04 = src->field_04;
+    dst->field_06 = src->field_06;
+    dst->field_08 = src->field_08;
 }
 
 // Deleting destructor for CTagProcessorBase (retail __dt__17CTagProcessorBaseFv):
@@ -475,7 +476,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::CalcRect(nw4r::ut::Rect
 // falls through). Returns the buffer.
 u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     wchar_t bigbuf[0x400];
-    u16 scratchA[0x80];
+    wchar_t scratchA[0x80];
     wchar_t* tokens[16];
     memcpy(mBuf, src, 0x800);
     field_804 = c;
@@ -500,15 +501,15 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
                 count++;
                 off += 2;
             }
-            SplitWStringTrim(scratchA, 0x3D, (u16**)tokens);
-            WcsToUpperInPlace((u16*)tokens[0]);
+            SplitWStringTrim(scratchA, 0x3D, tokens);
+            WcsToUpperInPlace(tokens[0]);
             wcscpy(bigbuf, p + count + 2);
             const wchar_t* name = tokens[0];
             for (const TagTableEntry* e = s_tagTable;; e++) {
                 if (e->name == 0)
                     break;
                 if (wcscmp(name, e->name) == 0) {
-                    p = (wchar_t*)e->obj->v14((u16*)p, (const wchar_t*)tokens[1],
+                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1],
                                               &field_814);
                     break;
                 }
@@ -545,7 +546,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
     f32 step = lineH;
     u32 i = 0;
     for (;;) {
-        const u16* p = (const u16*)buf + i;
+        const wchar_t* p = buf + i;
         u16 ch = buf[i];
         if (ch == 0) {
             if (width > max)
@@ -573,7 +574,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
             int skip = v >> 8;
             int cnt = v & 0xFF;
             i += 2 + skip;
-            const u16* p = (const u16*)buf + i;
+            const wchar_t* p = buf + i;
             for (int j = 0; j < cnt; j++) {
                 f32 sp = msg->GetCharSpace();
                 width += sp + (f32)font->GetCharWidth(p[j]);
@@ -604,7 +605,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
                 x = cnt + 1;
             int pairs = (x + 1) / 2;
             i += 2;
-            const u16* p = (const u16*)buf + i;
+            const wchar_t* p = buf + i;
             for (int j = 0; j < pairs; j++) {
                 u16 c = p[j];
                 vals[2 * j] = c >> 8;
@@ -613,7 +614,7 @@ void TagProcMeasureText(f32* out, nw4r::lyt::TextBox* msg, wchar_t* buf) {
             i += pairs;
             for (int row = 0; row < cnt; row++) {
                 int n = vals[row];
-                const u16* q = (const u16*)buf + i;
+                const wchar_t* q = buf + i;
                 for (int k = 0; k < n; k++) {
                     f32 sp = msg->GetCharSpace();
                     width += sp + (f32)font->GetCharWidth(q[k]);
@@ -689,7 +690,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                                         nw4r::lyt::Pane* a,
                                         nw4r::lyt::Pane* b,
                                         nw4r::lyt::Pane* c) {
-    CTagProcMsg* msg = (CTagProcMsg*)tag;
+    CTagProcessor* msg = tag;
     nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(a);
     // Big buffers first (highest frame addresses): the name display uses the
     // 0x480 combined-string buffer and the 0x1C0 per-name rows; the push
@@ -719,17 +720,17 @@ int TagProcStepMessage(CTagProcessor* tag,
     nw4r::ut::Color cW10b1;
     nw4r::ut::Color cW10b2;
 
-    u16 tagcode = (msg->buf + msg->field_810)[2];
+    u16 tagcode = msg->mBuf[msg->field_810];
     if (tagcode == 0)
         return 3;
 
     outbuf[0] = 0;
     // Talk-source / party-member / player lookups (r29/r28/r30).
-    TagMemberObj* member = 0;
-    TagTalkSrc* tsrc = (TagTalkSrc*)func_800BBC0C(findObjectById(msg->field_804));
+    CScnItemModelNw4r* member = 0;
+    cf::CfObjectMove* tsrc = func_800BBC0C(findObjectById(msg->field_804));
     if (tsrc != 0)
-        member = tsrc->field_98;
-    TagTalkSrc* player = (TagTalkSrc*)func_800BBC0C(cf::CfGameManager::getPlayer(0));
+        member = tsrc->mSubObj98;
+    cf::CfObjectMove* player = func_800BBC0C(cf::CfGameManager::getPlayer(0));
 
     // Walk the tag dispatch table (25 x 12-byte entries).
     for (int i = 0;; i++) {
@@ -756,7 +757,7 @@ int TagProcStepMessage(CTagProcessor* tag,
             case 5: {
                 // <5 v> text-speed / skip tag: v == -1 selects the button-
                 // driven auto-advance, otherwise v is the skip counter.
-                s16 v = (s16)msg->buf[msg->field_810 + 3];
+                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
                 if (v == -1) {
                     // int->float via the retail 0x43300000 magic (named
                     // sdata2 constant): seed hi once, store (v ^ 0x8000)
@@ -782,11 +783,11 @@ int TagProcStepMessage(CTagProcessor* tag,
                 f32 speed = msg->field_824;
                 if (speed < v) {
                     if (speed < 1.0f && member != 0)
-                        member->v58(0, 0);
+                        member->vfunc58(0, 0);
                     msg->field_824 += 1.0f;
                 } else {
                     if (member != 0)
-                        member->v58(1, 0);
+                        member->vfunc58(1, 0);
                     msg->field_824 = 0.0f;
                     msg->field_810 += 2;
                     msg->field_820 += 2;
@@ -796,7 +797,7 @@ int TagProcStepMessage(CTagProcessor* tag,
 
             case 4: {
                 // <4 v> wait-for-click tag: v == 0xFFFF holds the page.
-                s16 v = (s16)msg->buf[msg->field_810 + 3];
+                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
                 msg->field_810 += 2;
                 msg->field_820 = 0;
                 return v == -1;
@@ -805,7 +806,7 @@ int TagProcStepMessage(CTagProcessor* tag,
             case 1: {
                 // <1 len0|len1 data...> raw text-range tag: copy the range
                 // (hi+lo count u16s) to the pane with the header preserved.
-                u16 h = msg->buf[msg->field_810 + 3];
+                u16 h = (msg->mBuf + msg->field_810)[1];
                 u32 hi = h >> 8;
                 u32 lo = h & 0xff;
                 u32 count = hi + lo;
@@ -813,7 +814,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                 outbuf[1] = h;
                 u32 j;
                 for (j = 0; j < count; j++)
-                    outbuf[2 + j] = msg->buf[msg->field_810 + 4 + j];
+                    outbuf[2 + j] = (msg->mBuf + msg->field_810)[2 + j];
                 outbuf[2 + count] = 0;
                 u16 adv = (u16)(count + 2);
                 msg->field_810 += adv;
@@ -824,8 +825,8 @@ int TagProcStepMessage(CTagProcessor* tag,
 
             case 2: {
                 // <2 hi lo> color tag: push the two data u16s plus a 0 tail.
-                u16 d0 = msg->buf[msg->field_810 + 3];
-                u16 d1 = msg->buf[msg->field_810 + 4];
+                u16 d0 = (msg->mBuf + msg->field_810)[1];
+                u16 d1 = (msg->mBuf + msg->field_810)[2];
                 outbuf[0] = tagcode;
                 outbuf[1] = d0;
                 outbuf[2] = d1;
@@ -840,12 +841,12 @@ int TagProcStepMessage(CTagProcessor* tag,
                 // <0xB ...> party-icon/event tag: 5 s16 operands, type = the
                 // high byte of the first. Manipulates event bytes/words and
                 // plays UI sounds; advances 6.
-                s16 v3 = (s16)msg->buf[msg->field_810 + 3];
-                s32 v4 = (s16)msg->buf[msg->field_810 + 4];
-                s16 v5 = (s16)msg->buf[msg->field_810 + 5];
+                s16 v3 = (s16)(msg->mBuf + msg->field_810)[1];
+                s32 v4 = (s16)(msg->mBuf + msg->field_810)[2];
+                s16 v5 = (s16)(msg->mBuf + msg->field_810)[3];
                 s32 type = v3 >> 8;
-                s32 v6 = (s16)msg->buf[msg->field_810 + 6];
-                s32 v7 = (s16)msg->buf[msg->field_810 + 7];
+                s32 v6 = (s16)(msg->mBuf + msg->field_810)[4];
+                s32 v7 = (s16)(msg->mBuf + msg->field_810)[5];
                 s16 v26 = 0;
                 s16 v28 = v5;
                 if (code80135FDC_getByte_6405A() != 0) {
@@ -919,7 +920,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                 }
                 if (type == 1) {
                     if (player != 0)
-                        UIWin_CreateMenuUpdate(4, player->field_8C, v4, v28);
+                        UIWin_CreateMenuUpdate(4, player->unk8C_3, v4, v28);
                 } else if (type == 2) {
                     UIWin_CreateMenuUpdate(5, 0, v4 + 1, v28);
                 }
@@ -931,12 +932,12 @@ int TagProcStepMessage(CTagProcessor* tag,
             case 9: {
                 // <9 v> party-member emphasis tag: v == 0 enables, v == -1
                 // disables the member's follow highlight.
-                s16 v = (s16)msg->buf[msg->field_810 + 3];
+                s16 v = (s16)(msg->mBuf + msg->field_810)[1];
                 if (member != 0) {
                     if (v == 0)
-                        member->v58(1, 0);
+                        member->vfunc58(1, 0);
                     else if (v == -1)
-                        member->v58(0, 0);
+                        member->vfunc58(0, 0);
                 }
                 msg->field_810 += 2;
                 msg->field_820 += 2;
@@ -960,7 +961,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                 // First call builds and displays the name list; later calls
                 // handle the directional input / acceptance.
                 if (msg->field_82c == 0) {
-                    u16 h = msg->buf[msg->field_810 + 3];
+                    u16 h = (msg->mBuf + msg->field_810)[1];
                     u32 count = h & 0xff;
                     msg->field_830 = count;
                     u32 lcount = count;
@@ -969,7 +970,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                     u32 pairs = (lcount >> 1) & 0x7f;
                     memset(msg->m838, 0, 0xc);
                     for (u32 i = 0; i < pairs; i++) {
-                        u16 v = msg->buf[msg->field_810 + 4 + i];
+                        u16 v = (msg->mBuf + msg->field_810)[2 + i];
                         msg->m838[2 * i] = v >> 8;
                         msg->m838[2 * i + 1] = v & 0xff;
                     }
@@ -978,8 +979,8 @@ int TagProcStepMessage(CTagProcessor* tag,
                     for (u32 i = 0; i < msg->field_830; i++) {
                         wcscpy(
                             &rows[i * 0x20],
-                            (const wchar_t*)&msg->buf[msg->field_810 + pairs +
-                                                       charIdx + 4]);
+                            (const wchar_t*)&msg->mBuf[msg->field_810 + pairs +
+                                                        charIdx + 2]);
                         charIdx += msg->m838[i];
                         rows[i * 0x20 + msg->m838[i]] = 0;
                     }
@@ -1284,9 +1285,9 @@ int TagProcStepMessage(CTagProcessor* tag,
                     0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5A, 0x5B, 0x5C,
                     0x5D, 0x5E, 0x5F, 0x60, 0x61, 0x62, 0x63, 0x64, 0x65
                 };
-                hdr[0] = (s16)((msg->buf[msg->field_810 + 3] >> 8) & 0xff);
-                hdr[1] = (s16)(msg->buf[msg->field_810 + 3] & 0xff);
-                hdr[2] = (s16)((msg->buf[msg->field_810 + 4] >> 8) & 0xff);
+                hdr[0] = (s16)(((msg->mBuf + msg->field_810)[1] >> 8) & 0xff);
+                hdr[1] = (s16)((msg->mBuf + msg->field_810)[1] & 0xff);
+                hdr[2] = (s16)(((msg->mBuf + msg->field_810)[2] >> 8) & 0xff);
                 vals[0] = 0;
                 vals[1] = 0;
                 vals[2] = 0;
@@ -1298,7 +1299,7 @@ int TagProcStepMessage(CTagProcessor* tag,
                     vals[k] = v;
                     if (k == 0) {
                         if (tsrc != 0)
-                            startAnimSlot(tsrc->field_C4, v, 0, -1, 0);
+                            startAnimSlot(tsrc->mTarget[0], v, 0, -1, 0);
                     } else if (k == 1) {
                         msg->field_848 = v;
                         msg->field_84c = 1;
@@ -1322,8 +1323,8 @@ finish:
     // Icon-pending tail: display the pending icon once its window is ready.
     if (msg->field_84c != 0) {
         if (tsrc != 0) {
-            TagC4Obj* w = tsrc->field_C4;
-            if (w->v80(0)) {
+            cf::CActParamAnimGame* w = tsrc->mTarget[0];
+            if (w->calcAnimBlendWeight(0)) {
                 startAnimSlot(w, msg->field_848, 0, -1, 0);
                 msg->field_84c = 0;
             }
@@ -1331,8 +1332,8 @@ finish:
     }
     if (msg->field_854 != 0) {
         if (tsrc != 0) {
-            TagC4Obj* w = tsrc->field_C4;
-            if (w->v80(0)) {
+            cf::CActParamAnimGame* w = tsrc->mTarget[0];
+            if (w->calcAnimBlendWeight(0)) {
                 startAnimSlot(w, msg->field_850, 0, -1, 0);
                 msg->field_854 = 0;
             }
@@ -1346,9 +1347,7 @@ finish:
 // step TagProcStepMessage until it reports <= 4 (page/section done).
 int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c) {
-    CTagProcMsg* msg = (CTagProcMsg*)tag;
-    const u16* p = &msg->buf[msg->field_810];
-    if (p[2] == 0)
+    if (tag->mBuf[tag->field_810] == 0)
         return 3;
     u32 r;
     do {
@@ -1373,7 +1372,7 @@ int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::Pane* a,
 // (`pos2[0] < lbl`, current form, -1 insn) or two extra insns
 // (`!(x >= lbl)` / flipped-operand forms). Fix that one cror shape and the
 // whole tail should realign byte-for-byte.
-void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
+void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
                    nw4r::lyt::TextBox* c, const wchar_t* text) {
     wchar_t buf[0x400];   // page scratch (+0x190)
     u32 counts[0x10];     // ruby per-entry char counts (+0x50)
@@ -1384,9 +1383,9 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
         u16 out = 0;
         u16 pos = msg->field_810;
         u16 code;
-        // message chars live at msg+4+2*i (u16 buffer behind a header);
+        // message chars live in mBuf (+4, behind the vtable pointer);
         // codes 0/3/4 end the page, the walk stops after 0x3ff chars
-        while ((code = msg->buf[pos + 2]) != 0 && code != 3 && code != 4 &&
+        while ((code = msg->mBuf[pos]) != 0 && code != 3 && code != 4 &&
                (int)(pos - msg->field_810) < 0x3ff) {
             if (code == 6) {
                 // <6> name-list tag: hdr low byte = entry count; bit0 adds a
@@ -1394,7 +1393,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
                 // bytes each (hi then lo); each entry's chars follow.
                 buf[out] = code;
                 pos += 1;
-                u16 hdr = msg->buf[pos + 2];
+                u16 hdr = msg->mBuf[pos];
                 out += 1;
                 buf[out] = hdr;
                 out += 1;
@@ -1406,7 +1405,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
                 u32 cnt = 0;
                 u32 bi = 0;
                 while ((s32)cnt < (m >> 1) + (m & 1)) {
-                    u16 pair = msg->buf[pos + 2];
+                    u16 pair = msg->mBuf[pos];
                     pos += 1;
                     buf[out] = pair;
                     out += 1;
@@ -1418,7 +1417,7 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
                 for (u32 j = 0; j < n; j++) {
                     u32 k = counts[j];
                     while (k > 0) {
-                        buf[out] = msg->buf[pos + 2];
+                        buf[out] = msg->mBuf[pos];
                         out += 1;
                         pos += 1;
                         k -= 1;
@@ -1583,11 +1582,10 @@ void TagProcResetPage(CTagProcessor* tag, nw4r::lyt::Pane* a,
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(a);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
-    CTagProcMsg* msg = (CTagProcMsg*)tag;
-    msg->field_810++;
-    TagProcRenderPage(msg, (nw4r::lyt::TextBox*)a, (nw4r::lyt::TextBox*)b, (nw4r::lyt::TextBox*)c,
+    tag->field_810++;
+    TagProcRenderPage(tag, (nw4r::lyt::TextBox*)a, (nw4r::lyt::TextBox*)b, (nw4r::lyt::TextBox*)c,
                   0);
-    msg->field_820 = 0;
+    tag->field_820 = 0;
 }
 
 // Sound-effect variant of the tag processor:
@@ -1625,10 +1623,10 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
     if (msg->mBuf[msg->field_810] == 0)
         return 3;
     // Talk-source / party-member lookups (r31 / r23).
-    TagMemberObj* member = 0;
-    TagTalkSrc* tsrc = (TagTalkSrc*)func_800BBC0C(findObjectById(msg->field_804));
+    CScnItemModelNw4r* member = 0;
+    cf::CfObjectMove* tsrc = func_800BBC0C(findObjectById(msg->field_804));
     if (tsrc != 0)
-        member = tsrc->field_98;
+        member = tsrc->mSubObj98;
 
     outbuf[0] = 0;
     u16 idx = msg->field_810;
@@ -1691,12 +1689,11 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
                     if (MenuStateCheck64064or30() == 0 &&
                         MenuSnd_QuerySlotLive_89A04(nullptr) != 0 && msg->field_804 != 0 &&
                         member != 0)
-                        member->v58(0, 0);
+                        member->vfunc58(0, 0);
                     msg->field_824 = 20.0f;
                 }
                 // Button-driven auto-advance: poll the active pad style.
                 CPad* pad = cf::CfGameManager::getCurrentPad();
-                member = (TagMemberObj*)pad;  // retail reuses r23 here
                 u32 bits;
                 if (cf::CfGameManager::isClassicController(-1) != 0)
                     bits = pad->mPressedButtonFlags & 0x00600000;
@@ -1725,11 +1722,11 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
         if (msg->field_824 < v) {
             if (msg->field_824 < 1.0f && msg->field_804 != 0 &&
                 member != 0)
-                member->v58(0, 0);
+                member->vfunc58(0, 0);
             msg->field_824 += 1.0f;
         } else {
             if (msg->field_804 != 0 && member != 0)
-                member->v58(1, 0);
+                member->vfunc58(1, 0);
             msg->field_824 = 0.0f;
             msg->field_810 += 2;
             msg->field_820 += 2;
@@ -1765,8 +1762,8 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
                 u32 val = flagTbl[id];
                 vals[k] = val;
                 if (k == 0) {
-                    TagC4Obj* w = tsrc->field_C4;
-                    if (w->field_270 & 0x01000000) {
+                    cf::CActParamAnimGame* w = tsrc->mTarget[0];
+                    if (w->mData.mSubA.mField00 & 0x01000000) {
                         msg->field_828 = val;
                         msg->field_82c = 1;
                     } else {
@@ -1791,9 +1788,9 @@ int TagProcStepSEMessage(CTagProcessorSE* msg,
         s16 v = (s16)p[3];
         if (msg->field_804 != 0 && member != 0) {
             if (v == 0)
-                member->v58(1, 0);
+                member->vfunc58(1, 0);
             else if (v == -1)
-                member->v58(0, 0);
+                member->vfunc58(0, 0);
         }
         msg->field_810 = idx + 2;
         goto finish;
@@ -1813,8 +1810,8 @@ finish:
     // Icon-pending tail: display a pending icon once its window is ready.
     if (msg->field_82c != 0) {
         if (msg->field_804 != 0 && tsrc != 0) {
-            TagC4Obj* w = tsrc->field_C4;
-            u32 flags = w->field_270;
+            cf::CActParamAnimGame* w = tsrc->mTarget[0];
+            u32 flags = w->mData.mSubA.mField00;
             // Display unless the hold bit (0x1000000) is set without the
             // wait-release bit (0x800000).
             if ((flags & 0x01000000) == 0 || (flags & 0x00800000) != 0) {
@@ -1824,16 +1821,16 @@ finish:
         }
     } else if (msg->field_834 != 0) {
         if (msg->field_804 != 0 && tsrc != 0) {
-            TagC4Obj* w = tsrc->field_C4;
-            if (w->v80(0)) {
+            cf::CActParamAnimGame* w = tsrc->mTarget[0];
+            if (w->calcAnimBlendWeight(0)) {
                 startAnimSlot(w, msg->field_830, 0, -1, 0);
                 msg->field_834 = 0;
             }
         }
     } else if (msg->field_83c != 0) {
         if (msg->field_804 != 0 && tsrc != 0) {
-            TagC4Obj* w = tsrc->field_C4;
-            if (w->v80(0)) {
+            cf::CActParamAnimGame* w = tsrc->mTarget[0];
+            if (w->calcAnimBlendWeight(0)) {
                 startAnimSlot(w, msg->field_838, 0, -1, 0);
                 msg->field_83c = 0;
             }
@@ -1845,9 +1842,7 @@ finish:
 // SE variant of TagProcPumpMessage: returns 3 when no tag is pending,
 // otherwise steps until a code <= 4 comes back.
 int TagProcPumpSEMessage(CTagProcessorSE* tag, nw4r::lyt::Pane* pane) {
-    CTagProcMsg* msg = (CTagProcMsg*)tag;
-    const u16* p = &msg->buf[msg->field_810];
-    if (p[2] == 0)
+    if (tag->mBuf[tag->field_810] == 0)
         return 3;
     u32 r;
     do {
@@ -1864,10 +1859,9 @@ int TagProcStartMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane) {
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(pane);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
-    CTagProcMsg* msg = (CTagProcMsg*)tagProc;
-    msg->field_810++;
+    tagProc->field_810++;
     TagProcBuildOpenText(tagProc, pane, 0);
-    msg->field_820 = 0;
+    tagProc->field_820 = 0;
 }
 
 // Talk-open text setup: build the display string (either the caller's string
@@ -1928,84 +1922,84 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
     pv->AllocStringBuffer(0x400);
 }
 
-u16* CTagCodeMakeCrystal::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    u8* dst = (u8*)prm;
+u16* CTagCodeMakeCrystal::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    TagParam* dst = prm;
     TagParam p;
     TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
-    copyTagParam(dst, (const u8*)&p);
+    copyTagParam(dst, &p);
     return buf;
 }
 
 // Tag-writer variant with a numeric value: uppercase the value string, parse it
 // with wcstol, store tag-param code 6 plus the value, copy the block into the
 // output buffer, and thread the r4 arg through (same family as Select2's writer).
-u16* CTagCodeShop::v14(u16* buf, const wchar_t* str, TagParam* prm) {
-    WcsToUpperInPlace((u16*)str);
+u16* CTagCodeShop::v14(u16* buf, wchar_t* str, TagParam* prm) {
+    WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     TagParam p;
     long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_SHOP, (u16)val);
-    copyTagParam((u8*)prm, (const u8*)&p);
+    copyTagParam(prm, &p);
     return buf;
 }
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
-u16* CTagCodeExchange::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    u8* dst = (u8*)prm;
+u16* CTagCodeExchange::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    TagParam* dst = prm;
     TagParam p;
     TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_EXCHANGE);
-    copyTagParam(dst, (const u8*)&p);
+    copyTagParam(dst, &p);
     return buf;
 }
 
 // Build a fresh tag-param (mode 8) on the stack, copy it onto the target,
 // set its +1 flag, and return the ret pointer (retail keeps a1/a3 phantom).
-u16* CTagCodeTailOff::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    TagParam* ret = (TagParam*)buf;
+u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    u16* ret = buf;
     TagParam* target = prm;
     TagParam tmp;
     TagParamInitCode(&tmp, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam((u8*)target, (const u8*)&tmp);
+    copyTagParam(target, &tmp);
     target->field_01 |= 1;
-    return (u16*)ret;
+    return ret;
 }
 
 // Same as the Shop writer but with tag-param code 4.
-u16* CTagCodePresent::v14(u16* buf, const wchar_t* str, TagParam* prm) {
-    WcsToUpperInPlace((u16*)str);
+u16* CTagCodePresent::v14(u16* buf, wchar_t* str, TagParam* prm) {
+    WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     TagParam p;
     long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_PRESENT, (u16)val);
-    copyTagParam((u8*)prm, (const u8*)&p);
+    copyTagParam(prm, &p);
     return buf;
 }
 
-u16* CTagCodeQstStart::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    void* arg2 = (void*)buf;
+u16* CTagCodeQstStart::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    u16* ret = buf;
     // MenuStateSet6405A takes no arguments; its C-linkage declaration is the
     // canonical one in kyoshin/code_80135FDC_State.hpp (included by our header).
     MenuStateSet6405A();
-    return (u16*)arg2;
+    return ret;
 }
 
 // Same stmw/lmw save-merge + copy-order fix as Select2's writer.
-u16* CTagCodeInvisible::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    u8* dst = (u8*)prm;
+u16* CTagCodeInvisible::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    TagParam* dst = prm;
     TagParam p;
     TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_INVISIBLE);
-    copyTagParam(dst, (const u8*)&p);
+    copyTagParam(dst, &p);
     return buf;
 }
 
 // Same as the Shop writer but with tag-param code 2.
-u16* CTagCodeQuest::v14(u16* buf, const wchar_t* str, TagParam* prm) {
-    WcsToUpperInPlace((u16*)str);
+u16* CTagCodeQuest::v14(u16* buf, wchar_t* str, TagParam* prm) {
+    WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     TagParam p;
     long val = wcstol(str, &endptr, 10);
     TagParamInitCodeU16(&p, TagParam::TAG_PARAM_CODE_QUEST, (u16)val);
-    copyTagParam((u8*)prm, (const u8*)&p);
+    copyTagParam(prm, &p);
     return buf;
 }
 
@@ -2017,12 +2011,12 @@ u16* CTagCodeQuest::v14(u16* buf, const wchar_t* str, TagParam* prm) {
 // constant is used. The block is copied into dst and the r4 arg is returned (family
 // idiom). tokens[16]: retail's frame places the token array at +0x28 and the
 // conversion scratch at +0x68, which a 16-pointer array reproduces.
-u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
+u16* CTagCodeFade::v14(u16* ret, wchar_t* str, TagParam* dst) {
     wchar_t* tokens[16];
     TagParam p;
-    int count = SplitWStringTrim((u16*)str, 0x3a, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 idx = 0;
-    WcsToUpperInPlace((u16*)tokens[0]);
+    WcsToUpperInPlace(tokens[0]);
     if (wcscmp(tokens[0], L"OUT") == 0)
         idx = 0;
     else if (wcscmp(tokens[0], L"OUTIN") == 0)
@@ -2030,15 +2024,15 @@ u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
     else if (wcscmp(tokens[0], L"IN") == 0)
         idx = 2;
     if (count > 1) {
-        WcsToUpperInPlace((u16*)tokens[1]);
+        WcsToUpperInPlace(tokens[1]);
         wchar_t* endptr = 0;
         long val = wcstol(tokens[1], &endptr, 10);
         initTagParam(&p, TagParam::TAG_PARAM_CODE_FADE, idx, (f32)val);
-        copyTagParam((u8*)dst, (const u8*)&p);
+        copyTagParam(dst, &p);
     } else {
         TagParam q;
         initTagParam(&q, TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
-        copyTagParam((u8*)dst, (const u8*)&q);
+        copyTagParam(dst, &q);
     }
     return ret;
 }
@@ -2047,9 +2041,9 @@ u16* CTagCodeFade::v14(u16* ret, const wchar_t* str, TagParam* dst) {
 // write the 2-entry header (tag + token count), then a (count+1)/2 block of length
 // pairs (each u16 packs two consecutive token lengths), then copy every token into dst
 // in order. Returns the end of the copied region.
-u16* CTagCodeSelect2::v14(u16* dst, const wchar_t* str, TagParam* prm) {
+u16* CTagCodeSelect2::v14(u16* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim((u16*)str, 0x2f, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     int i;
@@ -2070,9 +2064,9 @@ u16* CTagCodeSelect2::v14(u16* dst, const wchar_t* str, TagParam* prm) {
 }
 
 // Tag-code writer (code 6): same shape as Select2's writer but with tag code 6.
-u16* CTagCodeSelect::v14(u16* dst, const wchar_t* str, TagParam* prm) {
+u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim((u16*)str, 0x2f, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     int i;
@@ -2100,12 +2094,12 @@ u16* CTagCodeSelect::v14(u16* dst, const wchar_t* str, TagParam* prm) {
 // out->field_08, advance the buffer pointer past both strings, destroy the scratch,
 // and return 2.
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
-    const u8* buf = (const u8*)ctx->str;
+    const wchar_t* buf = ctx->str;
     nw4r::ut::TextWriterBase<wchar_t>* tw = ctx->writer;
-    u16 h = *(const u16*)buf;
+    u16 h = buf[0];
     u32 lenHi = (h >> 8) & 0xFF;
     u8 lenLo = h;
-    const wchar_t* s2 = (const wchar_t*)(buf + 2);
+    const wchar_t* s2 = buf + 1;
     const wchar_t* s1 = s2 + ((h >> 8) & 0xFF);
     nw4r::ut::TextWriterBase<wchar_t> local(*tw);
     local.SetDrawFlag(0);
@@ -2153,8 +2147,8 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     u32 savedFontSize;
     nw4r::ut::TextWriterBase<wchar_t>* msg;
     u8 rubyLen;
-    const u16* s1;
-    const u16* s2;
+    const wchar_t* s1;
+    const wchar_t* s2;
     msg = ctx->writer;
     f32 savedWidth = msg->GetWidthLimit();
     msg->SetWidthLimit(3.4028235e+38f);
@@ -2162,9 +2156,9 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     if ((ctx->flags & 1) == 0)
         msg->MoveCursorX(msg->GetCharSpace());
 
-    const u8* buf = (const u8*)ctx->str;
-    u32 h = ((const u16*)buf)[0];
-    s1 = (const u16*)(buf + 2);
+    const wchar_t* buf = ctx->str;
+    u32 h = buf[0];
+    s1 = buf + 1;
     rubyLen = h >> 8;
     lenLo = h & 0xFF;
     s2 = s1 + rubyLen;
@@ -2216,7 +2210,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 
 // Converted to TagContext::addToCharSpace
 
-u16* CTagCodeLine::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+u16* CTagCodeLine::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* out = buf;
     *out = 0xD;
     return out + 1;
@@ -2269,8 +2263,8 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 tag, nw
 // Tag-code writer (code 9): uppercase the arg string, compare it against the
 // tag-string table entries at +0x24 / +0x2a, write <9, value> into dst, and return the
 // position after the block. The r3 arg is unused (family idiom).
-u16* CTagCodeMouth::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    WcsToUpperInPlace((u16*)arg);
+u16* CTagCodeMouth::v14(u16* buf, wchar_t* arg, TagParam* prm) {
+    WcsToUpperInPlace(arg);
     s16 v = 0xff;
     if (wcscmp(arg, L"ON") == 0)
         v = 0;
@@ -2285,9 +2279,9 @@ u16* CTagCodeMouth::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
 // value 1..9 via the tag-string table, init a tag-param block with code 8, copy it
 // into dst, then tag the block with the selected value and the "has value" bit.
 // Returns the r4 arg.
-u16* CTagCodePos::v14(u16* ret, const wchar_t* str, TagParam* dst) {
+u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
-    WcsToUpperInPlace((u16*)str);
+    WcsToUpperInPlace(str);
     if (wcscmp(str, L"TLEFT") == 0)
         v = 1;
     else if (wcscmp(str, L"TCENTER") == 0)
@@ -2308,7 +2302,7 @@ u16* CTagCodePos::v14(u16* ret, const wchar_t* str, TagParam* dst) {
         v = 9;
     TagParam p;
     TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam((u8*)dst, (const u8*)&p);
+    copyTagParam(dst, &p);
     dst->field_03 = v;
     dst->field_01 |= 0x2;
     return ret;
@@ -2318,9 +2312,9 @@ u16* CTagCodePos::v14(u16* ret, const wchar_t* str, TagParam* dst) {
 // tag-string table by comparison (offsets +0xb0/+0xb8/+0xc4/+0xcc select
 // 0..3), init a tag-param block with code 8, copy it into dst, then tag the
 // block with the selected value and the "has value" bit. Returns the r4 arg.
-u16* CTagCodeType::v14(u16* ret, const wchar_t* str, TagParam* dst) {
+u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
-    WcsToUpperInPlace((u16*)str);
+    WcsToUpperInPlace(str);
     if (wcscmp(str, L"DEF") == 0)
         v = 0;
     else if (wcscmp(str, L"ANGER") == 0)
@@ -2331,7 +2325,7 @@ u16* CTagCodeType::v14(u16* ret, const wchar_t* str, TagParam* dst) {
         v = 3;
     TagParam p;
     TagParamInitCode(&p, TagParam::TAG_PARAM_CODE_SELECTOR);
-    copyTagParam((u8*)dst, (const u8*)&p);
+    copyTagParam(dst, &p);
     dst->field_02 = v;
     dst->field_01 |= 0x4;
     return ret;
@@ -2344,21 +2338,21 @@ u16* CTagCodeType::v14(u16* ret, const wchar_t* str, TagParam* dst) {
 // fallback. Tokens 3/4 (when present) are decimal values. Writes <0xb, (tag1<<8)|0xff,
 // val, tag2, tag3, tag4> when the split produced >= 3 tokens and returns the position
 // after the block.
-u16* CTagCodeTrust::v14(u16* out, const wchar_t* str, TagParam* prm) {
+u16* CTagCodeTrust::v14(u16* out, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim((u16*)str, 0x3a, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 tag1 = 0xff;
     int tag3 = 0xff;
     int tag4 = 0xff;
-    WcsToUpperInPlace((u16*)tokens[0]);
+    WcsToUpperInPlace(tokens[0]);
     if (wcscmp(tokens[0], L"P") == 0)
         tag1 = 1;
     else if (wcscmp(tokens[0], L"F") == 0)
         tag1 = 2;
-    WcsToUpperInPlace((u16*)tokens[1]);
+    WcsToUpperInPlace(tokens[1]);
     wchar_t* end1 = 0;
     int val = (int)wcstol(tokens[1], &end1, 10);
-    WcsToUpperInPlace((u16*)tokens[2]);
+    WcsToUpperInPlace(tokens[2]);
     int tag2;
     if (wcscmp(tokens[2], L"A") == 0)
         tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 1);
@@ -2417,12 +2411,12 @@ u16* CTagCodeTrust::v14(u16* out, const wchar_t* str, TagParam* prm) {
         tag2 = wcstol(tokens[2], &end2, 10);
     }
     if (count > 3) {
-        WcsToUpperInPlace((u16*)tokens[3]);
+        WcsToUpperInPlace(tokens[3]);
         wchar_t* end3 = 0;
         tag3 = (int)wcstol(tokens[3], &end3, 10);
     }
     if (count > 4) {
-        WcsToUpperInPlace((u16*)tokens[4]);
+        WcsToUpperInPlace(tokens[4]);
         wchar_t* end4 = 0;
         tag4 = (int)wcstol(tokens[4], &end4, 10);
     }
@@ -2443,8 +2437,8 @@ u16* CTagCodeTrust::v14(u16* out, const wchar_t* str, TagParam* prm) {
 // string (digits '1'..'?' accumulate value nibbles, 'A'..'F' are skipped,
 // alpha is forced to 0xFF), then write the <2, hi, lo> block.
 // -O4,s save shape (stmw r28).
-inline u16* CTagCodeCol::v14(u16* out, const wchar_t* str, TagParam* prm) {
-    WcsToUpperInPlace((u16*)str);
+inline u16* CTagCodeCol::v14(u16* out, wchar_t* str, TagParam* prm) {
+    WcsToUpperInPlace(str);
     u32 v = 0;
     if (wcscmp(str, L"DEF") == 0)
         v = 0x483A21FF;
@@ -2525,9 +2519,9 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeCol::Process(u16 t
 // record each token's length, write a 2-entry header (count + combined first
 // two lengths), then copy every token into dst in order, advancing by each
 // token's stored length. Returns the end of the copied region.
-inline u16* CTagCodeRuby::v14(u16* dst, const wchar_t* str, TagParam* prm) {
+inline u16* CTagCodeRuby::v14(u16* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim((u16*)str, 0x2f, (u16**)tokens);
+    int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     int i;
@@ -2546,8 +2540,8 @@ inline u16* CTagCodeRuby::v14(u16* dst, const wchar_t* str, TagParam* prm) {
 
 // Tag-code writer (code 4): same shape as the Mouth writer, but the first match
 // selects -1 and the second selects 0 (strings at +0x17e / +0x186).
-inline u16* CTagCodeDel::v14(u16* dst, const wchar_t* str, TagParam* prm) {
-    WcsToUpperInPlace((u16*)str);
+inline u16* CTagCodeDel::v14(u16* dst, wchar_t* str, TagParam* prm) {
+    WcsToUpperInPlace(str);
     s16 v = 0xff;
     if (wcscmp(str, L"ALL") == 0)
         v = -1;
@@ -2562,10 +2556,10 @@ inline u16* CTagCodeDel::v14(u16* dst, const wchar_t* str, TagParam* prm) {
 // via the tag-string table (+0x190 -> -1, +0x198 -> -2, otherwise the
 // decimal parse of the string). Writes <5, value> into dst and returns the
 // position after the block. The r3 arg is unused (family idiom).
-inline u16* CTagCodeWait::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeWait::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* dst = buf;
-    wchar_t* str = (wchar_t*)arg;
-    WcsToUpperInPlace((u16*)str);
+    wchar_t* str = arg;
+    WcsToUpperInPlace(str);
     s32 v;
     if (wcscmp(str, L"KEY") == 0)
         v = -1;
@@ -2580,13 +2574,13 @@ inline u16* CTagCodeWait::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
     return dst + 2;
 }
 
-inline u16* CTagCodeCP::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeCP::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* out = buf;
     *out = 3;
     return out + 1;
 }
 
-inline u16* CTagCodeCL::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
+inline u16* CTagCodeCL::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* out = buf;
     *out = 0xa;
     return out + 1;

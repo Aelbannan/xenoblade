@@ -144,7 +144,7 @@ void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
         if (r != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
-                entry->field_0x10 = (u32)r;
+                entry->field_0x10 = r;
                 fc18->EffSched_LookupA(r);
             }
         }
@@ -216,12 +216,12 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     if (entry->field_0x10 == 0) {
         u16 a, b;
         cf::CfGameManager::getEventHalfwordPair(&a, &b);
-        u32 result = (u32)CfRes_findEntryById(entry, (b << 10) | ((a << 20) | 0x60000000));
+        u8* result = CfRes_findEntryById(entry, (b << 10) | ((a << 20) | 0x60000000));
         if (result != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
                 entry->field_0x10 = result;
-                fc18->EffSched_LookupA((void*)result);
+                fc18->EffSched_LookupA(result);
             }
         }
     }
@@ -339,7 +339,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
         if (entry->field_0x10 == 0) {
             void* r = entry->field_0x2C->getResourceBase(entry, 0);
             if (r != 0 && &gEffectSystem != nullptr) {
-                entry->field_0x10 = (u32)r;
+                entry->field_0x10 = r;
                 gEffectSystem.EffSched_LookupA(r);
             }
         }
@@ -398,7 +398,7 @@ int IResInfoEneNpc::lookupNameSlot2cached(ResInfoEntry* entry) {
     if (entry != 0 && entry->data != 0) {
         CfRes_lookupNameTable(entry->data, 2, &result);
     }
-    return entry->field_0x10;
+    return (int)entry->field_0x10;
 }
 
 u32 IResInfoEneNpc::lookupNameSlot2(ResInfoEntry* entry) {
@@ -444,7 +444,7 @@ void IResInfoEneNpc::onRelease(ResInfoEntry* entry) {
 void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
     u8* r = CfRes_findKypEntryA(entry);
     if (entry->field_0x10 == 0 && r != 0 && &gEffectSystem != nullptr) {
-        entry->field_0x10 = (u32)r;
+        entry->field_0x10 = r;
         gEffectSystem.EffSched_LookupA(r);
     }
     u32 out;
@@ -469,9 +469,9 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
     EffectRoot* fc18 = &gEffectSystem;
     if (fc18 != 0) {
         if (entry->field_0x10 != 0) {
-            walkReslistBE8vt((u32*)entry->field_0x10);
+            walkReslistBE8vt(entry->field_0x10);
             if (cleanup) {
-                fc18->EffSched_LookupB((u32*)entry->field_0x10);
+                fc18->EffSched_LookupB(entry->field_0x10);
                 entry->field_0x10 = 0;
             }
         }
@@ -692,7 +692,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                         self->field_0x0C = (u32)self->data;
                         if (mode != 0) {
                             if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-                                walkReslistBE8vt((void*)self->field_0x10);
+                                walkReslistBE8vt(self->field_0x10);
                             }
                             self->field_0x36 = 2;
                         } else if (self->field_0x00 & 0x200) {
@@ -734,7 +734,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                             // Fade threshold reached: unregister from the shared
                             // list and notify the audio grid for ids 0x59..0x60.
                             if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-                                walkReslistBE8vt((void*)self->field_0x10);
+                                walkReslistBE8vt(self->field_0x10);
                             }
                             // Keep the raw id live in r3: retail computes
                             // id+0x10000 into a second register.
@@ -771,8 +771,8 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
     } else {
         // No data attached: just drop any cached resource registration.
         if (self->field_0x10 != 0 && &gEffectSystem != nullptr) {
-            walkReslistBE8vt((void*)self->field_0x10);
-            gEffectSystem.EffSched_LookupB((void*)self->field_0x10);
+            walkReslistBE8vt(self->field_0x10);
+            gEffectSystem.EffSched_LookupB(self->field_0x10);
             self->field_0x10 = 0;
         }
     }
@@ -782,8 +782,8 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
         // reset the record back to its empty state.
         gmPauseFlags &= ~0x40;
         if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-            walkReslistBE8vt((void*)self->field_0x10);
-            gEffectSystem.EffSched_LookupB((void*)self->field_0x10);
+            walkReslistBE8vt(self->field_0x10);
+            gEffectSystem.EffSched_LookupB(self->field_0x10);
             self->field_0x10 = 0;
         }
         u32 id = self->field_0x30;
@@ -1248,133 +1248,121 @@ void ResInfoTable::destroyResList() {
 //   saved reg but shifts ALL colors (_savegpr_19) and scores worse (383).
 //   Likely needs whole-function allocation alignment, not a local fix.
 void ResInfoTable::initWork() {
-    ResInfoWork* self = (ResInfoWork*)this;
-    memset(&self->_04, 0, 0x1E78);
-    u32 flags = self->flags | 1;
-    self->counter = 0.0f;
-    self->flags = flags;
+    memset(entries, 0, sizeof(entries));
+    u32 f = flags | 1;
+    mUnloadTimer = 0.0f;
+    flags = f;
 
-    // Reset the embedded reslist ring: unlink every node, then close the
-    // sentinel back on itself.
-    ResInfoListNode* cur = self->mStartNodePtr->next;
-    while (cur != self->mStartNodePtr) {
-        ResInfoListNode* node = cur;
-        cur = cur->next;
-        node->next = NULL;
-    }
-    self->mStartNodePtr->next = self->mStartNodePtr;
-    self->mStartNodePtr->prev = self->mStartNodePtr;
+    // Reset the reslist ring (unlink every node, close the sentinel).
+    mResList.clearList();
 
-    // Scratch lookup slots baked into the record tables.
-    u32* slots = self->slots;
+    // Sound categories 2..11, each bound to its policy object. Statement
+    // order follows the retail store sequence.
+    ResInfoEntry* pre = &entries[2];
+    pre[0].field_0x2C = &mInfoMap;
+    pre[0].field_0x32 = 2;
+    pre[0].field_0x33 = 0;
+    pre[0].field_0x30 = 2;
+    pre[1].field_0x2C = &mInfoPreloadMap;
+    pre[1].field_0x32 = 3;
+    pre[1].field_0x33 = 0;
+    pre[1].field_0x30 = 3;
+    pre[2].field_0x2C = &mInfoID;
+    pre[2].field_0x32 = 4;
+    pre[2].field_0x33 = 0;
+    pre[2].field_0x30 = 4;
+    pre[3].field_0x2C = &mInfoLOD;
+    pre[3].field_0x32 = 5;
+    pre[3].field_0x33 = 0;
+    pre[3].field_0x30 = 5;
+    pre[4].field_0x2C = &mInfoObj;
+    pre[4].field_0x32 = 6;
+    pre[4].field_0x33 = 0;
+    pre[4].field_0x30 = 6;
+    pre[6].field_0x2C = &mInfoMapBdat;
+    pre[6].field_0x32 = 8;
+    pre[6].field_0x33 = 0;
+    pre[6].field_0x30 = 8;
+    pre[7].field_0x2C = &mInfoEffect;
+    pre[7].field_0x32 = 9;
+    pre[7].field_0x33 = 0;
+    pre[7].field_0x30 = 9;
+    pre[8].field_0x2C = &mInfoSe;
+    pre[8].field_0x32 = 10;
+    pre[8].field_0x33 = 0;
+    pre[8].field_0x30 = 10;
+    pre[5].field_0x2C = &mInfoSe;
+    pre[5].field_0x32 = 7;
+    pre[5].field_0x33 = 0;
+    pre[5].field_0x30 = 7;
+    pre[9].field_0x2C = &mInfoTBox;
+    pre[9].field_0x32 = 11;
+    pre[9].field_0x33 = 0;
+    pre[9].field_0x30 = 11;
 
-    // Small type table at 0x78: sound categories 2..11, each bound to its
-    // manager slot. Statement order follows the retail store sequence.
-    ResInitEntry* pre = self->preTable;
-    pre[0].field_0x30 = (ResInfoListNode*)&slots[0];
-    pre[0].field_0x36 = 2;
-    pre[0].field_0x37 = 0;
-    pre[0].field_0x34 = 2;
-    pre[1].field_0x30 = (ResInfoListNode*)&slots[1];
-    pre[1].field_0x36 = 3;
-    pre[1].field_0x37 = 0;
-    pre[1].field_0x34 = 3;
-    pre[2].field_0x30 = (ResInfoListNode*)&slots[2];
-    pre[2].field_0x36 = 4;
-    pre[2].field_0x37 = 0;
-    pre[2].field_0x34 = 4;
-    pre[3].field_0x30 = (ResInfoListNode*)&slots[3];
-    pre[3].field_0x36 = 5;
-    pre[3].field_0x37 = 0;
-    pre[3].field_0x34 = 5;
-    pre[4].field_0x30 = (ResInfoListNode*)&slots[4];
-    pre[4].field_0x36 = 6;
-    pre[4].field_0x37 = 0;
-    pre[4].field_0x34 = 6;
-    pre[6].field_0x30 = (ResInfoListNode*)&slots[5];
-    pre[6].field_0x36 = 8;
-    pre[6].field_0x37 = 0;
-    pre[6].field_0x34 = 8;
-    pre[7].field_0x30 = (ResInfoListNode*)&slots[10];
-    pre[7].field_0x36 = 9;
-    pre[7].field_0x37 = 0;
-    pre[7].field_0x34 = 9;
-    pre[8].field_0x30 = (ResInfoListNode*)&slots[11];
-    pre[8].field_0x36 = 10;
-    pre[8].field_0x37 = 0;
-    pre[8].field_0x34 = 10;
-    pre[5].field_0x30 = (ResInfoListNode*)&slots[11];
-    pre[5].field_0x36 = 7;
-    pre[5].field_0x37 = 0;
-    pre[5].field_0x34 = 7;
-    pre[9].field_0x30 = (ResInfoListNode*)&slots[12];
-    pre[9].field_0x36 = 11;
-    pre[9].field_0x37 = 0;
-    pre[9].field_0x34 = 11;
-
-    // 0x2D0 table: records forming an 11-wide grid (logical ids 0xC..0x5B).
-    // field_0x36/0x37 decompose the linear index n into row/col. Written as
-    // two ranges (0..0x47 counted, 0x48..0x4F fully unrolled by MWCC); the
-    // last 3 records physically overlay gridLow[0..2], which the explicit
-    // block below re-initializes (retail does the same double write).
-    ResInitEntry* e = self->entries;
+    // Mid table: entries 0xC.. form an 11-wide grid (subtype = row, type =
+    // column). Written as two ranges (0..0x47 counted, 0x48..0x4F fully
+    // unrolled by MWCC); the last 3 records are entries 0x59..0x5B, which
+    // the low-grid block below re-initializes (retail does the same double
+    // write).
+    ResInfoEntry* e = &entries[0xC];
     int n = 0;
     for (; n < 0x48; n++, e++) {
-        e->field_0x30 = (ResInfoListNode*)&slots[6];
-        e->field_0x36 = n / 11;
-        e->field_0x37 = n % 11;
-        e->field_0x34 = (s16)(0xC + n);
+        e->field_0x2C = &mInfoPc;
+        e->field_0x32 = n / 11;
+        e->field_0x33 = n % 11;
+        e->field_0x30 = (u16)(0xC + n);
     }
     for (; n < 0x50; n++, e++) {
-        e->field_0x30 = (ResInfoListNode*)&slots[6];
-        e->field_0x36 = n / 11;
-        e->field_0x37 = n % 11;
-        e->field_0x34 = (s16)(0xC + n);
+        e->field_0x2C = &mInfoPc;
+        e->field_0x32 = n / 11;
+        e->field_0x33 = n % 11;
+        e->field_0x30 = (u16)(0xC + n);
     }
 
     // Low grid: ids 0x59..0x60.
-    ResInitEntry* g = self->gridLow;
-    g[0].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[0].field_0x36 = 0;
-    g[0].field_0x37 = 0;
-    g[0].field_0x34 = 0x59;
-    g[1].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[1].field_0x36 = 0;
-    g[1].field_0x37 = 0;
-    g[1].field_0x34 = 0x5a;
-    g[2].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[2].field_0x36 = 0;
-    g[2].field_0x37 = 0;
-    g[2].field_0x34 = 0x5b;
-    g[3].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[3].field_0x36 = 0;
-    g[3].field_0x37 = 0;
-    g[3].field_0x34 = 0x5c;
-    g[4].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[4].field_0x36 = 0;
-    g[4].field_0x37 = 0;
-    g[4].field_0x34 = 0x5d;
-    g[5].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[5].field_0x36 = 0;
-    g[5].field_0x37 = 0;
-    g[5].field_0x34 = 0x5e;
-    g[6].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[6].field_0x36 = 0;
-    g[6].field_0x37 = 0;
-    g[6].field_0x34 = 0x5f;
-    g[7].field_0x30 = (ResInfoListNode*)&slots[8];
-    g[7].field_0x36 = 0;
-    g[7].field_0x37 = 0;
-    g[7].field_0x34 = 0x60;
+    ResInfoEntry* g = &entries[0x59];
+    g[0].field_0x2C = &mInfoEneNpc;
+    g[0].field_0x32 = 0;
+    g[0].field_0x33 = 0;
+    g[0].field_0x30 = 0x59;
+    g[1].field_0x2C = &mInfoEneNpc;
+    g[1].field_0x32 = 0;
+    g[1].field_0x33 = 0;
+    g[1].field_0x30 = 0x5a;
+    g[2].field_0x2C = &mInfoEneNpc;
+    g[2].field_0x32 = 0;
+    g[2].field_0x33 = 0;
+    g[2].field_0x30 = 0x5b;
+    g[3].field_0x2C = &mInfoEneNpc;
+    g[3].field_0x32 = 0;
+    g[3].field_0x33 = 0;
+    g[3].field_0x30 = 0x5c;
+    g[4].field_0x2C = &mInfoEneNpc;
+    g[4].field_0x32 = 0;
+    g[4].field_0x33 = 0;
+    g[4].field_0x30 = 0x5d;
+    g[5].field_0x2C = &mInfoEneNpc;
+    g[5].field_0x32 = 0;
+    g[5].field_0x33 = 0;
+    g[5].field_0x30 = 0x5e;
+    g[6].field_0x2C = &mInfoEneNpc;
+    g[6].field_0x32 = 0;
+    g[6].field_0x33 = 0;
+    g[6].field_0x30 = 0x5f;
+    g[7].field_0x2C = &mInfoEneNpc;
+    g[7].field_0x32 = 0;
+    g[7].field_0x33 = 0;
+    g[7].field_0x30 = 0x60;
 
-    // High grid: ids 0x61..0x80, lookup slot B; columns continue at 8.
-    e = self->gridHigh;
+    // High grid: ids 0x61..0x80; subtypes continue at 8.
+    e = &entries[0x61];
     int col = 8;
     for (int n = 0x61; n < 0x81; n++, col++, e++) {
-        e->field_0x30 = (ResInfoListNode*)&slots[9];
-        e->field_0x36 = col;
-        e->field_0x37 = 0;
-        e->field_0x34 = n;
+        e->field_0x2C = &mInfoEneNpcEvent;
+        e->field_0x32 = col;
+        e->field_0x33 = 0;
+        e->field_0x30 = n;
     }
 }
 

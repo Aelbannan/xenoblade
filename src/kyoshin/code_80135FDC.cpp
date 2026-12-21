@@ -314,20 +314,20 @@ next:
     return count;
 }
 
-int SplitWStringTrim(u16* src, u16 delim, u16** outTokens) {
+int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens) {
     // Mirrors SplitStringTrim: scaled subscript keeps byte-IV + stwx;
     // test-first space skip via hand goto (beq-to-body, no guard);
     // delim-first comparison matches retail cmpl order.
     // (q is declared before j: retail gives q the lower saved reg, same
     // declaration order as SplitStringTrim's spcbody walk.)
-    u16* p = src;
+    wchar_t* p = src;
     int count = 1;
     outTokens[0] = src;
-    int len = wcslen((wchar_t*)src);
+    int len = wcslen(src);
     for (int i = 0; i < len; i++) {
         if (delim == *p) {
             *p = 0;
-            u16* q = p + 1;
+            wchar_t* q = p + 1;
             int j = 1;
 wspctest:
             if (L' ' == *q)
@@ -345,11 +345,11 @@ wnextp:
     // Trim trailing spaces from each token. The scan reads each character
     // through its byte offset (pos * 2), which is why retail keeps
     // that offset as a separate induction variable in the countdown loop.
-    u16* t;
+    wchar_t* t;
     for (int k = 0; k < count; k++) {
         t = outTokens[k];
-        for (int pos = wcslen((wchar_t*)t) - 1; pos >= 0; pos--) {
-            if (*(u16*)((u8*)t + pos * 2) != L' ') {
+        for (int pos = wcslen(t) - 1; pos >= 0; pos--) {
+            if (*(wchar_t*)((u8*)t + pos * 2) != L' ') {
                 t[pos + 1] = 0;
                 break;
             }
@@ -358,11 +358,11 @@ wnextp:
     return count;
 }
 
-void WcsToUpperInPlace(u16* str) {
-    int len = wcslen((wchar_t*)str);
-    u16* p = str;
+void WcsToUpperInPlace(wchar_t* str) {
+    int len = wcslen(str);
+    wchar_t* p = str;
     while (len > 0) {
-        *p = (u16)toupper(*p);
+        *p = (wchar_t)toupper(*p);
         p++;
         len--;
     }

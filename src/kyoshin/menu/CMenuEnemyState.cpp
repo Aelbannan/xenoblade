@@ -1861,7 +1861,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
                 // at the call site (clrlwi).
                 for (u32 i = 0; i < 0x10; i++) {
                     cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(
-                        static_cast<cf::CPartsChangeWorkSlot*>(list)->GetEnemySlotAt(static_cast<u8>(i)));
+                        static_cast<cf::CfPartyInfo*>(list)->GetEnemySlotAt(static_cast<u8>(i)));
                     if (e != NULL && e != sub && e->field_0x74 == panel->actorId) {
                         // Retail clears bit 0 then sets it (rlwinm + ori).
                         panel->unk40->SetVisible(true);

@@ -217,3 +217,8 @@ extern u16 sReloadType;
 extern float sReloadTimer;
 extern volatile u16 sReloadLocationChanged;
 extern float lbl_eu_806676C8;
+
+// Reload-cycle helpers defined in code_8016F2E0.cpp.
+void clearReloadGlobals();
+float getReloadDelay();
+extern "C" void updateReloadP1(const ml::CVec3* pos);

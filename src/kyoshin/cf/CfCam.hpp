@@ -53,7 +53,7 @@ extern "C" int cfCam_getE28Bit24();
 // In-TU ctor helpers whose bodies MWCC would otherwise inline; noinline keeps
 // the retail `bl func_8006BE*` calls in the CfCamFollow ctor.
 // cfCam_zeroUnk04 -> cf::CfCamFollow::zeroUnk04
-extern "C" void cfCam_storeZeroU32(u32* self);
+extern "C" void cfCam_storeZeroU32(u32* p);
 // .data lookup tables (retail 0x80527208 / 0x8052721C, 20 bytes each). Sized
 // >8B so MWCC uses full lis/@l addressing (SDA threshold).
 extern "C" float cfCamTuneRatesA[5];
@@ -62,8 +62,8 @@ extern "C" float cfCamTuneRatesB[5];
 // 0x80661B74). Scalar stores - only the .data tables below are indexed.
 extern "C" u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
 extern "C" void Env_BuildRotY(void*, float);        // retail 0x80059C78
-extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* self);                    // CfCam sibling no-op (retail 0x8006BEC0)
-extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* self); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
+extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* mtx);                    // CfCam sibling no-op (retail 0x8006BEC0)
+extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* cam); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
 extern "C" float* cfCam_makeYRotMtx(float* mtx, float scale);       // CfCam sibling (retail 0x800742FC)
 // extern-C-only views of in-TU C++ definitions (differing signature keeps the bl):
 extern "C" void cfCam_multMtxVec(ml::CVec3* dst, const Mtx mtx, const ml::CVec3* src); // in-TU def
@@ -75,7 +75,7 @@ extern "C" void nopFunc(void*);                     // retail 0x80059C74 (no-op 
 // Call-through-overload views of in-TU bodies (differing signatures keep the
 // bl instead of letting MWCC inline the local definition):
 extern "C" int cfCam_isVecNear0(const ml::CVec3* v);
-extern "C" void cfCam_zeroVec3(ml::CVec3* self);
+extern "C" void cfCam_zeroVec3(ml::CVec3* vec);
 extern "C" float cfCam_vecLength(const ml::CVec3* v); // CfCam sibling (retail 0x8006C558): `b PSVECMag` tail call
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b); // sin wrapper; CfCam call sites pass 2 args (retail 0x8004D2D8)
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
@@ -117,12 +117,12 @@ void scaleVec3f(float* destination, const float* source, float scale); // retail
 f32 sinAnimFIdx(f32 angle);                        // retail 0x8004D300 (SinFIdx wrapper)
 f32 cosAnimFIdx(f32 angle);                        // retail 0x8004D30C (CosFIdx wrapper)
 void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, ml::CVec3* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it
-void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* dir,
+void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* cam, const ml::CVec3* dir,
                    const ml::CVec3* angles, float f); // in-TU def (defined below its first use)
 // cfCam_applyRelPos/nop07C0/correctCamGround -> cf::CfCamFollow methods
 
 
-void cfCam_prepFollowVec(ml::CVec3* out, cf::CfCamFollow* self, ml::CVec3* dir, int sel); // follow-cam vector prep
+void cfCam_prepFollowVec(ml::CVec3* out, cf::CfCamFollow* cam, ml::CVec3* dir, int sel); // follow-cam vector prep
 
 CTaskColiManager* cfCam_getColiManager();                       // retail 0x80072708
 ml::CVec3* cfCam_getColiAabbMin(CTaskColiManager* coli);        // retail 0x80072710

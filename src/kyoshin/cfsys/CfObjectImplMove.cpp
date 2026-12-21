@@ -484,7 +484,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         return;
     }
     if (mActor->CObjectParam_getSelfObjectId() != 0) {
-        cf::CfObjectActor* found = (cf::CfObjectActor*)MapFx_ResolveOwner(
+        cf::CfObjectActor* found = MapFx_ResolveOwner(
             findObjectById((int)mActor->CObjectParam_getSelfObjectId()));
         if (found == nullptr || found->CActorParam_isBattleLocked() != 0 ||
             found->CBattleState_isStatusActive(0xf8) != 0) {
@@ -1461,7 +1461,7 @@ tail:
     {
         if (mActor->mActionSrcHandle != 0) {
             cf::CfObjectActor* other =
-                (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
+                MapFx_ResolveOwner(findObjectById((int)mActor->mActionSrcHandle));
             if (other != nullptr && other->mTarget[0] != 0) {
                 void* moved = ((CfBoundObj*)mActor->CfObject_getCurrentTarget())->field_0x18;
                 ((CfBoundObj*)other->CfObject_getCurrentTarget())->field_0x18 = moved;
@@ -1601,7 +1601,7 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     if (bmRes == nullptr) {
         return;
     }
-    cf::CfObjectActor* found = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)bmRes->field_00));
+    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById((int)bmRes->field_00));
     if (found != mActor) {
         return;
     }

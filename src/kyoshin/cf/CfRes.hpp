@@ -38,6 +38,9 @@ int CfRes_isPackedMarker(u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" void* CfRes_tryResolveToken(u32 packed, int* out);
 int CfRes_isGridLoadIdle();
+void CfRes_callFunc_67FE0();
+int CfRes_checkFlags_2000400();
+u32 CfRes_packThreeFields(u32 a, u32 b, u32 c);
 int CfRes_getPackedFileSize(u32 packed);
 // Size of the file a packed resource token names (-1 when missing).
 int CfRes_getResFileSize(u32 packed);

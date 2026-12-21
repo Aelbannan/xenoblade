@@ -16,6 +16,8 @@
 // `extern float` leaves the lfs after the GPR saves (4-byte shift).
 // ml::pi (pi) is declared in CfObjectEnumList.hpp
 
+namespace cf { struct CtrlObjectParamEntry; }
+
 namespace cf {
 
     // Per-actor status/parameter table (the +0x3534 subobject of the
@@ -426,7 +428,7 @@ namespace cf {
         virtual void* CObjectParam_getParamPtr();   //0x98 (actor name; also overrides CObjectParam +0x40 in CfObjectActor)
         virtual CfObjectActor* CBattleState_getOwner();   //0x9C (base returns NULL; actors return self)
         virtual void* CBattleState_callOwnerObject();   //0xA0
-        virtual void CActorParam_resetArtsStatus(void* arts);   //0xA4
+        virtual void CActorParam_resetArtsStatus(CtrlObjectParamEntry* arts);   //0xA4
         virtual void CActorParam_commitArtsStatus(int flag);   //0xA8
         virtual void CActorParam_UnkVirtualFunc6(int val);   //0xAC
         virtual void CActorParam_setupActorState();   //0xB0
@@ -601,7 +603,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual u32 CActorParam_UnkVirtualFunc172(); //0x344
         virtual void CActorParam_UnkVirtualFunc173(); //0x348
         // Retail symbol is Fv; real ABI passes arts/char-data in r4 (cf::CtrlObjectParamEntry*).
-        virtual void CActorParam_applyArtsStats(void* arts); //0x34C
+        virtual void CActorParam_applyArtsStats(CtrlObjectParamEntry* arts); //0x34C
         virtual void CActorParam_updateHateEntries(float dt); //0x350
         virtual void CActorParam_decayArtsMatrix(float f1); //0x354
         virtual void CActorParam_updateStatusEntries(float dt); //0x358

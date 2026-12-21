@@ -8,7 +8,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800B06A4.hpp"  // lookupCA0By45C0
-#include "kyoshin/cf/CPartsChange.hpp"  // cf::CPartsChangeWorkSlot (real owner)
+#include "kyoshin/cf/CPartsChange.hpp"  // cf::CfPartyInfo (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -265,7 +265,7 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 int cf::CfObjectImplEne::scanTimelineCount() {
     cf::CfObjectEne* obj = getEffOwner__(mActor);
 
-    cf::CPartsChangeWorkSlot* actor = (cf::CPartsChangeWorkSlot*)lookupCA0By45C0(obj);
+    cf::CfPartyInfo* actor = (cf::CfPartyInfo*)lookupCA0By45C0(obj);
     int count = 0;
     if (actor != 0 && (actor->mFieldA0 & 1) != 0) {
         BOOL v = mActor->CObjectParam_getSelfObjectId();

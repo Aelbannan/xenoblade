@@ -587,7 +587,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (!(mOwner->unk64 & 4))
                 return 0;
             cf::CfObjectEne* obj = getEffOwner__(mOwner);
-            cf::CPartsChangeWorkSlot* work =
+            cf::CfPartyInfo* work =
                 CPartsChange_GetActorTable()->FindActorById(obj->field_0x45c0);
             if (work == 0)
                 return 0;

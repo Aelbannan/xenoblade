@@ -14,19 +14,6 @@
 
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"  // canonical extern "C" evalBattleTarget
 
-// --- Standalone function access structs (CBattleManager.cpp) ---
-
-// Intrusive linked-list node: +0x00 = next, +0x04 = unk, +0x08 = data ptr
-struct SimpleListNode {
-    SimpleListNode* next; // +0x00
-    u32 field_4;          // +0x04
-    void* data;           // +0x08
-};
-
-// Object layout for registerBattleActor's actor param: flags at +0x3374,
-// vtable-holder at +0x3ED4 (dispatched as a real virtual on the owning
-
-
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
@@ -40,8 +27,6 @@ struct BattleTableEntry {
     u32 pad_08;
 };
 
-extern "C" void __dl__FPv(void*);
-extern "C" void __dla__FPv(void*);
 
 
 // Same-TU / shared battle helpers with retail-unmangled names (declared in

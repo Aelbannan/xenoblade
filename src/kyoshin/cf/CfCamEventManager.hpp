@@ -4,7 +4,7 @@
 #include "monolib/math/CVec3.hpp"
 
 namespace cf { class CfCam; }
-struct CfCamEventCopySrc;
+class CScnItemCamera;
 struct CfCamDataTable;
 struct CamEventVecSrc;
 namespace cf { class CfObjectActor; class CfObject; }
@@ -58,7 +58,7 @@ public:
     void releaseAllSlots();
     void releaseMappedSlot(u32 idx);
     int classId(int idx);
-    void copyFrom(CfCamEventCopySrc* src);
+    void copyFrom(CScnItemCamera* src);
     int advanceEvent();
     int pickWeightedRow(int type_, cf::CfObjectActor* src, cf::CfObjectActor* other, u32* outRow,
                         u32* outCol);

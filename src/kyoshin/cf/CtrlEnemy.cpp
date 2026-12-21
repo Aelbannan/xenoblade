@@ -23,8 +23,8 @@ class CActorParam;
 // Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
-cf::CtrlEnemy::CtrlEnemy(void* parent) : CtrlAct(parent), mMove(this) {
-    field_0x80 = (cf::CfObjectActor*)MapFx_ResolveOwner(parent);
+cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
+    field_0x80 = MapFx_ResolveOwner(parent);
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
@@ -279,7 +279,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     // Scan candidates: nearest eligible enemy wins.
     for (i = 0; i < (int)holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        obj = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(id));
+        obj = MapFx_ResolveOwner(findObjectById(id));
         if (obj->mTarget[0] != 0 &&
             (((cf::CtrlEnemySubFlag*)obj->mTarget[0])->field_530 & 1) != 0) {
             continue;
@@ -357,7 +357,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     f32 gauge = *this->field_0x80->CActorParam_UnkVirtualFunc117();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CfObjectActor* obj = (cf::CfObjectActor*)MapFx_ResolveOwner(
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;
         int objId = obj->CActorParam_getActorType();

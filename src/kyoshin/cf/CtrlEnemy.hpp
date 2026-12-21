@@ -34,7 +34,7 @@ struct CtrlEnemySubFlag {
 // embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x224.
 class CtrlEnemy : public CtrlAct {
 public:
-    CtrlEnemy(void* parent);
+    CtrlEnemy(CfObjectMove* parent);
     virtual ~CtrlEnemy();
     virtual void updateInput();                                            // 0x0C
     virtual int vfunc10() { return 1; }                                    // 0x10

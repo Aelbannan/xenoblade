@@ -430,7 +430,7 @@ void CfGimmickWarp::doWarp() {
             for (int i = 1; i < 3; i++) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
-                    CfPartyInfo record;
+                    CfSpawnPose record;
                     // Retail hands InitRecord a fresh copy of pos (copy-ctor temporary).
                     record.InitRecord(&ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
                     if (record.ComputeSpawnPose(&dest) != 0) {

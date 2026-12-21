@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CfCamEvent_1
 // Replace stubs with high-level C/C++ during decomp.
 #include <nw4r/math/math_triangular.h>
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -228,8 +229,8 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
                 tbl.h0C = sixth->h0C;
                 tbl.h0E = sixth->h0E;
                 tbl.h10 = sixth->h10;
-                tbl.f14 = sixth->f14;
-                tbl.f18 = sixth->f18;
+                tbl.mStartFov = sixth->mStartFov;
+                tbl.mEndFov = sixth->mEndFov;
                 tbl.sPos = sixth->sPos;
                 tbl.sLook = sixth->sLook;
                 tbl.ePos = sixth->ePos;
@@ -435,7 +436,7 @@ CfCamEventManager::CfCamEventManager() {
         u->index = 0;
     }
     cfCamEventManagerPtr = this;
-    memset(this, 0, 0xc);
+    memset(slots, 0, sizeof(slots));
     // The implicit CVec3 copy emits retail's GPR word copies (lwzu/lwz + stw)
     // from the zero global. No memcpy or u32 pun view is needed.
     field_0x54 = ml::CVec3::zero;
@@ -562,11 +563,11 @@ int CamEvtIsIntro() {
     return result;
 }
 
-// Copy the camera-data block (three f32 triplets at 0x10C/0x118/0x138 and
-// the f32 at 0x1E0) from the source object into the manager's 0x54..0x78
+// Copy the scene camera's previous position/rotation, look-at target and FOV
+// (0x10C/0x118/0x138/0x1E0) from the source camera into the manager's 0x54..0x78
 // range. Temporaries reproduce retail's load-ascending / store-descending
 // schedule (load pair, store high first, then the single).
-void CfCamEventManager::copyFrom(CfCamEventCopySrc* src) {
+void CfCamEventManager::copyFrom(CScnItemCamera* src) {
     if (src == 0) return;
     // Retail copies the triplets as raw GPR words (lwz/stw pairs), not
     // per-float lfs/stfs - use u32 word regions on both sides.
@@ -576,22 +577,22 @@ void CfCamEventManager::copyFrom(CfCamEventCopySrc* src) {
     // assignment order while colors follow declaration order.
     u32 hi;
     u32 lo;
-    lo = ((u32*)&src->v_10C)[0];
-    hi = ((u32*)&src->v_10C)[1];
+    lo = ((u32*)&src->mTransform.mPrevPos)[0];
+    hi = ((u32*)&src->mTransform.mPrevPos)[1];
     ((CamEventVecWords*)&field_0x54)->w[1] = hi;
     ((CamEventVecWords*)&field_0x54)->w[0] = lo;
-    ((CamEventVecWords*)&field_0x54)->w[2] = ((u32*)&src->v_10C)[2];
-    lo = ((u32*)&src->v_138)[0];
-    hi = ((u32*)&src->v_138)[1];
+    ((CamEventVecWords*)&field_0x54)->w[2] = ((u32*)&src->mTransform.mPrevPos)[2];
+    lo = ((u32*)&src->mTarget)[0];
+    hi = ((u32*)&src->mTarget)[1];
     ((CamEventVecWords*)&field_0x60)->w[1] = hi;
     ((CamEventVecWords*)&field_0x60)->w[0] = lo;
-    ((CamEventVecWords*)&field_0x60)->w[2] = ((u32*)&src->v_138)[2];
-    lo = ((u32*)&src->v_118)[0];
-    hi = ((u32*)&src->v_118)[1];
+    ((CamEventVecWords*)&field_0x60)->w[2] = ((u32*)&src->mTarget)[2];
+    lo = ((u32*)&src->mTransform.mPrevRot)[0];
+    hi = ((u32*)&src->mTransform.mPrevRot)[1];
     ((CamEventVecWords*)&field_0x6C)->w[1] = hi;
     ((CamEventVecWords*)&field_0x6C)->w[0] = lo;
-    ((CamEventVecWords*)&field_0x6C)->w[2] = ((u32*)&src->v_118)[2];
-    field_0x78 = src->f_1E0;
+    ((CamEventVecWords*)&field_0x6C)->w[2] = ((u32*)&src->mTransform.mPrevRot)[2];
+    field_0x78 = src->mFovY;
 }
 
 // Camera aim/position computation. Fills `out` (the camera aim point) from
@@ -1154,8 +1155,8 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
     cfCamEventDataTable.h0C = cam->h0C;
     cfCamEventDataTable.h0E = cam->h0E;
     cfCamEventDataTable.h10 = cam->h10;
-    cfCamEventDataTable.f14 = cam->f14;
-    cfCamEventDataTable.f18 = cam->f18;
+    cfCamEventDataTable.mStartFov = cam->mStartFov;
+    cfCamEventDataTable.mEndFov = cam->mEndFov;
     cfCamEventDataTable.sPos = cam->sPos;
     cfCamEventDataTable.sLook = cam->sLook;
     cfCamEventDataTable.ePos = cam->ePos;
@@ -1226,10 +1227,10 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
 
     field_0x48 = cam->h02;
     field_0x4C = cam->h04;
-    CfCamEventCopySrc* blk = (CfCamEventCopySrc*)slots[0]->mCamera;
+    CScnItemCamera* blk = slots[0]->mCamera;
     ml::CVec3* va = followObj->CfObject_getPosVector();
     ml::CVec3* vb = src->CfObject_getPosVector();
-    if (VecMath_IsTurnLeftXZ(*(const ml::CVec3*)&blk->v_10C, *vb, *va) != 0 &&
+    if (VecMath_IsTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) != 0 &&
         (field_0x48 & 0x10) == 0) {
         field_0x48 |= 0x10000;
     }
@@ -1262,7 +1263,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
                       (u8)((field_0x48 >> 1) & 1),
                       (u8)((field_0x48 >> 16) & 1));
         pushCamEntry(stateArg, &o1, &o2, cam->h08,
-                      0, cam->f14);
+                      0, cam->mStartFov);
         stateArg += cam->h06;
     }
     CamEvtSolveAimPair(&o1, &o2, srcVoice,
@@ -1272,9 +1273,9 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
                   (u8)((field_0x48 >> 1) & 1),
                   (u8)((field_0x48 >> 16) & 1));
     pushCamEntry((u16)stateArg, &o1, &o2, 0, 0,
-                  cam->f18);
+                  cam->mEndFov);
     pushCamEntry((u16)stateArg, &o1, &o2, 4, 0,
-                  cam->f18);
+                  cam->mEndFov);
     if (field_0x48 & 0x40) {
         CamEventVecSrc tmp2;
         if (slots[0] != 0) {
@@ -1420,8 +1421,8 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     tbl.h0C = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_ofslooktype", row));
     tbl.h0E = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofspostype", row));
     tbl.h10 = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_ofslooktype", row));
-    tbl.f14 = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_fov", row));
-    tbl.f18 = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_fov", row));
+    tbl.mStartFov = BdatValue::toU8(getBdatStringColumnValue(bdat, "s_fov", row));
+    tbl.mEndFov = BdatValue::toU8(getBdatStringColumnValue(bdat, "e_fov", row));
 
     {
         ml::CVec3 v;
@@ -1594,32 +1595,32 @@ cf::CfCam* CfCamEventManager::releaseThenFire(u32 idx, cf::CfObject* target) {
 // the cam-data setup helper when the game manager is alive.
 u32 CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target) {
     cf::CfGameManager::getCamManagerData(first);
-    f32 f1C = 0.0f;
-    f32 f18 = 0.5f;
+    f32 zero = 0.0f;
+    f32 half = 0.5f;
     field_0x40 = 0;
     field_0x50 &= 0xFFFEFFFFu;
     tab0.splineMethod = (u16)second;
     tab0.count = 0;
     tab0.index = 0;
-    tab0.field_0x16C = f18;
-    tab0.val = f1C;
-    tab0.end = f1C;
+    tab0.field_0x16C = half;
+    tab0.val = zero;
+    tab0.end = zero;
     tab0.flag_active = 0;
     tab0.flag_finish = 0;
     shake[0].splineMethod = (u16)second;
     shake[0].count = 0;
     shake[0].index = 0;
-    shake[0].field_0x16C = f18;
-    shake[0].val = f1C;
-    shake[0].end = f1C;
+    shake[0].field_0x16C = half;
+    shake[0].val = zero;
+    shake[0].end = zero;
     shake[0].flag_active = 0;
     shake[0].flag_finish = 0;
     shake[1].splineMethod = (u16)second;
     shake[1].count = 0;
     shake[1].index = 0;
-    shake[1].field_0x16C = f18;
-    shake[1].val = f1C;
-    shake[1].end = f1C;
+    shake[1].field_0x16C = half;
+    shake[1].val = zero;
+    shake[1].end = zero;
     shake[1].flag_active = 0;
     shake[1].flag_finish = 0;
     field_0x3E = (s16)first;
@@ -2858,27 +2859,27 @@ void CfCamEventManager::checkAimAngles() {
             ml::CVec3 b = data.v1;
 
             // Squared lengths of the two camera triplets.
-            f32 f31 = a.x * a.x + a.y * a.y + a.z * a.z;
-            f32 f30 = b.x * b.x + b.y * b.y + b.z * b.z;
+            f32 lenSqA = a.x * a.x + a.y * a.y + a.z * a.z;
+            f32 lenSqB = b.x * b.x + b.y * b.y + b.z * b.z;
 
-            // Clamp f31 to [-1.0f, 1.0f], then validate
+            // Clamp lenSqA to [-1.0f, 1.0f], then validate
             // the range (nw4r warning on violation).
-            if (f31 < -1.0f) {
-                f31 = -1.0f;
-            } else if (f31 > 1.0f) {
-                f31 = 1.0f;
+            if (lenSqA < -1.0f) {
+                lenSqA = -1.0f;
+            } else if (lenSqA > 1.0f) {
+                lenSqA = 1.0f;
             }
             // Retail only re-validates the second triplet when the first
             // angle EXCEEDS the threshold; r30 clears only when both angles
             // are above it.
-            f32 a1 = nw4r::math::AcosRad(f31);
+            f32 a1 = nw4r::math::AcosRad(lenSqA);
             if (a1 > 5.0f * ml::deg2rad) {
-                if (f30 < -1.0f) {
-                    f30 = -1.0f;
-                } else if (f30 > 1.0f) {
-                    f30 = 1.0f;
+                if (lenSqB < -1.0f) {
+                    lenSqB = -1.0f;
+                } else if (lenSqB > 1.0f) {
+                    lenSqB = 1.0f;
                 }
-                f32 a2 = nw4r::math::AcosRad(f30);
+                f32 a2 = nw4r::math::AcosRad(lenSqB);
                 if (a2 <= 5.0f * ml::deg2rad) {
                     updateResult = 0;
                 }

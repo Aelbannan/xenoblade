@@ -185,19 +185,16 @@ void MenuUpdate_SignalGlobalField64() {
 }
 
 // FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
-// into the layout. The FixStr default-init is the out-of-line CfGameManager
-// helper (retail shape).
+// into the layout. The FixStr<32> ctor call links to the CfGameManager.cpp
+// specialization (retail 0x8007E130).
 void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
     CMenuUpdate* obj = this;
     if (!name) return;
     if (!fmtArg) return;
 
-    u8 buf[0x24];
-    // FixStr<32> default-init resolves to the retail CfGameManager-scope helper
-    reinterpret_cast<cf::CfGameManager*>(buf)->clearTempTextBuffer();
-    reinterpret_cast<ml::FixStr<32>*>(buf)->format(
-        "%s.tpl", fmtArg);
-    const char* str = reinterpret_cast<ml::FixStr<32>*>(buf)->c_str();
+    ml::FixStr<32> buf;
+    buf.format("%s.tpl", fmtArg);
+    const char* str = buf.c_str();
 
     nw4r::lyt::ResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
     TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, str, NULL));

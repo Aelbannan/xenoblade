@@ -14,7 +14,7 @@ class CfObjectActor;
 class CfObjectEne;
 class CfObjectMove;
 class CfObjectImpl;
-struct CPartsChangeWorkSlot;
+struct CfPartyInfo;
 }
 namespace ml {
 struct CVec3;
@@ -60,7 +60,7 @@ void rebuildTboxPool();
 // Drop the tbox pool entry whose id matches obj (no-op for null).
 void removeTboxById(cf::CfObject* obj);
 // The parts-change work slot of an enemy's spawn id (field_0x45c0).
-cf::CPartsChangeWorkSlot* lookupCA0By45C0(cf::CfObjectEne* ene);
+cf::CfPartyInfo* lookupCA0By45C0(cf::CfObjectEne* ene);
 // Relay sub-B0 slot 0x28 on every party/enemy object of `type` (type >= 0).
 void triggerObjsByType(s32 type);
 // Walk the manager's reslists for objects of `type`.

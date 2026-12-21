@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
+#include "monolib/math/CMat33.hpp"
 #include "monolib/scn/CVirtualLightObj.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
@@ -33,13 +34,6 @@ struct CTaskEnvGlobal {
 
 // C-linkage import (retail symbol): env-light-control enable (monolib scn).
 
-// 3x3 rotation matrix (nine contiguous floats): built by Env_BuildRotY,
-// applied to vectors by Env_MtxMulVec.
-struct CTaskEnvRotMtx {
-    float m00, m01, m02;
-    float m10, m11, m12;
-    float m20, m21, m22;
-};
 
 // sdata2 constants shared by the clock/rotation/light helpers.
 extern const float lbl_eu_80665FEC;
@@ -157,7 +151,7 @@ public:
 };
 
 // Matrix * vector (row-major 3x3).
-extern "C" void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
+extern "C" void Env_MtxMulVec(ml::CVec3* out, const ml::CMat33* m,
                               const ml::CVec3* v);
 // Region code 0/1/2 for the current record column.
 u32 Env_RegionCode();
@@ -166,18 +160,18 @@ u32 Env_RegionCode();
 CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg);
 // Build a Y-axis rotation matrix from 'angle' (scaled into fidx units);
 // returns the matrix pointer.
-extern "C" CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle);
+extern "C" ml::CMat33* Env_BuildRotY(ml::CMat33* mtx, float angle);
 // Environment-light setup (retail unmangled C-linkage entry point): builds
 // the two CTimeLightGrp groups, creates the ambient/sun/fog light objects from
 // sdata tables and copies the world clock.
 void Env_BuildLights(CTaskEnvironment* self);
 // Rotate the three row vectors of 'mtx' about the X axis by 'angle'
 // (fidx units scaled by the FEC constant), writing the product back.
-void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle);
+void Env_ApplyRotX(ml::CMat33* mtx, float angle);
 
 // Flat-name accessors shared with Move (retail unmangled symbols).
 CScnFogMan* getSubField78(CScn* self);
 u32* Env_GetSub64(CScnFogMan* self);
 extern "C" f32 Env_GetFloat54(CScnFogMan* self);
 extern "C" f32 Env_GetFloat58(CScnFogMan* self);
-extern "C" void nopFunc();
+extern "C" void nopFunc(ml::CMat33* mtx); // = ml::CMat33::CMat33() (retail 0x80059C74), see CTaskEnvironment.cpp

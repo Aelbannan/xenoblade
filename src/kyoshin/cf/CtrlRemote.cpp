@@ -7,7 +7,6 @@
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
-#include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -43,7 +42,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // Retail 0x800995BC.
-cf::CtrlRemote::CtrlRemote(void* owner, int arg) : CtrlPc(owner, arg) {
+cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int arg) : CtrlPc(owner, arg) {
     mField25C = 0;
     mField260 = 0;
     for (int i = 0; i < 32; i++) {
@@ -52,10 +51,24 @@ cf::CtrlRemote::CtrlRemote(void* owner, int arg) : CtrlPc(owner, arg) {
     CPadManager::updateLongHoldTimerThreshold(0xa);
 }
 
+// Pad button mask for slot `idx` in the active controller's layout.
+static inline u32 padMask(int idx)
+{
+    return cf::CfGameManager::isClassicController(-1) ? sPadMasksClassic[idx]
+                                                      : sPadMasks[idx];
+}
+
+inline bool cf::CfObjectMove::isAnimTargetHeld()
+{
+    cf::CActParamAnimGame* anim = mTarget[0];
+    return anim != NULL && (anim->mData.mSubA.mField04 & 0x100000) != 0 &&
+           (anim->mData.mSubA.mField00 & 0x200000) == 0;
+}
+
 // Probe a control-data gate: refresh the player's current control word via
 // the sub-object's vf30 and test it against `gate`. Inlined so the player
 // pointer stays in a saved register across the vf30 call, matching retail.
-static int probePlayerCtrl(cf::CtrlPc* self, u32* out, int gate);
+static int probePlayerCtrl(cf::CtrlPc* ctrl, u32* out, int gate);
 
 // Target us-80099690. Per-frame remote-control update: when neither the
 // 0x20 nor the 0x400000 global gate is set, reset the +0x04 flag word and
@@ -95,9 +108,7 @@ void cf::CtrlRemote::updateInput()
         return;
     }
 
-    u32 mask = cf::CfGameManager::isClassicController(-1)
-                   ? sPadMasksClassic[21]
-                   : sPadMasks[21];
+    u32 mask = padMask(21);
     CPad* sub = getActivePad();
     if ((sub->mPressedButtonFlags & mask) != 0) {
         CUICfManager_queueMoveBaseMenu();
@@ -123,7 +134,7 @@ void cf::CtrlRemote::updateInput()
 // and battle-manager state, then derive the aim fields (mField8/mFieldC /
 // mField10/mField14) from the voice-owner target positions, the stick
 // bytes, and the 0x1000 flag-range state. The final pass mirrors the
-// aim-sector bits into self->mField4 and re-aims at the battle target.
+// aim-sector bits into mField4 and re-aims at the battle target.
 void cf::CtrlRemote::decideAction()
 {
     cf::CfGameManager::getInstance();
@@ -139,12 +150,12 @@ void cf::CtrlRemote::decideAction()
     u32 p1aHold;
 
     u32 vf14res = player()->mSubObj38->hasAnyFlags(0x800);
-    u8 bs = ((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1AA;
+    u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     // Commuted second compare keeps MWCC from fusing the range test into
     // subi+cmpli; retail emits two separate cmplwi branches.
     int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
     int timerNZ =
-        ((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField20C8 != 0 ? 1 : 0;
+        cf::CBattleManager::getInstance()->unk20C8.field_0 != 0 ? 1 : 0;
     int probe1a = probePlayerCtrl(this, &v1a, 0x1a);
 
     {
@@ -204,12 +215,7 @@ void cf::CtrlRemote::decideAction()
         cf::CfPadTask::isInputDisabled() != 0 ||
         inBattle != 0 ||
         timerNZ != 0 ||
-        ((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4) !=
-             NULL &&
-         (((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4)->mField274 &
-           0x100000) != 0) &&
-         (((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4)->mField270 &
-           0x200000) == 0))) {
+        static_cast<cf::CfObjectMove&>(*player()).isAnimTargetHeld()) {
         // Fallback: clear the 0x800 aim range unless the aim timer already
         // ran out, and drop the facing angle when the 0x8 gate or menu state
         // is active.
@@ -271,9 +277,7 @@ void cf::CtrlRemote::decideAction()
                 if ((s8)abs(b5b) > 0xa) {
                     mField4 |= 0x200;
                 } else {
-                    u32 mask2 = cf::CfGameManager::isClassicController(-1)
-                                    ? sPadMasksClassic[2]
-                                    : sPadMasks[2];
+                    u32 mask2 = padMask(2);
                     u32 hit = getActivePad()->mPressedButtonFlags & mask2;
                     if (hit != 0) {
                         mField4 |= 0x200;
@@ -286,17 +290,10 @@ void cf::CtrlRemote::decideAction()
     // 0x803 gate: engage the 0x1000 aim range toward the action source.
     if (probePlayerCtrl(this, &v803, 0x803) != 0) {
         if (actionSrc != 0) {
-            const nw4r::math::VEC3* pSelf =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->CfObject_getPosVector());
-            const nw4r::math::VEC3* pSrc =
-                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->CfObject_getPosVector());
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub(
-                reinterpret_cast<nw4r::math::VEC3*>(&diff), pSrc, pSelf);
-            ml::CVec3 d = diff;
-            f32 dist2 = nw4r::math::VEC3LenSq(
-                reinterpret_cast<const nw4r::math::VEC3*>(&d));
+            const ml::CVec3* pSelf = player()->CfObject_getPosVector();
+            const ml::CVec3* pSrc = actionSrc->CfObject_getPosVector();
+            ml::CVec3 d = *pSrc - *pSelf;
+            f32 dist2 = nw4r::math::VEC3LenSq(d);
             if (dist2 < 225.0f) {
                 if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
                     player()->mSubObj38->toggleObjectMask8(0x1000, 1);
@@ -321,28 +318,22 @@ void cf::CtrlRemote::decideAction()
     if (probePlayerCtrl(this, &va, 0xa) == 0) {
         if (actionSrc != 0 &&
             player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
-            const nw4r::math::VEC3* pSelf =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->CfObject_getPosVector());
-            const nw4r::math::VEC3* pSrc =
-                reinterpret_cast<const nw4r::math::VEC3*>(actionSrc->CfObject_getPosVector());
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub(
-                reinterpret_cast<nw4r::math::VEC3*>(&diff), pSrc, pSelf);
-            ml::CVec3 d = diff;
+            const ml::CVec3* pSelf = player()->CfObject_getPosVector();
+            const ml::CVec3* pSrc = actionSrc->CfObject_getPosVector();
+            ml::CVec3 d = *pSrc - *pSelf;
             if ((mField4 & 0x200) != 0) {
-                f32 f31v =
+                f32 camYaw =
                     ml::pi +
-                    ((CtrlGm8Vf1C*)gm8)->vf05()->mField4 - mFieldC;
-                f32 f1 = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
-                f32 f3 = f31v - f1;
-                while (f3 >= ml::pi) {
-                    f3 -= ml::tau;
+                    gm8->getDir()->y - mFieldC;
+                f32 bearing = 0.024543693f * nw4r::math::Atan2FIdx(d.x, d.z);
+                f32 delta = camYaw - bearing;
+                while (delta >= ml::pi) {
+                    delta -= ml::tau;
                 }
-                while (f3 < -ml::pi) {
-                    f3 += ml::tau;
+                while (delta < -ml::pi) {
+                    delta += ml::tau;
                 }
-                f32 ang = f3 * ml::rad2deg;
+                f32 ang = delta * ml::rad2deg;
                 if (ang > 35.0f && ang < 140.0f) {
                     mField4 |= 0x800;
                 } else {
@@ -371,11 +362,11 @@ void cf::CtrlRemote::decideAction()
         }
     }
 
-    // Stick-angle magnitudes: derive f31/f30 from the stick bytes when the
+    // Stick-angle magnitudes: derive stickX/stickY from the stick bytes when the
     // vf37 state byte is set.
     CPad* s2 = getActivePad();
-    f32 f31;
-    f32 f30;
+    f32 stickX;
+    f32 stickY;
     if (s2->mConnected != 0) {
         f32 v = (f32)(s8)s2->mLStickX;
         if (v < -55.0f) {
@@ -384,9 +375,9 @@ void cf::CtrlRemote::decideAction()
         if (v > 55.0f) {
             v = 55.0f;
         }
-        f31 = v / 55.0f;
+        stickX = v / 55.0f;
     } else {
-        f31 = 0.0f;
+        stickX = 0.0f;
     }
     CPad* s3 = getActivePad();
     if (s3->mConnected != 0) {
@@ -397,9 +388,9 @@ void cf::CtrlRemote::decideAction()
         if (v > 55.0f) {
             v = 55.0f;
         }
-        f30 = v / 55.0f;
+        stickY = v / 55.0f;
     } else {
-        f30 = 0.0f;
+        stickY = 0.0f;
     }
 
     if (probePlayerCtrl(this, &v1c, 0x1c) == 0 &&
@@ -407,15 +398,15 @@ void cf::CtrlRemote::decideAction()
         probePlayerCtrl(this, &v12, 0x12) == 0 &&
         probePlayerCtrl(this, &v13, 0x13) == 0 &&
         probePlayerCtrl(this, &v805, 0x805) == 0) {
-        if (f31 != 0.0f || f30 != 0.0f) {
-            f32 a1 = nw4r::math::Atan2FIdx(f31, f30);
+        if (stickX != 0.0f || stickY != 0.0f) {
+            f32 a1 = nw4r::math::Atan2FIdx(stickX, stickY);
             mFieldC = a1 * 0.024543693f;
         }
-        if (f31 != 0.0f || f30 != 0.0f) {
-            f32 a2 = nw4r::math::Atan2FIdx(f31, f30);
+        if (stickX != 0.0f || stickY != 0.0f) {
+            f32 a2 = nw4r::math::Atan2FIdx(stickX, stickY);
             mField8 = a2 * 0.024543693f;
         }
-        f32 d2 = f31 * f31 + f30 * f30;
+        f32 d2 = stickX * stickX + stickY * stickY;
         f32 dist;
         dist = nw4r::math::FSqrt(d2);
         if (dist > 1.0f) {
@@ -430,11 +421,12 @@ void cf::CtrlRemote::decideAction()
         } else {
             mField14 = 0.0f;
             if (player()->mSubObj38->hasAnyFlags(0x1000) == 0) {
-                CtrlVoiceSubC4* vo = ((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4;
-                if (vo != NULL && (vo->mField530 & 1)) {
+                cf::CfObjectMove* move = &static_cast<cf::CfObjectMove&>(*player());
+                cf::CActParamAnimGame* anim = move->mTarget[0];
+                if (anim != NULL && (anim->field530 & 1)) {
                     // still has a pending sub-target
                 } else {
-                    player()->CfObject_setMoveHeadAngle(mFieldC);
+                    move->CfObject_setMoveHeadAngle(mFieldC);
                 }
             }
         }
@@ -457,18 +449,11 @@ a89c:
         probePlayerCtrl(this, &v806, 0x806) == 0) {
         // battle-target re-aim below
     } else if (player()->checkStateFlags(4) != 0) {
-        void* other = MapFx_ResolveOwner(findObjectById((s32)player()->CObjectParam_getSelfObjectId()));
+        cf::CfObjectActor* other = MapFx_ResolveOwner(findObjectById((s32)player()->CObjectParam_getSelfObjectId()));
         if (other != 0) {
-            const nw4r::math::VEC3* pSelf =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->CfObject_getPosVector());
-            const nw4r::math::VEC3* pOther =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    ((cf::CfObjectActor*)other)->CfObject_getPosVector());
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub(
-                reinterpret_cast<nw4r::math::VEC3*>(&diff), pOther, pSelf);
-            ml::CVec3 d = diff;
+            const ml::CVec3* pSelf = player()->CfObject_getPosVector();
+            const ml::CVec3* pOther = other->CfObject_getPosVector();
+            ml::CVec3 d = *pOther - *pSelf;
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             mField14 = 0.0f;
             mFieldC = ang * 0.024543693f;
@@ -477,21 +462,14 @@ a89c:
         player()->setStateBitFlag(4);
     }
 
-    if (((cf::CChain*)&((CBattleManagerViewPc*)cf::CBattleManager::getInstance())->mField1A8)->HasMemberEntry((cf::CfObjectActor*)player()) != 0 &&
+    if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry(player()) != 0 &&
         probePlayerCtrl(this, &v801b, 0x801) != 0) {
         cf::CActorParam_UnkStruct1* stats = player()->CActorParam_getBattleStats();
-        void* t = MapFx_ResolveOwner(findObjectById((s32)stats->unk0));
+        cf::CfObjectActor* t = MapFx_ResolveOwner(findObjectById((s32)stats->unk0));
         if (t != 0 && t != player()) {
-            const nw4r::math::VEC3* pSelf =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    player()->CfObject_getPosVector());
-            const nw4r::math::VEC3* pT =
-                reinterpret_cast<const nw4r::math::VEC3*>(
-                    ((cf::CfObjectActor*)t)->CfObject_getPosVector());
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub(
-                reinterpret_cast<nw4r::math::VEC3*>(&diff), pT, pSelf);
-            ml::CVec3 d = diff;
+            const ml::CVec3* pSelf = player()->CfObject_getPosVector();
+            const ml::CVec3* pT = t->CfObject_getPosVector();
+            ml::CVec3 d = *pT - *pSelf;
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             mFieldC = ang * 0.024543693f;
             player()->CfObject_setMoveHeadAngle(mFieldC);
@@ -503,22 +481,22 @@ float cf::CActorParam::CActorParam_UnkVirtualFunc106() { return unk17E4.field_5C
 
 // Target us-8009abb4. Pad-handler gate: when the global "demo/idle" state
 // word clears, run a battery of player-state probes; if none of them flag a
-// blocking condition, mirror the current menu-state bitmask into self->mField4
+// blocking condition, mirror the current menu-state bitmask into mField4
 // bit 0 (set when the arts/menu mask is active, clear otherwise).
 // Probe a control-data gate: refresh the player's current control word via the
 // sub-object's vf30 and test it against `gate`. Returns the raw testActorStatus
 // result (nonzero = gate set). Inlined so the player pointer stays in a saved
 // register across the vf30 call, matching retail.
-static int probePlayerCtrl(cf::CtrlPc* self, u32* out, int gate)
+static int probePlayerCtrl(cf::CtrlPc* ctrl, u32* out, int gate)
 {
-    cf::CfObjectActor* p = self->player();
+    cf::CfObjectActor* p = ctrl->player();
     *out = *(p->CActorState::unk4)->getStateData();
     return testActorStatus(p, out, gate);
 }
 
 // Target us-8009abb4. Pad-handler gate: when the global "demo/idle" state
 // word clears, run a battery of player-state probes; if none of them flag a
-// blocking condition, mirror the current menu-state bitmask into self->mField4
+// blocking condition, mirror the current menu-state bitmask into mField4
 // bit 0 (set when the arts/menu mask is active, clear otherwise).
 void cf::CtrlRemote::pollPadLatchBit()
 {
@@ -555,18 +533,14 @@ void cf::CtrlRemote::pollPadLatchBit()
         flag = false;
     }
     if (flag) {
-        u32 mask = cf::CfGameManager::isClassicController(-1)
-                       ? sPadMasksClassic[2]
-                       : sPadMasks[2];
+        u32 mask = padMask(2);
         u32 mf4 = getActivePad()->mPressedButtonFlags;
         if ((mf4 & mask) != 0) {
             if (cf::CfGameManager::isClassicController(-1) != 0 &&
                 (getActivePad()->mHeldButtonFlags & 0x2000000)) {
                 return;
             }
-            u32 mask2 = cf::CfGameManager::isClassicController(-1)
-                            ? sPadMasksClassic[2]
-                            : sPadMasks[2];
+            u32 mask2 = padMask(2);
             u32 mf4b = getActivePad()->mPressedButtonFlags;
             if ((mf4b & mask2) != 0) {
                 mField4 |= 1;
@@ -601,17 +575,13 @@ void cf::CtrlRemote::updateAim()
     int flagA = 0;
     int flagB = 0;
 
-    u32 mask = cf::CfGameManager::isClassicController(-1)
-                   ? sPadMasksClassic[16]
-                   : sPadMasks[16];
+    u32 mask = padMask(16);
     CPad* sub = getPad();
     player()->mSubObj38->toggleObjectMask8(0x400, (sub->mHeldButtonFlags & mask) != 0);
 
     if (probePlayerCtrl(this, &v3, 0x803) != 0) {
         if (cf::CfGameManager::isClassicController(-1) != 0) {
-            u32 mask2 = cf::CfGameManager::isClassicController(-1)
-                            ? sPadMasksClassic[18]
-                            : sPadMasks[18];
+            u32 mask2 = padMask(18);
             CPad* s2 = getPad();
             if ((s2->mShortPressButtonFlags & mask2) != 0) {
                 if ((gm8->field_0x04 & 0x8000) != 0) {
@@ -629,9 +599,7 @@ void cf::CtrlRemote::updateAim()
                     }
                 }
             } else {
-                u32 mask3 = cf::CfGameManager::isClassicController(-1)
-                                ? sPadMasksClassic[18]
-                                : sPadMasks[18];
+                u32 mask3 = padMask(18);
                 CPad* s3 = getPad();
                 if ((s3->mReleasedButtonFlags & mask3) != 0) {
                     if ((gm8->field_0x04 & 0x8000) != 0) {
@@ -649,29 +617,20 @@ void cf::CtrlRemote::updateAim()
                         }
                     }
                 } else {
-                    u32 mask4 = cf::CfGameManager::isClassicController(-1)
-                                    ? sPadMasksClassic[29]
-                                    : sPadMasks[29];
+                    u32 mask4 = padMask(29);
                     CPad* s4 = getPad();
                     if ((s4->mReleasedButtonFlags & mask4) != 0) {
                         gm8->setFlag(0x100, 1);
-                        u32 mask5 = cf::CfGameManager::isClassicController(-1)
-                                        ? sPadMasksClassic[18]
-                                        : sPadMasks[18];
+                        u32 mask5 = padMask(18);
                         CPad* s5 = getPad();
                         if ((s5->mHeldButtonFlags & mask5) == 0) {
                             player()->mSubObj38->clearObjectMask8(0x2000);
                         }
                     } else {
-                        u32 mask6 = cf::CfGameManager::isClassicController(-1)
-                                        ? sPadMasksClassic[18]
-                                        : sPadMasks[18];
+                        u32 mask6 = padMask(18);
                         CPad* s6 = getPad();
                         if ((s6->mHeldButtonFlags & mask6) != 0 ||
-                            ((cf::CfGameManager::isClassicController(-1)
-                                  ? sPadMasksClassic[29]
-                                  : sPadMasks[29]) &
-                             getPad()->mHeldButtonFlags) != 0) {
+                            (getPad()->mHeldButtonFlags & padMask(29)) != 0) {
                             // Either menu-state word is set: clear the
                             // 0x2000 flag range unless the 0x8000 menu bit
                             // is already active.
@@ -694,9 +653,7 @@ void cf::CtrlRemote::updateAim()
                 }
             }
         } else {
-            u32 mask7 = cf::CfGameManager::isClassicController(-1)
-                            ? sPadMasksClassic[18]
-                            : sPadMasks[18];
+            u32 mask7 = padMask(18);
             CPad* s7 = getPad();
             if ((s7->mShortPressButtonFlags & mask7) != 0) {
                 if (player()->mSubObj38->hasAnyFlags(0x2000) == 0) {
@@ -711,9 +668,7 @@ void cf::CtrlRemote::updateAim()
                 }
                 gm8->clearFlag(0x8000);
             } else {
-                u32 mask8 = cf::CfGameManager::isClassicController(-1)
-                                ? sPadMasksClassic[18]
-                                : sPadMasks[18];
+                u32 mask8 = padMask(18);
                 CPad* s8 = getPad();
                 if ((s8->mReleasedButtonFlags & mask8) != 0) {
                     if ((gm8->field_0x04 & 0x8000) == 0) {
@@ -724,21 +679,15 @@ void cf::CtrlRemote::updateAim()
                 } else {
                     u32 mf4 = gm8->field_0x04;
                     if ((mf4 & 0x10) != 0) {
-                        u32 mask9 = cf::CfGameManager::isClassicController(-1)
-                                        ? sPadMasksClassic[18]
-                                        : sPadMasks[18];
+                        u32 mask9 = padMask(18);
                         CPad* s9 = getPad();
                         if ((s9->mHeldButtonFlags & mask9) != 0) {
                             if ((gm8->field_0x04 & 0x8000) == 0) {
                                 flagB = 1;
                                 player()->mSubObj38->toggleObjectMask8(0x2000, 1);
                             } else {
-                                u32 maskA =
-                                    cf::CfGameManager::isClassicController(-1)
-                                        ? sPadMasksClassic[28]
-                                        : sPadMasks[28];
-                                CPad* sA =
-                                    getPad();
+                                u32 maskA = padMask(28);
+                                CPad* sA = getPad();
                                 if ((sA->mHeldButtonFlags & maskA) != 0) {
                                     flagB = 1;
                                     player()->mSubObj38->toggleObjectMask8(0x2000, 1);
@@ -754,9 +703,7 @@ void cf::CtrlRemote::updateAim()
                         } else {
                             flagA = 1;
                         }
-                        u32 maskB = cf::CfGameManager::isClassicController(-1)
-                                        ? sPadMasksClassic[18]
-                                        : sPadMasks[18];
+                        u32 maskB = padMask(18);
                         CPad* sB = getPad();
                         if ((sB->mHeldButtonFlags & maskB) != 0) {
                             u32 mf4b = gm8->field_0x04;
@@ -803,9 +750,7 @@ void cf::CtrlRemote::updateAim()
     // 0x802 gate: clear the 0x20 flag range when the mask-19 word is set
     // and neither 0x200 nor 0x20 is already active.
     if (probePlayerCtrl(this, &v4, 0x802) != 0) {
-        u32 maskC = cf::CfGameManager::isClassicController(-1)
-                        ? sPadMasksClassic[19]
-                        : sPadMasks[19];
+        u32 maskC = padMask(19);
         CPad* sC = getPad();
         if ((sC->mShortPressButtonFlags & maskC) != 0 && (gm8->field_0x04 & 0x220) == 0) {
             gm8->setFlag(0x20, 1);
@@ -853,22 +798,19 @@ void cf::CtrlRemote::menuBattleSweep()
     // the selected mask in a callee-saved register and leaves the freshly
     // loaded menu-state word in r0, which only falls out of this expression
     // shape.
-    #define PAD_MASK(idx) \
-        (cf::CfGameManager::isClassicController(-1) ? sPadMasksClassic[(idx)] \
-                                                   : sPadMasks[(idx)])
     if (actionSrc == NULL) {
         // No action source: gate the 0x4000 range purely on the vf37 words.
-        if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) != 0) {
-            int keep = (getActivePad()->mTurboPressButtonFlags & PAD_MASK(8)) != 0 ||
-                       (getActivePad()->mTurboPressButtonFlags & PAD_MASK(9)) != 0;
+        if ((getActivePad()->mHeldButtonFlags & padMask(7)) != 0) {
+            int keep = (getActivePad()->mTurboPressButtonFlags & padMask(8)) != 0 ||
+                       (getActivePad()->mTurboPressButtonFlags & padMask(9)) != 0;
             if (cf::CfGameManager::isClassicController(-1) == 0) {
-                keep = keep || (getActivePad()->mLongHoldButtonFlags & PAD_MASK(7)) != 0;
+                keep = keep || (getActivePad()->mLongHoldButtonFlags & padMask(7)) != 0;
             }
             if (keep != 0 && player()->mSubObj38->hasAnyFlags(0x4000) == 0) {
                 flag31 = 1;
             }
         } else {
-            if ((getActivePad()->mShortPressButtonFlags & PAD_MASK(7)) != 0) {
+            if ((getActivePad()->mShortPressButtonFlags & padMask(7)) != 0) {
                 flag31 = 1;
             } else {
                 player()->mSubObj38->clearObjectMask8(0x4000);
@@ -876,7 +818,7 @@ void cf::CtrlRemote::menuBattleSweep()
         }
     } else {
         // Action source present: the 0x10 menu word arms both flags.
-        if ((getActivePad()->mShortPressButtonFlags & PAD_MASK(7)) != 0) {
+        if ((getActivePad()->mShortPressButtonFlags & padMask(7)) != 0) {
             if (cf::CfGameManager::isClassicController(-1) == 0) {
                 flag30 = 1;
                 flag31 = 1;
@@ -885,8 +827,8 @@ void cf::CtrlRemote::menuBattleSweep()
                 flag31 = 1;
             }
         }
-        if (((getActivePad()->mTurboPressButtonFlags & PAD_MASK(5)) != 0 &&
-             (getActivePad()->mHeldButtonFlags & PAD_MASK(7)) != 0) ||
+        if (((getActivePad()->mTurboPressButtonFlags & padMask(5)) != 0 &&
+             (getActivePad()->mHeldButtonFlags & padMask(7)) != 0) ||
             player()->mSubObj38->hasAnyFlags(0x4000) != 0) {
             // State probe 0x11 either sets flag30 or clears the 0x4000
             // range.
@@ -898,12 +840,12 @@ void cf::CtrlRemote::menuBattleSweep()
                     player()->mSubObj38->clearObjectMask8(0x4000);
                 }
             }
-        } else if ((getActivePad()->mPressedButtonFlags & PAD_MASK(1)) != 0) {
+        } else if ((getActivePad()->mPressedButtonFlags & padMask(1)) != 0) {
             // Gate-3 probe plus the 0x04 menu word sets flag30.
             u32 v3;
             if (probePlayerCtrl(this, &v3, 3) != 0 &&
                 player()->CBattleState_isStatusActive(0x11) == 0) {
-                if ((getActivePad()->mHeldButtonFlags & PAD_MASK(16)) == 0) {
+                if ((getActivePad()->mHeldButtonFlags & padMask(16)) == 0) {
                     flag30 = 1;
                 }
             }
@@ -916,7 +858,7 @@ void cf::CtrlRemote::menuBattleSweep()
         if (player()->checkStateFlags(0x100) == 0) {
             player()->mSubObj38->toggleObjectMask8(0x4000, 1);
             mField2C |= 0x400;
-            if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) == 0) {
+            if ((getActivePad()->mHeldButtonFlags & padMask(7)) == 0) {
                 player()->mSubObj38->clearObjectMask8(0x4000);
             }
         }
@@ -940,7 +882,7 @@ void cf::CtrlRemote::menuBattleSweep()
     if ((Selector_GetInstance()->mFlags & 2) == 0) {
         return;
     }
-    if ((getActivePad()->mHeldButtonFlags & PAD_MASK(7)) == 0) {
+    if ((getActivePad()->mHeldButtonFlags & padMask(7)) == 0) {
         return;
     }
     u32 v805;
@@ -961,26 +903,25 @@ void cf::CtrlRemote::menuBattleSweep()
     }
     // Mirror the 0x08 menu-word bits into +0x2C (mask idx 9 -> 0x80000,
     // mask idx 8 -> 0x100000).
-    if ((getActivePad()->mTurboPressButtonFlags & PAD_MASK(9)) != 0) {
+    if ((getActivePad()->mTurboPressButtonFlags & padMask(9)) != 0) {
         mField2C |= 0x80000;
         return;
     }
-    if ((getActivePad()->mTurboPressButtonFlags & PAD_MASK(8)) != 0) {
+    if ((getActivePad()->mTurboPressButtonFlags & padMask(8)) != 0) {
         mField2C |= 0x100000;
     }
 }
-#undef PAD_MASK
 
 // Target us-8009c160. Remote-control command dispatch: after the 0x400
 // global gate and the basic arts gates pass, branch on the 0x800 sub-object
 // flag and the embedded voice-owner 0x100/0x200 flags to either trigger the
 // camera enum-list sweep (0x20 mask), request voice-owner state changes, or
-// mirror the menu-word bits into self->mField4 (0x4 camera / 0x8 sudden-commu).
+// mirror the menu-word bits into mField4 (0x4 camera / 0x8 sudden-commu).
 void cf::CtrlRemote::pollActionLatchBit8()
 {
     cf::CfGameManager::getInstance();
     cf::CfGameManager::getCameraDataBlock();
-    void* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
+    cf::CfObject* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
@@ -1002,7 +943,8 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
 
-    if ((((CtrlVoiceOwnerC4View*)&static_cast<cf::CfObjectMove&>(*player()))->mFieldC4) == NULL) {
+    cf::CfObjectMove* move = &static_cast<cf::CfObjectMove&>(*player());
+    if (move->mTarget[0] == NULL) {
         return;
     }
 
@@ -1101,7 +1043,7 @@ void cf::CtrlRemote::menuComboSweep()
 {
     // The actor-list count is local to the battle-menu gate below; the
     // circular list is walked only when the menu mask reaches that branch.
-    void* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
+    cf::CfObject* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (handle == 0) {
         return;
     }
@@ -1110,8 +1052,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (testActorStatus(pl, &v, 0x803) == 0) {
         return;
     }
-    u32 bs = ((CBattleManagerViewPc*)cf::CBattleManager::getInstance())
-        ->mField1AA;
+    u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     // Second comparison commuted: two same-operand unsigned compares with
     // the same branch target get fused by MWCC into a subi/cmpli range
     // check; commuting keeps retail's two cmplwi branches.
@@ -1119,25 +1060,21 @@ void cf::CtrlRemote::menuComboSweep()
     if (inBattle != 0) {
         return;
     }
-    if (((CBattleManagerViewPc*)cf::CBattleManager::getInstance())
-            ->mField20C8 != 0) {
+    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
-    u32 mask = cf::CfGameManager::isClassicController(-1)
-                   ? sPadMasksClassic[24]
-                   : sPadMasks[24];
+    u32 mask = padMask(24);
     u32 mf0 = getPad()->mHeldButtonFlags;
     if ((mf0 & mask) != 0) {
         // Count the battle-manager's circular actor list from its +0x28
         // reslist sentinel; a solo (or empty) party cannot trigger the
         // menu-state sweeps below. The sentinel is held for the whole walk
         // and compared against the advancing node each iteration.
-        CBattleManagerViewPc* bm =
-            (CBattleManagerViewPc*)cf::CBattleManager::getInstance();
-        if ((s32)((cf::CBattleManager*)bm)->mActorList2.size() <= 1) {
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        if ((s32)bm->mActorList2.size() <= 1) {
             return;
         }
         if (player()->mSubObj38->hasAnyFlags(0x400) != 0) {
@@ -1149,110 +1086,80 @@ void cf::CtrlRemote::menuComboSweep()
         if (GetZealObjPtr() != 0) {
             return;
         }
-        u32 mask1 = cf::CfGameManager::isClassicController(-1)
-                        ? sPadMasksClassic[26]
-                        : sPadMasks[26];
+        u32 mask1 = padMask(26);
         u32 mf1 = getPad()->mPressedButtonFlags;
         if ((mf1 & mask1) != 0) {
             // Menu-state block 1: clear every actor accessor's combo word and the
             // 0x10 state bit, noting whether any accessor already had either set.
             bool flag = false;
             CfEnumListHolder holder1;
-            CtrlEnumListSweep* list =
-                reinterpret_cast<CtrlEnumListSweep*>(holder1.get());
-            list->count = 0;
-            list->mField3030 = 0;
+            cf::CfObjEnumList* list = holder1.get();
+            list->clear();
             holder1.get()->startEnumObjects(0x20, 0);
             for (s32 i = 0;
-                 i < reinterpret_cast<CtrlEnumListSweep*>(
-                         holder1.get())
-                         ->count;
+                 i < holder1.get()->mObjList.mCount;
                  i++) {
-                CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                    MapFx_ResolveOwner(holder1.get()->getObjectAt(i)));
-                if (acc->mField3E98 != 0 || (acc->mField3388 & 0x10) != 0) {
+                cf::CfObjectActor* acc = MapFx_ResolveOwner(holder1.get()->getObjectAt(i));
+                if (acc->unkB18 != 0 || (acc->ring.unk4 & 0x10) != 0) {
                     flag = true;
                 }
-                acc->mField3E98 = 0;
-                acc->mField3388 &= ~0x10;
+                acc->unkB18 = 0;
+                acc->ring.unk4 &= ~0x10;
             }
             if (flag) {
                 CCharVoiceMan_EnqueueOrderVoice1();
             }
         } else {
-            u32 mask2 = cf::CfGameManager::isClassicController(-1)
-                            ? sPadMasksClassic[25]
-                            : sPadMasks[25];
+            u32 mask2 = padMask(25);
             u32 mf2 = getPad()->mPressedButtonFlags;
             if ((mf2 & mask2) != 0) {
                 // Menu-state block 2: restore each accessor's combo word to the
                 // voice handle's id, flagging accessors that were out of sync.
                 bool flag2 = false;
                 CfEnumListHolder holder2;
-                CtrlEnumListSweep* list2 =
-                    reinterpret_cast<CtrlEnumListSweep*>(holder2.get());
-                list2->count = 0;
-                list2->mField3030 = 0;
+                cf::CfObjEnumList* list2 = holder2.get();
+                list2->clear();
                 holder2.get()->startEnumObjects(0x20, 0);
                 for (s32 i = 0;
-                     i < reinterpret_cast<CtrlEnumListSweep*>(
-                             holder2.get())
-                             ->count;
+                     i < holder2.get()->mObjList.mCount;
                      i++) {
-                    CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                        MapFx_ResolveOwner(holder2.get()->getObjectAt(i)));
+                    cf::CfObjectActor* acc = MapFx_ResolveOwner(holder2.get()->getObjectAt(i));
                     // Retail reloads the voice handle id from the handle each
                     // iteration (lwz r4, 0x74(r31) inside the loop body).
-                    u32 hv = reinterpret_cast<CtrlVoiceSweepView*>(handle)->mField74;
-                    if (acc->mField3E98 != hv || (acc->mField3388 & 0x10) != 0) {
+                    u32 hv = handle->getTargetId();
+                    if (acc->unkB18 != hv || (acc->ring.unk4 & 0x10) != 0) {
                         flag2 = true;
                     }
-                    acc->mField3E98 = hv;
-                    acc->mField3388 &= ~0x10;
+                    acc->unkB18 = hv;
+                    acc->ring.unk4 &= ~0x10;
                 }
                 if (flag2) {
                     CCharVoiceMan_EnqueueOrderVoice0();
-                    // Conditional addi on the same register (null stays null),
-                    // matching retail's cmpwi/beq/addi/mr sequence.
-                    u8* arg = reinterpret_cast<u8*>(MapFx_ResolveOwner(handle));
-                    if (arg != NULL) {
-                        arg = (u8*)&static_cast<cf::CfObjectMove&>(*(cf::CfObjectActor*)arg);
-                    }
-                    bindIndexedEffect(0xBC, arg);
+                    bindIndexedEffect(0xBC,
+                        static_cast<cf::CfObjectMove*>(MapFx_ResolveOwner(handle)));
                 }
             } else {
-                u32 mask3 = cf::CfGameManager::isClassicController(-1)
-                                ? sPadMasksClassic[27]
-                                : sPadMasks[27];
+                u32 mask3 = padMask(27);
                 u32 mf3 = getPad()->mPressedButtonFlags;
                 if ((mf3 & mask3) != 0) {
                     // Menu-state block 3: zero every accessor's combo word and set
                     // the 0x10 state bit, then re-arm the voice chain.
                     bool flag3 = false;
                     CfEnumListHolder holder3;
-                    CtrlEnumListSweep* list3 =
-                        reinterpret_cast<CtrlEnumListSweep*>(holder3.get());
-                    list3->count = 0;
-                    list3->mField3030 = 0;
+                    cf::CfObjEnumList* list3 = holder3.get();
+                    list3->clear();
                     holder3.get()->startEnumObjects(0x20, 0);
                     for (s32 i = 0;
-                         i < reinterpret_cast<CtrlEnumListSweep*>(
-                                 holder3.get())
-                                 ->count;
+                         i < holder3.get()->mObjList.mCount;
                          i++) {
-                        CtrlAccSweepView* acc = reinterpret_cast<CtrlAccSweepView*>(
-                            MapFx_ResolveOwner(holder3.get()->getObjectAt(i)));
-                        acc->mField3E98 = 0;
+                        cf::CfObjectActor* acc = MapFx_ResolveOwner(holder3.get()->getObjectAt(i));
+                        acc->unkB18 = 0;
                         flag3 = true;
-                        acc->mField3388 |= 0x10;
+                        acc->ring.unk4 |= 0x10;
                     }
                     if (flag3) {
                         CCharVoiceMan_EnqueueOrderVoice2();
-                        u8* arg = reinterpret_cast<u8*>(player());
-                        if (arg != NULL) {
-                            arg = (u8*)&static_cast<cf::CfObjectMove&>(*player());
-                        }
-                        bindIndexedEffect(0xBC, arg);
+                        bindIndexedEffect(0xBC, static_cast<cf::CfObjectMove*>(player()));
                     }
                 }
             }
@@ -1272,7 +1179,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     // (fd=r26, sub=r27, bmFlag=r28, mode=r29 in retail).
     cf::CfObjectActor* obj374;
     u32 chainId;
-    u8* gaugeBase;
+    cf::CVision* vision;
     int bmFlag;
     CfObjectImplPc* sub;
     CMenuZeal* fd;
@@ -1290,9 +1197,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    mask = cf::CfGameManager::isClassicController(-1)
-                   ? sPadMasksClassic[22]
-                   : sPadMasks[22];
+    mask = padMask(22);
     u32 menuState = getPad()->mPressedButtonFlags;
     if ((menuState & mask) == 0) {
         return;
@@ -1416,13 +1321,12 @@ void cf::CtrlRemote::artsWindowDispatch()
             return;
         }
         {
-            gaugeBase =
-                (u8*)cf::CBattleManager::getInstance() + 0x219c;
+            vision = &cf::CBattleManager::getInstance()->mVision;
             chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
             if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
                     player(), obj374, chainId) != 0) {
                 CCharVoiceMan_PushChainVoiceNode(player(), obj374);
-                gaugeBase[0x261a4] = 1;
+                vision->field_261A4 = 1;
                 cf::CBattleManager::getInstance()->unk194.addClamped(-100);
             }
         }
@@ -1449,7 +1353,7 @@ void cf::CfObjectImplPc::nopF0(u32 arg) {}
 
 // Target us-8009d094. Menu/voice state gate: when the global demo flag and
 // the 0x04000000 game-manager flag are clear, mirror three probe results into
-// the high bits of self->mField2C: voice-owner busy (bit 0x20000000), and two
+// the high bits of mField2C: voice-owner busy (bit 0x20000000), and two
 // menu-state words read through vf37() gated by the 0x40000 actor-flag range
 // (bits 0xA0000000 / 0x40000000).
 void cf::CtrlRemote::aimVoiceOwner()
@@ -1460,9 +1364,7 @@ void cf::CtrlRemote::aimVoiceOwner()
     if (CMainMenu_GetInstancePtr() != 0) {
         return;
     }
-    u32 mask = cf::CfGameManager::isClassicController(-1)
-                   ? sPadMasksClassic[16]
-                   : sPadMasks[16];
+    u32 mask = padMask(16);
     CPad* sub = getPad();
     if ((sub->mHeldButtonFlags & mask) != 0) {
         return;
@@ -1474,17 +1376,13 @@ void cf::CtrlRemote::aimVoiceOwner()
     if (player()->mSubObj38->hasAnyFlags(0x40000) == 0) {
         return;
     }
-    u32 mask2 = cf::CfGameManager::isClassicController(-1)
-                    ? sPadMasksClassic[4]
-                    : sPadMasks[4];
+    u32 mask2 = padMask(4);
     u32 mf4 = getActivePad()->mPressedButtonFlags;
     if ((mf4 & mask2) != 0) {
         mField2C |= 0xA00000;
         return;
     }
-    u32 mask3 = cf::CfGameManager::isClassicController(-1)
-                    ? sPadMasksClassic[23]
-                    : sPadMasks[23];
+    u32 mask3 = padMask(23);
     u32 mf4b = getActivePad()->mPressedButtonFlags;
     if ((mf4b & mask3) != 0) {
         mField2C |= 0x400000;
@@ -1543,10 +1441,10 @@ void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
 // token - 12-bit back-distance ((b1 & 0xF0) << 8 | b0), 0 terminates the
 // stream - and a run length of (b1 & 0xF) + 3 bytes copied from out-dist.
 // Returns the total number of bytes written.
-u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u16 flags = 0;
-    u8* out = (u8*)dest;
+    u8* out = static_cast<u8*>(dest);
     u8* in = buf->mData;
     u32 total = 0;
     s32 bits = 1;
@@ -1581,13 +1479,13 @@ u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 
 // Type-2 control-data parser: zlib-inflate the payload into `dest` in one
 // Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
-u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     z_stream strm;
     u32 size = buf->mSize;
     strm.avail_out = size;
     strm.avail_in = arg;
-    strm.next_out = (z_uchar*)dest;
+    strm.next_out = static_cast<z_uchar*>(dest);
     strm.zalloc = CtrlRemote_AllocZeroed;
     strm.zfree = CtrlRemote_FreeBuffer;
     strm.opaque = 0;
@@ -1621,7 +1519,7 @@ u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
 // tblSub[byte] and tblMain[byte] onto a small LIFO queue that is drained
 // before further input is consumed.
 // Returns the number of output bytes produced.
-u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     // Declared so MWCC's stack layout matches retail:
     // initTbl@0x228, tblMain@0x128, tblSub@0x28, queue@0x08.
@@ -1629,7 +1527,7 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
     u8 tblSub[0x100];  // secondary dictionary (expansion prefixes)
     u8 queue[0x20];    // pending expansion output (LIFO)
-    u8* out = (u8*)dest;
+    u8* out = static_cast<u8*>(dest);
     u8* in = buf->mData;
     u32 size = buf->mSize;
     u32 pos = 0;
@@ -1690,9 +1588,9 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg)
     return total;
 }
 
-// Parse a serialized control buffer into this: type 1/2/3 dispatch to the
+// Parse a serialized control buffer into `dest`: type 1/2/3 dispatch to the
 // typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 CtrlRemote_DispatchBufOp(cf::CtrlRemote* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
+u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
 {
     if (type == 1) {
         return CtrlRemote_DecodeLZSS(dest, src, arg);

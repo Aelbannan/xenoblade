@@ -46,7 +46,7 @@ static u32 sPadMaskDefaults[30] = {
 
 // Retail 0x80097274. The CtrlRemote base is built with arg 0 (CtrlPad's own
 // arg is unused), then the pad is cached and the default masks installed.
-cf::CtrlPad::CtrlPad(void* owner, int arg) : CtrlRemote(owner, 0) {
+cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
     mPad = CfGameManager::getCurrentPad();
     for (int i = 0; i < 30; i++) {
         setPadConfigEntry(i, sPadMaskDefaults[i]);
@@ -135,11 +135,11 @@ void cf::CtrlPad::updateAim() {
     if (player()->mSubObj38->hasAnyFlags(0x1000) != 0) {
         if (vh != 0) {
             ml::CVec3* p1 = player()->CfObject_getPosVector();
-            CVoicePos* p2 = (CVoicePos*)vh->CfObject_getPosVector();
+            ml::CVec3* p2 = vh->CfObject_getPosVector();
             ml::CVec3 diff;
-            diff.x = p2->f[0] - p1->x;
-            diff.y = p2->f[1] - p1->y;
-            diff.z = p2->f[2] - p1->z;
+            diff.x = p2->x - p1->x;
+            diff.y = p2->y - p1->y;
+            diff.z = p2->z - p1->z;
             ml::CVec3 d = diff;
             mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
@@ -186,11 +186,11 @@ int cf::CtrlRemote::vfunc18() { return (mField2C >> 8) & 1; }
 cf::CtrlPad::~CtrlPad() {}
 
 // Retail 0x800979DC.
-cf::CtrlPc::CtrlPc(void* owner, int arg)
+cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
     : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
     mPad = CfGameManager::getCurrentPad();
     if (owner != 0) {
-        mPos7C = *static_cast<CfObject*>(owner)->CfObject_getPosVector();
+        mPos7C = *owner->CfObject_getPosVector();
     } else {
         mPos7C = ml::CVec3::zero;
     }
@@ -343,10 +343,7 @@ void cf::CtrlPc::handleMenuSelect() {
             dispatchPadAction(5);
             cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
-                cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
-                if (player() != 0) {
-                    tgt = &static_cast<cf::CfObjectMove&>(*player());
-                }
+                cf::CfObjectMove* tgt = player();
                 hand->bindPartnerO_(tgt, NULL);
             }
             break;
@@ -355,10 +352,7 @@ void cf::CtrlPc::handleMenuSelect() {
             dispatchPadAction(5);
             cf::CfObjectEff* hand = player()->CfObjectMove_loadResourceById(0x5f);
             if (hand != 0) {
-                cf::CfObjectMove* tgt = reinterpret_cast<cf::CfObjectMove*>(player());
-                if (player() != 0) {
-                    tgt = &static_cast<cf::CfObjectMove&>(*player());
-                }
+                cf::CfObjectMove* tgt = player();
                 hand->bindPartnerO_(tgt, NULL);
             }
             break;
@@ -439,11 +433,13 @@ int cf::CtrlPc::isPadIdle() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
+    // Retail keeps the null-checked base conversion in its own two-definition
+    // local (colours r28); the implicit conversion colours one register later.
     cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
     if (player() != 0) {
         owner = &static_cast<cf::CfObjectMove&>(*player());
     }
-    if ((void*)owner != (void*)cf::CfGameManager::getPlayer(0)) {
+    if (owner != cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
     if (CMainMenu_GetInstancePtr() != 0) {
@@ -522,8 +518,8 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         }
     }
 
-    void* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getSelfObjectId()));
-    if (src == this->player() || this->player()->CfObjectActor_sharesMoveFlags((cf::CfObjectActor*)src) != 0) {
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getSelfObjectId()));
+    if (src == this->player() || this->player()->CfObjectActor_sharesMoveFlags(src) != 0) {
         this->player()->CObjectParam_signalActionEnd(0);
     }
     this->player()->ringPrepend(&slot);

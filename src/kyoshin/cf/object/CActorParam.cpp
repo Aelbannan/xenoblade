@@ -317,9 +317,9 @@ cf::CActorParam_UnkStruct3::CActorParam_UnkStruct3() {
 namespace cf {
     CActorParam::CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable) : CActorState(objParam),
     unk15DC(objParam), unk15E0(statusTable), unk1648(0), unk164A(0), unk164C(0) {
-        *(u32*)((u32)unk3298.unk8 + 4) = 0;
+        unk3298.unk8[1] = 0;
         std::memset(mTension.mThresholds, 0, sizeof(mTension.mThresholds));
-        *(u32*)((u32)unk3298.unk8 + 8) = 0;
+        unk3298.unk8[2] = 0;
         mTension.mValue = 0;
         mTension.mLevel = 2;
 
@@ -984,13 +984,13 @@ unk28_done:
                 break;
             }
             case 0xC5: {
-                void* p = this->CBattleState_getOwner();
+                cf::CfObjectActor* p = this->CBattleState_getOwner();
                 if (!p) break;
-                int v = ((cf::CfObjectActor*)p)->CObjectParam_getSelfObjectId();
+                int v = p->CObjectParam_getSelfObjectId();
                 cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(v));
                 if (!actor) break;
-                if (reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
-                reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_addHate(this->CBattleState_getOwner(), (float)e->unk10, (float)e->unk14, (float)e->unk16);
+                if (actor->CActorParam_isBattleLocked()) break;
+                actor->CActorParam_addHate(this->CBattleState_getOwner(), (float)e->unk10, (float)e->unk14, (float)e->unk16);
                 break;
             }
             case 0xC6: {
@@ -1005,13 +1005,13 @@ unk28_done:
             case 0x11: {
                 if (e->unk10 == -1) break;
                 cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
-                if (actor && !reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
+                if (actor && !actor->CActorParam_isBattleLocked()) break;
                 this->CBattleState_clearStatusId(0x11);
                 break;
             }
             case 0x112: {
                 cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->unk10));
-                if (actor && !reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked()) break;
+                if (actor && !actor->CActorParam_isBattleLocked()) break;
                 {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();
@@ -1041,7 +1041,7 @@ unk28_done:
             case 0x77: case 0x78: case 0x79: case 0x7A:
             case 0x7B: case 0x7C: {
                 if (this->CBattleState_isStatusActive(0x117)) break;
-                void* p = this->CBattleState_getOwner();
+                cf::CfObjectActor* p = this->CBattleState_getOwner();
                 if (!p) break;
                 if (this->unk3374 & 0x40000) {
                     u32 t = *this->CActorState::unk4->getStateData();
@@ -1105,7 +1105,7 @@ unk28_done:
                 break;
             }
             case 0x125: case 0x126: case 0x127: case 0x128: case 0x129: case 0x12A: {
-                void* p = this->CBattleState_getOwner();
+                cf::CfObjectActor* p = this->CBattleState_getOwner();
                 if (!p) break;
                 float f15 = (float)e->unk14;
                 if (this->CBattleState_isStatusActive(0x109)) f15 *= 2.5f;
@@ -1141,7 +1141,7 @@ unk28_done:
                 loop125:
                     {
                         cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i2));
-                        cf::CBattleStateEntry* found = (cf::CBattleStateEntry*)matchBattleStatusEntry((u8*)actor + 8, st.unk0C, st.unk00, st.unk04, 0);
+                        cf::CBattleStateEntry* found = actor->CBattleState_matchStatusEntry(st.unk0C, st.unk00, st.unk04, 0);
                         if (found) {
                             int nv = countPcEffectSlots(slotId) * st.unk10;
                             found->unk20 = st.unk20;
@@ -1189,7 +1189,7 @@ void cf::CActorParam::CActorParam_applyDamage(
 // Retail symbol is Fv; the real ABI passes (self, delta). Adds a signed
 // delta to the gauge at 0x160C, clamping to [0, 0x160E].
 
-void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
+void cf::CActorParam::CActorParam_resetArtsStatus(cf::CtrlObjectParamEntry* arts) {
     float ratioCap = 0.9f;
     // Early flag->r16, delta->r15 across the holder loops. Both must be dead
     // before the snapshot flood so those GPRs can be reused for temps.
@@ -1197,7 +1197,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
     int flag = 0;
     int delta = 0;
     if (arts != NULL) {
-        if (findObjB28ById(*(u16*)arts)) flag = 1;
+        if (findObjB28ById(arts->field_00)) flag = 1;
     }
     if (CBattleState_getOwner()) flag = 1;
     if (CActorParam_getStatusTable() != NULL) {
@@ -1477,42 +1477,42 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
                 // Reuse gm's r14 for the status-48 value (retail overwrites gm).
                 gm = CActorParam_getStatusTable()->SumValues(48);
                 if (gm != 0) {
-                    u8* o = (u8*)static_cast<cf::CBattleState&>(*this)
+                    cf::CBattleStateArtsTable* o = static_cast<cf::CBattleState&>(*this)
                                 .CBattleState_getStatusBlock();
                     int ok;
-                    if (*(u16*)(o + 4) != 0) {
+                    if (o->entries[0].unk04 != 0) {
                         ok = 0;
                         goto status48_done;
                     }
-                    if (*(u16*)(o + 0x14) != 0) {
+                    if (o->entries[1].unk04 != 0) {
                         ok = 0;
                         goto status48_done;
                     }
                     // Fresh local after the bump -- retail addi r3,r3,32 then
                     // relative +4/+0x14/+0x24.. (not absolute from the original).
                     {
-                        u8* o2 = o + 0x20;
-                        if (*(u16*)(o2 + 4) != 0) {
+                        cf::CBattleStateSrcEntry* o2 = &o->entries[2];
+                        if (o2[0].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
-                        if (*(u16*)(o2 + 0x14) != 0) {
+                        if (o2[1].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
-                        if (*(u16*)(o2 + 0x24) != 0) {
+                        if (o2[2].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
-                        if (*(u16*)(o2 + 0x34) != 0) {
+                        if (o2[3].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
-                        if (*(u16*)(o2 + 0x44) != 0) {
+                        if (o2[4].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
-                        if (*(u16*)(o2 + 0x54) != 0) {
+                        if (o2[5].unk04 != 0) {
                             ok = 0;
                             goto status48_done;
                         }
@@ -1779,8 +1779,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
 
             if (CBattleState_getOwner() != NULL) {
                 if ((CBattleState_getOwner()->unk64 & 2) != 0) {
-                    float* scale = reinterpret_cast<float*>(
-                        CBattleState_getOwner()->CfObject_getMoveRateScale());
+                    f32* scale = CBattleState_getOwner()->CfObject_getMoveRateScale();
                     float lim = 1.0f / *scale;
                     float cur = this->unk17E4.field_5C;
                     if (cur < 0.0f) {
@@ -1959,14 +1958,13 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             cf::CfObjectActor* owner = CBattleState_getOwner();
             if (owner != NULL) {
                 if ((static_cast<cf::CfObject*>(owner)->unk64 & 2) != 0) {
-                    void* cd = CtrlObjectParam_GetCharEntry(
+                    cf::CtrlObjectParamEntry* cd = CtrlObjectParam_GetCharEntry(
                         owner->unk8C_3);
                     if (cd != NULL) {
                         // The character record embeds its owner param at +0x17C;
                         // the record class is owned by CtrlObjectParam.
-                        cf::CActorParam* cdParam = (cf::CActorParam*)((u8*)cd + 0x17C);
-                        cf::CActorParam_UnkStruct3* dst = (cf::CActorParam_UnkStruct3*)
-                            cdParam->CActorParam_getBattleParams();
+                        cf::CActorParam* cdParam = &cd->mParam;
+                        cf::CActorParam_UnkStruct3* dst = cdParam->CActorParam_getBattleParams();
                         if (dst != NULL) {
                             // Working-stat block mirrored into the character
                             // record's battle-param block, then the aggregated
@@ -1987,8 +1985,7 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
 // arg is NULL the actor's own char-data (0x3F28) is used. Adds each of the
 // six arts-stats rows (CtrlObjectParam_GetArtsStatsRow at +0x1C) into the stat fields, applies
 // the 0x1A-type arts-param blend, then updates 0x181A/0x174E from arts params and refreshes the 6-slot attack-parameter records.
-void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
-    cf::CtrlObjectParamEntry* arg = static_cast<cf::CtrlObjectParamEntry*>(artsp);
+void cf::CActorParam::CActorParam_applyArtsStats(cf::CtrlObjectParamEntry* arg) {
     if (arg == NULL) {
         if (this->CBattleState_getOwner() == NULL) return;
         if (!(this->CBattleState_getOwner()->unk64 & 2)) return;
@@ -2087,8 +2084,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
     cf::CtrlObjectParamArtsBlock* row5 = arg->equip.getStats(5);
     float def = 0.0f;
     for (int i = 0; i < 6; i++) {
-        void* arts = this->CActorParam_getArtsSlotIds();
-        if (((u16*)arts)[i] == 0) continue;
+        if (this->CActorParam_getArtsSlotIds()->mArtsIds[i] == 0) continue;
         cf::CAttackSet* arts2 = this->CActorParam_getArtsSlotIds();
         cf::CAttackParam* atk = arts2->getAtkParam(i);
         atk->unk40 = row5->field_1D;
@@ -2112,7 +2108,7 @@ void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 == 0) continue;
         cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)e->unk14));
-        if (actor == NULL || reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked() != 0 ||
+        if (actor == NULL || actor->CActorParam_isBattleLocked() != 0 ||
             ((cf::CActorParam*)actor)->CBattleState_isStatusActive(0xF8) != 0) {
             e->unk14 = 0;
             float def = 0.0f;
@@ -2472,7 +2468,7 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
                             CfEnumListHolder holder;
                             holder.get()->startEnumObjects(0x20, 0x800);
                             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                                cf::CfObjectActor* actor =(cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                                cf::CfObjectActor* actor =MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                                 if (actor->unk8C_3 == 1) {
                                     // Retail chains magic-double conversions between every
                                     // truncation: vv = conv(v)*(Func38/scale), vv2 = conv(vv)*rate.
@@ -2524,7 +2520,7 @@ void cf::CActorParam::CBattleState_notifyEntryUpdated(CBattleStateEntry* entry) 
 // arg carries a u16 dispatch id at +0xC (same arg family as Func179). The
 // getInstance pair is a no-op guard; then, when isBattleEventKind3 classifies the
 // id and battle state 0x90 is active, re-queues an id-0x34 entry carrying
-// the actor's 0x3F10 id (matchBattleStatusEntry) into the CBattleState subobject
+// the actor's 0x3F10 id (CBattleState_matchStatusEntry) into the CBattleState subobject
 // (slot 0x24). Finally dispatches on the id: 0x10 -> Func58, 0xF -> Func64,
 // 0x11 -> re-raise battle state 0x11 on the target actor (id from arg+0x10,
 // s16 gate at arg+0x14).
@@ -2562,7 +2558,7 @@ void cf::CActorParam::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {
     }
     if (isBattleEventKind3(arg->field_0xC) != 0) {
         if (this->CBattleState_isStatusActive(0x90) != 0) {
-            cf::CBattleStateEntry* r = matchBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x34,
+            cf::CBattleStateEntry* r = this->CBattleState_matchStatusEntry(0x34,
                 CBattleState_getOwner()->field_0x74, 0x90, 0);
             if (r != NULL) {
                 CBattleState_applyEventEntry(r);
@@ -2975,7 +2971,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                         if (actor->unk8C_3 == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;
@@ -3033,7 +3029,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                         if (actor->unk8C_3 == 1) {
                             return;
                         }
@@ -3117,7 +3113,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = (cf::CfObjectActor*)MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
                         if (actor->unk8C_3 == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;

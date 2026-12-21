@@ -17,7 +17,7 @@ namespace cf {
 // an override has to reuse the base name, and no retail name survives.
 class CtrlPc : public CtrlAct {
 public:
-    CtrlPc(void* owner, int arg);
+    CtrlPc(CfObjectMove* owner, int arg);
     virtual ~CtrlPc();
 
     virtual void updateInput();                                            // 0x0C
@@ -70,7 +70,7 @@ public:
 // queries are defined in CtrlPc.cpp.
 class CtrlRemote : public CtrlPc {
 public:
-    CtrlRemote(void* owner, int arg);
+    CtrlRemote(CfObjectMove* owner, int arg);
     virtual void updateInput();                                            // 0x0C
     virtual ~CtrlRemote() {}
     virtual int vfunc10();                                                 // 0x10 pad flag 0x800
@@ -112,7 +112,7 @@ public:
 // Same size as CtrlRemote; vtable (US .data 0x80527C80) in CtrlPc.cpp.
 class CtrlPad : public CtrlRemote {
 public:
-    CtrlPad(void* owner, int arg);
+    CtrlPad(CfObjectMove* owner, int arg);
     virtual ~CtrlPad();
     virtual void updateAim();                                              // 0xA8 lock-on aim
 };

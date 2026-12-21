@@ -35,5 +35,5 @@ char* BdatGetPtrDirect(const void* bdat, const char* column, int row);
 u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen);
 void SjisDotToCommaEU(char* str);
 int SplitStringTrim(char* src, char delim, char** outTokens);
-int SplitWStringTrim(u16* src, u16 delim, u16** outTokens);
-void WcsToUpperInPlace(u16* str);
+int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens);
+void WcsToUpperInPlace(wchar_t* str);

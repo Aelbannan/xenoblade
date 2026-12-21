@@ -38,8 +38,8 @@ namespace cf { class CfObjectActor; }
 extern u16 gmFlagPairs48[2];
 extern u16 gmFlagPairs4C[2];
 
-// Object id looked up by CfCmd_PartyRebuild through func_8007FF6C (.sdata halfword).
-extern const u16 gmInitArg;
+// Object id looked up by CfCmd_PartyRebuild through func_8007FF6C (.sbss halfword, owner CfGameManager.cpp).
+extern u16 gmInitArg;
 
 
 

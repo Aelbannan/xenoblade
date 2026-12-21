@@ -370,7 +370,7 @@ extern "C" char* CfRes_extType(char* base, int index, u32* outType, u32* outFiel
 }
 
 void CfRes_delegateOp2(void* a, void* b, void* c) {
-    CtrlRemote_DispatchBufOp((cf::CtrlRemote*)a, (CtrlRemoteBuf*)b, 2, (u32)c);
+    CtrlRemote_DispatchBufOp(a, (CtrlRemoteBuf*)b, 2, (u32)c);
 }
 
 // CfRes_getPackedFileSize: resolve a resource via the CfRes manager; returns the
@@ -430,7 +430,6 @@ int CfRes_resolveSelfPacked(u32 packed, int arg2) {
 }
 
 // CfRes_runUpdatePipeline: run the update pipeline only while neither busy flag is set
-int CfRes_checkFlags_2000400();
 void CfRes_runUpdatePipeline() {
     if (cf::CfGameManager::checkFlags_48000() == 0 && CfRes_checkFlags_2000400() == 0) goto run;
     return;
@@ -1372,7 +1371,7 @@ ResInfoEntry* cf::CfRes::scanTableById(int value, int start, int end, int stride
 // was updated, 0 otherwise.
 bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
     if (field != 0) {
-        ResInfoEntry* table = reinterpret_cast<ResInfoStorage*>(&mTable)->entries + 3;
+        ResInfoEntry* table = mTable.entries + 3;
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;

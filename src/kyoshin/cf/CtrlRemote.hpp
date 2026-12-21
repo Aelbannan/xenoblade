@@ -35,13 +35,11 @@ struct CtrlRemoteBuf {
     u8 mData[4];    // 0x08 (payload follows the 8-byte header)
 };
 
-// Typed-parse helpers dispatched by CtrlRemote_DispatchBufOp. Retail bodies live in the
-// retail binary (not decompiled in this TU) - declare only so the call sites
-// emit real `bl` relocs instead of inlining. C linkage keeps the retail
-// unmangled reloc names.
-extern "C" u32 CtrlRemote_DecodeLZSS(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_RunWithHeapCtx(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
-extern "C" u32 CtrlRemote_DecodeDict(cf::CtrlRemote* dest, CtrlRemoteBuf* buf, u32 arg);
+// Typed-parse helpers dispatched by CtrlRemote_DispatchBufOp (defined in
+// CtrlRemote.cpp). C linkage keeps the retail unmangled reloc names.
+extern "C" u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg);
+extern "C" u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg);
+extern "C" u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg);
 
 // zlib heap alloc/free callbacks installed into the inflate z_stream (zalloc/
 // zfree); defined in this TU (C linkage so the address-of relocs match retail).
@@ -97,57 +95,8 @@ void CCharVoiceMan_EnqueueOrderVoice0();
 void CCharVoiceMan_EnqueueOrderVoice2();
 
 
-// findObjectById result view for CtrlRemote_MenuComboSweep: combo/target id at +0x74.
-struct CtrlVoiceSweepView {
-    u8 _00[0x74];
-    u32 mField74;               // 0x74
-};
-
-
-
-// Sub-object pointed to by the voice-owner interface data field at +0xC4
-// (func_80098EF8): flag words at 0x270/0x274 and a u16 at 0x530.
-struct CtrlVoiceSubC4 {
-    u8 _00[0x270];
-    u32 mField270;              // 0x270
-    u32 mField274;              // 0x274
-    u8 _278[0x530 - 0x278];
-    u16 mField530;              // 0x530
-};
-
-// Embedded voice-owner interface at player+0x3E9C: data pointer at +0xC4
-// (the cf::CfObjectMove base of the player actor).
-struct CtrlVoiceOwnerC4View {
-    u8 _00[0xC4];
-    CtrlVoiceSubC4* mFieldC4;   // 0xC4
-};
-
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-
-// Result of the game-manager sub-object's vf05() (vtable slot 0x1C): float
-// at +0x04.
-struct CtrlGm8Vf1CRes {
-    u8 _00[0x04];
-    f32 mField4;                // 0x04
-};
-
-// Game-manager sub-object view exposing vf05 at slot 0x1C with a result
-// pointer (the UnkClass_800821F8View decl in CtrlPc.hpp declares it void).
-class CtrlGm8Vf1C {
-public:
-    virtual void vf00();
-    virtual void vf01();
-    virtual void vf02();
-    virtual void vf03();
-    virtual void vf04();
-    virtual CtrlGm8Vf1CRes* vf05();  // vtable slot 0x1C
-    virtual void vf06();
-    virtual void vf07();
-    virtual void vf08();
-    virtual void vf09(void* arg);    // 0x2C
-    u32 mField4;                     // 0x04
-};
 
 // nw4r math helpers and battle-manager chain probe (retail C-ABI names).
 u32 SkipTimer_IsActiveFlag();
@@ -176,41 +125,6 @@ extern u32 gmPauseFlags;
 // Menu base teardown/recreate (menu/CMenuArtsSelect.cpp; retail exports the
 // unmangled C-ABI name).
 extern "C" u32 CUICfManager_queueMoveBaseMenu();
-
-// Circular list node used by the +0x28 head (next at +0x00).
-struct CtrlSweepNode {
-    CtrlSweepNode* mNext;       // 0x00
-};
-
-// Battle-manager view for CtrlRemote_MenuComboSweep's list sweep: +0x28 circular list head
-// (next link at +0x00), +0x1AA battle-state byte, +0x20C8 signed timer word.
-struct CtrlBmSweepView {
-    u8 _00[0x28];
-    CtrlSweepNode* mField28;    // 0x28 list head
-    u8 _2C[0x1AA - 0x2C];
-    u8 mField1AA;               // 0x1AA
-    u8 _1AB[0x20C8 - 0x1AB];
-    s16 mField20C8;             // 0x20C8
-};
-
-// MapFx_ResolveOwner result view for CtrlRemote_MenuComboSweep's sweep: u16 state word at
-// +0x3388 (bit 0x10) and u32 combo word at +0x3E98, with the opaque voice-
-// owner region at +0x3E9C.
-struct CtrlAccSweepView {
-    u8 _00[0x3388];
-    u16 mField3388;             // 0x3388
-    u8 _338A[0x3E98 - 0x338A];
-    u32 mField3E98;             // 0x3E98
-    u8 mOwner3E9C[0x10];        // 0x3E9C voice-owner region (opaque)
-};
-
-// Enum-list view with CtrlRemote_MenuComboSweep's counter word at +0x3030.
-struct CtrlEnumListSweep {
-    u8 _00[0x620];
-    u32 count;                  // 0x620
-    u8 _624[0x3030 - 0x624];
-    u32 mField3030;             // 0x3030
-};
 
 // ---------------------------------------------------------------------------
 // Imports / views used by CtrlRemote_ArtsWindowDispatch.

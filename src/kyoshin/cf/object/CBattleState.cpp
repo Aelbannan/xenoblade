@@ -59,12 +59,12 @@ CBattleState::CBattleState() : unk4(0), unk6(0) {
 // folds into the load displacements (0x14, 0x48, ...) and the scan base
 // stays `this` (retail mr r4, r26).
 static int findBattleEntry(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleStateEntryArray* v;
+    cf::CBattleState* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)btlState;
+    v = btlState;
     for (j = 0; j < 0x68; j++) {
-        if (id == v->entries[j].unk0C) {
+        if (id == v->mStatus.entries[j].unk0C) {
             return 1;
         }
     }
@@ -75,12 +75,12 @@ static int findBattleEntry(cf::CBattleState* btlState, u32 id) {
 // static body lets -ipa inline it there independently without perturbing
 // clearStagingEntries's codegen.
 static int isBattleIdLive(cf::CBattleState* btlState, u32 id, int groups) {
-    cf::CBattleStateEntryArray* v;
+    cf::CBattleState* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)btlState;
+    v = btlState;
     for (j = 0; j < groups * 8; j++) {
-        if (id == v->entries[j].unk0C) {
+        if (id == v->mStatus.entries[j].unk0C) {
             return 1;
         }
     }
@@ -352,12 +352,12 @@ void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntr
 // Duplicate of findBattleEntry for CBattleState_applyEventEntry: a separate
 // static body lets -ipa inline it there independently.
 static int isBattleIdUsed(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleStateEntryArray* v;
+    cf::CBattleState* v;
     int j;
 
-    v = (cf::CBattleStateEntryArray*)btlState;
+    v = btlState;
     for (j = 0; j < 0x68; j++) {
-        if (id == v->entries[j].unk0C) {
+        if (id == v->mStatus.entries[j].unk0C) {
             return 1;
         }
     }
@@ -426,7 +426,7 @@ void cf::CBattleState::CBattleState_applyEventEntry(cf::CBattleStateEntry* entry
         u32 b;
         int trip;
         int g;
-        cf::CBattleStateEntryArray* v;
+        cf::CBattleState* v;
 
         if (slot->unk0C != entry->unk0C) {
             continue;
@@ -978,7 +978,7 @@ void cf::CBattleState::CBattleState_clearStagingEntry(u32 id) {
 // Slot 0x38: int-indexed reader for the base status array at +0x8.
 // Primitive behind slot 0x54 (getEntryByIndex), which tail-calls here.
 cf::CBattleStateEntry* cf::CBattleState::CBattleState_getStatusSlot(int index) {
-    return &((cf::CBattleStateEntryArray*)this)->entries[index];
+    return &mStatus.entries[index];
 }
 cf::CBattleStateEntry* cf::CBattleState::CBattleState_fetchStatusSlot(unsigned long index) {
     return &mStatus.entries[index];
@@ -997,12 +997,12 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_readStatusSlot(int index) 
 // the retail 13x8 mtctr/bdnz unroll with the dead +7 shadow counter (same
 // mechanism as findBattleEntry in clearStagingEntries).
 static int countBattleEntries(cf::CBattleState* btlState, u32 id) {
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)btlState;
+    cf::CBattleState* v = btlState;
     int j;
     int count = 0;
 
     for (j = 0; j < 0x68; j++) {
-        if (id == v->entries[j].unk0C) {
+        if (id == v->mStatus.entries[j].unk0C) {
             count++;
         }
     }
@@ -1032,10 +1032,10 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_findStatusEntry(u32 id) {
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
+    cf::CBattleState* v = this;
     for (unsigned int i = 0; i < 0x68; i++) {
-        if (v->entries[i].unk0C == id) {
-            return &v->entries[i];
+        if (v->mStatus.entries[i].unk0C == id) {
+            return &v->mStatus.entries[i];
         }
     }
     return 0;
@@ -1045,10 +1045,10 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_lookupStatusEntry(u32 id) 
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
+    cf::CBattleState* v = this;
     for (unsigned int i = 0; i < 0x68; i++) {
-        if (v->entries[i].unk0C == id) {
-            return &v->entries[i];
+        if (v->mStatus.entries[i].unk0C == id) {
+            return &v->mStatus.entries[i];
         }
     }
     return 0;
@@ -1068,11 +1068,11 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id)
     }
 
     best = -1;
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
+    cf::CBattleState* v = this;
     for (i = 0; i < 0x68; i++) {
-        if (v->entries[i].unk0C == id) {
+        if (v->mStatus.entries[i].unk0C == id) {
             if (best >= 0) {
-                if (v->entries[i].unk10 > v->entries[best].unk10) {
+                if (v->mStatus.entries[i].unk10 > v->mStatus.entries[best].unk10) {
                     best = i;
                 }
             } else {
@@ -1082,27 +1082,26 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id)
     }
 
     if (best >= 0) {
-        return &v->entries[best];
+        return &v->mStatus.entries[best];
     }
     return 0;
 }
-// matchBattleStatusEntry: r3 = battleState, r4 = id, r5 = a, r6 = b, r7 = c. Scans the
-// 0x68 status slots at battleState+0x8 (stride 0x34) for the first slot whose
+// CBattleState_matchStatusEntry: r4 = id, r5 = a, r6 = b, r7 = c. Scans the
+// 0x68 status slots at this+0x8 (stride 0x34) for the first slot whose
 // unk0C == id, unk00 == a, unk04 == b and (c == 0 || unk08 == c); returns
 // &slot or 0. ids >= 0x12f return 0. Retail keeps an mtctr/bdnz loop
 // (26 groups x 4 entries) with a running entry index recomputed via
 // mulli/add/addi on success.
-cf::CBattleStateEntry* matchBattleStatusEntry(void* battleState, u32 id, u32 a, u32 b, u32 c) {
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
     unsigned int i;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)battleState;
     for (i = 0; i < 0x68; i++) {
-        if (v->entries[i].unk0C == id && v->entries[i].unk00 == a && v->entries[i].unk04 == b && (c == 0 || v->entries[i].unk08 == c)) {
-            return &v->entries[i];
+        if (mStatus.entries[i].unk0C == id && mStatus.entries[i].unk00 == a && mStatus.entries[i].unk04 == b && (c == 0 || mStatus.entries[i].unk08 == c)) {
+            return &mStatus.entries[i];
         }
     }
     return 0;
@@ -1197,7 +1196,7 @@ void cf::CBattleState::CBattleState_reapplyStatusEntry(int id) {
     cf::CBattleStateEntry entry;
     WordBlock* dst = (WordBlock*)&entry;
     const WordBlock* src =
-        (const WordBlock*)&((cf::CBattleStateEntryArray*)this)->entries[id];
+        (const WordBlock*)&mStatus.entries[id];
 
     *dst = *src;
     this->CBattleState_applyEventEntry(&entry);

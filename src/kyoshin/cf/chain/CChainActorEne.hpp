@@ -7,7 +7,7 @@
 
 namespace cf {
     class CfObjectEne;
-    struct CPartsChangeWorkSlot;
+    struct CfPartyInfo;
     // Enemy chain participant (size 0x80). Its vtable (retail 0x80538458) is
     // emitted by CChainActorEne.o, the key-function TU; the ctor and dtor
     // live in CChainActorList.o, so the dtor is declared after the overrides.
@@ -35,6 +35,6 @@ namespace cf {
         // in CChainActorEne.cpp next to the view types.
         static inline bool isChainEneSpecial(CfObjectEne* obj);
         static inline CfObjectEne* findChainEneTimeline();
-        static inline CPartsChangeWorkSlot* findChainEneActor(CfObjectEne* obj);
+        static inline CfPartyInfo* findChainEneActor(CfObjectEne* obj);
     };
 }

@@ -26,10 +26,12 @@ namespace cf {
 // mStateFunc (0x108) is a ptmf updated on transitions and dispatched per tick.
 // Layout recovered from the retail ctor and the state update functions.
 class CfObjectActor;
+class CfObjectMove;
+class CtrlPc;
 
 class CtrlMovePC : public CtrlMoveBase {
 public:
-    CtrlMovePC(void* owner, void* obj);
+    CtrlMovePC(CtrlPc* owner, CfObjectMove* obj);
 
     void releaseTaskReset();
     void resetState();
@@ -105,7 +107,7 @@ void PSVECNormalize(const Vec* a, Vec* b);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 }
 
-namespace cf { struct CfPartyInfo; }
+namespace cf { struct CfSpawnPose; }
 
 
 

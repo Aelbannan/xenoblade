@@ -22,7 +22,6 @@ struct TagParam;
 struct CTagProcessorBase;
 struct CTagProcessor;
 struct CTagProcessorSE;
-struct CTagProcMsg;
 
 // Tag-param blocks (12 bytes): reset to zero / init from a code and a value.
 void TagParamClear(TagParam* p);
@@ -35,9 +34,8 @@ int TagProcPumpMessage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pa
 int TagProcStepMessage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                        nw4r::lyt::Pane* c);
 // Page layout for the talk window: lay out the message (or text) into the
-// three text boxes. Takes the CTagProcMsg view of the CTagProcessor (the view
-// still has to be folded into the class; retail colours the param directly).
-void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
+// three text boxes.
+void TagProcRenderPage(CTagProcessor* tagProc, nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
                        nw4r::lyt::TextBox* c, const wchar_t* text);
 void TagProcResetPage(CTagProcessor* tagProc, nw4r::lyt::Pane* a, nw4r::lyt::Pane* b,
                       nw4r::lyt::Pane* c);

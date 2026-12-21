@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include <nw4r/lyt.h>
+#include <revolution/TPL.h>
 #include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
@@ -190,7 +191,7 @@ class CFloorMapRowLayout {
 public:
     CFloorMapRowLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
     ~CFloorMapRowLayout();
-    void SetRowTexPalette(void* texPalette, u32 arg3, u32 arg4, u32 arg5);
+    void SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 arg4, u32 arg5);
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (mpLayout) {
             mpLayout->GetRootPane()->SetTranslate(trans);
@@ -225,7 +226,7 @@ public:
     void PlaceNpcMarkers();
     void PlaceTypedMarkers();
     void ReleaseMarkers();
-    void ReloadMarkerPanes(u8 arg2, u32 arg3, f32 arg4);
+    void ReloadMarkerPanes(u8 arg2, TPLPalette* arg3, f32 arg4);
     u32 PickMarkerRow();
     void PlaceMarkers();
     void PlaceLandmarks();
@@ -313,8 +314,8 @@ public:
 // name-guess: CFloorMapBufTimer
 struct CFloorMapBufTimer {
     CFloorMapBufTimer() {}
-    CFloorMapBufTimer(u8* buf, f32 timer) : mpBuf(buf), mTimer(timer) {}
-    u8* mpBuf;   // +0x00
+    CFloorMapBufTimer(TPLPalette* buf, f32 timer) : mpBuf(buf), mTimer(timer) {}
+    TPLPalette* mpBuf;  // +0x00
     f32 mTimer;  // +0x04
 };
 
@@ -335,9 +336,9 @@ public:
     CFileHandle* field_28;                   // 0x28 current-map layout archive file
     CFileHandle* field_2C;                   // 0x2C per-floor map image file
     CFileHandle* field_30;                   // 0x30 auxiliary map BDAT file
-    u32 field_34;                            // 0x34
-    u32 field_38;                            // 0x38
-    u32 allocated_buf_3C;                    // 0x3C
+    nw4r::lyt::ArcResourceAccessor* field_34;  // 0x34 floor-list layout archive
+    nw4r::lyt::ArcResourceAccessor* field_38;  // 0x38 current-map layout archive
+    TPLPalette* allocated_buf_3C;            // 0x3C current floor map image (field_2C data)
     u8 field_40;                             // 0x40
     u8 field_41;                             // 0x41
     u8 field_42;                             // 0x42
@@ -410,7 +411,7 @@ public:
     u32 ClassifyByte41();
     u16 GetU16Field5A();
     void ConfirmSelect();
-    void SetPaneFlag(u32 arg2);
+    void SetPaneFlag(bool visible);
     u8 GetBdatMaxRow();
     void Log2Field208();
     int GetField208Gated();
@@ -422,109 +423,18 @@ public:
     u8 FindFloorRow();
 };
 
-// ---- imports folded from the former CFloorMapImports.hpp ----
-// Unit-private import declarations split out of CFloorMap.hpp so the class header
-// stays includable next to other headers.
-#include "kyoshin/CFloorMap.hpp"
+// ---- unit imports ----
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-
-
-
-
-// (Embedded sys-win sub-objects dispatch through CSysWin::loadSystemArc
-// at +0x88; see kyoshin/CSysWin.hpp.)
-
-
-// ============================================================================
-// Sub-object layouts (from retail field analysis)
-// ============================================================================
-
-
-
-
-
-// 0x18-byte map row inside a floor block: the row-id u16 sits at +0x00 of
-// each row; the row array starts at floorBlock+0x214. The byte at +0x02 and
-// the pointer at +0x04 are handed to CFloorMapMarkerLayout::PlaceFloorMarker by OnFileEvent.
-struct CFloorMapRow {
-    u16 field_00;             // +0x00 row id
-    u8 field_02;              // +0x02
-    u8 _03;                   // +0x03
-    u8 field_04[0x18 - 0x04]; // +0x04
-};
-
-// 0x30C-byte floor-block view (blocks live at CFloorMap + fi*0x30C; the
-// row array starts at +0x214, the count byte at +0x514).
-struct CFloorMapFloorBlock {
-    u8 _00[0x20C];
-    u8 field_20C;             // +0x20C
-    u8 _20D[0x210 - 0x20D];
-    char* name_210;           // +0x210
-    CFloorMapRow rows[32];    // +0x214, 32 x 0x18 = 0x300 -> ends at +0x514
-    u8 field_514;             // +0x514 row count
-};
-
-
-// (CCur18 cursors dispatch through CBaseCur::initLayout/cleanup/
-// setRootPaneTranslate at +0x08/+0x0C/+0x10; see kyoshin/CBaseCur.hpp.)
-
-
-// Per-frame widget updates (retail-unmangled C-linkage names; declared in
-// COption.hpp / CItemBoxGrid.hpp / CMapSel.hpp under the same extern "C").
-// C++-mangled imports from code_80135FDC.cpp (unmangled identifiers mangle to
-// the retail symbols, same scheme as CItemBoxInfo.hpp).
-
-// (Layout/Pane teardown goes through `delete`: the deleting-dtor vcall
-// at +0x08 matches retail.)
-
-// Advance the attached anim-transform to a frame (returns nonzero when done);
-// retail symbol keeps the C++ mangled name advanceAnimTransform__FPQ34nw4r3lyt13AnimTransformf.
-
-// (Player/marker positions dispatch through cf::CfObject: UVF23 at +0xAC,
-// zoom through UVF31 at +0xCC; see kyoshin/cf/object/CfObject.hpp.)
-
-// 3-float position view for the marker objects' GetPos() (vtable+0xAC).
-struct CFloorMapVec3 {
-    f32 x;                                   // +0x00
-    f32 y;                                   // +0x04
-    f32 z;                                   // +0x08
-};
-
-
-// C-linkage name/table lookups used by the marker placement (retail flat names).
-// Retail masks the raw results (rlwinm 24/16) after every call, so these
-// return wider ints; callers apply the (u8)/(u16) truncations explicitly.
-// (BdatGetU16ByTableKey: only CFloorMap.cpp needs the wider view, so its u32 copy
-// lives TU-local there; the shared decl is the canonical u16 one on
-// code_80135FDC.hpp.)
-
-// C-linkage UI helper imports. buildLayout/bindLayoutAnimTransform keep their retail
-// mangled names through MWCC's natural C++ mangling; the flat-named helpers
-// need extern "C" so MWCC does not append a parameter suffix.
-// C-linkage name/label helpers from code_80135FDC.cpp. BdatTouchStringCell builds
-// a pane name from a format string, a base string and an index (JP retail
-// symbol BdatTouchStringCell__FPcPcUl = (char*, char*, u32); fixed args so MWCC
-// does not emit the varargs CR1 clear); LayoutSetTextBoxFmtValue updates a pane.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// playUISound keeps C++ linkage so MWCC emits the retail mangled name
-// playUISound__FUl.
-extern void playUISound(u32);
-
-// C-ABI imports used by the floor-map update functions (retail plain names).
+// C-ABI BDAT imports (retail plain names).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
 extern "C" void* Bdat_GetTable_AA34();
 
-
-// CSysWin sub-object helpers used by the floor-map input handlers (retail
-// flat names).
-// (sysWinApplyKind comes from kyoshin/CSysWin.hpp: CSysWin* form.)
-
-// .sbss globals for the floor-map update functions.
 // .sbss color tables used by PaneMatSetTevColorsByName (init in sinit_80250CB4).
 extern GXColorS10 sFloorRowColor0;
 extern GXColorS10 sFloorRowColor1;
@@ -532,12 +442,11 @@ extern GXColorS10 sFoundRowColor0;
 extern GXColorS10 sFoundRowColor1;
 extern u32 gCurFldMapRow;   // current world/map id (full word)
 
-// C-ABI helpers used by CFloorMapCursor::RefreshFloorRows (defined in code_80135FDC.cpp).
-extern u32 spFloorDataTable;
+// Current floor BDAT table (getFP("minimaplistNNNN")), set per map id.
+extern void* spFloorDataTable;
+// Map id -> first row of that map in the floor BDAT tables.
+extern const u16 sMapIdToBdatRow[0x1E];
 extern u8 sCurrentMapId;
-
-// MEM2 + device-file imports (retail mangled names, declared verbatim).
-
 
 // Retail called nw4r::lyt::Pane::SetTranslate with a by-value VEC3, so each
 // call site copies the argument to a per-call stack temp with lwz/stw.  The
@@ -554,10 +463,3 @@ static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC
         slot->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&v);
     }
 }
-// Per-table BDAT entry pointers + flat-name helpers used by CFloorMapMarkerLayout::PlaceTypedMarkers
-// (retail symbols are unmangled).
-
-// (Font handles dispatch through IDeviceFontInfo::getFont at +0x24;
-// see monolib/device/CDeviceFont.hpp.)
-
-

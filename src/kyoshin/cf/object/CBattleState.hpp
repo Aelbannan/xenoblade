@@ -56,15 +56,6 @@ namespace cf {
         u16 unk2E; // 0x2E
         u32 unk30; // 0x30
     };
-
-    // View of the 0x68-slot status-entry array at object+0x8 (stride 0x34),
-    // used by findBattleStatusEntry / lookupBattleStatusEntry (retail keeps the entry offsets
-    // as load/return displacements instead of materializing a base pointer).
-    struct CBattleStateEntryArray {
-        u8 pad8[0x8]; // +0x0..+0x7
-        CBattleStateEntry entries[0x68]; // +0x8
-    };
-
     // The 0x68 status entries at CBattleState+0x8. Its own memset ctor runs
     // before the arts table's (retail __ct order), and CBattleState_copyStatusEntries
     // assigns it whole (0x2a4 x 8-byte copy loop).
@@ -109,7 +100,7 @@ namespace cf {
         virtual void CBattleState_copyStatusEntries(const CBattleState* src); //0x64: copy the whole 0x1520 status array from src (retail Fv)
         virtual void* CBattleState_getEntryArray(); //0x68: base of the 0x68 status-entry array at +0x8 (retail Fv)
         virtual void CBattleState_applyArtsTable(const CBattleStateSrcEntry* src); //0x6C: stage 8 arts-table records + raw copy to unk152C
-        virtual void* CBattleState_getStatusBlock(); //0x70
+        virtual CBattleStateArtsTable* CBattleState_getStatusBlock(); //0x70
         virtual void* CBattleState_getStagingRecord(unsigned long index); //0x74: unk152C staging record by index (retail Fv, index in r4)
         virtual void CBattleState_clearStagingEntries(); //0x78: clear the 8 staging slots + dead-id status bits
         virtual void CBattleState_addStatusBits4(u32 flags); //0x7C: OR flags into the +0x4 status halfword (retail Fv)
@@ -124,6 +115,7 @@ namespace cf {
         CBattleStateEntry* CBattleState_findStatusEntry(u32 id);
         CBattleStateEntry* CBattleState_lookupStatusEntry(u32 id);
         CBattleStateEntry* CBattleState_findTopStatusEntry(u32 id);
+        CBattleStateEntry* CBattleState_matchStatusEntry(u32 id, u32 a, u32 b, u32 c);
 
         u16 unk4;
         u16 unk6;

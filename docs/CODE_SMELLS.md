@@ -11,13 +11,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 2992 |
-| extern "C" declarations (non-lbl_*, imports) | 1060 |
-| extern "C" definitions (forced names) | 250 |
+| extern "C" (total lines) | 2986 |
+| extern "C" declarations (non-lbl_*, imports) | 1057 |
+| extern "C" definitions (forced names) | 247 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 464 |
-| `self`/register-style params | 648 |
-| `void*` (params + locals) | 2517 |
-| raw pointer offset arithmetic | 341 |
+| `self`/register-style params | 631 |
+| `void*` (params + locals) | 2514 |
+| raw pointer offset arithmetic | 340 |
 | deref-through-cast arithmetic | 58 |
 | inline asm / `register` | 120 |
 | rN-named params | 104 |
@@ -25,8 +25,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 774 |
 | member functions written as free `Owner_name(Owner*)` functions | 143 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 1671 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 2344 |
-| C-style primitive-pointer casts `(u32*)x` (project C++) | 1963 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 2332 |
+| C-style primitive-pointer casts `(u32*)x` (project C++) | 1962 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 461 |
 | manual vtable / indirect fn-ptr call casts | 26 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 530 |
@@ -51,14 +51,14 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 |---|---|
 | libs/monolib/src/coli/code_804B2FF0.cpp | 225 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 215 |
-| libs/monolib/src/scn/CScn_80496B0C.cpp | 213 |
 | libs/monolib/src/coli/code_804A7878.cpp | 202 |
 | src/kyoshin/action/CActParamData.cpp | 201 |
-| libs/monolib/src/lod/LODMemMan.cpp | 198 |
+| libs/monolib/src/lod/LODMemMan.cpp | 196 |
 | src/kyoshin/CPartyStateWin.cpp | 191 |
 | libs/monolib/src/scn/CMdlDynamics.cpp | 190 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 184 |
 | src/kyoshin/cf/CfCam.cpp | 181 |
+| src/kyoshin/cf/CfNandManager.cpp | 180 |
 
 ## Clean tier (accepted + smell-free body)
 
@@ -67,9 +67,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 13464 | 2328524 |
-| **clean** | 5499 | 918764 |
-| accepted but dirty | 1663 | 478700 |
-| accepted, body unlocated | 6302 | 931060 |
+| **clean** | 5488 | 917124 |
+| accepted but dirty | 1660 | 477596 |
+| accepted, body unlocated | 6316 | 933804 |
 
 - Clean TUs (every target clean): **69** / 675
 
@@ -78,16 +78,16 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 548 |
-| c-ptr-cast | 396 |
-| c-prim-ptr | 306 |
+| c-ptr-cast | 391 |
+| c-prim-ptr | 304 |
 | reint-cast | 273 |
 | extC-def | 177 |
 | ptr-to-int | 137 |
 | pseudo-member | 89 |
-| self | 71 |
+| self | 70 |
 | ptr-pun | 67 |
 | goto | 60 |
-| ptr-arith | 54 |
+| ptr-arith | 52 |
 | extCpp-decl | 49 |
 | extC-decl | 46 |
 | const-cast | 45 |
@@ -128,11 +128,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 874  |  inside accepted functions: **218**  |  unmatched: 656
+- expression sites: 873  |  inside accepted functions: **215**  |  unmatched: 658
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 324 | 103 |
+| `cast_byte_ptr_arith` | 323 | 100 |
 | `ptr_offset_deref` | 252 | 41 |
 | `subscript_on_cast` | 140 | 27 |
 | `cast_byte_offset_deref` | 90 | 24 |
@@ -342,7 +342,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/lib/UnkClass_80460C34.cpp | 0 | 0 | 6 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/CLODCacheManagerS.cpp | 0 | 0 | 1 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODMemMan.cpp | 5 | 0 | 4 | 0 | 13 | 10 | 2 | 0 | 0 | 4 | 3 | 0 | 0 | 91 | 49 | 3 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 | 8 |
+| libs/monolib/src/lod/LODMemMan.cpp | 5 | 0 | 4 | 0 | 12 | 10 | 2 | 0 | 0 | 4 | 3 | 0 | 0 | 90 | 49 | 3 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 | 8 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 0 | 1 | 4 | 1 | 0 | 1 | 0 | 0 | 0 | 10 | 0 | 0 | 4 | 10 | 9 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 6 |
 | libs/monolib/src/lod/code_804645CC.cpp | 1 | 2 | 9 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 13 | 4 | 0 | 0 | 60 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/lod/code_80468434.cpp | 6 | 0 | 0 | 8 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 40 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 6 |
@@ -355,7 +355,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 0 | 0 | 8 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 7 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | libs/monolib/src/mpfsys/code_804774D0.cpp | 0 | 0 | 18 | 1 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
-| libs/monolib/src/mpfsys/code_8047BB54.cpp | 0 | 0 | 6 | 3 | 1 | 0 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 12 | 25 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
+| libs/monolib/src/mpfsys/code_8047BB54.cpp | 0 | 0 | 6 | 2 | 0 | 0 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 11 | 25 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
 | libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 5 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
 | libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -393,8 +393,8 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnItemId.cpp | 0 | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemLight.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemLightNw4r.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemModel.cpp | 2 | 6 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 7 | 3 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 1 | 1 | 4 | 2 | 10 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 2 | 100 | 15 | 6 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 2 |
+| libs/monolib/src/scn/CScnItemModel.cpp | 2 | 6 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 6 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 0 | 1 | 4 | 2 | 10 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 2 | 93 | 15 | 6 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 2 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 3 | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/scn/CScnLightMan.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 0 | 3 | 2 | 0 | 3 | 6 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 16 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
@@ -404,7 +404,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnTexWorkMan.cpp | 1 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnUtilNw4r.cpp | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnVirtualLight.cpp | 3 | 3 | 0 | 0 | 7 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 23 | 27 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |
-| libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 0 | 16 | 2 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 |
+| libs/monolib/src/scn/CScn_80496B0C.cpp | 0 | 0 | 0 | 0 | 1 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0 |
 | libs/monolib/src/scn/CVirtualLightObj.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/UnkClass_8047E110.cpp | 1 | 1 | 3 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 20 | 0 | 0 | 19 | 16 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 4 |
@@ -8902,7 +8902,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/lod/LODMemMan.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 49,
-  "c_style_ptr_cast": 91,
+  "c_style_ptr_cast": 90,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -8929,7 +8929,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "view_total": 3,
-  "void_ptr": 13
+  "void_ptr": 12
  },
  "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
   "asm_insn_shim": 0,
@@ -9723,7 +9723,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 25,
-  "c_style_ptr_cast": 12,
+  "c_style_ptr_cast": 11,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -9745,9 +9745,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "self_params": 3,
-  "view_total": 1,
-  "void_ptr": 1
+  "self_params": 2,
+  "view_total": 1
  },
  "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
   "asm_insn_shim": 0,
@@ -10805,8 +10804,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnItemModel.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 3,
-  "c_style_ptr_cast": 7,
+  "c_style_prim_ptr_cast": 2,
+  "c_style_ptr_cast": 6,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -10821,10 +10820,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 3,
+  "ptr_arith": 2,
   "ptr_pun_deref": 4,
-  "ptr_sites": 3,
-  "ptr_sites_accepted": 3,
+  "ptr_sites": 2,
+  "ptr_sites_accepted": 2,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 4,
@@ -10836,12 +10835,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 15,
-  "c_style_ptr_cast": 100,
+  "c_style_ptr_cast": 93,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "extern_cpp_decl": 4,
   "hand_libc_extern": 0,
@@ -11129,13 +11127,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CScn_80496B0C.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 14,
-  "c_style_ptr_cast": 18,
+  "c_style_ptr_cast": 16,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 3,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -11147,15 +11143,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 13,
   "ptr_pun_deref": 0,
   "ptr_sites": 14,
-  "ptr_sites_accepted": 2,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "self_params": 16,
-  "void_ptr": 2
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/CVirtualLightAmb.cpp": {
   "asm_insn_shim": 0,

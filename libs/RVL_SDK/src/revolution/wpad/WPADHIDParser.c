@@ -78,11 +78,11 @@ void (*__a1_input_reports_array[])(u8 chan, u8* data, WPADStatusEx* status) = {
 
 
 // Sensor bar / DPD calibration data, per channel
-f32 _wpadCalibrationX[WPAD_MAX_CONTROLLERS];
-f32 _wpadCalibrationY[WPAD_MAX_CONTROLLERS];
-f32 _wpadCenterX[WPAD_MAX_CONTROLLERS];
-f32 _wpadCenterY[WPAD_MAX_CONTROLLERS];
-f32 _wpadRolag[WPAD_MAX_CONTROLLERS];
+f32 _wpadCalibrationX[WPAD_MAX_CONTROLLERS] = { 0 };
+f32 _wpadCalibrationY[WPAD_MAX_CONTROLLERS] = { 0 };
+f32 _wpadCenterX[WPAD_MAX_CONTROLLERS] = { 0 };
+f32 _wpadCenterY[WPAD_MAX_CONTROLLERS] = { 0 };
+f32 _wpadRolag[WPAD_MAX_CONTROLLERS] = { 0 };
 
 // Shared MWCC literal-pool constants
 extern f64 double_8066C258;  // 0x4330000000000000: unsigned int->double magic
@@ -235,7 +235,8 @@ void __parse_cl_data(s32 chan, WPADStatusEx** status, s32 devMode, u8* data, s32
         ((WPADCLStatus*)*status)->clLStickX = (s16)((data[0] & 0x3F) << 4);
         ((WPADCLStatus*)*status)->clLStickY = (s16)((data[1] & 0x3F) << 4);
         // Right-stick X: 1 + 2 + 2 bits spliced from three bytes, then scaled
-        stick = (s16)(((s16)(data[0] >> 3) & 0x18) | ((s16)(data[1] >> 5) & 6) | ((s16)(data[2] >> 7)));
+        stick = (s16)((s16)(data[2] >> 7) |
+                      ((s16)((s16)(data[0] >> 3) & 0x18) | (s16)((s16)(data[1] >> 5) & 6)));
         ((WPADCLStatus*)*status)->clRStickX = stick << 5;
         ((WPADCLStatus*)*status)->clRStickY = (s16)((data[2] & 0x1F) << 5);
         // Left trigger: 5 bits at byte bits 3..7, spliced from data[2]/data[3]
@@ -414,7 +415,7 @@ void __parse_vs_data(s32 chan, WPADStatusEx** status, s32 dataFormat, u8* data, 
 void __a1_30_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)(((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK);
+    status->button = (u16)((((u16)data[1] & 0xFF) | ((u16)data[2] << 8)) & HID_WPAD_BUTTON_MASK);
     status->dev = cb->devType;
 
     if (cb->dataFormat == WPAD_FMT_CORE_BTN) {
@@ -619,8 +620,8 @@ void __wpadGetDevConfig(s32 chan, s32 err) {
     }
 
     // Sensor bar position / angle calibration
-    difaveX = 0.0f;
     difaveY = 0.0f;
+    difaveX = 0.0f;
 
     for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
         centX[i] = (f32)cb->devConfig.dpd[i].x;
@@ -642,8 +643,8 @@ void __wpadGetDevConfig(s32 chan, s32 err) {
     DEBUGPrint("deltaX  = %lf, deltaY  = %lf\n", deltaX, deltaY);
     DEBUGPrint("_wpadCalibrationX = %lf, _wpadCalibrationY = %lf\n", _wpadCalibrationX[chan], _wpadCalibrationY[chan]);
 
-    _wpadCenterX[chan] = 0.0f;
     _wpadCenterY[chan] = 0.0f;
+    _wpadCenterX[chan] = 0.0f;
     for (i = 0; i < WPAD_MAX_DPD_OBJECTS; i++) {
         centX[i] += _wpadCalibrationX[chan];
         centY[i] += _wpadCalibrationY[chan];
@@ -1223,8 +1224,8 @@ void __a1_20_status_report(u8 chan, u8* data, WPADStatusEx* status) {
     memcpy(status, __rvl_p_wpadcb[chan]->rxBufs[!__rvl_p_wpadcb[chan]->rxBufIndex], RX_BUFFER_SIZE);
 
     status->button =
-        (u16)(((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK) |
-              (u16)(status->button & 0x6000));
+        (u16)((u16)(status->button & 0x6000) |
+              (((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK));
 
     if (status->dev != cb->devType) {
         status->dev = cb->devType;
@@ -1243,8 +1244,8 @@ void __a1_20_status_report(u8 chan, u8* data, WPADStatusEx* status) {
 void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
     BOOL enable;
-    u32 addrHi;
     u16 dataAddr;
+    u32 addrHi;
     u16 addr;
     u8 length;
     s16 offset;
@@ -1266,8 +1267,8 @@ void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
 
     addr = (u16)cb->wmReadAddress;
     length = (u8)((data[3] >> 4) + 1);
-    addrHi = cb->wmReadAddress >> 16;
     dataAddr = (u16)((data[4] << 8) | data[5]);
+    addrHi = cb->wmReadAddress >> 16;
     offset = (s16)(dataAddr - addr);
 
     if (dataAddr >= addr && (s32)dataAddr <= (s32)(addr + cb->wmReadLength)) {
@@ -1278,9 +1279,8 @@ void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
 
             DEBUGPrint("base addr: %08x\n", cb->wmReadAddress);
             DEBUGPrint("length   : %d\n", cb->wmReadLength);
-            err = cb->wmReadHadError >> 31;
-            err &= -3;
-            DEBUGPrint("i2c = %04x\n", addrHi, err);
+            err = (cb->wmReadHadError < 0) * WPAD_ERR_TRANSFER;
+            DEBUGPrint("i2c = %04x\n", addrHi);
             DEBUGPrint("enc = %d\n", cb->UNK_0x98D);
 
             if (addrHi == 0x4A4) {
@@ -1324,8 +1324,8 @@ void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
            RX_BUFFER_SIZE);
 
     status->button =
-        (u16)((((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK) |
-              (u16)(status->button & 0x6000));
+        (u16)((u16)(status->button & 0x6000) |
+              (((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK));
 
     if (status->dev != cb->devType) {
         status->dev = cb->devType;
@@ -1339,7 +1339,6 @@ void __a1_21_user_data(u8 chan, u8* data, WPADStatusEx* status) {
 // Acknowledgement report
 //
 void __a1_22_ack(u8 chan, u8* data, WPADStatusEx* status) {
-    const char* msg = (const char*)__a1_input_reports_array;
     WPADCB* cb = __rvl_p_wpadcb[chan];
     BOOL enable;
     u8 type;
@@ -1353,10 +1352,9 @@ void __a1_22_ack(u8 chan, u8* data, WPADStatusEx* status) {
     memcpy(status, __rvl_p_wpadcb[chan]->rxBufs[!__rvl_p_wpadcb[chan]->rxBufIndex], RX_BUFFER_SIZE);
 
     // Button word: report bytes merged over the preserved bits of the old value
-    {
-        u16 button = (u16)((data[2] << 8) | data[1]);
-        status->button = (u16)((button & HID_WPAD_BUTTON_MASK) | (u16)(status->button & 0x6000));
-    }
+    status->button =
+        (u16)((u16)(status->button & 0x6000) |
+              (((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK));
 
     if (status->dev != cb->devType) {
         status->dev = cb->devType;
@@ -1388,7 +1386,7 @@ void __a1_22_ack(u8 chan, u8* data, WPADStatusEx* status) {
 void __a1_36_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK);
+    status->button = (u16)(((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK);
     status->err = WPAD_ERR_INVALID;
     status->dev = cb->devType;
 

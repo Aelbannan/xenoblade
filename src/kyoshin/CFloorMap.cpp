@@ -552,6 +552,15 @@ static inline bool IsLandmarkInScenario(const void* fp, u16 row) {
     return left <= scenario && scenario <= right;
 }
 
+// Dead-stripped helper: retail's .sdata2 pool keeps this helper's 1.0f/0.0f
+// first-use prefix before RebuildMarkers; nothing retains the .text copy, so
+// the linker drops it while preserving the pooled constants.
+f32 FloorMap_UnitScale(f32 value) {
+    if (value > 1.0f) return 1.0f;
+    if (value < 0.0f) return 0.0f;
+    return value;
+}
+
 // Rebuild the floor-map marker lists: read the marker table from the current
 // file (filtered by map-id/type/region checks), then merge each accepted
 // marker into the highest floor whose height is above the marker, and finally

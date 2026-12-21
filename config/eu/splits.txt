@@ -5172,9 +5172,13 @@ monolib/src/core/CArcItem.cpp:
 	.text       start:0x804E2FB0 end:0x804E3244
 
 monolib/src/core/code_804DEDA8.cpp:
-	extab       start:0x80020AFC end:0x80020C84
-	extabindex  start:0x80038D04 end:0x80038F50
-	.text       start:0x804E3244 end:0x804E7730
+	extab       start:0x80020AFC end:0x80020B94
+	extabindex  start:0x80038D04 end:0x80038DE8
+	.text       start:0x804E3244 end:0x804E4624
+monolib/src/core/CSchedAnimItem.cpp:
+	extab       start:0x80020B94 end:0x80020C84
+	extabindex  start:0x80038DE8 end:0x80038F50
+	.text       start:0x804E4624 end:0x804E7730
 
 monolib/src/core/CSchedule.cpp:
 	extab       start:0x80020C84 end:0x80020CF4

@@ -7060,8 +7060,15 @@ monolib/src/core/CArcItem.cpp:
 monolib/src/core/code_804DEDA8.cpp:
 	.bss	start:0x80660038 end:0x80661748
 	.sbss	start:0x80665A20 end:0x80665A50
-	.text	start:0x804E3244 end:0x804E7730
-	.sdata2     start:0x8066b288 end:0x8066b2e0
+	.text	start:0x804E3244 end:0x804E4624
+	extab       start:0x80020AFC end:0x80020B94
+	extabindex  start:0x80038D04 end:0x80038DE8
+	.sdata2     start:0x8066b288 end:0x8066b290
+monolib/src/core/CSchedAnimItem.cpp:
+	.text	start:0x804E4624 end:0x804E7730
+	extab       start:0x80020B94 end:0x80020C84
+	extabindex  start:0x80038DE8 end:0x80038F50
+	.sdata2     start:0x8066b290 end:0x8066b2e0
 monolib/src/core/CSchedule.cpp:
 	.data       start:0x80570068 end:0x80570078
 	.rodata     start:0x80524730 end:0x80524740

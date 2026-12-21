@@ -100,16 +100,20 @@ void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
 // accumulates the segment offset; addresses are formed base-first so MWCC
 // emits add rBase, rPtr in retail operand order.
 s16 CScriptCode::splitSegments(u8* pOut, u8* pIn) {
-    s16 seg = 0;
-    s16 pos = 0;
-    int base = 0;
-    char z = 0;
+    s32 base;
+    s16 seg;
+    s16 pos;
+    char z;
+    seg = 0;
+    pos = 0;
+    base = 0;
+    z = 0;
 
     for (;;) {
         char c = *pIn;
         if (c == '|') {
             seg++;
-            (base + pOut)[pos] = z;
+            (pOut + base)[pos] = z;
             pos = 0;
             pIn++;
             base += 0x100;
@@ -118,10 +122,10 @@ s16 CScriptCode::splitSegments(u8* pOut, u8* pIn) {
             }
             return 8;
         } else if (c == '\0') {
-            ((seg << 8) + pOut)[pos] = 0;
+            (pOut + pos)[seg << 8] = 0;
             return seg + 1;
         } else {
-            (base + pOut)[pos] = c;
+            (pOut + base)[pos] = *pIn;
             pIn++;
             pos++;
         }

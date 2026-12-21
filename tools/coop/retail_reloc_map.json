@@ -36217,7 +36217,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@17487": {
+    "main/kyoshin/cf/CfSoundMan@17486": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36243,7 +36243,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@18654": {
+    "main/kyoshin/cf/CfSoundMan@18653": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36257,7 +36257,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@18758": {
+    "main/kyoshin/cf/CfSoundMan@18757": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36271,7 +36271,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@18772": {
+    "main/kyoshin/cf/CfSoundMan@18771": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36285,7 +36285,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@18850": {
+    "main/kyoshin/cf/CfSoundMan@18849": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -36299,7 +36299,7 @@
         ]
       }
     },
-    "main/kyoshin/cf/CfSoundMan@18926": {
+    "main/kyoshin/cf/CfSoundMan@18925": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -43859,7 +43859,7 @@
         ]
       }
     },
-    "main/kyoshin/code_801A929C@22826": {
+    "main/kyoshin/code_801A929C@22829": {
       "R_PPC_ADDR16_HA": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49906,7 +49906,7 @@
         ]
       }
     },
-    "main/monolib/src/core/CDesktop@11853": {
+    "main/monolib/src/core/CDesktop@11823": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -49920,7 +49920,7 @@
         ]
       }
     },
-    "main/monolib/src/core/CDesktop@11854": {
+    "main/monolib/src/core/CDesktop@11824": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -54174,7 +54174,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CLight@6385": {
+    "main/monolib/src/scn/CLight@6384": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -54188,7 +54188,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CLight@6386": {
+    "main/monolib/src/scn/CLight@6385": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -54202,7 +54202,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CLight@6387": {
+    "main/monolib/src/scn/CLight@6386": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -54216,7 +54216,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CLight@6388": {
+    "main/monolib/src/scn/CLight@6387": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -54230,7 +54230,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CLight@6434": {
+    "main/monolib/src/scn/CLight@6433": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -55903,7 +55903,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CVirtualLightObj@6612": {
+    "main/monolib/src/scn/CVirtualLightObj@6616": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [
@@ -55922,7 +55922,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CVirtualLightObj@6634": {
+    "main/monolib/src/scn/CVirtualLightObj@6638": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [
@@ -55941,7 +55941,7 @@
         ]
       }
     },
-    "main/monolib/src/scn/CVirtualLightObj@6669": {
+    "main/monolib/src/scn/CVirtualLightObj@6673": {
       "R_PPC_EMB_SDA21": {
         "addend_delta": 0,
         "alternatives": [],
@@ -64091,7 +64091,7 @@
     }
   },
   "function_pairs": 18374,
-  "generated": "2026-12-21T17:10:02.480607",
+  "generated": "2026-12-21T18:12:48.664582",
   "region": "us",
   "units_scanned": 1163,
   "version": 1

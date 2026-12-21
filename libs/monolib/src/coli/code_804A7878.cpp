@@ -1372,15 +1372,14 @@ int CColiObject::TestPointInXfrmBox() {
 // paired-single sequence (psq_l/ps_sub/psq_st, ps_mul/ps_madd/ps_sum0).
 int CColiObject::TestSphereOverlap() {
     CColiSphere804ABCA4* o = (CColiSphere804ABCA4*)field_0x00_obj;
-    VEC3 diff;
     // `f32 r = o->field_0x10 + field_0x5c;` makes MWCC coalesce the load
     // with r and colour r into f1 (retail keeps the sum in f4 and the load in
     // f2); computing the sum in two statements moves it to f4 like retail and
     // leaves only the paired-single work registers rotated (12/32 insns).
+    VEC3 diff = field_0x44 - o->field_0x04;
     f32 r = o->field_0x10;
-    r += field_0x5c;
-    VEC3Sub(&diff, &field_0x44, &o->field_0x04);
-    return r * r >= VEC3LenSq(&diff);
+    f32 rs = r + field_0x5c;
+    return rs * rs >= VEC3LenSq(&diff);
 }
 
 // Cylinder-capped sphere test: clamp self's point (+0x44) y-coordinate into

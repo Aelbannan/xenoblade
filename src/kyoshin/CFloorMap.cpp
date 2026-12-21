@@ -256,7 +256,7 @@ void CFloorMapCursor::UpdateFloorCur() {
 
     mFloorCur.setFloorName(mEntries[field_09].mName);
     LayoutSetTextBoxFmtValue(mData, "txt_tit",
-                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
+                  BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 }
 
 // Move the land cursor onto the current row's text pane (scaled by the
@@ -476,7 +476,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     SetCurToFloorPane(mFloorCur);
     mFloorCur.setFloorName(mEntries[field_09].mName);
     LayoutSetTextBoxFmtValue(mData, "txt_tit",
-                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
+                  BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 
     // Second position target (cursor-position pane) when the current floor
     // flag is set.
@@ -726,10 +726,10 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         PaneSetVtxColorByName(e->layout, "txt_area01", color);
 
         // Project onto this map's pane coordinates.
-        s16 x = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 y = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 x = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 y = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
         nw4r::math::VEC3 origin(x, y, 0.0f);
-        f32 rate = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        f32 rate = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
         rate *= 0.1f;
         ProjectToMapPane(pos, origin, rate);
 
@@ -939,12 +939,12 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     if (!found) return;
 
     // Project onto the map pane coordinate system for the current world.
-    s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-    s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+    s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+    s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
     center.x = vx;
     center.y = vy;
     center.z = 0.0f;
-    f32 denom = (f32)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+    f32 denom = (f32)BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
     denom *= 0.1f;
 
     work = pos;
@@ -995,8 +995,8 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
         }
     }
 
-    s16 val1 = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-    s16 val2 = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+    s16 val1 = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+    s16 val2 = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
     // Coordinates are widened with plain casts; the projected values
     // are kept in an array local so they spill to the stack
@@ -1005,7 +1005,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
     vals[1] = (f32)val2;
     vals[2] = 0.0f;
 
-    u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+    u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
     f32 denom = ((f32)region) * 0.1f;
 
     // Word-wise snapshot of the current position so the divisions read the
@@ -1166,14 +1166,14 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         sprintf(buf, "pic_mapjump%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)vx;
         coords[1] = (f32)vy;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region;
         scale *= 0.1f;
@@ -1259,14 +1259,14 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         sprintf(buf, "pic_mine%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)vx;
         coords[1] = (f32)vy;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region;
         scale *= 0.1f;
@@ -1352,14 +1352,14 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         sprintf(buf, "pic_shop%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)vx;
         coords[1] = (f32)vy;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region;
         scale *= 0.1f;
@@ -1447,14 +1447,14 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         sprintf(buf, "pic_elevator%d", i);
         if (mpLayout->GetRootPane()->FindPaneByName(buf, 1)) continue;
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)vx;
         coords[1] = (f32)vy;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         f32 scale = (f32)(u8)(u32)region;
         scale *= 0.1f;
@@ -1508,9 +1508,9 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
         s16 z = BdatGetS16Direct(fp, "posZ", i);
         nw4r::math::_VEC3 pos = { (f32)x, (f32)y, (f32)z };
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
         f32 scale = (f32)region * 0.1f;
 
         nw4r::math::_VEC3 result;
@@ -1695,13 +1695,13 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         // Region projection onto the map plane. The converted coordinates
         // live in a contiguous array so they spill to stack this across the
         // region lookup, as in retail.
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
         f32 fv[3];
         fv[0] = (f32)vx;
         fv[1] = (f32)vy;
         fv[2] = 0.0f;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
         f32 denom = ((f32)region) * 0.1f;
 
         // Word-wise copy of the found position; retail reads z back before
@@ -1780,14 +1780,14 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         char buf[0x20];
         sprintf(buf, "pic_point%d", g->field_0x74);
 
-        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
         f32 coords[3];
         coords[2] = 0.0f;
         coords[0] = (f32)vx;
         coords[1] = (f32)vy;
-        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
         // Word-wise copy of the position into a scratch vector; retail reads
         // x/z back through the copy, zeroes z mid-computation, then stores the
@@ -1973,12 +1973,12 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             // Retail divides work.z (the pre-projection z snapshot) here even
             // though a projected-z of 0 is also computed afterwards.
             nw4r::math::VEC3 pos;
-            s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-            s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+            s16 vx = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+            s16 vy = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
             pos.z = 0.0f;
             pos.x = (f32)vx;
             pos.y = (f32)vy;
-            u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+            u8 region = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
             f32 denom = ((f32)region) * 0.1f;
 
             // Word-wise copy of the marker position so the projection reads
@@ -2024,10 +2024,10 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     if (!found) return;
 
     // Project onto this map's pane coordinates.
-    s16 x = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-    s16 y = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+    s16 x = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+    s16 y = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
     nw4r::math::VEC3 origin(x, y, 0.0f);
-    f32 rate = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+    f32 rate = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
     rate *= 0.1f;
     nw4r::math::VEC3 mapPos = pos;
     f32 dx = mapPos.x / rate;
@@ -2095,10 +2095,10 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     if (!found) return;
 
     // Project onto this map's pane coordinates.
-    s16 x = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
-    s16 y = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+    s16 x = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+    s16 y = BdatGetS16Direct(::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
     nw4r::math::VEC3 origin(x, y, 0.0f);
-    f32 rate = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+    f32 rate = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
     rate *= 0.1f;
     nw4r::math::VEC3 mapPos = pos;
     f32 dx = mapPos.x / rate;

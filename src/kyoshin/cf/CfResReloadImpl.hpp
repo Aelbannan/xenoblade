@@ -128,7 +128,6 @@ void CfObjectMove_setRegionAttached(void* parent, int flag);
 
 
 int CfRes_tryResolveType0(int a, int b, int c);
-void CfRes_tryReregisterSlot(int index, u8* ptr);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
 #include "kyoshin/code_801A929C.hpp"

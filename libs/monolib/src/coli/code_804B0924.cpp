@@ -64,27 +64,20 @@ struct CColiKind804B0CE8 {
 // proc-seeded classify pass, then an argument-gated geometry dispatch -
 const char* g_coliSpecTable;
 
-extern "C" CColiNode* ColiNodeInit(CColiNode* self) {
-    self->mpBuffer = 0;
-    self->ResetAll();
-    return self;
+CColiNode::CColiNode() {
+    mpBuffer = 0;
+    ResetAll();
 }
 
-extern "C" void* __dt__804B095C(CColiNode* self, int deleting) {
-    if (self != 0) {
-        // Nested null-check on the buffer: MWCC CSEs the load/cmpwi but
-        // emits both beqs (retail has the duplicated branch).
-        if (self->mpBuffer != 0) {
-            if (self->mpBuffer != 0) {
-                mtl::MemManager::deallocate(self->mpBuffer);
-                self->mpBuffer = 0;
-            }
-        }
-        if (deleting > 0) {
-            delete self;
+CColiNode::~CColiNode() {
+    // Nested null-check on the buffer: MWCC CSEs the load/cmpwi but
+    // emits both beqs (retail has the duplicated branch).
+    if (mpBuffer != 0) {
+        if (mpBuffer != 0) {
+            mtl::MemManager::deallocate(mpBuffer);
+            mpBuffer = 0;
         }
     }
-    return self;
 }
 
 void CColiNode::ResetAll() {

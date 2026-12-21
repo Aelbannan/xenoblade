@@ -226,7 +226,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
-    void* bdat;
+    BdatFileData* bdat;
     u32 v1;
     u32 v2;
     u32 v3;
@@ -276,7 +276,7 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
     int rowCount;
     int i;
     if (spInstance != NULL && id != 0) {
-        bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
+        bdat = ::cf::CfBdat::spCurMapObjListFileData;
         rowBase = (int)Bdat_GetRowBase_B41C(bdat);
         rowCount = (int)Bdat_GetMaxRow_B1EC(bdat) + rowBase;
         entries = spInstance->mObjects;
@@ -326,7 +326,7 @@ void cf::CfMapObjList::notifyAll(int enable) {
    then optionally apply a state id read from the bdat columns, gated on the
    global flag words gmGameFlags/28 and a second availability window. */
 void cf::CfMapObjList::syncRows() {
-    BdatFileData* bdat = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
+    BdatFileData* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     s32 row;
     s32 end;
     const char* cols;
@@ -353,7 +353,7 @@ void cf::CfMapObjList::syncRows() {
         if (mObjects[row] != NULL) {
             // Same 0x02000400 game-flag mask CUICfManager tests.
             bool flag = (gmGameFlags & 0x02000400) != 0;
-            BdatFileData* curTable = static_cast<BdatFileData*>(::cf::CfBdat::spCurMapObjListFileData);
+            void* curTable = ::cf::CfBdat::spCurMapObjListFileData;
             u8 hasName = BdatValue::toU8(getBdatStringColumnValue(curTable, cols + 0x45, row));
             if (hasName != 0) {
                 mObjects[row]->setPointEnabled(!flag); // retail slot 0x158, takes !flag

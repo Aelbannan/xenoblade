@@ -113,7 +113,7 @@ void cf::CfResPcImpl::CfResObj_noop2C() {
             ResInfoTable* inst = CfRes_getInstanceField();
             s16 state = field_38;
             if (inst != 0 && state > 0) {
-                CfRes_tryReregisterSlot(state, (u8*)res);
+                CfRes_tryReregisterSlot(state, res);
                 CfResObj_noop28();
             }
         }

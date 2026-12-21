@@ -2135,7 +2135,7 @@ void RevealMinimapArea() {
     u8 flag = (u8)gCurFldMapRow;
     if (flag == 0) return;
 
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    BdatFileData* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = 0;
     if (bdat != NULL) {
         (Bdat_GetTable_AA34)();

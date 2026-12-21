@@ -64,7 +64,7 @@ void QstData::Refresh() {
             if ((res & 0xff) == 2) continue;
             u32 showFlag = (res & 0xff) == 1;
             if (kindClass == 3) showFlag = 0;
-            u8 x = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, &lbl_eu_80509AB4[0xa], cat);
+            u8 x = (u8)BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, &lbl_eu_80509AB4[0xa], cat);
             mList[mCount++] = QstInfo(i, kindClass, cat, kind, showFlag, res, x);
         }
     }

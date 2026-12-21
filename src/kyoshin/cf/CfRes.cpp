@@ -298,7 +298,7 @@ char* CfRes_lookupStrTable(char* table, int index, void** out) {
         int same = strcmp(gResKeyKyp, table) == 0;
         if (same) {
             CfResStrTableRec* rec = (CfResStrTableRec*)(table + index * 16);
-            *out = (void*)(uintptr_t)Tok_GetPrefix(rec->str);
+            *out = (void*)Tok_GetPrefix(rec->str);
             result = table + rec->mRelOffset;
         }
     }
@@ -549,9 +549,9 @@ int CfRes_tryResolveType0(int a, int b, int c) {
 
 // CfRes_tryReregisterSlot: forward a (index, ptr) pair into the manager's resolver
 // when the CfRes manager exists.
-void CfRes_tryReregisterSlot(int index, u8* ptr) {
+void CfRes_tryReregisterSlot(int index, u32 packed) {
     if (CfRes_getInstance() != 0) {
-        CfRes_getInstance()->reregisterTableEntry(index, ptr);
+        CfRes_getInstance()->reregisterTableEntry(index, packed);
     }
 }
 
@@ -1160,7 +1160,7 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, ml::FixStr<64>* path, int size, 
             u8* namePtr;
             if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &field40) != 0 &&
                 CfRes_streq(str.mString, (const char*)namePtr) != 0) {
-                e->initFields4((int)c, 0, (int)(uintptr_t)b, size);
+                e->initFields4((int)c, 0, (int)b, size);
                 e->setBits1_2();
                 e->onRelease();
                 memcpy(b, (void*)dataPtr, (size_t)size);
@@ -1177,8 +1177,8 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, ml::FixStr<64>* path, int size, 
 void ResInfoEntry::initFields4(int a, int b, int c, int d) {
     ResInfoEntry* e = this;
     e->field_0x04 = (u32)a;
-    e->field_0x28 = (CFileHandle*)(uintptr_t)b;
-    e->data = (u32*)(uintptr_t)c;
+    e->field_0x28 = (CFileHandle*)b;
+    e->data = (u32*)c;
     e->field_0x18 = (u32)d;
 }
 
@@ -1205,7 +1205,7 @@ void ResInfoEntry::resetState2() {
     u32 z = 0;
     u32 m = 0xFFFFFFAE;
     u32 r = (v & m) | 2;
-    e->field_0x28 = (CFileHandle*)(uintptr_t)z;
+    e->field_0x28 = (CFileHandle*)z;
     e->field_0x00 = r;
 }
 
@@ -1274,12 +1274,12 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, ml::FixStr<64>* path, ResInfo
         return 1;
     }
     CFileHandle* handle = CDeviceFile::readCommonArchiveFile(
-        (mtl::ALLOC_HANDLE)(uintptr_t)b, path->c_str(), this, 0, 0);
+        (mtl::ALLOC_HANDLE)b, path->c_str(), this, 0, 0);
     if (handle != 0) {
         if (f != 4) {
             CDeviceFile::tryUpdateJobPriority(handle, f);
         }
-        e->initFields4((int)c, (int)(uintptr_t)handle, (int)(uintptr_t)b, size);
+        e->initFields4((int)c, (int)handle, (int)b, size);
         e->setBits1_2();
         e->onRelease();
         result = 1;
@@ -1343,7 +1343,7 @@ bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
-            if ((u32)(uintptr_t)entry->field_0x28 == field) {
+            if ((u32)entry->field_0x28 == field) {
                 if (evt->unk0 == 1) {
                     entry->field_0x00 = (entry->field_0x00 & 0xFFFFFFAEu) | 2;
                     entry->field_0x28 = 0;
@@ -1751,9 +1751,9 @@ bool cf::CfRes::OnFileEvent(CEventFile* ev) {
     return onFileEventDone(ev, CfRes_getField4_64A6C(ev));
 }
 
-u32 CfRes_getField4_64A6C(CEventFile* self) { return (u32)(uintptr_t)self->mFileHandle; }
+u32 CfRes_getField4_64A6C(CEventFile* self) { return (u32)self->mFileHandle; }
 
-u32 CfRes_getAddrLow10_64B70(u8* self) { return (u32)(uintptr_t)self & 0x3FF; }
+u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
 
 // CfRes_resolveGridToken (0x8006533C): entry-state resolve helper. Looks up the grid
 // entry for (a, d) and checks whether it still tracks the token `b`; on a hit
@@ -1769,7 +1769,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         return 0;
     }
     ResInfoEntry* entry = mTable.getEntryPtrGrid(a, d);
-    if (entry->cmpField4Eq((u32)(uintptr_t)b) != 0) {
+    if (entry->cmpField4Eq((u32)b) != 0) {
         if (entry->isInUse() != 0) {
             if ((u32)(d - 9) <= 1) {
                 entry->onLoaded();
@@ -1784,10 +1784,10 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
     void* vc = entry->getResourceBase((int)CfRes_extractBits20_7(b));
     if (vc == 0) {
         ml::FixStr<64> str;
-        Tok_FormatStr(str, (u32)(uintptr_t)b, 0, 0);
+        Tok_FormatStr(str, (u32)b, 0, 0);
         return 0;
     }
-    int result = buildPathAndRead(vc, (u32)(uintptr_t)b, entry, e);
+    int result = buildPathAndRead(vc, (u32)b, entry, e);
     if (d == 7 && result == 0) {
         return 0;
     }
@@ -1808,7 +1808,7 @@ int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
     u32 low = CfRes_getAddrLow10(b);
     int d;
     if (bits == 2) {
-        d = (int)CfRes_getAddrLow10_64B70((u8*)(uintptr_t)b);
+        d = (int)CfRes_getAddrLow10_64B70(b);
     } else if (bits == 7) {
         if (low == 0xa) {
             d = 8;
@@ -1869,15 +1869,15 @@ int cf::CfRes::resolveTokenType0(int a, int b, int c) {
 // packed token `ptr`: detach the old registration, then repack (entry id,
 // params) from the token and store the packed result into the entry's
 // field_04.
-void cf::CfRes::reregisterTableEntry(int index, u8* ptr) {
-    if (ptr == 0) {
+void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
+    if (packed == 0) {
         return;
     }
     ResInfoEntry* entry = mTable.getEntryPtr(index, 0);
     if (entry == 0) {
         return;
     }
-    if (entry->cmpField4Eq((u32)(uintptr_t)ptr) == 0) {
+    if (entry->cmpField4Eq(packed) == 0) {
         return;
     }
     if (entry->field_0x04 != 0) {
@@ -1885,7 +1885,7 @@ void cf::CfRes::reregisterTableEntry(int index, u8* ptr) {
     }
     entry->cancelPendingRead();
     u32 out0, out1, out2, out3;
-    Tok_Unpack((u32)(uintptr_t)ptr, &out0, &out1, &out2, &out3);
+    Tok_Unpack(packed, &out0, &out1, &out2, &out3);
     entry->field_0x04 = CfRes_packFourFields(out0, out1, out2, 0x63);
 }
 
@@ -1908,7 +1908,7 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
         return b;
     }
     ResInfoEntry* entry = mTable.getEntryPtr(a, d);
-    if (entry->cmpField4Eq((u32)(uintptr_t)b) != 0) {
+    if (entry->cmpField4Eq((u32)b) != 0) {
         if (entry->isInUse() != 0) {
             entry->onLoaded();
         }
@@ -1919,7 +1919,7 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     }
     entry->cancelPendingRead();
     void* vc = entry->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)(uintptr_t)b, entry, e) == 0) {
+    if (buildPathAndRead(vc, (u32)b, entry, e) == 0) {
         b = 0;
     }
     return b;
@@ -1943,7 +1943,7 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     p2 = mTable.getEntry3();
     if (v != 0 && p2->getField18() != 0) {
         u32 f18 = p2->getField18();
-        int vc = (int)(uintptr_t)p1->getResourceBase(0);
+        int vc = (int)p1->getResourceBase(0);
         p1->initFields4(v, 0, vc, (int)f18);
         p1->setBits11();
     }
@@ -1961,7 +1961,7 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
     if (result == 0) {
         return result;
     }
-    if (slot->cmpField4Eq((u32)(uintptr_t)result) != 0) {
+    if (slot->cmpField4Eq(result) != 0) {
         return result;
     }
     slot->cancelPendingRead();
@@ -1970,7 +1970,7 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
         vc = KyoshinHeap_GetActive54();
         ((ResInfoEntry*)slot)->data = (u32*)vc;
     }
-    if (buildPathAndRead(vc, (u32)(uintptr_t)result, slot, c) == 0) {
+    if (buildPathAndRead(vc, result, slot, c) == 0) {
         result = 0;
     }
     return result;
@@ -1983,7 +1983,7 @@ int cf::CfRes::resolveSlotB8(int a, int b, int c) {
 int cf::CfRes::resolveSlotF4(int a, int b, int c) {
     u32 packed = Tok_Pack08((u32)a, (u32)b);
     ResInfoEntry* slot = mTable.getEntry4();
-    if (slot->cmpField4Eq((u32)(uintptr_t)packed) != 0) {
+    if (slot->cmpField4Eq(packed) != 0) {
         return (int)packed;
     }
     slot->cancelPendingRead();
@@ -2009,7 +2009,7 @@ int cf::CfRes::resolveSlotF4(int a, int b, int c) {
 int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
     u32 packed = Tok_Pack08((u32)b, (u32)c);
     ResInfoEntry* slot = mTable.getEntry5();
-    if (slot->cmpField4Eq((u32)(uintptr_t)packed) != 0) {
+    if (slot->cmpField4Eq(packed) != 0) {
         return (int)packed;
     }
     slot->cancelPendingRead();
@@ -2018,7 +2018,7 @@ int cf::CfRes::resolveSlot130(int a, int b, int c, int d) {
         ml::FixStr<64> path;
         CfRes_stripExtension(path, CfRes_stub_63ACC(&str)->mString);
         CfRes_strcatAppend((char*)&path, ".lod");
-        if (dispatchArchiveRead((void*)(uintptr_t)a, packed,
+        if (dispatchArchiveRead((void*)a, packed,
                           CfRes_stub_63ACC(&path), slot, d) == 0) {
             packed = 0;
         }
@@ -2044,7 +2044,7 @@ void cf::CfRes::updateSlot16C(u8* arg) {
         u16 second;
         cf::CfGameManager::getEventHalfwordPair(&first, &second);
         int packed = (int)CfRes_packThreeFields(0x1d, first, second);
-        p->initFields4(packed, 0, (int)(uintptr_t)vc, (int)(uintptr_t)arg);
+        p->initFields4(packed, 0, (int)vc, (int)arg);
         p->resetState2();
     }
 }
@@ -2058,7 +2058,7 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)(uintptr_t)a) != 0) {
+    if (slot->cmpField4Eq((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -2066,7 +2066,7 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
     }
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)(uintptr_t)a, slot, b) == 0) {
+    if (buildPathAndRead(vc, (u32)a, slot, b) == 0) {
         a = 0;
     }
     return a;
@@ -2080,7 +2080,7 @@ int cf::CfRes::resolveSlot16C(int a, int b) {
 int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
     int result = (int)Tok_Pack08((u32)a, (u32)b);
     ResInfoEntry* slot = mTable.getEntry8();
-    if (slot->cmpField4Eq((u32)(uintptr_t)result) != 0) {
+    if (slot->cmpField4Eq(result) != 0) {
         CfRes_setE28Mask(0x2000);
         return result;
     }
@@ -2088,7 +2088,7 @@ int cf::CfRes::resolveSlot1E4(int a, int b, int c) {
     ml::FixStr<64> str;
     str.format("mapbdat/jp/bdat_ma%02d%02d.bin", a, b);
     void* vc = slot->getResourceBase(0);
-    if (dispatchArchiveRead(vc, (u32)(uintptr_t)result, CfRes_stub_63ACC(&str), slot, c) == 0) {
+    if (dispatchArchiveRead(vc, result, CfRes_stub_63ACC(&str), slot, c) == 0) {
         result = 0;
     }
     return result;
@@ -2102,7 +2102,7 @@ int cf::CfRes::resolveSlot220(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)(uintptr_t)a) != 0) {
+    if (slot->cmpField4Eq((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -2110,7 +2110,7 @@ int cf::CfRes::resolveSlot220(int a, int b) {
     }
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)(uintptr_t)a, slot, b) == 0) {
+    if (buildPathAndRead(vc, (u32)a, slot, b) == 0) {
         a = 0;
     }
     return a;
@@ -2131,7 +2131,7 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
     if (slot == 0 || a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)(uintptr_t)a) != 0) {
+    if (slot->cmpField4Eq((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -2140,7 +2140,7 @@ int cf::CfRes::resolveSlotByBits(int a, int b) {
     slot->onRelease();
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)(uintptr_t)a, slot, b) == 0) {
+    if (buildPathAndRead(vc, (u32)a, slot, b) == 0) {
         a = 0;
     }
     return a;
@@ -2153,7 +2153,7 @@ int cf::CfRes::resolveSlot298(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)(uintptr_t)a) != 0) {
+    if (slot->cmpField4Eq((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -2161,14 +2161,14 @@ int cf::CfRes::resolveSlot298(int a, int b) {
     }
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)(uintptr_t)a, slot, b) == 0) {
+    if (buildPathAndRead(vc, (u32)a, slot, b) == 0) {
         a = 0;
     }
     return a;
 }
 
 int CfRes_lookupNameByType(int a, int type, int* out) {
-    CfResNameTable* table = (CfResNameTable*)(uintptr_t)a;
+    CfResNameTable* table = (CfResNameTable*)a;
     CfResNameEntry* baseEntry = table->entries;
     CfResNameEntry* e = baseEntry;
     int result = 0;
@@ -2183,7 +2183,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 rel = baseEntry[idx].field_00;
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
-                result = (int)((uintptr_t)a + rel);
+                result = (int)(a + rel);
                 break;
             }
         } else if (type == 1) {
@@ -2191,7 +2191,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 rel = baseEntry[idx].field_00;
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
-                result = (int)((uintptr_t)a + rel);
+                result = (int)(a + rel);
                 break;
             }
         } else if (type == 2) {
@@ -2199,7 +2199,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 rel = baseEntry[idx].field_00;
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
-                result = (int)((uintptr_t)a + rel);
+                result = (int)(a + rel);
                 break;
             }
         } else if (type == 4) {
@@ -2207,7 +2207,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 rel = baseEntry[idx].field_00;
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
-                result = (int)((uintptr_t)a + rel);
+                result = (int)(a + rel);
                 break;
             }
         } else if (type == 3) {
@@ -2215,7 +2215,7 @@ int CfRes_lookupNameByType(int a, int type, int* out) {
                 u32 rel = baseEntry[idx].field_00;
                 u32 val = baseEntry[idx].field_04;
                 *out = (int)val;
-                result = (int)((uintptr_t)a + rel);
+                result = (int)(a + rel);
                 break;
             }
         }
@@ -2321,8 +2321,8 @@ CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
         // (12-byte PTMF struct assignment reproduces the retail
         // load-[1]/load-[0] pair then store order).
         struct PTMF12 { u32 w[3]; };
-        *(PTMF12*)&mgr->mMoveFunc[0] = *(PTMF12*)(uintptr_t)__ptmf_null;
-        *(PTMF12*)&mgr->mDrawFunc[0] = *(PTMF12*)(uintptr_t)__ptmf_null;
+        *(PTMF12*)&mgr->mMoveFunc[0] = *(PTMF12*)__ptmf_null;
+        *(PTMF12*)&mgr->mDrawFunc[0] = *(PTMF12*)__ptmf_null;
         mgr->vtable = (u32)lbl_eu_805267A4;
         *base54 = (u32)lbl_eu_80526830;
         new (&base54[1]) ResInfoTable;
@@ -2343,7 +2343,7 @@ CProcess* __ct__Q22cf5CfResFv(CProcess* parent, CScn* scene) {
         gCfResInstance = (cf::CfRes*)base54;
         ((cf::CfRes*)base54)->initArchiveTables(scene);
     }
-    gCfResManager = (u32)mgr;
+    gCfResManager = mgr;
     ((CProcess*)mgr)->Regist(parent, false);
     return (CProcess*)mgr;
 }
@@ -2393,7 +2393,7 @@ __attribute__((used))
 const char* gResKeyDap1 = lbl_eu_806661F4;
 // .sbss 0x10: manager/instance state (retail sizes; 80663D84 has no named
 // users, covered by the static pad word).
-u32 gCfResManager;
+CfResManager* gCfResManager;
 cf::CfRes* gCfResInstance;
 CScn* gCfResScene;
 __attribute__((used))

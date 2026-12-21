@@ -1996,7 +1996,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
     CFlagOffsets tmp;
     CFlagOffsets work;
     u8* entry;
-    void** table;
+    BdatFileData** table;
     u32* off;
     int i;
 
@@ -2057,7 +2057,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
 CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
     CFlagOffsets tmp;
     CFlagOffsets work;
-    void** table;
+    BdatFileData** table;
     u32* off;
     int i;
     u8* entry;
@@ -2120,7 +2120,7 @@ CFlagBuffer* UIWin_BuildFlagBuf(u32 target) {
     CFlagOffsets tmp;
     CFlagOffsets work;
     u8* entry;
-    void** table;
+    BdatFileData** table;
     u32* off;
     int i;
 

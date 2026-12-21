@@ -44,7 +44,7 @@ CNBanner::CNBanner() {
     this->mData = 0;
     this->mSize = 0;
     this->mFlags = 0;
-    memset(this->mFileId, 0, sizeof(this->mFileId));
+    memset(mFileId, 0, sizeof(mFileId));
     this->mCount = 0;
     this->mCountRef = 0;
     this->mBusy = 0;

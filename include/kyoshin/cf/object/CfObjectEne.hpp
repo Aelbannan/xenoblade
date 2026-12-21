@@ -52,6 +52,10 @@ public:
     u16 field_0x45c8;
     u16 field_0x45ca;
     f32 field_0x45cc;
+
+    // Const flag test on +0x45CA: a const-path load is not CSE-merged with a
+    // later non-const read-modify-write (retail reloads the halfword).
+    u16 testFlags45CA(u16 mask) const { return field_0x45ca & mask; }
 };
 
 // 0xC0-byte block copied by CActorParam_UnkVirtualFunc146: retail copies

@@ -107,7 +107,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     for (int i = 0; i < 32; i++) {
         this->mHandles[i] = -1;
     }
-    memset(this->mChildren, 0, sizeof(this->mChildren));
+    memset(mChildren, 0, sizeof(mChildren));
 
     this->mEntryCount = 0;
     this->field_0xd9 = 0;

@@ -437,12 +437,12 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             vec70.y = vpos->_13;
                             vec70.z = vpos->_23;
                         } else {
-                            vec70.x = ((f32*)obj->CfObject_getPosVector())[0];
-                            vec70.y = ((f32*)obj->CfObject_getPosVector())[4];
-                            vec70.z = ((f32*)obj->CfObject_getPosVector())[8];
+                            vec70.x = obj->CfObject_getPosVector()->x;
+                            vec70.y = obj->CfObject_getPosVector()->y;
+                            vec70.z = obj->CfObject_getPosVector()->z;
                         }
-                        vec70.y = vec70.y - (vec70.y - ((f32*)obj->CfObject_getPosVector())[4]) * 0.5f;
-                        f27 = vec70.y - ((f32*)obj->CfObject_getPosVector())[4];
+                        vec70.y = vec70.y - (vec70.y - obj->CfObject_getPosVector()->y) * 0.5f;
+                        f27 = vec70.y - obj->CfObject_getPosVector()->y;
                         if (f27 != 0.0f) {
                             f32 len2 = f27 * f27 + f31 * f31;
                             f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
@@ -450,9 +450,9 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = bm2->mChain.mHead.field_2;
                         if (1 <= chainByte && chainByte <= 0x18) {
-                            vec70.x = ((f32*)obj->CfObject_getPosVector())[0];
-                            vec70.y = ((f32*)obj->CfObject_getPosVector())[4];
-                            vec70.z = ((f32*)obj->CfObject_getPosVector())[8];
+                            vec70.x = obj->CfObject_getPosVector()->x;
+                            vec70.y = obj->CfObject_getPosVector()->y;
+                            vec70.z = obj->CfObject_getPosVector()->z;
                         }
                         int dmgKind = 8;
                         if (!(obj->unk64 & 2)) dmgKind = 0;
@@ -556,11 +556,11 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             base[0] = 0.0f;
                             base[1] = 1.0f;
                             base[2] = 0.0f;
-                            f32* off = (f32*)obj->CfObject_getPosVector();
+                            ml::CVec3* off = obj->CfObject_getPosVector();
                             ml::CVec3 sum;
-                            sum.x = off[0] + base[0];
-                            sum.y = off[4] + base[4];
-                            sum.z = off[8] + base[8];
+                            sum.x = off->x + base[0];
+                            sum.y = off->y + base[1];
+                            sum.z = off->z + base[2];
                             cf::CfObjEnumList* list = holder.get();
                             list->filterLineOfSight(&sum, 0);
                         }
@@ -574,8 +574,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             if (target != 0 && MapFx_ResolveOwner(target) != 0) {
                                 if (!(p->unk78 & 2)) {
                                     f32 f27b = nw4r::math::Atan2FIdx(
-                                        *(f32*)((u8*)target + 0x3e9c + 0x28 + 0x4) - ((f32*)obj->CfObject_getPosVector())[4],
-                                        *(f32*)((u8*)target + 0x3e9c + 0x28) - ((f32*)obj->CfObject_getPosVector())[0]) * 0.024543693f;
+                                        *(f32*)((u8*)target + 0x3e9c + 0x28 + 0x4) - obj->CfObject_getPosVector()->y,
+                                        *(f32*)((u8*)target + 0x3e9c + 0x28) - obj->CfObject_getPosVector()->x) * 0.024543693f;
                                     f27b -= obj->CfObject_getMoveHeadAngle();
                                     while (ml::pi <= f27b) f27b -= ml::tau;
                                     while (f27b < -ml::pi) f27b += ml::tau;

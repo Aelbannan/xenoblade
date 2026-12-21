@@ -198,11 +198,6 @@ extern "C" void CfRes_setTblHandle(int a, int b);
 extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 #include "kyoshin/cf/object/CfObjectModel.hpp"  // CfModel_ReleaseAll / CfModel_ReattachTrg
 
-// C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl::requestResourceLoad /
-// CfResPcImpl_loadPlayerOrEvent2 (defined in CfRes.cpp / CfSoundMan.cpp /
-// CfGameManagerUnityHelpers.hpp). extern "C" keeps the call-site relocs at
-// the plain retail names.
-void CfRes_tryReregisterSlot(int index, u8* ptr);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.

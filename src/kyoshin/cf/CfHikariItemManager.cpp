@@ -105,7 +105,7 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
 // it with hikariInitFreshRecord, copy the caller's 12-byte vector into +0x00..+0x08
 // and append it to the manager's record array.  Returns the record (or NULL
 // when the array is full).  Count compares signed (retail cmpwi).
-extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const u32* src,
+extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
                                   u16 value) {
     if ((int)manager->field_1198 < 0x40) {
         CfHikariItemRecord* rec = (CfHikariItemRecord*)::operator new(
@@ -114,9 +114,7 @@ extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager,
             rec = hikariInitFreshRecord(rec, value);
         }
 
-        rec->field_00 = src[0];
-        rec->field_04 = src[1];
-        rec->field_08 = src[2];
+        rec->mPos = *src;
 
         manager->records[manager->field_1198++] = rec;
         return rec;
@@ -180,7 +178,7 @@ void hikariResetManagerRecords(cf::CfHikariItemManager* manager) {
 
 // (us-802b5528): toggle flag bit 0 of +0x1194 - nonzero arg clears
 // the bit, zero sets it.
-void CfHikariItemRecord::SetEnableBit0(u32 enable) {
+void cf::CfHikariItemManager::SetEnableBit0(u32 enable) {
     if (enable != 0) {
         this->field_1194 &= ~1u;
     } else {
@@ -472,7 +470,7 @@ static inline f32 hikariS32ToF32(Convert64& c, s32 v) {
 // record pool (bitfield at +0x1104, 0x20-byte entries at +0x104), bail if it
 // is already active, else perturb the spawn position by scaled random offsets
 // (each component gets its own random draw) and init the entry via hikariInitRandomEntry.
-void hikariSpawnSlot(cf::CfHikariItemManager* manager, const f32* src,
+void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* src,
                               s16 val, f32 scaleX, f32 scaleY) {
     // Signed count so MWCC emits the retail srawi/clrlwi/slwi bit-math run.
     // The slot address is recomputed from memory at the call site (retail
@@ -490,24 +488,24 @@ void hikariSpawnSlot(cf::CfHikariItemManager* manager, const f32* src,
     // temp per mtRand (+0x20/+0x28/+0x30); each random is converted through
     // the shared sdata2 magic double and scaled.
     f32 rnd[3];
-    f32 out[3];
+    ml::CVec3 out;
     Convert64 c0;
     Convert64 c1;
     Convert64 c2;
-    out[0] = src[0];
-    out[1] = src[1];
-    out[2] = src[2];
+    out.x = src->x;
+    out.y = src->y;
+    out.z = src->z;
 
     rnd[0] = hikariS32ToF32(c0, ml::math::mtRand(-100, 100)) * 0.01f;
     rnd[1] = hikariS32ToF32(c1, ml::math::mtRand(-100, 100)) * 0.01f;
     rnd[2] = hikariS32ToF32(c2, ml::math::mtRand(-100, 100)) * 0.01f;
 
-    out[0] += rnd[0] * scaleX;
-    out[1] += rnd[1] * scaleX;
-    out[2] += rnd[2] * scaleX;
+    out.x += rnd[0] * scaleX;
+    out.y += rnd[1] * scaleX;
+    out.z += rnd[2] * scaleX;
 
     hikariInitRandomEntry((CfHikariItemRecord*)&manager->unk104[manager->field_119C * 0x20],
-                  (const u32*)out, val, scaleY);
+                  &out, val, scaleY);
 
     // Retail reloads and stores the incremented count, then wraps.
     count = manager->field_119C + 1;
@@ -530,7 +528,7 @@ void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record) {
     sHikariQuadCount1 = 0;
     sHikariSparkleCount = 0;
     sHikariGradQuadCount = 0;
-    *(ml::CVec3*)&sHikariStateData[0] = *(const ml::CVec3*)&record->field_00;
+    *(ml::CVec3*)&sHikariStateData[0] = record->mPos;
 }
 
 // (us-802b61c0): initialize a freshly allocated 0x44-byte Hikari
@@ -539,9 +537,9 @@ void hikariResetQuadCountsAndPublishAnchor(const CfHikariItemRecord* record) {
 // store sequence (0x42 is written before 0x20/0x24).
 CfHikariItemRecord* hikariInitFreshRecord(CfHikariItemRecord* record, u16 value) {
     f32 zero = lbl_eu_80668EF8; // const sdata2 float: schedules the lfs early
-    *(f32*)&record->field_00 = zero;
-    *(f32*)&record->field_04 = zero;
-    *(f32*)&record->field_08 = zero;
+    record->mPos.x = zero;
+    record->mPos.y = zero;
+    record->mPos.z = zero;
     record->field_0C = zero;
     record->field_10 = zero;
     record->field_14 = zero;
@@ -599,7 +597,7 @@ s32 hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
         if (rec->field_1C == 0.0f) {
             for (int i = 0; i < 8; i++) {
                 cf::CfHikariItemManager* mgr = ClearMenu_GetGlobal10();
-                hikariSpawnSlot(mgr, (const f32*)rec, rec->field_40,
+                hikariSpawnSlot(mgr, &rec->mPos, rec->field_40,
                               0.1f, 1.5f);
             }
         }
@@ -612,7 +610,7 @@ s32 hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
             if (rec->field_14 < 2.0f) {
                 rec->field_14 = 0.0f;
                 cf::CfHikariItemManager* mgr = ClearMenu_GetGlobal10();
-                hikariSpawnSlot(mgr, (const f32*)rec, rec->field_40,
+                hikariSpawnSlot(mgr, &rec->mPos, rec->field_40,
                               0.1f, 1.5f);
             }
         }
@@ -622,7 +620,7 @@ s32 hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
         // (retail pairs off the component subtracts into ps ops).
         nw4r::math::VEC3 d;
         nw4r::math::VEC3Sub(&d, (nw4r::math::VEC3*)&g[0],
-                            (nw4r::math::VEC3*)&rec->field_00);
+                            rec->mPos);
         f32 dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
 
         if (dist2 <= 2500.0f) {
@@ -684,7 +682,7 @@ s32 hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
                 if (rec->field_14 >= 10.0f) {
                     rec->field_14 = 0.0f;
                     cf::CfHikariItemManager* mgr = ClearMenu_GetGlobal10();
-                    hikariSpawnSlot(mgr, (const f32*)rec, rec->field_40,
+                    hikariSpawnSlot(mgr, &rec->mPos, rec->field_40,
                                   0.2f, 2.0f);
                 }
             }
@@ -772,27 +770,27 @@ void hikariEmitQuad0(CfHikariItemRecord* record, const CfHikariQuadCorners* corn
         return;
     }
 
-    GXPosition3f32(record->field_00f + corners->v[0][0],
-                   record->field_04f + corners->v[0][1],
-                   record->field_08f + corners->v[0][2]);
+    GXPosition3f32(record->mPos.x + corners->v[0][0],
+                   record->mPos.y + corners->v[0][1],
+                   record->mPos.z + corners->v[0][2]);
     GXColor1u32(record->field_30);
     GXTexCoord2u8(1, 0);
 
-    GXPosition3f32(record->field_00f + corners->v[1][0],
-                   record->field_04f + corners->v[1][1],
-                   record->field_08f + corners->v[1][2]);
+    GXPosition3f32(record->mPos.x + corners->v[1][0],
+                   record->mPos.y + corners->v[1][1],
+                   record->mPos.z + corners->v[1][2]);
     GXColor1u32(record->field_30);
     GXTexCoord2u8(1, 1);
 
-    GXPosition3f32(record->field_00f + corners->v[2][0],
-                   record->field_04f + corners->v[2][1],
-                   record->field_08f + corners->v[2][2]);
+    GXPosition3f32(record->mPos.x + corners->v[2][0],
+                   record->mPos.y + corners->v[2][1],
+                   record->mPos.z + corners->v[2][2]);
     GXColor1u32(record->field_30);
     GXTexCoord2u8(0, 1);
 
-    GXPosition3f32(record->field_00f + corners->v[3][0],
-                   record->field_04f + corners->v[3][1],
-                   record->field_08f + corners->v[3][2]);
+    GXPosition3f32(record->mPos.x + corners->v[3][0],
+                   record->mPos.y + corners->v[3][1],
+                   record->mPos.z + corners->v[3][2]);
     GXColor1u32(record->field_30);
     GXTexCoord2u8(0, 0);
 }
@@ -804,27 +802,27 @@ void hikariEmitQuad1(CfHikariItemRecord* record, const CfHikariQuadCorners* corn
         return;
     }
 
-    GXPosition3f32(record->field_00f + corners->v[0][0],
-                   record->field_04f + corners->v[0][1],
-                   record->field_08f + corners->v[0][2]);
+    GXPosition3f32(record->mPos.x + corners->v[0][0],
+                   record->mPos.y + corners->v[0][1],
+                   record->mPos.z + corners->v[0][2]);
     GXColor1u32(record->field_34);
     GXTexCoord2u8(1, 0);
 
-    GXPosition3f32(record->field_00f + corners->v[1][0],
-                   record->field_04f + corners->v[1][1],
-                   record->field_08f + corners->v[1][2]);
+    GXPosition3f32(record->mPos.x + corners->v[1][0],
+                   record->mPos.y + corners->v[1][1],
+                   record->mPos.z + corners->v[1][2]);
     GXColor1u32(record->field_34);
     GXTexCoord2u8(1, 1);
 
-    GXPosition3f32(record->field_00f + corners->v[2][0],
-                   record->field_04f + corners->v[2][1],
-                   record->field_08f + corners->v[2][2]);
+    GXPosition3f32(record->mPos.x + corners->v[2][0],
+                   record->mPos.y + corners->v[2][1],
+                   record->mPos.z + corners->v[2][2]);
     GXColor1u32(record->field_34);
     GXTexCoord2u8(0, 1);
 
-    GXPosition3f32(record->field_00f + corners->v[3][0],
-                   record->field_04f + corners->v[3][1],
-                   record->field_08f + corners->v[3][2]);
+    GXPosition3f32(record->mPos.x + corners->v[3][0],
+                   record->mPos.y + corners->v[3][1],
+                   record->mPos.z + corners->v[3][2]);
     GXColor1u32(record->field_34);
     GXTexCoord2u8(0, 0);
 }
@@ -850,9 +848,9 @@ void hikariEmitSparkle(CfHikariItemRecord* record,
         f32 s = 0.5f *
                 (0.9f - 0.7f * k);
         f32 bright = k + (&record->field_28)[i];
-        f32 px = record->field_00f;
-        f32 py = record->field_04f;
-        f32 pz = record->field_08f;
+        f32 px = record->mPos.x;
+        f32 py = record->mPos.y;
+        f32 pz = record->mPos.z;
 
         nw4r::math::VEC3 va;
         nw4r::math::VEC3 vb;
@@ -951,12 +949,10 @@ __declspec(noinline) u32 hikariGradColor(f32* progress, const f32* rows, const f
 // (retail order: call, conversion, 0x18 store, 0x14 store).
 // noinline: retail calls this (bl from hikariSpawnSlot / hikariTickRecord); leaving
 // it inlineable makes MWCC absorb it into the spawn caller.
-__declspec(noinline) void hikariInitRandomEntry(CfHikariItemRecord* record, const u32* src, u16 val, f32 scale) {
+__declspec(noinline) void hikariInitRandomEntry(CfHikariItemRecord* record, const ml::CVec3* src, u16 val, f32 scale) {
     record->field_1C_h[0] = 0;
     record->field_1C_h[1] = val;
-    record->field_00 = src[0];
-    record->field_04 = src[1];
-    record->field_08 = src[2];
+    record->mPos = *src;
 
     record->field_0C = (f32)ml::math::mtRand(-10, 10) * 0.001f;
     record->field_10 = (f32)ml::math::mtRand(3, 8) * 0.002f * scale;
@@ -979,8 +975,8 @@ __declspec(noinline) s32 hikariUpdateSlotRecord(CfHikariItemRecord* record,
     if (acc >= lbl_eu_80668F60) {
         return 1;
     }
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&record->field_00,
-                        (nw4r::math::VEC3*)&record->field_00,
+    nw4r::math::VEC3Add(record->mPos,
+                        record->mPos,
                         (nw4r::math::VEC3*)&record->field_0C);
     ++sHikariGradQuadCount;
     return 0;
@@ -1024,9 +1020,9 @@ void hikariEmitGradQuad(CfHikariItemRecord* record, const CfHikariQuadCorners* c
     sc[3][2] = c->v[3][2] * scale;
 
     f32 x, y, z;
-    x = record->field_00f + sc[0][0];
-    y = record->field_04f + sc[0][1];
-    z = record->field_08f + sc[0][2];
+    x = record->mPos.x + sc[0][0];
+    y = record->mPos.y + sc[0][1];
+    z = record->mPos.z + sc[0][2];
     WGPIPE.f = x;
     WGPIPE.f = y;
     WGPIPE.f = z;
@@ -1034,9 +1030,9 @@ void hikariEmitGradQuad(CfHikariItemRecord* record, const CfHikariQuadCorners* c
     WGPIPE.uc = 1;
     WGPIPE.uc = 0;
 
-    x = record->field_00f + sc[1][0];
-    y = record->field_04f + sc[1][1];
-    z = record->field_08f + sc[1][2];
+    x = record->mPos.x + sc[1][0];
+    y = record->mPos.y + sc[1][1];
+    z = record->mPos.z + sc[1][2];
     WGPIPE.f = x;
     WGPIPE.f = y;
     WGPIPE.f = z;
@@ -1044,16 +1040,16 @@ void hikariEmitGradQuad(CfHikariItemRecord* record, const CfHikariQuadCorners* c
     WGPIPE.uc = 1;
     WGPIPE.uc = 1;
 
-    WGPIPE.f = record->field_00f + sc[2][0];
-    WGPIPE.f = record->field_04f + sc[2][1];
-    WGPIPE.f = record->field_08f + sc[2][2];
+    WGPIPE.f = record->mPos.x + sc[2][0];
+    WGPIPE.f = record->mPos.y + sc[2][1];
+    WGPIPE.f = record->mPos.z + sc[2][2];
     WGPIPE.ui = color;
     WGPIPE.uc = 0;
     WGPIPE.uc = 1;
 
-    x = record->field_00f + sc[3][0];
-    y = record->field_04f + sc[3][1];
-    z = record->field_08f + sc[3][2];
+    x = record->mPos.x + sc[3][0];
+    y = record->mPos.y + sc[3][1];
+    z = record->mPos.z + sc[3][2];
     WGPIPE.f = x;
     WGPIPE.f = y;
     WGPIPE.f = z;

@@ -1,6 +1,10 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CVec3.hpp"
+
+struct BdatFileData;
+struct CfHikariItemRecord;
 
 namespace cf { class CActorState; }
 
@@ -34,23 +38,13 @@ s32 testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 // Battle-status flag setter (clear/mask write on the actor's status word).
 extern "C" void dispatchItemLoad(cf::CActorState* actor, u32 flags);
 
-namespace ml {
-struct CVec3;
-}
-
-struct CfMapItemPos {
-    f32 x, y, z;
-};
 
 // One map-item record; the manager's item array is 0x1C-byte strided.
 // Layout from the retail ctor: each record gets stws for handle/position,
 // an stfs for the +0x10 scale and an sth for the +0x14 kind.
 struct CfMapItem {
-    u32 handle;                    // 0x00: hikari scene-object handle
-    union {
-        CfMapItemPos pos;          // 0x04 world position
-        u32 field_04;              // 0x04 raw word view
-    };
+    CfHikariItemRecord* handle;    // 0x00: hikari item record (NULL = none)
+    ml::CVec3 pos;                 // 0x04 world position
     f32 field_10_f;                // 0x10 scale / respawn timer
     u16 field_14;                  // 0x14 kind (0 = timer-only slot)
     s16 field_16;                  // 0x16 respawn countdown
@@ -73,11 +67,11 @@ public:
 
     virtual void collectItems();                    // +0x08
     virtual int isEventActive();                    // +0x0C
-    virtual int placeItem(u32 row, void* item);     // +0x10 lottery + place
-    virtual u32 getItemTable();                     // +0x14 bdat table handle
+    virtual int placeItem(u32 row, CfMapItem* item);     // +0x10 lottery + place
+    virtual BdatFileData* getItemTable();           // +0x14 bdat table
 
     void clearMapItems();
-    int placeMapItemPick(u32 row, void* item, int pick);
+    int placeMapItemPick(u32 row, CfMapItem* item, int pick);
     void setItemEnable(u32 enable);
     int updateMapItems(ml::CVec3* pos);
     void tryPickupMapItem();
@@ -96,8 +90,8 @@ public:
 
     virtual void collectItems();
     virtual int isEventActive();
-    virtual int placeItem(u32 row, void* item);
-    virtual u32 getItemTable();
+    virtual int placeItem(u32 row, CfMapItem* item);
+    virtual BdatFileData* getItemTable();
 };
 
 } // namespace cf

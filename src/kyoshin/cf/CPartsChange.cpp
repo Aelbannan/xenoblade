@@ -417,7 +417,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::FindActorById(u32 id) {
 
 // Wipe the 0x80-byte slot table then re-seed the 0x90..0xA2 block.
 inline void cf::CfPartyInfo::reset() {
-    memset(this, 0, 0x80);
+    memset(mSlots, 0, sizeof(mSlots));
     f32 zero = sPartsChangeZeroF;
     mFieldA2 = 0;
     mFieldA0 = 0;

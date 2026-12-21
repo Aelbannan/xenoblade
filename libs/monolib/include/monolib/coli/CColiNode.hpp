@@ -29,8 +29,7 @@ struct CColiAabb {
 };
 
 // Collision node (0xB4): one movable collider. Embedded in CfObjectMove
-// (+0x60C) and CfGimmickLock (+0x8C/+0x140); ColiNodeInit is its constructor
-// and __dt__804B095C its destructor. The task manager (CTaskColiManager) keeps
+// (+0x60C) and CfGimmickLock (+0x8C/+0x140) as a real member. The task manager (CTaskColiManager) keeps
 // the live nodes in a list sorted by the min-x key (mMin.x) through
 // mpNext/mpPrev; mSweepMax caches the largest max-x seen along the chain.
 class CColiNode {
@@ -50,6 +49,9 @@ public:
     u32 mFilter;                 // +0xAC filter mask
     u16 mSelect;                 // +0xB0 classification index
     u16 mLevel;                  // +0xB2 priority level
+
+    CColiNode();
+    ~CColiNode();
 
     void ResetAll();
     void SetTarget(CColiProcTarget* target);
@@ -81,7 +83,3 @@ public:
     ml::CVec3* GetExtent();
 };
 
-// Node construction / destruction (code_804B0924): the owners embed the node
-// and call these explicitly from their own ctor/dtor.
-extern "C" CColiNode* ColiNodeInit(CColiNode* self);
-extern "C" void* __dt__804B095C(CColiNode* self, int deleting);

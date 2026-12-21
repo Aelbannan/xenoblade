@@ -40,7 +40,7 @@ s32 CItem_rollBoxContents(u32 row, u32 flag) {
             sum2 += cf::CfGameManager::sumPlayerSkillValues(i, 0x94);
         }
     }
-    void* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatFileData* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     s32 weights[4];
     u16 entries[4];
     BdatValue t0;
@@ -2864,7 +2864,7 @@ static u32 ItemColByte(BdatFileData* handle, const char* col, u32 row) {
 // dispatch on the event kind (1: roll up to 2 items; 2: roll 1 + one more;
 // 3: roll 1 + one more + a third item).
 void CItem_openAreaEventBox(s32 kind, u32 row) {
-    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
+    BdatFileData* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     u32 item1 = ItemColByte(handle, "drop_nml", row);
     u32 item2 = ItemColByte(handle, "drop_rar", row);
     u32 item3 = ItemColByte(handle, "drop_spr", row);
@@ -2898,7 +2898,7 @@ s32 CItem_rollBoxEntry(s32 type, u32 row) {
     CItemFour* blk = &sCItemFourSharedBlock;
     u32 oldCount = blk->mCount;
     if (oldCount >= 4) return 0;
-    BdatFileData* handle = (BdatFileData*)::cf::CfBdat::spCurBtlEneListFileData;
+    void* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     BdatValue t0;   // 0x10
     BdatValue t1;   // 0x0c
     BdatValue t2;   // 0x08

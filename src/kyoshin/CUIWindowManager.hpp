@@ -8,6 +8,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
 #include <new>
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
@@ -115,7 +116,6 @@ struct CActorFlagsView {
 
 // Global data used by UIWin_BuildFlagBuf (retail BSS/rodata in other splits).
 extern CFlagBuffer sWindowFlagBuffer;  // flag buffer (0xC8 bytes, byte flags)
-extern void* gQuestBdatTables[0x1C];  // per-table entry pointers (filled at runtime)
 extern const u8 lbl_804FC1D0[0x70];  // per-table base offsets (rodata)
 
 // Flag-buffer builder (defined in this TU): zeroes the 0xC8-byte flag

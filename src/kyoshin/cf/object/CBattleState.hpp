@@ -30,7 +30,7 @@ namespace cf {
 
     // 8-record arts table copied verbatim to CBattleState::unk152C (0x80 bytes).
     struct CBattleStateArtsTable {
-        CBattleStateArtsTable() { memset(this, 0, sizeof(*this)); }
+        CBattleStateArtsTable() { memset(entries, 0, sizeof(entries)); }
 
         CBattleStateSrcEntry entries[8];
     };
@@ -60,7 +60,7 @@ namespace cf {
     // before the arts table's (retail __ct order), and CBattleState_copyStatusEntries
     // assigns it whole (0x2a4 x 8-byte copy loop).
     struct CBattleStateEntryList {
-        CBattleStateEntryList() { memset(this, 0, sizeof(*this)); }
+        CBattleStateEntryList() { memset(entries, 0, sizeof(entries)); }
 
         CBattleStateEntry entries[0x68];
     };

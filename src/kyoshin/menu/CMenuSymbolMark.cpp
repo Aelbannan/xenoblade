@@ -61,7 +61,7 @@ extern char sNw4rAssertAlign32Msg[];
 int SymMark_IsNew(u32 regionBase) {
     (void)regionBase;
     const char* str;
-    void** tbl;
+    BdatFileData** tbl;
     tbl = gQuestBdatTables;
     str = (const char*)&sSymbolMarkStrings[0];
     for (u32 rank = 1; rank < 0x1b; rank++) {
@@ -165,7 +165,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         mSomeValue = gQuestBdatTables[mapIdx];
         mSomeValue4 = Bdat_GetMaxRow_B1EC(mSomeValue) + mSomeValue3;
     }
-    memset(mBuffer, 0, 0x200);
+    memset(mBuffer, 0, sizeof(mBuffer));
     // Zero both id arrays row-by-row (outer row pointer advances 0x40).
     for (u32 i = 0; i < 8; i++) {
         for (u32 j = 0; j < 0x10; j++) {
@@ -653,7 +653,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     }
     this->mBufferTimer = sMarkZero;
     this->mBufferCount = 0;
-    memset(this->mBuffer, 0, 0x200);
+    memset(mBuffer, 0, sizeof(mBuffer));
     // Archive pointer and string base are hoisted into nonvolatile regs.
     const char* names = (const char*)&sSymbolMarkStrings[0];
     BdatFileData* archive = this->mArchiveFP;

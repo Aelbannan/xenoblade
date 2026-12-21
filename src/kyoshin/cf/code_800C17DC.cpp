@@ -206,7 +206,7 @@ void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf) {
 void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
     if (buf == 0) return;
     this->buf = buf;
-    memset(this->buf, 0, 0x628);
+    memset(buf, 0, 0x628);
     this->base = text;
     this->cursor = text;
     char* names[0x10];

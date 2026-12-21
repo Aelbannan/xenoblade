@@ -183,7 +183,7 @@ cf::CVision::CVision() {
     this->field_2619C = zeroFields;
     this->field_261A0 = zeroFields;
     this->field_261A4 = 0;
-    memset(this->effectArray, 0, sizeof(this->effectArray));
+    memset(effectArray, 0, sizeof(effectArray));
 
     setState(NULL);
 }

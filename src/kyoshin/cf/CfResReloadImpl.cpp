@@ -505,9 +505,9 @@ void cf::CfResReloadImpl::tickReloadState() {
     if (obj != 0) {
         if (field_00->mFlags68 & 0x100000) {
             if (skipReload == 0) {
-                // volatile read: retail re-loads 45CA before the clear (first load is
-                // clobbered by the rlwinm.), so the CSE must be broken.
-                if (!(*(volatile u16*)&obj->field_0x45ca & 0x6)) {
+                // Const accessor read: retail re-loads 45CA for the clear below
+                // (the const-path load is not CSE-merged with the RMW).
+                if (!obj->testFlags45CA(0x6)) {
                     obj->field_0x45ca &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
                     // own +0x3374 bit 15 suppresses it.
                     if (!(field_00->mTarget[0] != 0 &&
@@ -585,7 +585,7 @@ void cf::CfResReloadImpl::CfResObj_noop28() {
 void cf::CfResReloadImpl::CfResObj_noop2C() {
     s16 v = field_0A;
     if (v >= 0) {
-        CfRes_tryReregisterSlot(v, (u8*)field_00->mTarget70);
+        CfRes_tryReregisterSlot(v, field_00->mTarget70);
     }
     CfResObj_noop28();
 }

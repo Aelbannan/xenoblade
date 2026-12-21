@@ -35,6 +35,7 @@ void CfRes_setE28Mask(u32 mask);
 CScn* CfRes_getGameScene();
 int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);
+void CfRes_tryReregisterSlot(int index, u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" void* CfRes_tryResolveToken(u32 packed, int* out);
 int CfRes_isGridLoadIdle();
@@ -145,7 +146,7 @@ public:
     int resolveGridToken(int a, int b, int d, int e);
     int resolveTokenByBits(int a, int b, int c);
     int resolveTokenType0(int a, int b, int c);
-    void reregisterTableEntry(int index, u8* ptr);
+    void reregisterTableEntry(int index, u32 packed);
     int resolveTableToken(int a, int b, int d, int e);
     int resolveAndLinkB8(int a, int b, int c);
     int resolveSlotB8(int a, int b, int c);
@@ -268,7 +269,7 @@ extern const char* gResKeyKyp;
 
 
 // Global CfRes manager state word (zeroed by CfResTask::Term).
-extern u32 gCfResManager;
+extern CfResManager* gCfResManager;
 
 // Effect-system singleton (gEffectSystem) and its schedule-resource lookups.
 #include "monolib/effect/EffectRoot.hpp"

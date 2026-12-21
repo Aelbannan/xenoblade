@@ -24,7 +24,6 @@ struct CItemData;
 // Global data imports (MWCC does not mangle global-scope variable names).
 namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // work-buffer pointer (.sbss, sda21)
-extern u32 __vt__Q22cf12CBattleState[];   // 0x90-byte .data object; its address is snapshot to the stack (.data, __ct__8009ED08)
 
 // Work-buffer (re)initializer (retail flat name).
 extern "C" void __ct__8009D604();

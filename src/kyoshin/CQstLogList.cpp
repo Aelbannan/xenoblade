@@ -629,8 +629,8 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         for (s8 inner = 0; inner < (s8)(last - outer); inner++) {
             u8 a = indices[inner];
             u8 b = indices[inner + 1];
-            if (BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, &s[0xa], a) >
-                BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, &s[0xa], b)) {
+            if (BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, &s[0xa], a) >
+                BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, &s[0xa], b)) {
                 u8 tmpSwap = a;
                 indices[inner] = b;
                 indices[inner + 1] = tmpSwap;

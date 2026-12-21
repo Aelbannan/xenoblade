@@ -8,7 +8,6 @@ class CScnItemAnim;
 
 // Retail data labels referenced by this unit.
 extern u8 lbl_eu_804FC548[];   // CfObjectModel_getModelName null placeholder (rodata, 8 bytes)
-extern u8 __vt__Q22cf8CfObject[];   // cf::CfObject vtable (compiler-emitted; hand-inlined ctors store it)
 
 namespace nw4r {
 namespace g3d {

@@ -78,10 +78,9 @@ void CfResTboxImpl::ResTbox_OpenResource() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    if (field_00->field_0x6C & 0x20000000) {
+    if (field_00->testFlags6C(0x20000000)) {
         f32 anim = 1.0f;
-        field_00->field_0x6C =
-            *(volatile u32*)&field_00->field_0x6C & ~0x20000000;
+        field_00->field_0x6C &= ~0x20000000;
         field_00->CfObject_syncModelRate(anim);
         field_00->setMoveSpeedGated(20.0f);
     }

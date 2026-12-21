@@ -67,8 +67,6 @@ BdatFileData* itemBoxGrid_shopSkillTable;
 BdatFileData* itemBoxGrid_shopItemIdTable;
 CItemBoxGridFull* CItemBoxGridFull::spInstance;
 
-extern void* gQuestBdatTables[0x1C];
-
 int CItemBoxGrid::GetField61() { return field_61; }
 
 // Id-pool lists (CQuestItem base, CVisionItem/CArtsBookItem leaves).

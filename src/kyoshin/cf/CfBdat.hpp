@@ -22,7 +22,7 @@ extern "C" int lookupExwpTag(const char* tag);
 // The CfBdat static members are kept for the file-data assignment functions.
 extern u32 gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
-extern void* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
+extern BdatFileData* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
 extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
 extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
@@ -51,16 +51,16 @@ namespace cf{
         static BdatFileData* spLandmarkListFileData;
 
         static BdatFileData* spCurRouteListFileData;
-        static void* spFldMapListFileData;
+        static BdatFileData* spFldMapListFileData;
         static BdatFileData* spCurMapEffListFileData;
-        static void* spCurMapObjListFileData;
+        static BdatFileData* spCurMapObjListFileData;
         static BdatFileData* spCurMapLodListFileData;
         static BdatFileData* spCurMapSeListFileData;
         static BdatFileData* spCurFldGimCamListFileData;
         static BdatFileData* spCurLItemListFileData;
         static BdatFileData* spCurExTalkListFileData;
         static BdatFileData* spCurMineListFileData;
-        static void* spCurBtlEneListFileData;
+        static BdatFileData* spCurBtlEneListFileData;
 
         static BdatFileData* spFldValPopListFileData;
         static BdatFileData* spFldDmObjListFileData;

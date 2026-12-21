@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 struct CfHikariItemRecord;
@@ -22,6 +23,7 @@ public:
     CfHikariItemManager();
     virtual ~CfHikariItemManager();
     virtual void cbRenderBefore(CScn* scene);
+    void SetEnableBit0(u32 enable);
 
     /* 0x00 vptr (IScnRender) */
     /* 0x04 */ ::CfHikariItemRecord* records[0x40]; // 0x40 record pointers
@@ -39,6 +41,10 @@ public:
 void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemRecord* target);
 void hikariSetFlagBit1(cf::CfHikariItemManager* manager);
 void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
+// C-linkage entry points (retail symbols are unmangled).
+extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
+                                               u16 value);
+extern "C" void hikariInitRecordTimers(CfHikariItemRecord* record);
 
 // ---------------------------------------------------------------------------
 // Catalog-TU shared context for the Hikari (light) item manager functions.
@@ -97,8 +103,8 @@ union Convert64 {
     };
 };
 
-// Hikari item record.  +0x00..+0x14 hold two VEC3s (f32 views via cast in
-// hikariUpdateSlotRecord; +0x00..+0x08 are also copied as u32 words by hikariResetQuadCountsAndPublishAnchor).
+// Hikari item record.  +0x00 is the world position (ml::CVec3, word copies);
+// +0x0C..+0x14 double as the velocity added by hikariUpdateSlotRecord.
 // Four 3-float corner offsets (12 consecutive floats) passed to the GX FIFO
 // quad emitters hikariEmitQuad0 / hikariEmitQuad1.
 struct CfHikariQuadCorners {
@@ -106,18 +112,7 @@ struct CfHikariQuadCorners {
 };
 
 struct CfHikariItemRecord {
-    union {
-        /* 0x00 */ u32 field_00; // vector A x (word view)
-        /* 0x00 */ f32 field_00f; // vector A x (float view)
-    };
-    union {
-        /* 0x04 */ u32 field_04; // vector A y (word view)
-        /* 0x04 */ f32 field_04f; // vector A y (float view)
-    };
-    union {
-        /* 0x08 */ u32 field_08; // vector A z (word view)
-        /* 0x08 */ f32 field_08f; // vector A z (float view)
-    };
+    /* 0x00 */ ml::CVec3 mPos; // world position (vector A)
     /* 0x0C */ f32 field_0C; // vector B x (gradient progress value)
     /* 0x10 */ f32 field_10; // vector B y (gradient progress value)
     /* 0x14 */ f32 field_14; // vector B z
@@ -142,9 +137,6 @@ struct CfHikariItemRecord {
     };
     /* 0x40 */ u16 field_40;
     /* 0x42 */ u16 field_42; // flag word (0x40 set by hikariInitRecordTimers)
-    /* 0x44 */ u8 field_44[0x1194 - 0x44];
-    /* 0x1194 */ u32 field_1194; // flag word (bit0 toggle, bit1 hikariSetFlagBit1)
-    void SetEnableBit0(u32 enable);
 };
 
 // Hikari item update / emitter functions (retail symbols).  extern "C" so the
@@ -154,7 +146,7 @@ void hikariUpdateRecord(CfHikariItemRecord* record);
 void hikariEmitQuad0(CfHikariItemRecord* record, const CfHikariQuadCorners* corners);
 void hikariEmitQuad1(CfHikariItemRecord* record, const CfHikariQuadCorners* corners);
 u32 hikariGradColor(f32* progress, const f32* rows, const f32* table, int count);
-void hikariInitRandomEntry(CfHikariItemRecord* record, const u32* src, u16 val, f32 scale);
+void hikariInitRandomEntry(CfHikariItemRecord* record, const ml::CVec3* src, u16 val, f32 scale);
 
 // Initializes a freshly allocated 0x44-byte Hikari item record (us-802b61c0):
 // zeroes the vector/accumulator floats, sets the color words and the u16 at

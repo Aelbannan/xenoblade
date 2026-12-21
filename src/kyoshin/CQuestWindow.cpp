@@ -411,7 +411,7 @@ void closeQuestWindow(QuestWinObj* self) {
                       0, 1, 1, 0, 1, 0);
     }
     int qIdx = SearchThresholdIdx(self->mQuestId);
-    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[qIdx],
+    u8 r = BdatGetU8Direct(gQuestBdatTables[qIdx],
                          &lbl_eu_804FEC84[0xa2], self->mQuestId);
     if (r == 0 || r == 3) {
         incrementEventCounter(0xb4);

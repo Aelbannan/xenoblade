@@ -42,7 +42,7 @@ void cf::CfBdat::loadBdatFileTable() {
     spBtlCrystalNameListFileData = static_cast<BdatFileData*>(getFP("BTL_crystalnamelist"));
     spMnuItemFileData = static_cast<BdatFileData*>(getFP("MNU_item"));
     spFldNpcListFileData = static_cast<BdatFileData*>(getFP("FLD_npclist"));
-    spFldMapListFileData = getFP("FLD_maplist");
+    spFldMapListFileData = static_cast<BdatFileData*>(getFP("FLD_maplist"));
     spLandmarkListFileData = static_cast<BdatFileData*>(getFP("landmarklist"));
     spFldValPopListFileData = static_cast<BdatFileData*>(getFP("FLD_valpoplist"));
     spFldDmObjListFileData = static_cast<BdatFileData*>(getFP("FLD_dmobjlist"));
@@ -69,7 +69,7 @@ void cf::CfBdat::loadBdatFileTable() {
     spBtlPssListFileData = static_cast<BdatFileData*>(getFP("BTL_PSSlist"));
     QuestTableNames names = gQuestTableNameList;
     for (int i = 0; i < 28; i++) {
-        gQuestBdatTables[i] = getFP(names.mNames[i]);
+        gQuestBdatTables[i] = static_cast<BdatFileData*>(getFP(names.mNames[i]));
     }
     resetMapBdatFileDataPointers();
     if (spEveBdatHandle != NULL) {
@@ -89,7 +89,7 @@ void cf::CfBdat::loadBdatFileTable() {
 // [.bss] 0x80573D18 (0x70): the 28 per-quest BDAT table pointers filled by
 // this TU (JP map: a CfBdat static, lbl_80577510__Q22cf6CfBdat). Kept under
 // its US label; CFloorMap.hpp and the quest/menu views declare it.
-void* gQuestBdatTables[0x1C];
+BdatFileData* gQuestBdatTables[0x1C];
 
 // name-guess: no retail/JP map name for this .data table (us lbl_eu_8052E6F0).
 const char* sBdatExwpTags[10] = {
@@ -129,7 +129,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     name.format("mapefflist%02d%02d", mapId, areaId);
     spCurMapEffListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapobjlist%02d%02d", mapId, areaId);
-    spCurMapObjListFileData = getFP(name.c_str());
+    spCurMapObjListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("maplodlist%02d%02d", mapId, areaId);
     spCurMapLodListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("mapselist%02d%02d", mapId, areaId);
@@ -143,7 +143,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     name.format("minelist%02d%02d", mapId, areaId);
     spCurMineListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("BTL_enelist%02d%02d", mapId, areaId);
-    spCurBtlEneListFileData = getFP(name.c_str());
+    spCurBtlEneListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("Gimlist%02d%02d", mapId, areaId);
     spCurGimListFileData = static_cast<BdatFileData*>(getFP(name.c_str()));
     name.format("FieldLock%02d%02d", mapId, areaId);
@@ -179,16 +179,16 @@ BdatFileData* cf::CfBdat::spFldNpcListFileData;
 void* gpBdatFetchCache;
 BdatFileData* cf::CfBdat::spLandmarkListFileData;
 BdatFileData* cf::CfBdat::spCurRouteListFileData;
-void* cf::CfBdat::spFldMapListFileData;
+BdatFileData* cf::CfBdat::spFldMapListFileData;
 BdatFileData* cf::CfBdat::spCurMapEffListFileData;
-void* cf::CfBdat::spCurMapObjListFileData;
+BdatFileData* cf::CfBdat::spCurMapObjListFileData;
 BdatFileData* cf::CfBdat::spCurMapLodListFileData;
 BdatFileData* cf::CfBdat::spCurMapSeListFileData;
 BdatFileData* cf::CfBdat::spCurFldGimCamListFileData;
 BdatFileData* cf::CfBdat::spCurLItemListFileData;
 BdatFileData* cf::CfBdat::spCurExTalkListFileData;
 BdatFileData* cf::CfBdat::spCurMineListFileData;
-void* cf::CfBdat::spCurBtlEneListFileData;
+BdatFileData* cf::CfBdat::spCurBtlEneListFileData;
 BdatFileData* cf::CfBdat::spFldValPopListFileData;
 BdatFileData* cf::CfBdat::spFldDmObjListFileData;
 BdatFileData* cf::CfBdat::spBtlSkillListFileData;

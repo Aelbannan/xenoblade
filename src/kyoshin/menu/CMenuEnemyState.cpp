@@ -1536,7 +1536,7 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
 
         cf::CfObjectEne* sub = getEffOwner__(obj);
         if (sub != NULL) {
-            u8 v = BdatGetU8Direct((const void*)::cf::CfBdat::spCurBtlEneListFileData, "frame",
+            u8 v = BdatGetU8Direct(::cf::CfBdat::spCurBtlEneListFileData, "frame",
                                  sub->unk8C_3);
             // Retail clrlwi's the result - keep the u8 narrowing.
             switch (v) {

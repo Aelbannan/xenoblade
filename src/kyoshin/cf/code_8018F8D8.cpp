@@ -91,7 +91,7 @@ CfResBuffer::~CfResBuffer()
 {
     field_404 = 0;
     field_400 = 0;
-    memset(this, 0, 0x400);
+    memset(buffer, 0, sizeof(buffer));
 }
 
 void CfResBuffer::clear()

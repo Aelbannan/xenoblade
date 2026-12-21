@@ -6746,3 +6746,15 @@ land it on its own with a snapshot refresh.
   lbl_eu_805280E8 = __vt__Q22cf12CObjectParam, 0x54, data owned by code_800A3B24's split
   next to __vt__CObjectState). Folding it needs that vtable emitted from source first.
   The `lbl_eu_804FBCB0` hand string pool still needs converting to literals TU-wide.
+
+## 2026-12-21 — CtrlObjectParam real-type pass 2 (COPLIST/COPSTATNAMES/COPTYPES3/COPWORKCTOR)
+
+- Arts block list is a real class: `CtrlObjectParamArtsList::init/alloc/allocTail/free/getMaxFreeSize/getTotalFreeSize/writeEntry/scanRows`; the event table is `CEventDataTable` (own header) with `init()`.
+- Stat-name table is real literals. Retail data order fixes the definition's place: .rodata puts the 9-byte literals before the perm tables, and .sdata2 puts "hp_lv99" between initArtsSlotSet's constant and rampArtsStatStep's floats. So the tables are defined just before `rampArtsStatStep`.
+- The bdat column pool `lbl_eu_804FBCB0` is this TU's `@stringBase0` ("flag"…"attach", "KEY:%d"). It stays a hand pool on purpose: its first-use order has a block (`pc_arts`, `idx`, `cast` … `icon_base`, `act_idx`) that no live retail function references (0 offset relocs). That is a dead-stripped arts-row loader between refreshCharEntry and initArtsSlotSet, and its name is not attested, so under the stripped-function policy the label stays (debt).
+- `__ct__8009D604` is `new (MEM1) CtrlObjectParamWork` (100%). Item slots, party (`field_00 = 0; clear()`), the entry header base (equip -1s and stats/arts-row memsets, in one ctor body, because CMenuGameClear's equip snapshots are built by an out-of-line `init()` call so the equip type has no ctor), then `CActorParam(&mObjParam, &mStatusTable)`, the inline `CObjectParam` ctor, and `CActorParamStatusTable()` (ex-KizunagramClearChart: it returns `self` and is only called here). 0x805280E8 is named `__vt__Q22cf12CObjectParam` (JP symbols attest it).
+- WriteArtsSlotIn takes the item's gem `CItemRec*` (getSlotGem result, bitfields `mSlot.hi/lo`, `mWord.mB/mD`). `CArtsParam::unk88` is the claimed slot's `CtrlObjectParamArtsState*`.
+- Open:
+  - **CActorParam +0x3358 tension gauge.** The block is a 0x1C record: s16 value, s16 level, u8 per-level thresholds, f32 timer, f32 scale. Today it is viewed as `CfMapItem` (advanceItemTimer/stepItemNotch/initItemNotch/MapItemStoreBytes567 in CActorParam.cpp, CfObjectImplPc), as an s16 pair (CMenuBattlePlayerState) and as `CtrlObjectParamF2F4View`. It wants one real struct with member functions; retail's CActorParam ctor initialises it field by field (stw at +0x14), so it has no ctor.
+  - **RefreshAllEquipImpls.** It keeps its 100% byte-cursor walk: the natural `entries[row].equip.items[j]` form strength-reduces the same way but colours the IV differently (98.4%).
+  - **`__ct__8009F8B8`** (0xB3C, entry arts-set rebuild) is still an empty stub.

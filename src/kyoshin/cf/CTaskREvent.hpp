@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CEventDataTable.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 
 class CScnItemCamera;
@@ -37,15 +38,6 @@ class CTaskREvent;
 class CTaskREvtSequence;
 }
 
-// 32-slot event data table filled by evtInitDataTable: 8 rows of 5 bytes at
-// +0x000 (32 x 0x28, set to 1) and 8 words at +0x500 (32 x 0x20, zeroed),
-// plus per-slot u8/u16 flags.
-struct CEventDataTable {
-    u8 mBytes[32][8][5];     // +0x000 (32 x 0x28)
-    u32 mWords[32][8];       // +0x500 (32 x 0x20)
-    u8 mFlags900[32];        // +0x900
-    u16 mIds920[32];         // +0x920
-};
 
 // Loaded event-data buffer walked by OnFileEvent: entries start at +0x08
 // (an offset into the buffer), count at +0x20.
@@ -125,7 +117,6 @@ extern "C" {
     void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
     int evtIsFullyIdle();
     void evtTeardownActive();
-    void evtInitDataTable(CEventDataTable* self);
     u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
     // Targets defined in this TU (declared here so the definitions keep C
     // linkage and emit the retail unmangled symbol names).

@@ -51,6 +51,8 @@ namespace cf {
 // index). Read through the code_8025FB10 accessor family (IdTable_* / Counter_*).
 class CActorParamStatusTable {
 public:
+    // Clears the 11 affinity slots and the trailing counters (out of line).
+    CActorParamStatusTable();
     union {
         CPcKizunaSlot slots[0xb];       // 0x000 .. 0x86C
         struct {

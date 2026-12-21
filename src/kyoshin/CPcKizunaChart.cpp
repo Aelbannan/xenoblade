@@ -92,9 +92,9 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStat
 // Clear the 11 affinity slots (each 0xC4 bytes) and the trailing counters.
 // Declaration order j/slot/sub/i drives the retail register coloring
 // (r30/r29/r28/r27) under MWCC's descending declaration-order allocator.
-cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* self) {
+cf::CActorParamStatusTable::CActorParamStatusTable() {
     int j;
-    CPcKizunaSlot* slot = &self->slots[0];
+    CPcKizunaSlot* slot = &slots[0];
     CPcKizunaSlotEntry* sub;
     int i = 0;
     while (i < 0xb) {
@@ -110,12 +110,11 @@ cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* sel
         i++;
         slot++;
     }
-    memset(self->idBits, 0, sizeof(self->idBits));
-    memset(self->data888, 0, 0x14);
-    self->field_0x884 = 0;
-    self->field_0x89C = 0;
-    self->field_0x86C = 0;
-    return self;
+    memset(idBits, 0, sizeof(idBits));
+    memset(data888, 0, 0x14);
+    field_0x884 = 0;
+    field_0x89C = 0;
+    field_0x86C = 0;
 }
 
 void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {

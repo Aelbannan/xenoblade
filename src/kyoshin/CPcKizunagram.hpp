@@ -71,7 +71,6 @@ extern "C" int KizunagramIsOpen(CPcKizunagram* pKizunagram);
 // ---------------------------------------------------------------------------
 
 // Large object KizunagramSetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
-// KizunagramClearChart clears an array of 11 slots (stride 0xC4) plus tail fields.
 
 // Compact per-slot form (stride 0xD) produced by KizunagramPackChart from a
 // cf::CActorParamStatusTable, inverted by KizunagramUnpackChart. Byte order matches the packing

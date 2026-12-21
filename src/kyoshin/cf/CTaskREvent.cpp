@@ -182,17 +182,14 @@ void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
     }
 }
 
-// Initializes the 32-slot event data table: each slot's u16 id is set to
-// 0xC00, its u8 flag cleared, and each of its 8 rows zeroed (word) and set
-// to 1 (5 bytes).
-void evtInitDataTable(CEventDataTable* self) {
+void CEventDataTable::init() {
     for (int i = 0; i < 0x20; i++) {
-        self->mIds920[i] = 0xC00;
-        self->mFlags900[i] = 0;
+        mIds920[i] = 0xC00;
+        mFlags900[i] = 0;
         for (int k = 0; k < 8; k++) {
-            self->mWords[i][k] = 0;
+            mWords[i][k] = 0;
             for (int n = 0; n < 5; n++) {
-                self->mBytes[i][k][n] = 1;
+                mBytes[i][k][n] = 1;
             }
         }
     }

@@ -5,6 +5,7 @@
 #include "monolib/util/FixStr.hpp"
 
 namespace cf {
+    struct CtrlObjectParamArtsState;
 
     // Arts record (size 0x88). The vptr follows the 0x84 bytes of members
     // (MWCC places it where the first virtual is declared), so call sites
@@ -147,7 +148,7 @@ namespace cf {
     // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.
     class CArtsParam : public CAttackParam {
     public:
-        UNKTYPE* unk88; // 0x88
+        CtrlObjectParamArtsState* unk88; // 0x88: claimed slot's learn state (set by learnArtsSlots)
 
         CArtsParam();
         virtual void clearArtsRecord();       // +0x08 base clear + unk88 = 0

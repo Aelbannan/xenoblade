@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"  // CtrlObjectParamArtsState (CArtsParam::unk88)
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <monolib/device/CDeviceVI.hpp>
 
@@ -799,14 +800,14 @@ namespace cf {
     }
 
     void CArtsParam::setArtsFlagByte(u8 val) {
-        u8* o = (u8*)this->unk88;
-        if (o) *o = val;
+        CtrlObjectParamArtsState* o = this->unk88;
+        if (o) o->mLevel = val;
     }
 
     int CArtsParam::getArtsFlagByte(){
-        // Retail returns *(u8*)unk88 when the slot is installed, else unk2A.
+        // The installed slot's learn level, else unk2A.
         if (unk88 != nullptr) {
-            return *(u8*)unk88;
+            return unk88->mLevel;
         }
         return unk2A;
     }

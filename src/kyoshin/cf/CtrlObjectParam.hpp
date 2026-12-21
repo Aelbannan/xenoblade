@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cf/CEventDataTable.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "monolib/util/FixStr.hpp"   // ml::FixStr<64> for the Tok_FormatStr import
@@ -40,8 +41,8 @@ extern const CtrlObjectParamOffsetTable sCtrlObjectParamOffsetTable;
 extern const u32 sCtrlObjectParamPermTableB[8];   // arts-learn offset table A (.rodata, CtrlObjectParam_LearnArtsSlots)
 extern const u32 sCtrlObjectParamPermTableA[8];   // arts-learn offset table B (.rodata, CtrlObjectParam_LearnArtsSlots)
 extern f32 sReslistGaugeA;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
-extern char lbl_eu_805280E8[];  // vtable-like pointer stored at entry+0x34FC (work-buffer ctor); array type forces lis/addi @ha/@l (retail relocs are ADDR16_HA/LO)
-extern const void* sCtrlObjParamStatNames[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
+extern const char* sCtrlObjParamStatNames[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
+extern char lbl_eu_804FBCB0[0x2A8];  // bdat column-name string pool (.rodata)
 
 // C-ABI imports for the func_* stubs in CtrlObjectParam.cpp (defining TUs:
 // CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the
@@ -76,10 +77,7 @@ void initItemNotch(struct CfMapItem* paramObj);                                 
 void MapItemStoreBytes567(void* paramObj, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
 
 struct cf::CActorParamStatusTable;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
-struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global scope; only used through a pointer here)
 
-cf::CActorParamStatusTable* KizunagramClearChart(cf::CActorParamStatusTable* paramObj);      // CPcKizunagram.cpp (affinity-slot clear)
-extern "C" void evtInitDataTable(CEventDataTable* paramObj);                    // CTaskREvent.cpp (event data table fill)
 
 struct CItemData;  // cf::CtrlObjectParamEquipStats::getItem (owner: kyoshin/cf/CItem.hpp)
 
@@ -103,13 +101,6 @@ namespace cf {
         u8  bytes[8];
     };
 
-    // -- CtrlObjectParam_LearnArtsSlots view: arts-slot record (getArtsParamRC2 result) -------
-    // The row pointer at +0x88 is stamped with the claimed arts-slot pointer.
-    struct CtrlObjectParamArtsRecRC2 {
-        u8 pad_00[0x88];
-        u32 field_88;           // +0x88
-    };
-
     // -- CtrlObjectParam_SyncParamFromActor dispatch: vtable slot 0x28C -------------------------
     // -- CtrlObjectParam_GetArtsListTotalSize view: arts list -------------------------------------
     // Linked list of rows; the type tag at +0x00 selects the handling:
@@ -118,9 +109,9 @@ namespace cf {
         u16 field_00;    // +0x00: type tag
         u8  pad_02[2];
         u32 field_04;    // +0x04: count (arts count, shifted left 5)
-        u32 prev;        // +0x08: previous row
+        CtrlObjectParamArtsListEntry* prev;  // +0x08: previous row
         CtrlObjectParamArtsListEntry* next;  // +0x0C
-        u32 data[8];     // +0x10..0x2F (0xAAAA row: u32 slots; CtrlObjectParam_WriteArtsListEntry target = &data[4])
+        u32 data[4];     // +0x10..0x1F (row words; the caller's block starts at the next row)
 
         enum EntryType {
             ARTS_LIST_ENTRY_FREE = 0x1111,
@@ -152,6 +143,10 @@ namespace cf {
     };  // 0x30
 
     struct CtrlObjectParamSlots {
+        CtrlObjectParamSlots() {
+            field_00 = 0;
+            clear();
+        }
         int clear();
         int hasValue(int value);
         bool findTypeIndex(int value, int* type, int* index);
@@ -227,7 +222,21 @@ namespace cf {
         u8 palette[3][8];                   // +0x31 // name-guess
     };
 
-    struct CtrlObjectParamEntry {
+    // Entry header (0x00..0x17B): row ids, equip slots and arts rows. Its
+    // constructor empties the equip slots and zeroes the stats and arts rows
+    // ahead of the entry's object members.
+    struct CtrlObjectParamEntryHead {
+        CtrlObjectParamEntryHead() {
+            equip.items[0] = -1;
+            equip.items[1] = -1;
+            equip.items[2] = -1;
+            equip.items[3] = -1;
+            equip.items[4] = -1;
+            equip.items[5] = -1;
+            memset(equip.stats, 0, sizeof(equip.stats));
+            memset(artsRows, 0, sizeof(artsRows));
+        }
+
         u16  field_00;           // 0x00 row type id (character id)
         u16  field_02[6];        // 0x02..0x0D per-equip-slot bdat row ids (indexed by slot)
         u16  field_0E[6];        // 0x0E..0x19 (equip slot ids)
@@ -240,15 +249,13 @@ namespace cf {
         // CtrlObjectParam_GetCurrentRowKey).
         CtrlObjectParamArtsRow artsRows[2];  // 0xE8..0x179
         u8   unk_17A[2];         // 0x17A..0x17B
+    };
+
+    struct CtrlObjectParamEntry : CtrlObjectParamEntryHead {
+        CtrlObjectParamEntry() : mParam(&mObjParam, &mStatusTable) {}
+
         CActorParam mParam;      // 0x17C..0x34FB (vtable at 0x17C)
-        u32  field_34FC;         // 0x34FC..0x34FF (vtable-like pointer, lbl_eu_805280E8)
-        u32  field_3500;         // 0x3500
-        u32  field_3504;         // 0x3504
-        u32  field_3508;         // 0x3508
-        u8   field_350C;         // 0x350C
-        u8   unk_350D[0x1F];     // 0x350D..0x352B
-        u32  field_352C;         // 0x352C
-        u32  field_3530;         // 0x3530
+        CObjectParam mObjParam;  // 0x34FC..0x3533 (character name/param object; CActorParam state data)
         // Skill/affinity chart (field_0x86C = character row key written by
         // RefreshCharEntry, data888 = per-row SP, field_0x89C = selected row).
         CActorParamStatusTable mStatusTable;  // 0x3534..0x3DD3
@@ -326,8 +333,15 @@ namespace cf {
         s16 getShortAt1C(unsigned long index);
     };  // total 0x3DD4
 
+    // One 8-byte item slot of the work buffer, zeroed on construction.
+    struct CtrlObjectParamItemSlot {
+        CtrlObjectParamItemSlot() { memset(mBytes, 0, sizeof(mBytes)); }
+        u8 mBytes[8];
+    };
+
     // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --
     struct CtrlObjectParamWork {
+        CtrlObjectParamWork() { resetWorkBuffer(); }
         void resetWorkBuffer();
         CtrlObjectParamCopyBlock copy;       // 0x0000..0x0023 (func_8009EB2C source block)
         CtrlObjectParamCopyBlock copyDst;    // 0x0024..0x0047 (func_8009EB2C destination block)
@@ -337,27 +351,59 @@ namespace cf {
         s16  field_52;                       // 0x0052
         s16  field_54;                       // 0x0054
         s16  field_56;                       // 0x0056
-        u8   slots_58[0x3E8][8];             // 0x0058..0x1F97 (1000 x 8-byte item slots)
+        CtrlObjectParamItemSlot slots_58[0x3E8];  // 0x0058..0x1F97 (1000 x 8-byte item slots)
         CtrlObjectParamSlots party;          // 0x1F98..0x1FFB (party row ids, CtrlObjectParam_GetSlotTableBase)
         u8   bitmap_1FFC[0x186A];            // 0x1FFC..0x3865 (50000-bit bitmap)
         u8   bitmap_3866[0x28];              // 0x3866..0x388D (320-bit bitmap)
         u8   pad_388E[2];                    // 0x388E..0x388F
-        u8   eventTable[0x960];              // 0x3890..0x41EF (CEventDataTable storage, evtInitDataTable)
+        CEventDataTable eventTable;          // 0x3890..0x41EF
         CtrlObjectParamEntry entries[14];    // 0x41F0..0x3A387
         u32  field_3A388;                    // 0x3A388..0x3A38B (CtrlObjectParam_SetWorkTailValue / CtrlObjectParam_GetWorkTailValue)
     };  // total 0x3A38C
 
     // Block-list header (0x10) over a buffer of 0x20-byte rows.
-    // CtrlObjectParam_InitArtsListEntry points it at a buffer; the heap regions
+    // init points it at a buffer; the heap regions
     // in kyoshin/code_800A75FC are static instances.
     struct CtrlObjectParamArtsList {
         CtrlObjectParamArtsList();
         ~CtrlObjectParamArtsList();
 
+        // Blocks are handed out and taken back as data pointers (row + 0x20).
+        // The allocators' flags argument is passed by every caller but never read.
+        void init(void* buf, u32 size, u32 id);
+        void* alloc(u32 size, u32 flags);
+        void* allocTail(u32 size, u32 flags);
+        void free(void* block);
+        u32 getMaxFreeSize();
+        u32 getTotalFreeSize();
+        int writeEntry(void* block, u32 index, u32 value);
+        void scanRows();
+
         CtrlObjectParamArtsListEntry* head;  // +0x00: first row (buffer start)
         u32 rowCount;                        // +0x04: buffer size / 0x20
         u32 id;                              // +0x08
         u32 size;                            // +0x0C: buffer size in bytes
+
+    private:
+        // Is block the data area of a used row? (inlined into free/writeEntry)
+        bool findNode(void* block) {
+            CtrlObjectParamArtsListEntry* e = head;
+            while (e != 0) {
+                u16 type = e->field_00;
+                CtrlObjectParamArtsListEntry* dataArea = e + 1;
+                switch (type) {
+                case CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_FREE:
+                    break;
+                case CtrlObjectParamArtsListEntry::ARTS_LIST_ENTRY_USED:
+                    if (dataArea == block) return true;
+                    break;
+                default:
+                    return false;
+                }
+                e = e->next;
+            }
+            return false;
+        }
     };
 
 
@@ -372,26 +418,6 @@ namespace cf {
     };
 
 
-
-    // -- CtrlObjectParam_WriteArtsSlotIn view: source row (stride 0x40, 4 slots of 0x10) ------
-    // u32 header at +0 (level + 11-bit signed fields), u16 row id at +4 whose
-    // top 12 bits carry the arts type id; slot ids at +0x4/+0x14/+0x24/+0x34
-    // and slot flag words at +0xE/+0x1E/+0x2E/+0x3E (bit 15 = compare bit).
-    struct CtrlObjectParamArtsSrcRow {
-        u32  field_00;      // +0x00
-        u16  field_04;      // +0x04: slot0 id (top 12 bits = arts type)
-        u8   pad_06[0x8];   // +0x06..0x0D
-        u16  field_0E;      // +0x0E: slot0 flags
-        u16  field_10;      // +0x10: slot1 id
-        u8   pad_12[0xC];   // +0x12..0x1D
-        u16  field_1E;      // +0x1E: slot1 flags
-        u16  field_20;      // +0x20: slot2 id
-        u8   pad_22[0xC];   // +0x22..0x2D
-        u16  field_2E;      // +0x2E: slot2 flags
-        u16  field_30;      // +0x30: slot3 id
-        u8   pad_32[0xC];   // +0x32..0x3D
-        u16  field_3E;      // +0x3E: slot3 flags
-    };
 
     // -- CtrlObjectParam_ClaimArtsSlotRow view: 8-word offset table (sCtrlObjectParamOffsetTable) ---------
     // The struct/extern live at global scope (see top of header) so the

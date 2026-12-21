@@ -2263,7 +2263,7 @@
   },
   "src/kyoshin/CPcKizunaChart.cpp": {
    "extern_c_nonlbl_def": 4,
-   "self_params": 4,
+   "self_params": 3,
    "void_ptr": 4
   },
   "src/kyoshin/CPcKizunagram.cpp": {
@@ -2666,7 +2666,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CArtsParam.cpp": {
-   "c_style_prim_ptr_cast": 43,
+   "c_style_prim_ptr_cast": 41,
    "deref_arith": 5,
    "extern_cpp_decl": 5,
    "memset_this": 1,
@@ -2712,6 +2712,7 @@
   "src/kyoshin/cf/CCharEffectNpc.cpp": {},
   "src/kyoshin/cf/CCharEffectObj.cpp": {},
   "src/kyoshin/cf/CCharEffectPc.cpp": {},
+  "src/kyoshin/cf/CEventDataTable.hpp": {},
   "src/kyoshin/cf/CHelpListHolder.cpp": {},
   "src/kyoshin/cf/CHelpManager.cpp": {
    "ptr_pun_deref": 2,
@@ -2823,12 +2824,12 @@
    "goto_count": 1,
    "pre_include_define": 1,
    "reinterpret_cast": 7,
-   "self_params": 4
+   "self_params": 3
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {
-   "extern_c_nonlbl_decl": 21,
+   "extern_c_nonlbl_decl": 20,
    "reinterpret_cast": 1,
-   "self_params": 2,
+   "self_params": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
@@ -3304,23 +3305,17 @@
    "self_params": 1
   },
   "src/kyoshin/cf/CtrlObjectParam.cpp": {
-   "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
-   "pseudo_member": 7,
-   "ptr_pun_deref": 25,
-   "ptr_to_int_cast": 8,
-   "reg_local": 8,
-   "reinterpret_cast": 55,
-   "void_ptr": 25
+   "ptr_pun_deref": 16,
+   "reinterpret_cast": 25,
+   "void_ptr": 9
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
-   "extern_c_nonlbl_decl": 8,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 7,
+   "void_ptr": 8
   },
-  "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {
-   "void_ptr": 5
-  },
+  "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
   "src/kyoshin/cf/CtrlPc.cpp": {
    "c_style_ptr_cast": 1,
    "reinterpret_cast": 4,
@@ -7063,6 +7058,14 @@
    "to": 8,
    "date": "2026-12-21",
    "reason": "checkAudibleDistance now calls ICulling::isRayOccluded(const ml::CVec3&) directly (B47EvtRoot/IBvt14 views removed); its endpoints are nw4r VEC3 sums and CVec3 arithmetic lowers differently (87.75 -> 67.55%), so two VEC3->CVec3& reinterpret_casts sit at the type seam"
+  },
+  {
+   "tu": "src/kyoshin/cf/CtrlObjectParam.hpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 8,
+   "date": "2026-12-21",
+   "reason": "moved, not added: the five arts-list allocator declarations (init/alloc/allocTail/free/writeEntry block data pointers) left CtrlObjectParamSymbols.hpp (void_ptr 5 -> 0) as CtrlObjectParamArtsList members; the block allocator API hands out untyped data areas"
   }
  ]
 }

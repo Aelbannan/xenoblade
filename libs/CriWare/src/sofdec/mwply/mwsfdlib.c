@@ -36,22 +36,14 @@ __attribute__((aligned(8))) static const struct { char s[0x18]; } sMWSFSVM_GotoI
 __attribute__((aligned(8))) static const struct { char s[0x18]; } sMWSFSVR_VsyncThrdProc_288 = {{"MWSFSVR_VsyncThrdProc"}};
 __attribute__((aligned(8))) static const struct { char s0[0x14]; char s1[0x18]; } sRemain_work_flag_2A0 = {{"remain_work_flag"},{"MWSFSVR_MainThrdProc"}};
 __attribute__((aligned(4))) static const struct { char s0[0x18]; char s1[0x18]; char s2[0x14]; } sMWSFSVR_IdleThrdProc_2CC = {{"MWSFSVR_IdleThrdProc"},{"MWSFSVR_DecodeServer"},{"mwsfd_ExecSvrHndl"}};
-__attribute__((aligned(8))) static const struct { char name[0xC]; float unit; float scale; } sMwSfdVsyncPool = {{"mwSfdVsync"}, 0.5f, 1000.0f};
-__attribute__((aligned(4))) static const struct { float fps; } sDefaultFps = {59.94f};
-
-
-__attribute__((aligned(8))) unsigned char mwsfdlib_bss[0x3720];
+__attribute__((aligned(8))) static const struct { char name[0xC]; } sMwSfdVsyncPool = {{"mwSfdVsync"}};
 
 
 /* ------------------------------------------------------------------ */
 /* Type definitions                                                    */
 /* ------------------------------------------------------------------ */
 
-/* SFD library work area (0x805FF3A8). The lib work block is 0x10 bytes
- * into the global control block at 0x805FF398; functions that already
- * hold the control-block base reach the fields as members of MWSFDGlobal,
- * while helpers that only touch the lib work reference the 0x805FF3A8
- * symbol directly (retail keeps both views). */
+/* SFD library work area (0x805FF3A8). */
 typedef struct MWSFDLibWork {
     u8 _00[0x04];
     float fps;       /* 0x04 */
@@ -67,34 +59,136 @@ typedef struct MWSFDLibWork {
     u32 errCode;     /* 0x68 */
     u8 _6C[0x34F0 - 0x6C];
     u32 _34F0;       /* 0x34F0 */
+    u32 _34F4;       /* 0x34F4 (total 0x34F8 bytes) */
 } MWSFDLibWork;
 
-/* SVM trace-callback infrastructure: the object's vtable exposes a method
- * at +0x24; each instrumented function stores its args into a per-function
- * record (sTraceInitSfdFx) and fires the callback on entry (+0x04) and
- * exit (+0x6C). Same shape as the mwsfdply TU's SfdTraceObj/SfdTraceRec. */
+typedef struct MWSFDTraceArg {
+    u32 _00;
+    u32 type;
+    const char* name;
+} MWSFDTraceArg;
+
+typedef struct MWSFDTracePoint {
+    u32 _00;
+    u32 numArgs;
+    MWSFDTraceArg args[8];
+} MWSFDTracePoint;
+
+/* SVM trace-callback record (0xD4 bytes each; 20 records = 0x1090 bytes). */
 typedef struct MWSFDTraceRec {
-    u32 name;           /* 0x00 */
-    u32 entry;          /* 0x04 */
-    u8 pad_0x08[0x6C - 0x08];
-    u32 exit;           /* 0x6C */
+    const char* name;        /* 0x00 */
+    MWSFDTracePoint entry;   /* 0x04 .. 0x6B (0x68 bytes) */
+    MWSFDTracePoint exit;    /* 0x6C .. 0xD3 (0x68 bytes) */
 } MWSFDTraceRec;
 
-/* Global Sofdec-movie control block at 0x805FF398. */
-typedef struct MWSFDGlobal {
-    u32 refCount;            /* 0x00 */
-    u32 initFlag;            /* 0x04 */
-    SfdTraceCtx* traceObj; /* 0x08 */
-    u8 _0C[0x10 - 0x0C];     /* 0x0C */
-    MWSFDLibWork libWork;    /* 0x10 .. 0x3503 (0x34F4 bytes) */
-    u8 _3504[0x3508 - 0x3504];
-    u32 sfxParams;           /* 0x3508 */
-    void* hndl;              /* 0x350C */
-    void* sfdHn;             /* 0x3510 */
-    u32 errCount;            /* 0x3514 */
-    u32 errStack[16];        /* 0x3518 .. 0x3557 */
-    char errMsg[0x200];      /* 0x3558 */
-} MWSFDGlobal;
+/* Real .data trace records (0x805660D8..0x80567168, 20 * 0xD4 = 0x1090 bytes). */
+__attribute__((aligned(8))) MWSFDTraceRec sTraceInitSfdFx = {
+    sMwPlyInitSfdFx_09C.s0, {0}, {0}
+};
+MWSFDTraceRec sTraceCreateSofdec = {
+    sMwPlyCreateSofdec_0C0.s0,
+    {0, 1, {{0, 10, sMwPlyCreateSofdec_0C0.s1}}},
+    {0, 1, {{0, 11, sMwply_0E4.s0}}}
+};
+MWSFDTraceRec sTraceDestroy = {
+    sMwply_0E4.s1,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceStartFname = {
+    sMwPlyStartFname_100.s,
+    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    {0}
+};
+MWSFDTraceRec sTraceStartFnameLp = {
+    sFid_190.s1,
+    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    {0}
+};
+MWSFDTraceRec sTraceReleaseLp = {
+    sMwPlyReleaseLp_1A8.s,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceEntryFname = {
+    sMwPlyEntryFname_1E0.s,
+    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
+    {0}
+};
+MWSFDTraceRec sTraceStartSeamless = {
+    sMwPlyStartSeamless_1F0.s0,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceReleaseSeamless = {
+    sMwPlyStartSeamless_1F0.s1,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceSetSeamlessLp = {
+    sMwPlySetSeamlessLp_21C.s0,
+    {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 4, sMwPlySetSeamlessLp_21C.s1}}},
+    {0}
+};
+MWSFDTraceRec sTraceStop = {
+    sMwPlyStop_238.s0,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceRequestStop = {
+    sMwPlyStop_238.s1,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0}
+};
+MWSFDTraceRec sTraceSvmError = {
+    sMWSFSVM_Error_258.s,
+    {0, 1, {{0, 10, sErrstr_268.s}}},
+    {0}
+};
+MWSFDTraceRec sTraceGotoIdleBorder = {
+    sMWSFSVM_GotoIdleBorder_270.s, {0}, {0}
+};
+MWSFDTraceRec mwply_svm_handle_block = {
+    sMWSFSVR_VsyncThrdProc_288.s,
+    {0},
+    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+};
+MWSFDTraceRec sTraceMainThrd = {
+    sRemain_work_flag_2A0.s1,
+    {0},
+    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+};
+MWSFDTraceRec sTraceIdleThrd = {
+    sMWSFSVR_IdleThrdProc_2CC.s0,
+    {0},
+    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+};
+MWSFDTraceRec sTraceDecodeServer = {
+    sMWSFSVR_IdleThrdProc_2CC.s1,
+    {0},
+    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+};
+MWSFDTraceRec sTraceExecSvrHndl = {
+    sMWSFSVR_IdleThrdProc_2CC.s2,
+    {0, 1, {{0, 11, sMwply_0E4.s0}}},
+    {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
+};
+MWSFDTraceRec mwsfdsvr_player_server_slot = {
+    sMwSfdVsyncPool.name, {0}, {0}
+};
+
+/* Real .bss globals (0x805FF398..0x80602AB8, total 0x3720 bytes). */
+__attribute__((aligned(8))) u32 mwsfd_global = 0;       /* +0x0000 */
+u32 mwply_vsync_enabled = 0;                             /* +0x0004 */
+SfdTraceCtx* gpMwPlyTraceCb = NULL;                      /* +0x0008 */
+static u32 sMwsfdBssPad_0C = 0;                          /* +0x000C */
+MWSFDLibWork sMwsfdLibWork = {0};                        /* +0x0010 .. +0x3507 */
+static const void* sMwsfdVerPtr = NULL;                  /* +0x3508 */
+static void* sMwsfdErrHndl = NULL;                       /* +0x350C */
+static void* sMwsfdErrSfdHn = NULL;                      /* +0x3510 */
+static u32 sMwsfdErrCount = 0;                           /* +0x3514 */
+static u32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 */
+static char sMwsfdErrMsg[0x1C8];                         /* +0x3558 .. +0x371F */
 
 /* Movie-player handle (MWSFDPLY) fields read by the error formatter. */
 typedef struct MWSFDHndl {
@@ -118,23 +212,11 @@ typedef struct {
     u32 field_0x1C;     /* 0x1C */
 } MWSFDINITPRM;
 
-/* Constant table used to scale the frame rate (0x8051AAA8). */
-typedef struct {
-    u8 _00[0x31C];
-    float f_31C;        /* 0x31C */
-    float f_320;        /* 0x320 */
-} MWSFDSfxPrmTbl;
-
 /* ------------------------------------------------------------------ */
 /* External symbols                                                    */
 /* ------------------------------------------------------------------ */
 
-extern MWSFDGlobal mwsfd_global;
-extern MWSFDLibWork sMwsfdLibWork;
-
 extern u32 mwsfd_tick_count_b;
-extern MWSFDSfxPrmTbl lbl_eu_8051AAA8;
-extern MWSFDTraceRec sTraceInitSfdFx;
 
 extern void MWSFSVM_Error(const char*, ...);
 extern void MWSFSVM_Init(void);
@@ -183,8 +265,6 @@ void mwsflib_LscErrFunc(void* context, int code) { MWSFSVM_Error((const char*)co
 /* Initialize the Sofdec movie playback system. Called once (refcounted via
  * the control block); the prm supplies the frame rate and SFD init fields. */
 void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
-    MWSFDGlobal* g = &mwsfd_global;
-    MWSFDSfxPrmTbl* tbl = &lbl_eu_8051AAA8;
     MWSFDINITPRM initPrm;
     s32 v;
 
@@ -192,57 +272,59 @@ void mwPlyInitSfdFx(MWSFDINITPRM* prm) {
         MWSFSVM_Error("E1122611 mwPlyInitSfdFx: iprm is NULL.");
         return;
     }
-    if (g->traceObj != NULL) {
-        g->traceObj->vtbl->trace(g->traceObj, &sTraceInitSfdFx.entry);
+    if (gpMwPlyTraceCb != NULL) {
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceInitSfdFx.entry);
     }
     memset(&initPrm, 0, sizeof(initPrm));
     initPrm.fps = prm->fps;
-    g->sfxParams = (u32)&lbl_eu_8051AAA8;
-    MWSFDINITPRM* pInit = &initPrm;
-    initPrm.a = 1;
-    initPrm.b = 1;
-    initPrm.c = prm->c;
-    initPrm.field_0x10 = prm->field_0x10;
-    initPrm.field_0x14 = prm->field_0x14;
-    initPrm.field_0x18 = prm->field_0x18;
-    initPrm.field_0x1C = prm->field_0x1C;
-    MWSFSVM_Init();
+    {
+        MWSFDINITPRM* pInit = &initPrm;
+        initPrm.a = 1;
+        initPrm.b = 1;
+        initPrm.c = prm->c;
+        initPrm.field_0x10 = prm->field_0x10;
+        initPrm.field_0x14 = prm->field_0x14;
+        initPrm.field_0x18 = prm->field_0x18;
+        initPrm.field_0x1C = prm->field_0x1C;
+        sMwsfdVerPtr = &mwsfd_ver_str;
+        MWSFSVM_Init();
 
-    initPrm.b = initPrm.b - 2;
-    if ((s32)initPrm.b < 0)
-        initPrm.b = 0;
+        initPrm.b = initPrm.b - 2;
+        if ((s32)initPrm.b < 0)
+            initPrm.b = 0;
 
-    if (g->refCount == 0) {
-        ADXT_Init();
-        SJRBF_Init();
-        SJMEM_Init();
-        SJUNI_Init();
-        if (MWSTM_SetTrSct() != 0) {
-            g->libWork.errCode = -101;
-            MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
+        if (mwsfd_global == 0) {
+            ADXT_Init();
+            SJRBF_Init();
+            SJMEM_Init();
+            SJUNI_Init();
+            if (MWSTM_SetTrSct() != 0) {
+                sMwsfdLibWork.errCode = -101;
+                MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
+            }
+            mwsflib_InitLibWork(pInit);
+            mwsfd_tick_count_b = 0;
+            v = (s32)(1000.0f * initPrm.fps + 0.5f);
+            if (mwPlySfdInit((void*)v) != 0) {
+                MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
+            }
+            mwply_vsync_enabled = 1;
+            MWSFD_SetCond(0, 0x1B, (s32)initPrm.fps);
+            MWSFD_SetCond(0, 7, 1);
+            LSC_Init();
+            LSC_EntryErrFunc(mwsflib_LscErrFunc, NULL);
+            MWSFSFX_Init();
+            MWSFSVM_EntryIdVfunc((void*)2, (void*)MWSFSVR_VsyncThrdProc, (void*)0,
+                                "MWSFSVR_VsyncThrdProc");
+            MWSFSVM_EntryMainFunc((int)MWSFSVR_MainThrdProc, 0,
+                                  (int)("MWSFSVR_MainThrdProc"));
+            MWSFSVM_EntryIdleFunc((void*)criware_803A2908, (void*)0,
+                                  "MWSFSVR_IdleThrdProc");
         }
-        mwsflib_InitLibWork(pInit);
-        mwsfd_tick_count_b = 0;
-        v = (s32)(tbl->f_320 * initPrm.fps + tbl->f_31C);
-        if (mwPlySfdInit((void*)v) != 0) {
-            MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
-        }
-        g->initFlag = 1;
-        MWSFD_SetCond(0, 0x1B, (s32)initPrm.fps);
-        MWSFD_SetCond(0, 7, 1);
-        LSC_Init();
-        LSC_EntryErrFunc(mwsflib_LscErrFunc, NULL);
-        MWSFSFX_Init();
-        MWSFSVM_EntryIdVfunc((void*)2, (void*)MWSFSVR_VsyncThrdProc, (void*)0,
-                            "MWSFSVR_VsyncThrdProc");
-        MWSFSVM_EntryMainFunc((int)MWSFSVR_MainThrdProc, 0,
-                              (int)("MWSFSVR_MainThrdProc"));
-        MWSFSVM_EntryIdleFunc((void*)criware_803A2908, (void*)0,
-                              "MWSFSVR_IdleThrdProc");
     }
-    g->refCount++;
-    if (g->traceObj != NULL) {
-        g->traceObj->vtbl->trace(g->traceObj, &sTraceInitSfdFx.exit);
+    mwsfd_global++;
+    if (gpMwPlyTraceCb != NULL) {
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceInitSfdFx.exit);
     }
 }
 
@@ -257,8 +339,7 @@ void mwsflib_InitLibWork(MWSFDINITPRM *prm) {
         w->_0C = prm->b;
         w->_10 = prm->c;
     } else {
-        float f = sDefaultFps.fps;
-        w->fps = f;
+        w->fps = 59.94f;
         w->_08 = 1;
         w->_0C = 1;
         w->_10 = 0;
@@ -314,34 +395,33 @@ s32 mwPlySfdInit(void* self) {
 /* SFD error callback: records the error in the ring buffer and formats a
  * message (per error code) for the SVM error hook. */
 void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
-    MWSFDGlobal* g = &mwsfd_global;
     MWSFDHndl* h = (MWSFDHndl*)hndl;
     u32 c;
     void* sfdhn;
 
     if (h != NULL) {
         sfdhn = mwPlyGetSfdHn(h);
-        g->hndl = h;
-        g->sfdHn = sfdhn;
+        sMwsfdErrHndl = h;
+        sMwsfdErrSfdHn = sfdhn;
     } else {
         h = NULL;
-        g->hndl = h;
-        g->sfdHn = h;
+        sMwsfdErrHndl = h;
+        sMwsfdErrSfdHn = h;
     }
     if (err != 0) {
-        c = g->errCount;
-        g->errStack[c] = err;
+        c = sMwsfdErrCount;
+        sMwsfdErrStack[c] = err;
         if ((int)c < 0xF)
-            g->errCount = c + 1;
+            sMwsfdErrCount = c + 1;
     }
     switch ((s32)err) {
     case -3:
     case -2:
-        sprintf(g->errMsg, "DATA ERROR(%08X)", err);
+        sprintf(sMwsfdErrMsg, "DATA ERROR(%08X)", err);
         break;
     case 0xFF000431:
     case 0xFF000F5B:
-        sprintf(g->errMsg, "DEC ERROR(%08X): %s", err, fn_803C3300());
+        sprintf(sMwsfdErrMsg, "DEC ERROR(%08X): %s", err, fn_803C3300());
         break;
     case 0xFF000F17:
     case 0xFF000F18: {
@@ -355,31 +435,31 @@ void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
                 validSize = 1;
         }
         if (validSize == 0)
-            sprintf(g->errMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. Increase this value.", err, width, height);
+            sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. Increase this value.", err, width, height);
         else
-            sprintf(g->errMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. This movie size is %d x %d.", err, width, height);
+            sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. This movie size is %d x %d.", err, width, height);
         break;
     }
     case 0xFF000408:
     case 0xFF00040C:
     case 0xFF000F1C:
-        sprintf(g->errMsg, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", err);
         break;
     case 0xFF000F15:
-        sprintf(g->errMsg, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", err);
         break;
     case 0xFF000C04:
-        sprintf(g->errMsg, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", err);
         break;
     case 0xFF000F1F:
-        sprintf(g->errMsg, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
         break;
     case 0xFF000F04:
-        sprintf(g->errMsg, "SFD ERROR(%08X): Decode picture error. For example, this library can't decode MPEG-2 video.", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Decode picture error. For example, this library can't decode MPEG-2 video.", err);
         break;
     default:
-        sprintf(g->errMsg, "SFD ERROR(%08X)", err);
+        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X)", err);
         break;
     }
-    MWSFSVM_Error(g->errMsg);
+    MWSFSVM_Error(sMwsfdErrMsg);
 }

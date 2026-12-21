@@ -1247,17 +1247,15 @@ s64 sfmpv_ComplementPts(SfdTim* self, u32* dst, SfdMpvPicAtr* frm, u32* pts, s32
 // sfmpv_CalcRepeatField
 // ---------------------------------------------------------------------------
 void sfmpv_CalcRepeatField(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode) {
-    s16* tbl = self->tim.table;
-    s32 t1;
     s32 t2;
-    s32 i;
-    s32 w;
-    s32 h;
+    s32 t1;
     s32 n;
+    s32 w;
     s32 sv;
-    s16* slot;
+    s32 i;
     SfdFrame* p;
     SfdMpvSession* shc;
+    s16* tbl = self->tim.table;
     self->tim.tc[0] = frm->rateIndex;
     shc = self->trn[2].hdr;
     self->tim.tc[1] = frm->field_0x1c;
@@ -1269,72 +1267,57 @@ void sfmpv_CalcRepeatField(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode) {
     *(s16*)&self->tim.tc[7] = frm->field_0x54;
     ((s16*)&self->tim.tc[7])[1] = 0;
     if (mode != 0) {
-        for (i = 0; i < 0x80; i++) {
-            tbl[i] = -1;
+        for (i = 0; i < 64; i++) {
+            tbl[i * 2] = -1;
         }
         tbl[1] = -1;
-        return;
-    }
-    if ((u32)(frm->type - 1) <= 1) {
+    } else if ((u32)(frm->type - 1) <= 1) {
         p = shc->refPrev;
         if (p != NULL) {
+            s32 h;
             w = frm->time;
             h = p->picAtr.time;
             if (w < h) {
                 w += 0x400;
             }
-            for (n = h + 1; n < w; n++) {
-                tbl[(n % 64) * 2] = -1;
+            for (i = h + 1; i < w; i++) {
+                tbl[(i % 64) * 2] = -1;
             }
         }
     }
-    slot = &tbl[(frm->time % 64) * 2];
-    slot[0] = *(s16*)&self->tim.tc[7];
+    n = frm->time % 64;
+    tbl[n * 2] = *(s16*)&self->tim.tc[7];
     if (mode != 0) {
-        slot[1] = 0;
-    } else if (frm->time == 0) {
-        if (tbl[1] == -1) {
-            tbl[1] = 0;
-        }
+        tbl[n * 2 + 1] = 0;
+    } else if (frm->time == 0 && tbl[1] == -1) {
+        tbl[1] = 0;
     } else {
-        /* walk back up to 16 slots; on failure the slot is left untouched */
-        for (i = 0; i < 0x10; i++) {
-            s16* q = &tbl[((frm->time - i + 0x3f) % 64) * 2];
+        for (i = 0; i < 64; i++) {
+            s16* q = &tbl[((n - i + 0x3f) % 64) * 2];
             if (q[0] != -1) {
-                slot[1] = q[0] + q[1];
+                tbl[n * 2 + 1] = q[0] + q[1];
                 break;
             }
         }
     }
-    ((s16*)&self->tim.tc[7])[1] = slot[1];
+    ((s16*)&self->tim.tc[7])[1] = tbl[n * 2 + 1];
     if (frm->type == 3) {
-        if (slot[0] != 0) {
+        if (tbl[n * 2] != 0) {
             if (shc->refPrev != NULL) {
-                w = shc->refPrev->picAtr.time;
-                sv = slot[0] + slot[1];
-                tbl[(w % 64) * 2 + 1] = sv;
+                sv = tbl[n * 2] + tbl[n * 2 + 1];
+                n = shc->refPrev->picAtr.time;
+                tbl[(n % 64) * 2 + 1] = sv;
                 /* NOTE: deliberately re-reads the prev-frame pointer around the
                  * time conversion to match retail load placement */
                 p = shc->refPrev;
                 p->ttu.field_0x22 = sv;
                 p = shc->refPrev;
                 SFTIM_Tc2Time(&p->ttu.field_0x04, &t1, &t2);
-                p = shc->refPrev;
                 p->ttu.field_0x24 = t1 - (s32)self->tim.hdInfo.w[9];
                 p->ttu.field_0x28 = t2;
                 p->ttu.field_0x00 = 1;
                 if (self->tim.tcA.ttime <= p->ttu.field_0x24) {
-                    self->tim.tcA.flag = p->ttu.field_0x00;
-                    self->tim.tcA.field_0x04 = p->ttu.field_0x04;
-                    self->tim.tcA.hour = p->ttu.field_0x08;
-                    self->tim.tcA.minute = p->ttu.field_0x0c;
-                    self->tim.tcA.second = p->ttu.field_0x10;
-                    self->tim.tcA.frame = p->ttu.field_0x14;
-                    self->tim.tcA.frame2 = p->ttu.field_0x18;
-                    *(s32*)&self->tim.tcA.field_0x1c = p->ttu.field_0x1c;
-                    *(s32*)&self->tim.tcA.field_0x20 = *(s32*)&p->ttu.field_0x20;
-                    self->tim.tcA.ttime = p->ttu.field_0x24;
-                    self->tim.tcA.ftime = p->ttu.field_0x28;
+                    *(SfdTimTtu*)&self->tim.tcA = p->ttu;
                 }
                 p = shc->refPrev;
                 p->timeUnit = p->ttu.field_0x28;

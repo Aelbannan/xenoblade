@@ -114,14 +114,17 @@ void *SJUNI_Create(int index, void *pool_mem, u32 pool_size) {
 
 /* --- sjuni_Create (internal) --- */
 void *sjuni_Create(int index, void *pool_mem, int pool_size) {
+    SJUNI *p = (SJUNI *)sjuni_obj;
+    SJUNI *self;
     int i;
 
     for (i = 0; i < 0x40; i++) {
-        if (((SJUNI *)sjuni_obj)[i].valid == 0) break;
+        if (p->valid == 0) break;
+        p++;
     }
     if (i == 0x40) return NULL;
 
-    SJUNI *self = &((SJUNI *)sjuni_obj)[i];
+    self = &((SJUNI *)sjuni_obj)[i];
     self->valid = 1;
     self->vtable = sjuni_vtbl;
     self->index = (s8)index;
@@ -300,8 +303,6 @@ int SJUNI_GetChunk(void *self, int mode, int size, SJ_CHUNK *out) {
 }
 
 /* --- sjuni_GetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjuni_GetChunk(SJUNI *self, int mode, int size, SJ_CHUNK *out) {
     if (self == NULL) {
         char buf[64];
@@ -320,41 +321,24 @@ void sjuni_GetChunk(SJUNI *self, int mode, int size, SJ_CHUNK *out) {
         out->ptr = NULL;
         out->size = 0;
     } else {
-        /* hoist &queue[mode]: MWCC keeps this address in a register across the branch */
-        SJUNI_CHUNK **qslot;
         SJUNI_CHUNK *chunk;
-        qslot = &self->queue[mode];
-        chunk = *qslot;
+        chunk = self->queue[mode];
         if (chunk == NULL) {
             out->ptr = NULL;
             out->size = 0;
         } else {
             SJ_CHUNK info;
             SJ_CHUNK remainder;
-            int sz = chunk->size;
-            unsigned char *p = chunk->ptr;
-            info.ptr = p;
-            info.size = sz;
+            info = *(SJ_CHUNK *)&chunk->ptr;
             if (info.size <= size) {
-                out->ptr = p;
-                out->size = sz;
-                *qslot = chunk->next;
+                *out = info;
+                self->queue[mode] = chunk->next;
                 chunk->next = self->free_head;
                 self->free_head = chunk;
             } else if (self->index == 1) {
-                int isz;
-                unsigned char *ip;
-                int rsz;
-                unsigned char *rp;
                 SJ_SplitChunk(&info, size, &info, &remainder);
-                ip = info.ptr;
-                isz = info.size;
-                out->size = isz;
-                out->ptr = ip;
-                rsz = remainder.size;
-                rp = remainder.ptr;
-                chunk->ptr = rp;
-                chunk->size = rsz;
+                *out = info;
+                *(SJ_CHUNK *)&chunk->ptr = remainder;
             } else {
                 out->ptr = NULL;
                 out->size = 0;
@@ -362,7 +346,6 @@ void sjuni_GetChunk(SJUNI *self, int mode, int size, SJ_CHUNK *out) {
         }
     }
 }
-#pragma pop
 
 /* --- SJUNI_PutChunk --- */
 int SJUNI_PutChunk(void *self, int mode, SJ_CHUNK *chunk) {

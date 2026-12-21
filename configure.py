@@ -443,7 +443,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/ocMsg.cpp"),
             Object(NonMatching, "kyoshin/plugin/ocBdat.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/plugin/ocUnit.cpp"),
-            Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 16"], link_transform={
+            Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 4"], link_transform={
                 # Thunk-recovery pilot:
                 # really cbRenderBefore (MWCC @88@cbRenderBefore proof), so the
                 # base impl is defined under its true name. The link copy keeps
@@ -478,7 +478,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp", extra_cflags=["-inline noauto"]),  # retail never auto-inlines same-TU helpers (yawFromVec/resetHist/absFloat/xzLength/getBit1_4EC/offsetFromDir keep real bl); replaces 120 __declspec(noinline) + 6 split decls
-            Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp", mw_version="GC/3.0a5.2", extra_cflags=["-inline noauto"]),  # was -sdata 0 (SDA wall: lis+lwz vs retail SDA21; removal 10/39->17/39 FULL; GC/3.0a5.2 kept for two-cmpi range form; -O4,s probe REVERTED: 17->14, broke ReleaseAllSlots/MappedSlot/ThenFire)
+            Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp", extra_cflags=["-inline noauto"]),  # Wii/1.1 (default) + constant-first range guards (FQ-085): 20/39 FULL (+ctor/dtor, 0 losses vs GC/3.0a5.2); was -sdata 0 (SDA wall: lis+lwz vs retail SDA21; removal 10/39->17/39 FULL; -O4,s probe REVERTED: 17->14, broke ReleaseAllSlots/MappedSlot/ThenFire)
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMoveBase.cpp"),
@@ -1246,7 +1246,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_pane.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_picture.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_resourceAccessor.cpp"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp"),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/math/math_triangular.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_binaryFileFormat.cpp"),
@@ -1412,7 +1412,7 @@ config.libs = [
     DolphinLib(
         "vi",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/vi/vi.c"),
+            Object(Matching, "RVL_SDK/src/revolution/vi/vi.c"),
             Object(Matching, "RVL_SDK/src/revolution/vi/i2c.c"),
             Object(Matching, "RVL_SDK/src/revolution/vi/vi3in1.c"),
         ],
@@ -1457,7 +1457,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/adx/adxt/adx_stmc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_tlk2.c", mw_version = "Wii/1.1"),  # retail adx_tlk2 is Wii/1.1-built: adxt_StartAfs 96.8% soft-cap (3 structural, ~50 GC experiments incl all 9 GC compilers) -> 100% byte-identical on Wii/1.1 (MWCC_CASES 7d2-style store schedule); unit 3/3 FULL_MATCH, 0 regressions
             Object(NonMatching, "CriWare/src/adx/adxt/adx_tlk.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_tsvr.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_tsvr.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_xpnd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_amp.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bahx.c", mw_version = "Wii/1.1"),
@@ -1474,7 +1474,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/ahx/ahx_mwin2_c.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_sbf2.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_sbf.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/ahx/ahx_sjd.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/ahx/ahx_sjd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_wtbl.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/ahx/adx_hdr.c", mw_version = "Wii/1.1", extra_cflags=["-inline noauto"]),  # wave-i A/B: -inline off 2/3 (ADX_DecodeHeader 26%, split +8), -inline auto 2/3 (0%, split +0xCC), -inline noauto 3/3 (100%, split exact)
             Object(Matching, "CriWare/src/adx/ahx/ahx_atbl.c", mw_version = "Wii/1.1"),
@@ -1486,19 +1486,19 @@ config.libs = [
             Object(NonMatching, "CriWare/src/adx/gcci/gcci.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_err.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/lsc/lsc_ini.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc_ini.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_svr.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/lsc/lsc.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_crs.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/mfci/mfci.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/sj/sj_mem.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/sj/sj_rbf.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/sj/sj_uni.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/sj/sj_utl.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/sj/sj_mem.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/sj/sj_rbf.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/sj/sj_uni.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/sj/sj_utl.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/sj/sj_crs.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/sj/sj_err.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/svm/svm.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_dcd3.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_dcd3.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bsps.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/adxt/adx_bau.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/wiirna/rna_crs.c", mw_version = "Wii/1.1"),
@@ -1518,7 +1518,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdfrm.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrna.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrsc.c"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdsl.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsl.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvm.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwstm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsee.c"),
@@ -1532,31 +1532,31 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_deli.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_frm.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", mw_version="GC/3.0a5.2", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_slice.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_slice.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_ac.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_isr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ver.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/memcpy/mcp_not.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c", mw_version="GC/3.0a5.2"),  # FQ-061: Wii/1.1 trades mpsdec_DecOneHd for MPSDEC_DecHdMpeg1; decide after the rest of the unit
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c", mw_version="Wii/1.0a"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
+            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c", mw_version = "Wii/1.1"),
@@ -1568,9 +1568,9 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_see.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_set.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c", mw_version = "Wii/1.1"),
@@ -1593,7 +1593,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_set.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_inf.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_lib.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_lib.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_alp.c", mw_version = "Wii/1.1"),  # retail sfx_alp is Wii/1.1-built: SFXA_Create constant-store schedule byte-identical only under Wii/1.1
             Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_zmv.c", mw_version = "Wii/1.1"),  # retail sfx_zmv is Wii/1.1-built: SFXZ_SetTagInf/SFXZ_Destroy/sfxzmv_SetTagGrp byte-identical only under Wii/1.1 (GC/3.0a5.2 reorders the constant store after the first param store); SFXZ_Init stays byte-identical on both
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_sud.c"),
@@ -1908,7 +1908,7 @@ config.libs = [
             Object(Matching, "monolib/src/device/CDeviceGX.cpp"),
             # data-diff MATCH: retail .rodata/.sdata/.data/.sbss dissolved into the TU;
             # code residual: wkStandbyLogin + ctor vtable-store scheduling (see attempts.jsonl)
-            Object(NonMatching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
+            Object(NonMatching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CDrawGX.cpp"),
             Object(NonMatching, "monolib/src/core/CException.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CViewRectDataCore.cpp"),
@@ -2033,7 +2033,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/CERand.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804DB938.cpp"),
             Object(NonMatching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "monolib/src/core/CPackItem.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
+            Object(NonMatching, "monolib/src/core/CPackItem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/CArcItem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
             Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624

@@ -8,6 +8,7 @@ __attribute__((aligned(8))) const char lbl_eu_80516A88[0x98] = "E8101201 adxt_tr
 // Forward declarations for external functions
 void ADXCRS_Enter(void);
 void ADXCRS_Leave(void);
+extern void ADXERR_CallErrFunc1_(const char* msg);
 struct ADXT_Tsvr;
 void adxt_ExecHndl(struct ADXT_Tsvr* hndl);
 void ADXSJD_SetDefFmt(void* base);
@@ -131,12 +132,6 @@ struct ADXT_ChannelObj_VTable {
  * Wrapper for adxt_ExecHndl that enters/leaves the ADX critical section.
  * This ensures proper serialization when executing ADXT handle operations.
  */
-void ADXT_ExecHndl(void* hndl) {
-    ADXCRS_Enter();
-    adxt_ExecHndl(hndl);
-    ADXCRS_Leave();
-}
-
 extern s32 ADXSJD_GetLpStartPos(void* sj);
 extern s32 ADXSJD_GetLpStartOfst(void* sj);
 extern s32 ADXSJD_GetLpEndPos(void* sj);
@@ -149,7 +144,7 @@ extern void ADXSJD_EntryTrapFunc(void* sj, void* fn, void* a);
 extern s32 ADXSJD_GetFormat(ADXSJD_State* sjd);
 extern void ADXSJD_SetMaxDecSmpl(ADXSJD_State* sjd, s32 val);
 extern s32 ADXSJD_GetTotalNumSmpl(ADXSJD_State* sjd);
-extern void ADXERR_CallErrFunc1_(const char* msg);
+
 void adxt_trap_entry(ADXT_Tsvr* tsvr);
 
 // Loop-start trap entry: snapshot the SJD and arm the decoder trap so
@@ -229,7 +224,37 @@ extern void SJ_SplitChunk(const ADXT_BufInfo* src, int size, ADXT_BufInfo* dst1,
  * Finally restarts the SJD and re-arms trap parameters when the decoder
  * reports state 2.
  */
-void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
+extern void ADXSTM_SetEos(ADXSTM_State* stm, s32 val);
+extern void ADXSTM_Seek(ADXSTM_State* stm, s32 pos);
+
+void adxt_eos_entry(void* stream) {
+    ADXT_Tsvr* tsvr = (ADXT_Tsvr*)stream;
+    ADXSTM_State* stm = tsvr->stream;
+    ADXSJD_State* sjd = tsvr->sjd;
+    s32 ofst;
+
+    if (stm == NULL || sjd == NULL) {
+        return;
+    }
+    ofst = ADXSJD_GetLpStartOfst(sjd);
+    if (tsvr->format == 4) {
+        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
+        return;
+    }
+    if (tsvr->loopFlag == 0) {
+        u32 decLen = ADXSJD_GetDecDtLen(tsvr->sjd);
+        if (!((int)decLen < (int)tsvr->threshold)) {
+            ADXSJD_SetTrapNumSmpl(tsvr->sjd, -1);
+        }
+        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
+        return;
+    }
+    ADXSTM_Seek(stm, ofst / 2048);
+}
+
+
+void adxt_nlp_trap_entry(void* self) {
+    ADXT_Tsvr* tsvr = (ADXT_Tsvr*)self;
     ADXSJD_State* sjd;
     ADXT_ChannelObj* dec;
     ADXT_BufInfo info28;
@@ -239,8 +264,8 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
     s16 posA;
     s16 posB;
     s32 oldA;
-    s32 splitB;
     s32 res1;
+    s32 splitB;
     s32 res2;
 
     sjd = tsvr->sjd;
@@ -327,8 +352,6 @@ void adxt_nlp_trap_entry(ADXT_Tsvr* tsvr) {
     ADXSJD_SetTrapCnt(sjd, 0);
 }
 
-extern void ADXSTM_SetEos(ADXSTM_State* stm, s32 val);
-extern void ADXSTM_Seek(ADXSTM_State* stm, s32 pos);
 extern void ADXSTM_EntryEosFunc(ADXSTM_State* stm, void (*fn)(void*), void* arg);
 extern void adxt_start_stm(ADXT_Tsvr* self, u32 fname, u32 sctOfst, u32 sctLen, s32 numChan);
 void adxt_eos_entry(void* stream);
@@ -366,8 +389,9 @@ extern int ADXT_GetNumChan(ADXT_Tsvr* self);
  * decoder hit an unrecoverable state: advance to state 6.
  */
 void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
+    s32 numLoop;
     ADXSJD_State* sjd = tsvr->sjd;
-    char numBuf[0x10];
+    char numBuf[0x20];
     s32 transType = 0;
     s32 transVal = 0;
     s32 stat;
@@ -391,9 +415,10 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
     stat = ADXSJD_GetStat(sjd);
     if (stat == 2) {
         s32 chan = ADXSJD_GetNumChan(sjd);
-        if (chan > (s8)tsvr->field_0x03) {
+        s32 maxChan = (s8)tsvr->field_0x03;
+        if (chan > maxChan) {
             // More channels in the file than the handle was created for.
-            ADXERR_ItoA2(chan, tsvr->field_0x03, numBuf, 0x10);
+            ADXERR_ItoA2(chan, maxChan, numBuf, 0x10);
             ADXERR_CallErrFunc2_(&lbl_eu_80516A88[0x2a], numBuf);
             ADXT_Stop(tsvr);
             return;
@@ -401,19 +426,17 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
 
         {
             s32 sfreq = ADXSJD_GetSfreq(sjd);
-            s32 numLoop = ADXSJD_GetNumLoop(sjd);
             s32 blkSmpl;
+            numLoop = ADXSJD_GetNumLoop(sjd);
 
             if (ADXSJD_GetFormat(sjd) == 0xa) {
-                tsvr->field_0x48 = sfreq / tsvr->field_0x38;
+                tsvr->field_0x48 = sfreq / (s32)tsvr->field_0x38;
                 blkSmpl = ADXSJD_GetBlkSmpl(sjd);
             } else {
                 if (numLoop > 0) {
-                    s32 d = sfreq / tsvr->field_0x38;
-                    tsvr->field_0x48 = (d << 2) - d;
+                    tsvr->field_0x48 = (sfreq / (s32)tsvr->field_0x38) * 3;
                 } else {
-                    s32 d = sfreq / tsvr->field_0x38;
-                    tsvr->field_0x48 = ((d << 2) - d) / 2;
+                    tsvr->field_0x48 = (sfreq / (s32)tsvr->field_0x38) * 3 / 2;
                 }
                 blkSmpl = ADXSJD_GetBlkSmpl(sjd) * 2;
             }
@@ -422,15 +445,15 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
             ADXSJD_SetMaxDecSmpl(sjd, tsvr->field_0x48);
 
             if (numLoop > 0) {
-                if (tsvr->format != 2) {
+                if (tsvr->format == 2) {
+                    tsvr->field_0x50 = 0;
+                } else {
                     s32 lpEndOfst = ADXSJD_GetLpEndOfst(sjd);
                     // Loop end byte offset rounded up to whole sectors.
-                    tsvr->field_0x8C = (lpEndOfst + 0x7ff) >> 11;
-                    tsvr->field_0x50 = 0x800 - ((lpEndOfst + 0x7ff) >> 11);
+                    tsvr->field_0x50 = (0x800 - (lpEndOfst % 0x800)) % 0x800;
+                    tsvr->field_0x8C = (lpEndOfst + 0x7ff) / 0x800;
                     ADXSTM_SetEos(tsvr->stream, tsvr->field_0x8C);
                     ADXSTM_EntryEosFunc(tsvr->stream, adxt_eos_entry, tsvr);
-                } else {
-                    tsvr->field_0x50 = 0;
                 }
                 (void)ADXSJD_GetLpEndPos(sjd);
                 tsvr->field_0x90 = ADXSJD_GetLpStartPos(sjd);
@@ -450,9 +473,11 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
         }
 
         {
+            s32 nchan;
             s32 sfreq = ADXSJD_GetSfreq(sjd);
-            s32 nchan = ADXSJD_GetNumChan(sjd);
-            s32 total = ADXSJD_GetTotalNumSmpl(sjd);
+            s32 total;
+            nchan = ADXSJD_GetNumChan(sjd);
+            total = ADXSJD_GetTotalNumSmpl(sjd);
 
             ADXRNA_SetBitPerSmpl(tsvr->rna, ADXSJD_GetOutBps(sjd));
             ADXRNA_SetSfreq(tsvr->rna, sfreq);
@@ -460,8 +485,11 @@ void adxt_stat_decinfo(ADXT_Tsvr* tsvr) {
             ADXRNA_SetTotalNumSmpl(tsvr->rna, total);
             ADXT_SetOutVol(tsvr, tsvr->field_0x40);
             ADXT_GetTranspose(tsvr, &transType, &transVal);
-            if (transType != 0 || transVal != 0) {
-                ADXT_SetTranspose(tsvr, transType, transVal);
+            {
+                s32 tt = transType;
+                if (tt != 0 || transVal != 0) {
+                    ADXT_SetTranspose(tsvr, tt, transVal);
+                }
             }
             if (ADXSJD_GetNumChan(tsvr->sjd) == 1) {
                 ADXT_SetOutPan(tsvr, 0, tsvr->field_0x42);
@@ -682,7 +710,6 @@ void adxt_stat_playing(ADXT_Tsvr* self) {
 
 // Last ring-buffer data count recorded by the state-4 handler.
 u32 adxt_dbg_rna_ndata;
-extern void ADXERR_CallErrFunc1_(const char* msg);
 extern int ADXT_GetStat(ADXT_Tsvr* self);
 extern int ADXSTM_GetStat(ADXSTM_State* stm);
 extern int LSC_GetStat(LSC_State* lsc);
@@ -697,6 +724,12 @@ extern void adxt_stat_playing(ADXT_Tsvr* self);
  * then terminates supply / stops playback when the stream or LSC reports
  * completion.
  */
+void ADXT_ExecHndl(void* hndl) {
+    ADXCRS_Enter();
+    adxt_ExecHndl(hndl);
+    ADXCRS_Leave();
+}
+
 void adxt_ExecHndl(ADXT_Tsvr* hndl) {
     if (hndl == NULL) {
         ADXERR_CallErrFunc1_(&lbl_eu_80516A88[0x69]);
@@ -722,17 +755,19 @@ void adxt_ExecHndl(ADXT_Tsvr* hndl) {
     // Terminate decoder supply depending on format while stream exists
     if (hndl->stream != NULL && ADXT_GetStat(hndl) != 0) {
         s8 fmt = hndl->format;
-        switch (fmt) {
-        case 0:
-        case 1:
-            if (ADXSTM_GetStat(hndl->stream) == 3) {
-                ADXSJD_TermSupply(hndl->sjd);
-            }
-            break;
-        case 2:
+        /* 17.6 goto-gate: retail switch lowers case 0/1 as cmplwi <= 1 + out-of-line bodies */
+        if ((u32)fmt <= 1u) goto fmt_01;
+        if (fmt == 2) goto fmt_2;
+        goto fmt_done;
+    fmt_01:
+        if (ADXSTM_GetStat(hndl->stream) == 3) {
             ADXSJD_TermSupply(hndl->sjd);
-            break;
         }
+        goto fmt_done;
+    fmt_2:
+        ADXSJD_TermSupply(hndl->sjd);
+    fmt_done:
+        ;
     }
 
     // Stream reached EOS: flag stop position and enter stopping state
@@ -757,28 +792,3 @@ void adxt_ExecHndl(ADXT_Tsvr* hndl) {
  * trap and flag EOS, and for looping playback seek the stream back to the
  * loop start offset (rounded down to whole sectors).
  */
-void adxt_eos_entry(void* stream) {
-    ADXT_Tsvr* tsvr = (ADXT_Tsvr*)stream;
-    ADXSTM_State* stm = tsvr->stream;
-    ADXSJD_State* sjd = tsvr->sjd;
-    s32 ofst;
-
-    if (stm == NULL || sjd == NULL) {
-        return;
-    }
-    ofst = ADXSJD_GetLpStartOfst(sjd);
-    if (tsvr->format == 4) {
-        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
-        return;
-    }
-    if (tsvr->loopFlag == 0) {
-        u32 decLen = ADXSJD_GetDecDtLen(tsvr->sjd);
-        if (!((int)decLen < (int)tsvr->threshold)) {
-            ADXSJD_SetTrapNumSmpl(tsvr->sjd, -1);
-        }
-        ADXSTM_SetEos(tsvr->stream, 0x7fffffff);
-        return;
-    }
-    ADXSTM_Seek(stm, ofst / 2048);
-}
-

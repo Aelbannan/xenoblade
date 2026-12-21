@@ -4665,7 +4665,20 @@ nib_prefix_done:
                 blk->f08 = bits & 1;
                 } else {
                 blk->codelen = 0x14;
-                MPVABDEC_DECODE_ESCAPE();
+                t990 = (u32)((s32)((bits >> 11) & 0xFFFF) >> 2);
+                blk->f00 = (u32)(s8)((((s32)t990 >> 8) & 0xFFFFFF));
+                t990 = (u32)(s32)(s8)((bits >> 13) & 0xFF);
+                if ((t990 & 0x7F) == 0) {
+                    blk->codelen = 0x1C;
+                    t990 = (u32)(((s32)t990 << 1) | (s32)((bits >> 5) & 0xFF));
+                }
+                if ((s32)t990 < 0) {
+                    blk->f08 = 1;
+                    t990 = (u32)(-(s32)t990);
+                } else {
+                    blk->f08 = 0;
+                }
+                blk->f04 = (s32)t990;
                 }
             bc += (s32)blk->codelen;
             if (bc >= 0x20) {

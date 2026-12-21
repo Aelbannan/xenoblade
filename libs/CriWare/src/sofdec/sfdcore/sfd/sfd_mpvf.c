@@ -335,9 +335,21 @@ s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b) {
 
 typedef void (*SFMPVF_ReadCb)(SfdHandle*, SfdFrame*);
 
-static inline SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
+static SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
     SfdFrame* p = self->frames;
     s32 i;
+
+    for (i = 0; i < self->frameCount; i++, p++) {
+        if (p == frm) {
+            return &self->vfrm[i];
+        }
+    }
+    return NULL;
+}
+
+static SfdVfrm* sfmpvf_SearchVfrmAdd(SfdHandle* self, SfdFrame* frm) {
+    s32 i;
+    SfdFrame* p = self->frames;
 
     for (i = 0; i < self->frameCount; i++, p++) {
         if (p == frm) {
@@ -395,54 +407,64 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb
     return 0;
 }
 
+static SfdFrame* sfmpvf_SearchFrmByDispId(SfdHandle* self, s32 dispId) {
+    SfdFrame* p = self->frames;
+    s32 i;
+
+    for (i = 0; i < 16; i++, p++) {
+        if (p->dispId == dispId) {
+            return p;
+        }
+    }
+    return NULL;
+}
+
+static SfdFrame* sfmpvf_SearchFrmByInfo(SfdHandle* self, SfdFrmInfo* info) {
+    s32 i;
+    SfdFrame* frames = self->frames;
+    SfdVfrm* vfrm = self->vfrm;
+
+    for (i = 0; i < 16; i++, vfrm++) {
+        if (&vfrm->info == info) {
+            return &frames[i];
+        }
+    }
+    return NULL;
+}
+
 s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
     void* cs;
-    SfdFrame* frm;
     SfdVfrm* rel;
-    SfdVfrm* vfrm;
-    SfdFrame* p;
-    s32 i;
+    SfdFrame* frm;
+    s32 err;
     s32 ret;
 
     SFLIB_LockCs(&cs);
-    frm = NULL;
-    rel = NULL;
-    if (self->field_0x0068 == 2) {
-        /* Playing: locate the frame whose display slot matches *rd. */
-        p = self->frames;
-        for (i = 0; i < 16; i++, p++) {
-            if (p->dispId == *rd) {
-                frm = p;
+    do {
+        if (self->field_0x0068 == 2) {
+            frm = sfmpvf_SearchFrmByDispId(self, *rd);
+            if (frm == NULL) {
+                err = SFLIB_SetErr(self, 0xff000f1f);
+                break;
+            }
+            rel = sfmpvf_SearchVfrmAdd(self, frm);
+        } else {
+            rel = (SfdVfrm*)((u8*)info - 8);
+            if (rel->state != 1) {
+                err = SFLIB_SetErr(self, 0xff000f0e);
+                break;
+            }
+            frm = sfmpvf_SearchFrmByInfo(self, info);
+            if (self->curFrame != frm) {
+                err = SFLIB_SetErr(self, 0xff000f0f);
                 break;
             }
         }
-        if (frm == NULL) {
-            ret = SFLIB_SetErr(self, 0xff000f1f);
-        } else {
-            rel = sfmpvf_SearchVfrm(self, frm);
-            ret = 0;
-        }
+        err = 0;
+    } while (0);
+    if (err != 0) {
+        ret = err;
     } else {
-        /* Not playing: the info block sits just past the slot state word. */
-        rel = (SfdVfrm*)((u8*)info - 8);
-        if (rel->state != 1) {
-            ret = SFLIB_SetErr(self, 0xff000f0e);
-        } else {
-            vfrm = self->vfrm;
-            for (i = 0; i < 16; i++, vfrm++) {
-                if (&vfrm->info == info) {
-                    frm = &self->frames[i];
-                    break;
-                }
-            }
-            if (self->curFrame != frm) {
-                ret = SFLIB_SetErr(self, 0xff000f0f);
-            } else {
-                ret = 0;
-            }
-        }
-    }
-    if (ret == 0) {
         rel->state = 0;
         if (frm != NULL) {
             if (frm->state == 4) {

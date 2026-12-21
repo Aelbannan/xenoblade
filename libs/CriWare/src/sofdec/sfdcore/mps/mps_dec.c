@@ -7,6 +7,9 @@
 
 int MPSLIB_CheckHn(MPS_WORK*);
 
+void MPSDEC_Init(void) {}
+void MPSDEC_Finish(void) {}
+
 void MPS_SetSystemFn(MPS_WORK* hn, void* fn, void* obj) {
     if (MPSLIB_CheckHn(hn) == 0) {
         hn->sys_fn = fn;
@@ -33,7 +36,7 @@ extern int MPSLIB_SetErr(void *, int);
 int MPS_CheckDelim(const u8 *buf);
 void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out);
 void mpsdec_DecPackHd(MPS_WORK *hn, const u8 *src, u32 *size_out);
-void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, u32 count);
+void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, s32 count);
 
 /* PES callback installed via MPS_SetPesFn: (obj, stream_id, pts_lo, pts_hi) */
 typedef void (*mps_pes_fn)(void *obj, u8 stream_id, u32 pts_lo, u32 pts_hi);
@@ -79,37 +82,7 @@ void MPS_DecHd(MPS_WORK *handle, void *arg1, void *arg2, void *out1, void *out2)
 
 /* MPEG demux dispatch: checks the start-code delimiter and routes the stream
  * to the pack / system / packet header decoder, then notifies the PES handler. */
-s32 mpsdec_DecOneHd(MPS_WORK *self, const u8 *buf, s32 size, s32 *used, s32 *flag) {
-    s32 ret = 0;
-    s32 delim;
-
-    *used = 0;
-    delim = MPS_CheckDelim(buf);
-    *flag = delim;
-    if (delim == 0x00010000) /* 0xBA: pack header */
-        goto pack_hd;
-    if (delim == 0x00020000) /* 0xBB: system header */
-        goto sys_hd;
-    if (delim != 0x00040000) /* 0xBC+: packet header */
-        goto done;
-    goto pket_hd;
-pack_hd:
-    mpsdec_DecPackHd(self, buf, (u32 *)used);
-    ret = 1;
-    goto done;
-sys_hd:
-    mpsdec_DecSysHd(self, buf, (u32 *)used);
-    ret = 1;
-    goto done;
-pket_hd:
-    mpsdec_DecPketHd(self, buf, (u32 *)used, self->field_0x10);
-    if (self->pes_fn != NULL) {
-        ((mps_pes_fn)self->pes_fn)(self->pes_obj, (u8)self->pket.stream_id,
-                                   self->pket.pts_lo, self->pket.pts_hi);
-    }
-done:
-    return ret;
-}
+s32 mpsdec_DecOneHd(MPS_WORK *self, const u8 *buf, s32 size, s32 *used, s32 *flag);
 
 s32 MPSDEC_DecHdMpeg1(void* self, u8* buf, s32 size, s32* out_size, u32* out_flag) {
     MPS_WORK *hn = (MPS_WORK *)self;
@@ -178,15 +151,55 @@ s32 MPSDEC_DecHdMpeg1(void* self, u8* buf, s32 size, s32* out_size, u32* out_fla
         }                                                                       \
     } while (0)
 
+
+s32 mpsdec_DecOneHd(MPS_WORK *self, const u8 *buf, s32 size, s32 *used, s32 *flag) {
+    s32 ret = 0;
+    s32 delim;
+
+    *used = 0;
+    delim = MPS_CheckDelim(buf);
+    *flag = delim;
+    if (delim == 0x00010000) /* 0xBA: pack header */
+        goto pack_hd;
+    if (delim == 0x00020000) /* 0xBB: system header */
+        goto sys_hd;
+    if (delim != 0x00040000) /* 0xBC+: packet header */
+        goto done;
+    goto pket_hd;
+pack_hd:
+    mpsdec_DecPackHd(self, buf, (u32 *)used);
+    ret = 1;
+    goto done;
+sys_hd:
+    mpsdec_DecSysHd(self, buf, (u32 *)used);
+    ret = 1;
+    goto done;
+pket_hd:
+    mpsdec_DecPketHd(self, buf, (u32 *)used, self->field_0x10);
+    if (self->pes_fn != NULL) {
+        ((mps_pes_fn)self->pes_fn)(self->pes_obj, (u8)self->pket.stream_id,
+                                   self->pket.pts_lo, self->pket.pts_hi);
+    }
+done:
+    return ret;
+}
+
+
 void mpsdec_DecPackHd(MPS_WORK *hn, const u8 *src, u32 *size_out) {
     u32 addr = (u32)src + 4;
-    u32 *p = (u32 *)(addr & ~3u);
-    int bitpos = (int)((addr - (u32)p) << 3);
-    u32 cur = p[0] << bitpos;
-    u32 next = p[1];
-    u32 f0, f1, f2, f3, f4;
+    u32 aligned = addr & ~3u;
+    u32 *p = (u32 *)aligned;
+    int bitpos;
+    u32 cur;
+    u32 next;
+    u32 f0, f4, f1, f2, f3;
+    u64 scr;
 
+    bitpos = (int)((addr - aligned) << 3);
+    cur = p[0];
+    next = p[1];
     p += 2;
+    cur <<= bitpos;
 
     /* first field: 2 bits; bitpos is byte-aligned so a crossing read can
      * only ever borrow exactly one bit */
@@ -216,24 +229,147 @@ void mpsdec_DecPackHd(MPS_WORK *hn, const u8 *src, u32 *size_out) {
     MPS_SKIPBITS(1);
     MPS_GETBITS(22, f4);
 
+    scr = ((u64)f1 << 30) | ((u64)f2 << 15) | (u64)f3;
     hn->pack.flag = (f0 == 0) ? 1 : 0;
-    hn->pack.scr_l = f3 | (f1 << 30) | (f2 << 15);
-    hn->pack.scr_h = ((f1 & 3) << 30) | ((f2 & 0x7FFF) << 15);
+    hn->pack.scr = scr;
     hn->pack.rate = f4;
     *size_out = 12;
 }
 
-void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, u32 count) {
+
+void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out) {
+    u32 addr = (u32)src + 4;
+    int bitpos;
+    u32 cur;
+    u32 next;
+    u32 *p;
+    u32 ext;
+    MPS_SYS_CB cb;
+    u8 *pend;
+
+    p = (u32 *)(addr & ~3u);
+    bitpos = (int)((addr - (u32)p) << 3);
+    cur = p[0] << bitpos;
+    next = p[1];
+    p += 2;
+
+    /* MPEG-1 system header: 16-bit rate bound, then the audio/video bound
+     * and lock-flag fields, then the per-stream descriptors. */
+    MPS_GETBITS(16, hn->sys.w0);
+    MPS_SKIPBITS(1);
+    MPS_GETBITS(22, hn->sys.w1);
+    MPS_SKIPBITS(1);
+    MPS_GETBITS(6, hn->sys.w2);
+    hn->sys.w4 = cur >> 31;
+    if (bitpos == 31) {
+        cur = next;
+        next = *p++;
+        bitpos = 0;
+    } else {
+        cur <<= 1;
+        bitpos += 1;
+    }
+    hn->sys.w5 = cur >> 31;
+    if (bitpos == 31) {
+        cur = next;
+        next = *p++;
+        bitpos = 0;
+    } else {
+        cur <<= 1;
+        bitpos += 1;
+    }
+    hn->sys.w6 = cur >> 31;
+    if (bitpos == 31) {
+        cur = next;
+        next = *p++;
+        bitpos = 0;
+    } else {
+        cur <<= 1;
+        bitpos += 1;
+    }
+    hn->sys.w7 = cur >> 31;
+    if (bitpos == 31) {
+        cur = next;
+        next = *p++;
+        bitpos = 0;
+    } else {
+        cur <<= 1;
+        bitpos += 1;
+    }
+    MPS_SKIPBITS(1);
+    MPS_GETBITS(5, hn->sys.w3);
+    MPS_GETBITS(8, ext);
+
+    /* Stream descriptors follow while the next bit is set. */
+    cb.count = 0;
+    for (;;) {
+        u32 s_id, s_flag, s_size;
+        if ((cur >> 31) == 0)
+            break;
+        MPS_GETBITS(8, s_id);
+        MPS_SKIPBITS(2);
+        s_flag = cur >> 31;
+        if (bitpos == 31) {
+            cur = next;
+            next = *p++;
+            bitpos = 0;
+        } else {
+            cur <<= 1;
+            bitpos += 1;
+        }
+        MPS_GETBITS(13, s_size);
+        cb.descs[cb.count].stream_id = (u8)s_id;
+        cb.descs[cb.count].flag = (u8)s_flag;
+        cb.descs[cb.count].size = (u16)s_size;
+        cb.count++;
+    }
+
+    /* The consumed byte position is the end of this header; it must be
+     * followed by the next pack's packet start code. */
+    pend = (u8 *)((u32)p + ((bitpos + 7) >> 3) - 8);
+    *size_out = (u32)(pend - src);
+    if (MPS_CheckDelim(pend) == 0 && MPS_CheckDelim(pend + 1) == 0x00040000) {
+        (*size_out)++;
+    }
+
+    if (hn->sys_fn != NULL) {
+        cb.rate = hn->sys.w1;
+        cb.b0 = (u8)hn->sys.w2;
+        cb.b1 = (u8)hn->sys.w4;
+        cb.b2 = (u8)hn->sys.w5;
+        cb.b3 = (u8)hn->sys.w6;
+        cb.b4 = (u8)hn->sys.w7;
+        cb.b5 = (u8)hn->sys.w3;
+        cb.b6 = (u8)((ext >> 7) & 1);
+        cb.b7 = (u8)(ext & 0x7F);
+        ((mps_sys_fn)hn->sys_fn)(hn->sys_obj, &cb);
+    }
+}
+
+// --- restored from git history (base:gone); do not expand beyond these functions ---
+// Keep only symbols not already defined above.
+
+
+void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, s32 count) {
     u32 addr = (u32)src + 3;
-    u32 *p = (u32 *)(addr & ~3u);
-    int bitpos = (int)((addr - (u32)p) << 3);
-    u32 cur = p[0] << bitpos;
-    u32 next = p[1];
-    u32 b, type, sub, v, bit, a, c, d;
+    u32 aligned = addr & ~3u;
+    int bitpos;
+    u32 cur;
+    u32 next;
+    u32 *p = (u32 *)aligned;
+    s32 b;
+    u32 type, sub, v, bit;
+    u32 d2, a2, c2;
+    u32 a3, d3, c3;
+    u32 a1, c1, d1;
     u32 consumed;
     u32 end, sz;
 
+    bitpos = (int)((addr - aligned) << 3);
+    cur = p[0];
+    next = p[1];
     p += 2;
+    cur <<= bitpos;
 
     MPS_GETBITS(8, b);
     hn->pket.stream_id = b;
@@ -314,15 +450,24 @@ void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, u32 count) {
         v |= next >> (62 - bitpos);
     }
     if (v == 1) {
+        u32 d0;
         /* MPEG-1 style PTS */
         MPS_SKIPBITS(2);
-        MPS_GETBITS(1, bit);
-        MPS_GETBITS(13, d);
-        d <<= 7;
-        if (bit) {
-            d <<= 3;
+        bit = cur >> 31;
+        if (bitpos == 31) {
+            cur = next;
+            next = *p++;
+            bitpos = 0;
+        } else {
+            cur <<= 1;
+            bitpos += 1;
         }
-        hn->pket.mpeg1_pts = d;
+        MPS_GETBITS(13, d0);
+        d0 <<= 7;
+        if (bit) {
+            d0 <<= 3;
+        }
+        hn->pket.mpeg1_pts = d0;
     }
 
     v = cur >> 28;
@@ -332,42 +477,36 @@ void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, u32 count) {
     if (v == 2) {
         /* MPEG-2 style: PTS only */
         MPS_SKIPBITS(4);
-        MPS_GETBITS(3, a);
+        MPS_GETBITS(3, a1);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, c);
+        MPS_GETBITS(15, c1);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, d);
+        MPS_GETBITS(15, d1);
         MPS_SKIPBITS(1);
-        hn->pket.pts_lo = (a << 30) | (c << 15);
-        hn->pket.pts_hi = hn->pket.pts_lo | d;
-        hn->pket.dts_lo = 0xFFFFFFFF;
-        hn->pket.dts_hi = 0xFFFFFFFF;
+        hn->pket.pts = ((u64)a1 << 30) | ((u64)c1 << 15) | (u64)d1;
+        hn->pket.dts = -1LL;
     } else if (v == 3) {
         /* MPEG-2 style: PTS + DTS */
         MPS_SKIPBITS(4);
-        MPS_GETBITS(3, a);
+        MPS_GETBITS(3, a2);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, c);
+        MPS_GETBITS(15, c2);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, d);
+        MPS_GETBITS(15, d2);
         MPS_SKIPBITS(1);
-        hn->pket.pts_lo = (a << 30) | (c << 15);
-        hn->pket.pts_hi = hn->pket.pts_lo | d;
+        hn->pket.pts = ((u64)a2 << 30) | ((u64)c2 << 15) | (u64)d2;
         MPS_SKIPBITS(4);
-        MPS_GETBITS(3, a);
+        MPS_GETBITS(3, a3);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, c);
+        MPS_GETBITS(15, c3);
         MPS_SKIPBITS(1);
-        MPS_GETBITS(15, d);
+        MPS_GETBITS(15, d3);
         MPS_SKIPBITS(1);
-        hn->pket.dts_lo = (a << 30) | (c << 15);
-        hn->pket.dts_hi = hn->pket.dts_lo | d;
+        hn->pket.dts = ((u64)a3 << 30) | ((u64)c3 << 15) | (u64)d3;
     } else {
         MPS_SKIPBITS(8);
-        hn->pket.pts_lo = 0xFFFFFFFF;
-        hn->pket.pts_hi = 0xFFFFFFFF;
-        hn->pket.dts_lo = 0xFFFFFFFF;
-        hn->pket.dts_hi = 0xFFFFFFFF;
+        hn->pket.pts = -1LL;
+        hn->pket.dts = -1LL;
     }
 
     end = (u32)p + ((bitpos + 7) >> 3) - 8;
@@ -376,114 +515,3 @@ void mpsdec_DecPketHd(MPS_WORK *hn, const u8 *src, u32 *size_out, u32 count) {
     hn->pket.payload = hn->pket.length + consumed - sz;
 }
 
-void mpsdec_DecSysHd(MPS_WORK *hn, const u8 *src, u32 *size_out) {
-    u32 addr = (u32)src + 4;
-    int bitpos;
-    u32 cur;
-    u32 next;
-    u32 *p;
-    u32 ext;
-    MPS_SYS_CB cb;
-    u8 *pend;
-
-    p = (u32 *)(addr & ~3u);
-    bitpos = (int)((addr - (u32)p) << 3);
-    cur = p[0] << bitpos;
-    next = p[1];
-    p += 2;
-
-    /* MPEG-1 system header: 16-bit rate bound, then the audio/video bound
-     * and lock-flag fields, then the per-stream descriptors. */
-    MPS_GETBITS(16, hn->sys.w0);
-    MPS_SKIPBITS(1);
-    MPS_GETBITS(22, hn->sys.w1);
-    MPS_SKIPBITS(1);
-    MPS_GETBITS(6, hn->sys.w2);
-    hn->sys.w4 = cur >> 31;
-    if (bitpos == 31) {
-        cur = next;
-        next = *p++;
-        bitpos = 0;
-    } else {
-        cur <<= 1;
-        bitpos += 1;
-    }
-    hn->sys.w5 = cur >> 31;
-    if (bitpos == 31) {
-        cur = next;
-        next = *p++;
-        bitpos = 0;
-    } else {
-        cur <<= 1;
-        bitpos += 1;
-    }
-    hn->sys.w6 = cur >> 31;
-    if (bitpos == 31) {
-        cur = next;
-        next = *p++;
-        bitpos = 0;
-    } else {
-        cur <<= 1;
-        bitpos += 1;
-    }
-    hn->sys.w7 = cur >> 31;
-    if (bitpos == 31) {
-        cur = next;
-        next = *p++;
-        bitpos = 0;
-    } else {
-        cur <<= 1;
-        bitpos += 1;
-    }
-    MPS_SKIPBITS(1);
-    MPS_GETBITS(5, hn->sys.w3);
-    MPS_GETBITS(8, ext);
-
-    /* Stream descriptors follow while the next bit is set. */
-    while ((cur >> 31) != 0) {
-        u32 s_id, s_flag, s_size;
-        MPS_GETBITS(8, s_id);
-        MPS_SKIPBITS(2);
-        s_flag = cur >> 31;
-        if (bitpos == 31) {
-            cur = next;
-            next = *p++;
-            bitpos = 0;
-        } else {
-            cur <<= 1;
-            bitpos += 1;
-        }
-        MPS_GETBITS(13, s_size);
-        cb.descs[cb.count].stream_id = (u8)s_id;
-        cb.descs[cb.count].flag = (u8)s_flag;
-        cb.descs[cb.count].size = (u16)s_size;
-        cb.count++;
-    }
-
-    /* The consumed byte position is the end of this header; it must be
-     * followed by the next pack's packet start code. */
-    pend = (u8 *)p + ((bitpos + 7) >> 3) - 8;
-    *size_out = (u32)(pend - src);
-    if (MPS_CheckDelim(pend) == 0 && MPS_CheckDelim(pend + 1) == 0x00040000) {
-        (*size_out)++;
-    }
-
-    if (hn->sys_fn != NULL) {
-        cb.rate = hn->sys.w1;
-        cb.b0 = (u8)hn->sys.w2;
-        cb.b1 = (u8)hn->sys.w4;
-        cb.b2 = (u8)hn->sys.w5;
-        cb.b3 = (u8)hn->sys.w6;
-        cb.b4 = (u8)hn->sys.w7;
-        cb.b5 = (u8)hn->sys.w3;
-        cb.b6 = (u8)((ext >> 24) & 1);
-        cb.b7 = (u8)(ext & 0x7F);
-        ((mps_sys_fn)hn->sys_fn)(hn->sys_obj, &cb);
-    }
-}
-
-// --- restored from git history (base:gone); do not expand beyond these functions ---
-// Keep only symbols not already defined above.
-
-void MPSDEC_Init(void) {}
-void MPSDEC_Finish(void) {}

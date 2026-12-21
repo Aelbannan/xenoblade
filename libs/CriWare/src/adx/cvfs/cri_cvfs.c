@@ -74,7 +74,7 @@ static char cvfs_path[CVFS_NAME_MAX];
 #define CVFS_ERR(text)                                                       \
     do {                                                                     \
         if (cvfs_err_fn != NULL)                                             \
-            cvfs_err_fn(cvfs_work.errarg, (text), 0);                        \
+            cvfs_err_fn(cvfs_work.errarg, (text), 0);                         \
     } while (0)
 
 void getDevName(char *dev, char *name, const char *fname);
@@ -83,8 +83,10 @@ void getDevName(char *dev, char *name, const char *fname);
 static inline void cvfs_upper(char *name) {
     u32 i;
     u32 len = strlen(name) + 1;
-    for (i = 0; i < len; i++) {
-        if ((u8)(name[i] - 'a') <= 25) name[i] -= 32;
+    char *p = name;
+    for (i = 0; i < len; i++, p++) {
+        u8 c = *p;
+        if ((u8)(c - 'a') <= 25) *p = c - 32;
     }
 }
 

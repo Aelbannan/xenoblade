@@ -20,8 +20,13 @@ typedef void (*mps_dechd_fn)(void *obj, void *arg1, void *arg2,
 
 /* MPS pack header, decoded by mpsdec_DecPackHd (work + 0x18) */
 typedef struct MPS_PACKHD {
-    u32 scr_h;   /* 0x18: SCR bits [31:15] (2 + 15 bits) */
-    u32 scr_l;   /* 0x1C: SCR low 15 bits */
+    union {
+        u64 scr;
+        struct {
+            u32 scr_h;   /* 0x18: SCR bits [31:15] (2 + 15 bits) */
+            u32 scr_l;   /* 0x1C: SCR low 15 bits */
+        };
+    };
     u32 flag;    /* 0x20: set when the 2-bit marker is zero */
     u32 rate;    /* 0x24: 22-bit mux rate */
 } MPS_PACKHD;
@@ -40,10 +45,20 @@ typedef struct MPS_SYSHDR {
 
 /* MPS packet header, decoded by mpsdec_DecPketHd (work + 0xA8) */
 typedef struct MPS_PKETHD {
-    u32 pts_lo;     /* 0xA8 */
-    u32 pts_hi;     /* 0xAC */
-    u32 dts_lo;     /* 0xB0 */
-    u32 dts_hi;     /* 0xB4 */
+    union {
+        s64 pts;
+        struct {
+            u32 pts_lo;     /* 0xA8 */
+            u32 pts_hi;     /* 0xAC */
+        };
+    };
+    union {
+        s64 dts;
+        struct {
+            u32 dts_lo;     /* 0xB0 */
+            u32 dts_hi;     /* 0xB4 */
+        };
+    };
     u32 stream_id;  /* 0xB8 */
     u32 type;       /* 0xBC */
     u32 sub;        /* 0xC0 */

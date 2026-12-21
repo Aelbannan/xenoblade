@@ -115,37 +115,25 @@ done:
     return found;
 }
 
-int VER2_IsSfdHeader(SFHContext *work, int *out) {
+static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
     char buf[0x40];
-    char *sig;
-    char *p;
-    u32 major;
-    u32 minor;
     u32 t1;
     u32 t2;
-    u32 v1;
-    u32 v2;
-    s32 ok;
+    u32 ok;
     int c;
+    char *p;
+    u32 d;
 
-    *out = 0;
-    sig = (char*)lbl_eu_8051CF00;
-    if (memcmp(work->header + 0x20, sig, 0x18) != 0) {
-        work->state = -1;
-        return 0;
-    }
-    major = SFHLOCAL_GetNbyteB(work->header + 0x38, SFHLOCAL_GetSizeofMember(0x38, 0x39));
-    minor = SFHLOCAL_GetNbyteB(work->header + 0x39, SFHLOCAL_GetSizeofMember(0x39, 0x3A));
-    work->sfhVer = (major << 8) | minor;
+    *out1 = 0;
+    *out2 = 0;
     memset(buf, 0, 0x40);
     memcpy(buf, work->header + 0x40, 0x40);
     t1 = 0;
     t2 = 0;
-    p = strstr(buf, sig + 0x19);
+    p = strstr(buf, lbl_eu_8051CF00 + 0x19);
     if (p == NULL) {
         ok = 0;
     } else {
-        // Parse "<major>.<minor>" tool-version digits following the tag.
         p += 4;
         t1 = 0;
         for (;;) {
@@ -153,7 +141,7 @@ int VER2_IsSfdHeader(SFHContext *work, int *out) {
             if (c == '.' || c == ' ' || c == 0) {
                 break;
             }
-            u32 d = 0;
+            d = 0;
             if ((u32)(c - '0') <= 9) {
                 d = 1;
             }
@@ -170,7 +158,7 @@ int VER2_IsSfdHeader(SFHContext *work, int *out) {
             if (c == '.' || c == ' ' || c == 0) {
                 break;
             }
-            u32 d = 0;
+            d = 0;
             if ((u32)(c - '0') <= 9) {
                 d = 1;
             }
@@ -182,9 +170,31 @@ int VER2_IsSfdHeader(SFHContext *work, int *out) {
         }
         ok = 1;
     }
-    if (ok != 0) {
-        v1 = t1;
-        v2 = t2;
+    if (ok == 0) {
+        return 0;
+    }
+    *out1 = t1;
+    *out2 = t2;
+    return 1;
+}
+
+int VER2_IsSfdHeader(SFHContext *work, int *out) {
+    char *sig;
+    u32 major;
+    u32 minor;
+    u32 v1;
+    u32 v2;
+
+    *out = 0;
+    sig = (char*)lbl_eu_8051CF00;
+    if (memcmp(work->header + 0x20, sig, 0x18) != 0) {
+        work->state = -1;
+        return 0;
+    }
+    major = SFHLOCAL_GetNbyteB(work->header + 0x38, SFHLOCAL_GetSizeofMember(0x38, 0x39));
+    minor = SFHLOCAL_GetNbyteB(work->header + 0x39, SFHLOCAL_GetSizeofMember(0x39, 0x3A));
+    work->sfhVer = (major << 8) | minor;
+    if (anlyHdrToolVer(work, &v1, &v2) != 0) {
         work->toolVer = (v1 << 8) | v2;
     }
     major = SFHLOCAL_GetNbyteB(work->header + 0x3A, SFHLOCAL_GetSizeofMember(0x3A, 0x3B));
@@ -232,65 +242,7 @@ int VER2_IsEffFtrInf(void *work, int stm_id, u32 *out) {
 }
 
 int VER2_AnlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
-    char buf[0x40];
-    u32 t1;
-    u32 t2;
-    u32 ok;
-    int c;
-    char *p;
-
-    *out1 = 0;
-    *out2 = 0;
-    memset(buf, 0, 0x40);
-    memcpy(buf, work->header + 0x40, 0x40);
-    t1 = 0;
-    t2 = 0;
-    p = strstr(buf, lbl_eu_8051CF00 + 0x19);
-    if (p == NULL) {
-        ok = 0;
-    } else {
-        p += 4;
-        t1 = 0;
-        for (;;) {
-            c = *p;
-            if (c == '.' || c == ' ' || c == 0) {
-                break;
-            }
-            u32 d = 0;
-            if ((u32)(c - '0') <= 9) {
-                d = 1;
-            }
-            if (d == 0) {
-                break;
-            }
-            t1 = t1 * 10 + c - '0';
-            p++;
-        }
-        ++p;
-        t2 = 0;
-        while (1) {
-            c = *p;
-            if (c == '.' || c == ' ' || c == 0) {
-                break;
-            }
-            u32 d = 0;
-            if ((u32)(c - '0') <= 9) {
-                d = 1;
-            }
-            if (d == 0) {
-                break;
-            }
-            t2 = t2 * 10 + c - '0';
-            p++;
-        }
-        ok = 1;
-    }
-    if (ok == 0) {
-        return 0;
-    }
-    *out1 = t1;
-    *out2 = t2;
-    return 1;
+    return anlyHdrToolVer(work, out1, out2);
 }
 int VER2_AnlyHdrSfhVer(SFHContext* work, unsigned int* out1, unsigned int* out2) {
     int sz;

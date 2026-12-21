@@ -4,7 +4,16 @@
 #include <harness_catalog.h>
 #include <string.h>
 #include <adx/adxt/adx_inis.hpp>
-extern u8 adxini_ctx[0xC];
+
+s32 adxini_ctx = 0;
+static s32 adxini_pad_04 = 0;
+static s32 adxini_main_thrd_id = 0;
+s32 adxt_default_pan_disabled = 0;
+static s32 adxini_fssvr_id = 0;
+s32 adxt_tlk_tick_count = 0;
+static const char* adxini_build_ptr = NULL;
+static s32 adxini_pad_1c = 0;
+struct AdxInisHandle adxt_handle_table[16] = {{0}};
 // JP map name adxt_build (.rodata, size 0x54, align 8) owns this pair of build stamps.
 __attribute__((aligned(8))) const struct { char build[0x30]; char append[0x24]; } adxt_build = {
     {"\nADXT/WII Ver.10.94 Build:Oct 28 2009 21:11:20\n"},
@@ -84,13 +93,11 @@ int adxt_exec_fssvr(void) {
 // One-time initialization of all ADX subsystems.
 // Uses a refcount so repeated calls are no-ops until ADXT_Finish matches.
 void ADXT_Init(void) {
-    struct AdxInisContext* const ctx = (struct AdxInisContext*)&adxini_ctx;
-
-    ctx->field_0x18 = adxt_build.build;
+    adxini_build_ptr = adxt_build.build;
     criCrw_GetVersion();
 
     // Only perform full init on the first call (refcount == 0).
-    if (ctx->refcount == 0) {
+    if (adxini_ctx == 0) {
     ADXCRS_Init();
     ADXCRS_Lock();
     SJUNI_Init();
@@ -109,39 +116,38 @@ void ADXT_Init(void) {
     LSC_EntryErrFunc(adxini_lscerr_cbfn, NULL);
 
     // Clear the handle array.
-    memset(ctx->handles, 0, sizeof(ctx->handles));
+    memset(adxt_handle_table, 0, sizeof(adxt_handle_table));
 
     // Register SVM server callbacks.
     SVM_SetCbSvrIdWithString(2, 1, adxt_exec_tsvr, 0, "adxt_exec_tsvr");
-    ctx->handle_0x10 =
+    adxini_fssvr_id =
         SVM_SetCbSvrWithString(4, adxt_exec_fssvr, 0, "adxt_exec_fssvr");
-    ctx->handle_0x08 =
+    adxini_main_thrd_id =
         SVM_SetCbSvrWithString(5, adxt_exec_main_thrd, 0,
                                "adxt_exec_main_thrd");
 
-    ctx->field_0x14 = 0;
-    ctx->field_0x0C = 0;
+    adxt_tlk_tick_count = 0;
+    adxt_default_pan_disabled = 0;
     ADXT_SetDefSvrFreq(0x3c);
     ADXCRS_Unlock();
     }
 
-    ctx->refcount += 1;
+    adxini_ctx += 1;
 }
 
 // Tears down all ADX subsystems when refcount reaches zero.
 void ADXT_Finish(void) {
-    struct AdxInisContext* ctx = (struct AdxInisContext*)&adxini_ctx;
     struct AdxInisHandle* hndl;
     s32 i;
 
     // If refcount is already zero, report error and return.
-    if (ctx->refcount <= 0) {
+    if (adxini_ctx <= 0) {
         SVM_CallErr1("E2006100201: ADXT_Finish function has been executed before initialization.");
         return;
     }
 
     // Decrement refcount; only perform full teardown when it reaches zero.
-    if (--ctx->refcount != 0) {
+    if (--adxini_ctx != 0) {
         return;
     }
 
@@ -153,8 +159,8 @@ void ADXT_Finish(void) {
 
     ADXCRS_Lock();
     SVM_DelCbSvr(2, 1);
-    SVM_DelCbSvr(4, ctx->handle_0x10);
-    SVM_DelCbSvr(5, ctx->handle_0x08);
+    SVM_DelCbSvr(4, adxini_fssvr_id);
+    SVM_DelCbSvr(5, adxini_main_thrd_id);
     SVM_Finish();
     ADXSJD_Finish();
     ADXERR_Finish();
@@ -165,7 +171,7 @@ void ADXT_Finish(void) {
     ADXCRS_Finish();
 
     // Destroy any active handles that remain in the array.
-    hndl = ctx->handles;
+    hndl = adxt_handle_table;
     for (i = 0; i < 16; i++) {
         if (hndl->flag != 0) {
             SVM_CallErr1("E2005041230: ADXT handle is still active.");
@@ -174,11 +180,3 @@ void ADXT_Finish(void) {
         hndl++;
     }
 }
-
-/* .bss: the ADXT init context block, emitted in reverse retail order. */
-u8 adxini_handle_pool[0xC40];
-u32 adxini_tick[3];
-u32 adxini_req_flag;
-u32 adxini_pad_805E26D8;
-// name-guess: retail 0x805E26C8 (0xC .bss) is this ADXT init context.
-u8 adxini_ctx[0xC];

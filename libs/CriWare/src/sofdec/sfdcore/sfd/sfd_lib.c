@@ -255,18 +255,21 @@ s32 fn_803C3320(void* cfg) {
 }
 
 s32 fn_803C3400(void* cfg) {
-    s32 error;
     SfdSys* sys = &sSfdGlob;
+    s32 trnResult;
+    u32 maxHn;
+    u32 freq;
 
     UTY_MemsetDword(sys, 0, 0xC7);
     MEM_Copy(sys, SFPLY_cond_dfl, 0x190);
-    sys->field_0x190 = *(u32*)cfg;
-    sys->field_0x194 = ((u32*)cfg)[1];
+    maxHn = *(u32*)cfg;
+    freq = ((u32*)cfg)[1];
+    sys->field_0x190 = maxHn;
+    sys->field_0x194 = freq;
     sys->field_0x198 = 0;
     sys->field_0x1f8 = 0x5A5A5A5A;
 
-    error = 0;
-    SFTIM_Init(&sys->tim, ((u32*)cfg)[1]);
+    SFTIM_Init(&sys->tim, freq);
     SFBUF_Init(&sys->field_0x1b0);
 
     sys->field_0x1f0 = 0;
@@ -280,11 +283,11 @@ s32 fn_803C3400(void* cfg) {
     sys->field_0x1fc[6] = 0;
     sys->field_0x1fc[7] = 0;
 
-    s32 trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
+    trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
     if (trnResult != 0) {
-        error = trnResult;
+        return trnResult;
     }
-    return error;
+    return 0;
 }
 
 typedef struct SfdErrorState {

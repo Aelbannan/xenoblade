@@ -94,10 +94,20 @@ static inline SFXHandlePoolEntry* SFX_FindFreeHandle(void) {
     return NULL;
 }
 
+static inline void sfx_CallErrFn(const char* msg) {
+    void (*fn)(u32, const char*) = sfx_libwork.error_fn;
+    u32 arg = sfx_libwork.error_arg;
+    sfx_libwork.error_count++;
+    if (fn) {
+        fn(arg, msg);
+    }
+}
+
 SFXHandleState* SFX_Create(u32 width, s32 height) {
     SFXHandlePoolEntry* hn;
     void* zmv;
     void* alp;
+    s32 ok;
 
     hn = SFX_FindFreeHandle();
     if (hn == NULL) {
@@ -105,12 +115,9 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
     }
 
     /* The work buffer size must be at least 0x301F bytes. */
-    if ((unsigned long long)(long long)height < 12319ULL) {
-        sfx_libwork.error_count++;
-        if (sfx_libwork.error_fn) {
-            sfx_libwork.error_fn(sfx_libwork.error_arg,
-                                  "E201194: sfx_InitHn: work size is short.");
-        }
+    ok = (height >= 12319);
+    if (ok != 1) {
+        sfx_CallErrFn("E201194: sfx_InitHn: work size is short.");
         return NULL;
     }
 
@@ -118,11 +125,7 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
 
     zmv = SFXZ_Create();
     if (zmv == NULL) {
-        sfx_libwork.error_count++;
-        if (sfx_libwork.error_fn) {
-            sfx_libwork.error_fn(sfx_libwork.error_arg,
-                                  "E201281: SfxZHn: can't create.");
-        }
+        sfx_CallErrFn("E201281: SfxZHn: can't create.");
         if (hn != NULL) {
             void* z = hn->zmv;
             u32 a = hn->field_0x30;
@@ -137,26 +140,22 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
     hn->zmv = zmv;
 
     alp = SFXA_Create();
-    if (alp != NULL) {
-        hn->field_0x30 = (u32)alp;
-        sfx_libwork.init_count++;
-        return (SFXHandleState*)hn;
+    if (alp == NULL) {
+        sfx_CallErrFn("E202011: SfxAHn: can't create.");
+        if (hn != NULL) {
+            void* z = hn->zmv;
+            u32 a = hn->field_0x30;
+            hn->active = 0;
+            SFXZ_Destroy(z);
+            SFXA_Destroy((void*)a);
+            sfx_libwork.init_count--;
+        }
+        return NULL;
     }
 
-    sfx_libwork.error_count++;
-    if (sfx_libwork.error_fn) {
-        sfx_libwork.error_fn(sfx_libwork.error_arg,
-                              "E202011: SfxAHn: can't create.");
-    }
-    if (hn != NULL) {
-        void* z = hn->zmv;
-        u32 a = hn->field_0x30;
-        hn->active = 0;
-        SFXZ_Destroy(z);
-        SFXA_Destroy((void*)a);
-        sfx_libwork.init_count--;
-    }
-    return NULL;
+    hn->field_0x30 = (u32)alp;
+    sfx_libwork.init_count++;
+    return (SFXHandleState*)hn;
 }
 
 void sfx_InitHn(SFXHandleState* hn, u32 width, u32 height) {

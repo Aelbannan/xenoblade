@@ -62,6 +62,11 @@ extern void SJ_SplitChunk(const MpvSjChunk* src, s32 size, MpvSjChunk* dst1,
 
 void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out);
 
+void MPVSL_Init(void) {}
+void MPVSL_Finish(void) {}
+void MPVSL_Create(void *self) { (void)self; }
+void MPVSL_Destroy(void *self) { (void)self; }
+
 s32 MPVSL_DecPicture(MpvSlice* self, void* sj) {
     MpvSjChunk st;
     MpvSliceOut out;
@@ -132,12 +137,12 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
         const u8* qa = (const u8*)(uintptr_t)((u32)(uintptr_t)p8 & ~3u);
         bitoff = (s32)(p8 - qa) << 3;
         const u32* q = (const u32*)(uintptr_t)qa;
-        u32 w0 = q[0];
-        u32 w1 = q[1];
-        u32 hi;
+        u32 w1;
+        u32 hi = q[0];
         u8 byte0;
 
-        hi = w0 << bitoff;
+        w1 = q[1];
+        hi <<= bitoff;
         if (bitoff != 0) {
             buf = w1 << bitoff;
             hi |= w1 >> (32 - bitoff);
@@ -225,7 +230,3 @@ slice_end:
 // --- restored from git history (base:gone); do not expand beyond these functions ---
 // Keep only symbols not already defined above (DecPicture/DecSliceOne are real).
 
-void MPVSL_Init(void) {}
-void MPVSL_Finish(void) {}
-void MPVSL_Create(void *self) { (void)self; }
-void MPVSL_Destroy(void *self) { (void)self; }

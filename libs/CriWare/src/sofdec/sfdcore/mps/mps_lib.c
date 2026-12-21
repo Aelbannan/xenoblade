@@ -1,5 +1,5 @@
 #include <harness_catalog.h>
-const char MPSLIB_version_str[] = "\nCRI MPS/WII Ver.2.067 Build:Oct 28 2009 11:37:53\n\0Append: MW4302 WII30Jul2008Patch04\n";
+extern const char MPSLIB_version_str[];
 __attribute__((aligned(4))) u32 sMpsVersionString; // name-guess: MPS_Init stores the CRI MPS version string address (.rodata:0x8051C488) here; no other TU xrefs
 __attribute__((aligned(4))) u32 sMpsWorkBase[1]; // name-guess: work-buffer base pointer written by MPS_Init and reloaded by the MPS handle/error routines
 __attribute__((aligned(4))) u32 sMpsLastHandle[2]; // name-guess: handle cached by MPSLIB_CheckHn and the MPS_Finish error path; retail size 0x8
@@ -35,6 +35,14 @@ typedef struct {
     u8  pad[0x12C];
 } MPS_STREAM;
 
+typedef struct {
+    void (*errCb)(u32, u32); /* 0x00 */
+    u32 errArg;              /* 0x04 */
+    u32 errCode;             /* 0x08 */
+    s32 maxStreams;          /* 0x0C */
+    MPS_STREAM streams[1];   /* 0x10 */
+} MPS_WORK;
+
 int MPS_Init(int max_streams, void *work_buf) {
     int i;
     MPS_STREAM *streams;
@@ -54,23 +62,21 @@ int MPS_Init(int max_streams, void *work_buf) {
     UTY_MemsetDword((u32 *)work_buf, 0,
                     (u32)((max_streams - 1) * MPS_ENTRY_SIZE + 0x140) / 4);
 
-    /* Initialize work buffer header. Each group re-reads sMpsWorkBase[0]
-     * because the stores through the work buffer may alias the global. */
-    ((u32 *)sMpsWorkBase[0])[0] = 0;          /* error callback */
-    ((u32 *)sMpsWorkBase[0])[1] = 0;          /* error callback arg */
-    ((u32 *)sMpsWorkBase[0])[2] = 0;          /* global error code */
-    ((u32 *)sMpsWorkBase[0])[3] = max_streams;
-
-    /* Mark all entries as free (state = 1); MWCC unrolls this 8x */
-    streams = (MPS_STREAM *)((u32 *)sMpsWorkBase[0] + 4);
-    for (i = 0; i < max_streams; i++) {
-        streams[i].field_0x00 = 1;
+    /* Initialize work buffer header. */
+    {
+        MPS_WORK *w = (MPS_WORK *)sMpsWorkBase[0];
+        w->errCb = NULL;
+        w->errArg = 0;
+        w->errCode = 0;
+        w->maxStreams = max_streams;
+        streams = w->streams;
+    }
+    for (i = 0; i < max_streams; i++, streams++) {
+        streams->field_0x00 = 1;
     }
 
-    if (max_streams > 0) {
-        MPSDEC_Init();
-        MPSGET_Init();
-    }
+    MPSDEC_Init();
+    MPSGET_Init();
     return 0;
 }
 
@@ -205,8 +211,20 @@ void *mpslib_InitHn(u32 *entry) {
     entry[3] = 0;     /* +0x0C: error code = 0 */
     entry[4] = 2;     /* +0x10: type = 2 */
 
-    /* Initialize fields +0x18..+0xCC to -1 */
-    for (i = 6; i <= 51; i++) {
+    /* +0x18: s64 = -1LL (stored lo then hi on big-endian PPC) */
+    entry[6] = 0xFFFFFFFF;
+    entry[7] = 0xFFFFFFFF;
+    /* +0x20..+0xA4: s32 fields = -1 */
+    for (i = 8; i <= 41; i++) {
+        entry[i] = (u32)-1;
+    }
+    /* +0xA8, +0xB0: two s64 fields = -1LL */
+    entry[42] = 0xFFFFFFFF;
+    entry[43] = 0xFFFFFFFF;
+    entry[44] = 0xFFFFFFFF;
+    entry[45] = 0xFFFFFFFF;
+    /* +0xB8..+0xCC: s32 fields = -1 */
+    for (i = 46; i <= 51; i++) {
         entry[i] = (u32)-1;
     }
 
@@ -245,3 +263,5 @@ int MPS_Destroy(void *handle) {
     ((u32 *)handle)[0] = 1;
     return 0;
 }
+
+const char MPSLIB_version_str[] = "\nCRI MPS/WII Ver.2.067 Build:Oct 28 2009 11:37:53\n\0Append: MW4302 WII30Jul2008Patch04\n";

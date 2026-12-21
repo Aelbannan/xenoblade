@@ -107,13 +107,12 @@ s32 MPVDEC_CheckVersion(const char* version, unsigned int size, s32 v) {
 static inline void mpvdec_Refill(MpvDec* self, s32 extra, u32* hi, u32* lo, s32* bc, u8** ptr) {
     u32 p = (u32)(uintptr_t)self->chunk.p;
     u32 aligned = p & ~3u;
-    u32 off = p - aligned;
-    u32 word = *(u32*)aligned;
-    s32 bitoff = (s32)(off << 3);
+    *bc = (s32)((p - aligned) << 3);
+    *hi = *(u32*)aligned;
     *lo = *(u32*)(aligned + 4);
-    *hi = word << bitoff;
+    *hi <<= *bc;
     *ptr = (u8*)(aligned + 8);
-    *bc = bitoff + extra;
+    *bc += extra;
     if (*bc >= 0x20) {
         *bc -= 0x20;
         *hi = *lo << *bc;
@@ -124,37 +123,49 @@ static inline void mpvdec_Refill(MpvDec* self, s32 extra, u32* hi, u32* lo, s32*
     }
 }
 
+static inline void mpvdec_SkipBits(u32* hi, u32* lo, s32* bc, u8** ptr, u32 len) {
+    *bc += len;
+    if (*bc >= 0x20) {
+        *bc -= 0x20;
+        *hi = *lo << *bc;
+        *lo = *(u32*)*ptr;
+        *ptr += 4;
+    } else {
+        *hi <<= len;
+    }
+}
+
 /* Read 5 bits into c8c (dc_size chroma) when the ce8 bit-4 flag is set. */
 static inline void mpvdec_ReadDcSizeC(MpvDec* self, u32* hi, u32* lo, s32* bc, u8** ptr) {
-    u32 v5 = *hi >> 27;
-    if (*bc < 0x1b) {
-        *hi <<= 5;
-        *bc += 5;
-    } else {
+    u32 v5;
+    if (*bc >= 0x1b) {
         *bc -= 0x1b;
         if (*bc != 0) {
             *hi |= *lo >> (5 - *bc);
             v5 = *hi >> 27;
             *hi = *lo << *bc;
-            *lo = *(u32*)*ptr;
-            *ptr += 4;
         } else {
             v5 = *hi >> 27;
             *hi = *lo;
-            *lo = *(u32*)*ptr;
-            *ptr += 4;
         }
+        *lo = *(u32*)*ptr;
+        *ptr += 4;
+    } else {
+        v5 = *hi >> 27;
+        *hi <<= 5;
+        *bc += 5;
     }
     self->c8c = (s32)v5;
 }
 
 s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_end;   /* slice-end split remainder */
     MpvSjChunk rest_loop;  /* mid-slice split remainder */
+    MpvSjChunk rest_end;   /* slice-end split remainder */
     s32 bc;
     u32 hi;
     u32 lo;
     u8* ptr;
+    s32 new_cd8;
     s32 type;
 
     ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
@@ -205,7 +216,7 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
                 break;
             }
             {
-                s32 new_cd8 = self->cd8 + type;
+                new_cd8 = self->cd8 + type;
                 self->cd8 = new_cd8;
                 self->ce8 = (u32)t >> 10;
                 if (new_cd8 > self->ce4) {
@@ -215,13 +226,13 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
                 type = new_cd8 - old_cd8;
                 self->ce0 += type;
                 while (self->ce0 >= self->b64) {
-                    self->ce0 -= new_cd8;
+                    self->ce0 -= self->b64;
                     self->cdc++;
                 }
             }
             break;
         }
-        if (type == -2)
+        if ((u32)type == 0xFFFFFFFEu)
             break;
 
         if ((self->ce8 & 0x10) != 0)
@@ -233,11 +244,6 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
         self->ptr = ptr;
         self->c68(self);
         self->c70(self);
-        hi = self->hi;
-        lo = self->lo;
-        bc = self->bc;
-        ptr = self->ptr;
-
         if (self->da8 != 0)
             break;
         self->d48--;
@@ -245,13 +251,17 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
             self->d48 = self->b50;
             self->b54(self->b58);
         }
+        bc = self->bc;
+        ptr = self->ptr;
+        hi = self->hi;
+        lo = self->lo;
 
         /* When few bytes remain in the chunk, split it and refill from the job. */
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 rem = self->chunk.size - ((s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p);
-        if (rem <= 0x800) {
-            SJ_SplitChunk(&self->chunk, rem, &self->chunk, &rest_loop);
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
+        if (self->chunk.size - consumed <= 0x800) {
+            SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
             ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
@@ -269,13 +279,13 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
 }
 
 s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_end;
     MpvSjChunk rest_loop;
+    MpvSjChunk rest_end;
     s32 bc;
     u32 hi;
     u32 lo;
     u8* ptr;
-    s32 type;
+    s32 mb_width;
     s32 first = 1;
 
     ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
@@ -283,6 +293,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
     mpvdec_Refill(self, self->d34, &hi, &lo, &bc, &ptr);
 
     for (;;) {
+        s32 type;
         u32 inc = hi >> 9;
         if (bc > 9)
             inc |= lo >> (0x29 - bc);
@@ -334,21 +345,21 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
                 }
                 type = new_cd8 - old_cd8;
                 self->ce0 += type;
-                while (self->ce0 >= self->b64) {
-                    self->ce0 -= new_cd8;
+                while ((mb_width = self->b64), self->ce0 >= mb_width) {
+                    self->ce0 -= mb_width;
                     self->cdc++;
                 }
             }
             break;
         }
-        if (type == -2)
+        if ((u32)type == 0xFFFFFFFEu)
             break;
 
         /* First macroblock of a slice with a non-skipped type: reset predictors. */
         if (first == 0 && (u32)type > 1) {
             self->c64(self);
-            self->ca0 = self->ca4 = self->ca8 = self->cac = 0;
-            self->cf4 = self->cf8 = self->cf0 = 0x400;
+            self->ca0 = 0; self->ca4 = 0; self->ca8 = 0; self->cac = 0;
+            self->cf4 = 0x400; self->cf8 = 0x400; self->cf0 = 0x400;
         }
 
         /* dc_size luma (5 bits) unless the flag is already set. */
@@ -357,16 +368,16 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             if (bc > 0x1b)
                 code5 |= lo >> (0x3b - bc);
             s16 v = mpvvlc_p_mbtype[code5];
-            u32 len = (u32)v & 0xFF;
-            bc += len;
-            self->ce8 = (u32)v >> 8;
+            u32 val = (u32)v >> 8;
+            self->ce8 = val;
+            bc += (u32)v & 0xFF;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len;
+                hi <<= (u32)v & 0xFF;
             }
         }
 
@@ -389,7 +400,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             if (m != 0)
                 break;
         } else {
-            self->ca0 = self->ca4 = self->ca8 = self->cac = 0;
+            self->ca0 = 0; self->ca4 = 0; self->ca8 = 0; self->cac = 0;
         }
 
         /* dct_type (9 bits). */
@@ -398,16 +409,16 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
             s16 v = mpvvlc_cbp[code9];
-            u32 len = (u32)v & 0xFF;
-            bc += len;
-            self->cec = ((u32)v >> 4) & 0xFFF;
+            u32 val = ((u32)v >> 4) << 20;
+            self->cec = val;
+            bc += (u32)v & 0xFF;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len;
+                hi <<= (u32)v & 0xFF;
             }
         } else {
             self->cec = 0;
@@ -424,13 +435,8 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             if (self->cec != 0)
                 self->c6c(self);
             self->c74[2](self);
-            self->cf4 = self->cf8 = self->cf0 = 0x400;
+            self->cf4 = 0x400; self->cf8 = 0x400; self->cf0 = 0x400;
         }
-        hi = self->hi;
-        lo = self->lo;
-        bc = self->bc;
-        ptr = self->ptr;
-
         if (self->da8 != 0)
             break;
         self->d48--;
@@ -438,12 +444,16 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             self->d48 = self->b50;
             self->b54(self->b58);
         }
+        bc = self->bc;
+        ptr = self->ptr;
+        hi = self->hi;
+        lo = self->lo;
 
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 rem = self->chunk.size - ((s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p);
-        if (rem <= 0x800) {
-            SJ_SplitChunk(&self->chunk, rem, &self->chunk, &rest_loop);
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
+        if (self->chunk.size - consumed <= 0x800) {
+            SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
             ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
@@ -563,13 +573,13 @@ s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2) {
 }
 
 s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
-    MpvSjChunk rest_end;
     MpvSjChunk rest_loop;
+    MpvSjChunk rest_end;
     s32 bc;
     u32 hi;
     u32 lo;
     u8* ptr;
-    s32 type;
+    s32 mb_width;
     s32 first = 1;
 
     ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
@@ -577,6 +587,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
     mpvdec_Refill(self, self->d34, &hi, &lo, &bc, &ptr);
 
     for (;;) {
+        s32 type;
         u32 inc = hi >> 9;
         if (bc > 9)
             inc |= lo >> (0x29 - bc);
@@ -628,19 +639,19 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
                 }
                 type = new_cd8 - old_cd8;
                 self->ce0 += type;
-                while (self->ce0 >= self->b64) {
-                    self->ce0 -= new_cd8;
+                while ((mb_width = self->b64), self->ce0 >= mb_width) {
+                    self->ce0 -= mb_width;
                     self->cdc++;
                 }
             }
             break;
         }
-        if (type == -2)
+        if ((u32)type == 0xFFFFFFFEu)
             break;
 
         if (first == 0 && (u32)type > 1) {
             self->c64(self);
-            self->cf4 = self->cf8 = self->cf0 = 0x400;
+            self->cf4 = 0x400; self->cf8 = 0x400; self->cf0 = 0x400;
         }
 
         /* dc_size (6 bits) unless the flag is already set. */
@@ -649,16 +660,16 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             if (bc > 0x1a)
                 code6 |= lo >> (0x3a - bc);
             s16 v = mpvvlc_b_mbtype[code6];
-            u32 len = (u32)v & 0xFF;
-            bc += len;
-            self->ce8 = (u32)v >> 8;
+            u32 val = (u32)v >> 8;
+            self->ce8 = val;
+            bc += (u32)v & 0xFF;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len;
+                hi <<= (u32)v & 0xFF;
             }
         }
 
@@ -705,16 +716,16 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
             s16 v = mpvvlc_cbp[code9];
-            u32 len = (u32)v & 0xFF;
-            bc += len;
-            self->cec = ((u32)v >> 4) & 0xFFF;
+            u32 val = ((u32)v >> 4) << 20;
+            self->cec = val;
+            bc += (u32)v & 0xFF;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len;
+                hi <<= (u32)v & 0xFF;
             }
         } else {
             self->cec = 0;
@@ -727,8 +738,8 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
         if ((self->ce8 & 1) != 0) {
             self->c68(self);
             self->c70(self);
-            self->ca0 = self->ca4 = self->ca8 = self->cac = 0;
-            self->cc4 = self->cc8 = self->ccc = self->cd0 = 0;
+            self->ca0 = 0; self->ca4 = 0; self->ca8 = 0; self->cac = 0;
+            self->cc4 = 0; self->cc8 = 0; self->ccc = 0; self->cd0 = 0;
         } else {
             /* Pick the reconstruction callback by the ce8 low bits. */
             void (*fn)(void*) = self->c74[(self->ce8 & 0xC) >> 2];
@@ -736,13 +747,8 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             if (self->cec != 0)
                 self->c6c(self);
             fn(self);
-            self->cf4 = self->cf8 = self->cf0 = 0x400;
+            self->cf4 = 0x400; self->cf8 = 0x400; self->cf0 = 0x400;
         }
-        hi = self->hi;
-        lo = self->lo;
-        bc = self->bc;
-        ptr = self->ptr;
-
         if (self->da8 != 0)
             break;
         self->d48--;
@@ -750,12 +756,16 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             self->d48 = self->b50;
             self->b54(self->b58);
         }
+        bc = self->bc;
+        ptr = self->ptr;
+        hi = self->hi;
+        lo = self->lo;
 
         s32 byte_off = bc & 7;
         s32 used = (bc - byte_off + 7) >> 3;
-        s32 rem = self->chunk.size - ((s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p);
-        if (rem <= 0x800) {
-            SJ_SplitChunk(&self->chunk, rem, &self->chunk, &rest_loop);
+        s32 consumed = (s32)(ptr + used - 8) - (s32)(uintptr_t)self->chunk.p;
+        if (self->chunk.size - consumed <= 0x800) {
+            SJ_SplitChunk(&self->chunk, consumed, &self->chunk, &rest_loop);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[8])(sj, 0, &self->chunk);
             ((void (*)(void*, s32, MpvSjChunk*))sj->vtbl->f[7])(sj, 1, &rest_loop);
             ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);

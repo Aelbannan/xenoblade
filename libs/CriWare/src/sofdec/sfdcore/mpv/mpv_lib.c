@@ -65,11 +65,16 @@ const u32 mpvlib_cond_dfl[0x11] = {
     0x5A5A5A5A,
 };
 
+/* Dead-stripped CriWare API accessor keeping .bss in retail definition order. */
+void MPV_SetUseLc(s32 flag) {
+    mpvlib_use_lc = flag;
+}
+
 s32 MPV_Init(s32 a, s32 b) {
     s32 err;
     u32 aligned;
-    u8* blk;
     register u8* vlc;
+    u8* blk;
     register u32 off;
 
     cri_verstr_ptr = (u32)MPVLIB_version_str;
@@ -289,7 +294,6 @@ void MPV_SetPicUsrBuf(void* self, void* a, void* b);
 void* mpvlib_InitHn(void* self) {
     MpvHn* hn = (MpvHn*)self;
     u8* b = (u8*)self;
-    u8* sub380 = b + 0x380;
     u32 base = mpvlib_libwork.vlcBase;
     /* VLC block bases derived from the config's vlc-block pointer */
     u32 blk11e0 = base + 0x11E0;
@@ -316,8 +320,8 @@ void* mpvlib_InitHn(void* self) {
         *(u32*)(b + 0xA90) = clip;
     }
     *(u32*)(b + 0xA94) = (u32)self;
-    *(u32*)(b + 0xA98) = (u32)sub380;
-    *(u32*)(b + 0xA9C) = (u32)(sub380 + 0x180);
+    *(u32*)(b + 0xA98) = (u32)(b + 0x380);
+    *(u32*)(b + 0xA9C) = *(u32*)(b + 0xA98) + 0x180;
     *(u32*)(b + 0xD0C) = (u32)self + 0x100;
     *(u32*)(b + 0xD10) = (u32)self + 0x180;
     *(u32*)(b + 0xD14) = (u32)self + 0x200;

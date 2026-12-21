@@ -4,4 +4,4 @@
 
 #include <harness_catalog.h>
 
-u64 adxdcd3_cache_flag;
+u64 adxdcd_ste4_fallback_flag;

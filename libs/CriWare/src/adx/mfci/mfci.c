@@ -43,9 +43,31 @@ __attribute__((aligned(8))) void *mfci_vtbl[26] = {
     0
 };
 
+typedef struct MfCiFile {
+    s8 flag;          // +0x00
+    s8 status;        // +0x01
+    u8 pad02[2];      // +0x02
+    s32 sctsize;      // +0x04
+    s32 fileSize;     // +0x08
+    s32 totalSct;     // +0x0C
+    s32 pos;          // +0x10
+    s32 numTr;        // +0x14
+    s32 trSize;       // +0x18
+    char name[0x14];  // +0x1C
+    s32 rdOff;        // +0x30
+    s32 rdSize;       // +0x34
+} MfCiFile;           // 0x38 bytes
+
 void (*mfci_errfn)(u32, const char*, int); // name-guess: adjacent CriWare gcci_errfn; sole mfci.c use is the error callback
 u32 mfci_errarg; // name-guess: adjacent CriWare gcci_errarg; passed as errfn arg
 unsigned char mfci_work[0x9F0]; // name-guess: adjacent CriWare gcci_work; remainder of the 0x9F8 error/work BSS block
+
+typedef struct MfCiGlobals {
+    void (*errfn)(u32, const char*, int);  // +0x00
+    u32 errarg;                            // +0x04
+    char errbuf[0x130];                    // +0x08
+    MfCiFile files[0x28];                  // +0x138
+} MfCiGlobals;
 
 extern void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
 extern void CRICRW_Strcpy(char* dst, int maxlen, const char* src);
@@ -87,28 +109,6 @@ void mfCiEntryErrFunc(u32 a, u32 b) {
     mfci_errfn = (void (*)(u32, const char*, int))a;
     mfci_errarg = b;
 }
-
-typedef struct MfCiFile {
-    s8 flag;          // +0x00
-    s8 status;        // +0x01
-    u8 pad02[2];      // +0x02
-    s32 sctsize;      // +0x04
-    s32 fileSize;     // +0x08
-    s32 totalSct;     // +0x0C
-    s32 pos;          // +0x10
-    s32 numTr;        // +0x14
-    s32 trSize;       // +0x18
-    char name[0x14];  // +0x1C
-    s32 rdOff;        // +0x30
-    s32 rdSize;       // +0x34
-} MfCiFile;           // 0x38 bytes
-
-typedef struct MfCiGlobals {
-    void (*errfn)(u32, const char*, int);  // +0x00
-    u32 errarg;                            // +0x04
-    char errbuf[0x130];                    // +0x08
-    MfCiFile files[0x28];                  // +0x138
-} MfCiGlobals;
 
 static void mfci_get_adr_size(MfCiGlobals* g, const char* name, void** adr, int* size) {
     const char* p;
@@ -158,7 +158,7 @@ void* mfCiOpen(const char* path, void* dir, int mode) {
         MfCiFile* p = g->files;
         for (i = 0; i < 0x28; i++) {
             if (p->flag == 0) {
-                sct = (MfCiFile*)((u8*)g->files + i * sizeof(MfCiFile));
+                sct = &g->files[i];
                 break;
             }
             p++;
@@ -249,12 +249,14 @@ static void mfciParseSizeTail(char** pp, unsigned long* outSize) {
         *outSize = strtoul(*pp, pp, 0x10);
 }
 
-int mfCiReqRd(MfCiFile* sct, int size, void* buf) {
+int mfCiReqRd(void* hndl, int size, void* buf) {
+    MfCiFile* sct = (MfCiFile*)hndl;
     MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
     int size2;
     char* p;
     int parsed;
     int n;
+    int sctsize;
     int rdSize;
     int rdOff;
     int avail;
@@ -290,9 +292,10 @@ int mfCiReqRd(MfCiFile* sct, int size, void* buf) {
     sct->numTr = 0;
     n = sct->totalSct - sct->pos;
     if (size < n) n = size;
-    rdSize = n * sct->sctsize;
+    sctsize = sct->sctsize;
+    rdSize = n * sctsize;
     sct->trSize = n;
-    rdOff = sct->pos * sct->sctsize;
+    rdOff = sct->pos * sctsize;
     if (rdSize == 0) {
         sct->status = 1;
         SVM_Unlock();
@@ -366,20 +369,21 @@ typedef struct MfCiSectInfo {
     s32 unk18;
 } MfCiSectInfo;
 
-void mfCiSetSctLen(MfCiSectInfo* sct, int sctsize)
+void mfCiSetSctLen(MfCiFile* sct, int sctsize)
 {
+    s32 old;
     if (sct == NULL) {
         const char* msg = "E0040302:handl is null.";
         if (mfci_errfn != NULL)
             mfci_errfn(mfci_errarg, msg, 0);
         return;
     }
-    s32 old = sct->sctsize;
-    s32 cnt = (sct->len + sctsize - 1) / sctsize;
+    old = sct->sctsize;
     sct->sctsize = sctsize;
-    sct->sctcnt = cnt;
-    sct->sctcnt2 = sct->sctcnt2 * old / sctsize;
-    sct->unk14 = sct->unk18 * sctsize;}
+    sct->totalSct = (sctsize + sct->fileSize - 1) / sctsize;
+    sct->pos = (sct->pos * old) / sctsize;
+    sct->numTr = sct->trSize * sctsize;
+}
 
 int mfCiGetNumTr(MfCiFile* sct) {
     if (sct == NULL) {
@@ -391,15 +395,36 @@ int mfCiGetNumTr(MfCiFile* sct) {
     return sct->numTr;
 }
 
+static inline int mfci_get_fsize(MfCiGlobals* g, const char* fname) {
+    int result;
+    const char* p;
+    if (strlen(fname) >= 0x12) {
+        CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", fname, 0x12);
+        if (g->errfn != NULL)
+            g->errfn(g->errarg, g->errbuf, 0);
+    }
+    p = fname;
+    mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
+    if (*p != 0) p++;
+    if (&result != NULL) {
+        result = (int)strtoul(p, (char**)&p, 0x10);
+    }
+    return result;
+}
+
 int mfCiOptFn1(MfCiFile* sct, int op) {
     MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
-    const char* p;
-    int result;
 
     if (sct == NULL) {
         return 0;
     }
     switch (op) {
+    case 0x12C:
+        return *(s32*)((u8*)sct + 8);
+    case 0x12D:
+        return 0;
+    case 0x12E:
+        return *(s32*)((u8*)sct + 8);
     case 0xC8:
         return 0;
     case 0xC9:
@@ -413,40 +438,17 @@ int mfCiOptFn1(MfCiFile* sct, int op) {
     case 0xCA:
         return 0;
     case 0xCB:
-        if (strlen(sct->name) >= 0x12) {
-            CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", sct->name, 0x12);
-            if (g->errfn != NULL)
-                g->errfn(g->errarg, g->errbuf, 0);
-        }
-        p = sct->name;
-        mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
-        if (*p != 0) p++;
-        result = (int)strtoul(p, (char**)&p, 0x10);
-        return result;
+        return mfci_get_fsize(g, (const char*)sct);
     case 0xCC:
         return 0;
     case 0xCD:
-        if (strlen(sct->name) >= 0x12) {
-            CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", sct->name, 0x12);
-            if (g->errfn != NULL)
-                g->errfn(g->errarg, g->errbuf, 0);
-        }
-        p = sct->name;
-        mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
-        if (*p != 0) p++;
-        result = (int)strtoul(p, (char**)&p, 0x10);
-        return result;
+        return mfci_get_fsize(g, (const char*)sct);
     case 0x12B:
-        return 0;
-    case 0x12C:
-    case 0x12E:
-        return *(s32*)((u8*)sct + 8);
-    case 0x12D:
-        return 0;
-    case 0x190:
         return 0;
     case 0x258:
         return 1;
+    case 0x190:
+        return 0;
     default:
         return -1;
     }

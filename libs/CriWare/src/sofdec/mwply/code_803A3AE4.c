@@ -13,7 +13,7 @@ extern char lbl_eu_8051CCD8[];
 extern char lbl_eu_8051C550[];
 extern const void* const SFD_tr_uo[16];
 
-const void * const lbl_eu_8051BF50[9] __attribute__((aligned(8))) = {
+const void * const sSfdTrTblMode1[9] __attribute__((aligned(8))) = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
@@ -24,7 +24,7 @@ const void * const lbl_eu_8051BF50[9] __attribute__((aligned(8))) = {
     SFD_tr_uo
 };
 
-__attribute__((aligned(4))) const void * const lbl_eu_8051BF74[9] = {
+__attribute__((aligned(4))) const void * const sSfdTrTblMode2[9] = {
     &SFD_tr_in_mem,
     0,
     &SFD_tr_vd_mpv,
@@ -33,7 +33,7 @@ __attribute__((aligned(4))) const void * const lbl_eu_8051BF74[9] = {
     0,0
 };
 
-__attribute__((aligned(4))) const void * const lbl_eu_8051BF98[10] = {
+__attribute__((aligned(4))) const void * const sSfdTrTblMode3[10] = {
     &SFD_tr_in_mem,
     &SFD_tr_sd_mps,
     &SFD_tr_vd_mpv,
@@ -42,6 +42,34 @@ __attribute__((aligned(4))) const void * const lbl_eu_8051BF98[10] = {
     0,
     SFD_tr_uo,
     0
+};
+
+typedef struct SfdCondTbl {
+    const void* const* tr_tbl;
+    u32 words[19];
+} SfdCondTbl;
+
+SfdCondTbl sSfdCondTblMode1 = {
+    sSfdTrTblMode1,
+    { 0, 0x00010000, 0x00050800, 0x00012000, 0, 0, 0, 0, 0, 0, 0x00000800, 3, 0, 0, 0, 3, 0, 0, 0 }
+};
+
+SfdCondTbl sSfdCondTblMode2 = {
+    sSfdTrTblMode2,
+    { 0, 0x00010000, 0x00050800, 0x00012000, 0, 0, 0, 0, 0, 0, 0x00000800, 3, 0, 0, 0, 3, 0, 0, 0 }
+};
+
+SfdCondTbl sSfdCondTblMode3 = {
+    sSfdTrTblMode3,
+    { 0, 0x00010000, 0x00050800, 0x00012000, 0, 0, 0, 0, 0, 0, 0x00000800, 3, 0, 0, 0, 3, 0, 0, 0 }
+};
+
+u32 sMpvInfo[9] = {
+    0x000000c0, 0x000000f0, 0x00000160, 0x000001e0, 0, 0x00000160, 0x000001e0, 4, 0
+};
+
+u32 sAdxtConfig[7] = {
+    0x00005dcc, 0x00000120, 0, 2, 0x0000bb80, 0x0000c1c0, 0
 };
 
 extern void MWSFSVM_Error(const char* fmt, ...);

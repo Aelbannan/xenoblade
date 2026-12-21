@@ -209,10 +209,8 @@ void adxsjd_decode_prep(ADXSJD* self) {
     /* Read one chunk from the input SJ (vtable slot 6 takes a size limit) */
     ((void (*)(void*, s32, s32, void*))(*(void***)inSj)[6])(inSj, 1, 0xC800, &chk.head);
 
-    s32 len = chk.head.len;
-
     /* Empty chunk: give it back */
-    if (len <= 0) {
+    if (chk.head.len <= 0) {
         ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
         return;
     }
@@ -229,8 +227,7 @@ void adxsjd_decode_prep(ADXSJD* self) {
         }
         SJ_SplitChunk(&chk.head, idx, &chk.tail, &chk.head);
         ((void (*)(void*, s32, void*))(*(void***)inSj)[8])(inSj, 0, &chk.tail);
-        len = chk.head.len;
-        if (len < 0x10) {
+        if (chk.head.len < 0x10) {
             /* Too small to hold a header */
             ((void (*)(void*, s32, void*))(*(void***)inSj)[7])(inSj, 1, &chk.head);
             return;
@@ -571,7 +568,7 @@ void adxsjd_decexec_end(ADXSJD* self) {
     ADXB_Reset(adxb);
 }
 
-void ADXSJD_ExecHndl(ADXSJD* sjd) {
+static inline void adxsjd_exec_hndl(ADXSJD* sjd) {
     /* Insert proc: runs under the resource lock */
     if (sjd->insertCnt > 0) {
         ADXCRS_Lock();
@@ -581,6 +578,7 @@ void ADXSJD_ExecHndl(ADXSJD* sjd) {
 
     /* State machine */
     if (sjd->status == 2) {
+        u32 dtLen;
         ADXB* adxb = sjd->adxb;
         if (ADXB_GetStat(adxb) == 0) {
             adxsjd_decexec_start(sjd);
@@ -595,9 +593,10 @@ void ADXSJD_ExecHndl(ADXSJD* sjd) {
             s16 fmt = adxb->fmt;
             if ((u16)(fmt - 0x0A) <= 2 || fmt == 0x14 || fmt == 0x0F) {
                 /* Re-read the handle: decexec_end may have rebound it */
-                adxb = sjd->adxb;
-                u32 dtLen = ADXB_GetDecDtLen(adxb);
-                u32 numSmpl = ADXB_GetDecNumSmpl(adxb);
+                ADXB* adxb2 = sjd->adxb;
+                u32 numSmpl;
+                dtLen = ADXB_GetDecDtLen(adxb2);
+                numSmpl = ADXB_GetDecNumSmpl(adxb2);
                 sjd->totalSmpl += numSmpl;
                 sjd->totalDtLen += dtLen;
                 sjd->decPos += numSmpl;
@@ -615,10 +614,14 @@ void ADXSJD_ExecHndl(ADXSJD* sjd) {
     }
 }
 
+void ADXSJD_ExecHndl(ADXSJD* sjd) {
+    adxsjd_exec_hndl(sjd);
+}
+
 void adxsjd_insert_proc(ADXSJD* self) {
     u32 wrBuf[2];
-    s32 i;
     void** p;
+    s32 i;
     s32 maxInsert;
     s32 half;
 
@@ -642,15 +645,15 @@ void adxsjd_insert_proc(ADXSJD* self) {
     /* Guard uses the same halving as below; MWCC folds (/2)*2 onto the
      * sign-biased intermediate */
     half = maxInsert / 2;
-    if ((s32)(half * 2) <= 0) return;
+    maxInsert = half * 2;
+    if (maxInsert <= 0) return;
 
     /* Phase 2: insert silence of the aligned byte count into every channel */
-    i = 0;
     p = (void**)self;
-    for (; i < (s32)self->numChan; i++) {
+    for (s32 j = 0; j < (s32)self->numChan; j++) {
         ((void (*)(void*, s32, s32, void*))(*(void***)p[3])[6])(
-            p[3], 0, half * 2, wrBuf);
-        memset((void*)wrBuf[0], 0, half * 2);
+            p[3], 0, maxInsert, wrBuf);
+        memset((void*)wrBuf[0], 0, maxInsert);
         {
             void* chan = p[3];
             ((void (*)(void*, s32, void*))(*(void***)chan)[8])(chan, 1, wrBuf);
@@ -687,14 +690,14 @@ void adxsjd_discard_proc(ADXSJD* self) {
     /* Guard uses the same halving as below; MWCC folds (/2)*2 onto the
      * sign-biased intermediate */
     half = maxDiscard / 2;
-    if ((s32)(half * 2) <= 0) return;
+    maxDiscard = half * 2;
+    if (maxDiscard <= 0) return;
 
     /* Phase 2: discard the aligned byte count from every channel */
     chanP = (void**)self;
-    i = 0;
-    for (; i < (s32)self->numChan; i++) {
+    for (s32 j = 0; j < (s32)self->numChan; j++) {
         void* chan = chanP[3];
-        ((void (*)(void*, s32, s32, void*))(*(void***)chan)[6])(chan, 1, half * 2, &chunk);
+        ((void (*)(void*, s32, s32, void*))(*(void***)chan)[6])(chan, 1, maxDiscard, &chunk);
         {
             void* chan2 = chanP[3];
             ((void (*)(void*, s32, void*))(*(void***)chan2)[8])(chan2, 0, &chunk);
@@ -718,49 +721,12 @@ void ADXSJD_ExecServer(void) {
     }
 
     /* Process each handle slot */
-    for (i = 0; i < 16; i++) {
-        ADXSJD* sjd2 = (ADXSJD*)(work + 0x18) + i;
-        if (sjd2->inUse == 1) {
-            /* Pending insert runs under the resource lock */
-            if (sjd2->insertCnt > 0) {
-                ADXCRS_Lock();
-                adxsjd_insert_proc(sjd2);
-                ADXCRS_Unlock();
-            }
-
-            if (sjd2->status == 2) {
-                ADXB* adxb = sjd2->adxb;
-                if (ADXB_GetStat(adxb) == 0) {
-                    adxsjd_decexec_start(sjd2);
-                }
-                ADXB_ExecHndl(adxb);
-                if (ADXB_GetStat(adxb) == 3) {
-                    adxsjd_decexec_end(sjd2);
-                }
-                {
-                    /* Formats 0x0A-0x0C, 0x0F and 0x14 accumulate block
-                     * progress directly instead of via decexec_end */
-                    s16 fmt = adxb->fmt;
-                    if ((u16)(fmt - 0x0A) <= 2 || fmt == 0x14 || fmt == 0x0F) {
-                        u32 dtLen;
-                        u32 numSmpl;
-                        ADXB* adxb2 = sjd2->adxb;
-                        dtLen = ADXB_GetDecDtLen(adxb2);
-                        numSmpl = ADXB_GetDecNumSmpl(adxb2);
-                        sjd2->totalSmpl += numSmpl;
-                        sjd2->totalDtLen += dtLen;
-                        sjd2->decPos += numSmpl;
-                    }
-                }
-            } else if (sjd2->status == 1) {
-                adxsjd_decode_prep(sjd2);
-            }
-
-            /* Pending discard runs under the resource lock */
-            if (sjd2->discardCnt > 0) {
-                ADXCRS_Lock();
-                adxsjd_discard_proc(sjd2);
-                ADXCRS_Unlock();
+    {
+        ADXSJD* arr = (ADXSJD*)(work + 0x18);
+        for (i = 0; i < 16; i++) {
+            ADXSJD* sjd = &arr[i];
+            if (arr[i].inUse == 1) {
+                adxsjd_exec_hndl(sjd);
             }
         }
     }

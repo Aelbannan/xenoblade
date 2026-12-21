@@ -91,18 +91,13 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
     SFHContext probeCtx;
     SFHContext ctx;
     SFHContext* sfh;
-    u8* start;
+    SfdFhd* fhd;
     u8* stop;
-    u32 sync;
+    u8* start;
+    s32 sync;
     s32 valid;
     s32 copySize;
-    s32 n;
-    u32* d;
-    u32* s;
-    u8 c0;
-    u8 c1;
-    u8 c2;
-    u8 c3;
+    s32 flag;
 
     *outFlag = 0;
     if (type != 2)
@@ -110,87 +105,110 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
 
     start = buf - 6;
     stop = end + 6;
-    c0 = start[0];
-    c1 = start[1];
-    c2 = start[2];
-    c3 = start[3];
-    sync = (c0 << 24) | (c1 << 16) | (c2 << 8) | c3;
+    sync = (start[0] << 8) | start[1];
+    sync <<= 8;
+    sync |= start[2];
+    sync <<= 8;
+    sync |= start[3];
     if (sync != 0x1BF) {
         /* retry two bytes further back */
-        c0 = start[-2];
-        c1 = start[-1];
+        sync = (start[-2] << 8) | start[-1];
+        sync <<= 8;
+        sync |= start[0];
+        sync <<= 8;
+        sync |= start[1];
         start -= 2;
         stop += 2;
-        sync = (c0 << 24) | (c1 << 16) | (c2 << 8) | c3;
         if (sync != 0x1BF)
             return 0;
     }
 
     sfh = SFH_Create((u32)(start - 0xC), (s32)(stop + 0xC), &probeCtx);
-    valid = 0;
-    if (sfh != NULL) {
-        if (SFH_IsSfdHeader(sfh, &valid) == 0)
-            valid = 0;
-        SFH_Destroy(sfh);
+    {
+        s32 isHdr;
+        if (sfh == NULL) {
+            isHdr = 0;
+        } else {
+            if (SFH_IsSfdHeader(sfh, &valid) == 0)
+                valid = 0;
+            SFH_Destroy(sfh);
+            isHdr = valid;
+        }
+        if (isHdr == 0)
+            return 0;
     }
-    if (valid == 0)
-        return 0;
 
-    /* Retail dispatches through the context slot of the pair that
-     * SFD_SetSfdHeaderFn() stores at 0xd3c/0xd40. */
-    if (self->hdrCb != 0)
-        ((void (*)(u8*, u8*))self->hdrCbArg)(start - 0xC, stop + 0xC);
+    {
+        void (*fn)(void*, u8*, u8*) = (void (*)(void*, u8*, u8*))self->hdrCb;
+        void* arg = (void*)self->hdrCbArg;
+        if (fn != NULL)
+            fn(arg, start - 0xC, stop + 0xC);
+    }
 
     if (self->fhd.info.active != 0) {
-        *outFlag = 0;
-        return 1;
-    }
-
-    copySize = 0x800;
-    if ((s32)(stop + 0xC) < 0x800)
-        copySize = (s32)(stop + 0xC);
-    MEM_Copy(self->fhd.hdrBuf, start - 0xC, copySize);
-    self->fhd.hdrSize = copySize;
-
-    sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
-    if (sfh == NULL) {
-        SFLIB_SetErr(0, 0xFF000232);
+        flag = 0;
     } else {
-        sfhds_DoProcessHdr(sfh, &self->fhd.info);
-        SFH_Destroy(sfh);
-    }
+        copySize = 0x800;
+        if ((s32)(stop + 0xC) < 0x800)
+            copySize = (s32)(stop + 0xC);
+        MEM_Copy(self->fhd.hdrBuf, start - 0xC, copySize);
+        self->fhd.hdrSize = copySize;
 
-    self->field_0x0940 = self->fhd.info.numElemVid;
-    self->field_0x0944 = self->fhd.info.numElemPrv;
-    self->field_0x0948 = self->fhd.info.maxPlyLenAud;
-
-    if (self->see.avplay != NULL && (s32)SFMPS_GetConcatCnt(self) <= 0) {
-        s = (u32 *)&self->see.avplay->hdrImage;
-        if (s != NULL) {
-            d = (u32*)&self->fhd.info;
-            n = 274;
-            do {
-                *d++ = *s++;
-                *d++ = *s++;
-            } while (--n != 0);
-            *d = *s;
+        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
+        if (sfh == NULL) {
+            SFLIB_SetErr(0, 0xFF000232);
+        } else {
+            sfhds_DoProcessHdr(sfh, &self->fhd.info);
+            SFH_Destroy(sfh);
         }
+
+        self->field_0x0940 = self->fhd.info.numElemAud;
+        self->field_0x0944 = self->fhd.info.numElemVid;
+        self->field_0x0948 = self->fhd.info.numElemPrv;
+
+        if (self->see.avplay == NULL) {
+            fhd = NULL;
+        } else if (SFMPS_GetConcatCnt(self) > 0) {
+            fhd = NULL;
+        } else {
+            fhd = (SfdFhd*)&self->see.avplay->hdrImage;
+        }
+        if (fhd != NULL) {
+            *fhd = self->fhd;
+        }
+
+        flag = 1;
     }
 
-    *outFlag = 1;
+    *outFlag = flag;
     return 1;
+}
+
+static inline s32 sfhds_FindStmId(SFHContext* hdr, s32 start, s32 end, s32* exist) {
+    s32 i;
+    for (i = start; i <= end; i++) {
+        if (SFH_IsExistStmId(hdr, (u8)i, exist) != 0 && *exist != 0)
+            return i;
+    }
+    return 0;
 }
 
 /* Run the full header analysis over an SFHContext, filling out. */
 void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
+    s32 valid;
+    s32 byteRate;
     s32 toolMaj;
     s32 toolMin;
-    s32 byteRate;
-    s32 tmp;
+    s32 packSiz, pketSizLen, packType, hdrSize;
+    s32 maxFrmNum, maxPlyLenVid, maxPlyLenAud, numElemPrv, numElemVid, numElemAud, numElemTot;
+    s32 existBD;
+    s32 existBF;
+    s32 existAud;
+    s32 existVid;
+    s32 elemSmpHz, elemChNum, elemLayer, elemCodecAud;
     s32 ver;
-    s32 valid;
+    s32 v;
     s32 id;
-    s32 i;
 
     if (SFH_IsSfdHeader(hdr, &valid) == 0)
         valid = 0;
@@ -201,9 +219,15 @@ void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
         toolMaj = 0;
         toolMin = 0;
     }
-    out->toolVerMajor = toolMaj;
-    out->toolVerMinor = toolMin;
-    ver = toolMin + toolMaj * 100;
+    {
+        s32 maj = toolMaj;
+        out->toolVerMajor = maj;
+        {
+            s32 min = toolMin;
+            out->toolVerMinor = min;
+            ver = min + maj * 100;
+        }
+    }
 
     if (SFH_AnlyByteRate(hdr, &byteRate) == 0)
         byteRate = 0;
@@ -212,97 +236,117 @@ void sfhds_DoProcessHdr(SFHContext* hdr, SfdHdrInfo* out) {
         byteRate = -byteRate;
     out->byteRate = byteRate;
 
-    if (SFH_AnlyHdrSiz(hdr, &tmp) == 0)
-        tmp = -1;
-    out->hdrSize = tmp;
-
-    if (SFH_AnlyPackType(hdr, &tmp) == 0)
-        tmp = -1;
-    out->packType = tmp;
-
-    if (SFH_AnlyPketSizLen(hdr, &tmp) == 0)
-        tmp = -1;
-    if (tmp == -1)
-        tmp = 2;
-    out->pketSizLen = tmp;
-
-    if (SFH_AnlyPackSiz(hdr, &tmp) == 0)
-        tmp = -1;
-    out->packSiz = tmp;
-
-    if (SFH_AnlyNumElemTot(hdr, &tmp) == 0)
-        tmp = -1;
-    out->numElemTot = tmp;
-
-    if (SFH_AnlyNumElemAud(hdr, &tmp) == 0)
-        tmp = -1;
-    out->numElemAud = tmp;
-
-    if (SFH_AnlyNumElemVid(hdr, &tmp) == 0)
-        tmp = -1;
-    out->numElemVid = tmp;
-
-    if (SFH_AnlyNumElemPrv(hdr, &tmp) == 0)
-        tmp = -1;
-    out->numElemPrv = tmp;
-
-    if (SFH_AnlyMaxPlyLenAud(hdr, &tmp) == 0)
-        tmp = -1;
-    out->maxPlyLenAud = tmp;
-
-    if (SFH_AnlyMaxPlyLenVid(hdr, &tmp) == 0)
-        tmp = -1;
-    out->maxPlyLenVid = tmp;
-
-    if (SFH_AnlyMaxFrmNum(hdr, &tmp) == 0)
-        tmp = -1;
-    out->maxFrmNum = tmp;
-
-    if (SFH_IsExistStmId(hdr, 0xBD, &tmp) != 0 && tmp != 0)
-        out->audStmId = 0xBD;
+    if (SFH_AnlyHdrSiz(hdr, &hdrSize) == 0)
+        v = -1;
     else
-        out->audStmId = 0;
+        v = hdrSize;
+    out->hdrSize = v;
 
-    if (SFH_IsExistStmId(hdr, 0xBF, &tmp) != 0 && tmp != 0)
-        out->vidStmId = 0xBF;
+    if (SFH_AnlyPackType(hdr, &packType) == 0)
+        v = -1;
     else
-        out->vidStmId = 0;
+        v = packType;
+    out->packType = v;
+
+    if (SFH_AnlyPketSizLen(hdr, &pketSizLen) == 0)
+        v = -1;
+    else
+        v = pketSizLen;
+    out->pketSizLen = v;
+    if (v == -1)
+        out->pketSizLen = 2;
+
+    if (SFH_AnlyPackSiz(hdr, &packSiz) == 0)
+        v = -1;
+    else
+        v = packSiz;
+    out->packSiz = v;
+
+    if (SFH_AnlyNumElemTot(hdr, &numElemTot) == 0)
+        v = -1;
+    else
+        v = numElemTot;
+    out->numElemTot = v;
+
+    if (SFH_AnlyNumElemAud(hdr, &numElemAud) == 0)
+        v = -1;
+    else
+        v = numElemAud;
+    out->numElemAud = v;
+
+    if (SFH_AnlyNumElemVid(hdr, &numElemVid) == 0)
+        v = -1;
+    else
+        v = numElemVid;
+    out->numElemVid = v;
+
+    if (SFH_AnlyNumElemPrv(hdr, &numElemPrv) == 0)
+        v = -1;
+    else
+        v = numElemPrv;
+    out->numElemPrv = v;
+
+    if (SFH_AnlyMaxPlyLenAud(hdr, &maxPlyLenAud) == 0)
+        v = -1;
+    else
+        v = maxPlyLenAud;
+    out->maxPlyLenAud = v;
+
+    if (SFH_AnlyMaxPlyLenVid(hdr, &maxPlyLenVid) == 0)
+        v = -1;
+    else
+        v = maxPlyLenVid;
+    out->maxPlyLenVid = v;
+
+    if (SFH_AnlyMaxFrmNum(hdr, &maxFrmNum) == 0)
+        v = -1;
+    else
+        v = maxFrmNum;
+    out->maxFrmNum = v;
+
+    if (SFH_IsExistStmId(hdr, 0xBD, &existBD) != 0 && existBD != 0)
+        v = 0xBD;
+    else
+        v = 0;
+    out->audStmId = v;
+
+    if (SFH_IsExistStmId(hdr, 0xBF, &existBF) != 0 && existBF != 0)
+        v = 0xBF;
+    else
+        v = 0;
+    out->vidStmId = v;
 
     /* find the first private-stream audio element id in 0xC0..0xDF */
-    out->audElemId = 0;
-    for (i = 0xC0; i <= 0xDF; i++) {
-        if (SFH_IsExistStmId(hdr, (u8)i, &tmp) != 0 && tmp != 0) {
-            out->audElemId = i;
-            break;
-        }
-    }
+    out->audElemId = sfhds_FindStmId(hdr, 0xC0, 0xDF, &existAud);
 
     /* find the first private-stream video element id in 0xE0..0xEF */
-    out->vidElemId = 0;
-    for (i = 0xE0; i <= 0xEF; i++) {
-        if (SFH_IsExistStmId(hdr, (u8)i, &tmp) != 0 && tmp != 0) {
-            out->vidElemId = i;
-            break;
-        }
-    }
+    out->vidElemId = sfhds_FindStmId(hdr, 0xE0, 0xEF, &existVid);
 
     if (out->audElemId != 0) {
         id = out->audElemId;
-        if (SFH_AnlyElemCodecAud(hdr, (u8)id, &tmp) == 0)
-            tmp = -1;
-        out->elemCodecAud = tmp;
+        if (SFH_AnlyElemCodecAud(hdr, (u8)id, &elemCodecAud) == 0)
+            v = -1;
+        else
+            v = elemCodecAud;
+        out->elemCodecAud = v;
 
-        if (SFH_AnlyElemLayer(hdr, (u8)id, &tmp) == 0)
-            tmp = -1;
-        out->elemLayer = tmp;
+        if (SFH_AnlyElemLayer(hdr, (u8)id, &elemLayer) == 0)
+            v = -1;
+        else
+            v = elemLayer;
+        out->elemLayer = v;
 
-        if (SFH_AnlyElemChNum(hdr, (u8)id, &tmp) == 0)
-            tmp = -1;
-        out->elemChNum = tmp;
+        if (SFH_AnlyElemChNum(hdr, (u8)id, &elemChNum) == 0)
+            v = -1;
+        else
+            v = elemChNum;
+        out->elemChNum = v;
 
-        if (SFH_AnlyElemSmpHz(hdr, (u8)id, &tmp) == 0)
-            tmp = -1;
-        out->elemSmpHz = tmp;
+        if (SFH_AnlyElemSmpHz(hdr, (u8)id, &elemSmpHz) == 0)
+            v = -1;
+        else
+            v = elemSmpHz;
+        out->elemSmpHz = v;
     }
 
     sfhds_AnlyVideo(hdr, out->vidElemId, out->video);

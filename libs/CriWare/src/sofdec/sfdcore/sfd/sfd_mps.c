@@ -297,16 +297,19 @@ int criware_803C1490(SfdHandle* self, s32* out_a, s32* out_b, s32 unused, s32* o
     *out_b = tmp[1];
     *out_c = tmp[1] + tmp[3];
 
-    if (*out_b >= 0x800) {
-        addr = *out_a;
-        if (addr != self->notifyAddr) {
-            u32 accum = self->writeTotal;
-            if ((accum & 0x7ff) == 0) {
-                void (*cb)(s32, s32) = (void (*)(s32, s32))self->writeNotify;
-                s32 arg = self->writeNotifyArg;
-                if (cb != NULL)
-                    cb(arg, addr);
-                self->notifyAddr = *out_a;
+    {
+        s32 sz = *out_b;
+        if (sz >= 0x800) {
+            addr = *out_a;
+            if (addr != self->notifyAddr) {
+                u32 accum = self->writeTotal;
+                if ((accum & 0x7ff) == 0) {
+                    void (*cb)(s32, s32, s32) = (void (*)(s32, s32, s32))self->writeNotify;
+                    s32 arg = self->writeNotifyArg;
+                    if (cb != NULL)
+                        cb(arg, addr, sz);
+                    self->notifyAddr = *out_a;
+                }
             }
         }
     }
@@ -1057,6 +1060,7 @@ void sfmps_SetMvInf(SfdHandle* self) {
 void sfmps_SetMpsHd(SfdHandle* self) {
     SfdAvp* avplay;
     SfdMpsHd* mpsHd;
+    s64 ptsMax;
     SfdMps* sub;
 
     avplay = self->see.avplay;
@@ -1072,41 +1076,29 @@ void sfmps_SetMpsHd(SfdHandle* self) {
     if (mpsHd == NULL) return;
 
     sub = self->trn[1].hdr;
+    ptsMax = sub->ptsMax;
+    if (ptsMax == 0x7fffffffffffffffLL)
+        return;
+
     {
-        s32 hi = *(s32*)&sub->ptsMax;
-        s32 lo = *((s32*)&sub->ptsMax + 1);
-        if ((((s64)(u32)hi << 32) | (u32)lo) == 0x7fffffffffffffffLL)
-            return;
-
-        {
-            u64 a = ((u64)(u32)hi << 32) | (u32)lo;
-            u64 b = ((u64)(u32)mpsHd->field_0x020 << 32) | (u32)mpsHd->field_0x024;
-            u64 d = a - b;
-            self->tim.posDeltaLo = (s32)(u32)d;
-            self->tim.posDeltaHi = (s32)(u32)(d >> 32);
-        }
-
-        if (mpsHd->state != 0) return;
-
-        mpsHd->picRate = self->field_0x0934 * 50;
-        mpsHd->timeUnit = self->field_0x0938;
-        mpsHd->field_0x00c = sub->field_0x004;
-        mpsHd->field_0x010 = sub->field_0x008;
-        {
-            s32 f_eec = self->tim.streamPosLo;
-            s32 f_ee8 = self->tim.streamPosHi;
-            mpsHd->bytePosLo = f_eec;
-            mpsHd->bytePosHi = f_ee8;
-        }
-        {
-            s32 s4 = *(s32*)&sub->ptsMin;
-            s32 s5 = *((s32*)&sub->ptsMin + 1);
-            mpsHd->field_0x024 = s5;
-            mpsHd->field_0x020 = s4;
-        }
-        mpsHd->field_0x028 = sub->firstVid;
-        mpsHd->field_0x02c = sub->firstAud;
+        s64 low = ((s64)mpsHd->field_0x020 << 32) | (u32)mpsHd->field_0x024;
+        s64 diff = ptsMax - low;
+        self->tim.posDeltaHi = (s32)(diff >> 32);
+        self->tim.posDeltaLo = (s32)diff;
     }
+
+    if (mpsHd->state != 0) return;
+
+    mpsHd->picRate = self->field_0x0934 * 50;
+    mpsHd->timeUnit = self->field_0x0938;
+    mpsHd->field_0x00c = sub->field_0x004;
+    mpsHd->field_0x010 = sub->field_0x008;
+    mpsHd->bytePosHi = self->tim.streamPosHi;
+    mpsHd->bytePosLo = self->tim.streamPosLo;
+    mpsHd->field_0x020 = (s32)(sub->ptsMin >> 32);
+    mpsHd->field_0x024 = (s32)sub->ptsMin;
+    mpsHd->field_0x028 = sub->firstVid;
+    mpsHd->field_0x02c = sub->firstAud;
 }
 
 void sfmps_SetMpsRaw(SfdHandle* self, void* mps_work, s32 buf, s32 size) {

@@ -17,12 +17,12 @@ extern s32 adxdcd_ste4_fallback_flag;
 int ADX_DecodeMono4(const u8 *in, int nblocks, s16 *out, s16 *prev,
                     s16 c1, s16 c2, s16 *hist, s16 scale, s16 pitch)
 {
+    s32 pcm2, pcm;
     s32 prev_lo, prev_hi;
     int block, i;
     s32 hist_val;
     s16 scale_val;
     s32 nib_hi;
-    s32 pcm, pcm2;
     s32 tbl_val;
 
     prev_lo = prev[0];
@@ -45,16 +45,16 @@ int ADX_DecodeMono4(const u8 *in, int nblocks, s16 *out, s16 *prev,
             s32 byte = (s8)*in++;
             nib_hi = byte >> 4;
 
-            pcm = ((c1 * prev_lo + c2 * prev_hi) >> 12) + nib_hi * scale_val;
+            pcm = nib_hi * scale_val + ((c1 * prev_lo + c2 * prev_hi) >> 12);
             if ((u32)(pcm + 0x8000) > 0xFFFF) {
             if (pcm < -0x8000)
                 pcm = -0x8000;
             else if (pcm > 0x7FFF)
                 pcm = 0x7FFF;
         }
+            tbl_val = adxdcd_nibble_table[byte & 0xF];
             out[0] = (s16)pcm;
 
-            tbl_val = adxdcd_nibble_table[byte & 0xF];
             pcm2 = ((c1 * pcm + c2 * prev_lo) >> 12) + tbl_val * scale_val;
             if ((u32)(pcm2 + 0x8000) > 0xFFFF) {
                 if (pcm2 < -0x8000)
@@ -78,16 +78,19 @@ int ADX_DecodeMono4(const u8 *in, int nblocks, s16 *out, s16 *prev,
 /* ADX version 4 stereo decoder, mixed to mono.
  * Decodes both channels and averages each pair as (ch1 + ch2) * 7 / 10;
  * the result is written to both outputs. */
-int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
+int ADX_DecodeSte4AsMono(s8 *in, int nblocks, s16 *out1, s16 *prev1,
                          s16 *out2, s16 *prev2, s16 c1, s16 c2,
                          s16 *hist, s16 v1, s16 v2)
 {
-    int block_iters, block, i;
-    s32 ch1_lo, ch1_hi, ch2_lo, ch2_hi;
-    s32 hist_val;
+    s32 ch2_lo, ch1_lo, ch1_hi, ch2_hi;
+    s32 pcm2b, pcm1b, pcm1a, pcm2a;
+    int block;
+    s8 byte1, byte2;
     s16 scale1, scale2;
+    int block_iters;
+    int i;
+    s32 hist_val;
     s32 nib_hi1, nib_hi2;
-    s32 pcm1a, pcm1b, pcm2a, pcm2b;
     s32 avg_a, avg_b;
     s32 tbl1, tbl2;
 
@@ -104,27 +107,27 @@ int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             return block * 2;
 
         hist_val = hist[0];
+        scale1 = ((header1 ^ hist_val) & 0x1FFF) + 1;
         hist[0] = (v2 + hist_val * v1) & 0x7FFF;
-        scale1 = (s16)(((header1 ^ hist_val) & 0x1FFF) + 1);
 
-        s16 header2 = *(s16 *)(in + 0x12);
-        if (header2 & 0x8000)
-            return block * 2;
+        {
+            s16 header2 = *(s16 *)(in + 0x12);
+            if (header2 & 0x8000)
+                return block * 2;
 
-        hist_val = hist[0];
-        hist[0] = (v2 + hist_val * v1) & 0x7FFF;
-        scale2 = (s16)(((header2 ^ hist_val) & 0x1FFF) + 1);
+            hist_val = hist[0];
+            scale2 = ((header2 ^ hist_val) & 0x1FFF) + 1;
+            hist[0] = (v2 + hist_val * v1) & 0x7FFF;
+        }
 
         in += 2;
 
         for (i = 0; i < 16; i++) {
-            s8 byte1 = (s8)in[0];
-            s8 byte2 = (s8)in[0x12];
+            byte1 = (s8)in[0];
+            byte2 = (s8)in[0x12];
             in++;
 
             nib_hi1 = byte1 >> 4;
-            nib_hi2 = byte2 >> 4;
-
             pcm1a = ((c1 * ch1_lo + c2 * ch1_hi) >> 12) + nib_hi1 * scale1;
             if ((u32)(pcm1a + 0x8000) > 0xFFFF) {
             if (pcm1a < -0x8000)
@@ -133,6 +136,7 @@ int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
                 pcm1a = 0x7FFF;
         }
 
+            nib_hi2 = byte2 >> 4;
             pcm2a = ((c1 * ch2_lo + c2 * ch2_hi) >> 12) + nib_hi2 * scale2;
             if ((u32)(pcm2a + 0x8000) > 0xFFFF) {
             if (pcm2a < -0x8000)
@@ -152,6 +156,7 @@ int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             out1[0] = (s16)avg_a;
 
             tbl1 = adxdcd_nibble_table[byte1 & 0xF];
+            tbl2 = adxdcd_nibble_table[byte2 & 0xF];
             pcm1b = ((c1 * pcm1a + c2 * ch1_lo) >> 12) + tbl1 * scale1;
             if ((u32)(pcm1b + 0x8000) > 0xFFFF) {
             if (pcm1b < -0x8000)
@@ -160,7 +165,6 @@ int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
                 pcm1b = 0x7FFF;
         }
 
-            tbl2 = adxdcd_nibble_table[byte2 & 0xF];
             pcm2b = ((c1 * pcm2a + c2 * ch2_lo) >> 12) + tbl2 * scale2;
             if ((u32)(pcm2b + 0x8000) > 0xFFFF) {
             if (pcm2b < -0x8000)
@@ -198,16 +202,19 @@ int ADX_DecodeSte4AsMono(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
 }
 
 /* ADX version 4 stereo decoder, full stereo output */
-int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
+int ADX_DecodeSte4AsSte(s8 *in, int nblocks, s16 *out1, s16 *prev1,
                         s16 *out2, s16 *prev2, s16 c1, s16 c2,
                         s16 *hist, s16 v1, s16 v2)
 {
-    int block_iters, block, i;
-    s32 ch1_lo, ch1_hi, ch2_lo, ch2_hi;
-    s32 hist_val;
+    s32 ch2_lo, ch1_lo, ch1_hi, ch2_hi;
+    s32 pcm2b, pcm1b, pcm1a, pcm2a;
+    int block;
+    s8 byte1, byte2;
     s16 scale1, scale2;
+    int block_iters;
+    int i;
+    s32 hist_val;
     s32 nib_hi1, nib_hi2;
-    s32 pcm1a, pcm1b, pcm2a, pcm2b;
     s32 tbl1, tbl2;
 
     block_iters = nblocks / 2;
@@ -223,27 +230,27 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             return block * 2;
 
         hist_val = hist[0];
+        scale1 = ((header1 ^ hist_val) & 0x1FFF) + 1;
         hist[0] = (v2 + hist_val * v1) & 0x7FFF;
-        scale1 = (s16)(((*(s16 *)in ^ hist_val) & 0x1FFF) + 1);
 
-        s16 header2 = *(s16 *)(in + 0x12);
-        if (header2 & 0x8000)
-            return block * 2;
+        {
+            s16 header2 = *(s16 *)(in + 0x12);
+            if (header2 & 0x8000)
+                return block * 2;
 
-        hist_val = hist[0];
-        hist[0] = (v2 + hist_val * v1) & 0x7FFF;
-        scale2 = (s16)(((*(s16 *)(in + 0x12) ^ hist_val) & 0x1FFF) + 1);
+            hist_val = hist[0];
+            scale2 = ((header2 ^ hist_val) & 0x1FFF) + 1;
+            hist[0] = (v2 + hist_val * v1) & 0x7FFF;
+        }
 
         in += 2;
 
         for (i = 0; i < 16; i++) {
-            s8 byte1 = (s8)in[0];
-            s8 byte2 = (s8)in[0x12];
+            byte1 = (s8)in[0];
+            byte2 = (s8)in[0x12];
             in++;
 
             nib_hi1 = byte1 >> 4;
-            nib_hi2 = byte2 >> 4;
-
             pcm1a = ((c1 * ch1_lo + c2 * ch1_hi) >> 12) + nib_hi1 * scale1;
             if ((u32)(pcm1a + 0x8000) > 0xFFFF) {
             if (pcm1a < -0x8000)
@@ -251,8 +258,8 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             else if (pcm1a > 0x7FFF)
                 pcm1a = 0x7FFF;
         }
-            out1[0] = (s16)pcm1a;
 
+            nib_hi2 = byte2 >> 4;
             pcm2a = ((c1 * ch2_lo + c2 * ch2_hi) >> 12) + nib_hi2 * scale2;
             if ((u32)(pcm2a + 0x8000) > 0xFFFF) {
             if (pcm2a < -0x8000)
@@ -260,9 +267,12 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             else if (pcm2a > 0x7FFF)
                 pcm2a = 0x7FFF;
         }
+
+            out1[0] = (s16)pcm1a;
             out2[0] = (s16)pcm2a;
 
             tbl1 = adxdcd_nibble_table[byte1 & 0xF];
+            tbl2 = adxdcd_nibble_table[byte2 & 0xF];
             pcm1b = ((c1 * pcm1a + c2 * ch1_lo) >> 12) + tbl1 * scale1;
             if ((u32)(pcm1b + 0x8000) > 0xFFFF) {
             if (pcm1b < -0x8000)
@@ -270,9 +280,7 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             else if (pcm1b > 0x7FFF)
                 pcm1b = 0x7FFF;
         }
-            out1[1] = (s16)pcm1b;
 
-            tbl2 = adxdcd_nibble_table[byte2 & 0xF];
             pcm2b = ((c1 * pcm2a + c2 * ch2_lo) >> 12) + tbl2 * scale2;
             if ((u32)(pcm2b + 0x8000) > 0xFFFF) {
             if (pcm2b < -0x8000)
@@ -280,14 +288,16 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
             else if (pcm2b > 0x7FFF)
                 pcm2b = 0x7FFF;
         }
+
+            out1[1] = (s16)pcm1b;
+            out1 += 2;
             out2[1] = (s16)pcm2b;
+            out2 += 2;
 
             ch1_lo = pcm1b;
             ch1_hi = pcm1a;
             ch2_lo = pcm2b;
             ch2_hi = pcm2a;
-            out1 += 2;
-            out2 += 2;
         }
 
         in += 0x12;
@@ -302,7 +312,7 @@ int ADX_DecodeSte4AsSte(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
 
 /* ADX version 4 stereo dispatcher
  * Checks global flag to choose mono mix or full stereo output */
-int ADX_DecodeSte4(const u8 *in, int nblocks, s16 *out1, s16 *prev1,
+int ADX_DecodeSte4(s8 *in, int nblocks, s16 *out1, s16 *prev1,
                    s16 *out2, s16 *prev2, s16 c1, s16 c2,
                    s16 *hist, s16 v1, s16 v2)
 {

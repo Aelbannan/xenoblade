@@ -242,10 +242,10 @@ void adxt_Destroy(void* self) {
         return;
     }
     {
-        /* u32-local copy keeps the @ha base out of r3 like retail */
+        /* Pass h so r3 stays live across the global load, matching retail's lis r4 / lwz r12, 0(r4) */
         u32 fn = *(u32*)&ahxlink_detach_fn;
         if (fn != 0) {
-            ((void (*)(void))fn)();
+            ((void (*)(void*))fn)(h);
         }
     }
     if (ADXT_DestroyFunc != NULL) {
@@ -867,8 +867,6 @@ void adxt_ExecServer(void) {
         }
         p += 0xC4;
     }
-    /* state transitions happen between the NULL checks and the calls;
-     * volatile store pins the stw before the cmpwi like retail */
     {
         void (*fn)(void*) = srv->callback2;
         ADXT_TimeGuard[1] = 3;
@@ -877,11 +875,8 @@ void adxt_ExecServer(void) {
         }
     }
     ADXRNA_ExecServer();
-    {
-        void (*fn)(void*) = srv->callback3;
-        if (fn != NULL) {
-            fn(srv->callback3Arg);
-        }
+    if (srv->callback3 != NULL) {
+        srv->callback3(srv->callback3Arg);
     }
     {
         void (*fn)(void*) = srv->callback1;

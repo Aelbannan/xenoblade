@@ -48,13 +48,16 @@ s32 SFD_SetVideoPts(SfdHandle* self, void* pts, s32 size) {
 
 s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, void* data, u32* o) {
     u32* d = (u32*)data;
+    s32 uc;
     SfdPtsQue* q;
     s32 r;
+    SfdPtsEntry* entries;
     o[0] = 0;
     if (((SfdPtsEntry*)data)->u.pts < 0)
         return 0;
     q = (SfdPtsQue*)((u8*)self + idx * 0x74 + 0x13f0);
-    if (q->entries == 0)
+    entries = q->entries;
+    if (entries == 0)
         return 0;
     if (q->count == q->maxIdx) {
         o[0] = 1;
@@ -64,20 +67,10 @@ s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, void* data, u32* o) {
            hi-first halves let the first store use indexed stwx (base+index
            stay live when e takes a fresh reg); pre-loading lo avoids an
            alias-kill reload of d[1] after the hi store. */
-        s32 uc = q->wr;
-        SfdPtsEntry* e = &q->entries[uc];
-        s32 next = uc + 1;
-        u32 lo = d[1];
-        u32 size;
-        u32 pos;
-        e->u.hw[0] = d[0];
-        e->u.hw[1] = lo;
-        size = d[3];
-        pos = d[2];
-        e->pos = pos;
-        e->size = size;
+        uc = q->wr;
+        entries[uc] = *(SfdPtsEntry*)data;
         /* wrap write index: speculative subtract, override when no wrap */
-        s32 nn = (next < q->maxIdx) ? next : next - q->maxIdx;
+        s32 nn = (uc + 1 < q->maxIdx) ? uc + 1 : uc + 1 - q->maxIdx;
         s32 c2 = q->count + 1;
         q->count = c2;
         q->wr = nn;

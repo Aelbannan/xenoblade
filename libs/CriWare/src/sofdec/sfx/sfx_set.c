@@ -77,10 +77,10 @@ void SFX_ShiftYccPtrByPix(SFXStmInf* self, s32 pixX, s32 pixY) {
     s32 y = (pixY / 2) * 2;
     s32 x = (pixX / 2) * 2;
 
-    self->_04 += y * self->_08 + x;
+    self->_04 = y * self->_08 + (x + self->_04);
     self->_0C -= y;
-    self->_14 += (y / 2) * self->_18 + x / 2;
+    self->_14 = (y / 2) * self->_18 + (x / 2 + self->_14);
     self->_1C -= y / 2;
-    self->_24 += (y / 2) * self->_28 + x / 2;
+    self->_24 = (y / 2) * self->_28 + (x / 2 + self->_24);
     self->_2C -= y / 2;
 }

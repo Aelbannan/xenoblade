@@ -17,12 +17,21 @@ extern const u8 *MPV_SearchDelim(const u8 *start, int count, int flags);
  */
 int MPV_IsEmptyBpic(const u8 *data, int size, int flags) {
     u32 d = (u32)data;
+    int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);
-    int bitpos = (int)((d - (u32)p) << 3);
+    bitpos = (int)(d - (u32)p) << 3;
     u32 w1 = p[1];
     u32 cur;
+    u32 v6;
+    u32 d22;
+    int m;
+    int tc;
+    int rb;
+    int len;
+    u32 val;
     u32 next;
-    u32 first = p[0] << bitpos;
+    u32 first = p[0];
+    first <<= bitpos;
 
     /* First 32 bits: slice_start_code | vertical_position == 0x101 */
     if (bitpos != 0) {
@@ -68,9 +77,9 @@ int MPV_IsEmptyBpic(const u8 *data, int size, int flags) {
      * if/else-if inlines the returns; the gate keeps them outlined
      * (same family as CriWare mps_del MPS_CheckDelim). */
     {
-        u32 v6 = cur >> 26;
+        v6 = cur >> 26;
         if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        u32 d22 = v6 - 22u;
+        d22 = v6 - 22u;
         if (d22 <= 1u)
             goto mb1_p5;
         if (v6 == 11u)
@@ -93,7 +102,7 @@ mb1_join: ;
 
     /* skip a run of "empty" macroblock codes */
     {
-        int m = flags - 1;
+        m = flags - 1;
         do {
             u32 v11 = cur >> 21;
             if (bitpos > 21) v11 |= next >> (53 - bitpos);
@@ -107,10 +116,9 @@ mb1_join: ;
 
         /* read the trailing dynamic-length code from the lookup */
         {
-            int tc = mpvemp_mbai[m];
-            int rb = tc & 0xFF;
-            int len = 32 - rb;
-            u32 val;
+            tc = mpvemp_mbai[m];
+            rb = tc & 0xFF;
+            len = 32 - rb;
             if (bitpos >= len) {
                 bitpos -= len;
                 if (bitpos != 0) {
@@ -135,9 +143,9 @@ mb1_join: ;
      * this point: only the bit position and read pointer advance.
      * 17.6 goto-gate, same as the first block above. */
     {
-        u32 v6 = cur >> 26;
+        v6 = cur >> 26;
         if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        u32 d22 = v6 - 22u;
+        d22 = v6 - 22u;
         if (d22 <= 1u)
             goto mb2_p5;
         if (v6 == 11u)
@@ -168,11 +176,20 @@ mb2_join: ;
  */
 int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
     u32 d = (u32)data;
+    int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);
-    int bitpos = (int)((d - (u32)p) << 3);
+    bitpos = (int)(d - (u32)p) << 3;
     u32 w1 = p[1];
     u32 cur;
-    u32 first = p[0] << bitpos;
+    u32 v5;
+    int m;
+    int tc;
+    int rb;
+    int len;
+    u32 val;
+    u32 next;
+    u32 first = p[0];
+    first <<= bitpos;
 
     /* First 32 bits: slice_start_code | vertical_position == 0x101 */
     if (bitpos != 0) {
@@ -181,7 +198,7 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
     } else {
         cur = w1;
     }
-    u32 next = p[2];
+    next = p[2];
     p += 3;
     if (first != 0x101) return 0;
 
@@ -214,7 +231,7 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
 
     /* macroblock_type of first block (peek 5 bits) must be 7 */
     {
-        u32 v5 = cur >> 27;
+        v5 = cur >> 27;
         if (bitpos > 27) v5 |= next >> (59 - bitpos);
         if (v5 != 7u) return 0;
         bitpos += 5;
@@ -224,7 +241,7 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
 
     /* skip a run of "empty" macroblock codes */
     {
-        int m = flags - 1;
+        m = flags - 1;
         for (;;) {
             u32 v11 = cur >> 21;
             if (bitpos > 21) v11 |= next >> (53 - bitpos);
@@ -239,10 +256,9 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
 
         /* read the trailing dynamic-length code from the lookup */
         {
-            int tc = mpvemp_mbai[m];
-            int rb = tc & 0xFF;
-            int len = 32 - rb;
-            u32 val;
+            tc = mpvemp_mbai[m];
+            rb = tc & 0xFF;
+            len = 32 - rb;
             if (bitpos >= len) {
                 bitpos -= len;
                 if (bitpos != 0) {
@@ -265,7 +281,7 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
 
     /* second macroblock_type (peek 5 bits) must be 7 */
     {
-        u32 v5 = cur >> 27;
+        v5 = cur >> 27;
         if (bitpos > 27) v5 |= next >> (59 - bitpos);
         if (v5 != 7u) return 0;
         bitpos += 5;
@@ -275,8 +291,10 @@ int MPV_IsEmptyPpic(const u8 *data, int size, int flags) {
 
     /* current bit position in bytes, then walk following start codes */
     {
-        const u8 *addr = ((const u8 *)p) + ((bitpos + 7) >> 3) - 8;
-        int consumed = (int)(addr - data);
+        const u8 *addr;
+        int consumed;
+        addr = (const u8 *)(p - 2) + ((bitpos + 7) >> 3);
+        consumed = (int)(addr - data);
         if (consumed > size) return 0;
         for (;;) {
             const u8 *d = (const u8 *)MPV_SearchDelim(addr, size - consumed, 0xcc);

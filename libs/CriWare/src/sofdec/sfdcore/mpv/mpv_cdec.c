@@ -18,8 +18,8 @@ extern void fn_803A7770(void);
 extern void fn_803BDF3C(void* a, s32 b);
 extern void DCT_IsrInit(void);
 extern void DCT_IsrInitScaleTbl(void* tbl);
-extern volatile u32 mpvcdec_ixa[];
-extern volatile u32 mpvcdec_funcs_idct[];
+u32 mpvcdec_ixa[1] = {0};
+u32 mpvcdec_funcs_idct[3] = {0};
 
 void MPVCDEC_Init(MpvHn* self) {
     u32* arr = (u32*)mpvcdec_funcs_idct;
@@ -48,78 +48,23 @@ void MPVCDEC_StartFrame(MpvHn* self) {
  * handle's real MpvHn::intraBlk member; MpvHn::plane[] holds the referenced
  * block pointers for the 6 MPEG macroblock types.
  */
-int mpvcdec_NintraBlocksInt1(MpvHn* self) {
-    MpvHn *dec = self;
-    MpvIntraBlock *blk = &dec->intraBlk;
-    u32 results[6];
-    s32 r, i;
-
-    blk->quant = dec->intraQuant;
-    blk->work = (u32)&dec->nintraWork;
-    blk->flag = 1;
-    r = (s32)(dec->mcMode << 2);
-
-    for (i = 0; i < 6; i++) {
-        if (r < 0) {
-            blk->ref = (u32)dec->plane[i];
-            results[i] = dec->nintraFn(dec, blk);
-        }
-        r <<= 1;
-    }
-
-    r = (s32)(dec->mcMode << 2);
-    if (r < 0) dec->dctTransFn(dec->plane[0], results[0]);
-    r <<= 1;
-    if (r < 0) dec->dctTransFn(dec->plane[1], results[1]);
-    r <<= 1;
-    if (r < 0) dec->dctTransFn(dec->plane[2], results[2]);
-    r <<= 1;
-    if (r < 0) dec->dctTransFn(dec->plane[3], results[3]);
-    r <<= 1;
-    if (r < 0) dec->dctTransFn(dec->plane[4], results[4]);
-    r <<= 1;
-    if (r < 0) dec->dctTransFn(dec->plane[5], results[5]);
-
-    return 0;
-}
-
-/* Zero the two halves of the decoder work region (self+0 .. self+0x300).
- * Written pair-wise (odd word first) to match MWCC's fully-unrolled store
- * order; the base pointer advances mid-way so each half keeps its own
- * base register. */
-
-#define Z2(a, i) do { a[(i)+1] = 0; a[i] = 0; } while (0)
-
-/* Process intra blocks: zero the work region, build the block descriptor and
- * drive one decode/transform pass per macroblock type.
- */
 int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     MpvHn *dec = self;
-    u32 *z = dec->intraWork;
-    u32 *z2 = dec->intraWork + 34;
+    u64 *z = (u64 *)dec->intraWork;
     u32 h, r2, r3, r4, r5, r6;
 
-    /* Clear the whole work region (0x300 bytes). */
-    Z2(z, 0); Z2(z, 2); Z2(z, 4); Z2(z, 6); Z2(z, 8); Z2(z, 10);
-    Z2(z, 12); Z2(z, 14); Z2(z, 16); Z2(z, 18); Z2(z, 20); Z2(z, 22);
-    Z2(z, 24); Z2(z, 26); Z2(z, 28); Z2(z, 30); Z2(z, 32); Z2(z, 34);
-    Z2(z, 36); Z2(z, 38); Z2(z, 40); Z2(z, 42); Z2(z, 44); Z2(z, 46);
-    Z2(z, 48); Z2(z, 50); Z2(z, 52); Z2(z, 54); Z2(z, 56); Z2(z, 58);
-    Z2(z, 60); Z2(z, 62); Z2(z, 64); Z2(z, 66);
-    Z2(z2, 34); Z2(z2, 36); Z2(z2, 38); Z2(z2, 40); Z2(z2, 42);
-    Z2(z2, 44); Z2(z2, 46); Z2(z2, 48); Z2(z2, 50); Z2(z2, 52);
-    Z2(z2, 54); Z2(z2, 56); Z2(z2, 58); Z2(z2, 60); Z2(z2, 62);
-    Z2(z2, 64); Z2(z2, 66); Z2(z2, 68); Z2(z2, 70); Z2(z2, 72);
-    Z2(z2, 74); Z2(z2, 76); Z2(z2, 78); Z2(z2, 80); Z2(z2, 82);
-    Z2(z2, 84); Z2(z2, 86); Z2(z2, 88); Z2(z2, 90); Z2(z2, 92);
-    Z2(z2, 94); Z2(z2, 96); Z2(z2, 98); Z2(z2, 100); Z2(z2, 102);
-    Z2(z2, 104); Z2(z2, 106); Z2(z2, 108); Z2(z2, 110); Z2(z2, 112);
-    Z2(z2, 114); Z2(z2, 116); Z2(z2, 118); Z2(z2, 120); Z2(z2, 122);
-    Z2(z2, 124); Z2(z2, 126); Z2(z2, 128); Z2(z2, 130); Z2(z2, 132);
-    Z2(z2, 134); Z2(z2, 136); Z2(z2, 138); Z2(z2, 140); Z2(z2, 142);
-    Z2(z2, 144); Z2(z2, 146); Z2(z2, 148); Z2(z2, 150); Z2(z2, 152);
-    Z2(z2, 154); Z2(z2, 156);
-#undef Z2
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
+    *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
 
     /* Per-decode block descriptor at handle+0x9c4 */
     {
@@ -161,3 +106,44 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
 
     return 0;
 }
+
+int mpvcdec_NintraBlocksInt1(MpvHn* self) {
+    MpvHn *dec = self;
+    MpvIntraBlock *blk = &dec->intraBlk;
+    u32 results[6];
+    s32 r, i;
+
+    blk->quant = dec->intraQuant;
+    blk->work = (u32)&dec->nintraWork;
+    blk->flag = 1;
+    r = (s32)(dec->mcMode << 2);
+
+    for (i = 0; i < 6; i++) {
+        if (r < 0) {
+            blk->ref = (u32)dec->plane[i];
+            results[i] = dec->nintraFn(dec, blk);
+        }
+        r <<= 1;
+    }
+
+    r = (s32)(dec->mcMode << 2);
+    if (r < 0) dec->dctTransFn(dec->plane[0], results[0]);
+    r <<= 1;
+    if (r < 0) dec->dctTransFn(dec->plane[1], results[1]);
+    r <<= 1;
+    if (r < 0) dec->dctTransFn(dec->plane[2], results[2]);
+    r <<= 1;
+    if (r < 0) dec->dctTransFn(dec->plane[3], results[3]);
+    r <<= 1;
+    if (r < 0) dec->dctTransFn(dec->plane[4], results[4]);
+    r <<= 1;
+    if (r < 0) dec->dctTransFn(dec->plane[5], results[5]);
+
+    return 0;
+}
+
+/* Zero the two halves of the decoder work region (self+0 .. self+0x300).
+ * Written pair-wise (odd word first) to match MWCC's fully-unrolled store
+ * order; the base pointer advances mid-way so each half keeps its own
+ * base register. */
+

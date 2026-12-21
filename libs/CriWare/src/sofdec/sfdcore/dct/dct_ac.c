@@ -28,26 +28,30 @@ void DCT_AcInit(void) {
     }
 }
 
+static void dct_ac_idct_sub(const double *in, double *out, const double (*c)[8]);
+
 /* 2D IDCT: transform 8x8 freq block (in) to spatial block (out). */
 void DCT_AcIdctDouble(const double *in, double *out) {
-    double tmp[8][8];
-    double (*c)[8] = dct_ac_tbl;
-    double s;
+    dct_ac_idct_sub(in, out, dct_ac_tbl);
+}
+
+static void dct_ac_idct_sub(const double *in, double *out, const double (*c)[8]) {
+    double tmp[64];
     int i, j, k;
 
     for (i = 0; i < 8; i++) {
         for (j = 0; j < 8; j++) {
-            s = 0.0;
+            double s = 0.0;
             for (k = 0; k < 8; k++)
                 s += c[k][j] * in[i * 8 + k];
-            tmp[i][j] = s;
+            tmp[i * 8 + j] = s;
         }
     }
     for (i = 0; i < 8; i++) {
         for (j = 0; j < 8; j++) {
-            s = 0.0;
+            double s = 0.0;
             for (k = 0; k < 8; k++)
-                s += c[k][j] * tmp[k][i];
+                s += c[k][j] * tmp[k * 8 + i];
             out[j * 8 + i] = s;
         }
     }

@@ -249,14 +249,19 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
     sud0 = out->sudDat;
     /* Retail layout: unsigned range test, then v58==3 ladder; the two
      * trivial cases share one tail block. */
-    if ((u32)(v58 - 1) <= 1) {
-        useFrm2 = 2;
-    } else if (v58 == 3) {
+    switch (v58) {
+    case 3:
         if (info->sub.field_0x6c == 0) {
             useFrm2 = 2;
         }
-    } else {
+        break;
+    case 1:
+    case 2:
+        useFrm2 = 2;
+        break;
+    default:
         MWSFSVM_Error("E301271 mwsffrm_DecideFrmType() : Invalid Pstruct");
+        break;
     }
     if (MWSFD_GetUsePicUsr() == 1 && SUD_AnalyTypeDivField(sud0, sud1) == 1) {
         useFrm2 = 2;

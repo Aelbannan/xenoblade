@@ -212,12 +212,18 @@ void AHXSJD_Stop(void* self) {
 //   [0]=stream obj  [3]=accumulated decoded  [4]=byte pos/8
 //   [5]=outSmplOfst [6]=outSmplTotal         [7]=callback accumulator
 void criware_8038CB9C(AHXSJD* sjd) {
-    void* dcd = sjd->dcd;
-    s32 outSmpl = AHXDCD_GetOutSmpl(dcd);
-    s32 bytesPerSmpl = AHXDCD_GetOutBps(dcd) / 8;
+    s32 outSmpl;
+    void* dcd;
+    s32 bytesPerSmpl;
+    void* stream;
+    s32 avail;
 
-    void* stream = (void*)sjd->chanInfo[0];
-    s32 avail = ((s32 (*)(void*, s32))(*(u32***)stream)[9])(stream, 0);
+    dcd = sjd->dcd;
+    outSmpl = AHXDCD_GetOutSmpl(dcd);
+    bytesPerSmpl = AHXDCD_GetOutBps(sjd->dcd) / 8;
+
+    stream = (void*)sjd->chanInfo[0];
+    avail = ((s32 (*)(void*, s32))(*(u32***)stream)[9])(stream, 0);
     if (avail / bytesPerSmpl < outSmpl) {
         return;
     }
@@ -230,8 +236,8 @@ void criware_8038CB9C(AHXSJD* sjd) {
                 return;
             }
             // Linked stream: roll the pending offset into the total and restart.
-            sjd->chanInfo[3] = 0;
             sjd->chanInfo[6] += sjd->chanInfo[5];
+            sjd->chanInfo[3] = 0;
             sjd->chanInfo[5] = 0;
             return;
         } else if (result == -1) {
@@ -241,7 +247,7 @@ void criware_8038CB9C(AHXSJD* sjd) {
 
     u32 outBuf[2];
     u32 tmpBuf[2];
-    ((void (*)(void*, s32, u32*, u32))(*(u32***)sjd->chanInfo[0])[6])((void*)sjd->chanInfo[0], 0, outBuf, outSmpl * bytesPerSmpl);
+    ((void (*)(void*, s32, s32, u32*))(*(u32***)sjd->chanInfo[0])[6])((void*)sjd->chanInfo[0], 0, outSmpl * bytesPerSmpl, outBuf);
 
     if (outSmpl != (s32)outBuf[1] / bytesPerSmpl) {
         ((void (*)(void*, s32, u32*))(*(u32***)sjd->chanInfo[0])[7])((void*)sjd->chanInfo[0], 0, outBuf);
@@ -251,28 +257,29 @@ void criware_8038CB9C(AHXSJD* sjd) {
     s32 decoded = AHXDCD_DecodeData(dcd, (void*)outBuf[0], 0, outSmpl);
 
     // Warm-up gate: no counted output until 480 samples have accumulated.
-    s32 decCount = (sjd->chanInfo[3] < 0x1E0) ? 0 : decoded;
+    s32 decCount = ((s32)sjd->chanInfo[3] < 0x1E0) ? 0 : decoded;
 
     s32 totalSmpl = AHXDCD_GetTotalNumSmpl(sjd->dcd);
-    if (sjd->chanInfo[5] + decCount > totalSmpl) {
-        decCount = totalSmpl - sjd->chanInfo[5];
+    if (decCount + (s32)sjd->chanInfo[5] > totalSmpl) {
+        decCount = totalSmpl - (s32)sjd->chanInfo[5];
     }
 
     // Clamp the returned byte count to the (possibly trimmed) sample count;
     // tmpBuf describes the leftover tail of the buffer.
-    u32 need = decCount * bytesPerSmpl;
+    s32 need = decCount * bytesPerSmpl;
     tmpBuf[1] = outBuf[1];
-    if (outBuf[1] > need) {
+    if ((s32)outBuf[1] > need) {
         outBuf[1] = need;
     }
-    if (tmpBuf[1] != outBuf[1]) {
-        tmpBuf[0] = outBuf[0] + outBuf[1];
-    } else {
+    tmpBuf[1] -= outBuf[1];
+    if (tmpBuf[1] == 0) {
         tmpBuf[0] = 0;
+    } else {
+        tmpBuf[0] = outBuf[0] + outBuf[1];
     }
 
     if (sjd->fltFunc != NULL && decCount > 0) {
-        ((void (*)(void*, s32, u32))sjd->fltFunc)(sjd->fltCtx, 0, outBuf[0]);
+        ((void (*)(void*, s32, u32, u32))sjd->fltFunc)(sjd->fltCtx, 0, outBuf[0], outBuf[1]);
     }
 
     ((void (*)(void*, s32, u32*))(*(u32***)sjd->chanInfo[0])[8])((void*)sjd->chanInfo[0], 1, outBuf);
@@ -282,20 +289,20 @@ void criware_8038CB9C(AHXSJD* sjd) {
     sjd->chanInfo[3] += decoded;
 
     s32 bytes = (AHXBSR_Tell(sjd->bsr) + 7) / 8;
-    u32 decSmplLim = sjd->decSmplLim;
+    s32 decSmplLim = sjd->decSmplLim;
 
     sjd->chanInfo[4] = bytes;
     sjd->chanInfo[5] += decCount;
     sjd->chanInfo[7] += decoded;
     sjd->outSmplOfst += decoded;
 
-    if (decSmplLim >= 0 && sjd->outSmplOfst >= decSmplLim) {
+    if (decSmplLim >= 0 && (s32)sjd->outSmplOfst >= decSmplLim) {
         if (sjd->decCallback != 0) {
             ((void (*)(u32))sjd->decCallback)(sjd->decCallbackPrm);
         }
     }
 
-    if (sjd->lnkSw == 0 && sjd->chanInfo[5] >= totalSmpl) {
+    if (sjd->lnkSw == 0 && (s32)sjd->chanInfo[5] >= totalSmpl) {
         sjd->status = 3;
     }
 }

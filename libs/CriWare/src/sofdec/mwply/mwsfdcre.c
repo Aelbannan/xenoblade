@@ -340,16 +340,12 @@ s32 mwPlyCalcWorkCprmSfd(PlyCprm* self) {
         s32 frameSize = ((chroma >> 1) * ((((luma >> 1) + 0x1f) / 32) * 32)) * 2 +
                         H * blkW;
         s32 unit = frameSize + 0x20;
-        siz[0] = frames * unit;
-        siz[1] = unit * 2;
+        siz[1] = frames * unit;
+        siz[0] = unit * 2;
     }
 
-    /* Retail shape: one left-deep accumulator over out0, the frame-buffer
-     * sizes and out4; a separate (out1+out2+out3) subtree that is added to
-     * it; then out5 and the 0x5060 header constant.  Each step is its own
-     * statement so the tree stays left-deep (as in the retail object). */
-    total = out[0] + siz[1];
-    total += siz[0];
+    total = out[0] + siz[0];
+    total += siz[1];
     total += out[4];
     half = out[1] + out[2];
     half += out[3];
@@ -883,7 +879,7 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     void* stm;
     void* lsc;
     void* sfx;
-    u32 outs[6];
+    u32 outA, outB, outC, outD, outE, outF;
     u32 hdr;
     s32 slot;
     s32 i;
@@ -910,35 +906,11 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     }
 
     lib = (u8*)MWSFLIB_GetLibWorkPtr();
-    /* Scan the 8 player slots for the first non-active one. Kept as an
-     * explicit chain: MWCC emits the lwzu walk with a running counter only
-     * when the loop is written out. The first slot is tested straight off
-     * the library-work pointer so `lib` stays live in a callee-saved
-     * register (retail shape). */
-    slot = 0;
-    if (*(s32*)((u8*)lib + 0x70) == 1) {
-        slot = 1;
-        p = (MWSFDPLY*)(lib + 0x70);
-        if ((++p)->enable == 1) {
-            slot = 2;
-            if ((++p)->enable == 1) {
-                slot = 3;
-                if ((++p)->enable == 1) {
-                    slot = 4;
-                    if ((++p)->enable == 1) {
-                        slot = 5;
-                        if ((++p)->enable == 1) {
-                            slot = 6;
-                            if ((++p)->enable == 1) {
-                                slot = 7;
-                                if ((++p)->enable == 1) {
-                                    slot = 8;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+    p = (MWSFDPLY*)(lib + 0x70);
+    for (slot = 0; slot < 8; slot++) {
+        ply = &p[slot];
+        if (ply->enable != 1) {
+            break;
         }
     }
     if (slot == 8) {
@@ -947,14 +919,16 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
         return NULL;
     }
 
-    lib = (u8*)MWSFLIB_GetLibWorkPtr();
-    if (cprm->field_0x18 == 0) {
+    {
+        u8* lib2 = (u8*)MWSFLIB_GetLibWorkPtr();
         s32 ok = 0;
-        if (*(u32*)(lib + 0x28) == 0) {
-            ok = -1;
-        }
-        if (*(u32*)(lib + 0x2c) == 0) {
-            ok = -1;
+        if (cprm->field_0x18 == 0) {
+            if (*(u32*)(lib2 + 0x28) == 0) {
+                ok = -1;
+            }
+            if (*(u32*)(lib2 + 0x2c) == 0) {
+                ok = -1;
+            }
         }
         if (ok == -1) {
             MWSFSVM_Error("E2053006 mwPlyCreateSofdec: Didn't set malloc/free func.");
@@ -962,7 +936,6 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
         }
     }
 
-    ply = p;
     if (ply != NULL) {
         memset(ply, 0, 0x690);
     }
@@ -975,9 +948,9 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     for (i = 0; i < 31; i++) {
         ply->zeros[i] = 0;
     }
-    ply->prm = *cprm;   /* 19-word parameter copy */
+    *(PlyCprm*)((u8*)ply + 8) = *cprm;   /* 19-word parameter copy */
     if (mwsfcre_IsOuterFrmPoolUsed(cprm) == 1) {
-        ply->prm.field_0x18 = (s32)((u8*)ply->prm.pool - 2);
+        ply->prm.field_0x14 = (u32)(ply->prm.poolSize - 2);
     }
 
     sfd = mwsfcre_CreateSfd(ply, (MWSFCRE_Para*)&ply->prm.field_0x04);
@@ -998,8 +971,8 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     }
 
     mwsfcre_AttachPicUsrBuf(ply);
-    mwsfcre_CalcWorkStmBuf(cprm, &outs[0], &outs[1], &outs[2], &outs[3],
-        &outs[4], &outs[5]);
+    mwsfcre_CalcWorkStmBuf(cprm, &outA, &outB, &outC, &outD,
+        &outE, &outF);
     MWSFCRE_SetCondSfd(ply, (MWSFDPLY*)cprm, *(u32*)(lib + 0x8), *(u32*)(lib + 0xc));
 
     ply->rbf = SJRBF_Create(ply->field_0x508, ply->field_0x50c, ply->field_0x510);
@@ -1034,7 +1007,7 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
         return NULL;
     }
 
-    ply->field_0x74 = outs[0];
+    ply->field_0x74 = outA;
     ply->field_0x54 = 1;
     ply->field_0x84 = 0;
     ply->prm.field_0x00 = 0;
@@ -1109,7 +1082,7 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
         return NULL;
     }
     ply->sfx = sfx;
-    MWSFSFX_SetCompoMode(ply, ply->prm.poolCount);
+    MWSFSFX_SetCompoMode(ply, ply->prm.mode);
 
     ply->ainfSj = MWSFTAG_CreateAinfSj(ply);
     if (MWSFTAG_SetAinfSj(ply)) {

@@ -303,7 +303,6 @@ void sfadxt_ExcludeHdr(SfdHandle* handle, void *buf, int size, int *out_size) {
 extern int ADXT_IsEndcode(void *self, int idx, int *out);
 extern s32 SFLIB_SetErr(void *h, u32 err_code);
 
-#pragma optimize_for_size on
 void *sfadxt_SearchAlign(void *handle, void *buf, int size) {
     u8 *scan_end;
     u8 *p;
@@ -350,7 +349,6 @@ void *sfadxt_SearchAlign(void *handle, void *buf, int size) {
     }
     return p;
 }
-#pragma optimize_for_size reset
 
 extern int memcmp(const void *s1, const void *s2, u32 size);
 extern u8 lbl_eu_8051C51C[];

@@ -14,31 +14,7 @@ extern int ADXSTM_Start(void *);
 extern int ADXSTM_GetStat(void *);
 extern int ADXSTM_ReleaseFileNw(void *);
 
-__attribute__((aligned(8))) const char lsc_mes[] =
-    "E2005012801: Invalid parameter=sj (LSC_Create)\n\0"
-    "E2005012802: Not enough instance (LSC_Create)\n\0"
-    "E2005012807: Invalid parameter lsc=NULL\n\0"
-    "E2005012805: Invalid parameter lsc=NULL\n\0"
-    "E2005012803: Invalid parameter lsc=NULL\n\0"
-    "E2005012804: Invalid parameter fname=%s\n\0"
-    "E2005012806: Invalid parameter lsc=NULL\n\0"
-    "E2005012808: Invalid parameter lsc=NULL\n\0"
-    "E2005012809: Invalid parameter lsc=NULL\n\0"
-    "E2005012810: Invalid parameter lsc=NULL\n\0"
-    "E2005012811: Invalid parameter lsc=NULL\n\0"
-    "E2005012812: Invalid parameter no=%d\n\0"
-    "E2005012813: Invalid parameter lsc=NULL\n\0"
-    "E2005012814: Can not find stream ID =%d\n\0"
-    "E2005012815: Invalid parameter lsc=NULL\n\0"
-    "E2005012816: Can not find stream ID =%d\n\0"
-    "E2005012817: Invalid parameter lsc=NULL\n\0"
-    "E2005012818: Can not find stream ID =%d\n\0"
-    "E2005012819: Invalid parameter lsc=NULL\n\0"
-    "E2005012820: Invalid parameter min_val=%d\n\0"
-    "E2005012821: Invalid parameter lsc=NULL\n\0"
-    "E2005012822: Invalid parameter lsc=NULL\n\0"
-    "\0\0\0\0\0";
-__attribute__((aligned(8))) const char lbl_eu_80518810[0x30] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
+extern const char lsc_mes[];
 extern u8 lsc_obj[];
 
 #define LSE_MAX   0x20
@@ -200,7 +176,7 @@ int lsc_EntryFileRange(LscEntry *e, char *fname, int off_lo, int off_hi, int siz
     LscSlot *slot;
     int cnt;
     int i;
-    int sum;
+    u32 j;
     u32 len;
 
     if (e == NULL) {
@@ -215,21 +191,17 @@ int lsc_EntryFileRange(LscEntry *e, char *fname, int off_lo, int off_hi, int siz
     }
 
     /* Slots form a ring; the new slot inherits the previous slot's counter. */
-    slot = &e->slots[e->cur];
     i = (e->cur + 15) % 16;
     cnt = e->slots[i].cnt;
-    if (cnt == 0x7FFFFFFF)
-        cnt = 0;
-    else
-        cnt = cnt + 1;
+    cnt = (cnt == 0x7FFFFFFF) ? 0 : cnt + 1;
+    slot = &e->slots[e->cur];
     slot->cnt = cnt;
     slot->fname = fname;
 
     len = strlen(fname);
     slot->sum = 0;
-    for (i = 0; i < len; i++) {
-        sum = slot->sum + fname[i];
-        slot->sum = sum;
+    for (j = 0; j < len; j++) {
+        slot->sum += (u8)fname[j];
     }
 
     slot->f48 = off_hi;
@@ -239,9 +211,9 @@ int lsc_EntryFileRange(LscEntry *e, char *fname, int off_lo, int off_hi, int siz
     slot->f54 = 0;
 
     e->num++;
+    e->cur = (e->cur + 1) % 16;
     if (e->stat == 1)
         e->stat = 2;
-    e->cur = e->cur + 1;
     return cnt;
 }
 
@@ -411,3 +383,29 @@ void LSC_SetLpFlg(LscEntry *entry, int flag) {
     }
     LSC_Leave();
 }
+
+__attribute__((aligned(8))) const char lsc_mes[] =
+    "E2005012801: Invalid parameter=sj (LSC_Create)\n\0"
+    "E2005012802: Not enough instance (LSC_Create)\n\0"
+    "E2005012807: Invalid parameter lsc=NULL\n\0"
+    "E2005012805: Invalid parameter lsc=NULL\n\0"
+    "E2005012803: Invalid parameter lsc=NULL\n\0"
+    "E2005012804: Invalid parameter fname=%s\n\0"
+    "E2005012806: Invalid parameter lsc=NULL\n\0"
+    "E2005012808: Invalid parameter lsc=NULL\n\0"
+    "E2005012809: Invalid parameter lsc=NULL\n\0"
+    "E2005012810: Invalid parameter lsc=NULL\n\0"
+    "E2005012811: Invalid parameter lsc=NULL\n\0"
+    "E2005012812: Invalid parameter no=%d\n\0"
+    "E2005012813: Invalid parameter lsc=NULL\n\0"
+    "E2005012814: Can not find stream ID =%d\n\0"
+    "E2005012815: Invalid parameter lsc=NULL\n\0"
+    "E2005012816: Can not find stream ID =%d\n\0"
+    "E2005012817: Invalid parameter lsc=NULL\n\0"
+    "E2005012818: Can not find stream ID =%d\n\0"
+    "E2005012819: Invalid parameter lsc=NULL\n\0"
+    "E2005012820: Invalid parameter min_val=%d\n\0"
+    "E2005012821: Invalid parameter lsc=NULL\n\0"
+    "E2005012822: Invalid parameter lsc=NULL\n\0"
+    "\0\0\0\0\0";
+__attribute__((aligned(8))) const char lbl_eu_80518810[0x30] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";

@@ -1231,7 +1231,7 @@ void CVision::driveVisionFxUpdates() {
     if (p2 != 0 && p1 != p2) {
         p2->CBattleState_clearEntriesByMask(0x10);
         Vision_CopyFxActor(p2, &this->unk20D4[1]);
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(p2), 0x40);
+        requestItemLoad(p2, 0x40);
     }
 
     {
@@ -1242,12 +1242,12 @@ void CVision::driveVisionFxUpdates() {
         off = 0;
         for (; i < vdlist.get()->mObjList.mCount; off += 0x4818, i++) {
             void* elem = vdlist.get()->getObjectAt(i);
-            void* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
+            cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (obj == p1 || obj == p2) {
                 continue;
             }
             Vision_CopyFxActor(obj, (u8*)this + (off + 0x10000) - 0x4efc);
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(obj), 0x40);
+            requestItemLoad(obj, 0x40);
         }
     }
     CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
@@ -1659,22 +1659,22 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
             u32 local0;
             if (obj == 0 ||
                 (obj != 0 &&
-                 testActorStatus(obj, (int*)&(local0 = *obj->CActorState::unk4->getStateData()), 0x802) != 0)) {
+                 testActorStatus(obj, &(local0 = *obj->CActorState::unk4->getStateData()), 0x802) != 0)) {
                 this->teardownVisionFx(1);
                 continue;
             }
             if (p->field_824 & 0x10000) {
                 // Five independent gates; passing all of them cancels the vision.
                 u32 m0 = *obj->CActorState::unk4->getStateData();
-                if (testActorStatus(obj, (int*)&m0, 0x801) == 0) {
+                if (testActorStatus(obj, &m0, 0x801) == 0) {
                     u32 m1 = *obj->CActorState::unk4->getStateData();
-                    if (testActorStatus(obj, (int*)&m1, 0x13) == 0) {
+                    if (testActorStatus(obj, &m1, 0x13) == 0) {
                         u32 m2 = *obj->CActorState::unk4->getStateData();
-                        if (testActorStatus(obj, (int*)&m2, 0x12) == 0) {
+                        if (testActorStatus(obj, &m2, 0x12) == 0) {
                             u32 m3 = *obj->CActorState::unk4->getStateData();
-                            if (testActorStatus(obj, (int*)&m3, 0x800) == 0) {
+                            if (testActorStatus(obj, &m3, 0x800) == 0) {
                                 u32 m4 = *obj->CActorState::unk4->getStateData();
-                                if (testActorStatus(obj, (int*)&m4, 0x6) == 0) {
+                                if (testActorStatus(obj, &m4, 0x6) == 0) {
                                     this->teardownVisionFx(1);
                                     continue;
                                 }
@@ -1714,23 +1714,23 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
                 // Nine gate reads, each fetched and tested immediately (each
                 // result lives in its own stack word); all passing selects 4.
                 u32 n0 = *obj->CActorState::unk4->getStateData();
-                if (testActorStatus(obj, (int*)&n0, 0x806) == 0) {
+                if (testActorStatus(obj, &n0, 0x806) == 0) {
                     u32 n1 = *obj->CActorState::unk4->getStateData();
-                    if (testActorStatus(obj, (int*)&n1, 0x800) == 0) {
+                    if (testActorStatus(obj, &n1, 0x800) == 0) {
                         u32 n2 = *obj->CActorState::unk4->getStateData();
-                        if (testActorStatus(obj, (int*)&n2, 0x805) == 0) {
+                        if (testActorStatus(obj, &n2, 0x805) == 0) {
                             u32 n3 = *obj->CActorState::unk4->getStateData();
-                            if (testActorStatus(obj, (int*)&n3, 0x18) == 0) {
+                            if (testActorStatus(obj, &n3, 0x18) == 0) {
                                 u32 n4 = *obj->CActorState::unk4->getStateData();
-                                if (testActorStatus(obj, (int*)&n4, 0x6) == 0) {
+                                if (testActorStatus(obj, &n4, 0x6) == 0) {
                                     u32 n5 = *obj->CActorState::unk4->getStateData();
-                                    if (testActorStatus(obj, (int*)&n5, 0x801) == 0) {
+                                    if (testActorStatus(obj, &n5, 0x801) == 0) {
                                         u32 n6 = *obj->CActorState::unk4->getStateData();
-                                        if (testActorStatus(obj, (int*)&n6, 0x13) == 0) {
+                                        if (testActorStatus(obj, &n6, 0x13) == 0) {
                                             u32 n7 = *obj->CActorState::unk4->getStateData();
-                                            if (testActorStatus(obj, (int*)&n7, 0x12) == 0) {
+                                            if (testActorStatus(obj, &n7, 0x12) == 0) {
                                                 u32 n8 = *obj->CActorState::unk4->getStateData();
-                                                if (testActorStatus(obj, (int*)&n8, 0x19) == 0) {
+                                                if (testActorStatus(obj, &n8, 0x19) == 0) {
                                                     kind = 4;
                                                 }
                                             }

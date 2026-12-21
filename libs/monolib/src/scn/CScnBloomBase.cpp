@@ -2,6 +2,8 @@
 // CScnBloom (scene filter) and CScnBloomView (scene-root bloom).
 
 #include "monolib/scn/CScnBloomBase.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <new>
@@ -48,7 +50,7 @@ CScnBloomBase::~CScnBloomBase() {}
 // sizes mThreshold / (size - 0.5); when mEnabled is set, four diagonal taps
 // are drawn per tile instead of a single offset tap. Returns the count.
 // ============================================================================
-int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs,
+int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs,
                                  ml::CRect* rect, u32 flag) {
     ml::CRect rc;
     s16 x = rect->mPos.x;
@@ -60,12 +62,12 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
     rc.mSize.x = w;
     rc.mSize.y = h;
 
-    GXTexObj* tex = TexMan_AllocBuffer_0208(work, (u16)w, (u16)h, 1);
+    ExtendedTexObj* tex = work->allocBuffer((u16)w, (u16)h, 1);
     if (work == NULL)
         return 0;
 
-    GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
-    TexObj_BlitRect(tex, &rc, 0, 0);
+    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    tex->blitRect(&rc, 0, 0);
 
     if (flag == 0) {
         GXSetNumTevStages(1);
@@ -98,8 +100,8 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
     }
 
     CDeviceGX::getCacheInstance()->updateCmd1Words(1, 0, 2, 0, 0);
-    GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
-    GXLoadTexObj(tex, GX_TEXMAP0);
+    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
     ml::CCol4 colA(0.0f, 0.0f, 1.0f, 1.0f);
     ml::CCol4 colB(1.0f, 1.0f, 1.0f, 1.0f);
@@ -111,7 +113,7 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
 
     f32 scale = mEnabled ? 0.2f : 0.5;
-    GXTexObj** pBuf = bufs;
+    ExtendedTexObj** pBuf = bufs;
     int count = 0;
     while (count < mRenderMode && count < maxBufs) {
         s16 tw = rc.mSize.x;
@@ -122,59 +124,59 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
         f32 sx = mThreshold / tw;
         f32 sy = mThreshold / th;
 
-        *pBuf = TexMan_AllocBuffer_0208(work, (u16)tw, (u16)th, mBlurSamples);
+        *pBuf = work->allocBuffer((u16)tw, (u16)th, mBlurSamples);
         if (*pBuf == NULL)
             break;
 
         if (count == 0) {
-            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            (*pBuf)->blitRect(&rc, 0, 0);
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
-            GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
+            GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mUnk2C,
                                (GXTexFilter)mUnk30);
-            GXLoadTexObj(*pBuf, GX_TEXMAP0);
+            GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f),
                           &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
-            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            (*pBuf)->blitRect(&rc, 0, 0);
         } else {
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
                                        0, 0);
             // Draw the previous capture back over the tile before sampling.
-            GXInitTexObjFilter(pBuf[-1], (GXTexFilter)mUnk2C,
+            GXInitTexObjFilter(&pBuf[-1]->mTexObj, (GXTexFilter)mUnk2C,
                                (GXTexFilter)mUnk30);
-            GXLoadTexObj(pBuf[-1], GX_TEXMAP0);
+            GXLoadTexObj(&pBuf[-1]->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f),
                           &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
         }
 
         CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
-        GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
+        GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mUnk2C,
                            (GXTexFilter)mUnk30);
-        GXLoadTexObj(*pBuf, GX_TEXMAP0);
+        GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
         if (mEnabled == 0) {
             drawTexturedQuad(&rc, &ml::CCol4(sx, sy, 1.0f - sx, 1.0f - sy),
                           &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
-            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            (*pBuf)->blitRect(&rc, 0, 0);
         } else {
             // Center tap plus four diagonal taps around it.
             ml::CCol4 cb2(1.0f, 1.0f, 1.0f, scale);
             drawTexturedQuad(&rc, &ml::CCol4(-sx, -sy, 1.0f - sx, 1.0f - sy), &cb2);
-            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            (*pBuf)->blitRect(&rc, 0, 0);
 
             CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c1(sx, -sy, 1.0f + sx, 1.0f - sy);
-            drawTexturedQuad(&rc, &c1, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            drawTexturedQuad(&rc, &c1, &cb2);            (*pBuf)->blitRect(&rc, 0, 0);
 
             CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c2(-sx, sy, 1.0f - sx, 1.0f + sy);
-            drawTexturedQuad(&rc, &c2, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            drawTexturedQuad(&rc, &c2, &cb2);            (*pBuf)->blitRect(&rc, 0, 0);
 
             CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1,
                                        0, 0);
             ml::CCol4 c3(sx, sy, 1.0f + sx, 1.0f + sy);
-            drawTexturedQuad(&rc, &c3, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            drawTexturedQuad(&rc, &c3, &cb2);            (*pBuf)->blitRect(&rc, 0, 0);
         }
 
         // Halve the tile size each pass, rounding up to keep sizes even.
@@ -192,6 +194,6 @@ int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs
         count++;
     }
 
-    TexMan_ReleaseArg_02D8(work, tex);
+    work->release(tex);
     return count;
 }

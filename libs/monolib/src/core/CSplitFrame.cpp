@@ -1,4 +1,4 @@
-#include "libs/monolib/src/core/CSplitFrame.hpp"
+#include "monolib/core/CSplitFrame.hpp"
 #include "monolib/core/CViewRoot.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/core/CViewFrame.hpp"

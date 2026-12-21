@@ -40,6 +40,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 class CScnVirtualLight;
 class CScnLightMan;
 class CScnFogMan;
+class CScnTexWorkMan;
 
 // Object at CScn+0x8C; Draw calls vf+0x18 / vf+0x1C (RTTI vtable).
 // Returns a scene item to its scene's item pool (null items count as released).
@@ -112,7 +113,7 @@ public:
     CScnItemPool* mItemPool; //0x060 (CScnIdMan reads sub-pool 5)
     CScnLightMan* mLightMan; //0x064
     CScnCameraMan* mCamWork; //0x068
-    void* unk6C; //0x06C subsystem released by Term
+    CScnTexWorkMan* mTexWorkMan; //0x06C texture-work manager (released by Term)
     CScnFilterMan* mFilterMan; //0x070
     void* unk74; //0x074 subsystem released by Term
     CScnFogMan* mFogMan; //0x078

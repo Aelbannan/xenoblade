@@ -364,11 +364,6 @@ struct ActParamStackNode {
         ActParamStrRec mStrRec20;
     };
 };
-class CScnItemAnim;
-// Name-lookup import (defined in libs/monolib/src/scn/CScnItemAnim.cpp);
-// retail references it under an unmangled symbol.
-// Defined in monolib/src/scn/CScnItemAnim.cpp with C++ linkage.
-int ItemAnim_FindIndex_E648(CScnItemAnim* obj, const char* name);
 // getParamFloat08 / getParamFloat0C / resetParamSubB are CActParamData members
 // (declared in the class above); the flat C-linkage views were retired when the
 // retail placeholder symbols were renamed to the member manglings.

@@ -1270,21 +1270,21 @@ void cf::CtrlRemote::artsWindowDispatch()
 {
     // Declaration order drives MWCC's saved-GPR assignment
     // (fd=r26, sub=r27, bmFlag=r28, mode=r29 in retail).
-    CtrlRemoteSub374View* obj374;
+    cf::CfObjectActor* obj374;
     u32 chainId;
     u8* gaugeBase;
     int bmFlag;
-    CtrlSub3ED4Remote* sub;
-    Fd44State* fd;
+    CfObjectImplPc* sub;
+    CMenuZeal* fd;
     int mode;
     u32 mask;
     cf::CVisionSub* ea;
     s32 page;
     u32 gateVal;
 
-    sub = reinterpret_cast<CtrlSub3ED4Remote*>(player()->mSubObj38);
-    mode = CfCmd_PickChain(&sub->mResult368, sub->mActor18, 0, 0);
-    bmFlag = sub->mField370;
+    sub = static_cast<CfObjectImplPc*>(player()->mSubObj38);
+    mode = CfCmd_PickChain(&sub->mChainPick, sub->mActor, 0, 0);
+    bmFlag = sub->mChainPick.mVisionPick;
 
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
         return;
@@ -1298,25 +1298,25 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    fd = reinterpret_cast<Fd44State*>(GetZealObjPtr());
+    fd = GetZealObjPtr();
     if (fd != NULL) {
         // Arts-select window-state dispatch: window value 1 drives the
         // select-state machine (slot 0xF4 closed / slots 0xF0 with the new
         // page plus a UI refresh pair); value 5 flags the enum-list object
         // once the select state sits in pages 1/2.
-        u32 sel = fd->mFieldB8;
+        u32 sel = fd->mField_B8;
         if (sel == 1) {
             switch (GetZealResult(fd)) {
             case 0:
-                sub->vf59();
+                sub->nopF4();
                 return;
             case 1:
-                sub->vf58(0);
+                sub->nopF0(0);
                 SysWinLog_TickCounter29();
                 AddZealEffect(fd, 0);
                 return;
             case 2:
-                sub->vf58(1);
+                sub->nopF0(1);
                 SysWinLog_TickCounter29();
                 AddZealEffect(fd, 1);
                 break;
@@ -1342,12 +1342,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    obj374 = sub->mField374;
+    obj374 = sub->mChainPick.mTarget;
     cf::CAIActionSlot prm;
 
     switch (mode) {
     case 1:
-        prm.unk00 = obj374->mField3F10;
+        prm.unk00 = obj374->getTargetId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_53;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1360,7 +1360,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 2:
-        prm.unk00 = obj374->mField3F10;
+        prm.unk00 = obj374->getTargetId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_54;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1373,7 +1373,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 3:
-        prm.unk00 = obj374->mField3F10;
+        prm.unk00 = obj374->getTargetId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_55;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1386,7 +1386,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 7:
-        prm.unk00 = obj374->mField3F10;
+        prm.unk00 = obj374->getTargetId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_59;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1399,7 +1399,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 8:
-        prm.unk00 = obj374->mField3F10;
+        prm.unk00 = obj374->getTargetId();
         prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_60;
         prm.entry.b10 = 100;
         prm.unk12 = 0;
@@ -1420,8 +1420,8 @@ void cf::CtrlRemote::artsWindowDispatch()
                 (u8*)cf::CBattleManager::getInstance() + 0x219c;
             chainId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj()->field_00;
             if (cf::CBattleManager::getInstance()->unk20C8.Tmr_Start(
-                    (cf::CfObjectActor*)player(), (cf::CfObjectActor*)obj374, chainId) != 0) {
-                CCharVoiceMan_PushChainVoiceNode(player(), (cf::CfObjectActor*)obj374);
+                    player(), obj374, chainId) != 0) {
+                CCharVoiceMan_PushChainVoiceNode(player(), obj374);
                 gaugeBase[0x261a4] = 1;
                 cf::CBattleManager::getInstance()->unk194.addClamped(-100);
             }

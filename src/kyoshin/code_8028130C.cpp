@@ -229,7 +229,7 @@ void SysWinLog_CheckOpenGate() {
             goto done;
         }
         actor = static_cast<cf::CfObjectActor*>(*it);
-        u32 x = *static_cast<cf::CObjectState*>(actor->CActorState::unk4)->getStateData();
+        u32 x = *actor->CActorState::unk4->getStateData();
         if (testActorStatus(actor, &x, 0x1d) != 0) {
             result = 0;
             goto done;

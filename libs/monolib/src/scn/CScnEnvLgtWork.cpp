@@ -103,7 +103,7 @@ void CScnEnvLgtCtrlLgtTypeEntry::scnLgtBuildHeader(const CScnEnvLgtCtrlLgtSrc* s
 // scnLgtFillTargetBack (us-804caec0): fill a light target's config from the
 // 0xd8-byte entry. Bit 0 of the +0x14 control flags rejects the update; the
 // +0x04 switch picks the 4-word config at +0x5C..0x68, +0x58 gets the
-// rodata table word for +0x06, and Blend_SetFlag2 toggles the +0x54 flag
+// rodata table word for +0x06, and CScnBlend::setHalfSize toggles the +0x54 flag
 // from +0x08. When bits 1-2 of +0x14 are set, blend the selected source row
 // (entry + row*0x20 + 0x38, count = +0x12) into the dst row at +0xB8 with
 // the constant weight; a dst[3] above the .sdata2 sentinel still returns 0.
@@ -138,7 +138,7 @@ int CScnEnvLgtCtrlLgtTypeEntry::scnLgtFillTargetBack(CScnBlend* out, int row) {
         break;
     }
     out->field_0x58 = sLgtTargetModeTable[this->field_0x06w];
-    Blend_SetFlag2(out, this->field_0x08w != 0);
+    out->setHalfSize(this->field_0x08w != 0);
     f32* dst = this->field_0xB8_row;
     if (this->field_0x14 & 0x6) {
         f32* src;

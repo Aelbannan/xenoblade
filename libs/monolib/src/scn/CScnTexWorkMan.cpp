@@ -10,19 +10,8 @@
 #include "monolib/core/CView.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
-#include "libs/monolib/src/scn/ExtendedTexObj.hpp"
-
-class CScnTexWorkMan : public CDeviceVICb {
-public:
-    CScnTexWorkMan(u32 param1, u32 param2, u32 param3);
-    virtual ~CScnTexWorkMan();
-    virtual void viAfterDrawDone();
-
-    /* 0x04 */ u32 field_0x4;
-};
-
-extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* obj, u8* image, u16 w, u16 h, u32 fmt,
-                                          u8* p6);
+#include "monolib/scn/CScnTexWorkMan.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 
 // Texture-work memory-pool state (retail .sdata/.sbss).
 extern u32 sScnTexWorkMemHandle;       // memory handle (owned by auto_09 .sdata split)
@@ -32,7 +21,7 @@ u32 sTexWorkRegionBase = 0;       // allocatable-region base
 u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
 u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
-u32 sTexWorkLastObject = 0;       // last allocated texture-work object
+ExtendedTexObj* sTexWorkLastObject = 0; // last allocated texture-work object
 
 CScnTexWorkMan::CScnTexWorkMan(u32 param1, u32 param2, u32 param3) {
     this->field_0x4 = param1;
@@ -57,7 +46,7 @@ CScnTexWorkMan::~CScnTexWorkMan() {
 }
 
 // Reserve texture-work memory from the pool and build a texture-work object.
-extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 fmt) {
+ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     if (sScnTexWorkBusyCount != 0) {
         return 0;
     }
@@ -71,24 +60,19 @@ extern "C" u8* TexMan_AllocBuffer_0208(CScnTexWorkMan* work, u16 w, u16 h, u32 f
         sTexWorkAllocCursor = cursor;
         return 0;
     }
-    ExtendedTexObj* obj = (ExtendedTexObj*)::operator new(
-        0x2c, CWorkThreadSystem::getWorkMem());
-    if (obj != 0) {
-        // TexObj_InitExt returns its first argument, so r3 keeps the object
-        // across the call in both paths.
-        obj = TexObj_InitExt(obj, (u8*)aligned, w, h, fmt, (u8*)cursor);
-    }
-    sTexWorkLastObject = (u32)obj;
-    return (u8*)obj;
+    ExtendedTexObj* obj = new (CWorkThreadSystem::getWorkMem())
+        ExtendedTexObj((u8*)aligned, w, h, fmt, (u8*)cursor);
+    sTexWorkLastObject = obj;
+    return obj;
 }
 
 // Release path: while the busy counter is clear, if the object matches the
 // last allocated work object, publish its +0x28 word into the allocation
 // cursor; then delete the object when non-null (retail tail-calls
-// ~ExtendedTexObj). Object is the second parameter (r4; r3 work unused).
-extern "C" void TexMan_ReleaseArg_02D8(CScnTexWorkMan* work, ExtendedTexObj* obj) {
+// ~ExtendedTexObj). The pool state is static: this is unused.
+void CScnTexWorkMan::release(ExtendedTexObj* obj) {
     if (sScnTexWorkBusyCount != 0) return;
-    if (sTexWorkLastObject == (u32)obj) {
+    if (sTexWorkLastObject == obj) {
         sTexWorkAllocCursor = obj->mField28;
     }
     if (obj != 0) {
@@ -100,13 +84,13 @@ void CScnTexWorkMan::viAfterDrawDone() {}
 
 int sTexWorkSavedCursor;
 
-extern "C" void TexMan_SnapCursor_0314() {
+void CScnTexWorkMan::snapCursor() {
     if (sScnTexWorkBusyCount == 0) {
         sTexWorkSavedCursor = sTexWorkAllocCursor;
     }
 }
 
-extern "C" void TexMan_RestoreCursor_032C() {
+void CScnTexWorkMan::restoreCursor() {
     if (sScnTexWorkBusyCount != 0) return;
     sTexWorkAllocCursor = sTexWorkSavedCursor;
     sTexWorkSavedCursor = 0;

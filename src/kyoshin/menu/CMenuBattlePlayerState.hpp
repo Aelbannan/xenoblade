@@ -18,16 +18,6 @@
 
 namespace cf { class CfObjectActor; }
 
-// Layout for actor fields accessed via byte-offset arithmetic
-// (actor is cf::CfObjectPc*, accessed via MenuBpsActorFields offsets)
-struct MenuBpsActorFields {
-    u8 pad_00[0x3f28];
-    u16 mSnapshotByte;  // +0x3f28: low byte snapshotted into CMenuBattlePlayerStateSlot::mActorByteSnapshot
-};
-
-
-
-
 // Per-party slot (stride 0x270). Exception table: member array at 0x74, count 3.
 struct CMenuBattlePlayerStateSlot {
     // Default ctor (0x8010BE00, emitted weak after the BPS ctor): only the
@@ -160,7 +150,7 @@ public:
     virtual ~CPcSelectCursor01();
 
     UnkClass_8045F564 mMemRegion;         // 0x04 scratch region (0x10 bytes)
-    void* mAccessor;                     // 0x14
+    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x14
     nw4r::lyt::Layout* mLayout;           // 0x18
     nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
     nw4r::lyt::AnimTransform* mAnim2; // 0x20

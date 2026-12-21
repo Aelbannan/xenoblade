@@ -191,11 +191,6 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
                : 0.0f;
 }
 
-// Coli segment probes (monolib CTaskColiManager.cpp, C-linkage definitions there;
-// same declarations as CtrlAct.hpp) used by TrackMoveTarget / ProbeApproachPoint.
-extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
-extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
-                             void* g);
 // Global coli probe object (typed C-linkage declaration in the monolib coli owner header).
 #include "monolib/coli/code_804B2FF0.hpp"
 // Battle-object probe (code_800B06A4.cpp) and parts-element lookup (CPartsChange.cpp).

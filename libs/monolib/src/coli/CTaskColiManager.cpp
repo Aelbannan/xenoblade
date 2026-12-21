@@ -188,8 +188,8 @@ void CTaskColiManager::Draw() {
     // Empty override - no draw-time work required.
 }
 
-extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const VEC3* a,
-                  u32 mask, int arg, int isFirst, f32 val) {
+int CTaskColiManager::walkQuery(CColiNode* owner, const ml::CVec3* a,
+                                u32 mask, int arg, CColiProc* proc, f32 val) {
     // val survives every helper call in an FP saved register.
     const f32 v = val;
 
@@ -197,11 +197,11 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const
     u32 oflags = owner->mFlags;
     if (!(oflags & 4) || !(oflags & 2)) return 0;
 
-    // Walk state arg: retail reuses the incoming isFirst register for the
-    // pointer, so a non-first call passes the raw isFirst value through.
-    CColiManCall* st = (CColiManCall*)(u32)isFirst;
+    // Caller-supplied collision callback; without one the walk seeds and
+    // uses the shared walk state.
+    CColiProc* st = proc;
     int init = 0;
-    if (isFirst == 0) {
+    if (proc == 0) {
         // All walk-state accesses are volatile so MWCC keeps the whole
         // sequence in retail order: 1.0f seed load, flag clear, init mark,
         // 1e6 seed, x/y snapshot with y stored first, the zero literal
@@ -229,18 +229,18 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const
         vs->bbMin[2] = zero;
         vs->bbMax[0] = zero;
         vs->bbMax[1] = zero;
-        manager->mAabbMin[0] = zero;
-        manager->mAabbMin[1] = zero;
-        manager->mAabbMin[2] = zero;
-        manager->mAabbMax[0] = zero;
-        manager->mAabbMax[1] = zero;
-        manager->mAabbMax[2] = zero;
+        this->mAabbMin[0] = zero;
+        this->mAabbMin[1] = zero;
+        this->mAabbMin[2] = zero;
+        this->mAabbMax[0] = zero;
+        this->mAabbMax[1] = zero;
+        this->mAabbMax[2] = zero;
     }
 
-    CColiObject seg(a, v, st);
+    CColiObject seg(*a, v, st);
     CColiAabb query;
     int found = 0;
-    query.SetRadius(a, v);
+    query.SetRadius(*a, v);
 
     // Forward pass along the next chain: nodes whose +0x18 bound is below
     // the query low bound are skipped.
@@ -281,9 +281,9 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const
         if (sColiWalkState.flag != 0) {
             // Word copies of the accumulated AABB via the pipelined
             // two-word struct-copy expansion (y stored before x, trailing z).
-            *(CColiPairCopy*)&manager->mAabbMin[0] =
+            *(CColiPairCopy*)&this->mAabbMin[0] =
                 *(const CColiPairCopy*)&sColiWalkState.bbMin[0];
-            *(CColiPairCopy*)&manager->mAabbMax[0] =
+            *(CColiPairCopy*)&this->mAabbMax[0] =
                 *(const CColiPairCopy*)&sColiWalkState.bbMax[0];
             return 1;
         }
@@ -297,20 +297,21 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* manager, CColiNode* owner, const
 // Walk the segment query: reject degenerate (equal) vectors, otherwise run
 // the segment build + node query and expand the result AABB.
 extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const VEC3* b,
-                   u32 filter, int isFirst) {
+                   u32 filter, CColiProc* proc) {
     // Materialized boolean: retail keeps the && chain result in a temp
     // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting straight
     // to the return.
     int eq = a->x == b->x && a->y == b->y && a->z == b->z;
     if (eq) return 0;
 
-    // Walk state arg: retail reuses the incoming isFirst register (r7) for
-    // the pointer, so a non-first call passes the raw isFirst value through.
-    CColiManCall* st = (CColiManCall*)(u32)isFirst;
+    // Caller-supplied collision callback; without one the walk seeds and
+    // uses the shared walk state.
+    CColiProc* st = proc;
     int init = 0;
-    if (isFirst == 0) {
-        st = &sColiWalkState;
-        st->flag = 0;
+    if (proc == 0) {
+        CColiManCall* ws = &sColiWalkState;
+        st = ws;
+        ws->flag = 0;
         // Local-pointer reads keep FPR coloring and load positions near
         // retail (plain const refs hoist to block start).
         f32 v92 = 1000000.0f;
@@ -320,17 +321,17 @@ extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const 
         const CColiSrcVec* av = (const CColiSrcVec*)a;
         u32 lo = av->x;
         u32 hi = av->y;
-        st->src.y = hi;
+        ws->src.y = hi;
         f32 zero = 0.0f;
-        st->src.x = lo;
-        st->src.z = av->z;
-        st->bbMax[2] = v76;
-        st->f5c = v92;
-        st->bbMin[0] = zero;
-        st->bbMin[1] = zero;
-        st->bbMin[2] = zero;
-        st->bbMax[0] = zero;
-        st->bbMax[1] = zero;
+        ws->src.x = lo;
+        ws->src.z = av->z;
+        ws->bbMax[2] = v76;
+        ws->f5c = v92;
+        ws->bbMin[0] = zero;
+        ws->bbMin[1] = zero;
+        ws->bbMin[2] = zero;
+        ws->bbMax[0] = zero;
+        ws->bbMax[1] = zero;
         manager->mAabbMin[0] = zero;
         manager->mAabbMin[1] = zero;
         manager->mAabbMin[2] = zero;
@@ -381,21 +382,21 @@ extern "C" int ColiQuerySegment(CTaskColiManager* manager, const VEC3* a, const 
     return found;
 }
 
-extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, const VEC3* a,
-                  const VEC3* b, u32 mask, int arg, int isFirst) {
+int CTaskColiManager::walkSegment(CColiNode* owner, const ml::CVec3* a,
+                                  const ml::CVec3* b, u32 mask, int arg, CColiProc* proc) {
     // Distinct web for `b`: retail materializes it into a callee-saved
     // register at entry (it must survive the first helper call).
-    const VEC3* bv;
+    const ml::CVec3* bv;
 
     // Both direction bits must be set in the owner's flags.
     u32 oflags = owner->mFlags;
     if (!(oflags & 4) || !(oflags & 2)) return 0;
 
-    // Walk state arg: retail reuses the incoming isFirst register for the
-    // pointer, so a non-first call passes the raw isFirst value through.
-    CColiManCall* st = (CColiManCall*)(u32)isFirst;
+    // Caller-supplied collision callback; without one the walk seeds and
+    // uses the shared walk state.
+    CColiProc* st = proc;
     int init = 0;
-    if (isFirst == 0) {
+    if (proc == 0) {
         st = &sColiWalkState;
         // All walk-state accesses are volatile so MWCC keeps the whole
         // sequence in retail order (seed load, flag clear, init mark, f5c
@@ -420,19 +421,19 @@ extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, cons
         vs->bbMin[2] = zero;
         vs->bbMax[0] = zero;
         vs->bbMax[1] = zero;
-        manager->mAabbMin[0] = zero;
-        manager->mAabbMin[1] = zero;
-        manager->mAabbMin[2] = zero;
-        manager->mAabbMax[0] = zero;
-        manager->mAabbMax[1] = zero;
-        manager->mAabbMax[2] = zero;
+        this->mAabbMin[0] = zero;
+        this->mAabbMin[1] = zero;
+        this->mAabbMin[2] = zero;
+        this->mAabbMax[0] = zero;
+        this->mAabbMax[1] = zero;
+        this->mAabbMax[2] = zero;
     }
 
     bv = b;
-    CColiObject seg(a, bv, st);
+    CColiObject seg(*a, *bv, st);
     CColiAabb query;
     int found = 0;
-    query.SetMinMax(a, bv);
+    query.SetMinMax(*a, *bv);
 
     // Forward pass along the next chain: nodes whose +0x18 bound is below
     // the query low bound are skipped.
@@ -476,7 +477,7 @@ extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, cons
     {
         const CColiSrcVec* smin =
             (const CColiSrcVec*)&sColiWalkState.bbMin[0];
-        CColiSrcVec* dmin = (CColiSrcVec*)&manager->mAabbMin[0];
+        CColiSrcVec* dmin = (CColiSrcVec*)&this->mAabbMin[0];
         u32 mlo = smin->x;
         u32 mhi = smin->y;
         dmin->y = mhi;
@@ -486,7 +487,7 @@ extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, cons
     {
         const CColiSrcVec* smax =
             (const CColiSrcVec*)&sColiWalkState.bbMax[0];
-        CColiSrcVec* dmax = (CColiSrcVec*)&manager->mAabbMax[0];
+        CColiSrcVec* dmax = (CColiSrcVec*)&this->mAabbMax[0];
         u32 xlo = smax->x;
         u32 xhi = smax->y;
         dmax->y = xhi;
@@ -500,14 +501,14 @@ extern "C" int ColiWalkSegment(CTaskColiManager* manager, CColiNode* owner, cons
 // while the segment start is past each node's max bound, then backward from
 // owner->mpPrev while the segment end is before each node's min bound. A node
 // that survives the filter/bounds/level checks and both query tests wins.
-extern "C" int Coli_SweepSegNodes(u32 unused, CColiNode* owner, const VEC3* point,
-                  u32 mask, u32 flag) {
+int CTaskColiManager::sweepSegNodes(CColiNode* owner, const ml::CVec3* point,
+                                    u32 mask, u32 flag) {
     if (!(owner->mFlags & 4) || !(owner->mFlags & 2)) return 0;
 
-    CColiObject big(point);
+    CColiObject big(*point);
     CColiAabb query;
 
-    query.SetPoint(point);
+    query.SetPoint(*point);
 
     for (CColiNode* n = owner->mpNext; n != 0; n = n->mpNext) {
         if (mask & n->mFilter) continue;
@@ -536,16 +537,16 @@ extern "C" int Coli_SweepSegNodes(u32 unused, CColiNode* owner, const VEC3* poin
 }
 
 
-// Coli_WalkReport: gate on the owner's walk-enable flag, reject degenerate
+// walkReport: gate on the owner's walk-enable flag, reject degenerate
 // (equal) vectors, then run the shared segment query over the node list and
 // report the accumulated AABB through out1 (min) / out2 (max).
 // ---------------------------------------------------------------------------
-extern "C" int Coli_WalkReport(CTaskColiManager* manager, VEC3* out1, VEC3* out2,
-                  const VEC3* a, const VEC3* b) {
+int CTaskColiManager::walkReport(ml::CVec3* out1, ml::CVec3* out2,
+                                 const ml::CVec3* a, const ml::CVec3* b) {
     // Single-exit shape: every zero path breaks to one shared return block
     // (retail merges all li r3,0 sites), success falls out of the block.
     // Nested guards with one shared zero exit (retail's single li r3,0).
-    if (manager->mFlags & 2) {
+    if (this->mFlags & 2) {
         // Materialized boolean:
         // (li r0,0 / li r0,1 / cmpwi r0,0) instead of short-circuiting.
         int eq = a->x == b->x && a->y == b->y && a->z == b->z;
@@ -577,10 +578,10 @@ extern "C" int Coli_WalkReport(CTaskColiManager* manager, VEC3* out1, VEC3* out2
         st->bbMax[1] = zero;
         st->bbMax[2] = big;
         st->f5c = tail;
-    CColiObject seg(a, b, st);
-    query.SetMinMax(a, b);
+    CColiObject seg(*a, *b, st);
+    query.SetMinMax(*a, *b);
 
-    for (CColiNode* n = manager->mHead; n != 0; n = n->mpNext) {
+    for (CColiNode* n = this->mHead; n != 0; n = n->mpNext) {
         if (n->mFlags & 0x2000) {
             if (query.Overlaps(n) != 0) {
                 n->ProcessSegmentSelect(&seg, 1);

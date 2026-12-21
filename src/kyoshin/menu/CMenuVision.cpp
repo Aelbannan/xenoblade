@@ -23,10 +23,8 @@ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Globals shared across menu units
-extern u32 gmPauseFlags;
 // Effect objects spawned when a vision slot's break animation completes.
-void* sVisionBreakEffects[6];
+cf::CfObject* sVisionBreakEffects[6];
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -97,25 +95,22 @@ enum MenuVisionActorMode3C {
 #pragma push
 #pragma inline_max_size(10000)
 
-static inline void* menuVisionResource(const char* name) {
-    return CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0);
+static inline TPLPalette* menuVisionResource(const char* name) {
+    return static_cast<TPLPalette*>(static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, name, 0)));
 }
 
-static inline u32 menuVisionActorKind(void* actor) {
-    return static_cast<cf::CActorParam*>(actor)->CActorParam_getActorType();
+static inline u32 menuVisionActorKind(cf::CfObjectActor* actor) {
+    return actor->CActorParam_getActorType();
 }
 
-// findObjectById returns the +0x3E9C CfObjectMove sub-object; the enclosing
-// actor derives from it, so the upcast emits the retail offset-to-top adjustment.
-static inline void* menuVisionActorBase(void* actor) {
-    cf::CfObjectActor& obj = static_cast<cf::CfObjectActor&>(
-        *static_cast<cf::CfObjectMove*>(actor));
-    cf::CActorParam* param = &obj;
-    return param;
+// findObjectById returns the actor's CfObjectMove base (+0x3E9C); the
+// downcast emits the retail null-checked offset adjustment.
+static inline cf::CfObjectActor* menuVisionActor(cf::CfObject* obj) {
+    return static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(obj));
 }
 
-static inline cf::CAttackParam* menuVisionActorInfo(void* actor) {
-    return static_cast<cf::CActorParam*>(actor)->CActorParam_getBattleStats()->unk50;
+static inline cf::CAttackParam* menuVisionActorInfo(cf::CfObjectActor* actor) {
+    return actor->CActorParam_getBattleStats()->unk50;
 }
 
 static inline void menuVisionSetVisible(nw4r::lyt::Pane* pane, bool visible) {
@@ -169,9 +164,9 @@ static inline void menuVisionBeginSilent(CMenuVisionEntry& entry) {
 }
 
 
-static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, void* image) {
+static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette* image) {
     if (image != 0) {
-        PaneSetTexPalette(pane, (TPLPalette*)image);
+        PaneSetTexPalette(pane, image);
         pane->SetVisible(true);
     }
 }
@@ -316,24 +311,14 @@ void CMenuVision::Init() {
         }
     }
 
-    // Register render-before callback (null-safe IScnRender subobject at +0x5C)
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        cb = &static_cast<IScnRender&>(*this);
-    }
-    mScn->addRenderCB(cb, 0xF, 0);
+    // Register the render-before callback (IScnRender base at +0x5C).
+    mScn->addRenderCB(this, 0xF, 0);
 }
 
 void CMenuVision::Term() {
     CDeviceVI::waitForDrawDone();
 
-    // IScnRender subobject lives at +0x5C; the null-checked upcast keeps the
-    // retail `mr r4,this; beq; addi r4,this,0x5c` shape.
-    IScnRender* renderCB = reinterpret_cast<IScnRender*>(this);
-    if (this != NULL) {
-        renderCB = &static_cast<IScnRender&>(*this);
-    }
-    mScn->removeRenderCB(renderCB);
+    mScn->removeRenderCB(this);
 
     // Release each per-slot layout (virtual deleting-dtor dispatch at vtable
     // slot +8) and re-null the slot; the extra inner null-check is the
@@ -483,7 +468,7 @@ CMenuVision* createVisionMenu(CProcess* parent, CScn* scn) {
     }
     CMenuVision* obj = new (CWorkThreadSystem::getWorkMem()) CMenuVision(scn);
     sVisionMenuInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
+    obj->Regist(parent, false);
     return sVisionMenuInstance;
 }
 
@@ -641,69 +626,65 @@ void driveVisionUpdate(int flags) {
         if (entry.mState != 0) {
             return;
         }
-        void* actorBase;
-        void* image = 0;
+        TPLPalette* image = 0;
         cf::CfObject* actor = findObjectById(battle->field_00);
         if (actor == 0) {
             return;
         }
         if (actor->unk64 & 4) {
-            void* actorBase = actor;
-            if (actor != 0) {
-                actorBase = menuVisionActorBase(actor);
-            }
+            cf::CfObjectActor* actorBase = menuVisionActor(actor);
             if (battle->field_824 & 0x20000) {
-                image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl", 0);
+                image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl", 0));
             } else {
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
-                    if (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28 == 0x1A1) {
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0);
+                    if (actorBase->unk8C_3 == 0x1A1) {
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0));
                     } else {
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0);
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0));
                     }
                     break;
                 case 9:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
                 case 7:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0)); break;
                 case 10:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
-                    switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
+                    switch (actorBase->unk8C_3) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0)); break;
                     case 0x652: case 0x653:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0)); break;
                     case 0x59C:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0)); break;
                     case 0x845:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0)); break;
                     }
                     break;
                 case 11:
-                    switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
-                    case 0x965: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
-                    case 0x961: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
-                    case 0x962: case 0x963: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
-                    case 0x964: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
-                    case 0x524: case 0x525: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0); break;
-                    case 0x905: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0); break;
-                    case 0x9C9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0); break;
-                    case 0x969: case 0x96A: case 0x96C: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0); break;
-                    case 0x96B: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0); break;
-                    case 0x967: case 0x968: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0); break;
-                    default: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0); break;
+                    switch (actorBase->unk8C_3) {
+                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
+                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
+                    case 0x962: case 0x963: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
+                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0)); break;
+                    case 0x524: case 0x525: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0)); break;
+                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0)); break;
+                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0)); break;
+                    case 0x969: case 0x96A: case 0x96C: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0)); break;
+                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0)); break;
+                    case 0x967: case 0x968: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0)); break;
+                    default: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0)); break;
                     }
                     break;
                 }
@@ -713,7 +694,7 @@ void driveVisionUpdate(int flags) {
             nw4r::lyt::Pane* pane = entry.mLayout->GetRootPane()->FindPaneByName("pic_enemmyicon", true);
             menuVisionSetVisible(pane, false);
             if (image != 0) {
-                PaneSetTexPaletteByName(entry.mLayout, "pic_enemmyicon", (TPLPalette*)image);
+                PaneSetTexPaletteByName(entry.mLayout, "pic_enemmyicon", image);
                 menuVisionSetVisible(pane, true);
             }
         }
@@ -723,21 +704,18 @@ void driveVisionUpdate(int flags) {
     if (flags & 2) {
         CMenuVision* menu = sVisionMenuInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
-        u32 font = (u32)battle->getOptSubObject();
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_o", (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_l", (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_r", (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_00", (char*)font, 0);
-        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_01", (char*)font, 0);
+        const char* artsName = battle->getOptSubObject()->mName.c_str();
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_u", artsName, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_o", artsName, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_l", artsName, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_r", artsName, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_00", artsName, 0);
+        LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_01", artsName, 0);
 
         u32 color1 = visionTextColorNeutral;
         u32 color2 = visionPaneColorNeutralFirst;
         u32 color3 = visionPaneColorNeutralSecond;
-        void* actor = findObjectById(battle->field_00);
-        if (actor != 0) {
-            actor = menuVisionActorBase(actor);
-        }
+        cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->field_00));
         if (actor == 0) {
             return;
         }
@@ -779,24 +757,24 @@ void driveVisionUpdate(int flags) {
         PaneSetColorFieldPair(entry.mLayout, "txt_action_01", color2, color3);
 
         u16 range = battle->getSubObject()->unk5E;
-        void* image;
+        TPLPalette* image;
         switch (range) {
         case 4:
         case 6:
-            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng00.tpl", 0);
+            image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng00.tpl", 0));
             break;
         case 1:
-            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng01.tpl", 0);
+            image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng01.tpl", 0));
             break;
         case 5:
-            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng02.tpl", 0);
+            image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng02.tpl", 0));
             break;
         default:
-            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
+            image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
             break;
         }
         if (image != 0) {
-            PaneSetTexPaletteByName(entry.mLayout, "pic_rng", (TPLPalette*)image);
+            PaneSetTexPaletteByName(entry.mLayout, "pic_rng", image);
         }
         menuVisionBeginWithoutSecond(entry);
     }
@@ -807,88 +785,82 @@ void driveVisionUpdate(int flags) {
         nw4r::lyt::Pane* pane =
             entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
         pane->SetVisible(true);
-        void* image = 0;
+        TPLPalette* image = 0;
         if (battle->field_824 & 0x20000) {
-            image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god00.tpl", 0);
+            image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god00.tpl", 0));
         } else {
-            void* actor = findObjectById(battle->field_04);
+            cf::CfObject* actor = findObjectById(battle->field_04);
             if (actor == 0) {
                 return;
             }
-            u32 actorFlags = static_cast<cf::CfObject*>(actor)->unk64;
+            u32 actorFlags = actor->unk64;
             if (actorFlags & 4) {
-                void* actorBase = actor;
-                if (actor != 0) {
-                    actorBase = menuVisionActorBase(actor);
-                }
+                cf::CfObjectActor* actorBase = menuVisionActor(actor);
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
-                    if (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28 == 0x1A1) {
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0);
+                    if (actorBase->unk8C_3 == 0x1A1) {
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0));
                     } else {
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0);
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm01.tpl", 0));
                     }
                     break;
                 case 9:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
                 case 7:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm03.tpl", 0)); break;
                 case 10:
-                    image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0); break;
+                    image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
-                    switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
+                    switch (actorBase->unk8C_3) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm07.tpl", 0)); break;
                     case 0x652: case 0x653:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm08.tpl", 0)); break;
                     case 0x59C:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm09.tpl", 0)); break;
                     case 0x845:
-                        image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0); break;
+                        image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm10.tpl", 0)); break;
                     }
                     break;
                 case 11:
-                    switch (static_cast<cf::CVisionObjV*>(actorBase)->field_3F28) {
-                    case 0x965: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0); break;
-                    case 0x961: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0); break;
-                    case 0x962: case 0x963: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0); break;
-                    case 0x964: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0); break;
-                    case 0x524: case 0x525: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0); break;
-                    case 0x905: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0); break;
-                    case 0x9C9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0); break;
-                    case 0x969: case 0x96A: case 0x96C: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0); break;
-                    case 0x96B: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0); break;
-                    case 0x967: case 0x968: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0); break;
-                    default: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0); break;
+                    switch (actorBase->unk8C_3) {
+                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm02.tpl", 0)); break;
+                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm04.tpl", 0)); break;
+                    case 0x962: case 0x963: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl", 0)); break;
+                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm06.tpl", 0)); break;
+                    case 0x524: case 0x525: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl", 0)); break;
+                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm13.tpl", 0)); break;
+                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm16.tpl", 0)); break;
+                    case 0x969: case 0x96A: case 0x96C: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl", 0)); break;
+                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm14.tpl", 0)); break;
+                    case 0x967: case 0x968: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl", 0)); break;
+                    default: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm17.tpl", 0)); break;
                     }
                     break;
                 }
             } else if (actorFlags & 2) {
-                if (actor != 0) {
-                    actor = menuVisionActorBase(actor);
-                }
-                switch (static_cast<cf::CVisionObjV*>(actor)->field_3F28) {
-                case 1: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc01.tpl", 0); break;
-                case 2: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc02.tpl", 0); break;
-                case 3: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc03.tpl", 0); break;
-                case 4: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc04.tpl", 0); break;
-                case 5: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc05.tpl", 0); break;
-                case 6: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc06.tpl", 0); break;
-                case 7: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc07.tpl", 0); break;
-                case 8: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc08.tpl", 0); break;
-                case 9: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc09.tpl", 0); break;
-                case 10: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc10.tpl", 0); break;
-                case 11: image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc11.tpl", 0); break;
+                switch (menuVisionActor(actor)->unk8C_3) {
+                case 1: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc01.tpl", 0)); break;
+                case 2: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc02.tpl", 0)); break;
+                case 3: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc03.tpl", 0)); break;
+                case 4: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc04.tpl", 0)); break;
+                case 5: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc05.tpl", 0)); break;
+                case 6: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc06.tpl", 0)); break;
+                case 7: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc07.tpl", 0)); break;
+                case 8: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc08.tpl", 0)); break;
+                case 9: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc09.tpl", 0)); break;
+                case 10: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc10.tpl", 0)); break;
+                case 11: image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_pc11.tpl", 0)); break;
                 }
             }
         }
@@ -896,7 +868,7 @@ void driveVisionUpdate(int flags) {
             nw4r::lyt::Pane* pane = entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
             menuVisionSetVisible(pane, false);
             if (image != 0) {
-                PaneSetTexPaletteByName(entry.mLayout, "pic_targeticon", (TPLPalette*)image);
+                PaneSetTexPaletteByName(entry.mLayout, "pic_targeticon", image);
                 menuVisionSetVisible(pane, true);
             }
         }
@@ -934,10 +906,7 @@ void driveVisionUpdate(int flags) {
             GXColorS10 second = visionTevColorDefaultSecond;
             u32 color1 = visionPaneColorNeutralFirst;
             u32 color2 = visionPaneColorNeutralSecond;
-            void* actor = findObjectById(battle->field_00);
-            if (actor != 0) {
-                actor = menuVisionActorBase(actor);
-            }
+            cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->field_00));
             if (actor == 0) {
                 return;
             }
@@ -1000,9 +969,9 @@ void driveVisionUpdate(int flags) {
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
                         if (previous == ids[i]) {
-                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0);
+                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0));
                             if (image != 0) {
-                                PaneSetTexPalette(panic, (TPLPalette*)image);
+                                PaneSetTexPalette(panic, image);
                                 panic->SetVisible(true);
                                 break;
                             }
@@ -1027,9 +996,9 @@ void driveVisionUpdate(int flags) {
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
                         if (current == ids[i]) {
-                            void* image = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0);
+                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0));
                             if (image != 0) {
-                                PaneSetTexPalette(panic, (TPLPalette*)image);
+                                PaneSetTexPalette(panic, image);
                                 panic->SetVisible(true);
                                 break;
                             }
@@ -1051,10 +1020,7 @@ void driveVisionUpdate(int flags) {
             }
 
             if (battle->field_04 != 0) {
-                void* target = findObjectById(battle->field_04);
-                if (target != 0) {
-                    target = menuVisionActorBase(target);
-                }
+                cf::CfObjectActor* target = menuVisionActor(findObjectById(battle->field_04));
                 if (target != 0 && (battle->field_824 & 0x400)) {
                     entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(true);
                 }

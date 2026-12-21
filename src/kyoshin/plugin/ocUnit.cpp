@@ -678,40 +678,28 @@ int isTalk(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     u32 flags = obj->unk64;
-    // volatile keeps the per-arm type stores as separate memory writes
-    // (MWCC would otherwise merge the diff-1 select into branchless arithmetic)
-    volatile VMArg retVal;
+    VMArg retVal;
     if ((flags & 0x4) || (flags & 0x2)) {
-        // The talk state lives in an object embedded 0x3E9C bytes before the
-        // CfObject; query it through its vtable slot 0x30 and pass the result
-        // to the battle-state checker.
-        u8* base = (u8*)obj;
-        if (obj != NULL) {
-            base -= 0x3E9C;
-        }
-        cf::CfObject* sub = *(cf::CfObject**)(base + 4);
-        u32 val = *((cf::CObjectState*)sub)->getStateData();
-        // Battle-side talk permission check.
-        if (testActorStatus(base, &val, 1) != 0) {
+        // Battle-side talk permission check on the owning actor.
+        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(obj);
+        if (actor->hasActorStatus(1) != 0) {
             retVal.type = 1;
         } else {
             retVal.type = 2;
         }
-        vmRetValSet(pThread, (VMArg*)&retVal);
-        return 1;
-    }
-    if (flags & 0x8) {
+    } else if (flags & 0x8) {
         if (((cf::CObjectState*)obj)->checkStateFlags8(1) != 0) {
             retVal.type = 1;
         } else {
             retVal.type = 2;
         }
-        vmRetValSet(pThread, (VMArg*)&retVal);
-        return 1;
+    } else {
+        retVal.type = 2;
+        vmOCExceptionThrow(pThread);
+        return 0;
     }
-    retVal.type = 2;
-    vmOCExceptionThrow(pThread);
-    return 0;
+    vmRetValSet(pThread, &retVal);
+    return 1;
 }
 
 u32* cf::CObjectState::getStateData() { return &unk8; }
@@ -819,14 +807,10 @@ int hasTalkFlag(VMThread* pThread, int handle) {
 // us-8003dfec: winTalk
 // Starts a talk window interaction
 static int winTalk(VMThread* pThread, int handle) {
+    cf::CfObject* obj;
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
-    cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
-    cf::CfObjectMove* player;
-    // Talk state lives 0x3E9C bytes below the player object base.
-    player = cf::CfGameManager::getPlayer(0);
-    if (player != NULL) {
-        player = (cf::CfObjectMove*)((u8*)player - 0x3E9C);
-    }
+    obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
+    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     UIWin_CreateTalkWin((u32)((cf::CfObjectModel*)obj)->field_0x74, str, 1);
     u32 flags = obj->unk64;
     if (flags & 0x8) {
@@ -834,22 +818,20 @@ static int winTalk(VMThread* pThread, int handle) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
         if (!code80135FDC_getByte_64058()) {
-            // Query the actor's sub-object (offset 4) for the current value,
-            // then ask the battle side whether talking is allowed.
-            u32 val = *((cf::CObjectState*)*(cf::CfObject**)((u8*)player + 4))->getStateData();
-            if (testActorStatus(player, &val, 1) == 0) {
-                ((cf::CObjectState*)((u8*)player + 0x3E9C))->setStateBitMask(1);
-                ((cf::CObjectParam*)((u8*)player + 0x3E9C))->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
+            // Ask the battle side whether the player may talk; if not, end
+            // the player's current action.
+            if (player->hasActorStatus(1) == 0) {
+                player->setStateBitMask(1);
+                player->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
             }
         }
     } else if ((flags & 0x4000) || (flags & 0x8000)) {
         if (((cf::CObjectState*)obj)->checkStateFlags8(1) == 0) {
             ((cf::CObjectState*)obj)->setStateBitMask(1);
         }
-        u32 val = *((cf::CObjectState*)*(cf::CfObject**)((u8*)player + 4))->getStateData();
-        if (testActorStatus(player, &val, 1) == 0) {
-            ((cf::CObjectState*)((u8*)player + 0x3E9C))->setStateBitMask(1);
-            ((cf::CObjectParam*)((u8*)player + 0x3E9C))->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
+        if (player->hasActorStatus(1) == 0) {
+            player->setStateBitMask(1);
+            player->CObjectParam_signalActionEnd((int)((cf::CfObjectModel*)obj)->field_0x74);
         }
     }
     return 0;
@@ -970,7 +952,7 @@ static void lookAtBone(cf::CfObjectModel* model, cf::CfObject* actor, int snap, 
 // both support it) or directly at its position vector.
 int lookAt(VMThread* pThread, int handle) {
     // Running VM argument index, advanced as each optional argument is consumed.
-    int targetOC;
+    VMArg* targetOC;
     int idx;
     int snap;
     int rotate;
@@ -980,7 +962,7 @@ int lookAt(VMThread* pThread, int handle) {
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         idx = 2;
-        targetOC = (int)vmArgOCGet(2, ptr);
+        targetOC = (VMArg*)vmArgOCGet(2, ptr);
     }
     if (vmArgOmitChk(pThread, idx)) {
         snap = 0;
@@ -1000,7 +982,7 @@ int lookAt(VMThread* pThread, int handle) {
     cf::CfObjectMove* mover =
         static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
     if (targetOC != 0) {
-        cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ((OcUnitHandle*)targetOC)->mObjId04);
+        cf::CfObject* target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), targetOC->value.uintVal);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
         if (actor == NULL) {
             // Target is not an actor: aim straight at its position vector.
@@ -1623,19 +1605,19 @@ int setChildVal(VMThread* pThread, int handle) {
 // us-8003fd48: followUnit
 // Sets a follow/attention relationship between two objects
 int followUnit(VMThread* pThread, int handle) {
-    int targetOC;
+    VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
-        targetOC = (int)vmArgOCGet(2, ptr);
+        targetOC = (VMArg*)vmArgOCGet(2, ptr);
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     cf::CfObject* target = 0;
     if (targetOC) {
         ctx = ArtsSelect_GetContainer();
-        target = ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
+        target = ArtsSelect_Lookup(ctx, targetOC->value.uintVal);
     }
     ((cf::CfObjectEff*)obj)->bindPartnerO_(static_cast<cf::CfObjectModel*>(target), NULL);
     return 0;
@@ -1644,12 +1626,12 @@ int followUnit(VMThread* pThread, int handle) {
 // us-8003fdec: bindFollow
 // Sets a follow relationship with parent/child lookup
 int bindFollow(VMThread* pThread, int handle) {
-    int targetOC;
+    VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
-        targetOC = (int)vmArgOCGet(2, ptr);
+        targetOC = (VMArg*)vmArgOCGet(2, ptr);
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
@@ -1657,7 +1639,7 @@ int bindFollow(VMThread* pThread, int handle) {
     IEffectAct* child = 0;
     if (targetOC) {
         ctx = ArtsSelect_GetContainer();
-        parent = ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
+        parent = ArtsSelect_Lookup(ctx, targetOC->value.uintVal);
         if (parent) {
             cf::CfObjectMove* follow = (cf::CfObjectMove*)parent;
             CScnItemModel* followTarget = 0;
@@ -1678,19 +1660,19 @@ int bindFollow(VMThread* pThread, int handle) {
 // us-8003fef8: setUnitTarget
 // Unfollow/clear a relationship
 int setUnitTarget(VMThread* pThread, int handle) {
-    int targetOC;
+    VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
-        targetOC = (int)vmArgOCGet(2, ptr);
+        targetOC = (VMArg*)vmArgOCGet(2, ptr);
     }
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
     cf::CfObject* target = 0;
     if (targetOC) {
         ctx = ArtsSelect_GetContainer();
-        target = ArtsSelect_Lookup(ctx, ((OcUnitHandle*)targetOC)->mObjId04);
+        target = ArtsSelect_Lookup(ctx, targetOC->value.uintVal);
     }
     ((cf::CfObjectEff*)obj)->setTargetObj_(static_cast<cf::CfObjectModel*>(target));
     return 0;
@@ -1820,7 +1802,7 @@ int chkRange(VMThread* pThread, int handle) {
     }
     if (target != 0) {
         CArtsSelectContainer* ctx2 = ArtsSelect_GetContainer();
-        target = ArtsSelect_Lookup(ctx2, ((OcUnitHandle*)target)->mObjId04);
+        target = ArtsSelect_Lookup(ctx2, ((VMArg*)target)->value.uintVal);
     } else {
         target = (cf::CfObject*)cf::CfGameManager::getPlayerContainerForCam();
     }
@@ -1860,7 +1842,7 @@ int chkEventRange(VMThread* pThread, int handle) {
     }
     if (target != 0) {
         CArtsSelectContainer* ctx2 = ArtsSelect_GetContainer();
-        target = ArtsSelect_Lookup(ctx2, ((OcUnitHandle*)target)->mObjId04);
+        target = ArtsSelect_Lookup(ctx2, ((VMArg*)target)->value.uintVal);
     } else {
         target = cf::CfGameManager::getPlayer(0);
     }

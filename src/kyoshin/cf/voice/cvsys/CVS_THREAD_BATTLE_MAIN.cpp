@@ -381,7 +381,7 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     // The actor's +0x04 Move sub-object (CObjectState::getStateData, +0x30)
     // returns a node whose leading word is captured into the frame local.
     u32 captured =
-        *static_cast<cf::CObjectState*>(handle->cf::CActorState::unk4)->getStateData();
+        *handle->cf::CActorState::unk4->getStateData();
     if (testActorStatus(handle, &captured, 0x803) == 0)
         return NULL;
 

@@ -83,7 +83,6 @@ extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
 
 // Voice/battle-list sweep helpers (retail unmangled C-ABI names).
-class Fd44State;
 // Retail call site passes no argument (r3 left over from the previous call);
 // matches the CtrlPc.hpp declaration.
 
@@ -217,8 +216,6 @@ struct CtrlEnumListSweep {
 // Imports / views used by CtrlRemote_ArtsWindowDispatch.
 // ---------------------------------------------------------------------------
 
-extern "C" int CfCmd_PickChain(void* res, void* actor, int mode, void* filter);
-extern "C" void AddZealEffect(void* obj, int arg);
 
 namespace cf {
 class CChainState;
@@ -226,92 +223,4 @@ class CfObjectActor;
 }  // namespace cf
 
 
-// Object pointed to by sub3ED4+0x374 in CtrlRemote_ArtsWindowDispatch; its +0x3F10 word
-// seeds the command block.
-struct CtrlRemoteSub374View {
-    u8 _00[0x3F10];
-    u32 mField3F10;               // 0x3F10
-};
-
-// Extended player->mSub3ED4 view for CtrlRemote_ArtsWindowDispatch: slots 0xF0 (vf58) /
-// 0xF4 (vf59) plus the fields it reads (+0x18 actor ref, +0x368 result
-// record, +0x370/+0x374 words).
-class CtrlSub3ED4Remote {
-public:
-    virtual ~CtrlSub3ED4Remote();  // vtable slot 0x08
-    virtual void vf01();
-    virtual void vf02();
-    virtual void vf03();
-    virtual void vf04();
-    virtual void vf05();
-    virtual void vf06();
-    virtual void vf07();
-    virtual void vf08();
-    virtual void vf09();
-    virtual void vf10();
-    virtual void vf11();
-    virtual void vf12();
-    virtual void vf13();
-    virtual void vf14();
-    virtual void vf15();
-    virtual void vf16();
-    virtual void vf17();
-    virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();
-    virtual void vf21();
-    virtual void vf22();
-    virtual void vf23();
-    virtual void vf24();
-    virtual void vf25();
-    virtual void vf26();
-    virtual void vf27();
-    virtual void vf28();
-    virtual void vf29();
-    virtual void vf30();
-    virtual void vf31();
-    virtual void vf32();
-    virtual void vf33();
-    virtual void vf34();
-    virtual void vf35();
-    virtual void vf36();
-    virtual void vf37();
-    virtual void vf38();
-    virtual void vf39();
-    virtual void vf40();
-    virtual void vf41();
-    virtual void vf42();
-    virtual void vf43();
-    virtual void vf44();
-    virtual void vf45();
-    virtual void vf46();
-    virtual void vf47();
-    virtual void vf48();
-    virtual void vf49();
-    virtual void vf50();
-    virtual void vf51();
-    virtual void vf52();
-    virtual void vf53();
-    virtual void vf54();
-    virtual void vf55();
-    virtual void vf56();
-    virtual void vf57();
-    virtual void vf58(int arg);   // vtable slot 0xF0
-    virtual void vf59();          // vtable slot 0xF4
-
-    u8 _04[0x14];
-    void* mActor18;               // 0x18 actor ref handed to CfCmd_PickChain
-    u8 _1C[0x368 - 0x1C];
-    u32 mResult368;               // 0x368 CfCmd_PickChain result record base
-    u32 mField36C;                // 0x36C
-    u32 mField370;                // 0x370
-    CtrlRemoteSub374View* mField374;  // 0x374
-};
-
-// Object reached through CBattleMan_FetchVisionObj whose +0x824 flag word gains bit
-// 0x00080000 in CtrlRemote_ArtsWindowDispatch.
-struct CtrlRemoteEaView {
-    u8 _00[0x824];
-    u32 mField824;                // 0x824
-};
 u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index);

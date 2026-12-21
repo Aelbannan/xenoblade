@@ -3346,7 +3346,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
     cf::CfObjectActor* rec = MapFx_ResolveOwner(arg);
     s32 statusObj;
     if (rec != 0) {
-        u32 word = *static_cast<cf::CObjectState*>(rec->cf::CActorState::unk4)->getStateData();
+        u32 word = *rec->cf::CActorState::unk4->getStateData();
         statusObj = testActorStatus(rec, &word, 0x803);
     } else {
         statusObj = 0;

@@ -366,7 +366,7 @@ noFieldFlag:;
                 u32 sv = *srcNode->CActorState::unk4->getStateData();
                 // Resolution failure keeps the pending flag set to retry next
                 // frame; every other path falls into the single clear store.
-                if (testActorStatus(srcNode, (int*)&sv, 6) == 0)
+                if (testActorStatus(srcNode, &sv, 6) == 0)
                     goto noAutoTalkClear;
                 if (!(gmGameFlags & 0x00400000))
                     BmVoice_PlayGated(player, 0xbb9, 0x14);

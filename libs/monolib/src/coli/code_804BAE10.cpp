@@ -694,7 +694,10 @@ void Coli_RebiasIndices(int *dest, int offset, int *src) {
     dest[2] = offset + src[3];
 }
 
-void Coli_StoreRange(void* self, u32 a, u32 b) { ((u32*)self)[3] = a; ((u32*)self)[4] = b; }
+void CColiMoverState::setBvh(ColiNode* nodes, u16* nodeIndices) {
+    tris2 = nodes;
+    indices2 = nodeIndices;
+}
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 extern "C" void sinit_804BC9E8(void) {}

@@ -50,13 +50,6 @@ struct CBattleManagerViewPc {
 
 
 // Retail CtrlPc_HandleMenuSelect / CtrlPc_InstallArtsAction imports.
-// GetZealObjPtr result view: selector word at +0xB8.
-struct Fd44State {
-    u8 _00[0xB8];
-    u32 mFieldB8;
-};
-
-extern "C" int GetZealResult(Fd44State* state);
 
 
 namespace cf { class CAttackParam; }

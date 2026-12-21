@@ -51,12 +51,14 @@ public:
     virtual const char* getName();   // 0x18
     virtual void* getResData();      // 0x1C
 
+    int findChrIndex(const char* name);
+    nw4r::g3d::ResAnmChr getChr(int index);
+
     ResFileAC mResFile;              // 0x0C
     ml::FixStr<64> mName;            // 0x10
     nw4r::g3d::ResFile mResFileCopy; // 0x54
 }; // 0x58
 
-extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int index);
 
 
 

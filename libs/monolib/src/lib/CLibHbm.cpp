@@ -173,21 +173,6 @@ void CLibHbm::loadHbmArcFile(){
     }
 }
 
-// Retail inlines CMsgParam<8>::find (and through it CWorkThread::isException /
-// isRunning) into this TU, while CWorkRoot.cpp keeps the strong out-of-line
-// find. A TU-local inline specialization reproduces that without changing
-// the shared header for every other TU (same trick as CLibVM.cpp / CDeviceGX.cpp
-// for isRunning).
-template <>
-inline int CMsgParam<8>::find(u32 msg) const {
-    for (int i = 0; i < mRing.mSize; i++) {
-        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 inline bool CWorkThread::isRunning() const {
     return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
 }

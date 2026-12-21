@@ -58,3 +58,7 @@ public:
     /* 0xC0 */ f32 mField_C0;
     /* 0xC4 */ int mField_C4;                    // menu state machine
 }; // size: 0xC8
+
+// Collective-window result / effect helpers (CMenuZeal.cpp, C linkage).
+extern "C" int GetZealResult(CMenuZeal* self);
+extern "C" void AddZealEffect(CMenuZeal* zeal, int arg2);

@@ -174,36 +174,5 @@ namespace cf {
 
 class CfObjectMove;
 
-// +0x04 battle sub-object of a getCfObjectPc result (CfObjectPc): its vtable
-// +0x30 virtual (declared index 10 with the 2-entry RTTI prefix) returns a
-// word holder whose first word is the actor id queried by testActorStatus.
-class CHelpBattleSub4 {
-public:
-    virtual void vf00() = 0;  // index 0
-    virtual void vf04() = 0;  // index 1
-    virtual void vf08() = 0;  // index 2
-    virtual void vf0C() = 0;  // index 3
-    virtual void vf10() = 0;  // index 4
-    virtual void vf14() = 0;  // index 5
-    virtual void vf18() = 0;  // index 6
-    virtual void vf1C() = 0;  // index 7
-    virtual void vf20() = 0;  // index 8
-    virtual void vf24() = 0;  // index 9
-    virtual u32* vf30() = 0;  // index 10 -> vtable offset 0x30
-};
-
-// Minimal view of a getCfObjectPc result (CfObjectPc): only +0x04 used.
-class CHelpBattleObj {
-public:
-    u8 pad00[0x4];                  // 0x00
-    CHelpBattleSub4* field_0x4;     // 0x04
-};
-
-
-
 } // namespace cf
 
-// Convert a CfObjectMove to its containing battle object (declared in
-// CfObjectObj.cpp); C++ linkage mangles to the retail name
-// getCfObjectPc__FPQ22cf12CfObjectMove.
-cf::CHelpBattleObj* getCfObjectPc(cf::CfObjectMove* objMove);

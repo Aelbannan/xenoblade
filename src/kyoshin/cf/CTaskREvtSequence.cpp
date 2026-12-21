@@ -1734,7 +1734,7 @@ int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
     // animation's user data; the first hit publishes its first S32 value.
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
         if (!userData.IsValid()) {
             continue;
@@ -1754,7 +1754,7 @@ int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out) {
 int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
         if (!userData.IsValid()) {
             continue;
@@ -1774,7 +1774,7 @@ int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, 
 int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
         if (!userData.IsValid()) {
             continue;
@@ -1794,7 +1794,7 @@ int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out) {
 int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out) {
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData(anmChr.GetResUserData());
         if (!userData.IsValid()) {
             continue;

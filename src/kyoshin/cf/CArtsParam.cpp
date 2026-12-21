@@ -405,7 +405,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf) == 0 &&
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0x10) == 0) {
                 u32 val = *a->CActorState::unk4->getStateData();
-                if (testActorStatus(a, (int*)&val, 0x18) == 0 && a->CActorParam_isBattleLocked() != 0) {
+                if (testActorStatus(a, &val, 0x18) == 0 && a->CActorParam_isBattleLocked() != 0) {
                     result |= 0x80;
                 }
             } else {
@@ -468,7 +468,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             }
                         }
                         u32 sv2;
-                        if (testActorStatus(obj, (int*)&sv2, 0x806) != 0) {
+                        if (testActorStatus(obj, &sv2, 0x806) != 0) {
                             f31 *= 2.0f;
                         }
                         if (!(p->unk78 & 2)) {
@@ -740,7 +740,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
         if ((obj->unk64 & 2) && obj->unk8C_3 == 7) {
             if (p->unk78 & 0x80000000) {
                 u32 sv3;
-                if (testActorStatus(obj, (int*)&sv3, 0xb) != 0) result |= 0x80;
+                if (testActorStatus(obj, &sv3, 0xb) != 0) result |= 0x80;
                 if (hasAnyActiveSlot() == 0) result |= 0x80;
             } else if (p->unk78 & 2) {
                 if (p->unk3C == cf::CAttackParam::ARTS_ATK_TYPE_4) {

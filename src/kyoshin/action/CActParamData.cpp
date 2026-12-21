@@ -1513,7 +1513,7 @@ int CActParamData::registerParamSlots(CScnItemAnim* anim, ActParamStackNode* nod
         u16 type = rec->mType2;
         if (type == 0) {
             if ((s8)rec->mName14[0] != 0) {
-                rec->mAnimIdx10 = ItemAnim_FindIndex_E648(anim, rec->mName14);
+                rec->mAnimIdx10 = anim->findChrIndex(rec->mName14);
             }
             u32 sel = rec->mId08;
             if (sel != 0) {

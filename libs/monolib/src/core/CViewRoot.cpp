@@ -178,50 +178,19 @@ CView* CViewRoot::getView(WORK_ID id) {
 }
 
 bool CViewRoot::isInitialized() {
-    // Mirror of the CWorkThread message ring (CMsgParam<8> at 0x80:
-    // mArrayPtr/mFront/mSize/mCapacity land at 0x1A4/0x1A8/0x1AC/0x1B0,
-    // entry stride 0x24).
-    struct StatusEntry {
-        u32 field_0x00;
-        u8 pad[0x24 - 4];
-    };
-    struct StatusRing {
-        u8 pad[0x1A4];
-        StatusEntry* mEntries;
-        u32 mHead;
-        u32 mCount;
-        u32 mCapacity;
-    };
-
-    int i;
-    int foundIndex;
-    const StatusRing* ring;
-
-    ring = reinterpret_cast<const StatusRing*>(spInstance);
-    if (ring == nullptr) {
+    if (spInstance == nullptr) {
         return false;
     }
-
-    // Inlined CMsgParam<8>::find(EVT_EXCEPTION) scan (same idiom as the
-    // matched CLibHbm/CDeviceSC copies).
-    bool exceptionOrFound;
-    if ((((const CViewRoot*)ring)->mFlags & THREAD_FLAG_EXCEPTION) != 0) {
-        exceptionOrFound = true;
-    } else {
-        for (i = 0; i < ring->mCount; i++) {
-            if (ring->mEntries[(ring->mHead + i) % ring->mCapacity].field_0x00 == EVT_EXCEPTION) {
-                foundIndex = i;
-                goto done;
-            }
+    // Inlined CWorkThread::isRunning() body (see CWorkRoot.cpp).
+    bool exception = spInstance->isException();
+    bool result = false;
+    if (!exception) {
+        bool stateOK = (spInstance->mState == THREAD_STATE_LOGIN || spInstance->mState == THREAD_STATE_RUN);
+        if (stateOK) {
+            result = true;
         }
-        foundIndex = -1;
-    done:
-        exceptionOrFound = foundIndex >= 0;
     }
-
-    return !exceptionOrFound
-        && (((const CViewRoot*)ring)->mState == THREAD_STATE_LOGIN
-            || ((const CViewRoot*)ring)->mState == THREAD_STATE_RUN);
+    return result;
 }
 
 // A pooled ml::CRect16 read/written as its two words (pos, size): retail
@@ -577,9 +546,6 @@ CView* CViewRoot::getFullScreenView() {
     s16 viewHeight;
     CView* childView;
     _reslist_node<CWorkThread*>* walkNode;
-    int foundIndex;
-
-    int i;
 
     u32 viewFlags;
     u32 msgQualified;
@@ -590,21 +556,6 @@ CView* CViewRoot::getFullScreenView() {
     s16 posSumX;
     GXRenderModeObj* renderMode;
     CView* desktopView;
-
-    // Inlined CMsgParam<8>::find(EVT_EXCEPTION) scan over the child's
-    // message ring; overlay is based at &mMsgQueue (0x80), so the entry
-    // array lands at +0x124 (= absolute 0x1A4).
-    struct StatusEntry {
-        u32 field_0x00;
-        u8 pad[0x24 - 4];
-    };
-    struct StatusRing {
-        u8 pad[0x124];
-        StatusEntry* mEntries;
-        u32 mFront;
-        u32 mCount;
-        u32 mCapacity;
-    };
 
     if (spInstance == nullptr) {
         return nullptr;
@@ -626,18 +577,7 @@ CView* CViewRoot::getFullScreenView() {
         if (viewFlags & THREAD_FLAG_EXCEPTION) {
             msgQualified = true;
         } else {
-            const StatusRing* ring =
-                reinterpret_cast<const StatusRing*>(&childView->mMsgQueue);
-            for (i = 0; i < ring->mCount; i++) {
-                if (ring->mEntries[(ring->mFront + i) % ring->mCapacity].field_0x00 ==
-                    EVT_EXCEPTION) {
-                    foundIndex = i;
-                    goto done_find;
-                }
-            }
-            foundIndex = -1;
-        done_find:
-            msgQualified = (foundIndex >= 0);
+            msgQualified = (childView->mMsgQueue.find(EVT_EXCEPTION) >= 0);
         }
 
         // keepGoing=0 before the branch: retail cmpwi/li/bne shape.
@@ -728,43 +668,10 @@ void CViewRoot::renderView() {
 
     _reslist_node<CWorkThread*>* walkNode = spInstance->mChildren.mStartNodePtr->mNext;
 
-    // Inlined CMsgParam<8>::find(EVT_EXCEPTION) scan over the child's message
-    // ring (same overlay idiom as getFullScreenView: entries at +0x124 within
-    // mMsgQueue, stride 0x24).
-    struct StatusEntry {
-        u32 field_0x00;
-        u8 pad[0x24 - 4];
-    };
-    struct StatusRing {
-        u8 pad[0x124];
-        StatusEntry* mEntries;
-        u32 mFront;
-        u32 mCount;
-        u32 mCapacity;
-    };
-
     while (walkNode != spInstance->mChildren.mStartNodePtr) {
         CView* childView = CView::convertToView(walkNode->mItem);
 
-        // Inlined isException(): EXCEPTION flag or an EVT_EXCEPTION message.
-        int exception;
-        if ((childView->mFlags & THREAD_FLAG_EXCEPTION) != 0) {
-            exception = 1;
-        } else {
-            const StatusRing* ring = reinterpret_cast<const StatusRing*>(&childView->mMsgQueue);
-            int i;
-            int foundIndex;
-            for (i = 0; i < ring->mCount; i++) {
-                if (ring->mEntries[(ring->mFront + i) % ring->mCapacity].field_0x00 ==
-                    EVT_EXCEPTION) {
-                    foundIndex = i;
-                    goto done_find;
-                }
-            }
-            foundIndex = -1;
-        done_find:
-            exception = (foundIndex >= 0);
-        }
+        int exception = childView->isException();
 
         // Render non-exceptional children that are logged-in/running.
         int doRender =

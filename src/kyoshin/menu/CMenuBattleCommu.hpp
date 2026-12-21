@@ -24,21 +24,6 @@ class ArcResourceAccessor;
 }
 }
 
-// Battle sub-object of the player actor (CfObjectActor family): battle-state
-// machine id/count plus the target/tech sub-object.
-struct CBattleCommuBattleObj {
-    u8 _00[0x36C];
-    s32 mState36C;                    // +0x36C battle state id (1,2,3,4,7,8 special)
-    s32 mCount370;                    // +0x370 party count (clamped to 1)
-    struct CBattleCommuSub374* mSub374; // +0x374
-};
-
-// Target/tech sub-object reached through BattleObj+0x374.
-struct CBattleCommuSub374 {
-    u8 _00[0x3F28];
-    u16 mId3F28;                      // +0x3F28 item/tech id
-};
-
 /*
  * Battle commu menu screen process (singleton, built by
  * battleCommuCreateRegister). Retail vtable lbl_eu_80533638: CTTask<IUIBattle>

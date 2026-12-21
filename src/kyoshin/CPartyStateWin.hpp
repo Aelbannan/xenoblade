@@ -597,14 +597,6 @@ struct CEquipChangeCopyView {
     u32 f2a54;           // 0x2a54
 };
 
-// vtable-slot call on the embedded CSysWin during factory construction:
-// retail loads the object's vtable, fetches slot +0x88 and calls it with the
-// CSysWin sub-object as receiver.
-struct CSysWinSlot88 {
-    u8 _pad00[0x88];
-    void (*slot88)(CSysWin*);
-};
-
 // 6-argument party-window gauge record filled by PartyStateWin_InitGaugeRecord and handed to
 // CScnNw4r::create by the factory.
 struct PartyGaugeRecord {
@@ -630,9 +622,10 @@ extern "C" CScnVirtualLight* getField5C(CScn* scn);
 class CProcess;
 class CScnNw4r;
 
-// Task-game field readers (retail unmangled; defined in this TU).
-u32 PartyStateWin_GetGameProc(u8* self);
-u32 PartyStateWin_GetGameWorkThread(u8* self);
+// Task-game field readers (defined in this TU): the thread at +0x6C and the view at +0x70.
+class CView;
+CWorkThread* PartyStateWin_GetGameThread(CTaskGame* game);
+CView* PartyStateWin_GetGameView(CTaskGame* game);
 u32 PartyStateWin_GetSharedWinObj(void);
 
 // Sibling helpers defined later in this TU (retail unmangled names).

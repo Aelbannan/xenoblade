@@ -17,12 +17,6 @@
 #include "kyoshin/cf/CtrlMovePC.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
-// C-linkage imports for the move-state helpers (retail names).
-extern "C" {
-int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
-int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
-// cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
-}
 #include "kyoshin/cf/CtrlActApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -480,7 +474,7 @@ int cf::CtrlMovePC::updateTop() {
     cf::CObjectState* sub = obj->CActorState::unk4;
     void* r = sub->getStateData();
     x = *(u32*)r;
-    if (testActorStatus(obj, (int*)&x, 4) != 0) {
+    if (testActorStatus(obj, &x, 4) != 0) {
         mFlags4C |= 0x40000u;
     }
     cf::CfObjectActor* pObj = mPlayer;
@@ -490,7 +484,7 @@ int cf::CtrlMovePC::updateTop() {
     cf::CObjectState* subP = pObj->CActorState::unk4;
     void* rP = subP->getStateData();
     x2 = *(u32*)rP;
-    if (testActorStatus(pObj, (int*)&x2, 4) != 0) {
+    if (testActorStatus(pObj, &x2, 4) != 0) {
         s16 v = mArr124[11];
         mArr124[11] = (s16)(v + 1);
         if (v + 1 > 60) {
@@ -647,7 +641,7 @@ int cf::CtrlMovePC::updateTop() {
         cf::CObjectState* sub3 = obj2->CActorState::unk4;
         void* stateData = sub3->getStateData();
         y = *(u32*)stateData;
-        if (testActorStatus(obj2, (int*)&y, 8) != 0) {
+        if (testActorStatus(obj2, &y, 8) != 0) {
             mpDataPtr->field_0x14 = 0.0f;
             return 0;
         }
@@ -806,19 +800,19 @@ void cf::CtrlMovePC::func_8019A9C4() {
     {
         u32 q;
         q = *objW->CActorState::unk4->getStateData();
-        int hit10a = testActorStatus(objW, (int*)&q, 0xa);
+        int hit10a = testActorStatus(objW, &q, 0xa);
         if (hit10a == 0) {
             q = *objW->CActorState::unk4->getStateData();
-            if (testActorStatus(objW, (int*)&q, 0x9) != 0) {
+            if (testActorStatus(objW, &q, 0x9) != 0) {
                 condC = 0;
             }
         }
         q = *objW->CActorState::unk4->getStateData();
-        if (testActorStatus(objW, (int*)&q, 0x1a) != 0) {
+        if (testActorStatus(objW, &q, 0x1a) != 0) {
             condA = 0;
         } else {
             q = *objW->CActorState::unk4->getStateData();
-            if (testActorStatus(objW, (int*)&q, 0x19) == 0 && condC != 0) {
+            if (testActorStatus(objW, &q, 0x19) == 0 && condC != 0) {
                 condB = 1;
             }
         }
@@ -924,7 +918,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
             + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 farPt = mPos
             + ml::CVec3(0.0f, -2.0f, 0.0f);
-        if (ColiWalkSegment(sEneColiProbe, &mPlayer->mColi, &nearPt, &farPt, 2, 1, 0) == 0) {
+        if (sEneColiProbe->walkSegment(&mPlayer->mColi, &nearPt, &farPt, 2, 1, 0) == 0) {
             return;
         }
         mVecB4.x = sEneColiProbe->mAabbMin[0];
@@ -1025,7 +1019,7 @@ int cf::CtrlMovePC::updateWalk() {
             tgt.z = mObject->CfObject_getPosVector()->z;
             ml::CVec3 dir = mVec90 * 2.0f;
             ml::CVec3 sum = tgt + dir;
-            if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
+            if (sEneColiProbe->walkSegment(&mObject->mColi,
                               &tgt, &sum, 0, 0, &sEneColiProbeBuffer) == 0) {
                 mArr124[3] = 0;
             } else {
@@ -1062,7 +1056,7 @@ int cf::CtrlMovePC::updateWalk() {
                 ml::CVec3 step(0.0f, 0.5f, 0.0f);
                 ml::CVec3 moved = mVecC0 + step;
                 ml::CVec3 movedCopy = moved;
-                if (Coli_SweepSegNodes(sEneColiProbe, &mObject->mColi, &movedCopy, 0, 0)) {
+                if (sEneColiProbe->sweepSegNodes(&mObject->mColi, &movedCopy, 0, 0)) {
                     mArr124[3] = 120;
                 }
             }
@@ -1115,7 +1109,7 @@ int cf::CtrlMovePC::updateWalk() {
                 probe.z = mObject->CfObject_getPosVector()->z;
                 ml::CVec3 side = dir * sideScale;
                 ml::CVec3 dest = probe + side;
-                if (ColiWalkSegment(sEneColiProbe, &mObject->mColi,
+                if (sEneColiProbe->walkSegment(&mObject->mColi,
                                   &probe, &dest, 0, 0, &sEneColiProbeBuffer) != 0) {
                     continue;
                 }
@@ -2035,7 +2029,7 @@ int cf::CtrlMovePC::updateReposition() {
                 vHi.y += -2.0f;
                 ml::CVec3 vLo = mPos;
                 vLo.y += 2.0f;
-                if (ColiWalkSegment(sEneColiProbe,
+                if (sEneColiProbe->walkSegment(
                     &mPlayer->mColi, &vHi, &vLo, 2, 1, 0) == 0) {
                     return 0;
                 }

@@ -76,19 +76,6 @@ static PluginFuncData sBtlPluginFuncs[] = {
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
-namespace cf {
-// Intrusive ring-list node used by CBattleManager's unit list (sentinel at +0x8).
-struct BtlRingNode {
-    BtlRingNode* next; // 0x00
-};
-}
-
-// TU-local data views over foreign words (no owning header in this pass):
-// battle-object id half (+0x3F28),
-// lookup-slot pointer (+0x74), manager ring sentinel (+0x08). Per-statement use.
-struct BtlSlot74View { u8 _00[0x74]; void* ptr74; };
-struct BtlRing8View { u8 _00[8]; cf::BtlRingNode* ring8; };
-struct BtlSlotIdView { u8 _00[4]; u32 slotId4; };
 
 // (Actor slots now fold onto their owners: tension 0x304 ->
 // cf::CActorParam::CActorParam_resetTensionState, TP 0x150 ->
@@ -128,18 +115,7 @@ int isEnd(VMThread* pThread) {
     VMArg arg;
     int result = 0;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    // wraps back to itself when empty. Declaration order mirrors the matched
-    // SysWinLog_PollBattleStart loop so MWCC colors the node r3 / sentinel r5.
-    cf::BtlRingNode* node;
-    int count;
-    cf::BtlRingNode* sentinel = ((BtlRing8View*)bm)->ring8;
-    count = 0;
-    node = sentinel->next;
-    while (node != sentinel) {
-        node = node->next;
-        ++count;
-    }
-    if (count == 0) {
+    if (bm->mActorList1.size() == 0) {
         CfEnumListHolder holder(0x20, 0x800);
         cf::CfObjEnumList* list = holder.get();
         list->filterActorStatus(3, 4, 0);
@@ -160,13 +136,6 @@ int end(VMThread* pThread) {
 }
 
 
-// Player actor layout: embedded battle sub-object at +0x3E9C (real owner:
-// cf::CfWalkMoveSub; m08/m10 at +0x08/+0x10 set the attack-art flag bits).
-struct BtlActorLayout {
-    u8 _00[0x3E9C];
-    cf::CfWalkMoveSub attackView;
-};
-
 int attack(VMThread* pThread) {
     int showArt;
     if (vmArgOmitChk(pThread, 1) != 0) {
@@ -175,16 +144,15 @@ int attack(VMThread* pThread) {
         showArt = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
     }
     for (int i = 0; i < 3; i++) {
-        BtlActorLayout* actor = (BtlActorLayout*)dynamic_cast<cf::CfObjectPc*>(
-            cf::CfGameManager::getPlayer(i));
+        cf::CfObjectPc* actor = dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(i));
         if (actor != 0) {
             // showArt set: player-side arts on / enemy-side off; cleared: swapped.
             if (showArt != 0) {
-                actor->attackView.m08(0x100);
-                actor->attackView.m10(0x200);
+                actor->setStateBitMask(0x100);
+                actor->setStateBitFlag(0x200);
             } else {
-                actor->attackView.m08(0x200);
-                actor->attackView.m10(0x100);
+                actor->setStateBitMask(0x200);
+                actor->setStateBitFlag(0x100);
             }
         }
     }
@@ -212,17 +180,17 @@ int attackEne(VMThread* pThread) {
 
 
 int selectTgt(VMThread* pThread) {
-    cf::CfObject* ocObj;
+    VMArg* ocObj;
     if (vmArgOmitChk(pThread, 1) != 0) {
         ocObj = 0;
     } else {
-        ocObj = (cf::CfObject*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+        ocObj = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
     if (ocObj != 0) {
         CArtsSelectContainer* mgr = ArtsSelect_GetContainer();
-        cf::CfObject* slot = ArtsSelect_Lookup(mgr, ((BtlSlotIdView*)ocObj)->slotId4);
+        cf::CfObject* slot = ArtsSelect_Lookup(mgr, ocObj->value.uintVal);
         if (slot != 0) {
-            Selector_GetInstance()->updateFilter((unsigned int)(uintptr_t)((BtlSlot74View*)slot)->ptr74);
+            Selector_GetInstance()->updateFilter((unsigned int)slot->field_0x74);
         }
     } else {
         CfEnumListHolder holder;
@@ -329,10 +297,10 @@ int setTP(VMThread* pThread) {
         id = vmArgIntGet(argNo, arg);
     }
     for (int i = 0; i < 3; i++) {
-        void* action = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
+        cf::CfObjectActor* action = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (action != 0) {
-            if (id == 0 || id == *(u16*)((u8*)action + 0x3F28)) {
-                ((cf::CActorParam*)action)->CActorParam_setTensionPoints(tp);
+            if (id == 0 || id == action->getDataIndex()) {
+                action->CActorParam_setTensionPoints(tp);
             }
         }
     }

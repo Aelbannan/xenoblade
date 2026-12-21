@@ -62,11 +62,9 @@ void cf::CChainActorEne::detach() {
 int cf::CChainActorEne::checkReady(int arg) {
     if (arg == 0) return 0;
     void* handle = findObjectById(arg);
-    void* obj = MapFx_ResolveOwner(handle);
-    if (obj == 0) return 0;
-    void* sub = ((EneOwnerObj*)obj)->sub;
-    int v = *(int*)static_cast<cf::CObjectState*>(sub)->getStateData();
-    if (testActorStatus(obj, &v, 0x803) != 0) {
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(handle);
+    if (actor == 0) return 0;
+    if (actor->hasActorStatus(0x803) != 0) {
         return CChainActor::checkReady(arg);
     }
     return 0;
@@ -75,12 +73,12 @@ int cf::CChainActorEne::checkReady(int arg) {
 // 4-arg effect bind: fills the constant 0xb9 class slot, forwards the other
 // three args, and drives the 6th param from a non-zero flag sentinel.
 void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int arg) {
-    chainBindEffectLink(&mEffect, link, 0xb9, (int)this, (int)next, arg != 0 ? 0x5f : 0);
+    chainBindEffectLink(&mEffect, link, 0xb9, this, next, arg != 0 ? 0x5f : 0);
 }
 
 // Tail-calls chainResolveMemberFromSrc binding the actor to the 0xba effect class.
 void cf::CChainActorEne::makeEffect() {
-    chainResolveMemberFromSrc(0xba, (u32*)this);
+    chainResolveMemberFromSrc(0xba, this);
 }
 
 // True if this actor's timeline object is the one currently wired into the

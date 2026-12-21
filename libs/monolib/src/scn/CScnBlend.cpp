@@ -8,23 +8,16 @@
 #include <monolib/device/CDeviceGX.hpp>
 #include <monolib/math/CMat34.hpp>
 #include "libs/monolib/src/scn/CScnBlend.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 
 // Global operator delete -- MWCC mangles this to operator delete(defined in MemManager.cpp).
 void operator delete(void* p) throw();
 
-// Opaque render-work object (CScnTexWorkMan instance), only forwarded.
-struct CTexWorkObj;
-extern "C" GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
-extern "C" void TexMan_ReleaseArg_02D8(void* self, void* arg);
-extern "C" void TexObj_BlitViewRect(GXTexObj* tex, int p2, int p3);
 struct RectRegion;
 
-// Owning scene view as seen here: only field 0x6C (texture work manager) read.
-struct CScnBlendView {
-    u8 field_0x00[0x6C];
-    CTexWorkObj* mTexWork;
-};
 
 // Retail __ct__CScnBlend: fills the default blend rect/tint region and the
 // blend-mode fields; the compiler emits the base ctor call and the vptr store.
@@ -55,19 +48,19 @@ CScnBlend::CScnBlend() {
 CScnBlend::~CScnBlend() {
 }
 
-extern "C" void func_80498D98(CScnBlend* blend, int enable) {
+void CScnBlend::setRenderToTexture(int enable) {
     if (enable != 0) {
-        blend->mBlendFlags |= 1;
+        mBlendFlags |= 1;
     } else {
-        blend->mBlendFlags &= 0xFE;
+        mBlendFlags &= 0xFE;
     }
 }
 
-extern "C" void Blend_SetFlag2(CScnBlend* ths, u32 enable) {
+void CScnBlend::setHalfSize(u32 enable) {
     if (enable != 0) {
-        ths->mBlendFlags |= 2;
+        mBlendFlags |= 2;
     } else {
-        ths->mBlendFlags &= ~2;
+        mBlendFlags &= ~2;
     }
 }
 
@@ -79,9 +72,8 @@ extern "C" void Blend_SetFlag2(CScnBlend* ths, u32 enable) {
 // set the current view is first rendered into a texture (halved when bit1 is
 // set) and drawn back with a TEV stage modulated by the negated tint color.
 // ============================================================================
-void CScnBlend::drawFilter(CScnFilterHost* param) {
+void CScnBlend::drawFilter(CScn* scene) {
     CScnBlend* ths = this;
-    CScnBlendView* view = reinterpret_cast<CScnBlendView*>(param);
     ml::CRect rect;
     CView::insetRectToView(rect, CView::getCurrentView());
 
@@ -113,7 +105,7 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
             drawFlatQuad(&rect, &ths->mRect.color);
         } else {
             // Texture path: render the view into a work texture first.
-            CTexWorkObj* texWork = view->mTexWork;
+            CScnTexWorkMan* texWork = scene->mTexWorkMan;
             u16 tw;
             u16 th;
             if (ths->mBlendFlags & 2) {
@@ -126,12 +118,12 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                 tw = (u16)rect.mSize.x;
                 th = (u16)rect.mSize.y;
             }
-            GXTexObj* tex = TexMan_AllocBuffer_0208(texWork, tw, th, ths->field_0x58);
+            ExtendedTexObj* tex = texWork->allocBuffer(tw, th, ths->field_0x58);
             if (tex == NULL) {
                 // Allocation failure: retail exits without the cache restore.
                 return;
             }
-            TexObj_BlitViewRect(tex, (ths->mBlendFlags >> 1) & 1, 0);
+            tex->blitViewRect((ths->mBlendFlags >> 1) & 1, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
             CDeviceGX::getCacheInstance()->updateCmd1Words(ths->field_0x5C,
                                        ths->field_0x60,
@@ -167,12 +159,12 @@ void CScnBlend::drawFilter(CScnFilterHost* param) {
                 setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
                 setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
             }
-            GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
-            GXLoadTexObj(tex, GX_TEXMAP0);
+            GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
+            GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
             ml::CCol4 blendColor(0.0f, 0.0f,
                                  1.0f, 1.0f);
             drawTexturedQuad(&rect, &ths->mRect.color, &blendColor);
-            TexMan_ReleaseArg_02D8(texWork, tex);
+            texWork->release(tex);
         }
 
         CDeviceGX::getCacheInstance()->setZCompareMD(1, 0);

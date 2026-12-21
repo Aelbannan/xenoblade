@@ -11,8 +11,8 @@
 #include "monolib/mpfsys/MPFDrawMdlColor.hpp"
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
 #include "monolib/mpfsys/code_8047CA88.hpp"
-#include "libs/monolib/src/scn/CScnRootNw4r.hpp"
-#include "libs/monolib/src/scn/CScnMem.hpp"
+#include "monolib/scn/CScnRootNw4r.hpp"
+#include "monolib/scn/CScnMem.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <cstring>
 #include <nw4r/math.h>
@@ -29,7 +29,7 @@
 // Imports and TU-local views used by the map-layer owner.
 // ---------------------------------------------------------------------------
 
-// Scene object base (declared in monolib/src/scn/CScnMem.hpp).
+// Scene object base (declared in monolib/scn/CScnMem.hpp).
 class CScn;
 
 // Opaque scene-data object held by the global singleton slot

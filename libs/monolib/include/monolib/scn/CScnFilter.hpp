@@ -6,15 +6,15 @@
 // Scene filter base class (size: 0x18)
 // Manages a visual filter effect with configurable parameters.
 struct CScnFilterCallback; // fwd; overflow callback at +0x14
-struct CScnFilterHost;     // fwd; render/update host passed to the filter virtuals
+class CScn;               // owning scene, passed to the filter virtuals by CScnFilterMan
 
 struct CScnFilter {
     CScnFilter();
     virtual ~CScnFilter();
 
     // Retail vtable: [RTTI, 0, dtor, updateIntensity, drawFilter].
-    virtual void updateIntensity(CScnFilterHost* host);
-    virtual void drawFilter(CScnFilterHost* host) = 0;
+    virtual void updateIntensity(CScn* scene);
+    virtual void drawFilter(CScn* scene) = 0;
 
     u8 getState() { return mEnabled; }
     s32 isUpdateEnabled() { return testFlagMask(&mFlags, 1) == 0; }

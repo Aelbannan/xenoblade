@@ -20,14 +20,10 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
-// NOTE: CfObjectActor.hpp is deliberately NOT included here:
-// CAIAction.hpp (its line-5 include) still carries a stale 2-arg declaration
-// of getBdatStringColumnValue that collides with the canonical 3-arg decl in
-// plugin/ocBdat.hpp (MWCC 10197 "illegal function overloading"). Instead this
-// TU includes CfObjectMove.hpp directly for the CfObjectMove_setAnimModeArgs owner decl and
-// the other CfObject* declarations CfObjectActor would have provided.
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // CfObjectMove_setAnimModeArgs (owner decl)
 #include "kyoshin/cf/object/CActorParam.hpp"  // CActorParam real virtuals (0x158/0x18C/0x190/0x2BC/0x308)
+#include "kyoshin/cf/object/CfObjectActor.hpp"  // CfCmd_PickChain actor/candidates
+#include "kyoshin/cf/CVision.hpp"
 // CfGameManager.hpp (via code_8018F8D8.hpp) internally mixes a void* and a
 // CBattleManagerView* declaration of this getter; this TU calls none of them,
 // so rename it out of the way for every include below.
@@ -933,235 +929,192 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
 // Flat retail name: CtrlAct.cpp declares it as `extern "C" f32 CfCmd_GetThreshold()`.
 float CfCmd_GetThreshold() { return 2.5f; }
 
-// State-gate probe: refresh the actor's current control word through the
-// +0x4 sub-object's slot-0x30 getter, then test it against `gate` via
-// testActorStatus. Inlined by MWCC at every retail call site.
-static int probeGate90940(FuncActorRef* actor, u32 gate) {
-    u32* ret = reinterpret_cast<cf::CObjectState*>(actor->stateWordSubObject)
-                   ->getStateData();
-    u32 val = *ret;
-    return testActorStatus(actor, &val, gate);
-}
-
 // Battle-target search used by the party menu: validates the queried actor
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-extern "C" int CfCmd_PickChain(FuncResultRef* result, FuncActorRef* actor, int mode,
-                 FuncActorRef* filter) {
-    result->resultCode = 0;
-    result->secondaryFlag = 0;
-    result->chosenActor = NULL;
+extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, u32 mode,
+                               cf::CfObjectActor* filter) {
+    result->mResult = 0;
+    result->mVisionPick = 0;
+    result->mTarget = NULL;
 
-    if (probeGate90940(actor, 0x802) == 0) return 0;
-    if (probeGate90940(actor, 1) == 0) return 0;
-    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100)) return 0;
-    if (CtrlRemote_TouchBitByArg(0x335f) != 0) return 0;
+    if (actor->hasActorStatus(0x802)) return 0;
+    if (actor->hasActorStatus(1)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) return 0;
+    bool remoteIdle = CtrlRemote_TouchBitByArg(0x335f) == 0;
+    if (remoteIdle) return 0;
     if (GetZealObjPtr() != 0) return 0;
-    if (!cf::CfGameManager::isGlobalCamFlagSet(0x400)) return 0;
-    if (!cf::CfGameManager::isGlobalCamFlagSet(0x1000)) return 0;
-    if (probeGate90940(actor, 0x1f) == 0) return 0;
-    if (probeGate90940(actor, 0x1000) == 0) return 0;
-    if (probeGate90940(actor, 0x806) == 0) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return 0;
+    if (actor->hasActorStatus(0x1f)) return 0;
+    if (actor->hasActorStatus(0x1000)) return 0;
+    if (actor->hasActorStatus(0x806)) return 0;
+    if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != 0) return 0;
+    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
 
-    BmView90940* bm = reinterpret_cast<BmView90940*>(cf::CBattleManager::getInstance());
-    if (bm->battleActive == 0) return 0;
-    if (reinterpret_cast<cf::CBattleManager*>(bm)->unk20C8.field_0 == 0) return 0;
-
-    // If a talk object is attached its +0x374 word must be set.
-    if (actor->primaryAnimTarget != NULL &&
-        actor->primaryAnimTarget->field374 == 0) {
+    // If an anim target is attached its counter must be running.
+    if (actor->mTarget[0] != NULL && actor->mTarget[0]->field374 == 0) {
         return 0;
     }
-    if (reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked() != 0) {
+    if (actor->CActorParam_isBattleLocked() != 0) {
         return 0;
     }
 
-    u8* tags = actor->tagListSubObject;
-    // None of the busy/exclusion tags may be present; tag 0xB must be.
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0x9) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0x10) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xa) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xb) == 0) return 0;
-    // None of the event-lockout tags may be present either.
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xeb) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf0) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf1) != 0) return 0;
-    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf8) != 0) return 0;
-    if (probeGate90940(actor, 0xa) == 0) return 0;
-    if (probeGate90940(actor, 0xb) == 0) return 0;
-    if (probeGate90940(actor, 0x1a) == 0) return 0;
-    if (actor->primaryAnimTarget->getAnimModelId() == 0x31) return 0;
+    // None of the busy/exclusion statuses may be active; status 0xB must be.
+    if (actor->CBattleState_isStatusActive(0x9) != 0 ||
+        actor->CBattleState_isStatusActive(0xf) != 0 ||
+        actor->CBattleState_isStatusActive(0x10) != 0 ||
+        actor->CBattleState_isStatusActive(0xa) != 0 ||
+        actor->CBattleState_isStatusActive(0xb) == 0) {
+        return 0;
+    }
+    // None of the event-lockout statuses may be active either.
+    if (actor->CBattleState_isStatusActive(0xeb) != 0 ||
+        actor->CBattleState_isStatusActive(0xf0) != 0 ||
+        actor->CBattleState_isStatusActive(0xf1) != 0 ||
+        actor->CBattleState_isStatusActive(0xf8) != 0 ||
+        actor->hasActorStatus(0xa) ||
+        actor->hasActorStatus(0xb) ||
+        actor->hasActorStatus(0x1a)) {
+        return 0;
+    }
+    if (actor->mTarget[0]->getAnimModelId() == 0x31) return 0;
 
-    int gaugeMax = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGaugeMax();
-    int gauge = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getSecondGauge();
-    if (gaugeMax == gauge) return 0;
+    if (actor->CActorParam_getSecondGauge() == actor->CActorParam_getSecondGaugeMax()) return 0;
 
-    // While in state 5 the actor's voice-height must stay below the cap.
-    if (actor->stateWord == 5 &&
-        reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsGauge() >=
-            100.0f) {
+    // While in data state 5 the arts gauge must stay below the cap.
+    if (actor->getDataIndex() == 5 && actor->CActorParam_getArtsGauge() >= 100.0f) {
         return 0;
     }
 
-    result->secondaryFlag = 0;
+    result->mVisionPick = 0;
     CfEnumListHolder holder(0x20, 0);
 
-    float dists[2];       // sp+0x38
-    FuncActorRef* cands[2]; // sp+0x40
+    cf::CfObjectActor* cands[2] = {NULL, NULL};
+    float dists[2] = {0.0f, 0.0f};
 
-    // Candidate sweep: collect actors whose position sub-object differs from
-    // the queried one, recording their distance (mag of position delta minus
-    // each candidate's bias float). The two-slot arrays intentionally overlap
-    // later stack slots like retail when more than two entries appear.
+    // Candidate sweep: every other actor in the list, with its distance to
+    // the queried actor (minus the candidate's collision radius).
     int count = 0;
-    for (int i = 0; i < (int)holder.get()->mObjList.mCount; i++) {
-        u8* basePos = actor ? reinterpret_cast<u8*>(&actor->positionSubObject)
-                            : reinterpret_cast<u8*>(NULL);
-        u8* data = static_cast<u8*>(holder.get()->getObjectAt(i));
-        if (data == basePos) continue;
-        data = static_cast<u8*>(holder.get()->getObjectAt(i));
-        FuncActorRef* cand = (data != NULL)
-            ? reinterpret_cast<FuncActorRef*>(data - 0x3e9c)
-            : static_cast<FuncActorRef*>(NULL);
-        cands[count] = cand;
-
-        // Component-wise distance between the actor's and the candidate's
-        // +0x3E9C positions (slot-0xAC Vec3 getters); MWCC pairs the XY/ZW
-        // subtracts into ps_sub.
-        u8* posSubA = reinterpret_cast<u8*>(&actor->positionSubObject);
-        u8* posSubB = reinterpret_cast<u8*>(&cand->positionSubObject);
-        const float* posA = reinterpret_cast<const float*>(
-            reinterpret_cast<cf::CfObject*>(posSubA)->CfObject_getPosVector());
-        const float* posB = reinterpret_cast<const float*>(
-            reinterpret_cast<cf::CfObject*>(posSubB)->CfObject_getPosVector());
-        Vec diff;
-        diff.x = posB[0] - posA[0];
-        diff.y = posB[1] - posA[1];
-        diff.z = posB[2] - posA[2];
-        float mag = PSVECMag(&diff);
-        dists[count] = mag - cand->distanceBias;
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
+        if (static_cast<cf::CfObjectMove*>(actor) == holder.get()->getObjectAt(i)) continue;
+        cands[count] = static_cast<cf::CfObjectActor*>(
+            static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
+        const ml::CVec3* posA = actor->CfObject_getPosVector();
+        ml::CVec3 diff = *cands[count]->CfObject_getPosVector() - *posA;
+        dists[count] = PSVECMag((Vec*)&diff) - cands[count]->mColi.mExtent.x;
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.
     if (cands[1] != NULL && dists[0] > dists[1]) {
         float td = dists[0];
-        FuncActorRef* tp = cands[0];
+        cf::CfObjectActor* tp = cands[0];
         dists[0] = dists[1];
         cands[0] = cands[1];
         dists[1] = td;
         cands[1] = tp;
     }
 
-#define ACCEPT(v, subFlagSet)                                                  \
-    do {                                                                       \
-        result->chosenActor = cand;                                             \
-        if (subFlagSet) result->secondaryFlag = 1;                                \
-        result->resultCode = (v);                                              \
-        return (v);                                                            \
-    } while (0)
-
     if (mode <= 1) {
-        // Mode 0/1: nearest candidate engaged in battle with a free slot.
+        // Mode 0/1: nearest battle-locked candidate on the chain anim with
+        // a full party gauge.
         for (int k = 0; k < count; k++) {
-            FuncActorRef* cand = cands[k];
-            if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() == 0)
-                continue;
-            u8* candPos = reinterpret_cast<u8*>(&cand->positionSubObject);
-            if (reinterpret_cast<cf::CfObject*>(candPos)->CfObject_queryTargetState() == 0)
-                continue;
-            if (cand->primaryAnimTarget->getAnimModelId() != 5) continue;
-            if (probeGate90940(cand, 0x1d) != 0) continue;
-            if (bm->progressCounter < 100) continue;
-            if (dists[k] > 2.5f) continue;
-            if (filter != NULL && filter != cand) continue;
-            ACCEPT(1, false);
+            cf::CfObjectActor* cand = cands[k];
+            if (cand->CActorParam_isBattleLocked() != 0 &&
+                cand->CfObject_queryTargetState() != 0 &&
+                cand->mTarget[0]->getAnimModelId() == 5 &&
+                !cand->hasActorStatus(0x1d) &&
+                cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100 &&
+                !(dists[k] > CfCmd_GetThreshold()) &&
+                (filter == NULL || filter == cand)) {
+                result->mTarget = cand;
+                result->mResult = 1;
+                return 1;
+            }
         }
     }
     if (mode == 0 || mode == 2) {
-        // Mode 0/2: nearest candidate carrying one of the support tags.
+        // Mode 0/2: nearest candidate carrying one of the support statuses.
         for (int k = 0; k < count; k++) {
-            FuncActorRef* cand = cands[k];
-            if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
-                continue;
-            u8* tags2 = cand->tagListSubObject;
-            if (!(((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xf) != 0 ||
-                  ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0x9) != 0 ||
-                  ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xb) != 0))
-                continue;
-            if (dists[k] > 2.5f) continue;
-            if (filter != NULL && filter != cand) continue;
-            ACCEPT(2, false);
+            cf::CfObjectActor* cand = cands[k];
+            if (cand->CActorParam_isBattleLocked() == 0 &&
+                (cand->CBattleState_isStatusActive(0xf) != 0 ||
+                 cand->CBattleState_isStatusActive(0x9) != 0 ||
+                 cand->CBattleState_isStatusActive(0xb) != 0) &&
+                !(dists[k] > CfCmd_GetThreshold()) &&
+                (filter == NULL || filter == cand)) {
+                result->mTarget = cand;
+                result->mResult = 2;
+                return 2;
+            }
         }
     }
     if (mode == 0 || mode == 3) {
-        // Mode 0/3: nearest candidate with the chain-attack tag ready.
+        // Mode 0/3: nearest candidate with the chain-attack status ready.
         for (int k = 0; k < count; k++) {
-            FuncActorRef* cand = cands[k];
-            if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
-                continue;
-            if (((cf::CBattleState*)cand->tagListSubObject)->CBattleState_isStatusActive(0x10) == 0) continue;
-            if (probeGate90940(cand, 0x16) != 0) continue;
-            if (dists[k] > 2.5f) continue;
-            if (filter != NULL && filter != cand) continue;
-            ACCEPT(3, false);
+            cf::CfObjectActor* cand = cands[k];
+            if (cand->CActorParam_isBattleLocked() == 0 &&
+                cand->CBattleState_isStatusActive(0x10) != 0 &&
+                !cand->hasActorStatus(0x16) &&
+                !(dists[k] > CfCmd_GetThreshold()) &&
+                (filter == NULL || filter == cand)) {
+                result->mTarget = cand;
+                result->mResult = 3;
+                return 3;
+            }
         }
     }
     if (mode == 0 || mode == 4) {
-        // Mode 0/4: revive-target scan gated on the battle manager's
-        // revive-handler registration (member-function-pointer compare).
-        int gate = 0;
-        if (reinterpret_cast<cf::CBattleManager*>(bm)->CBattleMan_FetchVisionObj() != 0 &&
-            reinterpret_cast<BmByte261A4*>(bm)->field_0x261a4 == 0) {
-            gate = 1;
-        }
+        // Mode 0/4: vision pick, gated on a free vision object, a full
+        // party gauge and the vision state machine polling its slots.
+        cf::CVision* vision = &cf::CBattleManager::getInstance()->mVision;
+        int ready = 0;
         int armed = 0;
-        if (gate && bm->progressCounter >= 100) {
+        int vacant = 0;
+        if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != NULL &&
+            vision->field_261A4 == 0) {
+            vacant = 1;
+        }
+        if (vacant && cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100) {
             armed = 1;
         }
-        if (armed) {
-            if (cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) {
-                gate = 2;
-            }
+        if (armed && cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots)) {
+            ready = 1;
         }
-        if (gate == 2) {
+        if (ready) {
             if (count == 0) {
-                result->resultCode = 0;
+                result->mResult = 0;
                 return 0;
             }
             for (int k = 0; k < count; k++) {
-                FuncActorRef* cand = cands[k];
-                if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() !=
-                    0)
-                    continue;
-                if (dists[k] > 2.5f) continue;
-                if (cand->statusBits & 0x10) continue;
-                if (cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(
-                        reinterpret_cast<cf::CfObjectActor*>(cand)) == 0)
-                    continue;
-                ACCEPT(4, true);
+                cf::CfObjectActor* cand = cands[k];
+                if (cand->CActorParam_isBattleLocked() == 0 &&
+                    !(dists[k] > CfCmd_GetThreshold()) &&
+                    !cand->ring.testFlag(0x10) &&
+                    cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(cand) != 0) {
+                    result->mTarget = cand;
+                    result->mVisionPick = 1;
+                    result->mResult = 4;
+                    return 4;
+                }
             }
         }
     }
     if (mode == 0 || mode == 7) {
         // Mode 0/7: nearest candidate available for a top-up action.
         for (int k = 0; k < count; k++) {
-            FuncActorRef* cand = cands[k];
-            if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
-                continue;
-            if (probeGate90940(cand, 0x1d) != 0) continue;
-            if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_getStatusCount() >=
-                2)
-                continue;
-            if (dists[k] > 2.5f) continue;
-            ACCEPT(7, false);
+            cf::CfObjectActor* cand = cands[k];
+            if (cand->CActorParam_isBattleLocked() == 0 &&
+                !cand->hasActorStatus(0x1d) &&
+                cand->CActorParam_getStatusCount() < 2 &&
+                !(dists[k] > CfCmd_GetThreshold())) {
+                result->mTarget = cand;
+                result->mResult = 7;
+                return 7;
+            }
         }
     }
-#undef ACCEPT
 
-    {
-        int res = result->resultCode;
-        return res;
-    }
+    return result->mResult;
 }

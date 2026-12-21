@@ -14,5 +14,5 @@ public:
 
     CScnBloom();
     virtual ~CScnBloom();
-    virtual void drawFilter(CScnFilterHost* host);
+    virtual void drawFilter(CScn* scene);
 }; // size = 0x84

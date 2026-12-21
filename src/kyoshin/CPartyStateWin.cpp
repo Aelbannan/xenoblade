@@ -51,9 +51,9 @@ u32 PartyStateWin_GetSharedWinObj(void) {
 }
 
 
-u32 PartyStateWin_GetGameProc(u8* game) { return *(u32*)(game + 0x6C); }
+CWorkThread* PartyStateWin_GetGameThread(CTaskGame* game) { return game->unk6C; }
 
-u32 PartyStateWin_GetGameWorkThread(u8* game) { return *(u32*)(game + 0x70); }
+CView* PartyStateWin_GetGameView(CTaskGame* game) { return game->unk70; }
 
 
 // Memory-decommit callback: returns the alloc handle of the region the size belongs to
@@ -359,9 +359,8 @@ void CPartyStateWin::OpenWindow() {
     PartyGaugeRecord gauge;
 
     CTaskGame* game = CTaskGame::getInstance();
-    CWorkThread* work =
-        reinterpret_cast<CWorkThread*>(PartyStateWin_GetGameWorkThread(reinterpret_cast<u8*>(game)));
-    CProc* proc = reinterpret_cast<CProc*>(PartyStateWin_GetGameProc(reinterpret_cast<u8*>(game)));
+    CWorkThread* work = PartyStateWin_GetGameView(game);
+    CProc* proc = static_cast<CProc*>(PartyStateWin_GetGameThread(game));
     mWork14 = proc->pssCreateView("CPartyStateWin", work, 0);
 
     PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
@@ -422,10 +421,9 @@ void CPartyStateWin::OpenWindow() {
 
     mSysWin = CSysWin(0);
 
-    // Retail dispatches vtable slot +0x88 on the embedded CSysWin.
-    CSysWinSlot88* vt88 =
-        *reinterpret_cast<CSysWinSlot88**>(&mSysWin);
-    vt88->slot88(&mSysWin);
+    // Virtual dispatch (vtable +0x88) through a pointer to the embedded window.
+    CSysWin* sysWin = &mSysWin;
+    sysWin->loadSystemArc();
 
     scn->addRenderCB(this, 0xd, 0);
 }

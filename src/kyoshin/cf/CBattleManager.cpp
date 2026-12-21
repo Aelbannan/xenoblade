@@ -421,7 +421,7 @@ static inline u32 getStatusId(cf::CfObjectActor* o) {
     return *o->CActorState::unk4->getStateData();
 }
 static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
-    int sid = (int)getStatusId(o);
+    u32 sid = (int)getStatusId(o);
     return testActorStatus(o, &sid, id);
 }
 
@@ -974,7 +974,7 @@ void cf::CBattleManager::updateBattleManager() {
                     break;
                 }
                 if (obj != nullptr) {
-                    int state = *((cf::CObjectState*)((cf::CfActorField04*)obj)->field_0x04)->getStateData();
+                    u32 state = *((cf::CObjectState*)((cf::CfActorField04*)obj)->field_0x04)->getStateData();
                     if (testActorStatus(obj, &state, 0x802)) {
                         unregisterBattleActor(obj);
                         break;
@@ -1951,7 +1951,7 @@ guarded:
 // Tests a status against the actor's current state word. The state copy is the
 // inline's own local (retail keeps one stack slot per call site at sp+8..24).
 static inline s32 probeActorStatus(cf::CfObjectActor* actor, u32 id) {
-    s32 state = *actor->CActorState::unk4->getStateData();
+    u32 state = *actor->CActorState::unk4->getStateData();
     return testActorStatus(actor, &state, id);
 }
 
@@ -3399,7 +3399,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 
     // Status-id gate: run testActorStatus against the actor's live status id.
-    int sid = getStatusId(actor);
+    u32 sid = getStatusId(actor);
     if (testActorStatus(actor, &sid, 0x8000000)) {
         ((cf::CObjectState*)((cf::CActorState*)actor)->unk4)->clearStateFlags8(0x8000000);
     }
@@ -4967,7 +4967,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
     {
         cf::CObjectState* holder4 = reinterpret_cast<cf::CObjectState*>(reinterpret_cast<cf::CActorState*>(target)->unk4);
         sid = *holder4->getStateData();
-        if (testActorStatus(target, (int*)&sid, 0x02000000)) return;
+        if (testActorStatus(target, &sid, 0x02000000)) return;
     }
 
 ((cf::CActorParam*)target)->CActorParam_resetGaugesAndRefresh();                            // slot 0xC8 (0x800EA6C0)

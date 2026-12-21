@@ -398,8 +398,8 @@ void cf::CfObjectSelectorData::frameUpdate() {
 
     {
         cf::CfObjectActor* owner = mOwner;
-        u32 token = *static_cast<cf::CObjectState*>(owner->cf::CActorState::unk4)->getStateData();
-        if (testActorStatus(reinterpret_cast<void*>(owner), &token, 3) == 0) {
+        u32 token = *owner->cf::CActorState::unk4->getStateData();
+        if (testActorStatus(owner, &token, 3) == 0) {
             goto l_ff100;
         }
     }

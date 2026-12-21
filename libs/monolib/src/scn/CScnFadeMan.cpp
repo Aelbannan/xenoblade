@@ -1,5 +1,7 @@
 // Decompiled CScnFadeMan catalog TU for monolib/src/scn/CScnFadeMan
-#include "libs/monolib/src/scn/CScnFadeMan.hpp"
+#include "monolib/scn/CScnFadeMan.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/core/CView.hpp"
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"

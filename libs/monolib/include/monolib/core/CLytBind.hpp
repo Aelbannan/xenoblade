@@ -45,7 +45,7 @@ struct CLytBind {
     void refreshTrans(EffectScene* src);
     bool canResolveTarget();
 
-    // Translation column of the bound matrix. Trail_UpdateGeom loads it z, y, x
+    // Translation column of the bound matrix. CETrail::updateGeom loads it z, y, x
     // (CVec3 ctor arguments, evaluated right to left) into one by-value result.
     ml::CVec3 getTrans() const { return ml::CVec3(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]); }
 

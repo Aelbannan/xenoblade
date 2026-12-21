@@ -183,15 +183,11 @@ struct CtrlActChainObj {
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
+#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
-// monolib coli segment probes (retail C-ABI names).
-extern "C" int Coli_WalkQuery(void* a, void* b, void* c, int d, int e, int f);
-extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
-extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)

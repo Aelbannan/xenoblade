@@ -299,7 +299,7 @@ void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
         mActor->CActorParam_resetArtsMatrix();
         break;
     case 0xb:
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(mActor), 0x40);
+        requestItemLoad(mActor, 0x40);
         // fallthrough
     case 9:
     case 0xc: {

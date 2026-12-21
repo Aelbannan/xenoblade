@@ -1,7 +1,7 @@
 // Translation unit: monolib/src/scn/CScnMem
 // CScnMem (a MemManager-backed alloc block).
 
-#include "libs/monolib/src/scn/CScnMem.hpp"
+#include "monolib/scn/CScnMem.hpp"
 
 CScnMem::CScnMem() {
     mRegionHandle = 0;

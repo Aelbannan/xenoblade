@@ -781,9 +781,9 @@ void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
     this->field_0x28->field_0x60 = four;
     this->field_0x28->field_0x64 = one;
     this->field_0x28->field_0x68 = zero;
-    func_80498D98(this->field_0x28, 1);
+    this->field_0x28->setRenderToTexture(1);
     this->field_0x28->field_0x58 = four;
-    Blend_SetFlag2(this->field_0x28, 1);
+    this->field_0x28->setHalfSize(1);
     this->field_0x28->mRect.color = ml::CCol4(kLgtBlendOne, kLgtBlendOne, kLgtBlendOne, kLgtBlendHalf);
     this->field_0x28->mRect.tint = ml::CCol3(kLgtBlendWeightLo, kLgtBlendWeightLo, kLgtBlendWeightLo);
 

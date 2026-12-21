@@ -511,7 +511,7 @@ void CMenuArtsSelect::Move() {
         if (actor != NULL) {
             cf::CObjectState* sub = actor->CActorState::unk4;
             u32* pVal = sub->getStateData();
-            int localVal = pVal[0];
+            u32 localVal = pVal[0];
             if (testActorStatus(actor, &localVal, 0x803) != 0) {
                 if (unk348 == 0) {
                     unk348 = 1;
@@ -1099,7 +1099,7 @@ void CMenuArtsSelect::func_80104454() {
 
     if (unk320 != 0) {
         cf::CObjectState* sub = actor->CActorState::unk4;
-        int v = *sub->getStateData();
+        u32 v = *sub->getStateData();
         if (testActorStatus(actor, &v, 31) == 0) unk320 = 0;
     }
 
@@ -1107,7 +1107,7 @@ void CMenuArtsSelect::func_80104454() {
     cf::CfObjectActor* a2 = static_cast<cf::CfObjectActor*>(pl1);
     if (a2 != NULL && unk320 == 0) {
         cf::CObjectState* sub = a2->CActorState::unk4;
-        int v = *sub->getStateData();
+        u32 v = *sub->getStateData();
         if (testActorStatus(a2, &v, 0x803) != 0) {
             if (unk324 == 4 && unk328 == 0) {
                 unk328 = 4;
@@ -1186,8 +1186,8 @@ void CMenuArtsSelect::func_80104454() {
         if (!battle2) {
             if (unk324 == 4) {
                 cf::CObjectState* sub = actor->CActorState::unk4;
-                int v11 = *sub->getStateData();
-                int v18;
+                u32 v11 = *sub->getStateData();
+                u32 v18;
                 // Retail funnels both guard failures into one shared
                 // playUISound(5) tail (no early sound calls here).
                 if (testActorStatus(actor, &v11, 11) != 0 &&
@@ -1209,7 +1209,7 @@ void CMenuArtsSelect::func_80104454() {
                 case 4: {
                     unk328 = 2;
                     cf::CObjectState* sub4 = actor->CActorState::unk4;
-                    int v29 = *sub4->getStateData();
+                    u32 v29 = *sub4->getStateData();
                     if (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 3;
@@ -1305,8 +1305,8 @@ void CMenuArtsSelect::func_80104454() {
         if (!battle3) {
             if (unk324 == 4) {
                 cf::CObjectState* sub = actor->CActorState::unk4;
-                int v11 = *sub->getStateData();
-                int v18;
+                u32 v11 = *sub->getStateData();
+                u32 v18;
                 // Same shared-tail funnel as the b1 block.
                 if (testActorStatus(actor, &v11, 11) != 0 &&
                     (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
@@ -1327,7 +1327,7 @@ void CMenuArtsSelect::func_80104454() {
                 case 4: {
                     unk328 = 0;
                     cf::CObjectState* sub4 = actor->CActorState::unk4;
-                    int v29 = *sub4->getStateData();
+                    u32 v29 = *sub4->getStateData();
                     if (cf::CBattleManager::getInstance()->listHasValue(actor) != 0 ||
                         testActorStatus(actor, &v29, 29) != 0) {
                         if (unk320 == 0) unk328 = 1;
@@ -1616,7 +1616,7 @@ void CMenuArtsSelect::updatePageMode() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         u32* pVal = actor->CActorState::unk4->getStateData();
-        int localVal = pVal[0];
+        u32 localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 == 4) {
                 if (unk320 == 0) {
@@ -1951,7 +1951,7 @@ void CMenuArtsSelect::advanceConfirmState() {
     if (actor != NULL) {
         cf::CObjectState* sub = actor->CActorState::unk4;
         u32* pVal = sub->getStateData();
-        int localVal = pVal[0];
+        u32 localVal = pVal[0];
         if (testActorStatus(actor, &localVal, 0x803) != 0) {
             if (unk324 != 4) {
                 s32 mode = unk328;
@@ -2534,7 +2534,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
         if (mv == 0) {
             // Party-status probe through the secondary MI vtable.
             u32* pVal = actor->CActorState::unk4->getStateData();
-            int localVal = pVal[0];
+            u32 localVal = pVal[0];
             return testActorStatus(actor, &localVal, 0x803);
         }
         cf::CArtsSet* arts = actor->CActorParam_getArtsSetBlock();
@@ -2677,7 +2677,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             } else if (unk328 == 3) {
                 if (CtrlRemote_TouchBitByArg(0x3357) == 0) return 1;
                 u32* pVal = actor->CActorState::unk4->getStateData();
-                int localVal = pVal[0];
+                u32 localVal = pVal[0];
                 if (testActorStatus(actor, &localVal, 0xb) != 0) return 1;
             }
         }

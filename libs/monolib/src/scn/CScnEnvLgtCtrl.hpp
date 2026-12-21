@@ -662,9 +662,6 @@ void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
 // Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
 extern const float kLgtCurveThird;
 
-// Light-target refresh dispatched by func_80498D98 (defined in another TU).
-extern "C" void func_80498D98(CScnBlend* blend, int enable);
-
 // .sdata2 fade constants used by scnLgtEvalSlotFade: B060 anchors the per-slot
 // fade-scale pool (the 1.0 scalar shared with the keyframe helpers) and
 // B068 is the int->double conversion bias (0x4330000000000000).
@@ -991,10 +988,6 @@ extern const u32 sLgtTargetMaskTable[4];
 extern const GXColor sLgtFogColorWhite;
 extern const float kLgtFogNearDefault;
 extern const float kLgtFogFarDefault;
-
-// Light-target flag byte toggle (defined in CScnBlend.cpp as a flat C-name
-// function; toggles bit 1 of the target's +0x54 flags word).
-extern "C" void Blend_SetFlag2(CScnBlend* blend, u32 enable);
 
 // Entry-array helpers defined in CScnEnvLgtWork.cpp.
 void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b, float f, u32 c);

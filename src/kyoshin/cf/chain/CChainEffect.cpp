@@ -8,27 +8,20 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
+#include "kyoshin/cf/chain/CChainActor.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 namespace cf {}
 
-// Look up an effect linkage object by (class-id, member pointer). The member
-// pointer stores the object offset as a run-time pointer; when non-null it is
-// rebased by 0x3E9C before the lookup (target 1).
-void* chainResolveMemberPtr(u32 cls, int mem) {
-    if (mem != 0) {
-        mem += 0x3E9C;
-    }
-    return bindIndexedEffect(cls, (void*)mem);
+// Look up an effect linkage object by (class-id, actor): the effect binds to
+// the actor's CfObjectMove base (target 1).
+void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor) {
+    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
 }
 
-// Same as chainResolveMemberPtr, but the member pointer is loaded from src->field_00
-// first (target 2).
-void* chainResolveMemberFromSrc(u32 cls, u32* src) {
-    int mem = *src;
-    if (mem != 0) {
-        mem += 0x3E9C;
-    }
-    return bindIndexedEffect(cls, (void*)mem);
+// Same as chainResolveMemberPtr for the battle actor of a chain actor (target 2).
+void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
+    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->unk0));
 }
 
 // Scan the manager's circular object list and bind-remove every object matching
@@ -82,10 +75,9 @@ cf::CChainEffect::CChainEffect() : unk4(0), unk8(0) {}
 // is CBattleManager.o's.
 
 // Clear the two link words (+0x04/+0x08) of the effect linkage object.
-// Callers pass a cf::CChainEffect (retail signature is void*).
-void chainClearTwoWords(void* effect) {
-    ((cf::CChainEffect*)effect)->unk4 = 0;
-    ((cf::CChainEffect*)effect)->unk8 = 0;
+void chainClearTwoWords(cf::CChainEffect* effect) {
+    effect->unk4 = 0;
+    effect->unk8 = 0;
 }
 
 void chainTeardownLinkClear(cf::CChainEffect* effect) {
@@ -97,32 +89,26 @@ void chainTeardownLinkClear(cf::CChainEffect* effect) {
 // Bind a chain effect (target 8). When `a` is non-zero, unlink the previous
 // owner (if any) and link `effect` to the resolved object; when `a` is zero,
 // tear down the current link and clear.
-void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, int c, int d, int e) {
+void chainBindEffectLink(cf::CChainEffect* effect, int a, int b, cf::CChainActor* c, cf::CChainActor* d, int e) {
     if (a != 0) {
-        if (effect->unk8 != (u32)d) {
+        if (effect->unk8 != d) {
             chainBindEffectLink(effect, 0, 0, 0, 0, 0);
         }
         if (effect->unk4 != 0) {
             return;
         }
-        // Resolve the member pointer encoded in c (0x3E9C rebase).
-        u32 member = (c != 0) ? *(u32*)c : 0;
-        if (member != 0) {
-            member += 0x3E9C;
-        }
-        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(bindIndexedEffect(b, (void*)member));
+        // Bind to the owner actor's CfObjectMove base.
+        cf::CfObjectActor* owner = (c != 0) ? c->unk0 : NULL;
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(
+            bindIndexedEffect(b, static_cast<cf::CfObjectMove*>(owner)));
         effect->unk4 = obj;
         if (obj != 0) {
             obj->mFieldB0 = effect;
         }
         if (d != 0) {
-            u32 m2 = *(u32*)d;
-            if (m2 != 0) {
-                m2 += 0x3E9C;
-            }
-            effect->unk4->setTargetObj_((cf::CfObjectModel*)m2);
+            effect->unk4->setTargetObj_(static_cast<cf::CfObjectMove*>(d->unk0));
         }
-        effect->unk8 = (u32)d;
+        effect->unk8 = d;
         if (e != 0) {
             cf::CfSoundMan::playActorSound(0, (u32)e, 0, 0, 0.6f);
         }
@@ -150,7 +136,7 @@ void chainUnlinkOnOwnerMatch(cf::CChainEffect* effect, u32 obj) {
     if (effect->unk8 == 0) {
         return;
     }
-    if (*(u32*)(effect->unk8) != obj) {
+    if ((u32)effect->unk8->unk0 != obj) {
         return;
     }
     chainBindEffectLink(effect, 0, 0, 0, 0, 0);

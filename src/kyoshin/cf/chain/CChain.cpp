@@ -513,9 +513,9 @@ void cf::CChain::TickChain() {
             actor = 0;
         }
         int runKey = actor->getRunKey();
-        void* src = MapFx_ResolveOwner(findObjectById(runKey));
+        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(runKey));
         if (src != 0) {
-            mChainActorList.FindOrCreateActor((cf::CfObjectActor*)src);
+            mChainActorList.FindOrCreateActor(src);
         }
         if ((int)mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)this)->mChainMember.mCount) {
@@ -655,25 +655,25 @@ void cf::CChain::TickChain() {
         }
         // Keep actor live and reload unk0 at each later use so MWCC emits
         // the three retail `lwz r4, 0(r27)` reloads (12 bytes).
-        cf::CfObjectActor* battleObj = (cf::CfObjectActor*)actor->unk0;
-        int local14 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        cf::CfObjectActor* battleObj = actor->unk0;
+        u32 local14 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(battleObj, &local14, 0xa) == 0) {
             if (mHead.field_6 != 0) {
                 ((CErrMesEntry*)&unk1F0C[8])->regEntryS1(
-                              (cf::CfObjectActor*)actor->unk0);
+                              actor->unk0);
                 mHead.field_6 = 0;
             }
             if (mChainTimer1.unk0 > 0) break;
             {
                 cf::CfObjectActor* cleared =
-                    (cf::CfObjectActor*)actor->unk0;
+                    actor->unk0;
                 cleared->ring.queue.mSize = 0;
                 cleared->ring.queue.mFront = 0;
             }
             mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
         } else {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
-                          (cf::CfObjectActor*)actor->unk0);
+                          actor->unk0);
             mChainTimer1.unk0 = 5;
             mHead.field_2++;
         }
@@ -878,8 +878,8 @@ void cf::CChain::TickChain() {
         } else {
             nextActor = 0;
         }
-        if (Chain_RollActivation((cf::CChainChance*)&mChainChance, (cf::CfObjectActor*)actor->unk0,
-                          (cf::CfObjectActor*)nextActor->unk0) != 0) {
+        if (Chain_RollActivation((cf::CChainChance*)&mChainChance, actor->unk0,
+                          nextActor->unk0) != 0) {
             u8 newState = (u8)(mHead.field_2 + 1);
             mChainTime.mTimer = 0.3f;
             mChainTime.mEnabled = 0;
@@ -920,8 +920,8 @@ void cf::CChain::TickChain() {
         } else {
             actor = 0;
         }
-        cf::CfObjectActor* battleObj = (cf::CfObjectActor*)actor->unk0;
-        int local10 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        cf::CfObjectActor* battleObj = actor->unk0;
+        u32 local10 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(battleObj, &local10, 6) != 0) {
             mHead.field_2 = cf::CHAIN_STATE_EXTEND;
         }
@@ -938,7 +938,7 @@ void cf::CChain::TickChain() {
         } else {
             actor = 0;
         }
-        cf::CfObjectActor* battleObj = (cf::CfObjectActor*)(actor != 0 ? actor->unk0 : 0);
+        cf::CfObjectActor* battleObj = (actor != 0 ? actor->unk0 : NULL);
         mHead.field_C =
             battleObj->CObjectParam_getSelfObjectId();
         mHead.field_2++;
@@ -958,7 +958,7 @@ void cf::CChain::TickChain() {
             actor = 0;
         }
         cf::CfObjectActor* battleObj =
-            (actor != 0) ? (cf::CfObjectActor*)actor->unk0 : 0;
+            (actor != 0) ? actor->unk0 : NULL;
         if (mHead.field_C ==
             battleObj->CObjectParam_getSelfObjectId()) {
             if (mChainTimer1.unk0 > 0) break;
@@ -969,8 +969,8 @@ void cf::CChain::TickChain() {
             } else {
                 actor = 0;
             }
-            cf::CfObjectActor* b214 = (cf::CfObjectActor*)actor->unk0;
-            int localC = *(int*)static_cast<cf::CObjectState*>(b214->cf::CActorState::unk4)->getStateData();
+            cf::CfObjectActor* b214 = actor->unk0;
+            u32 localC = *(int*)static_cast<cf::CObjectState*>(b214->cf::CActorState::unk4)->getStateData();
             if (testActorStatus(b214, &localC, 6) == 0) break;
         } else {
             if ((int)mHead.field_0 <
@@ -981,7 +981,7 @@ void cf::CChain::TickChain() {
                 actor = 0;
             }
             cf::CfObjectActor* b2 =
-                (actor != 0) ? (cf::CfObjectActor*)actor->unk0 : 0;
+                (actor != 0) ? actor->unk0 : NULL;
             b2->rebootAction();
         }
         mHead.field_2 = cf::CHAIN_STATE_MEMBER_RELINK;
@@ -1239,7 +1239,7 @@ void cf::CChain::AdvanceChainLink() {
     if (mHead.field_1 != -1) {
         reinitChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
         actor->reloadVoice(2, 0);
-        Chain_EmitCountEvents((cf::CChainFlag*)actor->unk0);
+        Chain_EmitCountEvents(actor->unk0);
     }
     mHead.field_2++;
 }
@@ -1281,7 +1281,7 @@ void cf::CChain::TryExtend() {
             // Timer expired / gauge did not move / actor inactive: reset the
             // extension state.
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS2(
-                          (cf::CfObjectActor*)actor->unk0);
+                          actor->unk0);
             requestAnimReset((CBattleChainMenuState*)&unk1F0C[0]);
             mChainTimer2.unk0 = 0x2d;
             mHead.field_6 = 0;
@@ -1326,7 +1326,7 @@ void cf::CChain::TryExtend() {
         }
         if (cond != 0) {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS2(
-                          (cf::CfObjectActor*)actor->unk0);
+                          actor->unk0);
             mHead.field_2 = cf::CHAIN_STATE_TARGET_STATUS;
             return;
         }
@@ -1334,13 +1334,13 @@ void cf::CChain::TryExtend() {
     if (local != 0) {
         if (actor->getCharaId() == 4) {
             ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
-                          (cf::CfObjectActor*)actor->unk0);
+                          actor->unk0);
             mHead.field_2 = cf::CHAIN_STATE_ARTS_CHECK;
             return;
         }
     }
     ((CErrMesEntry*)&unk1F0C[8])->regEntryS3(
-                  (cf::CfObjectActor*)actor->unk0);
+                  actor->unk0);
     mHead.field_2 = cf::CHAIN_STATE_DRIVE_EXTEND;
 }
 // Chain-extension driver: resolve the member actor and its battle object,
@@ -1359,7 +1359,7 @@ void cf::CChain::DriveChainExtend() {
         actor = 0;
     }
     cf::CfObjectActor* battleObj =
-        (cf::CfObjectActor*)(actor != 0 ? actor->unk0 : 0);
+        (actor != 0 ? actor->unk0 : NULL);
     if (battleObj->ring.queue.mSize != 0) {
         u32 rem = battleObj->ring.queue.mFront % battleObj->ring.queue.mCapacity;
         cf::CChainArt214Entry* entry =
@@ -1373,14 +1373,14 @@ void cf::CChain::DriveChainExtend() {
     // timer re-arm (both masks must match for the plain re-arm path).
     {
         // Hoisted decls: MWCC rejects a jump past a declaration/initializer.
-        int local1;
-        int local2;
+        u32 local1;
+        u32 local2;
         int res1;
         int res2;
         local1 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         res1 = testActorStatus(battleObj, &local1, 0xA);
         if (res1 != 0) goto merge;
-        local2 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        local2 = *battleObj->cf::CActorState::unk4->getStateData();
         res2 = testActorStatus(battleObj, &local2, 0xB);
         if (res2 != 0) {
         merge:
@@ -1403,22 +1403,18 @@ setTimer:
 // key and once for the activation target), activate the member actors
 // (slot 0x6c fan-out), re-arm the actor reslist (slot 0x1c), and initialize
 // every chain sub-object. Returns 1 on success.
-int cf::CChain::TryActivateChain(u32 param) {
+int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
-    if (param != 0 && (((cf::CChainFlag*)param)->field_0x3F00 & 4) != 0) {
+    if (param != 0 && (param->cf::CfObject::unk64 & 4) != 0) {
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) return 0;
     }
     if (param == 0) {
-        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = player - 0x3e9c;
-        param = (u32)player;
+        param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
     if (param == 0) return 0;
-    u32 target = param;
+    cf::CfObjectActor* target = param;
     if (param == 0) {
-        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = player - 0x3e9c;
-        target = (u32)player;
+        target = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
     int result;
     if (target == 0) {
@@ -1437,14 +1433,12 @@ int cf::CChain::TryActivateChain(u32 param) {
         }
     }
     if (result == 0) return 0;
-    mChainActorList.CollectChainable((cf::CChainList*)&mChainMember,
-                  (cf::CfObjectActor*)param);
+    mChainActorList.CollectChainable((cf::CChainList*)&mChainMember, param);
     int moveSub;
     int i;
     cf::CChainActor** p;
     cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)this;
-    cf::CfObjectActor* paramObj = (cf::CfObjectActor*)param;
-    moveSub = paramObj->CObjectParam_getSelfObjectId();
+    moveSub = param->CObjectParam_getSelfObjectId();
     for (i = 0, p = (cf::CChainActor**)this; i < (int)v->mChainMember.mCount;
          p++, i++) {
         // mActors sits at CChain+0x1DC8 (0x772 pointer slots from this).
@@ -1459,18 +1453,18 @@ int cf::CChain::TryActivateChain(u32 param) {
     }
     mChainActorList.unk1DA8[0] = 1;
     startChainTimer(&mChainTime,
-                  (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1));
+                  (u8)((param->cf::CfObject::unk64 >> 1) & 1));
     ((cf::CChainList*)&mChainMember)->LinkList(0, -1);
     cf::CChainActor* actor = ((cf::CChainList*)&mChainMember)->FindKey(param);
     actor->makeEffect();
     mHead.field_1 = -1;
     mHead.field_0 = 0;
-    mHead.field_8 = (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1);
+    mHead.field_8 = (u8)((param->cf::CfObject::unk64 >> 1) & 1);
     mChainChance.field_14 = 0;
     mChainCombo.func1();
     trackChainPlayer((CBattleChainMenuState*)&unk1F0C[0]);
     func_802B48A0((CErrMesEntry*)&unk1F0C[8]);
-    Chain_EmitThresholdEvents((cf::CChainFlag*)param);
+    Chain_EmitThresholdEvents(param);
     mHead.field_2 = cf::CHAIN_STATE_LINK_SCAN;
     return 1;
 }
@@ -1478,11 +1472,9 @@ int cf::CChain::TryActivateChain(u32 param) {
 // the first player's embedded spot minus 0x3E9C), then gates on battle state
 // (chain-state word, sudden-commu pause) and the chain-type byte before
 // running the actor-list activation check.
-int cf::CChain::CheckActivateReady(u32 param) {
+int cf::CChain::CheckActivateReady(cf::CfObjectActor* param) {
     if (param == 0) {
-        u8* player = (u8*)cf::CfGameManager::getPlayer(0);
-        if (player != 0) player = player - 0x3e9c;
-        param = (u32)player;
+        param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
     if (param == 0) return 0;
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
@@ -1533,7 +1525,7 @@ int cf::CChain::ScanGimmickArts() {
     reslist<cf::CfObject*>* list = getReslistB48();
     _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
     _reslist_node<cf::CfObject*>* node;
-    int local;
+    u32 local;
     cf::CfObjectActor* obj;
     for (node = head->mNext; node != head; node = node->mNext) {
         // Retail folds the null check into a conditional subtract on the
@@ -1558,7 +1550,7 @@ int cf::CChain::ScanGimmickArts() {
 int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
     register cf::CChainActor* actor;
     if (!chainIsBattleType(this)) return 0;
-    if ((actor = ((cf::CChainList*)&mChainMember)->FindKey((u32)target)) == 0)
+    if ((actor = ((cf::CChainList*)&mChainMember)->FindKey(target)) == 0)
         return 0;
     // Gauge-range chain types report ready. Each unsigned constant compare
     // lowers to MWCC's (v|~C)-((v-C)>>1) sign-bit idiom (logical shifts).
@@ -1597,7 +1589,7 @@ int cf::CChain::ProbeActorReady(CfObjectActor* target) {
     if (ok == 0) {
         ok = 0;
     } else {
-        ok = ((cf::CChainList*)&mChainMember)->FindKey((u32)target) != 0;
+        ok = ((cf::CChainList*)&mChainMember)->FindKey(target) != 0;
     }
     int result = 0;
     int memberOk = 0;
@@ -1618,7 +1610,7 @@ bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
     int valid = 0;
     if (1 <= v && v <= 0x18) valid = 1;
     if (valid == 0) return false;
-    return ((cf::CChainList*)&mChainMember)->FindKey((u32)target) != 0;
+    return ((cf::CChainList*)&mChainMember)->FindKey(target) != 0;
 }
 // Binds the actor to battle object @p obj and clears its mode flags.
 void cf::CChainActor::attach(cf::CfObjectActor* obj) {
@@ -1659,10 +1651,10 @@ void cf::CChainActor::update() {
         if ((unk0->ring.unk4 & 2) == 0) {
             *(volatile u16*)&unk0->ring.unk4 |= 2;
         }
-        cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
-        int local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        cf::CfObjectActor* battleObj = unk0;
+        u32 local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(battleObj, &local, 0x4000) == 0) {
-            dispatchItemLoad((cf::CfObjectActor*)unk0, 0x4000);
+            dispatchItemLoad(unk0, 0x4000);
         }
     }
     if (unk6C & 1) {
@@ -1700,7 +1692,7 @@ void cf::CChainActor::detach() {
 void cf::CChainActor::setChainMode(u32 param) {
     if (param != (unk6C & 1)) {
         if (param != 0) {
-            ChainMusic_SaveSlots((cf::CChainMusic*)&mChainTemp, (cf::CfObjectActor*)unk0);
+            ChainMusic_SaveSlots((cf::CChainMusic*)&mChainTemp, unk0);
             unk0->CBattleState_setBattleParam(0x2e);
             if (unk0->CBattleState_isStatusActive(0x11) != 0) {
                 unk0->CBattleState_clearStatusId(0x11);
@@ -1708,7 +1700,7 @@ void cf::CChainActor::setChainMode(u32 param) {
             unk0->rebootAction();
             unk0->CActorParam_setupActorState();
         } else {
-            ChainMusic_RestoreSlots((cf::CChainMusic*)&mChainTemp, (cf::CfObjectActor*)unk0);
+            ChainMusic_RestoreSlots((cf::CChainMusic*)&mChainTemp, unk0);
             unk0->ringCompact();
             unk0->clearRingBits0006();
             unk0->CBattleState_clearStatusId(0x2e);
@@ -1728,7 +1720,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
     if (param != ((unk6C >> 1) & 1)) {
         if (param != 0) {
             unk0->ring.unk4 |= 2;
-            dispatchItemLoad((void*)unk0, 0x4000);
+            dispatchItemLoad(unk0, 0x4000);
         } else {
             unk0->clearRingBits0006();
             static_cast<cf::CObjectState*>(unk0->cf::CActorState::unk4)->clearStateFlags8(0x4000);
@@ -1753,8 +1745,8 @@ int cf::CChainActor::checkReady(int param) {
     } else if (isBusy() != 0) {
         ret = 0;
     } else {
-        cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
-        int local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+        cf::CfObjectActor* battleObj = unk0;
+        u32 local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         // Retail reloads unk0 before every voice sub-id check.
         if (testActorStatus(battleObj, &local, 0x1a) != 0) {
             ret = 0;
@@ -1780,10 +1772,10 @@ int cf::CChainActor::checkReady(int param) {
             // length-sq; the threshold differs by the unk6C bit-0 flag).
             int distOk = 0;
             if (param != 0) {
-                void* src = MapFx_ResolveOwner(findObjectById(param));
+                cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(param));
                 if (src != 0) {
                     ml::CVec3* targetPos =
-                        ((cf::CfObjectActor*)src)->CfObject_getPosVector();
+                        src->CfObject_getPosVector();
                     ml::CVec3* selfPos =
                         unk0->CfObject_getPosVector();
                     nw4r::math::VEC3 delta;
@@ -1810,7 +1802,7 @@ int cf::CChainActor::checkReady(int param) {
             if (distOk == 0) {
                 ret = 0;
             } else {
-                cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
+                cf::CfObjectActor* battleObj = unk0;
                 cf::CActParamAnimGame* f = battleObj->mTarget[0];
                 int flag = 1;
                 if (f != 0 && f->hasFlag10000()) {
@@ -1844,16 +1836,16 @@ int cf::CChainActor::checkArtsUsable(int param) {
                     continue;
                 int res;
                 if (i < 8) {
-                    cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
+                    cf::CfObjectActor* battleObj = unk0;
                     res = checkArtsFull(getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i),
                                         battleObj, 0);
                 } else if (i == 8) {
                     // Named local for arg1 only; arg2 stays a separate
                     // reload of unk0 (retail does not pin it).
-                    cf::CfObjectActor* obj8 = (cf::CfObjectActor*)unk0;
+                    cf::CfObjectActor* obj8 = unk0;
                     res = checkArtsFull(
                         obj8->CActorParam_getArtsSet()->getArtsParamRC(2, 0),
-                        (cf::CfObjectActor*)unk0, 0);
+                        unk0, 0);
                 } else {
                     res = 0;
                 }
@@ -1864,12 +1856,12 @@ int cf::CChainActor::checkArtsUsable(int param) {
         for (int i = 0; i <= 8; i++) {
             int res;
             if (i == 8) {
-                cf::CfObjectActor* obj8 = (cf::CfObjectActor*)unk0;
+                cf::CfObjectActor* obj8 = unk0;
                 res = checkArtsFull(
                     obj8->CActorParam_getArtsSet()->getArtsParamRC(2, 0),
-                    (cf::CfObjectActor*)unk0, 0x20);
+                    unk0, 0x20);
             } else {
-                cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
+                cf::CfObjectActor* battleObj = unk0;
                 res = checkArtsFull(getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i),
                                     battleObj, 0x20);
             }
@@ -1880,12 +1872,12 @@ int cf::CChainActor::checkArtsUsable(int param) {
     for (int i = 0; i <= 8; i++) {
         int res;
         if (i == 8) {
-            cf::CfObjectActor* obj8 = (cf::CfObjectActor*)unk0;
+            cf::CfObjectActor* obj8 = unk0;
             res = checkArtsFull(
                 obj8->CActorParam_getArtsSet()->getArtsParamRC(2, 0),
-                (cf::CfObjectActor*)unk0, -0x21);
+                unk0, -0x21);
         } else {
-            cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
+            cf::CfObjectActor* battleObj = unk0;
             res = checkArtsFull(getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i),
                                 battleObj, -0x21);
         }
@@ -1901,13 +1893,13 @@ int cf::CChainActor::checkArtsUsable(int param) {
 // unavailable. Slot 8 uses the RC arts param and an extra menu-up check.
 int cf::CChainActor::checkFacing() {
     int runKey = getRunKey();
-    void* src = MapFx_ResolveOwner(findObjectById(runKey));
+    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(runKey));
     if (src != 0) {
         f32 gauge = unk0->CfObject_getMoveHeadAngle();
         ml::CVec3* minePos =
             unk0->CfObject_getPosVector();
         ml::CVec3* srcPos =
-            ((cf::CfObjectActor*)src)->CfObject_getPosVector();
+            src->CfObject_getPosVector();
         // Componentwise paired-single delta (source - self), then the FIdx
         // angle of it scaled into chain-angle units.
         nw4r::math::VEC3 delta;
@@ -1927,7 +1919,7 @@ int cf::CChainActor::checkFacing() {
         // param kind 2 (u16 at +0x5e).
         int skip = 0;
         if (i >= 0 && i < 8) {
-            cf::CfObjectActor* battleObj = (cf::CfObjectActor*)unk0;
+            cf::CfObjectActor* battleObj = unk0;
             void* arts = getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i);
             if (checkArtsFull(arts, battleObj, -2) == 0)
                 skip = (((cf::CAttackParam*)arts)->unk5E == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE);
@@ -1943,25 +1935,25 @@ int cf::CChainActor::checkFacing() {
             int res;
             if (i < 8) {
                 cf::CfObjectActor* battleObj =
-                    (cf::CfObjectActor*)unk0;
+                    unk0;
                 res = checkArtsFull(getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i),
                                     battleObj, -2);
             } else {
                 res = checkArtsFull(
                     unk0->CActorParam_getArtsSet()->getArtsParamRC(2, 0),
-                    (cf::CfObjectActor*)unk0, -2);
+                    unk0, -2);
             }
             if (res != 0) continue;
             int res2;
             if (i < 8) {
                 cf::CfObjectActor* battleObj =
-                    (cf::CfObjectActor*)unk0;
+                    unk0;
                 res2 = checkArtsFull(getArtsParamAtCnt(battleObj->CActorParam_getArtsSet(), i),
                                      battleObj, -0x21);
             } else {
                 res2 = checkArtsFull(
                     unk0->CActorParam_getArtsSet()->getArtsParamRC(2, 0),
-                    (cf::CfObjectActor*)unk0, -0x21);
+                    unk0, -0x21);
             }
             if (res2 != 0) return 0;
         }
@@ -1976,12 +1968,12 @@ int cf::CChainActor::checkVoice() {
     f32 t = ((cf::CChainVoiceRes*)unk0->CfObject_getCurrentTarget())->field_14;
     if (0.0f < t) return 0;
     cf::CfObjectActor* battleObj = unk0;
-    int local1 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
+    u32 local1 = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(battleObj, &local1, 0x1000) != 0) return 0;
     CActParamAnim* f = unk0->mTarget[0];
     if (f != 0 && f->getAnimModelId() == 0x31) return 0;
     cf::CfObjectActor* battleObj2 = unk0;
-    int local2 = *(int*)static_cast<cf::CObjectState*>(battleObj2->cf::CActorState::unk4)->getStateData();
+    u32 local2 = *(int*)static_cast<cf::CObjectState*>(battleObj2->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(battleObj2, &local2, 0x6) == 0) return 0;
     return 1;
 }

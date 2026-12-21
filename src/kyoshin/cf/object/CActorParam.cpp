@@ -185,48 +185,29 @@ void CTensionGauge::setThresholds(u8 lv1, u8 lv2, u8 lv3) {
     mThresholds[3] = lv3;
 }
 
-// Source-object interface reached through the holder's +4 member: load-range
-// setup (vtbl +0x20, fixed 0x7c0 limit) followed by per-id load (vtbl +0x18).
-class CMapItemLoadView {
-public:
-    virtual void unk00();
-    virtual void unk04();
-    virtual void unk08();
-    virtual void unk0C();
-    virtual void loadId(int id);   // vtbl +0x18
-    virtual void unk14();
-    virtual void beginRange(int limit); // vtbl +0x20
-};
-
-class CfMapItemLoader {
-public:
-    u8 pad_00[4];                  // 0x00
-    CMapItemLoadView* mpLoad;        // 0x04
-};
-
-void requestItemLoad(CfMapItemLoader* self, u32 id) {
+// Open the 0x7c0 item range on the actor's object state and load `id`.
+void requestItemLoad(cf::CActorState* self, u32 id) {
     // Early returns keep the two unsigned compares separate (retail shape).
     if (id <= 0x3f) return;
     if (id >= 0x7c0) return;
-    self->mpLoad->beginRange(0x7c0);
-    self->mpLoad->loadId(id);
+    self->unk4->clearStateFlags8(0x7c0);
+    self->unk4->applyStateFlags(id);
 }
 
 // Item-status dispatch: ids below 0x3f first open the 0x3f range (and, other
 // than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
-void dispatchItemLoad(void* actor, u32 id) {
-    CfMapItemLoader* loader = static_cast<CfMapItemLoader*>(actor);
+void dispatchItemLoad(cf::CActorState* actor, u32 id) {
     if (id < 0x3f) {
-        loader->mpLoad->beginRange(0x3f);
+        actor->unk4->clearStateFlags8(0x3f);
         if (id != 6 && id != 0x13 && id != 0xd) {
-            loader->mpLoad->beginRange(0x7c0);
-            loader->mpLoad->loadId(0x40);
+            actor->unk4->clearStateFlags8(0x7c0);
+            actor->unk4->applyStateFlags(0x40);
         }
     } else if (id < 0x7c0) {
-        loader->mpLoad->beginRange(0x7c0);
+        actor->unk4->clearStateFlags8(0x7c0);
     }
-    loader->mpLoad->loadId(id);
+    actor->unk4->applyStateFlags(id);
 }
 
 //  - id >= 0xfff or outside the [0x800,0x807] category window: raw bitmask
@@ -234,8 +215,7 @@ void dispatchItemLoad(void* actor, u32 id) {
 //  - otherwise: per-category dispatch (retail jump table jumptable_eu_80531710);
 //    each category ORs range equalities, category 3 mixes in recursive
 //    sub-category probes.
-s32 testActorStatus(void* obj, void* outFlagsV, u32 id) {
-    u32* flags = (u32*)outFlagsV;
+s32 testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
     s32 hit;
     if (id <= 0x3f) {
         u32 v = flags[0] & 0x3F;

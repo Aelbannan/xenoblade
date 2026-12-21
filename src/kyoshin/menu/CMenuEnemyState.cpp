@@ -957,7 +957,7 @@ void CMenuEnemyState::Move() {
                 u32 count = cf::CBattleManager::getInstance()->mActorList1.size();
                 panel.drawLayout0Flag = (count == 0) ? 1 : 0;
             } else {
-                int localVal = *actor2->CActorState::unk4->getStateData();
+                u32 localVal = *actor2->CActorState::unk4->getStateData();
                 u32 ret = testActorStatus(actor2, &localVal, 0x803);
                 panel.drawLayout0Flag = (ret == 0) ? 1 : 0;
             }
@@ -1268,7 +1268,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
     if (actor2 == NULL) return;
 
-    int v = *actor2->CActorState::unk4->getStateData();
+    u32 v = *actor2->CActorState::unk4->getStateData();
     panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
 
     panel->unk24 = actor2->CActorParam_getActorLevel();
@@ -1549,8 +1549,8 @@ void CMenuEnemyState::EneSt_UpdatePanelHighlight(MenuEnemyPanel* panel) {
             }
         }
 
-        int v1 = *actor2->CActorState::unk4->getStateData();
-        int v2;
+        u32 v1 = *actor2->CActorState::unk4->getStateData();
+        u32 v2;
         if (testActorStatus(actor2, &v1, 0xa) != 0 ||
             (v2 = *actor2->CActorState::unk4->getStateData(),
              testActorStatus(actor2, &v2, 9) != 0)) {
@@ -2099,7 +2099,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                int v = *actor2->CActorState::unk4->getStateData();
+                u32 v = *actor2->CActorState::unk4->getStateData();
                 panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v, 0x802));
 
                 panel->unk24 = actor2->CActorParam_getActorLevel();
@@ -2253,7 +2253,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                int v2 = *actor2->CActorState::unk4->getStateData();
+                u32 v2 = *actor2->CActorState::unk4->getStateData();
                 panel->drawLayout0Flag = static_cast<u8>(testActorStatus(actor2, &v2, 0x802));
 
                 panel->unk24 = actor2->CActorParam_getActorLevel();

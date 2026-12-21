@@ -74,7 +74,7 @@ void cf::CfObjectImplEne::updateState() {
     cf::CfObjectEne* ene = getEffOwner__(mDriver);
     if ((ene->field_0x45ca & 2) == 0) {
         battleObj = mActor;
-        int id = *battleObj->CActorState::unk4->getStateData();
+        u32 id = *battleObj->CActorState::unk4->getStateData();
         if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
@@ -129,15 +129,15 @@ void cf::CfObjectImplEne::onBattleChange() {
 
     // Address-taken id slots (testActorStatus out values); order matters for
     // the retail stack layout (0x30 down to 0x10).
-    int idA;
-    int idB;
-    int idC;
-    int idD;
-    int idE;
-    int idF;
-    int idG;
-    int idH;
-    int idI;
+    u32 idA;
+    u32 idB;
+    u32 idC;
+    u32 idD;
+    u32 idE;
+    u32 idF;
+    u32 idG;
+    u32 idH;
+    u32 idI;
     if (testActorStatus(mActor, &idA, 0x1e) != 0) {
         if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
             mActor->setMoveSpeed(20.0f);

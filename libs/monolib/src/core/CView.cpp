@@ -2,7 +2,7 @@
 
 #include "monolib/core.hpp"
 #include "monolib/core/CViewRectData.hpp"
-#include "libs/monolib/src/core/CSplitFrame.hpp"
+#include "monolib/core/CSplitFrame.hpp"
 #include "monolib/device.hpp"
 #include "monolib/work/CWorkThread.hpp"
 

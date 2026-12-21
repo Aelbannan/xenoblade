@@ -55,12 +55,10 @@ void cf::CChainCombo::update(CfObjectActor* actor) {
 
 void cf::CChainCombo::payout(CfObjectActor* actor) {
     if (mPending) {
-        // Slot +0x4C is CObjectParam_getSelfObjectId on the CfObjectMove
-        // sub-object at actor+0x3E9C (same shape as CAIAction aiMoveBaseVt4C);
-        // its id result resolves through findObjectById -> MapFx_ResolveOwner to
-        // a CActorParam whose slot +0x184 is CActorParam_addSecondGauge.
-        cf::CActorParam* vobj = (cf::CActorParam*)MapFx_ResolveOwner(findObjectById(
-            ((cf::CObjectParam*)((u8*)actor + 0x3E9C))->CObjectParam_getSelfObjectId()));
+        // The actor's self object id resolves back to its owning actor, which
+        // receives the payout on its second gauge.
+        cf::CfObjectActor* vobj = MapFx_ResolveOwner(findObjectById(
+            actor->CObjectParam_getSelfObjectId()));
         if (vobj == nullptr) {
             return;
         }
@@ -76,9 +74,8 @@ void cf::CChainCombo::payout(CfObjectActor* actor) {
             value = sChainComboPayoutValues[2];
         }
 
-        // Slot +0x184 is CActorParam_addSecondGauge (takes the id).
         vobj->CActorParam_addSecondGauge(value);
-        chainResolveMemberPtr(0xbf, (int)vobj);
+        chainResolveMemberPtr(0xbf, vobj);
     }
     mPending = false;
 }

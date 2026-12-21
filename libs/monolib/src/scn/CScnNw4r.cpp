@@ -4,8 +4,8 @@
 
 #include <harness_catalog.h>
 #include <nw4r/db/db_assert.h>
-#include "libs/monolib/src/scn/CScnMem.hpp"
-#include "libs/monolib/src/scn/CScnRootNw4r.hpp"
+#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnRootNw4r.hpp"
 
 CScnNw4r::CScnNw4r() {}
 
@@ -14,12 +14,8 @@ CScnNw4r::~CScnNw4r() {}
 // getScnGroupChild: return the idx-th child of the scene root only if it derives
 // from ScnGroup, else NULL. Panics on an out-of-range index.
 //
-// The child array is read through the layout mirror (not the inline
-// operator[]/Begin() wrappers): the array pointer is a distinct lowering
-// object, which delays the idx saved-copy web past the group web so retail's
-// group->r31 / idx->r30 coloring is reproduced byte-for-byte.
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
-    nw4r::g3d::ScnGroup* group = ((CScnRootNw4rLayout*)scn->mRoot)->mRootGroup;
+    nw4r::g3d::ScnGroup* group = static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot;
 
     if (idx >= group->Size()) {
         nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, (const char*)sNw4rAssertGroupChildIdxMsg);
@@ -44,7 +40,7 @@ nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
 
 u32 getScnRootPtr(CScn* scn) { return (u32)scn->mRoot; }
 
-extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn) { return ((CScnRootNw4rLayout*)scn->mRoot)->mRootGroup; }
+extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot; }
 
 MEMAllocator* getScnRoot44C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc0(); }
 

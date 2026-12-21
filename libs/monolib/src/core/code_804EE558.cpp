@@ -7,6 +7,7 @@
 // screen clamping, gradient texcoord shift and per-vertex colors.
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 #include <harness_catalog.h>
 #include <revolution/GX.h>
@@ -433,10 +434,10 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
     PSMTXIdentity(ident);
     GXLoadPosMtxImm(ident, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
-    GXInitTexObjFilter(draw->mTexObj, GX_LINEAR, GX_LINEAR);
+    GXInitTexObjFilter(&draw->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
     GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_NOOP);
-    GXLoadTexObj(draw->mTexObj, (GXTexMapID)texMapId);
+    GXLoadTexObj(&draw->mTexBuf->mTexObj, (GXTexMapID)texMapId);
 
     if (flag < 0) {
         GXSetNumTexGens(1);

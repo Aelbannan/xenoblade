@@ -211,7 +211,7 @@ void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
     CScnItemAnim* anim = static_cast<CScnItemAnim*>(pAnim);
     int numAnmChr = anim->mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < numAnmChr; i++) {
-        nw4r::g3d::ResAnmChr anmChr(ItemAnim_GetChr_E708(anim, i));
+        nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
         nw4r::g3d::ResUserData userData = anmChr.GetResUserData();
         if (!userData.IsValid()) {
             continue;

@@ -931,10 +931,10 @@ u32 CScn80496B0C::BindChrAnmPack(CScnItemAnim* anim, int index, u32 c, u32 d, u3
     u32 result = 0;
     if (this->field_0x1D8 != 0xFFFFFFFF && this->field_0xC->field_0x84[0] != 0 &&
         e != 0) {
-        nw4r::g3d::ResAnmChr t = ItemAnim_GetChr_E708(anim, index);
+        nw4r::g3d::ResAnmChr t = anim->getChr(index);
         result = SetupChrAnim(this->field_0xC, anim, &t, c, 0, f) << 16;
     }
-    nw4r::g3d::ResAnmChr t2 = ItemAnim_GetChr_E708(anim, index);
+    nw4r::g3d::ResAnmChr t2 = anim->getChr(index);
     result |= SetupChrAnim(this->field_0x8, anim, &t2, c, d, f) & 0xFFFF;
     if (this->field_0xC->field_0x84[0] != 0) {
         CScnChild80496B0C* child = this->field_0x8;
@@ -1102,7 +1102,7 @@ u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int fram
     // (sp+0x10 for the child1 path, sp+0x14 for the child2 path).
     CScnNode80496B0C* node = this->field_0x8->field_0x84[0];
     if ((node != 0 ? ((node->field_0x2 >> 2) & 1) : 0) != 0) {
-        nw4r::g3d::ResAnmChr t2 = ItemAnim_GetChr_E708(anim, index);
+        nw4r::g3d::ResAnmChr t2 = anim->getChr(index);
         result |=
             SetupChrAnim(this->field_0x8, anim, &t2, frame, 0, g) &
             0xFFFF;
@@ -1112,7 +1112,7 @@ u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int fram
             hit->field_0x2 |= 4;
         }
     } else {
-        nw4r::g3d::ResAnmChr t = ItemAnim_GetChr_E708(anim, index);
+        nw4r::g3d::ResAnmChr t = anim->getChr(index);
         result = SetupChrAnim(this->field_0xC, anim, &t, frame, 0, g)
                  << 16;
     }

@@ -3193,12 +3193,8 @@ u8 UI::CPassiveSkillLine::isOccupied() {
 }
 
 // TU-private cf enum-list imports (moved here so that headers co-including
-// CPassiveSkill.hpp keep their own getEntryAt / getCfObjectPc declarations).
-namespace cf { class CfObjectPc; }
-// getCfObjectPc(cf::CfObjectMove*) is declared by the co-included CTitle.hpp
-// with a CHelpBattleObj* view return type, so the real CfObjectPc* form
-// cannot be redeclared here; import the retail name directly.
-extern "C" cf::CfObjectPc* getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfObjectMove* move);
+// CPassiveSkill.hpp keep their own getEntryAt declarations).
+#include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
 
 // Equipment-state sync (retail CPassiveSkillLine::syncEquipState): for each of the five
 // category/equipment pairs read from the character data, when the equipped item exists
@@ -3266,7 +3262,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(slot->object);
             if (move != 0) {
-                cf::CfObjectPc* pc = getCfObjectPc__FPQ22cf12CfObjectMove(move);
+                cf::CfObjectPc* pc = getCfObjectPc(move);
                 if (pc != 0) {
                     pc->setupFrame(0);
                 }

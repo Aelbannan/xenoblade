@@ -78,10 +78,6 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* actor) {
     actor->field4EC |= 1;
 }
 
-extern "C" {
-int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
-
-}
 f32 simGetTvFadeConst();
 
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args (f1, f2) after the four GPR
@@ -1979,7 +1975,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                 ml::CVec3 vB0 = v8;
                 ml::CVec3 vD4;
                 ml::CVec3 vC8;
-if (Coli_WalkReport(sEneColiProbe, &vD4, &vC8, &vBC, &vB0)) {
+if (sEneColiProbe->walkReport(&vD4, &vC8, &vBC, &vB0)) {
                     if (vD4.y > field3E8 - 0.05f) {
                         ml::CVec3 v44 = vD4;
                         sub->setOffsetFrom(&v44);

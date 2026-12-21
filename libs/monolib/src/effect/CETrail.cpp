@@ -92,10 +92,10 @@ CETrailVertex::CETrailVertex() {}
 
 s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6, Node2* volatile* p7, Node2* volatile* p8, Node2** p9);
 
-// us-804da1e8 - trail segment builder (called from Trail_DrawStrip).
-// Signature recovered from the Trail_DrawStrip call site:
-//   EffFxBuildTrailSegments(&t->m_strip, t, color, t->m_mode != 2, mode != 0,
-//                 &t->m_color, &t->m_scale);
+// us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
+// Signature recovered from the CETrail::drawStrip call site:
+//   EffFxBuildTrailSegments(&m_strip, this, color, m_mode != 2, mode != 0,
+//                 &m_color, &m_scale);
 // Rebuilds the strip vertices from the trail points. With at least two
 // segments per point it walks the points, fetches the neighbour nodes through
 // EffFxShuffleNodeLinks (prev, cur, next, next2) and evaluates a cubic Hermite
@@ -287,23 +287,23 @@ CETrail::~CETrail() {
 }
 
 // ---------------------------------------------------------------------------
-// Trail_ReleaseLinks: release both link attachments
+// CETrail::releaseLinks: release both link attachments
 // ---------------------------------------------------------------------------
-void Trail_ReleaseLinks(CETrail* t) {
-    t->m_link0.refreshPlayer();
-    t->m_link1.refreshPlayer();
+void CETrail::releaseLinks() {
+    m_link0.refreshPlayer();
+    m_link1.refreshPlayer();
 }
 
 // ---------------------------------------------------------------------------
-// Trail_DrawStrip: draw the trail strip
+// CETrail::drawStrip: draw the trail strip
 // ---------------------------------------------------------------------------
-void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
+void CETrail::drawStrip(s32 mode, const u8* color) {
     // Gate: retail materializes the flag per branch and negates a  test
     // (cror + cntlzw), with the alpha converted to f32 (fsubs).
     bool draw;
-    if (t->m_strip.m_verts == nullptr) {
+    if (m_strip.m_verts == nullptr) {
         draw = false;
-    } else if (t->m_points.size() < 2) {
+    } else if (m_points.size() < 2) {
         draw = false;
     } else {
         draw = !((f32)color[3] <= 0.0f);
@@ -312,36 +312,36 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
         return;
     }
 
-    EffFxBuildTrailSegments(&t->m_strip, t, color, t->m_mode != 2, mode != 0, &t->m_color, &t->m_scale);
+    EffFxBuildTrailSegments(&m_strip, this, color, m_mode != 2, mode != 0, &m_color, &m_scale);
 
     mtl::MemManager::setMemInitFlag(false);
 
     switch (mode) {
     default:
-        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
-        for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
-            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
+        for (s16 i = 0; i < m_strip.m_numVerts; i++) {
+            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
         }
         break;
     case 1:
-        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
-        for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
-            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(t->m_strip.m_texScale.x * (t->m_strip.m_texOfs.x + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texScale.y * (t->m_strip.m_texOfs.y + t->m_strip.m_verts[i].m_v));
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
+        for (s16 i = 0; i < m_strip.m_numVerts; i++) {
+            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
+            GXTexCoord2f32(m_strip.m_texScale.x * (m_strip.m_texOfs.x + m_strip.m_verts[i].m_u),
+                           m_strip.m_texScale.y * (m_strip.m_texOfs.y + m_strip.m_verts[i].m_v));
         }
         break;
     case 2:
-        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)t->m_strip.m_numVerts);
-        for (s16 i = 0; i < t->m_strip.m_numVerts; i++) {
-            GXPosition3f32(t->m_strip.m_verts[i].m_pos.x, t->m_strip.m_verts[i].m_pos.y, t->m_strip.m_verts[i].m_pos.z);
-            GXColor4u8(color[0], color[1], color[2], (f32)t->m_strip.m_verts[i].m_shade);
-            GXTexCoord2f32(t->m_strip.m_texScale.x * (t->m_strip.m_texOfs.x + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texScale.y * (t->m_strip.m_texOfs.y + t->m_strip.m_verts[i].m_v));
-            GXTexCoord2f32(t->m_strip.m_texScale.z * (t->m_strip.m_texOfs.z + t->m_strip.m_verts[i].m_u),
-                           t->m_strip.m_texScale.w * (t->m_strip.m_texOfs.w + t->m_strip.m_verts[i].m_v));
+        GXBegin(GX_TRIANGLESTRIP, GX_VTXFMT2, (u16)m_strip.m_numVerts);
+        for (s16 i = 0; i < m_strip.m_numVerts; i++) {
+            GXPosition3f32(m_strip.m_verts[i].m_pos.x, m_strip.m_verts[i].m_pos.y, m_strip.m_verts[i].m_pos.z);
+            GXColor4u8(color[0], color[1], color[2], (f32)m_strip.m_verts[i].m_shade);
+            GXTexCoord2f32(m_strip.m_texScale.x * (m_strip.m_texOfs.x + m_strip.m_verts[i].m_u),
+                           m_strip.m_texScale.y * (m_strip.m_texOfs.y + m_strip.m_verts[i].m_v));
+            GXTexCoord2f32(m_strip.m_texScale.z * (m_strip.m_texOfs.z + m_strip.m_verts[i].m_u),
+                           m_strip.m_texScale.w * (m_strip.m_texOfs.w + m_strip.m_verts[i].m_v));
         }
         break;
     }
@@ -350,7 +350,7 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
 }
 
 // ---------------------------------------------------------------------------
-// Trail_UpdateGeom: update trail geometry from link matrices
+// CETrail::updateGeom: update trail geometry from link matrices
 // ---------------------------------------------------------------------------
 // M * v by value. The result is copied out of the PSMTXMultVec target (retail
 // keeps both slots: the target among the inline temporaries, the copy with the
@@ -362,35 +362,35 @@ static inline ml::CVec3 Trail_MulVec(const Mtx* m, const ml::CVec3& v) {
     return out;
 }
 
-extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f) {
-    if (!t->m_link0.canResolveTarget()) {
+void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f) {
+    if (!m_link0.canResolveTarget()) {
         return;
     }
-    if (!t->m_link1.canResolveTarget()) {
+    if (!m_link1.canResolveTarget()) {
         return;
     }
 
-    switch (t->m_mode) {
+    switch (m_mode) {
     default: {
         ml::CVec3 off;
         off.x = 0.0f;
         off.y = 0.5f * f;
         off.z = 0.0f;
         f32 c = -1.0f;
-        t->AppendPoint(Trail_MulVec(M, off), Trail_MulVec(M, off * c), *color, *scale);
+        AppendPoint(Trail_MulVec(M, off), Trail_MulVec(M, off * c), *color, *scale);
         break;
     }
     case 1: {
-        t->m_link0.refreshTrans(t->m_bindSrc);
-        ml::CVec3 pos0 = t->m_link0.getTrans();
-        t->m_link1.refreshTrans(t->m_bindSrc);
-        ml::CVec3 pos1 = t->m_link1.getTrans();
-        t->AppendPoint(&pos0, &pos1, color, scale);
+        m_link0.refreshTrans(m_bindSrc);
+        ml::CVec3 pos0 = m_link0.getTrans();
+        m_link1.refreshTrans(m_bindSrc);
+        ml::CVec3 pos1 = m_link1.getTrans();
+        AppendPoint(&pos0, &pos1, color, scale);
         break;
     }
     case 2: {
         ml::CVec3 off;
-        if (t->m_158 == 0) {
+        if (m_158 == 0) {
             off.x = 0.0f;
             off.y = 0.5f * f;
             off.z = 0.0f;
@@ -399,13 +399,13 @@ extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* colo
             off.y = 0.0f;
             off.z = 0.0f;
         }
-        t->m_link0.refreshTrans(t->m_bindSrc);
-        ml::CVec3 pos0 = t->m_link0.getTrans();
-        t->m_link1.refreshTrans(t->m_bindSrc);
-        ml::CVec3 pos1 = t->m_link1.getTrans();
+        m_link0.refreshTrans(m_bindSrc);
+        ml::CVec3 pos0 = m_link0.getTrans();
+        m_link1.refreshTrans(m_bindSrc);
+        ml::CVec3 pos1 = m_link1.getTrans();
 
-        t->AppendPoint(pos0 + off, pos0 - off, *color, *scale);
-        t->AppendPoint(pos1 + off, pos1 - off, *color, *scale);
+        AppendPoint(pos0 + off, pos0 - off, *color, *scale);
+        AppendPoint(pos1 + off, pos1 - off, *color, *scale);
         break;
     }
     }

@@ -24,50 +24,10 @@ struct UnkFloat4 {
 // (Fake actor/pos vtable proxies removed: slots now dispatch through real
 // cf::CObjectState (0x30), cf::CActorParam (0x158/0x18C/0x190/0x2BC/0x308)
 // and cf::CfObject (0x84/0xAC) virtuals. See code_8018F8D8.cpp.)
-// Actor reference used by CfCmd_PickChain (both the queried actor and the
-// enum-list candidates share this layout prefix).
-struct FuncActorRef {
-    u8 _00[0x4];
-    u8* stateWordSubObject;           // +0x04 state-word sub-object (vf30)
-    u8* tagListSubObject;             // +0x08 tag-list sub-object
-    u8 _0c[0x3388 - 0xc];
-    volatile u16 statusBits;          // +0x3388 status bits (bit 28 probed)
-    u8 _338a[0x3e9c - 0x338a];
-    u8* positionSubObject;            // +0x3E9C position sub-object
-    u8 _3ea0[0x3f28 - 0x3ea0];
-    volatile u16 stateWord;           // +0x3F28 state word
-    u8 _3f2a[0x3f60 - 0x3f2a];
-    cf::CActParamAnimGame* primaryAnimTarget; // +0x3F60 primary anim target (CfObjectMove::mTarget[0])
-    u8 _3f64[0x44d8 - 0x3f64];
-    float distanceBias;               // +0x44D8 distance bias
-};
+namespace cf { class CfObjectActor; }
 
-// Result record written by CfCmd_PickChain (first argument).
-struct FuncResultRef {
-    u8 _00[0x4];
-    volatile u32 resultCode;                  // +0x04 result code
-    volatile u32 secondaryFlag;                  // +0x08 secondary flag
-    FuncActorRef* chosenActor;         // +0x0C chosen actor
-};
+#include "kyoshin/cf/CfChainPick.hpp"  // CfChainPickResult + CfCmd_PickChain
 
-// Battle-manager view for CfCmd_PickChain.
-struct BmView90940 {
-    u8 _0[0x194];
-    volatile u32 progressCounter;                 // +0x194 progress counter
-    u8 _198[0x1aa - 0x198];
-    volatile u8 battleActive;                  // +0x1AA battle-active byte
-};
-struct BmByte261A4 {
-    u8 _0[0x261a4];
-    volatile u8 field_0x261a4;
-};
-
-// Sub-object at talk/state pointer +0x374.
-// Enum list view used by CfCmd_PickChain's candidate sweep.
-struct CfEnumList90940 {
-    u8 _0[0x620];
-    volatile u32 count;               // +0x620 element count
-};
 
 
 // --- imports used by the Move / dispatcher functions ---------------------

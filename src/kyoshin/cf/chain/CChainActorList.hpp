@@ -30,7 +30,7 @@ namespace cf {
         void CollectChainable(cf::CChainList* other,
                        cf::CfObjectActor* target);
         void MergeList(cf::CChainList* list);
-        int CheckActivatable(u32 key);
+        int CheckActivatable(cf::CfObjectActor* key);
         int HasValidTarget();
     };
 
@@ -49,7 +49,7 @@ namespace cf {
         int RemoveKey(u32 key);
         void StepTargets(int target);
         int HasCount(int key);
-        cf::CChainActor* FindKey(u32 key);
+        cf::CChainActor* FindKey(cf::CfObjectActor* key);
         int CheckCondition(int target, int check);
         void LinkList(int target, int index);
     };

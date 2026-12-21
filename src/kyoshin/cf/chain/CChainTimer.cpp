@@ -227,7 +227,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
 void cf::CChainState::Tmr_Advance() {
     int st = 0;
     cf::CfObjectActor* voice =
-        (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)this->field_C));
+        MapFx_ResolveOwner(findObjectById((int)this->field_C));
     if (voice == 0) st = 1;
     else if (voice->CActorParam_isBattleLocked() != 0) st = 1;
     else if (this->field_4->CActorParam_isBattleLocked() != 0) st = 1;
@@ -240,11 +240,11 @@ void cf::CChainState::Tmr_Advance() {
 
     cf::CfObjectActor* o1 = this->field_4;
     u32 id1 = *static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
-    if (testActorStatus(o1, (int*)&id1, 0x4000) == 0)
+    if (testActorStatus(o1, &id1, 0x4000) == 0)
         dispatchItemLoad(this->field_4, 0x4000);
     cf::CfObjectActor* o2 = this->field_8;
     u32 id2 = *static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
-    if (testActorStatus(o2, (int*)&id2, 0x4000) == 0)
+    if (testActorStatus(o2, &id2, 0x4000) == 0)
         dispatchItemLoad(this->field_8, 0x4000);
 
     if (this->field_4->mTarget[0] != 0)
@@ -313,7 +313,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             mWave.mObject = this->field_8;
             mWave.mCounter = 0;
             this->field_8->CActorParam_setupActorState();
-            requestItemLoad(reinterpret_cast<CfMapItemLoader*>(this->field_8), 0x40);
+            requestItemLoad(this->field_8, 0x40);
             dispatchItemLoad(this->field_8, 0x4000);
             this->field_8->CBattleState_clearStatusId(0xeb);
             this->field_8->rebootAction();
@@ -325,7 +325,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             // MWCC keeps both stack vectors and the paired-single square-sum.
             cf::CfObjectActor* voice;
             cf::CfObjectActor* target = this->field_8;
-            voice = (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById((int)this->field_C));
+            voice = MapFx_ResolveOwner(findObjectById((int)this->field_C));
             f32 distSq;
             if (voice == 0) {
                 distSq = 99999.0f;
@@ -438,14 +438,14 @@ int cf::CChainState::Tmr_StartUsable(cf::CfObjectActor* obj) {
 int cf::CChainState::Tmr_IsUsable(cf::CfObjectActor* obj) {
     if (obj->CActorParam_isBattleLocked() != 0) return 0;
     u32 id1 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
-    if (testActorStatus(obj, (int*)&id1, 0x803) == 0) return 0;
+    if (testActorStatus(obj, &id1, 0x803) == 0) return 0;
     u32 id2 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
-    if (testActorStatus(obj, (int*)&id2, 0x1a) != 0) return 0;
+    if (testActorStatus(obj, &id2, 0x1a) != 0) return 0;
     if (obj->unk8C_3 == 5) {
         if (obj->CBattleState_isStatusActive(0xf0) != 0) return 0;
         if (obj->CBattleState_isStatusActive(0xf1) != 0) return 0;
         u32 id3 = *static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData();
-        if (testActorStatus(obj, (int*)&id3, 0xb) != 0) return 0;
+        if (testActorStatus(obj, &id3, 0xb) != 0) return 0;
         f32 a = obj->CActorParam_getArtsGauge();
         f32 b = obj->CActorParam_UnkVirtualFunc50();
         if (b <= a) return 0;

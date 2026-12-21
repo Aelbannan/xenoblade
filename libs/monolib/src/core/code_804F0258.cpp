@@ -4,6 +4,7 @@
 #include <harness_catalog.h>
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include <decomp.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -143,7 +144,7 @@ s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos,
     PSMTXIdentity(mtxId);
     GXLoadPosMtxImm(mtxId, 0);
     GXSetCurrentMtx(0);
-    GXTexObj* tex = draw->mTexObj;
+    GXTexObj* tex = &draw->mTexBuf->mTexObj;
     GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
     GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, GX_LO_CLEAR);
@@ -587,10 +588,10 @@ void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const f32
     PSMTXIdentity(mtxId);
     GXLoadPosMtxImm(mtxId, 0);
     GXSetCurrentMtx(0);
-    GXInitTexObjFilter(draw->mTexObj, GX_LINEAR, GX_LINEAR);
+    GXInitTexObjFilter(&draw->mTexBuf->mTexObj, GX_LINEAR, GX_LINEAR);
     GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, GX_LO_CLEAR);
-    GXLoadTexObj(draw->mTexObj, (GXTexMapID)texMap);
+    GXLoadTexObj(&draw->mTexBuf->mTexObj, (GXTexMapID)texMap);
 
     FifoWord* fifo;
 
@@ -961,7 +962,7 @@ void drawTexQuad(s32 texMap, CDrawCtx* draw, const DrawQuad* quad, s16 mode,
     GXLoadPosMtxImm(mtxId, 0);
     GXSetCurrentMtx(0);
 
-    GXTexObj* tex = draw->mTexObj;
+    GXTexObj* tex = &draw->mTexBuf->mTexObj;
     GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
     GXSetZMode(GX_FALSE, (GXCompare)7, GX_FALSE);
     GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, GX_LO_CLEAR);
@@ -1429,7 +1430,7 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos,
     GXLoadPosMtxImm(mtxId, 0);
     GXSetCurrentMtx(0);
 
-    GXTexObj* tex = drawCtx->mTexObj;
+    GXTexObj* tex = &drawCtx->mTexBuf->mTexObj;
     GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
     GXSetBlendMode(GX_BM_BLEND, (GXBlendFactor)4, (GXBlendFactor)5, GX_LO_CLEAR);
     GXLoadTexObj(tex, (GXTexMapID)texMap);

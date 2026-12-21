@@ -43,21 +43,10 @@ extern const float lbl_eu_80665D44;
 // kyoshin/plugin/ocBdat.hpp.
 #include "kyoshin/code_801862C0.hpp"
 
-// OC instance handle (same layout as CamOCHandle in pluginCam.hpp):
-// the object id consumed by ArtsSelect_Lookup sits at +0x04.
-struct OcUnitHandle {
-    u8 _pad00[4];
-    u32 mObjId04;    // +0x04
-};
-
-
 // Flag words of the objects returned by the OC spawn/lookup plugin
 // getUnitObject (bdat-name dispatch): CfObject::unk64 (0x64) and
 // CfObject::mFlags68 (0x68), spelled through the real class now.
 
-// OC handle words read straight off the lookup result (+0x04) and the
-// object bone-target word (+0xC4): raw offsets now, no view structs.
-// The actor word at +0x3F10 is likewise read raw at the use site.
 
 
 #ifdef __cplusplus

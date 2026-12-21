@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-class CfMapItemLoader;
+namespace cf { class CActorState; }
 
 // 0x14-byte item work state (CVisionSlot +0x47EC). The ctor is defined in
 // CActorParam.cpp.
@@ -20,7 +20,7 @@ struct ItemWorkState {
 
 
 // Real C++ entry points defined in this TU
-void requestItemLoad(CfMapItemLoader* self, u32 id);
+void requestItemLoad(cf::CActorState* self, u32 id);
 
 // Owner module header for kyoshin/cf/CfMapItemManager.cpp
 // flag/status helpers). These are the single unified declarations; TUs that
@@ -29,10 +29,10 @@ void requestItemLoad(CfMapItemLoader* self, u32 id);
 // Battle-status word probe: tests the actor's status flags against `id`
 // (raw bitmask window outside [0x800,0x807], per-category dispatch inside).
 // `outFlags` points at the actor's u32 flag word.
-s32 testActorStatus(void* obj, void* outFlags, u32 id);
+s32 testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 
 // Battle-status flag setter (clear/mask write on the actor's status word).
-extern "C" void dispatchItemLoad(void* actor, u32 flags);
+extern "C" void dispatchItemLoad(cf::CActorState* actor, u32 flags);
 
 namespace ml {
 struct CVec3;

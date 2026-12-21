@@ -49,6 +49,7 @@ public:
     void applyAll();
     u32 hasFreeSlot(s32 kind);
     u32 registerOtherList(CScnItem* item, const void* key);
+    void pushToList(CScnItemList* list, CScnItem* item);
     CScnItemCameraNw4r* allocBigSlot();
     CScnItemAnim* allocSmallSlot();
 

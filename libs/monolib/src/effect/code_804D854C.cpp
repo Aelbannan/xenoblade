@@ -10,6 +10,8 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/effect/code_804D854C.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 
 // Shared BSS fog descriptor: written by resolveEffectFog, read by pushEffectFog.
 struct FogDesc {
@@ -41,13 +43,6 @@ static inline f32 sFogU32ToF32(u32 value) {
     return (f32)(u.d - sFogMagicUnsigned.v);
 }
 
-// Adjacent helpers in CScnTexWorkMan.
-extern "C" {
-void TexMan_ReleaseArg_02D8(void* self, void* arg);
-GXTexObj* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt);
-
-void TexObj_BlitRect(GXTexObj* self, ml::CRect* rect, u8 p3, u8 p4);
-}
 
 // Fog fade globals shared with CETrail.cpp (Trail_SnapFog / Trail_RestoreFog).
 extern s32 sFogFadeFrames;   // frames remaining in the fog fade
@@ -204,12 +199,10 @@ extern const EffectSdata2F64 sFogMagicSigned = { 4503601774854144.0 };
 __attribute__((section(".sdata2"), used))
 extern const EffectSdata2F64 sFogMagicUnsigned = { 4503599627370496.0 };
 
-// Retail: lwz r3,0x6C(r3); b TexMan_SnapCursor_0314 / TexMan_RestoreCursor_032C -- load the
-// desktop's tex-work pointer at +0x6C and forward it (callee ignores r3).
-extern "C" void TexMan_SnapCursor_0314(void* x);
-extern "C" void TexMan_RestoreCursor_032C(void* x);
-void snapTexCursor(CScn* desktop) { TexMan_SnapCursor_0314(desktop->unk6C); }
-void restoreTexCursor(CScn* desktop) { TexMan_RestoreCursor_032C(desktop->unk6C); }
+// Retail: lwz r3,0x6C(r3); b CScnTexWorkMan::snapCursor / restoreCursor -- load the
+// desktop's tex-work manager at +0x6C and tail-call (the callee ignores this).
+void snapTexCursor(CScn* desktop) { desktop->mTexWorkMan->snapCursor(); }
+void restoreTexCursor(CScn* desktop) { desktop->mTexWorkMan->restoreCursor(); }
 
 
 // pushEffectFog: push fog state (or a cleared/default fog).
@@ -230,11 +223,11 @@ void pushEffectFog(int p1, int UNUSED_p2) {
 
 // releaseEffectDrawTex: release the draw-context texture object and clear the owner.
 void releaseEffectDrawTex(CDrawCtx* draw) {
-    if (draw->mTexObj != 0) {
+    if (draw->mTexBuf != 0) {
         // handle passed through as a dead 2nd arg; its load is CSE'd with the
         // guard compare, which is what puts the tested value in r4 like retail.
-        TexMan_ReleaseArg_02D8(draw->mScene->unk6C, draw->mTexObj);
-        draw->mTexObj = 0;
+        draw->mScene->mTexWorkMan->release(draw->mTexBuf);
+        draw->mTexBuf = 0;
     }
     draw->mScene = 0;
 }
@@ -242,7 +235,7 @@ void releaseEffectDrawTex(CDrawCtx* draw) {
 // initEffectDrawCtx: init a draw context.
 void initEffectDrawCtx(CDrawCtx* draw) {
     draw->mScene = 0;
-    draw->mTexObj = 0;
+    draw->mTexBuf = 0;
     draw->mHalfRes = 0;
 }
 
@@ -256,15 +249,13 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
     draw->mScene = desktop;
     draw->mHalfRes = (u8)(u32)material;
     if (material == 0) {
-        draw->mTexObj = TexMan_AllocBuffer_0208(desktop->unk6C,
-                                               (u16)rect.mSize.x,
+        draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)rect.mSize.x,
                                                (u16)rect.mSize.y, 6);
     } else {
-        draw->mTexObj = TexMan_AllocBuffer_0208(desktop->unk6C,
-                                               (u16)((u32)(s32)rect.mSize.x >> 1),
+        draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)((u32)(s32)rect.mSize.x >> 1),
                                                (u16)((u32)(s32)rect.mSize.y >> 1), 6);
     }
-    if (draw->mTexObj == 0) {
+    if (draw->mTexBuf == 0) {
         return 0;
     }
     return 1;
@@ -284,11 +275,11 @@ void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
         h = (s32)(p3->y * (f32)rect.mSize.y);
         if (h & 1) h = (s16)(h + 1);
     }
-    GXLoadTexObj(draw->mTexObj, p2);
+    GXLoadTexObj(&draw->mTexBuf->mTexObj, p2);
     ml::CRect local;
     local.mPos.x = rect.mPos.x;
     local.mPos.y = rect.mPos.y;
     local.mSize.x = (s16)w;
     local.mSize.y = (s16)h;
-    TexObj_BlitRect(draw->mTexObj, &local, (u8)draw->mHalfRes, 0);
+    draw->mTexBuf->blitRect(&local, (u8)draw->mHalfRes, 0);
 }

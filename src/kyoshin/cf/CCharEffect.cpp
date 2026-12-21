@@ -519,7 +519,7 @@ int CharEffIsTime4(cf::CCharEffect* effect) {
 int CharEffGetBattleActorId(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        int id = *battleObj->CActorState::unk4->getStateData();
+        u32 id = *battleObj->CActorState::unk4->getStateData();
         return testActorStatus(battleObj, &id, 0x802);
     }
     return 1;
@@ -529,7 +529,7 @@ int CharEffGetBattleActorId(cf::CCharEffect* effect) {
 int CharEffGetActorId803(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
-        int id = *battleObj->CActorState::unk4->getStateData();
+        u32 id = *battleObj->CActorState::unk4->getStateData();
         return testActorStatus(battleObj, &id, 0x803);
     }
     return 0;

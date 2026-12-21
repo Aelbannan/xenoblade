@@ -1542,11 +1542,11 @@ int applyPcPrm(VMThread* vmThread) {
 // 0x4330/xoris double-magic idiom from the builtin int->float cast.
 int setDispOffArea(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
-    CamOCHandle* ocObj = static_cast<CamOCHandle*>(vmArgOCGet(2, arg));
+    VMArg* ocObj = static_cast<VMArg*>(vmArgOCGet(2, arg));
     arg = vmArgPtrGet(vmThread, 2);
     int areaId = vmArgFixedGet(3, arg);
 
-    cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04);
+    cf::CfObject* obj = ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->value.uintVal);
 
     if (obj != NULL) {
         // The getInstance() factory singleton is passed as the callee's self.
@@ -1562,12 +1562,12 @@ int setDispOffArea(VMThread* vmThread) {
 
 // --- setScheduleType (us-8004ace0) ---
 int setScheduleType(VMThread* vmThread) {
-    CamOCHandle* ocObj;
+    VMArg* ocObj;
     int enable;
 
     {
         VMArg* arg = vmArgPtrGet(vmThread, 1);
-        ocObj = static_cast<CamOCHandle*>(vmArgOCGet(2, arg));
+        ocObj = static_cast<VMArg*>(vmArgOCGet(2, arg));
     }
 
     {
@@ -1575,7 +1575,7 @@ int setScheduleType(VMThread* vmThread) {
         enable = vmArgBoolGet(3, arg);
     }
 
-    cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->field_0x04));
+    cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), ocObj->value.uintVal));
 
     if (obj != NULL) {
         int flags = (int)obj->unk64;

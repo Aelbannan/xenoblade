@@ -2,6 +2,26 @@
 
 #include <types.h>
 #include "monolib/util.hpp"
+#include "monolib/device/CDeviceVICb.hpp"
+
+struct ExtendedTexObj;
+
+// Texture-work manager (CScn::mTexWorkMan, +0x6C): owns the shared
+// texture-work memory pool and hands out ExtendedTexObj buffers from it. The
+// pool state is static; the members only read it (this is unused).
+class CScnTexWorkMan : public CDeviceVICb {
+public:
+    CScnTexWorkMan(u32 param1, u32 param2, u32 param3);
+    virtual ~CScnTexWorkMan();
+    virtual void viAfterDrawDone();
+
+    ExtendedTexObj* allocBuffer(u16 w, u16 h, u32 fmt);
+    void release(ExtendedTexObj* obj);
+    void snapCursor();
+    void restoreCursor();
+
+    /* 0x04 */ u32 field_0x4;
+};
 
 mtl::ALLOC_HANDLE getScnCounter();
 void updateScnCounter(u32 busy);

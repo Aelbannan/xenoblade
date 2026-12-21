@@ -6,8 +6,7 @@
 #include <stdlib.h>                    // labs
 #include <revolution/MEM.h>
 #include "monolib/util/MemManager.hpp"    // mtl::MemManager
-#include "libs/monolib/src/scn/CScnRoot.hpp"       // flat layouts + retail data symbols
-#include "libs/monolib/src/scn/CScnRootNw4r.hpp"   // CScnRootNw4r class
+#include "monolib/scn/CScnRootNw4r.hpp"
 
 
 // --- CScnRoot class ---

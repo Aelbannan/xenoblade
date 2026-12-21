@@ -132,18 +132,6 @@ bool CWorkThread::isRunning() const {
     return result;
 }
 
-// Out-of-line CMsgParam<8>::find -- retail keeps a standalone find body that
-// callers bl to; the header body would inline it under -ipa.
-template <int N>
-int CMsgParam<N>::find(u32 msg) const {
-    for (int i = 0; i < mRing.mSize; i++) {
-        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
-            return i;
-        }
-    }
-    return -1;
-}
-template int CMsgParam<8>::find(u32) const;
 
 void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     reslist<CWorkThread*>* children = &pThread->mChildren;

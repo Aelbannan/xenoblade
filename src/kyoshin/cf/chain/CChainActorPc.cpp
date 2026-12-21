@@ -35,7 +35,7 @@ void fillChainStock() {
 // testActorStatus against the actor's current state word (the CfObjectMove
 // sub-object behind CActorState +0x4, slot 0x30 getStateData).
 static inline int isChainActorStatus(cf::CfObjectActor* actor, u32 flag) {
-    int v = *(int*)static_cast<cf::CObjectState*>(actor->cf::CActorState::unk4)->getStateData();
+    u32 v = *(int*)static_cast<cf::CObjectState*>(actor->cf::CActorState::unk4)->getStateData();
     return testActorStatus(actor, &v, flag);
 }
 
@@ -175,11 +175,11 @@ int CChainActorPc::checkReady(int target) {
 }
 
 void CChainActorPc::bindEffect(int link, CChainActor* next, int arg) {
-    chainBindEffectLink(&mEffect, link, 0xAA, (int)this, (int)next, (arg != 0) ? 0x5F : 0);
+    chainBindEffectLink(&mEffect, link, 0xAA, this, next, (arg != 0) ? 0x5F : 0);
 }
 
 void CChainActorPc::makeEffect() {
-    chainResolveMemberFromSrc(0xb3, (u32*)this);
+    chainResolveMemberFromSrc(0xb3, this);
 }
 
 // True when this actor's battle object is the current player
@@ -235,7 +235,7 @@ int CChainActorPc::isLocked() {
             return 1;
         }
         CfObjectActor* obj = unk0;
-        int id = *(int*)obj->CActorState::unk4->getStateData();
+        u32 id = *(int*)obj->CActorState::unk4->getStateData();
         if (testActorStatus(obj, &id, 0xb)) {
             return 1;
         }

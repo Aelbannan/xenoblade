@@ -27,7 +27,6 @@ extern unsigned short lbl_eu_8050EDD0[8];
 // CChainTimer.hpp so both headers co-exist without rename guards.
 namespace cf { class CfObjectActor; }
 
-extern "C" int GetZealResult(int);
 extern "C" void SysWinLog_QueueEvent(u32 self);
 extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 // Chain-activation dice roll (defined in this TU). Retail callers emit a

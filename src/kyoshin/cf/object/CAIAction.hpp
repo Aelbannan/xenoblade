@@ -133,7 +133,7 @@ extern cf::CAIActionTable* gAIActionTable;
 namespace cf { class CObjectState; struct CBattleStateEntry; }
 
 // Imports used by CAIAction.cpp
-long testActorStatus(void* p, void* out, u32 arg);
+#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 int isPcEffectSlotActive(int idx);
 u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

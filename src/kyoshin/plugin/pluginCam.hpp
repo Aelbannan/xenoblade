@@ -2,13 +2,6 @@
 
 #include "monolib/vm/yvm2.h"
 
-// OC instance handle returned by vmArgOCGet: +0x04 is the object id
-// consumed by the camera API (setTarget / setPosOfs / setLookatOfs / keyBegin).
-struct CamOCHandle {
-    u8 field_0x00[0x04];
-    u32 field_0x04; // object id
-};
-
 // .sdata2 float-pool constants (retail symbol names).
 // 0x4330000080000000: MWCC int->float conversion magic (2^52 + 0x8000) -
 // defined TU-locally in pluginCam.cpp under its retail pool name.

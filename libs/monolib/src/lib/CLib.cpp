@@ -18,19 +18,6 @@ CLib* CLib::getInstance(){
     return spInstance;
 }
 
-// Retail inlines CMsgParam<8>::find here (CWorkRoot.cpp keeps the strong
-// out-of-line definition). The explicit specialization walks the real ring
-// members and lets -ipa fold the scan into isInitialized.
-template <>
-inline int CMsgParam<8>::find(u32 msg) const {
-    for (int i = 0; i < mRing.mSize; i++) {
-        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 // Inline copy of CWorkThread::isRunning() visible only in this TU (same trick
 // as CLibVM.cpp / CDeviceGX.cpp): the retail isInitialized inlines the member
 // call with the this-arg bound to the instance, which births the global load

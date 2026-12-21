@@ -54,8 +54,8 @@ namespace cf {
         void AdvanceChainLink();
         void TryExtend();
         void DriveChainExtend();
-        int TryActivateChain(u32 param);
-        int CheckActivateReady(u32 param);
+        int TryActivateChain(cf::CfObjectActor* param);
+        int CheckActivateReady(cf::CfObjectActor* param);
         bool isValidChain(CfObjectActor* actor, int a3);
         int ScanGimmickArts();
         int ProbeActorReady(CfObjectActor* target);

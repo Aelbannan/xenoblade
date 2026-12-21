@@ -901,7 +901,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 1, obj);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 1, obj);
         if (in->unk14 > -10.0f && r != 1) {
             in->unk1C = 4;
             in->entry.flags |= 2;
@@ -927,7 +927,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 2, obj);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 2, obj);
         if (in->unk14 > -10.0f && r != 2) {
             in->unk1C = 4;
             in->entry.flags |= 2;
@@ -953,7 +953,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 3, obj);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 3, obj);
         if (in->unk14 > -10.0f && r != 3) {
             in->unk1C = 4;
             in->entry.flags |= 2;
@@ -973,7 +973,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 7, 0);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 7, 0);
         if (in->unk14 > -10.0f && r != 7) {
             in->unk1C = 4;
             in->entry.flags |= 2;
@@ -993,7 +993,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 8, 0);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 8, 0);
         if (r != 8) {
             in->unk1C = 4;
             in->entry.flags |= 2;
@@ -1013,7 +1013,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mSubObj38);
-        int r = CfCmd_PickChain(&pc->mField368, pc->mActor, 4, 0);
+        int r = CfCmd_PickChain(&pc->mChainPick, pc->mActor, 4, 0);
         if (r != 4) {
             in->unk1C = 4;
             in->entry.flags |= 2;

@@ -56,7 +56,7 @@ void CScnFilterMan::update() {
     ScnFilterMan_setFlags(&mFlags, 1);
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
         if ((*it)->isUpdateEnabled() == 0) {
-            (*it)->updateIntensity((CScnFilterHost*)mScene);
+            (*it)->updateIntensity(mScene);
         }
     }
     clearFlagMask(&mFlags, 1);
@@ -98,7 +98,7 @@ void CScnFilterMan::preRender() {
 
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
         if ((*it)->isRenderEnabled()) {
-            (*it)->drawFilter((CScnFilterHost*)mScene);
+            (*it)->drawFilter(mScene);
         }
     }
 }

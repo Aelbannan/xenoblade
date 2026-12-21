@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CQuestWindow.hpp"
@@ -120,9 +121,9 @@ bool onQuestFileEvent(CQuestWindow* win, CEventFile* event) {
 
         // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = win->mLayout->GetRootPane();
-        u8* fontObj = (u8*)CDeviceFont::getFontInfo(1, win->mLayout);
-        u32 fontResult = reinterpret_cast<CQuestWinFontView*>(fontObj)->v7();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        IDeviceFontInfo* fontInfo =
+            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, win->mLayout));
+        ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
         if (font9C != 0) {
@@ -470,20 +471,20 @@ void refreshQuestContent(CQuestWindow* self) {
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0xea], true), 0);
         setPaneVisible(self->mLayout->GetRootPane()->FindPaneByName(&base[0xf5], true), 0);
     }
-    char* res = 0;
+    TPLPalette* res = 0;
     switch (v) {
     case 0:
-        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x100], 0);
+        res = static_cast<TPLPalette*>(self->mpArcAccessor->GetResource(0x74696D67, &base[0x100], 0));
         break;
     case 1:
-        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x114], 0);
+        res = static_cast<TPLPalette*>(self->mpArcAccessor->GetResource(0x74696D67, &base[0x114], 0));
         break;
     case 3:
-        res = (char*)self->mpArcAccessor->GetResource(0x74696D67, &base[0x128], 0);
+        res = static_cast<TPLPalette*>(self->mpArcAccessor->GetResource(0x74696D67, &base[0x128], 0));
         break;
     }
     if (res != 0) {
-        PaneSetTexPaletteByName(self->mLayout, &base[0x13c], (TPLPalette*)res);
+        PaneSetTexPaletteByName(self->mLayout, &base[0x13c], res);
     }
     if ((questId - 0x100) <= 4) {
         if ((CtrlRemote_TouchBitByArg(questId + 0x220) & 0xFF) == 0) {
@@ -708,11 +709,7 @@ void refreshQuestContent(CQuestWindow* self) {
                     if (v4 < 0) v4 = 0;
                     if (v4 > 0x2710) v4 = 0x2710;
                     CtrlRemote_SetSharedBit((u32)v21, (u32)v4);
-                    struct PlayerView {
-                        u8 pad[0x8C];
-                        u16 field_8C;
-                    };
-                    u16 pid = ((PlayerView*)cf::CfGameManager::getPlayer(0))->field_8C;
+                    u16 pid = cf::CfGameManager::getPlayer(0)->unk8C_3;
                     UIWin_CreateMenuUpdate(4, pid, v27b & 0xFF, v30 & 0xFFFF);
                     if ((v30 & 0xFFFF) != 0) {
                         self->mCloseEffectIndex = (u32)c26;
@@ -856,11 +853,11 @@ bool isQuestWindowOpen() {
 // ---------------------------------------------------------------------------
 void CQuestWindow::Init() {
     IWorkEvent* evt = this;
-    mpCommonArcFile = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
+    mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(),
         gQuestCommonArcNames[SearchThresholdIdx(mQuestId)], evt, 0, 0);
     IWorkEvent* evt2 = this;
-    mpWindowArcFile = (CFileHandle*)CDeviceFile::readFile(
+    mpWindowArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, evt2, 0, 0);
 }
 

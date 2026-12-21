@@ -3,6 +3,9 @@
 // render paths per frame.
 
 #include "monolib/scn/CScnBloomView.hpp"
+#include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
+#include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -14,18 +17,13 @@
 extern "C" {
 }
 
-// The view as seen here: only the texture-work manager at +0x6C is read.
-struct CScnBloomHost {
-    u8 field_0x00[0x6C];
-    CTexWorkObj* mTexWork;  // 0x6C
-};
 
 // ============================================================================
 // Constructor (0x8049E0B4): base params, owning view, default blur color,
 // scale and viewport, then the color is overridden with CCol4::white.
 // ============================================================================
-CScnBloomView::CScnBloomView(CView* view) {
-    mView = view;
+CScnBloomView::CScnBloomView(CScn* scene) {
+    mScene = scene;
     mTexture = 0;
     mUnk50 = 1;
     mFlags = (u8)((u32)mTexture | 1);
@@ -88,14 +86,14 @@ void CScnBloomView::renderFullRes() {
         rect.mSize.y -= 1;
     }
 
-    CTexWorkObj* texWork = ((CScnBloomHost*)mView)->mTexWork;
-    TexMan_SnapCursor_0314(texWork);
-    mTexture = TexMan_AllocBuffer_0208(texWork, (u16)rect.mSize.x, (u16)rect.mSize.y, mTexFormat);
+    CScnTexWorkMan* texWork = mScene->mTexWorkMan;
+    texWork->snapCursor();
+    mTexture = texWork->allocBuffer((u16)rect.mSize.x, (u16)rect.mSize.y, mTexFormat);
     if (mTexture != 0) {
         ml::CCol4* cacheColor = CDeviceGX::getCacheInstance()->getClearColor();
         mClearColor = *cacheColor;
         CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 0);
-        TexObj_BlitRect(mTexture, &rect, 0, 1);
+        mTexture->blitRect(&rect, 0, 1);
     }
 }
 
@@ -151,7 +149,7 @@ void CScnBloomView::renderCached() {
         rect.mSize.y -= 1;
     }
 
-    CTexWorkObj* texWork = ((CScnBloomHost*)mView)->mTexWork;
+    CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
     ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
 
@@ -167,14 +165,14 @@ void CScnBloomView::renderCached() {
     // Half-resolution screen texture (format 4).
     u32 w = (u32)rect.mSize.x;
     u32 h = (u32)rect.mSize.y;
-    GXTexObj* tex = TexMan_AllocBuffer_0208(texWork, (u16)((w + (w >> 31)) >> 1),
+    ExtendedTexObj* tex = texWork->allocBuffer((u16)((w + (w >> 31)) >> 1),
                                   (u16)((h + (h >> 31)) >> 1), 4);
     if (tex == NULL)
         return;
 
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
-    TexObj_BlitRect(tex, &rect, 1, 0);
+    GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    tex->blitRect(&rect, 1, 0);
     setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE,
@@ -190,7 +188,7 @@ void CScnBloomView::renderCached() {
     cache->updateCmd1Words(0, 4, 5, 0, 0);
     GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
     GXSetCurrentMtx(0);
-    GXLoadTexObj(tex, GX_TEXMAP0);
+    GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
     ml::CRect rect2;
     rect2.mPos = rect.mPos;
@@ -198,9 +196,9 @@ void CScnBloomView::renderCached() {
     rect2.mSize.y = tileH;
     drawTexturedQuad(&rect2, &col2, &col3);
     GXPixModeSync();
-    TexMan_ReleaseArg_02D8(texWork, tex);
+    texWork->release(tex);
 
-    GXTexObj* bufs[10];
+    ExtendedTexObj* bufs[10];
     memset(bufs, 0, sizeof(bufs));
     ml::CRect rc;
     rc.mPos = rect.mPos;
@@ -213,8 +211,8 @@ void CScnBloomView::renderCached() {
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
     cache->updateCmd1Words(0, 4, 5, 0, 0);
-    GXInitTexObjFilter(mTexture, (GXTexFilter)1, (GXTexFilter)1);
-    GXLoadTexObj(mTexture, GX_TEXMAP0);
+    GXInitTexObjFilter(&mTexture->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
+    GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
     cache->updateCmd1Words(mUnk34, mUnk38, mUnk3C,
                                mUnk40, 0);
@@ -226,18 +224,18 @@ void CScnBloomView::renderCached() {
     col.a = mColor.a / count;
 
     for (int i = 0; i < count; i++) {
-        GXInitTexObjFilter(bufs[i], (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
-        GXLoadTexObj(bufs[i], GX_TEXMAP0);
+        GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
+        GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
         drawTexturedQuad(&rect, &col, &col3);
     }
     if (mFlags & 4) {
         drawBlurPass(mTexture, &rect);
     }
     for (int i = 0; i < count; i++) {
-        TexMan_ReleaseArg_02D8(texWork, bufs[i]);
+        texWork->release(bufs[i]);
     }
-    TexMan_ReleaseArg_02D8(texWork, mTexture);
-    TexMan_SnapCursor_0314(texWork);
+    texWork->release(mTexture);
+    texWork->snapCursor();
     mTexture = NULL;
     cache->updateCmd2Color(mClearColor, 0);
 }
@@ -248,7 +246,7 @@ void CScnBloomView::renderCached() {
 // constant-color stage. The blur scale (mBlurScale, negated * 255) feeds the
 // TEV color; the blur tint color is passed to drawTexturedQuad.
 // ============================================================================
-void CScnBloomView::drawBlurPass(GXTexObj* tex, ml::CRect* rect) {
+void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
     cache->updateCmd1Words(mViewportX, mViewportY, mViewportW, mViewportH, 0);
     GXSetNumTexGens(1);
@@ -273,8 +271,8 @@ void CScnBloomView::drawBlurPass(GXTexObj* tex, ml::CRect* rect) {
         setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
         setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
     }
-    GXInitTexObjFilter(tex, GX_LINEAR, GX_LINEAR);
-    GXLoadTexObj(tex, GX_TEXMAP0);
+    GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
+    GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
     ml::CCol4 blendColor(0.0f, 0.0f, 1.0f, 1.0f);
     drawTexturedQuad(rect, &mBlurColor, &blendColor);
 }
@@ -325,10 +323,10 @@ void CScnBloomView::renderHalfRes() {
         rect.mSize.y -= 1;
     }
 
-    CTexWorkObj* texWork = ((CScnBloomHost*)mView)->mTexWork;
-    GXTexObj* tex = TexMan_AllocBuffer_0208(texWork, (u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), mTexFormat);
+    CScnTexWorkMan* texWork = mScene->mTexWorkMan;
+    ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), mTexFormat);
     if (tex != 0) {
-        TexObj_BlitRect(tex, &rect, 1, 0);
+        tex->blitRect(&rect, 1, 0);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
@@ -338,6 +336,6 @@ void CScnBloomView::renderHalfRes() {
         GXSetCurrentMtx(0);
         setupLightVtxFormat(GX_VTXFMT0, 1);
         drawBlurPass(tex, &rect);
-        TexMan_ReleaseArg_02D8(texWork, tex);
+        texWork->release(tex);
     }
 }

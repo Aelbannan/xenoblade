@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -30,36 +31,29 @@
 #include "kyoshin/cf/chain/CChainImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Batch 2026-07-14g: menu-bps-cbrender owns cbRenderBefore exclusively.
-// Batch 2026-07-14h: menu-bps-move owns Move exclusively; do not touch
-// Term / cbRenderBefore.
-
 u32 __ptmf_null[3];
-// Base dtor keeps its retail flag-carrying spelling (see destructor).
-extern "C" CMenuBattlePlayerState* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* obj, int deleteFlag);
 extern char lbl_eu_804FD720[];
 extern const f32 lbl_eu_80666F94; // 0.0f
 extern const f32 lbl_eu_80666F98; // 110.0f
 extern const f32 lbl_eu_80666F9C; // 86.0f
 extern const f32 lbl_eu_80666FA0; // -178.0f
 
-extern void playUISound(u32);
+// Same inline ctor as CMenuVision.cpp / CTitleAHelp.cpp (stores a, b, g, r).
+inline CColorS10::CColorS10(s16 _r, s16 _g, s16 _b, s16 _a) {
+    a = _a;
+    b = _b;
+    g = _g;
+    r = _r;
+}
 
-GXColorS10 sBpsPaneColorWhite;
-GXColorS10 sBpsPaneColorGold;
-GXColorS10 sBpsPaneColorGray;
+CColorS10 sBpsPaneColorWhite(0xff, 0xff, 0xff, 0xff);
+CColorS10 sBpsPaneColorGold(0xb9, 0x92, 0x5c, 0xff);
+CColorS10 sBpsPaneColorGray(0x50, 0x50, 0x50, 0xff);
 CMenuBattlePlayerState* spBpsState;
 
-// Direct-store view
-// SetTranslate here; MWCC refuses to inline the header body inside Move.
-struct MenuBpsPaneXlate {
-    u8 pad00[0x2c];
-    f32 mTranslateX;
-    f32 mTranslateY;
-    f32 mTranslateZ;
-};
 
 
 
@@ -336,12 +330,10 @@ void CMenuBattlePlayerState::Init() {
             slot.mQueue = CMenuBattleDamageQueue(CUICfManager_getArcResourceAccessor());
 
             buildLayout(&slot.mQueue.mLayout,
-                           static_cast<nw4r::lyt::ArcResourceAccessor*>(
-                               slot.mQueue.field_00),
+                           slot.mQueue.mAccessor,
                            tbl + 0xA2);
             bindLayoutAnimTransform(slot.mQueue.mLayout, &slot.mQueue.field_08,
-                           static_cast<nw4r::lyt::ArcResourceAccessor*>(
-                               slot.mQueue.field_00),
+                           slot.mQueue.mAccessor,
                            tbl + 0xBC);
 
             {
@@ -414,7 +406,7 @@ void CMenuBattlePlayerState::Init() {
             mCursor.mLayout->Animate(0);
         }
 
-        void* actors[3];
+        cf::CfObjectActor* actors[3];
         {
             cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
             actors[0] = findObjB28ById(party->ids.arr1[0]);
@@ -429,7 +421,7 @@ void CMenuBattlePlayerState::Init() {
 
             for (u8 i = 0; i < 3; i++) {
                 cf::CfObjectActor* actor =
-                    reinterpret_cast<cf::CfObjectActor*>(actors[i]);
+                    actors[i];
                 if (actor == NULL) {
                     continue;
                 }
@@ -526,7 +518,7 @@ void CMenuBattlePlayerState::Move() {
     {
         u32 fullHpCount = 0;
         u32 aliveCount = 0;
-        void* actors[3];
+        cf::CfObjectActor* actors[3];
         actors[0] = NULL;
         actors[1] = NULL;
         actors[2] = NULL;
@@ -534,7 +526,7 @@ void CMenuBattlePlayerState::Move() {
         cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
         u8 fi = 0;
         while (fi < 3) {
-            void* actor = findObjB28ById(party->ids.arr1[fi]);
+            cf::CfObjectActor* actor = findObjB28ById(party->ids.arr1[fi]);
             actors[fi] = actor;
             if (actor != NULL) {
                 aliveCount += 1;
@@ -552,7 +544,7 @@ void CMenuBattlePlayerState::Move() {
             u32 maxHp;
             f32 hpRatio;
 
-            actor = reinterpret_cast<cf::CfObjectActor*>(actors[i]);
+            actor = actors[i];
             if (actor == NULL) {
                 continue;
             }
@@ -566,18 +558,12 @@ void CMenuBattlePlayerState::Move() {
 
             // Retail: lfs f26, zero pool -- not fmr from a zero NV.
             hpRatio = 0.0f;
-            if (hp == 0) {
-                goto skip_ratio;
+            if (hp != 0 && maxHp != 0) {
+                hpRatio =
+                    100.0f * (static_cast<f32>(hp) / static_cast<f32>(maxHp));
             }
-            if (maxHp == 0) {
-                goto skip_ratio;
-            }
-            hpRatio =
-                100.0f * (static_cast<f32>(hp) / static_cast<f32>(maxHp));
-        skip_ratio:
 
-            slot->mActorByteSnapshot = static_cast<u8>(
-                reinterpret_cast<MenuBpsActorFields*>(actor)->mSnapshotByte);
+            slot->mActorByteSnapshot = static_cast<u8>(actor->unk8C_3);
             slot->mActorStatusTable = actor->CActorParam_getStatusTable();
 
             {
@@ -588,16 +574,9 @@ void CMenuBattlePlayerState::Move() {
             }
             slot->mLevel = actor->CActorParam_getActorLevel();
 
-            if (slot->mHp != hp) {
-                goto hp_dirty;
+            if (slot->mHp != hp || slot->mMaxHp != maxHp) {
+                slot->mDrawFlags |= 0x2;
             }
-            if (slot->mMaxHp != maxHp) {
-                goto hp_dirty;
-            }
-            goto hp_clean;
-        hp_dirty:
-            slot->mDrawFlags |= 0x2;
-        hp_clean:
             slot->mHp = hp;
             slot->mMaxHp = maxHp;
             slot->mSecondCurrency = actor->CActorParam_getSecondCurrency();
@@ -617,29 +596,19 @@ void CMenuBattlePlayerState::Move() {
                     }
                     slot->mTension = 0.0f;
                     slot->mTensionMax = 1.0f;
-                    goto tension_done;
-                }
-
-                {
+                } else {
                     f32 tA = static_cast<f32>(actor->CActorParam_getSpentCurrency());
-                    if (slot->mTension != tA) {
-                        goto tension_flag;
+                    if (slot->mTension != tA ||
+                        slot->mTensionMax != static_cast<f32>(static_cast<int>(
+                                                  actor->CActorParam_getLevelExp()))) {
+                        slot->mDrawFlags |= 0x4;
                     }
-                    f32 tB2 = static_cast<f32>(static_cast<int>(
+                    slot->mTension =
+                        static_cast<f32>(actor->CActorParam_getSpentCurrency());
+                    slot->mTensionMax = static_cast<f32>(static_cast<int>(
                         actor->CActorParam_getLevelExp()));
-                    if (slot->mTensionMax == tB2) {
-                        goto tension_store;
-                    }
                 }
-            tension_flag:
-                slot->mDrawFlags |= 0x4;
-            tension_store:
-                slot->mTension =
-                    static_cast<f32>(actor->CActorParam_getSpentCurrency());
-                slot->mTensionMax = static_cast<f32>(static_cast<int>(
-                    actor->CActorParam_getLevelExp()));
             }
-        tension_done:
 
             if (slot->mDisplayedTension < 0.0f) {
                 slot->mDisplayedTension = slot->mTension;
@@ -791,11 +760,7 @@ void CMenuBattlePlayerState::Move() {
             pos.y =
                 lbl_eu_80666F98 - lbl_eu_80666F9C * static_cast<f32>(mCursor.mSelectedRow);
             pos.z = 0.0f;
-            MenuBpsPaneXlate* px =
-                reinterpret_cast<MenuBpsPaneXlate*>(pane);
-            px->mTranslateX = pos.x;
-            px->mTranslateY = pos.y;
-            px->mTranslateZ = pos.z;
+            pane->SetTranslate(pos);
         }
 
         mCursor.mLayout->Animate(0);
@@ -871,31 +836,6 @@ CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
 void CMenuBattlePlayerState::setSkipRender() {
     mSkipRender = 1;
 }
-extern "C" void sinit_8010E9F8() { sBpsPaneColorWhite.a = 0xff; sBpsPaneColorWhite.b = 0xff; sBpsPaneColorWhite.g = 0xff; sBpsPaneColorWhite.r = 0xff; sBpsPaneColorGold.a = 0xff; sBpsPaneColorGold.b = 0x5c; sBpsPaneColorGold.g = 0x92; sBpsPaneColorGold.r = 0xb9; sBpsPaneColorGray.a = 0xff; sBpsPaneColorGray.b = 0x50; sBpsPaneColorGray.g = 0x50; sBpsPaneColorGray.r = 0x50; }
-// This-adjusting deleting-dtor thunk (secondary base at +0x58):
-// retail emits `subi r3, r3, 0x58; b __dt__22CMenuBattlePlayerStateFv`.
-// Forwarding deleteFlag untouched keeps the tail call (no bl).
-// (thunk-recovery pilot: kept hand-written (named) so hexdiff pairs by name;
-// the weak compiler @88@/@92@ twins pair only by offset, which needs exact
-// tiling -- re-delete once this TU tiles exactly; padding keeps line count.)
-CMenuBattlePlayerState* BpsStateDtorThunk58(void* base, int deleteFlag) {
-    return __dt__22CMenuBattlePlayerStateFv(
-        reinterpret_cast<CMenuBattlePlayerState*>((char*)base - 0x58),
-        deleteFlag);
-}
-// IScnRender cbRenderBefore thunk (free-pointer call: member is now virtual,
-// so a member call would bctrl-dispatch; retail is a direct bl). The fwd decl
-// shares the thunk line so extern-C declaration counts are unchanged (pilot).
-extern "C" void cbRenderBefore__22CMenuBattlePlayerStateFP4CScn(); extern "C" void BpsStateRenderThunk5C(void* self) { ((void(*)(void*))cbRenderBefore__22CMenuBattlePlayerStateFP4CScn)((char*)self - 0x5c); }
-// This-adjusting deleting-dtor thunk (IScnRender base at +0x5c):
-// retail emits `subi r3, r3, 0x5c; b __dt__22CMenuBattlePlayerStateFv`.
-// Forwarding deleteFlag untouched keeps the tail call (no li/bl). Pad pad pad.
-CMenuBattlePlayerState* BpsStateDtorThunk5C(void* base, int deleteFlag) {
-    return __dt__22CMenuBattlePlayerStateFv(
-        reinterpret_cast<CMenuBattlePlayerState*>((char*)base - 0x5c),
-        deleteFlag);
-}
-
 // ---------------------------------------------------------------------------
 // Target us-8010d8a8: singleton factory. Allocates the player-state process
 // from work memory, runs its constructor, stores the global pointer, and
@@ -1048,11 +988,6 @@ void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
 }
 // Keep names distinct from Move's extern callees or MWCC DCE's the bl sites.
 
-// Actor field holding the level icon id (fed in as arts-slot entry 0x20).
-struct MenuBpsMoveActorFields {
-    u8 pad00[0x1530];
-    u32 mLevelIconId; // +0x1530: level icon id (u16)
-};
 
 // ---------------------------------------------------------------------------
 // Target us-8010dc90: per-actor arts-icon / auto-heal icon refresh for one
@@ -1093,13 +1028,11 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_804FD720 + 0x42B, rec->unk0C));
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
-                    u32 bound = reinterpret_cast<u32>(
-                        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
-                            CUICfManager_getArcResourceAccessor())
-                            ->GetResource(texKey, tex, NULL));
+                    TPLPalette* bound = static_cast<TPLPalette*>(
+                CUICfManager_getArcResourceAccessor()->GetResource(texKey, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
-                        PaneSetTexPalette(starPane, (TPLPalette*)bound);
+                        PaneSetTexPalette(starPane, bound);
                         slot->mLastArtsIconCursor = static_cast<u32>(static_cast<u8>(cursor));
                         break;
                     }
@@ -1125,7 +1058,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 actor->CBattleState_fetchStatusEntry(j);
             ids[j] = (entry->unk30 == 0x800u) ? 0 : entry->unk0C;
         }
-        ids[32] = reinterpret_cast<MenuBpsMoveActorFields*>(actor)->mLevelIconId;
+        ids[32] = actor->unk1528; // battle-state cue id (absolute +0x1530)
 
         u32 cur2 = (slot->mLastLevelIconCursor + 1) & 0xFF;
         const u32 texKey2 = 0x74696D67;
@@ -1138,13 +1071,11 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 if (static_cast<u8>(cur2) == 0x20) {
                     // Fixed "level up" icon id, no BDAT lookup for entry 0x20.
                     char* tex = MakeTplNameSysFile(0x13D);
-                    u32 bound = reinterpret_cast<u32>(
-                        reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
-                            CUICfManager_getArcResourceAccessor())
-                            ->GetResource(texKey2, tex, NULL));
+                    TPLPalette* bound = static_cast<TPLPalette*>(
+                CUICfManager_getArcResourceAccessor()->GetResource(texKey2, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
-                        PaneSetTexPalette(starPane, (TPLPalette*)bound);
+                        PaneSetTexPalette(starPane, bound);
                         slot->mLastLevelIconCursor =
                                 static_cast<u32>(static_cast<u8>(cur2));
                         return;
@@ -1154,13 +1085,11 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                         BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, lbl_eu_804FD720 + 0x42B, v));
                     if (nameId != 0) {
                         char* tex = MakeTplNameSysFile(nameId);
-                        u32 bound = reinterpret_cast<u32>(
-                            reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
-                                CUICfManager_getArcResourceAccessor())
-                                ->GetResource(texKey2, tex, NULL));
+                        TPLPalette* bound = static_cast<TPLPalette*>(
+                CUICfManager_getArcResourceAccessor()->GetResource(texKey2, tex, NULL));
                         if (bound != 0) {
                             starPane->SetVisible(true);
-                            PaneSetTexPalette(starPane, (TPLPalette*)bound);
+                            PaneSetTexPalette(starPane, bound);
                             slot->mLastLevelIconCursor =
                                 static_cast<u32>(static_cast<u8>(cur2));
                             return;
@@ -1369,9 +1298,8 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         nw4r::lyt::Pane* mainRoot = slot->mTensionLayout->GetRootPane();
         mainRoot->SetVisible(false);
 
-        u32 f4 = slot->mDrawFlags;
-        if ((f4 & 0x1000) == 0) {
-            slot->mDrawFlags = f4 | 0x80;
+        if ((slot->mDrawFlags & 0x1000) == 0) {
+            slot->mDrawFlags |= 0x80;
         }
 
         u32 mode = slot->mTensionAnimState;
@@ -1410,8 +1338,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         slot->mMode = 0;
         slot->mMode2 = 0;
     } else {
-        u32 f5 = slot->mDrawFlags;
-        slot->mDrawFlags = f5 & ~0x1000u;
+        slot->mDrawFlags &= ~0x1000u;
         slot->mTensionGaugePane->SetVisible(false);
         slot->mPartyOnPane->SetVisible(false);
         slot->mArtsEnPane->SetVisible(true);
@@ -1426,21 +1353,10 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             selectSlotAnim(slot);
 
             if (slot->mJingleGate == 0) {
-                void* player = cf::CfGameManager::getPlayer(0);
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != NULL) {
-            MapFx_ResolveOwner(player);
-            cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            // Inline actor-list occupancy count (retail shape: head in r5,
-            // counter r4, cursor r3).
-            _reslist_node<cf::CfObjectActor*>* head =
-                bm->mActorList1.mStartNodePtr;
-            u32 n = 0;
-            _reslist_node<cf::CfObjectActor*>* cur = head->mNext;
-            while (cur != head) {
-                n += 1;
-                cur = cur->mNext;
-            }
-            if (n != 0) {
+                    MapFx_ResolveOwner(player);
+                    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                     s32 delta;
                     if (slot->mPrevMode != slot->mMode) {
                         delta = slot->mPrevMode - slot->mMode;
@@ -1739,11 +1655,10 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         if (slot->mQueue.mFlag == 1) {
             if (advanceAnimTransform(slot->mQueue.field_08, 1.0f) != 0) {
                 slot->mQueue.mFlag = 2;
-                reinterpret_cast<nw4r::lyt::AnimTransform*>(slot->mQueue.field_08)->SetFrame(
-0.0f);
+                slot->mQueue.field_08->SetFrame(0.0f);
             }
         } else if (slot->mQueue.mFlag == 2) {
-            reinterpret_cast<CMenuBattleDamageQueue*>(&slot->mQueue.field_00)->draw();
+            slot->mQueue.draw();
         }
         slot->mQueue.mLayout->Animate(0);
     }

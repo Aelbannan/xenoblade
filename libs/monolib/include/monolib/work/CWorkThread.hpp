@@ -140,11 +140,11 @@ public:
         return mChildren.front();
     }
 
-    bool isRunning() const;
-
     bool isException() const {
         return checkFlag(THREAD_FLAG_EXCEPTION) ? true : mMsgQueue.find(EVT_EXCEPTION) >= 0;
     }
+
+    bool isRunning() const;
 
     bool isEvent3() const;
     

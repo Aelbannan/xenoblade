@@ -680,9 +680,9 @@ void CfMapItemManager::tryPickupMapItem() {
         pv = 1;
         cf::CActorState* po = (cf::CActorState*)loader;
         u32 flagv = *((cf::CObjectState*)po->unk4)->getStateData();
-        if (!testActorStatus(loader, &flagv, 3)) {
+        if (!testActorStatus(po, &flagv, 3)) {
             flagv = *((cf::CObjectState*)po->unk4)->getStateData();
-            if (!testActorStatus(loader, &flagv, 4)) pv = 0;
+            if (!testActorStatus(po, &flagv, 4)) pv = 0;
         }
         if (pv != 0) pick = (CfMapItem*)1;
     }

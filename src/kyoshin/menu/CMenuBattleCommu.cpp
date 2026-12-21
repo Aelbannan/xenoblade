@@ -106,28 +106,26 @@ void CMenuBattleCommu::Init() {
     // selects the tag resource; when found it is bound to the pane names at
     // 0x158 / 0x182+0x18f.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        char* res = static_cast<char*>(
+        TPLPalette* res = static_cast<TPLPalette*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_c00.tpl", 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(mLayout, "pic_button_r", (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        res = static_cast<char*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0));
-        if (res) {
-            TPLPalette* pal = (TPLPalette*)res;
+        void* glow = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0);
+        if (glow) {
+            TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
             PaneSetTexPaletteByName(mLayout, "pic_line_r01", pal);
         }
     } else {
-        char* res = static_cast<char*>(
+        TPLPalette* res = static_cast<TPLPalette*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_r00.tpl", 0));
         if (res != 0) {
-            PaneSetTexPaletteByName(mLayout, "pic_button_r", (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        res = static_cast<char*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0));
-        if (res) {
-            TPLPalette* pal = (TPLPalette*)res;
+        void* glow = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0);
+        if (glow) {
+            TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
             PaneSetTexPaletteByName(mLayout, "pic_line_r01", pal);
         }
@@ -174,10 +172,9 @@ void CMenuBattleCommu::Move() {
     cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
-            CBattleCommuBattleObj* battle =
-                reinterpret_cast<CBattleCommuBattleObj*>(player->mSubObj38);
-            s32 count = battle->mCount370;
-            s32 state = battle->mState36C;
+            cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
+            s32 count = battle->mChainPick.mVisionPick;
+            s32 state = battle->mChainPick.mResult;
             if (count > 1) {
                 count = 1;
             }
@@ -234,12 +231,11 @@ void CMenuBattleCommu::Move() {
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
-                CBattleCommuSub374* sub =
-                    battle->mSub374;
+                cf::CfObjectActor* target = battle->mChainPick.mTarget;
                 if (count == 1) {
                     char buf[0x40];
                     char* name;
-                    u8 value = (u8)sub->mId3F28;
+                    u8 value = (u8)target->unk8C_3;
                     name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x1f);
                     if (value != 0) {
@@ -273,7 +269,7 @@ void CMenuBattleCommu::Move() {
                                   "txt_mess", buf, 0);
                 } else {
                     char buf[0x40];
-                    value = (u8)sub->mId3F28;
+                    value = (u8)target->unk8C_3;
                     name = BdatTouchStringCell("MNU_kyeassign", "help",
                                                0x20);
                     if (value != 0) {
@@ -433,7 +429,7 @@ draw:
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
-            if (battle->mField36C == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
+            if (battle->mChainPick.mResult == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
                 return;
             }
         }
@@ -520,11 +516,10 @@ void CMenuBattleCommu::show() {
         return;
     }
 
-    CBattleCommuBattleObj* battle =
-        reinterpret_cast<CBattleCommuBattleObj*>(player->mSubObj38);
+    cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mSubObj38);
     int handled = 0;
-    s32 state = battle->mState36C;
-    s32 count = battle->mCount370;
+    s32 state = battle->mChainPick.mResult;
+    s32 count = battle->mChainPick.mVisionPick;
     if (count > 1) {
         count = 1;
     }
@@ -584,11 +579,11 @@ void CMenuBattleCommu::show() {
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
-        CBattleCommuSub374* sub = battle->mSub374;
+        cf::CfObjectActor* target = battle->mChainPick.mTarget;
         if (count == 1) {
             char buf[0x40];
             char* name;
-            u8 value = (u8)sub->mId3F28;
+            u8 value = (u8)target->unk8C_3;
             name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x1f);
             if (value != 0) {
@@ -622,7 +617,7 @@ void CMenuBattleCommu::show() {
                           "txt_mess", buf, 0);
         } else {
             char buf[0x40];
-            value = (u8)sub->mId3F28;
+            value = (u8)target->unk8C_3;
             name = BdatTouchStringCell("MNU_kyeassign", "help",
                                        0x20);
             if (value != 0) {
@@ -729,7 +724,7 @@ void CMenuBattleCommu::advanceAnim80() {
         if (actor->hasActorStatus(0x803) != 0) {
             int isSpecial = 0;
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSubObj38);
-            s32 state = battle->mField36C;
+            s32 state = battle->mChainPick.mResult;
             switch (state) {
             case cf::CfObjectImplPc::PC_BATTLE_STATE_1: isSpecial = 1; break;
             case cf::CfObjectImplPc::PC_BATTLE_STATE_2: isSpecial = 1; break;

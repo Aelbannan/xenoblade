@@ -15,8 +15,10 @@
 #include <nw4r/math.h>
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/MemManager.hpp"
+#include "monolib/math/CVec3.hpp"
 
 class CColiNode;
+class CColiProc;
 class CTaskColiManager;
 class CProcess;
 class CScn;
@@ -56,6 +58,16 @@ public:
     void AppendNode(CColiNode* node);
     void RemoveNode(CColiNode* node);
 
+    // Segment/point queries against the node list. The walk forms start from
+    // an owner node; the hit box is left in mAabbMin/mAabbMax.
+    int walkQuery(CColiNode* owner, const ml::CVec3* a, u32 mask, int arg, CColiProc* proc,
+                  f32 val);
+    int walkSegment(CColiNode* owner, const ml::CVec3* a, const ml::CVec3* b,
+                    u32 mask, int arg, CColiProc* proc);
+    int sweepSegNodes(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 flag);
+    int walkReport(ml::CVec3* out1, ml::CVec3* out2, const ml::CVec3* a,
+                   const ml::CVec3* b);
+
     // create() stores the scene/view arguments at 0x54/0x58, zeroes the
     // six-word AABB at 0x60..0x6F, then clears the walk flag.
     CScn* mpScene;              //0x54
@@ -70,4 +82,4 @@ public:
 // Segment query against the manager's node list: returns non-zero on a hit and
 // leaves the hit box in mAabbMin/mAabbMax.
 extern "C" int ColiQuerySegment(CTaskColiManager* manager, const nw4r::math::VEC3* a, const nw4r::math::VEC3* b,
-                                u32 filter, int isFirst);
+                                u32 filter, CColiProc* proc);

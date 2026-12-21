@@ -66,7 +66,7 @@ CScn::CScn() {
     mItemPool = NULL;
     mLightMan = NULL;
     mCamWork = NULL;
-    unk6C = NULL;
+    mTexWorkMan = NULL;
     mFilterMan = NULL;
     unk74 = NULL;
     mFogMan = NULL;
@@ -423,11 +423,9 @@ void CScn::Term() {
         delete mFilterMan;
         mFilterMan = NULL;
     }
-    if (unk6C != NULL) {
-        if (unk6C != NULL) {  // twin guard matches retail's paired beq
-            ((ScnTermRelease*)unk6C)->release(1);
-        }
-        unk6C = NULL;
+    if (mTexWorkMan != NULL) {
+        delete mTexWorkMan;
+        mTexWorkMan = NULL;
     }
     if (unk74 != NULL) {
         if (unk74 != NULL) {  // twin guard matches retail's paired beq
@@ -511,7 +509,7 @@ void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
     char* name = (char*)str;
     unk3E0 = strlen(name);
     strcpy(unk3C0, name);
-    unk6C = new (mtl::MemManager::getHandleMEM1()) CScnTexWorkMan(
+    mTexWorkMan = new (mtl::MemManager::getHandleMEM1()) CScnTexWorkMan(
         (u32)this, mtl::MemManager::getHandleMEM2(),
         GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth,
                            CDeviceVI::getRenderModeObj()->efbHeight + 1,

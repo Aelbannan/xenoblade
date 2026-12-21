@@ -19,10 +19,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// Retail data label: cbRenderBefore gate flag (bit 21 skips the draw).
-extern u32 gmPauseFlags;
-// UI sound effect (mangles to playUISound__FUl).
-
 // ---------------------------------------------------------------------------
 // Ctor: retail keeps this as a separate out-of-line function (create() calls
 // it), so it is defined here rather than inlined into the class body. The
@@ -97,9 +93,10 @@ void CMenuZeal::Init() {
         const char* buttonName = cf::CfGameManager::isClassicController(-1)
                                      ? "mf71_btl90_chn_btn_c01.tpl"
                                      : "mf71_btl90_chn_btn_r01.tpl";
-        void* buttonTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0);
+        TPLPalette* buttonTex = static_cast<TPLPalette*>(
+            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0));
         if (buttonTex != 0) {
-            PaneSetTexPaletteByName(mLayout1, "pic_button_r", static_cast<TPLPalette*>(buttonTex));
+            PaneSetTexPaletteByName(mLayout1, "pic_button_r", buttonTex);
         }
 
         const char* glowName = cf::CfGameManager::isClassicController(-1)
@@ -417,9 +414,10 @@ extern "C" int GetZealResult(CMenuZeal* self) {
         const char* texName = cf::CfGameManager::isClassicController(-1)
                                   ? "mf71_btl90_chn_btn_c01.tpl"
                                   : "mf71_btl90_chn_btn_r01.tpl";
-        void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+        TPLPalette* tex = static_cast<TPLPalette*>(
+            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
         if (tex != 0) {
-            PaneSetTexPaletteByName(self->mLayout1, "pic_button_r", static_cast<TPLPalette*>(tex));
+            PaneSetTexPaletteByName(self->mLayout1, "pic_button_r", tex);
         }
 
         self->mField_94 = 0.0f;

@@ -34,13 +34,12 @@ namespace cf { class CfObjectActor; }
 
 // Search helper for CChainActorList::FindOrCreateActor: written with return-inside-loop so MWCC
 // inlines it with the retail two-branch shape (bne-next / b-merge).
-static cf::CChainActor* findActorByTarget(u32 key, cf::CChainActorList* actorList);
+static cf::CChainActor* findActorByTarget(cf::CfObjectActor* key, cf::CChainActorList* actorList);
 static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other,
                            cf::CfObjectActor* target);
-static cf::CChainActor* findActorForBB4C(u32 key, cf::CChainActorList* actorList);
-static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, u32 key);
+static cf::CChainActor* findActorForBB4C(cf::CfObjectActor* key, cf::CChainActorList* actorList);
+static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, cf::CfObjectActor* key);
 
-static cf::CChainActor* searchActorByKey(cf::CChainActorList* actorList, u32 key);
 // Head-pointer variant used by CChainActorList::FindOrCreateActor: taking the sentinel node
 // instead of the list keeps no live copy of `actorList` across the inline
 // boundary, freeing r5/r6 for head/node like retail.
@@ -293,7 +292,7 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
 void cf::CChainActorList::CollectChainable(cf::CChainList* other,
                    cf::CfObjectActor* target) {
     // 1. Activate the resident actor whose unk0 references @p target.
-    cf::CChainActor* found = findActorByTarget((u32)target, this);
+    cf::CChainActor* found = findActorByTarget(target, this);
     if (found != 0) found->clearStock();
     other->Clear();
     // 2. Sweep every actor; the ones chainable against target move into @p other.
@@ -307,7 +306,7 @@ void cf::CChainActorList::MergeList(cf::CChainList* list) {
     cf::CChainList* l = list;
     for (int i = 0; i < (int)l->mCount; i++) {
         cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : 0;
-        if (findActorForBB4C((u32)actor->unk0, this) == 0)
+        if (findActorForBB4C(actor->unk0, this) == 0)
             InsertOrdered(actor);
     }
     list->Clear();
@@ -322,13 +321,13 @@ void cf::CChainActorList::MergeList(cf::CChainList* list) {
 // Return-inside-loop search helper: when inlined at CChainActorList::CollectChainable's first
 // phase, MWCC keeps the key in the caller's incoming param register and emits
 // the retail two-branch shape (bne-next / b-merge with li r3,0 at the merge).
-static cf::CChainActor* findActorByTarget(u32 key, cf::CChainActorList* actorList) {
+static cf::CChainActor* findActorByTarget(cf::CfObjectActor* key, cf::CChainActorList* actorList) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = actorList->mChainActorList.begin(),
                    end = actorList->mChainActorList.end();
          it != end; ++it) {
         cf::CChainActor* x = *it;
-        if (key == (u32)x->unk0) return x;
+        if (key == x->unk0) return x;
     }
     return 0;
 }
@@ -356,8 +355,8 @@ static void sweepChainable(cf::CChainActorList* actorList, cf::CChainList* other
 // Chain-activation validator
 // when the candidate passes its activation gates AND at least two actors in
 // the list are chainable against it, else 0.
-int cf::CChainActorList::CheckActivatable(u32 key) {
-    cf::CfObjectActor* obj = (cf::CfObjectActor*)key;
+int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
+    cf::CfObjectActor* obj = key;
     // Locate the actor whose unk0 matches key.
     cf::CChainActor* actor = findActorForKey(this, key);
     if (actor == 0) return 0;
@@ -375,8 +374,8 @@ int cf::CChainActorList::CheckActivatable(u32 key) {
     if (obj->CBattleState_isStatusActive(0xcb) != 0) return 0;
     if (obj->CBattleState_isStatusActive(0xf8) != 0) return 0;
     // The battle object's arts-selection state must not match the no-chain id.
-    int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
-    if (testActorStatus((void*)key, &local, 0x1f) != 0) return 0;
+    u32 local = *obj->cf::CActorState::unk4->getStateData();
+    if (testActorStatus(obj, &local, 0x1f) != 0) return 0;
     if (obj->mTarget[0]->getAnimModelId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
@@ -410,13 +409,13 @@ static cf::CChainActor* searchActorByHead(_reslist_node<cf::CChainActor*>* head,
 // bytes match retail exactly; the residual is a fixed r6/r7 Chaitin swap
 // between the sentinel and the walker inside the inlined loop (see notes).
 // The list API is used here for source shape, not to change codegen.
-static cf::CChainActor* findActorForBB4C(u32 key, cf::CChainActorList* actorList) {
+static cf::CChainActor* findActorForBB4C(cf::CfObjectActor* key, cf::CChainActorList* actorList) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = actorList->mChainActorList.begin(),
                    end = actorList->mChainActorList.end();
          it != end; ++it) {
         cf::CChainActor* x = *it;
-        if (key == (u32)x->unk0) return x;
+        if (key == x->unk0) return x;
     }
     return 0;
 }
@@ -431,10 +430,10 @@ int cf::CChainActorList::HasValidTarget() {
     cf::CfObjectActor* obj;
     node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
-        if (reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0x10c) == 0 &&
-            reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->CBattleState_isStatusActive(0xf8) == 0) {
-            obj = reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0);
-            int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(reinterpret_cast<cf::CfObjectActor*>(node->mItem->unk0)->cf::CActorState::unk4)->getStateData());
+        if (node->mItem->unk0->CBattleState_isStatusActive(0x10c) == 0 &&
+            node->mItem->unk0->CBattleState_isStatusActive(0xf8) == 0) {
+            obj = node->mItem->unk0;
+            u32 local = *node->mItem->unk0->cf::CActorState::unk4->getStateData();
             if (testActorStatus(obj, &local, 0x801) != 0) return 1;
         }
         node = node->mNext;
@@ -444,21 +443,21 @@ int cf::CChainActorList::HasValidTarget() {
 
 // Same-TU search helper inlined at CChainActorList::CheckActivatable. Argument order (actorList, key)
 // reproduces retail's register coloring (the located actor lands in r31).
-static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, u32 key) {
+static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, cf::CfObjectActor* key) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = actorList->mChainActorList.begin(),
                    end = actorList->mChainActorList.end();
          it != end; ++it) {
         cf::CChainActor* x = *it;
-        if (key == (u32)x->unk0) return x;
+        if (key == x->unk0) return x;
     }
     return 0;
 }
 
 
 // When the chain flag bit 1 is set, query a value and emit threshold events.
-void Chain_EmitThresholdEvents(cf::CChainFlag* flagObj) {
-    if (flagObj->field_0x3F00 & 2) {
+void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
+    if (actor->cf::CfObject::unk64 & 2) {
         u32 v = SysWinLog_BumpEventValue(0x2f, 1);
         if (v >= 1) {
             SysWinLog_QueueEvent(0x2f);
@@ -494,8 +493,8 @@ void Chain_EmitTallyEvents(unsigned int param) {
 }
 
 
-void Chain_EmitCountEvents(cf::CChainFlag* flagObj) {
-    if (flagObj->field_0x3F00 & 2) {
+void Chain_EmitCountEvents(cf::CfObjectActor* actor) {
+    if (actor->cf::CfObject::unk64 & 2) {
         sChainActorEventCount++;
         if (sChainActorEventCount >= 4) {
             SysWinLog_QueueEvent(0x36);
@@ -607,7 +606,7 @@ int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
 // action selected by GetZealResult; writes result to *out and returns 1.
 int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){
     if (padState->field_0 > 0) return 0;
-    int sel = (int)GetZealObjPtr();
+    CMenuZeal* sel = GetZealObjPtr();
     if (sel == 0) {
         *out = 0;
         return 1;
@@ -781,8 +780,8 @@ void cf::CChainList::StepTargets(int target) {
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
                 cf::CfGameManager::addTableValueWithClamp(
-                    reinterpret_cast<cf::CfObjectActor*>(mActors[i]->unk0)->unk8C_3,
-                    reinterpret_cast<cf::CfObjectActor*>(other->unk0)->unk8C_3, 0xa);
+                    mActors[i]->unk0->unk8C_3,
+                    other->unk0->unk8C_3, 0xa);
             }
         }
     }
@@ -801,9 +800,9 @@ int cf::CChainList::HasCount(int key) {
 
 
 // Returns the list entry whose first u32 field matches @p key.
-cf::CChainActor* cf::CChainList::FindKey(u32 key) {
+cf::CChainActor* cf::CChainList::FindKey(cf::CfObjectActor* key) {
     for (int i = 0; i < (int)mCount; i++) {
-        if ((u32)mActors[i]->unk0 == key)
+        if (key == mActors[i]->unk0)
             return mActors[i];
     }
     return 0;
@@ -819,8 +818,8 @@ int cf::CChainList::CheckCondition(int target, int check) {
         obj = 0;
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
-            obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
-            int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
+            obj = (*p)->unk0;
+            u32 local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
             if (testActorStatus(obj, &local, target) != 0) return 1;
             p++;
         }
@@ -829,8 +828,8 @@ int cf::CChainList::CheckCondition(int target, int check) {
     obj = 0;
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
-        obj = reinterpret_cast<cf::CfObjectActor*>((*p)->unk0);
-        int local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
+        obj = (*p)->unk0;
+        u32 local = *reinterpret_cast<int*>(static_cast<cf::CObjectState*>(obj->cf::CActorState::unk4)->getStateData());
         if (testActorStatus(obj, &local, target) == 0) return 0;
         p++;
     }

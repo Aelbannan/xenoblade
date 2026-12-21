@@ -20,20 +20,6 @@ class CProcess;
 class CScn;
 namespace cf { class CHelpManager; }
 
-// "timg" texture object returned by the resource accessor; the pixel
-// dimensions are reached through a two-level chain (obj+8 -> dims).
-struct CMenuUpdateTexDims {
-    u16 mW; // 0x00
-    u16 mH; // 0x02
-};
-struct CMenuUpdateTexChain {
-    CMenuUpdateTexDims* mDims; // 0x00
-};
-struct CMenuUpdateTexObj {
-    u8 _00[8];
-    CMenuUpdateTexChain* mChain; // 0x08
-};
-
 // One queued side-info window request (16 bytes): the window type and the
 // three payload words UpsertEntry was given. The implicit copy-assignment is
 // the out-of-line __as__ this TU calls.
@@ -46,13 +32,6 @@ struct CMenuUpdateEntry {
     CMenuUpdateEntry() : mType(0), mArg1(0), mArg2(0), mArg3(0) {}
     CMenuUpdateEntry(u32 type, u32 arg1, u32 arg2, u32 arg3)
         : mType(type), mArg1(arg1), mArg2(arg2), mArg3(arg3) {}
-};
-
-// Minimal view of the pad state returned by CfGameManager::getCurrentPad()
-// (pressed-button word lives at +0x04).
-struct CMenuUpdatePadData {
-    u32 mHeldButtonFlags;    // +0x00
-    u32 mPressedButtonFlags; // +0x04
 };
 
 // Window bases: the real monolib interfaces plus the canonical IUIWindow
@@ -125,6 +104,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
 void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager);
 cf::CHelpManager* getGlobalA10();
-int getGlobal0E0();
+BdatFileData* getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
 f32 getSceneFadeRemain(CScn* scene);

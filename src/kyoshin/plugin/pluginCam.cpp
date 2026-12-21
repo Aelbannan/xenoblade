@@ -148,17 +148,17 @@ int setFov(VMThread* pThread) {
 }
 
 int setTarget(VMThread* pThread) {
-    CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     // The handle word is passed through as the follow target.
-    cam->setTarget((cf::CfObject*)oc->field_0x04);
+    cam->setTarget((cf::CfObject*)oc->value.uintVal);
     cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
 
 int setPosOfs(VMThread* pThread) {
-    CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
@@ -177,13 +177,13 @@ int setPosOfs(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     CArtsSelectContainer* container = ArtsSelect_GetContainer();
-    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->field_0x04);
+    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
     cam->setPosOfs(obj, &pos, -flags);
     return 0;
 }
 
 int setLookatOfs(VMThread* pThread) {
-    CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
@@ -202,7 +202,7 @@ int setLookatOfs(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
     CArtsSelectContainer* container = ArtsSelect_GetContainer();
-    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->field_0x04);
+    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
     cam->setLookatOfs(obj, &lookat, -flags);
     cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
     return 0;
@@ -281,18 +281,18 @@ int keyBegin(VMThread* pThread) {
         fourth = vmArgIntGet(nextArg, arg);
     }
 
-    CamOCHandle* oc;
+    VMArg* oc;
     if (vmArgOmitChk(pThread, nextArg)) {
         oc = nullptr;
     } else {
         arg = vmArgPtrGet(pThread, nextArg++);
-        oc = (CamOCHandle*)vmArgOCGet(nextArg, arg);
+        oc = (VMArg*)vmArgOCGet(nextArg, arg);
     }
 
     // Resolve the OC instance to its field object (null when omitted/invalid).
     cf::CfObject* target = nullptr;
     if (oc != nullptr) {
-        target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->field_0x04);
+        target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->value.uintVal);
     }
 
     cf::CfGameManager::notifyBattleSystem(

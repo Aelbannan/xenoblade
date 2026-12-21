@@ -6,14 +6,13 @@
 #include <harness_catalog.h>
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "libs/monolib/src/scn/CScnRootNw4r.hpp"  // CScnRootNw4r class + fields
+#include "monolib/scn/CScnRootNw4r.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
 #include "monolib/util/MemManager.hpp"            // mtl::MemManager
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-#include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
 #include <stdlib.h>                                // labs
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
@@ -150,7 +149,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
                                                 vpHeight, 0x20, 4);
 
     // Bloom object (handled by the scene-root allocator).
-    mBloom = new (getGroupHandle()) CScnBloomView((CView*)scn);
+    mBloom = new (getGroupHandle()) CScnBloomView(scn);
 
     // Ten scn groups, each sized from the viewport rect and attached to the
     // scene root; the object itself registers as the group callback target.
@@ -163,8 +162,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
         nw4r::g3d::ScnGroup* group =
             nw4r::g3d::ScnGroup::Construct(alloc, NULL, (u32)rect[i]);
         mScnRoot->PushBack(group);
-        ((CScnGroupTailLayout*)group)->field_0xD4 =
-            static_cast<nw4r::g3d::IScnObjCallback*>(this);
+        group->SetScnObjCallback(this);
         group->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
         group->EnableScnObjCallbackExecOp(nw4r::g3d::ScnObj::EXECOP_CALC_WORLD);
     }
@@ -248,10 +246,9 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
 
 
-    CGXCacheScissorArea* scissor =
-        (CGXCacheScissorArea*)CDeviceGX::getCacheInstance();
-    camera.SetScissor((u32)scissor->field_0x4A0, (u32)scissor->field_0x4A2,
-                      (u32)scissor->field_0x4A4, (u32)scissor->field_0x4A6);
+    CGXCache* scissor = CDeviceGX::getCacheInstance();
+    camera.SetScissor((u32)scissor->rect4A0.mPos.x, (u32)scissor->rect4A0.mPos.y,
+                      (u32)scissor->rect4A0.mSize.x, (u32)scissor->rect4A0.mSize.y);
 
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
@@ -384,9 +381,10 @@ void CScnRootNw4r::DrawFrame() {
     // Scissor validity gate: computed into a flag local, matching retail's
     // li/set-branch sequence.
     s32 skip = 0;
-    CGXCacheScissorArea* cache =
-        (CGXCacheScissorArea*)CDeviceGX::getCacheInstance();
-    if (cache->field_0x4A4 <= 0 || cache->field_0x4A6 <= 0) {
+    // The pointer conversion keeps `cache` a real local (no copy propagation),
+    // which gives retail its cache->r4 / skip->r3 colouring.
+    CGXCache* cache = (CGXCache*)CDeviceGX::getCacheInstance();
+    if (cache->rect4A0.mSize.x <= 0 || cache->rect4A0.mSize.y <= 0) {
         skip = 1;
     }
     if (skip != 0) {

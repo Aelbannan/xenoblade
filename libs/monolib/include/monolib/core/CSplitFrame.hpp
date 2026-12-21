@@ -5,6 +5,10 @@
 
 class CView;
 
+namespace ml {
+struct CRect16;
+} // namespace ml
+
 // CSplitFrame: manages a two-pane split-screen layout for CView children.
 //
 // Layout offsets (size: 0x18):
@@ -17,8 +21,17 @@ class CView;
 //   0x0E  u16      mPaddingE    - alignment padding
 //   0x10  WORK_ID  mView1       - first child view work ID
 //   0x14  WORK_ID  mView2       - second child view work ID
-struct CSplitFrame {
-    void* mVtable; // 0x0
+class CSplitFrame {
+public:
+    virtual ~CSplitFrame();
+
+    CView* getView1();
+    CView* getView2();
+    bool isActive();
+    s16 getSplitLine();
+    void apply();
+    void setSplitLine(s16 line);
+
     CView* mParent; // 0x4
     u8 mVertical; // 0x8  nonzero = vertical split
     u8 mPadding9;
@@ -28,16 +41,9 @@ struct CSplitFrame {
     WORK_ID mView1; // 0x10
     WORK_ID mView2; // 0x14
 
-    // Member functions use extern "C" linkage to match retail mangled names.
+    // Compute the scissor rectangle for the first pane.
+    static void getScissorRect1(ml::CRect16& out, const CSplitFrame* self);
 
+    // Compute the scissor rectangle for the second pane (beyond the border).
+    static void getScissorRect2(ml::CRect16& out, const CSplitFrame* self);
 };
-
-namespace ml {
-struct CRect16;
-} // namespace ml
-
-// Compute the scissor rectangle for the first pane.
-void getScissorRect1(ml::CRect16* out, const CSplitFrame* self);
-
-// Compute the scissor rectangle for the second pane.
-void getScissorRect2(ml::CRect16* out, const CSplitFrame* self);

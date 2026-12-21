@@ -69,7 +69,11 @@ public:
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* color, const ml::CVec4* scale);
-    // By-reference convenience overload: Trail_UpdateGeom passes CVec3 results
+    void releaseLinks();
+    void drawStrip(s32 mode, const u8* color);
+    void updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f);
+
+    // By-reference convenience overload: updateGeom passes CVec3 results
     // straight in, and retail copies each bound temporary into its own slot.
     void AppendPoint(const ml::CVec3& posA, const ml::CVec3& posB, const ml::CVec4& color,
                      const ml::CVec4& scale) {
@@ -93,7 +97,3 @@ public:
 
 typedef _reslist_node<CETrail::POINT> CETrailNode;
 
-void Trail_ReleaseLinks(CETrail* t);
-void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color);
-extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, const ml::CVec4* color,
-                                 const ml::CVec4* scale, f32 f);

@@ -37,8 +37,8 @@ struct ResMdlData;
 
 // Forward declarations for cross-TU callees (defined in CScnRootNw4r.cpp;
 // only the call-site types are needed here).
-#include "libs/monolib/src/scn/CScnRootNw4r.hpp"
-#include "libs/monolib/src/scn/CScnMem.hpp"
+#include "monolib/scn/CScnRootNw4r.hpp"
+#include "monolib/scn/CScnMem.hpp"
 class CScn;
 class CScnItemModelNw4r;
 
@@ -144,8 +144,8 @@ struct CScnItemModelNw4rRootHandle {
     virtual u32 v09() = 0;   // vtable 0x2C (MemManager handle)
 };
 
-// Node-id collection list passed to TexMan_CollectNodeIds (mirrors
-// CScnTexWorkManNodeIdList: array at +0x0, count at +0x4).
+// Node-id collection list passed to TexMan_CollectNodeIds (array at +0x0,
+// count at +0x4).
 struct CScnItemModelNw4rNodeIdList {
     u32* array;   // +0x0
     u32 count;    // +0x4
@@ -471,9 +471,9 @@ extern const char* spScnImN4UserDataItemName;
 // handle.
 // Flag-bit setter for the ctor's effect-act registration (defined in
 // CScnItemModel.cpp): syncs the +0x7A4 bit-30 flag to `param`.
-// Node lookup by name (defined in CScnTexWorkMan.cpp; returns the model
+// Node lookup by name (defined in CScnUtilNw4r.cpp; returns the model
 // resource's ResNode).
-extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name);
+extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, const char* name);
 
 // scnImN4LinkList2 / scnImN4SyncMatCol / scnImN4SetTevSwap / scnImN4CreateModel cross-TU
 // imports (defined in CScnItemModel.cpp / CScn.cpp / CScnItemPool.cpp).
@@ -517,7 +517,7 @@ u32 getScnRootPtr(CScn* self);
 // CMdlLook (buildMdlLookMatrices), CScnMaruShadowNw4r (MaruShadowBuildScaleTable),
 // CScnEffectActNw4r (EffectActNw4rInitModel), anim sub-object (scn80496SetupChildren).
 
-// Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate
+// Node-table helpers (defined in CScnUtilNw4r.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.
 int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode);
 extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node,

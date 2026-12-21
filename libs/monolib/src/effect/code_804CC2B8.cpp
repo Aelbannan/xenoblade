@@ -1911,8 +1911,8 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
         f32 y = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -3, 1) - lbl_eu_8066B0D8;
         f32 x = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -4, 1) - lbl_eu_8066B0D8;
         ml::CVec4 v(x, y, z, w);
-        Trail_ReleaseLinks((CETrail*)this->field_0x328);
-        Trail_UpdateGeom((CETrail*)this->field_0x328, &this->field_0x19c.mtx,
+        ((CETrail*)this->field_0x328)->releaseLinks();
+        ((CETrail*)this->field_0x328)->updateGeom(&this->field_0x19c.mtx,
                          &this->mQuad.mQuad, &v, this->mRandVec.mVec.x);
         this->flags.b6 = 0;
     }
@@ -1987,7 +1987,7 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
     }
 
     RenderNode* node2 = SchedNode_FetchSlotPtr(this->mIndex);
-    Trail_DrawStrip((CETrail*)this->field_0x328, texgens, &node2->col.r);
+    ((CETrail*)this->field_0x328)->drawStrip(texgens, &node2->col.r);
 }
 void EffectScene::EffFxRenderTypeCWalk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;

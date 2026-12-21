@@ -3,22 +3,22 @@
 #include "monolib/scn/CScnBloomBase.hpp"
 #include "monolib/math/CVec3.hpp"
 
-class CView;
+class CScn;
 
 // Bloom post-process owned by CScnRootNw4r (0x94 bytes), bound to one view.
 // name-guess: retail gives it no RTTI, so the class name is ours.
 class CScnBloomView : public CScnBloomBase {
 public:
-    CScnBloomView(CView* view);
+    CScnBloomView(CScn* scene);
     ~CScnBloomView();
 
     void renderFullRes();
     void renderCached();
-    void drawBlurPass(GXTexObj* tex, ml::CRect* rect);
+    void drawBlurPass(ExtendedTexObj* tex, ml::CRect* rect);
     void renderHalfRes();
 
-    CView* mView;           // 0x48 - owning view
-    GXTexObj* mTexture;     // 0x4C - current screen texture
+    CScn* mScene;           // 0x48 - owning scene
+    ExtendedTexObj* mTexture; // 0x4C - current screen texture
     u8 mUnk50;              // 0x50
     u8 pad_51[3];
     ml::CCol4 mClearColor;  // 0x54 - clear/background color

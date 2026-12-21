@@ -6803,3 +6803,15 @@ land it on its own with a snapshot refresh.
   - CScn_80496B0C floor: the 4-byte-stride walking-pointer casts, and the unmangled extern-C sim helpers called cross-TU.
   - CActParamData floor: 21 retail shared-tail gotos.
   - CPartyStateWin: retail keeps implicit copy-assignment helpers out of line, which our build inlines. Not yet reproduced.
+- **CfNandManager (NAND-02) findings.**
+  - Two non-POD struct copies inside one inline static helper (e.g. `CActParamAnim_UnkStruct3`, which has a user ctor) push the helper out of line. Raising `inline_max_size`/`inline_max_total_size` does not help; one copy still inlines. So the `expandWorkEntry` battle block stays the `CfNandBattleParams` view.
+  - Retail copies 0x34 bytes for the party snapshot. As a 0x38 struct it scores worse, so `gCfNandPartySnapshot` stays `char[0x38]`.
+- **Hub typing pass 3 (EVT-01, APA-01, ITEM-04/05, CAST-01).**
+  - The IActParamEvent `src` param is the owning `CActParamAnim*`: every caller passes `CActParamData::mOwner`.
+  - `simGetLeafActData` returns `ml::CAttrTransform*`; its callers' `+0x48/+0xB8/+0xC4` byte offsets are `mLocalMat/mPrevPos/mPrevRot`. Retail's 5-level unrolled walk plus self tail-call is not a recursive inline. MWCC neither inlines the recursion of a plain function nor emits an `inline` definition, so the hand-unrolled body stays.
+  - The CActParamAnim vtable views (Vt0C/14/18F0/E4/EC/80/E8) were real virtual calls on `this`: getAttachedAnimTime/Rate, aimAtActorPos, stepAnimFrame, solveHeadRate, calcAnimBlendWeight, syncYawToLink. Byte-identical.
+  - The `requestItemLoad`/`dispatchItemLoad` "loader" view was `cf::CActorState`, which reaches `unk4` (`CObjectState`) through vtable slots +0x20 `clearStateFlags8` and +0x18 `applyStateFlags`. `testActorStatus` is `(cf::CActorState*, u32*, u32)`. Callers' `int` state-word locals became `u32` (getStateData returns `u32*`). The `long testActorStatus(void*, void*, ...)` duplicates in CtrlAct.hpp/CAIAction.hpp had been silently overloading; they were removed.
+  - CTitle.hpp's `CHelpBattleObj* getCfObjectPc` duplicate was folded onto the real `cf::CfObjectPc*` decl in CfObjectObj.hpp.
+  - Open: ocUnit's `player - 0x3E9C` container_of and code_8018F8D8 `FuncActorRef` (a CfObjectActor view) are assigned to the monolib worker (now on plugin/chain).
+- **Ceiling raise.** code_804DEDA8 c_style_ptr_cast 16 -> 17. `spEffectNodeWork` is typed `RenderNode*`, so the 32-byte-aligned integer-to-pointer cast is the floor.
+- **LEAF-03 (code_800B06A4) unresolved.** The gate reports `CScnFilterMan` ctor ✓->✗ in the landtree, while hexdiff in the main tree with the patch applied shows 100%. It is probably weak-dedup/report placement; re-check after the next checkpoint.

@@ -105,13 +105,7 @@ public:
 };
 void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c);
 
-class CScnTexWorkMan : public CDeviceVICb {
-public:
-    CScnTexWorkMan(u32 param1, u32 param2, u32 param3);
-    virtual ~CScnTexWorkMan();
-    virtual void viAfterDrawDone();
-    u32 field_0x4;
-};
+#include "monolib/scn/CScnTexWorkMan.hpp"
 
 #include "monolib/scn/CScnItemPool.hpp"
 

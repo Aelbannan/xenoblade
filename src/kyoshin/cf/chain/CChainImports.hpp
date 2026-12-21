@@ -139,8 +139,8 @@ extern "C" {
 
 }
 void Chain_TickChanceCount(cf::CChainChanceS* self);
-void Chain_EmitThresholdEvents(cf::CChainFlag* self);
-void Chain_EmitCountEvents(cf::CChainFlag* self);
+void Chain_EmitThresholdEvents(cf::CfObjectActor* actor);
+void Chain_EmitCountEvents(cf::CfObjectActor* actor);
 int  Chain_ReadPadAction(cf::CChainAction* self, u8* out);
 void ChainCounter_Drain(cf::CChainCounter* self);
 void trackChainPlayer(CBattleChainMenuState* self);

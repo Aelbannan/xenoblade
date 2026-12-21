@@ -14,19 +14,6 @@ using namespace ml;
 // in this TU (vtables, RTTI records, base lists and type-name strings) is
 // emitted by MWCC from the real CDevice / CDeviceException hierarchy.
 
-// Retail inlines CMsgParam<8>::find (and through it CWorkThread::isException /
-// isRunning) into this TU, while CWorkRoot.cpp keeps the strong out-of-line
-// find (same TU-local inline specialization as CLibHbm.cpp).
-template <>
-inline int CMsgParam<8>::find(u32 msg) const {
-    for (int i = 0; i < mRing.mSize; i++) {
-        if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
-            return i;
-        }
-    }
-    return -1;
-}
-
 inline bool CWorkThread::isRunning() const {
     return !isException() && (mState == THREAD_STATE_LOGIN || mState == THREAD_STATE_RUN);
 }

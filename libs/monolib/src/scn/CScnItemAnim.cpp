@@ -19,14 +19,14 @@ CScnItemAnim::~CScnItemAnim() {
 }
 
 // ===========================================================================
-// ItemAnim_FindIndex_E648 - find the index of the chr-anm entry whose embedded name
+// CScnItemAnim::findChrIndex - find the index of the chr-anm entry whose embedded name
 // matches `name`. Returns the index, or -1 when no entry matches. A null
 // entry is a data assert (Panic, retail line 0x27).
 // ===========================================================================
-int ItemAnim_FindIndex_E648(CScnItemAnim* pAnim, const char* name) {
-    int count = (int)pAnim->mResFile.GetResAnmChrNumEntries();
+int CScnItemAnim::findChrIndex(const char* name) {
+    int count = (int)mResFile.GetResAnmChrNumEntries();
     for (int i = 0; i < count; i++) {
-        const char* chrName = ResAnmChrName(pAnim->mResFile.GetResAnmChr(i));
+        const char* chrName = ResAnmChrName(mResFile.GetResAnmChr(i));
         if (std::strcmp(chrName, name) == 0) {
             return i;
         }
@@ -41,8 +41,8 @@ int ItemAnim_FindIndex_E648(CScnItemAnim* pAnim, const char* name) {
  * nw4r::g3d::ResFile::GetResAnmChr(int).  Implemented as a tail
  * call in the original binary.
  */
-extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(CScnItemAnim* pAnim, int index) {
-    return pAnim->mResFile.GetResAnmChr(index);
+nw4r::g3d::ResAnmChr CScnItemAnim::getChr(int index) {
+    return mResFile.GetResAnmChr(index);
 }
 
 // __ct__8049E710 - scene animation item factory (retail placeholder symbol).

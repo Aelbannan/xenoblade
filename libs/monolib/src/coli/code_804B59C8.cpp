@@ -843,7 +843,6 @@ struct CColiMtx4 {
 
 // installRayTables - relocate the raycast object's table pointers from a base
 // record whose first words are byte-offsets into the record itself.
-void Coli_StoreRange(void* self, u32 a, u32 b);
 
 void CColiMoverState::installRayTables(u8* data) {
     u32* w = (u32*)data;
@@ -852,7 +851,7 @@ void CColiMoverState::installRayTables(u8* data) {
     this->field_0x58 = (CColiMtx4*)(data + w[2]);
     this->field_0x5C = (CColiEntry16*)(data + w[3]);
     this->field_0x74 = w[4];
-    Coli_StoreRange(this, (u32)(data + w[5]), (u32)(data + w[6]));
+    setBvh((ColiNode*)(data + w[5]), (u16*)(data + w[6]));
 }
 
 // allocMoverTbl - (re)allocate the mover-state entry table: free the old

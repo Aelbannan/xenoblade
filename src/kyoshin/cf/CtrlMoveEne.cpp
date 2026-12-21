@@ -1191,7 +1191,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         ml::CVec3 offset = dir * (dist + (f32)(field_0x18A >> 1));
         ml::CVec3 dest;
         ml::CVec3::add(dest, base, offset);
-        if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi,
+        if (sEneColiProbe->walkSegment(&static_cast<cf::CfObjectMove*>(sub)->mColi,
                             &base, &dest, 2, 1, &sEneColiProbeBuffer) == 0) {
             ml::CVec3 route;
             ml::CVec3::add(route, *sub->CfObject_getPosVector(), offset);
@@ -1223,7 +1223,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             ml::CVec3 up(0.0f, 0.5f, 0.0f);
             ml::CVec3 probe;
             ml::CVec3::add(probe, mPosition, up);
-            if (Coli_SweepSegNodes(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi,
+            if (sEneColiProbe->sweepSegNodes(&static_cast<cf::CfObjectMove*>(sub)->mColi,
                                    &probe, 2, 1) != 0) {
                 mEscapeTimer = 600;
             }
@@ -1237,7 +1237,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             ml::CVec3 offset = *out * dist;
             ml::CVec3 dest;
             ml::CVec3::add(dest, base, offset);
-            if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi,
+            if (sEneColiProbe->walkSegment(&static_cast<cf::CfObjectMove*>(sub)->mColi,
                                 &base, &dest, 2, 1, &sEneColiProbeBuffer) != 0) {
                 field_0x18A = 9;
                 mStateFlags |= 0x20000;
@@ -1338,7 +1338,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         dir.z = cos;
         ml::CVec3 scaled = dir * (1.5f + f1);
         ml::CVec3 dest = tgt + scaled;
-        if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi, &tgt, &dest, 2, 1,
+        if (sEneColiProbe->walkSegment(&static_cast<cf::CfObjectMove*>(sub)->mColi, &tgt, &dest, 2, 1,
                           &sEneColiProbeBuffer) == 0) {
             ml::CVec3 dest2 = *sub->CfObject_getPosVector() + scaled;
             if (this->followRoute(&dest2, 1) != 0) {
@@ -1366,7 +1366,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
             tgt.z = sub->CfObject_getPosVector()->z;
             ml::CVec3 scaled = *out * f1;
             ml::CVec3 dest = tgt + scaled;
-            if (ColiWalkSegment(sEneColiProbe, &static_cast<cf::CfObjectMove*>(sub)->mColi, &tgt, &dest,
+            if (sEneColiProbe->walkSegment(&static_cast<cf::CfObjectMove*>(sub)->mColi, &tgt, &dest,
                               2, 1, &sEneColiProbeBuffer) != 0) {
                 field_0x18A = 0;
                 mStateFlags |= 0x20000;

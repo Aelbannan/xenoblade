@@ -2,6 +2,8 @@
 
 #include <types.h>
 #include <monolib/scn/CScnFilter.hpp>
+#include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScnFrame.hpp"
 
 CScnFilter::CScnFilter() {
     mEnabled = 0;
@@ -14,28 +16,17 @@ CScnFilter::CScnFilter() {
 CScnFilter::~CScnFilter() {
 }
 
-// Per-frame update payload; the delta at +0x0C is added to mIntensity.
-struct CScnFilterUpdateData {
-    u8 pad_00[0x0C];
-    f32 field_0x0C;
-};
-
-struct CScnFilterHost {
-    u8 field_0x00[0x84];
-    CScnFilterUpdateData* field_0x84;
-};
-
 // Callback object invoked through vtable slot 0x0C when intensity overflows.
-// The slot-2 virtual takes (host, filter) - retail preserves r4=host across
+// The slot-2 virtual takes (scene, filter) - retail preserves r4=scene across
 // the update and stages r5=filter at entry for this call.
 struct CScnFilterCallback {
     virtual void unk_04();
-    virtual void unk_08(CScnFilterHost* host, CScnFilter* filter);
+    virtual void unk_08(CScn* scene, CScnFilter* filter);
 };
 
 static BOOL check_over(CScnFilter* filter);
 
-void CScnFilter::updateIntensity(CScnFilterHost* host) {
+void CScnFilter::updateIntensity(CScn* scene) {
     // proceed only while the filter is active and not yet saturated
     if (mUnk0C == 0) {
         return;
@@ -44,11 +35,11 @@ void CScnFilter::updateIntensity(CScnFilterHost* host) {
         return;
     }
     // accumulate this frame's delta into the filter intensity
-    f32 delta = host->field_0x84->field_0x0C;
+    f32 delta = scene->mFrame84->mStep;
     mIntensity += delta;
     if (check_over(this)) {
         if (mUnk14 != 0) {
-            mUnk14->unk_08(host, this);
+            mUnk14->unk_08(scene, this);
         }
     }}
 

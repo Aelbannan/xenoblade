@@ -330,8 +330,8 @@ void cf::CtrlPc::handleMenuSelect() {
     if (isPadIdle() == 0) {
         return;
     }
-    Fd44State* h = reinterpret_cast<Fd44State*>(GetZealObjPtr());
-    if (h != 0 && h->mFieldB8 == 4) {
+    CMenuZeal* h = GetZealObjPtr();
+    if (h != 0 && h->mField_B8 == 4) {
         // Battle-menu open: gate the action on the pad bit mask.
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;

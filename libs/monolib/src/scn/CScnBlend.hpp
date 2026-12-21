@@ -12,12 +12,14 @@ struct RectRegion {
     ml::CCol3 tint;     // 0x48
 };
 
-struct CScnFilterHost;
 
 struct CScnBlend : public CScnFilter {
     CScnBlend();
     virtual ~CScnBlend();
-    virtual void drawFilter(CScnFilterHost* host);
+    virtual void drawFilter(CScn* scene);
+
+    void setRenderToTexture(int enable);  // mBlendFlags bit 0
+    void setHalfSize(u32 enable);         // mBlendFlags bit 1
 
     u8 pad_18[0x38 - 0x18];
     RectRegion mRect;   // 0x38

@@ -18,6 +18,7 @@ class CfObjectActor;
 }
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // C-linkage retail symbols referenced by learnArts / clearPcBtlState.
 extern "C" {
@@ -164,19 +165,18 @@ int onPcArtsAttack(VMThread* pThread) {
 
     // Arts-state sub-object at actor+4 is the CfObjectMove part (stored as
     // owner+0x3E9C by CActorParam ctor); its vtable is the CObjectState chain.
-    cf::CObjectState* subObj =
-        *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(actor) + 4);
+    cf::CObjectState* subObj = actor->cf::CActorState::unk4;
 
     // Try selector 0xa against the sub-object's vtable slot +0x34 value.
     u32 val = *static_cast<u32*>(subObj->setStateBitMask2());
 
     bool matched = false;
-    if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
+    if (testActorStatus(actor, &val, 0xa) != 0) {
         matched = true;
     } else {
         // Fall back to vtable slot +0x30 value.
         val = *subObj->getStateData();
-        if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
+        if (testActorStatus(actor, &val, 0xa) != 0) {
             matched = true;
         }
     }
@@ -281,19 +281,18 @@ int onEneArtsAttack(VMThread* pThread) {
 
     // Arts-state sub-object at actor+4 is the CfObjectMove part (stored as
     // owner+0x3E9C by CActorParam ctor); its vtable is the CObjectState chain.
-    cf::CObjectState* subObj =
-        *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(actor) + 4);
+    cf::CObjectState* subObj = actor->cf::CActorState::unk4;
 
     // Try selector 0xa against the sub-object's vtable slot +0x34 value.
     u32 val = *static_cast<u32*>(subObj->setStateBitMask2());
 
     bool matched = false;
-    if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
+    if (testActorStatus(actor, &val, 0xa) != 0) {
         matched = true;
     } else {
         // Fall back to vtable slot +0x30 value.
         val = *subObj->getStateData();
-        if (testActorStatus(actor, (int*)&val, 0xa) != 0) {
+        if (testActorStatus(actor, &val, 0xa) != 0) {
             matched = true;
         }
     }

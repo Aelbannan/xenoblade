@@ -277,10 +277,10 @@ void CScnItemPool_initNodeArray(CScnItemList* subPool, u32 handle, int count) {
 }
 
 // us-8049056c: forwards (list, &slot) to CScnItemPool_pushItemToList with the item stored
-// in a stack slot. The pool argument is unused (retail copies r4 into r3 for the call).
+// in a stack slot. `this` is unused (retail copies r4 into r3 for the call).
 // retail CALLS this forwarder from registerOtherList instead of
 // inlining the body (and its CScnItemPool_pushItemToList tail call) into the caller.
-void CScnItemPool_pushOtherToList(CScnItemPool* pool, CScnItemList* list, CScnItem* item) {
+void CScnItemPool::pushToList(CScnItemList* list, CScnItem* item) {
     CScnItem* slot = item;
     CScnItemPool_pushItemToList(list, &slot);
 }
@@ -314,7 +314,7 @@ u32 CScnItemPool::hasFreeSlot(s32 kind) {
 u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
     u16 kind = CScnItemPool_getItemKind(item);
     CScnItemList* slot = lookupSubPool(kind);
-    CScnItemPool_pushOtherToList(this, slot, item);
+    pushToList(slot, item);
     return 1;
 }
 // CScnItemPool::allocBigSlot: allocates a free camera slot (flags at 0xD4,

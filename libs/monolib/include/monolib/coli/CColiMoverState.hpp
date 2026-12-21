@@ -44,7 +44,7 @@ public:
     typedef u32 (CColiMoverState::*GateCb)(f32 y);
 
     // 0x00-0x10: triangle tree (chunk 0xA via Coli_RebiasIndices) and the
-    // BVH node tree (installRayTables via Coli_StoreRange).
+    // BVH node tree (installRayTables via setBvh).
     ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
     Vec3* verts;                   // 0x04 - vertex array (12-byte stride)
     u16* indices;                  // 0x08 - tree index lists
@@ -93,6 +93,7 @@ public:
     bool rayBoxHitTest(const u16* list, int count);
     u32 hasTriTree();
     void installRayTables(u8* data);
+    void setBvh(ColiNode* nodes, u16* nodeIndices);
     u32 hasRayTable();
 
     void Coli_Noop_5B34(CColiMover* tri);

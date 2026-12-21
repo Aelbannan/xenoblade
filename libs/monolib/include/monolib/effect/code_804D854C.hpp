@@ -6,6 +6,7 @@
 // Owner header for monolib/src/effect/code_804D854C.cpp: the effect draw
 // context and its fog / texture-work helpers.
 class CScn;
+struct ExtendedTexObj;
 namespace ml {
 struct CVec2;
 }
@@ -16,7 +17,7 @@ struct CVec2;
 // flag.
 struct CDrawCtx {
     CScn* mScene;       // 0x00 owning scene (tex-work manager at +0x6c)
-    GXTexObj* mTexObj;  // 0x04 texture-work buffer
+    ExtendedTexObj* mTexBuf;  // 0x04 texture-work buffer
     u8 mHalfRes;        // 0x08 buffer is half the view size
 };
 

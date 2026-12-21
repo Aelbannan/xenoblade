@@ -8,8 +8,10 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/CfChainPick.hpp"
 
 namespace ml { struct CMat34; }
+namespace cf { class CfObjectActor; }
 
 // The cf::CfObjectImpl family: the "impl" object a CfObject delegates its
 // action-parameter events to (CfObject::attachEffect). Hierarchy and layout
@@ -188,8 +190,8 @@ public:
         PC_BATTLE_STATE_8 = 8
     };
 
-    CfObjectImplPc() : mField36C(PC_BATTLE_STATE_NONE), mField370(0), mField374(0) {
-        mField368 = 0;
+    CfObjectImplPc() {
+        mChainPick.reset();
         mField378 = 0;
         mField37C = 0;
     }
@@ -235,10 +237,7 @@ public:
     inline void updateModeArts();
 
     CCharEffectPc mEffect;         // 0x68
-    u32 mField368;                 // 0x368
-    u32 mField36C;                 // 0x36C
-    u32 mField370;                 // 0x370
-    u32 mField374;                 // 0x374
+    CfChainPickResult mChainPick;  // 0x368 CfCmd_PickChain record (mode / vision pick / target actor)
     IPcEffect* mField378;          // 0x378 (CPcEffect07's +4 interface, set for entry 7)
     u32 mField37C;                 // 0x37C (battle-actor count)
     u32 mField380;                 // 0x380

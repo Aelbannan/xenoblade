@@ -125,7 +125,15 @@ public:
         mRing.mFront = (mRing.mFront + 1) % mRing.mCapacity;
     }
 
-    int find(u32 msg) const;
+    // Index of the first queued entry whose command is msg, or -1.
+    int find(u32 msg) const {
+        for (int i = 0; i < mRing.mSize; i++) {
+            if (mRing.mArrayPtr[(mRing.mFront + i) % mRing.mCapacity].command == msg) {
+                return i;
+            }
+        }
+        return -1;
+    }
     // Unsigned ring scan used by CGXCache's command ring: index of the first
     // entry whose command is msg, or 0xFFFFFFFF. The two returns give retail's
     // `bne skip; b found` loop; the compare order is retail's reversed

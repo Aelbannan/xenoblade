@@ -7,8 +7,7 @@ namespace cf { class CfCam; }
 struct CfCamEventCopySrc;
 struct CfCamDataTable;
 struct CamEventVecSrc;
-struct CamEventTargetInfo;
-namespace cf { class CfObjectActor; }
+namespace cf { class CfObjectActor; class CfObject; }
 
 // Shake-table element (0x14 bytes): a key position, its time point and
 // waveform kind. The position is a plain SDK Vec: the manager ctor carries
@@ -61,12 +60,12 @@ public:
     int classId(int idx);
     void copyFrom(CfCamEventCopySrc* src);
     int advanceEvent();
-    int pickWeightedRow(int type_, cf::CfObjectActor* src, CamEventTargetInfo* other, u32* outRow,
+    int pickWeightedRow(int type_, cf::CfObjectActor* src, cf::CfObjectActor* other, u32* outRow,
                         u32* outCol);
-    void* setupFollowCam(int unk34, void* srcArg, CfCamDataTable* cam);
-    void* buildFollowState(int unk34, void* srcArg, u32 rowOverride);
-    void* releaseThenFire(u32 idx, u32 param);
-    u32 start(u32 first, u32 second, u32 third, u32 fourth, u32 fifth);
+    int setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamDataTable* cam);
+    int buildFollowState(int unk34, cf::CfObject* srcArg, u32 rowOverride);
+    cf::CfCam* releaseThenFire(u32 idx, cf::CfObject* target);
+    u32 start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target);
     void dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d);
     void pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec, int p7, int p8, f32 p1);
     void stepShake();
@@ -76,12 +75,13 @@ public:
     void checkAimAngles();
 
     cf::CfCam* slots[3];  // 0x00 - camera slots (0: CfCamFollow, 1/2: event cams)
-    u8  _00C[0x10 - 0x0C];
-    u32 field_0x10;      // 0x10
-    u8  _14[0x24 - 0x14];
-    u32 field_0x24;      // 0x24
-    u8  _28[0x34 - 0x28];
-    u32 field_0x34;      // 0x34 - pointer/result slot
+    cf::CfObject* mVoiceObj;    // 0x0C - voice (source) object
+    u32 mVoiceObjId;            // 0x10 - its actor id
+    ml::CVec3 mVoiceAim;        // 0x14 - aim point taken from the voice
+    cf::CfObject* mFollowObj;   // 0x20 - follow object
+    u32 mFollowObjId;           // 0x24 - its actor id
+    ml::CVec3 mFollowAim;       // 0x28 - aim point taken from the follow object
+    cf::CfObject* mFollowTarget; // 0x34 - offset anchor for the event cam
     MenuFxList* mFxList; // 0x38 camera shake entries
     s16 field_0x3C;     // 0x3C (retail lha)
     s16 field_0x3E;     // 0x3E - cam state id

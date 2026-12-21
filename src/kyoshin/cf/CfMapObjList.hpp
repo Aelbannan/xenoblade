@@ -19,7 +19,7 @@ public:
                    const char* c4, const char* c5, const char* c6, const char* c7);
     void syncRows();
     static CfObject* getEntry(int id);
-    static void notifyAll(void* context);
+    static void notifyAll(int enable);
 
     static CfMapObjList* spInstance;
 

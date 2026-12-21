@@ -19,7 +19,6 @@ namespace cf { class CfObjectMove; }
 
 // Opaque stand-in type for generic cam-event object pointers passed
 // through the event-cam APIs (replaces raw void* in signatures/locals).
-class CfCamEventObj;
 
 
 
@@ -102,60 +101,6 @@ struct CamEventVecWords {
     };
 };
 
-
-
-// Vector-returning virtual accessor result.
-struct CinemVecOut {
-    ml::CVec3 v;  // 0x00
-};
-
-// Virtual function table for the camera-position source object.
-
-
-// Body returned by the source table fn at 0x298; field +0x04 is read by
-// CamEvtSetupFollowCam, while CamEvtPickWeightedRow reads the state word at +0x50, the
-// halfword at +0x5E and the float at +0x60.
-struct CamEventBody {
-    void* field_0x00;
-    void* followObjId;  // +0x04 - stored follow object id (0 = derive from source actor id)
-    u8    _08[0x50 - 0x08];
-    u32   stateWord;   // +0x50 - state/flag word (0 gates pickWeightedRow)
-    u8    _54[0x5E - 0x54];
-    u16   typeB;   // +0x5E - type passed to CamEvtCheckCapability
-    f32   baseDamage;   // +0x60 - move-record base damage (unk60; <= 4.0f selects state 1 in pickWeightedRow)
-};
-
-
-// Voice/aim object region: table at +0x00 and an integer word at +0x74 read
-// by CamEvtSetupFollowCam (copied into the manager's 0x10/0x24 words).
-struct CamEventAimObj {
-    void* table;         // 0x00
-    u8 _04[0x74 - 0x04];
-    u32 actorId;       // 0x74 - actor id (copied into the aim id slots)
-};
-
-// Region of the manager's aim-vector region (offsets 0x0C..0x34) used by
-// CamEvtSetupFollowCam. Kept as a separate region so the manager class itself keeps
-// its original opaque gaps (MWCC's copy-lowering for the 0x54..0x78 range
-// is sensitive to the struct layout).
-struct CfCamEventAimRegion {
-    void* voiceObj;    // 0x0C - voice object
-    u32   voiceObjId;    // 0x10 - voice actor id
-    ml::CVec3 vec14;     // 0x14 - aim vector from the voice
-
-    void* followObj;    // 0x20 - follow object
-    u32   followObjId;    // 0x24 - follow actor id
-    ml::CVec3 vec28;     // 0x28 - aim vector from the follow object
-
-    u32   followObjPtr;    // 0x34 - manager follow-object pointer slot
-};
-
-struct CamEventTargetInfo {
-    u8  _000[0x15E4];
-    u32 typeA;   // +0x15E4 - type passed to CamEvtMatchTypeFlag
-};
-
-
 // Cam data table stored at the global cfCamEventDataTable / 0x80570C90.
 struct CfCamDataTable {
     u16 h00;   // 0x00
@@ -209,7 +154,7 @@ extern char  sCfCamEventCamName1[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
 class CScn;
 CScn* CfRes_getScene();
-void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObjectMove* src);
+void CamEvtCalcAimPoint(ml::CVec3* out, cf::CfObject* src);
 // Vector-normalize helper (body provided by this TU).
 
 #include <nw4r/db/db_assert.h>
@@ -218,14 +163,9 @@ using nw4r::db::Warning;
 // CfGameManager cam-event hooks (defined in this TU; retail symbols unmangled).
 
 // GameManager helpers used by the cam-event advance.
-extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
-                                                      CfCamEventObj* third, CfCamEventObj* fourth,
-                                                      CfCamEventObj* fifth,
-                                                      CfCamDataTable* sixth,
-                                                      CfCamEventObj* seventh);
 // cfCam_recomputeEyeTarget -> cf::CfCamFollow::recomputeEyeTarget
-void CamEvtBlendSlotVecs(ml::CVec3* out, CfCamEventObj* a, CfCamEventObj* b, u16 c, u16 d,
-                         const ml::CVec3* e);
+void CamEvtBlendSlotVecs(ml::CVec3* out, cf::CfObject* src, cf::CfObject* other, u16 mode,
+                         u16 sel, const ml::CVec3* in);
 int CamEvtMapActionToCampaign(int action, int param);
 
 // Pose-solver helper called by CamEvtSolveAimPair.

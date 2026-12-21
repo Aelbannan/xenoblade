@@ -295,7 +295,7 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
 // 0x10000000 is set AND the argument is non-zero, else 0. The container
 // pointer is re-read from the singleton each iteration (retail reloads it;
 // the virtual call may mutate it).
-void cf::CfMapObjList::notifyAll(void* context) {
+void cf::CfMapObjList::notifyAll(int enable) {
     if (spInstance != NULL) {
         s32 i;
         for (i = 0; i < 64; i++) {
@@ -311,7 +311,7 @@ void cf::CfMapObjList::notifyAll(void* context) {
             }
             int armed = 0;
             u32 flag6C = widget->field_0x6C;
-            if ((flag6C & 0x10000000) != 0 && context != NULL) {
+            if ((flag6C & 0x10000000) != 0 && enable != 0) {
                 armed = 1;
             }
             notifier->vfunc88(armed);

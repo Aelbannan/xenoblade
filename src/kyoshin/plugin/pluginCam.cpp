@@ -289,14 +289,14 @@ int keyBegin(VMThread* pThread) {
         oc = (CamOCHandle*)vmArgOCGet(nextArg, arg);
     }
 
-    // Resolve the OC instance to a camera key id (0 when omitted/invalid).
-    u32 ocId = 0;
+    // Resolve the OC instance to its field object (null when omitted/invalid).
+    cf::CfObject* target = nullptr;
     if (oc != nullptr) {
-        ocId = (u32)ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->field_0x04);
+        target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->field_0x04);
     }
 
     cf::CfGameManager::notifyBattleSystem(
-        first, second, third, (u32)fourth & 0xFFFF, ocId);
+        first, second, third, (u32)fourth & 0xFFFF, target);
     return 0;
 }
 

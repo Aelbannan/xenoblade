@@ -42,6 +42,8 @@ public:
     virtual ~CfTFile();
     virtual bool OnFileEvent(CEventFile* pEventFile);
     bool isFlag82C();
+    // Nonzero while the stream has no active file handle (+0x828 == 0).
+    u32 isFileIdle();
 
     // 0x000: vtable (retail lbl_eu_80526F98, stored by __ct__cf_CfTFile)
     u8 mPad004[0x824 - 0x004];  // 0x004
@@ -134,8 +136,6 @@ extern const float gCfTFrameRate;
 // per-TU C-linkage prototype.
 int CfTFile_LoadEventArchive(CfTFile* self, u32 param);
 void CfTFile_CancelResetNibble(CfTFile* self);
-// Nonzero while the stream has no active file handle (+0x828 == 0).
-u32 CfTFile_TestField828(u8* fileBytes);
 void CfTFile_CancelResetFull(CfTFile* self);
 void CfTFile_CopyPayload(CfTFile* dst, CfTFile* src);
 float CfT_PlayRateGet();

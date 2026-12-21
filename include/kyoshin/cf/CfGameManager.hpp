@@ -251,12 +251,12 @@ public:
     static CfObject* createBdatCollisionObj();
     static CfObject* getOrCreateBdatObj(const char* text, u16 value);
     static CfObject* isObjectFlagSet(u32 first, u32 second, CfObjectImpl* impl);
-    static void assignCameraTarget(u32 value);
-    static void maybeCreateCameraMember(bool special, u32 value);
+    static void assignCameraTarget(CfObject* target);
+    static void maybeCreateCameraMember(bool special, int value);
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
     static void createBattleEffect(u32 first, cf::CfObjectMove* second);
     static void updateBattleEffectState(u32 first, u32 third);
-    static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
+    static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
     static void notifyCameraManager();
     static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
     static bool isCameraReady();

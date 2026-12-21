@@ -569,9 +569,6 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
 u32 CfRes_getHeapHandle();
 
 
-extern "C" cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObjectMove* second,
-                                             u32 third, u32 fourth, u32 fifth,
-                                             u32 sixth, u32 seventh);
 
 ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* text);
 
@@ -2130,7 +2127,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                 if (1 <= charId && charId <= 11) {
                     for (int gem = 0;
                          gem < CItem_initItemImplInstances(equipped)->getSlotNum(equipped); ++gem) {
-                        CItemRec* rec = reinterpret_cast<CItemData*>(equipped)->slotRec(gem);
+                        CItemRec* rec = equipped->slotRec(gem);
                         if (rec != nullptr) {
                             char* owner = CItemBlock_getSlotU16(charId, gemSlot);
                             CItemData* stash = CItemBlock_getKindSlot(3, charId, gemSlot);
@@ -2724,7 +2721,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnPartyActor(const ml::CVec3* pos, float
     }
     cf::CfObjectMove* object = cf::CfGameManager::func_8007FF6C(
         gmInitArg, pos, 0, yaw);
-    cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(object));
+    cf::CfGameManager::assignCameraTarget(object);
     cf::CfGameManager::queueCameraRequest(4, 0, 0, 0, 0);
     return object;
 }
@@ -3077,14 +3074,13 @@ cf::CfObject* createEffectForResource(
 }
 
 
-void cf::CfGameManager::assignCameraTarget(u32 value) {
+void cf::CfGameManager::assignCameraTarget(cf::CfObject* target) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    manager->unkB0 = (cf::CfCam*)manager->unkB4->releaseThenFire(0, value);
+    manager->unkB0 = manager->unkB4->releaseThenFire(0, target);
 }
 
 
-void cf::CfGameManager::maybeCreateCameraMember(bool special,
-                                                        u32 value) {
+void cf::CfGameManager::maybeCreateCameraMember(bool special, int value) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     if (special) {
         manager->unkB0 = CamEvtCreateSlotObj(
@@ -3126,8 +3122,8 @@ void cf::CfGameManager::updateBattleEffectState(u32 first, u32 third) {
 }
 
 u32 cf::CfGameManager::notifyBattleSystem(u32 first, u32 second, u32 third,
-                                          u32 fourth, u32 fifth) {
-    return cf::CfGameManager::getInstance()->unkB4->start(first, second, third, fourth, fifth);
+                                          u32 fourth, cf::CfObject* target) {
+    return cf::CfGameManager::getInstance()->unkB4->start(first, second, third, fourth, target);
 }
 
 
@@ -4302,7 +4298,7 @@ void cf::CfGameManager::func_80084CA4(u32 first, u32 second, u32 third, bool alt
     CfTFile* file = alternate ? mgr->mFiles[1] : mgr->mFiles[0];
 
     bool loaded = false;
-    if (CfTFile_TestField828(reinterpret_cast<u8*>(file)) && file->mField830 == key) {
+    if (file->isFileIdle() && file->mField830 == key) {
         loaded = true;
     }
     if (loaded && alternate) {
@@ -4625,7 +4621,7 @@ void cf::CfGameManager::loadFieldPartyState(u32 first, u32 second) {
     gm->field_0x8A = static_cast<u16>(second);
     // Retail expands the helper here (static-init guard + the 3-player walk).
     updatePlayerContainersWalk(0);
-    cf::CfMapObjList::notifyAll(nullptr);
+    cf::CfMapObjList::notifyAll(0);
 }
 
 // cf::CfGameManager::func_80085FB8 - hands control back to the field after a
@@ -4673,7 +4669,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
         player = nullptr;
     }
     if ((gmPauseFlags & 0x20000000) == 0) {
-        cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(player));
+        cf::CfGameManager::assignCameraTarget(player);
     }
     CfCam* cam = getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
@@ -4690,7 +4686,7 @@ void cf::CfGameManager::func_80085FB8(int mode) {
         }
     }
     loadLayoutScales();
-    cf::CfMapObjList::notifyAll(reinterpret_cast<void*>(1));
+    cf::CfMapObjList::notifyAll(1);
     if ((gmPauseFlags & 0x20000000) == 0) {
         refreshPartyBattleStatus();
         gmPauseFlags &= ~8;
@@ -4826,7 +4822,7 @@ void cf::CfGameManager::spawnLandmarkColliders() {
         f32 radius = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x115], row));
         f32 height = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x11b], row));
 
-        cf::CfObjectColl* obj = reinterpret_cast<cf::CfObjectColl*>(createBdatCollisionObj());
+        cf::CfObjectColl* obj = static_cast<cf::CfObjectColl*>(createBdatCollisionObj());
         if (obj == nullptr) {
             continue;
         }

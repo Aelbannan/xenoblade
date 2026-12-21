@@ -136,7 +136,7 @@ int CfResBuffer::loadFileEventArchive(u16 flag, u32 param, u32*, u32)
 
 // CfResPcImpl_handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
 // by arg2 (field_04 when arg2 != 0, field_00 otherwise) and, depending on the
-// archive state (CfTFile_TestField828), either clears the event flags and cancels
+// archive state (CfTFile::isFileIdle), either clears the event flags and cancels
 // the archive (CfTFile_CancelResetNibble), runs the 9-event, the 0xa-event or the
 // 0x26-event.
 int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
@@ -147,7 +147,7 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
         file = mManager->mFiles[0];
     }
     int result = 0;
-    if (CfTFile_TestField828((u8*)file) == 0) {
+    if (file->isFileIdle() == 0) {
         if ((gmGameFlags & 0x2) != 0) {
             // Retail reloads the flag word for the mask store even though the
             // test read it moments earlier; the volatile load keeps MWCC from
@@ -487,7 +487,7 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
 
     if (found != 0) {
         pushBackwards(0xe, 1, 1, 0, 0);
-        cf::CfGameManager::assignCameraTarget(reinterpret_cast<u32>(found));
+        cf::CfGameManager::assignCameraTarget(found);
     }
     if (gmGameFlags & 0x80000) {
         // Mark all players as needing a full status refresh (bit 28 at +0x68).

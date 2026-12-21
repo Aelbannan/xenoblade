@@ -108,7 +108,6 @@ extern "C" void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
 extern u16 gmGlobalFlag42;  // current area id (reloadMapSection)
 extern u16 gmGlobalFlag44;  // current area sub-id (reloadMapSection)
-u32 CfTFile_TestField828(u8* self);
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);

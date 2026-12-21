@@ -6708,3 +6708,19 @@ land it on its own with a snapshot refresh.
   const and non-const loads), and the function is now 100%.
 - getDataArray219C(u8*) is `cf::CBattleManager::getVision()` (out-of-line, returns &mVision). Retail calls it after a second
   getInstance().
+
+## 2026-12-21 — CfCamEvent_1 real types + CamEvtBlendSlotVecs
+
+- CamEvtBlendSlotVecs was an empty compile stub for a 0x4E0-byte retail function. It is now decompiled from retail asm
+  (Y-rotation frame from aim point + heading / attach matrix / midpoint, inline rigid inverse, PSMTXMultVec): 0.3% -> 91.5%.
+  The remaining residual is the inline-asm VEC3Add/VEC3Scale operands: retail keeps addi base registers, ours folds the sp offsets.
+  This is probably tied to the TU's GC/3.0a5.2 pin.
+- The old "retail quirk" comment (the fourth blend call passing `first`) was wrong: retail passes r22 (`second`) to all four calls.
+- CamEvtCreateSlotObj / CalcAimPoint / BlendSlotVecs / releaseThenFire / assignCameraTarget / start / notifyBattleSystem take
+  `cf::CfObject*` (every member CalcAimPoint touches is a CfObject member). The CamEvtCreateSlotObj decl moved to
+  CfCamEventApi.hpp, and the mismatched CfGameManager.cpp copy is gone. The opaque CfCamEventObj type is removed.
+- The manager's 0x0C..0x34 region is now real members (mVoiceObj/Id/Aim, mFollowObj/Id/Aim, mFollowTarget). The
+  CfCamEventAimRegion / CamEventAimObj / CinemVecOut / CamEventBody / CamEventTargetInfo views are folded.
+- pickWeightedRow bug: retail reads the +0x5E/+0x60 fields from the battle-stats record's CAttackParam (unk50), not from the record
+  itself. Column reads go through BdatValue::toU8 (retail stack round-trip). 84.1% -> 97.2%.
+- CfTFile_TestField828(u8*) is now CfTFile::isFileIdle(). CfMapObjList::notifyAll takes `int enable` (retail cmpwi, not a pointer).

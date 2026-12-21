@@ -120,8 +120,8 @@ int CfTFile_LoadEventArchive(CfTFile* file, u32 param) {
     return 1;
 }
 
-u32 CfTFile_TestField828(u8* fileBytes) {
-    u32 x = (u32)((CfTFile*)fileBytes)->mFile;
+u32 CfTFile::isFileIdle() {
+    u32 x = (u32)mFile;
     return !(0 - x);
 }
 

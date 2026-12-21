@@ -3746,12 +3746,13 @@ void __wudModuleRebootCallback(void) {
 }
 
 void __wudInstallPatchCallback(tBTM_VSC_CMPL* p1) {
+    char* pMsg = _wudWiiRemoteDescriptor;
     u8 buf[WUD_PATCH_BUFFER_SIZE + 1];
     u8 num;
     u32 numBytes;
 
     if (_wudPatchNum == _wudInstallNum || p1 == NULL) {
-        DEBUGPrint(_wudWiiRemoteDescriptor + 0x8B0);
+        DEBUGPrint(pMsg + 0x8B0);
         BTM_DeviceReset((tBTM_CMPL_CB*)__wudModuleRebootCallback);
     } else {
         num = MIN(_wudPatchNum - _wudInstallNum, WUD_MAX_PATCHES);
@@ -3759,11 +3760,11 @@ void __wudInstallPatchCallback(tBTM_VSC_CMPL* p1) {
 
         buf[0] = num;
         memcpy(&buf[1],
-               &_wudWiiRemoteDescriptor[0x1A4 + 1 + _wudInstallNum * 13],
+               pMsg + 0x1A4 + _wudInstallNum * 13 + 1,
                numBytes);
 
         _wudInstallNum += num;
-        DEBUGPrint(_wudWiiRemoteDescriptor + 0x8C0);
+        DEBUGPrint(pMsg + 0x8C0);
 
         BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH,
                                   numBytes + 1, buf,
@@ -3844,10 +3845,7 @@ void __wudRemovePatchCallback(tBTM_VSC_CMPL* p1) {
         buf[3] = (u8)(address >> 24);
 
         for (i = 0; i < length; i++) {
-            // Loop-invariant src base; MWCC hoists this into the unrolled
-            // loop preheader (matching retail's desc+0xE8 temp).
-            u8* pPatch = (u8*)pMsg + 0xE8;
-            buf[i + 4] = pPatch[8 + i];
+            buf[i + 4] = pMsg[0xE8 + i + 8];
         }
 
         _wudPatchOffset = length;
@@ -3875,13 +3873,16 @@ void __wudSuperPeekPokeCallback(void) {
 }
 
 void __wudAppendRuntimePatch(void) {
-    u32 isInIPL = __OSInIPL;
-    u8* pPatch = (u8*)&_wudWiiRemoteDescriptor[0xE8];
+    char* pMsg = _wudWiiRemoteDescriptor;
+    u8* pPatch;
+    u32 isInIPL;
     u32 addr;
     u32 size;
 
-    /* pPatch + 0x850 == descriptor + 0x938; keeps pPatch materialized */
-    DEBUGPrint((char*)(pPatch + 0x850));
+    DEBUGPrint(pMsg + 0x938);
+
+    pPatch = (u8*)_wudPatchData;
+    isInIPL = __OSInIPL;
 
     /* Interleaved high/low halves: address and size are built in parallel */
     addr = (pPatch[3] << 8) + pPatch[2];
@@ -3895,13 +3896,13 @@ void __wudAppendRuntimePatch(void) {
     _wudPatchSize = size;
 
     if (isInIPL != 0) {
-        DEBUGPrint(_wudWiiRemoteDescriptor + 0x954);
+        DEBUGPrint(pMsg + 0x954);
 
         BTM_VendorSpecificCommand(0xFC0A, 9,
-                                  (u8*)(_wudWiiRemoteDescriptor + 0xDC),
+                                  (u8*)(pMsg + 0xDC),
                                   (tBTM_VSC_CMPL_CB*)__wudSuperPeekPokeCallback);
     } else {
-        DEBUGPrint(_wudWiiRemoteDescriptor + 0x928);
+        DEBUGPrint(pMsg + 0x928);
 
         BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH, 1,
                                   &_wudPatchRemoveCmd,

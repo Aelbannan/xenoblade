@@ -866,8 +866,8 @@ void bta_dm_disc_rmt_name(struct bta_dm_msg *p_data) {
    service or report a discovery-complete message. On failure, stop the
    discovery and report the result to the search state machine. */
 void bta_dm_sdp_result(struct bta_dm_msg *p_data) {
-    unsigned char found;
     struct bta_dm_disc_msg_t *p_msg;
+    unsigned char found;
     void *p_rec;
     unsigned short uuid;
     unsigned short status;
@@ -925,6 +925,7 @@ void bta_dm_sdp_result(struct bta_dm_msg *p_data) {
             bta_sys_sendmsg(p_msg);
         }
     } else {
+        struct bta_dm_disc_msg_t *p_msg2;
         /* SDP failed for the current service */
         if (status == 0xfff1 || (unsigned short)(status + 0xa) <= 1) {
             bta_dm_search_cb.search_disc_active = 0;
@@ -932,12 +933,12 @@ void bta_dm_sdp_result(struct bta_dm_msg *p_data) {
         GKI_freebuf(bta_dm_search_cb.p_sdp_db);
         bta_dm_search_cb.p_sdp_db = NULL;
         BTM_SecDeleteRmtNameNotifyCallback(bta_dm_service_search_remname_cback);
-        p_msg = (struct bta_dm_disc_msg_t *)GKI_getbuf(0x110);
-        if (p_msg != NULL) {
-            ((struct bta_dm_buf_t *)p_msg)->event = BTA_DM_SEARCH_RESULT_EVT;
-            p_msg->result = 1;
-            p_msg->services = bta_dm_search_cb.services_found;
-            bdcpy(p_msg->bd_addr, bta_dm_search_cb.disc_bd_addr);
+        p_msg2 = (struct bta_dm_disc_msg_t *)GKI_getbuf(0x110);
+        if (p_msg2 != NULL) {
+            ((struct bta_dm_buf_t *)p_msg2)->event = BTA_DM_SEARCH_RESULT_EVT;
+            p_msg2->result = 1;
+            p_msg2->services = bta_dm_search_cb.services_found;
+            bdcpy(p_msg2->bd_addr, bta_dm_search_cb.disc_bd_addr);
             p_name = (unsigned char *)bta_dm_search_cb.peer_name;
             if (bta_dm_search_cb.peer_name[0] == 0) {
                 unsigned char *p_sec_name;
@@ -946,8 +947,8 @@ void bta_dm_sdp_result(struct bta_dm_msg *p_data) {
                     p_name = p_sec_name;
                 }
             }
-            strncpy((char *)p_msg->bd_name, (const char *)p_name, 0x20);
-            bta_sys_sendmsg(p_msg);
+            strncpy((char *)p_msg2->bd_name, (const char *)p_name, 0x20);
+            bta_sys_sendmsg(p_msg2);
         }
     }
 }

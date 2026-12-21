@@ -187,6 +187,10 @@ struct ArchiveFontBase::ConstructContext {
     u16 field_0x60;             // at 0x60
     u16 field_0x62;             // at 0x62
     u16 field_0x64;             // at 0x64
+
+    u32 GetRemainBufferSize() const {
+        return field_0x48 - field_0x4C;
+    }
 };
 
 // Summary of the packed glyph-group tables laid out in the resource. The
@@ -818,7 +822,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return RequestData(pCtx, pReader, need);
     }
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < totalSize) {
+    if (pCtx->GetRemainBufferSize() < totalSize) {
         return 2;
     }
 
@@ -837,6 +841,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
 
     u32 avail = pCtx->field_0x48 - pCtx->field_0x4C;
     u32 bufferEnd = (u32)pCursor + avail;
+    u32 imageSize;
     u32 count = 0;
 
     // Summarise the glyph-group tables (same layout GetRequireBufferSize
@@ -858,13 +863,13 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     u16 grpA = pBlock->glyphsPerGroup;
     u16 grpB = pBlock->groupBCount;
     u16 grpC = pBlock->groupCCount;
-    u16 grpD = pBlock->groupDCount;
 
     u32 off1 = (grpA * 2 + 0x29) & ~3u;
-    groups.field_0xC = reinterpret_cast<const u32*>(off1 + reinterpret_cast<u32>(pCursor));
     u32 off2 = (off1 + grpB * 4 + 3) & ~3u;
-    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + reinterpret_cast<u32>(pCursor));
     u32 off3 = (off2 + grpC * 4 + 3) & ~3u;
+    u16 grpD = pBlock->groupDCount;
+    groups.field_0xC = reinterpret_cast<const u32*>(off1 + reinterpret_cast<u32>(pCursor));
+    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + reinterpret_cast<u32>(pCursor));
     groups.field_0x14 = reinterpret_cast<const u32*>(off3 + reinterpret_cast<u32>(pCursor));
     u32 off4 = (off3 + grpD * 4 + 3) & ~3u;
     groups.field_0x18 = reinterpret_cast<const u8*>(off4 + reinterpret_cast<u32>(pCursor));
@@ -876,8 +881,8 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     // Room for the block plus the resident glyph map?
     u16 mapCount = pBlock->groupBCount;
     u16 extra = pBlock->field_0xC;
-    u16 mapSkip = *reinterpret_cast<const u16*>(pCursor + 0xE);
-    u32 imageSize =
+    u32 mapSkip = *reinterpret_cast<const u16*>(pCursor + 0xE);
+    imageSize =
         reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)->imageSize;
     u32 mapBytes = (mapCount * 2 + 3) & ~3u;
     u16* pGlyphMap = reinterpret_cast<u16*>((bufferEnd - mapBytes) & ~1u);
@@ -894,9 +899,9 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
                  ->glyphsPerGroup;
          g++) {
         const char* pSheet = reinterpret_cast<const char*>(
+            groups.field_0x0 +
             reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
-                ->nameIndices[g] +
-            reinterpret_cast<u32>(groups.field_0x0));
+                ->nameIndices[g]);
         if (*reinterpret_cast<const char*>(pCtx->field_0x3C) != 0 &&
             !IncludeName(reinterpret_cast<const char*>(pCtx->field_0x3C),
                          pSheet)) {

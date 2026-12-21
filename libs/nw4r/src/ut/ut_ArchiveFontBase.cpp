@@ -432,7 +432,18 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
     reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pGlyph =
         reinterpret_cast<FontTextureGlyph*>(glyphPos);
 
-    pReader->CopyTo(reinterpret_cast<void*>(pCtx->field_0x4C), 0x18);
+    u32 buffered = pReader->mBufferEnd - pReader->mBufferPos;
+    u8* dst = reinterpret_cast<u8*>(pCtx->field_0x4C);
+    if (buffered >= 0x18) {
+        memcpy(dst, pReader->mBufferPos, 0x18);
+        pReader->mBufferPos += 0x18;
+    } else {
+        u32 rest = 0x18 - buffered;
+        memcpy(dst, pReader->mBufferPos, buffered);
+        memcpy(dst + buffered, pReader->mStreamPos, rest);
+        pReader->mBufferPos = pReader->mBufferEnd;
+        pReader->mStreamPos += rest;
+    }
 
     pCtx->field_0x4C += 0x18;
     u32 reverse = (reinterpret_cast<FontInformation*>(pCtx->field_0x0)

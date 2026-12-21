@@ -1916,7 +1916,7 @@
   "libs/nw4r/src/ut/ut_PackedFont.cpp": {
    "const_cast": 2,
    "extern_c_nonlbl_decl": 2,
-   "ptr_to_int_cast": 23,
+   "ptr_to_int_cast": 22,
    "void_ptr": 11
   },
   "libs/nw4r/src/ut/ut_ResFont.cpp": {

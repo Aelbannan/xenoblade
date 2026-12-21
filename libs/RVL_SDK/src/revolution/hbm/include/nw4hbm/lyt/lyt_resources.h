@@ -120,8 +120,10 @@ struct ResBlockSet {
  *
  ******************************************************************************/
 struct MaterialResourceNum {
+private:
     u32 bits;
 
+public:
     u8 GetTexMapNum() const {
         return detail::GetBits(bits, 0, 4);
     }

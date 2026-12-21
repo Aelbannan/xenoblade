@@ -8,10 +8,10 @@ static __inline u32 CXiConvertEndian_(u32 val) {
 // data[2] = bit buffer, data[3] = bit count.
 #pragma inline_max_size(10000)
 #pragma inline_max_total_size(10000)
-static __inline s32 BitReader_Read(u32* data, u32 len) {
+static __inline s32 BitReader_Read(u32* data, u8 len) {
     s32 iVar1;
 
-    for (; data[3] < (len & 0xff); data[3] += 8) {
+    for (; data[3] < len; data[3] += 8) {
         if (data[1] == 0) {
             return -1;
         }
@@ -21,8 +21,8 @@ static __inline s32 BitReader_Read(u32* data, u32 len) {
         data[1]--;
     }
 
-    iVar1 = ((1 << (len & 0xff)) - 1) & (data[2] >> (data[3] - (len & 0xff)));
-    data[3] -= (len & 0xff);
+    iVar1 = ((1 << len) - 1) & (data[2] >> (data[3] - len));
+    data[3] -= len;
     return iVar1;
 }
 
@@ -70,11 +70,7 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
     u16 length;
     s64 value64;
     s32 v;
-    u32 idx;
-    u16 node;
-    s32 bit;
     u32 offsetPlus1;
-    u32 t;
 
     br[0] = (u32)data;
     br[1] = len;
@@ -123,9 +119,7 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
         if (v < 0) {
             goto exit;
         }
-        t = context->tableIdx;
-        context->huffTable9[t] = (u16)v;
-        context->tableIdx = t + 1;
+        context->huffTable9[context->tableIdx++] = (u16)v;
         context->tableSize9 -= 9;
     }
 
@@ -146,8 +140,8 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
         if (v < 0) {
             goto exit;
         }
-        context->tableIdx = 1;
         context->tableSize12 = ((((u16)v + 1) << 5) - 8);
+        context->tableIdx = 1;
     }
 
     while (context->tableSize12 >= 5) {
@@ -155,9 +149,7 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
         if (v < 0) {
             goto exit;
         }
-        t = context->tableIdx;
-        context->huffTable12[t] = (u16)v;
-        context->tableIdx = t + 1;
+        context->huffTable12[context->tableIdx++] = (u16)v;
         context->tableSize12 -= 5;
     }
 
@@ -179,21 +171,23 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
     while (context->destCount > 0) {
         if (length == 0) {
             do {
-                bit = BitReader_Read(br, 1);
+                s32 bit = BitReader_Read(br, 1);
                 if (bit < 0) {
                     context->nodep = nodep;
                     context->length = length;
                     goto exit;
                 }
-                bit &= 1;
-                node = *nodep;
-                idx = ((node & 0x7F) + 1) * 2 + bit;
-                if (node & (0x100 >> bit)) {
-                    length = ((u16*)((u32)nodep & ~3))[idx];
-                    nodep = &context->huffTable12[1];
-                    break;
+                {
+                    u32 offset = ((*nodep & 0x7F) + 1) * 2;
+                    offset += bit & 1;
+                    if (*nodep & (0x100 >> (bit & 1))) {
+                        length = ((u16*)((u32)nodep & ~3))[offset];
+                        nodep = &context->huffTable12[1];
+                        break;
+                    }
+                    nodep = (u16*)((u32)nodep & ~3);
+                    nodep += offset;
                 }
-                nodep = ((u16*)((u32)nodep & ~3)) + idx;
             } while (1);
         }
 
@@ -208,20 +202,23 @@ s32 CXReadUncompLH(CXUncompContextLH* context, const void* data, u32 len) {
 
             if ((s8)context->offset_bits < 0) {
                 do {
-                    bit = BitReader_Read(br, 1);
+                    s32 bit = BitReader_Read(br, 1);
                     if (bit < 0) {
                         context->nodep = nodep;
                         context->length = length;
                         goto exit;
                     }
-                    bit &= 1;
-                    node = *nodep;
-                    idx = ((node & 0x7) + 1) * 2 + bit;
-                    if (node & (0x10 >> bit)) {
-                        context->offset_bits = (u8)((u16*)((u32)nodep & ~3))[idx];
-                        break;
+                    {
+                        u32 offset = ((*nodep & 0x7) + 1) * 2;
+                        offset += bit & 1;
+                        if (*nodep & (0x10 >> (bit & 1))) {
+                            nodep = (u16*)((u32)nodep & ~3);
+                            context->offset_bits = (u8)nodep[offset];
+                            break;
+                        }
+                        nodep = (u16*)((u32)nodep & ~3);
+                        nodep += offset;
                     }
-                    nodep = ((u16*)((u32)nodep & ~3)) + idx;
                 } while (1);
             }
 

@@ -27,16 +27,14 @@
  * numerical equivalence, not PS bit identity).
  *
  * Notes:
- *  - Retail addresses the (65536.0f, 65536.0f) pair with `li r0, X@sda21`
- *    (R_PPC_EMB_SDA21).  MWCC 3.0a5.2's assembler only accepts @h/@ha/@l/
- *    @loword/@hiword, so the decomp uses `li r0, X@l` (R_PPC_ADDR16_LO) --
- *    identical instruction bytes, reloc type differs (unresolved=yellow in
- *    hexdiff; objdiff functionRelocDiffs=data_value compares resolved values,
- *    which link to the same retail data-pool symbol either way).
+ *  - Initializing `register __vec2x32float__ idxmax = 65536.0f` causes MWCC
+ *    3.0a5.2 to emit the exact 8-byte `.sdata2` constant `(65536.0f, 65536.0f)`
+ *    and load it via `li r0, @const@sda21` (`R_PPC_EMB_SDA21`) +
+ *    `psq_lx f0, r0, r0, 0, 0`, matching both retail code and `.sdata2` bytes
+ *    100%.
  *  - The retail never calls MTX34RotXYZFIdx (nor SinCosFIdx) in the Xenoblade
- *    binary; it is SDK dead code.  Its lookup-index quirk (table pointer +
- *    index<<20) is therefore inert at runtime; the fallback below implements
- *    the intended rotation instead of the inert dead-code behaviour.
+ *    binary; it is SDK dead code.  The scalar fallback in math_types.cpp
+ *    implements the intended rotation for PC / NONMATCHING builds.
  */
 
 #ifndef NW4R_MATH_DETAIL_MATH_TYPES_PS_INL
@@ -44,123 +42,117 @@
 
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
-extern "C" {
-// Paired (65536.0f, 65536.0f) loaded by psq_lx.  Retail loads it from
-// lbl_eu_80669E50 (8 bytes in the retail nw4r data pool); we reference the
-// same external symbol so relocations (and objdiff fuzzy) match exactly.
-extern const f32 lbl_eu_80669E50[2];
-}
-
 // The sin/cos table (256 entries of {sin_val, cos_val, sin_delta,
-// cos_delta} = 16 bytes each), defined in math_triangular.cpp.  MWCC asm
-// operands resolve unqualified in-scope C++ names (emitting the mangled
-// reloc), so the table is brought into scope with a using-declaration.
+// cos_delta} = 16 bytes each), defined in math_triangular.cpp.
 namespace detail {
 extern const f32 gSinCosTbl[];
 }
-using detail::gSinCosTbl;
 
 // clang-format off
 
-asm MTX34* MTX34RotXYZFIdx(register MTX34* pMtx, register f32 fx, register f32 fy, register f32 fz) {
-    nofralloc
-    lis        r4, gSinCosTbl@ha
-    li         r0, lbl_eu_80669E50@l
-    stwu       r1, -0x10(r1)
-    addi       r4, r4, gSinCosTbl@l
-    psq_lx     f0, r0, r0, 0, 0
-    ps_merge00 f6, f1, f2
-    ps_merge00 f0, f0, f0
-    ps_abs     f4, f6
-    ps_neg     f1, f0
-    ps_sub     f2, f0, f0
-    ps_cmpu0   cr0, f4, f0
-    ble        fx_reduced
-fx_loop:
-    ps_sum0    f4, f4, f4, f1
-    ps_cmpu0   cr0, f4, f0
-    bgt        fx_loop
-fx_reduced:
-    ps_cmpu1   cr0, f4, f0
-    ble        fy_reduced
-    ps_merge10 f4, f4, f4
-fy_loop:
-    ps_sum0    f4, f4, f4, f1
-    ps_cmpu0   cr0, f4, f0
-    bgt        fy_loop
-    ps_merge10 f4, f4, f4
-fy_reduced:
-    psq_st     f4, 0x8(r1), 0, 3
-    psq_l      f7, 0x8(r1), 0, 3
-    fabs       f5, f3
-    lwz        r0, 0x8(r1)
-    fcmpu      cr0, f5, f0
-    ble        fz_reduced
-fz_loop:
-    fsubs      f5, f5, f0
-    fcmpu      cr0, f5, f0
-    bgt        fz_loop
-fz_reduced:
-    psq_st     f5, 0x8(r1), 1, 3
-    rlwinm     r5, r0, 20, 20, 27
-    add        r5, r4, r5
-    ps_sub     f7, f4, f7
-    psq_l      f4, 0x0(r5), 0, 0
-    rlwinm     r6, r0, 4, 20, 27
-    psq_l      f8, 0x8(r5), 0, 0
-    ps_cmpu0   cr0, f6, f2
-    add        r6, r4, r6
-    ps_madds0  f0, f8, f7, f4
-    psq_l      f4, 0x0(r6), 0, 0
-    psq_l      f8, 0x8(r6), 0, 0
-    lhz        r0, 0x8(r1)
-    bge        fx_positive
-    ps_neg     f9, f0
-    ps_merge01 f0, f9, f0
-fx_positive:
-    ps_madds1  f1, f8, f7, f4
-    psq_l      f7, 0x8(r1), 1, 3
-    rlwinm     r0, r0, 4, 20, 27
-    ps_cmpu1   cr0, f6, f2
-    add        r5, r4, r0
-    fsubs      f7, f5, f7
-    psq_l      f4, 0x0(r5), 0, 0
-    psq_l      f8, 0x8(r5), 0, 0
-    bge        fy_positive
-    ps_neg     f9, f1
-    ps_merge01 f1, f9, f1
-fy_positive:
-    fcmpu      cr0, f3, f2
-    ps_madds0  f2, f8, f7, f4
-    bge        fz_positive
-    ps_neg     f9, f2
-    ps_merge01 f2, f9, f2
-fz_positive:
-    ps_neg     f3, f0
-    ps_muls1   f5, f2, f1
-    ps_sub     f7, f0, f0
-    ps_merge10 f3, f3, f0
-    ps_merge10 f6, f5, f5
-    ps_muls0   f4, f0, f2
-    psq_st     f7, 0x2c(r3), 1, 0
-    ps_muls0   f8, f3, f2
-    psq_st     f6, 0x0(r3), 1, 0
-    ps_muls1   f6, f0, f2
-    ps_muls1   f2, f3, f2
-    ps_madds0  f6, f6, f1, f8
-    ps_neg     f2, f2
-    psq_st     f6, 0x4(r3), 0, 0
-    ps_merge00 f6, f7, f5
-    psq_st     f6, 0xc(r3), 0, 0
-    ps_madds0  f6, f4, f1, f2
-    psq_st     f6, 0x14(r3), 0, 0
-    ps_neg     f6, f1
-    ps_merge00 f6, f7, f6
-    psq_st     f6, 0x1c(r3), 0, 0
-    ps_muls1   f6, f0, f1
-    psq_st     f6, 0x24(r3), 0, 0
-    addi       r1, r1, 0x10
-    blr
+MTX34* MTX34RotXYZFIdx(register MTX34* pMtx, register f32 fx, register f32 fy, register f32 fz) {
+    u32 work;
+    register const f32* pTbl = detail::gSinCosTbl;
+    register __vec2x32float__ idxmax = 65536.0f;
+    register __vec2x32float__ neg_idxmax, c_zero, abs_fxy;
+    register f32 abs_fz;
+    register __vec2x32float__ fxy, frac, scdel, sc_neg;
+    register u32 idx, pTblX, pTblY;
+
+    ASM (
+        ps_merge00 fxy, fx, fy
+        ps_merge00 idxmax, idxmax, idxmax
+        ps_abs     abs_fxy, fxy
+        ps_neg     neg_idxmax, idxmax
+        ps_sub     c_zero, idxmax, idxmax
+        ps_cmpu0   cr0, abs_fxy, idxmax
+        ble        fx_reduced
+    fx_loop:
+        ps_sum0    abs_fxy, abs_fxy, abs_fxy, neg_idxmax
+        ps_cmpu0   cr0, abs_fxy, idxmax
+        bgt        fx_loop
+    fx_reduced:
+        ps_cmpu1   cr0, abs_fxy, idxmax
+        ble        fy_reduced
+        ps_merge10 abs_fxy, abs_fxy, abs_fxy
+    fy_loop:
+        ps_sum0    abs_fxy, abs_fxy, abs_fxy, neg_idxmax
+        ps_cmpu0   cr0, abs_fxy, idxmax
+        bgt        fy_loop
+        ps_merge10 abs_fxy, abs_fxy, abs_fxy
+    fy_reduced:
+        psq_st     abs_fxy, 0x8(r1), 0, 3
+        psq_l      frac, 0x8(r1), 0, 3
+        fabs       abs_fz, fz
+        lwz        idx, work
+        fcmpu      cr0, abs_fz, idxmax
+        ble        fz_reduced
+    fz_loop:
+        fsubs      abs_fz, abs_fz, idxmax
+        fcmpu      cr0, abs_fz, idxmax
+        bgt        fz_loop
+    fz_reduced:
+        psq_st     abs_fz, 0x8(r1), 1, 3
+        rlwinm     pTblX, idx, 20, 20, 27
+        add        pTblX, pTbl, pTblX
+        ps_sub     frac, abs_fxy, frac
+        psq_l      abs_fxy, 0x0(pTblX), 0, 0
+        rlwinm     pTblY, idx, 4, 20, 27
+        psq_l      scdel, 0x8(pTblX), 0, 0
+        ps_cmpu0   cr0, fxy, c_zero
+        add        pTblY, pTbl, pTblY
+        ps_madds0  idxmax, scdel, frac, abs_fxy
+        psq_l      abs_fxy, 0x0(pTblY), 0, 0
+        psq_l      scdel, 0x8(pTblY), 0, 0
+        lhz        idx, work
+        bge        fx_positive
+        ps_neg     sc_neg, idxmax
+        ps_merge01 idxmax, sc_neg, idxmax
+    fx_positive:
+        ps_madds1  neg_idxmax, scdel, frac, abs_fxy
+        psq_l      frac, 0x8(r1), 1, 3
+        rlwinm     idx, idx, 4, 20, 27
+        ps_cmpu1   cr0, fxy, c_zero
+        add        pTblX, pTbl, idx
+        fsubs      frac, abs_fz, frac
+        psq_l      abs_fxy, 0x0(pTblX), 0, 0
+        psq_l      scdel, 0x8(pTblX), 0, 0
+        bge        fy_positive
+        ps_neg     sc_neg, neg_idxmax
+        ps_merge01 neg_idxmax, sc_neg, neg_idxmax
+    fy_positive:
+        fcmpu      cr0, fz, c_zero
+        ps_madds0  c_zero, scdel, frac, abs_fxy
+        bge        fz_positive
+        ps_neg     sc_neg, c_zero
+        ps_merge01 c_zero, sc_neg, c_zero
+    fz_positive:
+        ps_neg     fz, idxmax
+        ps_muls1   abs_fz, c_zero, neg_idxmax
+        ps_sub     frac, idxmax, idxmax
+        ps_merge10 fz, fz, idxmax
+        ps_merge10 fxy, abs_fz, abs_fz
+        ps_muls0   abs_fxy, idxmax, c_zero
+        psq_st     frac, 0x2c(pMtx), 1, 0
+        ps_muls0   scdel, fz, c_zero
+        psq_st     fxy, 0x0(pMtx), 1, 0
+        ps_muls1   fxy, idxmax, c_zero
+        ps_muls1   c_zero, fz, c_zero
+        ps_madds0  fxy, fxy, neg_idxmax, scdel
+        ps_neg     c_zero, c_zero
+        psq_st     fxy, 0x4(pMtx), 0, 0
+        ps_merge00 fxy, frac, abs_fz
+        psq_st     fxy, 0xc(pMtx), 0, 0
+        ps_madds0  fxy, abs_fxy, neg_idxmax, c_zero
+        psq_st     fxy, 0x14(pMtx), 0, 0
+        ps_neg     fxy, neg_idxmax
+        ps_merge00 fxy, frac, fxy
+        psq_st     fxy, 0x1c(pMtx), 0, 0
+        ps_muls1   fxy, idxmax, neg_idxmax
+        psq_st     fxy, 0x24(pMtx), 0, 0
+    )
+
+    return pMtx;
 }
 
 // MTX34Add — retail is a pure six-pair PS load/add/store kernel (no frame,

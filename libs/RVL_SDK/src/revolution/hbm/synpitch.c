@@ -110,26 +110,26 @@ typedef struct /* HBMSYNVOICE */ {
 
 f32 __HBMSYNGetRelativePitch(HBMSYNVOICE* voice)
 {
-    s32 v = voice->pitchFull / 65536;
+    s32 v = voice->pitchFull;
+    v = v / 65536;
 
     if (v > 0) {
         s32 oct  = v / 1200;
         s32 rem  = v % 1200;
         s32 sem  = rem / 100;
+        v = v % 100;
 
-        f32 r  = __HBMSYNOctavesTableUp[oct];
-        r     *= __HBMSYNSemitonesTableUp[sem];
-        r     *= __HBMSYNCentsTable[v % 100];
+        f32 r  = __HBMSYNCentsTable[v] * (__HBMSYNOctavesTableUp[oct] * __HBMSYNSemitonesTableUp[sem]);
         return r;
     } else if (v < 0) {
         s32 sem = v / 100;
-        s32 cent = v % 100;
-        if (cent != 0) {
-            cent += 100;
+        v = v % 100;
+        if (v != 0) {
+            v += 100;
             sem--;
         }
         f32 r  = __HBMSYNSemitonesTableDown[-1 * sem];
-        r     *= __HBMSYNCentsTable[cent];
+        r     *= __HBMSYNCentsTable[v];
         return r;
     }
 

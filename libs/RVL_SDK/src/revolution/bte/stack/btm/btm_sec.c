@@ -957,7 +957,7 @@ service_done:
 /*  btm_sec_mx_access_request -- access request for a multiplexer      */
 /*  protocol (e.g. RFCOMM) channel.                                    */
 /* ------------------------------------------------------------------ */
-UINT8 btm_sec_mx_access_request(BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
+void btm_sec_mx_access_request(BD_ADDR bd_addr, UINT16 psm, BOOLEAN is_originator,
                                 UINT32 mx_proto_id, UINT32 mx_chan_id,
                                 BtmSecCallback p_callback, void *p_ref_data)
 {

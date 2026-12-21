@@ -16,13 +16,24 @@
 #include <revolution/OS/OSAlarm.h>
 #include <revolution/OS/OSError.h>
 
+// Internal struct for the AI DMA fade double-buffer
+typedef struct FadeAIData {
+    u8 buf[0x480];             // 0x000: double-buffered audio data
+    u32 bufIndex;              // 0x480: active buffer index (0 or 1)
+    s16* ptr;                  // 0x484: current position in audio stream
+    u32 state;                 // 0x488: fade state counter
+    s16 fadeL;                 // 0x48C: left channel fade volume
+    s16 fadeR;                 // 0x48E: right channel fade volume
+    void (*callback)(void);    // 0x490: AI DMA callback
+} FadeAIData;
+
 // Retail defines these in OSPlayTime.o (.sbss/.bss); keep global bindings.
 /* Retail .sbss runs __OSExpireAIFade..__OSExpireTime ascending; this compiler
  * emits file-scope objects in reverse declaration order. */
 u64 __OSExpireTime;
 void (*__OSExpireCallback)(void);
 u32 __OSExpireSetExpiredFlag;
-void *volatile __OSExpireAIFade;
+FadeAIData* volatile __OSExpireAIFade;
 OSAlarm __OSExpireAlarm;
 u8 pad_805D5530[0x10]; /* retail .bss tail after __OSExpireAlarm (0x40 total) */
 
@@ -37,17 +48,6 @@ static char lbl_80665BB0[8] = "Expired";
 extern const f32 float_8066C1D8;
 extern const f64 double_8066C1E0;
 
-// Internal struct for the AI DMA fade double-buffer
-typedef struct FadeAIData {
-    u8 buf[0x480];             // 0x000: double-buffered audio data
-    u32 bufIndex;              // 0x480: active buffer index (0 or 1)
-    u32 ptr;                   // 0x484: current position in audio stream
-    u32 state;                 // 0x488: fade state counter
-    s16 fadeL;                 // 0x48C: left channel fade volume
-    s16 fadeR;                 // 0x48E: right channel fade volume
-    void (*callback)(void);    // 0x490: AI DMA callback
-} FadeAIData;
-
 BOOL OSPlayTimeIsLimited(void) {
     return __OSExpireTime != 0;
 }
@@ -59,30 +59,26 @@ void __OSPlayTimeFadeLastAIDCallback(void) {
     u32 len;
     s32 rem;
 
-    fade = (FadeAIData*)__OSExpireAIFade;
+    fade = __OSExpireAIFade;
     if (fade->callback != NULL) {
         fade->callback();
     }
 
-    fade = (FadeAIData*)__OSExpireAIFade;
+    fade = __OSExpireAIFade;
     if (fade->state == 0) {
-        ((FadeAIData*)__OSExpireAIFade)->ptr = AIGetDMAStartAddr() + 0x80000000;
+        __OSExpireAIFade->ptr = (s16*)(AIGetDMAStartAddr() + 0x80000000);
     }
 
-    fade = (FadeAIData*)__OSExpireAIFade;
+    fade = __OSExpireAIFade;
     if (fade->state == 1) {
         DCInvalidateRange((void*)fade->ptr, 4);
-        fade = (FadeAIData*)__OSExpireAIFade;
-        {
-            s16* p = (s16*)fade->ptr;
-            fade->fadeL = p[0];
-            fade->ptr = (u32)(p + 1);
-        }
-        fade = (FadeAIData*)__OSExpireAIFade;
-        fade->fadeR = *(s16*)fade->ptr;
+        fade = __OSExpireAIFade;
+        fade->fadeL = *fade->ptr++;
+        fade = __OSExpireAIFade;
+        fade->fadeR = *fade->ptr;
     }
 
-    fade = (FadeAIData*)__OSExpireAIFade;
+    fade = __OSExpireAIFade;
     if (fade->state >= 1) {
         buf = (u16*)&fade->buf[fade->bufIndex * 0x240];
         dst = (s16*)buf;
@@ -91,37 +87,31 @@ void __OSPlayTimeFadeLastAIDCallback(void) {
 
         while (rem != 0) {
             rem -= 4;
-            fade = (FadeAIData*)__OSExpireAIFade;
-            dst[0] = fade->fadeL;
-            fade = (FadeAIData*)__OSExpireAIFade;
-            dst[1] = fade->fadeR;
+            dst[0] = __OSExpireAIFade->fadeL;
+            dst[1] = __OSExpireAIFade->fadeR;
             dst += 2;
-            fade = (FadeAIData*)__OSExpireAIFade;
             {
                 f32 mul = 0.995f;
-                f32 x = (f32)fade->fadeL;
-                fade->fadeL = (s16)(x * mul);
+                __OSExpireAIFade->fadeL *= mul;
             }
-            fade = (FadeAIData*)__OSExpireAIFade;
             {
                 f32 mul = 0.995f;
-                f32 x = (f32)fade->fadeR;
-                fade->fadeR = (s16)(x * mul);
+                __OSExpireAIFade->fadeR *= mul;
             }
         }
 
         DCFlushRange(buf, len);
         AIInitDMA(buf, len);
-        ((FadeAIData*)__OSExpireAIFade)->bufIndex += 1;
-        ((FadeAIData*)__OSExpireAIFade)->bufIndex &= 1;
+        __OSExpireAIFade->bufIndex += 1;
+        __OSExpireAIFade->bufIndex &= 1;
     }
 
-    ((FadeAIData*)__OSExpireAIFade)->state++;
+    __OSExpireAIFade->state++;
 }
 
 s32 __OSWriteExpiredFlag(void) {
     NANDFileInfo info;
-    s32 result;
+    s32 result = 0;
     BOOL opened = FALSE;
     u8 titleId[0x20] __attribute__((aligned(32)));
 
@@ -299,12 +289,9 @@ check_result:
         lastUnknown--;
         if (ticket->limits[lastUnknown].code == 4) {
             *outType = 4;
-            {
-                u32 limit = ticket->limits[lastUnknown].limit;
-                *outRemaining = limit;
-                if (hasConsumed != 0) {
-                    *outRemaining = limit - entries[lastUnknown].limit;
-                }
+            *outRemaining = ticket->limits[lastUnknown].limit;
+            if (hasConsumed != 0) {
+                *outRemaining -= entries[lastUnknown].limit;
             }
         } else {
             *outType = 9;

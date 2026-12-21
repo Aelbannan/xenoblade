@@ -785,6 +785,23 @@ void btm_process_clk_off_comp_evt(UINT16 hci_handle, UINT16 clock_offset)
     }
 }
 
+static UINT8 BTM_SetLinkSuperTout(BD_ADDR remote_bda, UINT16 timeout)
+{
+    tACL_CONN *p = btm_bda_to_acl_local(remote_bda);
+
+    if (p != NULL) {
+        p->link_super_tout = timeout;
+        if (p->link_role == HCI_ROLE_MASTER) {
+            if (!btsnd_hcic_write_link_super_tout(p->hci_handle, timeout))
+                return BTM_NO_RESOURCES;
+            return BTM_CMD_STARTED;
+        }
+        return BTM_SUCCESS;
+    }
+
+    return BTM_UNKNOWN_ADDR;
+}
+
 void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
 {
     UINT8 *p_bda;
@@ -811,15 +828,7 @@ void btm_acl_role_changed(UINT8 hci_status, BD_ADDR bd_addr, UINT8 new_role)
 
         if (bd_addr != NULL) {
             /* Update the link supervision timeout of the matching ACL entry. */
-            UINT16 tout = p_acl->link_super_tout;
-            tACL_CONN *p = btm_bda_to_acl_local(p_acl->remote_addr);
-
-            if (p != NULL) {
-                p->link_super_tout = tout;
-                if (p->link_role == HCI_ROLE_MASTER) {
-                    btsnd_hcic_write_link_super_tout(p->hci_handle, tout);
-                }
-            }
+            BTM_SetLinkSuperTout(p_acl->remote_addr, p_acl->link_super_tout);
         }
 
         /* If the encryption was turned off for the switch, re-enable it. */

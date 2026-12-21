@@ -283,6 +283,16 @@ void btu_hcif_process_event(BT_HDR *p_msg)
     UINT8 event;
     UINT8 evt_len;
     UINT8 reason;
+    UINT8 *p_name;
+    UINT8 rmt_hci_status;
+    UINT8 encr_enable;
+    UINT16 enc_handle;
+    UINT8 enc_hci_status;
+    UINT8 role_hci_status;
+    UINT16 interval;
+    UINT8 mode;
+    UINT16 hci_handle;
+    UINT8 mode_hci_status;
     UINT16 handle;
 
     event = *p;
@@ -330,8 +340,9 @@ void btu_hcif_process_event(BT_HDR *p_msg)
 
     case HCI_RMT_NAME_REQUEST_COMP_EVT: {
         BD_ADDR bd_name;
-        UINT8 hci_status = p[2];
-        UINT8 *p_name = p + 9;
+
+        rmt_hci_status = p[2];
+        p_name = p + 9;
 
         /* BD_ADDR arrives little-endian in the event; stored reversed. */
         bd_name[5] = p[3];
@@ -341,24 +352,19 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         bd_name[1] = p[7];
         bd_name[0] = p[8];
         btm_process_remote_name(bd_name, p_name, (UINT16)(evt_len - 7),
-                                hci_status);
-        btm_sec_rmt_name_request_complete(bd_name, p_name, hci_status);
+                                rmt_hci_status);
+        btm_sec_rmt_name_request_complete(bd_name, p_name, rmt_hci_status);
         break;
     }
 
-    case HCI_ENCRYPTION_CHANGE_EVT: {
-        UINT8 encr_enable;
-        UINT16 handle;
-        UINT8 hci_status;
-
-        handle = (UINT16)(p[3] + (p[4] << 8));
-        hci_status = p[2];
+    case HCI_ENCRYPTION_CHANGE_EVT:
+        enc_handle = (UINT16)(p[3] + (p[4] << 8));
+        enc_hci_status = p[2];
         encr_enable = p[5];
 
-        btm_acl_encrypt_change(handle, hci_status, encr_enable);
-        btm_sec_encrypt_change(handle, hci_status, encr_enable);
+        btm_acl_encrypt_change(enc_handle, enc_hci_status, encr_enable);
+        btm_sec_encrypt_change(enc_handle, enc_hci_status, encr_enable);
         break;
-    }
 
     case HCI_MASTER_LINK_KEY_COMP_EVT:
         btm_sec_mkey_comp_event((UINT16)(p[3] + (p[4] << 8)), p[2], p[5]);
@@ -391,8 +397,9 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         break;
 
     case HCI_ROLE_CHANGE_EVT: {
-        UINT8 hci_status = p[2];
         BD_ADDR bd_addr;
+
+        role_hci_status = p[2];
 
         /* BD_ADDR arrives little-endian in the event; stored reversed. */
         bd_addr[5] = p[3];
@@ -402,9 +409,9 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         bd_addr[1] = p[7];
         bd_addr[0] = p[8];
         new_role = p[9];
-        if (hci_status == 0)
+        if (role_hci_status == 0)
             l2c_link_role_changed(bd_addr, new_role);
-        btm_acl_role_changed(hci_status, bd_addr, new_role);
+        btm_acl_role_changed(role_hci_status, bd_addr, new_role);
         break;
     }
 
@@ -412,22 +419,16 @@ void btu_hcif_process_event(BT_HDR *p_msg)
         l2c_link_process_num_completed_pkts(p + 2);
         break;
 
-    case HCI_MODE_CHANGE_EVT: {
-        UINT16 interval;
-        UINT8 mode;
-        UINT16 hci_handle;
-        UINT8 hci_status;
-
-        hci_status = p[2];
+    case HCI_MODE_CHANGE_EVT:
+        mode_hci_status = p[2];
         hci_handle = (UINT16)(p[3] + (p[4] << 8));
         mode = p[5];
         interval = (UINT16)(p[6] + (p[7] << 8));
 
-        btm_sco_chk_pend_unpark(hci_status, hci_handle, mode);
-        btm_pm_proc_mode_change(hci_status, hci_handle, mode, interval);
-        hidd_pm_proc_mode_change(hci_status, mode, interval);
+        btm_sco_chk_pend_unpark(mode_hci_status, hci_handle, mode);
+        btm_pm_proc_mode_change(mode_hci_status, hci_handle, mode, interval);
+        hidd_pm_proc_mode_change(mode_hci_status, mode, interval);
         break;
-    }
 
     case HCI_RETURN_LINK_KEYS_EVT:
         if (*(p + 2) != 0) {

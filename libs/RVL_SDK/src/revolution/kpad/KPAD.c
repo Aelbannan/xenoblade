@@ -159,9 +159,10 @@ extern s32 WBCGetCalibrationStatus(void);
 extern s32 WBCSetZEROPointDummy(void* samples, s32 count);
 extern s32 WBCGetBatteryLevel(s32 battery);
 extern s32 WBCReadDummy(KPADUnifiedWpadStatus* status, f64* pWeight, s32 count);
-extern s32 WBCGetTGCWeightDummy(f64* pTgcWeight, KPADUnifiedWpadStatus* status);
+extern s32 WBCGetTGCWeightDummy(f64 weight, f64* pTgcWeight, KPADUnifiedWpadStatus* status);
 void KPADiSamplingCallback(s32 chan);
 void KPADiConnectCallback(s32 chan, s32 result);
+void KPADiControlDpdCallback(s32 chan, s32 result);
 s32 KPADiRead(s32 chan, KPADStatus* status, s32 count, s32* result, s32 param5);
 // dead-stripped: declared in revolution/kpad/KPAD.h. Its zero-pulse test
 // and +0.5f rounding are the only surviving evidence: the first two .sdata2
@@ -249,7 +250,7 @@ void KPADEnableAimingMode(s32 chan) {
     inside_kpads[chan].aiming_y = 1;
 }
 
-void calc_button_repeat(KPADInternal* pad, u32 mode, u16 delta) {
+void calc_button_repeat(KPADInternal* pad, u32 mode, u32 delta) {
     if (pad->status.trig != 0 || pad->status.release != 0) {
         pad->btn_repeat_time = 0;
         pad->btn_repeat_next = pad->btn_repeat_delay;
@@ -301,7 +302,7 @@ void calc_button_repeat(KPADInternal* pad, u32 mode, u16 delta) {
 
 /* --- remaining catalog stubs (not yet matched) --- */
 
-void read_kpad_button(KPADInternal* kp, u32 mode, u16 delta, u32 buttons, u32 hold,
+void read_kpad_button(KPADInternal* kp, u32 mode, u32 delta, u32 buttons, u32 hold,
                       u32 cl_hold) {
     u32 flag;
     u32 old;
@@ -1323,30 +1324,26 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
             err = WBCReadDummy(uwp, ex->wbc.sample, 4);
             ex->wbc.err = err;
             if (err >= 0) {
-                kp_wbc_weight_ave[0] = (kp_wbc_weight_ave[0] * kp_wbc_ave_count + ex->wbc.sample[0]) /
-                                       (1.0f + kp_wbc_ave_count);
-                kp_wbc_weight_ave[1] = (kp_wbc_weight_ave[1] * kp_wbc_ave_count + ex->wbc.sample[1]) /
-                                       (1.0f + kp_wbc_ave_count);
-                kp_wbc_weight_ave[2] = (kp_wbc_weight_ave[2] * kp_wbc_ave_count + ex->wbc.sample[2]) /
-                                       (1.0f + kp_wbc_ave_count);
-                kp_wbc_weight_ave[3] = (kp_wbc_weight_ave[3] * kp_wbc_ave_count + ex->wbc.sample[3]) /
-                                       (1.0f + kp_wbc_ave_count);
+                for (i = 0; i < 4; i++) {
+                    kp_wbc_weight_ave[i] =
+                        (kp_wbc_weight_ave[i] * kp_wbc_ave_count + ex->wbc.sample[i]) /
+                        (1.0f + kp_wbc_ave_count);
+                }
 
                 if (kp_wbc_tgc_weight_issued != 0) {
-                    count = kp_wbc_ave_sample_count + 1;
-                    kp_wbc_ave_sample_count = count;
-                    /* Unrolled to match MWCC's unrolled reader loop. */
-                    kp_wbc_ave_sample[0] =
-                        (kp_wbc_ave_sample[0] * (count - 1) + ex->wbc.sample[0]) / count;
-                    kp_wbc_ave_sample[1] =
-                        (kp_wbc_ave_sample[1] * (count - 1) + ex->wbc.sample[1]) / count;
-                    kp_wbc_ave_sample[2] =
-                        (kp_wbc_ave_sample[2] * (count - 1) + ex->wbc.sample[2]) / count;
-                    kp_wbc_ave_sample[3] =
-                        (kp_wbc_ave_sample[3] * (count - 1) + ex->wbc.sample[3]) / count;
+                    kp_wbc_ave_sample_count++;
+                    for (i = 0; i < 4; i++) {
+                        kp_wbc_ave_sample[i] =
+                            (kp_wbc_ave_sample[i] * (kp_wbc_ave_sample_count - 1) +
+                             ex->wbc.sample[i]) /
+                            kp_wbc_ave_sample_count;
+                    }
                     if ((f32)kp_wbc_ave_sample_count == kp_wbc_ave_count) {
                         kp_wbc_tgc_weight_issued = 0;
-                        err = WBCGetTGCWeightDummy(&kp_wbc_tgc_weight, uwp);
+                        err = WBCGetTGCWeightDummy(
+                            kp_wbc_ave_sample[0] + kp_wbc_ave_sample[1] + kp_wbc_ave_sample[2] +
+                                kp_wbc_ave_sample[3],
+                            &kp_wbc_tgc_weight, uwp);
                         ex->wbc.err = err;
                         if (kp_wbc_tgc_weight < -0.5) {
                             ex->wbc.err = -4;
@@ -1370,9 +1367,9 @@ s32 KPADReadEx(s32 chan, KPADStatus* status, s32 count, KPADResult* result) {
 }
 
 s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 param5) {
+    KPADInternal* kp = &inside_kpads[chan];
     s32 err = 0;
     s32 num = 0;
-    KPADInternal* kp = &inside_kpads[chan];
     KPADStatus* entry;
     KPADStatus saved;
     KPADUnifiedWpadStatus* raw;
@@ -1380,7 +1377,6 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
     s32 idx;
     u32 count;
     s32 i;
-    s8 e;
 
     if (kp_initialized == 0) {
         err = -5;
@@ -1401,21 +1397,9 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
 
     if (WPADProbe(chan, NULL) == WPAD_ERR_NO_CONTROLLER) {
         reset_kpad(kp);
-        if (kp->dpd_callback != NULL) {
-            if (kp->unk_55a != 0) {
-                if (kp->dpd_cb_state == 0) {
-                    if (kp->dpd_callback != NULL) {
-                        if (kp->dpd_cb_state == 0) {
-                            kp->dpd_cb_state = 1;
-                            kp->dpd_callback(chan, 1);
-                            kp->unk_55a = 0;
-                        }
-                    }
-                }
-            }
+        if (kp->dpd_callback != NULL && kp->unk_55a != 0 && kp->dpd_cb_state == 0) {
+            KPADiControlDpdCallback(chan, 0);
         }
-        kp->dpd_status = WPADIsDpdEnabled(chan);
-        kp->unk_558 = 0;
         kp->unk_4ff = 0;
         OSRestoreInterrupts(enabled);
         err = -2;
@@ -1423,7 +1407,7 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
     }
     OSRestoreInterrupts(enabled);
 
-    if (kp->enable == 0) {
+    if (kp->enable != 0) {
         kp->status.wpad_err = -4;
         reset_kpad(kp);
     }
@@ -1439,22 +1423,22 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
         count = length;
     }
 
-    idx = (s32)kp->state_a - 1;
-    if (idx < 0) {
-        idx += kp->kp_ex_count + 0x10;
-    }
     {
         s32 flag = 0;
         s32 changed = 0;
         s32 j = count;
 
-        do {
-            if (idx < 0x10) {
-                raw = &kp->kp_ex[idx];
-            } else {
-                raw = kp->kp_ex_ptr + (idx - 0x10);
-            }
+        idx = (s32)kp->state_a - 1;
+        if (idx < 0) {
+            idx += kp->kp_ex_count + 0x10;
+        }
+        if (idx >= 0x10) {
+            raw = kp->kp_ex_ptr + (idx - 0x10);
+        } else {
+            raw = &kp->kp_ex[idx];
+        }
 
+        do {
             if (flag != 0) {
                 if (raw->u.core.err == 0) {
                     raw->u.core.err = -7;
@@ -1479,6 +1463,11 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
             if (idx < 0) {
                 idx += kp->kp_ex_count + 0x10;
             }
+            if (idx >= 0x10) {
+                raw = kp->kp_ex_ptr + (idx - 0x10);
+            } else {
+                raw = &kp->kp_ex[idx];
+            }
         } while (--j > 0);
     }
 
@@ -1488,66 +1477,128 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
         num = count - 1;
     }
 
-    idx = (s32)kp->state_a - num - 1;
+    i = num;
+    entry = sampling_bufs + i;
+    idx = (s32)kp->state_a - i - 1;
     if (idx < 0) {
         idx += kp->kp_ex_count + 0x10;
     }
-    entry = sampling_bufs + num;
-    for (i = num; i > 0; i--) {
-        entry--;
-        if (idx < 0x10) {
-            raw = &kp->kp_ex[idx];
-        } else {
+    do {
+        if (idx >= 0x10) {
             raw = kp->kp_ex_ptr + (idx - 0x10);
+        } else {
+            raw = &kp->kp_ex[idx];
         }
+        entry--;
         *(KPADUnifiedWpadStatus*)entry = *raw;
         idx++;
         if (idx >= kp->kp_ex_count + 0x10) {
             idx = 0;
         }
-    }
+    } while (--i > 0);
     OSRestoreInterrupts(enabled);
 
-    if (kp->unk_55f == 1) {
-        u32 buttons, hold, cl_hold;
-        u32 dev_type;
-        KPADUnifiedWpadStatus* u;
+    {
+        KPADStatus* end = sampling_bufs + num;
+        entry = end;
+        i = num;
 
-        entry = sampling_bufs + num;
-        for (i = num; i > 0; i--) {
-            entry--;
-            u = (KPADUnifiedWpadStatus*)entry;
-            e = u->u.core.err;
-            if (kp->status.dev_type != u->u.core.dev) {
-                kp->status.dev_type = u->u.core.dev;
-                kp->unk_555 = 1;
-            }
-            kp->status.wpad_err = e;
-            kp->status.data_format = u->fmt;
+        if (kp->unk_55f == 1) {
+            u32 buttons, hold, cl_hold;
+            u32 dev_type;
+            KPADUnifiedWpadStatus* u;
 
-            buttons = 0xFFFF;
-            hold = 0xFFFF;
-            cl_hold = 0xFFFF;
-            dev_type = kp->status.dev_type;
-            if (e == 0) {
-                if (dev_type == WPAD_DEV_FREESTYLE) {
-                    hold = u->u.core.button;
-                    cl_hold = 0;
-                } else if (dev_type == WPAD_DEV_CLASSIC || (dev_type - 0x10) <= 1) {
-                    cl_hold = u->u.cl.clButton;
-                    hold = 0;
-                } else {
-                    hold = 0;
-                    cl_hold = 0;
+            do {
+                entry--;
+                u = (KPADUnifiedWpadStatus*)entry;
+                if (kp->status.dev_type != u->u.core.dev) {
+                    kp->status.dev_type = u->u.core.dev;
+                    kp->unk_555 = 1;
                 }
-                buttons = u->u.core.button & 0x9F1F;
-            } else if (e == WPAD_ERR_CORRUPTED) {
-                hold = 0;
-                cl_hold = 0;
-                buttons = u->u.core.button & 0x9F1F;
-            } else if (e == WPAD_ERR_COMMUNICATION_ERROR) {
-                buttons = u->u.core.button & 0x9F1F;
-            }
+                kp->status.wpad_err = u->u.core.err;
+                kp->status.data_format = u->fmt;
+
+                buttons = hold = cl_hold = 0xFFFF;
+                dev_type = kp->status.dev_type;
+                switch (u->u.core.err) {
+                case 0:
+                    if (dev_type == WPAD_DEV_FREESTYLE) {
+                        hold = u->u.core.button;
+                        cl_hold = 0;
+                    } else if (dev_type == WPAD_DEV_CLASSIC || (dev_type - 0x10) <= 1) {
+                        cl_hold = u->u.cl.clButton;
+                        hold = 0;
+                    } else {
+                        cl_hold = 0;
+                        hold = 0;
+                    }
+                    buttons = u->u.core.button & 0x9F1F;
+                    break;
+                case WPAD_ERR_CORRUPTED:
+                    cl_hold = 0;
+                    hold = 0;
+                case WPAD_ERR_COMMUNICATION_ERROR:
+                    buttons = u->u.core.button & 0x9F1F;
+                    break;
+                }
+                if (buttons == 0xFFFF) {
+                    buttons = kp->status.hold & 0x9F1F;
+                }
+                if (hold == 0xFFFF) {
+                    hold = kp->status.hold;
+                }
+                if (cl_hold == 0xFFFF) {
+                    cl_hold = kp->status.ex_status.cl.hold;
+                }
+                read_kpad_button(kp, dev_type, 1, buttons, hold, cl_hold);
+
+                switch (u->u.core.err) {
+                case 0:
+                    read_kpad_ext(kp, u);
+                case WPAD_ERR_CORRUPTED:
+                    read_kpad_acc(kp, u);
+                    read_kpad_dpd(kp, u);
+                    break;
+                default:
+                    if (param5 == 0) {
+                        kp->status.dpd_valid_fg = 0;
+                    }
+                    break;
+                }
+                *entry = kp->status;
+            } while (--i > 0);
+        } else {
+            u32 buttons, hold, cl_hold;
+            u32 dev;
+            KPADUnifiedWpadStatus* u;
+
+            buttons = hold = cl_hold = 0xFFFF;
+            do {
+                entry--;
+                u = (KPADUnifiedWpadStatus*)entry;
+                if (kp->status.dev_type != u->u.core.dev) {
+                    kp->status.dev_type = u->u.core.dev;
+                    kp->unk_555 = 1;
+                }
+                dev = u->u.core.dev;
+                switch (u->u.core.err) {
+                case 0:
+                    if (dev == WPAD_DEV_FREESTYLE) {
+                        hold = u->u.core.button;
+                        cl_hold = 0;
+                    } else if (dev == WPAD_DEV_CLASSIC || (dev - 0x10) <= 1) {
+                        cl_hold = u->u.cl.clButton;
+                        hold = 0;
+                    } else {
+                        cl_hold = 0;
+                        hold = 0;
+                    }
+                case WPAD_ERR_CORRUPTED:
+                case WPAD_ERR_COMMUNICATION_ERROR:
+                    buttons = u->u.core.button & 0x9F1F;
+                    break;
+                }
+            } while (--i > 0);
             if (buttons == 0xFFFF) {
                 buttons = kp->status.hold & 0x9F1F;
             }
@@ -1557,85 +1608,30 @@ s32 KPADiRead(s32 chan, KPADStatus* sampling_bufs, s32 length, s32* result, s32 
             if (cl_hold == 0xFFFF) {
                 cl_hold = kp->status.ex_status.cl.hold;
             }
-            read_kpad_button(kp, kp->status.dev_type, 1, buttons, hold, cl_hold);
+            read_kpad_button(kp, dev, num, buttons, hold, cl_hold);
 
-            if (e == 0) {
-                read_kpad_ext(kp, u);
-            }
-            if (e == 0 || e == WPAD_ERR_CORRUPTED) {
-                read_kpad_acc(kp, u);
-                read_kpad_dpd(kp, u);
-            } else {
-                if (param5 == 0) {
-                    kp->status.dpd_valid_fg = 0;
+            entry = end;
+            i = num;
+            do {
+                entry--;
+                u = (KPADUnifiedWpadStatus*)entry;
+                kp->status.wpad_err = u->u.core.err;
+                kp->status.data_format = u->fmt;
+                switch (u->u.core.err) {
+                case 0:
+                    read_kpad_ext(kp, u);
+                case WPAD_ERR_CORRUPTED:
+                    read_kpad_acc(kp, u);
+                    read_kpad_dpd(kp, u);
+                    break;
+                default:
+                    if (param5 == 0) {
+                        kp->status.dpd_valid_fg = 0;
+                    }
+                    break;
                 }
-            }
-            *entry = kp->status;
-        }
-    } else {
-        u32 buttons, hold, cl_hold;
-        u32 dev = 0;
-        KPADUnifiedWpadStatus* u;
-
-        buttons = 0xFFFF;
-        hold = 0xFFFF;
-        cl_hold = 0xFFFF;
-        entry = sampling_bufs + num;
-        for (i = num; i > 0; i--) {
-            entry--;
-            u = (KPADUnifiedWpadStatus*)entry;
-            dev = u->u.core.dev;
-            if (kp->status.dev_type != u->u.core.dev) {
-                kp->status.dev_type = u->u.core.dev;
-                kp->unk_555 = 1;
-            }
-            e = u->u.core.err;
-            if (e == 0) {
-                if (dev == WPAD_DEV_FREESTYLE) {
-                    hold = u->u.core.button;
-                    cl_hold = 0;
-                } else if (dev == WPAD_DEV_CLASSIC || (dev - 0x10) <= 1) {
-                    cl_hold = u->u.cl.clButton;
-                    hold = 0;
-                } else {
-                    hold = 0;
-                    cl_hold = 0;
-                }
-                buttons = u->u.core.button & 0x9F1F;
-            } else if (e == WPAD_ERR_CORRUPTED || e == WPAD_ERR_COMMUNICATION_ERROR) {
-                buttons = u->u.core.button & 0x9F1F;
-            }
-        }
-        if (buttons == 0xFFFF) {
-            buttons = kp->status.hold & 0x9F1F;
-        }
-        if (hold == 0xFFFF) {
-            hold = kp->status.hold;
-        }
-        if (cl_hold == 0xFFFF) {
-            cl_hold = kp->status.ex_status.cl.hold;
-        }
-        read_kpad_button(kp, dev, (u16)num, buttons, hold, cl_hold);
-
-        entry = sampling_bufs + num;
-        for (i = num; i > 0; i--) {
-            entry--;
-            u = (KPADUnifiedWpadStatus*)entry;
-            e = u->u.core.err;
-            kp->status.wpad_err = e;
-            kp->status.data_format = u->fmt;
-            if (e == 0) {
-                read_kpad_ext(kp, u);
-            }
-            if (e == 0 || e == WPAD_ERR_CORRUPTED) {
-                read_kpad_acc(kp, u);
-                read_kpad_dpd(kp, u);
-            } else {
-                if (param5 == 0) {
-                    kp->status.dpd_valid_fg = 0;
-                }
-            }
-            *entry = kp->status;
+                *entry = kp->status;
+            } while (--i > 0);
         }
     }
 
@@ -1768,19 +1764,7 @@ void KPADInitEx(KPADUnifiedWpadStatus* uwStatus, u32 length) {
     }
 
     WPADSetCallbackByKPAD(1);
-    interval = kp_obj_interval;
-    enabled = OSDisableInterrupts();
-    kp_obj_interval = interval;
-    kp_err_dist_min = interval / 0.38386398553848267f;
-    kp_dist_vv1 = interval / 0.38386398553848267f;
-    OSRestoreInterrupts(enabled);
-
-    for (i = 3; i >= 0; i--) {
-        if (WPADGetStatus() == WPAD_LIB_STATUS_3) {
-            WPADControlMotor(i, 0);
-        }
-        inside_kpads[i].enable = 1;
-    }
+    KPADReset();
 
     f2 = 0.017453292f * kp_fs_revise_deg;
     kp_fs_rot[0][0] = 1.0f;

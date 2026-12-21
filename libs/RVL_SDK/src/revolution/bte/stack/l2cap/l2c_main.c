@@ -67,7 +67,7 @@ struct t_l2c_linkcb {
     UINT8   pad00[0x28];
     UINT16  handle;                 /* 0x28 */
     UINT8   pad2A[0x54 - 0x2A];
-    void  (*p_echo_cb)(UINT8 *);    /* 0x54 */
+    tL2CA_ECHO_RSP_CB *p_echo_cb;   /* 0x54 */
 };
 
 /* Channel control block - size must be 0x7C (ccb_pool element size). */
@@ -340,11 +340,10 @@ void l2c_rcv_acl_data(BT_HDR *p_msg)
 *******************************************************************************/
 void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 {
-    UINT8          *p_cmd;
-    UINT8          *p_end = p + pkt_len;
+    UINT8          *p_pkt_end = p + pkt_len;
+    UINT8          *p_next_cmd = p;
     UINT8           cmd_code;
     UINT8           id;
-    UINT16          cmd_len;
     tL2C_CCB       *p_ccb;
     tL2C_RCB       *p_rcb;
     tL2C_CONN_INFO  conn_info;
@@ -360,25 +359,26 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
     UINT8          *p_opts;
     BOOLEAN         bad_opt;
     UINT16          bad_opt_len;
+    UINT16          cmd_len;
+    UINT8           opt_type;
+    UINT8           opt_len;
 
     /* An L2CAP packet may contain multiple commands. */
     for (;;)
     {
-        p_cmd = p;
-
         /* Smallest command is 4 bytes. */
-        if (p > p_end - L2CAP_CMD_OVERHEAD)
+        if ((p = p_next_cmd) > (p_pkt_end - L2CAP_CMD_OVERHEAD))
         {
             break;
         }
 
-        cmd_code = p_cmd[0];
-        id       = p_cmd[1];
-        cmd_len  = (UINT16)(p_cmd[2] + (p_cmd[3] << 8));
-        p        = p_cmd + cmd_len + L2CAP_CMD_OVERHEAD;
+        STREAM_TO_UINT8(cmd_code, p);
+        STREAM_TO_UINT8(id, p);
+        STREAM_TO_UINT16(cmd_len, p);
+        p_next_cmd = p + cmd_len;
 
         /* Check the command length does not exceed the packet length. */
-        if (p > p_end)
+        if (p_next_cmd > p_pkt_end)
         {
             L2CAP_TRACE_WARNING3("Command len bad  pkt_len: %d  cmd_len: %d  code: %d",
                                  pkt_len, cmd_len, cmd_code);
@@ -389,15 +389,11 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
         {
         case L2CAP_CMD_REJECT:
         {
-            rej_reason = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-
-            p_cmd += 6;
+            STREAM_TO_UINT16(rej_reason, p);
 
             if (rej_reason == L2CAP_CMD_REJ_MTU_EXCEEDED)
             {
-                rej_mtu = (UINT16)(p_cmd[0] + (p_cmd[1] << 8));
-
-                p_cmd += 2;
+                STREAM_TO_UINT16(rej_mtu, p);
 
                 L2CAP_TRACE_WARNING2("L2CAP - MTU rej Handle: %d MTU: %d",
                                      p_lcb->handle, rej_mtu);
@@ -405,8 +401,8 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
             if (rej_reason == L2CAP_CMD_REJ_INVALID_CID)
             {
-                rcid = (UINT16)(p_cmd[0] + (p_cmd[1] << 8));
-                lcid = (UINT16)(p_cmd[2] + (p_cmd[3] << 8));
+                STREAM_TO_UINT16(rcid, p);
+                STREAM_TO_UINT16(lcid, p);
 
                 L2CAP_TRACE_WARNING2("L2CAP - rej with CID invalid, LCID: %d RCID: %d",
                                      lcid, rcid);
@@ -424,8 +420,8 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_CONN_REQ:
         {
-            conn_info.psm = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            src_cid       = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
+            STREAM_TO_UINT16(conn_info.psm, p);
+            STREAM_TO_UINT16(src_cid, p);
 
             if ((p_rcb = l2cu_find_rcb_by_psm(conn_info.psm)) == NULL)
             {
@@ -451,10 +447,10 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_CONN_RSP:
         {
-            conn_info.rcid   = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            src_cid          = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
-            conn_info.result = (UINT16)(p_cmd[8] + (p_cmd[9] << 8));
-            conn_info.status = (UINT16)(p_cmd[10] + (p_cmd[11] << 8));
+            STREAM_TO_UINT16(conn_info.rcid, p);
+            STREAM_TO_UINT16(src_cid, p);
+            STREAM_TO_UINT16(conn_info.result, p);
+            STREAM_TO_UINT16(conn_info.status, p);
 
             if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, src_cid)) == NULL)
             {
@@ -489,57 +485,54 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
         {
             bad_opt     = FALSE;
             bad_opt_len = 0;
-            local_cid   = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            cfg_info.flags  = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
-            p_cmd      += 8;
-            p_opts      = p_cmd;
+            STREAM_TO_UINT16(local_cid, p);
+            STREAM_TO_UINT16(cfg_info.flags, p);
+            p_opts      = p;
             cfg_info.flush_to_present = cfg_info.mtu_present =
                 cfg_info.qos_present = cfg_info.fcr_present = FALSE;
 
-            while (p_cmd < p)
+            while (p < p_next_cmd)
             {
-                UINT8 opt_type = p_cmd[0];
-                UINT8 opt_len  = p_cmd[1];
-
-                p_cmd += 2;
+                STREAM_TO_UINT8(opt_type, p);
+                STREAM_TO_UINT8(opt_len, p);
 
                 switch (opt_type & 0x7F)
                 {
                 case L2CAP_CFG_TYPE_MTU:
                     cfg_info.mtu_present = TRUE;
-                    STREAM_TO_UINT16(cfg_info.mtu, p_cmd);
+                    STREAM_TO_UINT16(cfg_info.mtu, p);
                     break;
 
                 case L2CAP_CFG_TYPE_FLUSH_TOUT:
                     cfg_info.flush_to_present = TRUE;
-                    STREAM_TO_UINT16(cfg_info.flush_to, p_cmd);
+                    STREAM_TO_UINT16(cfg_info.flush_to, p);
                     break;
 
                 case L2CAP_CFG_TYPE_QOS:
                     cfg_info.qos_present = TRUE;
-                    STREAM_TO_UINT8(cfg_info.qos.qos_flags, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.qos.service_type, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.token_rate, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.token_bucket_size, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.peak_bandwidth, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.latency, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.delay_variation, p_cmd);
+                    STREAM_TO_UINT8(cfg_info.qos.qos_flags, p);
+                    STREAM_TO_UINT8(cfg_info.qos.service_type, p);
+                    STREAM_TO_UINT32(cfg_info.qos.token_rate, p);
+                    STREAM_TO_UINT32(cfg_info.qos.token_bucket_size, p);
+                    STREAM_TO_UINT32(cfg_info.qos.peak_bandwidth, p);
+                    STREAM_TO_UINT32(cfg_info.qos.latency, p);
+                    STREAM_TO_UINT32(cfg_info.qos.delay_variation, p);
                     break;
 
                 case L2CAP_CFG_TYPE_FCR:
                     cfg_info.fcr_present = TRUE;
-                    STREAM_TO_UINT8(cfg_info.fcr.mode, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.fcr.tx_win_sz, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.fcr.max_transmit, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.rtrans_tout, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.mon_tout, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.mps, p_cmd);
+                    STREAM_TO_UINT8(cfg_info.fcr.mode, p);
+                    STREAM_TO_UINT8(cfg_info.fcr.tx_win_sz, p);
+                    STREAM_TO_UINT8(cfg_info.fcr.max_transmit, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.rtrans_tout, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.mon_tout, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.mps, p);
                     break;
 
                 default:
                     if ((opt_len + 2) <= cmd_len)
                     {
-                        p_cmd += opt_len;
+                        p += opt_len;
                         if (!(opt_type & 0x80))
                         {
                             bad_opt_len = (UINT16)(bad_opt_len + opt_len + 2);
@@ -548,7 +541,7 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
                     }
                     else
                     {
-                        p_cmd = p;
+                        p = p_next_cmd;
                     }
                     break;
                 }
@@ -578,51 +571,48 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_CONFIG_RSP:
         {
-            local_cid   = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            cfg_info.flags  = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
-            cfg_info.result = (UINT16)(p_cmd[8] + (p_cmd[9] << 8));
-            p_cmd      += 10;
+            STREAM_TO_UINT16(local_cid, p);
+            STREAM_TO_UINT16(cfg_info.flags, p);
+            STREAM_TO_UINT16(cfg_info.result, p);
             cfg_info.fcr_present = cfg_info.flush_to_present =
                 cfg_info.mtu_present = cfg_info.qos_present = FALSE;
 
-            while (p_cmd < p)
+            while (p < p_next_cmd)
             {
-                UINT8 opt_type = p_cmd[0];
-                UINT8 opt_len  = p_cmd[1];
-
-                p_cmd += 2;
+                STREAM_TO_UINT8(opt_type, p);
+                STREAM_TO_UINT8(opt_len, p);
 
                 switch (opt_type & 0x7F)
                 {
                 case L2CAP_CFG_TYPE_MTU:
                     cfg_info.mtu_present = TRUE;
-                    STREAM_TO_UINT16(cfg_info.mtu, p_cmd);
+                    STREAM_TO_UINT16(cfg_info.mtu, p);
                     break;
 
                 case L2CAP_CFG_TYPE_FLUSH_TOUT:
                     cfg_info.flush_to_present = TRUE;
-                    STREAM_TO_UINT16(cfg_info.flush_to, p_cmd);
+                    STREAM_TO_UINT16(cfg_info.flush_to, p);
                     break;
 
                 case L2CAP_CFG_TYPE_QOS:
                     cfg_info.qos_present = TRUE;
-                    STREAM_TO_UINT8(cfg_info.qos.qos_flags, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.qos.service_type, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.token_rate, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.token_bucket_size, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.peak_bandwidth, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.latency, p_cmd);
-                    STREAM_TO_UINT32(cfg_info.qos.delay_variation, p_cmd);
+                    STREAM_TO_UINT8(cfg_info.qos.qos_flags, p);
+                    STREAM_TO_UINT8(cfg_info.qos.service_type, p);
+                    STREAM_TO_UINT32(cfg_info.qos.token_rate, p);
+                    STREAM_TO_UINT32(cfg_info.qos.token_bucket_size, p);
+                    STREAM_TO_UINT32(cfg_info.qos.peak_bandwidth, p);
+                    STREAM_TO_UINT32(cfg_info.qos.latency, p);
+                    STREAM_TO_UINT32(cfg_info.qos.delay_variation, p);
                     break;
 
                 case L2CAP_CFG_TYPE_FCR:
                     cfg_info.fcr_present = TRUE;
-                    STREAM_TO_UINT8(cfg_info.fcr.mode, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.fcr.tx_win_sz, p_cmd);
-                    STREAM_TO_UINT8(cfg_info.fcr.max_transmit, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.rtrans_tout, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.mon_tout, p_cmd);
-                    STREAM_TO_UINT16(cfg_info.fcr.mps, p_cmd);
+                    STREAM_TO_UINT8(cfg_info.fcr.mode, p);
+                    STREAM_TO_UINT8(cfg_info.fcr.tx_win_sz, p);
+                    STREAM_TO_UINT8(cfg_info.fcr.max_transmit, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.rtrans_tout, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.mon_tout, p);
+                    STREAM_TO_UINT16(cfg_info.fcr.mps, p);
                     break;
 
                 default:
@@ -656,8 +646,8 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_DISC_REQ:
         {
-            dst_cid = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            src_cid = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
+            STREAM_TO_UINT16(dst_cid, p);
+            STREAM_TO_UINT16(src_cid, p);
 
             if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, dst_cid)) != NULL)
             {
@@ -676,8 +666,8 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
 
         case L2CAP_CMD_DISC_RSP:
         {
-            dst_cid = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
-            src_cid = (UINT16)(p_cmd[6] + (p_cmd[7] << 8));
+            STREAM_TO_UINT16(dst_cid, p);
+            STREAM_TO_UINT16(src_cid, p);
 
             if ((p_ccb = l2cu_find_ccb_by_cid(p_lcb, src_cid)) != NULL)
             {
@@ -692,7 +682,7 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
         case L2CAP_CMD_ECHO_REQ:
             if (cmd_len < (btu_cb.hcit_acl_pkt_size - L2C_ECHO_OVERHEAD))
             {
-                l2cu_send_peer_echo_rsp(p_lcb, id, p_cmd + L2CAP_CMD_OVERHEAD, cmd_len);
+                l2cu_send_peer_echo_rsp(p_lcb, id, p, cmd_len);
             }
             else
             {
@@ -703,15 +693,15 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len)
         case L2CAP_CMD_ECHO_RSP:
             if (p_lcb->p_echo_cb != NULL)
             {
-                void (*p_echo_cb)(UINT8 *) = p_lcb->p_echo_cb;
+                tL2CA_ECHO_RSP_CB *p_cb = p_lcb->p_echo_cb;
 
                 p_lcb->p_echo_cb = NULL;
-                (*p_echo_cb)(NULL);
+                (*p_cb)(L2CAP_PING_RESULT_OK);
             }
             break;
 
         case L2CAP_CMD_INFO_REQ:
-            info_type = (UINT16)(p_cmd[4] + (p_cmd[5] << 8));
+            STREAM_TO_UINT16(info_type, p);
             l2cu_send_peer_info_rsp(p_lcb, id, info_type);
             break;
 

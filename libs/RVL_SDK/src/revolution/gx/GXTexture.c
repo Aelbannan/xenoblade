@@ -616,13 +616,13 @@ void GXGetTexObjLODAll(GXTexObj* tex_obj, GXTexFilter* min_filt, GXTexFilter* ma
     *mag_filt = (GXTexFilter)TX_SETMODE0_GET_MAG_FILTER(mode0);
 
     minLodByte = TX_SETMODE1_GET_MINLOD(mode1);
-    *min_lod = (f32)(u32)minLodByte * float_8066C038;
+    *min_lod = (f32)(u32)minLodByte / 16.0f;
 
     maxLodByte = TX_SETMODE1_GET_MAXLOD(mode1);
-    *max_lod = (f32)(u32)maxLodByte * float_8066C038;
+    *max_lod = (f32)(u32)maxLodByte / 16.0f;
 
     lodBiasRaw = (s16)TX_SETMODE0_GET_LODBIAS(mode0);
-    *lod_bias = (f32)(s8)lodBiasRaw * float_8066C03C;
+    *lod_bias = (f32)(s8)lodBiasRaw / 32.0f;
 
     *bias_clamp = (GXBool)TX_SETMODE0_GET_LODCLAMP(mode0);
     *do_edge_lod = (GXBool)!TX_SETMODE0_GET_DIAGLOD_ENABLE(mode0);

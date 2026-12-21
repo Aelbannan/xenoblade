@@ -6,7 +6,7 @@
 
 typedef unsigned char UINT8;
 typedef unsigned short UINT16;
-typedef unsigned int UINT32;
+typedef unsigned long UINT32;
 typedef unsigned char BOOLEAN;
 
 #define UUID_DESC_TYPE 3

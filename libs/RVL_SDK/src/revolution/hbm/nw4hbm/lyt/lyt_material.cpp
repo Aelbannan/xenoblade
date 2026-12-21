@@ -316,9 +316,10 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
 
         if (texMapNum > 0) {
             const res::Texture* const pTexture =
-                reinterpret_cast<const res::Texture*>(
-                    reinterpret_cast<const u8*>(rBlockSet.pTextureList) +
-                    sizeof(res::TextureList));
+                detail::ConvertOffsToPtr<res::Texture>(
+                    rBlockSet.pTextureList, sizeof(res::TextureList));
+
+            TexMap* const pTexMap = GetTexMapAry();
 
             for (u8 i = 0; i < mGXMemNum.texMap; i++) {
                 const char* const pName =
@@ -330,13 +331,12 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
                     static_cast<TPLPalette*>(rBlockSet.pResAccessor->GetResource(
                         ArcResourceAccessor::RES_TYPE_TEXTURE, pName, NULL));
 
-                GXTexObj* const pTexObj =
-                    reinterpret_cast<GXTexObj*>(GetTexMapAry()) + i;
-
-                detail::InitGXTexObjFromTPL(pTexObj, pTexPalette, 0);
+                detail::InitGXTexObjFromTPL(
+                    reinterpret_cast<GXTexObj*>(GetTexMapAry()) + i, pTexPalette,
+                    0);
 
                 GXInitTexObjWrapMode(
-                    pTexObj,
+                    reinterpret_cast<GXTexObj*>(&pTexMap[i]),
                     static_cast<GXTexWrapMode>(pResTexMap[i].wrapS),
                     static_cast<GXTexWrapMode>(pResTexMap[i].wrapT));
             }
@@ -350,7 +350,18 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
         }
 
         TexCoordGen* pTexCoordGen = GetTexCoordGenAry();
-        SetTexCoordGenNum(texCoordGenNum);
+        if (texCoordGenNum > 0) {
+            for (u32 i = mGXMemNum.texCoordGen; i < texCoordGenNum; i++) {
+                TexCoordGen& rTexCoordGen = pTexCoordGen[i];
+
+                rTexCoordGen.texGenType = GX_TG_MTX2x4;
+                rTexCoordGen.texGenSrc = GX_TG_TEX0;
+                rTexCoordGen.texMtx = GX_IDENTITY;
+                rTexCoordGen.reserve = 0;
+            }
+
+            mGXMemNum.texCoordGen = texCoordGenNum;
+        }
         for (int i = 0; i < mGXMemNum.texCoordGen; i++) {
             pTexCoordGen[i] = pResTexCoordGen[i];
         }

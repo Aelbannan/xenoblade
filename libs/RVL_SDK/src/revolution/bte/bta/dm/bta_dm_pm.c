@@ -269,8 +269,6 @@ void bta_dm_pm_set_mode(BD_ADDR bd_addr, BOOLEAN timed_out)
     tBTA_DM_PEER_DEVICE *p_peer_device = NULL;
     UINT8 allowed_modes = 0;
     UINT8 pref_modes = 0;
-    tBTA_DM_PM_CFG *p_pm_cfg;
-    tBTA_DM_PM_SPEC *p_pm_spec;
 
     if (!bta_dm_cb.device_list.count) {
         return;
@@ -301,51 +299,49 @@ void bta_dm_pm_set_mode(BD_ADDR bd_addr, BOOLEAN timed_out)
                 }
             }
 
-            p_pm_cfg = &p_bta_dm_pm_cfg[j];
-            p_pm_spec = &p_bta_dm_pm_spec[p_pm_cfg->spec_idx];
-
-            allowed_modes |= p_pm_spec->allow_mask;
+            allowed_modes |=
+                p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx].allow_mask;
 
             if (!(failed_pm &
-                  p_pm_spec
-                      ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                  p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                      .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
                       .power_mode)) {
                 pref_modes |=
-                    p_pm_spec
-                        ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                    p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
                         .power_mode;
 
-                if (p_pm_spec
-                        ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
                         .power_mode > pm_action) {
                     pm_action =
-                        p_pm_spec
-                            ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                        p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                            .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
                             .power_mode;
                     timeout =
-                        p_pm_spec
-                            ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
+                        p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                            .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][0]
                             .timeout;
                 }
             } else if (!(failed_pm &
-                         p_pm_spec
-                             ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                         p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                             .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
                              .power_mode)) {
                 pref_modes |=
-                    p_pm_spec
-                        ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                    p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
                         .power_mode;
 
-                if (p_pm_spec
-                        ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                if (p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                        .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
                         .power_mode > pm_action) {
                     pm_action =
-                        p_pm_spec
-                            ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                        p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                            .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
                             .power_mode;
                     timeout =
-                        p_pm_spec
-                            ->actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
+                        p_bta_dm_pm_spec[p_bta_dm_pm_cfg[j].spec_idx]
+                            .actn_tbl[bta_dm_conn_srvcs.conn_srvc[i].state][1]
                             .timeout;
                 }
             }
@@ -444,11 +440,11 @@ void bta_dm_pm_cback(tBTA_SYS_CONN_STATUS status, UINT8 id, UINT8 app_id,
         return;
 
     /* stop the PM timer for this device */
-    for (j = 0; j < BTA_DM_NUM_PM_TIMER; j++) {
-        if (bta_dm_cb.pm_timer[j].in_use != 0 &&
-            !bdcmp(bta_dm_cb.pm_timer[j].peer_bdaddr, bd_addr)) {
-            bta_sys_stop_timer(&bta_dm_cb.pm_timer[j].timer);
-            bta_dm_cb.pm_timer[j].in_use = 0;
+    for (k = 0; k < BTA_DM_NUM_PM_TIMER; k++) {
+        if (bta_dm_cb.pm_timer[k].in_use != 0 &&
+            !bdcmp(bta_dm_cb.pm_timer[k].peer_bdaddr, bd_addr)) {
+            bta_sys_stop_timer(&bta_dm_cb.pm_timer[k].timer);
+            bta_dm_cb.pm_timer[k].in_use = 0;
             break;
         }
     }

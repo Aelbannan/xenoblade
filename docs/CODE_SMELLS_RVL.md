@@ -19,7 +19,7 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | `self`/register-style params | 0 |
 | `void*` (params + locals) | 725 |
 | `(void*)` casts | 141 |
-| raw pointer offset arithmetic | 73 |
+| raw pointer offset arithmetic | 72 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 207 |
 | rN-named params | 0 |
@@ -79,7 +79,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 56 |
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 50 |
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 43 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 42 |
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 41 |
 | libs/RVL_SDK/src/revolution/hbm/synctrl.c | 40 |
@@ -253,7 +253,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 13 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 5 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 4 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Notes
 
@@ -6374,7 +6374,7 @@ No files carry the `void* self` offset-deref pattern.
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 5,
+  "ptr_arith": 4,
   "ptr_pun_deref": 5,
   "ptr_to_int_cast": 11,
   "raw_hex_escape_str": 0,

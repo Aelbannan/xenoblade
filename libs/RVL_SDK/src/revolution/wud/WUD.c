@@ -425,21 +425,11 @@ char lbl_80562B30[0x19] = {
     0x29, 0x0A, 0x00
 };
 
-char lbl_80562B4C[140] = {
-    0x49, 0x6E, 0x69, 0x74, 0x69, 0x61, 0x6C, 0x69, 0x7A, 0x65, 0x20,
-    0x74, 0x68, 0x65, 0x20, 0x42, 0x43, 0x4D, 0x32, 0x30, 0x34, 0x35,
-    0x20, 0x66, 0x69, 0x72, 0x6D, 0x77, 0x61, 0x72, 0x65, 0x20, 0x63,
-    0x6F, 0x6D, 0x70, 0x6C, 0x65, 0x74, 0x65, 0x2E, 0x0A, 0x00, 0x00,
-    0x52, 0x65, 0x73, 0x65, 0x74, 0x20, 0x61, 0x67, 0x61, 0x69, 0x6E,
-    0x21, 0x0A, 0x00, 0x00, 0x00, 0x49, 0x6E, 0x73, 0x74, 0x61, 0x6C,
-    0x6C, 0x20, 0x74, 0x68, 0x65, 0x20, 0x70, 0x61, 0x74, 0x63, 0x68,
-    0x65, 0x73, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x44, 0x6F, 0x77, 0x6E,
-    0x6C, 0x6F, 0x61, 0x64, 0x20, 0x74, 0x68, 0x65, 0x20, 0x70, 0x61,
-    0x74, 0x63, 0x68, 0x20, 0x63, 0x6F, 0x64, 0x65, 0x73, 0x20, 0x5B,
-    0x25, 0x64, 0x5D, 0x0A, 0x00, 0x00, 0x52, 0x65, 0x6D, 0x6F, 0x76,
-    0x65, 0x50, 0x61, 0x74, 0x63, 0x68, 0x20, 0x43, 0x61, 0x6C, 0x6C,
-    0x62, 0x61, 0x63, 0x6B, 0x0A, 0x00, 0x00, 0x00
-};
+char lbl_80562B4C[44] = "Initialize the BCM2045 firmware complete.\n";
+static char s_wudResetAgainMsg[16] = "Reset again!\n";
+static char s_wudInstallPatchesMsg[24] = "Install the patches\n";
+static char s_wudDownloadPatchMsg[32] = "Download the patch codes [%d]\n";
+static char s_wudRemovePatchCbMsg[24] = "RemovePatch Callback\n";
 
 char lbl_80562BD8[24] = {
     0x53, 0x75, 0x70, 0x65, 0x72, 0x50, 0x65, 0x65, 0x6B, 0x50, 0x6F,
@@ -447,14 +437,9 @@ char lbl_80562BD8[24] = {
     0x0A, 0x00
 };
 
-char lbl_80562BF0[60] = {
-    0x52, 0x65, 0x6D, 0x6F, 0x76, 0x65, 0x50, 0x61, 0x74, 0x63, 0x68,
-    0x0A, 0x00, 0x00, 0x00, 0x00, 0x5F, 0x5F, 0x77, 0x75, 0x64, 0x41,
-    0x70, 0x70, 0x65, 0x6E, 0x64, 0x52, 0x75, 0x6E, 0x74, 0x69, 0x6D,
-    0x65, 0x50, 0x61, 0x74, 0x63, 0x68, 0x28, 0x29, 0x0A, 0x00, 0x00,
-    0x53, 0x75, 0x70, 0x65, 0x72, 0x50, 0x65, 0x65, 0x6B, 0x50, 0x6F,
-    0x6B, 0x65, 0x0A, 0x00, 0x00
-};
+char lbl_80562BF0[16] = "RemovePatch\n";
+static char s_wudAppendPatchMsg[28] = "__wudAppendRuntimePatch()\n";
+static char s_wudSuperPeekPokeMsg[15] = "SuperPeekPoke\n";
 
 char lbl_80562C2C_a[124] = {
     0x73, 0x74, 0x61, 0x72, 0x74, 0x20, 0x5F, 0x5F, 0x77, 0x75, 0x64,
@@ -1116,8 +1101,9 @@ void WUDiRegisterDevice(BD_ADDR addr) {
         (memcmp(pInfo->conf.devName, pMsg + 0x27C, sizeof(LINK_KEY)) == 0 &&
          _linkedWBC)) {
         tBTA_HH_DEV_DESCR desc;
+
         desc.dl_len = sizeof(descriptor);
-        desc.dsc_list = (u8*)pMsg;
+        desc.dsc_list = (u8*)_wudWiiRemoteDescriptor;
 
         DEBUGPrint(pMsg + 0x998);
         BTA_HhAddDev(pInfo->devAddr, pInfo->hhAttrMask, pInfo->subclass,
@@ -3737,25 +3723,27 @@ void __wudModuleRebootCallback(void) {
 }
 
 void __wudInstallPatchCallback(tBTM_VSC_CMPL* p1) {
-    char* pMsg = _wudWiiRemoteDescriptor;
     u8 buf[WUD_PATCH_BUFFER_SIZE + 1];
     u8 num;
     u32 numBytes;
 
-    if (_wudPatchNum == _wudInstallNum || p1 == NULL) {
-        DEBUGPrint(pMsg + 0x8B0);
+    if ((_wudPatchNum == _wudInstallNum && p1 != NULL) || p1 == NULL) {
+        DEBUGPrint(s_wudResetAgainMsg);
         BTM_DeviceReset((tBTM_CMPL_CB*)__wudModuleRebootCallback);
     } else {
-        num = MIN(_wudPatchNum - _wudInstallNum, WUD_MAX_PATCHES);
+        num = (_wudPatchNum - _wudInstallNum >= WUD_MAX_PATCHES)
+                  ? WUD_MAX_PATCHES
+                  : (_wudPatchNum - _wudInstallNum);
         numBytes = num * sizeof(WUDPatchCmd);
 
         buf[0] = num;
         memcpy(&buf[1],
-               pMsg + 0x1A4 + _wudInstallNum * 13 + 1,
+               (u8*)_wudPatchInstallCmd + 1 +
+                   _wudInstallNum * sizeof(WUDPatchCmd),
                numBytes);
 
         _wudInstallNum += num;
-        DEBUGPrint(pMsg + 0x8C0);
+        DEBUGPrint(s_wudInstallPatchesMsg);
 
         BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH,
                                   numBytes + 1, buf,
@@ -3763,90 +3751,76 @@ void __wudInstallPatchCallback(tBTM_VSC_CMPL* p1) {
     }
 }
 
-void __wudWritePatchCallback(tBTM_VSC_CMPL* p1) {
-    char* pMsg = _wudWiiRemoteDescriptor;
-    u8 buf2[WUD_PATCH_BUFFER_SIZE + 1];
+void __wudWritePatchCallback(tBTM_VSC_CMPL* p1);
+
+static inline void WUDiWritePatch(void) {
     u8 buf[WUD_PATCH_BUFFER_SIZE + 1];
     u32 address;
     u8 length;
     int i;
+
+    length = ((_wudPatchSize - _wudPatchOffset) <
+              (WUD_PATCH_BUFFER_SIZE - sizeof(u32)))
+                 ? (_wudPatchSize - _wudPatchOffset)
+                 : (WUD_PATCH_BUFFER_SIZE - sizeof(u32));
+    address = _wudPatchAddress + _wudPatchOffset;
+
+    buf[0] = (u8)address;
+    buf[1] = (u8)(address >> 8);
+    buf[2] = (u8)(address >> 16);
+    buf[3] = (u8)(address >> 24);
+
+    for (i = 0; i < (s32)length; i++) {
+        buf[4 + i] = _wudPatchData[8 + _wudPatchOffset + i];
+    }
+
+    _wudPatchOffset += length;
+    DEBUGPrint(s_wudDownloadPatchMsg, _wudPatchOffset);
+
+    BTM_VendorSpecificCommand(BT_VSC_NINTENDO_WRITE_PATCH,
+                              (UINT8)(sizeof(u32) + length), buf,
+                              (tBTM_VSC_CMPL_CB*)__wudWritePatchCallback);
+}
+
+void __wudWritePatchCallback(tBTM_VSC_CMPL* p1) {
+    u8 buf2[WUD_PATCH_BUFFER_SIZE + 1];
+    u8 length;
     u32 lengthBytes;
 
     if (p1 != NULL) {
         if (_wudPatchSize == _wudPatchOffset) {
-            _wudPatchNum = pMsg[0x1A4];
             _wudInstallNum = 0;
+            _wudPatchNum = _wudPatchInstallCmd[0];
 
-            length = MIN((s32)_wudPatchNum, WUD_MAX_PATCHES);
+            length = ((s32)_wudPatchNum < WUD_MAX_PATCHES) ? _wudPatchNum
+                                                           : WUD_MAX_PATCHES;
             lengthBytes = length * sizeof(WUDPatchCmd);
             buf2[0] = length;
-            memcpy(&buf2[1], &_wudWiiRemoteDescriptor[0x1A4] + 1,
-                   lengthBytes);
+            memcpy(&buf2[1], _wudPatchInstallCmd + 1, lengthBytes);
 
             _wudInstallNum += length;
-            DEBUGPrint(pMsg + 0x8C0);
+            DEBUGPrint(s_wudInstallPatchesMsg);
 
             BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH,
                                       sizeof(u8) + lengthBytes,
                                       buf2, __wudInstallPatchCallback);
         } else {
-            length = MIN(_wudPatchSize - _wudPatchOffset,
-                         WUD_PATCH_BUFFER_SIZE - sizeof(u32));
-            address = _wudPatchAddress + _wudPatchOffset;
-
-            buf[0] = (u8)address;
-            buf[1] = (u8)(address >> 8);
-            buf[2] = (u8)(address >> 16);
-            buf[3] = (u8)(address >> 24);
-
-            for (i = 0; i < (s32)length; i++) {
-                buf[4 + i] = pMsg[0xE8 + 8 + _wudPatchOffset + i];
-            }
-
-            _wudPatchOffset += length;
-            DEBUGPrint(pMsg + 0x8D8, length);
-
-            BTM_VendorSpecificCommand(BT_VSC_NINTENDO_WRITE_PATCH,
-                                      sizeof(u32) + length, buf,
-                                      __wudWritePatchCallback);
+            WUDiWritePatch();
         }
     } else {
-        DEBUGPrint(pMsg + 0x8B0);
+        DEBUGPrint(s_wudResetAgainMsg);
         BTM_DeviceReset((tBTM_CMPL_CB*)__wudModuleRebootCallback);
     }
 }
 
 void __wudRemovePatchCallback(tBTM_VSC_CMPL* p1) {
-    char* pMsg = _wudWiiRemoteDescriptor;
-
-    DEBUGPrint(pMsg + 0x8F8);
+    DEBUGPrint(s_wudRemovePatchCbMsg);
 
     if (p1 != NULL) {
-        u8 buf[WUD_PATCH_BUFFER_SIZE + 1];
-        u8 length;
-        u32 address;
-        int i;
-
-        length = MIN(_wudPatchSize, WUD_PATCH_BUFFER_SIZE - sizeof(u32));
-        address = _wudPatchAddress;
-
-        buf[0] = (u8)address;
-        buf[1] = (u8)(address >> 8);
-        buf[2] = (u8)(address >> 16);
-        buf[3] = (u8)(address >> 24);
-
-        for (i = 0; i < length; i++) {
-            buf[i + 4] = pMsg[0xE8 + i + 8];
-        }
-
-        _wudPatchOffset = length;
-        DEBUGPrint(pMsg + 0x8D8, length);
-
-        BTM_VendorSpecificCommand(BT_VSC_NINTENDO_WRITE_PATCH,
-                                  (UINT8)(length + 4), buf,
-                                  (tBTM_VSC_CMPL_CB*)__wudWritePatchCallback);
+        _wudPatchOffset = 0;
+        WUDiWritePatch();
     } else {
-        DEBUGPrint(_wudWiiRemoteDescriptor + 0x8B0);
+        DEBUGPrint(s_wudResetAgainMsg);
         BTM_DeviceReset((tBTM_CMPL_CB*)__wudModuleRebootCallback);
     }
 }
@@ -3864,36 +3838,33 @@ void __wudSuperPeekPokeCallback(void) {
 }
 
 void __wudAppendRuntimePatch(void) {
-    char* pMsg = _wudWiiRemoteDescriptor;
-    u8* pPatch;
     u32 isInIPL;
     u32 addr;
     u32 size;
 
-    DEBUGPrint(pMsg + 0x938);
+    DEBUGPrint(s_wudAppendPatchMsg);
 
-    pPatch = (u8*)_wudPatchData;
     isInIPL = __OSInIPL;
 
     /* Interleaved high/low halves: address and size are built in parallel */
-    addr = (pPatch[3] << 8) + pPatch[2];
-    size = (pPatch[7] << 8) + pPatch[6];
-    addr = (addr << 8) + pPatch[1];
-    size = (size << 8) + pPatch[5];
-    addr = (addr << 8) + pPatch[0];
-    size = (size << 8) + pPatch[4];
+    addr = ((u8)_wudPatchData[3] << 8) + (u8)_wudPatchData[2];
+    size = ((u8)_wudPatchData[7] << 8) + (u8)_wudPatchData[6];
+    addr = (addr << 8) + (u8)_wudPatchData[1];
+    size = (size << 8) + (u8)_wudPatchData[5];
+    addr = (addr << 8) + (u8)_wudPatchData[0];
+    size = (size << 8) + (u8)_wudPatchData[4];
 
     _wudPatchAddress = addr;
     _wudPatchSize = size;
 
     if (isInIPL != 0) {
-        DEBUGPrint(pMsg + 0x954);
+        DEBUGPrint(s_wudSuperPeekPokeMsg);
 
         BTM_VendorSpecificCommand(0xFC0A, 9,
-                                  (u8*)(pMsg + 0xDC),
+                                  (u8*)_wudSuperPeekPokeCmd,
                                   (tBTM_VSC_CMPL_CB*)__wudSuperPeekPokeCallback);
     } else {
-        DEBUGPrint(pMsg + 0x928);
+        DEBUGPrint(lbl_80562BF0);
 
         BTM_VendorSpecificCommand(BT_VSC_NINTENDO_INSTALL_PATCH, 1,
                                   &_wudPatchRemoveCmd,

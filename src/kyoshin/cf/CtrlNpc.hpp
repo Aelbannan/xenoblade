@@ -118,7 +118,6 @@ union CtrlNpcCvtDbl {
 
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void* Bdat_GetTable_AA34();
 
 // Addressable raw-column holder for CtrlNpc::updateTalk: full-word store of the
 // getBdatStringColumnValue result, punned u8/u16 read on reload (retail's

@@ -202,7 +202,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         if (owner != 0) {
                             ml::CVec3* p =
                                 owner->CfObject_getPosVector();
-                            f32 f31 = 1.5f + p->y;
+                            f32 approachY = 1.5f + p->y;
                             u16 d74 =
                                 ((cf::CFunc8008E760Data*)this->mpDataPtr)
                                     ->field_74;
@@ -212,14 +212,14 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                     owner->mTarget[0];
                                 if (f3 != 0) {
                                     if ((f3->field4EC & 0x2u) != 0) {
-                                        f31 = 3.0f +
+                                        approachY = 3.0f +
                                               owner->CfObject_getPosVector()
                                                   ->y;
                                     } else if ((f3->field0C & 0x2u) == 0) {
                                         usePosY = 1;
                                     }
                                 }
-                                this->mApproachHeight = f31;
+                                this->mApproachHeight = approachY;
                                 this->mApproachHeightTimer = 0x3C;
                             } else {
                                 // Collision height-band scan.
@@ -227,11 +227,11 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                     owner->CfObject_getPosVector();
                                 ml::CVec3* pb =
                                     obj->CfObject_getPosVector();
-                                f32 f28 = 3.0f + pb->y;
+                                f32 ceilingY = 3.0f + pb->y;
                                 s16 t192 = (s16)(this->mApproachHeightTimer - 1);
                                 this->mApproachHeightTimer = t192;
                                 if (t192 > 0) {
-                                    f31 = this->mApproachHeight;
+                                    approachY = this->mApproachHeight;
                                 } else {
                                     ml::CVec3 vec(0.0f,
                                                  3.0f,
@@ -245,7 +245,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                             &probe, 0x4A11, 0, 1,
                                             -12.0f,
                                             0.707099974155426f) != 0) {
-                                        f32 f30 = pb->y - 20.0f;
+                                        f32 floorY = pb->y - 20.0f;
                                         int probeHit = 0;
                                         for (int i = 0;
                                              i < ScnRes_GetEntryCount_E4AC(); i++) {
@@ -260,8 +260,8 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                             f32 py = obj->CfObject_getPosVector()
                                                          ->y;
                                             if (c->y > py &&
-                                                c->y < f28) {
-                                                f28 = c->y;
+                                                c->y < ceilingY) {
+                                                ceilingY = c->y;
                                             }
                                         }
                                         for (int i = 0;
@@ -275,29 +275,29 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                             f32 cy =
                                                 ((ml::CVec3*)ScnRes_GetEntryPtr_E50C(i))
                                                     ->y;
-                                            if (cy > f30 && cy < f28) {
+                                            if (cy > floorY && cy < ceilingY) {
                                                 probeHit = 1;
-                                                f30 = cy;
+                                                floorY = cy;
                                             }
                                         }
                                         if (probeHit != 0) {
                                             this->mApproachHeight =
-                                                1.0f + f30;
+                                                1.0f + floorY;
                                         } else {
-                                            this->mApproachHeight = f31;
+                                            this->mApproachHeight = approachY;
                                         }
                                     } else {
-                                        this->mApproachHeight = f31;
+                                        this->mApproachHeight = approachY;
                                     }
                                     this->mApproachHeightTimer = 0x3C;
                                 }
                             }
                             if (actorStateOk != 0) usePosY = 1;
                             if (usePosY != 0) {
-                                f31 = obj->CfObject_getPosVector()
+                                approachY = obj->CfObject_getPosVector()
                                           ->y;
                             }
-                            f60->setSnapFlags(1, 0, f31);
+                            f60->setSnapFlags(1, 0, approachY);
                         }
                         this->setNodeSpeed(20.0f);
                     }
@@ -314,8 +314,8 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 f60->field4EC |= 4;
             }
             // Heading / pursuit gates.
-            f32 f29 = obj->CfObject_getMoveSpeedRate();
-            f32 f31 = gmScene->getFrameDelta() * f29;
+            f32 moveRate = obj->CfObject_getMoveSpeedRate();
+            f32 frameStep = gmScene->getFrameDelta() * moveRate;
             int resetTimer = 0;
             if (actorStateOk != 0) {
                 obj->mColi.mFlags |= 0x200;
@@ -332,25 +332,25 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 obj->mColi.mFlags &= ~0x200u;
             }
             if ((this->mStateFlags & 0x02000000u) != 0) {
-                f32 f1;
+                f32 speedScale;
                 if ((f60->field4EC & 1u) != 0) {
                     this->field_0x19C = 0.0f;
-                    f1 = 0.699999988079071f;
+                    speedScale = 0.699999988079071f;
                 } else {
-                    f1 = this->field_0x19C + f31;
-                    this->field_0x19C = f1;
-                    if (f1 >= 90.0f) {
-                        if (f1 >= 150.0f) {
+                    speedScale = this->field_0x19C + frameStep;
+                    this->field_0x19C = speedScale;
+                    if (speedScale >= 90.0f) {
+                        if (speedScale >= 150.0f) {
                             this->mStateFlags &= 0xFC7FFFFF;
                             this->field_0x19C = 0.0f;
                         }
-                        f1 = this->mSpeedScaleTarget;
+                        speedScale = this->mSpeedScaleTarget;
                     } else {
-                        f1 = 0.699999988079071f;
+                        speedScale = 0.699999988079071f;
                     }
                 }
                 this->mSpeedScaleSmoothed =
-                    0.10000000149011612f * (f1 - this->mSpeedScaleSmoothed) +
+                    0.10000000149011612f * (speedScale - this->mSpeedScaleSmoothed) +
                     this->mSpeedScaleSmoothed;
             } else {
                 this->mSpeedScaleSmoothed =
@@ -374,9 +374,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     f32 dz = this->mVec138.z - pp->z;
                     f32 d2 = dx * dx + dz * dz;
                     if (d2 <= 4.0f) {
-                        f32 f1 = this->field_0x19C + f31;
-                        this->field_0x19C = f1;
-                        if (f1 > 60.0f) {
+                        f32 elapsed = this->field_0x19C + frameStep;
+                        this->field_0x19C = elapsed;
+                        if (elapsed > 60.0f) {
                             this->field_0x19C = 60.0f;
                             this->mStateFlags |= 0x02000000;
                         }
@@ -385,9 +385,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         this->field_0x19C = 0.0f;
                     }
                 } else {
-                    f32 f1 = this->field_0x19C - f31;
-                    this->field_0x19C = f1;
-                    if (f1 < 0.0f) {
+                    f32 elapsed = this->field_0x19C - frameStep;
+                    this->field_0x19C = elapsed;
+                    if (elapsed < 0.0f) {
                         this->field_0x19C = 0.0f;
                     }
                 }
@@ -400,17 +400,17 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) != 0) return;
             if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
             // Battle-state / damage gate.
-            f32 f29b = obj->CfObject_getMoveSpeedRate();
-            f32 f28 = gmScene->getFrameDelta() * f29b;
-            if (f28 == 0.0f) {
-                f28 = 1.0f;
+            f32 battleRate = obj->CfObject_getMoveSpeedRate();
+            f32 battleStep = gmScene->getFrameDelta() * battleRate;
+            if (battleStep == 0.0f) {
+                battleStep = 1.0f;
             }
-            int r0 = 0;
+            int killed = 0;
             u32 f4ec = f60->field4EC;
             if ((f4ec & 0x100u) != 0 && (f4ec & 0x40000u) != 0) {
                 f32 hp = actor->CActorParam_getHp();
                 actor->CActorParam_addHp(-hp);
-                r0 = 1;
+                killed = 1;
             } else if ((f4ec & 0x100000u) != 0) {
                 this->mStateFlags |= 0x40000000;
                 this->field_0x178 = 0.0f;
@@ -418,11 +418,11 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     f32 hp = actor->CActorParam_getHp();
                     actor->CActorParam_addHp(-hp);
                 }
-                r0 = 1;
+                killed = 1;
             } else {
-                r0 = (f4ec & 0x40000u) != 0 ? 1 : 0;
+                killed = (f4ec & 0x40000u) != 0 ? 1 : 0;
             }
-            if (r0 != 0) return;
+            if (killed != 0) return;
             int commitMove = 1;
             if ((this->mStateFlags & 0x04000000u) != 0) {
                 this->mStateFlags &= 0xFC7FFFFF;
@@ -474,10 +474,10 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
                 if ((this->mStateFlags & 0x40000000u) != 0) {
-                    f32 f1 = this->field_0x178 + f28;
-                    this->field_0x178 = f1;
-                    if (f1 >= 90.0f) {
-                        if (f1 <= 900.0f) {
+                    f32 elapsed = this->field_0x178 + battleStep;
+                    this->field_0x178 = elapsed;
+                    if (elapsed >= 90.0f) {
+                        if (elapsed <= 900.0f) {
                             this->field_0x178 = 0.0f;
                             this->mStateFlags &= 0xBFFFFFFF;
                             return;
@@ -505,9 +505,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             resetTimer = 1;
                         }
                         if (resetTimer == 0) {
-                            f32 f1 = this->field_0x168 + f28;
-                            this->field_0x168 = f1;
-                            if (f1 >= 600.0f) {
+                            f32 elapsed = this->field_0x168 + battleStep;
+                            this->field_0x168 = elapsed;
+                            if (elapsed >= 600.0f) {
                                 this->mVec144 = this->field_0x00;
                                 this->mVec144.y =
                                     obj->CfObject_getPosVector()
@@ -521,9 +521,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         (((cf::CFunc8008E760Data*)this->mpDataPtr)
                              ->field_74 &
                          0x20u) != 0) {
-                        f32 f1 = this->field_0x168 + f28;
-                        this->field_0x168 = f1;
-                        if (f1 >= 900.0f) commitMove = 0;
+                        f32 elapsed = this->field_0x168 + battleStep;
+                        this->field_0x168 = elapsed;
+                        if (elapsed >= 900.0f) commitMove = 0;
                     } else {
                         this->field_0x168 = 0.0f;
                     }
@@ -565,32 +565,32 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             sel = 2;
                         }
                         if ((this->mMoveFlags & 0x400u) != 0) {
-                            f28 = this->mAvoidDistSq;
+                            battleStep = this->mAvoidDistSq;
                         } else {
-                            f28 = cf::lbl_eu_804FB9C8[sel];
+                            battleStep = cf::lbl_eu_804FB9C8[sel];
                         }
-                        f32 f29z = 0.0f;
+                        f32 minHp = 0.0f;
                         for (int i = 0; i < 3; i++) {
                             cf::CfObjectMove* p =
                                 cf::CfGameManager::getPlayer(i);
                             if (p == 0) continue;
                             cf::CfObjectActor* pobj =
                                 &static_cast<cf::CfObjectActor&>(*p);
-                            if (((cf::CActorParam*)pobj)->CActorParam_getHp() <= f29z) continue;
+                            if (((cf::CActorParam*)pobj)->CActorParam_getHp() <= minHp) continue;
                             ml::CVec3* pa =
                                 pobj->CfObject_getPosVector();
                             ml::CVec3* pb =
                                 obj->CfObject_getPosVector();
                             f32 pdx = pa->x - pb->x;
                             f32 pdz = pa->z - pb->z;
-                            if (pdx * pdx + pdz * pdz < f28) {
+                            if (pdx * pdx + pdz * pdz < battleStep) {
                                 commitMove = 1;
                                 break;
                             }
                         }
                         if (commitMove == 0) {
-                            f32 f30 = cf::lbl_eu_804FB9C8[0];
-                            f32 f31b = cf::lbl_eu_804FB9C8[1];
+                            f32 avoidNear = cf::lbl_eu_804FB9C8[0];
+                            f32 avoidFar = cf::lbl_eu_804FB9C8[1];
                             int timerActive = 0;
                             for (int i = 1; i < 3; i++) {
                                 cf::CfObjectMove* p =
@@ -608,12 +608,12 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                                 f32 pdx = pa->x - pb->x;
                                 f32 pdz = pa->z - pb->z;
                                 f32 pd2 = pdx * pdx + pdz * pdz;
-                                if (pd2 < f30) {
+                                if (pd2 < avoidNear) {
                                     commitMove = 1;
                                     timerActive = 0;
                                     break;
                                 }
-                                if (pd2 < f31b) commitMove = 1;
+                                if (pd2 < avoidFar) commitMove = 1;
                             }
                             if (timerActive != 0) {
                                 this->field_0x190 =
@@ -831,12 +831,12 @@ int cf::CtrlMoveEne::consumeTargetResolve() {
 extern const f32 sMoveAlignCosThreshold;
 
 int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
-                                       cf::CtrlMoveEne* other, f32 f1,
-                                       f32 f2, int arg) {
+                                       cf::CtrlMoveEne* other, f32 distRange,
+                                       f32 distMin, int arg) {
     cf::CfObjectMove* sub =
         static_cast<cf::CfObjectMove*>(mpDataPtr->mPosObj);
-    // Random walk distance interpolated between f2 and f1.
-    f32 dist = f2 + f1 * (((f32)ml::math::mtRand(0xC9) * 3.0f) / 600.0f);
+    // Random walk distance interpolated between distMin and distRange.
+    f32 dist = distMin + distRange * (((f32)ml::math::mtRand(0xC9) * 3.0f) / 600.0f);
     // Heading index: the move sub's own heading, or a random half-turn.
     f32 ang;
     if (arg != 0) {
@@ -854,7 +854,7 @@ int cf::CtrlMoveEne::ProbeApproachPoint(ml::CVec3* out,
     // Reject points inside the keep-away radius around the move sub.
     ml::CVec3 diff;
     nw4r::math::VEC3Sub(diff, pos, *sub->CfObject_getPosVector());
-    f32 th = 0.30000001192092896f * f1;
+    f32 th = 0.30000001192092896f * distRange;
     if (diff.x * diff.x + diff.z * diff.z >= th * th) {
         if ((mMoveFlags & 0x8u) != 0) {
             // Adopt the point; return the normalized direction to the sub.
@@ -988,18 +988,18 @@ void cf::CtrlMoveEne::CheckActorState(
                     if (player->mTarget[0] != 0 && f60 != 0) {
                         u16 esc = obj->field_0x45c4;
                         if (esc == 0) esc = 1;
-                        f32 f31 = b89->mField8C;
+                        f32 spawnDist = b89->mField8C;
                         u32 seedOrCount = obj->field_0x45c6;
                         if (esc == 1) {
                             seedOrCount = mListSel;
                         } else {
-                            f31 += obj->mColi.mExtent.x;
+                            spawnDist += obj->mColi.mExtent.x;
                         }
                         ml::CVec3 pos = *player->CfObject_getPosVector();
                         f32 head = player->CfObject_getMoveHeadAngle();
                         ml::CVec3 target;
                         cf::CfSpawnPose info;
-                        info.InitRecord(&pos, head, esc, seedOrCount, f31,
+                        info.InitRecord(&pos, head, esc, seedOrCount, spawnDist,
                                         obj->mColi.mExtent.x + player->mColi.mExtent.x);
                         info.field_2D = 0;
                         info.ComputeSpawnPose(&target);
@@ -1326,14 +1326,14 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         tgt.y = 0.5f + sub->CfObject_getPosVector()->y;
         tgt.z = sub->CfObject_getPosVector()->z;
         f32 ang = nw4r::math::Atan2FIdx(out->x, out->z);
-        f32 f4 = 0.02454369328916073f * ang;
-        f32 f5 = (field_0x18A & 1) ? 1.0f : -1.0f;
+        f32 baseAngle = 0.02454369328916073f * ang;
+        f32 turnSign = (field_0x18A & 1) ? 1.0f : -1.0f;
         f32 r = (f32)((field_0x18A >> 1) & 0x7FFF);
-        f32 f29 = ml::halfpi * ((1.0f + r) * f5) + f4;
+        f32 probeAngle = ml::halfpi * ((1.0f + r) * turnSign) + baseAngle;
         // Heading direction: cosine first (survives the sine call in f30),
         // then the sine; the probe offset is the scaled direction.
-        f32 cos = nw4r::math::CosRad(f29);
-        f32 sin = nw4r::math::SinRad(f29);
+        f32 cos = nw4r::math::CosRad(probeAngle);
+        f32 sin = nw4r::math::SinRad(probeAngle);
         ml::CVec3 dir;
         dir.x = sin;
         dir.y = 0.0f;
@@ -1449,9 +1449,9 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                     f60->setSnapFlags(1, 0, mVec144.y);
                 }
             }
-            f32 f31 = obj->CfObject_getMoveSpeedRate();
+            f32 moveRate = obj->CfObject_getMoveSpeedRate();
             field_0x168 =
-                gmScene->getFrameDelta() * f31 + field_0x168;
+                gmScene->getFrameDelta() * moveRate + field_0x168;
             if (field_0x168 >= 150.0f) {
                 mStateFlags &= 0xDDFFC7FF;
                 D51CZeroSlots(obj);
@@ -1817,18 +1817,18 @@ void cf::CtrlMoveEne::initMove() {
                 }
                 u16 esc = obj->field_0x45c4;
                 if (esc == 0) esc = 1;
-                f32 f31 = b89->mField8C;
+                f32 spawnDist = b89->mField8C;
                 u32 seedOrCount = obj->field_0x45c6;
                 if (esc == 1) {
                     seedOrCount = view->mListSel;
                 } else {
-                    f31 += obj->mColi.mExtent.x;
+                    spawnDist += obj->mColi.mExtent.x;
                 }
                 ml::CVec3 tmp20 = *player->CfObject_getPosVector();
-                f32 f1 = player->CfObject_getMoveHeadAngle();
+                f32 playerHead = player->CfObject_getMoveHeadAngle();
                 f32 sum = obj->mColi.mExtent.x + player->mColi.mExtent.x;
                 cf::CfSpawnPose info;
-                info.InitRecord(&tmp20, f1, esc, seedOrCount, f31, sum);
+                info.InitRecord(&tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
                 if ((self->mMoveFlags & 1) != 0) info.field_2D = 0;
                 int r = info.ComputeSpawnPose(&view->mPosition);
                 if ((obj->unk3374 & 0x100u) != 0) {
@@ -1844,8 +1844,8 @@ void cf::CtrlMoveEne::initMove() {
         }
         // Commit the battle position and the movement-rate divisor.
         view->mGoalPos = *obj->CfObject_getPosVector();
-        f32 f1 = self->getMoveRate();
-        view->field_0x60 = f1;
+        f32 moveRate = self->getMoveRate();
+        view->field_0x60 = moveRate;
         view->field_0x64 = 0.0f;
         view->field_0x70 = 0;
         view->field_0x72 = 0;
@@ -1881,7 +1881,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     if (mode == 5) self->mMoveFlags |= 0x200;
     if ((obj->unk3374 & 0x10000u) != 0) self->mMoveFlags |= 0x40;
-    void* fp = getFP(obj->mObjectName);
+    BdatFileData* fp = static_cast<BdatFileData*>(getFP(obj->mObjectName));
     u32 bval = getBdatStringColumnValue(fp, "avoid",
                                         obj->unk8C_3);
     BdatValue rowC;
@@ -1907,10 +1907,10 @@ void cf::CtrlMoveEne::initMove() {
     if ((self->mMoveFlags & 0x40) != 0) {
         BdatValue conv4;
         conv4.w = obj->getEneBdatColumn("p_type");
-        f32 f4 = (f32)conv4.s;
-        view->field_0x00.y = f4;
-        if (mode == 1) view->field_0x00.y = f4 * 0.10000000149011612f;
-        else if (mode == 2) view->field_0x00.y = f4 * 0.009999999776482582f;
+        f32 pType = (f32)conv4.s;
+        view->field_0x00.y = pType;
+        if (mode == 1) view->field_0x00.y = pType * 0.10000000149011612f;
+        else if (mode == 2) view->field_0x00.y = pType * 0.009999999776482582f;
     }
     view->mVec144 = view->field_0x00;
     if (mode == 4) {
@@ -2493,11 +2493,11 @@ void cf::CtrlMoveEne::StepMoveList() {
                                (view->field_0x64 - view->field_0x68) +
                            view->field_0x68;
         view->field_0x72 = view->field_0x72 - 1;
-        f32 f30 = view->field_0x68 +
+        f32 wanderAngle = view->field_0x68 +
                   0.02454369328916073f *
                       nw4r::math::Atan2FIdx(dir74.x, dir74.z);
-        dir74.x = nw4r::math::SinRad(f30);
-        dir74.z = nw4r::math::CosRad(f30);
+        dir74.x = nw4r::math::SinRad(wanderAngle);
+        dir74.z = nw4r::math::CosRad(wanderAngle);
     }
     // mVec138 pursuit-distance gate.
     ml::CVec3* p2 = sub->CfObject_getPosVector();

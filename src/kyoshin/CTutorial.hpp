@@ -110,6 +110,7 @@ public:
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 
 // Layout draw helper (retail reloc is the mangled
@@ -126,7 +127,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 
 // Unmangled retail callees - C ABI. The retail reloc names for these are the
 // literal unmangled identifiers, so they must be declared with C linkage.
-extern "C" void* Bdat_GetTable_AA34();
 
 
 // Layout build helpers (retail relocs are the mangled C++ names).

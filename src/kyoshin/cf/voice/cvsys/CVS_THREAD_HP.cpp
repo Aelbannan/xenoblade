@@ -96,17 +96,16 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
 // pointer, then if the voice handle slot is present and idle, play the HP-change
 // voice ID; on failure fire the playback-start virtual (PlayThreadVoice).
 void CVS_THREAD_HP::advancePlay() {
-    CVS_THREAD_HP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HP::playChange);
 
     // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
-    cf::CfObjectActor* handle = self->mVoiceHandle;
+    cf::CfObjectActor* handle = this->mVoiceHandle;
     if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
-        cf::CfObjectMove* biased = self->mVoiceHandle;
-        if (TryRequestVoice(self, biased, self->mVoiceId) == 0) {
-            self->PlayThreadVoice();
+        cf::CfObjectMove* biased = this->mVoiceHandle;
+        if (TryRequestVoice(this, biased, this->mVoiceId) == 0) {
+            this->PlayThreadVoice();
         }
     }
 }
@@ -116,23 +115,22 @@ void CVS_THREAD_HP::advancePlay() {
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure fire the playback-start virtual (blank1).
 void CVS_THREAD_HP::playChange() {
-    CVS_THREAD_HP* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(self->mVoiceHandle);
+    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(this->mVoiceHandle);
     if (handle == NULL) {
-        self->PlayThreadVoice();
+        this->PlayThreadVoice();
         return;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
     cf::CfObjectMove* biased = handle;
-    if (TryRequestVoice(self, biased, ml::math::mtRand(2) + 0x51F) == 0) {
-        self->PlayThreadVoice();
+    if (TryRequestVoice(this, biased, ml::math::mtRand(2) + 0x51F) == 0) {
+        this->PlayThreadVoice();
     }
 }
 
@@ -140,9 +138,8 @@ void CVS_THREAD_HP::playChange() {
 // Completion handler: if no active voice, invoke the playback-start virtual
 // (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_HP::notifyComplete() {
-    CVS_THREAD_HP* self = this;
-    if (IsThreadVoiceActive(self) == 0) {
-        self->PlayThreadVoice();
+    if (IsThreadVoiceActive(this) == 0) {
+        this->PlayThreadVoice();
     }
 }
 

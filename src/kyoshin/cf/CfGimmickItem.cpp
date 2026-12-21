@@ -104,13 +104,13 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     c9C.w = getBdatStringColumnValue(bdat, "ct", rowId);
     this->field_9C = c9C.b;
     BdatCol c6C;
-    c6C.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[13], rowId);
+    c6C.w = getBdatStringColumnValue(bdat, (const char*)gGimmickBdatColumns[13], rowId);
     this->field_6C = c6C.h;
     BdatCol c6E;
-    c6E.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[14], rowId);
+    c6E.w = getBdatStringColumnValue(bdat, (const char*)gGimmickBdatColumns[14], rowId);
     this->field_6E = c6E.h;
     BdatCol c94;
-    c94.w = getBdatStringColumnValue(bdat, ((char**)gGimmickBdatColumns)[15], rowId);
+    c94.w = getBdatStringColumnValue(bdat, (const char*)gGimmickBdatColumns[15], rowId);
     this->field_94 = c94.h;
     BdatCol c96;
     c96.w = getBdatStringColumnValue(bdat, "quest_Max", rowId);

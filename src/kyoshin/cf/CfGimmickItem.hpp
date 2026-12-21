@@ -16,6 +16,7 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "types.h"
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 namespace cf {
 
@@ -48,17 +49,6 @@ typedef void (CfGimmickItem::*CfGimmickItemState)();
 
 } // namespace cf
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (unmangled retail symbols used by this TU).  These are
-// CfGimmick-family helpers / item engine calls defined in other units; they
-// have C linkage in retail so extern "C" is required to emit the raw name.
-// ---------------------------------------------------------------------------
-extern "C" {
-
-
-void* Bdat_GetTable_AA34(void);
-
-}
 void CamEvtProgramEventCam(int idx);
 void CfGimmick_SetGlobalFlagC0042(void);
 

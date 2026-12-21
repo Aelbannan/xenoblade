@@ -20,151 +20,14 @@ class CScnItemAnim;
 class CScnItemModel;
 
 
-// Word-copy view of the sub-object returned by simGetLeafActData: the anim
-// position triple lives at +0xC..+0x14 (setTurnScale copies it as words).
-struct CActParamAnimObjVec {
-    u8 _pad_00[0x0C];
-    u32 x;   // +0xC
-    u32 y;   // +0x10
-    u32 z;   // +0x14
-};
 
-// Raw 32-bit word view of a position/scale triple. setAnimSubPos/B40C copy
-// these as plain words (lwz/stw in retail), while field488 in the state view
-// reinterprets the y word as f32.
-struct CActParamAnimData3 {
-    u32 x;
-    u32 y;
-    u32 z;
-};
 
-// Float-typed view of the anim-state region used by the initAnimState
-// initializer: offsets that CActParamData declares as u32 (word
-// copies in setAnimSubPos/B40C) are written/read as floats here (lfs/stfs
-// in retail), and the tail region +0x3C8..+0x4E4 is exposed as named fields.
-struct CActParamAnimInitView {
-    u8 _pad_00[0x04];
-    u32 field04;            // +0x04
-    u32 field08;            // +0x08
-    u32 field0C;            // +0x0C
-    u8 _pad_10[0x370 - 0x10];
-    s32 field370;           // +0x370
-    s32 field374;           // +0x374
-    s32 field378;           // +0x378
-    s32 field37C;           // +0x37C
-    f32 field380;           // +0x380
-    f32 field384;           // +0x384
-    f32 field388;           // +0x388
-    f32 field38C;           // +0x38C
-    f32 field390;           // +0x390
-    f32 field394;           // +0x394
-    f32 field398;           // +0x398
-    f32 field39C;           // +0x39C
-    CScnItemModel* mModel;  // +0x3A0
-    CScnItemAnim* mAnim;    // +0x3A4
-    f32 field3A8;           // +0x3A8 (float view)
-    f32 field3AC;           // +0x3AC (float view)
-    f32 field3B0;           // +0x3B0 (float view)
-    f32 field3B4;           // +0x3B4 (float view)
-    f32 field3B8;           // +0x3B8 (float view)
-    f32 field3BC;           // +0x3BC (float view)
-    f32 field3C0;           // +0x3C0
-    f32 field3C4;           // +0x3C4
-    f32 field3C8;           // +0x3C8
-    f32 field3CC;           // +0x3CC
-    f32 field3D0;           // +0x3D0
-    f32 field3D4;           // +0x3D4
-    f32 field3D8;           // +0x3D8
-    f32 field3DC;           // +0x3DC
-    f32 field3E0;           // +0x3E0
-    f32 field3E4;           // +0x3E4
-    f32 field3E8;           // +0x3E8
-    f32 field3EC;           // +0x3EC
-    f32 field3F0;           // +0x3F0
-    f32 field3F4;           // +0x3F4
-    f32 field3F8;           // +0x3F8
-    f32 field3FC;           // +0x3FC
-    f32 field400;           // +0x400
-    f32 field404;           // +0x404
-    f32 field408;           // +0x408
-    f32 field40C;           // +0x40C
-    f32 field410;           // +0x410
-    f32 field414;           // +0x414
-    f32 field418;           // +0x418
-    f32 field41C;           // +0x41C
-    f32 field420;           // +0x420
-    f32 field424;           // +0x424
-    f32 field428;           // +0x428
-    f32 field42C;           // +0x42C
-    f32 field430;           // +0x430
-    f32 field434;           // +0x434
-    f32 field438;           // +0x438
-    f32 field43C;           // +0x43C
-    f32 field440;           // +0x440
-    f32 field444;           // +0x444
-    f32 field448;           // +0x448
-    f32 field44C;           // +0x44C
-    f32 field450;           // +0x450
-    f32 field454;           // +0x454
-    f32 field458;           // +0x458
-    f32 field45C;           // +0x45C
-    f32 field460;           // +0x460
-    f32 field464;           // +0x464
-    f32 field468;           // +0x468
-    f32 field46C;           // +0x46C
-    f32 field470;           // +0x470
-    f32 field474;           // +0x474
-    f32 field478;           // +0x478
-    f32 field47C;           // +0x47C
-    f32 field480;           // +0x480
-    f32 field484;           // +0x484
-    f32 field488;           // +0x488
-    f32 field48C;           // +0x48C
-    f32 field490;           // +0x490
-    f32 field494;           // +0x494
-    u8 field498;            // +0x498
-    u8 _pad_499[0x49C - 0x499];
-    f32 field49C;           // +0x49C
-    f32 field4A0;           // +0x4A0
-    f32 field4A4;           // +0x4A4
-    u32 field4A8;           // +0x4A8
-    u32 field4AC;           // +0x4AC
-    u32 field4B0;           // +0x4B0
-    u32 field4B4;           // +0x4B4
-    u32 field4B8;           // +0x4B8
-    u8 field4BC;            // +0x4BC
-    u8 field4BD;            // +0x4BD
-    u8 field4BE;            // +0x4BE
-    u8 field4BF;            // +0x4BF
-    u32 field4C0;           // +0x4C0
-    u32 field4C4;           // +0x4C4
-    s32 field4C8;           // +0x4C8
-    f32 field4CC;           // +0x4CC
-    f32 field4D0;           // +0x4D0
-    s16 field4D4;           // +0x4D4
-    s16 field4D6;           // +0x4D6
-    s16 field4D8;           // +0x4D8
-    u8 field4DA;            // +0x4DA
-    u8 _pad_4DB;            // +0x4DB
-    u16 field4DC;           // +0x4DC
-    u8 _pad_4DE[0x4E4 - 0x4DE];
-    u32 field4E4;           // +0x4E4
-};
 
 // C-linkage callees in sibling units (retail names, keep verbatim).
 // evalParamBySlot / getParamByteSel / saveParamShadow / clearParamTags /
 // resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
 u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value);
 bool setTurnScale(CActParamAnim* anim, f32 value);
@@ -189,7 +52,7 @@ public:
     CActParamAnim();
     virtual ~CActParamAnim();
     static void clrAnimGate();
-    ml::CVec3* getPos3D8(); // &vec3D8() (out of line in CfCam.cpp)
+    ml::CVec3* getPos3D8(); // &mVec3D8 (out of line in CfCam.cpp)
     int getBit19_0C();
     int checkAnimDist(int param) const;
     u32 getAnimTick() const;
@@ -314,40 +177,17 @@ public:
     f32 field39C;               // +0x39C
     CScnItemModel* mModel;      // +0x3A0: attached model
     CScnItemAnim* mAnim;        // +0x3A4: attached anim item (attachAnimObj)
-    f32 field3A8;               // +0x3A8
-    f32 field3AC;               // +0x3AC
-    f32 field3B0;               // +0x3B0
-    f32 field3B4;               // +0x3B4
-    f32 field3B8;               // +0x3B8
-    f32 field3BC;               // +0x3BC
-    f32 field3C0;               // +0x3C0
-    f32 field3C4;               // +0x3C4
-    f32 field3C8;               // +0x3C8
-    f32 field3CC;               // +0x3CC (anim direction x, func_8004E9EC)
-    f32 field3D0;               // +0x3D0 (anim direction y)
-    f32 field3D4;               // +0x3D4 (anim direction z, func_8004E9EC)
-    f32 field3D8;               // +0x3D8
-    f32 field3DC;               // +0x3DC
-    f32 field3E0;               // +0x3E0
-    f32 field3E4;               // +0x3E4
-    f32 field3E8;               // +0x3E8
-    f32 field3EC;               // +0x3EC
-    f32 field3F0;               // +0x3F0 (stored anim offset x)
-    f32 field3F4;               // +0x3F4
-    f32 field3F8;               // +0x3F8
-    f32 field3FC;               // +0x3FC (ground normal x)
-    f32 field400;               // +0x400
-    f32 field404;               // +0x404
-    f32 field408;               // +0x408
-    f32 field40C;               // +0x40C
-    f32 field410;               // +0x410
-    f32 field414;               // +0x414 (rotation quat x)
-    f32 field418;               // +0x418 (rotation quat y)
-    f32 field41C;               // +0x41C (rotation quat z)
-    f32 field420;               // +0x420 (rotation quat w)
-    f32 field424;               // +0x424 (turn axis x)
-    f32 field428;               // +0x428 (turn axis y)
-    f32 field42C;               // +0x42C (turn axis z)
+    ml::CVec3 mVec3A8;          // +0x3A8
+    ml::CVec3 mVec3B4;          // +0x3B4
+    ml::CVec3 mVec3C0;          // +0x3C0
+    ml::CVec3 mAnimDir;         // +0x3CC: anim direction (func_8004E9EC)
+    ml::CVec3 mVec3D8;          // +0x3D8 (getPos3D8)
+    ml::CVec3 mVec3E4;          // +0x3E4
+    ml::CVec3 mAnimOffset;      // +0x3F0: stored anim offset
+    ml::CVec3 mGroundNormal;    // +0x3FC: ground normal
+    ml::CVec3 mVec408;          // +0x408
+    ml::CQuat mRotQuat;         // +0x414: rotation quaternion
+    ml::CVec3 mTurnAxis;        // +0x424: turn axis
     f32 field430;               // +0x430
     f32 field434;               // +0x434
     f32 field438;               // +0x438
@@ -396,26 +236,15 @@ public:
     s16 field4D6;               // +0x4D6 (frame counter)
     s16 field4D8;               // +0x4D8 (anim-stay counter, tickAnimFrame)
     u8 field4DA;                // +0x4DA (+0x4DB alignment padding)
-    u16 field4DC;               // +0x4DC
+    s16 field4DC;               // +0x4DC (signed counter, lha in steerAnimHead)
     u32 field4E0;               // +0x4E0 (word copy in retail CMCrystalDispSub::operator=; +0x4DE padding)
     u32 field4E4;               // +0x4E4
-    // Contiguous triples are also addressed as vectors by the action code.
-    ml::CVec3& vec3A8()  { return *reinterpret_cast<ml::CVec3*>(&field3A8); }
-    ml::CVec3& vec3B4()  { return *reinterpret_cast<ml::CVec3*>(&field3B4); }
-    ml::CVec3& vec3C0()  { return *reinterpret_cast<ml::CVec3*>(&field3C0); }
-    ml::CVec3& vec3CC()  { return *reinterpret_cast<ml::CVec3*>(&field3CC); }
-    ml::CVec3& vec3D8()  { return *reinterpret_cast<ml::CVec3*>(&field3D8); }
-    ml::CVec3& vec3E4()  { return *reinterpret_cast<ml::CVec3*>(&field3E4); }
-    ml::CVec3& vec3F0()  { return *reinterpret_cast<ml::CVec3*>(&field3F0); }
-    ml::CVec3& vec3FC()  { return *reinterpret_cast<ml::CVec3*>(&field3FC); }
     // Blow-away launch: forward (+0x470) and upward (+0x474) speeds that
     // fireBlendDflt turns by the +0x478 heading.
     void setLaunchSpeed(f32 forward, f32 up) {
         field470 = forward;
         field474 = up;
     }
-    ml::CQuat& quat414() { return *reinterpret_cast<ml::CQuat*>(&field414); }
-    ml::CVec3& vec424()  { return *reinterpret_cast<ml::CVec3*>(&field424); }
 
     void clrAnimHeight();
     int isSpeedInRange();
@@ -459,13 +288,9 @@ extern float lbl_eu_80665F70;
 // Same-TU helpers called from stepAnimFrame.
 
 // (dead premangled decls removed)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
 
 // Child-data gate helpers called with the embedded CActParamData (+0x10).
 // getParamRefS16A / getParamRefS16B are now CActParamData members.
-// (line-neutral)
 
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
@@ -484,7 +309,7 @@ extern "C" void subVec3f(f32* out, const f32* a, const f32* b);    // out = a - 
 extern "C" u32 testAnimMoveBit(const CActParamAnim* anim);
 // Copies the vector's words into the anim's +0x3C0 triplet.
 extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);
-void storeObjVec3(void* dstObj, const f32* srcVec);
+void storeObjVec3(ml::CAttrTransform* transform, const ml::CVec3* rot);
 Vec* crossVec3(const Vec* lhs, Vec* out, const Vec* rhs); // returns out = lhs x rhs
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
 void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);

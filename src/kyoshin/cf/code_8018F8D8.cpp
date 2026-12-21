@@ -45,6 +45,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CMiniMap.hpp"  // MiniMapHasGlobalData
+#include "kyoshin/cf/CfNandManager.hpp"  // NandPartySnap / NandQueueBusy
 
 // Imports used only by CfCmd_PickChain.
 
@@ -55,18 +56,6 @@ extern "C" {
     extern u32 gmPauseFlags;
     extern u16 gmTimerCounter;
     extern u8  gNandTeardownByte;
-
-
-
-
-
-
-
-
-
-
-
-
 
     // isFadeIdle is declared as a real static member in CfGameManager.hpp.
     // recoverFieldState: real static member in CfGameManager.hpp.
@@ -79,8 +68,6 @@ extern "C" {
 int CfRes_tryRefreshSlot298(int a, int b);
 s32 scanBattleObjects();
 int  CCharVoiceMan_IsNodeActive(u32 value);
-void* NandPartySnap();
-int  NandQueueBusy();
 void UIBattleMarkFlags82();
 int  UIBattleGetFlagE8();
 void UIBattleReleaseAll();

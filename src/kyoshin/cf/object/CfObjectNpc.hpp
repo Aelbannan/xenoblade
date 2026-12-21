@@ -7,7 +7,6 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // C-ABI helper imports used by CfObjectNpc (retail-unmangled symbols).
-extern "C" void* Bdat_GetTable_AA34();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 u32 CfRes_getAllocHandle();
 

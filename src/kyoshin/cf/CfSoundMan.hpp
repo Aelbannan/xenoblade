@@ -8,18 +8,6 @@
 
 #include "kyoshin/cf/code_801C2C14.hpp"
 
-
-// Retail nw4r::snd::SoundArchive::GetSoundCount() - the fork's
-// snd_SoundArchive.h does not declare it (only the detail file-reader
-// variant); declared here with extern "C" so the call reloc binds to the
-// retail mangled-name symbol.
-
-// Retail nw4r::snd::SoundSystem::IsInitializedSoundSystem() - the fork's
-// snd_SoundSystem.h does not declare it (it is defined in the nw4r lib as a
-// mangled-name free function); declared here with extern "C" so the call
-// reloc binds to the retail-unmangled name.
-
-
 namespace cf {
 
     struct CfSoundSlot;
@@ -222,9 +210,6 @@ extern cf::CfSoundSlotTable gCfSoundSlots;
 // retail-unmangled names; same pattern as CMenuQstCnt.hpp).
 extern "C" void* __register_global_object(void* object, void* destructor, void* registration);
 
-// Array-destruction helper (MWCC runtime; extern "C" keeps the call reloc
-// bound to the retail-unmangled name, same as __construct_array above).
-
 // Sound-pause request parameters (retail .bss, 0x10 bytes).
 extern cf::CfSoundPauseParam gCfSoundPauseParam;
 
@@ -232,14 +217,9 @@ extern cf::CfSoundPauseParam gCfSoundPauseParam;
 // the readonly pool so MWCC can hoist the lfs loads early).
 extern const float lbl_eu_80667E9C;
 
-// Default FX-send volume (retail .sdata2; passed to CfSoundMan_StartSlotSound by
-// CfSoundMan_StartTableSound when starting a sound slot at the default volume).
-
 // Master-volume backing store (retail .sdata, 8 bytes; written by
 // setMasterVolume).
 extern float gSoundMasterVolume;
-
-// Volume ramp multiplier (retail .sdata2 const; used by setMasterVolume).
 
 // Retail sound-manager pointer (unmangled at global scope).
 extern cf::CfSoundMan* gSoundManInstance;
@@ -296,10 +276,6 @@ CScn* CfRes_getScene();
 extern "C" void CamMan_ComputeViewFalloff(f32* outPan, f32* outVol, CfSndPoseBlock* pose,
                               CfSoundPos3* pos, f32 nearDist, f32 farDist);
 
-// nw4r math/db helpers and assert strings (retail symbols).
-
-// Volume-scaling constants (retail .sdata2).
-
 // Canonical C++ declarations for this unit's exported free functions.
 void CfSoundMan_UpdateAllRecords();
 void CfSoundMan_BindRecordBuffer(u32 idx, u32 p1, u32 p2, u32 p3);
@@ -320,3 +296,13 @@ void CfSoundMan_PauseAllRecords(bool pause, int fade);
 void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume);
 void CfSoundMan_ClearFxEffect(u32 index, u32 frame);
 void stopSoundMan();
+// Stores the master volume and ramps the AX master volume to it over
+// fadeTime seconds.
+void setMasterVolume(float volume, float fadeTime);
+float getMasterVolume();
+
+// Sound-slot table (retail unmangled symbols).
+extern "C" cf::CfSoundSlot* CfSoundMan_FindSlotById(u32 id);
+extern "C" void CfSoundMan_SweepIdleSlots();
+extern "C" void CfSoundMan_ResetAllSlots(s32 stopFlag);
+extern "C" void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag);

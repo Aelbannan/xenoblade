@@ -16,6 +16,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 class CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
@@ -209,7 +210,6 @@ extern CColorS10 kizLineTevColorRegion1AFirst;
 extern CColorS10 kizLineTevColorRegion1ASecond;
 
 // BDAT/layout-manager helpers (unmangled retail symbols).
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);              // BDAT row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"               // game-progress getter
 u32 CtrlObjectParam_GetWorkTailValue();                      // current kizuna id
 

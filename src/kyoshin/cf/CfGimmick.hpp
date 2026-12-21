@@ -124,13 +124,6 @@ struct CfGimmickObject : public cf::CfObject {
     // Slot 0x158 (base setPointEnabled): records the spawned/active flag.
     void setPointEnabled(int flag) override { field_90 = (u8)flag; }
     void setPos(const ml::CVec3* pos) { CfObject_setMoveTargetVec(pos); }
-    // Retail CfGimmick_SpawnNamedObject/8020A6B0 reach slot 0x158 through a virtual
-    // dispatch (lwz 0x158 + bctrl); spelling that here as setPointEnabled()
-    // grows this TU by +0x14 per spawner and blows the +0x24 split budget,
-    // so activate keeps the baseline direct store (same bytes as before)
-    // while the real override above fills the vtable slot. The missing
-    // virtual dispatch in the two spawners is a recorded non-pad residual.
-    void activate(int flag) { field_90 = (u8)flag; }
 };
 
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
@@ -176,9 +169,6 @@ extern "C" const void* gGimmickBdatColumns[];
 extern "C" const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
-extern "C" void* Bdat_GetTable_AA34();
-u32 Bdat_GetRowBase_B41C(void* bdat);
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 // Player per-heal helpers paired with CfObject_syncModelRate (+0x168).
 

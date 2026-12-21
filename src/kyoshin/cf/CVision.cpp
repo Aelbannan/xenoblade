@@ -169,7 +169,7 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
     if (actor == NULL || (target = actor->mTarget[0]) == NULL) {
         return true;
     }
-    return target->field3E8 - actor->CfObject_getPosVector()->y < -2.0f;
+    return target->mVec3E4.y - actor->CfObject_getPosVector()->y < -2.0f;
 }
 
 cf::CVision::CVision() {

@@ -670,7 +670,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         }
     }
-    if (mField24 <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->field3C4 < -0.01f &&
+    if (mField24 <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->mVec3C0.y < -0.01f &&
         ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->field4AC != 8) {
         presentEffect();
     }
@@ -1068,7 +1068,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
     CfMoveVec3f diff;
     Vec* pMag = (Vec*)&magIn;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                        (nw4r::math::VEC3*)&src->vec3A8(),
+                        (nw4r::math::VEC3*)&src->mVec3A8,
                         (nw4r::math::VEC3*)&pose->mTransform.mPrevPos);
     pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
     f32 dist = PSVECMag(pMag);
@@ -1727,7 +1727,7 @@ void cf::CfObjectImplMove::presentEffect() {
     u32 flag = 0;      // set when the shake counter is positive
     u32 kind = 0x2e;   // default effect id
     u32 sndId = 0xd9;  // default impact sound
-    if (e60->field3C4 > -4.0f ||
+    if (e60->mVec3C0.y > -4.0f ||
         e60->field4F8 < 0.9f) {
         // Move window expired: fixed tier plus a shake trigger while the
         // global presentation counter runs.

@@ -16,10 +16,7 @@ __declspec(section ".sdata") __attribute__((used, aligned(8))) char gBdatPcColum
 #include <cstring>
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/code_800AA008.hpp"
-
-extern "C" void Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
-u32 Bdat_GetRowBase_B41C(void* bdat);
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns
 // this .rodata block to the preceding unit, so it is referenced here and
@@ -493,7 +490,7 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
 }
 
 // us-80142e2c: index of an EXwp attach tag in sBdatExwpTags (0 = none).
-extern "C" u32 lookupExwpTag(const char* tag) {
+extern "C" int lookupExwpTag(const char* tag) {
     if (tag != NULL) {
         for (u32 i = 1; i < 9; i++) {
             if (strcmp(tag, sBdatExwpTags[i]) == 0) {

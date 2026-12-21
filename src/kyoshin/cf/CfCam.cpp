@@ -1867,7 +1867,7 @@ void cf::CfCamFollow::frameDriver() {
     unk22C = histDist;
 }
 int cfCam_getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
-ml::CVec3* CActParamAnim::getPos3D8() { return &vec3D8(); }
+ml::CVec3* CActParamAnim::getPos3D8() { return &mVec3D8; }
 int cf::CfCam::getFlagBit9() { return (field_0x04 >> 9) & 1; }
 
 // CfGameManager::isGlobalCamFlagSet: flag-bit probe.  Retail codegen is the branchless idiom

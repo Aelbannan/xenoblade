@@ -82,17 +82,6 @@ struct ArtsWidgetView {
 };
 
 
-// bdat column reader: canonical decl comes from plugin/ocBdat.hpp (above).
-// NOTE: do NOT declare Bdat_GetTable_AA34 here - member TUs
-// declare it with conflicting signatures (void() vs void(void*)) and an
-// extern-"C" overload here breaks every TU that includes both chains.
-
-// Matches the CfGimmick.hpp declaration verbatim so TUs including both see
-// one consistent signature.
-extern "C" void* Bdat_GetTable_AA34();
-
-// BDAT row base / row count helpers (retail unmangled C symbols; canonical
-// definitions live in plugin/ocBdat.cpp).
-u32 Bdat_GetRowBase_B41C(void* bdat);
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
+// bdat column reader and table-state helpers (Bdat_GetTable_AA34,
+// Bdat_GetMaxRow_B1EC, Bdat_GetRowBase_B41C): plugin/ocBdat.hpp (above).
 

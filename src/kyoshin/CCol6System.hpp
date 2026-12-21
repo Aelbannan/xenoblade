@@ -30,6 +30,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 
 class CCol6Hint : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -186,7 +187,6 @@ void* CfSoundMan_TouchSlotById(u16 handle);                                     
 
 
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
-void* Bdat_GetTable_AA34();                                               // bdat manager
 
 // CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
 void ScnData_FwdB7D9C(void*, u8);                                        // code_80135FDC.cpp

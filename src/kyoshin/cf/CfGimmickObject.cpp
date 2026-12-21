@@ -68,10 +68,10 @@ using namespace cf;
 // Column fetch helpers mirroring retail's (u16)/(u8) truncation round-trip
 // through the ctor frame (same shape as the matched CfGimmickItem ctor).
 static inline u16 ctorCol16(BdatFileData* table, const char* col, s32 row) {
-    return (u16)getBdatStringColumnValue(table, col, row);
+    return BdatValue::toU16(getBdatStringColumnValue(table, col, row));
 }
 static inline u8 ctorCol8(BdatFileData* table, const char* col, s32 row) {
-    return (u8)getBdatStringColumnValue(table, col, row);
+    return BdatValue::toU8(getBdatStringColumnValue(table, col, row));
 }
 
 /**
@@ -83,12 +83,6 @@ static inline u8 ctorCol8(BdatFileData* table, const char* col, s32 row) {
  * a duplicate area id suppresses the initial step-machine start, and the
  * first LOD-matching peer becomes the linked object at +0x168 (both sides).
  */
-// Dead-stripped float-pool prefix: retail pools 0/1/signed-magic/20 before
-// the step-refresh constants gathered by the functions below.
-f32 GimObjPoolZero() { return 0.0f; }
-f32 GimObjPoolOne() { return 1.0f; }
-f32 GimObjPoolMagic(s32 v) { return (f32)v; }
-f32 GimObjPoolTwenty() { return 20.0f; }
 
 cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
                                      u32* flagWords) {
@@ -116,11 +110,11 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     // the reads/writes below are kept in the exact retail order.
     field_15E = ctorCol8(holder, "ct", row);
     field_161 = ctorCol8(holder, "visible", row);
-    field_13C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x3c], row);
-    field_13E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x40], row);
-    field_6C = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x34], row);
-    field_6E = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x38], row);
-    field_140 = ctorCol16(holder, *(char**)&gGimmickBdatColumns[0x2c], row);
+    field_13C = ctorCol16(holder, (const char*)gGimmickBdatColumns[15], row);
+    field_13E = ctorCol16(holder, (const char*)gGimmickBdatColumns[16], row);
+    field_6C = ctorCol16(holder, (const char*)gGimmickBdatColumns[13], row);
+    field_6E = ctorCol16(holder, (const char*)gGimmickBdatColumns[14], row);
+    field_140 = ctorCol16(holder, (const char*)gGimmickBdatColumns[11], row);
     field_142 = ctorCol16(holder, "named_FLG", row);
     field_15F = ctorCol8(holder, "popSTIME", row);
     field_160 = ctorCol8(holder, "popETIME", row);
@@ -162,38 +156,37 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         char digit = (char)('1' + i);
         for (int k = 0; k < 8; ++k)
             gGimObjAreaColumnNames[k][1] = digit;
-        CfGimmickObjectArea* e = &field_84[i];
-        e->field_00 = ctorCol16(holder, gGimObjAreaColumnNames[0], row);
-        e->field_02 = ctorCol16(holder, gGimObjAreaColumnNames[1], row);
-        e->field_04 = ctorCol16(holder, gGimObjAreaColumnNames[2], row);
-        e->field_06 = ctorCol16(holder, gGimObjAreaColumnNames[3], row);
-        e->field_08 = ctorCol16(holder, gGimObjAreaColumnNames[4], row);
-        e->field_0A = ctorCol16(holder, gGimObjAreaColumnNames[5], row);
-        e->field_0C = ctorCol16(holder, gGimObjAreaColumnNames[6], row);
-        e->field_0E = ctorCol16(holder, gGimObjAreaColumnNames[7], row);
+        field_84[i].field_00 = ctorCol16(holder, gGimObjAreaColumnNames[0], row);
+        field_84[i].field_02 = ctorCol16(holder, gGimObjAreaColumnNames[1], row);
+        field_84[i].field_04 = ctorCol16(holder, gGimObjAreaColumnNames[2], row);
+        field_84[i].field_06 = ctorCol16(holder, gGimObjAreaColumnNames[3], row);
+        field_84[i].field_08 = ctorCol16(holder, gGimObjAreaColumnNames[4], row);
+        field_84[i].field_0A = ctorCol16(holder, gGimObjAreaColumnNames[5], row);
+        field_84[i].field_0C = ctorCol16(holder, gGimObjAreaColumnNames[6], row);
+        field_84[i].field_0E = ctorCol8(holder, gGimObjAreaColumnNames[7], row);
     }
 
     field_152 = ctorCol16(holder, "s2lockPC", row);
 
-    // Per-step entries (5 x 16 bytes). Steps 4+ hard-code field_00 to 0.
+    // Per-step entries (5 x 16 bytes). Only steps 2..4 (i = 1..3) carry a
+    // first column; steps 1 and 5 hard-code field_00 to 0.
     for (int i = 0; i < 5; ++i) {
         char digit = (char)('1' + i);
         for (int k = 0; k < 10; ++k)
             gGimObjStepColumnNames[k][1] = digit;
-        CfGimmickObjectStep* s = &field_A4[i];
-        if (i < 4)
-            s->field_00 = ctorCol16(holder, gGimObjStepColumnNames[0], row);
+        if (i >= 1 && i <= 3)
+            field_A4[i].field_00 = ctorCol16(holder, gGimObjStepColumnNames[0], row);
         else
-            s->field_00 = 0;
-        s->field_02 = ctorCol16(holder, gGimObjStepColumnNames[1], row);
-        s->field_04 = ctorCol8(holder, gGimObjStepColumnNames[2], row);
-        s->field_05 = ctorCol8(holder, gGimObjStepColumnNames[3], row);
-        s->field_06 = ctorCol8(holder, gGimObjStepColumnNames[4], row);
-        s->field_07 = ctorCol8(holder, gGimObjStepColumnNames[5], row);
-        s->field_08 = ctorCol8(holder, gGimObjStepColumnNames[6], row);
-        s->field_0A = ctorCol16(holder, gGimObjStepColumnNames[7], row);
-        s->field_0E = ctorCol8(holder, gGimObjStepColumnNames[8], row);
-        s->field_0C = ctorCol16(holder, gGimObjStepColumnNames[9], row);
+            field_A4[i].field_00 = 0;
+        field_A4[i].field_02 = ctorCol16(holder, gGimObjStepColumnNames[1], row);
+        field_A4[i].field_04 = ctorCol8(holder, gGimObjStepColumnNames[2], row);
+        field_A4[i].field_05 = ctorCol8(holder, gGimObjStepColumnNames[3], row);
+        field_A4[i].field_06 = ctorCol8(holder, gGimObjStepColumnNames[4], row);
+        field_A4[i].field_07 = ctorCol8(holder, gGimObjStepColumnNames[5], row);
+        field_A4[i].field_08 = ctorCol8(holder, gGimObjStepColumnNames[6], row);
+        field_A4[i].field_0A = ctorCol16(holder, gGimObjStepColumnNames[7], row);
+        field_A4[i].field_0E = ctorCol8(holder, gGimObjStepColumnNames[8], row);
+        field_A4[i].field_0C = ctorCol16(holder, gGimObjStepColumnNames[9], row);
     }
 
     // Register both configured LOD tasks unless their shared flag bit is
@@ -214,6 +207,8 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             ScnData_FwdB7D9C(getScnHandle(), lod);
         }
         CTaskLOD::attachLODObject(lod, 0);
+        CTaskLOD::removeLODEntry(lod, 0.0f);
+        CTaskLOD::refreshLOD(lod, 1.0f);
         *word |= bit;
     }
 
@@ -225,6 +220,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     int stepInit = 1;
     field_188 = 0;
     field_18C = 0;
+    field_180 = 0.0f;
     if ((field_15E & 0xC0) != 0) {
         if ((field_15E & 0x40) != 0) {
             field_74 |= 0x01000000;
@@ -238,8 +234,8 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
         field_F4.kind = 0;
         field_66 = f66 & 0xFFDE;
     }
-    if ((field_66 & 0x8061) == 0 && mCollider.kind == 0 &&
-        field_F4.kind == 0)
+    if ((field_66 & 0x8061) == 0 && mCollider.kind != 0 &&
+        field_F4.kind != 0)
         field_66 |= 0x8000;
 
     if ((field_66 & 0x20) != 0) {
@@ -256,16 +252,15 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             field_74 &= ~0x8200u;
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
+            int lod = mLod[0];
             int uniq = 1;
-            u8 lod = mLod[0];
             if (lod != 0) {
                 for (int j = 0; j < count; ++j) {
-                    cf::CfGimmickObject* o = tail[j];
-                    if (o->mLod[0] != lod)
+                    if (lod != tail[j]->mLod[0])
                         continue;
-                    if (o->field_140 == field_64 ||
-                        o->field_84[0].field_08 == field_64 ||
-                        o->field_84[1].field_08 == field_64) {
+                    if (field_64 == tail[j]->field_140 ||
+                        field_64 == tail[j]->field_84[0].field_08 ||
+                        field_64 == tail[j]->field_84[1].field_08) {
                         uniq = 0;
                         break;
                     }
@@ -281,12 +276,12 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     // Link the first container entry sharing our first LOD id as the peer
     // (+0x168, wired on both sides).
     field_168 = 0;
-    if (mLod[0] != 0) {
+    int lod = mLod[0];
+    if (lod != 0) {
         for (int j = 0; j < count; ++j) {
-            cf::CfGimmickObject* o = tail[j];
-            if (o->mLod[0] == mLod[0]) {
-                field_168 = o;
-                o->field_168 = this;
+            if (lod == tail[j]->mLod[0]) {
+                field_168 = tail[j];
+                tail[j]->field_168 = this;
                 break;
             }
         }
@@ -294,7 +289,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
 
     // Neither special-effect bit set means the per-frame driver starts busy.
     if ((field_161 & 0x4) == 0 && (field_161 & 0x10) == 0)
-        field_74 |= 0x08000000;
+        field_74 |= 0x80000;
 }
 
 cf::CfGimmickObject::~CfGimmickObject() {
@@ -548,6 +543,13 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
         }
     }
 }
+
+// Dead-stripped float-pool stand-in: retail pools 20.0f right after the
+// ctor's 0.0f/1.0f and GimObjActivateStepRange's int->float magic, ahead of
+// every live 20.0f user (GimObjDispatchStateRefresh), so a stripped function
+// defined here used it first.
+f32 GimObjPoolTwenty() { return 20.0f; }
+
 
 // Refresh the per-LOD task registrations and the linked map object.
 void cf::CfGimmickObject::GimObjRefreshLodTasks(int mode) {

@@ -93,8 +93,8 @@ public:
 // Scrollbar destroy / layout-read helpers (unmangled retail symbols).
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 // Cursor / scrollbar / layout C-ABI helpers (unmangled retail symbols).
 // cursor per-frame update
 // Layout/text C-ABI helpers normally declared by code_80135FDC.hpp. CMapSel.cpp

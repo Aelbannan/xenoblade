@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+
 #include "kyoshin/cf/CtrlNpcApi.hpp"
 
 #include <types.h>
@@ -23,16 +25,9 @@ struct CVec3;
 
 #include "monolib/scn/CScn.hpp"  // canonical scene type
 
-// Collision node helpers (ColiNodeInit / __dt__804B095C, CTaskColiManager::
-// AppendNode / RemoveNode) come from CColiNode.hpp / CTaskColiManager.hpp.
+// Collision node (CColiNode) and CTaskColiManager::AppendNode / RemoveNode.
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/coli/CColiNode.hpp"
-// Destructor-chain imports (defined in the region library, in
-// kyoshin/cf/CActParamAnimGame.cpp and in CfObjectModel.cpp). extern "C"
-// keeps the bl relocs at the unmangled retail names (same scheme as
-// CfGimmickLock.hpp's __dt__Q22cf9CfGimmickFv declaration).
-extern "C" void __ct__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame* moveObj);
-extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* moveObj, int flag);
 
 // Retail data labels referenced by this unit.
 extern const char lbl_eu_804FC550[];   // bdat column-name table (CfObjectMove_lookupBdatCol7 / CfObjectMove_lookupBdatCol11)
@@ -132,11 +127,11 @@ namespace cf {
         virtual void CfObject_applyMoveYaw(float deg);                  //0xD4
         virtual int CfObject_resetAnimSlots(u32 arg);                   //0xE4
         virtual int CfObject_clearAnimEntry(u32 arg);                   //0xE8
-        virtual int CfObject_armAnimSlot0(u32 id, u32 tag);             //0xEC
+        virtual int CfObject_armAnimSlot0(u32 id, const char* tag);          //0xEC
         virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);        //0xF0
-        virtual int CfObject_armAnimSlot1(u32 id, u32 tag);             //0xF8
+        virtual int CfObject_armAnimSlot1(u32 id, const char* tag);          //0xF8
         virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);        //0xFC
-        virtual void CfObject_rearmAnimSlot(u32 value, u32 index);      //0x104
+        virtual void CfObject_rearmAnimSlot(const char* name, u32 index);      //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
         virtual void CfObject_createMoveTarget(int kind);               //0x10C
         virtual void* CfObject_getCurrentTarget();                      //0x110
@@ -247,9 +242,16 @@ namespace cf {
 
         //0x0: vtable
         //0x0-C3: CfObjectModel (mFieldC0 at +0xC0)
-        cf::CActParamAnimGame* mTarget[3]; // 0xC4-0xCF (primary + 2 sub anim targets)
-        u8 _D0[0x53C];           // 0xD0-0x60B
-        // 0x60C-0x6BF collision node (ColiNodeInit / __dt__804B095C). Its
+        // 0xC4-0xCF: primary + 2 sub anim targets. mAnimTarget aliases the
+        // head slot: retail clears it in the mem-init (the +0xC4 store
+        // precedes the mAnimGame/mColi ctor calls) while the slots are still
+        // walked as an array (CfObject_pushRefreshValue/Extra loops).
+        union {
+            cf::CActParamAnimGame* mTarget[3];
+            cf::CActParamAnimGame* mAnimTarget;
+        };
+        CActParamAnimGame mAnimGame; // 0xD0-0x60B primary anim target (mTarget[0] once initAnimTarget runs)
+        // 0x60C-0x6BF collision node. Its
         // field_0x24[3..5] (0x63C) is the extent the camera follow limit
         // reads (CamEvtSolveAimPair); field_0xa8 (0x6B4) the behaviour flags;
         // field_0xac (0x6B8) is set to 2 when the region attaches

@@ -395,8 +395,6 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
 
 // Bdat table helpers.
-void* Bdat_GetTable_AA34(void);
-u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).

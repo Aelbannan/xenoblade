@@ -17,6 +17,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 namespace nw4r { namespace math { struct VEC3; } }
 
@@ -122,7 +123,6 @@ CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogList
 
 
 // BDAT helpers / msg-manager imports (C-ABI retail symbols).
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);              // BDAT row count
 
 // Layout/text helpers with unmangled retail names (declared here; the
 // code_80135FDC.hpp set is co-included for BdatGetPtrDirect/LayoutSetTextBoxFmtValue).

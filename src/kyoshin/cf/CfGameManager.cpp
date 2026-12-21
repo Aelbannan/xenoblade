@@ -43,17 +43,9 @@
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-// CfObjectMap.hpp's import block declares Tok_FormatStr as int(char*,...)
-// clashing with the proper extern "C"
-// versions already in scope from CfObjectMove.hpp / IResInfo.hpp
-// (MWCC forbids overloading an extern "C"
-// function). Rename CfObjectMap.hpp's copies out of the way; this TU uses the
-// properly-typed declarations from those headers.
-#define Tok_FormatStr cfObjectMapFunc_800AA33C
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
-#undef Tok_FormatStr
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_801862C0.hpp"
@@ -272,7 +264,6 @@ inline cf::CfGameManager* cf::CfGameManager::getInstance() {
 }
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern void setMasterVolume(float value, float fadeTime);
 extern const float lbl_eu_80666548;
 
 // setEventRunning imports.
@@ -4094,7 +4085,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         cf::CfObjectPc* leader = static_cast<cf::CfObjectPc*>(player);
         if (leader->mTarget[0] != nullptr) {
             setAnimPosVec(leader->mTarget[0], &ml::CVec3::zero);
-            leader->mTarget[0]->vec3F0() = ml::CVec3::zero;
+            leader->mTarget[0]->mAnimOffset = ml::CVec3::zero;
         }
     } else {
         for (int i = 0; i < 30; i++) {

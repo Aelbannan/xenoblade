@@ -20,7 +20,6 @@ struct CItemData;
 
 
 // C-ABI imports used by CtrlObjectParam_ClaimArtsSlotRow (bdat file lookup / bdat init hook).
-extern "C" void* Bdat_GetTable_AA34();
 
 // Global data imports (MWCC does not mangle global-scope variable names).
 namespace cf { struct CtrlObjectParamWork; }

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 // Include CActParamData.hpp BEFORE the rename macros so its typed
 // declarations keep the real names; only CActParamAnim.hpp's legacy

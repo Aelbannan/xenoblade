@@ -17,6 +17,7 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"  // CopyVec4s, GXColorS10 helpers
 #include "kyoshin/CQuestWindow_Pane.hpp"  // setPaneVisible / isPaneVisible
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
+#include "kyoshin/plugin/ocBdat.hpp"
 
 
 namespace nw4r {
@@ -285,7 +286,6 @@ public:
 // ArcResourceAccessor::Attach
 // their real class headers (monolib/util/MemManager.hpp, nw4r/lyt, and
 // monolib/device/CDeviceFont.hpp) rather than pre-mangled extern "C" aliases.
-extern "C" void* Bdat_GetTable_AA34();
 
 extern void* equipItemBoxEquipListFilePtr;
 

@@ -71,16 +71,16 @@ CCharEffect::CCharEffect() {
     mFlags = 0;
     mManager = NULL;
     mBattleObj = NULL;
-    mField2A4 = 0;
-    mField2A8 = 0;
-    mField2AC = 0;
-    mField2B0 = 0;
-    mField2B4 = 0;
-    mField2B8 = 0;
-    mField2BC = 0;
-    mField2C0 = 0;
-    mField2C4 = 0;
-    mField2C8 = 0;
+    mSlotBits[0].mActive = 0;
+    mSlotBits[0].mBlocked = 0;
+    mSlotBits[0].mRequest = 0;
+    mSlotBits[0].mRelease = 0;
+    mSlotBits[0].mKill = 0;
+    mSlotBits[1].mActive = 0;
+    mSlotBits[1].mBlocked = 0;
+    mSlotBits[1].mRequest = 0;
+    mSlotBits[1].mRelease = 0;
+    mSlotBits[1].mKill = 0;
     mField2FC = 0;
     memset(mEffects, 0, sizeof(mEffects));
     memset(mTargets, 0, sizeof(mTargets));
@@ -148,10 +148,10 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] == eff) {
             u32 bit = 1u << i;
-            u32* blocked = &mField2A8;
+            u32* blocked = &mSlotBits[0].mBlocked;
             if (i >= 32) {
                 bit = 1u << (i - 32);
-                blocked = &mField2BC;
+                blocked = &mSlotBits[1].mBlocked;
             }
             mEffects[i] = NULL;
             mTargets[i] = NULL;
@@ -173,14 +173,14 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
 // the target, effect id, step interval and apply flags.
 void CCharEffect::registerSlot(u32 idx, CfObjectModel* target, s16 id, u16 interval, u8 flags) {
     u32 bit = 1u << idx;
-    u32* request = &mField2AC;
-    u32* release = &mField2B0;
-    u32* kill = &mField2B4;
+    u32* request = &mSlotBits[0].mRequest;
+    u32* release = &mSlotBits[0].mRelease;
+    u32* kill = &mSlotBits[0].mKill;
     if (idx >= 32) {
         bit = 1u << (idx - 32);
-        request = &mField2C0;
-        release = &mField2C4;
-        kill = &mField2C8;
+        request = &mSlotBits[1].mRequest;
+        release = &mSlotBits[1].mRelease;
+        kill = &mSlotBits[1].mKill;
     }
     *request |= bit;
     *release &= ~bit;
@@ -198,11 +198,11 @@ void CCharEffect::registerSlot(u32 idx, CfObjectModel* target, s16 id, u16 inter
 // Marks slot idx for killing.
 void CCharEffect::setSlotBit(u32 idx) {
     u32 bit = 1u << idx;
-    u32* kill = &mField2B4;
+    u32* kill = &mSlotBits[0].mKill;
     if (idx >= 32) {
         idx -= 32;
         bit = 1u << idx;
-        kill = &mField2C8;
+        kill = &mSlotBits[1].mKill;
     }
     *kill |= bit;
     mFlags |= 2;
@@ -211,13 +211,13 @@ void CCharEffect::setSlotBit(u32 idx) {
 // Turns a pending request for slot idx into a release.
 void CCharEffect::moveBit(u32 idx) {
     u32 bit = 1u << idx;
-    u32* release = &mField2B0;
-    u32* request = &mField2AC;
+    u32* release = &mSlotBits[0].mRelease;
+    u32* request = &mSlotBits[0].mRequest;
     if (idx >= 32) {
         idx -= 32;
         bit = 1u << idx;
-        release = &mField2C4;
-        request = &mField2C0;
+        release = &mSlotBits[1].mRelease;
+        request = &mSlotBits[1].mRequest;
     }
     *request &= ~bit;
     *release |= bit;
@@ -229,18 +229,18 @@ void CCharEffect::moveBit(u32 idx) {
 void CCharEffect::releaseSlots0A10() {
     for (u32 idx = 0xa; idx < 0x11; idx++) {
         u32 bit = 1u << idx;
-        u32* kill = &mField2B4;
-        u32* active = &mField2A4;
-        u32* blocked = &mField2A8;
-        u32* request = &mField2AC;
-        u32* release = &mField2B0;
+        u32* kill = &mSlotBits[0].mKill;
+        u32* active = &mSlotBits[0].mActive;
+        u32* blocked = &mSlotBits[0].mBlocked;
+        u32* request = &mSlotBits[0].mRequest;
+        u32* release = &mSlotBits[0].mRelease;
         if (idx >= 32) {
             bit = 1u << (idx - 32);
-            active = &mField2B8;
-            kill = &mField2C8;
-            blocked = &mField2BC;
-            request = &mField2C0;
-            release = &mField2C4;
+            active = &mSlotBits[1].mActive;
+            kill = &mSlotBits[1].mKill;
+            blocked = &mSlotBits[1].mBlocked;
+            request = &mSlotBits[1].mRequest;
+            release = &mSlotBits[1].mRelease;
         }
         if (mEffects[idx] != NULL) {
             mEffects[idx]->mFieldB0 = NULL;
@@ -320,18 +320,18 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
 // (or kills it), a kill detaches it.
 void CCharEffect::updateSlot(u32 idx) {
     u32 bit = 1u << idx;
-    u32* active = &mField2A4;
-    u32* blocked = &mField2A8;
-    u32* request = &mField2AC;
-    u32* release = &mField2B0;
-    u32* kill = &mField2B4;
+    u32* active = &mSlotBits[0].mActive;
+    u32* blocked = &mSlotBits[0].mBlocked;
+    u32* request = &mSlotBits[0].mRequest;
+    u32* release = &mSlotBits[0].mRelease;
+    u32* kill = &mSlotBits[0].mKill;
     if (idx >= 32) {
         bit = 1u << (idx - 32);
-        active = &mField2B8;
-        blocked = &mField2BC;
-        request = &mField2C0;
-        release = &mField2C4;
-        kill = &mField2C8;
+        active = &mSlotBits[1].mActive;
+        blocked = &mSlotBits[1].mBlocked;
+        request = &mSlotBits[1].mRequest;
+        release = &mSlotBits[1].mRelease;
+        kill = &mSlotBits[1].mKill;
     }
     if (*blocked & bit) return;
 
@@ -480,23 +480,23 @@ void CCharEffect::update() {
         for (u32 i = 0; i < 44; i++) {
             updateSlot(i);
         }
-    } else if ((mFlags & 1) && mField2A4 == 0 && mField2B8 == 0) {
-        if (!(mField2A8 & (1 << 3))) updateSlot(3);
-        if (!(mField2A8 & (1 << 4))) updateSlot(4);
-        if (!(mField2A8 & (1 << 5))) updateSlot(5);
-        if (!(mField2A8 & (1 << 6))) updateSlot(6);
-        if (!(mField2A8 & (1 << 7))) updateSlot(7);
-        if (!(mField2A8 & (1 << 9))) updateSlot(9);
-    } else if ((mFlags & 1) || mField2A4 != 0 || mField2B8 != 0) {
+    } else if ((mFlags & 1) && mSlotBits[0].mActive == 0 && mSlotBits[1].mActive == 0) {
+        if (!(mSlotBits[0].mBlocked & (1 << 3))) updateSlot(3);
+        if (!(mSlotBits[0].mBlocked & (1 << 4))) updateSlot(4);
+        if (!(mSlotBits[0].mBlocked & (1 << 5))) updateSlot(5);
+        if (!(mSlotBits[0].mBlocked & (1 << 6))) updateSlot(6);
+        if (!(mSlotBits[0].mBlocked & (1 << 7))) updateSlot(7);
+        if (!(mSlotBits[0].mBlocked & (1 << 9))) updateSlot(9);
+    } else if ((mFlags & 1) || mSlotBits[0].mActive != 0 || mSlotBits[1].mActive != 0) {
         u32 bit = 1;
         for (u32 i = 0; i < 32; i++, bit <<= 1) {
-            if (!(mField2A8 & bit) && (sSlotCheckFuncs[i] != NULL || (mField2A4 & bit))) {
+            if (!(mSlotBits[0].mBlocked & bit) && (sSlotCheckFuncs[i] != NULL || (mSlotBits[0].mActive & bit))) {
                 updateSlot(i);
             }
         }
         bit = 1;
         for (u32 i = 32; i < 44; i++, bit <<= 1) {
-            if (!(mField2BC & bit) && (sSlotCheckFuncs[i] != NULL || (mField2B8 & bit))) {
+            if (!(mSlotBits[1].mBlocked & bit) && (sSlotCheckFuncs[i] != NULL || (mSlotBits[1].mActive & bit))) {
                 updateSlot(i);
             }
         }

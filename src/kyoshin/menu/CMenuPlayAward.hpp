@@ -23,6 +23,7 @@ class CScn;
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // 8-byte award list entry (array element).
 class CPlayAwardEntry {
@@ -300,7 +301,6 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 
 // OnFileEvent / Init layout-build imports (retail-unmangled C symbols).
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.

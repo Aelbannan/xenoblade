@@ -15,12 +15,10 @@
 #include <revolution/VI.h>
 #include <revolution/WPAD.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfSoundMan.hpp"
 
 using namespace ml;
 
-extern void stopSoundMan();
-extern float getMasterVolume();
-extern void setMasterVolume(float f1, float f2);
 extern void setAutoSleep(u32 value);
 extern void setEffectEnabled(u32 value);
 // Layout draw helpers. Owner decls live in kyoshin/code_80135FDC.hpp, but that

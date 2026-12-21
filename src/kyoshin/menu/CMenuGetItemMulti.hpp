@@ -20,6 +20,7 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -166,7 +167,6 @@ extern u32 gmPauseFlags;
 
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
 // interacts with are noted on the decl.
-extern "C" void* Bdat_GetTable_AA34();                    // bdat refresh (paired with the lbl_eu_80504A3C fp lookup)
 // UnkClass_8045F564's ctor is declared in monolib/lib/UnkClass_8045F564.hpp.
 
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).

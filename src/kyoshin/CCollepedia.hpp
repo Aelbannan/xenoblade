@@ -16,6 +16,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 struct CTagProcessor;
 
@@ -208,11 +209,9 @@ extern "C" void* gpClpItemMsgTable;
 
 
 // Imports used by OnFileEvent / clpBuildPages
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);                     // bdat row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
 #include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" u32 gCurFldMapRow;                          // default category id
-extern "C" void* Bdat_GetTable_AA34();                        // BDAT table unload
 
 // import must keep C++ linkage (MWCC appends __Fv).
 // Verbatim-mangled import: the real retail CfGameManager controller-type check

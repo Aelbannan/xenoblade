@@ -11,6 +11,7 @@
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 
 // ---------------------------------------------------------------------------
@@ -59,7 +60,6 @@ extern "C" {
 void CtrlRemote_SetSharedBit(u32 index, u32 value);
 int CUICfManager_isUIBusy();
 // Character-table row count (setLastTalkNpc).
-u32 Bdat_GetMaxRow_B1EC(void* tbl);
 }
 
 // VM plugin commands (registered through pluginCommandTable).

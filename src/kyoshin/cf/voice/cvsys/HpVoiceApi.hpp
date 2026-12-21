@@ -5,8 +5,8 @@
 namespace cf { class CfObjectActor; }
 
 // Canonical C++ declarations for the helpers owned by CVS_THREAD_HP.cpp.
-int HpVoice_InitPlayerVoice(cf::CfObjectActor* self);
-int HpVoice_InitVoiceId(cf::CfObjectActor* self);
+int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle);
+int HpVoice_InitVoiceId(cf::CfObjectActor* handle);
 int HpVoice_MapSubState(cf::CfObjectActor* handle);
 int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
 int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude);

@@ -417,9 +417,7 @@ void CREvtModelMap::setVisible(int visible)
 {
     if (mIsGuest) {
         if (cf::CfGameManager::getGameSubManager()) {
-            cf::GameSubManagerCamState* mgr =
-                reinterpret_cast<cf::GameSubManagerCamState*>(cf::CfGameManager::getGameSubManager());
-            mgr->setMapVisible(visible);
+            cf::CfGameManager::getGameSubManager()->CfObjectModel_setMono(visible);
         }
         if (getGlobalSda()) {
             u8* sda = getGlobalSda();

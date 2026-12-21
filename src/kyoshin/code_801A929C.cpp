@@ -673,7 +673,6 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
 
 // Bdat row queries; canonical extern "C" decls live in CfObjectEne.hpp /
 // CItem.hpp, whose full include closure clashes with this TU.
-u32 Bdat_GetRowBase_B41C(void* bdat);   // bdat first row
 
 // Sound-slot play entry (defined in CfSoundMan.cpp); C linkage so the call
 // reloc binds to the retail-unmangled name.

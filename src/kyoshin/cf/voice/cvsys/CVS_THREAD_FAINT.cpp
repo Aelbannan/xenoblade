@@ -37,20 +37,19 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObje
 // the voice is still active (vtable method at offset 0x2BC), and if
 // inactive, plays a random voice ID (mtRand(2) + 0x709).
 void CVS_THREAD_FAINT::advanceSlot1() {
-    CVS_THREAD_FAINT* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_FAINT::advanceSlot2);
 
-    cf::CfObjectActor* handle20 = self->slot1;
+    cf::CfObjectActor* handle20 = this->slot1;
     if (handle20 != NULL) {
         // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
         // the handle's actor.
         if (handle20->CActorParam_isBattleLocked() == 0) {
             // Voice is not active -- try to play a random faint voice.
-            handle20 = self->slot1;
+            handle20 = this->slot1;
             cf::CfObjectMove* voicePtr = handle20;
-            if (TryRequestVoice(self, voicePtr, ml::math::mtRand(2) + 0x709) == 0) {
-                self->PlayThreadVoice();
+            if (TryRequestVoice(this, voicePtr, ml::math::mtRand(2) + 0x709) == 0) {
+                this->PlayThreadVoice();
             }
         }
     }
@@ -62,15 +61,14 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 // the voice is still active, and if inactive, plays a voice ID chosen by
 // mtRand(2): 0x712 when rand==0, otherwise 0x70B.
 void CVS_THREAD_FAINT::advanceSlot2() {
-    CVS_THREAD_FAINT* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_FAINT::onPlaybackComplete);
 
-    cf::CfObjectActor* handle24 = self->slot2;
+    cf::CfObjectActor* handle24 = this->slot2;
     if (handle24 != NULL) {
         // Is-active check: CActorParam_isBattleLocked (vtable +0x2BC) on
         // the handle's actor.
@@ -79,10 +77,10 @@ void CVS_THREAD_FAINT::advanceSlot2() {
             // Retail computes the random voice ID first, then reloads the
             // slot handle so it is NOT live across the mtRand call.
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
-            handle24 = self->slot2;
+            handle24 = this->slot2;
             cf::CfObjectMove* voicePtr = handle24;
-            if (TryRequestVoice(self, voicePtr, voiceId) == 0) {
-                self->PlayThreadVoice();
+            if (TryRequestVoice(this, voicePtr, voiceId) == 0) {
+                this->PlayThreadVoice();
             }
         }
     }
@@ -91,9 +89,8 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 // us-802a9460 (triggerFaintPlayback)
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_FAINT::onPlaybackComplete() {
-    CVS_THREAD_FAINT* self = this;
-    if (IsThreadVoiceActive(self) == 0) {
-        self->PlayThreadVoice();
+    if (IsThreadVoiceActive(this) == 0) {
+        this->PlayThreadVoice();
     }
 }
 
@@ -101,22 +98,21 @@ void CVS_THREAD_FAINT::onPlaybackComplete() {
 // Detach a voice: run the base detach, then clear any slot whose owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_FAINT::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
-    CVS_THREAD_FAINT* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 1 (0x20): load handle, bias to its embedded CCharVoice if non-null,
     // and clear the slot when it references the removed voice.
-    cf::CfObjectActor* handle = self->slot1;
+    cf::CfObjectActor* handle = this->slot1;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->slot1 = NULL;
+        this->slot1 = NULL;
     }
 
     // Slot 2 (0x24): same pattern.
-    handle = self->slot2;
+    handle = this->slot2;
     biased = handle;
     if (biased == voicePtr) {
-        self->slot2 = NULL;
+        this->slot2 = NULL;
     }
 }
 

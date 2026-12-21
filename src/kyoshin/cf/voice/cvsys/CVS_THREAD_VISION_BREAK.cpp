@@ -56,13 +56,12 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
 // voice handles, then selects a voice ID from one of two tables (based on
 // mPhase threshold) and plays it. Falls back to vtable[2] if play fails.
 void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
-    CVS_THREAD_VISION_BREAK* self = this;
     // Declared first so MWCC colours the object-list walk into r31/r30,
     // leaving r29 for `self` (retail's allocation).
     reslist<cf::CfObject*>* list;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
-    cf::CfObjectActor* handle = self->mOwnerActor;
+    cf::CfObjectActor* handle = this->mOwnerActor;
 
     if (handle == NULL) {
         return;
@@ -85,19 +84,19 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     }
 
     // Select a voice ID from the appropriate phase table based on mPhase.
-    if (self->mPhase >= 3) {
+    if (this->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
-        if (TryRequestVoice(self, self->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (TryRequestVoice(this, this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
-            self->PlayThreadVoice();
+            this->PlayThreadVoice();
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
-        if (TryRequestVoice(self, self->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (TryRequestVoice(this, this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
-            self->PlayThreadVoice();
+            this->PlayThreadVoice();
         }
     }
 }
@@ -119,13 +118,12 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 // A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
 void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
-    CVS_THREAD_VISION_BREAK* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = self->mOwnerActor;
+    cf::CfObjectActor* handle = this->mOwnerActor;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->mOwnerActor = NULL;
+        this->mOwnerActor = NULL;
     }
 }
 

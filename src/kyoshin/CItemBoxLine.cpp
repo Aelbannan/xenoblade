@@ -36,7 +36,6 @@
 extern u32 gCurFldMapRow;
 
 // Plain C-ABI helpers used by this TU.
-extern "C" void* Bdat_GetTable_AA34();
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"

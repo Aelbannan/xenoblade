@@ -272,7 +272,6 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 // active handle) the sequence ends via PlayThreadVoice(). Steps the
 // command string by 2 bytes while a full pair remains.
 void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
-    CVS_THREAD_BATTLE_END_SP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_BATTLE_END_SP::resetState);
 
@@ -283,18 +282,18 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
     CVS_THREAD_BATTLE_END_SP* cur;
 
     for (;;) {
-        cmd0 = *self->cmdString;
+        cmd0 = *this->cmdString;
         if (cmd0 <= 0) {
             found = NULL;
         } else {
             // Walk the slot array word-by-word; on a match the slot itself
             // becomes the result.
             found = NULL;
-            cur = self;
-            for (i = 0; i < self->count; i++) {
+            cur = this;
+            for (i = 0; i < this->count; i++) {
                 cf::CfObjectActor* h = cur->slots[0];
                 if (h != NULL && HpVoice_MapSubState(h) == cmd0) {
-                    found = self->slots[i];
+                    found = this->slots[i];
                     goto matched;
                 }
                 cur = (CVS_THREAD_BATTLE_END_SP*)((u8*)cur + 4);
@@ -303,29 +302,29 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
         }
 matched:
         if (found == NULL) {
-            self->PlayThreadVoice();
+            this->PlayThreadVoice();
             return;
         }
 
         if (found->CActorParam_isBattleLocked() == 0) {
             // Voice inactive -- bias the handle to its embedded CCharVoice
             // and play the command's voice ID (|param| + 0xCE4).
-            int voiceId = labs(self->cmdString[1]);
+            int voiceId = labs(this->cmdString[1]);
             vp = found;
-            if (TryRequestVoice(self, vp,
+            if (TryRequestVoice(this, vp,
                               voiceId + CVS_THREAD_BATTLE_END_SP::VOICE_ID_BIAS) == 0) {
-                self->PlayThreadVoice();
+                this->PlayThreadVoice();
                 return;
             }
         }
 
         // Advance to the next 2-byte command; stop when the string ends or
         // a new (positive) trigger byte is reached.
-        self->cmdString += 2;
-        if (self->cmdString[0] == 0) {
+        this->cmdString += 2;
+        if (this->cmdString[0] == 0) {
             return;
         }
-        if (self->cmdString[1] > 0) {
+        if (this->cmdString[1] > 0) {
             return;
         }
     }
@@ -351,14 +350,13 @@ void CVS_THREAD_BATTLE_END_SP::resetState() {
 // register-color swap (decomp i=r4/handle=r6 vs retail i=r6/handle=r4) that
 // resisted every declaration-order permutation tried.
 void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
-    CVS_THREAD_BATTLE_END_SP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     cf::CfObjectActor* handle;
     cf::CfObjectMove* vp;
-    CVS_THREAD_BATTLE_END_SP* p = self;
+    CVS_THREAD_BATTLE_END_SP* p = this;
     int i;
-    for (i = 0; self->count > i; i++) {
+    for (i = 0; this->count > i; i++) {
         handle = p->slots[0];
         // Bias the handle to its embedded CCharVoice (BATTLE_END idiom).
         vp = handle;

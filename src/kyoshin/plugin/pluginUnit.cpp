@@ -20,13 +20,7 @@ class CfObjectActor;
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// C-linkage retail symbols referenced by learnArts / clearPcBtlState.
-extern "C" {
-    // bdat helpers (C-linkage in retail; ocBdat.hpp declares them as C++).
-    void* Bdat_GetTable_AA34();
-    // (getBdatStringColumnValue is declared by object/CBattleState.hpp.)
-
-}
+// Bdat_GetTable_AA34 (learnArts / clearPcBtlState): plugin/ocBdat.hpp.
 int learnArts(VMThread* pThread);
 int clearPcBtlState(VMThread* pThread);
 

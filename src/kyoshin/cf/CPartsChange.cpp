@@ -352,7 +352,6 @@ void cf::CPartsChangeMan::FlushChangeList() {
 // present (or zero), otherwise build the 0x4C record on the stack (three zero
 // floats, the id, flag word 1 with bit 0x400 cleared, four zeroed 9-byte
 // names) and memcpy it past the tail of the array before bumping the count.
-extern "C" void* Bdat_GetTable_AA34();
 void cf::CPartsChangeMan::InitChangeRecord(u32 id) {
     Bdat_GetTable_AA34();
     if (id == 0) return;

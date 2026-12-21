@@ -20,6 +20,7 @@
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 class CBaseCur;
 class CEventFile;
 
@@ -250,7 +251,6 @@ u16 CItemBlock_getFlag120EC(int);
 // linkage; getPackedFont uses the plain C++ form that re-derives the retail
 // mangled name (cf::CfGameManager::isClassicController comes from its header).
 // C++ linkage so MWCC mangles to the retail getPackedFont__Fv.
-extern "C" void* Bdat_GetTable_AA34();   // matches code_801862C0.hpp's declaration
 
 // State-machine anim-completion callbacks (defined in this TU; retail symbols
 // are unmangled). extern "C" first declaration keeps the switch call relocs

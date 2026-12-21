@@ -6,27 +6,12 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
 #include "kyoshin/cf/CfResReloadImpl.hpp"  // getReloadParam0 (owner)
 #include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" lookupWorkAtAddr/800B9404/8003B1EC/8003B41C
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
 #include <string.h>
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-extern "C" {
-
-// CfGameManager phase/counter getters (same signatures as CfGimmickItem.hpp;
-// CfGimmickItem.hpp itself cannot be included here - its CfGimmick.hpp
-// re-declares CtrlRemote_TouchBitByArg with a conflicting signature).
-// getQueuedFileEventCount: declared in kyoshin/cf/CfGameManager.hpp
-// Retail call shape: pre-mangled member symbol with the object id in r3 and
-// a second (unused) GPR left at 0; no owner header carries this spelling yet.
-}
-
-// Retail data symbols (linker-provided)
-extern u16 gCfTCalendarDay;                   // sdata: play-clock / BGM frame counter
 
 // name-guess: sdata float written by setGlobalFloat() and used as the clamped
 // first argument of setChildScl__() in pushFlash().
@@ -141,7 +126,6 @@ void CfMapEffectManager::forwardReload() { reloadFromBdat(); }
 // create the one matching the new state (BGM/ambient effect ids are
 // language-dependent). The 0x16/1 area-id pair disables the feature entirely.
 void CfMapEffectManager::updateSceneFx() {
-    CfMapEffectManager* self = this;
     cf::CfGameManager::getCurrentSlotIndex();
     u16 cur0 = (u16)cf::CfGameManager::getControllerWordA33C();
     u16 cur1 = (u16)cf::CfGameManager::getControllerWordA37C();
@@ -149,7 +133,7 @@ void CfMapEffectManager::updateSceneFx() {
     if (gmGlobalFlag42 != 0x16 || gmGlobalFlag44 != 1) {
         cf::CfGameManager::getGlobalPtr640A8();
         cf::CfGameManager::getGlobalWord64184Dup();
-        if (self->field_0x12E != cur0 || self->field_0x130 != cur1) {
+        if (field_0x12E != cur0 || field_0x130 != cur1) {
             if ((int)cur0 == 4 && (int)cur1 == 0x3b) {
                 type = 0xb6;
                 if (CDeviceSC::getLanguage() >= 1) {
@@ -172,24 +156,24 @@ void CfMapEffectManager::updateSceneFx() {
             }
         }
         if (type != 0 && cf::CfGameManager::isTimerActive() == 0) {
-            CfObjectEff* obj = self->field_0x134;
-            self->field_0x12C = -1;
-            self->field_0x12E = -1;
-            self->field_0x130 = -1;
+            CfObjectEff* obj = field_0x134;
+            field_0x12C = -1;
+            field_0x12E = -1;
+            field_0x130 = -1;
             if (obj != 0) {
                 if (lookupWorkAtAddr(obj) != 0) {
-                    self->field_0x134->mFieldB0 = 0;
-                    gmFileObject(self->field_0x134);
-                    self->field_0x134 = 0;
+                    field_0x134->mFieldB0 = 0;
+                    gmFileObject(field_0x134);
+                    field_0x134 = 0;
                 }
-                self->field_0x134 = 0;
+                field_0x134 = 0;
             }
             CfObjectEff* h = static_cast<CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
-            self->field_0x134 = h;
-            h->mFieldB0 = reinterpret_cast<IObjectInfo*>(self);
+            field_0x134 = h;
+            h->mFieldB0 = reinterpret_cast<IObjectInfo*>(this);
         }
-        self->field_0x12E = cur0;
-        self->field_0x130 = cur1;
+        field_0x12E = cur0;
+        field_0x130 = cur1;
     }
 }
 
@@ -198,14 +182,13 @@ void CfMapEffectManager::updateSceneFx() {
 // current event state, rebuild it when the state is "active" and the slot is
 // empty, then push the per-frame column data through the effect virtuals.
 void CfMapEffectManager::updateRow(int index, u8* bdat) {
-    CfMapEffectManager* self = this;
     u32 flags = gmGameFlags;
     // Fast path: event bits set + +0x32 column enabled -> poke the 0x158
     // virtual on the existing effect object and stop.
     if ((flags & 0x2000000) != 0 || (flags & 0x400) != 0) {
         u32 v32 = getBdatStringColumnValue(bdat, "erase", index);
         if ((u8)v32 != 0) {
-            CfObjectEff* obj = self->field_0x0C[index];
+            CfObjectEff* obj = field_0x0C[index];
             if (obj != 0) {
                 obj->setPointEnabled(0);
             }
@@ -222,26 +205,26 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
     u8 timeCol = (u8)getBdatStringColumnValue(bdat, "weather", index);
     u8 onceCol = (u8)getBdatStringColumnValue(bdat, "loop", index);
 
-    CfObjectEff** slot = &self->field_0x0C[index];
+    CfObjectEff** slot = &field_0x0C[index];
     if (*slot != 0 && lookupWorkAtAddr(*slot) == 0) {
         // Stale handle: drop the object and clear both counter banks.
         *slot = 0;
-        self->field_0xE4[index] = 0;
-        self->field_0x9C[index] = 0;
+        field_0xE4[index] = 0;
+        field_0x9C[index] = 0;
     }
 
     u16 gate = (u16)getBdatStringColumnValue(bdat, "flg_eff", index);
     if (gate != 0 && CtrlRemote_TouchBitByArg(gate + 0x278a) == 0) {
         // Gated off: force idle state (1) unless already applied.
-        if (*slot != 0 && self->field_0xE4[index] != 1) {
+        if (*slot != 0 && field_0xE4[index] != 1) {
             (*slot)->setChildB59__(1);
-            self->field_0xE4[index] = 1;
-            self->field_0x9C[index] = 0;
+            field_0xE4[index] = 1;
+            field_0x9C[index] = 0;
         }
         return;
     }
 
-    int inRange = self->checkRowRange(index);
+    int inRange = checkRowRange(index);
     int timeOk = 1;
     if (timeCol != 0 && (u32)timeCol != (u32)secs) {
         timeOk = 0;
@@ -258,7 +241,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
             continue;
         }
         int r =
-            (subs[i] == 0) ? 1 : self->matchKind((int)phase, (int)area, (int)subs[i]);
+            (subs[i] == 0) ? 1 : matchKind((int)phase, (int)area, (int)subs[i]);
         anySub = (anySub | r) != 0;
     }
 
@@ -267,23 +250,23 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         spawn = 1;
     }
     if (spawn == 0) {
-        if (*slot != 0 && self->field_0xE4[index] != 1) {
+        if (*slot != 0 && field_0xE4[index] != 1) {
             (*slot)->setChildB59__(1);
-            self->field_0xE4[index] = 1;
-            self->field_0x9C[index] = 0;
+            field_0xE4[index] = 1;
+            field_0x9C[index] = 0;
         }
         if (onceCol == 0) {
-            self->field_0x9C[index] = 0;
+            field_0x9C[index] = 0;
         }
         return;
     }
 
     // Active path: bounce a live object to state 2, then (re)create it.
-    if (*slot != 0 && self->field_0xE4[index] == 1) {
+    if (*slot != 0 && field_0xE4[index] == 1) {
         (*slot)->setChildB59__(2);
-        self->field_0xE4[index] = 2;
+        field_0xE4[index] = 2;
     }
-    if (onceCol == 0 && self->field_0x9C[index] != 0) {
+    if (onceCol == 0 && field_0x9C[index] != 0) {
         spawn = 0;
     }
 
@@ -292,7 +275,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         u32 attachCol = getBdatStringColumnValue(bdat, "caster", index);
         CfObject* extra = 0;
         if ((u8)attachCol != 0) {
-            extra = (CfObject*)cf::CfMapObjList::getEntry((u8)attachCol);
+            extra = cf::CfMapObjList::getEntry((u8)attachCol);
             if (extra == 0) {
                 return;
             }
@@ -303,11 +286,11 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         if (newObj != 0) {
             *slot = newObj;
             if (onceCol != 0) {
-                self->field_0x9C[index] = area;
+                field_0x9C[index] = area;
             } else {
-                self->field_0x9C[index] = 1;
+                field_0x9C[index] = 1;
             }
-            newObj->mFieldB0 = reinterpret_cast<IObjectInfo*>(self);
+            newObj->mFieldB0 = reinterpret_cast<IObjectInfo*>(this);
 
             // Columns +0x84/+0x89/+0x8e: unsigned column -> position floats.
             float pos[3];
@@ -331,11 +314,9 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
             if (extra != 0) {
                 ((cf::CfObjectEff*)newObj)->bindPartnerO_(static_cast<cf::CfObjectModel*>(extra), NULL);
             }
-            GameSubManagerCamState* cam =
-                (GameSubManagerCamState*)cf::CfGameManager::getGameSubManager();
-            int camFlag = cam->getEffectEnableFlag();
+            int camFlag = cf::CfGameManager::getGameSubManager()->CfObjectModel_getSubFlag04();
             newObj->setChild5CFl_(camFlag);
-            newObj->setPointEnabled(self->field_0x138);
+            newObj->setPointEnabled(field_0x138);
 
             if (flashCol != 0) {
                 u32 wa2 = getBdatStringColumnValue(bdat, "skip", index);
@@ -358,11 +339,11 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
             if ((u8)vv == 0) {
                 r = 0;
             } else {
-                r = self->matchKind((int)phase, (int)area, (int)(u8)vv);
+                r = matchKind((int)phase, (int)area, (int)(u8)vv);
             }
-            if (r != 0 && (s16)self->field_0xE4[index] != (s16)i) {
-                self->field_0x0C[index]->setChildB59__((s8)i);
-                self->field_0xE4[index] = (u16)i;
+            if (r != 0 && (s16)field_0xE4[index] != (s16)i) {
+                field_0x0C[index]->setChildB59__((s8)i);
+                field_0xE4[index] = (u16)i;
             }
         }
     }

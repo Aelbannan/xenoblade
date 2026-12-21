@@ -79,6 +79,7 @@ struct CMCItemBoxSub {
 
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 /* Item-box widget of the crystal-crafting menu (RTTI "CMCGetItemBox", base
    list IWorkEvent: retail vtable __vt__13CMCGetItemBox, dtor @+0x08,
@@ -182,6 +183,5 @@ extern void* sItemMesTable;
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)
 // ---------------------------------------------------------------------------
 
-extern "C" void* Bdat_GetTable_AA34();  // canonical decl: CMCCrystalBox.hpp
 
 

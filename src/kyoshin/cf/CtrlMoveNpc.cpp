@@ -18,21 +18,10 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlMoveNpc.hpp"
+#include "kyoshin/cf/CfTFile.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
-
-// ---------------------------------------------------------------------------
-// Types (unit-private)
-// ---------------------------------------------------------------------------
-
-// MWCC pointer-to-member-function (12 bytes). Layout matches Runtime/ptmf.c:
-//   this_delta @+0, v_offset @+4, f_data @+8.
-struct PTMF {
-    int this_delta;
-    int v_offset;
-    int f_data;
-};
-
+#include "kyoshin/plugin/ocBdat.hpp"
 
 using cf::CtrlMoveNpc;
 
@@ -40,38 +29,20 @@ using cf::CtrlMoveNpc;
 // Imports
 // ---------------------------------------------------------------------------
 
-// Functions whose retail symbols are pre-mangled/unmangled names: declared with
-// C linkage so the literal symbol name is resolved/emitted verbatim.
+// Retail symbols are unmangled (C linkage).
 extern "C" {
-
-// ptmf runtime.
-long __ptmf_test(PTMF* ptmf);
-void __ptmf_scall(...);
 
 // initial state-function ptmf triple (retail .data 0x80532DA8, 12 bytes).
 extern u32 sNpcMoveInitialStateFunc[3];
 
-// bdat helpers / task helpers / movement helper (unmangled global symbols).
-// Bdat_GetTable_AA34 and getBdatStringColumnValue come from kyoshin/code_801862C0.hpp.
-// isNpcRowUsable is defined below; this prototype fixes its C linkage so the
-// retail unmangled symbol name is emitted.
-
-u32 Bdat_GetMaxRow_B1EC(void* bdat);
+// code_80135FDC.cpp scene-data forwarders.
 void ScnData_FwdB7D9C(void*, u8 v);
 void ScnData_FwdB7DD4(void*, u8 v);
+// Defined below.
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
 
-
-
-} // C-linkage import block
-u32 Bdat_GetRowBase_B41C(void* bdat);
-// Defined in CtrlMoveEne.cpp (C++ linkage).
-
-// Linker-label data imports. MWCC emits global-variable names unmangled.
-
-
-// Warning() file / format rodata strings.
+}
 
 // ptr member-function null constant (3 words).
 extern int (CtrlMoveNpc::*const __ptmf_null)();
@@ -82,7 +53,6 @@ extern const f32 lbl_eu_80667C78[2];
 // bdat column string table + row bitmap + other globals.
 extern const char sNpcRowColumnNames[];
 extern u32 sNpcRowUsableBitmap[];
-extern u32 gCfTEventFrameCounter;     // global value copied into mStartFrame
 
 // ---------------------------------------------------------------------------
 // CtrlMoveNpc::CtrlMoveNpc - constructor
@@ -166,39 +136,42 @@ void NpcMove_ClearRowBmp() {
 // ---------------------------------------------------------------------------
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7) {
-    void* bdat = ::cf::CfBdat::spCurMapLodListFileData;
-    // Column values live in address-taken slots (full-word stores after each
-    // call); the u8/u16 casts at each use site lower to lbz/lhz (retail
-    // shape, cf. CfGimmickSaveOff ctor).
-    u32 v0 = getBdatStringColumnValue(bdat, sNpcRowColumnNames, idx);
+    BdatFileData* bdat = ::cf::CfBdat::spCurMapLodListFileData;
+    // Column values are BdatValue words (full-word stores after each call);
+    // the narrow reads at each use site lower to lbz/lhz +0.
+    BdatValue v0;
+    v0.w = getBdatStringColumnValue(bdat, sNpcRowColumnNames, idx);
     u32 f = gmGameFlags;
-    u8 v0b = *(u8*)&v0;
+    u8 v0b = v0.b;
     if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
         return 0;
     }
 
     u16 range0 = (u16)cf::CfGameManager::getQueuedFileEventCount();
-    u32 v20 = getBdatStringColumnValue(bdat, p4, idx);
-    u32 v1c = getBdatStringColumnValue(bdat, p5, idx);
-    u32 v18 = getBdatStringColumnValue(bdat, p6, idx);
-    u32 v14 = getBdatStringColumnValue(bdat, p7, idx);
+    BdatValue v20, v1c, v18, v14;
+    v20.w = getBdatStringColumnValue(bdat, p4, idx);
+    v1c.w = getBdatStringColumnValue(bdat, p5, idx);
+    v18.w = getBdatStringColumnValue(bdat, p6, idx);
+    v14.w = getBdatStringColumnValue(bdat, p7, idx);
     int flag1 = 1;
-    if (*(u16*)&v1c != 0 && (u32)*(u16*)&v20 <= (u32)range0 &&
-        (u32)range0 <= (u32)*(u16*)&v1c) flag1 = 0;
-    if (*(u16*)&v14 != 0 && (u32)*(u16*)&v18 <= (u32)range0 &&
-        (u32)range0 <= (u32)*(u16*)&v14) flag1 = 0;
+    if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
+        (u32)range0 <= (u32)v1c.h) flag1 = 0;
+    if (v14.h != 0 && (u32)v18.h <= (u32)range0 &&
+        (u32)range0 <= (u32)v14.h) flag1 = 0;
 
-    u32 v10 = getBdatStringColumnValue(bdat, p1, idx);
+    BdatValue v10;
+    v10.w = getBdatStringColumnValue(bdat, p1, idx);
     int flag2 = 1;
-    if (*(u16*)&v10 != 0) {
-        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)*(u16*)&v10);
-        u32 v0c = getBdatStringColumnValue(bdat, p2, idx);
-        u32 v08 = getBdatStringColumnValue(bdat, p3, idx);
-        u8 v08b = *(u8*)&v08;
-        if ((u32)*(u8*)&v0c <= (u32)range1 && (u32)range1 <= (u32)v08b)
+    if (v10.h != 0) {
+        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)v10.h);
+        BdatValue v0c, v08;
+        v0c.w = getBdatStringColumnValue(bdat, p2, idx);
+        v08.w = getBdatStringColumnValue(bdat, p3, idx);
+        u8 v08b = v08.b;
+        if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
             flag2 = 0;
 
-        if (*(u16*)&v1c != 0 || *(u16*)&v14 != 0) {
+        if (v1c.h != 0 || v14.h != 0) {
             int ret = 0;
             if (flag1 != 0 || flag2 != 0) {
                 ret = 1;
@@ -211,9 +184,6 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 }
 
 
-// ---------------------------------------------------------------------------
-// Non-target functions kept from the scaffold so the unit still builds.
-// ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 // tickNpcMove - approach-an Npc toward its movement target. Computes
 // the target delta, drives the move helpers, and returns to idle (empty state
@@ -272,7 +242,7 @@ void tickNpcMove(CtrlMoveNpc* ths) {
 // ---------------------------------------------------------------------------
 void refreshNpcRowFlags() {
     Bdat_GetTable_AA34();
-    void* bdat = ::cf::CfBdat::spCurMapLodListFileData;
+    BdatFileData* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getGameSubManager();
 
     s32 base = (s32)Bdat_GetRowBase_B41C(bdat);
@@ -282,11 +252,10 @@ void refreshNpcRowFlags() {
     s32 end = base + count;
 
     for (s32 idx = base; idx < end; idx++) {
-        // Byte-extract the row value: store the full call result to a stack
-        // slot (address-taken local) and read the low byte back with lbz,
-        // matching the retail shape (see CfGimmickSaveOff ctor pattern).
-        u32 vfull = getBdatStringColumnValue(bdat, &str[0x38], idx);
-        u8 v = *(u8*)&vfull;
+        // Byte column read through the BdatValue word (stw + lbz +0).
+        BdatValue vfull;
+        vfull.w = getBdatStringColumnValue(bdat, &str[0x38], idx);
+        u8 v = vfull.b;
         if (isNpcRowUsable(idx, &str[0x6], &str[0xe], &str[0x17],
                           &str[0x20], &str[0x26], &str[0x2c], &str[0x32]) != 0) {
             s32 word = idx >> 5;

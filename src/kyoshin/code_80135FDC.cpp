@@ -57,7 +57,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 
 
-// Bdat_GetTable_AA34: code_801862C0.hpp (via harness_catalog.hpp) declares it as
+// Bdat_GetTable_AA34: plugin/ocBdat.hpp (via harness_catalog.hpp) declares it as
 // void*() - an extern-"C" function cannot be redeclared with a different
 // signature here. Retail callers in this TU pass a table name in r3 (the
 // callee ignores it), so those call sites go through a signature cast; MWCC
@@ -67,8 +67,6 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 
 // --- helpers ---
-// Bdat_GetMaxRow_B1EC stays inline: CKizunaTalkList.hpp declares it as (void*) - a
-// move into code_80135FDC.hpp would clash in CKizunaTalkList.cpp.
 
 
 // void CtrlRemote_SetSharedBit(int, int) - a move into code_80135FDC.hpp would clash in

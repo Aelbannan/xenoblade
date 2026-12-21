@@ -22,6 +22,7 @@ struct CTagProcessor;
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 class CFileHandle;
 class CEventFile;
 namespace nw4r { namespace lyt {
@@ -405,7 +406,6 @@ nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu*);
 
 
 
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

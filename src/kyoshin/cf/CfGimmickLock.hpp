@@ -24,6 +24,10 @@ public:
     void Refresh();
     void Activate();
     void MarkSlots(int flag);
+    inline void placeRegion(CColiNode* node);
+    inline void releaseInnerRegion();
+    inline void releaseOuterRegion();
+    inline void unbind();
 
     /* 0x84 */ u16 lockId[4];
     /* 0x8C */ CColiNode subA;   // collision node; field_0xac state, field_0xb2 timer

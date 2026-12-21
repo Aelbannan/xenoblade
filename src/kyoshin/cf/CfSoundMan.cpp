@@ -13,15 +13,6 @@
 
 using namespace cf;
 
-// Same-unit callees (sound-slot record ops); defined below. C linkage so
-// relocs emit the unmangled retail name.
-extern "C" void CfSoundMan_ResetAllSlots(s32 stopFlag);
-
-// Starts playback on the record's player (defined below; forward-declared so
-// the CfSoundMan_PlayRequest dispatch can call it with the retail 4-arg ABI). C
-// linkage so the call reloc binds to the retail-unmangled name.
-extern "C" void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag);
-
 // Sound manager: constructs the two FX slots and the 13 records, publishes
 // itself, and initializes the nw4r sound system on first use (output mode
 // depends on the console's sound mode).
@@ -70,16 +61,6 @@ void stopSoundMan() {
     nw4r::snd::SoundSystem::ShutdownSoundSystem();
 }
 
-// Advance every record's embedded SoundArchivePlayer (same-unit callee;
-// defined below).
-
-// Slot-table teardown sweep (same-unit callee; defined below).
-extern "C" void CfSoundMan_SweepIdleSlots();
-
-// Sound-handle element destructor (retail address-named symbol; defined
-// below). extern "C" keeps references (e.g. __destroy_arr / sinit) bound to
-// the retail-unmangled name.
-
 // Per-frame update: sweeps the 64-entry slot table teardown state
 // (CfSoundMan_SweepIdleSlots), then advances each of the 13 sound-slot records
 // (CfSoundMan_TickRecordPlayer, 0x268-byte stride).
@@ -115,8 +96,7 @@ u32 CfSoundMan_IsRecordActive(u32 idx) {
     return rec[idx].mFlag & 1;
 }
 
-extern "C" CfSoundSlot* CfSoundMan_FindSlotById(u32 id);
-extern "C" void CfSoundMan_TouchSlotById(u32 id) { CfSoundMan_FindSlotById(id); }
+extern "C" CfSoundSlot* CfSoundMan_TouchSlotById(u32 id) { return CfSoundMan_FindSlotById(id); }
 
 // Resolve the sound slot for id, then copy the 12-byte parameter block
 // into the slot record at +0x08.

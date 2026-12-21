@@ -53,16 +53,13 @@ __attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat
 namespace cf {
 
 
-CfObjectMove::CfObjectMove() {
+CfObjectMove::CfObjectMove() : mAnimTarget(0) {
     // Base CfObjectModel ctor runs first, then MWCC stores the CfObjectMove
-    // vtable. Then the +0xD0 CActParamAnimGame sub-object and the +0x60C region are
-    // constructed, the flags/fields are initialized (mFlags6C9 becomes
+    // vtable, clears the head anim-target slot (mem-init) and constructs the
+    // mAnimGame / mColi members. The body initializes the flags/fields (mFlags6C9 becomes
     // 0x14: top3 cleared, bits 4-1 = 0b1010, bit 0 cleared), the
     // 0x70C/0x710/0x6F8 arrays are zeroed, and the base vtable slot +0x18
     // (applyStateFlags) is invoked with flag 3.
-    mTarget[0] = 0;
-    __ct__Q22cf17CActParamAnimGameFv((cf::CActParamAnimGame*)_D0);
-    ColiNodeInit(&mColi);
     mTarget6C0 = 0;
     mField6C4 = 1;
     mField6C8 = -1;
@@ -100,16 +97,12 @@ CfObjectMove::CfObjectMove() {
 namespace cf {
 
 cf::CfObjectMove::~CfObjectMove() {
-    // MWCC restores the CfObjectMove vtable, then the virtual teardown
-    // (slot +0x68), region detach, then the hand-rolled member destructor
-    // chain (region at +0x60C, CActParamAnimGame at +0xD0) with the retail
-    // flag literals; MWCC appends the base dtor and delete-flag wrapper.
+    // Virtual teardown (slot +0x68) and region detach; the mColi / mAnimGame
+    // member dtors and the base dtor follow implicitly.
     CfObject_releaseMoveTargets();
     if (sEneColiProbe != 0) {
         sEneColiProbe->RemoveNode(&this->mColi);
     }
-    __dt__804B095C(&this->mColi, -1);
-    __dt__Q22cf17CActParamAnimGameFv((void*)_D0, -1);
 }
 } // namespace cf
 
@@ -675,9 +668,9 @@ void cf::CfObjectMove::refreshPosition() {
         // self->mTargetC4 at every later use instead of caching the pointer).
         ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
         ml::CVec3 targetPos;
-        targetPos.x = c4->field3A8;
-        targetPos.y = c4->field3AC;
-        targetPos.z = c4->field3B0;
+        targetPos.x = c4->mVec3A8.x;
+        targetPos.y = c4->mVec3A8.y;
+        targetPos.z = c4->mVec3A8.z;
         // The bit-3 test is normalized through the double-cntlzw idiom (the
         // retail booleanizes it; the top-level tests stay direct).
         if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x8) >> 5) >> 5) != 0) {
@@ -696,7 +689,7 @@ if (this->CfObject_checkSubReady() != 0) {
             // (PS sub via the nw4r inline helper, then the float->int bridge).
             c4 = (::CActParamAnim*)this->mTarget[0];
             this->mPos =
-                *reinterpret_cast<const ml::CVec3*>(&c4->field3A8);
+                c4->mVec3A8;
             // Struct-returning operator- keeps MWCC's return-slot + copy
             // sequence (retail routes the delta through a second stack copy).
             ml::CVec3 delta = this->mPos - targetPos;
@@ -752,7 +745,7 @@ void cf::CfObjectMove::initAnimTarget() {
     this->mColi.SetKind(this->mSubObj98);
     if (this->field_0x9C != 0 && this->mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
-        this->mTarget[0] = reinterpret_cast<cf::CActParamAnimGame*>(this->_D0);
+        this->mTarget[0] = &this->mAnimGame;
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
         ((::CActParamAnim*)this->mTarget[0])->initAnimState();
         this->mTarget[0]->field4E8 = this;
@@ -1146,9 +1139,7 @@ namespace cf {
 void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        // One-arg call: retail leaves r4 (the vec) untouched for the base
-        // call below, so the source passes only the C4 target.
-        ((void (*)(void*))setAnimSubPos)(target);
+        setAnimSubPos(target, vec);
     }
     CfObjectModel::CfObject_setMoveTargetVec(vec);
 }
@@ -1161,7 +1152,7 @@ namespace cf {
 void cf::CfObjectMove::CfObject_syncMoveTarget(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        ((bool (*)(void*))setAnimLastPos)(target);
+        setAnimLastPos(target, vec);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -1245,7 +1236,7 @@ ml::CVec3* cf::CfObjectMove::CfObject_getPosVector() {
     // pointer into the C4 target; otherwise defer to the base implementation.
     if (mSubObj98 != 0 && field_0x9C != 0 && (mFlags68 & 0x4) != 0) {
         ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
-        return (ml::CVec3*)&target->field3A8;
+        return &target->mVec3A8;
     }
     return CfObjectModel::CfObject_getPosVector();
 }
@@ -2091,14 +2082,14 @@ namespace cf {
 // either clear the slot (vtable +0x1D0 with a 0/1 flag) or arm it (vtable
 // +0x144 with the bdat result) plus the +0xB0 sub-object's vtable +0x3C.
 // func_800BF7A0 uses slot 0 / flags 6,0; func_800BF980 slot 1 / flags 7,1.
-int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, const char* arg2) {
     int r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[0] = (u16)arg1;
     this->field_70C[0] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 0);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(0);
     } else {
-        this->field_70C[0] = (u16)((int (*)(u32))lookupExwpTag)(arg2);
+        this->field_70C[0] = (u16)lookupExwpTag(arg2);
         this->CfObject_setAnimSlotEntry(6, (u32)r);
         if (this->mSubObj98 != 0) {
             this->relaySubB0Slot3C((u32)r, 0);
@@ -2115,15 +2106,15 @@ namespace cf {
 // path feeds that name back through lookupExwpTag. Slot 0 / flags 6,0.
 int cf::CfObjectMove::CfObject_armAnimSlot0N(u32 arg1, u32 arg2) {
     int r;
-    u32 name;
-    name = (u32)cf::CfBdat::getBdatStringEntry((u16)arg2);
+    const char* name;
+    name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[0] = (u16)arg1;
     this->field_70C[0] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 0);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(0);
     } else {
-        this->field_70C[0] = (u16)((int (*)(u32))lookupExwpTag)(name);
+        this->field_70C[0] = (u16)lookupExwpTag(name);
         this->CfObject_setAnimSlotEntry(6, (u32)r);
         if (this->mSubObj98 != 0) {
             this->relaySubB0Slot3C((u32)r, 0);
@@ -2135,14 +2126,14 @@ int cf::CfObjectMove::CfObject_armAnimSlot0N(u32 arg1, u32 arg2) {
 
 namespace cf {
 
-int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, const char* arg2) {
     int r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[1] = (u16)arg1;
     this->field_70C[1] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 1);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(1);
     } else {
-        this->field_70C[1] = (u16)((int (*)(u32))lookupExwpTag)(arg2);
+        this->field_70C[1] = (u16)lookupExwpTag(arg2);
         this->CfObject_setAnimSlotEntry(7, (u32)r);
         if (this->mSubObj98 != 0) {
             this->relaySubB0Slot3C((u32)r, 1);
@@ -2160,15 +2151,15 @@ namespace cf {
 // result in r30).
 int cf::CfObjectMove::CfObject_armAnimSlot1N(u32 arg1, u32 arg2) {
     int r;
-    u32 name;
-    name = (u32)cf::CfBdat::getBdatStringEntry((u16)arg2);
+    const char* name;
+    name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->field_710[1] = (u16)arg1;
     this->field_70C[1] = (u16)bdatBitFromCol(arg1, &lbl_eu_804FC550[0x7], 1);
     if (r == 0) {
         this->CfObjectMove_releaseSlotById(1);
     } else {
-        this->field_70C[1] = (u16)((int (*)(u32))lookupExwpTag)(name);
+        this->field_70C[1] = (u16)lookupExwpTag(name);
         this->CfObject_setAnimSlotEntry(7, (u32)r);
         if (this->mSubObj98 != 0) {
             this->relaySubB0Slot3C((u32)r, 1);
@@ -2188,14 +2179,14 @@ namespace cf {
 // reloads both sub-object pointers from memory after the call (no callee-saved
 // registers free), so the members are re-read at each use site. The id is
 // finally stored as a u16 in the +0x70C slot array.
-void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
-    int result = ((int (*)(u32))lookupExwpTag)(value);
+void cf::CfObjectMove::CfObject_rearmAnimSlot(const char* value, u32 index) {
+    int result = lookupExwpTag(value);
     if (result > 0) {
         if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
             if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
                 this->mSubObj98->vfuncC8(this->mField6F8[index]);
             }
-            this->mSubObj98->vfuncC4(this->mField6F8[index], (const char*)value, 0);
+            this->mSubObj98->vfuncC4(this->mField6F8[index], value, 0);
         }
     }
     this->field_70C[index] = (u16)result;

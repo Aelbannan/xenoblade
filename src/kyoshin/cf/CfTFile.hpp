@@ -5,6 +5,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/FixStr.hpp"
+#include "kyoshin/code_800AA008.hpp"  // Tok_FormatStr
 
 namespace cf {
 
@@ -80,9 +81,7 @@ extern "C" {
 cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self);
 cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
 
-int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
-void* Bdat_GetTable_AA34();
 
 }
 class CScn;

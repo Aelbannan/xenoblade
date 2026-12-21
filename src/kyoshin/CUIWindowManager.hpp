@@ -36,8 +36,6 @@ class CSysWinSave;
 // literal retail names.
 extern "C" { // C-ABI guard imports resume here.
 namespace nw4r { namespace lyt { class ArcResourceAccessor; } }
-void* Bdat_GetTable_AA34();
-u32 Bdat_GetMaxRow_B1EC(void* fp);
 
 // Quest-entry index lookup (owning TU: CUICfManager). Full-width arg/result
 // (retail passes/returns the register unmasked).

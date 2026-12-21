@@ -23,8 +23,7 @@
 #include "kyoshin/CNandData.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScn.hpp"
-
-namespace cf { class CfGameManager; }
+#include "kyoshin/cf/CfGameManager.hpp"
 
 #pragma section data_type ".data" ".data"
 
@@ -184,23 +183,13 @@ class CScn;
 CScn* CfRes_getScene();
 extern char lbl_eu_8050B470[];
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
-namespace cf { struct CfGameManager {
-    static void resetBattlePresentation();
-    static void drainEventQueue(u16* values);
-    static u32 getQueuedFileEventCount();
-    static void queueEventId(u32);
-    static void fadeOutGameEffects();
-    static void setEventCounterA(u16);
-    static u16 getEventCounterA();
-    static struct CfObjectMove* getPlayer(int);
-}; }
 
 extern "C" void loadReloadInfo(void* p);
 void mineLoadFromSave(u8* rec);
 reslist<cf::TboxInfo>* getReslistC48();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-void setMasterVolume(f32 volume, f32 fadeTime);  // CfSoundMan.cpp
+#include "kyoshin/cf/CfSoundMan.hpp"
 
 // Save-file name stem passed to kNandSaveNameFormat (first .sdata object;
 // its literal is the first .sdata2 constant of this TU).

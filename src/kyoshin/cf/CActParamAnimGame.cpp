@@ -104,20 +104,20 @@ void cf::CActParamAnimGame::trackGroundAt() {
     } else if (this->mData.mSubA.mField00 & 0x20) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 vecA(0.0f, 2.0f, 0.0f);
-        ml::CVec3 vec220 = this->vec3A8() + vecA;
+        ml::CVec3 vec220 = this->mVec3A8 + vecA;
         if (ScnRes_Notify5Ptr_E470(&vec220, &this->vec520, 0, 0, 0, -8.0f, 0.0f)) {
             ml::CVec3* obj = ScnRes_GetEntryHead2_E520(0);
             if (obj->y < 0.0f) {
                 this->field4EC |= 0x20000000;
             } else {
-                ml::CVec3 vec88 = this->vec3A8() + this->vec520;
+                ml::CVec3 vec88 = this->mVec3A8 + this->vec520;
                 this->field488 += this->vec520.y;
                 setAnimSubPos(this, &vec88);
                 if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
             }
         }
         if ((this->field0C & 0x80) == 0) {
-            if (this->field488 - this->field3AC > 5000.0f) {
+            if (this->field488 - this->mVec3A8.y > 5000.0f) {
                 this->field4EC |= 0x80;
             }
         }
@@ -125,15 +125,15 @@ void cf::CActParamAnimGame::trackGroundAt() {
         // Probe down; the f2-height path re-aims the actor when the probe
         // point lies beyond the facing half-plane.
         ml::CVec3 vecA(0.0f, 2.0f, 0.0f);
-        ml::CVec3 vec214 = this->vec3A8() + vecA;
+        ml::CVec3 vec214 = this->mVec3A8 + vecA;
         f32 localF = 0.0f;
-        if (this->field3CC == 0.0f && this->field3D4 == 0.0f) {
+        if (this->mAnimDir.x == 0.0f && this->mAnimDir.z == 0.0f) {
             if (ScnRes_Notify5Ptr_E470(&vec214, &this->vec520, &localF, 0, 0, -8.0f, 0.0f)) {
                 ml::CVec3* obj = ScnRes_GetEntryHead2_E520(0);
                 if (obj->y < 0.0f) {
                     this->field4EC |= 0x20000000;
                 } else {
-                    ml::CVec3 vec = this->vec3A8() + this->vec520;
+                    ml::CVec3 vec = this->mVec3A8 + this->vec520;
                     this->field488 += this->vec520.y;
                     setAnimSubPos(this, &vec);
                     if (localF != 0.0f) setTurnScale(this, localF + this->field444);
@@ -146,7 +146,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 if (obj->y < 0.0f) {
                     this->field4EC |= 0x20000000;
                 } else {
-                    ml::CVec3 vec = this->vec3A8() + this->vec520;
+                    ml::CVec3 vec = this->mVec3A8 + this->vec520;
                     this->field488 += this->vec520.y;
                     setAnimSubPos(this, &vec);
                     if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->vec520);
@@ -159,17 +159,17 @@ void cf::CActParamAnimGame::trackGroundAt() {
     {
         f32 f31v = 0.8f;
         ml::CVec3 vecA(0.0f, -30.0f, 0.0f);
-        ml::CVec3 vec58 = this->vec3A8() + vecA;
-        this->vec3E4() = vec58;
+        ml::CVec3 vec58 = this->mVec3A8 + vecA;
+        this->mVec3E4 = vec58;
         ml::CVec3 vecB(0.0f, 13.0f, 0.0f);
-        ml::CVec3 vec4C = this->vec3A8() + vecB;
+        ml::CVec3 vec4C = this->mVec3A8 + vecB;
         ml::CVec3 vec124 = vec4C;
         int needDefault = 1;
         if (ScnRes_VertRayForward_E398(&vec124, 0xa04, 0, 1, -30.0f, 0.0f)) {
             int count = ScnRes_GetEntryCount_E4AC();
-            f32 f30 = 0.3f + this->field3AC;
+            f32 f30 = 0.3f + this->mVec3A8.y;
             int lowerIdx = -1;
-            f32 f29 = 0.01f + this->field3AC;
+            f32 f29 = 0.01f + this->mVec3A8.y;
             int upperIdx = -1;
             f32 f28 = f30 - 1000.0f;
             f32 f24 = 2.0f;
@@ -188,7 +188,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     if (y >= f29) {
                         if (f27 > y) { f27 = y; upperIdx = faceFlag; }
                     } else {
-                        if (f24 + this->field3AC > y) {
+                        if (f24 + this->mVec3A8.y > y) {
                             if (f26 < y) { f26 = y; refIdx = faceFlag; }
                             if (f23 < y) { f23 = y; secIdx = faceFlag; }
                         }
@@ -211,14 +211,14 @@ void cf::CActParamAnimGame::trackGroundAt() {
             }
             if (lowerIdx != -1) {
                 selIdx = lowerIdx;
-                if (this->field3C4 <= 0.0f) {
-                    if (ml::math::abs(this->field3AC - f28) <= 0.01f) {
+                if (this->mVec3C0.y <= 0.0f) {
+                    if (ml::math::abs(this->mVec3A8.y - f28) <= 0.01f) {
                         if ((this->field4EC & 4) == 0) {
                             ml::CVec3 vec1fc;
                             if (ScnRes_FetchScaleRow_E53C((f32*)&vec1fc, (s32)lowerIdx)) {
                                 f32 fr = (f32)CDeviceVI::getTargetFramerate();
                                 vec1fc *= fr;
-                                this->vec3F0() = vec1fc;
+                                this->mAnimOffset = vec1fc;
                                 needDefault = 0;
                             }
                         }
@@ -236,12 +236,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     if (ScnRes_FetchScaleRow_E53C((f32*)&vec1f0, (s32)upperIdx)) {
                         f32 fr = (f32)CDeviceVI::getTargetFramerate();
                         vec1f0 *= fr;
-                        this->vec3F0() = vec1f0;
+                        this->mAnimOffset = vec1f0;
                         needDefault = 0;
                     }
                 }
                 if (this->field4F8 > this->field508) {
-                    f23 = 1.0f + this->field3AC;
+                    f23 = 1.0f + this->mVec3A8.y;
                     int bandIdx = -1;
                     f24 = 1.3f + f23;
                     f27 = -0.95f;
@@ -257,7 +257,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     if (bandIdx != -1) {
                         ml::CVec3 vec1e4;
                         ScnRes_CopyEntryMid(&vec1e4, bandIdx);
-                        if (vec1e4.x * this->field3CC + vec1e4.z * this->field3D4 <= 0.0f) {
+                        if (vec1e4.x * this->mAnimDir.x + vec1e4.z * this->mAnimDir.z <= 0.0f) {
                             ml::CVec3 vec1d8;
                             vec1d8.x = vec1e4.x;
                             vec1d8.y = 0.0f;
@@ -277,12 +277,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
                             } else {
                                 PSVECNormalize((const Vec*)&cross, (Vec*)&cross);
                             }
-                            f32 dot = cross.x * this->field3CC + cross.z * this->field3D4;
+                            f32 dot = cross.x * this->mAnimDir.x + cross.z * this->mAnimDir.z;
                             f32 fz = 0.0f;
                             f32 fx = cross.x * dot;
                             f32 fz2 = cross.z * dot;
-                            this->vec3CC() = ml::CVec3(fx, fz, fz2);
-                            this->vec3F0() = vec1d8;
+                            this->mAnimDir = ml::CVec3(fx, fz, fz2);
+                            this->mAnimOffset = vec1d8;
                             faceFlag = 1;
                             needDefault = 0;
                         }
@@ -291,21 +291,21 @@ void cf::CActParamAnimGame::trackGroundAt() {
             }
             if (selIdx != -1) {
                 ml::CVec3* o = ScnRes_GetEntryPtr_E50C(selIdx);
-                this->vec3E4() = *o;
+                this->mVec3E4 = *o;
                 ml::CVec3* o2 = ScnRes_GetEntryHead2_E520(selIdx);
-                this->vec3D8() = *o2;
+                this->mVec3D8 = *o2;
                 IScnPolyShadow* sub = this->mModel->mPolyShadow;
                 if (sub != 0) {
                     ml::CVec3 vec;
-                    vec.x = this->field3E4;
-                    vec.y = this->field3E8;
-                    vec.z = this->field3EC;
+                    vec.x = this->mVec3E4.x;
+                    vec.y = this->mVec3E4.y;
+                    vec.z = this->mVec3E4.z;
                     sub->setOffsetFrom(&vec);
                 }
                 if ((this->field4EC & 0x20000000) && faceFlag == 0) {
-                    f32 dot = this->field3D8 * this->field3CC + this->field3EC * this->field3D4;
+                    f32 dot = this->mVec3D8.x * this->mAnimDir.x + this->mVec3E4.z * this->mAnimDir.z;
                     if (dot <= 0.0f) {
-                        ml::CVec3 v1c0(this->field3D8, 0.0f, this->field3EC);
+                        ml::CVec3 v1c0(this->mVec3D8.x, 0.0f, this->mVec3E4.z);
                         ml::CVec3 up2(0.0f, 1.0f, 0.0f);
                         ml::CVec3 cross2;
                         PSVECCrossProduct((const Vec*)&v1c0, (const Vec*)&up2, (Vec*)&cross2);
@@ -315,11 +315,11 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         } else {
                             PSVECNormalize((const Vec*)&cross2, (Vec*)&cross2);
                         }
-                        f32 dot2 = cross2.x * this->field3CC + cross2.z * this->field3D4;
+                        f32 dot2 = cross2.x * this->mAnimDir.x + cross2.z * this->mAnimDir.z;
                         f32 fz = 0.0f;
                         f32 fx = cross2.x * dot2;
                         f32 fz2 = cross2.z * dot2;
-                        this->vec3CC() = ml::CVec3(fx, fz, fz2);
+                        this->mAnimDir = ml::CVec3(fx, fz, fz2);
                     }
                 }
                 u32 local8 = 0;
@@ -337,7 +337,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     this->field4EC |= 0x1000000;
                 }
                 if (ScnRes_EntryFlagThunk_E5A4(0x4000, selIdx)) {
-                    if (ml::math::abs(this->field3AC - f28) <= 2.0f) {
+                    if (ml::math::abs(this->mVec3A8.y - f28) <= 2.0f) {
                         this->field4EC |= 0x80;
                     }
                 }
@@ -348,7 +348,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 }
                 if (ScnRes_EntryFlagThunk_E5A4(0x20000, refIdx)) {
                     f32 objY = (ScnRes_GetEntryPtr_E50C(refIdx))->y;
-                    if (this->field3AC - objY <= 1.0f) {
+                    if (this->mVec3A8.y - objY <= 1.0f) {
                         this->field4EC |= 0x1000000;
                         ScnRes_TableByteThunk_E5A8(&local8, 0x20000, refIdx, 1);
                         this->field4B0 = local8;
@@ -363,11 +363,11 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     if ((this->field0C & 2) != 0 && (this->mData.mSubA.mField00 & 0x20) == 0) {
                         ml::CVec3 vec1a8;
                         ScnRes_CopyEntryMid(&vec1a8, selIdx);
-                        ml::CVec3 vec19c = this->vec3F0();
+                        ml::CVec3 vec19c = this->mAnimOffset;
                         f32 f5 = this->field390 * CDeviceVI::getSecPerFrame();
-                        ml::CVec3 tmp = this->vec3C0() * f5;
+                        ml::CVec3 tmp = this->mVec3C0 * f5;
                         ml::CVec3 vec190 = tmp;
-                        vec190 += this->vec3CC();
+                        vec190 += this->mAnimDir;
                         if (vec190.x != 0.0f || vec190.z != 0.0f) {
                             if (f5 != 0.0f) f5 = 1.0f / f5;
                             if (!(this->field0C & 0x200000)) {
@@ -404,7 +404,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                                 vec19c.z += vec1a8.z * 1.5f;
                             }
                         }
-                        this->vec3F0() = vec19c;
+                        this->mAnimOffset = vec19c;
                         this->field0C |= 0x30;
                     } else {
                         this->field0C &= ~0x40000;
@@ -417,18 +417,18 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 }
                 if (this->field530 & 0x400) {
                     if (this->mData.mSubA.mField00 & 0x20) {
-                        ml::CVec3 diff = this->vec3A8() - this->vec3B4();
+                        ml::CVec3 diff = this->mVec3A8 - this->mVec3B4;
                         f32 len2 = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
                         if (len2 <= 64.0f) {
-                            if (ScnRes_SegQueryForward_E348(&this->vec3A8(), &this->vec3B4(), 0, 0x4000, 0)) {
+                            if (ScnRes_SegQueryForward_E348(&this->mVec3A8, &this->mVec3B4, 0, 0x4000, 0)) {
                                 this->field4EC |= 0x80;
                             }
                         }
                     }
                 }
                 if (needDefault != 0) {
-                    ml::CVec3 v = this->vec3F0() * f31v;
-                    this->vec3F0() = v;
+                    ml::CVec3 v = this->mAnimOffset * f31v;
+                    this->mAnimOffset = v;
                 }
             }
         }
@@ -446,9 +446,9 @@ void cf::CActParamAnimGame::applyFallMove() {
     this->field398 = 0.09375f;
     if ((this->field0C & 0x100) == 0) {
         ml::CVec3 pos;
-        pos.x = this->field3A8;
-        pos.y = this->field3AC;
-        pos.z = this->field3B0;
+        pos.x = this->mVec3A8.x;
+        pos.y = this->mVec3A8.y;
+        pos.z = this->mVec3A8.z;
         // Mirror (inverted) the air/fall bit from the snapshot flag word.
         if (!(this->field4F0 & 2)) {
             this->field4EC |= 0x400000;
@@ -456,7 +456,7 @@ void cf::CActParamAnimGame::applyFallMove() {
             this->field4EC &= ~0x400000;
         }
         // Fall-timer overshoot penalty: past the cap the penalty saturates.
-        f32 drop = this->field4FC - (this->field508 + this->field3AC);
+        f32 drop = this->field4FC - (this->field508 + this->mVec3A8.y);
         if (drop > 0.0f) {
             f32 scale = 15.0f;
             if (!(drop >= 0.4f)) {
@@ -472,9 +472,9 @@ void cf::CActParamAnimGame::applyFallMove() {
         // kept so each stage lands in its own stack temporary (retail layout).
         f32 speed = this->field390;
         f32 dt = speed * CDeviceVI::getSecPerFrame();
-        ml::CVec3 velStep = this->vec3C0() * dt;
-        ml::CVec3 moveStep = this->vec3F0() * dt;
-        ml::CVec3 faceSum = velStep + this->vec3CC();
+        ml::CVec3 velStep = this->mVec3C0 * dt;
+        ml::CVec3 moveStep = this->mAnimOffset * dt;
+        ml::CVec3 faceSum = velStep + this->mAnimDir;
         ml::CVec3 sumA = faceSum;
         ml::CVec3 delta = sumA + moveStep;
         // Fold in the +0x3A0 chain's airborne accumulator.
@@ -506,7 +506,7 @@ void cf::CActParamAnimGame::applyFallMove() {
             // position/delta pair; land only when the vertical speed is
             // positive or the hook reports failure.
             int ret = this->initAnimBlendVectors(&pos, &delta);
-            f32 vy = this->field3C4;
+            f32 vy = this->mVec3C0.y;
             if (vy > 0.0f || ret == 0) {
                 this->setActiveBit(0);
             }
@@ -546,7 +546,7 @@ void cf::CActParamAnimGame::runBattleMove() {
     this->field4EC &= ~0xC0000;
     this->field394 = 1.0f;
     this->field398 = 1.0f;
-    this->vec3F0() = ml::CVec3::zero;
+    this->mAnimOffset = ml::CVec3::zero;
     setAnimPosVec(this, &ml::CVec3::zero);
     this->shiftAnimPos();
 
@@ -554,9 +554,9 @@ void cf::CActParamAnimGame::runBattleMove() {
         moved = 1;
         flags = this->field530 | 0x800;
         this->field530 = (u16)flags;
-        pos.x = this->field3A8;
-        pos.y = this->field3AC;
-        pos.z = this->field3B0;
+        pos.x = this->mVec3A8.x;
+        pos.y = this->mVec3A8.y;
+        pos.z = this->mVec3A8.z;
         if ((flags & 0xC) != 0) {
             this->field530 |= 0x80;
             if ((this->field530 & 2) != 0) {
@@ -680,9 +680,9 @@ void cf::CActParamAnimGame::runBattleMove() {
                 }
             }
             {
-                target.x = this->field3A8;
-                target.y = this->field3AC;
-                target.z = this->field3B0;
+                target.x = this->mVec3A8.x;
+                target.y = this->mVec3A8.y;
+                target.z = this->mVec3A8.z;
                 dirM = ml::CVec3(nw4r::math::SinFIdx(40.743663f * this->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * this->field444));
                 moved = 1;
                 u32 hit;
@@ -835,7 +835,7 @@ void cf::CActParamAnimGame::runBattleMove() {
             }
         }
     }
-    this->field488 = this->field47C = this->field3AC;
+    this->field488 = this->field47C = this->mVec3A8.y;
     this->stopAnimMove();
 }
 
@@ -887,9 +887,9 @@ void cf::CActParamAnimGame::stepAnimFrame() {
                 // setup and the trig calls (retail interleave), and phrase
                 // each offset as const*trig so fmuls colors f0=const,f1=field444.
                 ml::CVec3 p;
-                p.x = this->field3A8;
-                p.y = this->field3AC;
-                p.z = this->field3B0;
+                p.x = this->mVec3A8.x;
+                p.y = this->mVec3A8.y;
+                p.z = this->mVec3A8.z;
                 this->field530 &= 0xF7FF;
                 p.x -= 0.3f * nw4r::math::SinFIdx(this->field444 * 40.743664f);
                 p.z -= 0.3f * nw4r::math::CosFIdx(this->field444 * 40.743664f);
@@ -898,7 +898,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
             if (this->field4F8 > 0.0f) {
                 // Airborne: pick the ground-following scale pair from the
                 // height delta below the actor.
-                f32 drop = this->field4FC - this->field3AC;
+                f32 drop = this->field4FC - this->mVec3A8.y;
                 if (this->field4EC & 0x100) {
                     this->field394 = 0.5f;
                     this->field398 = 0.125f;
@@ -1112,7 +1112,7 @@ bool cf::CActParamAnimGame::tryGroundStep(u32 type, u32 state) {
 bool cf::CActParamAnimGame::dashStartGate(u32 type) {
     if ((mData.mSubA.mField00 & 0x20) && probeWallPair()) {
         field530 |= 0x100;
-        vec3F0() = ml::CVec3::zero;
+        mAnimOffset = ml::CVec3::zero;
         setAnimPosVec(this, &ml::CVec3::zero);
         setAnimCount(2);
         startAnimDual(type);
@@ -1225,7 +1225,7 @@ void cf::CActParamAnimGame::solveHeadRate() {
     d.x = 0.2f * nw4r::math::SinFIdx(this->field444 * 40.743664f);
     d.y = 0.0f;
     d.z = 0.2f * nw4r::math::CosFIdx(this->field444 * 40.743664f);
-    ml::CVec3 delta(this->field3A8 - d.x, this->field3AC - d.y, this->field3B0 - d.z);
+    ml::CVec3 delta(this->mVec3A8.x - d.x, this->mVec3A8.y - d.y, this->mVec3A8.z - d.z);
     ml::CVec3 target;
     target.x = delta.x;
     target.y = delta.y;
@@ -1258,7 +1258,7 @@ bool cf::CActParamAnimGame::probeGroundAt() {
     vecUp.x = 0.0f;
     vecUp.y = 1.0f;
     vecUp.z = 0.0f;
-    ml::CVec3 vec50 = this->vec3A8() + vecUp;
+    ml::CVec3 vec50 = this->mVec3A8 + vecUp;
     ml::CVec3 vecEC(vec50);
     ml::CVec3 sincos;
     sincos.x = nw4r::math::SinFIdx(40.743664f * this->field444);
@@ -1266,10 +1266,10 @@ bool cf::CActParamAnimGame::probeGroundAt() {
     sincos.z = nw4r::math::CosFIdx(40.743664f * this->field444);
     // Normalize the facing dir; a zero-length dir stays zero.
     ml::CVec3 dir;
-    dir.x = this->field3CC;
-    dir.y = this->field3D0;
-    f32 len2 = this->field3D0 * this->field3D0;
-    dir.z = this->field3D4;
+    dir.x = this->mAnimDir.x;
+    dir.y = this->mAnimDir.y;
+    f32 len2 = this->mAnimDir.y * this->mAnimDir.y;
+    dir.z = this->mAnimDir.z;
     len2 = dir.x * dir.x + len2;
     len2 = dir.z * dir.z + len2;
     if (len2 == 0.0f) {
@@ -1329,7 +1329,7 @@ bool cf::CActParamAnimGame::probeGroundAt() {
     // Refine the ground point along the wall normal, re-aim the actor,
     // then record the validated step destination at +0x514.
     vecEC.x = -norm.x * sStepContactRadius + hit.x;
-    vecEC.y = this->field3AC + 0.5f;
+    vecEC.y = this->mVec3A8.y + 0.5f;
     vecEC.z = -norm.z * sStepContactRadius + hit.z;
     setTurnScale(this, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     if (ScnRes_VertRayForward_E398(&vecEC, this->field4A8, 0, 0,
@@ -1350,10 +1350,10 @@ bool cf::CActParamAnimGame::probeGroundAt() {
 // ground point at +0x514. Returns false when any probe misses.
 bool cf::CActParamAnimGame::refineHitNorm() {
     ml::CVec3 up(0.0f, 1.0f, 0.0f);
-    ml::CVec3 start = this->vec3A8() + up;
+    ml::CVec3 start = this->mVec3A8 + up;
     ml::CVec3 base(start);
     // Normalize the facing dir; a zero-length dir stays zero.
-    ml::CVec3 dir(this->vec3CC());
+    ml::CVec3 dir(this->mAnimDir);
     f32 len2 = dir.y * dir.y;
     len2 = dir.x * dir.x + len2;
     len2 = dir.z * dir.z + len2;
@@ -1385,8 +1385,8 @@ bool cf::CActParamAnimGame::refineHitNorm() {
     // Landing point must stay within sRefineHitNormScale of the actor (x/z only).
     ml::CVec3 land;
     ScnRes_CopyEntryHead(&land, 0);
-    f32 dx = land.x - this->field3A8;
-    f32 dz = land.z - this->field3B0;
+    f32 dx = land.x - this->mVec3A8.x;
+    f32 dz = land.z - this->mVec3A8.z;
     f32 d2 = dz * dz;
     d2 = dx * dx + d2;
     if (!(d2 <= sRefineHitNormScale * sRefineHitNormScale)) {
@@ -1398,7 +1398,7 @@ bool cf::CActParamAnimGame::refineHitNorm() {
     setTurnScale(this, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Retail reuses the dead 'base' slot for the retarget point.
     base.x = -norm.x * sRefineHitNormScale + land.x;
-    base.y = this->field3AC + 1.0f;
+    base.y = this->mVec3A8.y + 1.0f;
     base.z = -norm.z * sRefineHitNormScale + land.z;
     if (ScnRes_VertRayForward_E398(&base, this->field4A8, 0, 0,
                                  -2.0f, ScnRes_slopeCos45) != 0) {
@@ -1417,7 +1417,7 @@ bool cf::CActParamAnimGame::refineHitNorm() {
 // height, snaps the actor to it and records the ground point.
 bool cf::CActParamAnimGame::probeStandGnd() {
     if (this->field52C == 1 || (u32)(this->field52C - 3) <= 1) {
-        ml::CVec3 vec(this->field3A8, this->field3AC, this->field3B0);
+        ml::CVec3 vec(this->mVec3A8.x, this->mVec3A8.y, this->mVec3A8.z);
         if (ScnRes_VertRayForward_E398(&vec, this->field4A8, 0, 0, 2.5f, 0.0f) == 0) {
             vec.y += 2.5f;
             f32 sinv = nw4r::math::SinFIdx(40.743664f * this->field444);
@@ -1433,8 +1433,8 @@ bool cf::CActParamAnimGame::probeStandGnd() {
                 if (ScnRes_VertRayForward_E398(&dir, this->field4A8, 0, 0, -2.0f, ScnRes_slopeCos45) != 0) {
                     ml::CVec3 g;
                     ScnRes_CopyEntryHead(&g, 0);
-                    if (g.y - this->field3AC <= 2.0f) {
-                        ml::CVec3 t(this->field3A8, this->field3AC, this->field3B0);
+                    if (g.y - this->mVec3A8.y <= 2.0f) {
+                        ml::CVec3 t(this->mVec3A8.x, this->mVec3A8.y, this->mVec3A8.z);
                         t.y = g.y - 2.0f;
                         setAnimSubPos(this, &t);
                         this->vec514.x = g.x;
@@ -1455,9 +1455,9 @@ bool cf::CActParamAnimGame::probeStandGnd() {
 bool cf::CActParamAnimGame::snapActorDown() {
     ml::CVec3 vec;
     if ((u32)(this->field52C - 2) <= 2u) {
-        vec.x = this->field3A8;
-        vec.y = this->field3AC;
-        vec.z = this->field3B0;
+        vec.x = this->mVec3A8.x;
+        vec.y = this->mVec3A8.y;
+        vec.z = this->mVec3A8.z;
         f32 sinv = nw4r::math::SinRad(this->field444);
         vec.x = vec.x + 0.1f * (-sinv);
         f32 cosv = nw4r::math::CosRad(this->field444);
@@ -1466,19 +1466,19 @@ bool cf::CActParamAnimGame::snapActorDown() {
         if (ScnRes_VertRayForward_E398(&vec, this->field4A8, 0, 0, -1.0f, 0.0f) != 0) {
             ml::CVec3 g;
             ScnRes_CopyEntryHead(&g, 0);
-            if (this->field3AC - g.y <= 0.5f) {
+            if (this->mVec3A8.y - g.y <= 0.5f) {
                 f32 sinv2 = nw4r::math::SinRad(this->field444);
-                this->vec514.x = this->field3A8 - sinv2;
+                this->vec514.x = this->mVec3A8.x - sinv2;
                 f32 cosv2 = nw4r::math::CosRad(this->field444);
-                this->vec514.z = this->field3B0 - cosv2;
+                this->vec514.z = this->mVec3A8.z - cosv2;
                 this->vec514.y = g.y;
                 vec = this->vec514;
-                vec.y = 1.0f + this->field3AC;
+                vec.y = 1.0f + this->mVec3A8.y;
                 if (ScnRes_VertRayForward_E398(&vec, this->field4A8, 0, 0, -1.5f, 0.0f) != 0) {
                     ScnRes_CopyEntryHead(&g, 0);
                     this->vec514.y = g.y;
                 }
-                vec = this->vec3A8();
+                vec = this->mVec3A8;
                 vec.y = this->vec514.y;
                 setAnimSubPos(this, &vec);
                 return true;
@@ -1495,7 +1495,7 @@ bool cf::CActParamAnimGame::snapActorDown() {
 // filter first, then the filtered probe whose contact pair must agree.
 bool cf::CActParamAnimGame::probeWallPair() {
     // Copy the facing dir once; normalization below happens in place.
-    ml::CVec3 dir = this->vec3CC();
+    ml::CVec3 dir = this->mAnimDir;
     // Degenerate facing (no x/z components): nothing to probe against.
     if (dir.x == 0.0f && dir.z == 0.0f) {
         return false;
@@ -1522,7 +1522,7 @@ bool cf::CActParamAnimGame::probeWallPair() {
 
     // Sweep 1: unfiltered wall probe around pos+(0,2.0f).
     ml::CVec3 lift1(0.0f, 2.0f, 0.0f);
-    ml::CVec3 vec80 = this->vec3A8() + lift1;
+    ml::CVec3 vec80 = this->mVec3A8 + lift1;
     ml::CVec3 anchorC(vec80);
     ml::CVec3 vec74;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&vec74, anchorC, sincos);
@@ -1546,7 +1546,7 @@ bool cf::CActParamAnimGame::probeWallPair() {
 
     // Sweep 2: second unfiltered wall probe around pos+(0,0.5f).
     ml::CVec3 lift2(0.0f, 0.5f, 0.0f);
-    ml::CVec3 vec50 = this->vec3A8() + lift2;
+    ml::CVec3 vec50 = this->mVec3A8 + lift2;
     anchorC = vec50;
     ml::CVec3 vec44;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&vec44, anchorC, sincos);
@@ -1587,7 +1587,7 @@ bool cf::CActParamAnimGame::probeWallPair() {
     setTurnScale(this, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Commit the refined ground point.
     this->vec514.x = 0.08f * norm.x + hit.x;
-    this->vec514.y = this->field3AC;
+    this->vec514.y = this->mVec3A8.y;
     this->vec514.z = 0.08f * norm.z + hit.z;
     return true;
 }
@@ -1647,8 +1647,8 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             }
         } else {
             if (v134.y > 0.01f) {
-                if (field3C4 < 0.0f && field3C4 <= -15.0f) {
-                    setAnimHeight(field3C4 * 0.95f);
+                if (mVec3C0.y < 0.0f && mVec3C0.y <= -15.0f) {
+                    setAnimHeight(mVec3C0.y * 0.95f);
                 }
             }
         }
@@ -1764,9 +1764,9 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
     } else if (mData.mSubA.mField00 & 0x20) {
         f32 f31v = pos->y + moveV.y;
         f32 f29v;
-        if (field3DC <= 0.9f) {
+        if (mVec3D8.y <= 0.9f) {
             f29v = -0.1f;
-        } else if (field3DC <= 0.8f) {
+        } else if (mVec3D8.y <= 0.8f) {
             f29v = -0.15f;
         } else {
             f29v = -0.25f;
@@ -1789,7 +1789,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         }
         if (ScnRes_GetCrossFlagA_E5B8()) {
             field4EC |= 0x2000000;
-            ml::CVec3 v68 = vec3C0() * 0.99f;
+            ml::CVec3 v68 = mVec3C0 * 0.99f;
             setAnimPosVec(this, &v68);
             if (0.98f + field464 < pos->y && 0.02f + f31v < pos->y) {
                 if (move->x != 0.0f || move->z != 0.0f) {
@@ -1801,14 +1801,14 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                         PSVECNormalize((const Vec*)&vEC, (Vec*)&vEC);
                     }
                     field0C |= 0x1000;
-                    vec3FC() = vEC;
+                    mGroundNormal = vEC;
                 }
             }
         }
-        if (moveV.y < 0.0f && pos->y - f31v <= 0.1f && field3C4 <= -15.0f) {
-            setAnimHeight(field3C4 * 0.95f);
+        if (moveV.y < 0.0f && pos->y - f31v <= 0.1f && mVec3C0.y <= -15.0f) {
+            setAnimHeight(mVec3C0.y * 0.95f);
         }
-        if (pos->y - field464 <= 1.5f && field3C4 > 0.0f && !(field4EC & 0x1000000)) {
+        if (pos->y - field464 <= 1.5f && mVec3C0.y > 0.0f && !(field4EC & 0x1000000)) {
             groundOk = 0;
         }
         field534 = 0;
@@ -1854,8 +1854,8 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         } else {
             field4EC &= ~0x200000;
         }
-        if (moveV.y < 0.0f && pos->y - f29v <= 0.1f && field3C4 <= -15.0f) {
-            setAnimHeight(field3C4 * 0.95f);
+        if (moveV.y < 0.0f && pos->y - f29v <= 0.1f && mVec3C0.y <= -15.0f) {
+            setAnimHeight(mVec3C0.y * 0.95f);
         }
         if (groundOk == 0) {
             if (field4EC & 0x40000) {
@@ -1900,7 +1900,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
         } else {
             field534 = 0;
         }
-        if (field3C4 > 0.0f) groundOk = 0;
+        if (mVec3C0.y > 0.0f) groundOk = 0;
     }
 
     if (ScnRes_GetCrossFlagB_E5C0()) {
@@ -1913,7 +1913,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             if (field4EC & 0x40000) {
                 field4EC = (field4EC & 0xFFF5FFFF) | 0x40000;
             }
-            if (field488 < pos->y || field3B8 - field3AC > 5.0f) {
+            if (field488 < pos->y || mVec3B4.y - mVec3A8.y > 5.0f) {
                 field488 = pos->y;
             } else {
                 f32 d = field488 - pos->y;
@@ -1976,7 +1976,7 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                 ml::CVec3 vD4;
                 ml::CVec3 vC8;
 if (sEneColiProbe->walkReport(&vD4, &vC8, &vBC, &vB0)) {
-                    if (vD4.y > field3E8 - 0.05f) {
+                    if (vD4.y > mVec3E4.y - 0.05f) {
                         ml::CVec3 v44 = vD4;
                         sub->setOffsetFrom(&v44);
                         sub->setFlag100(1);
@@ -2006,7 +2006,7 @@ void cf::CActParamAnimGame::aimAtActorPos() {
     ml::CVec3 d;
     nw4r::math::VEC3Sub(reinterpret_cast<nw4r::math::VEC3*>(&d),
                          reinterpret_cast<const nw4r::math::VEC3*>(p),
-                         reinterpret_cast<const nw4r::math::VEC3*>(&this->field3A8));
+                         this->mVec3A8);
     f32 dx = d.x;
     f32 dy = d.y;
     f32 dz = d.z;

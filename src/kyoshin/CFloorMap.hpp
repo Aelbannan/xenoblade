@@ -12,6 +12,7 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // Forward declarations for types used in CFloorMap
 class CScrollBar;
@@ -432,8 +433,6 @@ public:
 #include "kyoshin/ObjListAccess.hpp"
 
 // C-ABI BDAT imports (retail plain names).
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // BDAT row count (canonical void* form)
-extern "C" void* Bdat_GetTable_AA34();
 
 // .sbss color tables used by PaneMatSetTevColorsByName (init in sinit_80250CB4).
 extern GXColorS10 sFloorRowColor0;

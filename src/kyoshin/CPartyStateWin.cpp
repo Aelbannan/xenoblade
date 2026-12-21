@@ -1302,10 +1302,10 @@ CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CP
 
 // Copies 4 u32 from src into the object's 0x444 region. Retail: 4x lwz + 4x stw.
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* win, const u32* src) {
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.field3E0)[0] = src[0];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.field3E0)[1] = src[1];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.field3E0)[2] = src[2];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.field3E0)[3] = src[3];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[0] = src[0];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[1] = src[1];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[2] = src[2];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[3] = src[3];
 }
 
 // us-801fb410 | PartyStateWin_PushRingRecord

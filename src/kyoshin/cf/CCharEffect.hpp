@@ -10,6 +10,15 @@ class CfObjectEff;
 class CfObjectModel;
 class CfObjectMove;
 
+// One 32-slot bank of effect slot state bitmasks (bit n = slot n of the bank).
+struct CCharEffectSlotBits {
+    u32 mActive;   // 0x00
+    u32 mBlocked;  // 0x04
+    u32 mRequest;  // 0x08
+    u32 mRelease;  // 0x0C
+    u32 mKill;     // 0x10
+};
+
 // Per-object character effect table: 44 effect slots, each with a target
 // object, a requested / loaded effect id, a step interval and apply flags.
 // The 5 bit words per 32-slot bank (active / blocked / request / release /
@@ -56,16 +65,7 @@ public:
     u8 mApplyFlags[44];          // 0x26E
     CfObjectMove* mManager;      // 0x29C
     CfObjectActor* mBattleObj;   // 0x2A0
-    u32 mField2A4;               // 0x2A4 active,  bits 0-31
-    u32 mField2A8;               // 0x2A8 blocked, bits 0-31
-    u32 mField2AC;               // 0x2AC request, bits 0-31
-    u32 mField2B0;               // 0x2B0 release, bits 0-31
-    u32 mField2B4;               // 0x2B4 kill,    bits 0-31
-    u32 mField2B8;               // 0x2B8 active,  bits 32-43
-    u32 mField2BC;               // 0x2BC blocked, bits 32-43
-    u32 mField2C0;               // 0x2C0 request, bits 32-43
-    u32 mField2C4;               // 0x2C4 release, bits 32-43
-    u32 mField2C8;               // 0x2C8 kill,    bits 32-43
+    CCharEffectSlotBits mSlotBits[2]; // 0x2A4: slots 0-31, 0x2B8: slots 32-43
     CfObjectEff* mExtraEffects[8]; // 0x2CC
     u8 pad_2EC[0x10];            // 0x2EC
     u32 mField2FC;               // 0x2FC

@@ -129,7 +129,6 @@ void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self);
 int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
 int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
 int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 
 
 // BDAT / random / pane-text helpers with unmangled retail names.
@@ -138,5 +137,4 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 extern "C" int sprintf(char*, const char*, ...);
 void KizunaCurDestroyLayout(CPcKizunaCur* cur);
 
-extern "C" void* Bdat_GetTable_AA34(void);
 

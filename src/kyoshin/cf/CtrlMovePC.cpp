@@ -452,7 +452,7 @@ int cf::CtrlMovePC::updateTop() {
 
     if (own->field0C & 0x200000u) {
         mFlags4C |= 0x600u;
-    } else if (own->field3F8 * own->field3F8 + own->field3F0 * own->field3F0 >= 25.0f) {
+    } else if (own->mAnimOffset.z * own->mAnimOffset.z + own->mAnimOffset.x * own->mAnimOffset.x >= 25.0f) {
         mFlags4C |= 0x400u;
     }
 
@@ -970,9 +970,9 @@ void cf::CtrlMovePC::func_8019A9C4() {
     mObject->setMoveSpeedGated(20.0f);
     cf::CActParamAnimGame* sub2 = (mObject)->mTarget[0];
     if (sub2 != 0) {
-        sub2->field3F0 = ml::CVec3::zero.x;
-        sub2->field3F4 = ml::CVec3::zero.y;
-        sub2->field3F8 = ml::CVec3::zero.z;
+        sub2->mAnimOffset.x = ml::CVec3::zero.x;
+        sub2->mAnimOffset.y = ml::CVec3::zero.y;
+        sub2->mAnimOffset.z = ml::CVec3::zero.z;
     }
     this->clearNodeFlags();
     if (mTask != 0) {
@@ -2081,9 +2081,9 @@ int cf::CtrlMovePC::updateReposition() {
     if (obj->mTarget[0] != 0) {
         cf::CActParamAnimGame* sub2 = obj->mTarget[0];
         setAnimPosVec(sub2, &ml::CVec3::zero);
-        sub2->field3F0 = ml::CVec3::zero.x;
-        sub2->field3F4 = ml::CVec3::zero.y;
-        sub2->field3F8 = ml::CVec3::zero.z;
+        sub2->mAnimOffset.x = ml::CVec3::zero.x;
+        sub2->mAnimOffset.y = ml::CVec3::zero.y;
+        sub2->mAnimOffset.z = ml::CVec3::zero.z;
     }
     this->clearNodeFlags();
     if (mTask != 0) {
@@ -2134,12 +2134,12 @@ int cf::CtrlMovePC::tickState() {
                 // Slow-walk steering: only when close enough and slow enough.
                 if (mDistFC < 2.0f) {
                     cf::CActParamAnimGame* sub = (mObject)->mTarget[0];
-                    if (sub->field3F0 * sub->field3F0 + sub->field3F8 * sub->field3F8 < 9.0f) {
+                    if (sub->mAnimOffset.x * sub->mAnimOffset.x + sub->mAnimOffset.z * sub->mAnimOffset.z < 9.0f) {
                         ml::CVec3 v;
                         ml::CVec3* vp = &v;
-                        v.x = sub->field3F0;
+                        v.x = sub->mAnimOffset.x;
                         v.y = 0.0f;
-                        v.z = sub->field3F8;
+                        v.z = sub->mAnimOffset.z;
                         if (!(v.x == 0.0f && v.y == 0.0f && v.z == 0.0f)) {
                             if (v.y * v.y + v.x * v.x + v.z * v.z == 0.0f) {
                                 v = ml::CVec3::zero;

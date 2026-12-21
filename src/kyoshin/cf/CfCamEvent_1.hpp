@@ -125,9 +125,6 @@ using nw4r::math::CosFIdx;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" CfCamDataTable cfCamEventDataTable;
 #include "kyoshin/cf/CfGameManager.hpp"
-extern "C" u32   Bdat_GetMaxRow_B1EC(void* p);
-extern "C" void* Bdat_GetTable_AA34(void);
-u32   Bdat_GetRowBase_B41C(void* bdat);
 extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)
 extern char  sCfCamEventCamName1[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;

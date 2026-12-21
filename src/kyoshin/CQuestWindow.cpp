@@ -17,7 +17,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 // Implicit-r3 form: retail call sites that do NOT set r3 (the def in
 // ocBdat.cpp takes no args); header decl is the 1-arg caller-tuned form.
-extern "C" void* Bdat_GetTable_AA34(void);
 #include "monolib/device/CDeviceFile.hpp"         // readFile / readCommonArchiveFile
 #include "monolib/device/CDeviceFont.hpp"         // CDeviceFont::getFontInfo
 #include "monolib/device/CDeviceVI.hpp"          // waitForDrawDone

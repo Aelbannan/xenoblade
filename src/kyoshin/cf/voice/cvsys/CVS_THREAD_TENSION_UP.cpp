@@ -39,10 +39,9 @@ CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, i
 // Control flow: a live voice (or a successful play) returns directly;
 // otherwise the playback-start virtual runs as a common tail.
 void CVS_THREAD_TENSION_UP::update() {
-    CVS_THREAD_TENSION_UP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
-    cf::CfObjectActor* handle = self->voiceHandle;
+    cf::CfObjectActor* handle = this->voiceHandle;
 
     if (handle != NULL) {
         // Voice still active: nothing to do.
@@ -50,17 +49,17 @@ void CVS_THREAD_TENSION_UP::update() {
             goto tail;
         }
 
-        if (self->threadIndex == 4) {
-            handle = self->voiceHandle;
-            self->reversedFlag = 0;
+        if (this->threadIndex == 4) {
+            handle = this->voiceHandle;
+            this->reversedFlag = 0;
             cf::CfObjectMove* embedded = handle;
-            if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
+            if (TryRequestVoice(this, embedded, 0x5DE) != 0) {
                 return;
             }
         }
 
-        if (self->threadIndex == 3) {
-            int ownerState = HpVoice_MapSubState(self->voiceHandle);
+        if (this->threadIndex == 3) {
+            int ownerState = HpVoice_MapSubState(this->voiceHandle);
             int isThird;
             if (ownerState != 4) {
                 isThird = 0;
@@ -72,17 +71,17 @@ void CVS_THREAD_TENSION_UP::update() {
             }
 
             if (isThird != 0) {
-                handle = self->voiceHandle;
-                self->reversedFlag = 0;
+                handle = this->voiceHandle;
+                this->reversedFlag = 0;
                 cf::CfObjectMove* embedded = handle;
-                if (TryRequestVoice(self, embedded, 0x5DE) != 0) {
+                if (TryRequestVoice(this, embedded, 0x5DE) != 0) {
                     return;
                 }
             } else {
-                handle = self->voiceHandle;
-                self->reversedFlag = 1;
+                handle = this->voiceHandle;
+                this->reversedFlag = 1;
                 cf::CfObjectMove* embedded = handle;
-                if (TryRequestVoice(self, embedded, 0x5DD) != 0) {
+                if (TryRequestVoice(this, embedded, 0x5DD) != 0) {
                     return;
                 }
             }
@@ -90,15 +89,14 @@ void CVS_THREAD_TENSION_UP::update() {
     }
 
 tail:
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802ab784 (TensUp_SelectAndPlay)
 // Voice-select and play function. Reloads slot-state, finds a free handle,
 // selects voice ID based on owner state and flag.
 void CVS_THREAD_TENSION_UP::selectAndPlay() {
-    CVS_THREAD_TENSION_UP* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
 
@@ -106,7 +104,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
-    cf::CfObjectActor* handle = self->voiceHandle;
+    cf::CfObjectActor* handle = this->voiceHandle;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle == NULL) {
@@ -115,27 +113,27 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 
     // Retail lowers this as a sequential cmpwi/beq chain over the owner state;
     // each arm re-reads the flag byte.
-    switch (HpVoice_MapSubState(self->voiceHandle)) {
+    switch (HpVoice_MapSubState(this->voiceHandle)) {
     case 1:
-        voiceId = (self->reversedFlag != 0) ? 0x5DF : 0x5E6;
+        voiceId = (this->reversedFlag != 0) ? 0x5DF : 0x5E6;
         break;
     case 2:
-        voiceId = (self->reversedFlag != 0) ? 0x5E0 : 0x5E7;
+        voiceId = (this->reversedFlag != 0) ? 0x5E0 : 0x5E7;
         break;
     case 3:
-        voiceId = (self->reversedFlag != 0) ? 0x5E1 : 0x5E8;
+        voiceId = (this->reversedFlag != 0) ? 0x5E1 : 0x5E8;
         break;
     case 4:
-        voiceId = (self->reversedFlag != 0) ? 0x5E2 : 0x5E9;
+        voiceId = (this->reversedFlag != 0) ? 0x5E2 : 0x5E9;
         break;
     case 5:
-        voiceId = (self->reversedFlag != 0) ? 0x5E3 : 0x5EA;
+        voiceId = (this->reversedFlag != 0) ? 0x5E3 : 0x5EA;
         break;
     case 6:
-        voiceId = (self->reversedFlag != 0) ? 0x5E4 : 0x5EB;
+        voiceId = (this->reversedFlag != 0) ? 0x5E4 : 0x5EB;
         break;
     case 7:
-        voiceId = (self->reversedFlag != 0) ? 0x5E5 : 0x5EC;
+        voiceId = (this->reversedFlag != 0) ? 0x5E5 : 0x5EC;
         break;
     default:
         voiceId = -1;
@@ -143,21 +141,21 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     }
 
     // Special-case overrides checked against the freshly selected ID.
-    if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, self->voiceHandle) != 0) {
+    if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, this->voiceHandle) != 0) {
         voiceId = 0x89F;
     }
-    if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, self->voiceHandle) != 0) {
+    if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, this->voiceHandle) != 0) {
         voiceId = 0x451;
     }
 
     if (voiceId > 0) {
-        if (TryRequestVoice(self, handle, voiceId) != 0) {
+        if (TryRequestVoice(this, handle, voiceId) != 0) {
             return;
         }
     }
 
 fallback:
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802ab968 (TensUp_TryRunSlotAction)
@@ -174,13 +172,12 @@ void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
 // single slot (voiceHandle). A cf::CfObjectActor stores the CCharVoice at offset
 // 0x3E9C, so a non-null handle is biased by 0x3E9C before comparing.
 void CVS_THREAD_TENSION_UP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
-    CVS_THREAD_TENSION_UP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = self->voiceHandle;
+    cf::CfObjectActor* handle = this->voiceHandle;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->voiceHandle = NULL;
+        this->voiceHandle = NULL;
     }
 }
 

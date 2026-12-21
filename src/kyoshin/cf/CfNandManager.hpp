@@ -492,7 +492,6 @@ struct CfNandWorkBuf {
 // --- imports for the save-image builder (NandImageMake) ---
 void initReloadInfoStruct(void* block);
 void mineSnapshotActivePoints(u8* dst);             // MINE region builder
-f32 getMasterVolume();                                // mangled __Fv in retail
 
 // Retail symbol is CfGameManager's static member but returns its result in r3.
 extern u16 gCfTCalendarDay;

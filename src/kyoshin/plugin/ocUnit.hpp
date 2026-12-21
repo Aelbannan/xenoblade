@@ -42,6 +42,7 @@ extern const float lbl_eu_80665D44;
 // getBdatStringColumnValue has a single canonical declaration on
 // kyoshin/plugin/ocBdat.hpp.
 #include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // Flag words of the objects returned by the OC spawn/lookup plugin
 // getUnitObject (bdat-name dispatch): CfObject::unk64 (0x64) and
@@ -60,7 +61,6 @@ VMArg* vmArrayGet(VMThread* pThread, VMArg* pArray, int index);
 // CfGameManager spawn/lookup helpers called by func_800BD7C-style plugins
 // (retail mangled symbols; member declarations in CfGameManager.hpp carry
 // placeholder signatures).
-void* Bdat_GetTable_AA34(void);
 
 #ifdef __cplusplus
 }

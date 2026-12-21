@@ -95,10 +95,9 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
 // slot's voice is idle try to play the slot's recorded voice ID; otherwise
 // (no handle / still active / play rejected) restart via the playback virtual.
 void CVS_THREAD_BUF::advanceSlot() {
-    CVS_THREAD_BUF* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
 
-    cf::CfObjectActor* handle = self->slotHandles[self->currentSlotIndex];
+    cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
     if (handle == NULL) {
         goto restart;
     }
@@ -108,32 +107,31 @@ void CVS_THREAD_BUF::advanceSlot() {
     }
 
     // Voice not active -- try to play the slot's recorded voice ID.
-    handle = self->slotHandles[self->currentSlotIndex];
+    handle = this->slotHandles[this->currentSlotIndex];
     cf::CfObjectMove* vp = handle;
-    if (TryRequestVoice(self, vp, self->slotIds[self->currentSlotIndex]) == 0) {
+    if (TryRequestVoice(this, vp, this->slotIds[this->currentSlotIndex]) == 0) {
         goto restart;
     }
     return;
 
 restart:
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802a7794
 // Advance the slot index; when it passes the slot limit, restart the thread,
 // otherwise go back to advanceSlot.
 void CVS_THREAD_BUF::advanceIndex() {
-    CVS_THREAD_BUF* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
 
-    int idx = self->currentSlotIndex + 1;
-    self->currentSlotIndex = idx;
-    if (idx < self->voiceCount) {
+    int idx = this->currentSlotIndex + 1;
+    this->currentSlotIndex = idx;
+    if (idx < this->voiceCount) {
         mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceSlot);
     } else {
-        self->PlayThreadVoice();
+        this->PlayThreadVoice();
     }
 }
 

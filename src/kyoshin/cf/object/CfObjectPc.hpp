@@ -49,12 +49,6 @@ extern const float lbl_eu_80666B08;
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmGlobalFlag42;
 extern u16 gmGlobalFlag44;
-extern "C" {
-void* Bdat_GetTable_AA34();
-
-u32 Bdat_GetMaxRow_B1EC(void* mgr);                  // bdat row count (canonical form per ocBdat.cpp def)
-}
-u32 Bdat_GetRowBase_B41C(void* mgr);                  // first bdat row index (canonical form per ocBdat.cpp def)
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
 

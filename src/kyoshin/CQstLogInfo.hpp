@@ -28,6 +28,7 @@ class CQstLogInfo;
 #include "kyoshin/KyoshinHeap.hpp"
 // Random / name-table helpers (retail unmangled).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
 // these manglings).
@@ -38,7 +39,6 @@ class CQstLogInfo;
 
 // Layout-build helpers (retail unmangled).
 // BDAT manager (C-linkage free function; the CBdat:: form would mangle).
-extern "C" void* Bdat_GetTable_AA34();
 
 // BDAT table handles used by the quest-log sub-updates (.sbss).
 // Quest-category name table indexed by SearchThresholdIdx (split1 .data).

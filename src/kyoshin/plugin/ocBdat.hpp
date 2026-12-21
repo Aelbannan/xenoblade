@@ -92,14 +92,17 @@ struct BdatNameIndexHdr {
 // Utility class for handling bdat files.
 class CBdat {
 public:
-    static void* Bdat_GetTable_AA34();
     static void* clearEntries();
     static void setBdatEntry(u32, void*);
     static void getEntry(u32 val);
     static void* getFP(const char* pName) { return ::getFP(pName); }
-    static u32 Bdat_GetMaxRow_B1EC(void* pData);
-    static u32 Bdat_GetRowBase_B41C(void* pData);
 };
+
+// Table-state helpers (defined in ocBdat.cpp). Retail emits the first two
+// unmangled and the row-base query with C++ mangling (Bdat_GetRowBase_B41C__FPv).
+extern "C" void* Bdat_GetTable_AA34();
+extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
+u32 Bdat_GetRowBase_B41C(void* bdat);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 void* Bdat_FindColumnEntry(void* bdat, const char* col);

@@ -91,14 +91,13 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 // case) or plays a random damage voice on slot 0x24's embedded CCharVoice
 // (high-gauge case). Falls back to the playback-start virtual otherwise.
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
-    CVS_THREAD_EHP* self = this;
-    if (self->mGaugeActor != NULL && self->mOwnerActor != NULL &&
-        self->mOwnerActor->CActorParam_isBattleLocked() == 0) {
+    if (this->mGaugeActor != NULL && this->mOwnerActor != NULL &&
+        this->mOwnerActor->CActorParam_isBattleLocked() == 0) {
         // Gauge computation (textually duplicated in retail):
         //   ratio = (max - hp) / cur, then cur is re-fetched and
         //   frac = max / cur.
-        float hp = (float)self->mHp;
-        cf::CfObjectActor* gauge = self->mGaugeActor;
+        float hp = (float)this->mHp;
+        cf::CfObjectActor* gauge = this->mGaugeActor;
         float cur = gauge->CActorParam_getDamageScale();
         float ratio = (gauge->CActorParam_getHp() - hp) / cur;
         cur = gauge->CActorParam_getDamageScale();
@@ -110,21 +109,21 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             // Low-gauge path: install the slot-state triple, collect free
             // rotating handles, pick a random index among them.
             mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
-            cf::CfObjectActor* exclude = self->mOwnerActor;
+            cf::CfObjectActor* exclude = this->mOwnerActor;
 
-            int count = HpVoice_CollectIdle((cf::CfObjectActor**)self->mRotatingVoiceHandles, 3, exclude);
-            self->mSlotCount = count;
+            int count = HpVoice_CollectIdle((cf::CfObjectActor**)this->mRotatingVoiceHandles, 3, exclude);
+            this->mSlotCount = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
-                self->mStopSlotIndex = idx;
-                self->mCurrentRotatingIndex = idx;
+                this->mStopSlotIndex = idx;
+                this->mCurrentRotatingIndex = idx;
                 return;
             }
         } else {
             // High-gauge path: duplicated gauge computation with the 0.3
             // threshold, then play a random damage voice on slot 0x24.
-            float hp = (float)self->mHp;
-            cf::CfObjectActor* gauge = self->mGaugeActor;
+            float hp = (float)this->mHp;
+            cf::CfObjectActor* gauge = this->mGaugeActor;
             float cur = gauge->CActorParam_getDamageScale();
             float ratio = (gauge->CActorParam_getHp() - hp) / cur;
             cur = gauge->CActorParam_getDamageScale();
@@ -133,12 +132,12 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
                 mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::playEhpSlot2);
-                cf::CfObjectActor* handle = self->mOwnerActor;
+                cf::CfObjectActor* handle = this->mOwnerActor;
 
                 // Bias a non-null handle to its embedded CCharVoice.
                 cf::CfObjectMove* voicePtr = handle;
                 int rand = ml::math::mtRand(2);
-                if (TryRequestVoice(self, voicePtr, rand + 0x517) != 0) {
+                if (TryRequestVoice(this, voicePtr, rand + 0x517) != 0) {
                     return;
                 }
             }
@@ -146,7 +145,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     }
 
     // Fallback: fire the playback-start virtual (vtable offset 8).
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802a8b3c (startEhpVoice)
@@ -155,16 +154,15 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
 // a voice ID from the owner's battle state and play it on the rotating slot's
 // embedded CCharVoice. Any failure falls back to the playback-start virtual.
 void CVS_THREAD_EHP::startEhpVoice() {
-    CVS_THREAD_EHP* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
-    cf::CfObjectActor* owner = self->mOwnerActor;
+    cf::CfObjectActor* owner = this->mOwnerActor;
 
     int voiceId = -1;
 
     if (owner != NULL && owner->CActorParam_isBattleLocked() == 0) {
-        cf::CfObjectActor* rot = self->mRotatingVoiceHandles[self->mCurrentRotatingIndex];
+        cf::CfObjectActor* rot = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
         if (rot != NULL && rot->CActorParam_isBattleLocked() == 0) {
-            switch (HpVoice_MapSubState(self->mOwnerActor)) {
+            switch (HpVoice_MapSubState(this->mOwnerActor)) {
             case 1:
                 voiceId = 0xAF1;
                 break;
@@ -183,7 +181,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
             case 6:
                 // Ternary arm order matters: retail emits li 0x450; bne; li 0xAF6.
                 voiceId =
-                    (HpVoice_CheckPair26(self->mRotatingVoiceHandles[self->mCurrentRotatingIndex], self->mOwnerActor) == 0) ? 0xAF6 : 0x450;
+                    (HpVoice_CheckPair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
                 break;
             case 7:
                 voiceId = 0xAF7;
@@ -205,9 +203,9 @@ void CVS_THREAD_EHP::startEhpVoice() {
             if (voiceId > 0) {
                 // Retail re-reads the rotating slot here (calls above may have
                 // changed it); bias a non-null handle to its CCharVoice.
-                cf::CfObjectActor* handle = self->mRotatingVoiceHandles[self->mCurrentRotatingIndex];
+                cf::CfObjectActor* handle = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
                 cf::CfObjectMove* voicePtr = handle;
-                if (TryRequestVoice(self, voicePtr, voiceId) != 0) {
+                if (TryRequestVoice(this, voicePtr, voiceId) != 0) {
                     return;
                 }
             }
@@ -215,7 +213,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
     }
 
     // Fallback: invoke the playback-start virtual.
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802a8cc0 (advanceEhpSlotIndex)
@@ -224,32 +222,31 @@ void CVS_THREAD_EHP::startEhpVoice() {
 // index lands on the stop index (mStopSlotIndex), the playback-start virtual is
 // invoked; otherwise startEhpVoice is re-installed as the next handler.
 void CVS_THREAD_EHP::advanceEhpSlotIndex() {
-    CVS_THREAD_EHP* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
 
-    if (self->mReverseDirection == 0) {
+    if (this->mReverseDirection == 0) {
         // Forward: increment, wrap to 0 once past the bound.
-        int newIdx = self->mCurrentRotatingIndex + 1;
-        self->mCurrentRotatingIndex = newIdx;
-        if (self->mSlotCount < newIdx) {
-            self->mCurrentRotatingIndex = 0;
+        int newIdx = this->mCurrentRotatingIndex + 1;
+        this->mCurrentRotatingIndex = newIdx;
+        if (this->mSlotCount < newIdx) {
+            this->mCurrentRotatingIndex = 0;
         }
     } else {
         // Backward: decrement, wrap to bound-1 on underflow.
-        int newIdx = self->mCurrentRotatingIndex - 1;
-        self->mCurrentRotatingIndex = newIdx;
+        int newIdx = this->mCurrentRotatingIndex - 1;
+        this->mCurrentRotatingIndex = newIdx;
         if (newIdx < 0) {
-            self->mCurrentRotatingIndex = self->mSlotCount - 1;
+            this->mCurrentRotatingIndex = this->mSlotCount - 1;
         }
     }
 
     // Re-install startEhpVoice unless the index landed on the stop index.
-    if (self->mCurrentRotatingIndex != self->mStopSlotIndex) {
+    if (this->mCurrentRotatingIndex != this->mStopSlotIndex) {
         mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
     } else {
-        self->PlayThreadVoice();
+        this->PlayThreadVoice();
     }
 }
 
@@ -259,13 +256,12 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
 // playback-start virtual is invoked as a fallback.
 void CVS_THREAD_EHP::playEhpSlot2() {
-    CVS_THREAD_EHP* self = this;
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::EhpVxOnComplete);
-    cf::CfObjectActor* handle = self->mOwnerActor;
+    cf::CfObjectActor* handle = this->mOwnerActor;
 
     handle = HpVoice_PickIdleVoice(handle);
     if (handle != NULL) {
@@ -275,14 +271,14 @@ void CVS_THREAD_EHP::playEhpSlot2() {
             // register for the biased pointer).
             cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
-            if (TryRequestVoice(self, voicePtr, voiceId + 0x51D) != 0) {
+            if (TryRequestVoice(this, voicePtr, voiceId + 0x51D) != 0) {
                 return;
             }
         }
     }
 
     // Fallback: invoke the playback-start virtual.
-    self->PlayThreadVoice();
+    this->PlayThreadVoice();
 }
 
 // us-802a8e4c (EhpVxOnComplete)
@@ -299,27 +295,26 @@ void CVS_THREAD_EHP::EhpVxOnComplete() {
 // A cf::CfObjectActor stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
 void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
-    CVS_THREAD_EHP* self = this;
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20
-    cf::CfObjectActor* handle = self->mGaugeActor;
+    cf::CfObjectActor* handle = this->mGaugeActor;
     cf::CfObjectMove* biased = handle;
     if (biased == voicePtr) {
-        self->mGaugeActor = NULL;
+        this->mGaugeActor = NULL;
     }
 
     // Slot 0x24
-    handle = self->mOwnerActor;
+    handle = this->mOwnerActor;
     biased = handle;
     if (biased == voicePtr) {
-        self->mOwnerActor = NULL;
+        this->mOwnerActor = NULL;
     }
 
     // Rotating slots 0x2C..0x34 (count in mSlotCount)
-    CVSlotWalk* cursor = (CVSlotWalk*)self;
+    CVSlotWalk* cursor = (CVSlotWalk*)this;
     int i;
-    for (i = 0; i < self->mSlotCount; i++) {
+    for (i = 0; i < this->mSlotCount; i++) {
         handle = cursor->slot;
         biased = handle;
         if (biased == voicePtr) {

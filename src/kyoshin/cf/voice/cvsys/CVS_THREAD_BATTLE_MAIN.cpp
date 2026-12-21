@@ -408,21 +408,20 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
 // the player's voice handle reports idle, play a random line (range picked
 // by the thread's flag byte) through the embedded voice.
 void CVS_THREAD_BATTLE_MAIN::refreshBase() {
-    CVS_THREAD_BATTLE_MAIN* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_BATTLE_MAIN::refreshRemap);
 
     cf::CfObjectMove* voice = (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle != NULL && handle->CActorParam_isBattleLocked() == 0) {
-        if (self->field_0x20 != 0) {
+        if (this->field_0x20 != 0) {
             cf::CfObjectMove* v = handle;
-            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x51B) == 0)
-                (self)->PlayThreadVoice();
+            if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x51B) == 0)
+                this->PlayThreadVoice();
         } else {
             cf::CfObjectMove* v = handle;
-            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x519) == 0)
-                (self)->PlayThreadVoice();
+            if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x519) == 0)
+                this->PlayThreadVoice();
         }
     }
 }
@@ -431,8 +430,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 // Same refresh shape as BmVoice_RefreshBase but gated on the thread-blocked check
 // and an extra handle remap through HpVoice_PickIdleVoice before the idle probe.
 void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
-    CVS_THREAD_BATTLE_MAIN* self = this;
-    if (IsThreadVoiceActive(self) != 0)
+    if (IsThreadVoiceActive(this) != 0)
         return;
 
     mState = static_cast<void (CVS_THREAD::*)()>(
@@ -443,14 +441,14 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     // Remap the handle, requiring both the input and the result non-null.
     cf::CfObjectActor* mapped = HpVoice_PickIdleVoice(handle);
     if (handle != NULL && mapped != NULL && mapped->CActorParam_isBattleLocked() == 0) {
-        if (self->field_0x20 != 0) {
+        if (this->field_0x20 != 0) {
             cf::CfObjectMove* v = mapped;
-            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x523) == 0)
-                (self)->PlayThreadVoice();
+            if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x523) == 0)
+                this->PlayThreadVoice();
         } else {
             cf::CfObjectMove* v = mapped;
-            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x521) == 0)
-                (self)->PlayThreadVoice();
+            if (TryRequestVoice(this, v, ml::math::mtRand(2) + 0x521) == 0)
+                this->PlayThreadVoice();
         }
     }
 }

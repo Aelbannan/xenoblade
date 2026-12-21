@@ -154,17 +154,17 @@ namespace cf {
         virtual int CfObject_clearAnimEntry(u32 arg) { return 0; } //0xE8
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        virtual int CfObject_armAnimSlot0(u32 id, u32 tag) { return 0; } //0xEC (bdat arm, slot 0)
+        virtual int CfObject_armAnimSlot0(u32 id, const char* tag) { return 0; } //0xEC (bdat arm, slot 0)
         // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
         // linker names (hand-built tables / CREvtModel). Move's Fv override
         // is the named bdat arm for slot 0 (armAnimSlot0N alias); float
         // callers use getActorScale (CfResReloadImpl). Same Fv arity.
         virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx) { return 0; } //0xF0 (named bdat arm, slot 0)
         virtual int CfObject_UnkVirtualFunc41() { return 0; } //0xF4
-        virtual int CfObject_armAnimSlot1(u32 id, u32 tag) { return 0; } //0xF8 (bdat arm, slot 1)
+        virtual int CfObject_armAnimSlot1(u32 id, const char* tag) { return 0; } //0xF8 (bdat arm, slot 1)
         virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx) { return 0; } //0xFC (named bdat arm, slot 1)
         virtual int CfObject_UnkVirtualFunc44() { return 0; } //0x100
-        virtual void CfObject_rearmAnimSlot(u32 value, u32 index) {} //0x104
+        virtual void CfObject_rearmAnimSlot(const char* name, u32 index) {} //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg) {} //0x108
         virtual void CfObject_createMoveTarget(int kind);     //0x10C
         // Move override returns target object pointer (pluginCfs: +0xC4/+0x6C0).

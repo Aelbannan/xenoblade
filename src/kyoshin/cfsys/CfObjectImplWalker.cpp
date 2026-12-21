@@ -528,7 +528,7 @@ void cf::CfObjectImplWalker::toggleTargetSel() {
 // Point the move sub-object at its primary anim target's position (works on
 // the CfObjectMove base, so the target is read through the base pointer).
 static inline void faceMoveTarget(cf::CfObjectMove& move) {
-    move.CfObject_setMoveTargetVec(&move.mTarget[0]->vec3B4());
+    move.CfObject_setMoveTargetVec(&move.mTarget[0]->mVec3B4);
 }
 
 // Battle-start gate for the walker: with no battle registered and the time

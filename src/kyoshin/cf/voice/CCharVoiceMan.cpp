@@ -42,12 +42,12 @@
 // are extern there, not defined here. A single struct freezes MWCC's
 // declaration order (bare individuals reorder by first use).
 struct Sdata2_CCharVoiceMan {
-    float f0;      // 80668C68 0.0
-    float f1;      // 80668C6C 150.0
-    float f2;      // 80668C70 0.5
-    float f3;      // 80668C74 1800.0
-    float f4;      // 80668C78 3.0
-    float f5;      // 80668C7C 1.0
+    float zero;    // 80668C68 0.0
+    float c150;    // 80668C6C 150.0
+    float half;    // 80668C70 0.5
+    float c1800;   // 80668C74 1800.0
+    float c3;      // 80668C78 3.0
+    float one;     // 80668C7C 1.0
 };
 // The trailing (30.0, 0.0) pair lives in its own object so 30.0 sits at
 // offset 0 and every use is a plain sda21 load: a nonzero member offset makes
@@ -63,8 +63,6 @@ const Sdata2_CCharVoiceMan sdata2_CCharVoiceMan = {
 };
 __declspec(section ".sdata2") __attribute__((used, aligned(8)))
 const Sdata2_CCharVoiceManTail sdata2_CCharVoiceManTail = { 30.0f, 0.0f };
-#define lbl_eu_80668C68 sdata2_CCharVoiceMan.f0
-#define lbl_eu_80668C7C sdata2_CCharVoiceMan.f5
 #define CCharVoiceMan_ThirtyFrames sdata2_CCharVoiceManTail.c30
 extern const float lbl_eu_80668C70;
 
@@ -77,7 +75,7 @@ void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
 namespace cf{
     CCharVoiceMan::CCharVoiceMan(){
-        const float resetFloat = lbl_eu_80668C68;
+        const float resetFloat = sdata2_CCharVoiceMan.zero;
         mAllocOffset = 0;
         mHeadOffset = 0;
         mNodeHead = 0;
@@ -178,11 +176,11 @@ void CCharVoiceMan_FlushAll() {
         node = node->mNext;
     }
     m->mNodeHead = 0;
-    float reset = lbl_eu_80668C68;
+    float reset = sdata2_CCharVoiceMan.zero;
     m->mNodeTail = 0;
     m->mAllocOffset = 0;
     m->mHeadOffset = 0;
-    spCharVoiceMan->mVoiceTimer = lbl_eu_80668C68;
+    spCharVoiceMan->mVoiceTimer = sdata2_CCharVoiceMan.zero;
     spCharVoiceMan->mPrevBattleCount = 0;
     spCharVoiceMan->mGaugeState = 0;
     spCharVoiceMan->mInteractState = 0;
@@ -386,9 +384,9 @@ noAutoTalkClear:;
                 acount++;
             if (acount <= 0 && !(gmGameFlags & 0x00400000)) {
                 float g = m->mVoiceTimer;
-                float f1 = g / 1800.0f;
-                ge = (3.0f <= f1);
-                m->mVoiceTimer = lbl_eu_80668C68;
+                float timerRatio = g / 1800.0f;
+                ge = (3.0f <= timerRatio);
+                m->mVoiceTimer = sdata2_CCharVoiceMan.zero;
                 cf::CVS_THREAD* spNode;
                 if (ml::math::mtRand(0x64) >= 5 ||
                     ((spNode = cf::CVS_THREAD_BATTLE_END_SP::create()) == 0
@@ -769,7 +767,7 @@ void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor) {
     }
 }
 void CCharVoiceMan_ResetAndAppend() {
-    const float reset = lbl_eu_80668C68;
+    const float reset = sdata2_CCharVoiceMan.zero;
     cf::CCharVoiceMan* m0 = spCharVoiceMan;
     m0->mVoiceTimer = reset;
     spCharVoiceMan->mPcVoiceCount = 0;

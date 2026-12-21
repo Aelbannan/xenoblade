@@ -13,6 +13,7 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 struct CTagProcessor;
 
@@ -170,13 +171,11 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 // Scenario-log unit imports (SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate / SysWinLog_BuildLayout /
 // SysWinLog_OpenContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);               // BDAT row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"         // message-count lookup
 // BdatGetU16Direct / BdatGetPtrDirect return wider-than-u16 values in retail; the
 // call sites truncate with an explicit (u16) cast (see SysWinLog_OpenContent).
 // BdatGetPtrDirect's third arg is the u16 row key; declared int so call sites
 // control the clrlwi with an explicit cast.
-extern "C" void* Bdat_GetTable_AA34();
 
 
 // CSysWinScenarioLog::Move helpers.

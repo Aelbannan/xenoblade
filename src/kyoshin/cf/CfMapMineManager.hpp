@@ -24,8 +24,6 @@ namespace cf { class CfMapMineManager; class CfObjectPoint; }
 // External runtime / game functions (retail-unmangled symbols)
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/CUICfManager.hpp"
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
-u32 Bdat_GetRowBase_B41C(void* file);
 class CScn;
 CScn* CfRes_getScene();
 u32 CfRes_getAllocHandle();

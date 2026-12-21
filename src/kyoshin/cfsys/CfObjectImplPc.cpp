@@ -539,7 +539,7 @@ void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
             name = 0;
         }
         if (name != 0) {
-            battleObj->CfObject_rearmAnimSlot((u32)name, flag);
+            battleObj->CfObject_rearmAnimSlot(name, flag);
             battleObj->_714 = 1;
         }
         break;
@@ -557,7 +557,7 @@ void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
             name = 0;
         }
         if (name != 0) {
-            battleObj->CfObject_rearmAnimSlot((u32)name, flag);
+            battleObj->CfObject_rearmAnimSlot(name, flag);
             battleObj->_714 = 0;
         }
         break;

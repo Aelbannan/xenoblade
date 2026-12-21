@@ -13,6 +13,7 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 
 class CEventFile;
 
@@ -217,4 +218,3 @@ extern "C" int sprintf(char*, const char*, ...);
 // void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
 
 // --- CArtsInfo::OnFileEvent imports (retail C-linkage names) ---
-extern "C" void* Bdat_GetTable_AA34();

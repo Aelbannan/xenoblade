@@ -69,7 +69,6 @@ int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target);
 void CfGimmick_InitPartyGlobals();
 // CBdat table helpers: prepare table, first row index, row count.
 
-u32 Bdat_GetRowBase_B41C(void* bdat);
 
 // Heap-handle query used as the allocation region for spawned gimmicks.
 u32 CfRes_getAllocHandle();
@@ -77,6 +76,7 @@ u32 CfRes_getAllocHandle();
 // CGimmickEntry (shared CfGimmick base); the ctor fills the derived fields.
 // Bdat table pointers for the lock / elevator / warp tables (sda21 globals).
 #include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat file-data pointers
+#include "kyoshin/plugin/ocBdat.hpp"
 // Bdat table pointers for the object / jump / item / enemy tables (sda21
 // globals). u8* opaque buffers (no void* in this TU's imports).
 

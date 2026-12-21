@@ -31,11 +31,12 @@
 
 #include "kyoshin/cf/CfAward.hpp"
 
-// Save/load state words (this TU's .sdata / .sbss; not yet defined here).
-extern u32 gSaveLoadOperation;
-extern s32 gSaveSlotCount;
-extern u32 gSelectedSaveSlot;
-extern CSLData* gCSLDataInstance;
+// Save/load state words (this TU's .sdata / .sbss).
+s32 gSaveSlotCount = 3;
+u32 gSelectedSaveSlot = -1;
+u32 gSaveLoadOperation = -1;
+CSLData* gCSLDataInstance;
+CSaveLoad* gCSaveLoadInstance;
 
 // DevFile_SetByteA9 is defined in monolib CDeviceFile.cpp.
 extern "C" void DevFile_SetByteA9(int);

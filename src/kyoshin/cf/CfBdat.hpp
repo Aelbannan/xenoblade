@@ -12,7 +12,7 @@ struct BdatFileData;
 // the CfBdat.hpp users that read bdat "resource" tokens.
 extern "C" u32 Tok_ParseFile(const char* path);
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none or unknown).
-extern "C" u32 lookupExwpTag(const char* tag);
+extern "C" int lookupExwpTag(const char* tag);
 // the CBdat static-member forms in ocBdat.hpp mangle the reloc name, so the
 // free-function forms are used here where reloc-name-exact codegen is needed.
 

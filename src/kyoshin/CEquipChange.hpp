@@ -191,7 +191,6 @@ extern CItemData sEquipChangeWorkItem;
 extern s8 sEquipWorkItemInitialized;
 
 // bdat helpers used by CEquipChange::ResolveEquipItem's rebuild path.
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 // CItem_initSlot is declared in kyoshin/cf/CItem.hpp.
 
 

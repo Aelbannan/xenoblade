@@ -441,7 +441,8 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
     if (base != 0) {
         if (base->CActorParam_getHp() <= 0.0f)
             return false;
-        if (base->mTarget[0] != 0 && base->mTarget[0]->hasFlag100000())
+        cf::CActParamAnimGame* anim = base->mTarget[0];
+        if (anim != 0 && anim->hasFlag100000())
             return false;
         return true;
     }
@@ -782,9 +783,6 @@ const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
 void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius,
                    s32 mod, s32 arg7) {
     // Distance from the fixed reference point to the requested position.
-    // VEC3Sub's paired-single kernel reproduces retail's psq_l/ps_sub/psq_st
-    // block; radiusSq is folded into the same schedule (fmuls between loads).
-    // Distance from the fixed reference point to the requested position.
     // The nw4r paired-single kernels reproduce retail's psq_l/ps_sub block.
     nw4r::math::VEC3 diff;
     VEC3Sub(&diff, (const nw4r::math::VEC3*)&gGimmickAnchorPoint,
@@ -806,52 +804,22 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     // No object yet: spawn one only when the target is within range.  Both
     // paths recompute the length (retail duplicates the PS block per branch).
     if (VEC3LenSq(&diff) <= radiusSq) {
-        // Name lookup: flat control flow mirroring retail - one shared
-        // default-name load site (.L_8020C5EC), one bdat load held in a
-        // callee-saved register through the row-capacity calls.
-        const char* name;
-        u8* bdat;
-        if (index == 0)
-            goto defaultName;
-        bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
-        if (bdat == 0)
-            goto defaultName;
-        Bdat_GetTable_AA34();
-        {
-            // B41C's result stays in a callee-saved register across B1EC.
-            s32 cap = Bdat_GetRowBase_B41C(bdat);
-            s32 cnt = Bdat_GetMaxRow_B1EC(bdat);
-            if ((cap + cnt) <= index)
-                goto defaultName;
-            // Patch the requested column's prefix, then read its value.
-            u8* col = *(u8**)(gGimmickBdatColumns + 0x44);
-            col[4] = (u8)(mod + 0x31);
-            name = (const char*)getBdatStringColumnValue(
-                bdat, *(char**)(gGimmickBdatColumns + 0x44), index);
-            goto resolvedName;
-        }
-defaultName:
-        name = (const char*)gGimmickFallbackName;
-resolvedName:;
+        const char* name = CfGimmick_LookupBdatGimmickName(index, mod);
 
-    CfGimmickObject* obj = static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
-        CfGimmickObject* result;
-        if (obj == 0) {
-            result = 0;
-        } else {
+        // Same body as CfGimmick_SpawnNamedObject (retail inlines it here).
+        CfGimmickObject* obj =
+            static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
+        if (obj != 0) {
             if (strlen(name) >= 0x20) {
-                // Truncate over-long names into a fixed 0x40 stack buffer.
                 char buf[0x40];
                 strcpy(buf, name);
-                buf[0x3F] = 0;
+                buf[0x1F] = 0;
                 ObjPoint_SetName_13FC(obj, buf, arg7);
             } else {
                 ObjPoint_SetName_13FC(obj, name, arg7);
             }
 
-            // Activate, then reposition the object above the requested point.
-            // FPR temp order mirrors matched CfGimmick_SpawnNamedObject's tail exactly.
-            obj->activate(1);
+            obj->setPointEnabled(1);
             ml::CVec3 pos;
             f32 x, y, z;
             z = point->z;
@@ -862,9 +830,10 @@ resolvedName:;
             pos.z = z;
             obj->setPos(&pos);
             obj->field_90 = 1;
-            result = obj;
+        } else {
+            obj = 0;
         }
-        field_00 = result;
+        field_00 = obj;
     }
 }
 

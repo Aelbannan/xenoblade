@@ -24,14 +24,9 @@ class CSysWinBuff;
 // (singleton/word moved to CSysWinBuff.cpp as single global defs to dodge
 // a MWCC-1.1 decl-merging fault (10322) on these two.)
 
-// C-ABI helper imports with retail verbatim (unmangled) names; the defining
-// TUs (CSysWin.cpp / monolib / code_80135FDC.cpp) emit these flat symbols.
-extern "C" {
-void* Bdat_GetTable_AA34();
-
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-}
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 u32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of

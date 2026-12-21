@@ -23,6 +23,10 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 
+struct Sdata2Head { f32 zero; f32 pad; f32 c38; };
+__attribute__((section(".sdata2"), used))
+extern const Sdata2Head sTextStateHead = { 0.0f, 0.0f, 38.0f };
+
 // ---------------------------------------------------------------------------
 // Shared object layouts for this TU's accessor functions.
 // ---------------------------------------------------------------------------
@@ -137,7 +141,7 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
 // sdata2 constant (0.0f).
 f32 cf::CActorParamStatusTable::MaxValue10(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        return 0.0f;
+        return sTextStateHead.zero;
     }
 
     CPcKizunaSlotEntry* rec;
@@ -147,13 +151,13 @@ f32 cf::CActorParamStatusTable::MaxValue10(int index) {
         rec = findRecByIndex(this, index);
     }
     if (rec == NULL) {
-        return 0.0f;
+        return sTextStateHead.zero;
     }
 
     // Deepest node of the +0x18 child chain.
     CPcKizunaSlotEntry* result = lastOf(rec);
     // Max of the +0x1C sibling chain's +0x10 floats from the deepest child.
-    f32 best = 0.0f;
+    f32 best = sTextStateHead.zero;
     CPcKizunaSlotEntry* node = result;
     do {
         if (best < node->field10) {
@@ -211,7 +215,7 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
 
     f32 best;
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        best = 0.0f;
+        best = sTextStateHead.zero;
     } else {
         CPcKizunaSlotEntry* rec;
         if (index >= 0x9E) {
@@ -220,10 +224,10 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
             rec = findRecByIndex(this, index);
         }
         if (rec == NULL) {
-            best = 0.0f;
+            best = sTextStateHead.zero;
         } else {
             CPcKizunaSlotEntry* node = deepestOf(rec);
-            best = 0.0f;
+            best = sTextStateHead.zero;
             do {
                 if (best < node->field10) {
                     best = node->field10;
@@ -233,7 +237,7 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
         }
     }
     *outFloat = best;
-    return best;
+    return best != sTextStateHead.zero;
 }
 
 // us-80262bb8 - dual accessor.
@@ -357,7 +361,7 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
 
     f32 best;
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
-        best = 0.0f;
+        best = sTextStateHead.zero;
     } else {
         CPcKizunaSlotEntry* rec;
         if (index >= 0x9E) {
@@ -366,10 +370,10 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
             rec = findRecByIndex(this, index);
         }
         if (rec == NULL) {
-            best = 0.0f;
+            best = sTextStateHead.zero;
         } else {
             CPcKizunaSlotEntry* node = deepestOf(rec);
-            best = 0.0f;
+            best = sTextStateHead.zero;
             do {
                 if (best < node->field10) {
                     best = node->field10;
@@ -379,7 +383,7 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
         }
     }
     *outFloat = best;
-    return best;
+    return best != sTextStateHead.zero;
 }
 
 // us-802638d8 - test bit (index & 0x1F) of bitmap word (index >> 5)
@@ -542,7 +546,7 @@ void IdTable_SeekIndex(int idx) {
     Utf8ToWcsCopyFix((const char*)found, (u16*)textStateTextBuffer, 0x200);
     textStateMessageText = ((CTagProcessorBase*)textStateTagProcessor)
                           ->Proc((wchar_t*)textStateTextBuffer, 0,
-                                 38.0f, 38.0f);
+                                 sTextStateHead.c38, sTextStateHead.c38);
 }
 
 // us-80263d14 - draw the shared message centered horizontally,

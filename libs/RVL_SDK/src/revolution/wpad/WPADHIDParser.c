@@ -368,9 +368,9 @@ void __parse_vs_data(s32 chan, WPADStatusEx** status, s32 dataFormat, u8* data, 
     ((WPADVSStatus*)(*status))->wave1a =
         (s16)((data[6] >> 6) | ((data[1] << 2) & 0x3FC));
     ((WPADVSStatus*)(*status))->wave1b =
-        (s16)(((s16)(data[6] >> 4) & 3) | ((data[2] << 2) & 0xFFFC));
+        (s16)(((u16)(data[2] << 2) & 0xFFFC) | ((s16)(data[6] >> 4) & 3));
     ((WPADVSStatus*)(*status))->wave1c =
-        (s16)(((s16)(data[6] >> 2) & 3) | ((data[3] << 2) & 0xFFFC));
+        (s16)(((u16)(data[3] << 2) & 0xFFFC) | ((s16)(data[6] >> 2) & 3));
     ((WPADVSStatus*)(*status))->wave1d =
         (s16)(((data[6] & 3)) | ((data[4] << 2) & 0xFFFC));
     ((WPADVSStatus*)(*status))->wave1e =
@@ -380,9 +380,9 @@ void __parse_vs_data(s32 chan, WPADStatusEx** status, s32 dataFormat, u8* data, 
     ((WPADVSStatus*)(*status))->pulse0 =
         (s16)((data[14] >> 6) | ((data[9] << 2) & 0x3FC));
     ((WPADVSStatus*)(*status))->pulse1 =
-        (s16)(((s16)(data[14] >> 4) & 3) | ((data[10] << 2) & 0xFFFC));
+        (s16)(((u16)(data[10] << 2) & 0xFFFC) | ((s16)(data[14] >> 4) & 3));
     ((WPADVSStatus*)(*status))->pulse2 =
-        (s16)(((s16)(data[14] >> 2) & 3) | ((data[11] << 2) & 0xFFFC));
+        (s16)(((u16)(data[11] << 2) & 0xFFFC) | ((s16)(data[14] >> 2) & 3));
     ((WPADVSStatus*)(*status))->pulse3 =
         (s16)(((data[14] & 3)) | ((data[12] << 2) & 0xFFFC));
     ((WPADVSStatus*)(*status))->pulse4 =
@@ -414,7 +414,7 @@ void __parse_vs_data(s32 chan, WPADStatusEx** status, s32 dataFormat, u8* data, 
 void __a1_30_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     WPADCB* cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK;
+    status->button = (u16)(((data[2] << 8) | data[1]) & HID_WPAD_BUTTON_MASK);
     status->dev = cb->devType;
 
     if (cb->dataFormat == WPAD_FMT_CORE_BTN) {
@@ -1610,13 +1610,13 @@ void __a1_34_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 }
 
 void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
+    WPADStatusEx* st = status;
     WPADCB* cb;
     WPADCB* pCB;
-    WPADStatusEx* st = status;
 
     cb = __rvl_p_wpadcb[chan];
 
-    status->button = (u16)((u16)data[1] | (u16)(data[2] << 8)) & HID_WPAD_BUTTON_MASK;
+    st->button = (u16)((u16)data[1] | (u16)(data[2] << 8)) & HID_WPAD_BUTTON_MASK;
 
     // Valid formats: 0-1, 3-4, 6-7, 13 (MWCC folds the range tests into
     // unsigned subi/cmplwi pairs)
@@ -1624,23 +1624,23 @@ void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
         (u32)(cb->dataFormat - WPAD_FMT_FS_BTN) <= 1 ||
         (u32)(cb->dataFormat - WPAD_FMT_CLASSIC_BTN) <= 1 ||
         cb->dataFormat == 0xD) {
-        status->err = WPAD_ERR_OK;
+        st->err = WPAD_ERR_OK;
     } else {
-        status->err = WPAD_ERR_INVALID;
+        st->err = WPAD_ERR_INVALID;
     }
-    status->dev = cb->devType;
+    st->dev = cb->devType;
 
     cb->wpInfo.nearempty = (data[1] >> 7) & 1;
 
     // Fresh channel-block reload for the accelerometer calibration values
     pCB = *(WPADCB**)((u8*)__rvl_p_wpadcb + ((u32)chan << 2));
-    status->accX = (s16)((s16)((s16)((s16)((s16)((s16)data[3]) << 2) & (s16)0xFFFC) |
+    st->accX = (s16)((s16)((s16)((s16)((s16)((s16)data[3]) << 2) & (s16)0xFFFC) |
                              (s16)((s16)((u16)(data[1] >> 5)) & (s16)0x0003))) -
                    (s16)pCB->devConfig.accX0g;
-    status->accY = (s16)((s16)((s16)((s16)((s16)((s16)data[4]) << 2) & (s16)0xFFFC) |
+    st->accY = (s16)((s16)((s16)((s16)((s16)((s16)data[4]) << 2) & (s16)0xFFFC) |
                              (s16)((s16)((u16)(data[2] >> 4)) & (s16)0x0002))) -
                    (s16)pCB->devConfig.accY0g;
-    status->accZ = (s16)((s16)((s16)((s16)((s16)((s16)data[5]) << 2) & (s16)0xFFFC) |
+    st->accZ = (s16)((s16)((s16)((s16)((s16)((s16)data[5]) << 2) & (s16)0xFFFC) |
                              (s16)((s16)((u16)(data[2] >> 5)) & (s16)0x0002))) -
                    (s16)pCB->devConfig.accZ0g;
 
@@ -1650,37 +1650,37 @@ void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     if (cb->wpInfo.attach != 0) {
         if (cb->devType == WPAD_DEV_FREESTYLE) {
             pCB = *(WPADCB**)((u8*)__rvl_p_wpadcb + ((u32)chan << 2));
-            ((WPADFSStatus*)st)->fsStickX = data[6];
-            ((WPADFSStatus*)st)->fsStickY = data[7];
+            ((WPADFSStatus*)status)->fsStickX = data[6];
+            ((WPADFSStatus*)status)->fsStickY = data[7];
 
-            ((WPADFSStatus*)st)->fsAccX =
+            ((WPADFSStatus*)status)->fsAccX =
                 (s16)((s16)((s16)((s16)((s16)((s16)data[8]) << 2) & (s16)0xFFFC) |
                          ((s16)(data[0xB] >> 2) & 0x3))) -
                 (s16)pCB->extConfig.u.fs.accX0g;
-            ((WPADFSStatus*)st)->fsAccY =
+            ((WPADFSStatus*)status)->fsAccY =
                 (s16)((s16)((s16)((s16)((s16)((s16)data[9]) << 2) & (s16)0xFFFC) |
                          ((s16)(data[0xB] >> 4) & 0x3))) -
                 (s16)pCB->extConfig.u.fs.accY0g;
-            ((WPADFSStatus*)st)->fsAccZ =
+            ((WPADFSStatus*)status)->fsAccZ =
                 (s16)((s16)((s16)((s16)((s16)((s16)data[0xA]) << 2) & (s16)0xFFFC) |
                          ((s16)(data[0xB] >> 6)))) -
                 (s16)pCB->extConfig.u.fs.accZ0g;
 
-            ((WPADFSStatus*)st)->button =
-                (u16)((u16)((WPADFSStatus*)st)->button |
+            ((WPADFSStatus*)status)->button =
+                (u16)((u16)((WPADFSStatus*)status)->button |
                       ((~data[0xB] & 0x3) << 13));
 
             if (pCB->calibrated == 0) {
                 pCB->calibrated = 1;
                 pCB->extConfig.u.fs.stickXCenter =
-                    ((WPADFSStatus*)st)->fsStickX;
+                    ((WPADFSStatus*)status)->fsStickX;
                 pCB->extConfig.u.fs.stickYCenter =
-                    ((WPADFSStatus*)st)->fsStickY;
+                    ((WPADFSStatus*)status)->fsStickY;
             }
 
             {
                 s16 clamped;
-                s16 v = (s16)((u8)((WPADFSStatus*)st)->fsStickX -
+                s16 v = (s16)((u8)((WPADFSStatus*)status)->fsStickX -
                                (u8)pCB->extConfig.u.fs.stickXCenter);
                 clamped = v;
                 if (v < -0x80) {
@@ -1689,11 +1689,11 @@ void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
                 if (v > 0x7F) {
                     clamped = 0x7F;
                 }
-                ((WPADFSStatus*)st)->fsStickX = (s8)clamped;
+                ((WPADFSStatus*)status)->fsStickX = (s8)clamped;
             }
             {
                 s16 clamped;
-                s16 v = (s16)((u8)((WPADFSStatus*)st)->fsStickY -
+                s16 v = (s16)((u8)((WPADFSStatus*)status)->fsStickY -
                                (u8)pCB->extConfig.u.fs.stickYCenter);
                 clamped = v;
                 if (v < -0x80) {
@@ -1702,16 +1702,16 @@ void __a1_35_data_type(u8 chan, u8* data, WPADStatusEx* status) {
                 if (v > 0x7F) {
                     clamped = 0x7F;
                 }
-                ((WPADFSStatus*)st)->fsStickY = (s8)clamped;
+                ((WPADFSStatus*)status)->fsStickY = (s8)clamped;
             }
         } else if (cb->devType == WPAD_DEV_CLASSIC) {
-            __parse_cl_data(chan, &st, cb->devMode, data + 6, 0x10);
+            __parse_cl_data(chan, &status, cb->devMode, data + 6, 0x10);
         } else if (cb->devType == 4) {
-            __parse_vs_data(chan, &st, (u8)cb->dataFormat, data + 6, 0x10);
+            __parse_vs_data(chan, &status, (u8)cb->dataFormat, data + 6, 0x10);
         }
 
-        if (memcmp(_wpadExtRawData, _cExtInvalidData, 0x10) == 0 && status->err == 0) {
-            status->err = WPAD_ERR_CORRUPTED;
+        if (memcmp(_wpadExtRawData, _cExtInvalidData, 0x10) == 0 && st->err == 0) {
+            st->err = WPAD_ERR_CORRUPTED;
         }
     }
 }
@@ -1822,41 +1822,38 @@ void __a1_3e_data_type(u8 chan, u8* data, WPADStatusEx* status) {
     BOOL enable;
 
     if (_recv_3e[chan] == 0 && _recv_3f[chan] == 0) {
-        memset(status, 0, RX_BUFFER_SIZE);
+        memset(st, 0, RX_BUFFER_SIZE);
     }
 
-    status->button = (u16)((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK);
+    st->button = (u16)((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK);
 
     if (cb->dataFormat <= WPAD_FMT_CORE_BTN_ACC || cb->dataFormat == 9) {
-        status->err = WPAD_ERR_OK;
+        st->err = WPAD_ERR_OK;
     } else {
-        status->err = WPAD_ERR_INVALID;
+        st->err = WPAD_ERR_INVALID;
     }
-    status->dev = cb->devType;
+    st->dev = cb->devType;
 
     cb->wpInfo.nearempty = 0;
 
     {
         WPADCB* pCB = *(WPADCB**)((u8*)__rvl_p_wpadcb + ((u32)chan << 2));
-        status->accX =
+        st->accX =
             (s16)((s16)((s16)((s16)((s16)((s16)data[3]) << 2) & (s16)0xFFFC) |
                         (s16)((s16)((u16)(data[1] >> 6)) & (s16)0x0002))) -
             (s16)pCB->devConfig.accX0g;
     }
-    {
-        s16 accz = status->accZ;
-        status->accZ = (s16)((s16)((s16)((s16)((s16)((s16)data[2]) << 3) & (s16)0xFF00) |
-                            (s16)((s16)((u16)(data[1] << 1)) & (s16)0x00C0)) | accz);
-    }
+    st->accZ |= (s16)((s16)((s16)((s16)((s16)data[2]) << 3) & (s16)0xFF00) |
+                      (s16)((s16)((u16)(data[1] << 1)) & (s16)0x00C0));
 
-    __parse_dpdex_data(chan, &st, 0, data + 4, 0);
-    __parse_dpdex_data(chan, &st, 1, data + 13, 0);
+    __parse_dpdex_data(chan, &status, 0, data + 4, 0);
+    __parse_dpdex_data(chan, &status, 1, data + 13, 0);
 
     enable = OSDisableInterrupts();
     _recv_3e[chan] = 1;
 
     if (_recv_3e[chan] != 0 && _recv_3f[chan] != 0) {
-        status->accZ = (s16)(status->accZ - cb->devConfig.accZ0g);
+        st->accZ = (s16)(st->accZ - cb->devConfig.accZ0g);
         cb->rxBufIndex = !cb->rxBufIndex;
         _recv_3f[chan] = 0;
         _recv_3e[chan] = 0;
@@ -1866,8 +1863,6 @@ void __a1_3e_data_type(u8 chan, u8* data, WPADStatusEx* status) {
 }
 
 void __a1_3f_data_type(u8 chan, u8* data, WPADStatusEx* status) {
-    // st aliases status only for the &st argument below; direct access goes
-    // through status so it stays register-allocated
     WPADStatusEx* st = status;
     WPADCB* cb = __rvl_p_wpadcb[chan];
     BOOL enable;
@@ -1876,31 +1871,31 @@ void __a1_3f_data_type(u8 chan, u8* data, WPADStatusEx* status) {
         memset(st, 0, RX_BUFFER_SIZE);
     }
 
-    status->button = (u16)((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK);
+    st->button = (u16)((data[1] | (data[2] << 8)) & HID_WPAD_BUTTON_MASK);
 
     if (cb->dataFormat <= WPAD_FMT_CORE_BTN_ACC || cb->dataFormat == 9) {
-        status->err = WPAD_ERR_OK;
+        st->err = WPAD_ERR_OK;
     } else {
-        status->err = WPAD_ERR_INVALID;
+        st->err = WPAD_ERR_INVALID;
     }
-    status->dev = cb->devType;
+    st->dev = cb->devType;
 
     cb->wpInfo.nearempty = 0;
 
-    status->accY = (s16)((s16)((s16)((s16)((s16)((s16)data[3]) << 2) & (s16)0xFFFC) |
+    st->accY = (s16)((s16)((s16)((s16)((s16)((s16)data[3]) << 2) & (s16)0xFFFC) |
                          (s16)((s16)((u16)(data[1] >> 6)) & (s16)0x0002))) -
                    (s16)(*(WPADCB**)((u8*)__rvl_p_wpadcb + ((u32)chan << 2)))->devConfig.accY0g;
-    status->accZ |=
+    st->accZ |=
         (s16)(((((u32)data[2] >> 5) & 0x3) << 4) | (((u32)data[1] >> 3) & 0xC));
 
-    __parse_dpdex_data(chan, &st, 2, data + 4, 0);
-    __parse_dpdex_data(chan, &st, 3, data + 13, 0);
+    __parse_dpdex_data(chan, &status, 2, data + 4, 0);
+    __parse_dpdex_data(chan, &status, 3, data + 13, 0);
 
     enable = OSDisableInterrupts();
     _recv_3f[chan] = 1;
 
     if (_recv_3e[chan] != 0 && _recv_3f[chan] != 0) {
-        status->accZ = (s16)(status->accZ - cb->devConfig.accZ0g);
+        st->accZ = (s16)(st->accZ - cb->devConfig.accZ0g);
         cb->rxBufIndex = !cb->rxBufIndex;
         _recv_3f[chan] = 0;
         _recv_3e[chan] = 0;

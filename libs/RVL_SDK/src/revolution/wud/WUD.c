@@ -225,20 +225,10 @@ char lbl_80562530[0x11] = {
     0x4C, 0x2D, 0x43, 0x4E, 0x54, 0x00
 };
 
-char lbl_80562544_a[52] = {
-    0x4E, 0x69, 0x6E, 0x74, 0x65, 0x6E, 0x64, 0x6F, 0x20, 0x52, 0x56,
-    0x4C, 0x2D, 0x57, 0x42, 0x43, 0x00, 0x00, 0x00, 0x00, 0x46, 0x6F,
-    0x75, 0x6E, 0x64, 0x20, 0x74, 0x68, 0x65, 0x20, 0x72, 0x65, 0x67,
-    0x69, 0x73, 0x74, 0x65, 0x72, 0x65, 0x64, 0x20, 0x57, 0x42, 0x43,
-    0x20, 0x69, 0x6E, 0x20, 0x64, 0x61, 0x74, 0x61
-};
-char lbl_80562544_b[52] = {
-    0x62, 0x61, 0x73, 0x65, 0x0A, 0x00, 0x00, 0x00, 0x52, 0x65, 0x6D,
-    0x6F, 0x76, 0x65, 0x64, 0x20, 0x57, 0x42, 0x43, 0x20, 0x64, 0x61,
-    0x74, 0x61, 0x0A, 0x00, 0x00, 0x00, 0x6E, 0x65, 0x77, 0x20, 0x65,
-    0x6E, 0x74, 0x72, 0x79, 0x20, 0x69, 0x6E, 0x64, 0x65, 0x78, 0x20,
-    0x69, 0x73, 0x20, 0x25, 0x64, 0x0A, 0x00, 0x00
-};
+char lbl_80562544[] ALIGN(4) = "Nintendo RVL-WBC";
+char s_wudFoundWbcMsg[] ALIGN(4) = "Found the registered WBC in database\n";
+char s_wudRemovedWbcMsg[] ALIGN(4) = "Removed WBC data\n";
+char s_wudNewEntryIdxMsg[] ALIGN(4) = "new entry index is %d\n";
 
 char lbl_805625AC[0x1F] = {
     0x25, 0x64, 0x20, 0x64, 0x65, 0x76, 0x69, 0x63, 0x65, 0x73, 0x20,
@@ -1684,10 +1674,10 @@ u8 __wudSyncTryConnect(void) {
     BOOL enabled;
     WUDDevInfoList* pIt;
     WUDDevInfo* pFound;
-    char* pMsg = _wudWiiRemoteDescriptor;
+    WUDDevInfo* pDev;
     u8 ret = WUD_STATE_SYNC_ERROR;
 
-    if (memcmp(_wudDiscResp.devName, pMsg + 0x268,
+    if (memcmp(_wudDiscResp.devName, lbl_80562530,
                sizeof(LINK_KEY)) == 0) {
         WUDDevInfo* pWork = &_wudDiscWork;
 
@@ -1698,22 +1688,23 @@ u8 __wudSyncTryConnect(void) {
     }
 
     if (_linkedWBC != 0) {
-        if (memcmp(_wudDiscResp.devName, pMsg + 0x27C,
+        if (memcmp(_wudDiscResp.devName, lbl_80562544,
                    sizeof(LINK_KEY)) == 0) {
             pFound = NULL;
             enabled = OSDisableInterrupts();
 
             for (pIt = _wcb.stdListHead; pIt != NULL; pIt = pIt->next) {
-                if (memcmp(pIt->devInfo, pMsg + 0x27C,
+                pDev = pIt->devInfo;
+                if (memcmp(pDev, lbl_80562544,
                            sizeof(LINK_KEY)) == 0) {
-                    pFound = pIt->devInfo;
+                    pFound = pDev;
                 }
             }
 
             OSRestoreInterrupts(enabled);
 
             if (pFound != NULL) {
-                DEBUGPrint(pMsg + 0x290);
+                DEBUGPrint(s_wudFoundWbcMsg);
 
                 if (pFound->status > 1) {
                     return ret;
@@ -1721,7 +1712,7 @@ u8 __wudSyncTryConnect(void) {
 
                 if (memcmp(_wudDiscResp.devAddr, pFound->devAddr,
                            BD_ADDR_LEN) != 0) {
-                    DEBUGPrint(pMsg + 0x2B8);
+                    DEBUGPrint(s_wudRemovedWbcMsg);
                     WUDiMoveBottomStdDevInfoPtr(pFound);
                     WUDiRemoveDevice(pFound->devAddr);
                 }

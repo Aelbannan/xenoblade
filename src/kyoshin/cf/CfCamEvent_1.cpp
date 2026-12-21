@@ -24,6 +24,36 @@ using nw4r::math::CosFIdx;
 #include "kyoshin/code_802405F4.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
+// Dead-stripped float-pool producers matching the original first-use order.
+float Cce1PoolHalf() { return 0.5f; }
+double Cce1PoolMagU() { return 4503599627370496.0; }
+float Cce1PoolOne() { return 1.0f; }
+float Cce1PoolThousandth() { return 0.001f; }
+float Cce1PoolDeg() { return 40.743664f; }
+double Cce1PoolMagS() { return 4503601774854144.0; }
+float Cce1Pool40() { return 40.0f; }
+float Cce1PoolQuarter() { return 0.25f; }
+float Cce1Pool15() { return 1.5f; }
+float Cce1Pool08() { return 0.8f; }
+float Cce1Pool03() { return 0.3f; }
+float Cce1PoolRad() { return 0.024543693f; }
+float Cce1Pool01() { return 0.01f; }
+float Cce1Pool4() { return 4.0f; }
+float Cce1Pool30() { return 30.0f; }
+float Cce1Pool02() { return 0.2f; }
+float Cce1PoolNeg1() { return -1.0f; }
+float Cce1Pool5() { return 5.0f; }
+float Cce1Pool10() { return 10.0f; }
+float Cce1Pool002() { return 0.02f; }
+float Cce1Pool003() { return 0.03f; }
+float Cce1Pool005() { return 0.05f; }
+float Cce1Pool01b() { return 0.1f; }
+float Cce1Pool008() { return 0.08f; }
+float Cce1Pool013() { return 0.13f; }
+float Cce1Pool045() { return 0.45f; }
+float Cce1Pool06() { return 0.6f; }
+float Cce1PoolZero() { return 0.0f; }
+
 // Per-event camera shake parameters (12 x 0x34). The vec3 widths are built
 // from ml::CVec3 temporaries, so the compiler's static initializer fills them
 // (scalar members are static .data).
@@ -514,10 +544,8 @@ int CamEvtBusyChk() {
     if (g == nullptr) return 0;
     s16 v = g->field_0x3E;
     int result = 0;
-    if (v >= 0x10) {
-        if (v <= 0x2b) {
-            result = 1;
-        }
+    if ((0x10 <= v) && (v <= 0x2b)) {
+        result = 1;
     }
     return result;
 }
@@ -528,10 +556,8 @@ int CamEvtIsIntro() {
     if (g == nullptr) return 0;
     s16 v = g->field_0x3E;
     int result = 0;
-    if (v >= 0) {
-        if (v <= 1) {
-            result = 1;
-        }
+    if ((0 <= v) && (v <= 1)) {
+        result = 1;
     }
     return result;
 }

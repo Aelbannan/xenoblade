@@ -14,6 +14,11 @@
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
+// Dead-stripped helper: retail's .sdata2 pool keeps this helper's 0.0f
+// before the first surviving float literal (CBattleState_notifyEntryUpdated).
+f32 CfObjectActor_PoolAnchor(f32 value) {
+    return value < 0.0f ? 0.0f : value;
+}
 
 namespace cf {
 
@@ -53,7 +58,7 @@ void CfObjectActor::CBattleState_notifyEntryUpdated(CBattleStateEntry* arg) {
     CActorParam::CBattleState_notifyEntryUpdated(arg);
     switch (arg->unk0C) {
     case 0xE5:
-        CfObject_syncModelRate(lbl_eu_8066773C);
+        CfObject_syncModelRate(0.5f);
         break;
     case 0x10: {
         if ((unk3374 & 0x40000) != 0 && unk1634 != 0) {
@@ -260,7 +265,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
-                    f = lbl_eu_80667764 * ((float)ep->field_0x10 * g);
+                    f = 0.01f * ((float)ep->field_0x10 * g);
                     cf::CBattleManager::getInstance();
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
@@ -275,7 +280,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
-                    f = lbl_eu_80667764 * ((float)ep->field_0x10 * g);
+                    f = 0.01f * ((float)ep->field_0x10 * g);
                     cf::CBattleManager::getInstance();
                     f *= calcBattleDamage(0, this, 0);
                     this->CActorParam_addHp(f);
@@ -407,7 +412,7 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
 
 float CfObjectActor::CfObjectActor_readActionScale() {
     cf::CAttackParam* p = trailer.unk18;
-    if (p == 0) return lbl_eu_8066776C;
+    if (p == 0) return -1.0f;
     return p->unk7C;
 }
 
@@ -455,11 +460,3 @@ void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
 }
 
 } // namespace cf
-
-// Remaining shared .sdata2 constants, as typed consts in retail order.
-__declspec(section ".sdata2") __attribute__((used))
-const float lbl_eu_8066773C = 0.5f;
-__declspec(section ".sdata2") __attribute__((used))
-const float lbl_eu_80667764 = 0.01f;
-__declspec(section ".sdata2") __attribute__((used))
-extern const float lbl_eu_8066776C = -1.0f;

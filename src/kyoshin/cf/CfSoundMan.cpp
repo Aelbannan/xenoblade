@@ -431,17 +431,21 @@ void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
     clearFxSlotEffect(slots, index, frame);
 }
 
+extern const float sSoundSlotDefaultGain;
+
 // Initializes a sound-slot record: clears the playing sound, marks the id
 // invalid, and applies the default volume/gain constants.
 CfSoundSlot::CfSoundSlot() {
     mId = 0xFFFF;
     mSoundId = 0;
     field_0x18 = 30.0f;
-    field_0x1C = lbl_eu_80667E9C;
+    field_0x1C = sSoundSlotDefaultGain;
     field_0x2A = 0;
     field_0x2C = 0;
     field_0x2E = -1;
 }
+
+extern const float sSoundSlotDefaultGain = 1.0f;
 
 // Writes the sound slot's current position into out (3 words) and reports
 // success. When the slot has an active voice handle (field_0x2C != 0 and a

@@ -126,7 +126,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
                     if (fontId != 0) {
                         gw += 2;
                     }
-                    cur = (u32)((f64)gw * scale + (f64)cur);
+                    cur = (u32)((f64)(s32)gw * scale + (f64)(s32)cur);
                 }
             }
             if (maxWidth < cur) {
@@ -151,7 +151,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
             if (fontId != 0) {
                 gw += 2;
             }
-            cur = (u32)((f64)gw * scale + (f64)cur);
+            cur = (u32)((f64)(s32)gw * scale + (f64)(s32)cur);
         }
     }
     if (maxWidth < cur) {

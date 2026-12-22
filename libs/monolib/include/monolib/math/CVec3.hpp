@@ -170,7 +170,7 @@ namespace ml {
         static void sub(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;
             CVec3 temp;
-            nw4r::math::VEC3Sub(temp, lhs, rhs);
+            nw4r::math::VEC3Sub(temp, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
             out->x = temp.x;
             out->y = temp.y;
             out->z = temp.z;

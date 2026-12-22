@@ -1044,6 +1044,7 @@ void CColiMoverState::beginLinkPass(const ml::CVec3& offset, u32 flags, int mode
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1106,6 +1107,7 @@ void CColiMoverState::beginLinkPass(const ml::CVec3& offset, u32 flags, int mode
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // segVolumePass - segment query pass: seed the manager's ray offset (+0x00)
@@ -1141,6 +1143,7 @@ void CColiMoverState::segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1223,6 +1226,7 @@ void CColiMoverState::segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // segVolumeFrontPass - segVolumePass with the front-facing sampler and the
@@ -1254,6 +1258,7 @@ void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3&
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1336,6 +1341,7 @@ void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3&
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // updownRayPass - vertical ray registration pass. Seeds the manager's ray
@@ -1344,6 +1350,7 @@ void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3&
 // the per-stage configuration blocks selected by mode/flag, then walks every
 // registered scene-resource volume and every mover-state volume, handing
 // each accepted pair to the segment registration helper ColiQuerySegmentSweep.
+// GQR5 converts the s16 normals (scale 14) for the duration of the walk.
 void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
                    u32 flag, f32 rayLen, f32 yBound) {
     sColiQueryState.rayOrigin = pos;
@@ -1372,6 +1379,7 @@ void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1448,6 +1456,7 @@ void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // updownRayFlag - vertical ray registration pass, variant of updownRayPass:
@@ -1478,6 +1487,7 @@ void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1551,6 +1561,7 @@ void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // beginColiPass - begin a registration pass: record the offset/scale into
@@ -1579,6 +1590,7 @@ void CColiMoverState::beginColiPass(const ml::CVec3& offset, u32 flags, int mode
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1635,6 +1647,7 @@ void CColiMoverState::beginColiPass(const ml::CVec3& offset, u32 flags, int mode
             this->field_0x30 = this->field_0x2C;
         }
     }
+    OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
 // obbVolumePass - oriented-box query pass: rebuild the six OBB planes from
@@ -1651,6 +1664,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32
     sColiHitCount = 0;
     sColiHitMask = 0;
     sSceneResRegMaskCounts = 0;
+    OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.registeredIdxCount = 0;
     sColiQueryState.secondMtxPtr = 0;
     sColiQueryState.volumeIndexPlus1 = 0;
@@ -1778,6 +1792,7 @@ u32 CColiMoverState::scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle,
         sColiHitCount = 0;
         sColiHitMask = 0;
         sSceneResRegMaskCounts = 0;
+        OSSetGQR5(OS_GQR_TYPE_S16, 14);
         this->field_0x7C = &CColiMoverState::sampleCastRay;
         this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
         this->field_0xA0 = &CColiMoverState::regScnHitVert;
@@ -1806,6 +1821,7 @@ u32 CColiMoverState::scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle,
             }
         }
         this->field_0x30 = this->field_0x2C;
+        OSSetGQR5(OS_GQR_TYPE_S16, 0);
         if (sColiHitCount != 0) {
             int volume = sColiHitList[0].field_0x20 - 1;
             CColiOutEntry* last = &this->field_0x60[volume];

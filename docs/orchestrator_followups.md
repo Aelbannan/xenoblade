@@ -7127,3 +7127,5 @@ Counts are from that day's source. Don't change these without new evidence.
   adxsjd_decode_prep (4). mwsfcre_CreateSfd has the right length and instructions, registers only. SFD_Create's definition in sfd_ply.c is still untyped.
 - w1 round 2 (coli): code_804BAE10 finished. sColiVisitedIds is ALIGN(32) (retail address 0x8065CFA0, and exactly its four users show the IR optimizer off).
   Open: `f32 sign = -1.0f` in buildRayTriCb/C2, ClassifyEntries (one `mr`), makeObbPlanes, resolveHitBwd. The .bss move from code_804BC9EC is recorded for US only.
+- Decision 2026-12-23: accepted inline asm `OSSetGQR5` (monolib/coli/code_804B59C8.hpp), taken by the lander under the user's delegated decisions. It is one
+  instruction, retail executes it, and leaving it out reads the packed normals at the wrong scale. To undo it, revert that commit alone. Next user: scn/code_8047D2AC.

@@ -19,7 +19,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `void*` (params + locals) | 1770 |
 | raw pointer offset arithmetic | 139 |
 | deref-through-cast arithmetic | 27 |
-| inline asm / `register` | 120 |
+| inline asm / `register` | 122 |
 | rN-named params | 16 |
 | rN/fN-named locals | 51 |
 | goto | 625 |
@@ -66,9 +66,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13724 | 2529700 |
+| accepted | 13730 | 2537856 |
 | **clean** | 5793 | 1080928 |
-| accepted but dirty | 1220 | 383324 |
+| accepted but dirty | 1226 | 391480 |
 | accepted, body unlocated | 6711 | 1065448 |
 
 - Clean TUs (every target clean): **71** / 687
@@ -78,8 +78,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 448 |
-| c-ptr-cast | 269 |
-| c-prim-ptr | 202 |
+| c-ptr-cast | 274 |
+| c-prim-ptr | 203 |
 | reint-cast | 163 |
 | extC-def | 121 |
 | ptr-to-int | 70 |
@@ -110,6 +110,7 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/cf/CBattleManager.cpp | 7 | 21260 | 22 | 14132 |
 | libs/monolib/src/effect/code_804CC2B8.cpp | 15 | 17984 | 11 | 5092 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 11 | 9588 | 31 | 5980 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 8 | 8308 | 13 | 6552 |
 | src/kyoshin/CItemBoxInfo.cpp | 2 | 8044 | 2 | 192 |
 | src/kyoshin/CCol6System.cpp | 16 | 7036 | 19 | 9272 |
@@ -122,7 +123,6 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CVision.cpp | 6 | 5192 | 24 | 15560 |
 | libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp | 4 | 5172 | 13 | 1624 |
 | src/kyoshin/code_8028130C.cpp | 5 | 4480 | 16 | 4396 |
-| src/kyoshin/plugin/ocUnit.cpp | 18 | 4260 | 58 | 9300 |
 
 ## Actionable pointer arithmetic (curated, per-expression)
 
@@ -184,7 +184,7 @@ No view debt detected in the scanned roots.
 | include/kyoshin/code_802B9064.hpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | include/macros.h | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/coli/CTaskColiManager.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/coli/code_804B59C8.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/coli/code_804B59C8.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CArcItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CDesktop.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CFontLayer.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1686,6 +1686,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "libs/monolib/include/monolib/coli/code_804B59C8.hpp": {
+  "asm_code": 2,
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,

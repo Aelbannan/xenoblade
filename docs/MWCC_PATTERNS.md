@@ -600,9 +600,9 @@ register-operand `ASM()` blocks. Findings that transfer to any PS target:
 
 ---
 
-### Route-scene GQR5 setup remains a compiler artifact
+### GQR5 setup is an inline `OSSetGQR5` in the source, not a compiler artifact
 
-`UnkClass_8047D2AC::{solveWalkStep,solveWalkPair}` use retail `mtspr GQR5` with `0x03070307` before the signed-fixed-point scene-manager calls and `0x00070007` afterward. The normal high-level candidate preserves the solver calls and state updates, but no source-level `OSSetGQR*` or scalar initialization reproduced the orphaned GQR writes; the bounded candidates stayed at 69.2%/76.1% and split-size PASS. Keep the candidate readable and do not add inline assembly or register tricks; revisit after the `UnkClass_8047E110` solver callee frontier is accepted.
+Retail brackets the coli volume passes (code_804B59C8) with `mtspr GQR5` writes: s16 scale 14 on entry, scale 0 on exit. An inline helper of the same form as the SDK's `OSSetGQR6`/`OSSetGQR7` (one `mtspr`, value built from type and scale) reproduces them, and six pass functions match in full. No C++ construct emits `mtspr`, so the helper is a logged PLAN §17.6 policy exception; use the existing helper and do not add other inline assembly. It lives in `monolib/coli/code_804B59C8.hpp`: in `OSFastCast.h` it shifts a compiler counter in snd_SoundPlayer and loses two functions. `UnkClass_8047D2AC::{solveWalkStep,solveWalkPair}` show the same pattern with scale 3 (`0x03070307`, then `0x00070007`) and have not been converted yet.
 
 ### Scene rectangle-walk reconstruction (`us-80484870`)
 

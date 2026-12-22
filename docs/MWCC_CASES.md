@@ -617,7 +617,7 @@ case studies of that contract.
 ## Isolated Gekko paired-single backends — worked results (nw4r g3d + math)
 
 > Moved to `MWCC_PATTERNS.md` (general/reusable knowledge). Search via `mwcc_kb.py`.
-## Route-scene GQR5 setup remains a compiler artifact
+## GQR5 setup is an inline `OSSetGQR5` in the source, not a compiler artifact
 
 > Moved to `MWCC_PATTERNS.md` (general/reusable knowledge). Search via `mwcc_kb.py`.
 ## Isolated Gekko paired-single backends

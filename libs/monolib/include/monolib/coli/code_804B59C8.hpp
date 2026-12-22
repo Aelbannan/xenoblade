@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include <revolution/OS.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
 
@@ -22,6 +23,16 @@ typedef void (*ColiStreamCb)(void* entries, const float* head, u32 count, f32 of
 extern ml::CVec3 sColiQueryVec;
 extern ml::CVec3 sColiQueryVec2;
 extern ml::CVec3 sColiQueryExt;
+
+// Fast-cast format of the packed s16 normals (GQR5), set around the volume passes.
+// Same form as the SDK's OSSetGQR6/7; the SDK header itself stops at those two.
+static inline void OSSetGQR5(register u32 type, register u32 scale) {
+    register u32 val = ((scale << 8 | type) << 16) | ((scale << 8) | type);
+
+    ASM (
+        mtspr 0x395, val
+    )
+}
 
 struct CColiMgr {
     ml::CVec3 rayOrigin;                  // 0x00 - ray offset / plane offset

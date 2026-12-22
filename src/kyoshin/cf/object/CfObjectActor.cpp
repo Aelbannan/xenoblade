@@ -1,4 +1,6 @@
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/action/CActInput.hpp"
+#include "kyoshin/cf/CVision.hpp"
 #include "monolib/math/Utility.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -37,12 +39,132 @@ void* CfObjectActor::CObjectParam_getParamPtr() {
 
 } // namespace cf
 
-// Retail defs owned by this TU's split range (0x80171310/0x80171EAC); the
-// bodies are CVision logic awaiting that wave's decomp. extern "C" + real
-// arity per CVision.hpp so this TU provides the retail symbols (C++
-// linkage would mangle them __Fv and leave CVision.o's refs dangling).
-void Vision_CopyEngageActor(void* obj, void* dst) { (void)obj; (void)dst; }
-void Vision_CopyFxActor(void* src, void* dst) { (void)src; (void)dst; }
+// The vision keeps a copy of every battle actor (CVision::unk20D4): the first
+// function saves the actor when the vision opens, the second restores it when
+// the vision ends. Called from CVision.cpp.
+void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
+    dst->mState = *obj;
+    dst->mBattleState = *obj;
+    dst->f_15E8 = *obj->CActorParam_UnkVirtualFunc104();
+    dst->h_15EC = obj->CActorParam_getGauge();
+    dst->h_15EE = obj->CActorParam_getSecondGauge();
+    dst->unk15F0 = *obj->CActorParam_getArtsDataBlock();
+    dst->unk1668 = *obj->CActorParam_getBattleParams();
+    dst->unk16E0 = *obj->CBattleState_getEntryArray();
+    dst->mHateTable = *obj->CActorParam_UnkVirtualFunc147();
+    dst->w_2CC0 = obj->CObjectParam_getSelfObjectId();
+    dst->w_2CC4 = obj->CActorParam_UnkVirtualFunc139();
+    dst->mArtsSet = *obj->CActorParam_getArtsSetBlock();
+    dst->mAttackSet = *obj->CActorParam_getAtkSetBlock();
+    dst->mPos = *obj->CfObject_getPosVector();
+    dst->f_3D6C = obj->CfObject_getMoveHeadAngle();
+    dst->mAnimPos = obj->mTarget[0]->mVec3C0;
+    obj->CAIAction_UnkVirtualFunc1(&dst->unk3F9C, &dst->unk3D8C);
+    dst->w_3FC4 = obj->mTarget[0]->field374;
+    dst->w_3FBC = obj->mTarget[0]->mData.mSubA.mField0C;
+    dst->f_3FC0 = obj->mTarget[0]->getAttachedAnimTime();
+    dst->w_47E8 = obj->CActorParam_getStagingStats()->unk4C;
+    if (obj->mTarget[0]->field0C & 0x1000) {
+        dst->mGroundNormal = obj->mTarget[0]->mGroundNormal;
+    } else {
+        dst->mGroundNormal.set(0.0f, 0.0f, 0.0f);
+    }
+    dst->f_3D88 = obj->mTarget[0]->field488;
+    for (int i = 0; i < 2; i++) {
+        cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
+        if (anim != NULL) {
+            dst->w_4800[i] = anim->mData.mSubA.mField0C;
+            dst->f_4808[i] = anim->getAttachedAnimTime();
+            dst->w_4810[i] = anim->field374;
+        }
+    }
+    dst->block4720 = *obj->CActorParam_getStagingStats();
+    memcpy(dst->items, obj->unk2A84, sizeof(dst->items));
+    dst->w_47DC = obj->unk3354;
+    dst->w_47E0 = obj->CfObject_getCurrentTarget()->mField18;
+    dst->w_47E4 = obj->CfObject_getCurrentTarget()->mField1C;
+    dst->mTension = *obj->CActorParam_getTensionGauge();
+}
+
+void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
+    static_cast<cf::CObjectState&>(*obj) = src->mState;
+    static_cast<cf::CBattleState&>(*obj) = src->mBattleState;
+    for (int i = 0; i < 0x68; i++) {
+        cf::CBattleStateEntry* entry = &obj->mStatus.entries[i];
+        if (entry->unk0C != 0) {
+            obj->mSubObj38->dispatch204(entry->unk0C);
+        }
+    }
+    obj->CActorParam_UnkVirtualFunc105(src->f_15E8);
+    obj->CActorParam_UnkVirtualFunc53(src->h_15EC);
+    obj->CActorParam_UnkVirtualFunc59(src->h_15EE);
+    obj->unk1650 = src->unk15F0;
+    obj->unk17E4 = src->unk1668;
+    obj->CBattleState_copyStatusEntries(&src->unk16E0);
+    obj->CActorParam_UnkVirtualFunc146(&src->mHateTable);
+    obj->CObjectParam_signalActionEnd(src->w_2CC0);
+    obj->CActorParam_UnkVirtualFunc181(src->w_2CC4);
+    obj->CActorParam_copyArtsSetBlock(&src->mArtsSet);
+    obj->CActorParam_copyAtkSetBlock(&src->mAttackSet);
+    obj->trailer = src->unk3F9C;
+    obj->CAIAction_UnkVirtualFunc2(&src->unk3F9C, &src->unk3D8C);
+    *obj->CActorParam_getStagingStats() = src->block4720;
+    memcpy(obj->unk2A84, src->items, sizeof(src->items));
+    obj->unk3354 = src->w_47DC;
+    obj->CfObject_getCurrentTarget()->mField18 = src->w_47E0;
+    obj->CfObject_getCurrentTarget()->mField1C = src->w_47E4;
+    obj->mTension = src->mTension;
+    obj->mTarget[0]->setAnimCount(src->w_3FC4);
+    if (src->w_3FBC == 6) {
+        obj->mTarget[0]->setBlendGate(1);
+    }
+    obj->CfObject_setMoveTargetVec(&src->mPos);
+    obj->mTarget[0]->field488 = src->f_3D88;
+    if (obj->mTarget[0]->field4C0 != 0) {
+        obj->mTarget[0]->clrAnimEff();
+        *obj->CActorParam_getMoveRecord() = src->block4720;
+    }
+    if (src->w_3FBC == 0x1B) {
+        obj->setAnimModeArgs(1, 1, -1, 1);
+    } else if (src->w_3FBC == 2) {
+        if (obj->unk64 & 2) {
+            if (obj->unk8C_3 == 2) {
+                if (obj->mTarget[0]->field374 == 12) {
+                    obj->mTarget[0]->setAnimCount(11);
+                }
+            } else if (obj->unk8C_3 == 5) {
+                if (12 <= obj->mTarget[0]->field374 && obj->mTarget[0]->field374 <= 14) {
+                    obj->mTarget[0]->setAnimCount(11);
+                }
+            }
+        }
+        obj->setAnimModeArgs(src->w_3FBC, 1, src->w_47E8, 1);
+    } else {
+        obj->setAnimModeArgs(src->w_3FBC, 1, -1, 1);
+    }
+    obj->mTarget[0]->setAttachRate(src->f_3FC0);
+    setAnimPosVec(obj->mTarget[0], &src->mAnimPos);
+    if (src->w_3FBC == 6) {
+        if (src->mGroundNormal.x || src->mGroundNormal.y || src->mGroundNormal.z) {
+            obj->mTarget[0]->field0C |= 0x1000;
+            obj->mTarget[0]->mGroundNormal = src->mGroundNormal;
+        }
+    }
+    for (int i = 0; i < 2; i++) {
+        cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
+        if (anim != NULL) {
+            anim->setAttachRate(src->f_4808[i]);
+        }
+    }
+    if (src->w_3FC4 == 0) {
+        obj->mSubObj38->actParamNop0(NULL, 1, 0);
+        obj->mSubObj38->actParamNop0(NULL, 1, 1);
+    }
+    obj->CfObject_setMoveTargetVec(&src->mPos);
+    obj->CfObject_setMoveYaw(src->f_3D6C);
+    obj->CfObject_syncModelRate(0.0f);
+    obj->resetMoveSpeed();
+}
 
 namespace cf {
 

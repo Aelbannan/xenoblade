@@ -40,9 +40,8 @@ struct CColiBounds {
 };
 
 // Types 0/1: sphere (position + radius).
-struct CColiSphereOb {
-    CColiHead hd; //0x0
-    f32 pos[3];   //0x4
+struct CColiSphereOb : CColiHead {
+    ml::CVec3 pos; //0x4
     f32 radius;   //0x10
 };
 
@@ -50,9 +49,8 @@ struct CColiSphereOb {
 // The column-1 sweep handlers (code_804A7878) treat it as a y-banded
 // cylinder: +0x14 and +0x18 are the band's upper and lower y offsets from
 // pos, and SweepPointPair reads +0x10..+0x1b as one vector.
-struct CColiEllipsoidOb {
-    CColiHead hd;     //0x0
-    f32 pos[3];       //0x4
+struct CColiEllipsoidOb : CColiHead {
+    ml::CVec3 pos;    //0x4
     f32 radiusXZ;     //0x10
     f32 radiusY;      //0x14 (handlers: upper y offset)
     f32 extentZ;      //0x18 (handlers: lower y offset)
@@ -60,11 +58,10 @@ struct CColiEllipsoidOb {
 
 // Types 4/5: capsule (segment swept by a radius). Primary bone index in the
 // head and a secondary index at 0x30 (both written by ColiFindNodePair).
-struct CColiCapsuleNode {
-    CColiHead hd;    //0x0 (index + flags)
-    f32 posA[3];     //0x4
-    f32 posB[3];     //0x10
-    f32 dir[3];      //0x1C
+struct CColiCapsuleNode : CColiHead {
+    ml::CVec3 posA;  //0x4
+    ml::CVec3 posB;  //0x10
+    ml::CVec3 dir;   //0x1C
     f32 radius;      //0x28
     f32 lenSq;       //0x2C
     s16 index2;      //0x30
@@ -72,18 +69,16 @@ struct CColiCapsuleNode {
 
 // Type 6: rigid transform (world matrix, inverse world matrix, a local vector
 // at +0x64 and a scalar bounds radius at +0x70).
-struct CColiXformShape {
-    CColiHead hd;            //0x0
+struct CColiXformShape : CColiHead {
     nw4r::math::MTX34 mtxW;  //0x4
     nw4r::math::MTX34 invW;  //0x34
-    f32 vec[3];   //0x64
-    f32 radius;   //0x70
+    ml::CVec3 vec;           //0x64
+    f32 radius;              //0x70
 };
 
 // Type 7: world matrix copied from the bone/root source, its inverse, and a
 // scalar radius at +0x64.
-struct CColiMtxNode {
-    CColiHead hd;            //0x0
+struct CColiMtxNode : CColiHead {
     nw4r::math::MTX34 mtxW;  //0x4
     nw4r::math::MTX34 invW;  //0x34
     f32 radius;      //0x64
@@ -115,10 +110,19 @@ struct CColiSphereSeed {
     f32 radius; //0xC
 };
 
-// Handler families (.data 0x8056F3FC..0x8056F468), one entry per type.
-typedef void (*CColiDataFn)(u8* dst, u32 src, u32 data, u8* raw);
-typedef void (*CColiMtxFn)(u8* inst, u32 mgr, u8* data);
-typedef void (*CColiExpandFn)(u8* inst);
+void ColiExpandSphere(CColiSphereOb* p);
+void Coli_ExpandEllipsoid(CColiEllipsoidOb* p);
+void ColiExpandCapsule(CColiCapsuleNode* p);
+void Coli_ExpandPoint(CColiXformShape* p);
+void ColiExpandPoint(CColiMtxNode* p);
+void Coli_ExpandGlobalBox();
+
+// Handler families (.data 0x8056F3FC..0x8056F468), one entry per type. Every
+// handler of a family has the same signature: it gets the record by its
+// own type and the spec payload as raw bytes.
+typedef void (*CColiDataFn)(CColiHead* head, const char* name, CScnItemModelNw4r* model, const u8* data);
+typedef void (*CColiMtxFn)(CColiHead* head, CScnItemModelNw4r* model, const u8* data);
+typedef void (*CColiExpandFn)(CColiHead* head);
 
 extern s16 ColiSpecEntryStep[];
 extern s16 ColiSpecEntrySize[];

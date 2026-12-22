@@ -68,12 +68,12 @@ const float cf::CActorParam_UnkStruct5::sDefaultRate = 1.0f;
 // precede the ctor at 0x80176660 and use this TU's .sdata2 pool, incl. the
 // int->float conversion magic). testActorStatus's switch jump table opens
 // this TU's .data.
-ItemWorkState::ItemWorkState() {
-    field_00 = 0;
-    field_02 = 2;
-    memset(&field_04, 0, 5);
-    field_0C = 0.0f;
-    field_10 = 1.0f;
+CTensionGauge::CTensionGauge() {
+    mValue = 0;
+    mLevel = 2;
+    memset(mThresholds, 0, sizeof(mThresholds));
+    mTimer = 0.0f;
+    mScale = 1.0f;
 }
 
 // advance - tick the gauge timer; each whole second moves the fill one step
@@ -315,18 +315,13 @@ namespace cf {
     CActorParam::CActorParam(CObjectParam* objParam, CActorParamStatusTable* statusTable) : CActorState(objParam),
     unk15DC(objParam), unk15E0(statusTable), unk1648(0), unk164A(0), unk164C(0) {
         unk3298.unk8[1] = 0;
-        std::memset(mTension.mThresholds, 0, sizeof(mTension.mThresholds));
         unk3298.unk8[2] = 0;
-        mTension.mValue = 0;
-        mTension.mLevel = 2;
 
         unk15E8 = 1.0f;
         unk15FC = 0.0f;
         unk1650.field_5C = 1.0f;
         float idk = 2.0f * (ml::pi / 3.0f);
 
-        mTension.mTimer = 0;
-        mTension.mScale = 0;
         unk3374 = 0;
         
         unk15E4 = 2;

@@ -29,7 +29,7 @@ extern nw4r::g3d::FogData sTrailFogBackup; // fog at the start of a fade
 extern nw4r::g3d::FogData sTrailFogCur;    // fog pushed to GX
 extern s32 sTrailFogIndex;                 // scene fog index being tracked (-1: none)
 extern s32 sFogFadeFrames;                 // frames left in the fade
-extern GXColor sFogOverrideColor;          // color used when one side's fog is off
+extern __declspec(align(4)) GXColor sFogOverrideColor; // color used when one side's fog is off
 extern bool sSceneIsActiveRoot;            // fog follows the active scene root
 
 // Copy a scene fog's type, ranges and color (the adjustment table is left alone).

@@ -130,16 +130,16 @@ int CColiWork::ClassifyEntries(u16* outIndex, void** outBuf, ml::CVec3* halfExte
         if ((q->field_0x2 & 2) && q->field_0x0 != 8) {
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
-                dst, (u32)colitable(this) + q->field_0x4, this->field_0x4,
-                q->field_0x10);
+                (CColiHead*)dst, (const char*)colitable(this) + q->field_0x4,
+                (CScnItemModelNw4r*)this->field_0x4, q->field_0x10);
             memcpy(dst + (s32)ColiSpecEntrySize[q->field_0x0], dst,
                    (size_t)ColiSpecEntrySize[q->field_0x0]);
             offset += 2 * ColiSpecEntrySize[q->field_0x0] + 0xc0;
         } else {
             u8* dst = buf + offset;
             ColiSpecDataHandlers[q->field_0x0](
-                dst, (u32)colitable(this) + q->field_0x4, this->field_0x4,
-                q->field_0x10);
+                (CColiHead*)dst, (const char*)colitable(this) + q->field_0x4,
+                (CScnItemModelNw4r*)this->field_0x4, q->field_0x10);
             offset += ColiSpecEntrySize[q->field_0x0];
         }
         q = (CColiEntry*)&q->field_0x10[ColiSpecEntryStep[q->field_0x0]];
@@ -196,10 +196,10 @@ void CColiWork::RefreshAxes(CColiAabb* bounds, ml::CVec3* q, ml::CVec3* h, u16 i
                              (u32)(this->field_0x8 + offset)),
                        p, (size_t)ColiSpecEntrySize[e->field_0x0]);
                 ColiSpecExpandHandlers[e->field_0x0](
-                    (u8*)this->field_0x8 + offset +
-                    ColiSpecEntrySize[e->field_0x0]);
+                    (CColiHead*)(this->field_0x8 + offset +
+                                 ColiSpecEntrySize[e->field_0x0]));
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)this->field_0x8 + offset, this->field_0x4,
+                    (CColiHead*)(this->field_0x8 + offset), (CScnItemModelNw4r*)this->field_0x4,
                     e->field_0x10);
                 p->ShiftMtxHist(
                     (CColiMtxOut*)((u8*)this->field_0x8 + offset +
@@ -207,7 +207,7 @@ void CColiWork::RefreshAxes(CColiAabb* bounds, ml::CVec3* q, ml::CVec3* h, u16 i
                     (CScnItemModelNw4r*)this->field_0x4);
             } else {
                 ColiSpecMtxHandlers[e->field_0x0](
-                    (u8*)this->field_0x8 + offset, this->field_0x4,
+                    (CColiHead*)(this->field_0x8 + offset), (CScnItemModelNw4r*)this->field_0x4,
                     e->field_0x10);
                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +
                              (u32)(this->field_0x8 + offset)),
@@ -222,7 +222,7 @@ void CColiWork::RefreshAxes(CColiAabb* bounds, ml::CVec3* q, ml::CVec3* h, u16 i
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         } else {
             ColiSpecMtxHandlers[e->field_0x0](
-                (u8*)this->field_0x8 + offset, this->field_0x4,
+                (CColiHead*)(this->field_0x8 + offset), (CScnItemModelNw4r*)this->field_0x4,
                 e->field_0x10);
             offset += ColiSpecEntrySize[e->field_0x0];
             e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);

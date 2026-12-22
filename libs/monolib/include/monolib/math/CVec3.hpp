@@ -194,10 +194,14 @@ namespace ml {
         
         /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
         which is more efficient than lfs/stfd. */
-        struct{
-            float x;
-            float y;
-            float z;
+        //The array view is indexed by component (see ColiExpandCapsule).
+        union{
+            struct{
+                float x;
+                float y;
+                float z;
+            };
+            float v[3];
         };
 
     };

@@ -6552,11 +6552,17 @@ monolib/src/lib/UnkClass_80460308.cpp:
 	.rodata     start:0x80526B20 end:0x80526B70
 
 monolib/src/lib/UnkClass_80460C34.cpp:
-	extab       start:0x8001D970 end:0x8001D998
-	extabindex  start:0x8003554C end:0x80035588
-	.text       start:0x80460C34 end:0x804627D8
-	.rodata     start:0x80526B70 end:0x80527688
+	extab       start:0x8001D970 end:0x8001D990
+	extabindex  start:0x8003554C end:0x8003557C
+	.text       start:0x80460C34 end:0x80462068
+	.rodata     start:0x80526B70 end:0x80527588
 	.data       start:0x80570E48 end:0x80570EC0
+
+monolib/src/lib/inftrees.cpp:
+	extab       start:0x8001D990 end:0x8001D998
+	extabindex  start:0x8003557C end:0x80035588
+	.text       start:0x80462068 end:0x804627D8
+	.rodata     start:0x80527588 end:0x80527688
 
 monolib/src/lod/CTaskLOD.cpp:
 	extab       start:0x8001D998 end:0x8001DA44
@@ -7206,12 +7212,18 @@ monolib/src/effect/CETrail.cpp:
 	.sdata2     start:0x8066D920 end:0x8066D960
 
 monolib/src/effect/code_804D854C.cpp:
-	extab       start:0x8002059C end:0x800205C4
-	extabindex  start:0x80038504 end:0x80038540
-	.text       start:0x804D854C end:0x804D8D90
+	extab       start:0x8002059C end:0x800205AC
+	extabindex  start:0x80038504 end:0x8003851C
+	.text       start:0x804D854C end:0x804D8B28
 	.sdata      start:0x80666458 end:0x80666460
 	.sbss       start:0x80668298 end:0x806682A0
-	.sdata2     start:0x8066D960 end:0x8066D990
+	.sdata2     start:0x8066D960 end:0x8066D988
+
+monolib/src/effect/code_804D8B28.cpp:
+	extab       start:0x800205AC end:0x800205C4
+	extabindex  start:0x8003851C end:0x80038540
+	.text       start:0x804D8B28 end:0x804D8D90
+	.sdata2     start:0x8066D988 end:0x8066D990
 
 monolib/src/work/CWorkSystemCache.cpp:
 	extab       start:0x800205C4 end:0x80020628
@@ -7339,9 +7351,9 @@ monolib/src/core/CSchedAnimItem.cpp:
 	.sdata2     start:0x8066DA38 end:0x8066DA88
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020B08 end:0x80020B78
-	extabindex  start:0x80038C0C end:0x80038CB4
-	.text       start:0x804E3294 end:0x804E4334
+	extab       start:0x80020B08 end:0x80020B70
+	extabindex  start:0x80038C0C end:0x80038CA8
+	.text       start:0x804E3294 end:0x804E42F4
 	.rodata     start:0x80528028 end:0x80528038
 	.data       start:0x805738B0 end:0x805738C0
 	.sdata      start:0x80666520 end:0x80666528
@@ -7349,9 +7361,9 @@ monolib/src/core/CSchedule.cpp:
 
 
 monolib/src/core/ScheduleList.cpp:
-	extab       start:0x80020B78 end:0x80020C88
-	extabindex  start:0x80038CB4 end:0x80038D8C
-	.text       start:0x804E4334 end:0x804E5444
+	extab       start:0x80020B70 end:0x80020C88
+	extabindex  start:0x80038CA8 end:0x80038D8C
+	.text       start:0x804E42F4 end:0x804E5444
 	.rodata     start:0x80528038 end:0x80528090
 	.data       start:0x805738C0 end:0x80573920
 	.sdata      start:0x80666528 end:0x80666548

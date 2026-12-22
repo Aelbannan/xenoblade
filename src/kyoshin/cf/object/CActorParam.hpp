@@ -574,7 +574,7 @@ virtual CActorParam_UnkStruct4* CActorParam_getBonusStats(); //0x22C (returns th
         virtual CActorParam_UnkStruct5* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
         virtual void* CActorParam_UnkVirtualFunc145(unsigned long idx); //0x2D8
         virtual void CActorParam_UnkVirtualFunc146(const CActorParamHateTable* table); //0x2DC: copy a whole hate table into unk1928
-        virtual void* CActorParam_UnkVirtualFunc147(); //0x2E0
+        virtual CActorParamHateTable* CActorParam_UnkVirtualFunc147(); //0x2E0
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
         virtual u32 CActorParam_findMaxGaugeEntry(); //0x2E8: actor id with the highest hate
         virtual u32 CActorParam_findMinGaugeEntry(); //0x2EC: actor id with the lowest hate

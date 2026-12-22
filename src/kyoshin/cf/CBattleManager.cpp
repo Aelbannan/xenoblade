@@ -5331,7 +5331,7 @@ void cf::CBattleManager::CBattleMan_EmitVisionEvent(cf::CfObjectEff* effect) {
     mVision.detachVisionEffect(effect);
 }
 
-void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id) {
+void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg) {
     event->unk00 = actor->field_0x74;
     event->unk04 = id;
     event->unk08 = 0x1000;

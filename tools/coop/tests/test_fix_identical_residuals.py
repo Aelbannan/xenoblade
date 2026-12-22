@@ -97,7 +97,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertIn("\t.bss        start:0x80575820 end:0x80575858", us_splits)
             self.assertIn("\t.data       start:0x8056aac0 end:0x8056aad0", us_splits)
             self.assertIn("\t.data       start:0x8056aad0 end:0x8056aae8", us_splits)
-            self.assertIn("- source: .text:0x80464F94\n  type: ha\n  target: lbl_80526B70", us_yml)
+            self.assertIn("- source: .text:0x80464F94\n  type: ha\n  target: '@LOCAL@fixedtables__FP15z_inflate_state@lenfix'", us_yml)
 
             # Pure LF preserved
             for rel in ("config/us/symbols.txt", "config/eu/symbols.txt", "config/us/splits.txt", "config/us/config.yml"):

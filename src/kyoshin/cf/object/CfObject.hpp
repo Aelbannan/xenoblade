@@ -169,7 +169,7 @@ namespace cf {
         virtual void CfObject_setMoveTargetPtr(CActInput* arg) {} //0x108
         virtual void CfObject_createMoveTarget(int kind);     //0x10C
         // Move override returns target object pointer (pluginCfs: +0xC4/+0x6C0).
-        virtual void* CfObject_getCurrentTarget() { return 0; } //0x110
+        virtual CActInput* CfObject_getCurrentTarget() { return 0; } //0x110
         virtual void CfObject_forwardNpcAction(int action) { (void)action; } //0x114
         virtual int CfObject_getNpcActionState() { return -1; } //0x118 (was UnkVirtualFunc50)
         virtual int CfObject_getNpcTargetAction() { return -1; } //0x11C (was UnkVirtualFunc51)
@@ -315,6 +315,10 @@ namespace cf {
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const;
+        // name-guess: inline kind-mask test (unk64).
+        bool isKind(u32 mask) const { return unk64 & mask; }
+        // name-guess: inline mFlags68 test (testFlags above is the out-of-line one).
+        bool isFlagSet(u32 mask) const { return mFlags68 & mask; }
         void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
 
 

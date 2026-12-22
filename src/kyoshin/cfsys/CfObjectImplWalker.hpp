@@ -56,20 +56,10 @@ void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 // __dt__16CfEnumListHolderFv).
 
 }
-u8 ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
-
-// sdata2 literals referenced by this unit (global scope: not mangled).
-// const so MWCC treats the load as a constant and hoists it to the top of
-// the store block (retail Walker_ResetBattleHook shape; MWCC_CASES §extern const
-// float hoist).
-extern const f32 lbl_eu_80666B84;
-extern f32 lbl_eu_80666BA4;
+int ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
 
 // Global-scope data symbols (MWCC does not mangle global variable names).
 extern u32 gmPauseFlags;   // presentation bitfield 2 (.sbss)
-extern f32 lbl_eu_80666B8C;   // sdata2 constant
-extern const f32 lbl_eu_80666B88;  // sdata2 constant (0.5f)
-extern char lbl_eu_804FC694[];  // .rodata string/buffer
 
 // Random helper (C++ linkage; mangles to retail mtRand__Q22ml4mathFi).
 namespace ml {

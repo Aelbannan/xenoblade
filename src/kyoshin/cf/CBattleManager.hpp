@@ -127,7 +127,7 @@ namespace cf{
         void unregisterBattleActor(cf::CfObjectActor* target);
         void initBattleActorState(cf::CfObjectActor* actor, u32 param);
         void broadcastBattleDamage(cf::CfObjectActor* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, u32 id);
-        void fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id);
+        void fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg = 0);
         void clearActorStatus(cf::CfObjectActor* actor, u32 id);
         void func_800F3970(cf::CfObjectActor* obj1, cf::CfObjectActor* obj2, s32 idx, s32 addVal);
         void dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorParam_UnkStruct1* move);

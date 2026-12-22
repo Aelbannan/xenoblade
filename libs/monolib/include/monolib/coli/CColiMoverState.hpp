@@ -141,11 +141,10 @@ public:
     u8* field_0x14;                // 0x14 - the 'IDDE' chunk file itself
     ml::CVec3* field_0x18;         // 0x18 - float vertex table (chunk 5)
     s16 (*field_0x1C)[3];          // 0x1C - quantized s16 triples, 1/16384 scale (chunk 7)
-    // 0x20 - half-float triple-3 table, 18-byte stride (chunk 6). Aligned:
-    // retail compiles this member's readers (CScnColiHandle::parseChunks, resolveHitFwd,
-    // resolveHitBwd) without the IR optimizer, and the aligned qualifier is
-    // what turns it off; no other member's readers change.
-    u8* field_0x20 ALIGN(4);
+    // 0x20 - quantized s16 edge normals, three per triangle (chunk 6). Aligned:
+    // retail compiles CScnColiHandle::parseChunks, which fills this member in,
+    // without the IR optimizer, and the aligned qualifier is what turns it off.
+    s16 (*field_0x20 ALIGN(4))[3][3];
     ml::CVec3* field_0x24;         // 0x24 - second float vertex table (chunk 0x10)
     u32* field_0x28;               // 0x28 - category flag table (chunk 8)
     CColiMover* field_0x2C;        // 0x2C - default triangle table (chunk 1)
@@ -189,8 +188,8 @@ public:
     void sampleGateRay(CColiMover* tri);
     void samplePlaneOk(CColiMover* tri);
     void clipTri6Plane(CColiMover* tri);
-    void resolveHitFwd(CColiMover* tri);
-    void resolveHitBwd(CColiMover* tri);
+    void resolveHitFwd();
+    void resolveHitBwd();
 
     void Coli_Noop_61F8(CColiQuery* query);
     void appendQryIdx1(CColiQuery* query);

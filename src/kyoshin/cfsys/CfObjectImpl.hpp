@@ -166,6 +166,8 @@ public:
     // name-guess: non-virtual helpers.
     void syncEffectState(bool enable);
     void presentEffect();
+    // name-guess: the driver's attached part model (0 or 1), NULL when absent.
+    ::CScnItemModel* getAttachModel(int i) const; // inline, CfObjectImplMove.cpp
     // name-guess: getJointMtx. Inline joint lookup through the actor's model
     // (+0x3f34), caching the joint index in mField20.
     inline ml::CMat34* getJointMtx(const char* name);
@@ -271,16 +273,16 @@ public:
     // name-guess: non-virtual helpers.
     void dispatchBattleSub();
     void toggleTargetSel();
-    int stepBattleArts(u32 battleId, u32 slot);
-    int advanceBattleStep(u32 a, u32 b);
+    int stepBattleArts(int battleId, int slot);
+    int advanceBattleStep(int a, int b);
     void finishLeave();
 
-    u32 mField384;  // 0x384
-    u32 mField388;  // 0x388 (battle-arts step state)
-    u32 mField38C;  // 0x38C
-    u32 mField390;  // 0x390
-    u32 mField394;  // 0x394
-    u32 mField398;  // 0x398
+    int mField384;  // 0x384 talk id being played (0 = none)
+    int mField388;  // 0x388 talk step (BattleArtsStep)
+    int mField38C;  // 0x38C bdat row of the running talk
+    int mField390;  // 0x390 the reply is the "high" one
+    u32 mField394;  // 0x394 object id of the talk partner
+    int mField398;  // 0x398 the partner is preset
     u8 mField39C;   // 0x39C
     f32 mField3A0;  // 0x3A0
 

@@ -686,7 +686,7 @@ cf::CBattleStateArtsTable* cf::CBattleState::CBattleState_getStatusBlock() { ret
 
 
 
-void* cf::CBattleState::CBattleState_getEntryArray() { return this->mStatus.entries; }
+cf::CBattleStateEntryList* cf::CBattleState::CBattleState_getEntryArray() { return &this->mStatus; }
 
 
 
@@ -697,8 +697,8 @@ void* cf::CBattleState::CBattleState_getEntryArray() { return this->mStatus.entr
 // us-800b0404: retail copies 0x1520 bytes (0x2a4 * 8) from src to this->mStatus.entries
 // (offset 0x8) with a counted lwzu/stwu loop - full struct assignment of the
 // 0x1520-byte block at CBattleState+0x8.
-void cf::CBattleState::CBattleState_copyStatusEntries(const cf::CBattleState* src) {
-    mStatus = *reinterpret_cast<const cf::CBattleStateEntryList*>(src);
+void cf::CBattleState::CBattleState_copyStatusEntries(const cf::CBattleStateEntryList* src) {
+    mStatus = *src;
 }
 
 
@@ -813,7 +813,7 @@ void* cf::CActorParam::CActorParam_UnkVirtualFunc145(unsigned long idx) {
 
 
 
-void* cf::CActorParam::CActorParam_UnkVirtualFunc147() { return &this->unk1928; }
+cf::CActorParamHateTable* cf::CActorParam::CActorParam_UnkVirtualFunc147() { return &this->unk1928; }
 
 
 

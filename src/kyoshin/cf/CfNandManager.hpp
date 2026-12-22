@@ -407,13 +407,7 @@ struct CfNandWorkEntryDst {
     u32 f2A0;
     u32 f2A4;
     u32 f2A8;
-    s16 f2AC;
-    s16 f2AE;
-    u32 f2B0;
-    u8 f2B4;
-    u8 gap2B5[3];
-    f32 f2B8;
-    f32 f2BC;
+    CTensionGauge mTension; // 0x2AC
     u8 f2C0;
     u8 tail[0x40]; // zero-filled scratch region
     u8 gapEnd[3];
@@ -473,13 +467,7 @@ struct CfNandWorkEntrySrc {
     u32 f183C;
     u32 f1840;
     u8 gap1844[0x1C90]; // 0x1844..0x34D3
-    s16 f34D4;
-    s16 f34D6;
-    u32 f34D8;
-    u8 f34DC;
-    u8 gap34DD[3];
-    f32 f34E0;
-    f32 f34E4;
+    CTensionGauge mTension; // 0x34D4
     u8 gap34E8[0x4C];
     u8 kizunaSrc[0x8A0]; // big kizuna block compacted into the destination
 }; // 0x3DD4

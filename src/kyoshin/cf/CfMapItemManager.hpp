@@ -8,21 +8,6 @@ struct CfHikariItemRecord;
 
 namespace cf { class CActorState; }
 
-// 0x14-byte item work state (CVisionSlot +0x47EC). The ctor is defined in
-// CActorParam.cpp.
-struct ItemWorkState {
-    ItemWorkState();
-
-    u16 field_00;              // 0x00
-    u16 field_02;              // 0x02
-    u32 field_04;              // 0x04
-    u8 field_08;               // 0x08
-    u8 pad_09[3];              // 0x09
-    f32 field_0C;              // 0x0C
-    f32 field_10;              // 0x10
-};
-
-
 // Owner module header for kyoshin/cf/CfMapItemManager.cpp
 // flag/status helpers). These are the single unified declarations; TUs that
 // call them include this header.

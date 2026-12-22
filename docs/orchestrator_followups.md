@@ -7100,3 +7100,11 @@ Counts are from that day's source. Don't change these without new evidence.
 - nw4r: GC/3.0a5.2 was best in every incomplete unit swept; Wii/1.x lost 1-9 functions.
 - libmwsfdwii: Wii/1.1 was best or tied in the 21 incomplete units swept. `cftyp422_ppc.c` was 0/2 under every version, so it needs source work.
 - `WUD.c`: leave the unit at `-O4,p`; its `optimize_for_size` regions are intentional (`MWCC_CASES.md`).
+
+## 2026-12-23 — multi-agent round 1 (w1, w2, w4)
+- Finished: code_804B2FF0, CfObjectMove, CfObjectImplWalker, CfObjectActor, inflate (UnkClass_80460C34) and inftrees, code_804D854C (fog) and code_804D8B28,
+  ScheduleList, CMdlMaterial, CDevice. inflate and the fog unit were each two retail TUs; the fog cut point is inferred.
+- `CfObject::isKind(mask)` (`bool` from `unk64 & mask`) gives retail's double `cntlzw`; CBattleManager and CfObjectModel still use the intrinsics.
+- `ItemWorkState` was `CTensionGauge`. Collision handlers end by calling their record type's Expand function; hand-inlined copies of it blocked nine functions.
+- Weakest spellings, to revisit: `(int)targetId == 0` in the Walker (retail repeats the test), `f32 sign = -1.0f` in buildRayTriCb/C2, `lerpFog`.
+- CDeviceFont is blocked only by `.sdata2`: a stripped function (JP func_80452A5C) used the two int-to-float constants first.

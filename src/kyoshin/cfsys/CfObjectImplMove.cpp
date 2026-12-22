@@ -98,6 +98,10 @@ void cf::CfObjectImplMove::pushEventId() {
 
 void cf::CfObjectImplMove::onBattleChange() {}
 
+inline ::CScnItemModel* cf::CfObjectImplMove::getAttachModel(int i) const {
+    return mDriver->mField6F8[i];
+}
+
 // name-guess: actorHasStatus. Reads the actor's status-holder id word and
 // tests `id` against it (retail re-reads the actor per call).
 static inline s32 actorHasStatus(cf::CfObjectActor* actor, u32 id) {
@@ -753,12 +757,12 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, CfMoveParam* param) 
         obj->setTargetObj_((cf::CfObjectModel*)findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
-        if (mDriver->mField6F8[0] != 0) {
-            obj->bindPartnerO_(NULL, mDriver->mField6F8[0]->vfuncA8());
+        if (getAttachModel(0) != 0) {
+            obj->bindPartnerO_(NULL, getAttachModel(0)->vfuncA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
-        if (mDriver->mField6F8[1] != 0) {
-            obj->bindPartnerO_(NULL, mDriver->mField6F8[1]->vfuncA8());
+        if (getAttachModel(1) != 0) {
+            obj->bindPartnerO_(NULL, getAttachModel(1)->vfuncA8());
         }
     }
     if (param->field_0xF != 0 && obj != 0 && obj->mChildEff != 0) {
@@ -814,10 +818,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (mDriver->mField6F8[0] != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xa) == 0) {
+        if (getAttachModel(0) != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xa) == 0) {
             mDriver->CfObjectMove_attachEffectSlot(0xa, 0, digit, 0, 0);
         }
-        if (mDriver->mField6F8[1] != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xb) == 0) {
+        if (getAttachModel(1) != 0 && mDriver->CfObjectMove_isEffectSlotUsed(0xb) == 0) {
             mDriver->CfObjectMove_attachEffectSlot(0xb, 0, digit, 0, 0);
         }
         break;
@@ -826,12 +830,12 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
-        if (mDriver->mField6F8[0] != 0) {
+        if (getAttachModel(0) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xa);
             mDriver->CfObjectMove_transferSlotBits(0xc);
             mDriver->CfObjectMove_transferSlotBits(0xe);
         }
-        if (mDriver->mField6F8[1] != 0) {
+        if (getAttachModel(1) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xb);
             mDriver->CfObjectMove_transferSlotBits(0xd);
             mDriver->CfObjectMove_transferSlotBits(0xf);
@@ -847,10 +851,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (mDriver->mField6F8[0] != 0) {
+        if (getAttachModel(0) != 0) {
             mDriver->CfObjectMove_attachEffectSlot(0xc, 0, digit, 0, 0);
         }
-        if (mDriver->mField6F8[1] != 0) {
+        if (getAttachModel(1) != 0) {
             mDriver->CfObjectMove_attachEffectSlot(0xd, 0, digit, 0, 0);
         }
         break;
@@ -859,10 +863,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         if ((u8)(param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
-        if (mDriver->mField6F8[0] != 0) {
+        if (getAttachModel(0) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xc);
         }
-        if (mDriver->mField6F8[1] != 0) {
+        if (getAttachModel(1) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xd);
         }
         break;
@@ -873,7 +877,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             digit = atoi(&param->field_1C[0]);
         }
         f32 val = param->field_C_f;
-        if (mDriver->mField6F8[0] != 0) {
+        if (getAttachModel(0) != 0) {
             if (val != 0.0f) {
                 mDriver->CfObjectMove_attachEffectSlot(0xe, 0, digit, 0, 0);
             }
@@ -881,7 +885,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
                 mDriver->CfObjectMove_transferSlotBits(0xa);
             }
         }
-        if (mDriver->mField6F8[1] != 0) {
+        if (getAttachModel(1) != 0) {
             if (val != 0.0f) {
                 mDriver->CfObjectMove_attachEffectSlot(0xf, 0, digit, 0, 0);
             }
@@ -893,13 +897,13 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_AND_ATTACH: {
         f32 val = param->field_C_f;
-        if (mDriver->mField6F8[0] != 0) {
+        if (getAttachModel(0) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xe);
             if (val == 2.0f) {
                 mDriver->CfObjectMove_attachEffectSlot(0xa, 0, -1, 0, 0);
             }
         }
-        if (mDriver->mField6F8[1] != 0) {
+        if (getAttachModel(1) != 0) {
             mDriver->CfObjectMove_transferSlotBits(0xf);
             if (val == 2.0f) {
                 mDriver->CfObjectMove_attachEffectSlot(0xb, 0, -1, 0, 0);
@@ -1715,8 +1719,8 @@ void cf::CfObjectImplMove::presentEffect() {
         return;
     }
     ml::CVec3 vec = mtx->getTranslation();
-    vec.y = mActor->mTarget[0]
-                ->field4FC + 0.01f;
+    f32 floorY = mActor->mTarget[0]->field4FC;
+    vec.y = floorY + 0.01f;
 
     cf::CfObjectMove* sub = mDriver;
     cf::CActParamAnimGame* e60 =

@@ -92,6 +92,9 @@ namespace cf{
         CfObjectActor* mOwner;          // 0xC17C
         u32 mFlags;                     // 0xC180 low byte = active unit, 0x100 active, 0x400 lock
         CScn* mScene;                   // 0xC184
+
+        // name-guess: id of the object the player has targeted (0 = none).
+        u32 getTargetId() const { return mPrimary.mResult; }
     }; //size = 0xC188
 
 } //namespace cf

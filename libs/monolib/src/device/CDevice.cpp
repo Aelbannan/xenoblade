@@ -35,11 +35,11 @@ namespace {
         CDeviceException(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, MAX_CHILD) {
             spCDeviceExceptionInstance = this;
         }
-        ~CDeviceException(){ spCDeviceExceptionInstance = nullptr; }
         virtual bool wkStandbyLogout() {
             if (mChildren.empty() == false) return false;
             return CWorkThread::wkStandbyLogout();
         }
+        ~CDeviceException(){ spCDeviceExceptionInstance = nullptr; }
         static CDeviceException* getInstance(){ return spCDeviceExceptionInstance; }
 
         DECL_WORKTHREAD_CREATE(CDeviceException);

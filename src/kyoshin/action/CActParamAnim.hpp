@@ -133,6 +133,25 @@ public:
     // Legacy non-virtual wrappers (kept for compatibility, now virtual above)
 
     // Converted free functions → members (non-virtual helpers)
+    // name-guess: distance scale of the movement (the turn radius follows it).
+    void setMoveRate(f32 rate) {
+        field430 = rate;
+        field43C = field438 * rate;
+    }
+    // name-guess: bit 0x40 of field0C.
+    void setFlag40(int on) {
+        if (on) {
+            field0C |= 0x40;
+        } else {
+            field0C &= ~0x40;
+        }
+    }
+    // name-guess: the owner's CfObjectImpl, told about the action's events. field04 holds
+    // the same address as an integer word (see ModelDispEquip_SetActParamParent).
+    void setEventReceiver(IActParamEvent* receiver) {
+        field04 = reinterpret_cast<u32>(receiver);
+        mData.mEvent = receiver;
+    }
     void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u32 param);
     void releaseAnimObj(CScnItemAnim* anim);
     void pushAnimNode(CScnItemAnim* anim, ActParamStackNode* node);

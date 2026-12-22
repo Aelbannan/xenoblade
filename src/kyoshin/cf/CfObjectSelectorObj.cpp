@@ -2,6 +2,7 @@
 // (two candidate lists + primary/secondary units).
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/action/CActInput.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -359,12 +360,6 @@ void cf::CfObjectSelectorData::setActive(u32 active) {
 // request when no valid candidate survives.
 // ---------------------------------------------------------------------
 
-// Result of owner+0x3E9C slot 0x110: carries a cached distance at +0x14.
-struct SelAuxInfo {
-    u8 _pad00[0x14];
-    f32 dist; // 0x14
-};
-
 void cf::CfObjectSelectorData::frameUpdate() {
     // Early guards: owner pointer only lives in a scratch register here.
     cf::CfObjectActor* probe = mOwner;
@@ -428,8 +423,8 @@ void cf::CfObjectSelectorData::frameUpdate() {
 
         if (mOwner->mSubObj38->hasAnyFlags(2) == 0)
             goto l_fee90;
-        SelAuxInfo* aux = static_cast<SelAuxInfo*>(mOwner->CfObject_getCurrentTarget());
-        if (aux->dist > 0.01f) goto l_fee90;
+        CActInput* input = mOwner->CfObject_getCurrentTarget();
+        if (input->mField14 > 0.01f) goto l_fee90;
         if (mPrevCount == mList2.mObjList.mCount) goto l_ffeff4;
         goto l_fee90;
     }

@@ -14,6 +14,8 @@ typedef unsigned long  z_ulong;
 typedef void* (*z_alloc_func)(void* opaque, z_uint items, z_uint size);
 typedef void  (*z_free_func)(void* opaque, void* address);
 
+#define ZLIB_VERSION "1.2.3"
+
 // ---- zlib return / flush codes -------------------------------------------
 #define Z_OK            0
 #define Z_STREAM_END    1
@@ -101,11 +103,7 @@ struct z_inflate_state {
     z_code codes[Z_ENOUGH];// 0x530 .. 0x2530
 };
 
-// ---- retail rodata/data referenced by name (relocations must match) -------
 extern "C" {
-extern const char     lbl_eu_80523AF0[]; // "1.2.3" + inflate message pool
-extern const z_code   lbl_80526B70[];    // fixed literal/length table (512)
-
 // adler32 / inflate_fast live in the sibling TU UnkClass_80460308.
 z_ulong adler32(z_ulong adler, const z_uchar* buf, z_uint len);
 void    inflate_fast(z_stream* strm, z_uint out);
@@ -115,6 +113,10 @@ int inflateInit_(z_stream* strm, const char* version, int stream_size);
 int inflate(z_stream* strm, int flush);
 int inflateEnd(z_stream* strm);
 }
+
+// inftrees.h: kind of code to build, and the table builder (inftrees.cpp).
+typedef enum { Z_CODES, Z_LENS, Z_DISTS } z_codetype;
+int inflate_table(z_codetype type, z_ushort* lens, z_uint codes, z_code** table, z_uint* bits, z_ushort* work);
 
 // C-linkage imports
 // (retail symbol names - keep linkage/signatures verbatim)

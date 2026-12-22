@@ -173,7 +173,7 @@ CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
 // (sItemExInstance != 0)
 bool ItemEx_HasInstance() { return sItemExInstance != NULL; }
 
-u8 ItemEx_GetFlagByte() { return sItemExTabMode; }
+int ItemEx_GetFlagByte() { return sItemExTabMode; }
 
 /* Load-finish hook: once the background layout and item-box line are ready,
  * hide the title/help bar prompt, finish the line load, ready the grid and

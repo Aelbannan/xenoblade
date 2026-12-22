@@ -11,11 +11,11 @@
 // advance() ticks the gauge once per second of battle time; add() moves the
 // fill and carries any overflow/underflow into the next/previous stage.
 //
-// No constructor: retail CActorParam's ctor zeroes these fields one by one
-// (its scale starts at 0), so the record is a plain aggregate there. The
-// member functions open CActorParam.cpp's .text right after ItemWorkState's
-// ctor.
+// The ctor and the member functions open CActorParam.cpp's .text; the
+// CActorParam ctor behind them inlines the ctor, CVisionSlot's (CVision.cpp)
+// and CfNandManager call it.
 struct CTensionGauge {
+    CTensionGauge();
     void advance(f32 delta);
     s16 add(int delta);
     void resetToMid();

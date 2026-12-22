@@ -4736,9 +4736,14 @@ monolib/src/lib/UnkClass_80460308.cpp:
 	.text       start:0x804642D8 end:0x80464C04
 
 monolib/src/lib/UnkClass_80460C34.cpp:
-	extab       start:0x8001DABC end:0x8001DAE4
-	extabindex  start:0x80035848 end:0x80035884
-	.text       start:0x80464C04 end:0x804667A8
+	extab       start:0x8001DABC end:0x8001DADC
+	extabindex  start:0x80035848 end:0x80035878
+	.text       start:0x80464C04 end:0x80466038
+
+monolib/src/lib/inftrees.cpp:
+	extab       start:0x8001DADC end:0x8001DAE4
+	extabindex  start:0x80035878 end:0x80035884
+	.text       start:0x80466038 end:0x804667A8
 
 monolib/src/lod/CTaskLOD.cpp:
 	extab       start:0x8001DAE4 end:0x8001DB90
@@ -5138,9 +5143,14 @@ monolib/src/effect/CETrail.cpp:
 	.text       start:0x804DADD4 end:0x804DC6C0
 
 monolib/src/effect/code_804D854C.cpp:
-	extab       start:0x80020700 end:0x80020728
-	extabindex  start:0x80038824 end:0x80038860
-	.text       start:0x804DC6C0 end:0x804DCF04
+	extab       start:0x80020700 end:0x80020710
+	extabindex  start:0x80038824 end:0x8003883C
+	.text       start:0x804DC6C0 end:0x804DCC9C
+
+monolib/src/effect/code_804D8B28.cpp:
+	extab       start:0x80020710 end:0x80020728
+	extabindex  start:0x8003883C end:0x80038860
+	.text       start:0x804DCC9C end:0x804DCF04
 
 monolib/src/work/CWorkSystemCache.cpp:
 	extab       start:0x80020728 end:0x8002078C
@@ -5219,15 +5229,15 @@ monolib/src/core/CSchedAnimItem.cpp:
 	.text       start:0x804E4624 end:0x804E7730
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020C84 end:0x80020CF4
-	extabindex  start:0x80038F50 end:0x80038FF8
-	.text       start:0x804E7730 end:0x804E87D0
+	extab       start:0x80020C84 end:0x80020CEC
+	extabindex  start:0x80038F50 end:0x80038FEC
+	.text       start:0x804E7730 end:0x804E8790
 
 
 monolib/src/core/ScheduleList.cpp:
-	extab       start:0x80020CF4 end:0x80020E04
-	extabindex  start:0x80038FF8 end:0x800390D0
-	.text       start:0x804E87D0 end:0x804E98E0
+	extab       start:0x80020CEC end:0x80020E04
+	extabindex  start:0x80038FEC end:0x800390D0
+	.text       start:0x804E8790 end:0x804E98E0
 
 monolib/src/scn/CMdlMaterial.cpp:
 	extab       start:0x80020E04 end:0x80020E4C

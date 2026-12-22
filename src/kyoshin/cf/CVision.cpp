@@ -132,8 +132,6 @@ u8* getGlobalSda();
 u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
 void restartVisionSlots(int flags);
-void Vision_CopyEngageActor(void* obj, void* dst);
-void Vision_CopyFxActor(void* src, void* dst);
 extern u8 visionSharedStateFlags;
 extern u32 gmPauseFlags;
 
@@ -1251,16 +1249,13 @@ void CVision::driveVisionFxUpdates() {
     {
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
-        u32 off, i;
-        i = 0;
-        off = 0;
-        for (; i < vdlist.get()->mObjList.mCount; off += 0x4818, i++) {
+        for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             void* elem = vdlist.get()->getObjectAt(i);
             cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(elem));
             if (obj == p1 || obj == p2) {
                 continue;
             }
-            Vision_CopyFxActor(obj, (u8*)this + (off + 0x10000) - 0x4efc);
+            Vision_CopyFxActor(obj, &this->unk20D4[i + 2]);
             obj->requestItemLoad(0x40);
         }
     }

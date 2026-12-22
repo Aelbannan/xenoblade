@@ -199,22 +199,26 @@ static inline void SetRandomNormalXZ(ml::CVec3* n) {
     }
 }
 
+// Heading of a horizontal offset (0 along +z), in radians.
+static inline f32 ColiYaw(const VEC3& v) {
+    return nw4r::math::Atan2Rad(v.x, v.z);
+}
+
 // Sphere-or-cone test of one partner point: accept when the squared distance
 // from self's point (+0x44) to p is within r^2, or within (r + self radius
 // +0x5c)^2 AND the FIdx-scaled azimuth of the offset, shifted by +0x64 and
 // wrapped into [-pi, pi], lies within the +0x60 bound. Inlined twice by
 // TestDualPointCone (once per partner point).
 inline bool CColiObject::TestPointCone(const VEC3* p, f32 r) {
-    VEC3 diff = *p - this->field_0x44;
+    VEC3 diff = *p - field_0x44;
     f32 dist2 = VEC3LenSq(&diff);
     if (r * r >= dist2) return true;
-    f32 rs = r + this->field_0x5c;
+    f32 rs = r + field_0x5c;
     if (rs * rs >= dist2) {
-        f32 scaled = 0.024543693f * nw4r::math::Atan2FIdx(diff.x, diff.z);
-        f32 ang = scaled - this->field_0x64;
+        f32 ang = ColiYaw(diff) - field_0x64;
         while (ml::pi <= ang) ang -= ml::tau;
         while (ang < -ml::pi) ang += ml::tau;
-        if (-this->field_0x60 <= ang && ang <= this->field_0x60) return true;
+        if (-field_0x60 <= ang && ang <= field_0x60) return true;
     }
     return false;
 }
@@ -510,8 +514,8 @@ int CColiObject::SweepSphereSegment() {
                     SetRandomNormalXZ(n);
                 }
                 n->y = 0.0f;
-                proc->pos.x = n->x * partner->radiusXZ + partner->pos[0];
-                proc->pos.z = n->z * partner->radiusXZ + partner->pos[2];
+                proc->pos.x = n->x * partner->radiusXZ + partner->pos.x;
+                proc->pos.z = n->z * partner->radiusXZ + partner->pos.z;
                 proc->pos.y = field_0x44.y;
             } else if (field_0x5c * field_0x5c >= dist2) {
                 // Above or below the band, over the cap: vertical normal.
@@ -520,11 +524,11 @@ int CColiObject::SweepSphereSegment() {
                 if (diff.y > 0.0f) {
                     pen = partner->radiusY + field_0x5c - diff.y;
                     n->y = 1.0f;
-                    proc->pos.y = partner->pos[1] + partner->radiusY;
+                    proc->pos.y = partner->pos.y + partner->radiusY;
                 } else {
                     pen = diff.y + (-partner->extentZ + field_0x5c);
                     n->y = -1.0f;
-                    proc->pos.y = partner->pos[1] + partner->extentZ;
+                    proc->pos.y = partner->pos.y + partner->extentZ;
                 }
                 proc->pos.x = field_0x44.x;
                 proc->pos.z = field_0x44.z;
@@ -535,12 +539,12 @@ int CColiObject::SweepSphereSegment() {
                 f32 inv = 1.0f / dist;
                 f32 nx = diff.x * inv;
                 f32 nz = diff.z * inv;
-                proc->pos.x = partner->radiusXZ * nx + partner->pos[0];
-                proc->pos.z = partner->radiusXZ * nz + partner->pos[2];
+                proc->pos.x = partner->radiusXZ * nx + partner->pos.x;
+                proc->pos.z = partner->radiusXZ * nz + partner->pos.z;
                 if (diff.y > 0.0f) {
-                    proc->pos.y = partner->pos[1] + partner->radiusY;
+                    proc->pos.y = partner->pos.y + partner->radiusY;
                 } else {
-                    proc->pos.y = partner->pos[1] + partner->extentZ;
+                    proc->pos.y = partner->pos.y + partner->extentZ;
                 }
                 VEC3Sub(&diff, &field_0x44, proc->pos);
                 f32 rimDist2 = VEC3LenSq(&diff);
@@ -642,7 +646,7 @@ int CColiObject::ClassifyXfrmRadius() {
     nw4r::math::VEC3TransformNormal(&v, &field_0x00_xfrm->invW, &v);
     f32 len = PSVECMag(v);
     CColiXformShape* xf = field_0x00_xfrm;
-    int result = SweepPointBox(xf->vec, &xf->mtxW, xf->invW.mtx, len);
+    int result = SweepPointBox(&xf->vec.x, &xf->mtxW, xf->invW.mtx, len);
     if (result != 0) {
         return result;
     }
@@ -652,7 +656,7 @@ int CColiObject::ClassifyXfrmRadius() {
         field_0x44.y = field_0x310;
         len = PSVECMag(v);
         xf = field_0x00_xfrm;
-        result = SweepPointBox(xf->vec, &xf->mtxW, xf->invW.mtx, len);
+        result = SweepPointBox(&xf->vec.x, &xf->mtxW, xf->invW.mtx, len);
         field_0x44.y = save;
     } else {
         result = 0;
@@ -806,19 +810,19 @@ int CColiObject::SweepSphereCylinder() {
                 } else {
                     SetRandomNormalXZ(n);
                 }
-                point->x = n->x * field_0x00_sphere->radius + cyl->pos[0];
-                point->z = n->z * field_0x00_sphere->radius + cyl->pos[2];
-                point->y = cyl->pos[1];
+                point->x = n->x * field_0x00_sphere->radius + cyl->pos.x;
+                point->z = n->z * field_0x00_sphere->radius + cyl->pos.z;
+                point->y = cyl->pos.y;
                 n->y = 0.0f;
             } else if (field_0x5c * field_0x5c >= dist2) {
                 // Sphere centre within its own radius of the axis: cap contact.
-                point->x = cyl->pos[0];
-                point->z = cyl->pos[2];
+                point->x = cyl->pos.x;
+                point->z = cyl->pos.z;
                 if (field_0x8c & 0x2) {
                     if (diff.y > 0.5f * field_0x60) {
                         pen = field_0x60 + field_0x00_sphere->radius - diff.y;
                         n->set(0.0f, -1.0f, 0.0f);
-                        point->y = cyl->pos[1] - field_0x00_sphere->radius;
+                        point->y = cyl->pos.y - field_0x00_sphere->radius;
                     } else {
                         if (field_0x00_sphere->radius * field_0x00_sphere->radius <= dist2) {
                             if (dist2) {
@@ -835,7 +839,7 @@ int CColiObject::SweepSphereCylinder() {
                             n->set(0.0f, 1.0f, 0.0f);
                         }
                         pen = diff.y + field_0x00_sphere->radius;
-                        point->y = cyl->pos[1] + field_0x00_sphere->radius;
+                        point->y = cyl->pos.y + field_0x00_sphere->radius;
                         field_0x8c |= 0x8000;
                     }
                 } else {
@@ -853,10 +857,10 @@ int CColiObject::SweepSphereCylinder() {
                     }
                     if (diff.y > 0.5f * field_0x60) {
                         n->y = -(field_0x60 + field_0x00_sphere->radius - diff.y);
-                        point->y = cyl->pos[1] - field_0x00_sphere->radius;
+                        point->y = cyl->pos.y - field_0x00_sphere->radius;
                     } else {
                         n->y = diff.y + field_0x00_sphere->radius;
-                        point->y = cyl->pos[1] + field_0x00_sphere->radius;
+                        point->y = cyl->pos.y + field_0x00_sphere->radius;
                     }
                     pen = PSVECMag(*n);
                     nw4r::math::VEC3Scale(*n, *n, 1.0f / pen);
@@ -1020,9 +1024,9 @@ int CColiObject::SweepCylinderClip() {
     // a register so both vectors are stored straight from them (retail).
     VEC3 clipA;
     VEC3 clipB;
-    clipA.x = c->pos[0];
-    clipA.y = c->pos[1];
-    clipA.z = c->pos[2];
+    clipA.x = c->pos.x;
+    clipA.y = c->pos.y;
+    clipA.z = c->pos.z;
     clipB.x = clipA.x;
     clipB.y = clipA.y;
     clipB.z = clipA.z;
@@ -1165,7 +1169,7 @@ int CColiObject::SweepCapsulePair() {
 
 int CColiObject::ClipPartnerBox() {
     CColiXformShape* partner = field_0x00_xfrm;
-    return CastRayAabb(partner->vec, partner->mtxW.mtx, partner->invW.mtx);
+    return CastRayAabb(&partner->vec.x, partner->mtxW.mtx, partner->invW.mtx);
 }
 
 // Sweep pass (retail ProcessBoxTree): transform both self points into the
@@ -1266,9 +1270,9 @@ int CColiObject::TestPointInXfrmBox() {
     VEC3 out;
     PSMTXMultVec(obj->invW.mtx, field_0x44, out);
     obj = field_0x00_xfrm;
-    if (obj->vec[0] < out.x || -obj->vec[0] > out.x) return false;
-    if (obj->vec[1] < out.y || -obj->vec[1] > out.y) return false;
-    if (obj->vec[2] < out.z || -obj->vec[2] > out.z) return false;
+    if (obj->vec.x < out.x || -obj->vec.x > out.x) return false;
+    if (obj->vec.y < out.y || -obj->vec.y > out.y) return false;
+    if (obj->vec.z < out.z || -obj->vec.z > out.z) return false;
     return true;
 }
 
@@ -1367,16 +1371,10 @@ int CColiObject::TestSphereCone() {
     if (r * r >= dist2) return true;
     f32 rs = r + field_0x5c;
     if (rs * rs >= dist2) {
-        // Split so the scale-constant load lands immediately after the
-        // Atan2FIdx call and the phase-offset load follows it (retail order).
-        f32 scaled = 0.024543693f *
-                     nw4r::math::Atan2FIdx(diff.x, diff.z);
-        f32 ang = scaled - field_0x64;
+        f32 ang = ColiYaw(diff) - field_0x64;
         while (ml::pi <= ang) ang -= ml::tau;
         while (ang < -ml::pi) ang += ml::tau;
-        if (-field_0x60 <= ang && ang <= field_0x60) {
-            return true;
-        }
+        if (-field_0x60 <= ang && ang <= field_0x60) return true;
     }
     return false;
 }
@@ -1391,9 +1389,9 @@ int CColiObject::TestSphereCone() {
 int CColiObject::TestCappedCone() {
     CColiEllipsoidOb* other = field_0x00_ellip;
     VEC3 v;
-    v.x = other->pos[0];
-    v.y = other->pos[1];
-    v.z = other->pos[2];
+    v.x = other->pos.x;
+    v.y = other->pos.y;
+    v.z = other->pos.z;
     if (v.y + other->radiusY <= field_0x44.y) {
         v.y = v.y + other->radiusY;
     } else {
@@ -1404,19 +1402,13 @@ int CColiObject::TestCappedCone() {
             v.y = field_0x44.y;
         }
     }
-    VEC3 diff;
-    VEC3Sub(&diff, &v, &field_0x44);
-    f32 dist2 = VEC3LenSq(&diff);
-    // Partner pointer re-read so it does not survive across the block.
+    VEC3 diff = v - field_0x44;
     f32 r = field_0x00_ellip->radiusXZ;
+    f32 dist2 = VEC3LenSq(&diff);
     if (r * r >= dist2) return true;
     f32 rs = r + field_0x5c;
     if (rs * rs >= dist2) {
-        // Split so the scale-constant load lands immediately after the
-        // Atan2FIdx call and the phase-offset load follows it (retail order).
-        f32 scaled = 0.024543693f *
-                     nw4r::math::Atan2FIdx(diff.x, diff.z);
-        f32 ang = scaled - field_0x64;
+        f32 ang = ColiYaw(diff) - field_0x64;
         while (ml::pi <= ang) ang -= ml::tau;
         while (ang < -ml::pi) ang += ml::tau;
         if (-field_0x60 <= ang && ang <= field_0x60) return true;
@@ -1447,24 +1439,13 @@ int CColiObject::TestDualPointCone() {
 int CColiObject::TestPartnerCone() {
     CColiXformShape* obj = field_0x00_xfrm;
     VEC3 v(obj->mtxW._03, obj->mtxW._13, obj->mtxW._23);
-    // r hoisted to right after the fill so its load lands where retail's
-    // lfs f4 sits (between the partner stores and the paired reload).
+    VEC3 diff = v - field_0x44;
     f32 r = obj->radius;
-    VEC3 diff;
-    VEC3Sub(&diff, &v, &field_0x44);
-    // rSq computed here so the fmuls still lands after the xy reload
-    // (retail interleaves it inside the VEC3Sub schedule).
-    f32 rSq = r * r;
     f32 dist2 = VEC3LenSq(&diff);
-    if (rSq >= dist2) return true;
+    if (r * r >= dist2) return true;
     f32 rs = r + field_0x5c;
     if (rs * rs >= dist2) {
-        // Atan2FIdx result on the left of the multiply so the sdata2 scale
-        // constant is loaded only after the call returns (retail order);
-        // phase-offset load follows it, then the pi constants.
-        f32 scaled =
-            nw4r::math::Atan2FIdx(diff.x, diff.z) * 0.024543693f;
-        f32 ang = scaled - field_0x64;
+        f32 ang = ColiYaw(diff) - field_0x64;
         while (ml::pi <= ang) ang -= ml::tau;
         while (ang < -ml::pi) ang += ml::tau;
         if (-field_0x60 <= ang && ang <= field_0x60) return true;
@@ -1489,9 +1470,9 @@ int CColiObject::ClipCentreRadius() {
 int CColiObject::ClipClampedSegment() {
     CColiEllipsoidOb* obj = field_0x00_ellip;
     VEC3 v;
-    v.x = obj->pos[0];
-    v.y = obj->pos[1];
-    v.z = obj->pos[2];
+    v.x = obj->pos.x;
+    v.y = obj->pos.y;
+    v.z = obj->pos.z;
     if (v.y + obj->radiusY <= field_0x44.y) {
         v.y = v.y + obj->radiusY;
     } else {

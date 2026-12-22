@@ -17,6 +17,10 @@ struct __declspec(novtable) IScheduleContainer {
 };
 inline IScheduleContainer::~IScheduleContainer() {}
 
+static mtl::ALLOC_HANDLE slAllocHandle() {
+    return gEffectSystem.allocHandle;
+}
+
 struct ScheduleList : IScheduleContainer {
     ScheduleList();
     virtual ~ScheduleList();
@@ -46,29 +50,27 @@ extern "C" SLList* sAlternateScheduleList = 0;
 void*   sScheduleListPending = 0;
 char    sScheduleListModeFlag = 0;
 
-// Global schedule-list mode flag (bit 12 selects the alternate list) packed
-// with the mem-manager allocation handle at +2 / +4. Defined in another TU;
-
-static u32 slAllocHandle(void) {
-    return gEffectSystem.allocHandle;
+ScheduleList::ScheduleList() {
+    mRes.reserve(slAllocHandle(), 0x200);
+    mRes.clear();
 }
 
-// Compiler-generated ScheduleList ctor installs both vptrs; only the node
-// reservation remains in the source-level constructor.
-ScheduleList::ScheduleList() {
-    mRes.mList = (SLNode*)::operator new[](0x1800, slAllocHandle());
-    for (u32 i = 0x200; i != 0; i--) {
-        mRes.mList[i - 1].mNext = 0;
+// ~ScheduleList destroys the schedules and clears the ring; MWCC emits the
+// ScheduleList vptr store and inlines ~reslist after the source body.
+ScheduleList::~ScheduleList() {
+    SLNode* iNode;
+    CSchedule* item;
+
+    iNode = mRes.mStartNodePtr->mNext;
+    while (iNode != mRes.mStartNodePtr) {
+        item = iNode->mItem;
+        if (item != 0) {
+            delete item;
+            iNode->mItem = 0;
+        }
+        iNode = iNode->mNext;
     }
-    mRes.mCapacity = 0x200;
-    SLNode* slNode = mRes.mStartNodePtr->mNext;
-    while (slNode != mRes.mStartNodePtr) {
-        SLNode* slCur = slNode;
-        slNode = slNode->mNext;
-        slCur->mNext = 0;
-    }
-    mRes.mStartNodePtr->mNext = mRes.mStartNodePtr;
-    mRes.mStartNodePtr->mPrev = mRes.mStartNodePtr;
+    mRes.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -300,36 +302,13 @@ void* ScheduleList::ringHead() {
 // into the global list selected by arg (0 -> sMainScheduleList, else sAlternateScheduleList).
 // ---------------------------------------------------------------------------
 void SchedList_CreateList(int arg) {
-    SLList* list;
-    if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
-        list = 0;
-    } else {
-        list = new (slAllocHandle()) ScheduleList();
-    }
+    SLList* list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
     if (arg == 0) {
         sMainScheduleList = list;
     }
     if (arg != 0) {
         sAlternateScheduleList = list;
     }
-}
-
-// ~ScheduleList destroys the schedules and clears the ring; MWCC emits the
-// ScheduleList vptr store and inlines ~reslist after the source body.
-ScheduleList::~ScheduleList() {
-    SLNode* iNode;
-    CSchedule* item;
-
-    iNode = mRes.mStartNodePtr->mNext;
-    while (iNode != mRes.mStartNodePtr) {
-        item = iNode->mItem;
-        if (item != 0) {
-            delete item;
-            iNode->mItem = 0;
-        }
-        iNode = iNode->mNext;
-    }
-    mRes.clear();
 }
 
 void SchedList_TeardownAll(u32 x) {
@@ -345,18 +324,6 @@ void SchedList_TeardownAll(u32 x) {
     }
 }
 
-// SchedList_AdvanceBoth: advance both global schedule lists (vtable 0x10).
-void SchedList_AdvanceBoth() {
-    SLList* a = sMainScheduleList;
-    if (a != 0) {
-        a->sweepAll();
-    }
-    SLList* b = sAlternateScheduleList;
-    if (b != 0) {
-        b->sweepAll();
-    }
-}
-
 // SchedList_StepBoth: forward delta to both global schedule lists (vtable 0xc).
 void SchedList_StepBoth(f32 x) {
     SLList* a = sMainScheduleList;
@@ -366,6 +333,18 @@ void SchedList_StepBoth(f32 x) {
     SLList* b = sAlternateScheduleList;
     if (b != 0) {
         b->step(x);
+    }
+}
+
+// SchedList_AdvanceBoth: advance both global schedule lists (vtable 0x10).
+void SchedList_AdvanceBoth() {
+    SLList* a = sMainScheduleList;
+    if (a != 0) {
+        a->sweepAll();
+    }
+    SLList* b = sAlternateScheduleList;
+    if (b != 0) {
+        b->sweepAll();
     }
 }
 
@@ -397,27 +376,19 @@ CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* s
 // ---------------------------------------------------------------------------
 void SchedList_ResetBoth() {
     SLList* list;
-    SLList* old;
     if (sMainScheduleList != 0) {
         delete sMainScheduleList;
         sMainScheduleList = 0;
     }
-    if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
-        list = 0;
-    } else {
-        list = new (slAllocHandle()) ScheduleList();
-    }
+    list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
     sMainScheduleList = list;
 
-    old = sAlternateScheduleList;
-    if (old != 0) {
-        delete old;
-        sAlternateScheduleList = 0;
-        if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) < 0x24) {
-            list = 0;
-        } else {
-            list = new (slAllocHandle()) ScheduleList();
+    if (sAlternateScheduleList != 0) {
+        if (sAlternateScheduleList != 0) {
+            delete sAlternateScheduleList;
+            sAlternateScheduleList = 0;
         }
+        list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
         sAlternateScheduleList = list;
     }
 }

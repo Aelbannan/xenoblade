@@ -52,19 +52,6 @@ CMdlMaterial::CMdlMaterial() {
     field_0x34 = 0;
 }
 
-// Buffer-owning teardown: release the GXColor array when this object owns it
-// (flag_0x10 == 0); a pool-carved buffer is just dropped.
-void CMdlMaterial::releaseBuffer() {
-    if (flag_0x10 == 0) {
-        if (buffer != 0) {
-            operator delete[](buffer);
-            buffer = 0;
-        }
-    } else {
-        buffer = 0;
-    }
-}
-
 // =============================================================================
 // CMdlMaterial destructor
 // =============================================================================
@@ -161,6 +148,19 @@ void CMdlMaterial::scanNodeUserData(nw4r::g3d::ResNode* node, nw4r::math::MTX34*
                 field_0x28[field_0x30++] = item.GetValueS32Array()[j];
             }
         }
+    }
+}
+
+// Buffer-owning teardown: release the GXColor array when this object owns it
+// (flag_0x10 == 0); a pool-carved buffer is just dropped.
+void CMdlMaterial::releaseBuffer() {
+    if (flag_0x10 == 0) {
+        if (buffer != 0) {
+            operator delete[](buffer);
+            buffer = 0;
+        }
+    } else {
+        buffer = 0;
     }
 }
 
@@ -266,7 +266,7 @@ int CMdlMaterial::applyAmbientArray() {
         return false;
     }
 
-    GXColor* colors = buffer;
+    u32 colorIdx = 0;
 
     for (u32 i = 0;
          i < nw4r::g3d::ResMdl(field_0x04->field_0x146C).GetResMatNumEntries(); i++) {
@@ -276,10 +276,10 @@ int CMdlMaterial::applyAmbientArray() {
                                                   mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
-        chan.GXSetChanAmbColor((GXChannelID)0, *colors++);
-        chan.GXSetChanAmbColor((GXChannelID)2, *colors++);
-        chan.GXSetChanAmbColor((GXChannelID)1, *colors++);
-        chan.GXSetChanAmbColor((GXChannelID)3, *colors++);
+        chan.GXSetChanAmbColor((GXChannelID)0, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor((GXChannelID)2, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor((GXChannelID)1, buffer[colorIdx++]);
+        chan.GXSetChanAmbColor((GXChannelID)3, buffer[colorIdx++]);
     }
 
     return true;

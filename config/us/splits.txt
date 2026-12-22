@@ -6517,8 +6517,11 @@ monolib/src/lib/UnkClass_80460308.cpp:
 	.text	start:0x804642D8 end:0x80464C04
 monolib/src/lib/UnkClass_80460C34.cpp:
 	.data	start:0x8056D600 end:0x8056D678
-	.rodata	start:0x80523248 end:0x80523D60
-	.text	start:0x80464C04 end:0x804667A8
+	.rodata	start:0x80523248 end:0x80523C60
+	.text	start:0x80464C04 end:0x80466038
+monolib/src/lib/inftrees.cpp:
+	.rodata	start:0x80523C60 end:0x80523D60
+	.text	start:0x80466038 end:0x804667A8
 monolib/src/lod/CTaskLOD.cpp:
 	.data	start:0x8056D678 end:0x8056D700
 	.rodata	start:0x80523D60 end:0x80523D80
@@ -7019,10 +7022,16 @@ monolib/src/effect/CETrailLight.cpp:
 	.text	start:0x804DC1F0 end:0x804DC6C0
 	.sdata2     start:0x8066B198 end:0x8066B1B8
 monolib/src/effect/code_804D854C.cpp:
-	extab       start:0x80020700 end:0x80020728
-	extabindex  start:0x80038824 end:0x80038860
-	.text       start:0x804DC6C0 end:0x804DCF04
-	.sdata2     start:0x8066b1b8 end:0x8066b1e8
+	extab       start:0x80020700 end:0x80020710
+	extabindex  start:0x80038824 end:0x8003883C
+	.text       start:0x804DC6C0 end:0x804DCC9C
+	.sdata2     start:0x8066b1b8 end:0x8066B1E0
+
+monolib/src/effect/code_804D8B28.cpp:
+	extab       start:0x80020710 end:0x80020728
+	extabindex  start:0x8003883C end:0x80038860
+	.text       start:0x804DCC9C end:0x804DCF04
+	.sdata2     start:0x8066B1E0 end:0x8066B1E8
 
 monolib/src/work/CWorkSystemCache.cpp:
 	.data	start:0x8056FC70 end:0x8056FD48
@@ -7137,9 +7146,9 @@ monolib/src/core/CSchedule.cpp:
 	.data       start:0x80570068 end:0x80570078
 	.rodata     start:0x80524730 end:0x80524740
 	.sdata      start:0x80663C08 end:0x80663C10
-	.text       start:0x804E7730 end:0x804E87D0
-	extab       start:0x80020C84 end:0x80020CF4
-	extabindex  start:0x80038F50 end:0x80038FF8
+	.text       start:0x804E7730 end:0x804E8790
+	extab       start:0x80020C84 end:0x80020CEC
+	extabindex  start:0x80038F50 end:0x80038FEC
 	.sdata2     start:0x8066B2E0 end:0x8066B2F8
 
 monolib/src/core/ScheduleList.cpp:
@@ -7147,7 +7156,7 @@ monolib/src/core/ScheduleList.cpp:
 	.rodata	start:0x80524740 end:0x80524798
 	.sbss	start:0x80665A50 end:0x80665A60
 	.sdata	start:0x80663C10 end:0x80663C30
-	.text	start:0x804E87D0 end:0x804E98E0
+	.text	start:0x804E8790 end:0x804E98E0
 monolib/src/scn/CMdlMaterial.cpp:
 	.data	start:0x805700D8 end:0x805701B0
 	.rodata	start:0x80524798 end:0x805247A8

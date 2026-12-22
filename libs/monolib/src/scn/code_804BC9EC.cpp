@@ -61,7 +61,7 @@ int CScnColiHandle::parseChunks(void* data) {
                     sColiMoverState.field_0x18 = (ml::CVec3*)((u8*)file + entries[i].offset);
                     break;
                 case 6:
-                    sColiMoverState.field_0x20 = (u8*)file + entries[i].offset;
+                    sColiMoverState.field_0x20 = (s16(*)[3][3])((u8*)file + entries[i].offset);
                     break;
                 case 7:
                     sColiMoverState.field_0x1C = (s16 (*)[3])((u8*)file + entries[i].offset);

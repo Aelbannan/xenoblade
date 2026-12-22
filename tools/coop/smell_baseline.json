@@ -498,8 +498,8 @@
   "libs/monolib/include/monolib/work/IWorkEvent.hpp": {},
   "libs/monolib/include/monolib/work/UnkStruct_80438AF0.hpp": {},
   "libs/monolib/src/coli/CColiProc.cpp": {
-   "c_style_prim_ptr_cast": 20,
-   "c_style_ptr_cast": 26,
+   "c_style_prim_ptr_cast": 18,
+   "c_style_ptr_cast": 37,
    "ptr_to_int_cast": 9
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
@@ -530,12 +530,11 @@
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/code_804B2FF0.cpp": {
-   "c_style_ptr_cast": 1,
-   "pseudo_member": 4,
-   "void_ptr": 1
+   "c_style_ptr_cast": 11,
+   "pseudo_member": 4
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 14,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
@@ -586,10 +585,7 @@
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 7,
-   "extern_c_nonlbl_def": 1,
-   "ptr_arith": 1,
-   "self_params": 2,
-   "void_ptr": 1
+   "ptr_arith": 1
   },
   "libs/monolib/src/core/CScriptCode.cpp": {
    "c_style_prim_ptr_cast": 5,
@@ -774,12 +770,8 @@
    "reg_local": 1,
    "void_ptr": 5
   },
-  "libs/monolib/src/effect/code_804D854C.cpp": {
-   "c_style_ptr_cast": 2,
-   "extern_cpp_decl": 4,
-   "ptr_pun_deref": 2,
-   "void_ptr": 1
-  },
+  "libs/monolib/src/effect/code_804D854C.cpp": {},
+  "libs/monolib/src/effect/code_804D8B28.cpp": {},
   "libs/monolib/src/effect/code_804D9274.cpp": {
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1
@@ -844,12 +836,10 @@
    "goto_count": 2
   },
   "libs/monolib/src/lib/UnkClass_80460C34.cpp": {
-   "c_style_prim_ptr_cast": 15,
    "cpp_undef": 9,
-   "extern_cpp_decl": 6,
-   "goto_count": 7,
-   "ptr_arith": 15
+   "goto_count": 7
   },
+  "libs/monolib/src/lib/inftrees.cpp": {},
   "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
    "extern_cpp_decl": 1,
    "reinterpret_cast": 8
@@ -2243,6 +2233,8 @@
   },
   "src/kyoshin/action/CActParamAnim.hpp": {
    "extern_c_nonlbl_decl": 15,
+   "ptr_to_int_cast": 1,
+   "reinterpret_cast": 1,
    "void_ptr": 5
   },
   "src/kyoshin/action/CActParamAnimForeign.hpp": {},
@@ -2402,12 +2394,12 @@
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {},
   "src/kyoshin/cf/CVision.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 5,
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2,
-   "ptr_arith": 5,
-   "void_ptr": 14
+   "ptr_arith": 4,
+   "void_ptr": 12
   },
   "src/kyoshin/cf/CVision.hpp": {},
   "src/kyoshin/cf/CfAward.cpp": {
@@ -2931,7 +2923,7 @@
    "c_style_prim_ptr_cast": 1,
    "memset_this": 2,
    "ptr_pun_deref": 1,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
@@ -2944,7 +2936,7 @@
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
    "memset_this": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CDebugState.hpp": {},
   "src/kyoshin/cf/object/CObjectParam.hpp": {
@@ -2955,15 +2947,14 @@
   },
   "src/kyoshin/cf/object/CTensionGauge.hpp": {},
   "src/kyoshin/cf/object/CfObject.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectActor.cpp": {
    "c_style_prim_ptr_cast": 4,
    "deref_arith": 1,
-   "pseudo_member": 2,
    "ptr_arith": 3,
    "reinterpret_cast": 6,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectActor.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2986,8 +2977,7 @@
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
    "c_style_prim_ptr_cast": 18,
    "deref_arith": 2,
-   "reinterpret_cast": 1,
-   "void_ptr": 9
+   "void_ptr": 7
   },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -3014,17 +3004,15 @@
    "void_ptr": 7
   },
   "src/kyoshin/cf/object/CfObjectMove.cpp": {
-   "c_style_prim_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
-   "goto_count": 1,
    "pseudo_member": 3,
-   "ptr_pun_deref": 4,
-   "ptr_to_int_cast": 1,
+   "ptr_pun_deref": 1,
    "reinterpret_cast": 3,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/cf/object/CfObjectMove.hpp": {
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/cf/object/CfObjectMoveImports.hpp": {},
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {
@@ -3257,11 +3245,9 @@
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
-   "c_style_prim_ptr_cast": 11,
+   "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 1,
-   "goto_count": 87,
-   "ptr_pun_deref": 6,
+   "goto_count": 48,
    "void_ptr": 3
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {
@@ -3909,8 +3895,7 @@
   "src/kyoshin/plugin/pluginCam.hpp": {},
   "src/kyoshin/plugin/pluginCfs.cpp": {
    "extern_c_nonlbl_decl": 4,
-   "extern_cpp_decl": 4,
-   "void_ptr": 1
+   "extern_cpp_decl": 4
   },
   "src/kyoshin/plugin/pluginCfs.hpp": {},
   "src/kyoshin/plugin/pluginDeb.cpp": {},
@@ -7024,6 +7009,38 @@
    "to": 4,
    "date": "2026-12-23",
    "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "src/kyoshin/action/CActParamAnim.hpp",
+   "metric": "ptr_to_int_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "inline setter for the field pair two other files also write; field04 is an integer word by the evidence in CModelDisp.cpp"
+  },
+  {
+   "tu": "src/kyoshin/action/CActParamAnim.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "inline setter for the field pair two other files also write; field04 is an integer word by the evidence in CModelDisp.cpp"
+  },
+  {
+   "tu": "libs/monolib/src/coli/code_804B2FF0.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 1,
+   "to": 11,
+   "date": "2026-12-23",
+   "reason": "handlers of one table share a raw payload parameter; retail register order needs the separate typed local"
+  },
+  {
+   "tu": "libs/monolib/src/coli/CColiProc.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 26,
+   "to": 37,
+   "date": "2026-12-23",
+   "reason": "handler-table calls pass typed pointers instead of untyped words; typing the CColiWork fields will remove them"
   }
  ]
 }

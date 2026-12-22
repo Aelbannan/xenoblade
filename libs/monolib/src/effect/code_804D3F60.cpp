@@ -62,11 +62,6 @@ void EffectNode::EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner) {
     this->mOwner = owner;
 }
 
-// pushEffectFog's retail reads only r3 (the fog toggle); the shared header
-// declares a second unused param. Cast through a 1-arg pointer type so the
-// call sites emit only `li r3, N` like retail.
-typedef void (*FogPushFn)(int);
-
 s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target);
 
 // Target 4: walk the node chain updating each; advance via the step.
@@ -233,7 +228,7 @@ void EffectNode::renderDispatch(void* arg) {
             }
             mSwapCache = idx;
         }
-        ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+        pushEffectFog(0);
         EffFxResetPlacerColors();
         EffectScene* node;
         if (mFirst >= 0) {
@@ -292,7 +287,7 @@ void EffectNode::renderDispatch(void* arg) {
             }
             mSwapCache = idx;
         }
-        ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+        pushEffectFog(0);
         EffFxResetPlacerColors();
         EffectScene* node;
         if (mFirst >= 0) {
@@ -351,7 +346,7 @@ void EffectNode::renderDispatch(void* arg) {
             }
             mSwapCache = idx;
         }
-        ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+        pushEffectFog(0);
         EffFxResetPlacerColors();
         EffectScene* node;
         if (mFirst >= 0) {
@@ -410,7 +405,7 @@ void EffectNode::renderDispatch(void* arg) {
             }
             mSwapCache = idx;
         }
-        ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+        pushEffectFog(0);
         EffFxResetPlacerColors();
         EffectScene* node;
         if (mFirst >= 0) {
@@ -469,7 +464,7 @@ void EffectNode::renderDispatch(void* arg) {
             }
             mSwapCache = idx;
         }
-        ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+        pushEffectFog(0);
         EffFxResetPlacerColors();
         EffectScene* node;
         if (mFirst >= 0) {
@@ -556,7 +551,7 @@ void EffectNode::renderDispatch(void* arg) {
         GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         mSwapCache = 0;
     }
-    ((FogPushFn)pushEffectFog)(1);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
+    pushEffectFog(1);
 }
 
 
@@ -669,7 +664,7 @@ void EffectNode::EffFxPushPalettePass() {
     u32 c25 = b25 != 0;
     s32 tp = 0;
     if (bfl && !c25) tp = 1;
-    pushEffectFog(tp, bfl);
+    pushEffectFog(tp);
     EffFxResetPlacerColors();
 }
 
@@ -758,7 +753,7 @@ void EffectNode::EffFxPushPolyPass() {
     u16 dd0 = q ? *(u16*)((u8*)q - 0x1a) : 0;
     if (dd0 == 0 && !((mat->flags1 >> 11) & 1)) bfl = 1;
     if (bfl && !((mat->flags1 >> 6) & 1)) tp = 1;
-    pushEffectFog(tp, bfl);
+    pushEffectFog(tp);
     EffFxResetPlacerColors();
 }
 

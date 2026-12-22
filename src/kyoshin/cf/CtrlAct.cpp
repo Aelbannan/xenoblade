@@ -1109,8 +1109,7 @@ void cf::CtrlAct::setupActTimer() {
         // Random-duration action setup: pick the aim/fx state from the
         // player'this 0x3F00 bit 1, roll a timer in [D60/D44, 2*D60/D44) and a
         // facing magnitude, then snapshot the source position/facing.
-        u32 flags = this->mPlayer->unk64;
-        if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
+        if (this->mPlayer->isKind(2)) {
             this->mField14 = 0.5f;
         } else {
             this->mField14 = 1.0f;
@@ -1202,8 +1201,7 @@ void cf::CtrlAct::progressPhase() {
         return;
     }
     if (this->mFlags58.mPhase == CtrlActFlags::CTRL_ACT_PHASE_SETUP) {
-        u32 flags = this->mPlayer->unk64;
-        if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
+        if (this->mPlayer->isKind(2)) {
             this->mField14 = 0.25f;
         } else {
             this->mField14 = 0.5f;
@@ -1314,8 +1312,7 @@ void cf::CtrlAct::rotateActPose() {
         ml::CVec3* pPos2 = this->mPlayer->CfObject_getPosVector();
         ml::CVec3 dmag = this->mPos30 - *(ml::CVec3*)pPos2;
         f32 dist = PSVECMag((const Vec*)&dmag);
-        u32 flags = this->mPlayer->unk64;
-        if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
+        if (this->mPlayer->isKind(2)) {
             this->mField14 = 0.5f;
         } else {
             this->mField14 = 1.0f;
@@ -1508,8 +1505,7 @@ void cf::CtrlAct::testAimWobble() {
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = this->mPlayer->unk64;
-            if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
+            if (this->mPlayer->isKind(2)) {
                 this->mField14 = 0.5f;
             } else {
                 this->mField14 = 1.0f;
@@ -1642,8 +1638,7 @@ void cf::CtrlAct::stepActMotion() {
         // timer from the constants, pick the facing direction, then fall into
         // the phase-1 decay.
         {
-            u32 flags = this->mPlayer->unk64;
-            if (((u32)__cntlzw((u32)__cntlzw(flags & 2) >> 5) >> 5) != 0) {
+            if (this->mPlayer->isKind(2)) {
                 this->mField14 = 0.5f;
             } else {
                 this->mField14 = 1.0f;
@@ -1918,7 +1913,7 @@ void cf::CtrlAct::updateData70() {
 // candidates - pick a random turn.
 void cf::CtrlAct::aimNearestFoe() {
     cf::CfObjectActor* player = this->mPlayer;
-    if (((u32)__cntlzw((u32)__cntlzw(player->unk64 & 2) >> 5) >> 5) != 0) {
+    if (player->isKind(2)) {
         void* list[3] = {0, 0};
         f32 mags[3] = {0.0f, 0.0f};
         static const u32 masks[3] = {0x10, 0x100000,

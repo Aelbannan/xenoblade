@@ -3,13 +3,16 @@
 #include <types.h>
 #include <revolution/GX.h>
 
-// Owner header for monolib/src/effect/code_804D854C.cpp: the effect draw
-// context and its fog / texture-work helpers.
+// Owner header for the effect fog (monolib/src/effect/code_804D854C.cpp) and the
+// effect draw context (monolib/src/effect/code_804D8B28.cpp).
 class CScn;
 struct ExtendedTexObj;
 namespace ml {
 struct CVec2;
 }
+
+// code_804D854C.cpp
+void pushEffectFog(int enable);
 
 // Draw context built on the stack by the marker/overlay draw entry points
 // (code_804EE558.cpp, code_804F0258.cpp): the owning scene, the
@@ -21,9 +24,9 @@ struct CDrawCtx {
     u8 mHalfRes;        // 0x08 buffer is half the view size
 };
 
+// code_804D8B28.cpp
 void snapTexCursor(CScn* desktop);
 void restoreTexCursor(CScn* desktop);
-void pushEffectFog(int type, int flag);
 void releaseEffectDrawTex(CDrawCtx* draw);
 void initEffectDrawCtx(CDrawCtx* draw);
 int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes);

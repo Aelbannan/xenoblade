@@ -1114,7 +1114,7 @@ float cf::CfObject::CfObject_getMoveHeadAngle() {
     return this->mRot.y;
 }
 
-void* cf::CfObjectMove::CfObject_getCurrentTarget() {
+CActInput* cf::CfObjectMove::CfObject_getCurrentTarget() {
     ::CActParamAnim* ptr = static_cast< ::CActParamAnim*>(mTarget[0]);
     if (ptr != NULL) {
         return ptr->owner08;

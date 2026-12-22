@@ -324,12 +324,7 @@ inline static void expandWorkEntry(CfNandWorkEntrySrc* src, CfNandWorkEntryDst* 
     src->f177C = dst->f2A0;
     src->f1780 = dst->f2A4;
     src->f1784 = dst->f2A8;
-    src->f34D4 = dst->f2AC;
-    src->f34D6 = dst->f2AE;
-    src->f34D8 = dst->f2B0;
-    src->f34DC = dst->f2B4;
-    src->f34E0 = dst->f2B8;
-    src->f34E4 = dst->f2BC;
+    src->mTension = dst->mTension;
 
     u8 flag = dst->f2C0 != 0;
     gmVoiceFlag5D = flag;
@@ -849,22 +844,12 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
         if (bp->p0C <= out->f194) out->f188 = bp->p0C;
         if (bp->p08 <= out->f190) out->f184 = bp->p08;
 
-        ItemWorkState scratch;
-        scratch.field_00 = src->f34D4;
-        scratch.field_02 = src->f34D6;
-        scratch.field_04 = src->f34D8;
-        scratch.field_08 = src->f34DC;
-        scratch.field_0C = src->f34E0;
-        scratch.field_10 = src->f34E4;
+        CTensionGauge tension;
+        tension = src->mTension;
         out->f2A0 = src->f177C;
         out->f2A4 = src->f1780;
         out->f2A8 = src->f1784;
-        out->f2AC = scratch.field_00;
-        out->f2AE = scratch.field_02;
-        out->f2B0 = scratch.field_04;
-        out->f2B4 = scratch.field_08;
-        out->f2B8 = scratch.field_0C;
-        out->f2BC = scratch.field_10;
+        out->mTension = tension;
         out->f2C0 = placeFlag;
         std::memset(out->tail, 0, sizeof(out->tail));
         KizunagramPackChart(out->kizuna, src->kizunaSrc);

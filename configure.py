@@ -511,13 +511,13 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.
             Object(Matching, "kyoshin/cf/object/CfObjectMap.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectModel.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectMove.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectMove.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectNpc.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectObj.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectPc.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectPoint.cpp", extra_cflags=["-RTTI off"]),  # -RTTI off: the compiler still emits the class vtable (retail .data 0x178 = __vt__Q22cf13CfObjectPoint, byte-identical) but no type-name string, matching retail (CfObjectPoint .rodata is only the 0x10 "name/icon_type" table; the cf::CfObjectPoint typeinfo record + name string ship from CfObjectColl.cpp's ranges, where the weak copy landed)
             Object(Matching, "kyoshin/cf/code_800C17DC.cpp"),
-            Object(NonMatching, "kyoshin/cfsys/CfObjectImplWalker.cpp"),
+            Object(Matching, "kyoshin/cfsys/CfObjectImplWalker.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplPc.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplObj.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
@@ -575,7 +575,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfResReloadImpl.cpp"),
             Object(Matching, "kyoshin/cf/code_8016F2E0.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapEffectManager.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectActor.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectActor.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModel.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapItemManager.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CActorParam.cpp"),
@@ -1907,7 +1907,7 @@ config.libs = [
 			Object(Matching, "monolib/src/device/CDeviceVICb.cpp"),
             Object(Matching, "monolib/src/core/CFontLayer.cpp"),
             Object(NonMatching, "monolib/src/device/CGXCache.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 30/48, default 20/48
-            Object(NonMatching, "monolib/src/device/CDevice.cpp"),
+            Object(Matching, "monolib/src/device/CDevice.cpp"),
             Object(Matching, "monolib/src/device/CDeviceClock.cpp", link_transform={
                 "renames": [
                     ("__dt__29reslist_P17IDeviceClockFrameFv", "__dt__29reslist<P17IDeviceClockFrame>Fv"),
@@ -1949,7 +1949,8 @@ config.libs = [
             Object(Matching, "monolib/src/lib/CLibStaticData.cpp"),
             Object(Matching, "monolib/src/lib/CLibVM.cpp"),
             Object(Matching, "monolib/src/lib/UnkClass_80460308.cpp"),
-            Object(NonMatching, "monolib/src/lib/UnkClass_80460C34.cpp"),
+            Object(Matching, "monolib/src/lib/UnkClass_80460C34.cpp"),
+            Object(Matching, "monolib/src/lib/inftrees.cpp"),
             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
             Object(Matching, "monolib/src/lod/CLODCacheManagerS.cpp"),
             Object(NonMatching, "monolib/src/lod/UnkClass_8046368C.cpp"),
@@ -2017,7 +2018,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/coli/code_804B0924.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(NonMatching, "monolib/src/coli/CColiProc.cpp"),
-            Object(NonMatching, "monolib/src/coli/code_804B2FF0.cpp"),
+            Object(Matching, "monolib/src/coli/code_804B2FF0.cpp"),
             Object(NonMatching, "monolib/src/coli/CTaskColiManager.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804BAE10.cpp"),
@@ -2038,7 +2039,8 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(Matching, "monolib/src/effect/CETrailLight.cpp"),
-            Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),
+            Object(Matching, "monolib/src/effect/code_804D854C.cpp"),
+            Object(Matching, "monolib/src/effect/code_804D8B28.cpp"),
             Object(Matching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),
             Object(Matching, "monolib/src/nand/CNand.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -2056,8 +2058,8 @@ config.libs = [
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
             Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp", mw_version="Wii/1.1"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624  # only game-code unit left on 1.1: InitPosDir keeps the IR optimizer on, which 1.3 turns off here
             Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
-            Object(NonMatching, "monolib/src/core/ScheduleList.cpp"),
-            Object(NonMatching, "monolib/src/scn/CMdlMaterial.cpp"),
+            Object(Matching, "monolib/src/core/ScheduleList.cpp"),
+            Object(Matching, "monolib/src/scn/CMdlMaterial.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMouth.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(Matching, "monolib/src/scn/CMdlAnmEye.cpp"),

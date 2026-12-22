@@ -156,20 +156,19 @@ namespace cf{
             f_3D6C = 0.0f;
             w_3FBC = 0;
             f_3FC0 = 0.0f;
-            w_4800 = 0;
-            f_4808 = 0.0f;
-            w_4810 = 0;
-            w_4804 = 0;
-            f_480C = 0.0f;
-            w_4814 = 0;
+            for (int i = 0; i < 2; i++) {
+                w_4800[i] = 0;
+                f_4808[i] = 0.0f;
+                w_4810[i] = 0;
+            }
         }
 
         CObjectState mState;            // 0x00
         CBattleState mBattleState;      // 0x10
         u32 unk15E4;                    // 0x15E4
         float f_15E8;                   // 0x15E8
-        u16 h_15EC;                     // 0x15EC
-        u16 h_15EE;                     // 0x15EE
+        s16 h_15EC;                     // 0x15EC gauge
+        s16 h_15EE;                     // 0x15EE second gauge
         CActorParam_UnkStruct3 unk15F0; // 0x15F0
         CActorParam_UnkStruct3 unk1668; // 0x1668
         CBattleStateEntryList unk16E0;  // 0x16E0
@@ -178,24 +177,26 @@ namespace cf{
         u32 w_2CC4;                     // 0x2CC4
         CArtsSet mArtsSet;              // 0x2CC8
         CAttackSet mAttackSet;          // 0x3A20
-        u8 unk3D60[0xC];                // 0x3D60
-        float f_3D6C;                   // 0x3D6C
-        u8 unk3D70[0x1C];               // 0x3D70
+        ml::CVec3 mPos;                 // 0x3D60 CfObject position
+        float f_3D6C;                   // 0x3D6C head angle
+        ml::CVec3 mAnimPos;             // 0x3D70 anim target's mVec3C0 (setAnimPosVec)
+        ml::CVec3 mGroundNormal;        // 0x3D7C anim target's mGroundNormal
+        float f_3D88;                   // 0x3D88 anim target's field488
         CAIActionSlotQueue unk3D8C;     // 0x3D8C queued AI action slots
         CAIActionSlot unk3F9C;          // 0x3F9C
-        u32 w_3FBC;                     // 0x3FBC
+        s32 w_3FBC;                     // 0x3FBC anim id of the primary anim target
         float f_3FC0;                   // 0x3FC0
-        u8 unk3FC4[4];                  // 0x3FC4
+        s32 w_3FC4;                     // 0x3FC4 its anim counter (field374)
         CActorParam_UnkStruct1 items[10]; // 0x3FC8
         CActorParam_UnkStruct1 block4720; // 0x4720
-        u8 unk47DC[0x10];               // 0x47DC
-        ItemWorkState unk47EC;          // 0x47EC
-        u32 w_4800;                     // 0x4800
-        u32 w_4804;                     // 0x4804
-        float f_4808;                   // 0x4808
-        float f_480C;                   // 0x480C
-        u32 w_4810;                     // 0x4810
-        u32 w_4814;                     // 0x4814
+        u32 w_47DC;                     // 0x47DC CActorParam::unk3354
+        u32 w_47E0;                     // 0x47E0 CActInput::mField18
+        u32 w_47E4;                     // 0x47E4 CActInput::mField1C
+        s32 w_47E8;                     // 0x47E8 staging move's unk4C
+        CTensionGauge mTension;         // 0x47EC
+        u32 w_4800[2];                  // 0x4800 anim ids of the two sub anim targets
+        float f_4808[2];                // 0x4808 their anim times
+        s32 w_4810[2];                  // 0x4810 their anim counters
     };
 
     //size: 0x2623C
@@ -293,3 +294,7 @@ namespace cf{
     };
 
 }
+
+// Save an actor's battle state into a vision slot, and restore it (CfObjectActor.cpp).
+void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst);
+void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src);

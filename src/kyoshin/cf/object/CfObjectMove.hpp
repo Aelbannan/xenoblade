@@ -94,6 +94,18 @@ namespace cf {
     class CfObjectMove : public CfObjectModel {
     public:
         CActParamAnimGame* getAnimTarget(); // mTarget[0] (out of line in CfCam.cpp)
+        // One of the two sub anim targets (attached parts), NULL when absent.
+        // name-guess: advance the two secondary anim targets (mTarget[1..2]).
+        void tickSubAnims() {
+            for (int i = 0; i < 2; i++) {
+                if (mTarget[i + 1] != 0) {
+                    mTarget[i + 1]->tickAnimFrame();
+                }
+            }
+        }
+        CActParamAnimGame* getSubAnimTarget(int i) { return mTarget[i + 1]; }
+        // One of the two attached part models, NULL when absent.
+        ::CScnItemModel* getAttachModel(int i) { return mField6F8[i]; }
         // Primary anim target present with its sub-object A 0x100000 hold bit
         // set and 0x200000 release bit clear (defined where CActParamAnimGame is complete).
         inline bool isAnimTargetHeld();
@@ -134,7 +146,7 @@ namespace cf {
         virtual void CfObject_rearmAnimSlot(const char* name, u32 index);      //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
         virtual void CfObject_createMoveTarget(int kind);               //0x10C
-        virtual void* CfObject_getCurrentTarget();                      //0x110
+        virtual CActInput* CfObject_getCurrentTarget();                      //0x110
         virtual void CfObject_forwardNpcAction(int action);             //0x114
         virtual int CfObject_getNpcActionState() { return field_6CE; }  //0x118
         virtual int CfObject_getNpcTargetAction() { return field_6CF; } //0x11C

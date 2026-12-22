@@ -97,8 +97,8 @@ namespace cf {
         virtual cf::CBattleStateEntry* CBattleState_fetchStatusEntry(int index); //0x58
         virtual cf::CBattleStateEntry* CBattleState_getEventEntry(int index); //0x5C
         virtual cf::CBattleStateEntry* CBattleState_getStatusEntry(int index); //0x60
-        virtual void CBattleState_copyStatusEntries(const CBattleState* src); //0x64: copy the whole 0x1520 status array from src (retail Fv)
-        virtual void* CBattleState_getEntryArray(); //0x68: base of the 0x68 status-entry array at +0x8 (retail Fv)
+        virtual void CBattleState_copyStatusEntries(const CBattleStateEntryList* src); //0x64: copy the whole 0x1520 status array from src (retail Fv)
+        virtual CBattleStateEntryList* CBattleState_getEntryArray(); //0x68: base of the 0x68 status-entry array at +0x8 (retail Fv)
         virtual void CBattleState_applyArtsTable(const CBattleStateSrcEntry* src); //0x6C: stage 8 arts-table records + raw copy to unk152C
         virtual CBattleStateArtsTable* CBattleState_getStatusBlock(); //0x70
         virtual void* CBattleState_getStagingRecord(unsigned long index); //0x74: unk152C staging record by index (retail Fv, index in r4)

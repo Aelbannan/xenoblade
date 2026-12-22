@@ -1,0 +1,317 @@
+diff --git a/libs/monolib/src/scn/CScnVirtualLight.cpp b/libs/monolib/src/scn/CScnVirtualLight.cpp
+index 3957a93b2..5dd293421 100644
+--- a/libs/monolib/src/scn/CScnVirtualLight.cpp
++++ b/libs/monolib/src/scn/CScnVirtualLight.cpp
+@@ -22,13 +22,13 @@
+ // CScnVirtualLight constructor: stores the scene pool, seeds the allocation
+ // handle to INVALID, default-constructs the four reslists and the three blend
+ // colours, arms the enabled byte, then fetches the pool's ALLOC_HANDLE through
+-// CScnItemPool_resolveScene + the vtable+0x2C virtual and creates the manager
++// CScn::getRoot() + the vtable+0x2C virtual and creates the manager
+ // region. The reslists reserve 8/8/8/2 nodes, the CLight[0x80] / LightObj[0x80]
+ // arrays are built with __construct_new_array and cross-linked via setObj, the
+ // 128-slot allocation is created, and the lights are initialized by initLights.
+ CScnVirtualLight::CScnVirtualLight(CScn* scene)
+     : mScene(scene), value08(mtl::INVALID_HANDLE), enabled(1), valueD4(5.0f) {
+-    this->value08 = mtl::MemManager::create(CScnItemPool_resolveScene(scene)->getBaseHandle(), 0x10000, "VLGT Mem");
++    this->value08 = mtl::MemManager::create(scene->getRoot()->getBaseHandle(), 0x10000, "VLGT Mem");
+     res_0C.reserve(this->value08, 8);
+     res_2C.reserve(this->value08, 8);
+     res_4C.reserve(this->value08, 8);
+@@ -147,62 +147,21 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
+     }
+ }
+ 
+-// Retail CScnVirtualLight::initLights: reset the manager (CScnVirtualLight::reset), then build the
+-// light slots. Each slot is a pair of vector builders - a vec3 direction
+-// (writeVec3f) and a vec4 color (ml::CCol4) - feeding
+-// CScnVirtualLight::addAmb0C (ambient) / CScnVirtualLight::addDir0C (directional); the +0x4C/+0x2C/
+-// +0x6C reslists share the sVlBlendVec vec4 (CScnVirtualLight::addAmb4C/DE0/DFC).
+-// Ends by seeding the blend fields (+0x8C/+0x9C/+0xAC) with the AA14 vec4
+-// and the +0xBC factor with AA24.
++// Default lights: one ambient and five directional lights on res_0C, then the
++// shared blend colour on the other lists and the blend state.
+ void CScnVirtualLight::initLights() {
+-    Vec v_b8;
+-    Vec v_98;
+-    Vec v_78;
+-    Vec v_58;
+-    Vec v_38;
+-    Vec v_18;
+-    // Direction-pointer group declared as plain locals (colors r30 in
+-    // retail); the B60C result feeding CScnVirtualLight::addDir2C is a nested call temp,
+-    // not a named local, so it takes its own callee-saved register (r31).
+-    ml::CVec3* p_b8;
+-    ml::CVec3* p_98;
+-    ml::CVec3* p_78;
+-    ml::CVec3* p_58;
+-    ml::CVec3* p_38;
+-    reset(NULL);
+-    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+-                  1.0f);
+-    p_b8 = writeVec3f(&v_b8, -4.0f, 4.0f,
+-                         -4.0f);
+-    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+-                  *p_b8, 1.0f);
+-    p_98 = writeVec3f(&v_98, 4.0f, 4.0f,
+-                         4.0f);
+-    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+-                  *p_98, 1.0f);
+-    p_78 = writeVec3f(&v_78, 4.0f, 4.0f,
+-                         4.0f);
+-    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+-                  *p_78, 1.0f);
+-    p_58 = writeVec3f(&v_58, 4.0f, 4.0f,
+-                         4.0f);
+-    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+-                  *p_58, 1.0f);
+-    p_38 = writeVec3f(&v_38, 4.0f, 4.0f,
+-                         4.0f);
+-    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+-                  *p_38, 1.0f);
++    reset(nullptr);
++    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
++    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), ml::CVec3(-4.0f, 4.0f, -4.0f), 1.0f);
++    addDir0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
++    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
++    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
++    addDir0C(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
+     addAmb4C(sVlBlendVec, 1.0f);
+     addAmb2C(sVlBlendVec, 1.0f);
+-    addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+-                            0.29411765933036804f, 1.0f),
+-                  *writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
+-                  1.0f);
++    addDir2C(ml::CCol4(0.4f, 0.34117648f, 0.29411766f, 1.0f), ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
+     addAmb6C(sVlBlendVec, 1.0f);
+-    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
+-    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
+-    d = copyCol4(&field_0x9C, d);
+-    copyCol4(&field_0x8C, d);
++    field_0x8C = field_0x9C = field_0xAC = ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
+     field_0xBC = 0.0f;
+ }
+ 
+@@ -232,52 +191,20 @@ void CScnVirtualLight::addAmb6C(const ml::CCol4& arg, f32 val) {
+     scnVlCreateAmb(this, &res_6C, arg, val);
+ }
+ 
+-// Retail CScnVirtualLight::initLights2: richer sibling of CScnVirtualLight::initLights - five directional
+-// slots built from (vec3 direction via writeVec3f, vec3 copy via
+-// scaleVec3f, vec4 color via ml::CCol4) before the shared
+-// sVlBlendVec vec4 feeds CScnVirtualLight::addAmb4C/DE0/DFC, plus the same blend
+-// seed tail.
++// Second light setup: like initLights, with scaled unit directions.
+ void CScnVirtualLight::initLights2() {
+-    Vec v_d8;
+-    Vec v_b0;
+-    Vec v_88;
+-    Vec v_60;
+-    Vec v_38;
+-    Vec v_18;
+-    // No named local for the B60C result feeding CScnVirtualLight::addDir2C: as a nested
+-    // call temp it gets its own callee-saved register (r31), leaving r30 for
+-    // the sVlBlendVec address constant, matching retail.
+-
+-    reset(NULL);
+-    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+-                  1.0f);
+-    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+-             scaleVec3f(writeVec3f(&v_d8, -0.578272f, 0.575502f, -0.578272f), 4.0f),
+-             1.0f);
+-    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+-             scaleVec3f(writeVec3f(&v_b0, 0.577489f, 0.577074f, 0.577489f), 4.0f),
+-             1.0f);
+-    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+-             scaleVec3f(writeVec3f(&v_88, -0.56259f, 0.556509f, 0.611383f), 4.0f),
+-             1.0f);
+-    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+-             scaleVec3f(writeVec3f(&v_60, 0.554256f, 0.578181f, -0.598755f), 4.0f),
+-             1.0f);
+-    addDir0C(ml::CCol4(0.1f, 0.1f, 0.1f, 1.0f),
+-             scaleVec3f(writeVec3f(&v_38, 0.001649f, -0.8954f, 0.445259f), 4.0f),
+-             1.0f);
++    reset(nullptr);
++    addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
++    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f), ml::CVec3(-0.578272f, 0.575502f, -0.578272f) * 4.0f, 1.0f);
++    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f), ml::CVec3(0.577489f, 0.577074f, 0.577489f) * 4.0f, 1.0f);
++    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f), ml::CVec3(-0.56259f, 0.556509f, 0.611383f) * 4.0f, 1.0f);
++    addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f), ml::CVec3(0.554256f, 0.578181f, -0.598755f) * 4.0f, 1.0f);
++    addDir0C(ml::CCol4(0.1f, 0.1f, 0.1f, 1.0f), ml::CVec3(0.001649f, -0.8954f, 0.445259f) * 4.0f, 1.0f);
+     addAmb4C(sVlBlendVec, 1.0f);
+     addAmb2C(sVlBlendVec, 1.0f);
+-    addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+-                            0.29411765933036804f, 1.0f),
+-                  *writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
+-                  1.0f);
+-    // Fresh address expression for the tail call keeps the label web short.
++    addDir2C(ml::CCol4(0.4f, 0.34117648f, 0.29411766f, 1.0f), ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
+     addAmb6C(sVlBlendVec, 1.0f);
+-    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
+-    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
+-    d = copyCol4(&field_0x9C, d);
+-    copyCol4(&field_0x8C, d);
++    field_0x8C = field_0x9C = field_0xAC = ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
+     field_0xBC = 0.0f;
+ }
+ 
+@@ -336,9 +263,8 @@ void CScnVirtualLight::applyDir4C(const ml::CCol4* src, f32 value) {
+             (*it)->setIntensity(value);
+         }
+     }
+-    ml::CCol4 v18 = *src * value;  // sp+0x18
+-    copyCol4(&field_0x8C, &v18);
+-    copyCol4(&field_0xAC, &field_0x8C);
++    field_0x8C = *src * value;
++    field_0xAC = field_0x8C;
+ }
+ 
+ // Apply `value` and the source vec4 `src` to every armed dir light in the
+@@ -355,8 +281,7 @@ void CScnVirtualLight::applyDir6C(const ml::CCol4* src, f32 value) {
+             (*it)->setIntensity(value);
+         }
+     }
+-    ml::CCol4 v18 = *src * value;  // sp+0x18
+-    copyCol4(&field_0x9C, &v18);
++    field_0x9C = *src * value;
+ }
+ 
+ // Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
+@@ -371,7 +296,6 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
+     u32 slotFields[4];   // env mSlotFields (sp+0x68)
+     u32 slotCounts[4];   // env mSlotCounts (sp+0x58)
+     CLight* slotPtrs[4]; // env mSlotPtrs (sp+0x48)
+-    Vec v38;             // sp+0x38 (slot/camera delta)
+     // AA74 is the 0.9f literal at its single use site
+     f32 range;           // light range returned by scnVlGetRange
+ 
+@@ -429,13 +353,13 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
+                         if ((s32)*p68 < (s32)*p58) {
+                             if (scnVlTestFlags(mLightSlots[j],
+                                               1u << i) != 0) {
+-                                noopAnimVec3(&v38);
++                                ml::CVec3 v38;  // slot/camera delta
+                                 Vec* camPos =
+                                     scnVlGetOff10C((void*)cam);
+                                 scnVlVecSub((Vec*)scnVlGetPad04(
+                                                   mLightSlots[j]),
+                                               (Vec*)&v38, camPos);
+-                                f32 dist2 = cfCam_vecLenSq(&v38);
++                                f32 dist2 = cfCam_vecLenSq((Vec*)&v38);
+                                 range = scnVlGetRange(mLightSlots[j]);
+                                 if (range * range >= dist2) {
+                                     (*p48)[*p68].copy(
+@@ -503,21 +427,14 @@ s32 scnVlTestFlags(CLight* light, u32 flags) {
+ 
+ ml::CVec3* scnVlGetPad04(CLight* light) { return &light->mPos; }
+ 
+-// Retail: addi r3,r3,0x54; b .+4; addi r3,r3,0xB8; blr. The b .+4 scheduler
+-// barrier is the documented unreproducible MWCC artifact (MWCC_CASES sec. 4;
+-// GetTextColor is the only getter precedent and was never byte-matched).
+-// 2026 probe (~80 shapes, Wii/1.1 + GC/2.6/2.7/3.0a5/3.0a5.2, -O4,p/-O4,s,
+-// -ipa file/off, -inline auto/on/smart, -proc gekko/750/603/7400, scheduling/
+-// peephole/opt_propagation/optimization_level/global_optimizer pragmas, goto/
+-// Retail scnVlGetOff10C is a tail-call thunk: `addi r3,r3,0x54; b func_80493C10`
+-// into the adjacent getter (the retail annotation originally merged the two
+-// 0x8-byte bodies into one 0x10 symbol).  MWCC emits the tail call `b` only
+-// when the getter is a separate non-inlined leaf placed immediately after.
+-Vec* func_80493C10(void* lightData) {
+-    return (Vec*)((u8*)lightData + 0xB8);
++// Nested accessors, caller first as in retail: the camera's transform (+0x54)
++// and that transform's previous position (+0xB8).
++Vec* func_80493C10(void* transform);
++Vec* scnVlGetOff10C(void* camera) {
++    return func_80493C10((void*)((u8*)camera + 0x54));
+ }
+-Vec* scnVlGetOff10C(void* lightData) {
+-    return func_80493C10((void*)((u8*)lightData + 0x54));
++Vec* func_80493C10(void* transform) {
++    return (Vec*)((u8*)transform + 0xB8);
+ }
+ 
+ float scnVlGetRange(CLight* light) { return light->unk3C; }
+@@ -549,7 +466,6 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
+         }
+     }
+     if (mSlotCount != 0) {
+-        Vec v8;
+         // Declaration order drives callee-saved coloring (first -> highest):
+         // retail colors dst>step>count>i>j descending.
+         int step;
+@@ -576,11 +492,11 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* vec, int mo
+                     scnVlTestFlags(mLightSlots[j],
+                                   (u32)step) != 0 &&
+                     count < 8) {
+-                    noopAnimVec3(&v8);
++                    ml::CVec3 v8;
+                     scnVlVecSub((Vec*)scnVlGetPad04(
+                                       mLightSlots[j]),
+                                   (Vec*)&v8, (const Vec*)vec);
+-                    f32 dist2 = cfCam_vecLenSq(&v8);
++                    f32 dist2 = cfCam_vecLenSq((Vec*)&v8);
+                     f32 range = height + scnVlGetRange(
+                                          mLightSlots[j]);
+                     if (range * range >= dist2) {
+@@ -760,20 +676,8 @@ void CScnVirtualLight::blendStep(int flag) {
+             field_0xBC = lim;
+         }
+     }
+-    ml::CCol4 v18 = field_0x9C * field_0xBC;
+-    copyCol4(&field_0xAC, &v18);
+-    ml::CCol4 v8 = field_0x8C * (1.0f - field_0xBC);
+-    scnVlCol4Add(&field_0xAC, &v8);
+-}
+-
+-// Retail scnVlCol4Add: colour += (a.c += b.c per component). The bl from
+-// CScnVirtualLight::blendStep out-of-line (retail calls it; the trivial body would otherwise
+-// be inlined, dropping the call-site reloc).
+-void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b) {
+-    a->r += b->r;
+-    a->g += b->g;
+-    a->b += b->b;
+-    a->a += b->a;
++    field_0xAC = field_0x9C * field_0xBC;
++    field_0xAC += field_0x8C * (1.0f - field_0xBC);
+ }
+ 
+ // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
+diff --git a/libs/monolib/src/scn/CScnVirtualLight.hpp b/libs/monolib/src/scn/CScnVirtualLight.hpp
+index 078b7ed1a..9389e05e7 100644
+--- a/libs/monolib/src/scn/CScnVirtualLight.hpp
++++ b/libs/monolib/src/scn/CScnVirtualLight.hpp
+@@ -31,10 +31,6 @@ extern "C" f32 cfCam_mulSda2Const(f32 value);
+ extern "C" f32 safeFSqrt(f32 value);
+ 
+ 
+-// Same-TU vec4-add helper (defined in CScnVirtualLight.cpp), called out of line
+-// by CScnVirtualLight::blendStep.
+-void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b);
+-
+ class CScnCameraMan;
+ 
+ // Camera-item lookup is the CScnCameraMan member findItem(s32) (declared in
+@@ -93,8 +89,7 @@ class LightObj;  // full definition below
+ }
+ 
+ // Scene getter (CTaskEnvironment.cpp, flat name): the env-light list
+-// (CScn::mLgtCtrl). The scene-root getter CScnItemPool_resolveScene is
+-// declared in monolib/scn/CScnItemPool.hpp.
++// (CScn::mLgtCtrl).
+ extern "C" CScnEnvLgtCtrlResList* getSubField7C(CScn* scene);
+ extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
+ 
+@@ -114,14 +109,4 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
+ // Light-setup imports (CScnEnvLgtCtrl.cpp / CVirtualLightObj.cpp).
+ struct CScnEnvLgtCtrlResList;
+ 
+-// Vector builders. These are the ml::CVec3 inlines (CVec3(), CVec3(x,y,z),
+-// operator*) whose kept retail copies live in kyoshin/action/CActParamAnim.cpp
+-// under these flat names; every other caller still uses the flat names, so
+-// this TU calls them on plain Vec storage too (a real ml::CVec3 local would
+-// emit this TU's own weak CVec3 ctor under -inline off).
+-extern "C" ml::CVec3* writeVec3f(Vec* out, f32 x, f32 y, f32 z);
+-// scaleVec3f returns its product by value (hidden result slot in r3), so the
+-// caller passes the address of that temporary on.
+-extern "C" ml::CVec3 scaleVec3f(const ml::CVec3* in, f32 f);
+-extern "C" void noopAnimVec3(void*);
+ extern "C" f32 cfCam_vecLenSq(const Vec* v);

@@ -277,22 +277,19 @@ void cf::CREvtEffect::updateEffects() {
             nameObj = EvtSeqFindEventByNameData(nameId);
         }
 
-        f32 fpsDiv = ml::pi / 180.0f;
-        f32 half = 0.1f;
-
         // Push the current anim state into every running effect.
         for (int i = 0; i < mEffectCount; i++) {
             CSchedule* effect = (CSchedule*)mEffects[i];
 
             effect->field_0x50 = mAnm1Translate.x;
             effect->mPos = mAnm2Translate;
-            effect->mRot = mAnm2Rotate * fpsDiv;
+            effect->mRot = mAnm2Rotate * (ml::pi / 180.0f);
             effect->mScale = mAnm2Scale;
             effect->mColor = mColor;
 
-            // Alpha byte, rounded up by 0.5.
-            if (mAnm1Scale.z > half) {
-                effect->mChannel = (u8)(int)(half + mAnm1Scale.z);
+            // Alpha byte, rounded up by 0.1.
+            if (mAnm1Scale.z > 0.1f) {
+                effect->mChannel = (u8)(int)(0.1f + mAnm1Scale.z);
             }
 
             // Bind the effect to the name object's model when it accepts it.
@@ -306,16 +303,14 @@ void cf::CREvtEffect::updateEffects() {
             }
         }
 
-        // FIXME: retail tests `>= 0.001f` here and in the next condition. The corrected
-        // function is 8 bytes too long until the rest of updateEffects matches.
         // Random chance to clear the spawn flag.
         if (mFlag134 != 0 &&
-            gmScene->getFrameDelta() < 0.001f) {
+            gmScene->getFrameDelta() >= 0.001f) {
             mFlag134 = 0;
         }
 
         // Invalidate the last-frame cache once per new frame.
-        if (gmScene->getFrameDelta() < 0.001f &&
+        if (gmScene->getFrameDelta() >= 0.001f &&
             mLastFrame != EvtSeqGetCounter100()) {
             mLastFrame = -1;
         }

@@ -7046,3 +7046,15 @@ land it on its own with a snapshot refresh.
 - CDeviceFont: all code matches; its `.sdata2` starts with both int-to-float constants, so a stripped earlier function used them. Its name is not attested and it was not added.
 - HELD, 006 CScnVirtualLight (89/89, data and extab match): it needs hand-mangled `extern "C"` names for CVec3/CCol4 members, which the faithful gate counts. The way in is out-of-line
   members of the real classes. Patches: `docs/handoff/lanes-2026-12-22/B10-held-006/`; everything else tried: `B10-NOTES.md` there.
+
+## 2026-12-22 — Wii/1.3 units: most "IRO-off" functions were a compiler version difference
+- Eight of the 12 functions that matched only with the IR optimizer off are byte-exact with the stock Wii/1.3 compiler and no source tricks: CREvtEffect updateEffects, CFloorMap (5),
+  code_80135FDC ScalePaneWorldPos, code_804A7878 SweepSphereBound. Four stay open: code_804A7878 TestCappedSphere/TestPartnerRows, CScnItemCamera setDist, code_8046A530
+  advanceLodAnim (the same diff on every Wii version).
+- Pinned to Wii/1.3 (each gains or holds, none loses a match): CREvtEffect, CFloorMap, code_80135FDC, CPartsChange, code_804A7878, code_802B371C. code_802B371C no longer needs its three
+  local ALIGN(4)s, which were steering 1.1.
+- Not a library-wide switch: over 819 Wii/1.1 units, 1.3 gains 10 and loses 6 (CSchedAnimItem 2, code_804CC2B8 EffFxAccumToneVec, CfObjectMove testMoveProximity, CfHikariItemManager
+  hikariSpawnSlot, GXTransform __GXSetProjection). Most units compile the same on both, so they say nothing about the version.
+- ALIGN(4) is still needed on both versions for the EffectScene (code_804CC2B8) and code_804BC9EC functions, so those are not explained by the version.
+- An unguarded counted loop is not proof of IRO off: retail has many in IRO-on functions.
+- Before trying alignment or barrier triggers, compile the unit with Wii/1.3.

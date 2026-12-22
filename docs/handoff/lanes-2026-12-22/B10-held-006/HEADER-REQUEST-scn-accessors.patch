@@ -1,0 +1,124 @@
+diff -ru a/libs/monolib/include/monolib/math/CCol4.hpp b/libs/monolib/include/monolib/math/CCol4.hpp
+--- a/libs/monolib/include/monolib/math/CCol4.hpp	2026-12-22 21:58:41
++++ b/libs/monolib/include/monolib/math/CCol4.hpp	2026-12-22 21:58:41
+@@ -39,6 +39,14 @@
+         CCol4 operator*(float s) const;
+         CCol4 operator+(const CCol4& o) const;
+ 
++        CCol4& operator+=(const CCol4& o){
++            r += o.r;
++            g += o.g;
++            b += o.b;
++            a += o.a;
++            return *this;
++        }
++
+         u32 toU32() const {
+             return COLOR_TO_U32(r, g, b, a);
+         }
+diff -ru a/libs/monolib/include/monolib/scn/CScn.hpp b/libs/monolib/include/monolib/scn/CScn.hpp
+--- a/libs/monolib/include/monolib/scn/CScn.hpp	2026-12-22 21:58:41
++++ b/libs/monolib/include/monolib/scn/CScn.hpp	2026-12-22 21:58:41
+@@ -65,6 +65,7 @@
+     // to the end of __vt__4CScn in this declaration order.
+     virtual bool WorkEvent4();
+     virtual bool WorkEvent3(UNKTYPE* event);
++    CScnRoot* getRoot() { return mRoot; }
+     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
+     void addRenderPair(IScnRenderPair* cb, u32 frame);
+     void removeRenderPair(IScnRenderPair* cb, s32 frame);
+diff -ru a/libs/monolib/include/monolib/scn/CScnItem.hpp b/libs/monolib/include/monolib/scn/CScnItem.hpp
+--- a/libs/monolib/include/monolib/scn/CScnItem.hpp	2026-12-22 21:58:41
++++ b/libs/monolib/include/monolib/scn/CScnItem.hpp	2026-12-22 21:58:41
+@@ -31,6 +31,8 @@
+     virtual const char* getName() = 0;          // 0x18
+     virtual void* getResData() { return NULL; } // 0x1C
+ 
++    u16 getType() const { return mType; }
++
+     CScn* mParent; // 0x04
+     u16 mType;     // 0x08
+ }; // 0x0C
+diff -ru a/libs/monolib/include/monolib/scn/CScnItemPool.hpp b/libs/monolib/include/monolib/scn/CScnItemPool.hpp
+--- a/libs/monolib/include/monolib/scn/CScnItemPool.hpp	2026-12-22 21:58:41
++++ b/libs/monolib/include/monolib/scn/CScnItemPool.hpp	2026-12-22 21:58:41
+@@ -67,5 +67,3 @@
+     u16 mSubCountDC;               // 0xDC
+ };
+ 
+-// Scene root of `scene` (out-of-line accessor of this TU).
+-CScnRoot* CScnItemPool_resolveScene(CScn* scene);
+diff -ru a/libs/monolib/src/scn/CScnItemPool.cpp b/libs/monolib/src/scn/CScnItemPool.cpp
+--- a/libs/monolib/src/scn/CScnItemPool.cpp	2026-12-22 21:58:41
++++ b/libs/monolib/src/scn/CScnItemPool.cpp	2026-12-22 21:58:41
+@@ -14,9 +14,6 @@
+ // uses: each is a call, emitted right after its first caller.
+ #pragma dont_inline on  // noinline-ok: retail calls every small helper of this TU out of line
+ 
+-// Defined after its first caller, registerOtherList.
+-u16 CScnItemPool_getItemKind(CScnItem* item);
+-
+ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
+                            u32 cnt6C, u32 cnt8C)
+     : mScene(scene) {
+@@ -114,15 +111,12 @@
+ // CScnItemPool::registerOtherList: links `item` into the sub-pool selected by its kind,
+ // then reports success. Every caller passes a key in r5; retail never reads it.
+ u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
+-    u16 kind = CScnItemPool_getItemKind(item);
++    u16 kind = item->getType();
+     CScnItemList* slot = lookupSubPool(kind);
+     pushToList(slot, item);
+     return 1;
+ }
+ 
+-// Item kind accessor; retail calls it out of line.
+-u16 CScnItemPool_getItemKind(CScnItem* item) { return item->mType; }
+-
+ CScnItemList* CScnItemPool::lookupSubPool(int kind) {
+     switch (kind) {
+     case 1:
+@@ -152,22 +146,22 @@
+ }
+ 
+ // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
+-//  kind 1 (model): the scene root (CScnItemPool_resolveScene) drops the item's id (RemoveId);
++//  kind 1 (model): the scene root (getRoot) drops the item's id (RemoveId);
+ //          vfuncCC(); model->setFlag2OnTree(0); recycle onto sub-pool 0xAC
+ //          (deleted by cleanupACList after the frame).
+ //  kind 2 (anim): destroy in place; clear small-slot flag at (item-mSlotsD0)/0x58.
+ //  kind 4 (camera): destroy in place; clear big-slot flag at (item-mSlotsD8)/0x3A8.
+ //  other:  delete item.
+ void CScnItemPool::releaseItemByKind(CScnItem* item) {
+-    if (CScnItemPool_getItemKind(item) == 1) {
+-        CScnItemPool_resolveScene(mScene)->RemoveId((u32)item);
++    if (item->getType() == 1) {
++        mScene->getRoot()->RemoveId((u32)item);
+         static_cast<CScnItemModel*>(item)->vfuncCC();
+         static_cast<CScnItemModel*>(item)->setFlag2OnTree(0);
+         mListAC.push_back(item);
+-    } else if (CScnItemPool_getItemKind(item) == 2) {
++    } else if (item->getType() == 2) {
+         item->~CScnItem();
+         mFlagsCC[((u32)item - (u32)mSlotsD0) / 0x58] = 0;
+-    } else if (CScnItemPool_getItemKind(item) == 4) {
++    } else if (item->getType() == 4) {
+         item->~CScnItem();
+         mFlagsD4[((u32)item - (u32)mSlotsD8) / 0x3A8] = 0;
+     } else {
+@@ -177,14 +171,11 @@
+     }
+ }
+ 
+-// Scene root accessor; retail calls it out of line.
+-CScnRoot* CScnItemPool_resolveScene(CScn* scene) { return scene->mRoot; }
+-
+ // CScnItemPool::unlinkAndReleaseItem: unlinks the node holding `item` from the
+ // sub-pool selected by the item's kind, then hands the item to
+ // releaseItemByKind. Returns whether the item was found.
+ bool CScnItemPool::unlinkAndReleaseItem(CScnItem* item) {
+-    u16 kind = CScnItemPool_getItemKind(item);
++    u16 kind = item->getType();
+     CScnItemList* list = lookupSubPool(kind);
+     CScnItemList::iterator found = std::find(list->begin(), list->end(), item);
+     if (found == list->end()) {

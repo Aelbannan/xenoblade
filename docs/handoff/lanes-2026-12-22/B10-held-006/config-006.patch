@@ -1,0 +1,194 @@
+--- a/configure.py
++++ b/configure.py
+@@ -1974,7 +1974,7 @@
+             Object(NonMatching, "monolib/src/scn/CScnRootNw4r.cpp"),
+             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),
+             Object(Matching, "monolib/src/scn/CScnUtilNw4r.cpp"),
+-            Object(NonMatching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
++            Object(Matching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
+             Object(Matching, "monolib/src/scn/code_8049431C.cpp"),
+             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
+             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),
+--- a/config/us/symbols.txt
++++ b/config/us/symbols.txt
+@@ -17110,7 +17110,7 @@
+ pluginMathRegist__Fv = .text:0x8004B6EC; // type:function size:0x14 scope:global align:4
+ __ct__13CActParamAnimFv = .text:0x8004B700; // type:function size:0x48 scope:global align:4
+ __dt__14IActParamShiftFv = .text:0x8004B748; // type:function size:0x40 scope:global align:4 scope:weak
+-noopAnimVec3 = .text:0x8004B788; // type:function size:0x4 scope:global align:4
++__ct__Q22ml5CVec3Fv = .text:0x8004B788; // type:function size:0x4 scope:global align:4
+ noopAnimQuat = .text:0x8004B78C; // type:function size:0x4 scope:global align:4
+ __dt__13CActParamAnimFv = .text:0x8004B790; // type:function size:0x5C scope:global align:4
+ initAnimState__13CActParamAnimFv = .text:0x8004B7EC; // type:function size:0x230 scope:global align:4
+@@ -17125,7 +17125,7 @@
+ vfunc14__Q22cf8CtrlBaseFv = .text:0x8004BBFC; // type:function size:0x8 scope:global align:4
+ setTurnScale__FP13CActParamAnimf = .text:0x8004BC04; // type:function size:0xC4 scope:global align:4
+ storeObjVec3__FPQ22ml14CAttrTransformPCQ22ml5CVec3 = .text:0x8004BCC8; // type:function size:0x1C scope:global align:4
+-writeVec3f = .text:0x8004BCE4; // type:function size:0x10 scope:global align:4
++__ct__Q22ml5CVec3Ffff = .text:0x8004BCE4; // type:function size:0x10 scope:global align:4
+ getTurnTarget__13CActParamAnimFv = .text:0x8004BCF4; // type:function size:0x8 scope:global align:4
+ attachAnimObj__13CActParamAnimFP13CScnItemModelP12CScnItemAnimUl = .text:0x8004BCFC; // type:function size:0x70 scope:global align:4
+ clearFlagMask = .text:0x8004BD6C; // type:function size:0x10 scope:global align:4
+@@ -17133,7 +17133,7 @@
+ releaseAnimObj__13CActParamAnimFP12CScnItemAnim = .text:0x8004BD94; // type:function size:0x74 scope:global align:4
+ setAnimOwner__13CActParamAnimFP9CActInput = .text:0x8004BE08; // type:function size:0x8 scope:global align:4
+ addVec3f = .text:0x8004BE10; // type:function size:0x24 scope:global align:4
+-scaleVec3f = .text:0x8004BE34; // type:function size:0x40 scope:global align:4
++__ml__Q22ml5CVec3CFf = .text:0x8004BE34; // type:function size:0x40 scope:global align:4
+ copyVec3f = .text:0x8004BE74; // type:function size:0x1C scope:global align:4
+ getAnimPlayRate__13CActParamAnimFv = .text:0x8004BE90; // type:function size:0x8 scope:global align:4
+ setAnimPosVec = .text:0x8004BE98; // type:function size:0x1C scope:global align:4
+@@ -17434,7 +17434,7 @@
+ __dt__8CMcaFileFv = .text:0x80058AE0; // type:function size:0x40 scope:global align:4
+ initMcaFile = .text:0x80058B20; // type:function size:0xC4 scope:global align:4
+ __ct__16CTaskEnvironmentFP8CProcess = .text:0x80058BE4; // type:function size:0x16C scope:global align:4
+-copyCol4__FPQ22ml5CCol4PCQ22ml5CCol4 = .text:0x80058D50; // type:function size:0x24 scope:global align:4
++__as__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x80058D50; // type:function size:0x24 scope:global align:4
+ Env_GetSub64__FP10CScnFogMan = .text:0x80058D74; // type:function size:0x8 scope:global align:4
+ getSubField78__FP4CScn = .text:0x80058D7C; // type:function size:0x8 scope:global align:4
+ Env_GetFloat54 = .text:0x80058D84; // type:function size:0x8 scope:global align:4
+@@ -34360,11 +34360,11 @@
+ hasFreeSlot__12CScnItemPoolFl = .text:0x8049062C; // type:function size:0x54
+ size__19reslist<P8CScnItem>CFv = .text:0x80490680; // type:function size:0x24
+ registerOtherList__12CScnItemPoolFP8CScnItemPCv = .text:0x804906A4; // type:function size:0x60
+-CScnItemPool_getItemKind__FP8CScnItem = .text:0x80490704; // type:function size:0x8
++getType__8CScnItemCFv = .text:0x80490704; // type:function size:0x8
+ lookupSubPool__12CScnItemPoolFi = .text:0x8049070C; // type:function size:0x5C
+ getSubPoolForKind__12CScnItemPoolFl = .text:0x80490768; // type:function size:0x5C
+ releaseItemByKind__12CScnItemPoolFP8CScnItem = .text:0x804907C4; // type:function size:0x16C
+-CScnItemPool_resolveScene__FP4CScn = .text:0x80490930; // type:function size:0x8
++getRoot__4CScnFv = .text:0x80490930; // type:function size:0x8
+ unlinkAndReleaseItem__12CScnItemPoolFP8CScnItem = .text:0x80490938; // type:function size:0xD0
+ find<53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>,P8CScnItem>__3stdF53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>RCP8CScnItem_53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem> = .text:0x80490A08; // type:function size:0x34
+ __pp__53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>Fv = .text:0x80490A3C; // type:function size:0x10
+@@ -34561,7 +34561,7 @@
+ allocSlot__16CScnVirtualLightFv = .text:0x8049819C; // type:function size:0x60
+ freeSlot__16CScnVirtualLightFP6CLight = .text:0x804981FC; // type:function size:0x80
+ blendStep__16CScnVirtualLightFi = .text:0x8049827C; // type:function size:0xB4
+-scnVlCol4Add__FPQ22ml5CCol4PCQ22ml5CCol4 = .text:0x80498330; // type:function size:0x44
++__apl__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x80498330; // type:function size:0x44
+ __sinit_\CScnVirtualLight_cpp = .text:0x80498374; // type:function size:0x1C scope:local
+ __ct__14ExtendedTexObjFPUcUsUsUlPUc = .text:0x80498390; // type:function size:0x84
+ __dt__14ExtendedTexObjFv = .text:0x80498414; // type:function size:0x40
+--- a/config/eu/symbols.txt
++++ b/config/eu/symbols.txt
+@@ -17113,7 +17113,7 @@
+ pluginMathRegist__Fv = .text:0x8004B6EC; // type:function size:0x14 scope:global align:4
+ __ct__13CActParamAnimFv = .text:0x8004B700; // type:function size:0x48 scope:global align:4
+ __dt__14IActParamShiftFv = .text:0x8004B748; // type:function size:0x40 scope:global align:4 scope:weak
+-noopAnimVec3 = .text:0x8004B788; // type:function size:0x4 scope:global align:4
++__ct__Q22ml5CVec3Fv = .text:0x8004B788; // type:function size:0x4 scope:global align:4
+ noopAnimQuat = .text:0x8004B78C; // type:function size:0x4 scope:global align:4
+ __dt__13CActParamAnimFv = .text:0x8004B790; // type:function size:0x5C scope:global align:4
+ initAnimState__13CActParamAnimFv = .text:0x8004B7EC; // type:function size:0x230 scope:global align:4
+@@ -17128,7 +17128,7 @@
+ vfunc14__Q22cf8CtrlBaseFv = .text:0x8004BBFC; // type:function size:0x8 scope:global align:4
+ setTurnScale__FP13CActParamAnimf = .text:0x8004BC04; // type:function size:0xC4 scope:global align:4
+ storeObjVec3__FPQ22ml14CAttrTransformPCQ22ml5CVec3 = .text:0x8004BCC8; // type:function size:0x1C scope:global align:4
+-writeVec3f = .text:0x8004BCE4; // type:function size:0x10 scope:global align:4
++__ct__Q22ml5CVec3Ffff = .text:0x8004BCE4; // type:function size:0x10 scope:global align:4
+ getTurnTarget__13CActParamAnimFv = .text:0x8004BCF4; // type:function size:0x8 scope:global align:4
+ attachAnimObj__13CActParamAnimFP13CScnItemModelP12CScnItemAnimUl = .text:0x8004BCFC; // type:function size:0x70 scope:global align:4
+ clearFlagMask = .text:0x8004BD6C; // type:function size:0x10 scope:global align:4
+@@ -17136,7 +17136,7 @@
+ releaseAnimObj__13CActParamAnimFP12CScnItemAnim = .text:0x8004BD94; // type:function size:0x74 scope:global align:4
+ setAnimOwner__13CActParamAnimFP9CActInput = .text:0x8004BE08; // type:function size:0x8 scope:global align:4
+ addVec3f = .text:0x8004BE10; // type:function size:0x24 scope:global align:4
+-scaleVec3f = .text:0x8004BE34; // type:function size:0x40 scope:global align:4
++__ml__Q22ml5CVec3CFf = .text:0x8004BE34; // type:function size:0x40 scope:global align:4
+ copyVec3f = .text:0x8004BE74; // type:function size:0x1C scope:global align:4
+ getAnimPlayRate__13CActParamAnimFv = .text:0x8004BE90; // type:function size:0x8 scope:global align:4
+ setAnimPosVec = .text:0x8004BE98; // type:function size:0x1C scope:global align:4
+@@ -17437,7 +17437,7 @@
+ __dt__8CMcaFileFv = .text:0x80058AE0; // type:function size:0x40 scope:global align:4
+ initMcaFile = .text:0x80058B20; // type:function size:0xC4 scope:global align:4
+ __ct__16CTaskEnvironmentFP8CProcess = .text:0x80058BE4; // type:function size:0x16C scope:global align:4
+-func_800586E8 = .text:0x80058D50; // type:function size:0x24 scope:global align:4
++__as__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x80058D50; // type:function size:0x24 scope:global align:4
+ Env_GetSub64__FP10CScnFogMan = .text:0x80058D74; // type:function size:0x8 scope:global align:4
+ func_80058714 = .text:0x80058D7C; // type:function size:0x8 scope:global align:4
+ Env_GetFloat54 = .text:0x80058D84; // type:function size:0x8 scope:global align:4
+@@ -34362,11 +34362,11 @@
+ hasFreeSlot__12CScnItemPoolFl = .text:0x8049062C; // type:function size:0x54
+ size__19reslist<P8CScnItem>CFv = .text:0x80490680; // type:function size:0x24
+ registerOtherList__12CScnItemPoolFP8CScnItemPCv = .text:0x804906A4; // type:function size:0x60
+-CScnItemPool_getItemKind__FP8CScnItem = .text:0x80490704; // type:function size:0x8
++getType__8CScnItemCFv = .text:0x80490704; // type:function size:0x8
+ lookupSubPool__12CScnItemPoolFi = .text:0x8049070C; // type:function size:0x5C
+ getSubPoolForKind__12CScnItemPoolFl = .text:0x80490768; // type:function size:0x5C
+ releaseItemByKind__12CScnItemPoolFP8CScnItem = .text:0x804907C4; // type:function size:0x16C
+-CScnItemPool_resolveScene__FP4CScn = .text:0x80490930; // type:function size:0x8
++getRoot__4CScnFv = .text:0x80490930; // type:function size:0x8
+ unlinkAndReleaseItem__12CScnItemPoolFP8CScnItem = .text:0x80490938; // type:function size:0xD0
+ find<53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>,P8CScnItem>__3stdF53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>RCP8CScnItem_53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem> = .text:0x80490A08; // type:function size:0x34
+ __pp__53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>Fv = .text:0x80490A3C; // type:function size:0x10
+@@ -34562,7 +34562,7 @@
+ allocSlot__16CScnVirtualLightFv = .text:0x8049819C; // type:function size:0x60
+ freeSlot__16CScnVirtualLightFP6CLight = .text:0x804981FC; // type:function size:0x80
+ blendStep__16CScnVirtualLightFi = .text:0x8049827C; // type:function size:0xB4
+-scnVlCol4Add__FPQ22ml5CCol4PCQ22ml5CCol4 = .text:0x80498330; // type:function size:0x44
++__apl__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x80498330; // type:function size:0x44
+ __sinit_\CScnVirtualLight_cpp = .text:0x80498374; // type:function size:0x1C scope:local
+ __ct__14ExtendedTexObjFPUcUsUsUlPUc = .text:0x80498390; // type:function size:0x84
+ __dt__14ExtendedTexObjFv = .text:0x80498414; // type:function size:0x40
+--- a/config/jp/symbols.txt
++++ b/config/jp/symbols.txt
+@@ -17025,7 +17025,7 @@
+ pluginMathRegist__Fv = .text:0x8004B014; // type:function size:0x14 scope:global align:4
+ __ct__13CActParamAnimFv = .text:0x8004B028; // type:function size:0x48 scope:global align:4
+ __dt__14IActParamShiftFv = .text:0x8004B070; // type:function size:0x40 scope:global align:4
+-noopAnimVec3 = .text:0x8004B0B0; // type:function size:0x4 scope:global align:4
++__ct__Q22ml5CVec3Fv = .text:0x8004B0B0; // type:function size:0x4 scope:global align:4
+ noopAnimQuat = .text:0x8004B0B4; // type:function size:0x4 scope:global align:4
+ __dt__13CActParamAnimFv = .text:0x8004B0B8; // type:function size:0x5C scope:global align:4
+ initAnimState__13CActParamAnimFv = .text:0x8004B114; // type:function size:0x230 scope:global align:4
+@@ -17040,7 +17040,7 @@
+ vfunc14__Q22cf8CtrlBaseFv = .text:0x8004B524; // type:function size:0x8 scope:global align:4
+ setTurnScale__FP13CActParamAnimf = .text:0x8004B52C; // type:function size:0xC4 scope:global align:4
+ storeObjVec3__FPQ22ml14CAttrTransformPCQ22ml5CVec3 = .text:0x8004B5F0; // type:function size:0x1C scope:global align:4
+-writeVec3f = .text:0x8004B60C; // type:function size:0x10 scope:global align:4
++__ct__Q22ml5CVec3Ffff = .text:0x8004B60C; // type:function size:0x10 scope:global align:4
+ getTurnTarget__13CActParamAnimFv = .text:0x8004B61C; // type:function size:0x8 scope:global align:4
+ attachAnimObj__13CActParamAnimFP13CScnItemModelP12CScnItemAnimUl = .text:0x8004B624; // type:function size:0x70 scope:global align:4
+ clearFlagMask = .text:0x8004B694; // type:function size:0x10 scope:global align:4
+@@ -17048,7 +17048,7 @@
+ releaseAnimObj__13CActParamAnimFP12CScnItemAnim = .text:0x8004B6BC; // type:function size:0x74 scope:global align:4
+ setAnimOwner__13CActParamAnimFP9CActInput = .text:0x8004B730; // type:function size:0x8 scope:global align:4
+ addVec3f = .text:0x8004B738; // type:function size:0x24 scope:global align:4
+-scaleVec3f = .text:0x8004B75C; // type:function size:0x40 scope:global align:4
++__ml__Q22ml5CVec3CFf = .text:0x8004B75C; // type:function size:0x40 scope:global align:4
+ copyVec3f = .text:0x8004B79C; // type:function size:0x1C scope:global align:4
+ getAnimPlayRate__13CActParamAnimFv = .text:0x8004B7B8; // type:function size:0x8 scope:global align:4
+ setAnimPosVec = .text:0x8004B7C0; // type:function size:0x1C scope:global align:4
+@@ -17346,7 +17346,7 @@
+ __dt__8CMcaFileFv = .text:0x80058478; // type:function size:0x40 scope:global align:4
+ initMcaFile = .text:0x800584B8; // type:function size:0xC4 scope:global align:4
+ __ct__16CTaskEnvironmentFP8CProcess = .text:0x8005857C; // type:function size:0x16C scope:global align:4
+-func_800586E8 = .text:0x800586E8; // type:function size:0x24 scope:global align:4
++__as__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x800586E8; // type:function size:0x24 scope:global align:4
+ Env_GetSub64__FP10CScnFogMan = .text:0x8005870C; // type:function size:0x8 scope:global align:4
+ func_80058714 = .text:0x80058714; // type:function size:0x8 scope:global align:4
+ Env_GetFloat54 = .text:0x8005871C; // type:function size:0x8 scope:global align:4
+@@ -34191,11 +34191,11 @@
+ hasFreeSlot__12CScnItemPoolFl = .text:0x8048C5B8; // type:function size:0x54 scope:global align:4
+ size__19reslist<P8CScnItem>CFv = .text:0x8048C60C; // type:function size:0x24 scope:global align:4
+ registerOtherList__12CScnItemPoolFP8CScnItemPCv = .text:0x8048C630; // type:function size:0x60 scope:global align:4
+-CScnItemPool_getItemKind__FP8CScnItem = .text:0x8048C690; // type:function size:0x8 scope:global align:4
++getType__8CScnItemCFv = .text:0x8048C690; // type:function size:0x8 scope:global align:4
+ lookupSubPool__12CScnItemPoolFi = .text:0x8048C698; // type:function size:0x5C scope:global align:4
+ getSubPoolForKind__12CScnItemPoolFl = .text:0x8048C6F4; // type:function size:0x5C scope:global align:4
+ releaseItemByKind__12CScnItemPoolFP8CScnItem = .text:0x8048C750; // type:function size:0x16C scope:global align:4
+-CScnItemPool_resolveScene__FP4CScn = .text:0x8048C8BC; // type:function size:0x8 scope:global align:4
++getRoot__4CScnFv = .text:0x8048C8BC; // type:function size:0x8 scope:global align:4
+ unlinkAndReleaseItem__12CScnItemPoolFP8CScnItem = .text:0x8048C8C4; // type:function size:0xD0 scope:global align:4
+ find<53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>,P8CScnItem>__3stdF53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>RCP8CScnItem_53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem> = .text:0x8048C994; // type:function size:0x34 scope:global align:4
+ __pp__53_reslist_iterator<P8CScnItem,RP8CScnItem,PP8CScnItem>Fv = .text:0x8048C9C8; // type:function size:0x10 scope:global align:4
+@@ -34391,7 +34391,7 @@
+ allocSlot__16CScnVirtualLightFv = .text:0x80494128; // type:function size:0x60 scope:global align:4
+ freeSlot__16CScnVirtualLightFP6CLight = .text:0x80494188; // type:function size:0x80 scope:global align:4
+ blendStep__16CScnVirtualLightFi = .text:0x80494208; // type:function size:0xB4 scope:global align:4
+-scnVlCol4Add__FPQ22ml5CCol4PCQ22ml5CCol4 = .text:0x804942BC; // type:function size:0x44 scope:global align:4
++__apl__Q22ml5CCol4FRCQ22ml5CCol4 = .text:0x804942BC; // type:function size:0x44 scope:global align:4
+ __sinit_\CScnVirtualLight_cpp = .text:0x80494300; // type:function size:0x1C scope:local align:4
+ __ct__14ExtendedTexObjFPUcUsUsUlPUc = .text:0x8049431C; // type:function size:0x84 scope:global align:4
+ __dt__14ExtendedTexObjFv = .text:0x804943A0; // type:function size:0x40 scope:global align:4

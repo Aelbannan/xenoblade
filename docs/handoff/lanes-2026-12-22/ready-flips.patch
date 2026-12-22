@@ -1,0 +1,248 @@
+diff --git a/configure.py b/configure.py
+index 125865b5a..4748cb024 100644
+--- a/configure.py
++++ b/configure.py
+@@ -571,7 +571,7 @@ config.libs = [
+             Object(NonMatching, "kyoshin/cf/object/CActorParam.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuZeal.cpp"),
+             Object(NonMatching, "kyoshin/realtimeevt/CREvtCamera.cpp"),
+-            Object(NonMatching, "kyoshin/realtimeevt/CREvtModelMap.cpp"),
++            Object(Matching, "kyoshin/realtimeevt/CREvtModelMap.cpp"),
+             Object(NonMatching, "kyoshin/realtimeevt/CREvtModelObj.cpp"),
+             Object(NonMatching, "kyoshin/realtimeevt/CREvtModelPc.cpp"),
+             Object(NonMatching, "kyoshin/realtimeevt/CREvtEffect.cpp"),
+@@ -605,7 +605,7 @@ config.libs = [
+             Object(Matching, "kyoshin/plugin/pluginGame.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuVision.cpp"),
+             Object(Matching, "kyoshin/menu/CMenuBattleCommu.cpp"),
+-            Object(NonMatching, "kyoshin/cf/CPcEffect07.cpp"),
++            Object(Matching, "kyoshin/cf/CPcEffect07.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
+             Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+@@ -636,7 +636,7 @@ config.libs = [
+             Object(NonMatching, "kyoshin/code_801F3BE0.cpp"),
+             Object(NonMatching, "kyoshin/cf/CfGimmickObject.cpp"),
+             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
+-            Object(NonMatching, "kyoshin/cf/CfResTboxImpl.cpp"),
++            Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
+             Object(NonMatching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
+             Object(NonMatching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
+             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+@@ -648,7 +648,7 @@ config.libs = [
+             Object(Matching, "kyoshin/cf/CfGimmick.cpp"),
+             Object(NonMatching, "kyoshin/cf/CfGimmickElv.cpp"),
+             Object(NonMatching, "kyoshin/cf/CfGimmickLock.cpp"),
+-            Object(NonMatching, "kyoshin/cf/CfGimmickWarp.cpp"),
++            Object(Matching, "kyoshin/cf/CfGimmickWarp.cpp"),
+             Object(NonMatching, "kyoshin/cf/CfGimmickJump.cpp"),
+             Object(Matching, "kyoshin/cf/CfGimmickItem.cpp"),
+             Object(NonMatching, "kyoshin/makecrystal/CMenuMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+@@ -657,7 +657,7 @@ config.libs = [
+             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/makecrystal/CModelDispMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/makecrystal/CMCCylinderGauge.cpp", extra_cflags=["-inline noauto"]),
+-            Object(NonMatching, "kyoshin/makecrystal/CMCCrystalList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
++            Object(Matching, "kyoshin/makecrystal/CMCCrystalList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/makecrystal/CMCEffStart.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/menu/CMenuQstCnt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16 and costs the split 0x60)
+             # Retail CMenuQstCnt .text ends after its MI adjusting thunks at
+@@ -665,24 +665,24 @@ config.libs = [
+             Object(NonMatching, "kyoshin/menu/code_80228DE4.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
+-            Object(NonMatching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
++            Object(Matching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/CSelShopWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/CExchangeWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+-            Object(NonMatching, "kyoshin/CPresentWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
++            Object(Matching, "kyoshin/CPresentWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalSupport.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuArtsSet.cpp"),
+             # Retail CMenuArtsSet .text ends after its @88@ MI adjusting thunks
+             # at 0x80231950; the 109 CArtsList/SArts helper bodies that follow
+             # are the next TU.
+             Object(NonMatching, "kyoshin/menu/code_80231950.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail size TU (stmw/lmw prologues, subic/subfe idioms); replaces 60 optimize_for_size pragmas + 71 noinline
+-            Object(NonMatching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
++            Object(Matching, "kyoshin/CArtsInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
+             Object(NonMatching, "kyoshin/cf/CfNandManager.cpp"),
+             Object(NonMatching, "kyoshin/code_802405F4.cpp"),
+             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
+             Object(NonMatching, "kyoshin/CMapSel.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/CFade.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/CFloorMap.cpp"),
+-            Object(NonMatching, "kyoshin/menu/CMenuMapSelectSC.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
++            Object(Matching, "kyoshin/menu/CMenuMapSelectSC.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/menu/CMenuPause.cpp"),
+             Object(Matching, "kyoshin/menu/CMenuCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/CCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+@@ -712,11 +712,11 @@ config.libs = [
+             Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp", extra_cflags=["-RTTI off"]),  # DL4-t3 experiment: retail carries manual vtables/RTTI pairs, no __RTTI__; -RTTI off drops weak typeinfo so .rodata/.sdata start empty for hand-built tables
+             Object(Matching, "kyoshin/cf/chain/CChainTime.cpp"),
+             Object(NonMatching, "kyoshin/cf/chain/CChainTimer.cpp"),
+-            Object(NonMatching, "kyoshin/CSysWinScenarioLog.cpp"),
++            Object(Matching, "kyoshin/CSysWinScenarioLog.cpp"),
+             # Retail CSysWinScenarioLog .text ends after its @108@/@112@ MI
+             # adjusting thunks at 0x8028130C; the SysWinLog_* polling/scan
+             # helpers that follow are the next TU.
+-            Object(NonMatching, "kyoshin/code_8028130C.cpp"),
++            Object(Matching, "kyoshin/code_8028130C.cpp"),
+             Object(Matching, "kyoshin/cf/chain/CChainActorEne.cpp"),
+             Object(Matching, "kyoshin/cf/chain/CChainActorPc.cpp"),
+             Object(NonMatching, "kyoshin/CEquipItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+@@ -724,7 +724,7 @@ config.libs = [
+             Object(NonMatching, "kyoshin/CSaveLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(NonMatching, "kyoshin/cf/CfAward.cpp"),
+             Object(Matching, "kyoshin/menu/CMenuPTChangeNotice.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+-            Object(NonMatching, "kyoshin/cf/chain/CChainCombo.cpp"),
++            Object(Matching, "kyoshin/cf/chain/CChainCombo.cpp"),
+             Object(Matching, "kyoshin/CSysWinSave.cpp"),
+             # Retail CSysWinSave .text ends after its @108@/@112@ MI adjusting
+             # thunks at 0x80296E20; the three chain-gauge helpers that follow
+@@ -754,7 +754,7 @@ config.libs = [
+             Object(NonMatching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
+             Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp", extra_cflags=["-inline noauto"]),
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp"),
+-            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp"),
++            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp"),
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp"),
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp"),
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp"),
+@@ -772,13 +772,13 @@ config.libs = [
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp"),
+             Object(Matching, "kyoshin/cf/CfGimmickSaveOff.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+-            Object(NonMatching, "kyoshin/CTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
++            Object(Matching, "kyoshin/CTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/CLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+             Object(Matching, "kyoshin/CNandData.cpp"),
+             Object(NonMatching, "kyoshin/ErrMesData.cpp", shift_jis = False, extra_cflags=["-enc UTF8"]), #JP only
+             Object(NonMatching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
+             Object(Matching, "kyoshin/plugin/pluginHelp.cpp"),
+-            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
++            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
+             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
+             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
+             Object(NonMatching, "kyoshin/menu/CMenuGameClear.cpp"),
+@@ -804,7 +804,7 @@ config.libs = [
+             Object(Matching, "kyoshin/help/CHelp_ItemCole.cpp"),
+             Object(Matching, "kyoshin/help/CHelp_Kizuna.cpp"),
+             Object(NonMatching, "kyoshin/help/CHelp_LandMark.cpp"),  # cat2 residual: linked data/extab/code PASS, but decomp __vt__Q22cf10IFlagEvent ref is defined by no decomp TU (link-gate new missing) — cat5
+-            Object(NonMatching, "kyoshin/help/CHelp_LearnArts.cpp"),
++            Object(Matching, "kyoshin/help/CHelp_LearnArts.cpp"),
+             Object(Matching, "kyoshin/help/CHelp_ClosePartyMenu.cpp"),
+             Object(Matching, "kyoshin/help/CHelp_OpenPartyMenu.cpp"),
+             Object(Matching, "kyoshin/help/CHelp_Pg.cpp"),
+@@ -1624,7 +1624,7 @@ config.libs = [
+             Object(Matching, "nw4r/src/g3d/res/g3d_resfile.cpp"),
+             Object(Matching, "nw4r/src/g3d/res/g3d_resmdl.cpp"),
+             Object(Matching, "nw4r/src/g3d/res/g3d_resshp.cpp"),
+-            Object(NonMatching, "nw4r/src/g3d/res/g3d_restev.cpp"),
++            Object(Matching, "nw4r/src/g3d/res/g3d_restev.cpp"),
+             # Demoted 2026-11-17: literals replace the hand-built .sdata2 pool; the compiler pool differs
+             # from retail only in where 0.0f/1.0f sit (retail pools them before GetLyrRate's 0.6, which
+             # points at an earlier function the linker stripped and this source does not have yet).
+@@ -1650,7 +1650,7 @@ config.libs = [
+             Object(NonMatching, "nw4r/src/g3d/g3d_anmtexsrt.cpp"),
+             Object(NonMatching, "nw4r/src/g3d/g3d_anmchr.cpp"),
+             Object(Matching, "nw4r/src/g3d/g3d_anmshp.cpp"),
+-            Object(NonMatching, "nw4r/src/g3d/g3d_anmscn.cpp"),
++            Object(Matching, "nw4r/src/g3d/g3d_anmscn.cpp"),
+             Object(Matching, "nw4r/src/g3d/g3d_obj.cpp"),
+             Object(Matching, "nw4r/src/g3d/g3d_anmobj.cpp"),
+             Object(Matching, "nw4r/src/g3d/platform/g3d_gpu.cpp"),
+@@ -1671,7 +1671,7 @@ config.libs = [
+             Object(NonMatching, "nw4r/src/g3d/g3d_scnroot.cpp"),
+             Object(Matching, "nw4r/src/g3d/g3d_scnmdlsmpl.cpp"),
+             Object(NonMatching, "nw4r/src/g3d/g3d_scnmdl.cpp"),
+-            Object(NonMatching, "nw4r/src/g3d/g3d_scnmdlexpand.cpp"),
++            Object(Matching, "nw4r/src/g3d/g3d_scnmdlexpand.cpp"),
+             Object(Matching, "nw4r/src/g3d/g3d_calcmaterial.cpp"),
+ 
+             Object(Matching, "nw4r/src/g3d/g3d_init.cpp"),
+@@ -1715,12 +1715,12 @@ config.libs = [
+         "libnw4r_snd",
+         [
+             Object(NonMatching, "nw4r/src/snd/snd_AxManager.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_AxVoice.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_AxVoice.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_AxVoiceManager.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_AxfxImpl.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_Bank.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_BankFile.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_BasicPlayer.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_BasicPlayer.cpp"),
+             Object(NonMatching, "nw4r/src/snd/snd_BasicSound.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_BiquadFilterPreset.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_Channel.cpp"),
+@@ -1736,14 +1736,14 @@ config.libs = [
+             Object(NonMatching, "nw4r/src/snd/snd_MemorySoundArchive.cpp"),
+             Object(NonMatching, "nw4r/src/snd/snd_MidiSeqPlayer.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_MmlParser.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_MmlSeqTrack.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_MmlSeqTrack.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_PlayerHeap.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_RemoteSpeaker.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_RemoteSpeakerManager.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_SeqFile.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_SeqPlayer.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_SeqSound.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_SeqSound.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_SeqSoundHandle.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_SeqTrack.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_SoundArchive.cpp"),
+@@ -1759,16 +1759,16 @@ config.libs = [
+             Object(Matching, "nw4r/src/snd/snd_StrmChannel.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_StrmFile.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_StrmPlayer.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_StrmSound.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_StrmSound.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_StrmSoundHandle.cpp"),
+             Object(MatchingCodeOnly, "nw4r/src/snd/snd_Task.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_TaskManager.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_TaskThread.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_Voice.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_Voice.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_VoiceManager.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_Util.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_WaveFile.cpp"),
+-            Object(NonMatching, "nw4r/src/snd/snd_WaveSound.cpp"),
++            Object(Matching, "nw4r/src/snd/snd_WaveSound.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_WaveSoundHandle.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_WsdFile.cpp"),
+             Object(Matching, "nw4r/src/snd/snd_WsdPlayer.cpp"),
+@@ -1934,8 +1934,8 @@ config.libs = [
+             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
+             Object(NonMatching, "monolib/src/lod/CLODCacheManagerS.cpp"),
+             Object(NonMatching, "monolib/src/lod/UnkClass_8046368C.cpp"),
+-            Object(NonMatching, "monolib/src/lod/code_8046859C.cpp"),
+-            Object(NonMatching, "monolib/src/lod/code_80468B54.cpp"),
++            Object(Matching, "monolib/src/lod/code_8046859C.cpp"),
++            Object(Matching, "monolib/src/lod/code_80468B54.cpp"),
+             Object(NonMatching, "monolib/src/lod/code_804645CC.cpp"),
+             Object(NonMatching, "monolib/src/lod/code_80468434.cpp"),
+             Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
+@@ -1954,7 +1954,7 @@ config.libs = [
+             Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp", extra_cflags=["-ipa off"]),  # re-verified after the concurrent retail reloc refresh: -ipa off 16/16, default 10/16; keep the flag
+             Object(NonMatching, "monolib/src/scn/code_8047D2AC.cpp"),
+             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),
+-            Object(NonMatching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
++            Object(Matching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
+             Object(NonMatching, "monolib/src/scn/CScnItemId.cpp"),
+             Object(NonMatching, "monolib/src/scn/CScnItemLight.cpp", extra_cflags=["-ipa off", "-inline noauto"]),
+             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
+@@ -1988,11 +1988,11 @@ config.libs = [
+             Object(Matching, "monolib/src/scn/CScnFogMan.cpp"),
+             Object(Matching, "monolib/src/scn/CScnFrame.cpp"),
+             Object(Matching, "monolib/src/scn/CScnIdMan.cpp"),
+-            Object(NonMatching, "monolib/src/scn/CScnItemAnim.cpp"),
++            Object(Matching, "monolib/src/scn/CScnItemAnim.cpp"),
+             Object(NonMatching, "monolib/src/scn/CScnItemCamera.cpp"),
+             Object(NonMatching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
+             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
+-            Object(NonMatching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
++            Object(Matching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
+             Object(NonMatching, "monolib/src/coli/code_804A7878.cpp", extra_cflags=["-inline noauto"]),
+             Object(NonMatching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
+             Object(NonMatching, "monolib/src/coli/code_804B0924.cpp", extra_cflags=["-inline noauto"]),

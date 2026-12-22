@@ -266,8 +266,8 @@ void hikariEmitSparkle(CfHikariItemRecord* record, const ml::CVec3* corners) {
             f32 top = rate + record->mSparkleOffset[i];
             f32 width = 0.5f * (0.9f - 0.7f * rate);
 
-            nw4r::math::VEC3 left ALIGN(4);
-            nw4r::math::VEC3 right ALIGN(4);
+            nw4r::math::VEC3 left;
+            nw4r::math::VEC3 right;
             hikariScale(&right, corners[0], width);
             hikariScale(&left, corners[0], width);
             nw4r::math::VEC3Add(&right, record->mPos, &right);
@@ -361,7 +361,7 @@ void hikariEmitGradQuad(CfHikariParticle* particle, ml::CVec3* corners) {
         scale = 0.45f - 0.4f * (particle->mProgress - sHikariGradQuadColorStops[0]) * sHikariGradQuadColorStops[3];
     }
 
-    nw4r::math::VEC3 scaled[4] ALIGN(4);
+    nw4r::math::VEC3 scaled[4];
     for (int i = 0; i < 4; i++) {
         hikariScale(&scaled[i], corners[i], scale);
     }

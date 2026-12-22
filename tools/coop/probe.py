@@ -40,7 +40,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+# XB_REPO_ROOT: probe another checkout (.scratch/landtree, whose tools/ are links to the main tree).
+REPO = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 PROBE_ROOT = Path("/tmp/xb/probe")
 
 
@@ -58,7 +59,9 @@ def _resolve_unit(hint: str) -> dict:
     if len(tail) == 1:
         return tail[0]
     names = ", ".join(u["name"] for u in tail[:8])
-    raise SystemExit(f"probe: cannot resolve unit {hint!r}" + (f" (candidates: {names})" if tail else ""))
+    raise SystemExit(f"probe: cannot resolve unit {hint!r} in {REPO}" + (
+        f" (candidates: {names})" if tail else
+        ". If it was added recently, run 'run.py configure' and build once to refresh objdiff.json."))
 
 
 def _compile_command(base_path: str) -> list[str]:

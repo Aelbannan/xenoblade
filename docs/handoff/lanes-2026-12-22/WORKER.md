@@ -9,6 +9,9 @@ function in a unit you can't finish is still worth delivering.
 /Users/ahmed/projects/xenoblade/docs/handoff/lanes-2026-12-22/worker-setup.sh <batch>     # about 3-5 minutes
 ```
 
+If the lander says your worktree already exists, add `--refresh` when told to: it moves the worktree to main's new HEAD after saving your edits.
+Then run `precheck.py baseline` before the first edit.
+
 Run it in the background and do your reading meanwhile: setups take turns, so you may wait up to 10 minutes. It prints your worktree and your output directory (`/tmp/xb/lanes/<batch>/`) and records the text-order and link baselines there.
 **Work only in that worktree.** Never edit, build, land, commit or push in the main tree. `cd` to your worktree in every shell command,
 and use absolute paths under it when editing files.
@@ -26,6 +29,9 @@ checkpoint steps of `CLAUDE.md` don't apply to you: you deliver patches and the 
 - Names in `symbols.txt` for game code are our own guesses, not evidence.
 - Reconstruct a dead-stripped function only when its name is attested (string, JP/EU symbol, SDK header).
 - Shared headers: if units outside your batch include it, don't edit it. Write a `HEADER-REQUEST` in your notes.
+  Exception: if your assignment gives you a header or a shared-cause lane, edit it and use `precheck.py` to prove that no unit loses a function.
+- **Fix wrong behaviour you find** (inverted test, wrong mask, wrong case label) even when it doesn't raise a percentage, unless it loses a match; then record it.
+- Deliver little and often: a finished unit or a clear gain is one patch. Patches must apply to the HEAD your worktree was made from.
 - No git except `status`, `diff`, `log`, `show` and `git add -N <new file>`. Never `git add -A`.
 - Never pass `--ratchet` or `--init` to a gate. Never run lldb on wibo. Always give `objcopy` an output file.
 - Don't launch subagents. Workers share the machine, so run every full build and `link-gate` under the shared lock, from your worktree:
@@ -56,6 +62,10 @@ checkpoint steps of `CLAUDE.md` don't apply to you: you deliver patches and the 
 When all three pass, flip the unit to `Matching` in `configure.py`, run `run.py configure`, do a full build, then run
 `text-order-gate`, `extab-gate`, `link-gate` and `jump-table-gate` (wrong `case` labels pass hexdiff and `data diff`). Add nothing to the recorded baselines. `run.py data diff` decides data questions,
 not `report.json` percentages.
+
+Before editing anything, run `.venv/bin/python3 tools/coop/precheck.py baseline` in your worktree. Before each delivery, run
+`.venv/bin/python3 tools/coop/precheck.py` and copy its verdict into `NOTES.md`. A `[lost]` line is yours to fix, whichever unit it names.
+It takes the shared build lock itself, so don't wrap it in `lockf`. To compare spellings of a function, use `tools/coop/variants.py`.
 
 ## Deliver
 

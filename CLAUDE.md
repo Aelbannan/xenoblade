@@ -5,6 +5,11 @@
 Work is landed from the main tree through the land gate. Helpers (subagents) work in their own
 worktrees and hand over patches; they never edit, land, commit or push in the main tree, because
 `land check` judges every unledgered file there.
+There is one lander, the main session: it assigns non-overlapping units, reviews each patch for source-shape
+hacks, and lands patches in batches with one checkpoint and push per batch. Helpers reuse a fixed set of
+worktrees, refreshed to the new HEAD between batches, and run `tools/coop/precheck.py` before handing over.
+They fix types and shared headers before register-level residuals, and drop a unit after two rounds with no
+new information. Start more helpers only while landing keeps up with them.
 The worker brief is `docs/handoff/lanes-2026-12-22/WORKER.md`. The old wave machinery (`wave …`,
 `/tmp/xb/waves`) is retired; ignore it unless the user asks for it.
 

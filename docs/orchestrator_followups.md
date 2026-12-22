@@ -18,7 +18,7 @@ Reviewers append here; the orchestrator never edits source for these.
 
 - (W2 planner) String-pool order debt: CFloorMap (FloorMap_FindFloorRow +0x84: retail +346 vs decomp +28), CEquipItemBox (refreshEIBItemList 703 vs 233), CKizunagram (tickKizMarker 164 vs 72) — literal order/missing literals in those TUs.
 - (W2 planner) MPV_Finish: retail `dcbi` but decomp uses `__dcbz` intrinsic — semantically wrong instruction; needs the original cache-op idiom decided (not a worker task).
-- (W2 planner) uusb_ppc (BTE): check unit uses GC/3.0a5.2 + `-func_align 4` per KB (uusb_WriteCtrlDataCB scheduling).
+- (W2 planner) CLOSED uusb_ppc (BTE): not GC/3.0a5.2 and not `-func_align 4`; see "Compiler version and flag checks that came back negative" below.
 - (W2 reviewer) Ctor mangling vs call-site width: `create__17CMenuTutorialList` passes `choice` with no clrlwi but the ctor symbol mangles `Us` (W2-11, 98.1%); `QstCnt_GetOrCreate` passes u16 without extsh but the ctor symbol `__ct__11CMenuQstCntFP4CScnssUcUcUc` mangles `ss` (W2-22; a u16 ctor gives 100% with unchanged ctor bytes). Decide whether these mangled names come from retail or were guessed; if guessed, fix the symbols.txt mangle (prestep) and retype the ctors.
 - (W2 reviewer) Float-pool literals: CVirtualLightObj initLightEnv (W2-14) and CMenuArtsSelect checkArtUsable (W2-20) only reach retail's float relocs through `lbl_eu_8066AAA8`/`8066AA98`/`80666F44` externs. Literal pooling/.sdata2 ownership problem; check the splits instead of swapping literals for labels.
 - (W2 reviewer) checkArtUsable 100% needs an inlined u8 1..24 battle-phase range predicate that CfObjectPc::CActorParam_UnkVirtualFunc88 shares. Header design: add a real shared inline (cf/kyoshin header, with name-guess) used by both TUs, then retry W2-20.
@@ -7089,3 +7089,14 @@ Full ruled-out lists: `docs/handoff/lanes-2026-12-22/B12-NOTES.md`.
   `ChildIdsDiffer`. The resource `operator==` itself stays by reference: by value breaks `DrawResMdlLoop` in g3d_draw.cpp.
 - CrossfadeStep phase 2 bound to the wrong child when the first child had no node. Fixed. Remaining diff (96.6%): retail reloads the head node for the
   item argument and gives the phase-1 ResAnmChr a lower stack slot. Ruled out: by-value argument, phase 1 as one inline helper.
+
+## Compiler version and flag checks that came back negative (measured 2026-12-21)
+Kept from the deleted `docs/COMPILER_VERSION_FLAG_AUDIT.md`. Library units only: its kyoshin/monolib results predate the move to Wii/1.3.
+Counts are from that day's source. Don't change these without new evidence.
+- `uusb_ppc.c`: every retail function starts on a multiple of 16, so `-func_align 4` is wrong. Wii/1.1 matched 7/11, GC/3.0a5.2 5/11.
+- bte GC pins (`bta_dm_act`, `bta_dm_pm`, `btm_acl`, `btm_inq`, `btm_sec`, `btu_hcif`, `l2c_link`, `l2c_main`, `l2c_utils`, `sdp_db`,
+  `sdp_main`): the pin was best or equal in each; Wii/1.x lost 2-19 functions. `gki_buffer.c` keeps `-func_align 16`.
+- `WPAD.c` needs Wii/1.0a (68/77, 66/77 under Wii/1.1). `KPAD.c` scored the same under every Wii version.
+- nw4r: GC/3.0a5.2 was best in every incomplete unit swept; Wii/1.x lost 1-9 functions.
+- libmwsfdwii: Wii/1.1 was best or tied in the 21 incomplete units swept. `cftyp422_ppc.c` was 0/2 under every version, so it needs source work.
+- `WUD.c`: leave the unit at `-O4,p`; its `optimize_for_size` regions are intentional (`MWCC_CASES.md`).

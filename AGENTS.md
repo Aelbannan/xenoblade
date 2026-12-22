@@ -40,6 +40,10 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full unit> --out-trace /tmp/xb/traces/<slug>.trace --analyze --function <sym> [--schedule]`
   (see `wii_detour/README.md`; the trace also loads into `mwcc-tools serve` for `trace.target`/`trace.search`/`trace.realize`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
   Diagnostic only — every result must be verified with hexdiff.
+- **To try several spellings of a function**, use `.venv/bin/python3 tools/coop/variants.py <unit> <spec> -s <symbol>` instead of a
+  throwaway script: it compiles every combination outside the tree (headers too) and ranks them by distance to retail. Format: `--help`.
+- **In a worktree, run `.venv/bin/python3 tools/coop/precheck.py` before handing over a patch** (`precheck.py baseline` before the first
+  edit). It measures every unit your edits changed with the land gate's own comparison, so a shared-header regression shows up early.
 - **For frontend-optimizer residuals on Wii/1.1** (a reload retail has and we don't, or the reverse; an
   expression that is or isn't reused; a local that propagation removes; loop transforms), use the
   compiler's own IR dump: `.venv/bin/python3 tools/coop/wii_iro_dump.py <unit> -f <function> --cse`

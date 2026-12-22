@@ -4,7 +4,7 @@
 
 Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-written RVL_SDK C TUs in `libs/RVL_SDK/src` (revolution modules). It is **informational, not CI-gated**: SDK code is retail/match-pinned, so most findings are context-dependent rather than cleanable.
 
-**Scope:** 248 hand-written .c/.cpp TUs. Excluded: 0 preprocessed `.ctx.c` context dumps (all headers inlined — not source) and the retail public headers in `libs/RVL_SDK/include`. **Asm-function bodies are stripped** from the C-level metrics (their `lis r3, …` mnemonic lines would otherwise flood rN/self counts); they are folded into the `asm` metric and reported as kernels below.
+**Scope:** 248 hand-written .c/.cpp TUs. Excluded: 200 preprocessed `.ctx.c` context dumps (all headers inlined — not source) and the retail public headers in `libs/RVL_SDK/include`. **Asm-function bodies are stripped** from the C-level metrics (their `lis r3, …` mnemonic lines would otherwise flood rN/self counts); they are folded into the `asm` metric and reported as kernels below.
 
 ## Summary
 

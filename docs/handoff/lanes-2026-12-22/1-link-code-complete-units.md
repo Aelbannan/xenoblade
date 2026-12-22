@@ -95,8 +95,6 @@ information. Finish with a summary: units ready to promote, functions gained, an
 3. **Data and extab.** Rebuild real typed tables, vtables, RTTI and string pools in definition order. Extab differences usually mean a
    missing or extra destructor, or a wrong `throw()`/inline choice.
 
-`docs/handoff/RESIDUAL_UNIT_PROMPTS.md` has older notes on some of these units. Its commands still help, but its unit lists are stale.
-
 ## Ready: flip only (31)
 
 ### kyoshin (16 units)

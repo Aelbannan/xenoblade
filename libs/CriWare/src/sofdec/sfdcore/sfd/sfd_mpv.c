@@ -1759,11 +1759,11 @@ s32 sfmpv_IsSkip(SfdHandle* self, void* bpic) {
     }
     /* deadline check: current tc valid, no limiter active, and tc not past deadline */
     {
-        s32 tc = self->see.seekTime;
+        s32 tc = self->see.seek.time;
         s32 r = 0;
         wk = (void*)(uintptr_t)frm->type;
         if (tc >= 0 && self->tim.field_0x118[0] == 0 &&
-            UTY_CmpTime(tc, self->see.seekTimeUnit, self->tim.tcC.ttime, self->tim.tcC.ftime) == 0) {
+            UTY_CmpTime(tc, self->see.seek.timeUnit, self->tim.tcC.ttime, self->tim.tcC.ftime) == 0) {
             r = 1;
         }
         if (r != 0) {

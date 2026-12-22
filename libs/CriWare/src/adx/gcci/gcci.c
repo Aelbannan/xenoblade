@@ -105,10 +105,6 @@ static const char gcci_errmsg[] =
     "E0040302:handl is null.\0"
     "E0040303:invalidate size.\0";
 
-// Build report string of the library.
-static const char gcci_version[] __attribute__((aligned(8))) =
-    "\nLSC/WII Ver.2.30 Build:Oct 28 2009 21:11:24\n";
-
 #define GCCI_ERR(off)                                                        \
     do {                                                                     \
         const char *msg = &gcci_errmsg[off];                                  \
@@ -495,20 +491,20 @@ s32 gcCiGetSctLen(GciHndl *hndl) {
 }
 
 void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
-    s32 oldSct;
+    s32 ofs;
 
     if (hndl == NULL) {
         GCCI_ERR(0x1bf);
         return;
     }
-    oldSct = hndl->sctLen;
-    if (oldSct % 32 != 0) {
+    if (hndl->sctLen % 32 != 0) {
         GCCI_ERR(0x1d7);
         return;
     }
+    ofs = hndl->pos * hndl->sctLen;
     hndl->numSct = (hndl->fileSize + sctlen - 1) / sctlen;
     hndl->sctLen = sctlen;
-    hndl->pos = (hndl->pos * oldSct) / sctlen;
+    hndl->pos = ofs / sctlen;
     hndl->transferred = hndl->length * sctlen;
 }
 

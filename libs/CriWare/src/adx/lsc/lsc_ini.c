@@ -1,10 +1,11 @@
 #include <harness_catalog.h>
 #include <string.h>
 
-extern const char lbl_eu_805183E8[];
+// Retail build banner of the library.
+const char lsc_version_string[] = "\nLSC/WII Ver.2.30 Build:Oct 28 2009 21:11:24\n";
 
 __attribute__((aligned(8))) const char *const volatile lsc_build[2] = { // volatile-ok: CRI *_build banner pointer (see ahx_sjd.c)
-    lbl_eu_805183E8, 0
+    lsc_version_string, 0
 };
 
 u32 lsc_init_cnt[2];

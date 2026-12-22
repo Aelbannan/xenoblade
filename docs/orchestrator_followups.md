@@ -6922,3 +6922,13 @@ land it on its own with a snapshot refresh.
 - `CXReadUncompLH`: `offset += bit & 1u` was found by trying spellings; no reference source. `(u32)bit & 1` gives the same bytes. Kept as the plain-C form that matches.
 - Texture register tables are named after Petari's GXTexture.c.
 - Allowed `ban:byte_blob` +8 in GXTexture: the tables hold named register constants and are indexed by name. Retail has them in writable `.sdata`, so they cannot be `const`.
+
+## 2026-12-22 — B3-CRIWARE (sfd_mpvf, sfd_see, adx_fs, gcci, mfci, adx_inis promoted)
+- adx_inis: `adxini_SetCbSvr` is a single-use helper with our name (allowance recorded). Evidence: ADXT_Init's schedule breaks around the three SVM registrations.
+- The US split gave gcci the LSC banner at 0x805183E8; it now belongs to lsc_ini, as in the JP splits. `lsc_version_string` is our name.
+- mfci globals take their names and sizes from the JP symbol map, replacing one cast struct over the whole block.
+- Debt: sfd_mpvf keeps two search helpers that differ only in declaration order (`sfmpvf_SearchVfrm`, `sfmpvf_SearchVfrmAdd`), both older than this batch. About 100
+  single-helper forms were tried and none matches both callers.
+- Open: sfd_lib matches 10/10 but cannot be linked; retail inlines `SFLIB_CheckHn` into a function that precedes it. `-ipa file` is an untested explanation.
+- Open: `lsc.c` holds MFCI's banner (`lbl_eu_80518810`), the same split error as gcci. JP gives it to mfci.
+- Allowed `ptr_to_int_cast` +2 in adx_fs: both request-log casts existed before as `(s32)c`; the detector only sees them now that the parameter is named `buf`.

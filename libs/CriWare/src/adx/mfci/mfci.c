@@ -58,16 +58,11 @@ typedef struct MfCiFile {
     s32 rdSize;       // +0x34
 } MfCiFile;           // 0x38 bytes
 
-void (*mfci_errfn)(u32, const char*, int); // name-guess: adjacent CriWare gcci_errfn; sole mfci.c use is the error callback
-u32 mfci_errarg; // name-guess: adjacent CriWare gcci_errarg; passed as errfn arg
-unsigned char mfci_work[0x9F0]; // name-guess: adjacent CriWare gcci_work; remainder of the 0x9F8 error/work BSS block
-
-typedef struct MfCiGlobals {
-    void (*errfn)(u32, const char*, int);  // +0x00
-    u32 errarg;                            // +0x04
-    char errbuf[0x130];                    // +0x08
-    MfCiFile files[0x28];                  // +0x138
-} MfCiGlobals;
+/* Driver globals; names and sizes from the JP symbol map. */
+void (*mfci_err_func)(u32, const char*, int);
+u32 mfci_err_obj;       /* first argument of mfci_err_func */
+char mfci_err_str[0x12C];
+MfCiFile mfci_obj[0x28];
 
 extern void CRICRW_Sprintf(char* buf, int size, const char* fmt, ...);
 extern void CRICRW_Strcpy(char* dst, int maxlen, const char* src);
@@ -106,16 +101,16 @@ int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {
 void mfCiExecServer() {}
 
 void mfCiEntryErrFunc(u32 a, u32 b) {
-    mfci_errfn = (void (*)(u32, const char*, int))a;
-    mfci_errarg = b;
+    mfci_err_func = (void (*)(u32, const char*, int))a;
+    mfci_err_obj = b;
 }
 
-static void mfci_get_adr_size(MfCiGlobals* g, const char* name, void** adr, int* size) {
+static void mfci_get_adr_size(const char* name, void** adr, int* size) {
     const char* p;
     if (strlen(name) >= 0x12) {
-        CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", name, 0x12);
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, g->errbuf, 0);
+        CRICRW_Sprintf(mfci_err_str, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", name, 0x12);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, mfci_err_str, 0);
     }
     p = name;
     {
@@ -129,36 +124,34 @@ static void mfci_get_adr_size(MfCiGlobals* g, const char* name, void** adr, int*
 }
 
 int mfCiGetFileSize(const char* name) {
-    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
     int size;
-    mfci_get_adr_size(g, name, NULL, &size);
+    mfci_get_adr_size(name, NULL, &size);
     return size;
 }
 
 void* mfCiOpen(const char* path, void* dir, int mode) {
     MfCiFile* sct;
-    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
     int i;
     (void)dir;
 
     if (path == NULL) {
         const char* msg = "E01100301:fname is null.(mfCiOpen)";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return NULL;
     }
     if (mode != 0) {
         const char* msg = "E01100302:rw is illigal.(mfCiOpen)";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return NULL;
     }
     sct = NULL;
     {
-        MfCiFile* p = g->files;
+        MfCiFile* p = mfci_obj;
         for (i = 0; i < 0x28; i++) {
             if (p->flag == 0) {
-                sct = &g->files[i];
+                sct = &mfci_obj[i];
                 break;
             }
             p++;
@@ -166,18 +159,18 @@ void* mfCiOpen(const char* path, void* dir, int mode) {
     }
     if (sct == NULL) {
         const char* msg = "E01100303:not enough handle resource.(mfCiOpen)";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return NULL;
     }
     CRICRW_Strcpy(sct->name, 0x12, path);
     sct->sctsize = 0x800;
     {
         int fsize;
-        mfci_get_adr_size(g, sct->name, NULL, &fsize);
+        mfci_get_adr_size(sct->name, NULL, &fsize);
         sct->fileSize = fsize;
     }
-    sct->totalSct = (sct->fileSize + sct->sctsize - 1) / sct->sctsize;
+    sct->totalSct = (sct->sctsize + sct->fileSize - 1) / sct->sctsize;
     sct->pos = 0;
     sct->trSize = 0;
     sct->numTr = 0;
@@ -192,8 +185,8 @@ void mfCiClose(MfCiFile* sct) {
     }
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
     } else {
         SVM_Lock();
         sct->status = 0;
@@ -208,8 +201,8 @@ void mfCiClose(MfCiFile* sct) {
 int mfCiSeek(MfCiFile* sct, int offset, int whence) {
     if (sct == NULL) {
         const char* msg = "E01100305:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     SVM_Lock();
@@ -234,8 +227,8 @@ int mfCiSeek(MfCiFile* sct, int offset, int whence) {
 int mfCiTell(MfCiFile* sct) {
     if (sct == NULL) {
         const char* msg = "E01100306:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     return sct->pos;
@@ -251,7 +244,6 @@ static void mfciParseSizeTail(char** pp, unsigned long* outSize) {
 
 int mfCiReqRd(void* hndl, int size, void* buf) {
     MfCiFile* sct = (MfCiFile*)hndl;
-    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
     int size2;
     char* p;
     int parsed;
@@ -264,20 +256,20 @@ int mfCiReqRd(void* hndl, int size, void* buf) {
 
     if (sct == NULL) {
         const char* msg = "E01100307:handl is null.";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     if (size < 0) {
         const char* msg = "E01100308:nsct < 0.(mfCiReqRd)";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, (u32)sct);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, (u32)sct);
         return 0;
     }
     if (buf == NULL) {
         const char* msg = "E01100309:buf is null.(mfCiReqRd)";
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, msg, (u32)sct);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, (u32)sct);
         return 0;
     }
     if (size == 0) {
@@ -305,9 +297,9 @@ int mfCiReqRd(void* hndl, int size, void* buf) {
     sct->rdSize = rdSize;
     sct->status = 2;
     if (strlen(sct->name) >= 0x12) {
-        CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", sct->name, 0x12);
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, g->errbuf, 0);
+        CRICRW_Sprintf(mfci_err_str, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", sct->name, 0x12);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, mfci_err_str, 0);
     }
     p = sct->name;
     parsed = mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
@@ -330,8 +322,8 @@ int mfCiReqRd(void* hndl, int size, void* buf) {
 void mfCiStopTr(MfCiFile* sct) {
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return;
     }
     SVM_Lock();
@@ -342,8 +334,8 @@ void mfCiStopTr(MfCiFile* sct) {
 int mfCiGetStat(MfCiFile* sct) {
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     return (s8)sct->status;
@@ -352,56 +344,46 @@ int mfCiGetStat(MfCiFile* sct) {
 int mfCiGetSctLen(MfCiFile* sct) {
     if (sct == NULL) {
         const char* msg = "E0040301:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     return sct->sctsize;
 }
 
-typedef struct MfCiSectInfo {
-    u32 unk00;
-    s32 sctsize;
-    s32 len;
-    s32 sctcnt;
-    s32 sctcnt2;
-    s32 unk14;
-    s32 unk18;
-} MfCiSectInfo;
-
-void mfCiSetSctLen(MfCiFile* sct, int sctsize)
-{
-    s32 old;
+void mfCiSetSctLen(MfCiFile* sct, int sctsize) {
+    s32 ofs;
     if (sct == NULL) {
         const char* msg = "E0040302:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return;
     }
-    old = sct->sctsize;
+    /* convert the position from old to new sectors */
+    ofs = sct->pos * sct->sctsize;
     sct->totalSct = (sctsize + sct->fileSize - 1) / sctsize;
     sct->sctsize = sctsize;
-    sct->pos = (sct->pos * old) / sctsize;
+    sct->pos = ofs / sctsize;
     sct->numTr = sct->trSize * sctsize;
 }
 
 int mfCiGetNumTr(MfCiFile* sct) {
     if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, msg, 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, msg, 0);
         return 0;
     }
     return sct->numTr;
 }
 
-static inline int mfci_get_fsize(MfCiGlobals* g, const char* fname) {
+static inline int mfci_get_fsize(const char* fname) {
     int result;
     const char* p;
     if (strlen(fname) >= 0x12) {
-        CRICRW_Sprintf(g->errbuf, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", fname, 0x12);
-        if (g->errfn != NULL)
-            g->errfn(g->errarg, g->errbuf, 0);
+        CRICRW_Sprintf(mfci_err_str, 0x12C, "E01100308:length of '%s' is over %d bytes.(mfci_get_adr_size)", fname, 0x12);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, mfci_err_str, 0);
     }
     p = fname;
     mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
@@ -413,7 +395,6 @@ static inline int mfci_get_fsize(MfCiGlobals* g, const char* fname) {
 }
 
 int mfCiOptFn1(MfCiFile* sct, int op) {
-    MfCiGlobals* g = (MfCiGlobals*)&mfci_errfn;
 
     if (sct == NULL) {
         return 0;
@@ -430,19 +411,19 @@ int mfCiOptFn1(MfCiFile* sct, int op) {
     case 0xC9:
         if (sct == NULL) {
             const char* msg = "E0092912:handl is null.";
-            if (g->errfn != NULL)
-                g->errfn(g->errarg, msg, 0);
+            if (mfci_err_func != NULL)
+                mfci_err_func(mfci_err_obj, msg, 0);
             return 0;
         }
         return sct->numTr;
     case 0xCA:
         return 0;
     case 0xCB:
-        return mfci_get_fsize(g, (const char*)sct);
+        return mfci_get_fsize((const char*)sct);
     case 0xCC:
         return 0;
     case 0xCD:
-        return mfci_get_fsize(g, (const char*)sct);
+        return mfci_get_fsize((const char*)sct);
     case 0x12B:
         return 0;
     case 0x258:
@@ -458,18 +439,18 @@ int mfCiOptFn1(MfCiFile* sct, int op) {
 // no symbol exists for it in config/*/symbols.txt and no retained TU calls it.
 int mfCiOpenEntry(int entry, int rw, void** out) {
     if ((unsigned int)entry > 0x20) {
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, "E1041001:invalid entry number.(mfCiOpenEntry)", 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, "E1041001:invalid entry number.(mfCiOpenEntry)", 0);
         return 0;
     }
     if (rw != 0) {
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, "E1041002:rw is illigal.(mfCiOpenEntry)", 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, "E1041002:rw is illigal.(mfCiOpenEntry)", 0);
         return 0;
     }
     if (out == NULL) {
-        if (mfci_errfn != NULL)
-            mfci_errfn(mfci_errarg, "E1041002:not enough handle resource.(mfCiOpenEntry)", 0);
+        if (mfci_err_func != NULL)
+            mfci_err_func(mfci_err_obj, "E1041002:not enough handle resource.(mfCiOpenEntry)", 0);
         return 0;
     }
     return 1;

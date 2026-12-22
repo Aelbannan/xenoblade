@@ -4724,7 +4724,7 @@ CriWare/src/adx/gcci/gcci.c:
 
 	.bss        start:0x805e6b70 end:0x805e7b28
 	.data        start:0x80565b30 end:0x80565b98
-	.rodata        start:0x805181f0 end:0x80518418
+	.rodata        start:0x805181f0 end:0x805183e8
 CriWare/src/adx/gcci/gcci_sub.c:
 	.text       start:0x803949AC end:0x803949B8
 	.bss        start:0x805e7b28 end:0x805e7c30
@@ -4737,7 +4737,7 @@ CriWare/src/adx/lsc/lsc_ini.c:
 	.text       start:0x80394AB0 end:0x80394BC4
 
 	.bss        start:0x805e7d38 end:0x805ec440
-	.rodata        start:0x80518418 end:0x80518420
+	.rodata        start:0x805183e8 end:0x80518420
 CriWare/src/adx/lsc/lsc_svr.c:
 	.text       start:0x80394BC4 end:0x80394F58
 

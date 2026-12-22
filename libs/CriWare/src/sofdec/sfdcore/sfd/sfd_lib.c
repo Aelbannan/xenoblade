@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
 
@@ -15,7 +16,7 @@ extern void UTY_MemsetDword(void* dst, u32 val, u32 count);
 extern void MEM_Copy(void* dst, const void* src, u32 size);
 extern s32 SFTIM_Init(void* ctx, u32 param);
 extern void SFBUF_Init(void* ctx);
-extern s32 SFTRN_Init(void* ctx, u32 param);
+extern SfdErr SFTRN_Init(void* ctx, u32 param);
 extern const s32 SFPLY_cond_dfl[];
 
 const char SFLIB_version_str[] = "\nCRI SFD/WII Ver.2.119 Build:Oct 28 2009 11:37:54\n\0Append: MW4302 WII30Jul2008Patch04\n";
@@ -214,7 +215,7 @@ extern void* sfd_last_check_handle;
 
 s32 SFLIB_SetErr(s32 val, u32 err_code);
 s32 SFLIB_CheckHn(void* h);
-s32 fn_803C3400(void* cfg);
+SfdErr fn_803C3400(void* cfg);
 
 u32 SFD_IsVersionCompatible(void* self, u32 version) {
     return (version == 0x39b0) ? 1 : 0;
@@ -254,9 +255,9 @@ s32 fn_803C3320(void* cfg) {
     return result;
 }
 
-s32 fn_803C3400(void* cfg) {
+SfdErr fn_803C3400(void* cfg) {
     SfdSys* sys = &sSfdGlob;
-    s32 trnResult;
+    SfdErr trnResult;
     u32 maxHn;
     u32 freq;
 
@@ -284,10 +285,10 @@ s32 fn_803C3400(void* cfg) {
     sys->field_0x1fc[7] = 0;
 
     trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
-    if (trnResult != 0) {
+    if (trnResult != SFD_ERR_OK) {
         return trnResult;
     }
-    return 0;
+    return SFD_ERR_OK;
 }
 
 typedef struct SfdErrorState {

@@ -99,6 +99,19 @@ void SFD_CalcYccPlane(s32 base, s32 width, s32 height, SfdYccPlane* ycc) {
     ycc->cr = ycc->cb + (h / 2) * cpitch;
 }
 
+s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride);
+
+s32 SFD_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
+    if (SFLIB_CheckHn(self) != 0) {
+        return SFLIB_SetErr(0, 0xff000185);
+    }
+    return sfmpvf_SetPicUsrBuf(self, w, h, stride);
+}
+
+s32 SFMPVF_ResetPicUsrBuf(SfdHandle* self) {
+    return sfmpvf_SetPicUsrBuf(self, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
+}
+
 s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
     SfdPicUsrBuf* usr = &self->picUsr;
     s32 i;
@@ -126,6 +139,158 @@ s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
         }
     }
     return 0;
+}
+
+void SFMPVF_InitPicUsr(SfdPicUsrBuf* usr) {
+    s32 i;
+
+    for (i = 0; i < 37; i++) ((u32*)usr)[i] = 0;
+}
+
+typedef void (*SFMPVF_ReadCb)(SfdHandle*, SfdFrame*, SfdFrmInfo*);
+
+static SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
+    SfdFrame* p = self->frames;
+    s32 i;
+
+    for (i = 0; i < self->frameCount; i++, p++) {
+        if (p == frm) {
+            return &self->vfrm[i];
+        }
+    }
+    return NULL;
+}
+
+static SfdVfrm* sfmpvf_SearchVfrmAdd(SfdHandle* self, SfdFrame* frm) {
+    s32 i;
+    SfdFrame* p = self->frames;
+
+    for (i = 0; i < self->frameCount; i++, p++) {
+        if (p == frm) {
+            return &self->vfrm[i];
+        }
+    }
+    return NULL;
+}
+
+s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb cb) {
+    SfdFrame* frm;
+    SfdVfrm* vfrm;
+    s32 v;
+
+    if (SFSET_GetCond(self, 0xf) == 0 && self->field_0x005c == 1) {
+        *out = NULL;
+        return 0;
+    }
+
+    frm = SFMPVF_HoldFrm(self);
+    if (frm == NULL) {
+        *out = NULL;
+        return 0;
+    }
+
+    vfrm = sfmpvf_SearchVfrm(self, frm);
+
+    vfrm->state = 1;
+    self->curFrame = frm;
+    *out = &vfrm->info;
+    cb(self, frm, *out);
+
+    self->tim.curTime = (*out)->time;
+    self->tim.curTimeUnit = (*out)->timeUnit;
+
+    if (!SFTIM_IsGetFrmTime(self, *out)) {
+        *out = NULL;
+        return 0;
+    }
+    if (!SFTIM_ExecCyclicFrameOutput(self)) {
+        *out = NULL;
+        return 0;
+    }
+
+    if (self->field_0x0068 == 2) {
+        v = self->displayCount;
+        self->displayCount = v + 1;
+        if (v + 1 < 0) {
+            self->displayCount = 0;
+        }
+        frm->dispId = v;
+        *outVal = v;
+    }
+    return 0;
+}
+
+static SfdFrame* sfmpvf_SearchFrmByDispId(SfdHandle* self, s32 dispId) {
+    SfdFrame* p = self->frames;
+    s32 i;
+
+    for (i = 0; i < 16; i++, p++) {
+        if (p->dispId == dispId) {
+            return p;
+        }
+    }
+    return NULL;
+}
+
+static SfdFrame* sfmpvf_SearchFrmByInfo(SfdHandle* self, SfdFrmInfo* info) {
+    s32 i;
+    SfdFrame* frames = self->frames;
+    SfdVfrm* vfrm = self->vfrm;
+
+    for (i = 0; i < 16; i++, vfrm++) {
+        if (&vfrm->info == info) {
+            return &frames[i];
+        }
+    }
+    return NULL;
+}
+
+s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
+    void* cs;
+    s32 err;
+    s32 ret;
+    SfdVfrm* rel;
+    SfdFrame* frm;
+
+    SFLIB_LockCs(&cs);
+    do {
+        if (self->field_0x0068 == 2) {
+            frm = sfmpvf_SearchFrmByDispId(self, *rd);
+            if (frm == NULL) {
+                err = SFLIB_SetErr(self, 0xff000f1f);
+                break;
+            }
+            rel = sfmpvf_SearchVfrmAdd(self, frm);
+        } else {
+            rel = (SfdVfrm*)((u8*)info - 8);
+            if (rel->state != 1) {
+                err = SFLIB_SetErr(self, 0xff000f0e);
+                break;
+            }
+            frm = sfmpvf_SearchFrmByInfo(self, info);
+            if (self->curFrame != frm) {
+                err = SFLIB_SetErr(self, 0xff000f0f);
+                break;
+            }
+        }
+        err = 0;
+    } while (0);
+    if (err != 0) {
+        ret = err;
+    } else {
+        rel->state = 0;
+        if (frm != NULL) {
+            if (frm->state == 4) {
+                frm->state = 3;
+            } else {
+                frm->state = 0;
+            }
+            frm->dispId = -1;
+        }
+        ret = 0;
+    }
+    SFLIB_UnlockCs(&cs);
+    return ret;
 }
 
 void SFMPVF_TermDec(SfdHandle* self) { self->termFlag = 1; }
@@ -333,153 +498,6 @@ s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b) {
     return b->field_0xF8 < a->field_0xF8;
 }
 
-typedef void (*SFMPVF_ReadCb)(SfdHandle*, SfdFrame*);
-
-static SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
-    SfdFrame* p = self->frames;
-    s32 i;
-
-    for (i = 0; i < self->frameCount; i++, p++) {
-        if (p == frm) {
-            return &self->vfrm[i];
-        }
-    }
-    return NULL;
-}
-
-static SfdVfrm* sfmpvf_SearchVfrmAdd(SfdHandle* self, SfdFrame* frm) {
-    s32 i;
-    SfdFrame* p = self->frames;
-
-    for (i = 0; i < self->frameCount; i++, p++) {
-        if (p == frm) {
-            return &self->vfrm[i];
-        }
-    }
-    return NULL;
-}
-
-s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb cb) {
-    SfdFrame* frm;
-    SfdVfrm* vfrm;
-    s32 v;
-
-    if (SFSET_GetCond(self, 0xf) == 0 && self->field_0x005c == 1) {
-        *out = NULL;
-        return 0;
-    }
-
-    frm = SFMPVF_HoldFrm(self);
-    if (frm == NULL) {
-        *out = NULL;
-        return 0;
-    }
-
-    /* Find the held frame's record index and its video frame slot. */
-    vfrm = sfmpvf_SearchVfrm(self, frm);
-
-    vfrm->state = 1;
-    *out = &vfrm->info;
-    self->curFrame = frm;
-    cb(self, frm);
-
-    self->tim.curTime = (*out)->time;
-    self->tim.curTimeUnit = (*out)->timeUnit;
-
-    if (!SFTIM_IsGetFrmTime(self, *out)) {
-        *out = NULL;
-        return 0;
-    }
-    if (!SFTIM_ExecCyclicFrameOutput(self)) {
-        *out = NULL;
-        return 0;
-    }
-
-    if (self->field_0x0068 == 2) {
-        v = self->displayCount;
-        self->displayCount = v + 1;
-        if (v + 1 < 0) {
-            self->displayCount = 0;
-        }
-        frm->dispId = v;
-        *outVal = v;
-    }
-    return 0;
-}
-
-static SfdFrame* sfmpvf_SearchFrmByDispId(SfdHandle* self, s32 dispId) {
-    SfdFrame* p = self->frames;
-    s32 i;
-
-    for (i = 0; i < 16; i++, p++) {
-        if (p->dispId == dispId) {
-            return p;
-        }
-    }
-    return NULL;
-}
-
-static SfdFrame* sfmpvf_SearchFrmByInfo(SfdHandle* self, SfdFrmInfo* info) {
-    s32 i;
-    SfdFrame* frames = self->frames;
-    SfdVfrm* vfrm = self->vfrm;
-
-    for (i = 0; i < 16; i++, vfrm++) {
-        if (&vfrm->info == info) {
-            return &frames[i];
-        }
-    }
-    return NULL;
-}
-
-s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
-    void* cs;
-    SfdVfrm* rel;
-    SfdFrame* frm;
-    s32 err;
-    s32 ret;
-
-    SFLIB_LockCs(&cs);
-    do {
-        if (self->field_0x0068 == 2) {
-            frm = sfmpvf_SearchFrmByDispId(self, *rd);
-            if (frm == NULL) {
-                err = SFLIB_SetErr(self, 0xff000f1f);
-                break;
-            }
-            rel = sfmpvf_SearchVfrmAdd(self, frm);
-        } else {
-            rel = (SfdVfrm*)((u8*)info - 8);
-            if (rel->state != 1) {
-                err = SFLIB_SetErr(self, 0xff000f0e);
-                break;
-            }
-            frm = sfmpvf_SearchFrmByInfo(self, info);
-            if (self->curFrame != frm) {
-                err = SFLIB_SetErr(self, 0xff000f0f);
-                break;
-            }
-        }
-        err = 0;
-    } while (0);
-    if (err != 0) {
-        ret = err;
-    } else {
-        rel->state = 0;
-        if (frm != NULL) {
-            if (frm->state == 4) {
-                frm->state = 3;
-            } else {
-                frm->state = 0;
-            }
-            frm->dispId = -1;
-        }
-        ret = 0;
-    }
-    SFLIB_UnlockCs(&cs);
-    return ret;
-}
-
 s32 SFMPVF_ChkImageSize(SfdHandle* self, u32 w, u32 h) {
     if (self->imageWidth > 0 &&
         (self->imageWidth != (s32)w || self->imageHeight != (s32)h)) {
@@ -493,22 +511,4 @@ s32 SFMPVF_ChkImageSize(SfdHandle* self, u32 w, u32 h) {
         }
     }
     return 0;
-}
-
-// ppf: user picture buffer setup entry points.
-s32 SFD_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
-    if (SFLIB_CheckHn(self) != 0) {
-        return SFLIB_SetErr(0, 0xff000185);
-    }
-    return sfmpvf_SetPicUsrBuf(self, w, h, stride);
-}
-
-s32 SFMPVF_ResetPicUsrBuf(SfdHandle* self) {
-    return sfmpvf_SetPicUsrBuf(self, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
-}
-
-void SFMPVF_InitPicUsr(SfdPicUsrBuf* usr) {
-    s32 i;
-
-    for (i = 0; i < 37; i++) ((u32*)usr)[i] = 0;
 }

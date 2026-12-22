@@ -90,6 +90,16 @@ int adxt_exec_fssvr(void) {
     return 0;
 }
 
+// Registers the tsvr, fssvr and main thread servers with SVM.
+static void adxini_SetCbSvr(void) {
+    SVM_SetCbSvrIdWithString(2, 1, adxt_exec_tsvr, 0, "adxt_exec_tsvr");
+    adxini_fssvr_id =
+        SVM_SetCbSvrWithString(4, adxt_exec_fssvr, 0, "adxt_exec_fssvr");
+    adxini_main_thrd_id =
+        SVM_SetCbSvrWithString(5, adxt_exec_main_thrd, 0,
+                               "adxt_exec_main_thrd");
+}
+
 // One-time initialization of all ADX subsystems.
 // Uses a refcount so repeated calls are no-ops until ADXT_Finish matches.
 void ADXT_Init(void) {
@@ -118,13 +128,7 @@ void ADXT_Init(void) {
     // Clear the handle array.
     memset(adxt_handle_table, 0, sizeof(adxt_handle_table));
 
-    // Register SVM server callbacks.
-    SVM_SetCbSvrIdWithString(2, 1, adxt_exec_tsvr, 0, "adxt_exec_tsvr");
-    adxini_fssvr_id =
-        SVM_SetCbSvrWithString(4, adxt_exec_fssvr, 0, "adxt_exec_fssvr");
-    adxini_main_thrd_id =
-        SVM_SetCbSvrWithString(5, adxt_exec_main_thrd, 0,
-                               "adxt_exec_main_thrd");
+    adxini_SetCbSvr();
 
     adxt_tlk_tick_count = 0;
     adxt_default_pan_disabled = 0;

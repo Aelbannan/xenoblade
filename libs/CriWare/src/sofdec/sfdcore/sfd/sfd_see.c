@@ -16,9 +16,9 @@ void sfsee_UpdateEByteRate(SfdHandle* self);
 
 void SFSEE_InitHn(SfdSee* see) {
     see->avplay = NULL;
-    see->field_0x004 = 0;
-    see->seekTime = -3;
-    see->seekTimeUnit = 1;
+    see->seek.field_0x00 = 0;
+    see->seek.time = -3;
+    see->seek.timeUnit = 1;
 }
 
 s32 SFD_EntrySeek(SfdHandle* self, void* seekData) {
@@ -185,44 +185,43 @@ s32 SFD_SetSeekPos(SfdHandle* self, s32 seekPos) {
 // position/time into the avplay handle from the seek target or stream header.
 void sfsee_ExecFinAnaly(SfdHandle* self) {
     SfdSee* see = &self->see;
-    SfdAvp* p = see->avplay;
-    s32 flag;
+    SfdAvp* avplay = see->avplay;
+    SfdSeekPos* seek = &see->seek;
+    SfdTrn* trns;
+    s32 updated;
+    s32 startPos;
+    s32 endPos;
+    s32 streamEnd;
 
     if (SFCON_IsEndcodeSkip(self) != 0)
         return;
 
-    flag = 0;
+    updated = 0;
 
-    if (p->finTime <= 0) {
-        s32 v6;
-
-        if (see->seekTime == -3)
-            v6 = 0;
+    if (avplay->finTime <= 0) {
+        if (seek->time == -3)
+            startPos = 0;
         else
-            v6 = p->seekPos;
-        if (v6 >= 0) {
-            // Look up the current channel's remaining duration; only apply it
-            // when the header carried a valid (non-negative) value.
-            s32 r0 = -1;
-            SfdTrn* trns = self->trn;
-            SfdBuf* slot = &self->buf[trns[0].termIdx];
-            SfdTrn* trn = &trns[slot->outTrn];
-            s32 v = trn->field_0x20;
-            if (v >= 0)
-                r0 = v;
-            if (r0 != -1) {
-                p->finTime = v6 + r0;
-                flag = 1;
+            startPos = avplay->seekPos;
+        if (startPos >= 0) {
+            // Endcode position of the transport fed by transport 0's first
+            // output slot; negative means it has not been seen yet.
+            trns = self->trn;
+            streamEnd = trns[self->buf[trns[0].termIdx].outTrn].field_0x20;
+            endPos = (streamEnd < 0) ? -1 : streamEnd;
+            if (endPos != -1) {
+                avplay->finTime = startPos + endPos;
+                updated = 1;
             }
         }
     }
-    if (p->finSize <= 0 && self->tim.tcB.ttime > 0) {
-        p->finSize = self->tim.tcB.ttime;
-        flag = 1;
-        p->finTimeUnit = self->tim.tcB.ftime;
+    if (avplay->finSize <= 0 && self->tim.tcB.ttime > 0) {
+        avplay->finSize = self->tim.tcB.ttime;
+        updated = 1;
+        avplay->finTimeUnit = self->tim.tcB.ftime;
     }
 
-    if (flag)
+    if (updated)
         sfsee_UpdateEByteRate(self);
 }
 

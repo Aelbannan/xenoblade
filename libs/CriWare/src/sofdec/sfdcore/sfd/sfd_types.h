@@ -760,12 +760,17 @@ typedef struct SfdAvp {
     s32 seekPos;           /* 0xdd4 SFD_SetSeekPos */
 } SfdAvp;                   /* 0xdd8 */
 
+/* Seek target of the control block below. */
+typedef struct SfdSeekPos {
+    s32 field_0x00;        /* 0x00 */
+    s32 time;              /* 0x04 seek/analysis time, -3 = none yet */
+    s32 timeUnit;          /* 0x08 its unit */
+} SfdSeekPos;               /* 0x0c */
+
 /* Seek/head-analysis control block at handle+0x2670 (SFSEE_*). */
 typedef struct SfdSee {
     SfdAvp* avplay;        /* 0x000 AV-playback object */
-    s32 field_0x004;       /* 0x004 */
-    s32 seekTime;          /* 0x008 seek/analysis time, -3 = none yet */
-    s32 seekTimeUnit;      /* 0x00c its unit */
+    SfdSeekPos seek;       /* 0x004 */
 } SfdSee;                   /* 0x010 */
 
 /* ------------------------------------------------------------------------- */

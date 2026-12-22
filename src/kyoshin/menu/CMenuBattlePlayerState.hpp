@@ -13,6 +13,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
+extern const f32 sBpsZero;
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
@@ -52,9 +53,9 @@ struct CMenuBattlePlayerStateSlot {
         mMaxHp = 0;
         mSecondCurrency = 0;
         mPrevSecondCurrency = 0;
-        mHpRatio = 0.0f;
-        mTension = 0.0f;
-        mTensionMax = 0.0f;
+        mHpRatio = sBpsZero;
+        mTension = sBpsZero;
+        mTensionMax = sBpsZero;
         mDisplayedTension = -1.0f;
         mMode = 0;
         mPrevMode = 0;
@@ -69,7 +70,7 @@ struct CMenuBattlePlayerStateSlot {
         mPartyGaugeState = 0xb;
         mSlotIndex = index;
         mJingleGate = 0;
-        mArtsIconTimer = 0.0f;
+        mArtsIconTimer = sBpsZero;
         mLastArtsIconCursor = 0;
         mLastLevelIconCursor = 0;
     }

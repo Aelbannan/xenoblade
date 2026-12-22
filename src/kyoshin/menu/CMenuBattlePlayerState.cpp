@@ -34,6 +34,14 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
+__attribute__((section(".sdata2"), used)) const f32 sBpsOnePool[1] = {1.0f};
+__attribute__((section(".sdata2"), used)) extern const f32 sBpsZero = 0.0f;
+static inline f32 loadBpsZero(const f32* p) { return *p; }
+extern const f32 sBpsHalfPool[1];
+extern const f32 sBpsTenPool[1];
+extern const f32 sBpsFourteenPool[1];
+extern const f32 sBpsTwoTenthsPool[1];
+
 u32 __ptmf_null[3];
 extern char lbl_eu_804FD720[];
 extern const f32 lbl_eu_80666F94; // 0.0f
@@ -196,7 +204,7 @@ void CMenuBattleDamageQueue::draw() {
 }
 
 CMenuBattlePlayerState::CMenuBattlePlayerState(CScn* scn)
-    : mScn(scn), mFullHpTimer(0.0f), mFullHpSoundPlayed(0), mSkipRender(0) {
+    : mScn(scn), mFullHpTimer(loadBpsZero(&sBpsZero)), mFullHpSoundPlayed(0), mSkipRender(0) {
     for (u8 i = 0; i < 3; i++) {
         mSlots[i] = CMenuBattlePlayerStateSlot(i);
     }
@@ -216,7 +224,6 @@ void CMenuBattlePlayerState::Init() {
         char* tbl = lbl_eu_804FD720;
         // Loop invariants kept live across the whole pass (retail pins them
         // to nonvolatile f28-f31 / r24-r26).
-        const f32 zeroF = 0.0f;
         const f32 yStep = lbl_eu_80666F9C;
         GXColorS10* colA = &sBpsPaneColorWhite;
         GXColorS10* colB = &sBpsPaneColorGold;
@@ -232,7 +239,7 @@ void CMenuBattlePlayerState::Init() {
             bindLayoutAnimTransform(slot.mActivateLayout, &slot.mActivateAnim, accessor, tbl + 0x12E);
 
             slot.mActivateLayout->SetAnimationEnable(slot.mActivateAnim, true);
-            slot.mActivateAnim->SetFrame(0.0f);
+            slot.mActivateAnim->SetFrame(loadBpsZero(&sBpsZero));
             slot.mActivateLayout->Animate(0);
 
             accessor = CUICfManager_getArcResourceAccessor();
@@ -246,7 +253,7 @@ void CMenuBattlePlayerState::Init() {
             slot.mTensionLayout->SetAnimationEnable(slot.mTensionAnimMid, false);
             slot.mTensionLayout->SetAnimationEnable(slot.mTensionAnimLow, false);
             slot.mTensionLayout->SetAnimationEnable(slot.mTensionAnimHigh, true);
-            slot.mTensionAnimHigh->SetFrame(0.0f);
+            slot.mTensionAnimHigh->SetFrame(loadBpsZero(&sBpsZero));
             slot.mTensionLayout->Animate(0);
 
             accessor = CUICfManager_getArcResourceAccessor();
@@ -307,7 +314,7 @@ void CMenuBattlePlayerState::Init() {
             bindLayoutAnimTransform(slot.mFlashLayout, &slot.mFlashAnim, accessor, tbl + 0x2DE);
 
             slot.mFlashLayout->SetAnimationEnable(slot.mFlashAnim, true);
-            slot.mFlashAnim->SetFrame(0.0f);
+            slot.mFlashAnim->SetFrame(loadBpsZero(&sBpsZero));
             slot.mFlashLayout->Animate(0);
 
             accessor = CUICfManager_getArcResourceAccessor();
@@ -343,7 +350,7 @@ void CMenuBattlePlayerState::Init() {
             }
 
             slot.mQueue.mLayout->SetAnimationEnable(slot.mQueue.field_08, true);
-            slot.mQueue.field_08->SetFrame(0.0f);
+            slot.mQueue.field_08->SetFrame(loadBpsZero(&sBpsZero));
             slot.mQueue.mLayout->Animate(0);
 
             {
@@ -416,8 +423,6 @@ void CMenuBattlePlayerState::Init() {
 
         {
             // Fresh NV set for this pass.
-            const f32 zeroF2 = 0.0f;
-            const f32 oneF = 1.0f;
 
             for (u8 i = 0; i < 3; i++) {
                 cf::CfObjectActor* actor =
@@ -434,10 +439,10 @@ void CMenuBattlePlayerState::Init() {
                     actor->CActorParam_getSpentCurrency()));
                 slot.mTensionMax = static_cast<f32>(
                     actor->CActorParam_getLevelExp());
-                if (oneF == slot.mTensionMax) {
-                    slot.mTension = zeroF2;
+                if (sBpsOnePool[0] == slot.mTensionMax) {
+                    slot.mTension = loadBpsZero(&sBpsZero);
                 }
-                if (slot.mDisplayedTension < zeroF2) {
+                if (slot.mDisplayedTension < loadBpsZero(&sBpsZero)) {
                     slot.mDisplayedTension = slot.mTension;
                 }
                 slot.mSecondCurrency = slot.mPrevSecondCurrency = actor->CActorParam_getSecondCurrency();
@@ -557,7 +562,7 @@ void CMenuBattlePlayerState::Move() {
             maxHp = static_cast<u32>(actor->CActorParam_getDamageScale());
 
             // Retail: lfs f26, zero pool -- not fmr from a zero NV.
-            hpRatio = 0.0f;
+            hpRatio = loadBpsZero(&sBpsZero);
             if (hp != 0 && maxHp != 0) {
                 hpRatio =
                     100.0f * (static_cast<f32>(hp) / static_cast<f32>(maxHp));
@@ -588,14 +593,14 @@ void CMenuBattlePlayerState::Move() {
                 f32 tB = static_cast<f32>(static_cast<int>(
                     actor->CActorParam_getLevelExp()));
                 // Constant on the left → retail fcmpu cr0,fNV,f0 (not f0,fNV).
-                if (1.0f == tB) {
+                if (sBpsOnePool[0] == tB) {
                     f32 tB2 = static_cast<f32>(static_cast<int>(
                         actor->CActorParam_getLevelExp()));
                     if (slot->mTensionMax != tB2) {
                         slot->mDrawFlags |= 0x4;
                     }
-                    slot->mTension = 0.0f;
-                    slot->mTensionMax = 1.0f;
+                    slot->mTension = loadBpsZero(&sBpsZero);
+                    slot->mTensionMax = sBpsOnePool[0];
                 } else {
                     f32 tA = static_cast<f32>(actor->CActorParam_getSpentCurrency());
                     if (slot->mTension != tA ||
@@ -610,7 +615,7 @@ void CMenuBattlePlayerState::Move() {
                 }
             }
 
-            if (slot->mDisplayedTension < 0.0f) {
+            if (slot->mDisplayedTension < loadBpsZero(&sBpsZero)) {
                 slot->mDisplayedTension = slot->mTension;
             }
 
@@ -665,8 +670,8 @@ void CMenuBattlePlayerState::Move() {
                 this->BpsStateActivateSlot(slot, i);
                 break;
             case 1: {
-                u32 a = advanceAnimTransform(slot->mActivateAnim, 1.0f);
-                u32 b = advanceAnimTransform(slot->mMainAnim, 1.0f);
+                u32 a = advanceAnimTransform(slot->mActivateAnim, sBpsOnePool[0]);
+                u32 b = advanceAnimTransform(slot->mMainAnim, sBpsOnePool[0]);
                 slot->mDrawFlags = (slot->mDrawFlags & ~0x300u) | 0xC0u;
                 if (a != 0 && b != 0) {
                     slot->mState = 2;
@@ -678,9 +683,9 @@ void CMenuBattlePlayerState::Move() {
                 break;
             case 3: {
                 u32 a = AnimRewindFrame(slot->mActivateAnim,
-                                      1.0f);
+                                      sBpsOnePool[0]);
                 u32 b = AnimRewindFrame(slot->mMainAnim,
-                                      1.0f);
+                                      sBpsOnePool[0]);
                 // Retail: ori 0xc0; rlwinm clear PPC bits 21-23 (= 0x700)
                 slot->mDrawFlags = (slot->mDrawFlags | 0xC0u) & ~0x700u;
                 if (a != 0 && b != 0) {
@@ -715,28 +720,28 @@ void CMenuBattlePlayerState::Move() {
 
         switch (static_cast<s32>(mCursor.mState)) {
         case 1:
-            if (advanceAnimTransform(mCursor.mAnim1, 1.0f) != 0) {
+            if (advanceAnimTransform(mCursor.mAnim1, sBpsOnePool[0]) != 0) {
                 mCursor.mAnimDoneFlag = 1;
                 mCursor.mState = 2;
                 mCursor.mLayout->SetAnimationEnable(mCursor.mAnim1, false);
                 mCursor.mLayout->SetAnimationEnable(mCursor.mAnim2, false);
                 mCursor.mLayout->SetAnimationEnable(mCursor.mAnim3, true);
-                mCursor.mAnim3->SetFrame(0.0f);
+                mCursor.mAnim3->SetFrame(loadBpsZero(&sBpsZero));
             }
             break;
         case 2:
-            advanceAnimTransform(mCursor.mAnim3, 1.0f);
+            advanceAnimTransform(mCursor.mAnim3, sBpsOnePool[0]);
             break;
         case 3:
-            if (AnimRewindFrame(mCursor.mAnim1, 1.0f) !=
+            if (AnimRewindFrame(mCursor.mAnim1, sBpsOnePool[0]) !=
                 0) {
                 mCursor.mAnimDoneFlag = 1;
                 mCursor.mState = 0;
             }
             break;
         case 4:
-            if (advanceAnimTransform(mCursor.mAnim2, 1.0f) != 0) {
-                mCursor.mAnim2->SetFrame(0.0f);
+            if (advanceAnimTransform(mCursor.mAnim2, sBpsOnePool[0]) != 0) {
+                mCursor.mAnim2->SetFrame(loadBpsZero(&sBpsZero));
                 mCursor.mLayout->Animate(0);
                 mCursor.mLayout->SetAnimationEnable(mCursor.mAnim2, false);
                 mCursor.mLayout->SetAnimationEnable(mCursor.mAnim3, false);
@@ -759,14 +764,14 @@ void CMenuBattlePlayerState::Move() {
             pos.x = lbl_eu_80666FA0;
             pos.y =
                 lbl_eu_80666F98 - lbl_eu_80666F9C * static_cast<f32>(mCursor.mSelectedRow);
-            pos.z = 0.0f;
+            pos.z = loadBpsZero(&sBpsZero);
             pane->SetTranslate(pos);
         }
 
         mCursor.mLayout->Animate(0);
 
         if (static_cast<int>(fullHpCount) == static_cast<int>(aliveCount)) {
-            f32 t = mFullHpTimer + 1.0f;
+            f32 t = mFullHpTimer + sBpsOnePool[0];
             mFullHpTimer = t;
             if (t >= 360.0f) {
                 if (mFullHpSoundPlayed == 0) {
@@ -775,7 +780,7 @@ void CMenuBattlePlayerState::Move() {
                 mFullHpSoundPlayed = 1;
             }
         } else {
-            mFullHpTimer = 0.0f;
+            mFullHpTimer = loadBpsZero(&sBpsZero);
             mFullHpSoundPlayed = 0;
         }
     }
@@ -964,20 +969,20 @@ void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
     f32 ratio;
     // Named-lbl zero/one so the SDA21 relocs keep the retail labels
     // (literals would fold into the TU-local float pool @N).
-    if (hpF != 0.0f && resF != 0.0f) {
+    if (hpF != loadBpsZero(&sBpsZero) && resF != loadBpsZero(&sBpsZero)) {
         ok = 1;
     }
     if (ok) {
         ratio = hpF / resF;
     } else {
-        ratio = 0.0f;
+        ratio = loadBpsZero(&sBpsZero);
     }
 
-    if (ratio > 1.0f) {
-        ratio = 1.0f;
+    if (ratio > sBpsOnePool[0]) {
+        ratio = sBpsOnePool[0];
     }
     if (slot->mActorByteSnapshot > 8) {
-        ratio = 0.0f;
+        ratio = loadBpsZero(&sBpsZero);
     }
 
     nw4r::lyt::Pane* pane = slot->mHpGaugeMaxPane;
@@ -989,6 +994,10 @@ void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
 // Keep names distinct from Move's extern callees or MWCC DCE's the bl sites.
 
 
+__attribute__((section(".sdata2"), used)) const f32 sBpsHalfPool[1] = {0.5f};
+__attribute__((section(".sdata2"), used)) const f32 sBpsTenPool[1] = {10.0f};
+__attribute__((section(".sdata2"), used)) const f32 sBpsFourteenPool[1] = {14.0f};
+__attribute__((section(".sdata2"), used)) const f32 sBpsTwoTenthsPool[1] = {0.2f};
 // ---------------------------------------------------------------------------
 // Target us-8010dc90: per-actor arts-icon / auto-heal icon refresh for one
 // battle-party slot. Advances a wrap-around cursor over the 32 icon slots,
@@ -1002,16 +1011,15 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
     nw4r::lyt::Pane* starPane;
 
     // Tension timer: raises flag bit 0x800 when it exceeds FDC.
-    slot->mArtsIconTimer += 1.0f;
+    slot->mArtsIconTimer += sBpsOnePool[0];
     slot->mDrawFlags = slot->mDrawFlags & ~0x800u;
     if (slot->mArtsIconTimer > 60.0f) {
         slot->mDrawFlags = slot->mDrawFlags | 0x800u;
-        slot->mArtsIconTimer = 0.0f;
+        slot->mArtsIconTimer = loadBpsZero(&sBpsZero);
 
         // Pass 1: scan the actor's live arts-icon slots from last match + 1,
         // binding the first hit's icon and lighting the level star pane.
         starPane = slot->mLevelStarPane;
-        const u32 texKey = 0x74696D67;
         starPane->SetVisible(false);
 
         u32 cursor = (slot->mLastArtsIconCursor + 1) & 0xFF;
@@ -1029,7 +1037,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(texKey, tex, NULL));
+                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -1061,7 +1069,6 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         ids[32] = actor->unk1528; // battle-state cue id (absolute +0x1530)
 
         u32 cur2 = (slot->mLastLevelIconCursor + 1) & 0xFF;
-        const u32 texKey2 = 0x74696D67;
         while (true) {
             if ((cur2 & 0xFF) >= 0x21) {
                 cur2 = 0;
@@ -1072,7 +1079,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     // Fixed "level up" icon id, no BDAT lookup for entry 0x20.
                     char* tex = MakeTplNameSysFile(0x13D);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(texKey2, tex, NULL));
+                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -1086,7 +1093,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     if (nameId != 0) {
                         char* tex = MakeTplNameSysFile(nameId);
                         TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(texKey2, tex, NULL));
+                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                         if (bound != 0) {
                             starPane->SetVisible(true);
                             PaneSetTexPalette(starPane, bound);
@@ -1153,8 +1160,8 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
         nw4r::lyt::Pane* pane =
             slot->mTensionPane;
         if (pane != NULL) {
-            f32 scaled = 10.0f * ratio;
-            f32 widthF = 0.5f * scaled;
+            f32 scaled = sBpsTenPool[0] * ratio;
+            f32 widthF = sBpsHalfPool[0] * scaled;
             // Retail copies the width table onto the stack before indexing.
             f32 widths[5];
             widths[0] = sBpsHpGaugeWidths[0];
@@ -1168,9 +1175,9 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
             slot->mQuantizedTensionWidth = w;
             f32 prevMax = pane->GetSize().height;
             // u32 -> f32 goes through a biased double in MWCC.
-            f32 frac = ratio - 0.2f * w;
-            f32 q = frac / 0.2f;
-            f32 val = 14.0f * q + widths[w];
+            f32 frac = ratio - sBpsTwoTenthsPool[0] * w;
+            f32 q = frac / sBpsTwoTenthsPool[0];
+            f32 val = sBpsFourteenPool[0] * q + widths[w];
             pane->SetSRTElement(8, val);
             pane->SetSRTElement(9, prevMax);
         }
@@ -1181,7 +1188,7 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     selectSlotAnim(slot, slot->mMode);
 
     // Star-pane visibility follows the smoothed HP ratio.
-    if (slot->mHpRatio == 0.0f) {
+    if (slot->mHpRatio == loadBpsZero(&sBpsZero)) {
         slot->mTensionGaugePane->SetVisible(true);
         slot->mPartyOnPane->SetVisible(true);
         slot->mArtsEnPane->SetVisible(false);
@@ -1198,18 +1205,18 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     slot->mPartyGaugeLayout->UnbindAllAnimation();
     slot->mPartyGaugeState = 0xB;
     slot->mFlashAnim->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
     slot->mFlashLayout->GetRootPane()->SetVisible(true);
     slot->mDrawFlags &= ~0x40000000u;
     slot->mTensionAnimHigh->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
     slot->mTensionAnimMid->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid, false);
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow, false);
     slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh, true);
     slot->mTensionAnimHigh->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
     slot->mTensionLayout->Animate(0);
     slot->unk248 = 4;
     slot->mQuantizedTensionWidth = 0;
@@ -1270,8 +1277,8 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         nw4r::lyt::Pane* pane =
             slot->mTensionPane;
         if (pane != NULL) {
-            f32 scaled = 10.0f * ratio;
-            f32 widthF = 0.5f * scaled;
+            f32 scaled = sBpsTenPool[0] * ratio;
+            f32 widthF = sBpsHalfPool[0] * scaled;
             // Retail copies the width table onto the stack before indexing.
             f32 widths[5];
             widths[0] = sBpsHpGaugeWidths[0];
@@ -1282,14 +1289,14 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             s32 w = widthF;
             slot->mQuantizedTensionWidth = w;
             f32 prevMax = pane->GetSize().height;
-            f32 q = (ratio - 0.2f * w) / 0.2f;
-            f32 val = 14.0f * q + widths[w];
+            f32 q = (ratio - sBpsTwoTenthsPool[0] * w) / sBpsTwoTenthsPool[0];
+            f32 val = sBpsFourteenPool[0] * q + widths[w];
             pane->SetSRTElement(8, val);
             pane->SetSRTElement(9, prevMax);
         }
     }
 
-    if (slot->mHpRatio <= 0.0f) {
+    if (slot->mHpRatio <= loadBpsZero(&sBpsZero)) {
         // HP empty: light the party/tension stars, hide the arts/heal stars.
         slot->mTensionGaugePane->SetVisible(true);
         slot->mPartyOnPane->SetVisible(true);
@@ -1313,7 +1320,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow,
                                                                    true);
             slot->mTensionAnimLow->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             slot->mTensionLayout->Animate(0);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimLow,
                                                                    false);
@@ -1322,7 +1329,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid,
                                                                    true);
             slot->mTensionAnimMid->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             slot->mTensionLayout->Animate(0);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid,
                                                                    false);
@@ -1331,7 +1338,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh,
                                                                    true);
             slot->mTensionAnimHigh->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             slot->mTensionLayout->Animate(0);
             slot->mTensionAnimState = 6;
         }
@@ -1401,9 +1408,9 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
 
     if (slot->mDrawFlags & 0x40000000) {
         slot->mDrawFlags = slot->mDrawFlags | 0x400;
-        if (advanceAnimTransform(slot->mFlashAnim, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mFlashAnim, sBpsOnePool[0]) != 0) {
             slot->mFlashAnim->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             slot->mDrawFlags = slot->mDrawFlags & ~0x40000000u;
         }
     }
@@ -1413,7 +1420,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     switch (static_cast<s32>(slot->mTensionAnimState)) {
     case 6:
         if (slot->mHpRatio <= 50.0f) {
-            if (slot->mHpRatio > 0.0f) {
+            if (slot->mHpRatio > loadBpsZero(&sBpsZero)) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
                 slot->mTensionLayout->SetAnimationEnable(
@@ -1427,7 +1434,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         break;
     case 7:
         changed1 = 1;
-        if (advanceAnimTransform(slot->mTensionAnimHigh, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mTensionAnimHigh, sBpsOnePool[0]) != 0) {
             if (slot->mHpRatio <= 15.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, false);
@@ -1457,7 +1464,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         break;
     case 8:
         changed1 = 1;
-        if (advanceAnimTransform(slot->mTensionAnimMid, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mTensionAnimMid, sBpsOnePool[0]) != 0) {
             if (slot->mHpRatio <= 15.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, false);
@@ -1479,13 +1486,13 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         break;
     case 9:
         changed1 = 1;
-        if (AnimRewindFrame(slot->mTensionAnimHigh, 1.0f) != 0) {
+        if (AnimRewindFrame(slot->mTensionAnimHigh, sBpsOnePool[0]) != 0) {
             slot->mTensionAnimState = 6;
         }
         break;
     case 0xa:
         changed1 = 1;
-        if (advanceAnimTransform(slot->mTensionAnimLow, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mTensionAnimLow, sBpsOnePool[0]) != 0) {
             if (slot->mHpRatio > 50.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
@@ -1502,7 +1509,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, true);
                 slot->mTensionAnimState = 8;
-            } else if (slot->mHpRatio <= 0.0f) {
+            } else if (slot->mHpRatio <= loadBpsZero(&sBpsZero)) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
                 slot->mTensionLayout->SetAnimationEnable(
@@ -1526,7 +1533,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     u32 changed2 = 0;
     switch (static_cast<s32>(slot->mPartyGaugeState)) {
     case 0xB:
-        if (slot->mHpRatio > 0.0f) {
+        if (slot->mHpRatio > loadBpsZero(&sBpsZero)) {
             if (slot->mMode == 4) {
                 nw4r::lyt::Layout* lay = slot->mPartyGaugeLayout;
                 changed2 = 1;
@@ -1536,7 +1543,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 lay->BindAnimation(anm);
                 lay->SetAnimationEnable(anm, true);
                 anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
                 lay->Animate(0);
                 slot->mPartyGaugeState = 0xC;
             } else if (slot->mMode == 0) {
@@ -1548,7 +1555,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                 lay->BindAnimation(anm);
                 lay->SetAnimationEnable(anm, true);
                 anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
                 lay->Animate(0);
                 slot->mPartyGaugeState = 0xF;
             }
@@ -1556,7 +1563,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         break;
     case 0xC:
         changed2 = 1;
-        if (advanceAnimTransform(slot->mPartyGaugeAnim0, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mPartyGaugeAnim0, sBpsOnePool[0]) != 0) {
             nw4r::lyt::Layout* lay = slot->mPartyGaugeLayout;
             nw4r::lyt::AnimTransform* anm = slot->mPartyGaugeAnim1;
             lay->Animate(0);
@@ -1564,19 +1571,19 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
             anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             lay->Animate(0);
             slot->mPartyGaugeState = 0xD;
         }
         break;
     case 0xD:
         changed2 = 1;
-        advanceAnimTransform(slot->mPartyGaugeAnim1, 1.0f);
+        advanceAnimTransform(slot->mPartyGaugeAnim1, sBpsOnePool[0]);
         // Retail evaluates the gate as a skip-chain: any failed condition
         // falls straight through to the bind sequence; only all-pass plus
         // hp > 0 jumps past it.
         if (slot->mMode == 4 && slot->mDirtyFlag == 0 && this->mFullHpSoundPlayed == 0) {
-            if (slot->mHpRatio > 0.0f) {
+            if (slot->mHpRatio > loadBpsZero(&sBpsZero)) {
                 break;
             }
         }
@@ -1588,21 +1595,21 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
             anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             lay->Animate(0);
             slot->mPartyGaugeState = 0xE;
         }
         break;
     case 0xE:
         changed2 = 1;
-        if (advanceAnimTransform(slot->mPartyGaugeAnim2, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mPartyGaugeAnim2, sBpsOnePool[0]) != 0) {
             slot->mPartyGaugeLayout->UnbindAllAnimation();
             slot->mPartyGaugeState = 0xB;
         }
         break;
     case 0xF:
         changed2 = 1;
-        if (advanceAnimTransform(slot->mPartyGaugeAnim3, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mPartyGaugeAnim3, sBpsOnePool[0]) != 0) {
             nw4r::lyt::Layout* lay = slot->mPartyGaugeLayout;
             nw4r::lyt::AnimTransform* anm = slot->mPartyGaugeAnim4;
             lay->Animate(0);
@@ -1610,17 +1617,17 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
             anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             lay->Animate(0);
             slot->mPartyGaugeState = 0x10;
         }
         break;
     case 0x10:
         changed2 = 1;
-        advanceAnimTransform(slot->mPartyGaugeAnim4, 1.0f);
+        advanceAnimTransform(slot->mPartyGaugeAnim4, sBpsOnePool[0]);
         // Same skip-chain gate as case 0xD, keyed on mode 0.
         if (slot->mMode == 0 && slot->mDirtyFlag == 0 && this->mFullHpSoundPlayed == 0) {
-            if (slot->mHpRatio > 0.0f) {
+            if (slot->mHpRatio > loadBpsZero(&sBpsZero)) {
                 break;
             }
         }
@@ -1632,14 +1639,14 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             lay->BindAnimation(anm);
             lay->SetAnimationEnable(anm, true);
             anm->SetFrame(
-0.0f);
+loadBpsZero(&sBpsZero));
             lay->Animate(0);
             slot->mPartyGaugeState = 0x11;
         }
         break;
     case 0x11:
         changed2 = 1;
-        if (advanceAnimTransform(slot->mPartyGaugeAnim5, 1.0f) != 0) {
+        if (advanceAnimTransform(slot->mPartyGaugeAnim5, sBpsOnePool[0]) != 0) {
             slot->mPartyGaugeLayout->UnbindAllAnimation();
             slot->mPartyGaugeState = 0xB;
         }
@@ -1653,9 +1660,9 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
 
     if (slot->mQueue.mLayout != NULL) {
         if (slot->mQueue.mFlag == 1) {
-            if (advanceAnimTransform(slot->mQueue.field_08, 1.0f) != 0) {
+            if (advanceAnimTransform(slot->mQueue.field_08, sBpsOnePool[0]) != 0) {
                 slot->mQueue.mFlag = 2;
-                slot->mQueue.field_08->SetFrame(0.0f);
+                slot->mQueue.field_08->SetFrame(loadBpsZero(&sBpsZero));
             }
         } else if (slot->mQueue.mFlag == 2) {
             slot->mQueue.draw();

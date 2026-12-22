@@ -270,7 +270,8 @@ def _retail_keeps(retail_sections: dict[str, bytes] | None, elf: _Elf,
     """
     cut = sum(min(end, a) - start for start, end in excl.get(sec, ()) if start < a)
     linked = a - cut
-    if retail_sections is None:
+    if retail_sections is None or elf.sh[sec][1] == SHT_NOBITS:
+        # Zero-fill sections carry no bytes, so they prove nothing either way.
         return True, linked
     name = elf.names[sec]
     data = retail_sections.get(name, b"")
@@ -623,7 +624,8 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
 
     # Functions mwld garbage-collected take their exception records and any
     # nameless global/weak data object (a vtable) only they reference.  Local
-    # data stays: retail keeps the statics and literals of a stripped function.
+    # data goes too, but only where the retail object proves the bytes absent:
+    # some retail units do carry the statics and literals of a stripped function.
     dead = _dead_strip(elf, ranges, unit_ranges, symbol_addrs, this_unit, excl, weak,
                        local_symbols=local_symbols)
     for i in dead:
@@ -636,6 +638,8 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
         _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs, local=False,
                  named=lambda sec: _all_retail_symbols_defined(
                      elf, unit_ranges, symbol_addrs, this_unit, sec, local_symbols=local_symbols))
+        _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs,
+                 retail_sections, local=True)
     for sec in excl:
         excl[sec] = _merge(excl[sec])
     return excl, notes, weak
@@ -652,7 +656,18 @@ def _cascade(elf: _Elf, ranges, refs, excl, notes: list[str], weak: set[int], ac
     ``named(section)`` holds (every retail symbol of this unit's slice of that
     section is spelled the same way here, so "no retail name" means "not in
     retail" rather than "named differently").
+
+    An object that is only reached through a pooled base (``...data.0`` plus a
+    displacement) has no relocation of its own, so its users are the users of
+    that base. mwld strips such objects together with the dead function that
+    owned the pool: linking nw4r db_assert.o leaves ``...data.0`` and all of
+    VPanic's strings UNUSED in the link map.
     """
+    pool_bases: dict[int, set[int]] = {}
+    for i, s in enumerate(elf.syms):
+        if s[5] < elf.shnum and elf.symnames[i].startswith("..."):
+            pool_bases.setdefault(s[5], set()).add(s[1])
+
     def excluded(sec: int, off: int) -> bool:
         return _in(excl.get(sec, []), off)
 
@@ -700,6 +715,9 @@ def _cascade(elf: _Elf, ranges, refs, excl, notes: list[str], weak: set[int], ac
         # (and therefore the retail evidence) of every local after it.
         for sec, a, b, i in sorted(cands, key=lambda c: (c[0], c[1])):
             users = [(src, off) for src, off, tsec, toff in refs if tsec == sec and a <= toff < b]
+            if not users and local:
+                bases = pool_bases.get(sec, set())
+                users = [(src, off) for src, off, tsec, toff in refs if tsec == sec and toff in bases]
             if not (users and all(excluded(src, off) for src, off in users)):
                 continue
             if local:
@@ -926,7 +944,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "7:retail-zero-holes"
+_REWRITE_VERSION = "8:dead-pool-locals"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

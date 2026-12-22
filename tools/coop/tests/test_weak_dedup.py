@@ -358,6 +358,33 @@ class WeakDedupTest(unittest.TestCase):
                             for n in v.excluded))
         self.assertTrue(check_data_sections(retail, v.path).ok)
 
+    def _dead_pool_case(self, retail_rodata: bytes):
+        # f uses "@live"; the dead function g reaches "@a" directly and "@b"
+        # only through the pooled base symbol, as MWCC writes it.
+        obj = build(self.d / "u.o", text=b"\x60\0\0\0" * 8,
+                    rodata=b"AAAA\0\0\0\0BBBB\0\0\0\0LIVE", sdata=b"",
+                    symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                             ("g", ".text", 0x10, 0x10, GLOBAL, FUNC),
+                             ("...rodata.0", ".rodata", 0, 0, LOCAL, 0),
+                             ("@a", ".rodata", 0, 8, LOCAL, OBJECT),
+                             ("@b", ".rodata", 8, 8, LOCAL, OBJECT),
+                             ("@live", ".rodata", 0x10, 4, LOCAL, OBJECT)],
+                    sdata_relocs=[], text_relocs=[(0, "@live"), (0x10, "...rodata.0")])
+        retail = build(self.d / "r.o", text=b"\x60\0\0\0" * 4, rodata=retail_rodata, sdata=b"",
+                       symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC)], sdata_relocs=[])
+        v = linked_view_for(obj, RANGES, {**self.OWN, "f": 0x80001000}, "this/Unit.cpp",
+                            retail_sections=W._retail_sections(retail))
+        self.assertEqual(v.removed.get(".text"), 0x10)
+        self.assertTrue(check_data_sections(retail, v.path).ok)
+        return v
+
+    def test_pool_of_a_dead_function_goes_with_it(self):
+        self.assertEqual(self._dead_pool_case(b"LIVE").removed.get(".rodata"), 0x10)
+
+    def test_pool_of_a_dead_function_stays_when_retail_carries_it(self):
+        v = self._dead_pool_case(b"AAAA\0\0\0\0BBBB\0\0\0\0LIVE")
+        self.assertNotIn(".rodata", v.removed)
+
     def _base_list_case(self, retail_reloc_offsets):
         # A weak RTTI (deduplicated) is the only user of a local 12-byte,
         # all-zero base list relocated at its first word.  Retail has 12 zero

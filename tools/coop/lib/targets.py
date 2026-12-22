@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, Iterable, List, Optional
 
+from tools.coop.json_layout import dump_like
 from tools.coop.lib.config import CoopConfig, _load_yaml
 from tools.symbolrecover.lib.mwcc import demangle_symbol
 from tools.symbolrecover.lib.parser import SymbolEntry, load_symbols
@@ -491,8 +492,8 @@ def _write_targets_document_unlocked(config: CoopConfig, data: Dict[str, Any]) -
         stripped_rows.append(row)
     out = dict(data)
     out["targets"] = stripped_rows
-    text = json.dumps(out, indent=2, ensure_ascii=False) + "\n"
-    _atomic_write_text(path, text)
+    raw = path.read_text(encoding="utf-8") if path.is_file() else ""
+    _atomic_write_text(path, dump_like(raw, out))
     payload = ("\n".join(cert_lines) + "\n") if cert_lines else ""
     _atomic_write_gz(certs_sidecar_path(path), payload.encode("utf-8"))
     return path

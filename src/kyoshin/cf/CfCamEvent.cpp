@@ -122,21 +122,16 @@ float CfCamEvent::getFov() {
     return mState.fov;
 }
 
+// Tests one bit of the game flag word. Retail normalises each test to a bool
+// (cntlzw/srwi twice) before branching on it.
+inline bool testGameFlag(u32 mask) {
+    return !!(gmGameFlags & mask);
+}
+
 // Per-frame camera event update: refresh the aim/position vectors, run the
 // follow hook, recompute the lookat from the source block, and gate a node
 // flush on the angle trigger countdown.
 void CfCamEvent::frameDriver() {
-    // All locals declared at function top: MWCC's allocation order for this
-    // function matches the original TU's C-style declaration layout.
-    ml::CMat34 srcBlock;
-    reslist<CfObject*>* nodeList;
-    _reslist_node<CfObject*>* node;
-    cf::CfObjectModel* payload;
-    CfObject* o164;
-    int follow;
-    u8 flagByte;
-    u32 evtFlags;
-
     cf::CfGameManager::stubEmptyE(0x2000);
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
@@ -163,26 +158,25 @@ void CfCamEvent::frameDriver() {
         field_0x18C = ml::CVec3::zero;
     }
 
-    o164 = unk164;
+    CfObject* o164 = unk164;
     if (lookupWorkAtAddr(o164) == 0) {
         o164 = 0;
     }
-    follow = 0;
-    flagByte = field_0x294;
-    if (mType >= 0x10 && mType <= 0x2B) {
-        follow = 1;
+    bool follow = false;
+    u8 flagByte = field_0x294;
+    if (0x10 <= mType && mType <= 0x2B) {
+        follow = true;
     }
-    evtFlags = gmGameFlags;
-    if ((evtFlags & 0x00400000) != 0 || (evtFlags & 0x00040000) != 0) {
+    if (testGameFlag(0x00400000) || testGameFlag(0x00040000)) {
         flagByte = 0;
-        follow = 0;
+        follow = false;
     } else if (cf::CfGameManager::isTimerActive() != 0) {
-        follow = 1;
+        follow = true;
     }
 
-    if (flagByte != 0 || follow != 0) {
+    if (flagByte != 0 || follow) {
         syncCamFlags(func_800BBC0C(o164));
-        if (follow != 0) {
+        if (follow) {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
             // follow hook.
@@ -209,40 +203,35 @@ void CfCamEvent::frameDriver() {
             // Non-follow path: pull the aim point part-way toward the
             // camera position.
             if (correctCamGround(&mState.lookat, &aim, &field_0x34, 0) != 0) {
-                aim = field_0x34 + (aim - field_0x34) * 0.5f;
+                aim = (aim - field_0x34) * 0.5f + field_0x34;
                 unk1DC = 0.0f;
             }
         }
     }
 
     // Copy the source block, run the camera-position hook, then compute
-    // the yaw angle from the direction vector and gate the node flush on
-    // the countdown trigger.
-    srcBlock = mScnCamera->mTransform.mLocalMat;
+    // the angle between the old and new view axes (third matrix row). A turn
+    // of 5 degrees or more arms the countdown for the node flush.
+    ml::CMat34 srcBlock = mScnCamera->mTransform.mLocalMat;
     applyRelPos(&aim, &pos, 0, mState.fov, mState.dir.z);
     field_0x34 = aim;
     unk130 = mScnCamera->mTransform.mLocalMat;
     field_0x58 = pos;
     field_0x40 = pos;
-    if (follow == 0) {
+    if (!follow) {
         field_0x64 = pos;
     }
-    const ml::CMat34& cur = mScnCamera->mTransform.mLocalMat;
-    f32 ang = srcBlock.m[2][0] * cur.m[2][0] + srcBlock.m[2][1] * cur.m[2][1] + srcBlock.m[2][2] * cur.m[2][2];
-    if (ang < -1.0f) {
-        ang = -1.0f;
-    } else if (ang > 1.0f) {
-        ang = 1.0f;
-    }
-    if (nw4r::math::AcosRad(ang) * ml::rad2deg < 5.0f) {
+    f32 cosAng = ml::CVec3::dot(*(const ml::CVec3*)srcBlock.m[2],
+                                *(const ml::CVec3*)mScnCamera->mTransform.mLocalMat.m[2]);
+    f32 ang = ml::math::acos(cosAng);
+    if (ang * ml::rad2deg >= 5.0f) {
         mAngleTriggerCountdown = 1;
     }
     if (mAngleTriggerCountdown > 0 && --mAngleTriggerCountdown == 0) {
         // Flush the camera event nodes once the trigger countdown hits 0.
-        nodeList = cf::CfGameManager::getFirstGimmick();
-        node = nodeList->mStartNodePtr->mNext;
-        while (node != cf::CfGameManager::getFirstGimmick()->mStartNodePtr) {
-            payload = static_cast<cf::CfObjectModel*>(node->mItem);
+        for (reslist<CfObject*>::iterator it = CfGameManager::getFirstGimmick()->begin();
+             it != CfGameManager::getFirstGimmick()->end(); ++it) {
+            CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
             if (payload->mSubObj98 != 0) {
                 if ((payload->mFlags68 & 0x8000) == 0) {
                     scnImN4DynStart(payload->mSubObj98);
@@ -250,7 +239,6 @@ void CfCamEvent::frameDriver() {
                 payload->mSubObj98->setValue7E8(1);
                 scnImN4SetShadFlg(payload->mSubObj98);
             }
-            node = node->mNext;
         }
     }
 }

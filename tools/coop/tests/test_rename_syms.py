@@ -62,7 +62,7 @@ class RenameSymsTest(unittest.TestCase):
                 rename_syms.main(["fn_old=fn_new"])
                 self.assertIn("fn_new = .text:0x80001000;", (root / "config/us/symbols.txt").read_text())
                 self.assertIn("fn_new = .text:0x80001000;", (root / "config/eu/symbols.txt").read_text())
-                self.assertEqual(json.loads(tpath.read_text())["targets"][0]["symbol"], "fn_new")
+                self.assertEqual(tpath.read_text(), '{"targets": [{"symbol": "fn_new"}]}\n')
 
                 # Malformed argument exits non-zero
                 with self.assertRaises(SystemExit):

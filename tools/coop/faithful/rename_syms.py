@@ -5,6 +5,9 @@ import contextlib, fcntl, json, os, re, sys
 # All read-modify-writes of config/*/symbols.txt and targets.json happen under
 # one repo-wide flock so concurrent agents never clobber each other's edits.
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')))
+from tools.coop.json_layout import dump_like  # noqa: E402
+
 LOCK_PATH = 'build/.symbols_edit.lock'
 
 
@@ -102,11 +105,11 @@ def main(argv):
         p = 'tools/coop/targets.json'
         if os.path.exists(p):
             with open(p) as fh:
-                data = json.load(fh)
+                raw = fh.read()
+            data = json.loads(raw)
             n = rename_targets(data, pairs)
             if n > 0:
-                # json.dump escapes backslashes (e.g. __sinit_\CTagProcessor_cpp) correctly.
-                _write_atomic(p, json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+                _write_atomic(p, dump_like(raw, data))
             print('targets', n)
 
 

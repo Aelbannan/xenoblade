@@ -25,7 +25,13 @@ void* CollObjHasFlag64Bit5(void* param_1) {
 
 namespace cf {
 
-
+// Inline here, as in retail: the ctor's exception range ends before this call,
+// so MWCC had seen the body and knew it cannot throw. A static member reached
+// through getInstance()-> still gets a real call; CfCam.cpp's copy is the one
+// that survives linking.
+inline bool CfGameManager::isGlobalCamFlagSet(int mask) {
+    return (gmGameFlags & mask) != 0;
+}
 
 CfObjectEff::CfObjectEff() {
     // The CObjectState/CObjectParam/CfObject base ctors are inline

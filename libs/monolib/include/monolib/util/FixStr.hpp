@@ -5,6 +5,39 @@
 
 namespace ml{
 
+    //Unofficial name
+    class _FixStr_iterator_base {
+    public:
+        _FixStr_iterator_base(const char* ptr) : mPtr(ptr){}
+
+        bool operator!=(const _FixStr_iterator_base& rhs) const {
+            return mPtr != rhs.mPtr;
+        }
+
+    protected:
+        const char* mPtr; //0x0
+    };
+
+    //Unofficial name. Character position in a FixStr, what rfind walks with.
+    class _FixStr_const_iterator : public _FixStr_iterator_base {
+    public:
+        _FixStr_const_iterator(const char* ptr) : _FixStr_iterator_base(ptr){}
+
+        const char& operator*() const {
+            return *mPtr;
+        }
+
+        _FixStr_const_iterator& operator--(){
+            --mPtr;
+            return *this;
+        }
+
+        _FixStr_const_iterator& operator+=(int n){
+            mPtr += n;
+            return *this;
+        }
+    };
+
     template <size_t N>
     struct FixStr{
         FixStr();
@@ -108,7 +141,15 @@ namespace ml{
         //void erase(const char*){}
         //append_int(const int&){}
         //void insert(int r4, char const* str, int r6){}
-        //slice(int){}
+
+        //Cuts the string off at the given position. Name known, behavior inferred
+        //from CTaskCulling::reloadOccFrustums.
+        void slice(int pos){
+            if (pos < mLength) {
+                mString[pos] = 0;
+                mLength = pos;
+            }
+        }
 
         //also has version with const char& and const FixStr<64>&
         int append_back(const char* str){
@@ -124,29 +165,19 @@ namespace ml{
         }
 
         int rfind(const char* str, int pos = npos) const {
-            int result;
+            if (size() == 0) return npos;
 
-            if (size() == 0) {
-                result = npos;
-            } else {
-                int strLength = std::strlen(str);
-                const char* p = mString + pos;
-                p += size();
-                const char* end = mString + pos;
+            int strLength = std::strlen(str);
+            _FixStr_const_iterator it(mString + pos);
+            it += size();
+            _FixStr_const_iterator end(mString + pos);
 
-                for (; p != end; p--) {
-                    if (!std::strncmp(p, str, strLength)) {
-                        result = p - mString;
-                        goto found;
-                    }
-                }
-
-                //Reached start of string without finding the string
-                result = npos;
+            for (; it != end; --it) {
+                if (!std::strncmp(&*it, str, strLength)) return &*it - mString;
             }
 
-        found:
-            return result;
+            //Reached start of string without finding the string
+            return npos;
         }
 
         int find_last_of(char c, int pos) const {

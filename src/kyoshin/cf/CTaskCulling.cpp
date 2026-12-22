@@ -3,26 +3,6 @@
 #include "monolib/scn.hpp"
 #include <cstring>
 
-// --- CTTask<cf::CTaskCulling> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move/Draw/dtor symbols.
-template<>
-void CTTask<cf::CTaskCulling>::Move() {
-    if (mMoveFunc) {
-        (static_cast<cf::CTaskCulling*>(this)->*mMoveFunc)();
-    }
-}
-
-template<>
-void CTTask<cf::CTaskCulling>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<cf::CTaskCulling*>(this)->*mDrawFunc)();
-    }
-}
-
-template<>
-CTTask<cf::CTaskCulling>::~CTTask() {}
-
 // Buffer header for spInstance->unk94 (occ culling data)
 #pragma pack(push, 1)
 struct OccBufferHead {
@@ -70,6 +50,12 @@ namespace cf{
         unk94 = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4);
     }
 
+} //namespace cf
+
+template<>
+CTTask<cf::CTaskCulling>::~CTTask() {}
+
+namespace cf{
     CTaskCulling::~CTaskCulling(){
         spInstance = nullptr;
     }
@@ -125,14 +111,10 @@ void CTaskCulling::clearOccFrustums(){
         Tok_FormatStr(spInstance->unk98, gm->mTarget70, 0, 0);
         Tok_FormatStr(spInstance->unkDC, gm->mTarget70, 1, 0);
 
-        // Cached after the last external call.
-        ml::FixStr<64>* path = &spInstance->unkDC;
-        // Inlined FixStr path trim: find the last "/" and cut right after it
-        // (the stored length keeps the trailing separator).
-        int index = path->rfind("/", -1);
-        if(index != -1 && index + 1 < path->mLength){
-            path->mString[index + 1] = '\0';
-            path->mLength = index + 1;
+        // Keep only the directory part, including the trailing separator.
+        int index = spInstance->unkDC.rfind("/");
+        if(index != ml::FixStr<64>::npos){
+            spInstance->unkDC.slice(index + 1);
         }
 
         OccBufferHead* head = (OccBufferHead*)spInstance->unk94;
@@ -182,3 +164,17 @@ void CTaskCulling::cbRenderBefore(CScn*){}
     }
 
 } //namespace cf
+
+template<>
+void CTTask<cf::CTaskCulling>::Move() {
+    if (mMoveFunc) {
+        (static_cast<cf::CTaskCulling*>(this)->*mMoveFunc)();
+    }
+}
+
+template<>
+void CTTask<cf::CTaskCulling>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<cf::CTaskCulling*>(this)->*mDrawFunc)();
+    }
+}

@@ -715,8 +715,9 @@ int CfGimmick_PostGimmickName(int index) {
             if (cap + cnt > index) {
                 char* col = (char*)gGimmickBdatColumns[0x11];
                 col[4] = '3';
-                return postMessage((const char*)getBdatStringColumnValue(
-                    bdat, gGimmickBdatColumns[0x11], index));
+                BdatValue name;
+                name.w = getBdatStringColumnValue(bdat, gGimmickBdatColumns[0x11], index);
+                return postMessage(name.str);
             }
         }
     }

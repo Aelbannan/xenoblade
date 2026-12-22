@@ -9,21 +9,18 @@ extern s32 ADXPD_GetStat(void*);
 typedef void (*AdxbGetWrFn)(void*, s32*, s32*, s32*);
 typedef void (*AdxbEndCbFn)(void*, u32, u32);
 
-static inline u32 AiffLE32(const u8* p) {
-    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+// Little-endian byte assembly of the (big-endian) chunk fields; the AiffSwap
+// helpers put the numeric ones back into order.
+#define AIFF_LE16(p) ((u16)((p)[0] | ((p)[1] << 8)))
+#define AIFF_LE32(p) ((u32)(p)[0] | ((u32)(p)[1] << 8) | ((u32)(p)[2] << 16) | ((u32)(p)[3] << 24))
+
+static u16 AiffSwap16(u16 x) {
+    return ((x >> 8) & 0xFF) | ((x & 0xFF) << 8);
 }
 
-static inline u32 AiffSwap32(u32 x) {
+static u32 AiffSwap32(u32 x) {
     return (((x & 0x000000FFu) << 24) | ((x & 0x0000FF00u) << 8)) |
            (((x & 0xFF000000u) >> 24) | ((x & 0x00FF0000u) >> 8));
-}
-
-static inline u32 AiffLE16(const u8* p) {
-    return (u32)p[0] | ((u32)p[1] << 8);
-}
-
-static inline u32 AiffSwap16(u32 x) {
-    return ((x >> 8) & 0xFF) | ((x & 0xFF) << 8);
 }
 
 u8* AIFF_GetInfo(u8* buf, u32* outFreq, u32* outNch, u32* outBps, u32* outNsmpl) {
@@ -32,34 +29,41 @@ u8* AIFF_GetInfo(u8* buf, u32* outFreq, u32* outNch, u32* outBps, u32* outNsmpl)
     u32 id;
     u32 size;
     u32 form;
+    u32 raw32;
     s32 comm = 0;
     s32 ssnd = 0;
     u8* ssndPtr = NULL;
 
-    id = AiffLE32(buf);
-    size = AiffSwap32(AiffLE32(buf + 4));
-    form = AiffLE32(buf + 8);
+    raw32 = AIFF_LE32(buf);
+    id = raw32;
+    raw32 = AIFF_LE32(buf + 4);
+    size = AiffSwap32(raw32);
+    raw32 = AIFF_LE32(buf + 8);
+    form = raw32;
 
     if (id != 0x4D524F46) return NULL;
     if (form != 0x46464941) return NULL;
 
     end = p + size - 4;
     while (p < end) {
-        id = AiffLE32(p);
-        size = AiffSwap32(AiffLE32(p + 4));
+        id = AIFF_LE32(p);
+        size = AiffSwap32(AIFF_LE32(p + 4));
         p += 8;
         switch (id) {
         case 0x4D4D4F43:
             if (comm == 0) {
-                u32 exp;
-                u32 man;
+                u16 raw16;
+                s32 exp;
+                s32 man;
                 if ((s32)size < 18) return NULL;
-                *outNch = AiffSwap16(AiffLE16(p));
-                *outNsmpl = AiffSwap32(AiffLE32(p + 2));
-                *outBps = AiffSwap16(AiffLE16(p + 6));
-                exp = AiffSwap16(AiffLE16(p + 8));
-                man = AiffSwap16(AiffLE16(p + 10));
-                *outFreq = (s32)man >> (16398 - exp);
+                *outNch = AiffSwap16(AIFF_LE16(p));
+                *outNsmpl = AiffSwap32(AIFF_LE32(p + 2));
+                *outBps = AiffSwap16(AIFF_LE16(p + 6));
+                raw16 = AIFF_LE16(p + 8);
+                exp = AiffSwap16(raw16);
+                raw16 = AIFF_LE16(p + 10);
+                man = AiffSwap16(raw16);
+                *outFreq = man >> (16398 - exp);
                 p += 18;
                 comm = 1;
                 if (ssnd != 0) return ssndPtr;
@@ -67,7 +71,7 @@ u8* AIFF_GetInfo(u8* buf, u32* outFreq, u32* outNch, u32* outBps, u32* outNsmpl)
             break;
         case 0x444E5353:
             if (ssnd == 0) {
-                u32 off = AiffSwap32(AiffLE32(p));
+                u32 off = AiffSwap32(AIFF_LE32(p));
                 p += 4;
                 ssndPtr = p + off;
                 ssnd = 1;

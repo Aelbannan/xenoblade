@@ -9,8 +9,8 @@
 
 namespace cf{
 
-    //size: 0x124
-    class CTaskCulling : public CTTask<CTaskCulling>, public IWorkEvent, public IScnRender, public ICulling {
+    //size: 0x124. The interfaces are private bases: retail's RTTI base list has only the CTTask chain.
+    class CTaskCulling : public CTTask<CTaskCulling>, IWorkEvent, IScnRender, ICulling {
     public:
         CTaskCulling(CScn* pScene);
         virtual ~CTaskCulling();

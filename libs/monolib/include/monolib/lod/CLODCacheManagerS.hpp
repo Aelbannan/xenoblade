@@ -19,10 +19,10 @@ struct CLODCacheManagerS {
     u32 field_0x8;   // 0x08 table index
 
     static void initLodTables(u8* buf);
-    s32 findCutBinIdx();
+    s32 findCutBinIdx() const;
     // Record lookups; stored as plain function pointers in sLodRecordLookupFn.
-    static f32 lerpDistEntry(CLODCacheManagerS* rec);
-    static f32 catmullRomBin(CLODCacheManagerS* rec);
+    static f32 lerpDistEntry(const CLODCacheManagerS* rec);
+    static f32 catmullRomBin(const CLODCacheManagerS* rec);
     static void fetchSampleXY(int* outA, int* outB, u32 index);
 };
 struct LODDistEntry;

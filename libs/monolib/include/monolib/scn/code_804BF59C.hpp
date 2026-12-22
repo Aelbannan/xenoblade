@@ -64,6 +64,7 @@ public:
     bool isFlag(u32 flag) const { return (mFlags & flag) != 0; }
 
     CScnEnvLgtData& operator=(const CScnEnvLgtData& rhs);
+    void initLights();  // name-guess: inlined into the constructor
     void ClearLights();
     void onUpdate();  // name-guess: post light-update hook (empty in retail)
     void applyLightRig();

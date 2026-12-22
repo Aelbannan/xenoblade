@@ -268,8 +268,8 @@ void hikariEmitSparkle(CfHikariItemRecord* record, const ml::CVec3* corners) {
 
             nw4r::math::VEC3 left;
             nw4r::math::VEC3 right;
-            hikariScale(&right, corners[0], width);
-            hikariScale(&left, corners[0], width);
+            nw4r::math::VEC3Scale(&right, corners[0], width);
+            nw4r::math::VEC3Scale(&left, corners[0], width);
             nw4r::math::VEC3Add(&right, record->mPos, &right);
             nw4r::math::VEC3Sub(&left, record->mPos, &left);
 

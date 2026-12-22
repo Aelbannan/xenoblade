@@ -50,21 +50,6 @@ typedef struct MWSFCRE_Para {
     void* field_0x40;       /* 0x40 */
 } MWSFCRE_Para;
 
-/* Per-slot scratch block living at sSfdWorkArea: stream-buffer sizes
- * computed by mwsfcre_CalcWorkStmBuf plus the frame-buffer sizes. */
-typedef struct SfdWork {
-    u32 field_0x00;         /* 0x00 */
-    u32 field_0x04;         /* 0x04 */
-    u32 outA;               /* 0x08 */
-    u32 outB;               /* 0x0c */
-    u32 outC;               /* 0x10 */
-    u32 outD;               /* 0x14 */
-    u32 outE;               /* 0x18 */
-    u32 outF;               /* 0x1c */
-    u32 size0;              /* 0x20 */
-    u32 size1;              /* 0x24 */
-} SfdWork;
-
 /* Geometry info consumed by SFD_SetMpvParaTbl. */
 typedef struct MpvInfo {
     u32 yStride;            /* 0x00 */
@@ -128,9 +113,19 @@ extern TraceRec sTraceCreateSofdec;
 extern TraceRec sTraceDestroy;
 
 
-extern SfdWork sSfdWorkArea;
-extern u32 sSfdStmBufPos;
-extern u32 sSfdStmBufEnd;
+/* .bss globals (retail 0x805FF2E0..0x805FF398, 0xB8 bytes). */
+u32 sSfdWorkArea = 0;       /* +0x00 */
+u32 sSfdStmBufPos = 0;      /* +0x04 */
+u32 sSfdStmBufEnd = 0;      /* +0x08 */
+/* Work-buffer sizes from mwsfcre_CalcWorkStmBuf and the outer frame pool. */
+u32 sSfdStmBufSize = 0;     /* +0x0c */
+u32 sSfdWorkOutC = 0;       /* +0x10 */
+u32 sSfdWorkOutD = 0;       /* +0x14 */
+u32 sSfdWorkOutE = 0;       /* +0x18 */
+u32 sSfdWorkOutF = 0;       /* +0x1c */
+u32 sSfdFrmPoolSize0 = 0;   /* +0x20 */
+u32 sSfdFrmPoolSize1 = 0;   /* +0x24 */
+/* +0x28..+0xb8: no retained code refers to the rest, so its variables are unknown. */
 extern u32 sSfdBufAlign;
 extern MpvInfo sMpvInfo;
 extern AdxtCfg sAdxtConfig;
@@ -572,7 +567,6 @@ case0xb:
  * buffer from the player heap and fills the SFD_Create parameter block.
  * Returns NULL (after releasing the heap) on any allocation/config failure. */
 void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
-    register SfdWork* w = &sSfdWorkArea;
     SfdCreateCfg cfg;
     void* rbfOut[2];
     void* tabOut[16];
@@ -593,12 +587,12 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
     /* Stream-buffer sizing; results land in the shared scratch block.
      * Width/height/count are cached before the call and stay live in
      * callee-saved regs through the tail (cfg + MpvInfo fills). */
-    mwsfcre_CalcWorkStmBuf(para, &w->outA, &w->outB,
-        &w->outC, &w->outD, &w->outE, &w->outF);
+    mwsfcre_CalcWorkStmBuf(para, &sSfdStmBufEnd, &sSfdStmBufSize,
+        &sSfdWorkOutC, &sSfdWorkOutD, &sSfdWorkOutE, &sSfdWorkOutF);
 
     if (mwsfcre_IsOuterFrmPoolUsed((PlyCprm*)para) != 1) {
-        w->size0 = 0;
-        w->size1 = 0;
+        sSfdFrmPoolSize0 = 0;
+        sSfdFrmPoolSize1 = 0;
     } else {
         s32 mode = para->mode;
         u32 cnt = para->frameCount;
@@ -616,13 +610,13 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
         s32 chroma = ((h16 >> 27) & 1) + H;
         s32 unit = H * (((W + 0x1f) / 32) * 32) +
                    ((chroma >> 1) * (((luma >> 1) + 0x1f) / 32 * 32)) * 2 + 0x20;
-        w->size0 = unit * 2;
-        w->size1 = cnt * unit;
+        sSfdFrmPoolSize0 = unit * 2;
+        sSfdFrmPoolSize1 = cnt * unit;
     }
 
     stmBuf = criware_803A3AE4(ply,
-        w->outB + w->outC + w->outD + 0x20);
-    adxtBuf = criware_803A3AE4(ply, w->outA + 0x40);
+        sSfdStmBufSize + sSfdWorkOutC + sSfdWorkOutD + 0x20);
+    adxtBuf = criware_803A3AE4(ply, sSfdStmBufEnd + 0x40);
     rbfRc = mwsfcre_MallocRfb(ply, para, rbfOut);
     tabRc = mwsfcre_MallocTab(ply, para, tabOut);
 
@@ -632,8 +626,8 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
         ex0 = NULL;
         ex1 = NULL;
     } else {
-        ex0 = criware_803A3AE4(ply, w->outE);
-        ex1 = criware_803A3AE4(ply, w->outF);
+        ex0 = criware_803A3AE4(ply, sSfdWorkOutE);
+        ex1 = criware_803A3AE4(ply, sSfdWorkOutF);
     }
 
     buf800 = criware_803A3AE4(ply, 0x800);
@@ -660,7 +654,7 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
     }
 
     /* Publish the geometry the MPV decoder works from. */
-    w->field_0x04 = ((u32)adxtBuf + 0x3f) & ~0x3fu;
+    sSfdStmBufPos = ((u32)adxtBuf + 0x3f) & ~0x3fu;
     sMpvInfo.height = para->height;
     sMpvInfo.width = para->width;
     sMpvInfo.field_0x10 = 0;
@@ -676,8 +670,8 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
         (SfdCondTbl*)&cfg, ply);
 
     cfg.field_0x2c = sSfdBufAlign;
-    if (w->outB != 0) {
-        w->outB = w->outB - w->outB % sSfdBufAlign;
+    if (sSfdStmBufSize != 0) {
+        sSfdStmBufSize = sSfdStmBufSize - sSfdStmBufSize % sSfdBufAlign;
     }
 
     switch (para->mode) {
@@ -698,10 +692,10 @@ void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
     }
 
     cfg.stmBuf = stmBuf;
-    cfg.field_0x08 = w->outB;
-    cfg.field_0x0c = w->outC;
-    cfg.field_0x10 = w->outD;
-    cfg.field_0x28 = w->outA;
+    cfg.field_0x08 = sSfdStmBufSize;
+    cfg.field_0x0c = sSfdWorkOutC;
+    cfg.field_0x10 = sSfdWorkOutD;
+    cfg.field_0x28 = sSfdStmBufEnd;
     cfg.field_0x30 = frames;
     cfg.field_0x34 = para->field_0x34;
     cfg.width = width;

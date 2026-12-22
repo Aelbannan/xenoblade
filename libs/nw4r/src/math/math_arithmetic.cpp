@@ -14,7 +14,7 @@ struct LogSample {
     f32 log_delta; // at 0x4
 };
 
-__attribute__((aligned(8))) ExpSample sExpTbl[] = {
+ExpSample sExpTbl[] = {
     {0.5f, 0.0221368913f},
     {0.522136867f, 0.0231169742f},
     {0.545253873f, 0.0241404511f},
@@ -50,7 +50,7 @@ __attribute__((aligned(8))) ExpSample sExpTbl[] = {
     {2.0f, 0.088547565f},
 };
 
-__attribute__((aligned(8))) LogSample sLogTbl[] = {
+LogSample sLogTbl[] = {
     {0.0f, 0.00389863993f},
     {0.00389863993f, 0.00388349988f},
     {0.00778213982f, 0.00386847695f},
@@ -334,9 +334,8 @@ f32 FExp(f32 x) {
     s16 k = F32ToS16((1 / NW4R_MATH_LN_2) * x);
     f32 kf = S16ToF32(k);
     f32 expxn = FExpLn2(x - NW4R_MATH_LN_2 * kf);
-    u32 expx = F32AsU32(expxn);
 
-    return U32AsF32((expx + (k << 23)) & 0x7FFFFFFF);
+    return U32AsF32(((k << 23) + F32AsU32(expxn)) & 0x7FFFFFFF);
 }
 
 f32 FLog(f32 x) {

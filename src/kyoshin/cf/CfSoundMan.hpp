@@ -18,9 +18,9 @@ namespace cf {
     // (CfSoundMan::mRecords at +0x9FC). Bit 0 of mFlag marks the slot
     // active; each slot embeds an nw4r SoundArchivePlayer at +0x17C.
     struct CfSoundRecord {
-        CfSoundRecord()
-            : mFlag(0), field_0x10(0), field_0x20(0), field_0x24(0),
-              field_0x28(-1) {}
+        // Out of line: retail emits it beside the record methods, not in the
+        // manager constructor's file.
+        CfSoundRecord();
 
         /* 0x00 */ u16 mFlag;
         u8 field_0x02[0x02];
@@ -45,7 +45,7 @@ namespace cf {
         int lookupSoundByParam(s32 target);
         u32 startSlotSound(s32 id, float volume, u32 fadeFrames, CfSoundSlot* slotParam);
         u32 startRecordSound(s32 userParam, float f1, u32 b);
-        u32 startTableSound(u32 a, CfSoundSlotParam* param, float gain1, float gain2);
+        u32 startTableSound(u32 a, const CfSoundSlotParam* param, float gain1, float gain2);
         u32 playSoundSimple(s32 param, u32 soundId, float gainArg1, float gainArg2);
         void pauseRecordVoices(bool pause, int fade);
         void stopRecordVoices(s32 mode);

@@ -575,10 +575,8 @@ void CfGimmickElv::moveLift() {
                                 CTaskLOD::setLODObject(mLod[3], mSwitchLod);
                                 field_74 &= ~0x800;
                                 if (mSwitchSe != 0) {
-                                    ml::CVec3 toA = gGimmickAnchorPoint - field_04;
-                                    ml::CVec3 toB = gGimmickAnchorPoint - mPosB;
-                                    f32 distA = toA.lenSq();
-                                    f32 distB = toB.lenSq();
+                                    f32 distA = (gGimmickAnchorPoint - field_04).lenSq();
+                                    f32 distB = (gGimmickAnchorPoint - mPosB).lenSq();
                                     if (distA >= distB) {
                                         if (distB <= 900.0f) {
                                             CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);

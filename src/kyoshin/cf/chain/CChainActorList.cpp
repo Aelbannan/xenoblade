@@ -120,14 +120,15 @@ static inline void linkActors(cf::CChainActor** actors, int count, int link) {
 // the ready ones and the rest are linked separately, and the ready ones are
 // linked as active when the first of them has stock.
 void cf::CChainActorList::RebuildLinks() {
-    reslist<cf::CChainActor*>::iterator it = mChainActorList.begin();
-    while (it != mChainActorList.end()) {
+    reslist<cf::CChainActor*>::iterator it;
+    reslist<cf::CChainActor*>::iterator cur;
+    for (it = mChainActorList.begin(); it != mChainActorList.end(); it = cur) {
         cf::CChainActor* ready[59];
         cf::CChainActor* rest[59];
         int readyCount = 0;
         int restCount = 0;
         int key = (*it)->getRunKey();
-        reslist<cf::CChainActor*>::iterator cur = it;
+        cur = it;
         do {
             (*cur)->update();
             if ((*cur)->checkReady(key)) {
@@ -144,7 +145,6 @@ void cf::CChainActorList::RebuildLinks() {
             linkActors(ready, readyCount, 0);
             linkActors(rest, restCount, 0);
         }
-        it = cur;
     }
 }
 

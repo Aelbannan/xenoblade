@@ -6,9 +6,9 @@
 // passes extra registers even on Fv names; data tables reference the short
 // names).
 //
-// The unit manages a large BSS state object (sLodGlobalVecA) holding basis
-// vectors and transform matrices, plus a bank of sbss pointer/flag globals
-// shared with the neighbouring LOD translation units.
+// The unit owns the camera basis vectors, the view matrices and the per-record
+// matrix tables (.bss), and drives a bank of sbss pointer/flag globals shared
+// with the neighbouring LOD translation units.
 
 #include <harness_catalog.h>
 #include <revolution/GX.h>
@@ -23,55 +23,29 @@
 
 struct LodSdata2F32 { f32 v; };
 struct LodSdata2U32 { u32 v; };
-struct LodSdata2Tail { f32 zero; f32 one; f32 million; };
 __attribute__((section(".sdata2"), used))
 extern const LodSdata2F32 sLodScale = { 40.743664f };
 __attribute__((section(".sdata2"), used))
 extern const f32 sLodPad = 0.0f;
 __attribute__((section(".sdata2"), used))
 extern const LodSdata2U32 sLodMask = { 0x000000FEu };
-__attribute__((section(".sdata2"), used))
-extern const LodSdata2Tail sLodTail = { 0.0f, 1.0f, 1000000.0f };
-extern "C" const f32 lbl_eu_8066A5F8;
 
 // sbss state globals (small data, r13-relative).
 // ---------------------------------------------------------------------------
 extern "C" u8* sLodCacheTailFlag;  // vertex pool base (def: u32 in CLODCacheManagerS.cpp)
 
 // ---------------------------------------------------------------------------
-// BSS objects (far access).
+// [.bss] 0x80657FB0-0x80658348 (0x398): camera basis, view matrices and the
+// per-record matrix tables.
 // ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Large LOD state object at 0x80657FB0.
-//
-// Layout (from setupLodFrame / uploadLodMatrix):
-//   0x000  v[10]   basis words: v0 @0x00, v1 @0x0C, translation @0x18
-//                  (the matrix view reads words 0x00..0x28 with the fourth
-//                  column zeroed)
-//   0x028  mtx28   position matrix (retail aliases v[10]/v[11])
-//   0x058  mtx58   base transform
-//   0x218  nrm[3]  normal matrices
-// ---------------------------------------------------------------------------
-typedef struct LodGlobal {
-    union {
-        f32 v[10];
-        u32 words[10];
-    };
-    Mtx mtx28;
-    Mtx mtx58;
-    u8 gap88[0x218 - 0x88];
-    Mtx nrm[3];
-} LodGlobal;
-
-// Mtx is a raw C array; copy it via an aggregate wrapper (retail emits a
-// plain 12-word copy, not PSMTXCopy).
-typedef union LodMtxCopy {
-    Mtx m;
-    u32 words[12];
-} LodMtxCopy;
-
-extern "C" LodGlobal sLodGlobalVecA;  // def: u32[3] in CException.cpp
+ml::CVec3 sLodGlobalVecA;            // camera right axis (x axis in view space)
+ml::CVec3 sLodVec3Scratch;           // camera up axis (y axis in view space)
+ml::CVec3 sLodCameraEyePos;          // camera position
+ml::CMat34 sLodFixedViewMatrix;      // inverse of the camera matrix
+ml::CMat34 LodViewMatrix;
+f32 LodFadeScalars[4];
+f32 LodMatrixWorkArea[8][3][4];
+f32 LodBillboardMatrixTable[8][3][4]; // normal matrices of the current record
 
 // ---------------------------------------------------------------------------
 // Retail dispatch tables (.data).
@@ -159,16 +133,24 @@ f32 LOD::UnkClass_8046368C::getLodCacheObject(s32 index) {
     return LOD::CLODCacheManagerS::catmullRomBin(&sLodCacheRecords[kind]);
 }
 
+// Normalize a view axis; a zero-length axis becomes ml::CVec3::zero.
+static inline void normalizeLodAxis(ml::CVec3& axis) {
+    if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z == 0.0f) {
+        axis.setZero();
+    } else {
+        PSVECNormalize((Vec*)&axis, (Vec*)&axis);
+    }
+}
+
 // ===========================================================================
 // us-804677e4  setupLodFrame  (frame setup: matrices, vertex formats, GX)
 // ===========================================================================
 void LOD::UnkClass_8046368C::setupLodFrame(
     const Mtx* input, u8* records78, u8* records84, u8* texBase70,
     u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88) {
-    LodGlobal* g = &sLodGlobalVecA;
-
     LodDrawRecords18 = records78;
-    *(LodMtxCopy*)g->mtx28 = *(const LodMtxCopy*)input;
+    LodStateFlags = 0;
+    sLodFixedViewMatrix = *(const ml::CMat34*)input;
     LodObjectRecords = records84;
     LodTexCoordArray = texBase70;
     LodColorArray = clrBase74;
@@ -177,7 +159,7 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     LodMatrixIndexTable = val88;
     LodMatrixDataTable = val8C;
 
-    PSMTXInverse(g->mtx28, g->mtx28);
+    sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
     GXSetCurrentMtx(0);
     LodVtxPool* pool = (LodVtxPool*)sLodCacheTailFlag;
     LOD::UnkClass_8046368C::selectLinearLookup();
@@ -209,57 +191,26 @@ void LOD::UnkClass_8046368C::setupLodFrame(
     GXSetChanCtrl(GX_ALPHA0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
     GXSetChanCtrl(GX_COLOR1A1, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
 
-    // Snapshot the previous basis (rotation part) before resetting it.
-    LodMtxCopy prev;
-    prev.words[0] = g->words[0];
-    prev.words[1] = g->words[1];
-    prev.words[2] = g->words[2];
-    prev.words[3] = *(const u32*)&sLodTail.zero;
-    prev.words[4] = g->words[4];
-    prev.words[5] = g->words[5];
-    prev.words[6] = g->words[6];
-    prev.words[7] = *(const u32*)&sLodTail.zero;
-    prev.words[8] = g->words[8];
-    prev.words[9] = g->words[9];
-    prev.words[10] = ((const LodMtxCopy*)g->mtx28)->words[0];
-    prev.words[11] = *(const u32*)&sLodTail.zero;
+    // Split the camera matrix into its position and rotation parts, then rotate
+    // the x/y axes into view space.
+    ml::CMat34 rot = *(const ml::CMat34*)input;
+    sLodCameraEyePos.x = rot.m[0][3];
+    sLodCameraEyePos.y = rot.m[1][3];
+    sLodCameraEyePos.z = rot.m[2][3];
+    rot.m[0][3] = 0.0f;
+    rot.m[1][3] = 0.0f;
+    rot.m[2][3] = 0.0f;
 
-    // Reset basis: unit x/y axes plus the input translation column.
-    const LodMtxCopy* inputBits = (const LodMtxCopy*)input;
-    g->words[6] = inputBits->words[3];
-    g->words[7] = inputBits->words[7];
-    g->words[8] = inputBits->words[11];
-    g->v[0] = sLodTail.one;
-    g->v[1] = sLodTail.zero;
-    g->v[2] = sLodTail.zero;
-    g->v[3] = sLodTail.zero;
-    g->v[4] = sLodTail.one;
-    g->v[5] = sLodTail.zero;
-
-    // Re-derive the working axes from the previous basis and normalize
-    // (zero-length axes fall back to ml::CVec3::zero).
-    Vec* axis0 = reinterpret_cast<Vec*>(&g->v[0]);
-    Vec* axis1 = reinterpret_cast<Vec*>(&g->v[3]);
-    PSMTXMultVec(prev.m, axis0, axis0);
-    PSMTXMultVec(prev.m, axis1, axis1);
-
-    f32 sq0 = g->v[0] * g->v[0] + g->v[1] * g->v[1] + g->v[2] * g->v[2];
-    if (sq0 == sLodTail.zero) {
-        *reinterpret_cast<ml::CVec3*>(&g->v[0]) = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis0, axis0);
-    }
-
-    f32 sq1 = g->v[3] * g->v[3] + g->v[4] * g->v[4] + g->v[5] * g->v[5];
-    if (sq1 == sLodTail.zero) {
-        *reinterpret_cast<ml::CVec3*>(&g->v[3]) = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(axis1, axis1);
-    }
+    sLodGlobalVecA.set(1.0f, 0.0f, 0.0f);
+    sLodVec3Scratch.set(0.0f, 1.0f, 0.0f);
+    PSMTXMultVec(rot.mtx, (Vec*)&sLodGlobalVecA, (Vec*)&sLodGlobalVecA);
+    PSMTXMultVec(rot.mtx, (Vec*)&sLodVec3Scratch, (Vec*)&sLodVec3Scratch);
+    normalizeLodAxis(sLodGlobalVecA);
+    normalizeLodAxis(sLodVec3Scratch);
 
     LodCurrentRecordId = (u32)-1;
-    LodCachedDistance = sLodTail.million;
-    GXLoadPosMtxImm(g->mtx28, 0);
+    LodCachedDistance = 1000000.0f;
+    GXLoadPosMtxImm(sLodFixedViewMatrix.mtx, 0);
 }
 
 // ===========================================================================
@@ -267,7 +218,6 @@ void LOD::UnkClass_8046368C::setupLodFrame(
 // ===========================================================================
 void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
-    LodGlobal* g = &sLodGlobalVecA;
 
     if ((LodStateFlags & 0x4) && LodMatrixCacheSlot == slot &&
         LodMatrixCachePtr == mtx) {
@@ -276,24 +226,19 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
 
     u8* record = (u8*)LodMatrixRecordBase + slot * 0xB4;
     Mtx work[3];
-    PSMTXConcat(g->mtx58, *mtx, work[0]);
+    PSMTXConcat(LodViewMatrix.mtx, *mtx, work[0]);
     PSMTXConcat(work[0], *(const Mtx*)(record + 0x1A4), work[1]);
     PSMTXConcat(work[0], *(const Mtx*)(record + 0x174), work[2]);
 
-    Mtx* normalCursor = g->nrm;
-    Mtx* workCursor = work;
     u32 mtxId = 6;
-    s32 i = 0;
-    while (i < 3) {
+    for (s32 i = 0; i < 3; ++i) {
+        Mtx& normal = LodBillboardMatrixTable[i];
         Mtx t;
-        PSMTXConcat(g->mtx28, *workCursor, t);
+        PSMTXConcat(sLodFixedViewMatrix.mtx, work[i], t);
         GXLoadPosMtxImm(t, mtxId);
-        PSMTXInverse(t, *normalCursor);
-        PSMTXTranspose(*normalCursor, t);
+        PSMTXInverse(t, normal);
+        PSMTXTranspose(normal, t);
         GXLoadNrmMtxImm(t, mtxId);
-        ++i;
-        ++workCursor;
-        ++normalCursor;
         mtxId += 3;
     }
 
@@ -309,9 +254,10 @@ void LOD::UnkClass_8046368C::dispatchLodDraw(LodDrawParam* p) {
     LodRec18* rec = (LodRec18*)(LodDrawRecords18 + p->f18 * 0x18);
 
     if (LodCurrentRecordId != rec->id) {
-        LodStateFlags = (LodStateFlags | 0x01) & ~0xC2u;
+        LodStateFlags |= 0x01;
+        LodStateFlags &= ~0xC2;
     } else {
-        LodStateFlags &= ~0xC1u;
+        LodStateFlags &= ~0xC1;
     }
 
     LodMatrixSlotBias = p->f1A;
@@ -370,15 +316,15 @@ s32 LOD::UnkClass_8046368C::dispatchLodPick(const LodPickObj* obj) {
 // us-80467f5c  func_80463F8C  (conditional scalar updates, args in f1..f3)
 // ===========================================================================
 void setLodFadeScalars(f32 a, f32 b, f32 c) {
-    if (sLodTail.zero != a) {
+    if (0.0f != a) {
         LodFadeScalars[0] = a;
         LodStateFlags |= 0x8;
     }
-    if (sLodTail.zero != b) {
+    if (0.0f != b) {
         LodStateFlags |= 0x10;
         LodFadeScalars[1] = b;
     }
-    if (sLodTail.zero == c) {
+    if (0.0f == c) {
         return;
     }
     LodStateFlags |= 0x20;
@@ -439,14 +385,14 @@ s32 updateLodFade(u32 arg) {
     if (LodStateFlags & 0x38) {
         if (arg & 0x78) {
             if ((arg & 0x18) == 0x18) {
-                if (lbl_eu_8066A5F8 == LodFadeScalars[2]) {
+                if (1.0f == LodFadeScalars[2]) {
                     return 1;
                 }
-                scaleLodFadeAlpha(lbl_eu_8066A5F8 - LodFadeScalars[2]);
+                scaleLodFadeAlpha(1.0f - LodFadeScalars[2]);
                 return 0;
             }
             if ((arg & 0x60) == 0x60) {
-                if (lbl_eu_8066A5F8 != LodFadeScalars[2]) {
+                if (1.0f != LodFadeScalars[2]) {
                     scaleLodFadeAlpha(LodFadeScalars[2]);
                 }
                 return 0;
@@ -454,14 +400,14 @@ s32 updateLodFade(u32 arg) {
             for (s32 i = 0; i < 2; ++i) {
                 if (LodStateFlags & (8u << i)) {
                     if (arg & (8u << i)) {
-                        if (lbl_eu_8066A5F8 == LodFadeScalars[i]) {
+                        if (1.0f == LodFadeScalars[i]) {
                             return 1;
                         }
-                        scaleLodFadeAlpha(lbl_eu_8066A5F8 - LodFadeScalars[i]);
+                        scaleLodFadeAlpha(1.0f - LodFadeScalars[i]);
                         return 0;
                     }
                     if (arg & (0x20u << i)) {
-                        if (lbl_eu_8066A5F8 != LodFadeScalars[i]) {
+                        if (1.0f != LodFadeScalars[i]) {
                             scaleLodFadeAlpha(LodFadeScalars[i]);
                         }
                         return 0;
@@ -483,80 +429,68 @@ s32 updateLodFade(u32 arg) {
 s32 getLodFadeRatio(s32 a, u32 b) {
     if (LodStateFlags & 0x40) {
         if ((s32)LodFadeGroupA == a) {
-            if ((s32)LodFadeGroupValue >= (s32)b) {
-                return 0;
-            }
-            if (b == 0) {
+            if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
                 return 0;
             }
             LodStateFlags |= 0x80;
             scaleLodFadeAlpha((f32)(s32)LodFadeGroupValue / (f32)(s32)b);
-            return 0;
-        }
-        if ((s32)LodFadeGroupB == a) {
-            if ((s32)LodFadeGroupValue >= (s32)b) {
-                return 1;
-            }
-            if (b == 0) {
+        } else if ((s32)LodFadeGroupB == a) {
+            if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
                 return 1;
             }
             LodStateFlags |= 0x80;
-            scaleLodFadeAlpha(sLodTail.one - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
-            return 0;
+            scaleLodFadeAlpha(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
+        } else {
+            return 1;
         }
+    } else if ((s32)LodFadeGroupA != a) {
         return 1;
     }
-    if ((s32)LodFadeGroupA == a) {
-        return 0;
-    }
-    return 1;
+    return 0;
 }
 
 // ===========================================================================
 // us-804683a8  applyLodRangeFade  (range fade with entry/exit interpolation)
 // ===========================================================================
 s32 applyLodRangeFade(s32 a, s32 b, s32 da, s32 db) {
-    s32 lim = LodDistanceLimit;
-
     if (a > b) {
-        if (a <= lim) {
-            if (da != 0 && a + da > lim) {
-                s32 over = a + da - lim;
-                setLodFadeAlpha(255 - (over * 255) / da);
+        if (a <= LodDistanceLimit) {
+            if (da != 0) {
+                if (a + da > LodDistanceLimit) {
+                    setLodFadeAlpha(255 - ((a + da - LodDistanceLimit) * 255) / da);
+                } else {
+                    LOD::UnkClass_804645CC::resetLodFlags();
+                }
             } else {
                 LOD::UnkClass_804645CC::resetLodFlags();
             }
             return 0;
         }
-        if (b < lim) {
-            return 1;
+        if (b >= LodDistanceLimit) {
+            if (db != 0) {
+                if (b - db < LodDistanceLimit) {
+                    setLodFadeAlpha(((b - LodDistanceLimit) * 255) / db);
+                } else {
+                    LOD::UnkClass_804645CC::resetLodFlags();
+                }
+            } else {
+                LOD::UnkClass_804645CC::resetLodFlags();
+            }
+            return 0;
         }
-        if (db != 0 && b - db < lim) {
-            s32 under = b - lim;
-            setLodFadeAlpha((under * 255) / db);
-        } else {
-            LOD::UnkClass_804645CC::resetLodFlags();
+    } else if (a <= LodDistanceLimit && b >= LodDistanceLimit) {
+        if (da != 0 && a + da > LodDistanceLimit) {
+            setLodFadeAlpha(255 - ((a + da - LodDistanceLimit) * 255) / da);
+            return 0;
         }
+        if (db != 0 && b - db < LodDistanceLimit) {
+            setLodFadeAlpha(((b - LodDistanceLimit) * 255) / db);
+            return 0;
+        }
+        LOD::UnkClass_804645CC::resetLodFlags();
         return 0;
     }
-    if (a > lim) {
-        return 1;
-    }
-    if (b < lim) {
-        return 1;
-    }
-    if (da != 0 && a + da > lim) {
-        s32 over2 = a + da - lim;
-        setLodFadeAlpha(255 - (over2 * 255) / da);
-        return 0;
-    }
-    if (db != 0 && b - db < lim) {
-        s32 under2 = b - lim;
-        setLodFadeAlpha((under2 * 255) / db);
-        return 0;
-    }
-    LOD::UnkClass_804645CC::resetLodFlags();
-    return 0;
+    return 1;
 }
 
 // ===========================================================================
@@ -584,12 +518,14 @@ s32 isLodRangeStraddlesLimit(s32 a, s32 b) {
 }
 
 // ===========================================================================
-// us-8046853c  sinit_8046456C  (construct the two 8x0x30 BSS work arrays)
+// us-8046853c  static initializer  (construct the two 8x0x30 BSS work arrays)
 // ===========================================================================
-extern "C" void sinit_8046456C(void) {
-    __construct_array(LodMatrixWorkArea, (ConstructorDestructor)cfCam_nopCtorSlot, NULL, 0x30, 8);
-    __construct_array(LodBillboardMatrixTable, (ConstructorDestructor)cfCam_nopCtorSlot, NULL, 0x30, 8);
+namespace {
+struct LodMatrixTableInit {
+    LodMatrixTableInit() {
+        __construct_array(LodMatrixWorkArea, (ConstructorDestructor)cfCam_nopCtorSlot, NULL, 0x30, 8);
+        __construct_array(LodBillboardMatrixTable, (ConstructorDestructor)cfCam_nopCtorSlot, NULL, 0x30, 8);
+    }
+};
+LodMatrixTableInit sLodMatrixTableInit;
 }
-
-// Retail .ctors entry for this translation unit.
-__declspec(section ".ctors") extern void (* const s_lodUnkClass8046368CInit)(void) = sinit_8046456C;

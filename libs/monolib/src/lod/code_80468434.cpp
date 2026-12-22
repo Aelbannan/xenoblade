@@ -985,12 +985,7 @@ char sObjectNotValidFmt[0x20] = {
     0x6F,0x74,0x20,0x76,0x61,0x6C,0x69,0x64,0x2E,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 };
 
-// [.bss] 0x80657FD8-0x80658458 (0x480, align 8): work matrices + record tables.
-__declspec(align(8)) ml::CMat34 sLodFixedViewMatrix;
-ml::CMat34 LodViewMatrix; // (empty inline ctors -> empty TU static initializer)
-f32 LodFadeScalars[4];
-f32 LodMatrixWorkArea[8][3][4];
-f32 LodBillboardMatrixTable[8][3][4];
+// [.bss] 0x80658348-0x80658458 (0x110): colour LUTs + fixed matrices.
 f32 sAmbientScaleLut[4];
 f32 sAmbientAltScaleLut[4];
 int sLodAttnFnTable[3];
@@ -998,8 +993,8 @@ int sLodDiffuseFnTable[3];
 f32 sLodFogRamp[12];
 f32 sLodFixedTexMtx[3][4];
 f32 LodFixedMatrixTable[3][4];
-u32 sMpfProbeRefVec3[3];
-u32 sColiProbeCoefVec[3];
+ml::CVec3 sMpfProbeRefVec3; // (empty inline ctors -> empty TU static initializer)
+ml::CVec3 sColiProbeCoefVec;
 f32 sBillboardViewMatrix[3][4];
 
 // [.sbss] 0x8066576C-0x80665828 (0xBC, align 4): scalar/pointer state.

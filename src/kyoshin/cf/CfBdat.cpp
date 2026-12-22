@@ -7,8 +7,8 @@
 // Sizes are retail gaps so the section packs exactly.
 
 
-// Typed .sdata (retail 0x8): "pc1" + pad to section size.
-__declspec(section ".sdata") __attribute__((used, aligned(8))) char gBdatPcColumn[8] = "pc1";
+// ITM_equiplist column name "pc<owner>", rewritten by bdatPcPartsRes.
+char gBdatPcColumn[8] = "pc1";
 
 #include "monolib/util/FixStr.hpp"
 #include <revolution/OS.h>
@@ -172,8 +172,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
 
 // Typed .sbss
 // Zero-fill section: only size (0x98) and align (8) are compared.
-// First object carries aligned(8) so the section keeps retail align 8.
-BdatHeader* cf::CfBdat::spBtlPcListFileData __attribute__((aligned(8)));
+BdatHeader* cf::CfBdat::spBtlPcListFileData;
 BdatHeader* cf::CfBdat::spBtlEneListFileData;
 BdatHeader* cf::CfBdat::spFldNpcListFileData;
 void* gpBdatFetchCache;
@@ -260,10 +259,15 @@ u32 bdatTotalRows() {
     return Bdat_GetRowBase_B41C(table) + Bdat_GetMaxRow_B1EC(table);
 }
 
+// name-guess: the FLD_maplist table, as the opaque handle the Bdat calls take.
+static inline void* getFldMapList() {
+    return ::cf::CfBdat::spFldMapListFileData;
+}
+
 // us-801425a4: find the FLD_maplist row whose resource name is the token
 // packed from (a, b); 0 when the table is missing or no row matches.
 int bdatLookupRes(u32 a, u32 b) {
-    void* table = ::cf::CfBdat::spFldMapListFileData;
+    void* table = getFldMapList();
     ml::FixStr<64> name(true);
     Tok_FormatStr(name, Tok_Pack08(a, b), 0, 0);
     if (table != NULL) {
@@ -291,7 +295,7 @@ void bdatSetResRow(u32 a, u32 b) {
 bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
     Bdat_GetTable_AA34();
     u32 tok = Tok_ParseFile((const char*)getBdatStringColumnValue(
-        ::cf::CfBdat::spFldMapListFileData, "resource", row));
+        getFldMapList(), "resource", row));
     *mapId = (tok >> 20) & 0x7F;
     *areaId = (tok >> 10) & 0x3FF;
     return tok != 0;
@@ -332,10 +336,10 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
         equip = ::cf::CfBdat::spItmEquipListFileData;
         BdatValue vrow;
         vrow.w = getBdatStringColumnValue(equip, gBdatPcColumn, index);
-        u8 row = vrow.b;
+        int row = vrow.b;
         BdatValue vparts;
         vparts.w = getBdatStringColumnValue(equip, "parts", index);
-        u8 parts = vparts.b;
+        u32 parts = vparts.b;
         if (slot == 0) {
             slot = parts;
         }

@@ -177,7 +177,7 @@ MWSFDTraceRec mwsfdsvr_player_server_slot = {
     sMwSfdVsyncPool.name, {0}, {0}
 };
 
-/* Real .bss globals (0x805FF398..0x80602AB8, total 0x3720 bytes). */
+/* Real .bss globals (0x805FF398..0x806029F0, total 0x3658 bytes). */
 __attribute__((aligned(8))) u32 mwsfd_global = 0;       /* +0x0000 */
 u32 mwply_vsync_enabled = 0;                             /* +0x0004 */
 SfdTraceCtx* gpMwPlyTraceCb = NULL;                      /* +0x0008 */
@@ -188,7 +188,7 @@ static void* sMwsfdErrHndl = NULL;                       /* +0x350C */
 static void* sMwsfdErrSfdHn = NULL;                      /* +0x3510 */
 static u32 sMwsfdErrCount = 0;                           /* +0x3514 */
 static u32 sMwsfdErrStack[16] = {0};                     /* +0x3518 .. +0x3557 */
-static char sMwsfdErrMsg[0x1C8];                         /* +0x3558 .. +0x371F */
+static char sMwsfdErrMsg[0x100];                         /* +0x3558 .. +0x3657 */
 
 /* Movie-player handle (MWSFDPLY) fields read by the error formatter. */
 typedef struct MWSFDHndl {

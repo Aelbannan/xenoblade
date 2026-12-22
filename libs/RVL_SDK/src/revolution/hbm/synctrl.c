@@ -6,7 +6,7 @@
 struct HBMSYNSYNTH;
 struct HBMSYNVOICE;
 
-extern u32 __HBMSYNVolumeAttenuation[];
+extern s32 __HBMSYNVolumeAttenuation[];
 extern struct HBMSYNVOICE* __HBMSYNVoice;
 
 // Retail .data (0x200): coefficient table used by synenv.c's __HBMSYNn128
@@ -95,7 +95,7 @@ typedef struct HBMSYNSYNTH {
     u8 _pad1[0x28 - 0x1C];
     u32 instrPtr[16];
     u8 _pad2[0x6C - 0x68];
-    u32 volume[16];
+    s32 volume[16];
     s32 pan[16];
     u8 ctrl[16];
     u8 inBuf[0x300];
@@ -105,6 +105,27 @@ typedef struct HBMSYNSYNTH {
     HBMSYNVOICE* voiceTable[16][128];
 } HBMSYNSYNTH;
 
+// Attenuation for a 7-bit controller value (volume, effects send).
+static inline s32 GetControllerAttenuation(u8 value)
+{
+    s32 index = value;
+    s32 attenuation = __HBMSYNVolumeAttenuation[index];
+
+    return attenuation;
+}
+
+// Default controllers for one channel: volume 100, pan centred, effects send 0.
+static inline void ResetChannelControllers(HBMSYNSYNTH* synth, u8 channel)
+{
+    s32 send = GetControllerAttenuation(0);
+    s32 volume = GetControllerAttenuation(100);
+
+    synth->instrPtr[channel] = synth->baseValue;
+    synth->volume[channel] = volume;
+    synth->ctrl[channel] = 0x40;
+    synth->pan[channel] = send;
+}
+
 extern "C" {
 
 //==============================================================================
@@ -112,18 +133,10 @@ extern "C" {
 //==============================================================================
 void __HBMSYNResetAllControllers(HBMSYNSYNTH* synth)
 {
-    u32 volAtt0;
-    u32 volAtt190;
     u8 i;
 
-    volAtt0 = __HBMSYNVolumeAttenuation[0];
-    volAtt190 = __HBMSYNVolumeAttenuation[0x190 / 4];
-
     for (i = 0; i < 16; i++) {
-        synth->instrPtr[i] = synth->baseValue;
-        synth->volume[i] = volAtt190;
-        synth->ctrl[i] = 0x40;
-        synth->pan[i] = volAtt0;
+        ResetChannelControllers(synth, i);
     }
 }
 
@@ -260,13 +273,13 @@ void __HBMSYNMidiIn(HBMSYNSYNTH* synth, u8* msg)
         u8 d2 = msg[2];
         switch (d1) {
         case 7:
-            synth->volume[chan] = __HBMSYNVolumeAttenuation[d2];
+            synth->volume[chan] = GetControllerAttenuation(d2);
             break;
         case 10:
             synth->ctrl[chan] = d2;
             break;
         case 91:
-            synth->pan[chan] = __HBMSYNVolumeAttenuation[d2];
+            synth->pan[chan] = GetControllerAttenuation(d2);
             break;
         }
         break;

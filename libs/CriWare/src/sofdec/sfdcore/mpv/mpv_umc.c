@@ -134,16 +134,16 @@ void fn_803AFDB0(MpvHn* ctx) {
     s32* p;
     s32 n = 6;
 
-    ctx->mcRows[4] = lum;
+    ctx->mcOiRt.rows[2].base = lum;
     mid = lum + midoff;
     chr = row8 + cprod;
-    ctx->mcRows[0] = t0 + chr;
-    ctx->mcRows[6] = lum + 8;
-    ctx->mcRows[2] = t1 + chr;
-    ctx->mcRows[8] = mid;
-    ctx->mcRows[10] = mid + 8;
+    ctx->mcOiRt.rows[0].base = t0 + chr;
+    ctx->mcOiRt.rows[3].base = lum + 8;
+    ctx->mcOiRt.rows[1].base = t1 + chr;
+    ctx->mcOiRt.rows[4].base = mid;
+    ctx->mcOiRt.rows[5].base = mid + 8;
 
-    p = ctx->mcRows;
+    p = &ctx->mcOiRt.rows[0].base;
     do {
         s32 dv = p[0];
         s32 stride = p[1];
@@ -198,14 +198,14 @@ void fn_803AFFB4(MpvHn* ctx) {
     {
         s32 base = ctx->outT2 + sizes[1];
         s32 mid = base + ctx->outT4 * 8;
-        ctx->mcRows[0] = ctx->outT0 + sizes[0];
-        ctx->mcRows[2] = ctx->outT1 + sizes[0];
-        ctx->mcRows[4] = base;
-        ctx->mcRows[6] = base + 8;
-        ctx->mcRows[8] = mid;
-        ctx->mcRows[10] = mid + 8;
+        ctx->mcOiRt.rows[0].base = ctx->outT0 + sizes[0];
+        ctx->mcOiRt.rows[1].base = ctx->outT1 + sizes[0];
+        ctx->mcOiRt.rows[2].base = base;
+        ctx->mcOiRt.rows[3].base = base + 8;
+        ctx->mcOiRt.rows[4].base = mid;
+        ctx->mcOiRt.rows[5].base = mid + 8;
     }
-    mpvumc_OneMakeMb(&ctx->mcKernel, ctx->mcRows, ctx->mcMode);
+    mpvumc_OneMakeMb(&ctx->mcKernel, &ctx->mcOiRt.rows[0].base, ctx->mcMode);
 }
 
 /* fn_803B00B8: backward-mode variant of fn_803AFFB4 (different MV vectors
@@ -256,18 +256,18 @@ void fn_803B00B8(MpvHn* ctx) {
     sizes[1] = v1;
     t0 = ctx->outT0;
     t1 = ctx->outT1;
-    ctx->mcRows[0] = t0 + v0;
+    ctx->mcOiRt.rows[0].base = t0 + v0;
     t2 = ctx->outT2;
     sz0 = sizes[0];
-    ctx->mcRows[2] = t1 + sz0;
+    ctx->mcOiRt.rows[1].base = t1 + sz0;
     sz1 = sizes[1];
     b = t2 + sz1;
-    ctx->mcRows[4] = b;
-    ctx->mcRows[6] = b + 8;
+    ctx->mcOiRt.rows[2].base = b;
+    ctx->mcOiRt.rows[3].base = b + 8;
     mid = b + t4 * 8;
-    ctx->mcRows[8] = mid;
-    ctx->mcRows[10] = mid + 8;
-    mpvumc_OneMakeMb(&ctx->mcKernel, ctx->mcRows, ctx->mcMode);
+    ctx->mcOiRt.rows[4].base = mid;
+    ctx->mcOiRt.rows[5].base = mid + 8;
+    mpvumc_OneMakeMb(&ctx->mcKernel, &ctx->mcOiRt.rows[0].base, ctx->mcMode);
 }
 
 void mpvumc_BiMakeMb(MpvMcWork* mc, s32* rows, s32 v);
@@ -302,16 +302,16 @@ void fn_803B01BC(MpvHn* ctx) {
     s32 v1 = col * t4;
     s32 t48 = t4 * 8;
     sizes[1] = rr16 + v1;
-    ctx->mcRows[0] = ctx->outT0 + sizes[0];
-    ctx->mcRows[2] = ctx->outT1 + sizes[0];
+    ctx->mcOiRt.rows[0].base = ctx->outT0 + sizes[0];
+    ctx->mcOiRt.rows[1].base = ctx->outT1 + sizes[0];
     {
         s32 b = ctx->outT2 + sizes[1];
-        ctx->mcRows[4] = b;
-        ctx->mcRows[6] = b + 8;
-        ctx->mcRows[8] = b + t48;
-        ctx->mcRows[10] = b + t48 + 8;
+        ctx->mcOiRt.rows[2].base = b;
+        ctx->mcOiRt.rows[3].base = b + 8;
+        ctx->mcOiRt.rows[4].base = b + t48;
+        ctx->mcOiRt.rows[5].base = b + t48 + 8;
     }
-    mpvumc_BiMakeMb(&ctx->mcKernel, ctx->mcRows, ctx->mcMode);
+    mpvumc_BiMakeMb(&ctx->mcKernel, &ctx->mcOiRt.rows[0].base, ctx->mcMode);
 }
 
 /* One-reference macroblock read: picks the MC kernels for luma/chroma from

@@ -371,9 +371,9 @@ void CLibCriStreamingPlay::wkUpdate() {
                     updatePause(entry);
                 }
             }
-        }
 
-        updateVolume(entry);
+            updateVolume(entry);
+        }
 
         // Playback status handling.
         int stat = ADXT_GetStat(entry->adxt);

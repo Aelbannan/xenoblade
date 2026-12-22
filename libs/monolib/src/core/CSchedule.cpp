@@ -62,7 +62,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* field_0x08_ptr, u8* field_0x0c_p
     if (field_0x08_ptr == nullptr) return 0;
 
     one = 1.0f;
-    zero = lbl_eu_8066B2E4;
+    zero = 0.0f;
     zero32 = 0;
 
     this->mEntries = entries;
@@ -172,11 +172,11 @@ void CSchedule::Update(f32 dt) {
     f32 step = dt * this->field_0x50 * this->field_0x10->getFrameDelta();
 
     u32 hasTranslation =
-        (lbl_eu_8066B2E4 != this->mPos.x) || (lbl_eu_8066B2E4 != this->mPos.y) || (lbl_eu_8066B2E4 != this->mPos.z);
+        (0.0f != this->mPos.x) || (0.0f != this->mPos.y) || (0.0f != this->mPos.z);
     flags->b13 = hasTranslation;
 
     u32 hasRotation =
-        (lbl_eu_8066B2E4 != this->mRot.x) || (lbl_eu_8066B2E4 != this->mRot.y) || (lbl_eu_8066B2E4 != this->mRot.z);
+        (0.0f != this->mRot.x) || (0.0f != this->mRot.y) || (0.0f != this->mRot.z);
     flags->b12 = hasRotation;
 
     u32 hasScale =
@@ -198,7 +198,7 @@ void CSchedule::Update(f32 dt) {
         return;
     }
 
-    if (this->field_0x90 != lbl_eu_8066B2E4) {
+    if (this->field_0x90) {
         int j;
         s32 i;
         s32 numer;
@@ -207,7 +207,7 @@ void CSchedule::Update(f32 dt) {
         s32 count = numer / denom;
         s32 rem = numer - count * denom;
         step = (f32)rem;
-        if (step <= lbl_eu_8066B2E4) {
+        if (step <= 0) {
             step = (f32)denom;
             count--;
         }
@@ -312,10 +312,10 @@ void CSchedule::Retire() {
 
 // us-804e8178: set the fixed-timestep accumulator/interval (non-zero only).
 void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
-    if (accumulator == lbl_eu_8066B2E4) {
+    if (!accumulator) {
         return;
     }
-    if (interval == lbl_eu_8066B2E4) {
+    if (!interval) {
         return;
     }
     this->field_0x90 = accumulator;
@@ -424,7 +424,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
         }
         s16 handle = SchedFx_ClaimConstruct(entries, entry, sched, slotVal, count & 0xFF);
         this->mSlots[(u32)count] = handle;
-        if (handle >= 0) {
+        if (this->mSlots[(u32)count] >= 0) {
             if (entry->mSlotIndex >= 0) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != NULL) {
@@ -439,6 +439,17 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
     this->mCount = (u8)count;
 }
 
+// Is the handle still the parent of an object in one of the slots?
+inline bool CScheduleItem::IsReferenced(const s16& handle) const {
+    for (int j = 0; j < this->mCount; j++) {
+        CEffectObj* other = SchedFx_FetchByHandle(this->mSlots[j]);
+        if (other != NULL && handle == other->mField20) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // us-804e8530: advance all slots; drop finished objects.
 void CScheduleItem::StepSlots(f32 delta) {
     if (this->mCount == 0) {
@@ -447,24 +458,16 @@ void CScheduleItem::StepSlots(f32 delta) {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(this->mSlots[i]);
         if (obj != NULL) {
-            if (obj->mObjFlags.mAlive) {
-                obj->EffObj_Update(delta);
-            } else {
-                int referenced = 0;
-                for (int j = 0; j < this->mCount; j++) {
-                    CEffectObj* other = SchedFx_FetchByHandle(this->mSlots[j]);
-                    if (other != NULL && other->mField20 == this->mSlots[i]) {
-                        referenced = 1;
-                        break;
-                    }
-                }
-                if (!referenced) {
+            if (!obj->mObjFlags.mAlive) {
+                if (!this->IsReferenced(this->mSlots[i])) {
                     SchedFx_ReleaseHandle(this->mSlots[i]);
                     this->mSlots[i] = -1;
                     if (this->mCount != 0) {
                         this->mCount--;
                     }
                 }
+            } else {
+                obj->EffObj_Update(delta);
             }
         }
     }

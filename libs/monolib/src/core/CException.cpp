@@ -536,19 +536,16 @@ void CException::setGlobalMessage(const char* message) {
 // The primary vtable, RTTI locator and RTTI base list are emitted by MWCC
 // from the real CException class hierarchy (CProc -> CWorkThread -> IWorkEvent).
 // Retail ranges: .data 0x8056CCE0-0x8056CDA0, .rodata 0x80522F70-0x80522FD8,
-// .sdata 0x80663780-0x80663788, .bss 0x80657B50-0x80657FD8,
+// .sdata 0x80663780-0x80663788, .bss 0x80657B50-0x80657FB0,
 // .sbss 0x806656C0-0x806656E0.
 
 // [.rodata] 0x80522F88-0x80522FD8 (0x50): class-name / SJIS message pool
 // + "CLib".  (0x80522F70 is the compiler-emitted RTTI class name.)
-// [.bss] 0x80657B50-0x80657FD8 (0x488, align 8): exception array + work buffer.
+// [.bss] 0x80657B50-0x80657FB0 (0x460, align 8): exception array + work buffer.
 extern "C" {
 IException* sRegisteredExceptions[16];   // 0x40
 wchar_t sExceptionMessageBuffer[0x200];  // UTF-16 conversion of the message drawn by drawExceptionText
 u32  sTplTexObjBuf[8];           // 0x20
-u32  sLodGlobalVecA[3];           // 0xC
-u32  sLodVec3Scratch[3];           // 0xC
-u32  sLodCameraEyePos[4];           // 0x10
 }
 
 // [.sbss] 0x806656C0-0x806656D0 (0x10, align 8): small global state.

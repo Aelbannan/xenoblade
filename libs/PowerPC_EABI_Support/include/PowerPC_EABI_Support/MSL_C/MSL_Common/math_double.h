@@ -26,6 +26,9 @@ double log(double x);
 inline float acosf(float x) {
     return acos(x);
 }
+inline float asinf(float x) {
+    return asin(x);
+}
 inline float atan2f(float y, float x) {
     return atan2(y, x);
 }

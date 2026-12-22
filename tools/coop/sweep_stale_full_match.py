@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from tools.coop.json_layout import dump_like  # noqa: E402
 from tools.coop.lib.config import load_config  # noqa: E402
 from tools.coop.lib.project import Project  # noqa: E402
 from tools.coop.lib.targets import (  # noqa: E402
@@ -121,9 +122,8 @@ def main() -> int:
             row.pop("equivalence_confidence", None)
             row.pop("equivalence_policy", None)
             changed += 1
-        with targets_path(config).open("w", encoding="utf-8") as f:
-            json.dump(document, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        path = targets_path(config)
+        path.write_text(dump_like(path.read_text(encoding="utf-8"), document), encoding="utf-8")
         # Clear stale sidecar certs for demoted ids.
         sidecar_path = certs_sidecar_path(targets_path(config))
         if sidecar_path.is_file() and ids:

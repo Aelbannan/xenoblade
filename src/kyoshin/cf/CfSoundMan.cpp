@@ -13,405 +13,49 @@
 
 using namespace cf;
 
-// Sound manager: constructs the two FX slots and the 13 records, publishes
-// itself, and initializes the nw4r sound system on first use (output mode
-// depends on the console's sound mode).
-CfSoundMan::CfSoundMan() : field_0x00(0) {
-    gSoundManInstance = this;
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        gSoundSystemInitFlag = 0;
-        nw4r::snd::SoundSystem::InitSoundSystem(4, 3);
-        nw4r::snd::detail::AxManager::GetInstance().SetOutputMode(
-            CDeviceSC::isSoundModeMono() ? nw4r::snd::OUTPUT_MODE_MONO
-                                         : nw4r::snd::OUTPUT_MODE_STEREO);
+// Array iteration in the style of BOOST_FOREACH. The cursor and the end are
+// iterator objects, and the inner loop runs once per element to bind the
+// element reference. The flag is false while the body runs, so a `break` in
+// the body leaves it false and ends the outer loop as well.
+template <typename T>
+class ForeachIterator {
+public:
+    ForeachIterator(T* item) : mItem(item) {}
+    T*& base() { return mItem; }
+    void next() { ++base(); }
+    T& operator*() const { return *mItem; }
+    bool operator!=(const ForeachIterator& other) const { return mItem != other.mItem; }
+
+private:
+    T* mItem;
+};
+
+template <typename T, int N>
+inline ForeachIterator<T> foreachBegin(T (&array)[N]) {
+    return ForeachIterator<T>(array);
+}
+
+template <typename T, int N>
+inline ForeachIterator<T> foreachEnd(T (&array)[N]) {
+    return ForeachIterator<T>(array + N);
+}
+
+// Advances the cursor unless the body left the loop.
+template <typename T>
+inline void foreachNext(const bool& doContinue, ForeachIterator<T>& cursor) {
+    if (doContinue) {
+        cursor.next();
     }
 }
 
-// Shuts every record and the sound system down, then unpublishes itself
-// before the records and FX slots are destroyed.
-// The shutdown loop repeats stopSoundMan's body (this TU builds with
-// -inline noauto); the double beq after the manager compare reuses one CR0
-// result (early skip + ?: record-base resolver).
-CfSoundMan::~CfSoundMan() {
-    if (gSoundManInstance != 0) {
-        u32 i;
-        CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-        for (i = 0; i < 13; i++) {
-            rec->releaseRecord();
-            rec++;
-        }
-        nw4r::snd::SoundSystem::ShutdownSoundSystem();
-    }
-    gSoundManInstance = 0;
-}
-
-// Shuts down every sound-slot record (13 records, 0x268 stride) via
-// CfSoundMan_ReleaseRecord, then shuts down the nw4r sound system itself. The double
-// null-check shape (one cmpwi, two beq targets) comes from the early return
-// on the manager pointer plus the ?: record-base resolver reusing the same
-// CR0 result.
-void stopSoundMan() {
-    if (gSoundManInstance == 0) {
-        return;
-    }
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    for (u32 i = 0; i < 13; i++) {
-        (rec + i)->releaseRecord();
-    }
-    nw4r::snd::SoundSystem::ShutdownSoundSystem();
-}
-
-// Per-frame update: sweeps the 64-entry slot table teardown state
-// (CfSoundMan_SweepIdleSlots), then advances each of the 13 sound-slot records
-// (CfSoundMan_TickRecordPlayer, 0x268-byte stride).
-void CfSoundMan_UpdateAllRecords() {
-    CfSoundMan_SweepIdleSlots();
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    for (u32 i = 0; i < 13; i++) {
-        rec->tickRecordPlayer();
-        rec++;
-    }
-}
-
-void CfSoundMan_BindRecordBuffer(u32 idx, u32 p1, u32 p2, u32 p3) {
-    CfSoundRecord* rec = (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    rec->loadRecordBuffer((u8*)p1, p2, p3);
-    rec->field_0x1C = idx;
-}
-
-// Resolve sound slot idx (record array at manager+0x9FC, 0x268-byte stride)
-// and delegate to CfSoundMan_ReleaseRecord.
-extern "C" void CfSoundMan_CloseRecord(u32 idx) {
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    (rec + idx)->releaseRecord();
-}
-
-void CfSoundMan_OpenRecordPlayer(u32 idx, u32 p1, u32 p2, u32 p3) {
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    (rec + idx)->commitRecordSetup(p2, p3, p1);
-}
-
-u32 CfSoundMan_IsRecordActive(u32 idx) {
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    return rec[idx].mFlag & 1;
-}
-
-extern "C" CfSoundSlot* CfSoundMan_TouchSlotById(u32 id) { return CfSoundMan_FindSlotById(id); }
-
-// Resolve the sound slot for id, then copy the 12-byte parameter block
-// into the slot record at +0x08.
-extern "C" void CfSoundMan_WriteSlotParam(u32 id, const CfSoundSlotParam* param) {
-    CfSoundSlot* slot = CfSoundMan_FindSlotById(id);
-    if (slot != 0) {
-        slot->field_0x08 = param->field_0x00;
-        slot->field_0x0C = param->field_0x04;
-        slot->field_0x10 = param->field_0x08;
-    }
-}
-
-// Sound-start dispatch gate: while the game is in a cutscene/presentation
-// state (gmGameFlags bit 9) with no blocking UI, or in the pause/event
-// state (bit 11 without bit 7 of gmPauseFlags), refuses the request and
-// returns 0xFFFF. Otherwise resolves the record slot and starts playback via
-// CfSoundMan_StartRecordSound, returning its result.
-u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
-    // While a cutscene is running (gmGameFlags bit 22) with no blocking
-    // UI, refuse the request. Any blocking UI falls through to the record
-    // lookup, skipping the pause-state check below.
-    if ((gmGameFlags & 0x400000) != 0 &&
-        cf::CfGameManager::isSceneActive() != 0) {
-        if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
-            ClearMenu_IsPresent() == 0 && CMenuPause::isInitialized() == 0) {
-            return 0xFFFF;
-        }
-    } else if ((gmPauseFlags & 0x1000000) == 0 &&
-               (gmGameFlags & 0x100000) != 0) {
-        return 0xFFFF;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + a;
-    if (rec == 0) {
-        return 0xFFFF;
-    }
-    return rec->startRecordSound(b, volume, c);
-}
-
-// Actor-linked sound start (retail playActorSound): gates the request on the
-// global event/presentation flags, optionally overrides the fade-frame count
-// during presentations, scales the volume by the scene's remaining display
-// time, and delegates to CfSoundMan_StartRecordSound on the requested record.
-u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
-    // HUD/menu jingle on record 0 is blocked while event bit 22 is latched.
-    if (idx == 0 && (s32)a == 0x1BB && (gmGameFlags & 0x400000) != 0) {
-        return 0xFFFF;
-    }
-    // Presentation/event flags: two back-to-back reads of the flag word
-    // (volatile casts keep MWCC from CSE-ing them - retail issues separate
-    // loads here).
-    u32 presFlags = *(volatile u32*)&gmGameFlags;
-    u32 evtFlags = *(volatile u32*)&gmGameFlags;
-    if ((presFlags & 0x40000) != 0 && c != 0) {
-        // Presentation mode: force a 30-frame fade when the caller left the
-        // fade count free and the game manager allows sound.
-        if (b == 0 && cf::CfGameManager::isSceneActive() != 0) {
-            b = 0x1E;
-        }
-    } else {
-        if ((evtFlags & 0x400000) != 0 &&
-            cf::CfGameManager::isSceneActive() != 0) {
-            // During an event, any active UI layer (movie wipe, talk window,
-            // staff roll, pause menu) cancels the request.
-            if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
-                ClearMenu_IsPresent() == 0 && !CMenuPause::isInitialized()) {
-                return 0xFFFF;
-            }
-        } else if ((gmPauseFlags & 0x1000000) == 0) {
-            if ((gmGameFlags & 0x100000) != 0) {
-                return 0xFFFF;
-            }
-            // Scale the volume by the scene's remaining display time unless
-            // the pause overlay covers record 0.
-            int covered = 0;
-            if (Pause_IsActive() != 0 && idx == 0) {
-                covered = 1;
-            }
-            if (covered == 0) {
-                CScn* scn = CfRes_getScene();
-                if (scn != NULL) {
-                    ml::CCol4* fade = scn->getFadeColor();
-                    volume = volume * (1.0f - fade->a);
-                }
-            }
-        }
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return 0xFFFF;
-    }
-    return rec->startRecordSound(a, volume, b);
-}
-
-// Slot-resolver wrappers (see CfSoundMan_CloseRecord): resolve manager->mRecords[idx]
-// (0x268-byte stride) with a null guard, then delegate. The trailing a/b
-// params are part of the retail signature - forwarded to the callee - and
-// keep r4/r5 live so the record base allocates into r6 (byte-identity key).
-// The two floats pass through untouched to CfSoundMan_StartTableSound (retail never
-// touches f1/f2 in the tail call).
-u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 a, u32 b, float f1, float f2) {
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return 0xFFFF;
-    }
-    return rec->startTableSound(a, (CfSoundSlotParam*)b, f1, f2);
-}
-
-extern "C" u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b, float f1, float f2) {
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return 0xFFFF;
-    }
-    return rec->playSoundSimple(a, b, f1, f2);
-}
-
-void CfSoundMan_SetSlotVolume(s32 idx, u32 a, u32 b, float volume) {
-    if (idx < 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    rec->setSoundVolume(a, b, volume);
-}
-
-// Slot-resolver dispatcher: validates the slot, then routes to
-// CfSoundMan_StopRecordVoices (mode == -1, with a zeroed second arg) or CfSoundMan_StopRecordSounds
-// (mode + fadeFrames passed through). Both tail calls; fadeFrames rides in
-// r5 so the record-base temp must allocate to r6 (retail byte identity).
-void CfSoundMan_StopSlotByMode(s32 idx, s32 mode, u32 fadeFrames) {
-    if (idx < 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    if (mode == -1) {
-        rec->stopRecordVoices(0);
-    } else {
-        rec->stopRecordSounds(mode, fadeFrames);
-    }
-}
-
-void CfSoundMan_ApplySlotStop(s32 idx, u32 a, u32 b) {
-    if (idx < 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    rec->stopSound(a, b);
-}
-
-// Slot-resolver + stop dispatcher: validates the record slot exists, then
-// forwards (soundId, stopFlag) to the 64-entry table sweeper (tail call).
-void CfSoundMan_StopSoundSlots(u32 idx, u32 soundId, s32 stopFlag) {
-    if (soundId == 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    CfSoundMan_StopSlotsOfSound(soundId, stopFlag);
-}
-
-// Slot-resolver dispatcher: validates the slot, then routes to
-// CfSoundMan_PauseRecordVoices (mode == -1, three args) or CfSoundMan_PauseRecordSounds (slot only).
-void CfSoundMan_PauseSlotByMode(u32 idx, s32 mode, bool a, u32 b) {
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    if (mode == -1) {
-        rec->pauseRecordVoices(a, b);
-    } else {
-        rec->pauseRecordSounds(mode, a, b);
-    }
-}
-
-// Same as CfSoundMan_PlayLinkedParam but one pass-through param (retail base in r5) and a
-// pass-through float (f1 rides through untouched to CfSoundMan_SetSoundPan).
-void CfSoundMan_SetSlotPan(s32 idx, u32 a, float pan) {
-    if (idx < 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    rec->setSoundPan(a, pan);
-}
-
-void CfSoundMan_WriteSlotGain(s32 idx, u32 a, u32 b) {
-    if (idx < 0) {
-        return;
-    }
-    CfSoundRecord* rec =
-        (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
-    if (rec == 0) {
-        return;
-    }
-    rec->applySlotGain(a, b);
-}
-
-// Records the requested master volume in the global backing store, then
-// applies it to the nw4r AxManager with the frame count scaled by the ramp
-// multiplier.
-void setMasterVolume(float f1, float f2) {
-    gSoundMasterVolume = f1;
-    nw4r::snd::detail::AxManager::GetInstance().SetMasterVolume(
-        f1, (int)(1000.0f * f2));
-}
-
-// Returns the current master volume from the nw4r AxManager. The inline
-// MoveValue::GetValue interpolates between the origin and target volumes
-// while the ramp is in flight (mCounter < mFrame); once finished it returns
-// the target directly (retail inlines the whole ramp evaluation).
-float getMasterVolume() {
-    nw4r::snd::detail::AxManager& ax =
-        nw4r::snd::detail::AxManager::GetInstance();
-    return ax.GetMasterVolume();
-}
-
-// Stops every sound slot (mode) when the sound system is initialized:
-// sweeps the 13 records, then resets the whole 64-entry slot table.
-void CfSoundMan_StopAllModes(s32 mode) {
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        return;
-    }
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    for (u32 i = 0; i < 13; i++) {
-        (rec + i)->stopRecordVoices(mode);
-    }
-    CfSoundMan_ResetAllSlots(mode);
-}
-
-void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag);
-void CfSoundMan_StopMaskedSlots(u32 mask, int stopFlag) { CfSoundMan_StopSlotsByMask(mask, stopFlag); }
-
-// Pauses/resumes all 13 sound-slot records when the sound system is
-// initialized, delegating each to CfSoundMan_PauseRecordVoices (record stride 0x268).
-void CfSoundMan_PauseAllRecords(bool pause, int fade) {
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        return;
-    }
-    CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
-    for (u32 i = 0; i < 13; i++) {
-        (rec + i)->pauseRecordVoices(pause, fade);
-    }
-}
-
-// Applies an FX effect to manager FX-slot `idx` and sweeps all 13 records
-// with the new FX-send volume. The work-buffer size comes from
-// KyoshinHeap_GetField4C; the whole op is guarded on the sound system being
-// initialized (checked twice, around the effect application) and the
-// FX-slot array being present.
-void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
-    u32 i;
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        return;
-    }
-    FxSoundSlot* fxSlots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
-    if (fxSlots == 0) {
-        return;
-    }
-    u32 memSize = (u32)KyoshinHeap_GetField4C(idx);
-    if (func_801C358C(fxSlots, idx, fxType, memSize, 0x20000) == 0) {
-        return;
-    }
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        return;
-    }
-    CfSoundRecord* rec;
-    if (gSoundManInstance != 0) {
-        rec = gSoundManInstance->mRecords;
-    } else {
-        rec = 0;
-    }
-    i = 0;
-    for (;;) {
-        (rec + i)->setRecordFxSend((nw4r::snd::AuxBus)idx, volume);
-        i++;
-        if (i >= 13) break;
-    }
-}
-
-// Clears the FX effect on manager FX-slot `index` with the given fade frame
-// count (retail clearFxSlotEffect), guarded on the sound system being initialized
-// and the FX-slot array being present.
-void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
-    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
-        return;
-    }
-    FxSoundSlot* slots = gSoundManInstance ? gSoundManInstance->mFx.mSlot : 0;
-    if (slots == 0) {
-        return;
-    }
-    clearFxSlotEffect(slots, index, frame);
-}
-
-extern const float sSoundSlotDefaultGain;
+#define FOREACH(TYPE, VAR, ARRAY)                                              \
+    ForeachIterator<TYPE> cursor_ = foreachBegin(ARRAY);                       \
+    ForeachIterator<TYPE> end_ = foreachEnd(ARRAY);                            \
+    for (bool continue_ = true; continue_ && cursor_ != end_;                  \
+         foreachNext(continue_, cursor_))                                      \
+        if (continue_ = false) {                                               \
+        } else                                                                 \
+            for (TYPE& VAR = *cursor_; !continue_; continue_ = true)
 
 // Initializes a sound-slot record: clears the playing sound, marks the id
 // invalid, and applies the default volume/gain constants.
@@ -419,13 +63,11 @@ CfSoundSlot::CfSoundSlot() {
     mId = 0xFFFF;
     mSoundId = 0;
     field_0x18 = 30.0f;
-    field_0x1C = sSoundSlotDefaultGain;
+    field_0x1C = 1.0f;
     field_0x2A = 0;
     field_0x2C = 0;
     field_0x2E = -1;
 }
-
-extern const float sSoundSlotDefaultGain = 1.0f;
 
 // Writes the sound slot's current position into out (3 words) and reports
 // success. When the slot has an active voice handle (field_0x2C != 0 and a
@@ -503,49 +145,29 @@ s32 CfSoundSlot::readSlotPosition(CfSoundActorPos* out) {
 
 // Retail calls this out of line from CfSoundMan_SweepIdleSlots;
 // the full teardown body is a separate target.
-// Bitfield view of CfSoundSlot::field_0x2A: reading the active bit through a
-// named bitfield keeps MWCC's load + bool-conversion chain (plain mask-and-
-// test folds straight into a flag branch).
-struct SlotActiveView {
-    u16 rest : 15;
-    u16 active : 1;
-};
-
 // Per-slot update (retail CfSoundMan_UpdateSlot): refreshes the slot's position from
 // its voice source, computes the camera-relative distance, and either fades /
 // stops / tears down the slot (out-of-range paths) or restarts and re-gains
 // it with distance-based volume and pan.
 void CfSoundSlot::updateSlot() {
     CfSoundSlot* slot = this;
-    // Explicit cntlzw chain pins the retail prologue idiom: every natural
-    // mask-and-test shape folds into a single flag branch.
-    u32 rawBit = slot->field_0x2A & 1;
-    u32 inactive = (u32)__cntlzw(rawBit) >> 5;
-    if (((u32)__cntlzw(inactive) >> 5) != 0) {
+    bool active = slot->field_0x2A & 1;
+    if (active) {
         cf::CfCam* mgr = cf::CfGameManager::getCameraDataBlock();
         if (mgr != NULL) {
             // Refresh the slot's stored position in place (out = slot + 8).
             slot->readSlotPosition((CfSoundActorPos*)&slot->field_0x08);
             CScnItemCamera* cam = mgr->mCamera;
-            // Camera-relative delta: VEC3Sub writes straight into the named
-            // temp (inline register-kernel emits the retail paired-single
-            // sequence); the explicit copy feeds every later consumer while
-            // distSq reads the temp itself (retail interleaves the copy
-            // stores between the distSq multiplies).
-            CfSoundPos3 diff;
-            CfSoundPos3 tmp;
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&tmp,
-                                (nw4r::math::VEC3*)&slot->field_0x08,
-                                (nw4r::math::VEC3*)&cam->mTransform.mPrevPos);
-            diff = tmp;
-            f32 distSq = tmp.x * tmp.x + tmp.z * tmp.z;
+            // Horizontal distance and height are range-checked separately.
+            ml::CVec3 diff = *(ml::CVec3*)&slot->field_0x08 - cam->mTransform.mPrevPos;
+            f32 distSq = diff.x * diff.x + diff.z * diff.z;
             f32 len = nw4r::math::FSqrt(distSq);
             if (len >= slot->field_0x18 ||
-                (f32)__fabs((f64)diff.y) < slot->field_0x18) {
+                ml::math::abs(diff.y) >= slot->field_0x18) {
                 // Out of range: fade out, stop, or tear down depending on
-                // the slot mode bits (0xC = fade, 0x10 = hard stop).
+                // the slot mode bits (6 = fade, 0x10 = hard stop).
                 u16 flags = slot->field_0x2A;
-                if ((flags & 0xC) != 0) {
+                if ((flags & 6) != 0) {
                     slot->mHandle.SetVolume(0.0f, 0);
                 } else if ((flags & 0x10) != 0) {
                     slot->mHandle.Stop(0);
@@ -570,10 +192,11 @@ void CfSoundSlot::updateSlot() {
                                   5.0f + slot->field_0x18);
                     // Restart a stopped looping slot with the computed gain.
                     if ((slot->field_0x2A & 0x10) != 0 && !slot->mHandle.IsAttachedSound()) {
-                        ((CfSoundRecord*)slot->field_0x20)->startSlotSound(slot->field_0x24, vol * diff.x, 0, slot);
+                        ((CfSoundRecord*)slot->field_0x20)->startSlotSound(slot->field_0x24, vol * slot->field_0x1C, 0, slot);
                     }
                     if (scn != NULL) {
-                        vol = vol * (1.0f - scn->getFadeColor()->a);
+                        ml::CCol4* fade = scn->getFadeColor();
+                        vol = vol * (1.0f - fade->a);
                     }
                     slot->mHandle.SetVolume(vol * slot->field_0x1C, 0);
                     slot->mHandle.SetPan(pan);
@@ -659,8 +282,10 @@ void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag) {
 }
 
 
-// Empty stubs called by matched functions; retail keeps the call sites
-// instead of inlining the empty bodies.
+CfSoundRecord::CfSoundRecord()
+    : mFlag(0), field_0x10(0), field_0x20(0), field_0x24(0),
+      field_0x28(-1) {}
+
 // Shuts down an active record: stops its archive player and archive, frees
 // any sound-data buffer, then resets the record's id/flag state.
 void CfSoundRecord::releaseRecord() {
@@ -865,93 +490,25 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
     return slotId;
 }
 
-// Starts playback on the record's player: resolves the sound slot
-// (CfSoundMan_LookupSoundByParam, which also consumes the retail pass-through r4 user param)
-// and on failure returns 0xFFFF, otherwise forwards the request to
-// CfSoundMan_StartSlotSound with the resolved slot id and volume and returns its result.
-// The retail ABI is (r3 record, r4 search param, f1 volume, r5 forwarded
-// value) - the 4th param b is the value forwarded to CfSoundMan_StartSlotSound.
-// Retail calls this out of line from CfSoundMan_PlayRequest;
-// C linkage binds the reloc to the retail-unmangled name.
-u32 CfSoundRecord::startRecordSound(s32 userParam, float f1, u32 b) {
-    int result = this->lookupSoundByParam(userParam);
-    if (result == -1) {
+// Resolves a sound id by user param and starts it on a free slot. Returns the
+// slot's 16-bit id, or 0xFFFF when the param is unknown or the start fails.
+static inline u32 startSoundByParam(CfSoundRecord* rec, s32 userParam,
+                                    float volume, u32 fadeFrames) {
+    int soundId = rec->lookupSoundByParam(userParam);
+    if (soundId == -1) {
         return 0xFFFF;
     }
-    return this->startSlotSound(result, f1, b, 0);
+    return rec->startSlotSound(soundId, volume, fadeFrames, 0);
 }
 
-// Scan the 64-entry sound-slot table for a slot whose 16-bit id matches.
-// Kept as a static helper so MWCC inlines it into the callers (see
-// CfSoundMan_PlaySoundSimple).
-static inline CfSoundSlot* findSlotById(u32 id);
-
-// Private copy of the id-scan helper for CfSoundMan_StartTableSound only: a separate
-// definition lets MWCC color the caller's temps independently of the other
-// inline expansion (retail byte identity). Takes the raw id and masks
-// internally so the caller's compare temp colors ahead of the scan cursor.
-static inline CfSoundSlot* findSlotById2(int count, u32 id) {
-    for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + count;
-         p++) {
-        if (id == p->mId) {
-            return p;
-        }
-    }
-    return 0;
+// Starts the sound with the given user param (see startSoundByParam). Retail
+// calls this out of line from CfSoundMan_PlayRequest.
+u32 CfSoundRecord::startRecordSound(s32 userParam, float f1, u32 b) {
+    return startSoundByParam(this, userParam, f1, b);
 }
 
-// Starts playback on the record's player and links the resulting sound id
-// to a 64-entry table slot: resolves the sound slot (CfSoundMan_LookupSoundByParam) and on
-// failure returns 0xFFFF; otherwise forwards the request to CfSoundMan_StartSlotSound
-// with the default volume and, if the returned id is valid (16-bit !=
-// 0xFFFF), copies the caller's parameter block + gain floats into the
-// matching table slot (field_0x2A in-use bit set). No null guard on the
-// lookup result: retail dereferences slot unconditionally.
-u32 CfSoundRecord::startTableSound(u32 a, CfSoundSlotParam* param,
-                             float gain1, float gain2) {
-    CfSoundRecord* rec = this;
-    // Declaration order tunes allocation: sid (the scan compare value)
-    // declared before the dereferenced cursor p gives sid=r5 / p=r6.
-    int result;
-    u32 res;
-    u32 sid;
-    CfSoundSlot* p;
-    result = rec->lookupSoundByParam((s32)a);
-    if (result == -1) {
-        res = 0xFFFF;
-    } else {
-        res = rec->startSlotSound(result, 0.0f, 0, 0);
-    }
-    sid = res & 0xFFFF;
-    if (sid != 0xFFFF) {
-        // The scan leaves p as the found slot (or 0 when the id is absent);
-        // the found code then runs unconditionally - latent not-found null
-        // deref in retail.
-        p = findSlotById2(64, sid);
-        p->field_0x2A |= 1;
-        p->field_0x08 = param->field_0x00;
-        p->field_0x0C = param->field_0x04;
-        p->field_0x10 = param->field_0x08;
-        p->field_0x18 = gain2;
-        p->field_0x1C = gain1;
-    }
-    return res;
-}
-
-// Starts a sound on the record's player and links the resulting sound id to
-// a 64-entry table slot. Resolves the sound slot by user param (CfSoundMan_LookupSoundByParam)
-// and on failure returns 0xFFFF; otherwise forwards the request to
-// CfSoundMan_StartSlotSound at the default volume and, if the returned id is valid
-// (16-bit != 0xFFFF), finds the matching table slot and fills it from the
-// voice source's position block plus the caller's gain floats. The retail
-// ABI is (rec, search param, b, f1, f2) - f1/f2 are the gain floats stored at
-// slot +0x1C/+0x18; CfSoundMan_PlayActorParam calls with only the GPR args.
-// Scan the 64-entry sound-slot table for a slot whose 16-bit id matches.
-// Kept as a static helper so MWCC inlines it into CfSoundMan_PlaySoundSimple: the
-// inlined `return p` / `return 0` reproduces the retail scan shape (bne out
-// of the body on the match, li p, 0 on the not-found edge) - a goto-found /
-// break + p = 0 form inverts the branch and loses the li.
-static inline CfSoundSlot* findSlotById(u32 id) {
+// Scans the 64-entry sound-slot table for the slot with the given id.
+static inline CfSoundSlot* findSlotById(u16 id) {
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (id == p->mId) {
             return p;
@@ -960,46 +517,46 @@ static inline CfSoundSlot* findSlotById(u32 id) {
     return 0;
 }
 
-// Actor-linked variant of CfSoundMan_StartTableSound: resolves the voice source first
-// (findObjectById, null -> 0xFFFF), resolves the record's sound id by user
-// param (CfSoundMan_LookupSoundByParam), starts playback (CfSoundMan_StartSlotSound), and on success
-// links the returned id to the matching table slot, filling it from the
-// source's getPosition block plus the caller's gain floats.
-// Declaration order tunes callee-save assignment: rec=r31, param=r30,
-// src=r29, soundId=r28 (retail); gain floats land in f31 (gainArg2) / f30 (gainArg1).
+// Starts a sound at volume 0 and places its slot at a fixed position: copies
+// the caller's position block and the gain/range pair into the slot and marks
+// it for the per-slot update. The slot lookup result is not checked (retail
+// dereferences it unconditionally).
+u32 CfSoundRecord::startTableSound(u32 a, const CfSoundSlotParam* param,
+                             float gain1, float gain2) {
+    u32 slotId = startSoundByParam(this, a, 0.0f, 0);
+    if ((u16)slotId != 0xFFFF) {
+        CfSoundSlot* slot = findSlotById(slotId);
+        slot->field_0x2A |= 1;
+        slot->field_0x08 = param->field_0x00;
+        slot->field_0x0C = param->field_0x04;
+        slot->field_0x10 = param->field_0x08;
+        slot->field_0x18 = gain2;
+        slot->field_0x1C = gain1;
+    }
+    return slotId;
+}
+
+// Actor-linked variant of startTableSound: resolves the voice source first
+// (0xFFFF when it is gone), then links the slot to it, takes the position from
+// the source and updates the slot right away.
 u32 CfSoundRecord::playSoundSimple(s32 param, u32 soundId,
                              float gainArg1, float gainArg2) {
-    CfSoundRecord* rec = this;
-    f32 gain2 = gainArg2;
-    f32 gain1 = gainArg1;
-    u32 res;
-    CfSoundActorSrc* src;
-    u32 sndId = soundId;
-    src = (CfSoundActorSrc*)findObjectById((int)sndId);
+    CfSoundActorSrc* src = (CfSoundActorSrc*)findObjectById((int)soundId);
     if (src == 0) {
         return 0xFFFF;
     }
-    int result = rec->lookupSoundByParam(param);
-    if (result == -1) {
-        res = 0xFFFF;
-    } else {
-        res = rec->startSlotSound(result, 0.0f, 0, 0);
-    }
-    u32 sid = res & 0xFFFF;
-    if (sid != 0xFFFF) {
-        // The inlined findSlotById scan leaves slot as the found slot (or 0
-        // when absent); the found code runs unconditionally - latent null
-        // deref in retail.
-        CfSoundSlot* slot = findSlotById(sid);
+    u32 slotId = startSoundByParam(this, param, 0.0f, 0);
+    if ((u16)slotId != 0xFFFF) {
+        CfSoundSlot* slot = findSlotById(slotId);
         slot->field_0x2A |= 1;
-        slot->mSoundId = sndId;
+        slot->mSoundId = soundId;
         CfSoundActorPos* pos = src->getPosition();
         *(ml::CVec3*)&slot->field_0x08 = *(const ml::CVec3*)pos;
-        slot->field_0x18 = gain2;
-        slot->field_0x1C = gain1;
+        slot->field_0x18 = gainArg2;
+        slot->field_0x1C = gainArg1;
         slot->updateSlot();
     }
-    return res;
+    return slotId;
 }
 
 // Pauses or resumes every player of an active record. The player count is
@@ -1027,47 +584,17 @@ void CfSoundRecord::stopRecordVoices(s32 mode) {
     }
 }
 
-// Sets the volume of every sound slot whose 16-bit id matches `soundId`
-// (only while the record is active, mFlag bit 0). The volume float is kept
-// in f31 across the loop because the SetVolume call clobbers f1.
-//
-// OPEN ITEM (us-801c2cdc): retail carries ONE extra instruction - a dead
-// second `beq` to the loop head after the inner loop's bottom test (192B vs
-// our 188B). That branch is locally dead on the fall-through edge (r0 != 0
-// is implied), so Wii/1.1 deletes it from every source form tried: nested
-// while flag rotation, if(searching==0) continue guard, explicit goto-gate,
-// searching++ open-value increment, plain rotated for-loop, goto CFG mirror.
-// KB MWCC_PATTERNS "duplicated-guard dead branch" says this class reproduces
-// ONLY under GC/3.0a5.2 - fixing it needs an mw_version flip on this unit in
-// configure.py (outside writable scope). Everything else is byte-identical:
-// declaration order end,p,frames,id gives callee-saves r31/r30/r29/r28 and
-// the deferred param copies match the retail prologue.
+// Sets the volume of the sound slot whose 16-bit id matches `soundId` (only
+// while the record is active, mFlag bit 0).
 void CfSoundRecord::setSoundVolume(u32 soundId, u32 fadeFrames,
                               float volume) {
-    CfSoundRecord* rec = this;
-    // Declaration order tunes callee-save assignment (MWCC gives the
-    // first-declared local the highest register): end=r31, p=r30,
-    // frames=r29, id=r28 - matching retail. Assignments are deferred so the
-    // param copies are emitted before the flag test (retail prologue).
-    CfSoundSlot* end;
-    CfSoundSlot* p;
-    u32 frames = fadeFrames;
-    u32 id = soundId;
-    if ((rec->mFlag & 1) == 0) {
+    if ((mFlag & 1) == 0) {
         return;
     }
-    end = gCfSoundSlots.mSlots + 64;
-    p = gCfSoundSlots.mSlots;
-    int searching = 1;
-    while (searching && p != end) {
-        searching = 0;
-        while (searching == 0) {
-            if (id == p->mId) {
-                p->mHandle.SetVolume(volume, (int)frames);
-            }
-            searching = 1;
+    FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
+        if (soundId == slot.mId) {
+            slot.mHandle.SetVolume(volume, (int)fadeFrames);
         }
-        p++;
     }
 }
 
@@ -1101,41 +628,19 @@ void CfSoundRecord::stopRecordSounds(s32 mode, u32 fadeFrames) {
     }
 }
 
-// Stops every sound slot whose 16-bit id matches `soundId` and resets the
-// slot's id/flag state to idle. The 0xFFFF id store comes from a hoisted
-// 0x10000 base minus one (zero-extended 0xFFFF needs the lis/subi pair).
-// Retail's extra dead beq before the increment remains unmatched (see
-// SetPan sibling note).
+// Stops the sound slot whose 16-bit id matches `soundId` and resets its
+// id/flag state to idle.
 void CfSoundRecord::stopSound(u32 soundId, s32 stopFlag) {
-    CfSoundRecord* rec = this;
-    if ((rec->mFlag & 1) == 0) {
+    if ((mFlag & 1) == 0) {
         return;
     }
-    // searching flag + nested while reproduce the retail loop rotation (r0
-    // toggles 1->0->1 per slot); the redundant if (searching) guard keeps
-    // MWCC's dead second beq before the p++ (retail byte identity).
-    // Hoisted 0x10000 base: (base - 1) yields zero-extended 0xFFFF per
-    // iteration (retail lis/subi pair).
-    u32 idBase = 0x10000;
-    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots.mSlots;
-    int searching = 1;
-    while (searching && p != end) {
-        searching = 0;
-        while (searching == 0) {
-            if (soundId == p->mId) {
-                p->mHandle.Stop(stopFlag);
-                p->mId = (u16)(idBase - 1);
-                p->field_0x2A = 0;
-                p->field_0x2E = -1;
-            }
-            searching = 1;
+    FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
+        if (soundId == slot.mId) {
+            slot.mHandle.Stop(stopFlag);
+            slot.mId = 0xFFFF;
+            slot.field_0x2A = 0;
+            slot.field_0x2E = -1;
         }
-        // Dead guard: reproduces retail's second beq on the reused compare.
-        if (searching == 0) {
-            continue;
-        }
-        p++;
     }
 }
 
@@ -1170,68 +675,30 @@ void CfSoundRecord::pauseRecordSounds(s32 targetId, u32 pauseFlag,
     }
 }
 
-// Sets the pan of every slot whose 16-bit id matches `soundId` (only while
-// the record is active, mFlag bit 0). The pan float is kept in f31 across the
-// loop because the SetPan call clobbers f1. The searching flag + nested
-// while reproduce the retail loop rotation (r0 toggles 1->0->1 per slot).
+// Sets the pan of the sound slot whose 16-bit id matches `soundId` (only while
+// the record is active, mFlag bit 0).
 void CfSoundRecord::setSoundPan(u32 soundId, float pan) {
-    CfSoundRecord* rec = this;
-    if ((rec->mFlag & 1) == 0) {
+    if ((mFlag & 1) == 0) {
         return;
     }
-    // end declared before p so MWCC allocates end=r31, p=r30 (retail); the
-    // table base is loaded first and end derived from it (addi r31, r30, 0xC00).
-    // searching flag + nested while reproduce the retail loop rotation
-    // (r0 toggles 1->0->1 per slot).
-    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots.mSlots;
-    int searching = 1;
-    // searching flag + nested while reproduce the retail loop rotation
-    // (r0 toggles 1->0->1 per slot). NOTE: retail carries one extra dead
-    // `beq` (reusing the inner cmpi) before the cursor increment; neither
-    // a source-level guard nor an explicit goto-chain survives MWCC's
-    // constant fold - recorded as an open item.
-    while (searching && p != end) {
-        searching = 0;
-        while (searching == 0) {
-            if (soundId == p->mId) {
-                p->mHandle.SetPan(pan);
-            }
-            searching = 1;
+    FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
+        if (soundId == slot.mId) {
+            slot.mHandle.SetPan(pan);
         }
-        p++;
     }
 }
 
 // ORs `b` into the flag word of the first sound slot whose 16-bit id matches
-// `a`; only runs while the record is active (mFlag bit 0).
-// searching flag + nested while reproduce the retail loop rotation
-// (r0 toggles 1->0->1 per slot) - same shape as the SetPan sibling above;
-// the found path returns immediately without advancing the cursor.
-// Call-free body: MWCC keeps the whole scan in volatile regs (retail
-// end=r3, p=r6, cursor=r0).
+// `a` (only while the record is active, mFlag bit 0).
 void CfSoundRecord::applySlotGain(u32 a, u32 b) {
-    CfSoundRecord* rec = this;
-    if ((rec->mFlag & 1) == 0) {
+    if ((mFlag & 1) == 0) {
         return;
     }
-    CfSoundSlot* end = gCfSoundSlots.mSlots + 64;
-    CfSoundSlot* p = gCfSoundSlots.mSlots;
-    int searching = 1;
-    while (searching && p != end) {
-        searching = 0;
-        while (searching == 0) {
-            if (a == p->mId) {
-                p->field_0x2A |= (u16)b;
-                return;
-            }
-            searching = 1;
+    FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
+        if (a == slot.mId) {
+            slot.field_0x2A |= (u16)b;
+            return;
         }
-        // Dead guard: reproduces retail's second beq on the reused compare.
-        if (searching == 0) {
-            continue;
-        }
-        p++;
     }
 }
 
@@ -1239,3 +706,13 @@ void CfSoundRecord::applySlotGain(u32 a, u32 b) {
 // deleting dtor (__destroy_arr over the slots), so the global is a class
 // wrapping the array, not a bare array (which would get an __arraydtor).
 CfSoundSlotTable gCfSoundSlots;
+
+// Request block shared by the per-player stop and pause walks.
+CfSoundPauseParam gCfSoundPauseParam;
+
+// Last slot id handed out by startSlotSound (0xFFFF is skipped).
+u16 gSoundSlotIdCounter;
+
+// Nonzero while the slot update plays every positional sound at the fixed
+// mono volume; the manager constructor clears it.
+u8 gSoundSystemInitFlag;

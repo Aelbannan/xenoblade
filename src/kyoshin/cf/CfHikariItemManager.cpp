@@ -155,14 +155,16 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     if (cf::CfGameManager::getPlayer(0) == NULL) {
         return;
     }
-    if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
+    bool eventActive = gmGameFlags & 0x02000400;
+    if (eventActive) {
         return;
     }
     if (mFlags & 0x1) {
         return;
     }
 
-    CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
+    CView* view = gmCurrentView;
+    CScnItemCamera* camera = gmScene->findViewCamera(view);
     GXSetProjection(camera->mProjMtx2, GX_PERSPECTIVE);
     GXSetCurrentMtx(0);
 

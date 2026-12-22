@@ -230,6 +230,16 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     return flag1;
 }
 
+// Range check a map LOD list row with that table's quest / story flag columns.
+// Auto-inlined into refreshNpcRowFlags; the out-of-line copy is dead-stripped
+// from retail. Evidence: retail pools the seven column names right after
+// isNpcRowUsable's "erase" and before refreshNpcRowFlags' own "model".
+// name-guess: isMapLodRowUsable
+int isMapLodRowUsable(u32 idx) {
+    return isNpcRowUsable(idx, "questID", "qst_sflg", "qst_eflg",
+                          "sflg1", "eflg1", "sflg2", "eflg2");
+}
+
 // Walks the table rows, toggling the per-row bit in the bitmap and notifying
 // LOD when the usable flag flips.
 void refreshNpcRowFlags() {
@@ -245,7 +255,7 @@ void refreshNpcRowFlags() {
         BdatValue vfull;
         vfull.w = getBdatStringColumnValue(bdat, "model", idx);
         int v = vfull.b;
-        if (isNpcRowUsable(idx, "questID", "qst_sflg", "qst_eflg", "sflg1", "eflg1", "sflg2", "eflg2") != 0) {
+        if (isMapLodRowUsable(idx) != 0) {
             if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {
                 sNpcRowUsableBitmap[idx >> 5] &= ~(1 << (idx & 31));
                 CTaskLOD::activateLOD(v);

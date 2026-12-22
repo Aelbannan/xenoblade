@@ -486,11 +486,7 @@ static inline s32 __wpadSendData(s32 chan, WPADCommand command) {
 
     enabled = OSDisableInterrupts();
 
-    if (pCur->statusReqBusy) {
-        status = -2;
-    } else {
-        status = __wpadGetStatusSafe(chan);
-    }
+    status = pCur->statusReqBusy ? -2 : __wpadGetStatusSafe(chan);
 
     OSRestoreInterrupts(enabled);
 

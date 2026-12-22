@@ -37,7 +37,7 @@ struct LodDirEntry {
     u8 pad_1C[0x24 - 0x1C];
 };
 
-// LOD renderer state defined in code_80468434.cpp (.bss 0x80657FD8, .sbss
+// LOD renderer state defined in code_80468434.cpp (.bss 0x80658348, .sbss
 // 0x8066576C).  Every LOD TU reads these through this one declaration.
 }  // namespace LOD
 // [.bss]

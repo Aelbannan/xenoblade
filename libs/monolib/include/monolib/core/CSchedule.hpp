@@ -13,7 +13,6 @@ struct CScheduleChild;
 
 s16 SchedItem_ClaimFree(void* base, void* data, void* owner);
 void SchedItem_ReleaseHandle(s16 handle);
-extern "C" const float lbl_eu_8066B2E4;
 
 // CSchedule::field_0x00 state bits (MWCC allocates bitfields MSB-first).
 struct CScheduleFlags {

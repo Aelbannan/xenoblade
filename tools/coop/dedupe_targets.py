@@ -35,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from tools.coop.json_layout import dump_like  # noqa: E402
 from tools.coop.lib.config import load_config  # noqa: E402
 from tools.coop.lib.targets import (  # noqa: E402
     certs_sidecar_path,
@@ -170,9 +171,8 @@ def main() -> int:
         kept_rows = [r for r in document.get("targets", []) if isinstance(r, dict) and str(r.get("id")) not in dropped_ids]
         document["targets"] = kept_rows
 
-        with targets_path(config).open("w", encoding="utf-8") as f:
-            json.dump(document, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        path = targets_path(config)
+        path.write_text(dump_like(path.read_text(encoding="utf-8"), document), encoding="utf-8")
 
         # Sidecar: migrate certs from dropped ids to their kept id when the kept
         # id has none; drop the rest of the dropped ids' entries.

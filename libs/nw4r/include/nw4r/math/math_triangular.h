@@ -101,7 +101,7 @@ inline void SinCosRad(f32* pSin, f32* pCos, f32 rad) {
 #line 228 "triangular.h"
     NW4R_DB_ASSERT_WARN(inRange, "AsinRad: Input is out of the domain.");
 
-    return std::asin(x);
+    return std::asinf(x);
 }
 
 /******************************************************************************

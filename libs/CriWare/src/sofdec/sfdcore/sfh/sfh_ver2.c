@@ -18,14 +18,14 @@ extern int SFH_AnlyNumElemVid(void *, int *);
 
 u8 *searchStmId(SFHContext *work, u32 stm_id);
 
-/* Parse a decimal version component; advances *pp past the parsed number and
-   its terminator (see VER1_ParseVerNum). */
+/* Parse a decimal version component into *out; advances *pp past the parsed
+   number and its terminator (see VER1_ParseVerNum). */
 static inline void VER2_ParseVerNum(char **pp, u32 *out) {
-    u32 num = 0;
     u32 isDigit;
     int c;
     char *p = *pp;
 
+    *out = 0;
     for (;;) {
         c = *p;
         if (c == '.' || c == ' ' || c == 0) {
@@ -38,40 +38,42 @@ static inline void VER2_ParseVerNum(char **pp, u32 *out) {
         if (isDigit == 0) {
             break;
         }
-        num = num * 10 + c - '0';
+        *out = *out * 10 + c - '0';
         p++;
     }
-    *out = num;
     *pp = p + 1;
 }
 
-static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
+/* Read the "Ver.<major>.<minor>" tool version out of the header's tool string. */
+static inline int readToolVer(SFHContext *work, u32 *major, u32 *minor) {
     char buf[0x40];
-    u32 t1;
-    u32 t2;
     char *p;
-    u32 ok;
+
+    memset(buf, 0, 0x40);
+    memcpy(buf, work->header + 0x40, 0x40);
+    *major = 0;
+    *minor = 0;
+    p = strstr(buf, "Ver.");
+    if (p == NULL) {
+        return 0;
+    }
+    p += 4;
+    VER2_ParseVerNum(&p, major);
+    VER2_ParseVerNum(&p, minor);
+    return 1;
+}
+
+static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
+    u32 major;
+    u32 minor;
 
     *out1 = 0;
     *out2 = 0;
-    memset(buf, 0, 0x40);
-    memcpy(buf, work->header + 0x40, 0x40);
-    t1 = 0;
-    t2 = 0;
-    p = strstr(buf, "Ver.");
-    if (p == NULL) {
-        ok = 0;
-    } else {
-        p += 4;
-        VER2_ParseVerNum(&p, &t1);
-        VER2_ParseVerNum(&p, &t2);
-        ok = 1;
-    }
-    if (ok == 0) {
+    if (readToolVer(work, &major, &minor) == 0) {
         return 0;
     }
-    *out1 = t1;
-    *out2 = t2;
+    *out1 = major;
+    *out2 = minor;
     return 1;
 }
 
@@ -232,7 +234,17 @@ done:
 }
 
 int VER2_AnlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
-    return anlyHdrToolVer(work, out1, out2);
+    u32 major;
+    u32 minor;
+
+    *out1 = 0;
+    *out2 = 0;
+    if (readToolVer(work, &major, &minor) == 0) {
+        return 0;
+    }
+    *out1 = major;
+    *out2 = minor;
+    return 1;
 }
 int VER2_AnlyHdrSfhVer(SFHContext* work, unsigned int* out1, unsigned int* out2) {
     int sz;

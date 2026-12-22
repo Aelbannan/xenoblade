@@ -363,13 +363,6 @@ s32 SFLIB_SetErr(s32 val, u32 err_code) {
     return err_code;
 }
 
-s32 SFLIB_CheckHn(void* h) {
-    if (h == NULL) return -1;
-    if (((SfdHandle*)h)->errorState == 0) return -1;
-    sfd_last_check_handle = h;
-    return 0;
-}
-
 s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg) {
     SfdHandle* h = (SfdHandle*)handle;
 
@@ -377,12 +370,19 @@ s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg) {
         sfd_lib_ctx_table[0] = (u32)errFn;
         sfd_lib_ctx_table[1] = errArg;
     } else {
-        s32 ret = SFLIB_CheckHn(h);  // inlined by the compiler
+        s32 ret = SFLIB_CheckHn(h);
         if (ret != 0)
             return SFLIB_SetErr(0, 0xFF000101);
         h->errFn = errFn;
         h->errFnArg = errArg;
     }
+    return 0;
+}
+
+s32 SFLIB_CheckHn(void* h) {
+    if (h == NULL) return -1;
+    if (((SfdHandle*)h)->errorState == 0) return -1;
+    sfd_last_check_handle = h;
     return 0;
 }
 

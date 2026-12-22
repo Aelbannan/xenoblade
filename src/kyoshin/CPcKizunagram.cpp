@@ -255,27 +255,25 @@ void CPcKizunagram::refreshRows() {
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
-                int rnd = e8 + 0x29;
-                CtrlRemote_TouchBitByArg(rnd);
+                CtrlRemote_TouchBitByArg(e8 + 0x29);
                 bool visible = false;
                 u8 lb9 = 0;
                 u8 lb8 = 0;
-                FetchRelatePair(&lb9, &lb8, rnd);
+                FetchRelatePair(&lb9, &lb8, e8 + 0x29);
                 if (checkMappedRowValid(table, lb9) != 0 && checkMappedRowValid(table, lb8) != 0) {
                     visible = true;
                 }
-                int id = e8 + 1;
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, visible);
                 if (visible != 0) {
                     u32 tex = (u32)mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
-                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
                 nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
                 if (p2 != 0) setPaneVisible(p2, 0);
-                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
                 nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
                 if (p3 != 0) setPaneVisible(p3, 0);
             }
@@ -283,22 +281,21 @@ void CPcKizunagram::refreshRows() {
             // --- deselected row ---
             if (pane != 0) setPaneVisible(pane, 0);
             if ((u8)n == 5) {
-                u16 touchThreshold = (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5);
-                if (CtrlRemote_TouchBitByArg(0x20) < touchThreshold) {
+                if (CtrlRemote_TouchBitByArg(0x20) <
+                    (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
                     continue;
                 }
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
-                int id = (e8 & 0xff) + 1;
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, 0);
-                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+                char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
                 nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
                 if (p2 != 0) setPaneVisible(p2, 0);
-                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+                char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", e8 + 1);
                 nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
                 if (p3 != 0) setPaneVisible(p3, 0);
             }

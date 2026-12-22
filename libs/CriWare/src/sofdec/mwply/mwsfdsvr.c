@@ -157,8 +157,8 @@ extern u8 sTraceIdleThrd[];
 extern s32 mwply_vsync_enabled;
 extern void mwPlyExecInfiniteLoopHandle(void* h);
 extern void mwPlyExecRequestServer(void* self);
-extern u32 mwsfsvr_tick_a;
-extern u32 mwsfd_tick_count_b;
+u32 mwsfsvr_tick_a = 0;
+u32 mwsfd_tick_count_b = 0;
 extern s32 MWSFSVM_TestAndSet(void* p);
 extern void SFD_VbIn(void);
 
@@ -458,7 +458,7 @@ s32 mwply_ExecSvrHndl(void* self) {
     }
 }
 
-extern void* mwply_last_sfd_server;
+void* mwply_last_sfd_server = NULL;
 extern s32 SFD_ExecOne(void* self);
 extern s32 SJUNI_GetNumChunk(void* self, s32 mode);
 extern void MWSFSET_ExecSetCyclicFrameOutput(void* self);

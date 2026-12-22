@@ -632,16 +632,16 @@ Material* Window::GetMaterial(u32 index) const {
     return GetFrameMaterial(index - 1);
 }
 
-Material* Window::GetContentMaterial() const {
-    return static_cast<const Pane*>(this)->GetMaterial();
-}
-
 Material* Window::GetFrameMaterial(u32 idx) const {
     if (idx >= mFrameNum) {
         return NULL;
     }
 
     return mFrames[idx].pMaterial;
+}
+
+Material* Window::GetContentMaterial() const {
+    return static_cast<const Pane*>(this)->GetMaterial();
 }
 
 } // namespace lyt

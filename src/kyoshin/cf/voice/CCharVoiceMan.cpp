@@ -36,37 +36,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// Character-voice constant pool (retail .sdata2: 0x80668C68..0x80668C88).
-// The 0x20-byte slice holds the six manager floats plus the (30.0, 0.0) pair;
-// the pool continues in the neighbour units (0x80668C88+), so those constants
-// are extern there, not defined here. A single struct freezes MWCC's
-// declaration order (bare individuals reorder by first use).
-struct Sdata2_CCharVoiceMan {
-    float zero;    // 80668C68 0.0
-    float c150;    // 80668C6C 150.0
-    float half;    // 80668C70 0.5
-    float c1800;   // 80668C74 1800.0
-    float c3;      // 80668C78 3.0
-    float one;     // 80668C7C 1.0
-};
-// The trailing (30.0, 0.0) pair lives in its own object so 30.0 sits at
-// offset 0 and every use is a plain sda21 load: a nonzero member offset makes
-// MWCC materialise the section base (`li r3, 0` + `lfs 0x18(r3)`), four bytes
-// more than retail's single `lfs`.
-struct Sdata2_CCharVoiceManTail {
-    float c30;     // 80668C80 30.0
-    float c0;      // 80668C84 0.0
-};
-__declspec(section ".sdata2") __attribute__((used, aligned(8)))
-const Sdata2_CCharVoiceMan sdata2_CCharVoiceMan = {
-    0.0f, 150.0f, 0.5f, 1800.0f, 3.0f, 1.0f
-};
-__declspec(section ".sdata2") __attribute__((used, aligned(8)))
-const Sdata2_CCharVoiceManTail sdata2_CCharVoiceManTail = { 30.0f, 0.0f };
-#define CCharVoiceMan_ThirtyFrames sdata2_CCharVoiceManTail.c30
-extern const float lbl_eu_80668C70;
-
-
 // include chain; C++ linkage mangles to the retail names).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
@@ -75,14 +44,13 @@ void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
 namespace cf{
     CCharVoiceMan::CCharVoiceMan(){
-        const float resetFloat = sdata2_CCharVoiceMan.zero;
         mAllocOffset = 0;
         mHeadOffset = 0;
         mNodeHead = 0;
         mNodeTail = 0;
         mActive = 1;
         mPaused = 0;
-        mVoiceTimer = resetFloat;
+        mVoiceTimer = 0.0f;
         mPrevBattleCount = 0;
         mGaugeState = 0;
         mInteractState = 0;
@@ -105,52 +73,9 @@ namespace cf{
 
 cf::CCharVoiceMan* spCharVoiceMan; // CCharVoiceMan singleton
 // typed .sbss second word (replaces the old sbss byte filler)
-extern "C" { u32 sVoiceEventIdCounter; } // global character-voice counter
+u32 sVoiceEventIdCounter; // global character-voice counter
 
 // C++-mangled findObjectById__Fi (actor-id -> action source).
-
-
-bool cf::CVS_THREAD::IsReleasable() { return true; }
-
-void CCharVoiceMan_ClearFieldFlag() {
-    cf::CCharVoiceMan* voice_man = spCharVoiceMan;
-    if (voice_man != 0)
-        voice_man->mFieldFlag = 0;
-}
-// If the character-voice-disable flag is clear, flag the manager's byte 0x229.
-void CCharVoiceMan_FlagPendingVoice() {
-    if (gmGameFlags & 0x00400000)
-        return;
-    spCharVoiceMan->mPendingVoice = 1;
-}
-// Ring-buffer allocate `size` bytes from CCharVoiceMan's 0x200-byte arena
-// [head mAllocOffset / tail mHeadOffset]; returns 0 if full or the flag/cooldown
-// gates are active.
-u8* CCharVoiceMan_AllocVoiceArena(int size) {
-    if (gmGameFlags & 0x10000000)
-        return 0;
-    cf::CCharVoiceMan* m = spCharVoiceMan;
-    if (m->mPaused != 0)
-        return 0;
-    if ((int)m->mAllocOffset < (int)m->mHeadOffset) {
-        // Linear region still free before the tail.
-        if ((int)m->mHeadOffset - (int)m->mAllocOffset < size)
-            return 0;
-        m->mAllocOffset = (int)m->mAllocOffset + size;
-        return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
-    }
-    // Wrapped: space up to the 0x200 limit, else restart at the buffer base.
-    if (0x200 - (int)m->mAllocOffset < size) {
-        if ((int)m->mHeadOffset < size)
-            return 0;
-        m->mAllocOffset = size;
-        return spCharVoiceMan->mArena;
-    }
-    m->mAllocOffset = (int)m->mAllocOffset + size;
-    return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
-}
-unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value) { unsigned int counter = sVoiceEventIdCounter; sVoiceEventIdCounter = counter + 1; return (counter << 16) | (value & 0xFFFF); }
-int cf::CVS_THREAD::PlayVoice(cf::CfObjectMove* voice, int voiceId) { return 0; }
 
 // Allocate the 0x234-byte CCharVoiceMan and store it as the singleton.
 void CCharVoiceMan_CreateSingleton() {
@@ -159,16 +84,11 @@ void CCharVoiceMan_CreateSingleton() {
     spCharVoiceMan = man;
     sVoiceEventIdCounter = 0;
 }
-// Reset the voice-event list: run each node's level-thread handler (+0x08),
-// then clear the list and all resetable manager fields.
-void CCharVoiceMan_FlushAll() {
-    bool match;
-    cf::CVS_THREAD* node;
-    cf::CCharVoiceMan* m = spCharVoiceMan;
-    m->mPaused = 0;
-    node = m->mNodeHead;
+// Play out every active node's level-thread handler, then empty the list.
+static inline void flushVoiceNodes(cf::CCharVoiceMan* m) {
+    cf::CVS_THREAD* node = m->mNodeHead;
     while (node != 0) {
-        match = false;
+        bool match = false;
         if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match)
@@ -176,11 +96,17 @@ void CCharVoiceMan_FlushAll() {
         node = node->mNext;
     }
     m->mNodeHead = 0;
-    float reset = sdata2_CCharVoiceMan.zero;
     m->mNodeTail = 0;
     m->mAllocOffset = 0;
     m->mHeadOffset = 0;
-    spCharVoiceMan->mVoiceTimer = sdata2_CCharVoiceMan.zero;
+}
+// Reset the voice-event list: run each node's level-thread handler (+0x08),
+// then clear the list and all resetable manager fields.
+void CCharVoiceMan_FlushAll() {
+    cf::CCharVoiceMan* m = spCharVoiceMan;
+    m->mPaused = 0;
+    flushVoiceNodes(m);
+    spCharVoiceMan->mVoiceTimer = 0.0f;
     spCharVoiceMan->mPrevBattleCount = 0;
     spCharVoiceMan->mGaugeState = 0;
     spCharVoiceMan->mInteractState = 0;
@@ -225,44 +151,40 @@ static inline bool addVoiceThread(cf::CVS_THREAD* node) {
     return true;
 }
 
+// Battle voice auto-talk: resolve the talking actor and the current player,
+// then fire. A failed status test keeps the pending flag set so the talk is
+// retried next frame.
+static inline void updateAutoTalk(cf::CCharVoiceMan* m) {
+    if (m->mAutoTalkPending == 0)
+        return;
+    cf::CfObjectActor* src = HpVoice_FindBySubState(1);
+    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+    if (src != 0 && player != 0) {
+        u32 state = *src->CActorState::unk4->getStateData();
+        if (testActorStatus(src, &state, 6) == 0)
+            return;
+        if (!(gmGameFlags & 0x00400000))
+            BmVoice_PlayGated(player, 0xbb9, 0x14);
+    }
+    m->mAutoTalkPending = 0;
+}
+
 // Main per-frame character-voice tick. Flush the level-thread list on a
 // presentation pause, then run every gate (battle count, party gauge, field
 // id, per-player flags and random gauges) that can enqueue a voice node.
 void CCharVoiceMan_Tick(){
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (m->mNodeHead != 0 && (gmGameFlags & 0x10000000)) {
-        // Presentation pause: run every node's level-thread handler then flush.
-        cf::CVS_THREAD* node;
-        bool match;
+        // Presentation pause: play out and drop every queued node.
         m->mPaused = 0;
-        node = m->mNodeHead;
-        while (node != 0) {
-            match = false;
-            if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
-                match = true;
-            if (match)
-                node->PlayThreadVoice();
-            node = node->mNext;
-        }
-        m->mNodeHead = 0;
-        m->mNodeTail = 0;
-        m->mAllocOffset = 0;
-        m->mHeadOffset = 0;
+        flushVoiceNodes(m);
     }
     m->mPendingVoice = 0;
     if (m->mPaused == 0) {
-        u8 oldInteract;
-        cf::CfObjectActor* srcNode;
         bool ge;
         // Battle-participant count changed: gate a frequency voice node.
         int oldCount = m->mPrevBattleCount;
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        int count = 0;
-        _reslist_node<cf::CfObjectActor*>* cur;
-        _reslist_node<cf::CfObjectActor*>* sentinel =
-            bm->mActorList3.mStartNodePtr;
-        for (cur = sentinel->mNext; cur != sentinel; cur = cur->mNext)
-            count++;
+        int count = cf::CBattleManager::getInstance()->mActorList3.size();
         m->mPrevBattleCount = count;
         if (count != oldCount && !(m->mVoiceTimer < 150.0f) &&
             !(gmGameFlags & 0x00400000)) {
@@ -302,7 +224,7 @@ void CCharVoiceMan_Tick(){
         }
 
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
-        oldInteract = m->mInteractState;
+        u8 oldInteract = m->mInteractState;
         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
         _reslist_node<cf::CfObjectActor*>* cur2;
         int icount = 0;
@@ -342,51 +264,22 @@ interactStore:
                 appendVoiceNode(m, node);
         }
 
-        // Field-id window [0x109,0x115]: retail keeps two separate signed
-        // cmpi branches; swapping the operand order (const OP v) blocks
-        // MWCC's unsigned range-fusion (MWCC_PATTERNS "swapped-operand
-        // range guards").
+        // Field-id window [0x109, 0x115]. The (const OP v) operand order keeps
+        // the two signed compares separate, as in retail.
         int phase = cf::CfGameManager::getQueuedFileEventCount();
-        if (0x108 >= phase)
-            goto noFieldFlag;
-        if (0x116 <= phase)
-            goto noFieldFlag;
-        if (!((1 << (gmGlobalFlag42 - 1)) & 0xFE00))
-            goto noFieldFlag;
-        m->mFieldFlag = 1;
-noFieldFlag:;
+        if (0x108 < phase && 0x116 > phase && ((1 << (gmGlobalFlag42 - 1)) & 0xFE00))
+            m->mFieldFlag = 1;
 
-        // Battle voice auto-talk: resolve the current player and fire.
-        if (m->mAutoTalkPending != 0) {
-            srcNode = HpVoice_FindBySubState(1);
-            cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-            if (srcNode != 0 && player != 0) {
-                u32 sv = *srcNode->CActorState::unk4->getStateData();
-                // Resolution failure keeps the pending flag set to retry next
-                // frame; every other path falls into the single clear store.
-                if (testActorStatus(srcNode, &sv, 6) == 0)
-                    goto noAutoTalkClear;
-                if (!(gmGameFlags & 0x00400000))
-                    BmVoice_PlayGated(player, 0xbb9, 0x14);
-            }
-            m->mAutoTalkPending = 0;
-        }
-noAutoTalkClear:;
+        updateAutoTalk(m);
 
         // No battle participants and the flag is clear: rolling gauge node.
         if (m->mBattleActive != 0) {
-            cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-            _reslist_node<cf::CfObjectActor*>* cur3;
-            int acount = 0;
-            _reslist_node<cf::CfObjectActor*>* sentinel3 =
-                bm3->mActorList3.mStartNodePtr;
-            for (cur3 = sentinel3->mNext; cur3 != sentinel3; cur3 = cur3->mNext)
-                acount++;
-            if (acount <= 0 && !(gmGameFlags & 0x00400000)) {
+            if ((int)cf::CBattleManager::getInstance()->mActorList3.size() <= 0 &&
+                !(gmGameFlags & 0x00400000)) {
                 float g = m->mVoiceTimer;
                 float timerRatio = g / 1800.0f;
                 ge = (3.0f <= timerRatio);
-                m->mVoiceTimer = sdata2_CCharVoiceMan.zero;
+                m->mVoiceTimer = 0.0f;
                 cf::CVS_THREAD* spNode;
                 if (ml::math::mtRand(0x64) >= 5 ||
                     ((spNode = cf::CVS_THREAD_BATTLE_END_SP::create()) == 0
@@ -501,6 +394,7 @@ void CCharVoiceMan_ReleaseVoices(u8 flag) {
         node = node->mNext;
     }
 }
+bool cf::CVS_THREAD::IsReleasable() { return true; }
 // Character-voice play gate: if the actor is interact/battle-flagged and its
 // state checks pass, resolve the target's voice action and fire a battle/lvl
 // voice node.
@@ -523,6 +417,11 @@ int cf::CfObjectActor::CharVoiceMan_TryPlayCharVoice() {
         return 0;
     BmVoice_PlayGated(this, 0xfa5, 0x14);
     return 1;
+}
+void CCharVoiceMan_ClearFieldFlag() {
+    cf::CCharVoiceMan* voice_man = spCharVoiceMan;
+    if (voice_man != 0)
+        voice_man->mFieldFlag = 0;
 }
 // Register a freshly-created sound node, then clear byte 0x22C. The engaged
 // pair is passed by CVision but not used.
@@ -657,8 +556,8 @@ void CCharVoiceMan_PlayPairVoice(cf::CfObjectActor* actor, cf::CfObjectActor* ot
     if ((other->unk64 & 0x4) == 0)
         return;
     cf::CCharVoiceMan* m = spCharVoiceMan;
-    float f = m->mVoiceTimer / CCharVoiceMan_ThirtyFrames;
-    if (CCharVoiceMan_ThirtyFrames < f)
+    float f = m->mVoiceTimer / 30.0f;
+    if (30.0f < f)
         return;
     if (ml::math::mtRand(0x64) >= 0x32)
         return;
@@ -754,6 +653,12 @@ void CCharVoiceMan_EnqueueGaugePairVoice(cf::CfObjectActor* owner, f32 cur, f32 
     cf::CVS_THREAD* node = BattleGaugeTierVoiceGate(owner, cur, prev);
     addVoiceThread(node);
 }
+// If the character-voice-disable flag is clear, flag the manager's byte 0x229.
+void CCharVoiceMan_FlagPendingVoice() {
+    if (gmGameFlags & 0x00400000)
+        return;
+    spCharVoiceMan->mPendingVoice = 1;
+}
 // Retail takes an actor argument that flows straight into playEhpStartVoice;
 // keeping r3 live across the singleton load makes MWCC color the manager r4.
 void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor) {
@@ -767,7 +672,7 @@ void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor) {
     }
 }
 void CCharVoiceMan_ResetAndAppend() {
-    const float reset = sdata2_CCharVoiceMan.zero;
+    const float reset = 0.0f;
     cf::CCharVoiceMan* m0 = spCharVoiceMan;
     m0->mVoiceTimer = reset;
     spCharVoiceMan->mPcVoiceCount = 0;
@@ -923,6 +828,33 @@ int CCharVoiceMan_DispatchById(int a, int b) {
     }
     return 1;
 }
+// Ring-buffer allocate `size` bytes from CCharVoiceMan's 0x200-byte arena
+// [head mAllocOffset / tail mHeadOffset]; returns 0 if full or the flag/cooldown
+// gates are active.
+u8* CCharVoiceMan_AllocVoiceArena(int size) {
+    if (gmGameFlags & 0x10000000)
+        return 0;
+    cf::CCharVoiceMan* m = spCharVoiceMan;
+    if (m->mPaused != 0)
+        return 0;
+    if ((int)m->mAllocOffset < (int)m->mHeadOffset) {
+        // Linear region still free before the tail.
+        if ((int)m->mHeadOffset - (int)m->mAllocOffset < size)
+            return 0;
+        m->mAllocOffset = (int)m->mAllocOffset + size;
+        return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
+    }
+    // Wrapped: space up to the 0x200 limit, else restart at the buffer base.
+    if (0x200 - (int)m->mAllocOffset < size) {
+        if ((int)m->mHeadOffset < size)
+            return 0;
+        m->mAllocOffset = size;
+        return spCharVoiceMan->mArena;
+    }
+    m->mAllocOffset = (int)m->mAllocOffset + size;
+    return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
+}
+unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value) { unsigned int counter = sVoiceEventIdCounter; sVoiceEventIdCounter = counter + 1; return (counter << 16) | (value & 0xFFFF); }
 // Same-TU inline search helper (MWCC_CASES 'bne next; b found' recipe): the
 // loop written directly folds `cmplw; bne latch; b found' into `beq found',
 // but a helper with `return node' inside the loop keeps retail's
@@ -960,6 +892,7 @@ int CCharVoiceMan_ForwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int flag)
         return 0;
     return node->PlayVoice(voice, flag);
 }
+int cf::CVS_THREAD::PlayVoice(cf::CfObjectMove* voice, int voiceId) { return 0; }
 // Scan for a node whose type matches the reference pmf and whose +0x18 id is
 // `arg`; if found, hand it to IsThreadVoiceActive (0 if not found). The pmf
 // reference is passed as a direct address-of-global expression so MWCC hoists
@@ -1025,7 +958,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     if ((int)other->CActorParam_getActorLevel() < diff)
         return 0;
 
-    if (lbl_eu_80668C70 < other->CActorParam_UnkVirtualFunc39())
+    if (0.5f < other->CActorParam_UnkVirtualFunc39())
         return 0;
 
     cf::CfObjectActor* arr[3];
@@ -1036,7 +969,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* man) {
     // between cmpwi r3,1 and bgt.
     if ((cnt = HpVoice_CollectIdle(arr, 3, 0)) <= 1)
         return 0;
-    float limit = lbl_eu_80668C70;
+    float limit = 0.5f;
     for (it = arr, i = 0; i < cnt; i++) {
         cf::CfObjectActor* obj = *it;
         if (obj->CActorParam_UnkVirtualFunc39() < limit)

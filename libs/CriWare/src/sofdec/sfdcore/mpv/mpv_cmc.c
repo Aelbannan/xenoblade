@@ -17,14 +17,16 @@ void MPVCMC_InitObj(void* self) {
 }
 
 void mpvcmc_InitMcOiTa(MpvHn* hn) {
-    s32 flags = 4;
-    MpvMcRow* rows = hn->mcOiTa;
-    u8* work = hn->mcWork;
-    int i;
+    s32 ccnt = 4;
+    MpvMcOi* oi = &hn->mcOiTa;
+    MpvMcRow* rows = oi->rows;
+    s32 work = (s32)hn->mcWork;
+    s32 i;
+
     if (hn->cfgImg[5] == 0) {
-        flags = -1;
+        ccnt = -1;
     }
-    hn->mcOiTaCount = flags;
+    oi->ccnt = ccnt;
     for (i = 0; i < 6; i++) {
         rows[i].base = work;
     }
@@ -34,18 +36,31 @@ void mpvcmc_InitMcOiTa(MpvHn* hn) {
 }
 
 void MPVCMC_InitMcOiRt(MpvHn* hn) {
+    s32 ccnt = 4;
+    MpvMcOi* oi = &hn->mcOiRt;
+    MpvMcRow* rows = oi->rows;
+    s32 stride;
     s32 i;
-    s32* e = hn->mcRows;
-    hn->mcRowCount = (hn->cfgImg[5] == 0) ? -1 : 4;
-    for (i = 0; i < 2; i++) { e[i * 2 + 1] = hn->outFrame.stride; }
-    for (i = 2; i < 6; i++) { e[i * 2 + 1] = hn->outFrame.chromaStride; }
+
+    if (hn->cfgImg[5] == 0) {
+        ccnt = -1;
+    }
+    oi->ccnt = ccnt;
+    stride = hn->outFrame.stride;
+    for (i = 0; i < 2; i++) {
+        rows[i].stride = stride;
+    }
+    stride = hn->outFrame.chromaStride;
+    for (i = 2; i < 6; i++) {
+        rows[i].stride = stride;
+    }
 }
 
 void MPVCMC_SetCcnt(MpvHn* hn) {
-    s32 r4 = 4;
+    s32 ccnt = 4;
     if (hn->cfgImg[5] == 0) {
-        r4 = -1;
+        ccnt = -1;
     }
-    hn->mcOiTaCount = r4;
-    hn->mcRowCount = r4;
+    hn->mcOiTa.ccnt = ccnt;
+    hn->mcOiRt.ccnt = ccnt;
 }

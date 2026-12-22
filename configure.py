@@ -450,7 +450,8 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/ocBuiltin.cpp"),
             Object(Matching, "kyoshin/plugin/ocThread.cpp"),
             Object(Matching, "kyoshin/plugin/ocMsg.cpp"),
-            Object(NonMatching, "kyoshin/plugin/ocBdat.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/plugin/CBdat.cpp"),
+            Object(Matching, "kyoshin/plugin/ocBdat.cpp"),
             Object(NonMatching, "kyoshin/plugin/ocUnit.cpp"),
             Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s", "-inline noauto", "-func_align 4"], link_transform={
                 # Thunk-recovery pilot:
@@ -485,7 +486,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfScript.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CfTaskMain.cpp"),
             Object(NonMatching, "kyoshin/cf/CfTFile.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfCamEvent.cpp"),
+            Object(Matching, "kyoshin/cf/CfCamEvent.cpp"),
             Object(NonMatching, "kyoshin/cf/CfCam.cpp", extra_cflags=["-inline noauto"]),  # retail never auto-inlines same-TU helpers (yawFromVec/resetHist/absFloat/xzLength/getBit1_4EC/offsetFromDir keep real bl); replaces 120 __declspec(noinline) + 6 split decls
             Object(NonMatching, "kyoshin/cf/CfCamEvent_1.cpp", extra_cflags=["-inline noauto"]),  # Wii/1.1 (default) + constant-first range guards (FQ-085): 20/39 FULL (+ctor/dtor, 0 losses vs GC/3.0a5.2); was -sdata 0 (SDA wall: lis+lwz vs retail SDA21; removal 10/39->17/39 FULL; -O4,s probe REVERTED: 17->14, broke ReleaseAllSlots/MappedSlot/ThenFire)
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
@@ -505,7 +506,7 @@ config.libs = [
             Object(Matching, "kyoshin/code_800A75FC.cpp"),
             Object(NonMatching, "kyoshin/code_800AA008.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectColl.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CfObjectEff.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectEff.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
             Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.
             Object(Matching, "kyoshin/cf/object/CfObjectMap.cpp"),
@@ -551,7 +552,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
             Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfBdat.cpp"),
+            Object(Matching, "kyoshin/cf/CfBdat.cpp"),
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
@@ -572,7 +573,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CTaskREvtSequence.cpp"),
             Object(Matching, "kyoshin/cf/CfResObjImpl.cpp"),
             Object(Matching, "kyoshin/cf/CfResReloadImpl.cpp"),
-            Object(NonMatching, "kyoshin/cf/code_8016F2E0.cpp"),  # Wii/1.1: getReloadDelay/seedReloadTmr only match here; loadReloadInfo store order is the open residual (docs/orchestrator_followups.md)
+            Object(Matching, "kyoshin/cf/code_8016F2E0.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapEffectManager.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectActor.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModel.cpp"),
@@ -603,11 +604,11 @@ config.libs = [
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
             Object(NonMatching, "kyoshin/cf/CPartsChange.cpp", extra_cflags=["-inline noauto"]),  # wave-i A/B after deleting the dummy twin definitions: default 45/84, -inline noauto 50/84 (5 accepted fns lost under default)
             Object(NonMatching, "kyoshin/cf/CtrlMovePC.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlMoveNpc.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlMoveNpc.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleMode.cpp"),
             Object(NonMatching, "kyoshin/COccCulling.cpp"),
             Object(Matching, "kyoshin/CSimpleEveTalkWin.cpp"),
-            Object(NonMatching, "kyoshin/cf/CTaskCulling.cpp"),
+            Object(Matching, "kyoshin/cf/CTaskCulling.cpp"),
             Object(NonMatching, "kyoshin/cf/CVision.cpp"),  # RTTI on: weak RTTI dedups into the retail records
             Object(NonMatching, "kyoshin/code_801A929C.cpp"),
             Object(Matching, "kyoshin/plugin/pluginSnd.cpp"),
@@ -619,8 +620,9 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/cf/CfSoundMan.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "kyoshin/cf/CfPadTask.cpp"),
+            Object(Matching, "kyoshin/cf/code_801C1064.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfSoundMan.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/cf/CfPadTask.cpp"),
             Object(Matching, "kyoshin/cf/code_801C2C14.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtLight.cpp"),
             # TU-final: 10/10 FULL_MATCH, split 0x55C exact. Retail CBgTex
@@ -654,12 +656,12 @@ config.libs = [
             Object(NonMatching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfMapMineManager.cpp"),
             Object(Matching, "kyoshin/CItemBoxGridSubMenu.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/cf/CfGimmick.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGimmickElv.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGimmickLock.cpp"),
+            Object(Matching, "kyoshin/cf/CfGimmick.cpp"),
+            Object(Matching, "kyoshin/cf/CfGimmickElv.cpp"),
+            Object(Matching, "kyoshin/cf/CfGimmickLock.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickWarp.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickJump.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfGimmickItem.cpp"),
+            Object(Matching, "kyoshin/cf/CfGimmickItem.cpp"),
             Object(Matching, "kyoshin/makecrystal/CMenuMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s: the state handlers stay out of line under the tick switch
             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -697,7 +699,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i A/B after removing the two C++ dummy twins: default 70/83, +`-ipa off` 70/83, +`-inline noauto` 70/83 (all identical); no extra flag
-            Object(NonMatching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CPcKizunaChart.cpp"),
             Object(Matching, "kyoshin/code_8025FB10.cpp"),
             Object(Matching, "kyoshin/code_802618D8.cpp"),
@@ -717,10 +719,10 @@ config.libs = [
             # One retail TU: ICamControl base + Remote/Gc/Classic leaves + the
             # pad-type dispatcher (vtables emitted together, reverse order).
             Object(Matching, "kyoshin/cf/ICamControl.cpp"),
-            Object(NonMatching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
+            Object(Matching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
-            Object(NonMatching, "kyoshin/cf/chain/CChainActorList.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainChance.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainTime.cpp"),
@@ -764,7 +766,7 @@ config.libs = [
             Object(Matching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
             Object(Matching, "kyoshin/cf/chain/CChainEffect.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoice.cpp"),
-            Object(NonMatching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
+            Object(Matching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/voice/cvsys/code_802A3EF0.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp"),
@@ -796,8 +798,8 @@ config.libs = [
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfHikariItemManager.cpp"),
-            Object(NonMatching, "kyoshin/cf/code_802B371C.cpp"),
+            Object(Matching, "kyoshin/cf/CfHikariItemManager.cpp"),
+            Object(Matching, "kyoshin/cf/code_802B371C.cpp"),
             Object(NonMatching, "kyoshin/CUIErrMesWin.cpp"),
             Object(Matching, "kyoshin/menu/CMenuTitle.cpp"),
             Object(Matching, "kyoshin/CTitle.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1017,8 +1019,8 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXDelayExpDpl2.c"),
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXReverbStdExp.c"),
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXReverbStdExpDpl2.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/axfx/AXFXChorusExp.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.c"),
+            Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXChorusExp.c"),
+            Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.c"),
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXLfoTable.c"),
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXSrcCoef.c"),
             Object(Matching, "RVL_SDK/src/revolution/axfx/AXFXHooks.c"),
@@ -1277,7 +1279,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/mix.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/syn.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/synctrl.c"),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/synctrl.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synenv.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synmix.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synpitch.c"),
@@ -1477,7 +1479,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/adx_xpnd.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_amp.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_bahx.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/adx/adxt/adx_baif.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/adx/adxt/adx_baif.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/adxt/adx_bsc.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/adx/adxt/adx_bwav.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/adx/adxt/adx_crs.c", mw_version = "Wii/1.1"),
@@ -1540,7 +1542,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsee.c"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdsfx.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdset.c", mw_version="Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsvr.c", mw_version = "Wii/1.1"),
@@ -1549,7 +1551,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_dec.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_deli.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
@@ -1579,7 +1581,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/code_803BFD20.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_con.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_hds.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # criware_803C0D94 inlines SFLIB_CheckHn, which retail defines after it; 10/10 either way, only -ipa file keeps the retail order
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c", mw_version = "Wii/1.1"),
@@ -1594,12 +1596,12 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_uo.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_vom.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tmr.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tst.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tst.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_seeki.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_local.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_main.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver1.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver2.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfh/sfh_ver2.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/cmptime.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/memcpyd.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/memsetd.c"),
@@ -1706,7 +1708,7 @@ config.libs = [
             Object(Matching, "nw4r/src/lyt/lyt_layout.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_picture.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_textBox.cpp"),
-            Object(NonMatching, "nw4r/src/lyt/lyt_window.cpp"),
+            Object(Matching, "nw4r/src/lyt/lyt_window.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_bounding.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_material.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_texMap.cpp"),
@@ -1721,7 +1723,7 @@ config.libs = [
     nw4rLib(
         "libnw4r_math",
         [
-            Object(NonMatching, "nw4r/src/math/math_arithmetic.cpp"),
+            Object(Matching, "nw4r/src/math/math_arithmetic.cpp"),
             Object(Matching, "nw4r/src/math/math_triangular.cpp"),
             Object(Matching, "nw4r/src/math/math_types.cpp"),
             Object(Matching, "nw4r/src/math/math_geometry.cpp"),
@@ -1820,10 +1822,10 @@ config.libs = [
         "cflags": cflags_game,
         "progress_category": "monolib",
         "objects": [
-            Object(NonMatching, "monolib/src/math/CAttrTransform.cpp"),
+            Object(Matching, "monolib/src/math/CAttrTransform.cpp"),
             Object(Matching, "monolib/src/math/CCamUtil.cpp"),
             Object(NonMatching, "monolib/src/util/MemManager.cpp"),
-            Object(NonMatching, "monolib/src/util/CPathUtil.cpp"),
+            Object(Matching, "monolib/src/util/CPathUtil.cpp"),
             Object(Matching, "monolib/src/math/MTRand.cpp"),
             Object(Matching, "monolib/src/math/CRect16.cpp", link_transform={
                 # Retail __sinit_\CRect16_cpp is global; MWCC emits it local.
@@ -1877,7 +1879,7 @@ config.libs = [
             }),
             Object(Matching, "monolib/src/util/CDoubleListNode.cpp"),
             Object(Matching, "monolib/src/util/CChildListNode.cpp"),
-            Object(NonMatching, "monolib/src/core/CPadManager.cpp"),
+            Object(Matching, "monolib/src/core/CPadManager.cpp"),
             Object(Matching, "monolib/src/util/CStopwatchUtil.cpp"),
             Object(Matching, "monolib/src/device/CDeviceRemotePad.cpp"),
             # 10/10 functions FULL_MATCH (hexdiff); ctor needs body-assignment
@@ -1932,7 +1934,7 @@ config.libs = [
             Object(MatchingCodeOnly, "monolib/src/lib/CLib.cpp"),
             Object(Matching, "monolib/src/lib/CLibCri.cpp"),
             Object(Matching, "monolib/src/lib/CLibCriMoviePlay.cpp"),
-            Object(NonMatching, "monolib/src/lib/CLibCriStreamingPlay.cpp"),
+            Object(Matching, "monolib/src/lib/CLibCriStreamingPlay.cpp"),
             # TU-final 2026: 6/6 FULL_MATCH (hexdiff byte-identical, data
             # 100%, split 0x204 exact). Vtable symbol renamed in symbols.txt
             # (lbl_eu_8056D0F0 -> __vt__7CLibG3d) so the retail reloc name
@@ -1949,7 +1951,7 @@ config.libs = [
             Object(Matching, "monolib/src/lib/UnkClass_80460308.cpp"),
             Object(NonMatching, "monolib/src/lib/UnkClass_80460C34.cpp"),
             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
-            Object(NonMatching, "monolib/src/lod/CLODCacheManagerS.cpp"),
+            Object(Matching, "monolib/src/lod/CLODCacheManagerS.cpp"),
             Object(NonMatching, "monolib/src/lod/UnkClass_8046368C.cpp"),
             Object(Matching, "monolib/src/lod/code_8046859C.cpp"),
             Object(Matching, "monolib/src/lod/code_80468B54.cpp"),
@@ -2021,7 +2023,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/coli/code_804BAE10.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BC9EC.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 28/36, default 26/36
-            Object(NonMatching, "monolib/src/scn/code_804BF59C.cpp"),
+            Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),
             Object(NonMatching, "monolib/src/scn/CLight.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnEnvLgtCtrl.cpp", extra_cflags=["-inline noauto"]),
@@ -2053,7 +2055,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
             Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp", mw_version="Wii/1.1"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624  # only game-code unit left on 1.1: InitPosDir keeps the IR optimizer on, which 1.3 turns off here
-            Object(NonMatching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
+            Object(Matching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/core/ScheduleList.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlMaterial.cpp"),
             Object(Matching, "monolib/src/scn/CMdlMouth.cpp"),

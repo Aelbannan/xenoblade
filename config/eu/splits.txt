@@ -72,10 +72,15 @@ kyoshin/plugin/ocMsg.cpp:
 	extabindex  start:0x80021358 end:0x8002140C
 	.text       start:0x8003A91C end:0x8003AE14
 
+kyoshin/plugin/CBdat.cpp:
+	extab       start:0x800068B4 end:0x800068FC
+	extabindex  start:0x8002140C end:0x80021478
+	.text       start:0x8003AE14 end:0x8003BC60
+
 kyoshin/plugin/ocBdat.cpp:
-	extab       start:0x800068B4 end:0x80006944
-	extabindex  start:0x8002140C end:0x800214E4
-	.text       start:0x8003AE14 end:0x8003C18C
+	extab       start:0x800068FC end:0x80006944
+	extabindex  start:0x80021478 end:0x800214E4
+	.text       start:0x8003BC60 end:0x8003C18C
 
 kyoshin/plugin/ocUnit.cpp:
 	extab       start:0x80006944 end:0x80006BEC
@@ -822,10 +827,15 @@ kyoshin/menu/CMenuItemExchange.cpp:
 	extabindex  start:0x8002AFE8 end:0x8002B0D8
 	.text       start:0x801BF69C end:0x801C1064
 
+kyoshin/cf/code_801C1064.cpp:
+	extab       start:0x8001047C end:0x8001057C
+	extabindex  start:0x8002B0D8 end:0x8002B18C
+	.text       start:0x801C1064 end:0x801C1C2C
+
 kyoshin/cf/CfSoundMan.cpp:
-	extab       start:0x8001047C end:0x800106E0
-	extabindex  start:0x8002B0D8 end:0x8002B2DC
-	.text       start:0x801C1064 end:0x801C331C
+	extab       start:0x8001057C end:0x800106E0
+	extabindex  start:0x8002B18C end:0x8002B2DC
+	.text       start:0x801C1C2C end:0x801C331C
 	.ctors      start:0x804FA044 end:0x804FA048
 
 kyoshin/cf/CfPadTask.cpp:

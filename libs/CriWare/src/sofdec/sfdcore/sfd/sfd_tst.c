@@ -109,7 +109,7 @@ void SFTST_Create(SfdTst* tst) {
     }
 }
 
-static const char sftst_debout_fmt[148] = "%p, %ld, %ld, 0x%08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
+static const char sftst_debout_fmt[] = "%p, %ld, %ld, 0x%08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
 
 void SFTST_SetTstFlg(SfdTst* tst, u32 val) { tst->tstFlg = val; }
 
@@ -223,11 +223,19 @@ static inline s32 sftst_CalcMovave(SfdTst64* tst) {
     return sum / tst->movaveRange;
 }
 
+static inline void sftst_SubMovave(SfdTst64* tst, s32 val) {
+    s32 i;
+    for (i = 0; i < tst->movaveRange; i++) {
+        tst->table[i] -= val;
+    }
+}
+
 static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64* ot) {
     SfdTime64 help_time;
     s64 est;
     s64 out_cnt;
-    s32 i;
+    s64 diff;
+    s64 help_time_64;
     s32 mt_ot;
 
     if (ht->scale == 1 || tst->tstFlg == 0) {
@@ -284,9 +292,11 @@ static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64
             tst->adj_limit++;
         }
     } else if (tst->adjFlg == 1) {
-        s64 diff = mt->count - est;
-        s64 ex = (mt->scale * tst->excessErr.count) / tst->excessErr.scale;
-        s64 abs_diff = (diff < 0) ? -diff : diff;
+        s64 ex;
+        s64 abs_diff;
+        diff = mt->count - est;
+        ex = (mt->scale * tst->excessErr.count) / tst->excessErr.scale;
+        abs_diff = (diff < 0) ? -diff : diff;
         if (ex < abs_diff) {
             tst->baseHt = help_time.count;
             tst->baseMt = mt->count;
@@ -317,9 +327,7 @@ static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64
                 delta = (step_n * tol) / 2;
                 tst->baseHt = help_time.count;
                 tst->baseMt = est + delta;
-                for (i = 0; i < tst->movaveRange; i++) {
-                    tst->table[i] -= (s32)delta;
-                }
+                sftst_SubMovave(tst, (s32)delta);
                 tst->movave_2nd = sftst_CalcMovave(tst);
             }
         }
@@ -348,12 +356,14 @@ static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64
     sftst_last = (char*)tst;
     if (sftst_debout_buf != NULL) {
         char str[256];
-        int len = sprintf(str, sftst_debout_fmt,
+        int len;
+        help_time_64 = tst->last_ht.count;
+        len = sprintf(str, sftst_debout_fmt,
             tst,
-            (s32)(tst->last_ht.count / tst->last_ht.scale),
-            (s32)((tst->last_ht.count * 1000) / tst->last_ht.scale),
-            (u32)(tst->last_ht.count >> 32), (u32)tst->last_ht.count,
-            (s32)(tst->last_ht.count & 0x7FFFFFFF),
+            (s32)(help_time_64 / tst->last_ht.scale),
+            (s32)((help_time_64 * 1000) / tst->last_ht.scale),
+            (u32)(help_time_64 >> 32), (u32)help_time_64,
+            (s32)(help_time_64 & 0x7FFFFFFF),
             (s32)tst->mtMax, (s32)tst->last_mt.count, (s32)tst->last_ot.count,
             (s32)(tst->last_mt.count - tst->last_ot.count),
             (s32)(tst->mtMax - tst->last_ot.count),

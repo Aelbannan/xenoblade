@@ -25,9 +25,30 @@
 // ---------------------------------------------------------------------------
 void ScnEnvLgt_noopF59C(void) {}
 
+// Puts the light set into its empty state: every LightObj is cleared, disabled
+// and handed to its CLight, and the ambient output, both base colours and the
+// active-light count are zeroed (ClearLights resets the same state later on).
+inline void CScnEnvLgtData::initLights() {
+    for (u32 i = 0; i < 8; i++) {
+        mLightObjs[i].Clear();
+        mLightObjs[i].Disable();
+        mLights[i].setObj(&mLightObjs[i]);
+    }
+    mAmbColor.x = 0.0f;
+    mAmbColor.y = 0.0f;
+    mAmbColor.z = 0.0f;
+    mAmbColorBase[0] = 0.0f;
+    mAmbColorBase[1] = 0.0f;
+    mAmbColorBase[2] = 0.0f;
+    mDirColorBase[0] = 0.0f;
+    mDirColorBase[1] = 0.0f;
+    mDirColorBase[2] = 0.0f;
+    mActiveLightCount = 0;
+}
+
 // CScnEnvLgtData::CScnEnvLgtData: the light arrays are built by
-// __construct_array, the defaults follow in member order, then every LightObj
-// is cleared and disabled and handed to its CLight.
+// __construct_array, the defaults follow in member order, then initLights
+// wires up the lights (and zeroes mAmbColorBase again).
 CScnEnvLgtData::CScnEnvLgtData() {
     mDirColorBase2.x = 0.0f;
     mDirColorBase2.y = 0.0f;
@@ -48,21 +69,7 @@ CScnEnvLgtData::CScnEnvLgtData() {
     mDirColor[2] = 1.0f;
     mDirColorA = 1.0f;
     mFlags = 0;
-    for (u32 i = 0; i < 8; i++) {
-        mLightObjs[i].Clear();
-        mLightObjs[i].Disable();
-        mLights[i].setObj(&mLightObjs[i]);
-    }
-    mAmbColor.x = 0.0f;
-    mAmbColor.y = 0.0f;
-    mAmbColor.z = 0.0f;
-    mAmbColorBase[0] = 0.0f;
-    mAmbColorBase[1] = 0.0f;
-    mAmbColorBase[2] = 0.0f;
-    mDirColorBase[0] = 0.0f;
-    mDirColorBase[1] = 0.0f;
-    mDirColorBase[2] = 0.0f;
-    mActiveLightCount = 0;
+    initLights();
 }
 
 // CScnEnvLgtData::~CScnEnvLgtData: the compiler destroys mLightObjs, then
@@ -178,8 +185,6 @@ void CScnEnvLgtData::applyLightRig() {
 // Per-frame virtual-light shape update: casts a ray down from just above pos
 // to pick up the ground light colour (mDirColorMul) and the indoor/outdoor
 // state, then eases mAmbMul toward it and steps the day/night blend.
-// OPEN ITEM: retail builds `outdoor` from flag 1 with neg/or/srwi, ours with
-// clrlwi; the squared-length registers differ too.
 void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 height) {
     int outdoor;
     if (!reset || !isFlag(8)) {
@@ -209,9 +214,8 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
         } else {
             int cast = 1;
             if (isFlag(0x40)) {
-                nw4r::math::VEC3 d;
-                nw4r::math::VEC3Sub(&d, mDirColorBase2, *pos);
-                if (nw4r::math::VEC3LenSq(&d) <= 0.0025f) {
+                nw4r::math::VEC3 d = *(const nw4r::math::VEC3*)&mDirColorBase2 - *(const nw4r::math::VEC3*)pos;
+                if (((const ml::CVec3*)&d)->lenSq() <= 0.05f * 0.05f) {
                     outdoor = isFlag(1);
                     cast = 0;
                 } else {

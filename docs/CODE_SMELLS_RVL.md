@@ -4,7 +4,7 @@
 
 Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-written RVL_SDK C TUs in `libs/RVL_SDK/src` (revolution modules). It is **informational, not CI-gated**: SDK code is retail/match-pinned, so most findings are context-dependent rather than cleanable.
 
-**Scope:** 248 hand-written .c/.cpp TUs. Excluded: 200 preprocessed `.ctx.c` context dumps (all headers inlined — not source) and the retail public headers in `libs/RVL_SDK/include`. **Asm-function bodies are stripped** from the C-level metrics (their `lis r3, …` mnemonic lines would otherwise flood rN/self counts); they are folded into the `asm` metric and reported as kernels below.
+**Scope:** 248 hand-written .c/.cpp TUs. Excluded: 0 preprocessed `.ctx.c` context dumps (all headers inlined — not source) and the retail public headers in `libs/RVL_SDK/include`. **Asm-function bodies are stripped** from the C-level metrics (their `lis r3, …` mnemonic lines would otherwise flood rN/self counts); they are folded into the `asm` metric and reported as kernels below.
 
 ## Summary
 
@@ -13,8 +13,8 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 412 |
-| extern "C" declarations (non-lbl_*) | 89 |
+| extern "C" (total lines) | 404 |
+| extern "C" declarations (non-lbl_*) | 90 |
 | extern "C" definitions (forced names) | 20 |
 | `self`/register-style params | 0 |
 | `void*` (params + locals) | 724 |
@@ -81,8 +81,8 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 41 |
+| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 41 |
 | libs/RVL_SDK/src/revolution/wud/WUD.c | 41 |
-| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 40 |
 | libs/RVL_SDK/src/revolution/fs/fs.c | 36 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 35 |
 
@@ -194,7 +194,7 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/seq.c | 11 | 2 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/syn.c | 8 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 17 | 2 | 0 | 0 | 8 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/hbm/synctrl.c | 18 | 2 | 0 | 0 | 8 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/synenv.c | 2 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/synmix.c | 6 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/hbm/synpitch.c | 3 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4378,7 +4378,7 @@ No files carry the `void* self` offset-deref pattern.
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 17,
+  "extern_c_nonlbl_decl": 18,
   "extern_c_nonlbl_def": 2,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,

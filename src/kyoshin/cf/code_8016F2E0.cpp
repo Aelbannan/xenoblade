@@ -31,6 +31,11 @@ u16 sReloadType;
 float sReloadTimer;
 volatile u16 sReloadLocationChanged;  // volatile: getReloadCand re-reads it for the bit-0 clear
 
+// Row of the current map in the field map list BDAT. The word-sized return is
+// what retail's register choice in reloadInRange shows; callers narrow it to
+// the u16 row argument. name-guess: inlined everywhere, so no symbol survives.
+static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
+
 u16 getReloadParam0() { return sReloadCount; }
 
 extern "C" void updateReloadFloat(short param_1)
@@ -164,7 +169,7 @@ const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
 // An area with no radius always passes; `shrink` narrows the radius by 10.
 int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)gCurFldMapRow;
+    u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
     f32 radius;
     if (type == 2) {
@@ -199,7 +204,7 @@ int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
 // 0x10), 0 when it has it.
 int isReloadReady(u32 type) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)gCurFldMapRow;
+    u16 row = (u16)getCurFldMapRow();
     u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
     u16 min;
     u16 max;
@@ -231,7 +236,7 @@ int isReloadReady(u32 type) {
 // `type` (2 -> "wb_time", otherwise "wa_time"): bit 0 always passes; bit pairs
 // 1-2, 3-4, 5-6 and 7-8 pass for frame-count slots 1..4.
 int testReloadSub(u32 type, int sub) {
-    u16 row = (u16)gCurFldMapRow;
+    u16 row = (u16)getCurFldMapRow();
     BdatValue time;
     time.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, type == 2 ? "wb_time" : "wa_time", row);
     if (time.h & 1) {
@@ -260,7 +265,7 @@ int testReloadSub(u32 type, int sub) {
 // window and return 100.
 u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)gCurFldMapRow;
+    u16 row = (u16)getCurFldMapRow();
     BdatValue popRate;
     popRate.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
     u16 rate = popRate.b;
@@ -390,7 +395,7 @@ void runReloadMain(const ml::CVec3* pos) {
     int typeRet = isReloadReady(sReloadType);
     if (typeRet == 1) {
         u16 p = sReloadType;
-        u16 row = (u16)gCurFldMapRow;
+        u16 row = (u16)getCurFldMapRow();
         sReloadCount = BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, p == 2 ? "wb_type" : "wa_type", row));
         return;
     }
@@ -450,7 +455,7 @@ static inline void readReloadParam1(BdatHeader* bdat, u16 row) {
 
 // Refreshes sReloadParam1, then forwards the object to runReloadMain.
 extern "C" void updateReloadP1(const ml::CVec3* pos) {
-    readReloadParam1(::cf::CfBdat::spFldMapListFileData, gCurFldMapRow);
+    readReloadParam1(::cf::CfBdat::spFldMapListFileData, getCurFldMapRow());
     runReloadMain(pos);
 }
 

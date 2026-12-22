@@ -50,9 +50,16 @@ typedef struct MpvWork {
 
 /* One motion-compensation output-row descriptor: a plane base and its stride. */
 typedef struct MpvMcRow {
-    void* base;             /* +0x0 plane base */
+    s32 base;               /* +0x0 plane base address */
     s32 stride;             /* +0x4 row stride */
 } MpvMcRow;                 /* 0x8 */
+
+// name-guess: one motion-compensation output descriptor.  Retail's mpv_umc code
+// takes the address of the whole descriptor at handle+0xaa0, count included.
+typedef struct MpvMcOi {
+    s32 ccnt;               /* +0x0 output row count */
+    MpvMcRow rows[6];       /* +0x4 output blocks: [0..1] chroma, [2..5] luma */
+} MpvMcOi;                  /* 0x34 */
 
 // name-guess: plane0/plane1 are the two base pointers read by mpvumc_OneReadMb.
 typedef struct MpvFrameBases {
@@ -128,10 +135,8 @@ typedef struct MpvHn {
     // name-guess: MC kernel parameter block written by MPVMC08/16_Init.
     s32 mcParams[0x11];     /* 0xa4c */
     MpvMcWork mcKernel;     /* 0xa90 MC kernel working set */
-    u32 mcRowCount;         /* 0xaa0 motion-compensation output row count */
-    s32 mcRows[12];         /* 0xaa4 output row bases/strides (six pairs) */
-    u32 mcOiTaCount;        /* 0xad4 one-reference output row count */
-    MpvMcRow mcOiTa[6];     /* 0xad8 one-reference output row descriptors */
+    MpvMcOi mcOiRt;         /* 0xaa0 output descriptor for the output frame */
+    MpvMcOi mcOiTa;         /* 0xad4 output descriptor for the MC work area */
     s32 state;              /* 0xb08 MPV_HN_STATE_* */
     u32 field_0xb0c;        /* 0xb0c */
     u32 cfgImg[0x10];       /* 0xb10 64-byte copy of the MpvCfg block */

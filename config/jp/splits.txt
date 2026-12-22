@@ -74,13 +74,18 @@ kyoshin/plugin/ocMsg.cpp:
 	.sbss       start:0x80666610 end:0x80666618
 	.sdata2     start:0x80668468 end:0x806684B8
 
+kyoshin/plugin/CBdat.cpp:
+	extab       start:0x800068C4 end:0x800068FC
+	extabindex  start:0x80021284 end:0x800212D8
+	.text       start:0x8003AA34 end:0x8003B800
+	.bss        start:0x80573DD0 end:0x80573DE8
+
 kyoshin/plugin/ocBdat.cpp:
-	extab       start:0x800068C4 end:0x80006934
-	extabindex  start:0x80021284 end:0x8002132C
-	.text       start:0x8003AA34 end:0x8003BC10
+	extab       start:0x800068FC end:0x80006934
+	extabindex  start:0x800212D8 end:0x8002132C
+	.text       start:0x8003B800 end:0x8003BC10
 	.rodata     start:0x804F5D50 end:0x804F5D88
 	.data       start:0x80528650 end:0x805286A8
-	.bss        start:0x80573DD0 end:0x80573DE8
 	.sdata2     start:0x806684B8 end:0x806684C8
 
 kyoshin/plugin/ocUnit.cpp:
@@ -1437,16 +1442,23 @@ kyoshin/menu/CMenuItemExchange.cpp:
 	.sbss       start:0x80666D18 end:0x80666D20
 	.sdata2     start:0x8066A738 end:0x8066A748
 
+kyoshin/cf/code_801C1064.cpp:
+	extab       start:0x800103E4 end:0x800104E4
+	extabindex  start:0x8002AE54 end:0x8002AF08
+	.text       start:0x801BF76C end:0x801C02F8
+	.sdata      start:0x80664F20 end:0x80664F28
+	.sbss       start:0x80666D20 end:0x80666D28
+	.sdata2     start:0x8066A748 end:0x8066A758
+
 kyoshin/cf/CfSoundMan.cpp:
-	extab       start:0x800103E4 end:0x80010640
-	extabindex  start:0x8002AE54 end:0x8002B04C
-	.text       start:0x801BF76C end:0x801C1958
+	extab       start:0x800104E4 end:0x80010640
+	extabindex  start:0x8002AF08 end:0x8002B04C
+	.text       start:0x801C02F8 end:0x801C1958
 	.ctors      start:0x804F5984 end:0x804F5988
 	.data       start:0x805373E8 end:0x80537448
 	.bss        start:0x80579110 end:0x80579D30
-	.sdata      start:0x80664F20 end:0x80664F28
-	.sbss       start:0x80666D20 end:0x80666D30
-	.sdata2     start:0x8066A748 end:0x8066A768
+	.sbss       start:0x80666D28 end:0x80666D30
+	.sdata2     start:0x8066A758 end:0x8066A768
 
 kyoshin/cf/CfPadTask.cpp:
 	extab       start:0x80010640 end:0x80010718

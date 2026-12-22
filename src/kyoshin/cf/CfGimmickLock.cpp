@@ -306,7 +306,8 @@ void cf::CfGimmickLock::Refresh() {
 
             // Probe the lock area from the camera; on success mark it open
             // and release the outer region if it was registered.
-            CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
+            CView* view = gmCurrentView;
+            CScnItemCamera* camera = gmScene->findViewCamera(view);
             if (jumptable_eu_80535830[mCollider.kind](&mCollider, &camera->mTransform.mPrevPos,
                                                      &field_04) != 0) {
                 field_74 |= 0x800;

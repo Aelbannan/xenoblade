@@ -33,6 +33,12 @@ enum {
 };
 
 cf::CfGimmickItem::CfGimmickItem(int rowId) {
+    // Per-slot column names; the leading letter is rewritten for each slot
+    // ('A'..'C'). Function scope matters: MWCC lets stores through a pointer
+    // alias a file-scope table, but not a local static, and retail keeps both
+    // name pointers live across the letter stores.
+    static char* sGimmickBdatColumnNames[2] = { "A_Item", "A_Lost" };
+
     this->field_82 = 6;
 
     void* mgr = Bdat_GetTable_AA34();
@@ -46,22 +52,16 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     LoadBdatAreaExtents(&this->mCollider, mgr, &bdat);
     LoadBdatAreaRotation(&this->field_10.x, mgr, &bdat);
 
-    // Column name buffers "A_Item"/"A_Lost" get the slot letter written in
-    // (the table pointer holds them at sGimmickBdatColumnNames[0]/[1]).
     BdatCol c66;
     c66.w = getBdatStringColumnValue(bdat, "rectype", rowId);
     this->field_66 = c66.b;
     for (int i = 0; i < 3; ++i) {
-        char* lostColumn = sGimmickBdatColumnNames[1];
-        char c = (char)('A' + i);
-        char* itemColumn = sGimmickBdatColumnNames[0];
-        itemColumn[0] = lostColumn[0] = c;
+        sGimmickBdatColumnNames[0][0] = sGimmickBdatColumnNames[1][0] = 'A' + i;
         BdatCol cid;
-        cid.w = getBdatStringColumnValue(bdat, itemColumn, rowId);
-        lostColumn = sGimmickBdatColumnNames[1];
+        cid.w = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId);
         this->field_84[i] = cid.h;
         BdatCol clost;
-        clost.w = getBdatStringColumnValue(bdat, lostColumn, rowId);
+        clost.w = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[1], rowId);
         if (clost.b != 0) {
             this->field_74 |= (1u << i);
         }
@@ -380,15 +380,6 @@ char lbl_eu_80535A50[0x48] = {
     0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
     0x00,0x00,0x00,0x00, 0xFF,0xFF,0xFF,0xFF, 0x00,0x00,0x00,0x00,
 };
-// .sdata2 item-name strings (7 chars + NUL + 1 pad byte each). Declared
-// before the .sdata pair that takes their addresses.
-__declspec(section ".sdata2") __attribute__((used, aligned(1)))
-char lbl_eu_80668438[8] = "A_Item";
-__declspec(section ".sdata2") __attribute__((used, aligned(1)))
-char lbl_eu_80668440[8] = "A_Lost";
-// .sdata column-name buffer pointers (the compiler appends the RTTI record).
-__declspec(section ".sdata") __attribute__((used, aligned(8)))
-char* sGimmickBdatColumnNames[2] = { lbl_eu_80668438, lbl_eu_80668440 };
 // .sdata2 float pool as four named non-const scalars (header declares them
 // extern f32, so const would collide with 10563). Non-const cannot fold and
 // __declspec(section) pins them to .sdata2; MWCC keeps the two 0.0f slots

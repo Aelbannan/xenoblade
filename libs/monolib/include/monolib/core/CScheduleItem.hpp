@@ -25,6 +25,8 @@ struct CScheduleItem {
     u8 _pad52[6];     // 0x52
     void LoadSlots(ScheduleEntry* entries, CSchedule* sched);
     void StepSlots(f32 delta);
+    // True when a live slot object has the given handle as its parent.
+    inline bool IsReferenced(const s16& handle) const;
     int TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched);
     void FeedDistance(f32 delta, CSchedule* sched);
     void ClearSlots();

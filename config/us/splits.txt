@@ -78,15 +78,21 @@ kyoshin/plugin/ocMsg.cpp:
 
 	.data        start:0x80524c70 end:0x80524d90
 	.sdata2        start:0x80665bd0 end:0x80665c20
-kyoshin/plugin/ocBdat.cpp:
-	extab       start:0x800068B4 end:0x80006944
-	extabindex  start:0x8002140C end:0x800214E4
-	.text       start:0x8003AE14 end:0x8003C18C
+kyoshin/plugin/CBdat.cpp:
+	extab       start:0x800068B4 end:0x800068FC
+	extabindex  start:0x8002140C end:0x80021478
+	.text       start:0x8003AE14 end:0x8003BC60
 
 	.bss        start:0x805705D0 end:0x805705F0
-	.data        start:0x80524d90 end:0x80524e50
-	.rodata        start:0x804fa470 end:0x804fa4c0
+	.data        start:0x80524d90 end:0x80524db8
 	.sbss        start:0x80663d10 end:0x80663d18
+kyoshin/plugin/ocBdat.cpp:
+	extab       start:0x800068FC end:0x80006944
+	extabindex  start:0x80021478 end:0x800214E4
+	.text       start:0x8003BC60 end:0x8003C18C
+
+	.data        start:0x80524db8 end:0x80524e50
+	.rodata        start:0x804fa470 end:0x804fa4c0
 	.sdata2        start:0x80665c20 end:0x80665c30
 kyoshin/plugin/ocUnit.cpp:
 	extab       start:0x80006944 end:0x80006BEC
@@ -1445,16 +1451,23 @@ kyoshin/menu/CMenuItemExchange.cpp:
 	.sbss        start:0x80664428 end:0x80664430
 	.sdata        start:0x80662620 end:0x80662628
 	.sdata2     start:0x80667e78 end:0x80667e88
+kyoshin/cf/code_801C1064.cpp:
+	extab       start:0x8001047C end:0x8001057C
+	extabindex  start:0x8002B0D8 end:0x8002B18C
+	.text       start:0x801C1064 end:0x801C1C2C
+	.sbss        start:0x80664430 end:0x80664438
+	.sdata        start:0x80662628 end:0x80662630
+	.sdata2     start:0x80667e88 end:0x80667e98
+
 kyoshin/cf/CfSoundMan.cpp:
-	extab       start:0x8001047C end:0x800106E0
-	extabindex  start:0x8002B0D8 end:0x8002B2DC
-	.text       start:0x801C1064 end:0x801C331C
+	extab       start:0x8001057C end:0x800106E0
+	extabindex  start:0x8002B18C end:0x8002B2DC
+	.text       start:0x801C1C2C end:0x801C331C
 	.ctors      start:0x804FA044 end:0x804FA048
 
 	.bss        start:0x80575918 end:0x80576538
-	.sbss        start:0x80664430 end:0x80664440
-	.sdata        start:0x80662628 end:0x80662630
-	.sdata2     start:0x80667e88 end:0x80667ea8
+	.sbss        start:0x80664438 end:0x80664440
+	.sdata2     start:0x80667e98 end:0x80667ea8
 	.data        start:0x80533C30 end:0x80533C90
 kyoshin/cf/CfPadTask.cpp:
 	extab       start:0x800106E0 end:0x800107B8
@@ -4917,11 +4930,12 @@ CriWare/src/sofdec/mwply/mwsfdcre.c:
 
 	.data        start:0x805660d0 end:0x805660d8
 	.rodata        start:0x8051a3c0 end:0x8051aaa8
+	.bss        start:0x805ff2e0 end:0x805ff398
 CriWare/src/sofdec/mwply/mwsfdlib.c:
 	.text       start:0x803A41C0 end:0x803A48DC
 
 	.data        start:0x805660d8 end:0x80567168
-	.bss        start:0x805ff2e0 end:0x80602a00
+	.bss        start:0x805ff398 end:0x806029f0
 	.rodata        start:0x8051aaa8 end:0x8051b190
 CriWare/src/sofdec/mwply/mwsfdply.c:
 	.text       start:0x803A48DC end:0x803A54AC
@@ -4935,6 +4949,7 @@ CriWare/src/sofdec/mwply/mwsfdsvr.c:
 	.text       start:0x803A5A18 end:0x803A693C
 
 	.rodata        start:0x8051be68 end:0x8051bf28
+	.bss        start:0x806029f0 end:0x80602a00
 CriWare/src/sofdec/mwply/mwsfdsst.c:
 	.text       start:0x803A693C end:0x803A7128
 
@@ -6411,7 +6426,7 @@ monolib/src/core/CDrawGX.cpp:
 	.data	start:0x8056CC88 end:0x8056CCE0
 	.text	start:0x8045A224 end:0x8045BC8C
 monolib/src/core/CException.cpp:
-	.bss	start:0x80657B50 end:0x80657FD8
+	.bss	start:0x80657B50 end:0x80657FB0
 	.data	start:0x8056CCE0 end:0x8056CDA0
 	.rodata	start:0x80522F70 end:0x80522F88
 	.sbss       start:0x806656C0 end:0x806656D0
@@ -6519,6 +6534,7 @@ monolib/src/lod/CLODCacheManagerS.cpp:
 monolib/src/lod/UnkClass_8046368C.cpp:
 	.ctors	start:0x804FA140 end:0x804FA144
 	.data	start:0x8056D71C end:0x8056D728
+	.bss	start:0x80657FB0 end:0x80658348
 	.text	start:0x8046773C end:0x8046859C
 	.sdata2     start:0x8066A5E8 end:0x8066A608
 monolib/src/lod/code_8046859C.cpp:
@@ -6543,7 +6559,7 @@ monolib/src/lod/code_804645CC.cpp:
 	.data       start:0x8056D728 end:0x8056D980
 
 monolib/src/lod/code_80468434.cpp:
-	.bss	start:0x80657FD8 end:0x80658458
+	.bss	start:0x80658348 end:0x80658458
 	.ctors	start:0x804FA148 end:0x804FA14C
 	.data	start:0x8056D980 end:0x8056D9C0
 	.sbss	start:0x8066576C end:0x80665828

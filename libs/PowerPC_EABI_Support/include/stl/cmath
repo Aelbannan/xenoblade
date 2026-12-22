@@ -7,6 +7,7 @@ namespace std {
 using ::acos;
 using ::acosf;
 using ::asin;
+using ::asinf;
 using ::atan;
 using ::atan2;
 using ::ceil;

@@ -50,6 +50,157 @@ void CLODCacheManagerS::initLodTables(u8* buf)
 }
 
 // ===========================================================================
+// us-804670e8  lerpDistEntry  (linear distance lookup)
+//
+// Return the base level distance when it precedes the sweep, the last bin
+// distance when it follows, otherwise linearly interpolate the two bins
+// that straddle the current LOD threshold key.
+// ===========================================================================
+f32 CLODCacheManagerS::lerpDistEntry(const CLODCacheManagerS* rec)
+{
+    if (sLodThresholdDist <= (f32)rec->field_0x0) {
+        return sLodDistTable[rec->field_0x8].near;
+    }
+    if (sLodThresholdDist >= (f32)rec->field_0x2) {
+        return sLodDistTable[rec->field_0x8 + rec->field_0x6 - 1].near;
+    }
+
+    u16 key = sLodEntryKeyThreshold;
+    s32 cnt = rec->field_0x6;
+    const LODDistEntry* next = &sLodDistTable[rec->field_0x8 + 1];
+    for (s32 j = 1; j < cnt; j++) {
+        if (key < next->far) {
+            const LODDistEntry* prev = next - 1;
+            f32 range = next->far - prev->far;
+            f32 offset = sLodThresholdDist - prev->far;
+            f32 t = offset / range;
+            return next->near * t + prev->near * (1.0f - t);
+        }
+        next++;
+    }
+    return 0.0f;
+}
+
+// ===========================================================================
+// us-8046720c  catmullRomBin  (cubic Hermite distance lookup)
+//
+// Same sweep as lerpDistEntry, but the straddling pair is interpolated with a
+// cubic Hermite curve: f00 is the value, f04 the outgoing tangent and f08 the
+// incoming tangent of each level sample.
+// ===========================================================================
+f32 CLODCacheManagerS::catmullRomBin(const CLODCacheManagerS* rec)
+{
+    if (sLodThresholdDist <= (f32)rec->field_0x0) {
+        return sLodLevelTable[rec->field_0x8].f00;
+    }
+    if (sLodThresholdDist >= (f32)rec->field_0x2) {
+        return sLodLevelTable[rec->field_0x8 + rec->field_0x6 - 1].f00;
+    }
+
+    u16 key = sLodEntryKeyThreshold;
+    s32 cnt = rec->field_0x6;
+    const LODLevelEntry* next = &sLodLevelTable[rec->field_0x8 + 1];
+    for (s32 j = 1; j < cnt; j++) {
+        if (key < next->far) {
+            const LODLevelEntry* prev = next - 1;
+            f32 range = next->far - prev->far;
+            f32 offset = sLodThresholdDist - prev->far;
+            f32 t = offset / range;
+            f32 t2 = t * t;
+            f32 t3 = t * t2;
+            f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+            f32 h10 = t3 - 2.0f * t2 + t;
+            f32 h01 = -2.0f * t3 + 3.0f * t2;
+            f32 h11 = t3 - t2;
+            return prev->f00 * h00 + prev->f04 * h10 + next->f00 * h01 + next->f08 * h11;
+        }
+        next++;
+    }
+    return 0.0f;
+}
+
+// ===========================================================================
+// us-8046736c  fetchSampleXY  (2D distance -> integer sample lookup)
+//
+// Looks up a cache record by the pair table, linearly interpolates the
+// straddling samples and rounds the result.  Emits the next bin's word pair
+// (outX/outY) when the rounded value equals its sample, else the previous
+// bin's pair.
+//
+// Retail does not return after the two range clamps: both fall through to the
+// bin search below.
+// ===========================================================================
+void CLODCacheManagerS::fetchSampleXY(int* outA, int* outB, u32 index)
+{
+    u16 kind = sLodPairTable[sLodPairOffsets[index] + 1];
+    const CLODCacheManagerS* rec = &sLodCacheRecords[kind];
+
+    if (sLodThresholdDist <= (f32)rec->field_0x0) {
+        *outA = sLodShortTable[rec->field_0x8].outX;
+        *outB = sLodShortTable[rec->field_0x8].outY;
+    } else if (sLodThresholdDist >= (f32)rec->field_0x2) {
+        *outA = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outX;
+        *outB = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outY;
+    }
+
+    u16 key = sLodEntryKeyThreshold;
+    s32 cnt = rec->field_0x6;
+    const LODShortEntry* next = &sLodShortTable[rec->field_0x8 + 1];
+    for (s32 j = 1; j < cnt; j++) {
+        if (key < next->far) {
+            const LODShortEntry* prev = next - 1;
+            f32 range = next->far - prev->far;
+            f32 offset = sLodThresholdDist - prev->far;
+            f32 t = offset / range;
+            f32 value = next->val * t + prev->val * (1.0f - t);
+            if ((s32)(value + 0.5f) == next->val) {
+                *outA = next->outX;
+                *outB = next->outY;
+            } else {
+                *outA = prev->outX;
+                *outB = prev->outY;
+            }
+            return;
+        }
+        next++;
+    }
+    *outA = 0;
+    *outB = 0;
+}
+
+// ===========================================================================
+// us-80467560  findCutBinIdx  (distance-bin lookup: which index cuts?)
+//
+// Returns nonzero when the index element preceding the first bin whose far
+// cutoff exceeds the per-entry key lies inside the given near/far sweep.
+// Byte-identical FULL_MATCH target (fixed u16->f32 float-conv codegen).
+// ===========================================================================
+s32 CLODCacheManagerS::findCutBinIdx() const
+{
+    // Sweep up to the near distance: report the first element's near state.
+    if (sLodThresholdDist <= (f32)(u32)field_0x0) {
+        return sLodCacheIndexTable[field_0x8].field_0x0 != 0;
+    }
+
+    // Sweep past the far distance: report the last element's near state.
+    if (sLodThresholdDist >= (f32)(u32)field_0x2) {
+        return sLodCacheIndexTable[field_0x8 + field_0x6 - 1].field_0x0 != 0;
+    }
+
+    // Inside the sweep: walk forward until a bin's far cutoff exceeds the key.
+    u16 key = sLodEntryKeyThreshold;
+    s32 cnt = (s32)field_0x6;
+    LODCacheIndex* e = &sLodCacheIndexTable[field_0x8 + 1];
+    for (s32 j = 1; j < cnt; j++) {
+        if (key < e->far) {
+            return (e - 1)->field_0x0 != 0;
+        }
+        e++;
+    }
+    return 0;
+}
+
+// ===========================================================================
 // us-8046765c  selectCubicLookup  (select the record-lookup function)
 // ===========================================================================
 void UnkClass_8046368C::selectCubicLookup()
@@ -63,22 +214,6 @@ void UnkClass_8046368C::selectCubicLookup()
 void UnkClass_8046368C::selectLinearLookup()
 {
     sLodRecordLookupFn = CLODCacheManagerS::lerpDistEntry;
-}
-
-// ===========================================================================
-// us-8046771c  addMtxTransX  (add the value to the X translation)
-// ===========================================================================
-void UnkClass_8046368C::addMtxTransX(Mtx mtx, f32 value)
-{
-    mtx[0][3] += value;
-}
-
-// ===========================================================================
-// us-8046772c  addMtxTransY  (add the value to the Y translation)
-// ===========================================================================
-void UnkClass_8046368C::addMtxTransY(Mtx mtx, f32 value)
-{
-    mtx[1][3] += value;
 }
 
 // ===========================================================================
@@ -105,187 +240,19 @@ void UnkClass_8046368C::dispatchLodPair(Mtx mtx, s32 index)
 }
 
 // ===========================================================================
-// us-804670e8  lerpDistEntry  (linear distance lookup)
-//
-// Return the base level distance when it precedes the sweep, the last bin
-// distance when it follows, otherwise linearly interpolate the two bins
-// that straddle the current LOD threshold key.
+// us-8046771c  addMtxTransX  (add the value to the X translation)
 // ===========================================================================
-f32 CLODCacheManagerS::lerpDistEntry(CLODCacheManagerS* rec)
+void UnkClass_8046368C::addMtxTransX(Mtx mtx, f32 value)
 {
-    // Retail model: builtin casts (MWCC 0x4330 idiom, lone fsubs), two
-    // scratch slots, CTR pointer loop (for-shape); minimal float temps so
-    // MWCC's scratch-FPR birth order matches retail (magic f1, 1.0 f2).
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        return sLodDistTable[rec->field_0x8].near;
-    }
-    if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        LODDistEntry* en = &sLodDistTable[rec->field_0x8 + rec->field_0x6];
-        return en[-1].near;
-    }
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = (s32)rec->field_0x6;
-    LODDistEntry* e = &sLodDistTable[rec->field_0x8 + 1];
-    for (s32 j = 1; j < cnt; j++) {
-        u16 A = e->far;
-        if (key < A) {
-            u16 B = e[-1].far;
-            s32 span = (s32)A - (s32)B;
-            f32 unit = 1.0f;
-            f32 spanF = (f32)span;
-            f32 t = (sLodThresholdDist - (f32)B) / spanF;
-            f32 leftP = e[-1].near * (unit - t);
-            return leftP + e->near * t;
-        }
-        e++;
-    }
-    return 0.0f;
-}
-// (line-neutral pads: keep lerpDistEntry region at 36 lines)
-// (pad 2)
-// (pad 3)
-// (pad 4)
-// (pad 5)
-// (pad 6: restores the 36-line region so downstream line numbers hold)
-
-
-// us-8046720c  catmullRomBin  (cubic catmull-rom distance lookup)
-//
-// Same sweep as lerpDistEntry, but the straddling pair is interpolated with a
-// catmull-rom cubic over four consecutive level samples.  The integer fields
-// are plain f32 casts, so MWCC emits the 0x4330-prefix conversion sequence
-// directly in the order the values are first used.
-
-f32 CLODCacheManagerS::catmullRomBin(CLODCacheManagerS* rec)
-{
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        return sLodLevelTable[rec->field_0x8].f00;
-    }
-
-    if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        return sLodLevelTable[rec->field_0x8 + rec->field_0x6 - 1].f00;
-    }
-
-    u16 key = sLodEntryKeyThreshold;
-    LODLevelEntry* e = &sLodLevelTable[rec->field_0x8 + 1];
-    s32 n = rec->field_0x6 - 1;
-    if (n > 0) {
-        do {
-            u16 cutA = e->far;
-            if (key < cutA) {
-            u16 cutB = e[-1].far;
-            s32 span = (s32)cutA - (s32)cutB;
-            f32 t = (sLodThresholdDist - (f32)cutB) / (f32)span;
-            // Catmull-Rom cubic over four consecutive level samples.
-            // DC*t2 is shared between the v and c3 terms (retail CSE).
-            f32 t2 = t * t;
-            f32 t3 = t * t2;
-            f32 twoT3 = 2.0f * t3;
-            f32 dcT2 = 3.0f * t2;
-            f32 u = t + (t3 - 2.0f * t2);
-            f32 v = 1.0f + (twoT3 - dcT2);
-            f32 c3 = -2.0f * t3 + dcT2;
-            f32 w = t3 - t2;
-            return e[-1].f04 * u +
-                   e[-1].f00 * v +
-                   e->f00 * c3 +
-                   e->f08 * w;
-            }
-            e++;
-        } while (--n != 0);
-    }
-    return 0.0f;
+    mtx[0][3] += value;
 }
 
 // ===========================================================================
-// us-8046736c  fetchSampleXY  (2D distance -> integer sample lookup)
-//
-// Looks up a cache record by the pair table, then over each straddling bin
-// rounds `offset + (1-t)*prev + t*cur` to an integer and emits the bin's
-// 2D word pair (outX/outY) when it equals the current sample, else the
-// previous bin's pair.
-//
-// Plain builtin u16/s32 -> f32 casts throughout: MWCC emits the 0x43300000
-// stack-scratch / fsubs-of-2^52-magic sequence per conversion, reusing two
-// scratch slots (sp+0x08 signed, sp+0x10 unsigned) across the whole function
-// (same shape as lerpDistEntry).
+// us-8046772c  addMtxTransY  (add the value to the Y translation)
 // ===========================================================================
-void CLODCacheManagerS::fetchSampleXY(int* outA, int* outB, u32 index)
+void UnkClass_8046368C::addMtxTransY(Mtx mtx, f32 value)
 {
-    u16 kind = sLodPairTable[sLodPairOffsets[index] + 1];
-    CLODCacheManagerS* rec = sLodCacheRecords + kind;
-
-    if (sLodThresholdDist <= (f32)rec->field_0x0) {
-        *outA = sLodShortTable[rec->field_0x8].outX;
-        *outB = sLodShortTable[rec->field_0x8].outY;
-        return;
-    }
-
-    if (sLodThresholdDist >= (f32)rec->field_0x2) {
-        *outA = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outX;
-        *outB = sLodShortTable[rec->field_0x8 + rec->field_0x6 - 1].outY;
-        return;
-    }
-
-    LODShortEntry* e = &sLodShortTable[rec->field_0x8 + 1];
-    u16 key = sLodEntryKeyThreshold;
-    s32 n = rec->field_0x6 - 1;
-    if (n > 0) {
-        do {
-            u16 A = e->far;
-            if (key < A) {
-                u16 B = (e - 1)->far;
-                s32 span = (s32)A - (s32)B;
-                f32 t = (sLodThresholdDist - (f32)B) / (f32)span;
-                // Rounded lerp of the straddling sample pair plus offset.
-                s16 curVal = e->val;
-                f32 v = 0.5f +
-                        (e - 1)->val * (1.0f - t) + e->val * t;
-                if ((s32)v == curVal) {
-                    *outA = e->outX;
-                    *outB = e->outY;
-                } else {
-                    *outA = (e - 1)->outX;
-                    *outB = (e - 1)->outY;
-                }
-                return;
-            }
-            e++;
-        } while (--n != 0);
-    }
-    *outA = 0;
-    *outB = 0;
-}
-// ===========================================================================
-// us-80467560  findCutBinIdx  (distance-bin lookup: which index cuts?)
-//
-// Returns nonzero when the index element preceding the first bin whose far
-// cutoff exceeds the per-entry key lies inside the given near/far sweep.
-// Byte-identical FULL_MATCH target (fixed u16->f32 float-conv codegen).
-// ===========================================================================
-s32 CLODCacheManagerS::findCutBinIdx()
-{
-    // Sweep up to the near distance: report the first element's near state.
-    if (sLodThresholdDist <= (f32)(u32)field_0x0) {
-        return sLodCacheIndexTable[field_0x8].field_0x0 != 0;
-    }
-
-    // Sweep past the far distance: report the last element's near state.
-    if (sLodThresholdDist >= (f32)(u32)field_0x2) {
-        return sLodCacheIndexTable[field_0x8 + field_0x6 - 1].field_0x0 != 0;
-    }
-
-    // Inside the sweep: walk forward until a bin's far cutoff exceeds the key.
-    u16 key = sLodEntryKeyThreshold;
-    s32 cnt = (s32)field_0x6;
-    LODCacheIndex* e = &sLodCacheIndexTable[field_0x8 + 1];
-    for (s32 j = 1; j < cnt; j++) {
-        if (key < e->far) {
-            return (e - 1)->field_0x0 != 0;
-        }
-        e++;
-    }
-    return 0;
+    mtx[1][3] += value;
 }
 
 #include "libs/monolib/src/lod/code_80468434.hpp"

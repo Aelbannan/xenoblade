@@ -423,9 +423,7 @@
   "libs/monolib/include/monolib/util/CErrorWii.hpp": {},
   "libs/monolib/include/monolib/util/CPathUtil.hpp": {},
   "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
-  "libs/monolib/include/monolib/util/FixStr.hpp": {
-   "goto_count": 1
-  },
+  "libs/monolib/include/monolib/util/FixStr.hpp": {},
   "libs/monolib/include/monolib/util/MemManager.hpp": {
    "reinterpret_cast": 3,
    "void_ptr": 16
@@ -873,13 +871,10 @@
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 10,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 4,
+   "c_style_ptr_cast": 6,
+   "extern_cpp_decl": 3,
    "ptr_arith": 1,
-   "ptr_pun_deref": 3,
-   "reg_local": 8,
-   "reinterpret_cast": 4
+   "reg_local": 8
   },
   "libs/monolib/src/lod/code_804645CC.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -2426,7 +2421,7 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "raw_hex_escape_str": 1,
-   "void_ptr": 6
+   "void_ptr": 7
   },
   "src/kyoshin/cf/CfBdat.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -2481,7 +2476,7 @@
   },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
   "src/kyoshin/cf/CfGimmick.cpp": {
-   "c_style_prim_ptr_cast": 13,
+   "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 8,
    "extern_c_nonlbl_def": 1,
@@ -2689,11 +2684,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfSoundMan.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 8,
-   "extern_c_nonlbl_def": 4,
-   "extern_cpp_decl": 2,
-   "ptr_pun_deref": 8,
+   "c_style_ptr_cast": 7,
+   "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2
   },
   "src/kyoshin/cf/CfSoundMan.hpp": {
@@ -2910,6 +2902,11 @@
   "src/kyoshin/cf/code_80194310.cpp": {
    "c_style_prim_ptr_cast": 1
   },
+  "src/kyoshin/cf/code_801C1064.cpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
+   "extern_c_nonlbl_def": 4
+  },
   "src/kyoshin/cf/code_801C2C14.cpp": {
    "reinterpret_cast": 3
   },
@@ -3089,10 +3086,7 @@
   "src/kyoshin/cf/voice/CCharVoice.hpp": {},
   "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 1,
-   "goto_count": 5,
+   "goto_count": 1,
    "pseudo_member": 1,
    "reinterpret_cast": 1,
    "void_ptr": 2
@@ -3886,12 +3880,15 @@
    "void_ptr": 1
   },
   "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {},
-  "src/kyoshin/plugin/ocBdat.cpp": {
+  "src/kyoshin/plugin/CBdat.cpp": {
    "c_style_prim_ptr_cast": 1,
    "pseudo_member": 2,
    "ptr_arith": 1,
    "reinterpret_cast": 15,
-   "void_ptr": 24
+   "void_ptr": 15
+  },
+  "src/kyoshin/plugin/ocBdat.cpp": {
+   "void_ptr": 9
   },
   "src/kyoshin/plugin/ocBdat.hpp": {
    "extern_c_nonlbl_decl": 4,
@@ -6933,6 +6930,14 @@
    "to": 1,
    "date": "2026-12-22",
    "reason": "m_data holds pointers to values of different types (was declared u32)"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfBdat.cpp",
+   "metric": "void_ptr",
+   "from": 6,
+   "to": 7,
+   "date": "2026-12-23",
+   "reason": "getFldMapList() must return void* (the type the Bdat calls take): retail's load order in bdatLookupRes and bdatSetResRow needs that conversion, and an accessor returning BdatHeader* does not match"
   }
  ]
 }

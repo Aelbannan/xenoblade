@@ -111,15 +111,14 @@ bool CDevice::isColdStartReady(){
     if(!spInstance->isRunning()) return false;
 
     bool result = true;
-    for(reslist<CWorkThread*>::iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); it++){
+    for(reslist<CWorkThread*>::const_iterator it = spInstance->mChildren.begin(); it != spInstance->mChildren.end(); it++){
         //BUG: no check that cast is valid - skip devices that were never created.
         if(!static_cast<CDeviceBase*>(*it)->CDeviceBase_inline2()) continue;
-        CWorkThread* thread = *it;
-        if(!static_cast<CDeviceBase*>(thread)->CDeviceBase_inline2()) continue;
-        bool running = thread->isRunning();
+        bool running = (*it)->isRunning();
         //If a cold-start device isn't running yet, save its name.
         if(!running){
-            spColdStartNotRunningDeviceName = thread->mName.c_str();
+            const FixStr<64>& name = (*it)->mName;
+            spColdStartNotRunningDeviceName = name;
         }
         result = result & running;
     }

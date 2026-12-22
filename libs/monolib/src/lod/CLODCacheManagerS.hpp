@@ -63,8 +63,8 @@ struct LODDistEntry {
 
 /**
  * LOD level-table entry (sLodLevelTable, stride 0x10) used by the cubic
- * catmull-rom interpolator.  Four float sample slots (0x00/0x04/0x08) and an
- * unsigned far cutoff (0x0C).
+ * Hermite interpolator: value (0x00), outgoing tangent (0x04), incoming
+ * tangent (0x08) and an unsigned far cutoff (0x0C).
  */
 struct LODLevelEntry {
     f32 f00;    // 0x00
@@ -149,7 +149,7 @@ struct UnkClass_804645CC {
 };
 
 // Live LOD record dispatch function pointer (set by selectCubicLookup/69C).
-typedef f32 (*LODRecordFn)(CLODCacheManagerS* rec);
+typedef f32 (*LODRecordFn)(const CLODCacheManagerS* rec);
 
 // Per-kind record draw entry point (LodDrawDispatchTable): (record, draw params).
 typedef void (*LodDrawFn)(void*, void*);

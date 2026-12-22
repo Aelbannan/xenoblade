@@ -1,6 +1,6 @@
 # Category B — Linker-behavior emulation
 
-**Hand to:** one or two agents (source work). **Goal:** resolve the 390
+**Work type:** source work. **Goal:** resolve the 390
 layout-class entries to one of three verdicts: *source fix* (delete the rule),
 *genuine tooling limit* (owner-approved §17.6 exception), or *near-miss*
 (demote the targets, delete the rule). Prerequisite reading:

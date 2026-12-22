@@ -1,6 +1,6 @@
 # Category D — Data architecture (`extern_data_sections`)
 
-**Hand to:** one agent working with the repo owner (a policy decision is
+**Work type:** done with the repo owner (a policy decision is
 required before mass changes). **Goal:** make data ownership explicit so the
 295 `extern_data_sections` entries (36 standalone, 52 live) stop producing
 vacuous data matches and can be retired. Prerequisite reading:

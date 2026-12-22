@@ -14,8 +14,8 @@ Run it in the background and do your reading meanwhile: setups take turns, so yo
 and use absolute paths under it when editing files.
 
 Read `AGENTS.md`, `.agents/skills/xenoblade-decomp/SKILL.md`, `PLAN.md` §17 and `docs/coding_style_guidelines.md`. Search
-`docs/MWCC_CASES.md` and `docs/MWCC_PATTERNS.md` for your residual; don't read them whole. The "one agent, land it yourself" parts
-of `CLAUDE.md` don't apply to you: you deliver patches and the lander lands them.
+`docs/MWCC_CASES.md` and `docs/MWCC_PATTERNS.md` for your residual; don't read them whole. The landing and
+checkpoint steps of `CLAUDE.md` don't apply to you: you deliver patches and the lander lands them.
 
 ## Rules
 
@@ -37,7 +37,7 @@ of `CLAUDE.md` don't apply to you: you deliver patches and the lander lands them
    97% is often a wrong type, or a helper that should be a real member or template.
 2. Use the MWCC tools early instead of guessing: `/Users/ahmed/projects/mwcc-tools` (start with `README.md` and `docs/oracle.md`),
    its `wii_detour/capture.py` for Wii/1.1 units, plus `regalloc_capture.py --backend auto`, `regalloc_explain.py` and `wii_iro_dump.py`
-   (commands in `AGENTS.md`). Write traces to `/tmp/xb/traces/<batch>/`. Use that repo read-only. Its output is diagnostic; `hexdiff` decides.
+   (commands in `AGENTS.md`). None of these support Wii/1.3 units, which is most game code; use `variants.py` and hexdiff there. Write traces to `/tmp/xb/traces/<batch>/`. Use that repo read-only. Its output is diagnostic; `hexdiff` decides.
    Two causes that were repeatedly mistaken for compiler limits: **constness of a pointer or reference parameter** (on Wii/1.1 a load
    through a pointer-to-const parameter survives stores through other pointers, so it changes load/store order and reloads), and
    **declaration order** of block locals. Try both before permuting anything else.

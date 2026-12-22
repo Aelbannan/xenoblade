@@ -1,6 +1,6 @@
 # Category A — Representation repair (comparator canonicalization)
 
-**Hand to:** one agent, no source-matching work. **Goal:** delete every
+**Work type:** tooling, no source matching. **Goal:** delete every
 `UNIT_RULES` field whose only effect is to reconcile the decomp `.o`
 *representation* with the dtk/ppcdis retail split `.o`. Replace the object
 rewrite with comparator logic. Zero source changes; the honest link's bytes

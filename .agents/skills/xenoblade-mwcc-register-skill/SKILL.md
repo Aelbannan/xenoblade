@@ -5,7 +5,11 @@ description: Diagnose MetroWerks CodeWarrior Wii/1.1 register allocation for Xen
 
 # Xenoblade MWCC Register Allocation (Wii/1.1)
 
-Scope: game code (`kyoshin` lib) built with Wii/1.1 under `cflags_game`.
+Scope: units that `configure.py` builds with Wii/1.1. **Game code (`kyoshin`, `monolib`) has built with
+Wii/1.3 since 2026-12-22 (`44daec33d`), except objects pinned to 1.1 such as `CSchedAnimItem`.** For 1.3
+units, every rule here is a hypothesis: none has been re-validated there, the live capture tools do not
+support 1.3, and hexdiff decides.
+
 Every allocator rule below was established in Wii 1.1 `mwcceppc.exe`
 (SHA-256 `14f99570099c6ddee35759d7f9f668ee014c460758f89e0cdf2a51f8f4d8fbe5`)
 and carries an evidence tag:
@@ -25,6 +29,8 @@ upstream either. Use this skill as a local diagnostic aid; author any
 upstream change yourself.
 
 ## 0. Fingerprint the compiler first
+
+Check the unit's `mw_version` in `configure.py`. For a Wii/1.1 unit:
 
 ```sh
 sha256sum <compilers>/Wii/1.1/mwcceppc.exe

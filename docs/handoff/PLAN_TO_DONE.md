@@ -91,7 +91,7 @@ CScn_80496B0C pad 0x130 → 0x40 ratcheted), registry OK, faithful OK (ratcheted
 Report: `/tmp/xb_ckpt/report_c7.json` (c6: `report_c6.json`).
 NB `run.py progress` only rebuilds `build/us/report.json` when it is missing — move it aside first.
 
-Checkpoint 8 (hy4-flash-free wave, ~60 agents in match + cleanup pipelines): noinline 485 → 136, view_struct
+Checkpoint 8 (hy4-flash-free wave, match + cleanup pipelines): noinline 485 → 136, view_struct
 2,736 → 1,222, offset_cast 2,669 → 1,865, mangled_c 2,585 → 2,222, label 45,864 → 44,589. Compiler-emitted
 vtables replaced hand tables in `_reslist_base<IUIWindow*>`, CLibCriMoviePlay, CUIBattleManager and CLoad; real
 `nw4r::lyt::Pane` visibility API replaced views; RTTI on for CBattleManager. Registry: 169 stale `FULL_MATCH`
@@ -252,8 +252,8 @@ it is run. It was reviewed in two rounds with Gemini 4 Neon. Censuses live in /t
   edits tools/ and docs/ only, delivers a `--dry` plan, and the orchestrator applies it between waves.
 - **Wave orchestrator:** DeepSeek v4.1 Flash with the `xb-orchestrator` skill. It never judges
   faithfulness.
-- **Workers:** hy4-flash-free, free and run in bulk (about 20 concurrent). DeepSeek handles
-  non-regalloc retries, at most 3 concurrent.
+- **Workers:** hy4-flash-free, free and run in bulk. DeepSeek handles
+  non-regalloc retries.
 - **Opus:** see "Opus work" below.
 
 **Tracks.** They run in this order where they depend on each other, otherwise interleaved between waves.
@@ -290,7 +290,7 @@ plus link undefs, the extab/text-order baselines and the UNIT_RULES count.
 ## 5. Immediate debts at the checkpoint (do these first)
 
 0. **Checkpoint 12 debts (2026-11-20).** Live queue `/tmp/xb/orch/debt_queue.md`. Durable items: regain CTagProcessor Col/Line::Process (CharWriter text-colour accessor, ctor-free scratch); CMenuGetItemMulti ctor 0x1F0 vs 0x274 and dtor 46% (class still incomplete; vtable lbl_eu_805338BC sits in CMenuKizunaTalk's split — verify split ownership); IActParamEvent standalone dtor at CfGameManager 0x430C (+0x8C size); CVisionImports/CSuddenCommuImports folds; adx_stmc volatile globals (pre-existing, now named) and CBattleManager volatile view re-read; lsc/gcci version-banner order; per-unit CriWare `-str readonly` → library flag if the whole lib was built that way; report.json tail-padding credit (TOOL-PAD).
-0. **Checkpoint 11 debts (2026-11-20).** Header freeze lifts after c11 — one header-fold agent at a time.
+0. **Checkpoint 11 debts (2026-11-20).** Header freeze lifts after c11.
    - CMenuQstCnt global spelled `sInstance__11CMenuQstCnt` → real `static CMenuQstCnt* sInstance;` member (same symbol).
    - CScnFogMan: make the six assert strings (`lbl_eu_8056EBE0..EC60`) natural `g3d_fog.h` asserts so the compiler vtable lands first (+168 data).
    - CfGimmickLock `sGimmickLockConfigColumn[0x0C]` sized slot for "rockTYPE" and remaining `__declspec(section)` defs → real column-table shape.
@@ -654,8 +654,7 @@ The real fix is function-local `static const ResNameData` inside each Get*/Has* 
 
 ## 6. Working rules that proved necessary
 
-- One orchestrator; subagents on disjoint file sets; shared headers read-only for all but one
-  agent per wave; `config/*/symbols.txt` and `targets.json` edits only through
+- Subagents on disjoint file sets; shared headers read-only unless assigned; `config/*/symbols.txt` and `targets.json` edits only through
   `tools/coop/faithful/rename_syms.py` (pass each `old=new` as its own argument).
 - Subagent prompts must say: convert **all** pseudo-members (placeholder symbol names are not
   evidence), no codegen-forcing pragmas, report what was not verified. Verify every agent report

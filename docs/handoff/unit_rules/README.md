@@ -1,6 +1,6 @@
 # UNIT_RULES burn-down — shared operating manual
 
-This directory contains four agent handoff prompts for retiring the link-time
+This directory contains four handoff prompts for retiring the link-time
 object-rewrite table (`tools/postprocess_reloc_names.py`, `UNIT_RULES`, 429
 entries). Read this file before the category prompt you are executing.
 

@@ -24,8 +24,9 @@
 
 Prefer, in order:
 
-1. Output from the exact Wii/1.1 compiler executable and game flags.
-2. Recovered Wii 1.1 logic for class tables, simplify, spill ranking,
+1. Output from the exact compiler version and flags the unit uses
+   (Wii/1.3 for most game code).
+2. For Wii/1.1 units, recovered Wii 1.1 logic for class tables, simplify, spill ranking,
    and coloring (addresses in `references/allocator-rules.md`).
 3. Controlled paired probes that alter one variable.
 4. Patterns from neighboring matched Xenoblade functions.

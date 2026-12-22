@@ -1,11 +1,12 @@
 @AGENTS.md
 
-# Single-agent workflow (policy 2026-12-05)
+# Workflow
 
-One agent works the repo at a time, directly in the main tree. There is no orchestrator, no lanes,
-no waves, no file claims and no harvest. The old multi-agent machinery (`wave …`, `apply --isolated`,
-`.scratch/landtree`, `/tmp/xb/waves`, `docs/opus_unit_batch_prompt.md`) is retired from the default
-path; ignore it unless the user asks for it.
+Work is landed from the main tree through the land gate. Helpers (subagents) work in their own
+worktrees and hand over patches; they never edit, land, commit or push in the main tree, because
+`land check` judges every unledgered file there.
+The worker brief is `docs/handoff/lanes-2026-12-22/WORKER.md`. The old wave machinery (`wave …`,
+`/tmp/xb/waves`) is retired; ignore it unless the user asks for it.
 
 ## Loop
 
@@ -15,8 +16,8 @@ path; ignore it unless the user asks for it.
 2. **Work it.** Edit anything you need: unit sources, hub headers, other units,
    `config/*/symbols.txt|splits.txt`, `configure.py`, `tools/`. Renames:
    `.venv/bin/python3 tools/coop/faithful/rename_syms.py old=new …` (all regions + targets).
-   Verify with `hexdiff` and the compiler oracle (AGENTS.md). Haiku subagents (Agent tool) are fine
-   for read-only or mechanical help, but only you edit the tree.
+   Verify with `hexdiff` and the compiler oracle (AGENTS.md). Subagents may help
+   (see above).
 3. **Land it.**
    `.venv/bin/python3 -m tools.coop.land check --task <SHORT-ID> [--rename old=new …] [--allow "UNIT kind:KEY N -- reason"]`.
    It builds the whole tree, compares against the last landed snapshot and, on PASS, ledgers the
@@ -25,7 +26,7 @@ path; ignore it unless the user asks for it.
    counters. Allowances: `data:SECTION N` (bytes provably moved or reordered), `split:DST 0`
    (functions moved to new TUs), `lost:SYMBOL` (only with a written reason). Rules:
    `docs/land_gate.md`.
-4. **Checkpoint** every few landings, or at a milestone:
+4. **Checkpoint** once per batch, when the batch is landed:
    `.venv/bin/python3 -m tools.coop.land.checkpoint` (build, report compare, link/extab/text-order
    gates, registry, faithful ratchet, tests), then commit the ledgered files, then
    `git push origin main` (work happens directly on `main` since 2026-12-06), then

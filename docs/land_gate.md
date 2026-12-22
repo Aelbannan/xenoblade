@@ -7,10 +7,9 @@ files like `README`/`NOTICE`/`MODULE_LICENSE_*` — plus `configure.py`). It mea
 before and after a change, rejects any regression, records accepted file states in a ledger, and the
 pre-commit hook refuses to commit a gated file whose staged content the gate never passed.
 
-Single-agent workflow (2026-12-05): the one agent working in the tree runs `land check` itself after
-each change (no `XB_LAND_OWNER`, no harvest). `check` judges every unledgered file, so only one agent
-may edit the main tree at a time. The `apply` queue / `--isolated` landtree / wave sections below are
-kept for reference only.
+Run `land check` from the main tree after each change. `check` judges every unledgered file, so helpers
+work in worktrees and hand over patches instead of editing the main tree (`CLAUDE.md`). The `apply`
+queue and wave sections below are kept for reference only.
 
 ## Commands
 
@@ -168,7 +167,7 @@ writes patches and auto-holds anything that raises a counter. Mechanical fix can
 workflow is in `CLAUDE.md`.
 The cheap-orchestrator steps (`wave launch|manage|check-plan|check-review|decide`,
 `tools/coop/land/wave_ops.py`) exit non-zero with `ERROR:` lines so a DeepSeek orchestrator only
-follows exit codes; see `docs/orchestrator_deepseek.md`.
+follows exit codes.
 
 Rejected-shape loop (`tools/coop/land/shapes.py`, registry `tools/coop/land/shapes.json`): reviewer
 holds carry `[shape:<slug>]`; `wave decide` archives held/landed examples under

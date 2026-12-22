@@ -3,7 +3,7 @@ description: >-
   One Xenoblade matching wave: select, Opus plan, cheap workers, Opus batch review, land gate,
   optional retry sub-wave and rule curator, then checkpoint, commit and push. Start it in the main
   checkout (not a new workspace): the workers, the land gate and /tmp/xb share one tree. The rules
-  live in .agents/skills/xb-*/SKILL.md; docs/orchestrator_deepseek.md explains the flow.
+  live in .agents/skills/xb-*/SKILL.md.
 
 concurrency: 1                 # one wave at a time: the tree, the build and the gate ledger are shared
 isolation: none

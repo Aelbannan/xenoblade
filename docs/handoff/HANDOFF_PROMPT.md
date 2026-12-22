@@ -32,7 +32,7 @@ definition of done in the plan is met; do not stop to ask whether to continue.
   is more source faithful." / "You have permission to change whatever you need to get this in a
   good state." A drop must have a structural reason you can state, and is a debt to repay.
 - Git: `AGENTS.md` says never use git. The user granted the previous orchestrating session an
-  exception: "You can commit as you see fit. You're the only agent running (with your subagents)."
+  exception: "You can commit as you see fit."
   Treat that as: the orchestrator may `git add`/`git commit` on the current branch
   (`agents/matching-pass-2026-10-23`) at verified checkpoints; never push, never rewrite history,
   never `checkout`/`reset`/`stash`/`clean`; subagents never run git at all. If the user's first
@@ -71,12 +71,11 @@ definition of done in the plan is met; do not stop to ask whether to continue.
 ## How to run the work
 
 - You orchestrate; delegate with the Agent tool (not paseo). **Haiku** for mechanical sweeps (one
-  recipe over many files, one or two units per agent, before/after hexdiff). **Opus at low effort**
+  recipe over many files, before/after hexdiff). **Opus at low effort**
   for class conversions and split fixes. Fable agents are allowed for reasoning-heavy problems
   (MI vtables/thunks, cross-TU signature inference, layout/inlining puzzles) when available — the
   account's Fable limit was exhausted on 2026-11-18 and resets 2026-11-22.
-- Waves of agents on **disjoint file sets**; shared headers are read-only for all but one agent
-  per wave. Every conversion prompt must say: convert ALL pseudo-member free functions to real
+- Waves of agents on **disjoint file sets**; shared headers are read-only unless assigned. Every conversion prompt must say: convert ALL pseudo-member free functions to real
   members (placeholder/unmangled symbol names are not evidence — rename them); no
   `#pragma dont_inline`/`noinline`/`volatile`/hand vtables to force codegen; no git; report what
   was not verified.

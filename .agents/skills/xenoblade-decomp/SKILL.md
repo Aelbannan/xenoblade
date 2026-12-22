@@ -123,7 +123,7 @@ python3 tools/coop/hexdiff.py <unit> --all      # unit triage: one build, per-fu
   After 3 non-improving attempts, record an open-item packet (status/%, size, categories, ruled-out
   hypotheses, exact residual, next 3 experiments) and switch angle.
 - **Prefer `hexdiff` over raw `ninja`** — it owns the build + repo-wide lock
-  (`build/<region>/.hexdiff.lock`), safe for concurrent agents. Only run `ninja`/`configure.py`
+  (`build/<region>/.hexdiff.lock`). Only run `ninja`/`configure.py`
   when hexdiff can't express it (e.g. full-tree rebuild). Find symbols with `hexdiff --list`/`--asm`,
   not objdump/grep. No external source hunting (retail asm + MWCC_CASES + codebase only).
 - **Acceptance** (only when hexdiff is clean, or an open item is recorded):
@@ -285,8 +285,8 @@ and the `getBdatStringColumnValue` rule (copy the definition's spelling verbatim
 
 ## Landing changes (land gate)
 
-Every edit to a gated file lands through `tools/coop/land check` (run it yourself; single-agent
-workflow in `CLAUDE.md`): whole-tree build + link + snapshot against the last landed baseline; rejects
+Every edit to a gated file lands through `tools/coop/land check` (workflow in
+`CLAUDE.md`): whole-tree build + link + snapshot against the last landed baseline; rejects
 lost ✓, data-byte drops, extab/link/build regressions and any per-unit rise in hard faithful categories
 or ban counters (including the steering shapes `scalar_ptr_alias`, `cast_addr_alias`, `addr_extern`,
 `single_use_inline`). The pre-commit hook refuses gated files the gate never passed. Edit any file you
@@ -328,6 +328,9 @@ bake for DOL-split absolutes like `_stack_addr` is the only ok case).
 | hard matching question | search both via `mwcc_kb.py` (patterns + cases) |
 
 ### Compiler oracle (diagnostic only)
+
+**Not available for `Wii/1.3` units**, which is most game code (`kyoshin`, `monolib`) since 2026-12-22: these
+tools reject them. There, use hexdiff and `tools/coop/variants.py`, and treat Wii/1.1 findings as hypotheses.
 
 For `Wii/1.1`, `Wii/1.0a`, and `GC/3.0a5.2` units, inspect MWCC's actual decisions inside the
 hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB, parallel-safe):

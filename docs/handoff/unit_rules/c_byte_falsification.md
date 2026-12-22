@@ -1,6 +1,6 @@
 # Category C — Byte falsification (content rules)
 
-**Hand to:** one or two strong matching agents. **Goal:** eliminate every
+**Work type:** hard matching. **Goal:** eliminate every
 rule that changes bytes/relocations/data the honest build would not produce.
 Each entry gets the real source shape, or its targets get demoted. Never
 patch. Prerequisite reading: `docs/handoff/unit_rules/README.md`.

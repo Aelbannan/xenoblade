@@ -28,8 +28,12 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
 
 - Use **`.venv/bin/python3`**, never the system `python3` (system is 3.9 and fails on project syntax).
 - **Prefer `hexdiff` over raw `ninja`** — `python3 tools/coop/hexdiff.py <unit> --symbol <sym>` runs
-  the build itself and holds the repo-wide lock, so it's safe for concurrent agents. Only use
+  the build itself and holds the repo-wide lock. Only use
   `ninja`/`configure.py` when hexdiff can't express the operation.
+- **Check the unit's compiler version first.** Game code (`kyoshin`, `monolib`) builds with Wii/1.3 since
+  2026-12-22 (`44daec33d`); per-object pins are in `configure.py`. The oracle and IRO tools below do not
+  support Wii/1.3 and reject those units. Findings and ruled-out lists measured on Wii/1.1 are only
+  hypotheses for 1.3 units: retry the plain source with hexdiff first.
 - **Use the compiler oracle before guessing** on regalloc / scheduling / stack-frame / inlining residuals:
   `/Users/ahmed/projects/mwcc-tools` (start with its `README.md` and `docs/oracle.md` — explain a source,
   views, check many inputs, find the first divergence). For Wii/1.1 units use
@@ -60,11 +64,9 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
 
 ## Subagents
 
-- One agent edits the tree at a time (`CLAUDE.md`, single-agent workflow). It may use haiku subagents
-  (Agent tool) for read-only or mechanical help; they never edit the tree in parallel with it.
-- The old multi-agent setup (paseo, pi/DeepSeek waves, Opus unit lanes, `xb-*` role skills,
-  `docs/orchestrator_deepseek.md`, `docs/opus_unit_batch_prompt.md`) is retired. Use it only if the
-  user asks. Never Codex.
+- Subagents work in their own worktrees and hand over patches; they never edit, land, commit or push in
+  the main tree (`CLAUDE.md`). Read-only help needs no worktree.
+- The old wave setup (paseo, pi/DeepSeek waves, `xb-*` role skills) is retired. Use it only if the user asks. Never Codex.
 
 ## Checkpoints
 

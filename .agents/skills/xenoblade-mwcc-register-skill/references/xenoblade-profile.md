@@ -1,9 +1,9 @@
 # Xenoblade compiler profile (game code)
 
-Game code (`kyoshin` lib in `xbret/xenoblade`) is built with
-**Wii/1.1** (`config.linker_version`), i.e. the `Wii/1.1` entry of the
-decomp-toolkit compilers bundle (`compilers_tag 20250812` in
-`configure.py`). The allocator rules in this skill were established in
+Game code (`kyoshin` and `monolib`) is built with **Wii/1.3** since
+2026-12-22 (`44daec33d`), except objects pinned to another version in
+`configure.py` (e.g. `CSchedAnimItem` on Wii/1.1). `config.linker_version`
+is still Wii/1.1. The allocator rules in this skill were established in
 Wii 1.1 `mwcceppc.exe` with SHA-256:
 
 ```text
@@ -11,8 +11,8 @@ Wii 1.1 `mwcceppc.exe` with SHA-256:
 ```
 
 Step 0 of `SKILL.md` (fingerprint your local binary against this hash)
-is mandatory: if the bundle's build differs, every `inferred` rule must
-be re-validated.
+is mandatory: if the build differs, every `inferred` rule must be
+re-validated. That includes all Wii/1.3 units.
 
 ## Game flags (`cflags_game`)
 

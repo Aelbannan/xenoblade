@@ -37,10 +37,6 @@
 __attribute__((section(".sdata2"), used)) const f32 sBpsOnePool[1] = {1.0f};
 __attribute__((section(".sdata2"), used)) extern const f32 sBpsZero = 0.0f;
 static inline f32 loadBpsZero(const f32* p) { return *p; }
-extern const f32 sBpsHalfPool[1];
-extern const f32 sBpsTenPool[1];
-extern const f32 sBpsFourteenPool[1];
-extern const f32 sBpsTwoTenthsPool[1];
 
 u32 __ptmf_null[3];
 extern char lbl_eu_804FD720[];

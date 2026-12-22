@@ -160,6 +160,21 @@ class WeakDedupTest(unittest.TestCase):
         self.assertEqual(v.excluded, [])
         self.assertEqual(v.path, obj)
 
+    def test_unit_split_for_data_only_has_no_live_function(self):
+        # Runtime/New.cp: splits.txt gives the unit data but no .text, so
+        # retail kept none of its functions and an unreferenced one is dead.
+        obj = unit_object(self.d / "u.o")
+        ranges = [r for r in RANGES if r[:2] != ("this/Unit.cpp", ".text")]
+        addrs = {"__RTTI__4Unit": 0x80601000, "__RTTI__4Base": 0x80601004}
+        v = linked_view_for(obj, ranges, addrs, "this/Unit.cpp")
+        self.assertEqual(v.removed, {".text": 0x20})
+
+    def test_unit_without_any_split_is_not_dead_stripped(self):
+        obj = unit_object(self.d / "u.o")
+        ranges = [r for r in RANGES if r[0] != "this/Unit.cpp"]
+        v = linked_view_for(obj, ranges, {}, "this/Unit.cpp")
+        self.assertEqual(v.excluded, [])
+
     def test_flat_spelling_of_a_retail_name_is_not_dead_stripped(self):
         obj = build(self.d / "u.o", text=b"\x60\0\0\0" * 8, rodata=b"", sdata=b"",
                     symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),

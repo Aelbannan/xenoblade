@@ -125,6 +125,29 @@ class DuplicateGlobalsTest(unittest.TestCase):
                 lg.check_symbols_dupes = orig
 
 
+class DeadCodeOnly(unittest.TestCase):
+    ROWS = [{"symbol": "malloc"}, {"symbol": "lbl_a"}, {"symbol": "f__3FooFv"}]
+
+    @staticmethod
+    def log(*names):
+        return "".join(f"### mwldeppc.exe Linker Error:\n#   undefined: '{n}'\n" for n in names)
+
+    def test_unreported_names_are_dead_code_only(self):
+        self.assertEqual(lg.dead_code_only(self.ROWS, self.log("lbl_a", "lbl_a"), False),
+                         {"malloc", "f__3FooFv"})
+
+    def test_demangled_report_keeps_every_name(self):
+        self.assertEqual(lg.dead_code_only(self.ROWS, self.log("lbl_a", "Foo::f()"), False), set())
+
+    def test_incomplete_or_absent_report_keeps_every_name(self):
+        capped = self.log(*["lbl_a"] * lg.MWLD_ERROR_CAP)
+        for log in ("Link failed.", capped, self.log("lbl_a") + "ELF_linker internal error"):
+            self.assertEqual(lg.dead_code_only(self.ROWS, log, False), set())
+
+    def test_successful_link_leaves_nothing_missing(self):
+        self.assertEqual(len(lg.dead_code_only(self.ROWS, "", True)), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
 

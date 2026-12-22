@@ -31,16 +31,24 @@ void* __dynamic_cast(void*, int, type_info_struct*, type_info_struct*, short);
 
 static type_info_struct unknown_type = {"???"};
 
-//keep the retail string pool layout: the retail MWRTTI.cp compiled
-//__get_typeid (which throws std::bad_typeid) in this TU, so its RTTI
-//name string sits between unknown_type and the bad_cast throw strings.
-static const char* const bad_typeid_name = "!std::exception!!std::bad_typeid!!";
-
 static inline int strequal(const char* s1, const char* s2) {
     for(; *s1 == *s2; s1++, s2++) {
         if(*s1 == 0) return 0;
     }
     return *(u8*)s1 - *(u8*)s2;
+}
+
+// Dead-stripped in retail (no typeid on a polymorphic object survives), but its
+// "???" and std::bad_typeid throw strings stay in @stringBase0.
+void* __get_typeid(void* obj, long offset) {
+    RTTIVTableHeader* vtable_header;
+
+    if(obj == NULL) throw std::bad_typeid();
+
+    vtable_header = *(RTTIVTableHeader**)((char*)obj + offset);
+    if(vtable_header->typeInfo == NULL) return &unknown_type;
+
+    return vtable_header->typeInfo;
 }
 
 void* __dynamic_cast(void* obj, int offset, type_info_struct* typeInfo, type_info_struct* subtypeInfo, short isReference) {

@@ -6986,9 +6986,14 @@ land it on its own with a snapshot refresh.
 
 ## 2026-12-22 — units wrongly marked Matching
 - 38 units were flagged `Matching` although code, data or size differs from retail (list below). Unit counts reported before this date were too high by that amount.
-  36 are `NonMatching` again. AXVPB and MWRTTI keep the flag for now, because unlinking them exposes two gaps elsewhere: the dead-stripped `AXSetMaxDspCycles`, which AxManager's
-  dead code still calls, and New.cp, which fakes `std::exception`'s RTTI under a private name instead of emitting the weak symbol.
-- The new `complete-unit-gate` fails when a unit marked `Matching` is unfinished. Its baseline holds those two and units that differ only in
+  36 went back to `NonMatching`. AXVPB and MWRTTI were fixed instead (B9): AXVPB calls the double `cos` in `AXGetLpfCoefs`, and MWRTTI has the real dead-stripped
+  `__get_typeid` in place of a fake string holder.
+- New.cp now has the real weak `operator new/delete` that throw `std::bad_alloc`, and so emits the weak `std::exception` RTTI other units need. Retail dead-stripped every
+  function of that file, so it has no `.text` split; the linked view now treats a data-only unit's unreferenced functions as dead (it used to skip such units).
+- Those operators call `malloc` and `__unexpected`, which MSL also dead-strips and our alloc.c/Gecko_ExceptionPPC.cp do not define. mwld strips before resolving and does not
+  report them, so `link-gate` now follows mwld's own undefined list when that list is complete. Three names are really missing (`lbl_eu_8051C550`, `lbl_eu_80656C40`,
+  `lbl_eu_80656C64`). The operator bodies are the standard library shape; retail keeps no bytes to check them against.
+- The new `complete-unit-gate` fails when a unit marked `Matching` is unfinished. Its baseline holds units that differ only in
   relocation names, `.bss` alignment or padding symbols.
 - Units: CriWare/src/adx/lsc/lsc_svr, CriWare/src/sofdec/sfdcore/uty/uty_tmr, CriWare/src/sofdec/sfx/sfx_set, PowerPC_EABI_Support/src/Runtime/MWRTTI, 
   RVL_SDK/src/revolution/ax/AXVPB, RVL_SDK/src/revolution/axfx/AXFXChorusExp, RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2, RVL_SDK/src/revolution/bte/stack/btm/btm_inq, 

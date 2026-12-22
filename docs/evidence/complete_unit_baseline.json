@@ -4,15 +4,8 @@
   "main/CriWare/src/adx/adxt/srcwii/adx_suwii": [
    "fn:ADXWII_SetupDvdFs"
   ],
-  "main/PowerPC_EABI_Support/src/Runtime/MWRTTI": [
-   "data:.sdata",
-   "data:.sdata2"
-  ],
   "main/RVL_SDK/src/revolution/ax/AXCL": [
    "data:.bss"
-  ],
-  "main/RVL_SDK/src/revolution/ax/AXVPB": [
-   "data:.sdata2"
   ],
   "main/RVL_SDK/src/revolution/bte/main/bte_main": [
    "data:.bss"

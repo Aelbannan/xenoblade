@@ -30,7 +30,9 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   defined by name in the object: then no retail function is left for an
   unknown name to stand for.  A function that is referenced from retained
   code or data, or whose name (or a ``name__suffix`` spelling of it) exists
-  in ``symbols.txt``, is never dead-stripped.
+  in ``symbols.txt``, is never dead-stripped.  A unit that ``splits.txt``
+  gives data but no ``.text`` has no retail function at all, so the condition
+  holds there too (Runtime/New.cp, whose operators all lost to other copies).
 * A global/weak data object (a vtable, say) with no retail name goes with the
   dead functions when it is referenced and **every** reference comes from an
   excluded range, and every retail symbol in this unit's slice of that data
@@ -403,13 +405,15 @@ def _all_retail_symbols_defined(elf: _Elf, unit_ranges, symbol_addrs: dict[str, 
                                 local_symbols: set[str] | None = None) -> bool:
     """Every retail symbol in this unit's *section* range is defined by name here.
 
-    With no ``.text`` range there is nothing to compare against, so the answer
-    is no.  A data section the unit has no split for holds no retail symbol
-    that could be this object's under another name, so the answer is yes.
+    A section the unit has no split for holds no retail symbol that could be
+    this object's under another name, so the answer is yes.  That includes
+    ``.text``: a unit split for data only (Runtime/New.cp) has lost every
+    function to the linker.  A unit with no split at all gives no evidence, so
+    the answer for its ``.text`` is no.
     """
     text = [(a, b) for u, sec, a, b in unit_ranges if u == this_unit and sec == section]
     if not text:
-        return section != ".text"
+        return section != ".text" or any(u == this_unit for u, *_ in unit_ranges)
     defined = {elf.symnames[i] for i, s in enumerate(elf.syms)
                if s[5] not in (SHN_UNDEF, SHN_ABS, SHN_COMMON) and elf.symnames[i]}
     flat = set()
@@ -944,7 +948,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "8:dead-pool-locals"
+_REWRITE_VERSION = "9:data-only-units"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

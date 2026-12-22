@@ -23,6 +23,12 @@ links main.elf (it builds ``all_source progress``), needs the private
 BUILD_IMAGE container plus /orig, and the link currently fails by design.
 Run ``.venv/bin/python3 tools/coop/run.py link-gate`` before landing link work.
 
+``link_undefs.py`` reads symbol tables, so it also lists names that only
+dead-stripped functions reference (MSL's ``malloc``, called from the unused
+default ``operator new``).  mwld strips before it resolves and does not report
+those: they are no link error.  When mwld's own list is complete it decides,
+and the rest is printed separately (see :func:`dead_code_only`).
+
 Pure comparison logic lives in module functions so tests never run the link.
 """
 from __future__ import annotations
@@ -52,6 +58,9 @@ _MULTI_RE = re.compile(r"multiply[- ]defined", re.I)
 _SDA_RE = re.compile(r"Small data relocation", re.I)
 _INTERNAL_RE = re.compile(r"ELF_linker.*internal|internal.*ELF_linker", re.I)
 _QUOTED_RE = re.compile(r"'([^']+)'")
+_UNDEF_RE = re.compile(r"undefined:\s+'([^']+)'")
+#: mwld stops after about this many error blocks; a longer list may be cut off.
+MWLD_ERROR_CAP = 100
 
 
 # ---------------------------------------------------------------- parsing
@@ -98,6 +107,25 @@ def canonical_missing(rows: list[dict]) -> list[str]:
     for stem, n in local.items():
         names.update(f"@local[{stem}]#{k}" for k in range(1, n + 1))
     return sorted(names)
+
+
+def dead_code_only(rows: list[dict], log: str, link_ok: bool) -> set[str]:
+    """Missing names mwld does not report: only dead code uses them, or it makes them itself.
+
+    Trusted only when mwld's list is known to be complete: the link succeeded,
+    or it reported undefined symbols, fewer than its cap, without an internal
+    error, and every reported name is one of *rows* as spelled (mwld may print
+    a demangled name, which could not be told apart from an unreported one).
+    """
+    names = {row["symbol"] for row in rows}
+    if link_ok:
+        return names
+    reported = _UNDEF_RE.findall(log)
+    if not reported or len(reported) >= MWLD_ERROR_CAP or _INTERNAL_RE.search(log):
+        return set()
+    if not set(reported) <= names:
+        return set()
+    return names - set(reported)
 
 
 def make_result(undefs: dict, log_info: dict) -> dict:
@@ -183,7 +211,12 @@ def run_link(region: str, ninja: str | None = None, root: Path = ROOT) -> tuple[
         cwd=root, capture_output=True, text=True,
     )
     undefs = json.loads(with_json.read_text()) if with_json.is_file() else {"missing": []}
-    return make_result(undefs, parse_link_log(log)), log, proc.returncode
+    rows = undefs.get("missing", [])
+    dead = dead_code_only(rows, log, proc.returncode == 0 and link_attempted(log, region))
+    live = {**undefs, "missing": [row for row in rows if row["symbol"] not in dead]}
+    result = make_result(live, parse_link_log(log))
+    result["dead_code_only"] = sorted(dead)
+    return result, log, proc.returncode
 
 
 def check_sha1(region: str, ninja: str = str(ROOT / "ninja")) -> list[str]:
@@ -229,6 +262,9 @@ def gate(region: str, do_ratchet: bool, init: bool, with_lock) -> int:
         )
         return 1
     current["region"] = region
+    dead = current.pop("dead_code_only", [])
+    if dead:
+        print(f"  not missing for mwld (dead code only, or linker-generated): {', '.join(dead)}")
     current["symbols_dupes"] = dupes
     if init:
         write_baseline(current)

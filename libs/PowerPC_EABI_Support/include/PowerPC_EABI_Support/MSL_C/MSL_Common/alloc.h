@@ -3,6 +3,7 @@
 
 #include <types.h>
 
+void* malloc(size_t);
 void free(void*);
 
 #endif

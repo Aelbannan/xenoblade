@@ -115,20 +115,22 @@ u32 sEnemyTextureNameTable[4] = {(u32)sEnemyTexture0Name, (u32)sEnemyTexture1Nam
 // No aligned() on the object: its doubles already give it 8-byte alignment,
 // and an aligned-qualified object switches MWCC's IR optimizer off in every
 // function that reads it (retail compiled these readers IRO-on).
-struct Sdata2_MESPool {
+struct Sdata2_MESPoolHead {
     float fE8, fEC, fF0, fF4, fF8, fFC, f00, f04, f08, f0C, f10, f14, f18, f1C, f20, f24, f28, f2C;
     double d30;
-    float f38;
-    u32 u3C;
-    float f40, f44, f48, f4C, f50, f54, f58, f5C, f60;
-    u32 pad7C;
-    double d68;
 };
 __declspec(section ".sdata2") __attribute__((used))
-const Sdata2_MESPool sdata2_MESPool = {1.0f, 0.0f, 320.0f, 224.0f, -1.0f, 160.0f, 16.0f, 0.5f,
+const Sdata2_MESPoolHead sdata2_MESPool = {1.0f, 0.0f, 320.0f, 224.0f, -1.0f, 160.0f, 16.0f, 0.5f,
     45.0f, 0.05f, 40.743664f, 10000.0f, 1.3333334f, 180.0f, 118.0f, 48.0f, 36.0f, 2.0f,
-    4503601774854144.0, 60.0f, 0x0F091012u, 94.0f, 96.0f, 0.7f, 46.0f, 37.0f, 31.0f,
-    0.0f, 1.0f, 25.0f, 0u, 4503599627370496.0};
+    4503601774854144.0};
+__attribute__((section(".sdata2"), used))
+extern const f32 sEnemyHighlightThreshold[1] = {60.0f};
+struct Sdata2_MESPoolTail {
+    u32 u3C;
+    float f40, f44, f48, f4C, f50, f54;
+};
+__attribute__((section(".sdata2"), used))
+const Sdata2_MESPoolTail sdata2_MESPoolTail = {0x0F091012u, 94.0f, 96.0f, 0.7f, 46.0f, 37.0f, 31.0f};
 // .bss 0x10: mutable pulse vector (retail single object; last word unnamed,
 // so the array completes to [4]. A small static pad would fall into .sbss.)
 f32 sEnemyPulseVector[4];
@@ -1881,7 +1883,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
 // (wrapping at 0x21) the same way.
 void CMenuEnemyState::EneSt_ScanSlotHighlight(cf::CfObjectActor* actor2) {
     this->field7D8 += (sdata2_MESPool.fE8);
-    if (this->field7D8 > 60.0f) {
+    if (this->field7D8 > sEnemyHighlightThreshold[0]) {
         this->field7D8 = sEnemyPanelAnimMarker;
         u8 idx = (u8)(this->field7DC + 1);
         for (;;) {
@@ -2136,7 +2138,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Reset the highlight-scan panes and the scan timer.
         this->field94->SetVisible(false);
         this->field98->SetVisible(false);
-        this->field7D8 = (sdata2_MESPool.f38);
+        this->field7D8 = sEnemyHighlightThreshold[0];
         this->field7DC = 0;
         this->field7E0 = 0;
         playUISound(0x59);
@@ -2290,7 +2292,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         // Reset the highlight-scan panes and the scan timer.
         this->field94->SetVisible(false);
         this->field98->SetVisible(false);
-        this->field7D8 = (sdata2_MESPool.f38);
+        this->field7D8 = sEnemyHighlightThreshold[0];
         this->field7DC = 0;
         this->field7E0 = 0;
         playUISound(0x57);
@@ -2339,29 +2341,29 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
         nw4r::math::VEC2 v2 = obj48->GetScale();
         v3.z = sEnemyPanelAnimMarker;
         if (panel->panelType != 0) {
-            v3.x = (sdata2_MESPool.f40);
-            v3.y = (sdata2_MESPool.f44);
+            v3.x = (sdata2_MESPoolTail.f40);
+            v3.y = (sdata2_MESPoolTail.f44);
             v2.x = (sdata2_MESPool.fE8);
             v2.y = (sdata2_MESPool.fE8);
         } else {
-            v2.x = (sdata2_MESPool.f48);
-            v2.y = (sdata2_MESPool.f48);
+            v2.x = (sdata2_MESPoolTail.f48);
+            v2.y = (sdata2_MESPoolTail.f48);
             if (panel->unk1C != 0) {
                 nw4r::lyt::Pane* p44 = panel->unk44;
                 if (p44->IsVisible()) {
-                    v3.x = (sdata2_MESPool.f4C);
+                    v3.x = (sdata2_MESPoolTail.f4C);
                     v3.y = sEnemyPanelAnimMarker;
                 } else {
-                    v3.x = (sdata2_MESPool.f50);
+                    v3.x = (sdata2_MESPoolTail.f50);
                     v3.y = sEnemyPanelAnimMarker;
                 }
             } else if (panel->unk1D != 0) {
                 nw4r::lyt::Pane* p44 = panel->unk44;
                 if (p44->IsVisible()) {
-                    v3.x = (sdata2_MESPool.f4C);
+                    v3.x = (sdata2_MESPoolTail.f4C);
                     v3.y = sEnemyHighlightScale;
                 } else {
-                    v3.x = (sdata2_MESPool.f54);
+                    v3.x = (sdata2_MESPoolTail.f54);
                     v3.y = sEnemyHighlightScale;
                 }
             }

@@ -4,7 +4,7 @@
 
 #include <nw4r/g3d/res/g3d_resanm.h>
 #include <nw4r/g3d/res/g3d_rescommon.h>
-#include <nw4r/g3d/res/g3d_resmdl.h>
+#include <nw4r/g3d/res/g3d_resdict.h>
 #include <nw4r/g3d/res/g3d_resuser.h>
 
 #include <nw4r/math.h>
@@ -243,53 +243,9 @@ struct ResAnmChrData {
     ResAnmChrInfoData info;    // at 0x20
 };
 
-class ResAnmChr : public ResCommon<ResAnmChrData> {
-public:
-    static const u32 SIGNATURE = FOURCC('C', 'H', 'R', '0');
-    static const int REVISION = 5;
-
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResAnmChr);
-
-    u32 GetRevision() const {
-        return ref().revision;
-    }
-
-    bool CheckRevision() const {
-        return GetRevision() == REVISION;
-    }
-
-    void GetAnmResult(ChrAnmResult* pResult, u32 idx, f32 frame) const;
-
-    const ResAnmChrNodeData* GetNodeAnm(int idx) const {
-        return static_cast<ResAnmChrNodeData*>(
-            ofs_to_obj<ResDic>(ref().toChrDataDic)[idx]);
-    }
-    const ResAnmChrNodeData* GetNodeAnm(u32 idx) const {
-        return static_cast<ResAnmChrNodeData*>(
-            ofs_to_obj<ResDic>(ref().toChrDataDic)[idx]);
-    }
-
-    s32 GetNodeAnmIndex(const ResName name) const {
-        return ofs_to_obj<ResDic>(ref().toChrDataDic).GetIndex(name);
-    }
-
-    int GetNumFrame() const {
-        return ref().info.numFrame;
-    }
-
-    int GetNumNode() const {
-        return ref().info.numNode;
-    }
-
-    AnmPolicy GetAnmPolicy() const {
-        return ref().info.policy;
-    }
-
-    ResUserData GetResUserData();
-};
-
 } // namespace g3d
 } // namespace nw4r
+
+#include <nw4r/g3d/res/g3d_resanmchr_ac.h>
 
 #endif

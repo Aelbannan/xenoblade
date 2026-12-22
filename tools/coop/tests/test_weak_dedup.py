@@ -299,6 +299,36 @@ class WeakDedupTest(unittest.TestCase):
             v = linked_view_for(obj, RANGES, self.OWN, "this/Unit.cpp", retail_sections=retail)
             self.assertEqual(v.removed, removed)
 
+    def _unused_unit(self, name, sdata, *extra):
+        return build(self.d / name, text=b"\x60\0\0\0" * 4, rodata=b"", sdata=sdata,
+                     symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                              ("keep", ".sdata", 0, 4, GLOBAL, OBJECT), *extra],
+                     sdata_relocs=[(0, "__FUNCTION__$2")])
+
+    def test_unused_function_name_string_is_dropped_even_with_equal_bytes(self):
+        # Both strings are "ref", so only the reference tells them apart.
+        obj = self._unused_unit("u.o", b"\0\0\0\0ref\0ref\0",
+                                ("__FUNCTION__$1", ".sdata", 4, 4, LOCAL, OBJECT),
+                                ("__FUNCTION__$2", ".sdata", 8, 4, LOCAL, OBJECT))
+        retail = W._retail_sections(self._unused_unit(
+            "r.o", b"\0\0\0\0ref\0", ("__FUNCTION__$2", ".sdata", 4, 4, LOCAL, OBJECT)))
+        v = linked_view_for(obj, RANGES, self.OWN, "this/Unit.cpp", retail_sections=retail)
+        self.assertEqual(v.removed, {".sdata": 4})
+        self.assertTrue(any("__FUNCTION__$1" in n for n in v.excluded))
+        # No retail object, no evidence: keep it.
+        self.assertEqual(linked_view_for(obj, RANGES, self.OWN, "this/Unit.cpp").excluded, [])
+
+    def test_unused_weak_data_is_dropped_only_when_retail_names_are_known(self):
+        obj = self._unused_unit("u.o", b"\0\0\0\0ref\0lit\0",
+                                ("__FUNCTION__$2", ".sdata", 4, 4, LOCAL, OBJECT),
+                                ("@STRING@unused__1CFv", ".sdata", 8, 4, WEAK, OBJECT))
+        known = {"f": 0x80001000, "keep": 0x80601000}
+        v = linked_view_for(obj, RANGES, known, "this/Unit.cpp")
+        self.assertEqual(v.removed, {".sdata": 4})
+        # A retail symbol we do not define may be this very object: keep it.
+        v = linked_view_for(obj, RANGES, {**known, "lbl_80601008": 0x80601008}, "this/Unit.cpp")
+        self.assertEqual(v.excluded, [])
+
     def _hole_case(self, retail_sdata: bytes, retail_relocs):
         obj = unit_object(self.d / "u.o")
         retail = build(self.d / "r.o",

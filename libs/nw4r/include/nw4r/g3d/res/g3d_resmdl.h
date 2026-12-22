@@ -37,12 +37,6 @@ struct ResMdlInfoDataTypedef {
     };
 };
 
-enum ScalingRule {
-    SCALINGRULE_STANDARD,
-    SCALINGRULE_SOFTIMAGE,
-    SCALINGRULE_MAYA
-};
-
 struct ResMtxIDToNodeIDData {
     u32 numMtxID; // at 0x0
 };

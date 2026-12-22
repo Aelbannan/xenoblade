@@ -1026,7 +1026,6 @@
    "c_style_prim_ptr_cast": 23,
    "c_style_ptr_cast": 22,
    "extern_c_nonlbl_decl": 21,
-   "extern_cpp_decl": 3,
    "goto_count": 1,
    "ptr_arith": 3,
    "reinterpret_cast": 4,

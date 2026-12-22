@@ -6,6 +6,7 @@
  * animation name, and related metadata.
  */
 
+#include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "monolib/scn/CScnItemPool.hpp"

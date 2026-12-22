@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CMdlDynamics
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/flagword.hpp"
 #include <harness_catalog.h>
@@ -1862,13 +1863,3 @@ u32 CMdlDynHolder::GetShapeKind() const {
 u8* CMdlDynHolder::ResolveSubData() {
     return (u8*)reinterpret_cast<nw4r::g3d::ResNode*>(this)->GetParentNode().ptr();
 }
-
-
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sdata] 0x80663CB0-0x80663CD0 (32B): RTTI locator + "ref" param strings.
-// The first two "ref" strings are ResNode::ref()'s __FUNCTION__ (emitted by
-// the compiler); the rest are still hand-placed.
-extern char sRefParamString[4] = { 'r','e','f',0 };
-extern char sRefStrMdlDyn[4] = { 'r','e','f',0 };
-extern char sMdlDynamicsRefStr[4] = { 'r','e','f',0 };

@@ -7077,5 +7077,15 @@ Full ruled-out lists: `docs/handoff/lanes-2026-12-22/B12-NOTES.md`.
 - `include/nw4r_g3d.pch++` (name is ours) is included first by 13 units. Strings come out in reverse parse order, so retail parsed ResDic, ResNode,
   ResMdl, ResTev, ResMat. The const-first `ref()` workaround in g3d_rescommon.h is gone.
 - A precompiled header may not define a non-inline static function, so the RVL_SDK header helpers are now `static inline`.
-- A scratch sweep of all 521 game units: 503 unchanged. Not included yet: CfSoundMan (its unnamed-namespace NonCopyable would be named after the
-  header), CMdlDynamics and CScn_80496B0C (hand-written "ref" data must become real accessor checks first), and units where it changes nothing.
+- A scratch sweep of all 521 game units: 503 unchanged. Not included: CfSoundMan (its unnamed-namespace NonCopyable would be named after the
+  header) and units where it changes nothing.
+- CMdlDynamics, CScn_80496B0C and CScnItemAnim now include it too. Their hand-written "ref", "Object not valid" and file-name strings are gone.
+  `ResAnmChr` moved to `g3d_resanmchr_ac.h` with its check on line 39 and is parsed before ResNode, so the order is ResDic, ResAnmChr, ResNode,
+  ResMdl, ResTev, ResMat.
+- CMdlDynamics keeps `-ipa off`, which emits the data of header inlines the unit never calls. mwld drops that data (micro-links: unused
+  `__FUNCTION__` strings, `static const` tables, weak vtables, RTTI and literals), so `weak_dedup.py` now drops it too.
+- `CScnNode80496B0C::mResAnm` is a `ResAnmChr` by value, not a u32 id: retail's CrossfadeStep copies it with no alignment check.
+- The node returns its animation by value (`GetResAnm()`), which gives retail's `subf` operand order in `CScn80496B0C::IsComplete` and
+  `ChildIdsDiffer`. The resource `operator==` itself stays by reference: by value breaks `DrawResMdlLoop` in g3d_draw.cpp.
+- CrossfadeStep phase 2 bound to the wrong child when the first child had no node. Fixed. Remaining diff (96.6%): retail reloads the head node for the
+  item argument and gives the phase-1 ResAnmChr a lower stack slot. Ruled out: by-value argument, phase 1 as one inline helper.

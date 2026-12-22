@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScn_80496B0C
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScn_80496B0C.hpp"
@@ -17,26 +18,6 @@
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
 // The accessor helpers return 0.0f when the target object chain is missing.
-
-// Panic strings for the anm-resource asserts (retail linker names;
-// global-scope names are not mangled by MWCC). The sdata2 ones are
-// sized so MWCC emits sda21 addressing, matching the retail call sites.
-extern "C" char sScnRefAnm80496[4] = "ref"; // name-guess: adjacent "ref" Panic vararg at the chr-anm asserts
-
-// ===== .data owned by this TU =====
-// [.data] 0x8056E9A8-0x8056E9E8 (0x40): the chr-anm panic strings. (The
-// CVirtualLightObj / CScn / CTTask<CScn> vtables that precede them in retail
-// belong to CVirtualLightObj.cpp / CScn.cpp.) The strings are defined here
-// (non-const -> .data) with align(4) so MWCC reproduces the retail
-// inter-string gap words; the section tail is restored by pad_data_section.
-// ASCII panic-string tail, owned by THIS .data slice post blob-split.
-// Non-const so they land in .data; __declspec(align(4)) reproduces the
-// 2-byte linker gaps between them (retail layout). Retail loads these via
-// lis/addi @ha/@l at the Panic call sites, which is exactly what MWCC
-// emits for locally-defined .data objects.
-__declspec(align(4)) char sResAnmChrClassName[0xA] = "ResAnmChr";
-__declspec(align(4)) char sScnItemAnimNotValidFmt[0x1A] = "%s::%s: Object not valid.";
-__declspec(align(4)) char sG3dResanmchrAcFileName[0x13] = "g3d_resanmchr_ac.h";
 
 // Default-constructible stand-in with nw4r::g3d::ResCommon's exact layout
 // (single data pointer). Used so a ResDic home can be declared without an
@@ -136,22 +117,20 @@ void CScn80496B0C::RefreshBlendTag(CScnItemAnim* tag) {
 
 u32 CScn80496B0C::HasChild1Node() { return this->field_0x8->field_0x84[0] != 0; }
 
-// Returns whether the +0x14 ids of the two chains' nodes differ, or 0 when
+// Returns whether the two chains' nodes play different animations, or 0 when
 // either chain is missing.
 u32 CScn80496B0C::ChildIdsDiffer() {
-    // Sign bit of (na_id - nb_id) OR'd both ways: set iff the two ids differ.
     CScnChild80496B0C* a = this->field_0x8;
     CScnChild80496B0C* b = this->field_0xC;
     CScnNode80496B0C* na;
     CScnNode80496B0C* nb;
     if ((na = a->field_0x84[0]) == 0 || (nb = b->field_0x84[0]) == 0)
         return 0;
-    return ((na->field_0x14 - nb->field_0x14) |
-            (nb->field_0x14 - na->field_0x14)) >> 31;
+    return nb->GetResAnm() != na->GetResAnm();
 }
 
 // Returns whether both chains are complete (nodes present, no +0x88 child),
-// the two nodes share a +0x18 tag, and their +0x14 ids match.
+// the two nodes share a +0x18 tag and play the same animation.
 u32 CScn80496B0C::IsComplete() {
     CScnChild80496B0C* a = this->field_0x8;
     CScnChild80496B0C* b = this->field_0xC;
@@ -160,8 +139,7 @@ u32 CScn80496B0C::IsComplete() {
     if ((na = a->field_0x84[0]) == 0 || (nb = b->field_0x84[0]) == 0) return 0;
     if (a->field_0x84[1] != 0 || b->field_0x84[1] != 0) return 0;
     if (nb->field_0x18 != na->field_0x18) return 0;
-    // Equality compiled by MWCC as subf/cntlzw/srwi.
-    return !(nb->field_0x14 - na->field_0x14);
+    return nb->GetResAnm() == na->GetResAnm();
 }
 
 u32 CScn80496B0C::HasChild2Node() { return this->field_0xC->field_0x84[0] != 0; }
@@ -315,8 +293,7 @@ void CScn80496B0C::UpdateCrossfade() {
         if (h1 != NULL && fade->field_0x84[1] == NULL &&
             this->field_0x8->field_0x84[1] == NULL &&
             h1->field_0x18 == h2->field_0x18) {
-            // Equality compiled by MWCC as subf/cntlzw/srwi.
-            same = !(h2->field_0x14 - h1->field_0x14);
+            same = h2->GetResAnm() == h1->GetResAnm();
         }
     }
     if (!same) {
@@ -493,7 +470,7 @@ u32 CScnChild80496B0C::BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjCh
         }
     }
 
-    rec->field_0x14 = (u32)chr.ptr();
+    rec->mResAnm = chr;
     rec->field_0x10 = pAnmObj;
     rec->field_0x18 = tag;
     // Plain int->float casts: MWCC emits its own 0x4330-magic sequence
@@ -502,14 +479,8 @@ u32 CScnChild80496B0C::BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjCh
     rec->field_0x8 = 0.0f;
     rec->field_0xC = 1.0f;
     rec->field_0x20 = 0.0f;
-    // Anm-resource guard: one load serves the null test and the frame-rate
-    // fetch; the later block reloads +0x2C (the flag stores force it).
-    nw4r::g3d::ResAnmChrData* data = pAnmObj->GetResAnm().ptr();
-    if (data == NULL) {
-        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
-                        sResAnmChrClassName, sScnRefAnm80496);
-    }
-    rec->field_0x1C = (f32)(s16)data->info.numFrame;
+    nw4r::g3d::ResAnmChr anm = pAnmObj->GetResAnm();
+    rec->field_0x1C = (f32)(s16)anm.GetNumFrame();
     rec->field_0x2 = 0;
     if (flag != 0) {
         rec->field_0x2 |= 1;
@@ -518,11 +489,7 @@ u32 CScnChild80496B0C::BindChrAnim(nw4r::g3d::ResAnmChr chr, nw4r::g3d::AnmObjCh
     }
     rec->field_0x24 = 0.0f;
 
-    if (data == NULL) {
-        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
-                        sResAnmChrClassName, sScnRefAnm80496);
-    }
-    if (data->info.policy == nw4r::g3d::ANM_POLICY_LOOP) {
+    if (anm.GetAnmPolicy() == nw4r::g3d::ANM_POLICY_LOOP) {
         rec->field_0x2 |= 2;
     } else {
         rec->field_0x2 &= ~2;
@@ -826,12 +793,7 @@ nw4r::g3d::ChrAnmResult* CScn80496B0C::FindChrAnm(const char* name, f32 frame) {
     CScnNode80496B0C* node = child->field_0x84[0];
     if (node != 0) {
         nw4r::g3d::ResAnmChr anm = node->field_0x10->GetResAnm();
-        if (!anm.IsValid()) {
-            nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt,
-                            sResAnmChrClassName, sScnRefAnm80496);
-        }
-        s32 idx = anm.ofs_to_obj<nw4r::g3d::ResDic>(anm.ref().toChrDataDic)
-                      .GetIndex(name);
+        s32 idx = anm.GetNodeAnmIndex(name);
         anm.GetAnmResult((nw4r::g3d::ChrAnmResult*)this->field_0x180, idx,
                          frame);
     }
@@ -972,14 +934,6 @@ CScn80496B0C::CScn80496B0C()
 // anim/scale state, then stamps the per-slot ids 0/1/2. C linkage keeps the
 // retail reloc name verbatim (the ctor call sites use the unmangled name).
 CScnChild80496B0C::CScnChild80496B0C() {
-    // Pointer-walk do-while with the increment inside the condition: the
-    // SDK loop shape MWCC emits without unrolling (MWCC_CASES).
-    CScnNode80496B0C* it = elems;
-    do {
-        it->field_0x2 = 0;
-        it->field_0x14 = 0;
-    } while (++it < &elems[3]);
-
     field_0x90 = 0;
     field_0x92 = 0;
     field_0x94 = 0;
@@ -1050,43 +1004,26 @@ u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int fram
     u32 result = 0;
     this->field_0x170 = (f32)frame;
 
-    // Phase 1: bind the incoming animation into the free second child.
-    // Flat && chain: the flag test re-reads through the full pointer path
-    // with an explicit ternary so MWCC keeps retail's paired conditional
-    // branches on the cached head pointer.
-    if (this->field_0x1D8 != 0xFFFFFFFF &&
-        this->field_0xC->field_0x84[0] == 0 &&
-        this->field_0x8->field_0x84[0] != 0 &&
-        (this->field_0x8->field_0x84[0] != NULL
-             ? ((this->field_0x8->field_0x84[0]->field_0x2 >> 2) & 1)
-             : 0) == 0) {
-        // The anm resource argument is a by-value ResAnmChr copy of the
-        // head's id word (retail stores it to a stack temp and passes the
-        // temp's address).
-        nw4r::g3d::ResAnmChr anmTmp(
-            (void*)this->field_0x8->field_0x84[0]->field_0x14);
-        result = SetupChrAnim(this->field_0xC, this->field_0x8->field_0x84[0]->field_0x18, &anmTmp, 0, 0, -1)
-                 << 16;
+    // Phase 1: move the playing animation over to the free second child.
+    if (this->field_0x1D8 != 0xFFFFFFFF && !this->field_0xC->HasHead() &&
+        this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
+        CScnItemAnim* item = this->field_0x8->field_0x84[0]->field_0x18;
+        nw4r::g3d::ResAnmChr resAnm = this->field_0x8->field_0x84[0]->GetResAnm();
+        result = SetupChrAnim(this->field_0xC, item, &resAnm, 0, 0, -1) << 16;
 
-        // Sync the new chain to the old chain's current frame. Reading child1
-        // as a direct member leaves the default-constant arm in retail's
-        // schedule.
-        //
-        CScnChild80496B0C*& c1v =
-            (CScnChild80496B0C*&)this->field_0x8;
-        CScnNode80496B0C* fh = c1v->field_0x84[0];
-        f32 fv = fh != NULL ? fh->field_0x10->GetFrame() : 0.0f;
-        if (this->field_0xC->field_0x84[0] != 0) {
-            this->field_0xC->field_0x84[0]->field_0x10->SetFrame(fv);
+        // Sync the new chain to the old chain's current frame.
+        CScnNode80496B0C* head = this->field_0x8->field_0x84[0];
+        f32 headFrame = head != NULL ? head->field_0x10->GetFrame() : 0.0f;
+        if (this->field_0xC->field_0x84[0] != NULL) {
+            this->field_0xC->field_0x84[0]->field_0x10->SetFrame(headFrame);
         }
-        // Re-arm the model node release on the first bound slot (the -1
-        // recheck is dead here -- phase 1 already proved id != -1 -- but
-        // retail still emits the test).
+
+        // Release the model node from the first bound slot of the old chain.
         u32 target = this->field_0x1D8;
+        CScnChild80496B0C* child1 = this->field_0x8;
         if (target != 0xFFFFFFFF) {
-            CScnChild80496B0C* child1 = this->field_0x8;
             for (u32 i = 0; i < 3; i++) {
-                if (child1->field_0x84[i] == 0) {
+                if (child1->field_0x84[i] == NULL) {
                     continue;
                 }
                 nw4r::g3d::ResMdl mdl(child1->field_0xA8);
@@ -1097,24 +1034,18 @@ u32 CScn80496B0C::CrossfadeStep(CScnItemAnim* anim, int index, unsigned int fram
         this->field_0x170 = 0.0f;
     }
 
-    // Phase 2: evaluate into whichever child is (now) bound. Branches are
-    // ordered bit-set-first so the temporaries get retail's stack slots
-    // (sp+0x10 for the child1 path, sp+0x14 for the child2 path).
-    CScnNode80496B0C* node = this->field_0x8->field_0x84[0];
-    if ((node != 0 ? ((node->field_0x2 >> 2) & 1) : 0) != 0) {
-        nw4r::g3d::ResAnmChr t2 = anim->getChr(index);
-        result |=
-            SetupChrAnim(this->field_0x8, anim, &t2, frame, 0, g) &
-            0xFFFF;
-        // Mark the freshly bound head so the next call skips phase 1.
-        CScnNode80496B0C* hit = this->field_0x8->field_0x84[0];
-        if (hit != 0) {
-            hit->field_0x2 |= 4;
-        }
+    // Phase 2: bind the incoming animation. A head that was not stepped yet
+    // keeps playing on the first child, so the new one goes to the second.
+    if (this->field_0x8->HasHead() && this->field_0x8->IsHeadStepped() == 0) {
+        nw4r::g3d::ResAnmChr resAnm = anim->getChr(index);
+        result = SetupChrAnim(this->field_0xC, anim, &resAnm, frame, 0, g) << 16;
     } else {
-        nw4r::g3d::ResAnmChr t = anim->getChr(index);
-        result = SetupChrAnim(this->field_0xC, anim, &t, frame, 0, g)
-                 << 16;
+        nw4r::g3d::ResAnmChr resAnm = anim->getChr(index);
+        result |= SetupChrAnim(this->field_0x8, anim, &resAnm, frame, 0, g) & 0xFFFF;
+        CScnNode80496B0C* head = this->field_0x8->field_0x84[0];
+        if (head != NULL) {
+            head->field_0x2 |= 4;
+        }
     }
     return result;
 }

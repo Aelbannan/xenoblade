@@ -11,10 +11,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 2319 |
+| extern "C" (total lines) | 2318 |
 | extern "C" declarations (non-lbl_*, imports) | 710 |
 | extern "C" definitions (forced names) | 163 |
-| ad-hoc C++ `extern` declarations in `.cpp` | 359 |
+| ad-hoc C++ `extern` declarations in `.cpp` | 356 |
 | `self`/register-style params | 42 |
 | `void*` (params + locals) | 1827 |
 | raw pointer offset arithmetic | 167 |
@@ -50,7 +50,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | TU | severity |
 |---|---|
 | libs/monolib/src/lod/LODMemMan.cpp | 113 |
-| libs/monolib/src/scn/CMdlDynamics.cpp | 105 |
+| libs/monolib/src/scn/CMdlDynamics.cpp | 102 |
 | libs/nw4r/src/g3d/g3d_calcvtx.cpp | 102 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 97 |
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 96 |
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 13543 | 2399112 |
+| accepted | 13544 | 2399232 |
 | **clean** | 5637 | 1002332 |
 | accepted but dirty | 1203 | 390304 |
-| accepted, body unlocated | 6703 | 1006476 |
+| accepted, body unlocated | 6704 | 1006596 |
 
 - Clean TUs (every target clean): **71** / 681
 
@@ -359,7 +359,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNRequest.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlDynamics.cpp | 21 | 0 | 3 | 0 | 22 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 4 | 22 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 1 |
+| libs/monolib/src/scn/CMdlDynamics.cpp | 21 | 0 | 0 | 0 | 22 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 4 | 22 | 23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 1 |
 | libs/monolib/src/scn/CMdlLook.cpp | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlMaterial.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlMouth.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -10006,7 +10006,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_c_nonlbl_decl": 21,
-  "extern_cpp_decl": 3,
+  "extern_cpp_decl": 0,
   "goto_count": 1,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,

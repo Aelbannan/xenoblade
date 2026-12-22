@@ -6,15 +6,10 @@
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/util/FixStr.hpp>
 
-// Panic file/format strings used by the alignment and chr-anm asserts (retail
-// linker names; global-scope names are not mangled by MWCC). The sdata2 arg
-// string is sized so MWCC emits sda21 addressing, matching the retail call
-// sites.
+// Panic file/format strings used by the alignment assert (retail
+// linker names; global-scope names are not mangled by MWCC).
 extern char sG3dResfileAcFileName[];          // file (ResFile alignment assert, line 0x3c)
 extern char sNw4rAssertAlign32Msg[];          // fmt
-extern char sG3dResanmchrAcFileName[];    // file (chr-anm data assert, line 0x27)
-extern char sScnItemAnimNotValidFmt[];    // fmt
-extern char sResAnmChrClassName[];    // arg
 
 // nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
 // constructor asserts 32-byte alignment (line 60), which the repo's release
@@ -26,12 +21,8 @@ public:
     }
 };
 
-// ResAnmChr::ref() of g3d_resanmchr_ac.h with its validity assert (line 39),
-// then the embedded name.
-inline const char* ResAnmChrName(nw4r::g3d::ResAnmChr chr) {
-    if (chr.ptr() == 0) {
-        nw4r::db::Panic(sG3dResanmchrAcFileName, 0x27, sScnItemAnimNotValidFmt, sResAnmChrClassName, "ref");
-    }
+// Name embedded in a character animation.
+inline const char* ResAnmChrName(const nw4r::g3d::ResAnmChr chr) {
     return chr.ofs_to_ptr<char>(chr.ref().name);
 }
 

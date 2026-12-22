@@ -58,9 +58,16 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   locator that named them was deduplicated to another unit; dropping those
   locals would shrink the retail slice (CfBdat's ``@8669``/``@8668``).  With no
   retail object available the rule is deliberately conservative: keep the data.
-* A compiler-made ``@N`` data constant that **nothing** references is dropped
-  too, with the same retail proof: mwld strips it (micro-link: the unused bias
-  double of an int->float conversion whose result is dead).
+* Data that **nothing** references is dropped too, as mwld does (micro-links:
+  the unused bias double of an int->float conversion whose result is dead; a
+  header's ``static const`` table, ``__FUNCTION__`` strings, vtable, RTTI, base
+  list and literals of inlines the unit never calls).  A local object needs the
+  retail proof above.  ``__FUNCTION__$N`` strings are exempt from it: several
+  accessors share the name ``ref``, so the retail bytes at one offset cannot
+  tell a used string from an unused one.  A weak object needs what the
+  global/weak rule needs: no retail name, in a section whose retail symbols are
+  all spelled the same here.  An object reached through a pooled base
+  (``...rodata.0``) counts as referenced.
 * mwld sometimes strips a weak data object but keeps its **space**, leaving
   zeros without relocations (COption's copy of ``__vt__10IWorkEvent``, 0x88 at
   the end of ``.data``).  Which condition triggers it is not known, so only the
@@ -86,6 +93,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _ANON_LOCAL = re.compile(r"@\d+")
+# The string MWCC makes for each function that uses ``__FUNCTION__``.
+_FUNCTION_NAME_LOCAL = re.compile(r"__FUNCTION__\$\d+")
 
 SHN_UNDEF = 0
 SHN_ABS = 0xFFF1
@@ -641,10 +650,17 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
         excl.setdefault(s[5], []).append((a, b))
         notes.append(f"{elf.names[s[5]]} {elf.symnames[i]} 0x{b - a:X} "
                      f"(dead-strip; nothing retained references it and retail has no copy)")
-    if dead:
+    # Dropping one object can leave the next unused (vtable -> RTTI -> base list
+    # -> base RTTI), so repeat until nothing changes.
+    has_split = any(u == this_unit for u, *_ in unit_ranges)  # no split: no evidence
+    while True:
+        before = len(notes)
         _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs, local=False,
-                 named=lambda sec: _all_retail_symbols_defined(
+                 named=lambda sec: has_split and _all_retail_symbols_defined(
                      elf, unit_ranges, symbol_addrs, this_unit, sec, local_symbols=local_symbols))
+        if len(notes) == before and not dead:
+            break
+        dead = []
         _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs,
                  retail_sections, local=True)
     for sec in excl:
@@ -722,16 +738,23 @@ def _cascade(elf: _Elf, ranges, refs, excl, notes: list[str], weak: set[int], ac
         # (and therefore the retail evidence) of every local after it.
         for sec, a, b, i in sorted(cands, key=lambda c: (c[0], c[1])):
             users = [(src, off) for src, off, tsec, toff in refs if tsec == sec and a <= toff < b]
-            if not users and local:
+            if not users:
                 bases = pool_bases.get(sec, set())
                 users = [(src, off) for src, off, tsec, toff in refs if tsec == sec and toff in bases]
-            # mwld also drops a compiler-made ``@N`` constant nothing names (the
-            # bias of an int->float conversion whose result is unused).
-            unused = (local and not users and elf.names[sec] in _RETAIL_DATA_SECTIONS
-                      and _ANON_LOCAL.fullmatch(elf.symnames[i]))
+            # mwld also drops data that nothing names: the bias constant of an
+            # int->float conversion whose result is unused, a header's static table,
+            # the vtable, RTTI or literal of an unused inline.
+            unused = not users and (elf.names[sec] in _RETAIL_DATA_SECTIONS if local
+                                    else (elf.syms[i][3] >> 4) == STB_WEAK)
+            # ``__FUNCTION__`` strings often share their bytes ("ref"), so the retail
+            # bytes at one offset cannot tell a used one from an unused one.
+            unused_name = (unused and local and retail_sections is not None
+                           and _FUNCTION_NAME_LOCAL.fullmatch(elf.symnames[i]))
             if not unused and not (users and all(excluded(src, off) for src, off in users)):
                 continue
-            if local:
+            if unused_name or (unused and not local):
+                reason = "nothing references it"
+            elif local:
                 keeps, linked = _retail_keeps(retail_sections, elf, sec, a, b, excl)
                 if keeps:
                     continue
@@ -956,7 +979,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "10:unused-constants"
+_REWRITE_VERSION = "11:unused-data"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

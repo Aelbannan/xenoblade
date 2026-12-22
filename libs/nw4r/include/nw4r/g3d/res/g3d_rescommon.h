@@ -102,6 +102,13 @@
 namespace nw4r {
 namespace g3d {
 
+// Transform hierarchy convention, shared by models and character animations.
+enum ScalingRule {
+    SCALINGRULE_STANDARD,
+    SCALINGRULE_SOFTIMAGE,
+    SCALINGRULE_MAYA
+};
+
 /******************************************************************************
  *
  * Common resource wrapper

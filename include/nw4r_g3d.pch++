@@ -7,6 +7,8 @@
 // come from a precompiled header.
 //
 // Strings are emitted in reverse parse order. Retail has ResMat, ResTev,
-// ResMdl, ResNode, ResDic, so ResNode is parsed before ResMat.
+// ResMdl, ResNode, ResAnmChr, ResDic, so ResAnmChr is parsed before ResNode and
+// ResNode before ResMat.
+#include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/g3d/res/g3d_resnode.h>
 #include <nw4r/g3d.h>

@@ -34,7 +34,7 @@ public:
     static void enableLOD();
     static void disableLOD();
     static void restorePrimaryLOD();
-    static void bindTaskToLOD(void* scene);
+    static void bindTaskToLOD(CScnItem* item);
     static void notifyLODTick(float scale);
     static void updateLODFrame(float scale);
     static float getLODScale();

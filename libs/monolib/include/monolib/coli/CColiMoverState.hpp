@@ -219,6 +219,7 @@ public:
     u32 Coli_IsHeightInRange_7044(f32 y);
     u32 Coli_IsUnderCeiling_7074(f32 y);
 
+    void makeObbPlanes(const Vec* center, const Mtx mtx, f32 scaleY, f32 scaleX, f32 scaleZ);
     u32 regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx);
 
     // Mover table (code_804B59C8): input records from chunk 0x13 and the

@@ -178,7 +178,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(const u32* data, s32 lightCap) {
     total = 0;
     if (n0C != 0) {
         total = n0C;
-        s->field_0x0C = (CScnEnvLgtCtrlListNode*)s->field_0x08;
+        s->field_0x0C = (CScnEnvLgtCtrlLgtItem20*)s->field_0x08;
         CScnEnvLgtCtrlLgtItem20* item = (CScnEnvLgtCtrlLgtItem20*)s->field_0x08;
         for (u32 k = 0; k < s->field_0x30->mCount0C; k++) {
             item[k].field_0x10 = 0;
@@ -450,8 +450,7 @@ void CScnEnvLgtCtrl::scnLgtRebuildSlotColors(CLightEnv* env) {
                 t.w = oneF;
             } else if (flg & 0x4000) {
                 CScnEnvLgtCtrlLgtItem20* row =
-                    &((CScnEnvLgtCtrlLgtItem20*)this->field_0x0C)
-                         [item->sel20];
+                    &this->field_0x0C[item->sel20];
                 f32 sx = row->mColor.r * row->f;
                 f32 sy = row->mColor.g * row->f;
                 f32 sz = row->mColor.b * row->f;
@@ -725,8 +724,7 @@ int CScnEnvLgtCtrl::scnLgtFillLightVec4(ml::CCol4* out,
                   const CScnEnvLgtCtrlLgtEntry* ctl, float intensity) {
     if (ctl->flags & 0x10000) {
         CScnEnvLgtCtrlLgtItem20* item =
-            (CScnEnvLgtCtrlLgtItem20*)((u8*)this->field_0x0C +
-                                       ctl->sel20 * 0x14);
+            &this->field_0x0C[ctl->sel20];
         if (item->field_0x10 & 1) return 0;
         if (this->field_0x04 & 0x8000 && item->field_0x10 & 4) {
             ml::CCol3 tmp = this->mColor90 * (intensity * item->f);
@@ -917,7 +915,7 @@ void CScnEnvLgtCtrl::scnLgtRefreshEntryFade(CScnEnvLgtCtrlLgtEntry* item) {
         acc = i + 1;   // retail keeps the running count tied to the index
     }
     CScnEnvLgtCtrlLgtItem20* dst =
-        (CScnEnvLgtCtrlLgtItem20*)((u8*)this->field_0x0C + item->sel20 * 0x14);
+        &this->field_0x0C[item->sel20];
     dst->field_0x10 &= ~6u;
 
     f32 ratio = 0.0f;   // fraction toward the previous candidate
@@ -1768,8 +1766,7 @@ void CScnEnvLgtCtrl::scnLgtToggleItemBit(int set) {
             if (p->flags & 0x10000) {
                 u32 idx = p->sel20;
                 CScnEnvLgtCtrlLgtItem20* item =
-                    (CScnEnvLgtCtrlLgtItem20*)((u8*)this->field_0x0C +
-                                               idx * 0x14);
+                    &this->field_0x0C[idx];
                 item->field_0x10 |= 2;
                 return;
             }
@@ -1783,8 +1780,7 @@ void CScnEnvLgtCtrl::scnLgtToggleItemBit(int set) {
             if (p->flags & 0x10000) {
                 u32 idx = p->sel20;
                 CScnEnvLgtCtrlLgtItem20* item =
-                    (CScnEnvLgtCtrlLgtItem20*)((u8*)this->field_0x0C +
-                                               idx * 0x14);
+                    &this->field_0x0C[idx];
                 item->field_0x10 &= ~2u;
                 return;
             }

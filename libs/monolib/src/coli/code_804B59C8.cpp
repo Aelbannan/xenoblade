@@ -32,12 +32,6 @@ extern u32 sSceneResRegMaskCounts;
 // monolib/coli/code_804B59C8.hpp, next to the owning TU's data definition.
 
 
-// Base of the collision "seen" bit array (pointer held in sdata).
-extern u32* spColiSeenBits;
-
-// Zeroing-window base for the seen-bit array (sdata).
-extern u8* spColiZeroWindow;
-
 // The 0.0/-1.0 normal flip used by the constant-vector setup near the end of
 // the TU is written as plain literals; MWCC pools them with its other .sdata2 values.
 
@@ -54,8 +48,8 @@ u16 sScnResourceCategoryList[0x10];
 struct ScnResourceEntry {
     ml::CVec3 head;     // 0x00 - hit position
     ml::CVec3 info;     // 0x0C - hit normal
-    void* field_0x18;   // 0x18
-    u32 field_0x1C;     // 0x1C
+    CColiMover* field_0x18; // 0x18 - mover/triangle record that was hit
+    f32 (*field_0x1C)[4];   // 0x1C - volume matrix of the hit (null for static)
     int field_0x20;     // 0x20
 };
 
@@ -1024,9 +1018,9 @@ CColiMtx* CColiMoverState::getOutMatrix(int idx) {
 int CColiMoverState::getMoverEntry(int idx) {
     if (this->field_0x78 != 0) {
         int n = this->field_0x78;
-        const u16* e = (const u16*)this->field_0x44;
-        for (int i = 0; i < n; i++, e += 30) {
-            if (e[1] == idx) return i;
+        const CColiInEntry* e = this->field_0x44;
+        for (int i = 0; i < n; i++, e++) {
+            if (e->field_0x02 == idx) return i;
         }
     }
     return 0;
@@ -1038,7 +1032,7 @@ int CColiMoverState::getMoverEntry(int idx) {
 // ml::CVec3::zero for null axes), then stored as the plane normals at
 // 0x3C/0x48/0x54/0x60/0x6C/0x78 (+/- each axis, flipped by 0x8066AED8) with
 // the plane offsets at 0x84..0x98 computed as (center +/- axis*scale).axis.
-void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
+void CColiMoverState::makeObbPlanes(const Vec* center, const Mtx mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
     ml::CVec3 axisY(0.0f, -1.0f, 0.0f);
     ml::CVec3 axisX(-1.0f, 0.0f, 0.0f);
     ml::CVec3 axisZ(0.0f, 0.0f, -1.0f);
@@ -1105,7 +1099,7 @@ u32 CColiMoverState::regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx
     sColiQueryState.embeddedMtx[2][2] = vol->mtx.m[2][2];
     this->field_0x30 = (CColiMover*)(this->field_0x14 + this->field_0x38[in->field_0x00].field_0x08);
     sColiQueryState.srcMtxPtr = &vol->mtx.m;
-    sColiQueryState.secondMtxPtr = (u32)&vol->inv;
+    sColiQueryState.secondMtxPtr = vol->inv.m;
     sColiQueryState.volumeIndexPlus1 = idx + 1;
     return 1;
 }
@@ -1172,7 +1166,7 @@ void CColiMoverState::beginLinkPass(const Vec* offset, u32 flags, int mode, f32 
                 mgr->embeddedMtx[2][2] = entry->m[2][2];
                 this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
                 mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-                mgr->secondMtxPtr = (u32)&entry->field_0x34;
+                mgr->secondMtxPtr = entry->field_0x34;
                 this->querySphere(offset, e12->field_0x04, mgr->acceptanceRadius);
             }
             if (this->field_0x78 != 0) {
@@ -1272,7 +1266,7 @@ void CColiMoverState::segVolumePass(const Vec* data, const Vec* pos2,
             mgr->embeddedMtx[2][2] = entry->m[2][2];
             this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
             mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-            mgr->secondMtxPtr = (u32)entry->field_0x34;
+            mgr->secondMtxPtr = entry->field_0x34;
             this->querySegmentSweep(mgr->rayOrigin, end, e12->field_0x04);
         }
     }
@@ -1383,7 +1377,7 @@ void CColiMoverState::segVolumeFrontPass(const Vec* data, const Vec* pos2,
             mgr->embeddedMtx[2][2] = entry->m[2][2];
             this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
             mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-            mgr->secondMtxPtr = (u32)entry->field_0x34;
+            mgr->secondMtxPtr = entry->field_0x34;
             this->querySegmentSweep(mgr->rayOrigin, end, e12->field_0x04);
         }
     }
@@ -1529,7 +1523,7 @@ void CColiMoverState::updownRayPass(const Vec* pos, u32 filterA, u32 mode,
             mgr->embeddedMtx[2][2] = entry->m[2][2];
             this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
             mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-            mgr->secondMtxPtr = (u32)&entry->field_0x34;
+            mgr->secondMtxPtr = entry->field_0x34;
             this->querySegmentSweep(mgr->rayOrigin, &t, e12->field_0x04);
         }
     }
@@ -1662,7 +1656,7 @@ void CColiMoverState::updownRayFlag(const Vec* pos, u32 filterA, u32 mode,
             mgr->embeddedMtx[2][2] = entry->m[2][2];
             this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
             mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-            mgr->secondMtxPtr = (u32)&entry->field_0x34;
+            mgr->secondMtxPtr = entry->field_0x34;
             this->querySegmentSweep(mgr->rayOrigin, &t, e12->field_0x04);
         }
     }
@@ -1763,7 +1757,7 @@ void CColiMoverState::beginColiPass(const Vec* offset, u32 flags, int mode, f32 
                 mgr->embeddedMtx[2][2] = entry->m[2][2];
                 this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
                 mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-                mgr->secondMtxPtr = (u32)&entry->field_0x34;
+                mgr->secondMtxPtr = entry->field_0x34;
                 this->querySphere(offset, e12->field_0x04, mgr->acceptanceRadius);
             }
             if (this->field_0x78 != 0) {
@@ -1814,7 +1808,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA,
     center.y = mtx[1][3];
     center.z = mtx[2][3];
     const Vec* centerP = &center;
-    makeObbPlanes((CColiMgr*)this, centerP, mtx, sx, sy, sz);
+    this->makeObbPlanes(centerP, mtx, sx, sy, sz);
     this->field_0x7C = &CColiMoverState::clipTri6Plane;
     this->field_0x88 = &CColiMoverState::appendBoxIdx;
     mgr->excludeFilterFlags = flagsA;
@@ -1846,12 +1840,12 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA,
         mgr->aabbMin = reinterpret_cast<const ml::CVec3&>(sColiQueryBounds.max);
         for (int i = 0; i < (int)this->field_0x78; i++) {
             CColiOutEntry* out = &this->field_0x60[i];
-            CColiInEntry* in = ((CColiInEntry*)this->field_0x44) + i;
+            CColiInEntry* in = &this->field_0x44[i];
             if (this->regColiVolume(out, in, i) != 0) {
                 Vec hit;
                 Mtx volMtx;
                 PSMTXMultVec(out->inv.m, &center, &hit);
-                PSMTXConcat((f32 (*)[4])mgr->secondMtxPtr, mtx, volMtx);
+                PSMTXConcat(mgr->secondMtxPtr, mtx, volMtx);
                 Vec c2;
                 c2.x = hit.x;
                 c2.y = hit.y;
@@ -1860,7 +1854,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA,
                 f32 s1 = sx * es;
                 f32 s2v = sy * es;
                 f32 s3v = sz * es;
-                makeObbPlanes((CColiMgr*)this, &c2, volMtx, s1, s2v, s3v);
+                this->makeObbPlanes(&c2, volMtx, s1, s2v, s3v);
                 CColiEntry12* e12 = &this->field_0x38[in->field_0x00];
                 this->queryOrientBox(mgr->obbPlaneNormals[0], &c2,
                               s1, s2v, s3v, e12->field_0x04);
@@ -1883,11 +1877,11 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA,
                 mgr->embeddedMtx[2][2] = entry->m[2][2];
                 this->field_0x30 = (CColiMover*)(this->field_0x14 + e12->field_0x08);
                 mgr->srcMtxPtr = (Mtx*)&entry->m[0][0];
-                mgr->secondMtxPtr = (u32)e12;
+                mgr->secondMtxPtr = entry->field_0x34;
                 Vec v3;
                 PSMTXMultVec(entry->field_0x34, &center, &v3);
                 Mtx m2;
-                PSMTXConcat((f32 (*)[4])mgr->secondMtxPtr, mtx, m2);
+                PSMTXConcat(mgr->secondMtxPtr, mtx, m2);
                 Vec c3;
                 c3.x = m2[0][3];
                 c3.y = m2[1][3];
@@ -1898,7 +1892,7 @@ void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA,
                 f32 s3v = sz * es;
                 // Retail passes the mult-vec result pointer as the matrix
                 // operand here (12-byte object widened by the caller frame).
-                makeObbPlanes((CColiMgr*)this, &c3, (f32 (*)[4])&v3, s1, s2v, s3v);
+                this->makeObbPlanes(&c3, (f32 (*)[4])&v3, s1, s2v, s3v);
                 this->queryOrientBox(mgr->obbPlaneNormals[0], &v3,
                               s1, s2v, s3v, e12->field_0x04);
                 if (ctx == 0 && sColiHitCount != 0) {
@@ -2004,7 +1998,7 @@ u32 CColiMoverState::scanVertQuery(Vec* src, Vec* dst, f32* angle,
                 *(u32*)&mgr->rayDir.y = *(u32*)&d2.y;
                 *(u32*)&mgr->rayDir.z = *(u32*)&d2.z;
                 mgr->srcMtxPtr = (Mtx*)&out->savedMtx;
-                mgr->secondMtxPtr = (u32)&out->savedInv;
+                mgr->secondMtxPtr = out->savedInv.m;
                 this->querySegmentSweep(mgr->rayOrigin, (const Vec*)&tmp,
                               this->field_0x38[in->field_0x00].field_0x04);
             }
@@ -2068,18 +2062,13 @@ u32 CColiMoverState::hasRayTable() { return this->field_0x5C != 0; }
 
 // ===== Dissolved monolibdata2 (blob surgery): retail data owned by this TU =====
 
-// [.sdata] 0x80663AC8-0x80663AD8 (0x10 = 16B): seen-bit base pointer (points
-// at the .bss workspace sColiWorkArea), zeroing-window base (same), then
-// the acceptance radius / range floats (50.0f = 0x42480000, 20.0f =
-// 0x41A00000).  The two pointer words are R_PPC_ADDR32 relocs to
-// sColiWorkArea (retail split .sdata carries these relocs); the floats are
-// raw words.
-extern "C" __declspec(align(8)) u32 lbl_sdata_804B59C8_a[2] = {
-    (u32)&sColiWorkArea, (u32)&sColiWorkArea,
-};
-extern "C" __declspec(align(8)) u32 lbl_sdata_804B59C8_b[2] = {
-    0x42480000, 0x41A00000,
-};
+// [.sdata] 0x80663AC8-0x80663AD8: the seen-bit base and zeroing-window
+// base (both the start of sColiWorkArea), then the scene-collision cull
+// margins read by CScnColiHandle::render.
+u32* spColiSeenBits = (u32*)sColiWorkArea;
+u8* spColiZeroWindow = sColiWorkArea;
+f32 sScnCullMarginA = 50.0f;
+f32 sScnCullMarginB = 20.0f;
 
 // [.bss] 0x8065D1A0-0x8065F32C (0x218C = 8588B): zero-fill collision
 // registration workspace (the 0x2000-byte table region + bit-table + manager

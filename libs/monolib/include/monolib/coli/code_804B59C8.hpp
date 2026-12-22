@@ -54,7 +54,7 @@ struct CColiMgr {
     CColiMover* curMover;                 // 0xE0 - current mover hook
     u8 field_0xE4[0xE8 - 0xE4];            // 0xE4 - padding
     Mtx* srcMtxPtr;                       // 0xE8 - matrix source pointer
-    u32 secondMtxPtr;                     // 0xEC - second matrix pointer (PSMTXConcat operand, stored as u32)
+    f32 (*secondMtxPtr)[4];               // 0xEC - inverse matrix of the current volume (PSMTXConcat operand)
     Mtx embeddedMtx;                      // 0xF0 - embedded matrix
     f32 acceptanceRadius;                 // 0x120 - acceptance radius
     f32 acceptanceRadiusSq;               // 0x124 - squared acceptance radius
@@ -69,3 +69,10 @@ extern "C" u8 sColiWorkArea[0x2000];
 extern "C" u32 sColiSeenBitTable[10];
 extern "C" CColiMgr sColiQueryState;
 extern "C" u16 sScnResourceCategoryList[0x10];
+
+// .sdata: seen-bit / zeroing-window bases (start of sColiWorkArea) and the
+// scene-collision cull margins (50.0f / 20.0f) read by CScnColiHandle::render.
+extern u32* spColiSeenBits;
+extern u8* spColiZeroWindow;
+extern f32 sScnCullMarginA;
+extern f32 sScnCullMarginB;

@@ -86,26 +86,7 @@ u8 gap_10_8066582F_sbss;
 // TU-internal callees defined later in this file.
 // allocSecondaryBuffers / adjustBufferOffsets are LOD::LODMemMan members (header).
 
-// Node of the scene model list walked by refreshPaletteBinding (+0x00 next link,
-// +0x08 the registered scene item).
-struct LODSceneNode {
-    LODSceneNode* mNext;   // 0x00
-    u8          mPad04[4]; // 0x04
-    void*       mObj;      // 0x08
-};
-// Slot returned by the scene-item pool accessor (kind 1): sentinel node
-// pointer at +0x04; iteration stops back at the sentinel.
-struct LODSceneList {
-    u8            mPad00[4];
-    LODSceneNode* mAnchor; // 0x04
-};
 
-// View of the scene item handed to refreshPaletteBinding: only its ResMdl data
-// pointer (CScnItemModelNw4r+0x146C) is consumed after the downcast.
-struct LODMdlItemView {
-    u8                    mPad00[0x146C];
-    nw4r::g3d::ResMdlData* field_0x146C; // 0x146C
-};
 
 // Shared-buffer texture-name group (refreshPaletteBinding): an offset word at +0x70
 // of the buffer selects a { count, pad, u32 offsets... } table whose entries
@@ -259,13 +240,6 @@ struct LODBoxElem {
 };
 
 
-// offsets into the shared buffer at field_0x5C (a u16 count followed by u16
-// data).
-struct LODViewDesc {
-    u8  mPad_00[0x18];       // 0x00..0x17
-    u32 field_0x18;          // 0x18 u16-group offset in shared buffer
-    u32 field_0x1C;          // 0x1C u16-group offset in shared buffer
-};
 
 
 // 0x1c-strided record (array base at LODMemMan+0x98).  Bit 2 of the flag
@@ -313,12 +287,6 @@ s32 ColiLodLookupRecordBin(void* rec);
 // The ScnProc draw callback and the pool helpers are real LOD::LODMemMan
 // static members (declarations in the header).
 
-// Shared-buffer view for updateLodTick: the cache-manager offset lives at
-// +0x58 of the shared buffer.
-struct LODCacheBuf58 {
-    u8  mPad_00[0x58];
-    u32 field_0x58;
-};
 
 // --- FULL_MATCH functions ---
 
@@ -350,7 +318,7 @@ inline LOD::LODMemMan::LODMemMan() : mName(true) {
     mName = (const char*)&sEmptyCString;
 }
 
-LOD::UnkClass_8046D144::UnkClass_8046D144() : field_0x0(0) {
+LOD::UnkClass_8046D144::UnkClass_8046D144() : mResFile(0) {
     resetFrameFields();
 }
 
@@ -415,18 +383,15 @@ struct LOLDBufHdr {
     u8  mPad_3C[0x40 - 0x3C];
     u32 field_0x40;            // 0x40 ResFile data offset
     u32 field_0x44;            // 0x44 ResFile-present flag
-    u8  mPad_48[0x64 - 0x48];
+    u8  mPad_48[0x58 - 0x48];
+    u32 field_0x58;            // 0x58 cache-manager table offset
+    u8  mPad_5C[0x64 - 0x5C];
     u32 field_0x64;            // 0x64 record-table offset
     u32 field_0x68;            // 0x68 descriptor-array offset
     u32 field_0x6C;            // 0x6C descriptor count
     u32 field_0x70;            // 0x70 (loaded, unused)
 };
 
-// User-data slot of an nw4r::g3d::ScnProc (set inline, no setter call).
-struct LODScnProcUD {
-    u8    mPad_00[0xF0];
-    void* mUserData;   // 0xF0
-};
 
 // Retail calls this member-shaped rebuild with the shared-buffer base in the
 // second (register-only) argument; keep the exact retail ABI.
@@ -596,8 +561,8 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
             nw4r::db::Panic(sG3dResfileAcFileName, 60, sNw4rAssertAlign32Msg);
         }
         field_0x5C = resBuf;
-        *(nw4r::g3d::ResFile*)this = nw4r::g3d::ResFile(resBuf);
-        ((nw4r::g3d::ResFile*)this)->Init();
+        mResFile = nw4r::g3d::ResFile(resBuf);
+        mResFile.Init();
     }
 
     // Build the two scene procs (opaque / translucent draw callbacks).
@@ -607,28 +572,28 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
         getScnRoot45C(scene), &sz1, 
         (nw4r::g3d::ScnProc::DrawProc)&LOD::UnkClass_8046D144::dispatchViewUpdate,
         true, false, 0);
-    ((LODScnProcUD*)field_0xA8)->mUserData = this;
+    field_0xA8->SetUserData(this);
     u32 sz2;
     field_0xAC = nw4r::g3d::ScnProc::Construct(
         getScnRoot45C(scene), &sz2, 
         (nw4r::g3d::ScnProc::DrawProc)&LOD::LODMemMan::handleViewUpdate,
         false, true, 0);
-    ((LODScnProcUD*)field_0xAC)->mUserData = this;
+    field_0xAC->SetUserData(this);
 
     // Register both procs in the scene groups.
     getScnGroupChild(scene, 7)->PushBack(field_0xA8);
     getScnGroupChild(scene, 8)->PushBack(field_0xAC);
 
-    ((LOD::UnkClass_8046A530*)&this->mSubObject)->initLodState();
+    mSubObject.initLodState();
 
     // Tail: reset the distance/scale state and enable flags 1|2.  Retail
     // reloads both constants here (the loop-scoped copies have died).
     u32 fl = field_0x6C | 6;
     mFloat_7C = 1.0f;
     field_0x70 = 0;
-    field_0xC8 = 0.0f;
-    field_0xC4 = 0.0f;
-    field_0xC0 = 0.0f;
+    mChannels[2] = 0.0f;
+    mChannels[1] = 0.0f;
+    mChannels[0] = 0.0f;
     field_0xBE = 0;
     field_0x6C = fl;
 }
@@ -709,9 +674,9 @@ void LOD::UnkClass_8046D144::resetFrameFields() {
     field_0xB8 = 9;
     field_0xBA = 0;
     field_0xBC = 0;
-    field_0xC8 = v1;
-    field_0xC4 = v1;
-    field_0xC0 = v1;
+    mChannels[2] = v1;
+    mChannels[1] = v1;
+    mChannels[0] = v1;
     field_0xBE = 0;
     mFloat_7C = v0;
     field_0x1CDC = v0;
@@ -810,8 +775,8 @@ void LOD::UnkClass_8046D144::updateLodTick() {
     field_0x80 = mFloat_7C * mView_1C->getFrameDelta();
     if (!(field_0x6C & 8)) {
         field_0x6C |= 0x80;
-        LODCacheBuf58* buf = (LODCacheBuf58*)field_0x5C;
-        LOD::CLODCacheManagerS::initLodTables((u8*)buf + buf->field_0x58);
+        LOLDBufHdr* buf = (LOLDBufHdr*)field_0x5C;
+        LOD::CLODCacheManagerS::initLodTables(field_0x5C + buf->field_0x58);
         LodDrawRecords18 = (u8*)field_0x94;
         sLodCacheTailFlag = field_0x5C;
         if (field_0x10 != 0) {
@@ -838,7 +803,7 @@ void LOD::UnkClass_8046D144::updateLodTick() {
             }
         }
         if ((field_0x6C & 0x10) == 0) {
-            ((LOD::UnkClass_8046A530*)&memMan->mSubObject)->isLodActive(field_0x70, field_0x80);
+            memMan->mSubObject.isLodActive(field_0x70, field_0x80);
         }
     }
 }
@@ -849,11 +814,6 @@ void LOD::UnkClass_8046D144::updateLodTick() {
 // teardownSubEntries: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 extern "C" u8* Coli_GetBitTable_5A68(u8* buf);           // bitmap allocator
 
-// Float view of the three distance channels at +0xC0.
-struct DD9Chans {
-    u8 mPad00[0xC0];
-    f32 c[3];                // 0xC0, 0xC4, 0xC8
-};
 
 // ---------------------------------------------------------------------------
 // updateLodLayersForView: per-frame LOD layer update for one view.  Requires flag bits
@@ -871,28 +831,27 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
 
     f32 step = field_0x80 * field_0x84;
 
-    DD9Chans* ch = (DD9Chans*)this;
     if ((flags & 0x200) == 0) {
-        ch->c[0] -= step; if (ch->c[0] < 0.0f) ch->c[0] = 0.0f;
-        ch->c[1] -= step; if (ch->c[1] < 0.0f) ch->c[1] = 0.0f;
-        ch->c[2] -= step; if (ch->c[2] < 0.0f) ch->c[2] = 0.0f;
+        mChannels[0] -= step; if (mChannels[0] < 0.0f) mChannels[0] = 0.0f;
+        mChannels[1] -= step; if (mChannels[1] < 0.0f) mChannels[1] = 0.0f;
+        mChannels[2] -= step; if (mChannels[2] < 0.0f) mChannels[2] = 0.0f;
     } else {
         // Exactly one channel grows: the one selected by the mode byte.
         s16 mode = field_0xBE;
-        if (mode == 0) { ch->c[0] += step; if (ch->c[0] > 1.0f) ch->c[0] = 1.0f; }
-        else           { ch->c[0] -= step; if (ch->c[0] < 0.0f) ch->c[0] = 0.0f; }
-        if (mode == 1) { ch->c[1] += step; if (ch->c[1] > 1.0f) ch->c[1] = 1.0f; }
-        else           { ch->c[1] -= step; if (ch->c[1] < 0.0f) ch->c[1] = 0.0f; }
-        ch->c[2] += step; if (ch->c[2] > 1.0f) ch->c[2] = 1.0f;
+        if (mode == 0) { mChannels[0] += step; if (mChannels[0] > 1.0f) mChannels[0] = 1.0f; }
+        else           { mChannels[0] -= step; if (mChannels[0] < 0.0f) mChannels[0] = 0.0f; }
+        if (mode == 1) { mChannels[1] += step; if (mChannels[1] > 1.0f) mChannels[1] = 1.0f; }
+        else           { mChannels[1] -= step; if (mChannels[1] < 0.0f) mChannels[1] = 0.0f; }
+        mChannels[2] += step; if (mChannels[2] > 1.0f) mChannels[2] = 1.0f;
     }
 
     // Transform {0,0,c} by the rotation-only copy of the view matrix.
     field_0x70 = 0;
     u8* buf = field_0x5C;
     const f32* vf = (const f32*)p;
-    field_0x20 = vf[3];
-    field_0x24 = vf[7];
-    field_0x28 = vf[11];
+    mViewPos.x = vf[3];
+    mViewPos.y = vf[7];
+    mViewPos.z = vf[11];
     Mtx m;
     // Load every view word before storing: mirrors the retail scheduler and
     // raises register pressure onto the callee-saved set.
@@ -917,13 +876,13 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
     m[0][3] = 0.0f;
     m[1][3] = 0.0f;
     m[2][3] = 0.0f;
-    field_0x2C = 0.0f;
-    field_0x30 = 0.0f;
-    field_0x34 = -1.0f;
-    PSMTXMultVec(m, (Vec*)&field_0x2C, (Vec*)&field_0x2C);
+    mViewDir.x = 0.0f;
+    mViewDir.y = 0.0f;
+    mViewDir.z = -1.0f;
+    PSMTXMultVec(m, (Vec*)&mViewDir, (Vec*)&mViewDir);
 
-    f32 lenSq = field_0x2C * field_0x2C + field_0x30 * field_0x30
-              + field_0x34 * field_0x34;
+    f32 lenSq = mViewDir.x * mViewDir.x + mViewDir.y * mViewDir.y
+              + mViewDir.z * mViewDir.z;
     field_0x38 = 1.0f / lenSq;
 
     f32 s = ml::math::sin(0.5f * ml::math::degToRad(scale));
@@ -949,7 +908,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
     mHeadSet[1] = 0;
     mHeadSet[0] = 0;
     if ((field_0x6C & 0x10) == 0) {
-        this->updateViewLayers((LODViewDesc*)field_0x60);
+        this->updateViewLayers(field_0x60);
     }
     this->rebuildElementChains(bh->field_0x1C);
     this->mG3dMgr.teardownSubEntries(&this->mMemMan);
@@ -1002,9 +961,9 @@ void LOD::UnkClass_8046D144::setPauseFlag(int param) {
 // store `param` into +0xB4 and set flag bit 0x800; otherwise clear +0xB4
 // and the flag.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::attachSceneObjects(u32 param) {
+void LOD::UnkClass_8046D144::attachSceneObjects(CScnItem* item) {
     LOD::UnkClass_8046D144* memMan = this;
-    if (param) {
+    if (item) {
         if (field_0xA8) {
             nw4r::g3d::ScnGroup* group = getScnGroupChild(mView_1C, 7);
             if (!group->Empty()) {
@@ -1019,7 +978,7 @@ void LOD::UnkClass_8046D144::attachSceneObjects(u32 param) {
             }
             group->PushBack(field_0xAC);
         }
-        field_0xB4 = (u8*)param;
+        field_0xB4 = item;
         field_0x6C = (field_0x6C | 0x800) & ~0x1000;
     } else {
         field_0xB4 = 0;
@@ -1569,7 +1528,7 @@ void LOD::UnkClass_8046D144::configureFadeMode(int mode, int value, f32 fadeTime
 // element indices) refreshes each referenced box element, the +0x1C group
 // feeds refreshGroupFromList, and the pass ends with updateElementsByDesc.
 // ---------------------------------------------------------------------------
-void LOD::UnkClass_8046D144::updateViewLayers(LODViewDesc* view) {
+void LOD::UnkClass_8046D144::updateViewLayers(LODBoxElem* view) {
     LOD::UnkClass_8046D144* memMan = this;
     if (ScnRes_IsStateActive_E4A0() != 0 && (field_0x6C & 0x20) == 0) {
         field_0x68 |= 0x10;
@@ -1602,12 +1561,12 @@ void LOD::UnkClass_8046D144::updateViewLayers(LODViewDesc* view) {
 // updateViewLayers.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::updateBoxElement(LODBoxElem* box) {
-    if (box->mMinX < field_0x20) return;
-    if (box->mMinY < field_0x24) return;
-    if (box->mMinZ < field_0x28) return;
-    if (box->mMaxX > field_0x20) return;
-    if (box->mMaxY > field_0x24) return;
-    if (box->mMaxZ > field_0x28) return;
+    if (box->mMinX < mViewPos.x) return;
+    if (box->mMinY < mViewPos.y) return;
+    if (box->mMinZ < mViewPos.z) return;
+    if (box->mMaxX > mViewPos.x) return;
+    if (box->mMaxY > mViewPos.y) return;
+    if (box->mMaxZ > mViewPos.z) return;
     if (box->field_0x18 != 0) {
         u8* p = field_0x5C;
         p += box->field_0x18;
@@ -1666,7 +1625,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
         nw4r::math::VEC3Sub(
             (nw4r::math::VEC3*)&delta,
             (const nw4r::math::VEC3*)&ed->field_0x0,
-            (const nw4r::math::VEC3*)&field_0x20);
+            &mViewPos);
         f32 distSq = nw4r::math::VEC3Dot(
             (const nw4r::math::VEC3*)&delta,
             (const nw4r::math::VEC3*)&delta);
@@ -1698,7 +1657,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
         f32 rad2 = rad * rad;
         if (rad2 < distSq) {
             f32 proj = nw4r::math::VEC3Dot(
-                (const nw4r::math::VEC3*)&field_0x2C,
+                &mViewDir,
                 (const nw4r::math::VEC3*)&delta);
             f32 g = proj * field_0x38;
             if (proj <= cZero && rad2 < g * g) {
@@ -1706,7 +1665,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
             }
             nw4r::math::VEC3Scale(
                 (nw4r::math::VEC3*)&work,
-                (const nw4r::math::VEC3*)&field_0x2C, g);
+                &mViewDir, g);
             nw4r::math::VEC3Sub(
                 (nw4r::math::VEC3*)&work,
                 (const nw4r::math::VEC3*)&delta,
@@ -1721,7 +1680,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
         }
         if (field_0x68 & 0x10) {
             if (ed->field_0x44 & 1) {
-                if (ScnRes_Notify2Word_E458(&field_0x20, ed)) {
+                if (ScnRes_Notify2Word_E458(&mViewPos, ed)) {
                     continue;
                 }
             }
@@ -1774,9 +1733,9 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
 
             // Delta between the output position and the manager position.
             LODVec3f delta;
-            delta.x = out->mPos[0] - field_0x20;
-            delta.y = out->mPos[1] - field_0x24;
-            delta.z = out->mPos[2] - field_0x28;
+            delta.x = out->mPos[0] - mViewPos.x;
+            delta.y = out->mPos[1] - mViewPos.y;
+            delta.z = out->mPos[2] - mViewPos.z;
             f32 distSq = delta.x * delta.x + delta.y * delta.y +
                          delta.z * delta.z;
 
@@ -1812,15 +1771,15 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
                 f32 rad = ed->mMtx[11];
                 f32 rad2 = rad * rad;
                 if (rad2 < distSq) {
-                    f32 proj = field_0x2C * delta.x + field_0x30 * delta.y +
-                               field_0x34 * delta.z;
+                    f32 proj = mViewDir.x * delta.x + mViewDir.y * delta.y +
+                               mViewDir.z * delta.z;
                     f32 g = proj * field_0x38;
                     if (proj <= cZero && rad2 < g * g) {
                         continue;
                     }
-                    work.x = delta.x - field_0x2C * g;
-                    work.y = delta.y - field_0x30 * g;
-                    work.z = delta.z - field_0x34 * g;
+                    work.x = delta.x - mViewDir.x * g;
+                    work.y = delta.y - mViewDir.y * g;
+                    work.z = delta.z - mViewDir.z * g;
                     f32 limv = g * field_0x74 + rad * field_0x78;
                     if (LODVecLenSq(&work) > limv * limv) {
                         continue;
@@ -1928,10 +1887,10 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
     if (!(flags & 0x2000)) return;
     bool notFound = true;
     // The item-pool sub-list lives behind the scene's +0x60 pointer.
-    LODSceneNode* anchor =
-        ((LODSceneList*)mView_1C->mItemPool->lookupSubPool(1))->mAnchor;
-    for (LODSceneNode* n = anchor->mNext; n != anchor; n = n->mNext) {
-        if ((u8*)n->mObj != field_0xB4) continue;
+    CScnItemList* items = mView_1C->mItemPool->lookupSubPool(1);
+    _reslist_node<CScnItem*>* anchor = items->mStartNodePtr;
+    for (_reslist_node<CScnItem*>* node = anchor->mNext; node != anchor; node = node->mNext) {
+        if (node->mItem != field_0xB4) continue;
         notFound = false;
         if (!(field_0x6C & 0x1000)) field_0x6C |= 0x1000;
         // Texture-name table resolved ahead of the downcast (both pointers
@@ -1941,7 +1900,7 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
         u32* entries = group->mOffsets;
         // Downcast the scene item to the nw4r model wrapper.
         CScnItemModelNw4r* mdlItem =
-            dynamic_cast<CScnItemModelNw4r*>(static_cast<CScnItem*>(n->mObj));
+            dynamic_cast<CScnItemModelNw4r*>(node->mItem);
         if (mdlItem == NULL) break;
         nw4r::g3d::ResMdl resMdl(mdlItem->field_0x146C);
         u32 numEntries = resMdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
@@ -2496,7 +2455,7 @@ void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, int param) {
         CView* view = CView::getCurrentView();
         CScn* scn3 = Scn_GetCurrentScene();
         LODViewFrame* vf = (LODViewFrame*)scn3->findViewCamera(view);
-        LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)((LODScnProcUD*)proc)->mUserData;
+        LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)proc->GetUserData();
         sub->updateSubViewFrame(vf->field_0x9C, param);
     }
 }

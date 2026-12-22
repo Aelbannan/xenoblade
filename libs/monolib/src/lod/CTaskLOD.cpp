@@ -39,9 +39,9 @@ void CTaskLOD::disableLOD() {
     }
 }
 
-void CTaskLOD::bindTaskToLOD(void* scene) {
+void CTaskLOD::bindTaskToLOD(CScnItem* item) {
     if (spInstance) {
-        spInstance->mpActiveLOD->attachSceneObjects((u32)scene);
+        spInstance->mpActiveLOD->attachSceneObjects(item);
     }
 }
 

@@ -248,7 +248,7 @@
   },
   "libs/monolib/include/monolib/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/include/monolib/lod/CTaskLOD.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/include/monolib/lod/LODMemMan.hpp": {},
   "libs/monolib/include/monolib/lod/UnkClass_8046A530.hpp": {},
@@ -527,13 +527,12 @@
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 18,
+   "c_style_ptr_cast": 14,
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 6,
+   "extern_cpp_decl": 4,
    "ptr_pun_deref": 12,
-   "ptr_to_int_cast": 9,
    "reinterpret_cast": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "libs/monolib/src/coli/code_804BAE10.cpp": {
    "c_style_prim_ptr_cast": 4,
@@ -869,12 +868,12 @@
    "reinterpret_cast": 8
   },
   "libs/monolib/src/lod/CTaskLOD.cpp": {
-   "ptr_to_int_cast": 3,
-   "void_ptr": 3
+   "ptr_to_int_cast": 2,
+   "void_ptr": 2
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
-   "c_style_prim_ptr_cast": 50,
-   "c_style_ptr_cast": 40,
+   "c_style_prim_ptr_cast": 47,
+   "c_style_ptr_cast": 34,
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 4,
@@ -883,7 +882,7 @@
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 6,
    "reg_local": 4,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
    "c_style_prim_ptr_cast": 9,
@@ -1087,8 +1086,8 @@
    "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
-   "c_style_prim_ptr_cast": 38,
-   "c_style_ptr_cast": 58,
+   "c_style_prim_ptr_cast": 34,
+   "c_style_ptr_cast": 53,
    "cpp_undef": 2,
    "ptr_arith": 3,
    "ptr_pun_deref": 1,
@@ -1261,7 +1260,6 @@
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
    "c_style_prim_ptr_cast": 29,
    "c_style_ptr_cast": 19,
-   "extern_cpp_decl": 2,
    "ptr_arith": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 1
@@ -3688,7 +3686,7 @@
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "const_cast": 1,
    "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 8,
+   "extern_cpp_decl": 9,
    "pre_include_define": 1,
    "ptr_pun_deref": 1,
    "reinterpret_cast": 6,
@@ -6907,6 +6905,14 @@
    "to": 13,
    "date": "2026-12-22",
    "reason": "LEAF-69: type-35 save header written through the existing CfNandSaveImage fields (one buffer cast) instead of nine *(u32*)(buf+N) stores"
+  },
+  {
+   "tu": "src/kyoshin/menu/CMenuEnemyState.cpp",
+   "metric": "extern_cpp_decl",
+   "from": 8,
+   "to": 9,
+   "date": "2026-12-22",
+   "reason": "commit 15b19df84 (class2 .sdata2 pool restore): sEnemyHighlightThreshold is defined as an external-linkage const array so the 60.0f slot is a direct SDA load at retail offset 0x50; retail-forced"
   }
  ]
 }

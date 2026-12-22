@@ -2,14 +2,15 @@
 
 #include <types.h>
 #include <revolution/GX.h>                  // GXLightObj members
-#include <nw4r/g3d/res/g3d_resfile.h>        // nw4r::g3d::ResFile member
+#include <nw4r/g3d/res/g3d_resfile.h>
+#include <nw4r/math/math_types.h>          // nw4r::math::VEC3 members        // nw4r::g3d::ResFile member
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/UnkClass_8046A530.hpp"
 
 class CEventFile;   // global (retail mangles P10CEventFile)
 class CFileHandle;
 class CScn;
-struct LODViewDesc;   // TU-local view record (LODMemMan.cpp)
+class CScnItem;
 struct LODVec3f;      // TU-local 3-float vector (LODMemMan.cpp)
 struct LODElem20;     // TU-local element record (LODMemMan.cpp)
 struct LODElem48;     // TU-local element descriptor (LODMemMan.cpp)
@@ -138,7 +139,7 @@ public:
     void updateLodLayersForView(u8* p, f32 scale);
     void updateSubViewFrame(u8* p, int a);
     void setPauseFlag(int param);
-    void attachSceneObjects(u32 param);
+    void attachSceneObjects(CScnItem* item);
     void setLodScaleAndRefresh(float scale);
     void setTimeParams(u32 a, u32 b, u32 c);
     void clearElementFlag(int task);
@@ -162,7 +163,7 @@ public:
     float getBaseScale();
     void configureFadeMode(int mode, int value, f32 fadeTime);
     void updateSubObject(int type);
-    void updateViewLayers(LODViewDesc* view);
+    void updateViewLayers(LODBoxElem* boxes);
     void updateBoxElement(LODBoxElem* box);
     void refreshGroupFromList(u16 value, u8* data);
     void updateElementsByDesc();
@@ -177,7 +178,7 @@ public:
     static void dispatchViewUpdate(UnkClass_8046D144* memMan, int task);
 
 public:
-    /* 0x000 */ nw4r::g3d::ScnGroup* field_0x0;    // scene group holding the models
+    /* 0x000 */ nw4r::g3d::ResFile mResFile;       // ResFile block of the shared buffer
     /* 0x004 */ LODElem20* field_0x4;             // 0x20-strided element list
     /* 0x008 */ LODElem20** mPairs;               // { elem, next } chain pairs (rebuildElementChains)
     /* 0x00C */ u8* field_0xC;                    // descriptor/pool region
@@ -185,12 +186,8 @@ public:
     /* 0x014 */ LODElem20* field_0x14;            // index-list tail
     /* 0x018 */ s32 mCount_18;                    // element count
     /* 0x01C */ CScn* mView_1C;                   // owning scene
-    /* 0x020 */ f32 field_0x20;                   // manager position x
-    /* 0x024 */ f32 field_0x24;                   // manager position y
-    /* 0x028 */ f32 field_0x28;                   // manager position z
-    /* 0x02C */ f32 field_0x2C;                   // plane origin x
-    /* 0x030 */ f32 field_0x30;                   // plane origin y
-    /* 0x034 */ f32 field_0x34;                   // plane origin z
+    /* 0x020 */ nw4r::math::VEC3 mViewPos;       // view position (view matrix translation)
+    /* 0x02C */ nw4r::math::VEC3 mViewDir;       // view direction (view rotation * {0,0,-1})
     /* 0x038 */ f32 field_0x38;                   // plane distance scale
     /* 0x03C */ LODElem20* mHeadClr[3];           // chain heads of bit0-clear elements
     /* 0x048 */ LODElem20* mHeadSet[3];           // chain heads of bit0-set elements
@@ -218,14 +215,12 @@ public:
     /* 0x0A8 */ nw4r::g3d::ScnProc* field_0xA8;    // scene proc (destroyed on reset)
     /* 0x0AC */ nw4r::g3d::ScnProc* field_0xAC;    // scene proc (destroyed on reset)
     /* 0x0B0 */ u32 field_0xB0;                   // cleared on reset
-    /* 0x0B4 */ u8* field_0xB4;                   // scene hook (attachSceneObjects)
+    /* 0x0B4 */ CScnItem* field_0xB4;             // model item whose palette is bound (attachSceneObjects)
     /* 0x0B8 */ u16 field_0xB8;                   // time param (setTimeParams)
     /* 0x0BA */ u16 field_0xBA;                   // time param
     /* 0x0BC */ u16 field_0xBC;                   // time param
     /* 0x0BE */ u16 field_0xBE;                   // time param
-    /* 0x0C0 */ f32 field_0xC0;                   // LOD distance constant
-    /* 0x0C4 */ f32 field_0xC4;                   // LOD distance constant
-    /* 0x0C8 */ f32 field_0xC8;                   // distance/scale slot
+    /* 0x0C0 */ f32 mChannels[3];                 // distance channels (0..1, updateLodLayersForView)
     /* 0x0CC */ LODG3dMgr mG3dMgr;               // g3d sub-manager (0x978)
     /* 0x0A44 */ LOD::LODMemMan mMemMan;          // embedded archive/element manager
     /* 0x0ABC */ LOD::UnkClass_8046A530 mSubObject; // embedded scene sub-object

@@ -3,6 +3,7 @@
 
 #include <harness_catalog.h>
 #include <monolib/scn/code_804BC9EC.hpp>
+#include <monolib/coli/code_804B59C8.hpp>
 #include <monolib/scn/ScnIdFile.hpp>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -19,8 +20,6 @@ u32* Coli_GetWorkBase_5A70(void);
 
 // Float constants from SDA2
 // extern const f32 0.33333334f;
-extern const f32 sScnCullMarginA;  // 50.0f (pass-A cull margin)
-extern const f32 sScnCullMarginB;  // 20.0f (pass-B/C cull margin) // 1/3
 // extern const f32 0.0f; // 0.0f
 // extern const f32 255.0f; // 255.0f
 

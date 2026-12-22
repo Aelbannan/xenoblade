@@ -26,6 +26,7 @@ class CScnCameraMan;         // CScnCameraMan.hpp (+0x68 camera work / findItem)
 class CLightEnv;             // CVirtualLightObj.hpp
 class CScnEnvLgtData;        // code_804BF59C.hpp
 struct CScnEnvLgtCtrlLightEnvView;
+struct CScnEnvLgtCtrlLgtItem20;
 struct CScnEnvLgtCtrlLgtData;
 struct CScnEnvLgtCtrlLgtEnv484;
 namespace ml { struct CVec3; struct CVec4; }  // monolib/math
@@ -279,7 +280,7 @@ public:
 
     u32 field_0x04;                         // +0x04 control flags (0x800/0x1000 light bits, scnLgtSetSlotBits) /* 0x04 */
     void* field_0x08;                       // +0x08 owned buffer (dtor deallocates) /* 0x08 */
-    CScnEnvLgtCtrlListNode* field_0x0C;     // +0x0C light-list ring sentinel /* 0x0C */
+    CScnEnvLgtCtrlLgtItem20* field_0x0C;    // +0x0C light-item array (mCount0C entries, carved from field_0x08) /* 0x0C */
     union {
         struct {
             u16 field_0x10;                 // +0x10 /* 0x10 */

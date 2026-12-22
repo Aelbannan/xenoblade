@@ -101,6 +101,45 @@ static u8 __GetSensorBarPosition(void);
 static u32 __GetMotorMode(void);
 static u8 __ClampSpeakerVolume(u8 volume);
 static u8 __GetSpeakerVolume(void);
+static s32 __wpadGetStatusSafe(s32 chan);
+static u8 __wpadGetDevHandleSafe(s32 chan);
+static BOOL WPADiSendStreamData(WPADCommandQueue* pQueue, const void* pData, u16 len);
+static BOOL WPADiPushCommand(WPADCommandQueue* pQueue, WPADCommand command);
+static BOOL WPADiGetCommand(const WPADCommandQueue* pQueue, WPADCommand* pCommand);
+static BOOL WPADiPopCommand(WPADCommandQueue* pQueue);
+
+void* __wpadNoAlloc(u32 size) {
+#pragma unused(size)
+
+    return NULL;
+}
+
+BOOL __wpadNoFree(void* pBlock) {
+#pragma unused(pBlock)
+
+    return FALSE;
+}
+int WPADIsEnabledVSM() { return _enabledVSM; }
+int WPADIsEnabledTRN() { return _enabledTRN; }
+int WPADIsEnabledGTR() { return _enabledGTR; }
+int WPADIsEnabledDRM() {
+    return _enabledDRM;
+}
+int WBCSetupCalibration() { return 0; }
+int WBCGetCalibrationStatus() { return 0; }
+int WBCGetBatteryLevel() { return 0; }
+int WBCReadDummy() {
+    DEBUGPrint(lbl_80560650);
+    return -1;
+}
+int WBCSetZEROPointDummy() {
+    DEBUGPrint(lbl_80560660);
+    return -1;
+}
+int WBCGetTGCWeightDummy(void) {
+    DEBUGPrint(lbl_80560678);
+    return -1;
+}
 
 static BOOL OnShutdown(BOOL final, u32 event) {
     WUDLibStatus status = WUDGetStatus();
@@ -181,6 +220,95 @@ static BOOL OnShutdown(BOOL final, u32 event) {
 
 static OSShutdownFunctionInfo ShutdownFunctionInfo = {OnShutdown, 127};
 static char lbl_805606C8[] = "handle = %d, repid = %02x\n";
+
+void __wpadSendDataSub(s32 chan, WPADCommand command) {
+    BOOL enabled;
+    BOOL rumble;
+    s8 devHandle;
+    WPADCB* p;
+    UINT8 reportID;
+    BT_HDR* pBuffer;
+    u8* pRptData;
+    s32 status;
+    u8* pCmdData;
+    UINT16 len;
+
+    p = __rvl_p_wpadcb[chan];
+    reportID = command.reportID;
+    pCmdData = command.dataBuf;
+    len = command.dataLength;
+
+    enabled = OSDisableInterrupts();
+
+    devHandle = p->devHandle;
+    status = p->status;
+
+    if (devHandle < 0) {
+        OSRestoreInterrupts(enabled);
+        return;
+    }
+
+    p->status = WPAD_ERR_COMMUNICATION_ERROR;
+    rumble = p->motorRunning & _wpadRumbleFlag;
+
+    if (reportID == RPTID_SET_RUMBLE) {
+        p->status = status;
+    } else if (reportID == RPTID_SEND_SPEAKER_DATA) {
+        p->status = status;
+        p->audioFrames--;
+    } else {
+        switch (reportID) {
+        case RPTID_WRITE_DATA: {
+            break;
+        }
+
+        case RPTID_READ_DATA: {
+            p->wmReadHadError = 0;
+            p->wmReadAddress = command.readAddress;
+            p->wmReadLength = command.readLength;
+            p->wmReadDataPtr = command.dstBuf;
+            break;
+        }
+
+        case RPTID_REQUEST_STATUS: {
+            p->status = status;
+            p->wpInfoOut = command.statusReportOut;
+            p->statusReqBusy = TRUE;
+            break;
+        }
+
+        default: {
+            pCmdData[0] |= (1 << RPT_OUT_FLAG_REQUEST_ACK_RPT);
+            break;
+        }
+        }
+
+        p->cmdBlkCB = command.cmdCB;
+        p->lastReportID = reportID;
+        p->lastReportSendTime = __OSGetSystemTime() + OS_SEC_TO_TICKS(2);
+        p->UNK_0x910 = 0;
+    }
+
+    OSRestoreInterrupts(enabled);
+
+    DEBUGPrint(lbl_805606C8, devHandle, reportID);
+
+    pBuffer = GKI_getbuf((u8)(len + 18));
+    pBuffer->len = (u8)(len + 1);
+    pBuffer->offset = 10;
+
+    pRptData = &((u8*)(pBuffer + 1))[pBuffer->offset];
+    pRptData[0] = reportID;
+    memcpy(&pRptData[1], pCmdData, len);
+
+    if (rumble) {
+        pRptData[RPT_OUT_FLAGS] |= (1 << RPT_OUT_FLAG_RUMBLE);
+    } else {
+        pRptData[RPT_OUT_FLAGS] &= ~(1 << RPT_OUT_FLAG_RUMBLE);
+    }
+
+    BTA_HhSendData((UINT8)devHandle, pBuffer);
+}
 
 void __wpadCalcRadioQuality(s32 chan) {
     WPADCB* p = __rvl_p_wpadcb[chan];
@@ -458,6 +586,111 @@ BOOL __wpadIsControllerDataChanged(WPADCB* p, void* pLhs, void* pRhs) {
     }
 
     return changed;
+}
+
+void __wpadCalcRecalibration(s32 chan, WPADStatus* pStatus) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    u8 count = 0;
+
+    if (p->dataFormat == WPAD_FMT_FS_BTN ||
+        p->dataFormat == WPAD_FMT_FS_BTN_ACC ||
+        p->dataFormat == WPAD_FMT_FS_BTN_ACC_DPD) {
+        if (pStatus->button ==
+            (WPAD_BUTTON_A | WPAD_BUTTON_B | WPAD_BUTTON_PLUS | WPAD_BUTTON_MINUS)) {
+            count = 1;
+        }
+    }
+
+    if (p->dataFormat == WPAD_FMT_CLASSIC_BTN ||
+        p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC ||
+        p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
+        WPADCLStatus* pStatusCL = (WPADCLStatus*)pStatus;
+
+        if (pStatus->button ==
+                (WPAD_BUTTON_A | WPAD_BUTTON_B | WPAD_BUTTON_PLUS |
+                 WPAD_BUTTON_MINUS) ||
+            (pStatusCL->clButton ==
+                 (WPAD_BUTTON_CL_A | WPAD_BUTTON_CL_B | WPAD_BUTTON_CL_PLUS |
+                  WPAD_BUTTON_CL_MINUS) &&
+             pStatusCL->err == WPAD_ERR_OK)) {
+            count = 1;
+        }
+    }
+
+    p->comboHeld += count;
+
+    if (p->comboHeld > 600) {
+        WPADCB* pReset = __rvl_p_wpadcb[chan];
+        BOOL enabled = OSDisableInterrupts();
+
+        pReset->calibrated = FALSE;
+        pReset->comboHeld = 0;
+
+        OSRestoreInterrupts(enabled);
+    }
+}
+
+void __wpadCalcControllerData(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL changed = FALSE;
+    BOOL dataChanged;
+    BOOL enabled;
+    u8 rxBufIndex;
+    u8* pRxBuf;
+
+    if (*(u8*)&_wpadCheckCnt != 5) {
+        return;
+    }
+
+    enabled = OSDisableInterrupts();
+
+    rxBufIndex = p->rxBufIndex == 0 ? 1 : 0;
+    pRxBuf = p->rxBufs[rxBufIndex];
+
+    OSRestoreInterrupts(enabled);
+
+    dataChanged = __wpadIsControllerDataChanged(p, pRxBuf, p->rxBufMain);
+    __wpadCalcRecalibration(chan, (WPADStatus*)pRxBuf);
+
+    if (dataChanged) {
+        changed = TRUE;
+        p->lastControllerDataUpdate = __OSGetSystemTime();
+        memcpy(p->rxBufMain, pRxBuf, RX_BUFFER_SIZE);
+    } else if (*(u8*)&_wpadSleepTime != 0) {
+        s32 time =
+            (s32)OS_TICKS_TO_SEC(__OSGetSystemTime() - p->lastControllerDataUpdate);
+
+        if (time > *(u8*)&_wpadSleepTime * 60) {
+            s32 status = __wpadGetStatusSafe(chan);
+
+            if (status != WPAD_ERR_NO_CONTROLLER) {
+                u8 devHandle;
+                BD_ADDR addr;
+                BD_ADDR_PTR pAddr;
+
+                devHandle = __wpadGetDevHandleSafe(chan);
+
+                pAddr = _WUDGetDevAddr(devHandle);
+
+                if (pAddr != NULL) {
+                    memcpy(addr, pAddr, sizeof(BD_ADDR));
+                } else {
+                    memset(addr, 0, sizeof(BD_ADDR));
+                }
+
+                btm_remove_acl(addr);
+            }
+        }
+    }
+
+    if (((WPADStatus*)p->rxBufMain)->err != WPAD_ERR_OK &&
+        ((WPADStatus*)p->rxBufMain)->err != WPAD_ERR_CORRUPTED) {
+        memcpy(p->rxBufMain, pRxBuf, RX_BUFFER_SIZE);
+    }
+
+    if (changed) {
+        __VIResetRFIdle();
+    }
 }
 
 static s32 __wpadGetStatusSafe(s32 chan) {
@@ -926,6 +1159,18 @@ WPADLibStatus WPADGetStatus(void) {
 }
 
 
+u8 WPADGetRadioSensitivity(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    u8 sensitivity;
+    BOOL enabled = OSDisableInterrupts();
+
+    sensitivity = p->radioSensitivity;
+
+    OSRestoreInterrupts(enabled);
+
+    return sensitivity;
+}
+
 u8 WPADGetSensorBarPosition(void) {
     BOOL enabled = OSDisableInterrupts();
     u8 pos = _wpadSensorBarPos;
@@ -1248,6 +1493,14 @@ void WPADDisconnect(s32 chan) {
     }
 }
 
+void WPADSetAutoSleepTime(int min) {
+    BOOL enabled = OSDisableInterrupts();
+
+    *(u8*)&_wpadSleepTime = min;
+
+    OSRestoreInterrupts(enabled);
+}
+
 s32 WPADProbe(s32 chan, s32* pDevType) {
     WPADCB* p = __rvl_p_wpadcb[chan];
     BOOL enabled;
@@ -1384,6 +1637,17 @@ s32 WPADSetDataFormat(s32 chan, u32 format) {
     return WPAD_ERR_COMMUNICATION_ERROR;
 }
 
+
+void __wpadInfoCallback(s32 chan, s32 status) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+
+    if (p->getInfoCB != NULL) {
+        p->getInfoCB(chan, status);
+    }
+
+    p->getInfoCB = NULL;
+    p->getInfoBusy = FALSE;
+}
 
 s32 WPADGetInfoAsync(s32 chan, WPADInfo* pInfo, WPADCallback pCallback) {
     BOOL handshake;
@@ -2075,6 +2339,28 @@ BOOL WPADIsDpdEnabled(s32 chan) {
 }
 
 
+u8 WPADGetDpdFormat(s32 chan) {
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    u8 format;
+    BOOL enabled = OSDisableInterrupts();
+
+    format = p->wpInfo.dpd ? p->currentDpdCommand : 0;
+
+    OSRestoreInterrupts(enabled);
+
+    return format;
+}
+
+void __wpadDpdCallback(s32 chan, s32 status) {
+#pragma unused(status)
+
+    WPADCB* p = __rvl_p_wpadcb[chan];
+
+    p->currentDpdCommand = p->pendingDpdCommand;
+    p->dpdBusy = 0;
+    p->wpInfo.dpd = p->pendingDpdCommand != 0;
+}
+
 s32 WPADControlDpd(s32 chan, u32 command, WPADCallback pCallback) {
     WPADCB* p = __rvl_p_wpadcb[chan];
     BOOL enabled;
@@ -2189,94 +2475,105 @@ _end:
     return status;
 }
 
-void __wpadSendDataSub(s32 chan, WPADCommand command) {
-    BOOL enabled;
-    BOOL rumble;
-    s8 devHandle;
-    WPADCB* p;
-    UINT8 reportID;
-    BT_HDR* pBuffer;
-    u8* pRptData;
-    s32 status;
-    u8* pCmdData;
-    UINT16 len;
+static s8 WPADiBLCQueueSize(WPADCB* p) {
+    s8 queueSize = (s8)(p->stdCmdQueue.back - p->stdCmdQueue.front);
 
-    p = __rvl_p_wpadcb[chan];
-    reportID = command.reportID;
-    pCmdData = command.dataBuf;
-    len = command.dataLength;
-
-    enabled = OSDisableInterrupts();
-
-    devHandle = p->devHandle;
-    status = p->status;
-
-    if (devHandle < 0) {
-        OSRestoreInterrupts(enabled);
-        return;
+    if (queueSize < 0) {
+        queueSize = (s8)(queueSize + p->stdCmdQueue.capacity);
     }
 
-    p->status = WPAD_ERR_COMMUNICATION_ERROR;
-    rumble = p->motorRunning & _wpadRumbleFlag;
+    return queueSize;
+}
 
-    if (reportID == RPTID_SET_RUMBLE) {
-        p->status = status;
-    } else if (reportID == RPTID_SEND_SPEAKER_DATA) {
-        p->status = status;
-        p->audioFrames--;
+s32 WPADControlBLC(s32 chan, u8 command, WPADCallback pCallback) {
+    s32 status;
+    WPADCB* p = __rvl_p_wpadcb[chan];
+    BOOL handshake;
+    BOOL enabled;
+    u8 buf[7];
+
+    enabled = OSDisableInterrupts();
+    status = p->status;
+    handshake = p->handshakeFinished;
+    OSRestoreInterrupts(enabled);
+
+    if (status == WPAD_ERR_NO_CONTROLLER) {
+    } else if (!handshake || !WUDIsLinkedWBC()) {
+        status = WPAD_ERR_COMMUNICATION_ERROR;
     } else {
-        switch (reportID) {
-        case RPTID_WRITE_DATA: {
+        buf[0] = buf[1] = buf[2] = 0xAA;
+        buf[3] = 0x55;
+        buf[4] = buf[5] = buf[6] = command;
+
+        enabled = OSDisableInterrupts();
+
+        switch (command) {
+        case 0xAA: {
+            BOOL enabled2;
+            s8 queueSize;
+
+            enabled2 = OSDisableInterrupts();
+
+            queueSize = WPADiBLCQueueSize(p);
+
+            OSRestoreInterrupts(enabled2);
+
+            if ((u32)(queueSize + 4) <= p->stdCmdQueue.capacity - 1) {
+                WPADWriteExtReg(chan, buf, 7, 0xF1, NULL);
+                WPADWriteExtReg(chan, buf, 1, 0xF1, NULL);
+                WPADWriteExtReg(chan, buf, 1, 0xF1, NULL);
+                WPADWriteExtReg(chan, buf, 1, 0xF1, pCallback);
+
+                OSRestoreInterrupts(enabled);
+                return WPAD_ERR_OK;
+            }
+
+            status = WPAD_ERR_COMMUNICATION_ERROR;
             break;
         }
 
-        case RPTID_READ_DATA: {
-            p->wmReadHadError = 0;
-            p->wmReadAddress = command.readAddress;
-            p->wmReadLength = command.readLength;
-            p->wmReadDataPtr = command.dstBuf;
-            break;
+        case 0x55: {
+            status = WPADWriteExtReg(chan, buf, 7, 0xF1,
+                                    pCallback);
+
+            if (status != WPAD_ERR_OK) {
+                break;
+            }
+
+            OSRestoreInterrupts(enabled);
+            return WPAD_ERR_OK;
         }
 
-        case RPTID_REQUEST_STATUS: {
-            p->status = status;
-            p->wpInfoOut = command.statusReportOut;
-            p->statusReqBusy = TRUE;
-            break;
+        case 0x00: {
+            status = WPADWriteExtReg(chan, buf, 1, 0xF1,
+                                    pCallback);
+
+            if (status != WPAD_ERR_OK) {
+                break;
+            }
+
+            OSRestoreInterrupts(enabled);
+            return WPAD_ERR_OK;
         }
 
         default: {
-            pCmdData[0] |= (1 << RPT_OUT_FLAG_REQUEST_ACK_RPT);
+            status = WPAD_ERR_COMMUNICATION_ERROR;
             break;
         }
         }
 
-        p->cmdBlkCB = command.cmdCB;
-        p->lastReportID = reportID;
-        p->lastReportSendTime = __OSGetSystemTime() + OS_SEC_TO_TICKS(2);
-        p->UNK_0x910 = 0;
+        OSRestoreInterrupts(enabled);
     }
 
-    OSRestoreInterrupts(enabled);
-
-    DEBUGPrint(lbl_805606C8, devHandle, reportID);
-
-    pBuffer = GKI_getbuf((u8)(len + 18));
-    pBuffer->len = (u8)(len + 1);
-    pBuffer->offset = 10;
-
-    pRptData = &((u8*)(pBuffer + 1))[pBuffer->offset];
-    pRptData[0] = reportID;
-    memcpy(&pRptData[1], pCmdData, len);
-
-    if (rumble) {
-        pRptData[RPT_OUT_FLAGS] |= (1 << RPT_OUT_FLAG_RUMBLE);
-    } else {
-        pRptData[RPT_OUT_FLAGS] &= ~(1 << RPT_OUT_FLAG_RUMBLE);
+    if (pCallback != NULL) {
+        pCallback(chan, status);
     }
 
-    BTA_HhSendData((UINT8)devHandle, pBuffer);
+    return status;
 }
+
+
+
 
 static BOOL WPADiSendSetPort(WPADCommandQueue* pQueue, u8 port,
                       WPADCallback pCallback) {
@@ -2658,296 +2955,6 @@ static u8 __GetSpeakerVolume(void) {
     return __ClampSpeakerVolume(volume);
 }
 
-void* __wpadNoAlloc(u32 size) {
-#pragma unused(size)
-
-    return NULL;
-}
-
-BOOL __wpadNoFree(void* pBlock) {
-#pragma unused(pBlock)
-
-    return FALSE;
-}
-extern int _enabledVSM;
-int WPADIsEnabledVSM() { return _enabledVSM; }
-extern int _enabledTRN;
-int WPADIsEnabledTRN() { return _enabledTRN; }
-int WPADIsEnabledGTR() { extern int _enabledGTR; return _enabledGTR; }
-extern int _enabledDRM;
-
-int WPADIsEnabledDRM() {
-    return _enabledDRM;
-}
-int WBCSetupCalibration() { return 0; }
-int WBCGetCalibrationStatus() { return 0; }
-int WBCGetBatteryLevel() { return 0; }
-int WBCReadDummy() {
-    DEBUGPrint(lbl_80560650);
-    return -1;
-}
-int WBCSetZEROPointDummy() {
-    DEBUGPrint(lbl_80560660);
-    return -1;
-}
-int WBCGetTGCWeightDummy(void) {
-    DEBUGPrint(lbl_80560678);
-    return -1;
-}
-void __wpadCalcRecalibration(s32 chan, WPADStatus* pStatus) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    u8 count = 0;
-
-    if (p->dataFormat == WPAD_FMT_FS_BTN ||
-        p->dataFormat == WPAD_FMT_FS_BTN_ACC ||
-        p->dataFormat == WPAD_FMT_FS_BTN_ACC_DPD) {
-        if (pStatus->button ==
-            (WPAD_BUTTON_A | WPAD_BUTTON_B | WPAD_BUTTON_PLUS | WPAD_BUTTON_MINUS)) {
-            count = 1;
-        }
-    }
-
-    if (p->dataFormat == WPAD_FMT_CLASSIC_BTN ||
-        p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC ||
-        p->dataFormat == WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
-        WPADCLStatus* pStatusCL = (WPADCLStatus*)pStatus;
-
-        if (pStatus->button ==
-                (WPAD_BUTTON_A | WPAD_BUTTON_B | WPAD_BUTTON_PLUS |
-                 WPAD_BUTTON_MINUS) ||
-            (pStatusCL->clButton ==
-                 (WPAD_BUTTON_CL_A | WPAD_BUTTON_CL_B | WPAD_BUTTON_CL_PLUS |
-                  WPAD_BUTTON_CL_MINUS) &&
-             pStatusCL->err == WPAD_ERR_OK)) {
-            count = 1;
-        }
-    }
-
-    p->comboHeld += count;
-
-    if (p->comboHeld > 600) {
-        WPADCB* pReset = __rvl_p_wpadcb[chan];
-        BOOL enabled = OSDisableInterrupts();
-
-        pReset->calibrated = FALSE;
-        pReset->comboHeld = 0;
-
-        OSRestoreInterrupts(enabled);
-    }
-}
-
-void __wpadCalcControllerData(s32 chan) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    BOOL changed = FALSE;
-    BOOL dataChanged;
-    BOOL enabled;
-    u8 rxBufIndex;
-    u8* pRxBuf;
-
-    if (*(u8*)&_wpadCheckCnt != 5) {
-        return;
-    }
-
-    enabled = OSDisableInterrupts();
-
-    rxBufIndex = p->rxBufIndex == 0 ? 1 : 0;
-    pRxBuf = p->rxBufs[rxBufIndex];
-
-    OSRestoreInterrupts(enabled);
-
-    dataChanged = __wpadIsControllerDataChanged(p, pRxBuf, p->rxBufMain);
-    __wpadCalcRecalibration(chan, (WPADStatus*)pRxBuf);
-
-    if (dataChanged) {
-        changed = TRUE;
-        p->lastControllerDataUpdate = __OSGetSystemTime();
-        memcpy(p->rxBufMain, pRxBuf, RX_BUFFER_SIZE);
-    } else if (*(u8*)&_wpadSleepTime != 0) {
-        s32 time =
-            (s32)OS_TICKS_TO_SEC(__OSGetSystemTime() - p->lastControllerDataUpdate);
-
-        if (time > *(u8*)&_wpadSleepTime * 60) {
-            s32 status = __wpadGetStatusSafe(chan);
-
-            if (status != WPAD_ERR_NO_CONTROLLER) {
-                u8 devHandle;
-                BD_ADDR addr;
-                BD_ADDR_PTR pAddr;
-
-                devHandle = __wpadGetDevHandleSafe(chan);
-
-                pAddr = _WUDGetDevAddr(devHandle);
-
-                if (pAddr != NULL) {
-                    memcpy(addr, pAddr, sizeof(BD_ADDR));
-                } else {
-                    memset(addr, 0, sizeof(BD_ADDR));
-                }
-
-                btm_remove_acl(addr);
-            }
-        }
-    }
-
-    if (((WPADStatus*)p->rxBufMain)->err != WPAD_ERR_OK &&
-        ((WPADStatus*)p->rxBufMain)->err != WPAD_ERR_CORRUPTED) {
-        memcpy(p->rxBufMain, pRxBuf, RX_BUFFER_SIZE);
-    }
-
-    if (changed) {
-        __VIResetRFIdle();
-    }
-}
-
-
-u8 WPADGetRadioSensitivity(s32 chan) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    u8 sensitivity;
-    BOOL enabled = OSDisableInterrupts();
-
-    sensitivity = p->radioSensitivity;
-
-    OSRestoreInterrupts(enabled);
-
-    return sensitivity;
-}
-void WPADSetAutoSleepTime(int min) {
-    BOOL enabled = OSDisableInterrupts();
-
-    *(u8*)&_wpadSleepTime = min;
-
-    OSRestoreInterrupts(enabled);
-}
-
-void __wpadInfoCallback(s32 chan, s32 status) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-
-    if (p->getInfoCB != NULL) {
-        p->getInfoCB(chan, status);
-    }
-
-    p->getInfoCB = NULL;
-    p->getInfoBusy = FALSE;
-}
-
-u8 WPADGetDpdFormat(s32 chan) {
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    u8 format;
-    BOOL enabled = OSDisableInterrupts();
-
-    format = p->wpInfo.dpd ? p->currentDpdCommand : 0;
-
-    OSRestoreInterrupts(enabled);
-
-    return format;
-}
-
-void __wpadDpdCallback(s32 chan, s32 status) {
-#pragma unused(status)
-
-    WPADCB* p = __rvl_p_wpadcb[chan];
-
-    p->currentDpdCommand = p->pendingDpdCommand;
-    p->dpdBusy = 0;
-    p->wpInfo.dpd = p->pendingDpdCommand != 0;
-}
-
-static s8 WPADiBLCQueueSize(WPADCB* p) {
-    s8 queueSize = (s8)(p->stdCmdQueue.back - p->stdCmdQueue.front);
-
-    if (queueSize < 0) {
-        queueSize = (s8)(queueSize + p->stdCmdQueue.capacity);
-    }
-
-    return queueSize;
-}
-
-s32 WPADControlBLC(s32 chan, u8 command, WPADCallback pCallback) {
-    s32 status;
-    WPADCB* p = __rvl_p_wpadcb[chan];
-    BOOL handshake;
-    BOOL enabled;
-    u8 buf[7];
-
-    enabled = OSDisableInterrupts();
-    status = p->status;
-    handshake = p->handshakeFinished;
-    OSRestoreInterrupts(enabled);
-
-    if (status == WPAD_ERR_NO_CONTROLLER) {
-    } else if (!handshake || !WUDIsLinkedWBC()) {
-        status = WPAD_ERR_COMMUNICATION_ERROR;
-    } else {
-        buf[0] = buf[1] = buf[2] = 0xAA;
-        buf[3] = 0x55;
-        buf[4] = buf[5] = buf[6] = command;
-
-        enabled = OSDisableInterrupts();
-
-        switch (command) {
-        case 0xAA: {
-            BOOL enabled2;
-            s8 queueSize;
-
-            enabled2 = OSDisableInterrupts();
-
-            queueSize = WPADiBLCQueueSize(p);
-
-            OSRestoreInterrupts(enabled2);
-
-            if ((u32)(queueSize + 4) <= p->stdCmdQueue.capacity - 1) {
-                WPADWriteExtReg(chan, buf, 7, 0xF1, NULL);
-                WPADWriteExtReg(chan, buf, 1, 0xF1, NULL);
-                WPADWriteExtReg(chan, buf, 1, 0xF1, NULL);
-                WPADWriteExtReg(chan, buf, 1, 0xF1, pCallback);
-
-                OSRestoreInterrupts(enabled);
-                return WPAD_ERR_OK;
-            }
-
-            status = WPAD_ERR_COMMUNICATION_ERROR;
-            break;
-        }
-
-        case 0x55: {
-            status = WPADWriteExtReg(chan, buf, 7, 0xF1,
-                                    pCallback);
-
-            if (status != WPAD_ERR_OK) {
-                break;
-            }
-
-            OSRestoreInterrupts(enabled);
-            return WPAD_ERR_OK;
-        }
-
-        case 0x00: {
-            status = WPADWriteExtReg(chan, buf, 1, 0xF1,
-                                    pCallback);
-
-            if (status != WPAD_ERR_OK) {
-                break;
-            }
-
-            OSRestoreInterrupts(enabled);
-            return WPAD_ERR_OK;
-        }
-
-        default: {
-            status = WPAD_ERR_COMMUNICATION_ERROR;
-            break;
-        }
-        }
-
-        OSRestoreInterrupts(enabled);
-    }
-
-    if (pCallback != NULL) {
-        pCallback(chan, status);
-    }
-
-    return status;
-}
 void* WPADIsUsedCallbackByKPAD() {
     return _wpadUsedCallback;
 }

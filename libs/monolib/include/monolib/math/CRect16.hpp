@@ -34,7 +34,9 @@ namespace ml {
     
         bool isInside(const CPnt16& point) const;
 
+        struct{
         CPnt16 mPos; //0x0
         CPnt16 mSize; //0x4
+        };
     };
 } //namespace ml

@@ -17,9 +17,9 @@ Tracks the same legacy TU smell families as `docs/CODE_SMELLS.md` for the hand-w
 | extern "C" declarations (non-lbl_*) | 90 |
 | extern "C" definitions (forced names) | 20 |
 | `self`/register-style params | 0 |
-| `void*` (params + locals) | 724 |
+| `void*` (params + locals) | 725 |
 | `(void*)` casts | 141 |
-| raw pointer offset arithmetic | 71 |
+| raw pointer offset arithmetic | 69 |
 | deref-through-cast arithmetic | 3 |
 | inline asm / `register` (incl. asm kernels) | 208 |
 | rN-named params | 0 |
@@ -46,7 +46,7 @@ Raw `void*` counts overstate the smell: the SDK surface legitimately uses `void*
 | dvd | 8 | 25 | 0 | 0 | 0 | 25 |
 | nand | 5 | 24 | 0 | 0 | 0 | 24 |
 | fs | 1 | 22 | 0 | 0 | 0 | 22 |
-| wpad | 5 | 14 | 1 | 0 | 0 | 13 |
+| wpad | 5 | 15 | 1 | 0 | 0 | 14 |
 | sc | 3 | 13 | 0 | 0 | 0 | 13 |
 | wud | 3 | 6 | 0 | 0 | 0 | 6 |
 | axfx | 11 | 5 | 0 | 0 | 0 | 5 |
@@ -77,12 +77,12 @@ No files carry the `void* self` offset-deref pattern.
 |---|---|
 | libs/RVL_SDK/src/revolution/hbm/HBMBase.cpp | 102 |
 | libs/RVL_SDK/src/revolution/os/OSExec.c | 56 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 50 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 51 |
 | libs/RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act.c | 44 |
 | libs/RVL_SDK/src/revolution/bte/stack/hid/hidh_conn.c | 41 |
 | libs/RVL_SDK/src/revolution/gx/GXLight.c | 41 |
 | libs/RVL_SDK/src/revolution/hbm/synctrl.c | 41 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 41 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 39 |
 | libs/RVL_SDK/src/revolution/fs/fs.c | 36 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 35 |
 
@@ -250,10 +250,10 @@ No files carry the `void* self` offset-deref pattern.
 | libs/RVL_SDK/src/revolution/tpl/TPL.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/usb/usb.c | 0 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/vi/vi.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 13 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wpad/WPAD.c | 0 | 0 | 0 | 0 | 14 | 3 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 13 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADHIDParser.c | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/RVL_SDK/src/revolution/wpad/WPADMem.c | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 3 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/RVL_SDK/src/revolution/wud/WUD.c | 0 | 0 | 0 | 0 | 6 | 1 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Notes
 
@@ -6257,7 +6257,7 @@ No files carry the `void* self` offset-deref pattern.
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "void_ptr": 13
+  "void_ptr": 14
  },
  "libs/RVL_SDK/src/revolution/wpad/WPADEncrypt.c": {
   "asm_insn_shim": 0,
@@ -6375,7 +6375,7 @@ No files carry the `void* self` offset-deref pattern.
   "memset_this": 0,
   "pre_include_define": 0,
   "pseudo_member": 0,
-  "ptr_arith": 3,
+  "ptr_arith": 1,
   "ptr_pun_deref": 5,
   "ptr_to_int_cast": 11,
   "raw_hex_escape_str": 0,

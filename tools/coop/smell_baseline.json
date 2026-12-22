@@ -475,7 +475,9 @@
   "libs/monolib/include/monolib/work/CEventFile.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/work/CMsgParam.hpp": {},
+  "libs/monolib/include/monolib/work/CMsgParam.hpp": {
+   "reinterpret_cast": 2
+  },
   "libs/monolib/include/monolib/work/CProcess.hpp": {},
   "libs/monolib/include/monolib/work/CTTask.hpp": {},
   "libs/monolib/include/monolib/work/CWorkControl.hpp": {},
@@ -550,18 +552,16 @@
    "reinterpret_cast": 21
   },
   "libs/monolib/src/core/CDesktop.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "ptr_pun_deref": 1,
-   "reinterpret_cast": 4,
+   "reinterpret_cast": 3,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CException.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 4,
-   "reinterpret_cast": 3
+   "reinterpret_cast": 2
   },
   "libs/monolib/src/core/CFontLayer.cpp": {
    "void_ptr": 1
@@ -599,7 +599,6 @@
    "reinterpret_cast": 22
   },
   "libs/monolib/src/core/CView.cpp": {
-   "c_style_ptr_cast": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 4,
@@ -715,17 +714,12 @@
   "libs/monolib/src/device/CDeviceVI.cpp": {},
   "libs/monolib/src/device/CDeviceVICb.cpp": {},
   "libs/monolib/src/device/CGXCache.cpp": {
-   "c_style_prim_ptr_cast": 18,
+   "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 4,
-   "extern_c_nonlbl_def": 1,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 5,
-   "ptr_arith": 4,
-   "ptr_pun_deref": 7,
-   "reg_local": 4,
-   "reinterpret_cast": 1,
-   "self_params": 6,
-   "void_ptr": 11
+   "reg_local": 2,
+   "void_ptr": 4
   },
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
@@ -811,10 +805,7 @@
    "reinterpret_cast": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/lib/CLibHbmControl.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 1
-  },
+  "libs/monolib/src/lib/CLibHbmControl.cpp": {},
   "libs/monolib/src/lib/CLibLayout.cpp": {
    "extern_c_nonlbl_def": 1,
    "goto_count": 1,
@@ -1283,10 +1274,8 @@
   },
   "libs/monolib/src/work/CWorkThread.cpp": {
    "goto_count": 3,
-   "reinterpret_cast": 4,
-   "void_ptr": 1
+   "reinterpret_cast": 1
   },
-  "libs/monolib/src/work/CWorkThreadSystem.cpp": {},
   "libs/monolib/src/work/CWorkUtil.cpp": {},
   "libs/nw4r/src/db/db_DbgPrintBase.cpp": {},
   "libs/nw4r/src/db/db_assert.cpp": {
@@ -7028,6 +7017,14 @@
    "to": 37,
    "date": "2026-12-23",
    "reason": "handler-table calls pass typed pointers instead of untyped words; typing the CColiWork fields will remove them"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/work/CMsgParam.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "get<T>() reads a typed value from the 31-byte message payload. A union would pad the entry to 0x28, retail stride is 0x24. Replaces per-file hand casts in CWorkThread, CView, CGXCache, CException and CDesktop."
   }
  ]
 }

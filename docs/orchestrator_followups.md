@@ -7116,3 +7116,7 @@ Counts are from that day's source. Don't change these without new evidence.
   handleConfirm, Move, updateSlotStates, updatePageMode, refreshPaneTextures (98.9-99.8%). Leads: CUIWindowManager is two TUs (US .text 0x8013FC48-0x80141E90 is a
   separate CFlagBuffer file); CSuddenCommu sinit_801BC86C is the initialiser of a 14-entry member-function table; CfGameManager func_80080888 is
   `CfObjectMove* (u16, u32)`. CQuat operator bodies and several names are reconstructions.
+- w4 round 2 (monolib): CWorkThread (with CWorkThreadSystem merged in) and CDesktop finished. CGXCache landed WITHOUT the delivered `#pragma dont_inline` around its
+  constructor: with the default `-ipa file` retail's constructor calls appear without any pragma, so `-ipa off` is probably wrong for the file. Open question: why
+  dispatchCmdGX, getCmdPayload and findRingEntry stay out of line in the setters. Answering it should drop the flag and regain __ct__CRect16, __ct__CMat44 and
+  __ct__CGXBlendParam. WPAD is 77/77 but blocked by the FAKE_ALIGNMENT array and __wpadBssPin before __rvl_wpadcb.

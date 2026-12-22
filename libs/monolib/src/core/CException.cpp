@@ -117,7 +117,7 @@ bool CException::isFadedIn() {
 
 // Static factory function
 CException* CException::createException(CWorkThread* pThread, const char* message,
-                                      u32 value) {
+                                      s32 value) {
     CException* exception;
     if (CLibHbm::isHbmActive()) {
         return nullptr;
@@ -132,49 +132,27 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
         exception->wkSetEvent(CWorkThread::EVT_NONE);
     }
 
-    CException* result;
     if (CDesktop::getException() != nullptr) {
-        CView* view = CDesktop::getView();
+        WORK_ID viewID = CDesktop::getView()->mWorkID;
         CWorkThread* parent = CDesktop::getException();
-        mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = new (handle) CException("CException", parent);
+        CException* result = new (CWorkThreadSystem::getWorkMem()) CException("CException", parent);
         CWorkUtil::entryWork(result, parent, false);
-        result->unk1E4 = view->mWorkID;
+        result->unk1E4 = viewID;
         exception = result->validateExceptionType();
     } else {
         CWorkThread* parent = CDevice::getException();
-        mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-        result = new (handle) CException("CException", parent);
+        CException* result = new (CWorkThreadSystem::getWorkMem()) CException("CException", parent);
         CWorkUtil::entryWork(result, parent, false);
         exception = result->validateExceptionType();
         CWorkRoot::setException(exception);
     }
 
-    if (exception == nullptr) {
-        return nullptr;
+    if (exception != nullptr) {
+        exception->mMaxExceptions = value;
+        exception->mExceptionCode = pThread->mWorkID;
+        exception->mMessage = message;
+        pThread->mMsgQueue.enqueue(CWorkThread::EVT_EXCEPTION, exception->mWorkID);
     }
-
-    exception->mMaxExceptions = value;
-    exception->mExceptionCode = pThread->mWorkID;
-    exception->mMessage = message;
-
-    // Push an EVT_EXCEPTION copy of the newest queue entry onto the thread's
-    // message ring, then tag the new tail and link it to the exception.
-    CMsgParamRing<8>& ring = pThread->mMsgQueue.mRing;
-    u32 sum = ring.mFront + ring.mSize;
-    u32 idx = sum % ring.mCapacity;
-    CMsgParamEntry* slot = &ring.mArrayPtr[idx];
-    CMsgParamEntry msg;
-    *slot = msg;
-    slot->command = CWorkThread::EVT_EXCEPTION;
-    slot->unk23 = 0;
-    ring.mSize += 1;
-    ring.field6 = ring.mSize - 1;
-
-    CMsgParamEntry* tail1 = getMessageQueueSlot(&ring, ring.field6);
-    tail1->unk23 = 3;
-    CMsgParamEntry* tail2 = getMessageQueueSlot(&ring, ring.field6);
-    tail2->wid = exception->mWorkID;
     return exception;
 }
 
@@ -187,16 +165,6 @@ CException* CException::validateExceptionType() {
         return this;
     }
     return nullptr;
-}
-
-// Ring buffer index calculation
-CMsgParamEntry* CException::getMessageQueueSlot(CMsgParamRing<8>* ring, u32 value) {
-    u32 offset = ring->mFront;
-    u32 capacity = ring->mCapacity;
-    u32 index = offset + value;
-    u32 remainder = index / capacity;
-    remainder = index - remainder * capacity;
-    return &ring->mArrayPtr[remainder];
 }
 
 // Render function
@@ -433,19 +401,9 @@ bool CException::wkStandbyLogin() {
         CView* view = this->pssCreateView(mName.c_str(),
                                                                CDesktop::getView(), 0);
         ml::CCol4 color(0.0f, 0.0f, 0.0f, 1.0f);
-        CMsgParamEntry entry;
         view->mClearColor = color;
 
-        // Enqueue an EVT_4 message into the view's context ring.
-        u32 sum = view->mContextMsg.mRing.mFront + view->mContextMsg.mRing.mSize;
-        u32 idx = sum % view->mContextMsg.mRing.mCapacity;
-        CMsgParamEntry* slot = reinterpret_cast<CMsgParamEntry*>(
-            (u8*)view->mContextMsg.mRing.mArrayPtr + idx * 0x24);
-        *slot = entry;
-        slot->command = CWorkThread::EVT_4;
-        slot->unk23 = 0;
-        view->mContextMsg.mRing.mSize += 1;
-        view->mContextMsg.mRing.field6 = view->mContextMsg.mRing.mSize - 1;
+        view->mContextMsg.enqueue(4);
 
         GXRenderModeObj* mode = CDeviceVI::getRenderModeObj();
         s16 height = mode->efbHeight;

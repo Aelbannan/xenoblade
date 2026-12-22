@@ -8,15 +8,6 @@
 #include "monolib/core/CViewRectData.hpp"
 #include "monolib/core/CFontLayer.hpp"
 
-// Context ring slot written by setCurrent (0x24 bytes).
-struct CViewContextRingEntry {
-    u32 tag;
-    u8 payload[0x1C];
-    s16 unk54;
-    u8 unk56Hi;
-    u8 pad;
-};
-
 class CSplitFrame;
 
 struct CView_UnkStruct1 {
@@ -106,6 +97,14 @@ public:
         rect.mPos.y = offset.y + mFrame.mContent.y;
         rect.mSize.x = mRectData.mViewSize.x;
         rect.mSize.y = mRectData.mViewSize.y;
+    }
+
+    // Sets the view's own name, and the thread name while that is still empty.
+    void setName(const char* name){
+        mName = name;
+        if(CWorkThread::mName.empty()){
+            CWorkThread::mName = name;
+        }
     }
 
     // View rect as a value: screen position of the client area and the viewport size.

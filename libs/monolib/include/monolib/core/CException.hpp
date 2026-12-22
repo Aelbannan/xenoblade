@@ -28,11 +28,12 @@ class CException : public CProc {
 public:
     CException(const char* pName, CWorkThread* pParent);
     virtual ~CException();
-    
+
+    DECL_WORKTHREAD_CREATE(CException);
+
     bool isFadedIn();
-    static CException* createException(CWorkThread* pThread, const char* message, u32 value);
+    static CException* createException(CWorkThread* pThread, const char* message, s32 value);
     CException* validateExceptionType();
-    static CMsgParamEntry* getMessageQueueSlot(CMsgParamRing<8>* ring, u32 value);
     virtual void wkRender();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
@@ -71,7 +72,7 @@ public:
     u32 mFrameCounter;           //0x20C
     u8 mFlag210;                 //0x210
     u8 pad211[3];                //0x211
-    u32 mMaxExceptions;          //0x214
+    s32 mMaxExceptions;          //0x214
     static void drawExceptionText(const char* message);
 };
 

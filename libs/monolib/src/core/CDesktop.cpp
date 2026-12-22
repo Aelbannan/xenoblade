@@ -1,22 +1,12 @@
 #include "monolib/core.hpp"
 #include <decomp.h>
-#include <typeinfo>
 #include "monolib/device.hpp"
 #include "monolib/lib.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
-// CGXCache ring command-2 cache update (retail updateCmd2Color__8CGXCacheFv);
-// the read-only CGXCache.hpp omits it.
-// CDeviceFile work-thread detach (retail setParent__11CDeviceFileFP11CWorkThread);
-// the read-only CDeviceFile.hpp only stubs a no-arg member form.
 
-// CDeviceFile instance-field clear (retail clearParent__11CDeviceFileFv);
-// the read-only CDeviceFile.hpp omits it entirely.
-
-
-// Type tag whose RTTI locator is the .sdata descriptor at 0x80663760
-// ({name, 0}); typeid(Desktop).name() is the view name.
-class Desktop {};
+// Name of the view the desktop creates.
+const char* CDesktop::scViewName = "Desktop";
 
 // Retail sbss singletons, in retail order: CDesktop's three statics here, the
 // anonymous-namespace thread singletons (CDesktopBackGround/CDesktopException
@@ -97,78 +87,30 @@ void CDesktop::wkRenderAfter(){
 }
 
 bool CDesktop::wkStandbyLogin(){
-    // Positive-condition nesting: retail branches beq->shared-fail-tail for
-    // both guards and emits the `return false` at the end of the function.
     if(CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()){
-    // Seed the CGXCache color cache with a transparent-black CCol4, then tell
-    // CDeviceFile that the desktop owns the file work threads.
-    CGXCache* cache = CDeviceGX::getCacheInstance();
-    cache->updateCmd2Color(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
-    CDeviceFile::setParent(this);
+        CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
+        CDeviceFile::setParent(this);
 
-    // Create the desktop's view (named after the desktop itself), then give
-    // it a transparent-black clear color.
-    mView = this->pssCreateView(this->mName.c_str(), CViewRoot::getInstance(), 0x80);
-    CDeviceFile::setParent(this);
+        mView = pssCreateView(mName.c_str(), CViewRoot::getInstance(), 0x80);
+        mView->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f);
+        mView->mContextMsg.enqueue(3);
+        mView->unk460 = 0x13;
+        mView->setName(scViewName);
 
-    // Create the desktop's view (named after the desktop itself), then give
-    // it a transparent-black clear color.
-    mView = this->pssCreateView(this->mName.c_str(), CViewRoot::getInstance(), 0x80);
+        CDesktopBackGround* backGround = CREATE_WORKTHREAD(CDesktopBackGround, CProcRoot::getInstance());
+        backGround->unk1E4 = getView()->mWorkID;
 
-    ml::CCol4 col2(0.0f, 0.0f, 0.0f, 1.0f);
-    mView->mClearColor = col2;
+        CDesktopException* exception = CREATE_WORKTHREAD(CDesktopException, CProcRoot::getInstance());
+        exception->unk1E4 = getView()->mWorkID;
 
-    // Push a tag-3 context message (the drainer ORs unk278 with 0x3). Retail
-    // copies the raw bytes of an uninitialized 0x24-byte entry local; the
-    // payload is ignored by the tag-3 consumer.
-    CView* view = mView;
-    u32 sum = view->mContextMsg.mRing.mFront + view->mContextMsg.mRing.mSize;
-    u32 slot = sum % view->mContextMsg.mRing.mCapacity;
-    CViewContextRingEntry* entry = reinterpret_cast<CViewContextRingEntry*>(
-        (u8*)view->mContextMsg.mRing.mArrayPtr + slot * 0x24);
-    CViewContextRingEntry ctx;
-    *entry = ctx;
-    entry->tag = 3;
-    entry->pad = 0;
-    view->mContextMsg.mRing.mSize += 1;
-    view->mContextMsg.mRing.field6 = view->mContextMsg.mRing.mSize - 1;
-    mView->unk460 = 0x13;
+        //Call the desktop icon's start function if set (CGame::GameMain)
+        if(sIconInitialized != 0){
+            spIcon->startFunc();
+        }
 
-    // Name the view after the desktop type's RTTI name (both the view-local
-    // name and the inherited CWorkThread name; the base name only while
-    // still empty).
-    const char* desktop = typeid(Desktop).name();
-    mView->mName.mLength = strlen(desktop);
-    strcpy(mView->mName.mString, desktop);
-    if(mView->CWorkThread::mName.mLength == 0){
-        mView->CWorkThread::mName.mLength = strlen(desktop);
-        strcpy(mView->CWorkThread::mName.mString, desktop);
-    }
-
-    // Spawn the background and exception work threads; their names come
-    // directly from the shared string pool ("CDesktopBackGround" at offset 0,
-    // "CDesktopException" at +0x13). Retail placement-constructs the raw
-    // CProc subobject in work memory (no derived ctor exists), installs the
-    // dissolved vtable by hand, records the singleton, then registers the
-    // thread.
-    CProcRoot* root = CProcRoot::getInstance();
-
-    CDesktopBackGround* bg = new (CWorkThreadSystem::getWorkMem()) CDesktopBackGround("CDesktopBackGround", root);
-    CWorkUtil::entryWork(bg, root, false);
-    bg->unk1E4 = getView()->mWorkID;
-
-    CDesktopException* ex = new (CWorkThreadSystem::getWorkMem()) CDesktopException("CDesktopException", root);
-    CWorkUtil::entryWork(ex, root, false);
-    ex->unk1E4 = getView()->mWorkID;
-
-    //Call the desktop icon's start function if set (CGame::GameMain)
-    if(sIconInitialized != 0){
-        spIcon->startFunc();
-    }
-
-    CDeviceVI::setFlag0(false);
-    CDeviceVI::setFlag4(false);
-    return CProc::wkStandbyLogin();
+        CDeviceVI::setFlag0(false);
+        CDeviceVI::setFlag4(false);
+        return CProc::wkStandbyLogin();
     }
 
     return false;
@@ -221,6 +163,27 @@ CProc* CDesktop::getCurrentProc(){
     return nullptr;
 }
 
+bool CDesktop::OnFileEvent(CEventFile* pFile){
+    if(pFile->unk0 == 2){
+        CProc* proc = getCurrentProc();
+        if(proc != nullptr){
+            return proc->OnFileEvent(pFile);
+        }
+    }
+    return false;
+}
+
+bool CDesktop::WorkEvent3(void* pThing){
+    CWorkEvent3Param* pParam = (CWorkEvent3Param*)pThing;
+    if(pParam->field_0 == 0x15){
+        CProc* proc = getCurrentProc();
+        if(proc != nullptr){
+            return proc->WorkEvent3(pThing);
+        }
+    }
+    return false;
+}
+
 void CDesktop::entryTable(DesktopIcon* pIcon, bool state){
     spIcon = pIcon;
     sIconInitialized = state;
@@ -241,27 +204,6 @@ namespace{
     CDesktopException::~CDesktopException(){
         CDesktopException::spInstance = nullptr;
     }
-}
-
-bool CDesktop::OnFileEvent(CEventFile* pFile){
-    if(pFile->unk0 == 2){
-        CProc* proc = getCurrentProc();
-        if(proc != nullptr){
-            return proc->OnFileEvent(pFile);
-        }
-    }
-    return false;
-}
-
-bool CDesktop::WorkEvent3(void* pThing){
-    CWorkEvent3Param* pParam = (CWorkEvent3Param*)pThing;
-    if(pParam->field_0 == 0x15){
-        CProc* proc = getCurrentProc();
-        if(proc != nullptr){
-            return proc->WorkEvent3(pThing);
-        }
-    }
-    return false;
 }
 
 // .sbss 0x806656B4..0x806656BC: the anonymous-namespace thread singletons

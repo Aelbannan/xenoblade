@@ -19,41 +19,6 @@ void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 // lbl_eu_8056B6CC and the __RTTI__ typeinfos to lbl_eu_80663588 / 80663590 /
 // 80663580.
 
-// Context-ring entry template used by CView's message fan-out (TU-local).
-// Mirrors CMsgParamEntry but groups the payload (offset 0x4..0x22) so the
-// retail unconditional prologue payload copies reproduce as assignments.
-struct CViewMsgTemplate {
-    u32 command;  // 0x00
-    struct {
-        u32 wid;         // 0x04
-        u32 field_0x8;
-        u32 field_0xc;
-        u32 field_0x10;
-        u32 field_0x14;
-        u32 field_0x18;
-        u32 field_0x1c;
-        u16 field_0x20;
-        u8 field_0x22;
-    } payload;
-    u8 flag;      // 0x23
-};
-
-// Payload-only view (0x20) of a context message -- the fan-out template
-// array type (retail dest homes are 0x20-stride).
-struct CViewMsgPayload {
-    u32 wid;         // 0x00
-    u32 field_0x4;
-    u32 field_0x8;
-    u32 field_0xc;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    u16 field_0x1c;
-    u8 field_0x1e;
-};
-
-
-
 #include "decomp.h"
 
 // === Blob monolibdata1/1d dissolve: CView.cpp owns .rodata 0x805225E0-
@@ -153,90 +118,10 @@ void CView::setRect(const ml::CRect16& rect) {
     }
 }
 
-// Dual context-ring enqueue (tag 0 = attach the thread's WORK_ID, tag 1 =
-// attach the thread pointer). Each message is built field-wise in a
-// scalar-replaced local (payload seeded from an uninitialized template), then
-// stored to the ring slot -- reproducing retail's register-resident payload
-// fan and signed-first-modulo. The ring writes are spelled out because the
-// inline enqueue()/last() bodies pick a different colouring at this site.
+// Queues the thread's work ID (message 0) and the thread itself (message 1).
 bool CView::attachRenderWork(CWorkThread* pThread) {
-    volatile CMsgParamEntry msgWork;   // tag-0 payload source
-    volatile CMsgParamEntry msgThread; // tag-1 payload source
-    s32 sumSigned;
-    s32 capSigned;
-    s32 slotIndex;
-    u32 sum;
-    u32 slot;
-    CMsgParamEntry* slotPtr;
-    u32 workId;
-    u32 newIdx;
-
-    workId = pThread->mWorkID;
-
-    // Enqueue tag 0: attach work ID to mWorkIDList.
-    capSigned = (s32)mContextMsg.mRing.mCapacity;
-    sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
-    slotIndex = sumSigned % capSigned;
-    CMsgParamEntry* entry = mContextMsg.mRing.mArrayPtr;
-    entry += slotIndex;
-    entry->command = 0; // tag 0
-    entry->wid = msgWork.wid;
-    entry->unk8 = msgWork.unk8;
-    entry->unkC = msgWork.unkC;
-    entry->unk10 = msgWork.unk10;
-    entry->unk14 = msgWork.unk14;
-    entry->unk18 = msgWork.unk18;
-    entry->unk1C = msgWork.unk1C;
-    entry->unk20 = msgWork.unk20;
-    entry->unk22 = msgWork.unk22;
-    entry->unk23 = 0;
-
-    newIdx = mContextMsg.mRing.mSize + 1;
-    mContextMsg.mRing.mSize = newIdx;
-    mContextMsg.mRing.field6 = newIdx - 1;
-
-    sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->unk23 = 3;
-
-    sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->wid = workId;
-
-    // Enqueue tag 1: attach the thread pointer to mEventList.
-    capSigned = (s32)mContextMsg.mRing.mCapacity;
-    sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
-    slotIndex = sumSigned % capSigned;
-    entry = mContextMsg.mRing.mArrayPtr;
-    entry += slotIndex;
-    entry->command = 1; // tag 1
-    entry->wid = msgThread.wid;
-    entry->unk8 = msgThread.unk8;
-    entry->unkC = msgThread.unkC;
-    entry->unk10 = msgThread.unk10;
-    entry->unk14 = msgThread.unk14;
-    entry->unk18 = msgThread.unk18;
-    entry->unk1C = msgThread.unk1C;
-    entry->unk20 = msgThread.unk20;
-    entry->unk22 = msgThread.unk22;
-    entry->unk23 = 0;
-
-    newIdx = mContextMsg.mRing.mSize + 1;
-    mContextMsg.mRing.mSize = newIdx;
-    mContextMsg.mRing.field6 = newIdx - 1;
-
-    sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->unk23 = 3;
-
-    sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->wid = (u32)pThread;
-
+    mContextMsg.enqueue(0, pThread->mWorkID);
+    mContextMsg.enqueue(1, reinterpret_cast<u32>(pThread));
     return true;
 }
 
@@ -244,57 +129,9 @@ void CView::CView_UnkVirtualFunc2(CWorkThread* pThread) {
     mFrame.detachRenderWork(pThread);
 }
 
-// us-804405b8: enqueue a tag-1 message carrying `param` onto this view's
-// context ring, flag the just-written slot consumed (byte 0x23 = 3), then
-// store `param` into the payload word of the previous-index slot -- the same
-// three-step tail as CView::attachRenderWork. Note the first modulo is
-// computed signed (retail divw); the two later modulos are unsigned (divwu).
+// Queues message 1 with param as its payload.
 bool CView::enqueueContextMsg(u32 param) {
-    // Uninitialized stack entry: retail only reads its payload fields
-    // (wid..unk22) once each from the frame home, and inlines the whole ring
-    // write with its own register colouring.
-    volatile CMsgParamEntry msg;
-    s32 sumSigned;
-    s32 capSigned;
-    s32 slotIndex;
-    CMsgParamEntry* slotPtr;
-    u32 prevIdx;
-    u32 writeIdx;
-    u32 sum;
-    u32 slot;
-
-    capSigned = (s32)mContextMsg.mRing.mCapacity;
-    sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
-    slotIndex = sumSigned % capSigned;
-    // Update-form pointer: advancing the pointer itself makes MWCC emit the
-    // retail stwux (base+=offset) for the first payload store.
-    CMsgParamEntry* entry = &mContextMsg.mRing.mArrayPtr[slotIndex];
-    entry->command = 1; // tag 1
-    entry->wid = msg.wid;
-    entry->unk8 = msg.unk8;
-    entry->unkC = msg.unkC;
-    entry->unk10 = msg.unk10;
-    entry->unk14 = msg.unk14;
-    entry->unk18 = msg.unk18;
-    entry->unk1C = msg.unk1C;
-    entry->unk20 = msg.unk20;
-    entry->unk22 = msg.unk22;
-    entry->unk23 = 0;
-
-    writeIdx = mContextMsg.mRing.mSize + 1;
-    prevIdx = writeIdx - 1;
-    mContextMsg.mRing.mSize = writeIdx;
-    mContextMsg.mRing.field6 = prevIdx;
-
-    sum = mContextMsg.mRing.mFront + prevIdx;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->unk23 = 3;
-
-    sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
-    slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
-    slotPtr->wid = param;
+    mContextMsg.enqueue(1, param);
     return true;
 }
 
@@ -416,58 +253,8 @@ void CView::sortChildViews() {
 
 // Drain the context ring: classify each pending message and apply side effects.
 void CView::updateMsg() {
-    // Three context-message templates fanned out to child views. Retail
-    // seeds each template's payload from a dead uninitialized local in the
-    // prologue (six 0x24 homes: templates @ 0x48/0x28/0x08, sources @
-    // 0xC0/0xE4/0x9C); keep the copies unconditional so the homes survive.
-    // volatile keeps the six templates in stack homes without scalar
-    // replacement (retail -0x150 frame); field-wise copies avoid MWCC's
-    // illegal volatile struct-assignment operand.
-    volatile CViewMsgTemplate msgWork;   // tag-0 fan-out payload source
-    volatile CViewMsgTemplate msgEvent;  // tag-1 fan-out payload source
-    volatile CViewMsgTemplate msgDetach; // case-1 fan-out payload source
-    volatile CViewMsgTemplate srcEvent;
-    volatile CViewMsgTemplate srcWork;
-    volatile CViewMsgTemplate srcDetach;
-
-    // Field-wise payload seeds.
-    msgWork.payload.wid = srcWork.payload.wid;
-    msgWork.payload.field_0x8 = srcWork.payload.field_0x8;
-    msgWork.payload.field_0xc = srcWork.payload.field_0xc;
-    msgWork.payload.field_0x10 = srcWork.payload.field_0x10;
-    msgWork.payload.field_0x14 = srcWork.payload.field_0x14;
-    msgWork.payload.field_0x18 = srcWork.payload.field_0x18;
-    msgWork.payload.field_0x1c = srcWork.payload.field_0x1c;
-    msgWork.payload.field_0x20 = srcWork.payload.field_0x20;
-    msgWork.payload.field_0x22 = srcWork.payload.field_0x22;
-    msgEvent.payload.wid = srcEvent.payload.wid;
-    msgEvent.payload.field_0x8 = srcEvent.payload.field_0x8;
-    msgEvent.payload.field_0xc = srcEvent.payload.field_0xc;
-    msgEvent.payload.field_0x10 = srcEvent.payload.field_0x10;
-    msgEvent.payload.field_0x14 = srcEvent.payload.field_0x14;
-    msgEvent.payload.field_0x18 = srcEvent.payload.field_0x18;
-    msgEvent.payload.field_0x1c = srcEvent.payload.field_0x1c;
-    msgEvent.payload.field_0x20 = srcEvent.payload.field_0x20;
-    msgEvent.payload.field_0x22 = srcEvent.payload.field_0x22;
-    msgDetach.payload.wid = srcDetach.payload.wid;
-    msgDetach.payload.field_0x8 = srcDetach.payload.field_0x8;
-    msgDetach.payload.field_0xc = srcDetach.payload.field_0xc;
-    msgDetach.payload.field_0x10 = srcDetach.payload.field_0x10;
-    msgDetach.payload.field_0x14 = srcDetach.payload.field_0x14;
-    msgDetach.payload.field_0x18 = srcDetach.payload.field_0x18;
-    msgDetach.payload.field_0x1c = srcDetach.payload.field_0x1c;
-    msgDetach.payload.field_0x20 = srcDetach.payload.field_0x20;
-    msgDetach.payload.field_0x22 = srcDetach.payload.field_0x22;
-
-    u32 tag0;
-    u32 tag1;
-    u32 flag;
-    u32 readIdx;
-    u32 cap;
     const CMsgParamEntry* entry;
     u32 tag;
-    _reslist_node<WORK_ID>* listSentinel;
-    _reslist_node<WORK_ID>* listNode;
     CWorkThread* parentSnap;
     CWorkThread* parentView;
     CWorkThread* workThread;
@@ -475,20 +262,6 @@ void CView::updateMsg() {
     _reslist_node<CWorkThread*>* childNode;
     CWorkThread* childThread;
     CView* childView;
-    u32 writeIdx;
-    u32 prevIdx;
-    u32 sumU;
-    u32 slotU;
-    s32 sumSigned;
-    s32 capSigned;
-    s32 slotIndex;
-    u32 byteOff;
-    u8* childRing;
-    u8* childSlot;
-    u32 workId;
-    s32 nextRead;
-    s32 capS;
-    CViewMsgTemplate* slotMsg;
 
     while (!mContextMsg.empty()) {
         entry = &mContextMsg.front();
@@ -500,7 +273,7 @@ void CView::updateMsg() {
         switch (tag) {
             case 0: {
                 // Attach WORK_ID to mWorkIDList; fan-out dual ring msgs to child views.
-                u32 msgItem = entry->wid;
+                u32 msgItem = entry->get<u32>();
                 {
                     _reslist_node<WORK_ID>* sentinel238 = mWorkIDList.mStartNodePtr;
                     _reslist_node<WORK_ID>* node238 = sentinel238->mNext;
@@ -534,27 +307,15 @@ void CView::updateMsg() {
                     break;
                 }
 
-                workThread = CWorkUtil::getWorkThread(entry->wid);
+                workThread = CWorkUtil::getWorkThread(entry->get<u32>());
                 childSentinel = mChildren.mStartNodePtr;
                 childNode = childSentinel->mNext;
                 while (childNode != childSentinel) {
                     childThread = childNode->mItem;
                     childView = CView::convertToView(childThread);
                     if (childView != nullptr) {
-                        // Fan-out tag 0 (attach the child-facing work ID) then
-                        // tag 1 (attach the thread pointer), seeding each ring
-                        // slot's payload from the prologue templates.
-                        tag0 = 0;
-                        flag = 3;
-                        tag1 = 1;
-                        workId = workThread->mWorkID;
-
-                        childView->mContextMsg.enqueue(0);
-                        childView->mContextMsg.last().unk23 = 3;
-                        childView->mContextMsg.last().wid = workThread->mWorkID;
-                        childView->mContextMsg.enqueue(1);
-                        childView->mContextMsg.last().unk23 = 3;
-                        childView->mContextMsg.last().wid = (u32)workThread;
+                        childView->mContextMsg.enqueue(0, workThread->mWorkID);
+                        childView->mContextMsg.enqueue(1, (u32)workThread);
                     }
                     childNode = childNode->mNext;
                 }
@@ -562,7 +323,7 @@ void CView::updateMsg() {
             }
             case 1: {
                 // Attach the event to mEventList; fan-out tag-1 msgs to child views.
-                u32 msgItem = entry->wid;
+                u32 msgItem = entry->get<u32>();
                 {
                     _reslist_node<void*>* sentinel258 = reinterpret_cast<_reslist_node<void*>*>(mEventList.mStartNodePtr);
                     _reslist_node<void*>* node258 = sentinel258->mNext;
@@ -596,22 +357,14 @@ void CView::updateMsg() {
                     break;
                 }
 
-                msgItem = entry->wid;
+                msgItem = entry->get<u32>();
                 childSentinel = mChildren.mStartNodePtr;
                 childNode = childSentinel->mNext;
                 while (childNode != childSentinel) {
                     childThread = childNode->mItem;
                     childView = CView::convertToView(childThread);
                     if (childView != nullptr) {
-                        // Fan-out tag 1 (attach the event pointer) with the
-                        // case-1 template payload.
-                        tag1 = 1;
-                        flag = 3;
-                        tag0 = 0;
-
-                        childView->mContextMsg.enqueue(1);
-                        childView->mContextMsg.last().unk23 = 3;
-                        childView->mContextMsg.last().wid = msgItem;
+                        childView->mContextMsg.enqueue(1, msgItem);
                     }
                     childNode = childNode->mNext;
                 }
@@ -619,7 +372,7 @@ void CView::updateMsg() {
             }
             case 2: {
                 // Remove WORK_ID from mWorkIDList.
-                u32 msgItem = entry->wid;
+                u32 msgItem = entry->get<u32>();
                 {
                     _reslist_node<WORK_ID>* sentinel238 =
                         mWorkIDList.mStartNodePtr;
@@ -649,7 +402,7 @@ void CView::updateMsg() {
                 CViewRoot::setCurrent(this);
                 break;
             case 7:
-                if (entry->wid == 0) {
+                if (entry->get<u32>() == 0) {
                     unk278 |= 0x20;
                 } else {
                     unk278 &= ~0x20;
@@ -1234,30 +987,7 @@ CView* CView::updateViewState() {
 bool CView::wkStandbyLogin() {
     if (CLib::isInitialized() && CViewRoot::isInitialized()) {
         if ((this->unk278 & 8) == 0) {
-            // Inlined CMsgParam<10> ring write with the retail load ordering:
-            // the base field load sits between the index sum and the payload
-            // homes, which the plain enqueue() call cannot reproduce.
-            volatile CMsgParamEntry msg;
-            s32 capSigned = (s32)mContextMsg.mRing.mCapacity;
-            s32 sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
-            u8* volatile& baseRef = reinterpret_cast<u8* volatile&>(mContextMsg.mRing.mArrayPtr);
-            CMsgParamEntry* entry = (CMsgParamEntry*)(baseRef + (u32)(sumSigned % capSigned) * sizeof(CMsgParamEntry));
-            entry->command = 6;
-            entry->wid = msg.wid;
-            entry->unk8 = msg.unk8;
-            entry->unkC = msg.unkC;
-            entry->unk10 = msg.unk10;
-            entry->unk14 = msg.unk14;
-            entry->unk18 = msg.unk18;
-            entry->unk1C = msg.unk1C;
-            entry->unk20 = msg.unk20;
-            entry->unk22 = msg.unk22;
-            entry->unk23 = 0;
-
-            u32 writeIdx = mContextMsg.mRing.mSize + 1;
-            u32 prevIdx = writeIdx - 1;
-            mContextMsg.mRing.mSize = writeIdx;
-            mContextMsg.mRing.field6 = prevIdx;
+            mContextMsg.enqueue(6);
         }
         return this->CWorkThread::wkStandbyLogin();
     }

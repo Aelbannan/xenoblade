@@ -289,9 +289,6 @@ extern const f32 lbl_eu_8066A37C;     // 255.0f color scale
 
 
 // Out-of-line helpers called by CGXCache::CGXCache (defined after it).
-extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d);
-extern "C" void clearStackTmp(void* self);
-extern "C" void __ct__80449548(void* self);
 
 // Retail __dt__8CGXCacheFv: the inlined ~CStateCacheMsg / ~CMsgParam<32>
 // chain (two this-checks, then the ring member's clear).
@@ -552,32 +549,29 @@ void CGXCache::execGXCmd(u32 sel, void* data) {
 }
 
 
-// Ring search helper: the explicit `inline` keyword is what makes -ipa off
-// expand the loop at every call site (retail expands it). The inlined
-// `return i` / `return -1` reproduce retail's `bne skip; b found`
-// two-branch search loop; a plain goto-found loop compiles to a merged
-// `beq found` that is 4 bytes shorter and cannot match the retail bytes
-// (docs/MWCC_CASES.md BD-address search loops).
+// Position of a command in the queue, or -1. The two returns give retail's loop exit.
 template <u32 CMD>
 inline u32 CStateCacheMsg::findCmd() {
-    for (u32 i = 0; i < this->mMsg.mRing.mSize; i++) {
-        u32 idx = this->mMsg.mRing.mFront + i;
-        u32 slot = idx % this->mMsg.mRing.mCapacity;
-        if (this->mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
+    for (u32 i = 0; i < mMsg.mRing.mSize; i++) {
+        if (mMsg.mRing[i].command == CMD) return i;
     }
     return 0xFFFFFFFF;
 }
 
-// Signed-command variant (setBlendState): retail tests the command word with
-// a signed `cmpwi` against 0 instead of the unsigned `cmplwi`.
-template <s32 CMD>
-inline u32 CStateCacheMsg::findCmdS() {
-    for (u32 i = 0; i < this->mMsg.mRing.mSize; i++) {
-        u32 idx = this->mMsg.mRing.mFront + i;
-        u32 slot = idx % this->mMsg.mRing.mCapacity;
-        if ((s32)this->mMsg.mRing.mArrayPtr[slot].command == CMD) return i;
+// Changes a command's payload and passes it on to the owner. Without force, nothing
+// happens if the payload is already the same.
+template <u32 CMD, typename T>
+inline void CStateCacheMsg::setCmd(CMsgParamEntry::TYPE type, const T& value, int force) {
+    u32 i = findCmd<CMD>();
+    if (force == 0) {
+        bool same = memcmp(&mMsg.mRing[i].template get<T>(), &value, sizeof(T)) == 0;
+        if (same) {
+            return;
+        }
     }
-    return 0xFFFFFFFF;
+    mMsg.mRing[i].type = type;
+    mMsg.mRing[i].template get<T>() = value;
+    dispatchCmdGX(CMD);
 }
 
 // Ring command-5 cache update with a one-byte wid (bloom alpha value). Same
@@ -585,37 +579,13 @@ inline u32 CStateCacheMsg::findCmdS() {
 // unless (param2 == 0 && the entry's wid byte already equals param1) the
 // entry is re-stamped (unk23 = 4, wid byte = val) and command 5 dispatched.
 void CGXCache::setZWriteMode(int value, int force) {
-    u8 val = (u8)value;
-    u32 i = unk4.findCmd<0x5>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
-    unk4.dispatchCmdGX(0x5);
+    unk4.setCmd<5, u8>(CMsgParamEntry::TYPE_U8, value, force);
 }
 
 // Ring command-8 cache update with a one-byte wid (same shape as
 // setZWriteMode).
 void CGXCache::setAlphaBlend(int value, int force) {
-    u8 val = (u8)value;
-    u32 i = unk4.findCmd<0x8>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
-    unk4.dispatchCmdGX(0x8);
+    unk4.setCmd<8, u8>(CMsgParamEntry::TYPE_U8, value, force);
 }
 
 // Ring command-2 cache update carrying a 16-byte CCol4 payload by pointer.
@@ -623,54 +593,20 @@ void CGXCache::setAlphaBlend(int value, int force) {
 // entry is re-stamped (unk23 = 0xb, wid..unk10 = color) and command 2 is
 // dispatched.
 void CGXCache::updateCmd2Color(const ml::CCol4& color, int flag) {
-    u32 i = unk4.findCmd<0x2>();
-    if (flag == 0) {
-        u32 idx = unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &color, 0x10) == 0);
-        if (same) {
-            return;
-        }
-    }
-    u32 idx = unk4.mMsg.mRing.mFront + i;
-    u32 slot = idx % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0xb;
-    u32 idx2 = unk4.mMsg.mRing.mFront + i;
-    u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
-    CMsgParamEntry* e = &unk4.mMsg.mRing.mArrayPtr[slot2];
-    *(ml::CCol4*)&e->wid = color;
-    unk4.dispatchCmdGX(0x2);
+    unk4.setCmd<2, ml::CCol4>(CMsgParamEntry::TYPE_CCOL4, color, flag);
 }
 
 // Ring command-1 cache update carrying a 16-byte payload by value in r4-r7.
 // The words are spilled to a stack array so memcmp can compare them; unless
 // (flag == 0 && the entry's wid..unk10 already match) the entry is re-stamped
 // (unk23 = 9, wid..unk10 = payload) and command 1 is dispatched.
-// The four command words travel as one 16-byte block (compared with memcmp,
-// stored with a whole-block copy).
-struct CGXCmdWords {
-    u32 w[4];
-};
-
 void CGXCache::updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
-    CGXCmdWords payload = {{w0, w1, w2, w3}};
-    u32 i = unk4.findCmd<0x1>();
-    if (flag == 0) {
-        u32 idx = unk4.mMsg.mRing.mFront + i;
-        u32 slot = idx % unk4.mMsg.mRing.mCapacity;
-        bool same = (memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &payload, 0x10) == 0);
-        if (same) {
-            return;
-        }
-    }
-    u32 idx = unk4.mMsg.mRing.mFront + i;
-    u32 slot = idx % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x9;
-    u32 idx2 = unk4.mMsg.mRing.mFront + i;
-    u32 slot2 = idx2 % unk4.mMsg.mRing.mCapacity;
-    CMsgParamEntry* e = &unk4.mMsg.mRing.mArrayPtr[slot2];
-    *(CGXCmdWords*)&e->wid = payload;
-    unk4.dispatchCmdGX(0x1);
+    CGXBlendParam blend;
+    blend.type = (GXBlendMode)w0;
+    blend.srcFactor = (GXBlendFactor)w1;
+    blend.dstFactor = (GXBlendFactor)w2;
+    blend.op = (GXLogicOp)w3;
+    unk4.setCmd<1, CGXBlendParam>(CMsgParamEntry::TYPE_4WORDS, blend, flag);
 }
 
 // Ring command-9 cache update carrying a 4-byte wid (the shared color
@@ -695,53 +631,22 @@ static inline GXColor scaleColor255(f32 scale, const ml::CCol4& c) {
     return col;
 }
 
-// Shared command-9 ring update (stamp 3, word payload *wid). Retail inlines
-// setTevColorNo into resetGXFull: the goto form it replaced blocked MWCC's
-// auto-inline, and the materialised `same` bool is retail's cntlzw/rlwinm test.
-inline void CStateCacheMsg::setWordCmd9(const u32* wid, int flag) {
-    u32 i = findCmd<0x9>();
-    if (flag == 0) {
-        u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
-        bool same = memcmp(&this->mMsg.mRing.mArrayPtr[slot].wid, wid, 4) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
-    this->mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
-    this->mMsg.mRing.mArrayPtr[slot2].wid = *wid;
-    dispatchCmdGX(0x9);
-}
-
 void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {
-    unk4.setWordCmd9(&sTevColorNoWid, flag);
+    unk4.setCmd<9, u32>(CMsgParamEntry::TYPE_U32, sTevColorNoWid, flag);
     GXSetTevColor(GX_TEVREG0, scaleColor255(lbl_eu_8066A37C, color));
 }
 
 // Same cache update as setTevColorNo but for the sTevColorTxWid slot.
 void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
-    unk4.setWordCmd9(&sTevColorTxWid, flag);
+    unk4.setCmd<9, u32>(CMsgParamEntry::TYPE_U32, sTevColorTxWid, flag);
     GXSetTevColor(GX_TEVREG0, scaleColor255(lbl_eu_8066A37C, color));
 }
 
 void CGXCache::clearStubFunc(u32 cmd) {}
 
 
-// Optional inset/pair pointers in r4-r6 update the cached scissor rects, then
-// the deltas + rect are enqueued as ring commands 0xB / 0xC. Plain struct
-// copies (not CPnt16 locals, which block MWCC's auto-inline into resetGXFull).
-template <u32 CMD>
-inline void CStateCacheMsg::setRectCmd(const u32* pair) {
-    u32 i = findCmd<CMD>();
-    u32 slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
-    this->mMsg.mRing.mArrayPtr[slot].unk23 = 0xd;
-    slot = (this->mMsg.mRing.mFront + i) % this->mMsg.mRing.mCapacity;
-    CMsgParamEntry* entry = &this->mMsg.mRing.mArrayPtr[slot];
-    entry->wid = pair[0];
-    entry->unk8 = pair[1];
-    dispatchCmdGX(CMD);
-}
-
+// Stores the scissor rects that are given and queues the scissor area (0xB, relative
+// to rect4B0) and the source rect (0xC).
 void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     if (rectA != NULL) {
         rect4A8 = *(const ml::CRect16*)rectA;
@@ -752,15 +657,11 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
     if (insetPair == NULL) {
         insetPair = &rect4A8;
     }
-    s16 stack[4];
     rect4B8.mSize.x = rect4B0.mSize.x;
     rect4B8.mSize.y = rect4B0.mSize.y;
-    stack[0] = (s16)(rect4A8.mPos.x - rect4B0.mPos.x);
-    stack[1] = (s16)(rect4A8.mPos.y - rect4B0.mPos.y);
-    stack[2] = rect4B8.mSize.x;
-    stack[3] = rect4B8.mSize.y;
-    unk4.setRectCmd<0xb>((u32*)stack);
-    unk4.setRectCmd<0xc>((u32*)insetPair);
+    ml::CRect16 area(rect4A8.mPos.x - rect4B0.mPos.x, rect4A8.mPos.y - rect4B0.mPos.y, rect4B8.mSize.x, rect4B8.mSize.y);
+    unk4.setCmd<0xb, ml::CRect16>(CMsgParamEntry::TYPE_RECT16, area, 1);
+    unk4.setCmd<0xc, ml::CRect16>(CMsgParamEntry::TYPE_RECT16, *(const ml::CRect16*)insetPair, 1);
 }
 
 // Ring command-9 cache update (texture slot 0x6364C). Searches the ring for
@@ -768,84 +669,38 @@ void CGXCache::cacheScissor(void* rectA, void* insetPair, void* rectC) {
 // equals sDirectColAWid) it re-stamps the entry (unk23 = 3, wid =
 // sDirectColAWid) and dispatches command 9 to the device.
 void CGXCache::setDirectColA(int param) {
-    unk4.setWordCmd9(&sDirectColAWid, param);
+    unk4.setCmd<9, u32>(CMsgParamEntry::TYPE_U32, sDirectColAWid, param);
 }
 
 // Same cache-update as setDirectColA but for texture slot 0x63650.
 void CGXCache::setDirectColB(int param) {
-    unk4.setWordCmd9(&sDirectColBWid, param);
+    unk4.setCmd<9, u32>(CMsgParamEntry::TYPE_U32, sDirectColBWid, param);
 }
 
 // Ring command-0 cache update. Same shape as setDirectColA: the entry's wid
 // is compared (when param2 == 0) against param1 and re-stamped (unk23 = 3,
 // wid = param1) before dispatching command 0.
 void CGXCache::setBlendState(int value, int force) {
-    u32 i = unk4.findCmdS<0>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &value, 4) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot2].wid = value;
-    unk4.dispatchCmdGX(0x0);
+    unk4.setCmd<0, u32>(CMsgParamEntry::TYPE_U32, value, force);
 }
 
 // Ring command-6 cache update with a one-byte wid. The byte value of param1
 // is stamped (unk23 = 4, wid byte = val) and command 6 dispatched.
 void CGXCache::setZCompareMD(int value, int force) {
-    u8 val = (u8)value;
-    u32 i = unk4.findCmd<0x6>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val; // only the low byte is written
-    unk4.dispatchCmdGX(0x6);
+    unk4.setCmd<6, u8>(CMsgParamEntry::TYPE_U8, value, force);
 }
 
 // Ring command-4 cache update (GXSetZCompLoc). Dead-stripped out of line;
 // retail keeps only the copy inlined into resetGXFull (search 4, stamp 3,
 // word payload, dispatch 4).
 void CGXCache::setZCompLoc(int value, int force) {
-    u32 i = unk4.findCmd<0x4>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &value, 4) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x3;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot2].wid = value;
-    unk4.dispatchCmdGX(0x4);
+    unk4.setCmd<4, u32>(CMsgParamEntry::TYPE_U32, value, force);
 }
 
 // Ring command-7 cache update (GXSetColorUpdate), one-byte payload. Dead-
 // stripped out of line; retail keeps only the copy inlined into resetGXFull.
 void CGXCache::setColorUpdate(int value, int force) {
-    u8 val = (u8)value;
-    u32 i = unk4.findCmd<0x7>();
-    if (force == 0) {
-        u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-        bool same = memcmp(&unk4.mMsg.mRing.mArrayPtr[slot].wid, &val, 1) == 0;
-        if (same)
-            return;
-    }
-    u32 slot = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    unk4.mMsg.mRing.mArrayPtr[slot].unk23 = 0x4;
-    u32 slot2 = (unk4.mMsg.mRing.mFront + i) % unk4.mMsg.mRing.mCapacity;
-    *(u8*)&unk4.mMsg.mRing.mArrayPtr[slot2].wid = val;
-    unk4.dispatchCmdGX(0x7);
+    unk4.setCmd<7, u8>(CMsgParamEntry::TYPE_U8, value, force);
 }
 
 // Binds a texture to TEXMAP0 and installs the tex-gen matrix that maps a
@@ -878,8 +733,8 @@ void CGXCache::updateOrthoGX() {
     f32 far = s32ToF(-unk500);
     f32 right = s32ToF(cache->rect4B8.mSize.x);
     f32 bottom = s32ToF(cache->rect4B8.mSize.y);
-    C_MTXOrtho(mProjMtx, c, bottom, c, right, c, far);
-    GXSetProjection(mProjMtx, GX_ORTHOGRAPHIC);
+    C_MTXOrtho(mProjMtx.m, c, bottom, c, right, c, far);
+    GXSetProjection(mProjMtx.m, GX_ORTHOGRAPHIC);
 }
 
 void CGXCache::setOrthoProj() {
@@ -902,29 +757,29 @@ void CGXCache::setOrthoProj() {
         f32 right, left, bottom, top;
         rmo = CDeviceVI::getRenderModeObj();
         f32 den = cvtU32Slot(&su, rmo->fbWidth);
-        f32 num = cvtS32Slot(&ss, mRectRight);
+        f32 num = cvtS32Slot(&ss, mSubRect.mSize.x);
         f32 del = cvtS32Slot(&su, dx);
         right = num / den * del;
         dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->fbWidth);
-        num = cvtS32Slot(&ss, mRectLeft);
+        num = cvtS32Slot(&ss, mSubRect.mPos.x);
         del = cvtS32Slot(&su, dx);
         left = num / den * del;
         dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
-        num = cvtS32Slot(&ss, mRectBottom);
+        num = cvtS32Slot(&ss, mSubRect.mSize.y);
         del = cvtS32Slot(&su, dx);
         bottom = num / den * del;
         dx = CDeviceGX::getCacheInstance()->rect4B8.mSize.y;
         rmo = CDeviceVI::getRenderModeObj();
         den = cvtU32Slot(&su, rmo->efbHeight);
-        num = cvtS32Slot(&ss, mRectTop);
+        num = cvtS32Slot(&ss, mSubRect.mPos.y);
         del = cvtS32Slot(&su, dx);
         top = num / den * del;
         f32 far = cvtS32Slot(&ss, -unk500);
-        C_MTXOrtho(mProjMtx, top, bottom, left, right, 0.0f, far);
+        C_MTXOrtho(mProjMtx.m, top, bottom, left, right, 0.0f, far);
     } else {
         // Plain ortho: top/left/near = 1.0, bottom = deltaY, right = deltaX,
         // far = -unk500 (same shape as updateOrthoGX).
@@ -933,10 +788,10 @@ void CGXCache::setOrthoProj() {
         f32 far = cvtS32Slot(&cs, -unk500);
         f32 right = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->rect4B8.mSize.x);
         f32 bottom = cvtS32Slot(&cs, CDeviceGX::getCacheInstance()->rect4B8.mSize.y);
-        C_MTXOrtho(mProjMtx, 0.0f, bottom, 0.0f, right,
+        C_MTXOrtho(mProjMtx.m, 0.0f, bottom, 0.0f, right,
                    0.0f, far);
     }
-    GXSetProjection(mProjMtx, GX_ORTHOGRAPHIC);
+    GXSetProjection(mProjMtx.m, GX_ORTHOGRAPHIC);
 }
 
 // Builds the perspective projection into mProjMtx. The horizontal fov is
@@ -946,21 +801,21 @@ void CGXCache::setOrthoProj() {
 // scale for a letterboxed viewport).
 void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
     f32 aspect = 0.947f * (s32ToF(rect4B8.mSize.x) / s32ToF(rect4B8.mSize.y));
-    C_MTXPerspective(mProjMtx, fovy, aspect * CDeviceVI::getWidthScale(), znear, zfar);
+    C_MTXPerspective(mProjMtx.m, fovy, aspect * CDeviceVI::getWidthScale(), znear, zfar);
     if (mAdjustProj) {
-        f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 l = s32ToF((s32)mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 t = s32ToF((s32)mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
-        f32 b = s32ToF((s32)mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
-        mProjMtx[0][2] = (r + l) / (r - l);
+        f32 r = s32ToF((s32)mSubRect.mSize.x - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 l = s32ToF((s32)mSubRect.mPos.x - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 t = s32ToF((s32)mSubRect.mPos.y - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 b = s32ToF((s32)mSubRect.mSize.y - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        mProjMtx.m[0][2] = (r + l) / (r - l);
         // Overwrite znear in place: retail reuses the param's own callee-save
         // (fmuls f31,f0,f31) rather than giving the scaled copy a new range.
         znear = 2.0f * znear;
-        mProjMtx[1][2] = (t + b) / (t - b);
-        mProjMtx[0][0] = znear / (znear / mProjMtx[0][0] * (s32ToF((s32)mRectRight - (s32)mRectLeft) / u32ToF(CDeviceVI::getRenderModeObj()->fbWidth)));
-        mProjMtx[1][1] = znear / (znear / mProjMtx[1][1] * (s32ToF((s32)mRectBottom - (s32)mRectTop) / u32ToF(CDeviceVI::getRenderModeObj()->efbHeight)));
+        mProjMtx.m[1][2] = (t + b) / (t - b);
+        mProjMtx.m[0][0] = znear / (znear / mProjMtx.m[0][0] * (s32ToF((s32)mSubRect.mSize.x - (s32)mSubRect.mPos.x) / u32ToF(CDeviceVI::getRenderModeObj()->fbWidth)));
+        mProjMtx.m[1][1] = znear / (znear / mProjMtx.m[1][1] * (s32ToF((s32)mSubRect.mSize.y - (s32)mSubRect.mPos.y) / u32ToF(CDeviceVI::getRenderModeObj()->efbHeight)));
     }
-    GXSetProjection(mProjMtx, GX_ORTHOGRAPHIC);
+    GXSetProjection(mProjMtx.m, GX_ORTHOGRAPHIC);
 }
 
 // Same projection build as setPerspProj but writes into an external matrix
@@ -972,10 +827,10 @@ void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
     f32 aspect = 0.947f * (s32ToF(rect4B8.mSize.x) / s32ToF(rect4B8.mSize.y));
     C_MTXPerspective(projOut, fovy, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
     if (mAdjustProj) {
-        f32 r = s32ToF((s32)mRectRight - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 l = s32ToF((s32)mRectLeft - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
-        f32 t = s32ToF((s32)mRectTop - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
-        f32 b = s32ToF((s32)mRectBottom - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 r = s32ToF((s32)mSubRect.mSize.x - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 l = s32ToF((s32)mSubRect.mPos.x - (s32)((u32)CDeviceVI::getRenderModeObj()->fbWidth >> 1));
+        f32 t = s32ToF((s32)mSubRect.mPos.y - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
+        f32 b = s32ToF((s32)mSubRect.mSize.y - (s32)((u32)CDeviceVI::getRenderModeObj()->efbHeight >> 1));
         projOut[0][2] = (r + l) / (r - l);
         // Overwrite the near plane in place: retail reuses the param's own
         // callee-save (fmuls f31,f0,f31) rather than giving the scaled copy
@@ -984,10 +839,10 @@ void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
         projOut[1][2] = (t + b) / (t - b);
         // Retail evaluates each ratio's getRenderModeObj() call before
         // touching the matrix diagonal, so hoist the ratios.
-        f32 xr = s32ToF((s32)mRectRight - (s32)mRectLeft) /
+        f32 xr = s32ToF((s32)mSubRect.mSize.x - (s32)mSubRect.mPos.x) /
                  u32ToF(CDeviceVI::getRenderModeObj()->fbWidth);
         projOut[0][0] = nearZ / (nearZ / projOut[0][0] * xr);
-        f32 yr = s32ToF((s32)mRectBottom - (s32)mRectTop) /
+        f32 yr = s32ToF((s32)mSubRect.mSize.y - (s32)mSubRect.mPos.y) /
                  u32ToF(CDeviceVI::getRenderModeObj()->efbHeight);
         projOut[1][1] = nearZ / (nearZ / projOut[1][1] * yr);
     }
@@ -1008,7 +863,7 @@ CGXCacheViewportRect* CGXCache::getViewRectGX() { return (CGXCacheViewportRect*)
 
 // The 0x510 sub-rect (x, y, w, h) and the "refit the projection" flag at
 // 0x518 are the two accessors CScnRoot/CViewRoot use to letterbox a view.
-s16* CGXCache::getSubRectPtr() { return &mRectLeft; }
+s16* CGXCache::getSubRectPtr() { return &mSubRect.mPos.x; }
 
 BOOL CGXCache::getAdjustFlag() { return mAdjustProj; }
 
@@ -1087,14 +942,10 @@ void CGXCache::resetTevState() {
 }
 
 void CGXCache::resetGXFull() {
-    GXColor gxCol;
     GXRenderModeObj* rmo;
     s32 yScale;
     u32 halfVi;
     u32 fieldMode;
-    ml::CCol4* pCol;
-    u32 zTex;
-    ml::CRect16 stack4A8;   // full-screen rect (frame 0x40)
 
     GXSetCoPlanar(GX_DISABLE);
     GXSetCullMode(GX_CULL_BACK);
@@ -1118,36 +969,16 @@ void CGXCache::resetGXFull() {
 
     // Each color block reloads the 255 scale from .sdata2 (retail keeps no
     // float live across the GX calls).
-    gxCol.r = (u8)(255.0f * ml::CCol4::red.r);
-    gxCol.g = (u8)(255.0f * ml::CCol4::red.g);
-    gxCol.b = (u8)(255.0f * ml::CCol4::red.b);
-    gxCol.a = (u8)(255.0f * ml::CCol4::red.a);
-    GXSetFog(GX_FOG_NONE, gxCol, fogNear, 1000.0f, fogNear, 1000.0f);
+    GXSetFog(GX_FOG_NONE, ml::CCol4::red.toGXColor(), fogNear, 1000.0f, fogNear, 1000.0f);
 
     GXSetNumChans(0);
-    GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_SPEC);
-    GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_SPEC);
+    GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
+    GXSetChanCtrl(GX_COLOR1A1, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
 
-    gxCol.r = (u8)(255.0f * ml::CCol4::black.r);
-    gxCol.g = (u8)(255.0f * ml::CCol4::black.g);
-    gxCol.b = (u8)(255.0f * ml::CCol4::black.b);
-    gxCol.a = (u8)(255.0f * ml::CCol4::black.a);
-    GXSetChanAmbColor(GX_COLOR0A0, gxCol);
-    gxCol.r = (u8)(255.0f * ml::CCol4::white.r);
-    gxCol.g = (u8)(255.0f * ml::CCol4::white.g);
-    gxCol.b = (u8)(255.0f * ml::CCol4::white.b);
-    gxCol.a = (u8)(255.0f * ml::CCol4::white.a);
-    GXSetChanMatColor(GX_COLOR0A0, gxCol);
-    gxCol.r = (u8)(255.0f * ml::CCol4::black.r);
-    gxCol.g = (u8)(255.0f * ml::CCol4::black.g);
-    gxCol.b = (u8)(255.0f * ml::CCol4::black.b);
-    gxCol.a = (u8)(255.0f * ml::CCol4::black.a);
-    GXSetChanAmbColor(GX_COLOR1A1, gxCol);
-    gxCol.r = (u8)(255.0f * ml::CCol4::white.r);
-    gxCol.g = (u8)(255.0f * ml::CCol4::white.g);
-    gxCol.b = (u8)(255.0f * ml::CCol4::white.b);
-    gxCol.a = (u8)(255.0f * ml::CCol4::white.a);
-    GXSetChanMatColor(GX_COLOR1A1, gxCol);
+    GXSetChanAmbColor(GX_COLOR0A0, ml::CCol4::black.toGXColor());
+    GXSetChanMatColor(GX_COLOR0A0, ml::CCol4::white.toGXColor());
+    GXSetChanAmbColor(GX_COLOR1A1, ml::CCol4::black.toGXColor());
+    GXSetChanMatColor(GX_COLOR1A1, ml::CCol4::white.toGXColor());
 
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     GXSetZTexture(GX_ZT_DISABLE, GX_TF_Z8, 0);
@@ -1176,30 +1007,12 @@ void CGXCache::resetGXFull() {
     GXSetDispCopyDst(rmo->fbWidth, yScale);
     GXSetDispCopyGamma(unk50C);
 
-    // cmd 3 payload word is the clear z value; cmd 2 payload is the color.
-    zTex = *unk4.getCmdPayload(3);
-    pCol = (ml::CCol4*)unk4.getCmdPayload(2);
-    gxCol.r = (u8)(255.0f * pCol->r);
-    gxCol.g = (u8)(255.0f * pCol->g);
-    gxCol.b = (u8)(255.0f * pCol->b);
-    gxCol.a = (u8)(255.0f * pCol->a);
-    GXSetCopyClear(gxCol, zTex);
+    u32 zTex = *unk4.getCmdPayload(3);
+    GXSetCopyClear(((ml::CCol4*)unk4.getCmdPayload(2))->toGXColor(), zTex);
 
-    // Full-screen rect copy: both render-mode fields are loaded before any
-    // store (retail keeps them in r27/r0 across the second call).
-    s16 fullH = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
-    s16 fullW = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
-    stack4A8.mPos.x = 0;
-    stack4A8.mPos.y = 0;
-    stack4A8.mSize.x = fullW;
-    stack4A8.mSize.y = fullH;
-    // The cache setters below are auto-inlined (retail has their bodies here):
-    // cacheScissor with rectA/rectC NULL keeps only the inset-pair test, then
-    // each ring setter is forced (flag 1). setZCompLoc / setColorUpdate have
-    // no out-of-line copy in retail (dead-stripped).
-    rect4A8 = stack4A8;
-    rect4B0 = stack4A8;
-    cacheScissor(NULL, &stack4A8, NULL);
+    ml::CRect16 efb(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight);
+    cacheScissor(&efb, &efb, &efb);
+    // setZCompLoc and setColorUpdate have no out-of-line copy in retail (dead-stripped).
     setZCompLoc(1, 1);
     setZWriteMode(1, 1);
     setZCompareMD(1, 1);
@@ -1249,14 +1062,14 @@ void CStateCacheMsg::dispatchCmdGX(u32 cmd) {
     IStateCache* owner = ring->mOwner;
     u32 slot2 = idx % ring->mMsg.mRing.mCapacity;
     CMsgParamEntry* entry = &ring->mMsg.mRing.mArrayPtr[slot2];
-    owner->execGXCmd(cmd, &entry->wid);
+    owner->execGXCmd(cmd, entry->data);
 }
 
 u32* CStateCacheMsg::getCmdPayload(u32 cmd) {
     u32 i = msgRingFind(this, cmd);
     u32 idx = mMsg.mRing.mFront + i;
     u32 slot = idx % mMsg.mRing.mCapacity;
-    return &mMsg.mRing.mArrayPtr[slot].wid;
+    return &mMsg.mRing.mArrayPtr[slot].get<u32>();
 }
 // Find the ring entry whose command == id and return a pointer to its payload
 // word (wid). If not found, the slot is computed with i = -1 (wraps to the
@@ -1265,416 +1078,54 @@ u32* CStateCacheMsg::findRingEntry(u32 id) {
     u32 i = msgRingFind(this, id);
     u32 idx = mMsg.mRing.mFront + i;
     u32 slot = idx % mMsg.mRing.mCapacity;
-    return &mMsg.mRing.mArrayPtr[slot].wid;
+    return &mMsg.mRing.mArrayPtr[slot].get<u32>();
 }
 
 
-// Ring push for a message whose payload comes from a volatile, uninitialized
-// stack entry (retail reads 0xc..0x2a(r1) verbatim - MWCC keeps the volatile
-// struct at 8(r1) and emits the uninitialized reads). Found entries get
-// field6 = i; otherwise a new entry is appended at (mFront+mSize)%mCapacity
-// (signed divw) with unk23 = 0. Either way the entry at field6 is then
-// stamped unk23 = 3 and wid = *widSrc (the caller passes a pointer to the
-// wid source, e.g. lbl_eu_8066362x). Retail symbol is FUl-mangled but the
-// body also reads r5, so the declared signature carries the extra u32*.
-template <> void CMsgParam<32>::storeMsg1W(unsigned long msg, u32* widSrc) {
-    u32 i = findIndex(msg);
-    if ((s32)i >= 0) {
-        mRing.field6 = i;
-    } else {
-        // Retail reloads mFront/mSize/mCapacity/mArrayPtr here instead of
-        // reusing the search-loop registers, in exactly that order.
-        u32 front = mRing.mFront;
-        u32 curSize = mRing.mSize;
-        int index = (int)(front + curSize) % (int)mRing.mCapacity;
-        CMsgParamEntry* arr = mRing.mArrayPtr;
-        volatile CMsgParamEntry entry;
-        u32 wid = entry.wid;
-        u32 value8 = entry.unk8;
-        u32 valueC = entry.unkC;
-        u32 value10 = entry.unk10;
-        u32 value14 = entry.unk14;
-        u32 value18 = entry.unk18;
-        u32 value1C = entry.unk1C;
-        u16 value20 = entry.unk20;
-        u8 value22 = entry.unk22;
-        CMsgParamEntry* e = &arr[index];
-        e->command = (u32)msg;
-        e->wid = wid;
-        e->unk8 = value8;
-        e->unkC = valueC;
-        e->unk10 = value10;
-        e->unk14 = value14;
-        e->unk18 = value18;
-        e->unk1C = value1C;
-        e->unk20 = value20;
-        e->unk22 = value22;
-        e->unk23 = 0;
-        mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
-    }
-    {
-        // Each store recomputes the slot from freshly reloaded members.
-        u32 w = *widSrc;
-        u32 slot = (mRing.mFront + mRing.field6) % mRing.mCapacity;
-        mRing.mArrayPtr[slot].unk23 = 3;
-        u32 slot2 = (mRing.mFront + mRing.field6) % mRing.mCapacity;
-        mRing.mArrayPtr[slot2].wid = w;
-    }
+GXColor packColorU32(const ml::CCol4& color);
+
+CGXCache::CGXCache()
+: unk4(this),
+  rect4A0(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  rect4A8(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  rect4B0(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  rect4B8(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  unk500(0x7fff),
+  unk502(0),
+  unk504(nullptr),
+  unk508(0),
+  unk50C(0),
+  mSubRect(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  mAdjustProj(false) {
+    unk4.mMsg.set(0, sGxCmd0Wid);
+
+    CGXBlendParam blend;
+    blend.type = GX_BM_BLEND;
+    blend.srcFactor = GX_BL_SRCALPHA;
+    blend.dstFactor = GX_BL_INVSRCALPHA;
+    blend.op = GX_LO_CLEAR;
+    unk4.mMsg.set(1, blend);
+
+    unk4.mMsg.set(2, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    unk4.mMsg.set(3, sGxCmd3Wid);
+    unk4.mMsg.set(4, sGxCmd4Wid);
+    unk4.mMsg.set(5, sGxCmd5Wid);
+    unk4.mMsg.set(6, sGxCmd6Wid);
+    unk4.mMsg.set(7, sGxCmd7Wid);
+    unk4.mMsg.set(8, sGxCmd8Wid);
+    unk4.mMsg.set(9, sGxCmd9Wid);
+    GXColor white = packColorU32(ml::CCol4::white);
+    unk4.mMsg.set(0xa, white);
+    unk4.mMsg.set(0xb, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
+    unk4.mMsg.set(0xc, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
+    unk4.mMsg.set(0xd, sGxCmdDWid);
 }
 
-// Ring command-0xD cache update carrying an 8-byte payload (two words from
-// r5, e.g. a 4x s16 scissor rect read as words). Same shape as
-// storeMsg1W: find the entry whose command is msg; if found field6 = i,
-// otherwise append a new entry at (mFront+mSize)%mCapacity (signed divw,
-// uninitialized stack payload via the volatile entry) with unk23 = 0; either
-// way the entry at field6 is then stamped unk23 = 0xd and wid/unk8 =
-// payload[0..1]. Retail symbol is FUl-mangled but the body also reads r5.
-template <> void CMsgParam<32>::storeMsg2W(unsigned long msg, u32* payload) {
-    u32 i = findIndex(msg);
-    if ((s32)i >= 0) {
-        mRing.field6 = i;
-    } else {
-        // Retail member-reload order: size, capacity, front (matches its
-        // register coloring r6/r7/r8); quotient signed; array pointer
-        // reloaded before the division.
-        u32 curSize = mRing.mSize;
-        u32 cap = mRing.mCapacity;
-        u32 front = mRing.mFront;
-        s32 sum = (s32)(front + curSize);
-        // Pinned here: retail issues the array-pointer reload between the
-        // index sum and the signed division.
-        CMsgParamEntry* arr = mRing.mArrayPtr;
-        s32 q = sum / (s32)cap;
-        volatile CMsgParamEntry entry;
-        u32 wid = entry.wid;
-        u32 value8 = entry.unk8;
-        u32 valueC = entry.unkC;
-        u32 value10 = entry.unk10;
-        u32 value14 = entry.unk14;
-        u32 value18 = entry.unk18;
-        u32 value1C = entry.unk1C;
-        u16 value20 = entry.unk20;
-        u8 value22 = entry.unk22;
-        CMsgParamEntry* e = &arr[sum - q * (s32)cap];
-        e->command = (u32)msg;
-        e->wid = wid;
-        e->unk8 = value8;
-        e->unkC = valueC;
-        e->unk10 = value10;
-        e->unk14 = value14;
-        e->unk18 = value18;
-        e->unk1C = value1C;
-        e->unk20 = value20;
-        e->unk22 = value22;
-        e->unk23 = 0;
-        mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
-    }
-    {
-        // First slot pass stamps unk23 = 0xd; the payload words are read
-        // around the division (p0 before, p1 after). The second pass
-        // recomputes the slot from freshly reloaded members.
-        u32 p0 = payload[0];
-        u32 idx = mRing.mFront + mRing.field6;
-        u32 q1 = idx / mRing.mCapacity;
-        u32 p1 = payload[1];
-        mRing.mArrayPtr[idx - q1 * mRing.mCapacity].unk23 = 0xd;
-
-        u32 idx2 = mRing.mFront + mRing.field6;
-        u32 q2 = idx2 / mRing.mCapacity;
-        CMsgParamEntry* t = &mRing.mArrayPtr[idx2 - q2 * mRing.mCapacity];
-        t->wid = p0;
-        t->unk8 = p1;
-    }
+// Defined after the constructor, which calls it out of line.
+GXColor packColorU32(const ml::CCol4& color) {
+    return color.toGXColor();
 }
-
-// Ring command-0x5 cache update carrying a 4-byte color payload (byte-wise
-// copy into wid). Same find/append/stamp shape as storeMsg2W.
-template <> void CMsgParam<32>::storeMsg4B(unsigned long msg, u8* payload) {
-    u32 i = findIndex(msg);
-    if ((s32)i >= 0) {
-        mRing.field6 = i;
-    } else {
-        // Retail reload order: front, size, capacity, sum, array ptr, signed
-        // division.
-        u32 front = mRing.mFront;
-        u32 curSize = mRing.mSize;
-        s32 cap = mRing.mCapacity;
-        s32 sum = (s32)(front + curSize);
-        CMsgParamEntry* arr = mRing.mArrayPtr;
-        volatile CMsgParamEntry entry;
-        CMsgParamEntry* e = &arr[sum % cap];
-        e->command = (u32)msg;
-        e->wid = entry.wid;
-        e->unk8 = entry.unk8;
-        e->unkC = entry.unkC;
-        e->unk10 = entry.unk10;
-        e->unk14 = entry.unk14;
-        e->unk18 = entry.unk18;
-        e->unk1C = entry.unk1C;
-        e->unk20 = entry.unk20;
-        e->unk22 = entry.unk22;
-        e->unk23 = 0;
-        mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
-    }
-    {
-        // Payload bytes are read around the first division; the second pass
-        // recomputes the slot from freshly reloaded members.
-        u32 idx = mRing.mFront + mRing.field6;
-        u32 q = idx / mRing.mCapacity;
-        u8 b0 = payload[0];
-        u8 b1 = payload[1];
-        u8 b2 = payload[2];
-        u8 b3 = payload[3];
-        mRing.mArrayPtr[idx - q * mRing.mCapacity].unk23 = 0x5;
-
-        u32 idx2 = mRing.mFront + mRing.field6;
-        u32 q2 = idx2 / mRing.mCapacity;
-        u8* dst = (u8*)&mRing.mArrayPtr[idx2 - q2 * mRing.mCapacity].wid;
-        dst[0] = b0;
-        dst[1] = b1;
-        dst[2] = b2;
-        dst[3] = b3;
-    }
-}
-
-// Ring command-0xB cache update carrying a 16-byte payload (four words from
-// r5). Same find/append/stamp shape as storeMsg2W.
-template <> void CMsgParam<32>::storeMsg4WB(unsigned long msg, u32* payload) {
-    u32 i = findIndex(msg);
-    if ((s32)i >= 0) {
-        mRing.field6 = i;
-    } else {
-        // Retail reloads mFront/mSize/mCapacity/mArrayPtr here (in that
-        // order); append slot uses signed divw.
-        u32 front = mRing.mFront;
-        u32 curSize = mRing.mSize;
-        u32 cap = mRing.mCapacity;
-        CMsgParamEntry* e = &mRing.mArrayPtr[(int)(front + curSize) % (int)cap];
-        volatile CMsgParamEntry entry;
-        u32 wid = entry.wid;
-        u32 value8 = entry.unk8;
-        u32 valueC = entry.unkC;
-        u32 value10 = entry.unk10;
-        u32 value14 = entry.unk14;
-        u32 value18 = entry.unk18;
-        u32 value1C = entry.unk1C;
-        u16 value20 = entry.unk20;
-        u8 value22 = entry.unk22;
-        e->command = (u32)msg;
-        e->wid = wid;
-        e->unk8 = value8;
-        e->unkC = valueC;
-        e->unk10 = value10;
-        e->unk14 = value14;
-        e->unk18 = value18;
-        e->unk1C = value1C;
-        e->unk20 = value20;
-        e->unk22 = value22;
-        e->unk23 = 0;
-        mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
-    }
-    {
-        // Retail stamps unk23 on the ring slot, then recomputes the same slot
-        // with fully reloaded members to write the four payload words.
-        u32 f = mRing.mFront;
-        u32 last = mRing.field6;
-        u32 cap = mRing.mCapacity;
-        u32 p0 = payload[0];
-        u32 idx = f + last;
-        u32 q = idx / cap;
-        u32 p1 = payload[1];
-        u32 p2 = payload[2];
-        u32 p3 = payload[3];
-        mRing.mArrayPtr[idx - q * cap].unk23 = 0xb;
-
-        u32 f2 = mRing.mFront;
-        u32 last2 = mRing.field6;
-        u32 cap2 = mRing.mCapacity;
-        u32 idx2 = f2 + last2;
-        CMsgParamEntry* e = &mRing.mArrayPtr[idx2 - (idx2 / cap2) * cap2];
-        e->wid = p0;
-        e->unk8 = p1;
-        e->unkC = p2;
-        e->unk10 = p3;
-    }
-}
-
-// Ring command-0x9 cache update carrying a 16-byte payload (four words from
-// r5). Identical shape to storeMsg4WB (same helper, different command id).
-template <> void CMsgParam<32>::storeMsg4W9(unsigned long msg, u32* payload) {
-    u32 i = findIndex(msg);
-    if ((s32)i >= 0) {
-        mRing.field6 = i;
-    } else {
-        u32 front = mRing.mFront;
-        u32 curSize = mRing.mSize;
-        u32 cap = mRing.mCapacity;
-        CMsgParamEntry* e = &mRing.mArrayPtr[(int)(front + curSize) % (int)cap];
-        volatile CMsgParamEntry entry;
-        u32 wid = entry.wid;
-        u32 value8 = entry.unk8;
-        u32 valueC = entry.unkC;
-        u32 value10 = entry.unk10;
-        u32 value14 = entry.unk14;
-        u32 value18 = entry.unk18;
-        u32 value1C = entry.unk1C;
-        u16 value20 = entry.unk20;
-        u8 value22 = entry.unk22;
-        e->command = (u32)msg;
-        e->wid = wid;
-        e->unk8 = value8;
-        e->unkC = valueC;
-        e->unk10 = value10;
-        e->unk14 = value14;
-        e->unk18 = value18;
-        e->unk1C = value1C;
-        e->unk20 = value20;
-        e->unk22 = value22;
-        e->unk23 = 0;
-        mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
-    }
-    {
-        u32 f = mRing.mFront;
-        u32 last = mRing.field6;
-        u32 cap = mRing.mCapacity;
-        u32 p0 = payload[0];
-        u32 idx = f + last;
-        u32 q = idx / cap;
-        u32 p1 = payload[1];
-        u32 p2 = payload[2];
-        u32 p3 = payload[3];
-        mRing.mArrayPtr[idx - q * cap].unk23 = 0x9;
-
-        u32 f2 = mRing.mFront;
-        u32 last2 = mRing.field6;
-        u32 cap2 = mRing.mCapacity;
-        u32 idx2 = f2 + last2;
-        CMsgParamEntry* e = &mRing.mArrayPtr[idx2 - (idx2 / cap2) * cap2];
-        e->wid = p0;
-        e->unk8 = p1;
-        e->unkC = p2;
-        e->unk10 = p3;
-    }
-}
-
-
-// Full-screen rect helper: reads the render mode again for fbWidth (retail
-// loads it straight into the arg register) and stores the 4 s16s at dst.
-// Height is a parameter so the caller controls which callee-saved register
-// each rect group's height lives in (retail splits r30/r31).
-static inline s16 getEFBHeight(void) {
-    return *(s16*)&CDeviceVI::getRenderModeObj()->efbHeight;   // retail lha
-}
-static inline void* initFullRect(void* dst, s16 h) {
-    s16 w = *(s16*)&CDeviceVI::getRenderModeObj()->fbWidth;     // retail lha
-    return __ct__80449534(dst, 0, 0, w, h);
-}
-u32 packColorU32(const ml::CCol4& c);
-
-// Retail __ct__8CGXCacheFv: base ctor (vtable rebind), CMsgParam<32> ring +
-// five full-screen rects, identity projection, then the initial ring command
-// cache entries (cmds 0..0xd).
-CGXCache::CGXCache() : unk4(this) {
-    u32 payload[4];
-    u32 col;
-    s16 rect[4];
-    s32 subH;    // heights for the sub-rect + stack rect temps (retail r31)
-    s32 fullH;   // heights for the four full-screen rects (retail r30)
-
-    // Five full-screen rects (0x4A0, 0x4A8, 0x4B0, 0x4B8) + identity mtx.
-    fullH = getEFBHeight();
-    initFullRect(&rect4A0, fullH);
-    fullH = getEFBHeight();
-    initFullRect(&rect4A8, fullH);
-    fullH = getEFBHeight();
-    initFullRect(&rect4B0, fullH);
-    fullH = getEFBHeight();
-    initFullRect(&rect4B8, fullH);
-    __ct__80449548(&mProjMtx);
-
-    unk500 = 0x7fff;
-    unk502 = 0;
-    unk504 = 0;
-    unk508 = 0;
-    unk50C = 0;
-
-    subH = getEFBHeight();
-    initFullRect(&mRectLeft, subH);   // 0x510 sub-rect
-    mAdjustProj = 0;
-
-    // Ring command cache entries: cmds 0, 3..9, 0xd carry a wid pointer; 1
-    // carries a 16-byte payload; 2 a CCol4; 0xa a packed color; 0xb/0xc the
-    // full-screen rect words.
-    unk4.mMsg.storeMsg1W(0, &sGxCmd0Wid);
-
-    ((void (*)(void*))clearStackTmp)(payload);
-    payload[0] = 1;
-    payload[1] = 4;
-    payload[2] = 5;
-    payload[3] = 0;
-    unk4.mMsg.storeMsg4W9(1, payload);
-
-    ml::CCol4 v4(0.0f, 0.0f, 0.0f, 0.0f);
-    unk4.mMsg.storeMsg4WB(2, reinterpret_cast<u32*>(&v4));
-
-    unk4.mMsg.storeMsg1W(3, &sGxCmd3Wid);
-    unk4.mMsg.storeMsg1W(4, &sGxCmd4Wid);
-    unk4.mMsg.storeMsg1W(5, &sGxCmd5Wid);
-    unk4.mMsg.storeMsg1W(6, &sGxCmd6Wid);
-    unk4.mMsg.storeMsg1W(7, &sGxCmd7Wid);
-    unk4.mMsg.storeMsg1W(8, &sGxCmd8Wid);
-    unk4.mMsg.storeMsg1W(9, &sGxCmd9Wid);
-
-    col = packColorU32(ml::CCol4::white);
-    unk4.mMsg.storeMsg4B(0xa, (u8*)&col);
-
-    // Retail nests the rect filler: bl __ct__80449534 then mr r5,r3 into the
-    // ring call (no fresh stack-temp address).
-    subH = getEFBHeight();
-    unk4.mMsg.storeMsg2W(0xb, (u32*)initFullRect(rect, subH));
-
-    subH = getEFBHeight();
-    unk4.mMsg.storeMsg2W(0xc, (u32*)initFullRect(rect, subH));
-
-    unk4.mMsg.storeMsg1W(0xd, &sGxCmdDWid);
-}
-
-// ---- out-of-line ctors (defined after CGXCache::CGXCache, so retail calls
-// each one instead of inlining it) ----
 
 inline CStateCacheMsg::CStateCacheMsg(IStateCache* owner) : mOwner(owner) {}
-
-extern "C" void* __ct__80449534(void* self, s16 a, s16 b, s16 c, s16 d) {
-    u8* s = (u8*)self;
-    *(u16*)(s + 0) = a;
-    *(u16*)(s + 2) = b;
-    *(u16*)(s + 4) = c;
-    *(u16*)(s + 6) = d;
-    return self;
-}
-
-// No-op helpers called with an address in r3 (retail `addi r3,..; bl`).
-void clearStackTmp(void* self) { (void)self; }
-void __ct__80449548(void* self) { (void)self; }
-
-// Pack a color as (r<<24)|(g<<16)|(b<<8)|a with 255-scaled components.
-// The byte-array assembly makes MWCC emit the retail stb/lwz pack (a
-// shift-based expression would use rlwinm/or; GXColor/array/shift/helper
-// spellings all converge to this same DAG). Defined after CGXCache::
-// CGXCache, so the ctor calls it (retail `bl`) instead of inlining it.
-u32 packColorU32(const ml::CCol4& c) {
-    const f32 scale = 255.0f;
-    u8 out[4];
-    out[0] = (u8)(s32)(scale * c.r);
-    out[1] = (u8)(s32)(scale * c.g);
-    out[2] = (u8)(s32)(scale * c.b);
-    out[3] = (u8)(s32)(scale * c.a);
-    return *(u32*)&out[0];
-}
 
 inline IStateCache::IStateCache() {}

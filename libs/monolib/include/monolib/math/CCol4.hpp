@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include <revolution/GX.h>
 
 
 #define COLOR_TO_U32(r, g, b, a) (((u8)(255 * r) << 24) | ((u8)(255 * g) << 16) | ((u8)(255 * b) << 8) | (u8)(255 * a))
@@ -41,6 +42,15 @@ namespace ml {
 
         u32 toU32() const {
             return COLOR_TO_U32(r, g, b, a);
+        }
+
+        GXColor toGXColor() const {
+            GXColor color;
+            color.r = (u8)(255.0f * r);
+            color.g = (u8)(255.0f * g);
+            color.b = (u8)(255.0f * b);
+            color.a = (u8)(255.0f * a);
+            return color;
         }
 
         /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,

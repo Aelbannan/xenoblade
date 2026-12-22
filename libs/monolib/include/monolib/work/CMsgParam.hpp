@@ -2,30 +2,51 @@
 
 #include <types.h>
 
+#include <revolution/GX.h>
+#include "monolib/math/CCol4.hpp"
+#include "monolib/math/CRect16.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 
-//Message param entry format:
-//0x0: message id
-//0x4: work ID
-//0x8: address
-//0xC: code address
-//0x10: value
-//0x14: address
-//0x18: address
-//0x1C: address
-//0x20: address (pointer to string?)
+// GXSetBlendMode arguments, queued as one payload.
+struct CGXBlendParam{
+    CGXBlendParam(){}
+
+    struct{
+    GXBlendMode type; //0x0
+    GXBlendFactor srcFactor; //0x4
+    GXBlendFactor dstFactor; //0x8
+    GXLogicOp op; //0xC
+    };
+};
+
+// One queued message: a command id and up to 31 bytes of payload. The payload is a
+// byte array: retail copies it as a 31-byte block, and the entry is 0x24 bytes with
+// the type tag in its last byte.
 struct CMsgParamEntry{
+    // Payload type stamped by the setters (names inferred from the values stored).
+    enum TYPE{
+        TYPE_NONE = 0,
+        TYPE_U32 = 3,
+        TYPE_U8 = 4,
+        TYPE_COLOR = 5,     // 4 bytes
+        TYPE_4WORDS = 9,    // 16 bytes
+        TYPE_CCOL4 = 0xB,   // 16 bytes
+        TYPE_RECT16 = 0xD   // 8 bytes
+    };
+
+    template <typename T>
+    T& get(){
+        return *reinterpret_cast<T*>(data);
+    }
+
+    template <typename T>
+    const T& get() const{
+        return *reinterpret_cast<const T*>(data);
+    }
+
     u32 command; //0x0
-    WORK_ID wid; //0x4
-    u32 unk8;
-    u32 unkC;
-    u32 unk10;
-    u32 unk14;
-    u32 unk18;
-    u32 unk1C;
-    u16 unk20;
-    u8 unk22;
-    u8 unk23;
+    u8 data[31]; //0x4
+    u8 type; //0x23
 };
 
 // The fixed ring is a non-polymorphic member of the message interface.
@@ -45,6 +66,10 @@ public:
 
     ~CMsgParamRing(){
         clear();
+    }
+
+    CMsgParamEntry& operator[](u32 index){
+        return mArrayPtr[(mFront + index) % mCapacity];
     }
 
     void clear(){
@@ -84,25 +109,31 @@ public:
         return mRing.mArrayPtr[mRing.mFront % mRing.mCapacity];
     }
 
+    // Queues a message without payload (the entry's data stays uninitialised).
     void enqueue(u32 msg){
-        // Only the command is set; the rest of the entry is copied uninitialized.
         CMsgParamEntry entry;
-        CMsgParamEntry& target = mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity];
-        target.command = msg;
-        __memcpy(&target.wid, &entry.wid, 0x1F);
-        target.unk23 = 0;
+        entry.command = msg;
+        entry.type = CMsgParamEntry::TYPE_NONE;
 
+        mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity] = entry;
         mRing.mSize++;
         mRing.field6 = mRing.mSize - 1;
     }
 
+    // Queues a message with a one-word payload.
+    void enqueue(u32 msg, u32 value){
+        enqueue(msg);
+        mRing[mRing.field6].type = CMsgParamEntry::TYPE_U32;
+        mRing[mRing.field6].template get<u32>() = value;
+    }
+
     CMsgParamEntry& last(){
-        return mRing.mArrayPtr[(mRing.mFront + mRing.field6) % mRing.mCapacity];
+        return mRing[mRing.field6];
     }
 
     void pop(){
+        mRing.mFront = (int)(mRing.mFront + 1) % (int)mRing.mCapacity;
         mRing.mSize--;
-        mRing.mFront = (mRing.mFront + 1) % mRing.mCapacity;
     }
 
     // Index of the first queued entry whose command is msg, or -1.
@@ -127,11 +158,57 @@ public:
         return 0xFFFFFFFF;
     }
 
-    void storeMsg1W(unsigned long msg, u32* src);
-    void storeMsg2W(unsigned long msg, u32* src);
-    void storeMsg4B(unsigned long msg, u8* src);
-    void storeMsg4WB(unsigned long msg, u32* src);
-    void storeMsg4W9(unsigned long msg, u32* src);
+    // Makes the entry for msg the current one, queueing it if there is none yet.
+    void select(u32 msg){
+        int index = findIndex(msg);
+        if(index >= 0){
+            mRing.field6 = index;
+        }else{
+            enqueue(msg);
+        }
+    }
+
+    // Updates the payload of msg, one overload per payload type.
+    void set(u32 msg, const u32& value);
+    void set(u32 msg, const CGXBlendParam& value);
+    void set(u32 msg, const ml::CCol4& value);
+    void set(u32 msg, const GXColor& value);
+    void set(u32 msg, const ml::CRect16& value);
 
     CMsgParamRing<N> mRing; //0x4
 };
+
+template <int N>
+void CMsgParam<N>::set(u32 msg, const u32& value){
+    select(msg);
+    last().type = CMsgParamEntry::TYPE_U32;
+    last().template get<u32>() = value;
+}
+
+template <int N>
+void CMsgParam<N>::set(u32 msg, const CGXBlendParam& value){
+    select(msg);
+    last().type = CMsgParamEntry::TYPE_4WORDS;
+    last().template get<CGXBlendParam>() = value;
+}
+
+template <int N>
+void CMsgParam<N>::set(u32 msg, const ml::CCol4& value){
+    select(msg);
+    last().type = CMsgParamEntry::TYPE_CCOL4;
+    last().template get<ml::CCol4>() = value;
+}
+
+template <int N>
+void CMsgParam<N>::set(u32 msg, const GXColor& value){
+    select(msg);
+    last().type = CMsgParamEntry::TYPE_COLOR;
+    last().template get<GXColor>() = value;
+}
+
+template <int N>
+void CMsgParam<N>::set(u32 msg, const ml::CRect16& value){
+    select(msg);
+    last().type = CMsgParamEntry::TYPE_RECT16;
+    last().template get<ml::CRect16>() = value;
+}

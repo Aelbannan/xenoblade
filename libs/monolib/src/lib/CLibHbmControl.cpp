@@ -111,67 +111,15 @@ void CLibHbmControl::wkRender(){
 /* create disabled */
 
 bool CLibHbmControl::wkStandbyLogin() {
-    // Locals corresponding to callee-saved registers used in the context ring push.
-    // Declared early so the compiler assigns them to r25-r31 and emits _savegpr_25.
-    s32 saved_r25, saved_r26, saved_r27, saved_r28;
-    s32 saved_r29, saved_r30, saved_r31;
+    CView* view = pssCreateView(mName.c_str(), CDesktop::getView(), 0);
+    view->mContextMsg.enqueue(4);
+    view->unk278 |= 8;
+    view->unk460 = 2;
 
-    CView* view = CDesktop::getView();
-    CView* subView = pssCreateView(mName.c_str(), view, 0);
+    view->setName(mName.c_str());
 
-    // Context ring push: compute entry position
-    s32 sum = subView->mContextMsg.mRing.mFront + subView->mContextMsg.mRing.mSize;
-    s32 product = (sum / (s32)subView->mContextMsg.mRing.mCapacity) * (s32)subView->mContextMsg.mRing.mCapacity;
-    s32 remainder = sum - product;
-    s32 offset = remainder * (s32)sizeof(CViewContextRingEntry);
-
-    // Write context ring entry with saved register state
-    CViewContextRingEntry* entry = (CViewContextRingEntry*)((u8*)subView->mContextMsg.mRing.mArrayPtr + offset);
-    entry->tag = 4;
-    ((u32*)entry->payload)[0] = saved_r25;
-    ((u32*)entry->payload)[1] = saved_r26;
-    ((u32*)entry->payload)[2] = saved_r27;
-    ((u32*)entry->payload)[3] = saved_r28;
-    ((u32*)entry->payload)[4] = saved_r29;
-    ((u32*)entry->payload)[5] = saved_r30;
-    ((u32*)entry->payload)[6] = saved_r31;
-    entry->unk54 = 0;
-    entry->unk56Hi = 0;
-    entry->pad = 0;
-
-    subView->mContextMsg.mRing.mSize++;
-    subView->mContextMsg.mRing.field6 = subView->mContextMsg.mRing.mSize - 1;
-    subView->unk278 |= 8;
-    subView->unk460 = 2;
-
-    // Copy this->mName to subView's own mName (CView::mName at 0x400)
-    subView->mName.mLength = strlen(mName.c_str());
-    strcpy(subView->mName.mString, mName.c_str());
-
-    // If the inherited CWorkThread::mName is empty, copy to it too
-    if (subView->CWorkThread::mName.mLength == 0) {
-        subView->CWorkThread::mName.mLength = strlen(mName.c_str());
-        strcpy(subView->CWorkThread::mName.mString, mName.c_str());
-    }
-
-    // Set view rect to full screen
-    GXRenderModeObj* rmode = CDeviceVI::getRenderModeObj();
-    s16 fbWidth = rmode->fbWidth;
-    s16 efbHeight = rmode->efbHeight;
-
-    ml::CRect16 rect;
-    rect.mPos.x = 0;
-    rect.mPos.y = 0;
-    rect.mSize.x = fbWidth;
-    rect.mSize.y = efbHeight;
-    subView->setRect(rect);
-
-    // Set position to zero (four floats loaded from sdata)
-    float zero = 0.0f;
-    subView->mClearColor.r = zero;
-    subView->mClearColor.g = zero;
-    subView->mClearColor.b = zero;
-    subView->mClearColor.a = zero;
+    view->setRect(ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
+    view->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f);
 
     CWorkControl::pause(true);
     return CProc::wkStandbyLogin();

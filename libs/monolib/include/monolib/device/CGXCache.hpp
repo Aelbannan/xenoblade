@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/monolib_types.hpp"
 #include "monolib/math/CCol4.hpp"
+#include "monolib/math/CMat44.hpp"
 #include "monolib/math/CRect16.hpp"
 #include "monolib/work/CMsgParam.hpp"
 #include "revolution/GX.h"
@@ -44,9 +45,7 @@ public:
 
     // Inline ring helpers (defined in CGXCache.cpp, expanded at each call).
     template <u32 CMD> u32 findCmd();
-    template <s32 CMD> u32 findCmdS();
-    void setWordCmd9(const u32* wid, int flag);
-    template <u32 CMD> void setRectCmd(const u32* pair);
+    template <u32 CMD, typename T> void setCmd(CMsgParamEntry::TYPE type, const T& value, int force);
 
     CMsgParam<32> mMsg;   //0x0
     IStateCache* mOwner;  //0x498
@@ -96,16 +95,13 @@ public:
     ml::CRect16 rect4A8;      //0x4A8
     ml::CRect16 rect4B0;      //0x4B0
     ml::CRect16 rect4B8;      //0x4B8 (mSize = scissor deltas, read for the aspect ratio)
-    Mtx44 mProjMtx;           //0x4C0..0x4FF
+    ml::CMat44 mProjMtx;      //0x4C0..0x4FF
     s16 unk500;               //0x500
     s16 unk502;               //0x502..0x503
     GXTexObj* unk504;         //0x504 (last texture bound by bindTextureGX)
     u32 unk508;               //0x508..0x50B
     u32 unk50C;               //0x50C
-    s16 mRectLeft;            //0x510 (sub-rect left edge)
-    s16 mRectTop;             //0x512 (sub-rect top edge)
-    s16 mRectRight;           //0x514 (sub-rect right edge)
-    s16 mRectBottom;          //0x516 (sub-rect bottom edge)
-    u8 mAdjustProj;           //0x518 (refit projection to sub-rect when set)
+    ml::CRect16 mSubRect;     //0x510 (area the projection is refitted to; mSize is used as right/bottom edge)
+    bool mAdjustProj;         //0x518 (refit projection to sub-rect when set)
     u8 unk519[3];             //0x519..0x51B
 };

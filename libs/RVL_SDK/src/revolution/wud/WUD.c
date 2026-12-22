@@ -73,9 +73,6 @@ extern unsigned int _wudPatchSize;
 extern u8 _wudDiscNumResps;
 extern s8 _wudDiscRssi;
 
-extern char lbl_80665D68_80663438[8];
-extern char lbl_80665D70_80663440[8];
-extern const char lbl_80665D78_80663448[8];
 
 void SCGetBtCmpDevInfoArray(SCBtCmpDevInfoArray* info);
 BOOL SCSetBtCmpDevInfoArray(const SCBtCmpDevInfoArray* info);
@@ -1285,7 +1282,7 @@ void __wudSyncHandler(void) {
                    _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
                    _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
                    _wudNandWbcInfo[0x15]);
-        DEBUGPrint(lbl_80665D68_80663438, &_wudNandWbcInfo[0x16]);
+        DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
         DEBUGPrint(" %02x%02x%02x%02x\n", _wudNandWbcInfo[0x80],
                    _wudNandWbcInfo[0x81], _wudNandWbcInfo[0x82],
                    _wudNandWbcInfo[0x83]);
@@ -1545,7 +1542,7 @@ void __wudDeleteHandler(void) {
                    _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
                    _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
                    _wudNandWbcInfo[0x15]);
-        DEBUGPrint(lbl_80665D68_80663438, &_wudNandWbcInfo[0x16]);
+        DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
         DEBUGPrint(" %02x%02x%02x%02x\n", _wudNandWbcInfo[0x80],
                    _wudNandWbcInfo[0x81], _wudNandWbcInfo[0x82],
                    _wudNandWbcInfo[0x83]);
@@ -1930,7 +1927,7 @@ void __wudNandFlushCallback(void) {
 }
 u8 __wudGetDevInfoFromWiiFit(void) {
     WUDCB* p = &_wcb;
-    const char* pAppName = lbl_80665D70_80663440;
+    const char* pAppName = "RFNJ";
     char* pFile = "/title/00010004/52464e4a/data/RPHealth.dat";
     u8 nextState = WUD_STATE_INIT_GET_DEV_INFO;
     u8 zero[0x10] = {0};
@@ -1944,7 +1941,7 @@ u8 __wudGetDevInfoFromWiiFit(void) {
     }
 
     if (_wudNandBufPtr == NULL || ((u32)_wudNandBufPtr & 0x1F) != 0) {
-        OSPanic(lbl_80665D78_80663448, 0xA90, "Error: the workarea for synchronizing WBC pairing information is not allocated.\n");
+        OSPanic("WUD.c", 0xA90, "Error: the workarea for synchronizing WBC pairing information is not allocated.\n");
     }
 
     phase = _wudNandPhase;
@@ -2087,7 +2084,7 @@ u8 __wudGetDevInfoFromWiiFit(void) {
                    _wudNandWbcInfo[0x11], _wudNandWbcInfo[0x12],
                    _wudNandWbcInfo[0x13], _wudNandWbcInfo[0x14],
                    _wudNandWbcInfo[0x15]);
-        DEBUGPrint(lbl_80665D68_80663438, &_wudNandWbcInfo[0x16]);
+        DEBUGPrint(" %s\n", &_wudNandWbcInfo[0x16]);
 
         SCSetBtDeviceInfoArray(&_scArray);
         _wudNandLocked = 1;
@@ -3196,7 +3193,7 @@ void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
             }
 
             if (WUD_BDCMP(p->smpListHead->devInfo->devAddr,
-                          (*(WUDDevInfo**)((u8*)p + (u32)i * 0xC + 0x1C))->devAddr) == 0) {
+                          p->smpList[i].devInfo->devAddr) == 0) {
                 if (pIt == p->smpListHead->next) {
                     break;
                 }
@@ -3346,7 +3343,7 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
             }
 
             if (WUD_BDCMP(p->stdListHead->devInfo->devAddr,
-                          (*(WUDDevInfo**)((u8*)p + (u32)i * 0xC + 0x6C))
+                          p->stdList[i].devInfo
                               ->devAddr) == 0) {
                 if (pIt == p->stdListHead->next) {
                     break;
@@ -3805,7 +3802,7 @@ void __wudVendorSpecificEventStackCallback(UINT8 len, UINT8* pData) {
     }
 
     case WUD_VSE_WATCH_DOG_RESET_HW: {
-        OSPanic(lbl_80665D78_80663448, 0x14DE, "MODULE FATAL ERROR\n");
+        OSPanic("WUD.c", 0x14DE, "MODULE FATAL ERROR\n");
         break;
     }
     }
@@ -3943,7 +3940,7 @@ void __wudLinkKeyEventStackCallback(void* p1) {
     }
 
     default: {
-        OSPanic(lbl_80665D78_80663448, 0x157A, "Unknown event\n");
+        OSPanic("WUD.c", 0x157A, "Unknown event\n");
         break;
     }
     }

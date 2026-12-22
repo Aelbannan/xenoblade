@@ -4568,7 +4568,7 @@ RVL_SDK/src/revolution/wpad/WPAD.c:
 	.rodata	start:0x80515730 end:0x8051576a
 	.data	start:0x8055cf28 end:0x8055d34c
 	.bss        start:0x805DA420 end:0x805DDB80
-	.sdata	start:0x80663408 end:0x8066344e
+	.sdata	start:0x80663408 end:0x80663438
 	.sbss	start:0x80665388 end:0x806653dd
 	.sdata2     start:0x806699F8 end:0x80669A00
 
@@ -4576,7 +4576,7 @@ RVL_SDK/src/revolution/wpad/WPADHIDParser.c:
 	.text       start:0x80373480 end:0x80377750 align:16
 	.rodata     start:0x80515770 end:0x80515788
 	.data       start:0x8055D350 end:0x8055D8C0
-	.bss        start:0x805DDB80 end:0x805DDC00
+	.bss        start:0x805DDB80 end:0x805DDBE8
 	.sbss       start:0x806653E0 end:0x806653F8
 	.sdata2     start:0x80669A00 end:0x80669A60
 
@@ -4595,6 +4595,7 @@ RVL_SDK/src/revolution/wud/WUD.c:
 	.text       start:0x80378960 end:0x8037ED60 align:16
 	.data       start:0x8055EBE8 end:0x8055FD90
 	.bss        start:0x805DDC00 end:0x805DFDA8
+	.sdata      start:0x80663438 end:0x8066344E
 	.sbss       start:0x80665400 end:0x80665438
 	.sdata2     start:0x80669A60 end:0x80669A68
 
@@ -6062,21 +6063,14 @@ monolib/src/math/CQuat.cpp:
 	.bss        start:0x80656E68 end:0x80656E88
 	.sdata2     start:0x8066a268 end:0x8066a278
 
-monolib/src/work/CWorkThreadSystem.cpp:
-	extab       start:0x8001C19C end:0x8001C1AC
-	extabindex  start:0x80033FF4 end:0x8003400C
-	.text       start:0x80439D24 end:0x80439F54
-	.rodata    start:0x80522460 end:0x80522474
-	.sdata     start:0x80663518 end:0x80663520
-	.sbss      start:0x80665590 end:0x806655a0
-
 monolib/src/work/CWorkThread.cpp:
-	extab       start:0x8001C1AC end:0x8001C250
-	extabindex  start:0x8003400C end:0x800340C0
-	.text       start:0x80439F54 end:0x8043B488
+	extab       start:0x8001C19C end:0x8001C250
+	extabindex  start:0x80033FF4 end:0x800340C0
+	.text       start:0x80439D24 end:0x8043B488
+	.rodata    start:0x80522460 end:0x805224c0
 	.data      start:0x8056b0e0 end:0x8056b1e0
-	.rodata    start:0x80522474 end:0x805224c0
-	.sdata     start:0x80663520 end:0x80663538
+	.sdata     start:0x80663518 end:0x80663538
+	.sbss      start:0x80665590 end:0x806655a0
 
 monolib/src/work/CWorkUtil.cpp:
 	extab       start:0x8001C250 end:0x8001C260

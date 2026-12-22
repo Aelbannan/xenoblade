@@ -1849,8 +1849,7 @@ config.libs = [
             Object(Matching, "monolib/src/math/CMat44.cpp"),
             Object(Matching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # default file IPA breaks getCross
             Object(Matching, "monolib/src/math/CQuat.cpp"),
-            Object(Matching, "monolib/src/work/CWorkThreadSystem.cpp"),
-            Object(NonMatching, "monolib/src/work/CWorkThread.cpp"),
+            Object(Matching, "monolib/src/work/CWorkThread.cpp"),
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
@@ -1927,7 +1926,7 @@ config.libs = [
             Object(Matching, "monolib/src/device/CDeviceGX.cpp"),
             # data-diff MATCH: retail .rodata/.sdata/.data/.sbss dissolved into the TU;
             # code residual: wkStandbyLogin + ctor vtable-store scheduling (see attempts.jsonl)
-            Object(NonMatching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CDrawGX.cpp"),
             Object(NonMatching, "monolib/src/core/CException.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CViewRectDataCore.cpp"),

@@ -1,146 +1,119 @@
 #include "monolib/work.hpp"
+#include "monolib/util.hpp"
 #include "monolib/device/CDeviceClock.hpp"
 #include <cstring>
 
-// sbss data owned by this TU (blob monolibdata1d dissolve):
-// The flat ctor below is a CWorkThread member, which CWorkThreadSystem
-// befriends.
+const char* CWorkThreadSystem::scRegionName = "WorkThreadSystem";
+mtl::ALLOC_HANDLE CWorkThreadSystem::sAllocHandle = 0xFFFFFFFF;
+BOOL CWorkThreadSystem::sMemAvailable;
+u32* CWorkThreadSystem::sAllocFlags;
+CWorkThread** CWorkThreadSystem::sWorkThreads[2];
 
-// Read-write mirror of the private CMsgParam<8> tail (see CDevice.cpp): lets
-// wkSetEventChild/wkCheckTimeout/wkStandby hand-expand the self enqueue, which
-// retail inlines at these sites only (the child sites stay out-of-line bl
-// enqueue calls). wkSetEvent reaches the same fields through mMsgQueue.mRing.
-struct CWorkThreadQueueLayout {
-    u8 pad[0x80];                 //0x00..0x7F
-    void* queueVtbl;              //0x80
-    CMsgParamEntry mEntries[8];   //0x84
-    CMsgParamEntry* mArrayPtr;    //0x1A4
-    u32 mFront;                   //0x1A8
-    u32 mSize;                    //0x1AC
-    u32 mCapacity;                //0x1B0
-    u32 field6;                   //0x1B4
-    u32 unk1B8;                   //0x1B8 (CWorkThread's own field, past the queue)
-};
+void CWorkThreadSystem::initialize(){
+    sAllocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), REGION_SIZE, scRegionName);
+    sMemAvailable = true;
 
-// Explicit specialization so the weak __dt__12CMsgParam<8>Fv instantiation is
-// emitted here with the retail shape: null-this guard, the addic. address test
-// on the inline mEntries array at +0x4, counter clears, then operator delete
-// when the deleting-dtor flag is set.
-template <>
-CMsgParam<8>::~CMsgParam(){}
-// Explicit <8> specialization of enqueue. Structure notes for future matching:
-// - entry must stay volatile (non-volatile uninitialized reads are UB-eliminated
-//   by MWCC and the loads vanish).
-// - The modulo needs signed operands ((int)(mFront + mSize) % (int)mCapacity)
-//   or MWCC emits divwu instead of retail's divw.
-// - The element reference form gives the retail stwux store-with-update.
-// - Remaining residual (24 pure reg swaps) is Chaitin pool-order coloring:
-//   retail colors the nine field values [r31,r12,r11,r10,r9,r8,r7,r6,r5] and
-//   address temps [r29,r28,r30]; our pool yields the rotated assignment.
-// noinline so wkSetEvent/wkSetEventChild emit bl calls to it like retail
-// (with the plain body visible, MWCC -ipa inlines it at every call site).
-template <>
-__declspec(noinline) void CMsgParam<8>::enqueue(u32 msg){  // noinline-ok: dropping it makes -ipa inline this explicit specialization into wkSetEvent/wkSetEventChild/wkCheckTimeout (0x1c4->0x33c etc.)
-    volatile CMsgParamEntry entry;
-    u32 value4 = entry.wid;
-    u32 value8 = entry.unk8;
-    u32 valueC = entry.unkC;
-    u32 value10 = entry.unk10;
+    sAllocFlags = new (sAllocHandle) u32[ALLOC_FLAGS_COUNT];
+    sWorkThreads[0] =
+        static_cast<CWorkThread**>(mtl::MemManager::allocate_head(sAllocHandle, sizeof(CWorkThread*) * MAX_WORK_ID, 4));
 
-    // Ring buffer index: (mRing.mFront + mRing.mSize) % mRing.mCapacity, entry stride 0x24.
-    CMsgParamEntry& target = mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity];
-
-    u32 value14 = entry.unk14;
-    u32 value18 = entry.unk18;
-    u32 value1C = entry.unk1C;
-    u16 value20 = entry.unk20;
-    u8 value22 = entry.unk22;
-
-    target.command = msg;
-    target.wid = value4;
-    target.unk8 = value8;
-    target.unkC = valueC;
-    target.unk10 = value10;
-    target.unk14 = value14;
-    target.unk18 = value18;
-    target.unk1C = value1C;
-    target.unk20 = value20;
-    target.unk22 = value22;
-    target.unk23 = 0;
-
-    mRing.mSize++;
-    mRing.field6 = mRing.mSize - 1;
+    for(WORK_ID i = 0; i < ALLOC_FLAGS_COUNT; i++){
+        sAllocFlags[i] = 0;
+    }
 }
 
-CWorkThread::CWorkThread(const char* pName, CWorkThread* pParent, int capacity){
-    // FixStr<64> default-init (clear).
-    mName.mString[0] = 0;
-    mName.mLength = 0;
+WORK_ID CWorkThreadSystem::allocWID(CWorkThread* thread){
+    //Find the first set of alloc flags with a free bit
+    for(u32 flag = 0; flag < ALLOC_FLAGS_COUNT; flag++){
 
-    mState = CWorkThread::THREAD_STATE_NONE;
-    mWorkID = INVALID_WORK_ID;
-    mType = CWorkThread::THREAD_CWORKTHREAD;
-    mParent = pParent;
+        //All bits set means all IDs allocated
+        if(sAllocFlags[flag] != 0xFFFFFFFF){
 
-    // Inlined _reslist_base<CWorkThread*> ctor: base vtable, fields,
-    // sentinel node links; then the reslist ctor overrides the vptr.
-    new (&mChildren) reslist<CWorkThread*>();
+            //Find the free bit in the flagset
+            u32 mask = 1 << 0;
+            u32 flags = sAllocFlags[flag];
 
-    mFlags = 0;
+            for(u32 i = 0; i < 32; i++, mask <<= 1){
+                //ID is already allocated
+                if(flags & mask){
+                    continue;
+                }
 
-    // Inlined CMsgParam<8>() ctor + the thread's own unk1B8/unk1BC clear.
-    CWorkThreadQueueLayout* q = reinterpret_cast<CWorkThreadQueueLayout*>(this);
-    new (&mMsgQueue) CMsgParam<8>();
+                //Convert bitset & bit index to an absolute index
+                WORK_ID wid = flag * 32 + i;
+
+                //Save thread information
+                sAllocFlags[flag] |= mask;
+                sWorkThreads[0][wid] = thread;
+
+                return wid;
+            }
+
+            break;
+        }
+    }
+
+    return INVALID_WORK_ID;
+}
+
+void CWorkThreadSystem::destroy(){
+    DELETE_ARRAY(sAllocFlags);
+    DELETE_OBJ(sWorkThreads[0]);
+
+    mtl::MemManager::erase(sAllocHandle);
+    sAllocHandle = mtl::INVALID_HANDLE;
+
+    sMemAvailable = false;
+}
+
+mtl::ALLOC_HANDLE CWorkThreadSystem::getWorkMem(){
+    return sAllocHandle;
+}
+
+CWorkThread::CWorkThread(const char* pName, CWorkThread* pParent, int capacity) :
+mState(THREAD_STATE_NONE),
+mWorkID(INVALID_WORK_ID),
+mType(THREAD_CWORKTHREAD),
+mParent(pParent),
+mFlags(0){
     unk1BC = 0;
-    q->unk1B8 = 0;
-
+    unk1B8 = 0;
     mExceptionWorkID = INVALID_WORK_ID;
-
-    // Retail defers the sdata load of sAllocHandle to the end of the init
-    // sequence (cheap sda21 addressing).
     mAllocHandle = CWorkThreadSystem::sAllocHandle;
-
-    // FixStr::operator=(const char*): length then copy.
     mName = pName;
     mWorkID = CWorkThreadSystem::allocWID(this);
 
-    // Hand-expanded mChildren.reserve(mAllocHandle, capacity): retail inlines
-    // the array allocation + node-init loop (MWCC unrolls it by 8) here.
     if(capacity > 0){
-        mChildren.mList = new (mAllocHandle) _reslist_node<CWorkThread*>[capacity];
-        for(int i = 0; i < capacity; i++){
-            mChildren.mList[i].mNext = nullptr;
-        }
-        mChildren.mCapacity = capacity;
+        mChildren.reserve(mAllocHandle, capacity);
     }
 
-    // Retail inlines isEvent3 here as a direct EVT3 flag-bit test.
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_EVT3)){
-        mFlags |= CWorkThread::THREAD_FLAG_EVT3;
+    // Inherit the parent's state.
+    if(pParent != nullptr && (pParent->checkFlag(THREAD_FLAG_EVT3) ? true : pParent->mMsgQueue.find(EVT_3) >= 0)){
+        mFlags |= THREAD_FLAG_EVT3;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_EVT4)){
-        mFlags |= CWorkThread::THREAD_FLAG_EVT4;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT4)){
+        mFlags |= THREAD_FLAG_EVT4;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_PAUSE)){
-        mFlags |= CWorkThread::THREAD_FLAG_PAUSE;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_PAUSE)){
+        mFlags |= THREAD_FLAG_PAUSE;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_EVT7)){
-        mFlags |= CWorkThread::THREAD_FLAG_EVT7;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT7)){
+        mFlags |= THREAD_FLAG_EVT7;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_EVT9)){
-        mFlags |= CWorkThread::THREAD_FLAG_EVT9;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_EVT9)){
+        mFlags |= THREAD_FLAG_EVT9;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_APPEXCEPTION)){
-        mFlags |= CWorkThread::THREAD_FLAG_APPEXCEPTION;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_APPEXCEPTION)){
+        mFlags |= THREAD_FLAG_APPEXCEPTION;
     }
 
-    if(pParent != nullptr && (pParent->mFlags & CWorkThread::THREAD_FLAG_NO_EVENT)){
-        mFlags |= CWorkThread::THREAD_FLAG_NO_EVENT;
+    if(pParent != nullptr && pParent->checkFlag(THREAD_FLAG_NO_EVENT)){
+        mFlags |= THREAD_FLAG_NO_EVENT;
     }
 }
 
@@ -207,168 +180,23 @@ done:
     curr->mNext = nullptr;
 }
 
-// Retail unrolls three descendant generations of this walk inline and leaves
-// the fourth to the recursive call.  The walk state is declared with the child
-// pointers first: that ordering is what gives retail's colouring of the seven
-// loop values (r31/r26 for gen 1, r25/r27 gen 2, r24/r28 gen 3, r23 gen 4).
+// Sends the event to this thread and all of its descendants.
 void CWorkThread::wkSetEvent(EVT evt){
     if(evt == EVT_NONE){
         mFlags |= THREAD_FLAG_NO_EVENT;
     }else{
-        // Hand-expanded mMsgQueue.enqueue(evt) (retail inlines the self call at
-        // this site only; the child sites below stay real bl calls).  The reads
-        // of the uninitialized `entry` are volatile in retail too: nine garbage
-        // loads off the frame, copied straight back into the ring slot.
-        volatile CMsgParamEntry entry;
-
-        // Ring buffer index: (mFront + mSize) % mCapacity, entry stride 0x24,
-        // signed modulo (retail emits divw).
-        CMsgParamEntry& target = mMsgQueue.mRing.mArrayPtr
-            [(int)(mMsgQueue.mRing.mFront + mMsgQueue.mRing.mSize) %
-             (int)mMsgQueue.mRing.mCapacity];
-
-        target.command = evt;
-        target.wid = entry.wid;
-        target.unk8 = entry.unk8;
-        target.unkC = entry.unkC;
-        target.unk10 = entry.unk10;
-        target.unk14 = entry.unk14;
-        target.unk18 = entry.unk18;
-        target.unk1C = entry.unk1C;
-        target.unk20 = entry.unk20;
-        target.unk22 = entry.unk22;
-        target.unk23 = 0;
-
-        mMsgQueue.mRing.mSize++;
-        mMsgQueue.mRing.field6 = mMsgQueue.mRing.mSize - 1;
+        mMsgQueue.enqueue(evt);
     }
 
-    CWorkThread* c1;
-    CWorkThread* c2;
-    CWorkThread* c3;
-    _reslist_node<CWorkThread*>* n1;
-    _reslist_node<CWorkThread*>* n2;
-    _reslist_node<CWorkThread*>* n3;
-    _reslist_node<CWorkThread*>* n4;
-
-    for(n1 = mChildren.mStartNodePtr->mNext;
-        n1 != mChildren.mStartNodePtr; n1 = n1->mNext){
-        c1 = n1->mItem;
-        if(evt == EVT_NONE){
-            c1->mFlags |= THREAD_FLAG_NO_EVENT;
-        }else{
-            c1->mMsgQueue.enqueue(evt);
-        }
-
-        for(n2 = c1->mChildren.mStartNodePtr->mNext;
-            n2 != c1->mChildren.mStartNodePtr; n2 = n2->mNext){
-            c2 = n2->mItem;
-            if(evt == EVT_NONE){
-                c2->mFlags |= THREAD_FLAG_NO_EVENT;
-            }else{
-                c2->mMsgQueue.enqueue(evt);
-            }
-
-            for(n3 = c2->mChildren.mStartNodePtr->mNext;
-                n3 != c2->mChildren.mStartNodePtr; n3 = n3->mNext){
-                c3 = n3->mItem;
-                if(evt == EVT_NONE){
-                    c3->mFlags |= THREAD_FLAG_NO_EVENT;
-                }else{
-                    c3->mMsgQueue.enqueue(evt);
-                }
-
-                for(n4 = c3->mChildren.mStartNodePtr->mNext;
-                    n4 != c3->mChildren.mStartNodePtr; n4 = n4->mNext){
-                    n4->mItem->wkSetEvent(evt);
-                }
-            }
-        }
+    for(reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it){
+        (*it)->wkSetEvent(evt);
     }
 }
 
-// Same walk minus self-processing; retail unrolls three descendant generations
-// inline (gen 1 with the inlined enqueue body, gens 2-3 with bl enqueue calls)
-// and leaves the fourth to the recursive wkSetEvent call.
+// Sends the event to all descendants of this thread.
 void CWorkThread::wkSetEventChild(EVT evt){
-    // Retail keeps the gen-1 message fields in frame slots (0x8..0x26) and reloads
-    // them per iteration, so the source holds them in a volatile copy taken once
-    // above the walk; the field values themselves are the ring's recycled
-    // payload (enqueue reads the same uninitialised local).
-    volatile CMsgParamEntry entry;
-    volatile CMsgParamEntry msg = entry;
-
-    _reslist_node<CWorkThread*>* n1;
-    _reslist_node<CWorkThread*>* n2;
-    _reslist_node<CWorkThread*>* n3;
-    _reslist_node<CWorkThread*>* n4;
-    CWorkThread* c1;
-    CWorkThread* c2;
-    CWorkThread* c3;
-
-    for(n1 = mChildren.mStartNodePtr->mNext;
-        n1 != mChildren.mStartNodePtr; n1 = n1->mNext){
-        c1 = n1->mItem;
-        if(evt == EVT_NONE){
-            c1->mFlags |= THREAD_FLAG_NO_EVENT;
-        }else{
-            // Hand-expanded c1->mMsgQueue.enqueue(evt): retail only inlines the
-            // enqueue body into the first generation.
-            CMsgParamRing<8>& ring = c1->mMsgQueue.mRing;
-            // Ring buffer index: (mFront + mSize) % mCapacity, entry stride 0x24.
-            CMsgParamEntry& target = ring.mArrayPtr[(int)(ring.mFront + ring.mSize) % (int)ring.mCapacity];
-
-            target.command = evt;
-            target.wid = msg.wid;
-            target.unk8 = msg.unk8;
-            target.unkC = msg.unkC;
-            target.unk10 = msg.unk10;
-            target.unk14 = msg.unk14;
-            target.unk18 = msg.unk18;
-            target.unk1C = msg.unk1C;
-            target.unk20 = msg.unk20;
-            target.unk22 = msg.unk22;
-            target.unk23 = 0;
-
-            ring.mSize++;
-            ring.field6 = ring.mSize - 1;
-        }
-
-        for(n2 = c1->mChildren.mStartNodePtr->mNext;
-            n2 != c1->mChildren.mStartNodePtr; n2 = n2->mNext){
-            c2 = n2->mItem;
-            if(evt == EVT_NONE){
-                c2->mFlags |= THREAD_FLAG_NO_EVENT;
-            }else{
-                c2->mMsgQueue.enqueue(evt);
-            }
-
-            for(n3 = c2->mChildren.mStartNodePtr->mNext;
-                n3 != c2->mChildren.mStartNodePtr; n3 = n3->mNext){
-                c3 = n3->mItem;
-                if(evt == EVT_NONE){
-                    c3->mFlags |= THREAD_FLAG_NO_EVENT;
-                }else{
-                    c3->mMsgQueue.enqueue(evt);
-                }
-
-                for(n4 = c3->mChildren.mStartNodePtr->mNext;
-                    n4 != c3->mChildren.mStartNodePtr; n4 = n4->mNext){
-                    CWorkThread* c4 = n4->mItem;
-                    if(evt == EVT_NONE){
-                        c4->mFlags |= THREAD_FLAG_NO_EVENT;
-                    }else{
-                        c4->mMsgQueue.enqueue(evt);
-                    }
-
-                    // Fifth generation: leaf recursive wkSetEvent calls.
-                    for(_reslist_node<CWorkThread*>* n5 = c4->mChildren.mStartNodePtr->mNext;
-                        n5 != c4->mChildren.mStartNodePtr; n5 = n5->mNext){
-                        n5->mItem->wkSetEvent(evt);
-                    }
-                }
-            }
-        }
+    for(reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it){
+        (*it)->wkSetEvent(evt);
     }
 }
 
@@ -389,65 +217,9 @@ bool CWorkThread::wkCheckTimeout(u32 arg0, bool arg1, const char* pMessage){
     }
 
     if(arg0 == 0){
-        // Retail inlines a full copy of wkSetEvent(EVT_1) here: hand-expanded self
-        // enqueue, then three inlined descendant generations with the fourth left
-        // to a real wkSetEvent call.
-        CWorkThreadQueueLayout* q = reinterpret_cast<CWorkThreadQueueLayout*>(this);
-        volatile CMsgParamEntry entry;
-
-        // Ring buffer index: (mFront + mSize) % mCapacity, entry stride 0x24.
-        u32 sum = q->mFront + q->mSize;
-        int idx = (int)(sum % q->mCapacity);
-        CMsgParamEntry* pTarget = &q->mArrayPtr[idx];
-
-        pTarget->command = EVT_1;
-        pTarget->wid = entry.wid;
-        pTarget->unk8 = entry.unk8;
-        pTarget->unkC = entry.unkC;
-        pTarget->unk10 = entry.unk10;
-        pTarget->unk14 = entry.unk14;
-        pTarget->unk18 = entry.unk18;
-        pTarget->unk1C = entry.unk1C;
-        pTarget->unk20 = entry.unk20;
-        pTarget->unk22 = entry.unk22;
-        pTarget->unk23 = 0;
-
-        q->mSize++;
-        q->field6 = q->mSize - 1;
-
-    CWorkThread* c3;
-    CWorkThread* c2;
-    CWorkThread* c1;
-    _reslist_node<CWorkThread*>* n1;
-    _reslist_node<CWorkThread*>* n2;
-    _reslist_node<CWorkThread*>* n3;
-    _reslist_node<CWorkThread*>* n4;
-
-    for(n1 = mChildren.mStartNodePtr->mNext;
-        n1 != mChildren.mStartNodePtr; n1 = n1->mNext){
-        c1 = n1->mItem;
-        c1->mMsgQueue.enqueue(EVT_1);
-
-        for(n2 = c1->mChildren.mStartNodePtr->mNext;
-            n2 != c1->mChildren.mStartNodePtr; n2 = n2->mNext){
-            c2 = n2->mItem;
-            c2->mMsgQueue.enqueue(EVT_1);
-
-            for(n3 = c2->mChildren.mStartNodePtr->mNext;
-                n3 != c2->mChildren.mStartNodePtr; n3 = n3->mNext){
-                c3 = n3->mItem;
-                c3->mMsgQueue.enqueue(EVT_1);
-
-                for(n4 = c3->mChildren.mStartNodePtr->mNext;
-                    n4 != c3->mChildren.mStartNodePtr; n4 = n4->mNext){
-                    n4->mItem->wkSetEvent(EVT_1);
-                }
-            }
-        }
-    }
-
-    CWorkUtil::dispTree(CWorkControl::getInstance(), 0);
-    return true;
+        wkSetEvent(EVT_1);
+        CWorkUtil::dispTree(CWorkControl::getInstance(), 0);
+        return true;
     }
 
     return arg1;
@@ -496,18 +268,13 @@ bool CWorkThread::wkStandbyShutdown(){
     return true;
 }
 
-void CWorkThread::wkStandby(){
-    // Hand-expanded queue access (retail inlines front/pop/find here with a
-    // signed-div pop modulo; the shared header forms don't match those shapes).
-    CWorkThreadQueueLayout* q = reinterpret_cast<CWorkThreadQueueLayout*>(this);
+bool CWorkThread::handleExceptionRetry(unsigned long) {}
 
+void CWorkThread::wkStandby(){
     mFlags &= 0xFFFF;
 
-    while(q->mSize != 0){
-        // front().command: ring slot (mFront % mCapacity), entry stride 0x24.
-        u32 command = q->mArrayPtr[q->mFront % q->mCapacity].command;
-
-        switch(command){
+    while(!mMsgQueue.empty()){
+        switch(mMsgQueue.front().command){
             case EVT_1:{
                 mFlags |= THREAD_FLAG_EVT1;
                 break;
@@ -515,7 +282,7 @@ void CWorkThread::wkStandby(){
 
             case EVT_EXCEPTION:{
                 mFlags |= THREAD_FLAG_EXCEPTION;
-                mExceptionWorkID = q->mArrayPtr[q->mFront % q->mCapacity].wid;
+                mExceptionWorkID = mMsgQueue.front().get<u32>();
                 break;
             }
 
@@ -542,16 +309,15 @@ void CWorkThread::wkStandby(){
             }
 
             case EVT_7:{
-                if(!(mFlags & THREAD_FLAG_EVT9)){
+                if(!checkFlag(THREAD_FLAG_EVT9)){
                     mFlags |= THREAD_FLAG_EVT7;
                 }
                 break;
             }
 
             case EVT_8:{
-                if(!(mFlags & THREAD_FLAG_EVT9)){
-                    // Clears EVT7|EVT9 (retail mask drops both bits).
-                    mFlags &= ~(THREAD_FLAG_EVT7 | THREAD_FLAG_EVT9);
+                if(!checkFlag(THREAD_FLAG_EVT9)){
+                    mFlags &= ~THREAD_FLAG_EVT7;
                 }
                 break;
             }
@@ -563,8 +329,7 @@ void CWorkThread::wkStandby(){
             }
 
             case EVT_APPEXCEPTION_OFF:{
-                // Clears APPEXCEPTION|EVT7 (retail mask drops both bits).
-                mFlags &= ~(THREAD_FLAG_APPEXCEPTION | THREAD_FLAG_EVT7);
+                mFlags &= ~THREAD_FLAG_APPEXCEPTION;
                 OnPauseTrigger(false);
                 break;
             }
@@ -575,28 +340,10 @@ void CWorkThread::wkStandby(){
             }
         }
 
-        // pop(): signed-div modulo, size store between.
-        q->mSize = q->mSize - 1;
-        q->mFront = (int)(q->mFront + 1) % (int)q->mCapacity;
+        mMsgQueue.pop();
     }
 
-    // Exception pending either as a live flag or as a queued EVT_EXCEPTION.
-    bool exception;
-    if(mFlags & THREAD_FLAG_EXCEPTION){
-        exception = true;
-    }else{
-        // Inlined CMsgParam<8>::find(EVT_EXCEPTION) >= 0 ring scan.
-        int findIdx = -1;
-        for(u32 i = 0; i < q->mSize; i++){
-            if(q->mArrayPtr[(q->mFront + i) % q->mCapacity].command == EVT_EXCEPTION){
-                findIdx = (int)i;
-                break;
-            }
-        }
-        exception = findIdx >= 0;
-    }
-
-    if(!exception){
+    if(!isException()){
         switch(mState){
             case THREAD_STATE_NONE:{
                 wkStandbyInit();
@@ -644,51 +391,13 @@ void CWorkThread::wkStandby(){
         }
     }else{
         if(wkStandbyExceptionRetry(mExceptionWorkID)){
-            // Inlined getWorkThread(WORK_ID): sbss table lookup.
-            CWorkThread* pExceptionThread = nullptr;
-            if(mExceptionWorkID != INVALID_WORK_ID){
-                pExceptionThread = CWorkThreadSystem::sWorkThreads[0][mExceptionWorkID];
-            }
-
+            CWorkThread* pExceptionThread = getWorkThread(mExceptionWorkID);
             if(pExceptionThread != nullptr){
-                // Retail inlines wkSetEvent(EVT_NONE): self NO_EVENT flag first,
-                // then three descendant generations (fourth stays recursive).
-                pExceptionThread->mFlags |= THREAD_FLAG_NO_EVENT;
-
-                _reslist_node<CWorkThread*>* n1;
-                _reslist_node<CWorkThread*>* n2;
-                _reslist_node<CWorkThread*>* n3;
-                _reslist_node<CWorkThread*>* n4;
-                CWorkThread* c1;
-                CWorkThread* c2;
-                CWorkThread* c3;
-
-                for(n1 = pExceptionThread->mChildren.mStartNodePtr->mNext;
-                    n1 != pExceptionThread->mChildren.mStartNodePtr; n1 = n1->mNext){
-                    c1 = n1->mItem;
-                    c1->mFlags |= THREAD_FLAG_NO_EVENT;
-
-                    for(n2 = c1->mChildren.mStartNodePtr->mNext;
-                        n2 != c1->mChildren.mStartNodePtr; n2 = n2->mNext){
-                            c2 = n2->mItem;
-                            c2->mFlags |= THREAD_FLAG_NO_EVENT;
-
-                            for(n3 = c2->mChildren.mStartNodePtr->mNext;
-                                n3 != c2->mChildren.mStartNodePtr; n3 = n3->mNext){
-                                c3 = n3->mItem;
-                                c3->mFlags |= THREAD_FLAG_NO_EVENT;
-
-                                for(n4 = c3->mChildren.mStartNodePtr->mNext;
-                                    n4 != c3->mChildren.mStartNodePtr; n4 = n4->mNext){
-                                    n4->mItem->wkSetEvent(EVT_NONE);
-                                }
-                            }
-                    }
-                }
+                pExceptionThread->wkSetEvent(EVT_NONE);
             }
 
             mExceptionWorkID = INVALID_WORK_ID;
-            mFlags &= ~(THREAD_FLAG_EXCEPTION | THREAD_FLAG_3);
+            mFlags &= ~THREAD_FLAG_EXCEPTION;
         }
     }
 }
@@ -704,8 +413,6 @@ bool CWorkThread::wkStandbyLogout(){
     wkTimeoutInit();
     return true;
 }
-
-bool CWorkThread::handleExceptionRetry(unsigned long) {}
 
 void CWorkThread::wkUpdate(){}
 

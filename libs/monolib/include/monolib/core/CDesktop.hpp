@@ -51,6 +51,7 @@ public:
 private:
     static const int MAX_CHILD = 128;
 
+    static const char* scViewName;
     static CDesktop* spInstance;
     static DESKTOP_ICON_DEF* spIcon;
     static bool sIconInitialized;

@@ -10,10 +10,9 @@ class CScn;
 class CScnFogMan {
 public:
     CScnFogMan(CScn* scene);
+    // The only virtual: retail __vt__10CScnFogMan is RTTI, offset, dtor; its
+    // 4th word is padding before the 16-aligned sScnFogManFileName string.
     virtual ~CScnFogMan();
-    // Retail vtable word 3 (+0x0C) is null: a pure virtual that nothing calls
-    // (CScn::Term deletes through the dtor slot). Name and signature are guesses.
-    virtual void release(int flag) = 0;
 
     CScn* mScene;     // 0x4  owning scene (fog root + env-light controller)
     s32 value08;      // 0x8  (fog mode)

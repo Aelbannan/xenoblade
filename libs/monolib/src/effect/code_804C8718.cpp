@@ -14,6 +14,7 @@
 
 void SchedList_StepBoth(f32);
 #include "monolib/effect/code_804CC2B8.hpp"
+#include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/core/code_804F0258.hpp"
 #include <revolution/MTX.h>
 #include "monolib/device/CDeviceVI.hpp"
@@ -110,8 +111,6 @@ void SchedRes_ClearBuf60(void);
 u32 SchedList_TallyBoth(void);
 void SchedList_FindBoth(CScn* scene);
 
-extern CScn* sActiveSceneRoot;
-extern bool sSceneIsActiveRoot; // scene-is-active-root flag (bool store: cntlzw/srwi)
 extern const GXColor sEffectAmbientColor;
 
 // u16 -> float.

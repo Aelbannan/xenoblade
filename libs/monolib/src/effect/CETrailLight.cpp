@@ -15,57 +15,12 @@
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
+#include "monolib/scn/CScnMem.hpp"
+#include "monolib/effect/code_804CC2B8.hpp"
 
-extern "C" {
-struct FogData {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz; // 0x10
-    u8 m_r, m_g, m_b, m_a;
-};
-struct FogState {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz;  // 0x10
-    u32 m_color; // 0x14
-    u8 m_18;
-    u8 m_19;
-    u16 m_1A;
-    u32 m_1C;
-    u32 m_20;
-    u32 m_24;
-    u32 m_28;
-    u32 m_2C;
-};
-FogState sTrailFogBackup;
-FogState sTrailFogCur;
-
-extern CScn* sActiveSceneRoot;
-extern s32 sTrailFogIndex;
-extern s32 sFogFadeFrames;
-extern u8 sSceneIsActiveRoot[4];
-}
-
-extern "C" {
-// Scene-root accessor (see CScnMem.cpp); single-argument signature keeps
-// MWCC's IPA register info intact so r4/r5 constants survive across the calls.
-}
-
-
-namespace nw4r {
-namespace g3d {
-struct ScnRoot {
-    ::FogData* GetFog(int index);
-};
-} // namespace g3d
-} // namespace nw4r
-// Scene-root accessor (CScnNw4r.cpp). This TU still uses its local
-// ScnRoot/FogData view (fog-global fold pending), so it cannot include CScnMem.hpp.
-nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
+// [.bss] 0x8065FCA0-0x8065FD00: fade-start and current fog snapshots.
+nw4r::g3d::FogData sTrailFogBackup;
+nw4r::g3d::FogData sTrailFogCur;
 
 struct CResHolder {
     u8 m_pad00[0x5C];
@@ -158,14 +113,12 @@ void Trail_SnapFog(CScn* scene) {
     sActiveSceneRoot = scene;
     sTrailFogIndex = invalid;
     sFogFadeFrames = 0;
-    sSceneIsActiveRoot[0] = 1;
+    sSceneIsActiveRoot = true;
 
-    nw4r::g3d::ScnRoot* root = getScnG3dRoot(scene);
-    *(FogData*)&sTrailFogBackup = *root->GetFog(0);
+    copyFogParams(sTrailFogBackup, getScnG3dRoot(scene)->GetFog(0));
 
     // Retail re-reads the global for the second lookup.
-    nw4r::g3d::ScnRoot* root2 = getScnG3dRoot(sActiveSceneRoot);
-    *(FogData*)&sTrailFogCur = *root2->GetFog(0);
+    copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(0));
 }
 
 // ---------------------------------------------------------------------------
@@ -195,9 +148,9 @@ void Trail_RestoreFog(void) {
 
 // [.sbss] 0x806659BC-0x806659C8 (12B): fog fade counter + override fog color.
 __declspec(align(4)) s32 sFogFadeFrames = 0;
-__declspec(align(4)) u32 sFogOverrideColor = 0;
+__declspec(align(4)) GXColor sFogOverrideColor = {0, 0, 0, 0};
 extern "C" __declspec(align(4)) u32 lbl_eu_806659C4 = 0;
 
 // [.sdata] 0x80663B38-0x80663B40: current fog index + fog-active flag.
 s32 sTrailFogIndex = -1;
-u8 sSceneIsActiveRoot[4] = { 1, 0, 0, 0 };  // 3B zero tail shares the initialized word (PROGBITS .sdata)
+bool sSceneIsActiveRoot = true;

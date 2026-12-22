@@ -13,6 +13,7 @@
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/util/reslist.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
 
 // View of the CScn+0x88 subobject's vtable slot 0 (the destructor entry),
 // invoked as a plain virtual so the flag register matches retail (r4=1).
@@ -59,32 +60,6 @@ struct CScnFrame {
     f32 mElapsed;
     f32 mStep;
     u8 mFlag;
-};
-
-class CScnFogMan {
-public:
-    CScnFogMan(CScn* scene);
-    virtual ~CScnFogMan();
-    virtual void release(int flag);
-    CScn* mScene;
-    s32 value08;
-    ml::CCol4 mColor;
-    f32 field_0x1c;
-    f32 field_0x20;
-    u32 field_0x24;
-    u8 field_0x28;
-    u32 field_0x2c;
-    f32 field_0x30;
-    f32 field_0x34;
-    f32 field_0x38;
-    f32 field_0x3c;
-    ml::CCol4 mMode1Color;
-    u32 field_0x50;
-    f32 field_0x54;
-    f32 field_0x58;
-    f32 field_0x5c;
-    f32 field_0x60;
-    ml::CCol4 mBaseColor;
 };
 
 struct ScnInitParam {

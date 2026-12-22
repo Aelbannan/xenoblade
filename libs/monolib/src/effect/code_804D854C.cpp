@@ -12,19 +12,9 @@
 #include "monolib/effect/code_804D854C.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
-
-// Shared BSS fog descriptor: written by resolveEffectFog, read by pushEffectFog.
-struct FogDesc {
-    u32 type;   // 0x00 GXFogType
-    f32 f4;     // 0x04 start
-    f32 f8;     // 0x08 end
-    f32 fc;     // 0x0c near
-    f32 f10;    // 0x10 far
-    u32 color;  // 0x14 GXColor packed
-};
-
-extern FogDesc sTrailFogCur;
-extern u8    sSceneIsActiveRoot;
+#include "monolib/scn/CScnMem.hpp"
+#include "monolib/effect/code_804CC2B8.hpp"
+#include "libs/monolib/src/effect/CETrailLight.hpp"
 
 // The retail GXSetFog takes the color by pointer (repo header passes by value).
 typedef void (*GXSetFogPtr)(GXFogType, const GXColor*, f32, f32, f32, f32);
@@ -44,55 +34,6 @@ static inline f32 sFogU32ToF32(u32 value) {
 }
 
 
-// Fog fade globals shared with CETrail.cpp (Trail_SnapFog / Trail_RestoreFog).
-extern s32 sFogFadeFrames;   // frames remaining in the fog fade
-extern u8  sFogOverrideColor[8]; // override fog color used while a fog is disabled
-class CScn;
-extern CScn* sActiveSceneRoot; // active scene
-extern s32 sTrailFogIndex;   // fog index used for the scene lookup
-
-// Leading 0x18 bytes of a fog record as returned by ScnRoot::GetFog.
-struct FogData {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz; // 0x10
-    u8 m_r, m_g, m_b, m_a;
-};
-
-// Full 0x30-byte fog record; GetFog only fills the leading FogData (0x18).
-struct FogState {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz;  // 0x10
-    u8 m_r;      // 0x14
-    u8 m_g;
-    u8 m_b;
-    u8 m_a;
-    u8 m_18;
-    u8 m_19;
-    u16 m_1A;
-    u32 m_1C;
-    u32 m_20;
-    u32 m_24;
-    u32 m_28;
-    u32 m_2C;
-};
-extern FogState sTrailFogBackup;
-
-namespace nw4r {
-namespace g3d {
-struct ScnRoot {
-    FogData* GetFog(int index);
-};
-} // namespace g3d
-} // namespace nw4r
-// Scene-root accessor (CScnNw4r.cpp). This TU still uses its local
-// ScnRoot/FogData view (fog-global fold pending), so it cannot include CScnMem.hpp.
-nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
 
 // Scn object returned by CScn::findCamera (field_0x0c selects a view).
 struct ScnObj {
@@ -109,18 +50,15 @@ struct ScnObj {
 void resolveEffectFog() {
     if (sFogFadeFrames <= 0) {
         s32 idx = sTrailFogIndex;
-        nw4r::g3d::ScnRoot* root = getScnG3dRoot(sActiveSceneRoot);
-        *(FogData*)&sTrailFogCur = *root->GetFog(idx);
+        copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(idx));
         return;
     }
 
+    // Only the leading parameters are filled; tmp's adjustment table stays
+    // uninitialized (matching retail).
     s32 idx = sTrailFogIndex;
-    nw4r::g3d::ScnRoot* root = getScnG3dRoot(sActiveSceneRoot);
-
-    // GetFog only fills the leading 0x18 bytes; widening tmp to a full
-    // FogState leaves its tail fields untouched (matching retail).
-    FogState tmp;
-    *(FogData*)&tmp = *root->GetFog(idx);
+    nw4r::g3d::FogData tmp;
+    copyFogParams(tmp, getScnG3dRoot(sActiveSceneRoot)->GetFog(idx));
 
     // Fade weight derived from the frames-remaining counter.
     union {
@@ -131,44 +69,44 @@ void resolveEffectFog() {
     fadeConv.w[0] = 0x43300000u;
     f32 blend = 1.0f - (f32)(fadeConv.d - sFogMagicSigned.v) / 30.0f;
 
-    FogState work[2];
-    work[0] = *(FogState*)&sTrailFogBackup;
+    nw4r::g3d::FogData work[2];
+    work[0] = sTrailFogBackup;
     work[1] = tmp;
 
-    if (tmp.m_type == 0) {
-        work[1] = *(FogState*)&sTrailFogBackup;
-        work[1].m_r = sFogOverrideColor[0];
-        work[1].m_g = sFogOverrideColor[1];
-        work[1].m_b = sFogOverrideColor[2];
-        work[1].m_a = sFogOverrideColor[3];
+    if (tmp.type == GX_FOG_NONE) {
+        work[1] = sTrailFogBackup;
+        work[1].color.r = sFogOverrideColor.r;
+        work[1].color.g = sFogOverrideColor.g;
+        work[1].color.b = sFogOverrideColor.b;
+        work[1].color.a = sFogOverrideColor.a;
     }
-    if (work[0].m_type == 0) {
+    if (work[0].type == GX_FOG_NONE) {
         work[0] = tmp;
-        work[0].m_r = sFogOverrideColor[0];
-        work[0].m_g = sFogOverrideColor[1];
-        work[0].m_b = sFogOverrideColor[2];
-        work[0].m_a = sFogOverrideColor[3];
+        work[0].color.r = sFogOverrideColor.r;
+        work[0].color.g = sFogOverrideColor.g;
+        work[0].color.b = sFogOverrideColor.b;
+        work[0].color.a = sFogOverrideColor.a;
     }
 
     // Colors are normalized, blended, then rescaled for the output record.
     f32 base[4];
-    base[0] = sFogU32ToF32(work[0].m_r) / 255.0f;
-    base[1] = sFogU32ToF32(work[0].m_g) / 255.0f;
-    base[2] = sFogU32ToF32(work[0].m_b) / 255.0f;
-    base[3] = sFogU32ToF32(work[0].m_a) / 255.0f;
+    base[0] = sFogU32ToF32(work[0].color.r) / 255.0f;
+    base[1] = sFogU32ToF32(work[0].color.g) / 255.0f;
+    base[2] = sFogU32ToF32(work[0].color.b) / 255.0f;
+    base[3] = sFogU32ToF32(work[0].color.a) / 255.0f;
 
     f32 tgt[4];
-    tgt[0] = sFogU32ToF32(work[1].m_r) / 255.0f;
-    tgt[1] = sFogU32ToF32(work[1].m_g) / 255.0f;
-    tgt[2] = sFogU32ToF32(work[1].m_b) / 255.0f;
-    tgt[3] = sFogU32ToF32(work[1].m_a) / 255.0f;
+    tgt[0] = sFogU32ToF32(work[1].color.r) / 255.0f;
+    tgt[1] = sFogU32ToF32(work[1].color.g) / 255.0f;
+    tgt[2] = sFogU32ToF32(work[1].color.b) / 255.0f;
+    tgt[3] = sFogU32ToF32(work[1].color.a) / 255.0f;
 
     // Past halfway the blend snaps to the scene fog record entirely.
-    u32 selType;
+    GXFogType selType;
     if (blend < 0.5f) {
-        selType = work[0].m_type;
+        selType = work[0].type;
     } else {
-        selType = work[1].m_type;
+        selType = work[1].type;
     }
 
     f32 w = 1.0f - blend;
@@ -179,7 +117,7 @@ void resolveEffectFog() {
     out[2] = tgt[2] * blend + base[2] * w;
     out[3] = tgt[3] * blend + base[3] * w;
 
-    FogDesc* dst = &sTrailFogCur;
+    nw4r::g3d::FogData* dst = &sTrailFogCur;
     dst->type = selType;
 
     GXColor color;
@@ -189,11 +127,11 @@ void resolveEffectFog() {
     color.b = (u8)(out[2] * 255.0f);
     color.a = (u8)(1.0f * 255.0f);
 
-    dst->f4 = blend * (work[1].m_startz - work[0].m_startz) + work[0].m_startz;
-    dst->f8 = blend * (work[1].m_endz - work[0].m_endz) + work[0].m_endz;
-    dst->fc = blend * (work[1].m_nearz - work[0].m_nearz) + work[0].m_nearz;
-    dst->f10 = blend * (work[1].m_farz - work[0].m_farz) + work[0].m_farz;
-    dst->color = *(u32*)&color;
+    dst->startz = blend * (work[1].startz - work[0].startz) + work[0].startz;
+    dst->endz = blend * (work[1].endz - work[0].endz) + work[0].endz;
+    dst->nearz = blend * (work[1].nearz - work[0].nearz) + work[0].nearz;
+    dst->farz = blend * (work[1].farz - work[0].farz) + work[0].farz;
+    dst->color = color;
 }
 
 __attribute__((section(".sdata2"), used))
@@ -210,11 +148,10 @@ void restoreTexCursor(CScn* desktop) { desktop->mTexWorkMan->restoreCursor(); }
 // pushEffectFog: push fog state (or a cleared/default fog).
 void pushEffectFog(int p1, int UNUSED_p2) {
     if (sSceneIsActiveRoot != 0 && p1 != 0) {
-        GXColor color;
-        *(u32*)&color = sTrailFogCur.color;
-        ((GXSetFogPtr)GXSetFog)((GXFogType)sTrailFogCur.type, &color,  // DEBT(callcast): SDK header passes GXColor by value; retail view passes &color (pointer) in r4
-                                sTrailFogCur.f4, sTrailFogCur.f8,
-                                sTrailFogCur.fc, sTrailFogCur.f10);
+        GXColor color = sTrailFogCur.color;
+        ((GXSetFogPtr)GXSetFog)(sTrailFogCur.type, &color,  // DEBT(callcast): SDK header passes GXColor by value; retail view passes &color (pointer) in r4
+                                sTrailFogCur.startz, sTrailFogCur.endz,
+                                sTrailFogCur.nearz, sTrailFogCur.farz);
     } else {
         GXColor color;
         *(u32*)&color = 0;

@@ -6858,3 +6858,12 @@ land it on its own with a snapshot refresh.
 - Task 68 (CGXCache self-params): floor. Retail out-of-lines each inline ctor only inside that one ctor, which no
   faithful source shape reproduces short of a banned pragma. Inventing extra types with late ctors would clear 4 of
   6 self-param smells but has no retail evidence, so it is declined; the 6 stay as retail-faithful floor.
+- FOGMAN-01 (2026-12-22): `CScnFogMan` has only a virtual destructor. The 4th word of `__vt__10CScnFogMan`
+  (symbol size 0x10) is padding before the 16-aligned `sScnFogManFileName`, not a pure virtual: MWCC rejects
+  `new` on an abstract class (error 10194), and CScn.cpp does `new (group) CScnFogMan(this)`. The invented
+  `release(int) = 0` and the duplicate class in src/scn/CScn.hpp are removed; CScn.cpp uses the real header.
+  Remaining data residual: our TU emits the vtable after the strings (retail puts it first), as it did before.
+- FOG-01/02 (2026-12-22): the fog fade globals are real `nw4r::g3d::FogData` (0x30) in CETrailLight.hpp;
+  `ScnRoot::GetFog` returns the 4-byte `Fog` handle in r3, and the retail field-by-field 0x18 copy is
+  `copyFogParams(dst, fog)` (type, z ranges, color; the adjustment table is untouched). `sSceneIsActiveRoot`
+  is one `bool` (retail size 1, cntlzw store in code_804C8718), declared once in the header.

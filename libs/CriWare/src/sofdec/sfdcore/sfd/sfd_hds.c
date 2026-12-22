@@ -52,35 +52,18 @@ void SFHDS_FinishFhd(SfdFhd* fhd) {
     fhd->hdrSize = 0;
 }
 
-/* Re-parse the concatenated-file header: copy 0x898 bytes of header image
- * from concatHdr+0xC into the in-object work area, then run the analyzer. */
-void SFHDS_ReprocessHdr(SfdHandle* self) {
-    SFHContext ctx;
-    SFHContext* sfh;
-    SfdFhd* fhd;
+/* Read a big-endian 32-bit word from an unaligned byte stream. */
+static inline s32 sfhds_ReadBe32(const u8* p) {
+    s32 val;
 
-    if (self->see.avplay == NULL) {
-        fhd = NULL;
-    } else if (SFMPS_GetConcatCnt(self) > 0) {
-        fhd = NULL;
-    } else {
-        fhd = (SfdFhd*)&self->see.avplay->hdrImage;
-    }
-
-    if (fhd != NULL) {
-        self->fhd = *fhd;
-        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
-        if (sfh == NULL) {
-            SFLIB_SetErr(0, 0xFF000232);
-        } else {
-            sfhds_DoProcessHdr(sfh, &self->fhd.info);
-            SFH_Destroy(sfh);
-        }
-
-        self->field_0x0940 = self->fhd.info.numElemAud;
-        self->field_0x0944 = self->fhd.info.numElemVid;
-        self->field_0x0948 = self->fhd.info.numElemPrv;
-    }
+    val = *p++;
+    val <<= 8;
+    val |= *p++;
+    val <<= 8;
+    val |= *p++;
+    val <<= 8;
+    val |= *p;
+    return val;
 }
 
 /* Install a new header image. Scans back from buf for the 0x1BF sync
@@ -95,7 +78,6 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
     s32 copySize;
     u8* stop;
     u8* start;
-    s32 sync;
     s32 valid;
     s32 flag;
 
@@ -105,21 +87,11 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
 
     start = buf - 6;
     stop = end + 6;
-    sync = (start[0] << 8) | start[1];
-    sync <<= 8;
-    sync |= start[2];
-    sync <<= 8;
-    sync |= start[3];
-    if (sync != 0x1BF) {
+    if (sfhds_ReadBe32(start) != 0x1BF) {
         /* retry two bytes further back */
-        sync = (start[-2] << 8) | start[-1];
-        sync <<= 8;
-        sync |= start[0];
-        sync <<= 8;
-        sync |= start[1];
         start -= 2;
         stop += 2;
-        if (sync != 0x1BF)
+        if (sfhds_ReadBe32(start) != 0x1BF)
             return 0;
     }
 
@@ -182,6 +154,37 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
 
     *outFlag = flag;
     return 1;
+}
+
+/* Re-parse the concatenated-file header: copy 0x898 bytes of header image
+ * from concatHdr+0xC into the in-object work area, then run the analyzer. */
+void SFHDS_ReprocessHdr(SfdHandle* self) {
+    SFHContext ctx;
+    SFHContext* sfh;
+    SfdFhd* fhd;
+
+    if (self->see.avplay == NULL) {
+        fhd = NULL;
+    } else if (SFMPS_GetConcatCnt(self) > 0) {
+        fhd = NULL;
+    } else {
+        fhd = (SfdFhd*)&self->see.avplay->hdrImage;
+    }
+
+    if (fhd != NULL) {
+        self->fhd = *fhd;
+        sfh = SFH_Create((u32)self->fhd.hdrBuf, self->fhd.hdrSize, &ctx);
+        if (sfh == NULL) {
+            SFLIB_SetErr(0, 0xFF000232);
+        } else {
+            sfhds_DoProcessHdr(sfh, &self->fhd.info);
+            SFH_Destroy(sfh);
+        }
+
+        self->field_0x0940 = self->fhd.info.numElemAud;
+        self->field_0x0944 = self->fhd.info.numElemVid;
+        self->field_0x0948 = self->fhd.info.numElemPrv;
+    }
 }
 
 static inline s32 sfhds_FindStmId(SFHContext* hdr, s32 start, s32 end, s32* exist) {

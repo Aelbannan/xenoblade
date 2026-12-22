@@ -11,10 +11,10 @@ int MWSTM_IsFsStatErr(void) {
     return (stat == 4) ? 1 : 0;
 }
 
-void ADXSTM_SetBufSize(void* a);
-void MWSTM_SetFlowLimit(void* a) {
-    if (a != NULL) {
-        ADXSTM_SetBufSize(a);
+void ADXSTM_SetBufSize(void* stm, s32 minSize, s32 maxSize);
+void MWSTM_SetFlowLimit(void* stm, s32 minSize, s32 maxSize) {
+    if (stm != NULL) {
+        ADXSTM_SetBufSize(stm, minSize, maxSize);
     }
 }
 

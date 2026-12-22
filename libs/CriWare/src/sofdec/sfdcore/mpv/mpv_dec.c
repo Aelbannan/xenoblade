@@ -368,16 +368,19 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code5 = hi >> 27;
             if (bc > 0x1b)
                 code5 |= lo >> (0x3b - bc);
-            u32 len1 = (u32)mpvvlc_p_mbtype[code5] & 0xFF;
-            self->ce8 = (u32)mpvvlc_p_mbtype[code5] >> 8;
-            bc += len1;
+            /* entry: value << 8 | code length */
+            s32 vlc = mpvvlc_p_mbtype[code5];
+            len = vlc & 0xFF;
+            vlc = (u32)vlc >> 8;
+            self->ce8 = vlc;
+            bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len1;
+                hi <<= len;
             }
         }
 
@@ -408,16 +411,18 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            u32 len2 = (u32)mpvvlc_cbp[code9] & 0xFF;
-            self->cec = ((u32)mpvvlc_cbp[code9] >> 4) << 20;
-            bc += len2;
+            s32 vlc = mpvvlc_cbp[code9];
+            len = vlc & 0xFF;
+            vlc = ((u32)vlc >> 4) << 20;
+            self->cec = vlc;
+            bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len2;
+                hi <<= len;
             }
         } else {
             self->cec = 0;
@@ -659,16 +664,19 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code6 = hi >> 26;
             if (bc > 0x1a)
                 code6 |= lo >> (0x3a - bc);
-            u32 len1 = (u32)mpvvlc_b_mbtype[code6] & 0xFF;
-            self->ce8 = (u32)mpvvlc_b_mbtype[code6] >> 8;
-            bc += len1;
+            /* entry: value << 8 | code length */
+            s32 vlc = mpvvlc_b_mbtype[code6];
+            len = vlc & 0xFF;
+            vlc = (u32)vlc >> 8;
+            self->ce8 = vlc;
+            bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len1;
+                hi <<= len;
             }
         }
 
@@ -714,16 +722,18 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            u32 len2 = (u32)mpvvlc_cbp[code9] & 0xFF;
-            self->cec = ((u32)mpvvlc_cbp[code9] >> 4) << 20;
-            bc += len2;
+            s32 vlc = mpvvlc_cbp[code9];
+            len = vlc & 0xFF;
+            vlc = ((u32)vlc >> 4) << 20;
+            self->cec = vlc;
+            bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= len2;
+                hi <<= len;
             }
         } else {
             self->cec = 0;

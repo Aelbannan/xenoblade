@@ -6875,3 +6875,10 @@ land it on its own with a snapshot refresh.
   our matched `AnmObjChrNode`, so the bodies themselves are not confirmed by retail bytes. The object report shows `.rodata` at 95.45%
   because it counts their type names before the linker strips them; `run.py data diff` is an exact match.
 - Open: `ut::Color::operator&` / `operator|` are probably in-class inlines in `ut_Color.h`; they still sit out of line in g3d_anmclr.cpp.
+
+## 2026-12-22 — B1-CRIWARE (4 units promoted, 2 left)
+- sfh_ver2 `VER2_IsSfdHeader` 99.65% (10 register swaps) and sfd_tst `sftst_CalcSub` 99.81% (23 swaps) are each their unit's last function.
+  Ruled out for IsSfdHeader: defining AnlyHdrToolVer first (wrong text order), `-inline deferred` (reverses order), a duplicated body (hack),
+  `-ipa file` (18 of 149 CriWare units lose matches, 1 gains). For CalcSub: about 15,000 local order/type variants. Neither has had a compiler trace yet.
+- `SfdErr` (sfd_err.h) is our name. Retail's compare-and-return shape needs an enum return. Next: use it for the other SFLIB_SetErr / SFTRN_*
+  declarations; sfd_lib `fn_803C3400` shows the same idiom.

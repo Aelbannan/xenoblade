@@ -192,12 +192,12 @@ u32 MWSFD_GetCond(MWSFDPLY* self) {
 
 u32 MWSFD_GetStmHn(MWSFDPLY* self) { return (u32)self->stm; }
 
-void MWSTM_SetFlowLimit(void* h, u32 limit);
-void MWSFLSC_SetFlowLimit(MWSFDPLY* self, u32 limit);
-void MWSFD_SetFlowLimit(MWSFDPLY* self, u32 limit) {
+void MWSTM_SetFlowLimit(void* h, s32 minSize, s32 maxSize);
+void MWSFLSC_SetFlowLimit(MWSFDPLY* self, s32 minSize);
+void MWSFD_SetFlowLimit(MWSFDPLY* self, s32 minSize, s32 maxSize) {
     void* h = self->stm;
-    MWSTM_SetFlowLimit(h, limit);
-    MWSFLSC_SetFlowLimit(self, limit);
+    MWSTM_SetFlowLimit(h, minSize, maxSize);
+    MWSFLSC_SetFlowLimit(self, minSize);
 }
 
 u32 MWSFD_IsEnableHndl(MWSFDPLY* self) {

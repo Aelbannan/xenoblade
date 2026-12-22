@@ -2,6 +2,7 @@
 // High-level C reconstruction for MWCC matching.
 
 #include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 #include <string.h>
 /* JP map: SFPLY_cond_dfl */
@@ -34,11 +35,11 @@ int sfply_IsPlayTimeAutoStop(void* self);
 void criware_803CA124(void* self, int fpsArg);
 void* sfply_InitHn(SfdCreateCfg* config, void* extra);
 void sfply_InitPlyInf(void* self);
-int sfply_ResetHn(SfdHandle* hn);
+SfdErr sfply_ResetHn(SfdHandle* hn);
 
 // External functions
 extern int SFLIB_CheckHn(void* hn);
-extern s32 SFLIB_SetErr(void* hn, u32 errCode);
+extern SfdErr SFLIB_SetErr(void* hn, u32 errCode);
 extern void SFLIB_LockCs(void* cs);
 extern void SFLIB_UnlockCs(void* cs);
 extern void SFTIM_VbIn(void);
@@ -58,7 +59,7 @@ extern int SFBUF_RingGetDataSiz(void* hn, int type);
 extern int SFBUF_InitHn(void* hn, void* area, void* cfg);
 extern void SFBUF_DestroySj(void* hn);
 extern void SFBUF_SetSupplySj(void* hn, void* sj);
-extern int SFTRN_CallTrtTrif(void* hn, int a, int b, void* c, void* d);
+extern SfdErr SFTRN_CallTrtTrif(void* hn, int a, int b, void* c, void* d);
 extern int SFTRN_CallTrSetup(void* hn, int type);
 extern int SFTRN_GetPrepFlg(void* hn, int track);
 extern int SFTRN_GetTermFlg(void* hn, int track);
@@ -133,14 +134,14 @@ static void traceCall(void* traceBlock, int offset) {
     }
 }
 
-static inline int sfply_StopTrn(void* self) {
-    if (FIELD(s32, self, 0x54) == 4) {
-        s32 tr = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
-        if (tr != 0) return tr;
+static SfdErr sfply_StopTrt(void* self) {
+    if (FIELD(int, self, 0x54) == 4) {
+        SfdErr err = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
+        if (err != SFD_ERR_OK) return err;
     }
-    FIELD(s32, self, 0x54) = 1;
-    FIELD(s32, self, 0x58) = 1;
-    return 0;
+    FIELD(int, self, 0x54) = 1;
+    FIELD(int, self, 0x58) = 1;
+    return SFD_ERR_OK;
 }
 
 // ---------------------------------------------------------------------------
@@ -199,7 +200,7 @@ int SFD_ExecOne(void* self) {
 // sfply_ExecOne - main player state machine
 // ---------------------------------------------------------------------------
 static s32 sfply_StopPlay(void* self) {
-    s32 tr = sfply_StopTrn(self);
+    s32 tr = sfply_StopTrt(self);
     if (tr != 0) return tr;
     {
         /* park in sub-state 6 and refresh the frame-rate estimate */
@@ -982,14 +983,24 @@ void SFPLY_AddSkipPic(void* self, int delta, void* param) {
     }
 }
 
-static int sfply_StopTrt(void* self) {
-    if (FIELD(int, self, 0x54) == 4) {
-        int tr = SFTRN_CallTrtTrif(self, 7, 7, 0, 0);
-        if (tr != 0) return tr;
+/* Shared body of SFD_Stop and SFD_Destroy: an idle handle only cancels its
+ * pending buffer term; otherwise the transports are stopped and the handle reset. */
+static SfdErr sfply_StopHn(void* self) {
+    SfdErr err;
+
+    if (FIELD(int, self, 0x54) == 1) {
+        SFBUF_SetTermFlg(self, FIELD(int, self, 0x1FEC), 0);
+        return SFD_ERR_OK;
     }
-    FIELD(int, self, 0x54) = 1;
-    FIELD(int, self, 0x58) = 1;
-    return 0;
+    err = sfply_StopTrt(self);
+    if (err != SFD_ERR_OK) return err;
+    FIELD(int, self, 0x58) = 0;
+    FIELD(int, self, 0x54) = 0;
+    SFD_GLOB->field_0x1f0 = 1;
+    err = sfply_ResetHn(self);
+    SFD_GLOB->field_0x1f0 = 0;
+    if (err != SFD_ERR_OK) return err;
+    return SFD_ERR_OK;
 }
 
 // ---------------------------------------------------------------------------
@@ -1010,18 +1021,7 @@ int SFD_Destroy(void* self) {
         ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdDestroy.entry);
     }
 
-    if (FIELD(int, self, 0x54) == 1) {
-        /* stopping from idle: cancel the pending buffer term, no reset */
-        SFBUF_SetTermFlg(self, FIELD(int, self, 0x1FEC), 0);
-    } else {
-        if (sfply_StopTrt(self) == 0) {
-            FIELD(int, self, 0x58) = 0;
-            FIELD(int, self, 0x54) = 0;
-            SFD_GLOB->field_0x1f0 = 1;
-            sfply_ResetHn(self);
-            SFD_GLOB->field_0x1f0 = 0;
-        }
-    }
+    sfply_StopHn(self);
     SFHDS_FinishFhd(&((SfdHandle*)self)->fhd);
     SFBUF_DestroySj(self);
     SFLIB_LockCs(&cs1);
@@ -1093,10 +1093,9 @@ int fn_803CD484(void* self) {
 // ---------------------------------------------------------------------------
 // SFD_Stop
 // ---------------------------------------------------------------------------
-int SFD_Stop(void* self) {
+SfdErr SFD_Stop(void* self) {
     void* ctx;
-    int result;
-    int status;
+    SfdErr result;
 
     if (SFLIB_CheckHn(self)) {
         return SFLIB_SetErr(0, 0xff000133);
@@ -1107,26 +1106,7 @@ int SFD_Stop(void* self) {
         ((SfdTraceCtx*)ctx)->vtbl->trace(ctx, &sTraceSfdStop.entry);
     }
 
-    status = FIELD(int, self, 0x54);
-    if (status == 1) {
-        SFBUF_SetTermFlg(self, FIELD(int, self, 0x1FEC), 0);
-        result = 0;
-    } else {
-        int tr = sfply_StopTrn(self);
-        if (tr != 0) {
-            result = tr;
-        } else {
-            result = 0;
-            FIELD(int, self, 0x58) = 0;
-            FIELD(int, self, 0x54) = 0;
-            SFD_GLOB->field_0x1f0 = 1;
-            tr = sfply_ResetHn(self);
-            SFD_GLOB->field_0x1f0 = 0;
-            if (tr != 0) {
-                result = tr;
-            }
-        }
-    }
+    result = sfply_StopHn(self);
     FIELD(int, self, 0x50) = 1;
 
     ctx = gpSfdCoreTraceCb;
@@ -1147,7 +1127,7 @@ int SFPLY_GetResetFlg(void) {
 // sfply_ResetHn - tear the player handle down and rebuild it in place,
 // carrying over every user-configured callback/setting from the old handle.
 // ---------------------------------------------------------------------------
-int sfply_ResetHn(SfdHandle* hn) {
+SfdErr sfply_ResetHn(SfdHandle* hn) {
     /* snapshot of the original config header (bytes 0x00..0x4F), reused as
        the config for the rebuilt handle */
     SfdCreateCfg cfgHdr;

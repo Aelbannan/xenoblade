@@ -10,7 +10,7 @@ extern int SFD_Pause(void *, int);
 extern int SFD_RecordFname(void *, const char *);
 extern int MWSFSVM_Error(const char *, ...);
 extern int MWSFLIB_SetErrCode(int);
-extern void MWSFD_SetFlowLimit(void *, u32);
+extern void MWSFD_SetFlowLimit(void *, s32, s32);
 extern int MWSTM_GetStat(void *);
 extern size_t strlen(const char *);
 extern char *strncpy(char *, const char *, size_t);
@@ -287,6 +287,24 @@ void mwPlyStartFname(MWSFDPLY* self, const char* fname) {
 }
 
 
+void mwPlyStartSj(MWSFDPLY* self, s32 sj) {
+    s32 mode;
+    if (MWSFD_IsEnableHndl(self) != 1) {
+        MWSFSVM_Error(lbl_eu_8051B1A0 + 0x336);
+        return;
+    }
+    MWSFD_SetProhibitServer(1);
+    mwSfdStopDec(self);
+    mode = 2;
+    self->field_0x500 = sj;
+    self->field_0x514 = mode;
+    self->field_0x518 = 0;
+    self->field_0x51c = 0;
+    self->field_0x520 = 0;
+    mw_sfd_start_ex(self);
+    MWSFD_SetProhibitServer(0);
+}
+
 void mwSfdStopDec(MWSFDPLY* self) {
     void* sfdH = self->field_0x58;
     if (!sfdH)
@@ -405,8 +423,7 @@ void mwPlyPause(MWSFDPLY* self, s32 pause) {
 
 void MWSFPLY_SetFlowLimit(MWSFDPLY *h) {
     s32 size = h->field_0x50c;
-    s32 lim = (s32)((double)size * 0.8);
-    MWSFD_SetFlowLimit(h, (u32)lim);
+    MWSFD_SetFlowLimit(h, (s32)(size * 0.8), size);
 }
 
 int mwPlyChkSupply(MWSFDPLY *h) {
@@ -422,24 +439,6 @@ int MWSFPLY_RecordFname(MWSFDPLY *h, const char *fname) {
     } else {
         strcpy(h->field_0x4e8, fname);
     }
-}
-
-void mwPlyStartSj(MWSFDPLY* self, s32 sj) {
-    s32 mode;
-    if (MWSFD_IsEnableHndl(self) != 1) {
-        MWSFSVM_Error(lbl_eu_8051B1A0 + 0x336);
-        return;
-    }
-    MWSFD_SetProhibitServer(1);
-    mwSfdStopDec(self);
-    mode = 2;
-    self->field_0x500 = sj;
-    self->field_0x514 = mode;
-    self->field_0x518 = 0;
-    self->field_0x51c = 0;
-    self->field_0x520 = 0;
-    mw_sfd_start_ex(self);
-    MWSFD_SetProhibitServer(0);
 }
 
 void fn_803A537C(MWSFDPLY* self) {

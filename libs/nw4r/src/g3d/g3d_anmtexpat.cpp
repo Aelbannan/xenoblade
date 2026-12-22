@@ -5,24 +5,27 @@
 #include <nw4r/g3d.h>
 #include <nw4r/g3d/g3d_anmtexpat.h>
 
-
 namespace nw4r {
 namespace g3d {
+
+NW4R_G3D_RTTI_DEF(AnmObjTexPat);
+NW4R_G3D_RTTI_DEF(AnmObjTexPatNode);
+NW4R_G3D_RTTI_DEF(AnmObjTexPatRes);
+
+AnmObjTexPat::AnmObjTexPat(MEMAllocator* pAllocator, u16* pBindingBuf,
+                           int numBinding)
+    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
+      mpBinding(pBindingBuf) {
+    Release();
+}
 
 bool AnmObjTexPat::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
 }
 
-
-NW4R_G3D_RTTI_DEF(AnmObjTexPat);
-NW4R_G3D_RTTI_DEF(AnmObjTexPatRes);
-
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
+bool AnmObjTexPat::TestDefined(u32 idx) const {
+    return (mpBinding[idx] & BINDING_UNDEFINED) == 0;
+}
 
 void AnmObjTexPat::Release() {
     for (int i = 0; i < mNumBinding; i++) {
@@ -42,25 +45,187 @@ AnmObjTexPatRes* AnmObjTexPat::Detach(int idx) {
 
 void AnmObjTexPat::DetachAll() {}
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 /******************************************************************************
  *
- * AnmObjTexPat
+ * AnmObjTexPatNode
+ *
+ * dead-stripped: AnmObjTexPatNode is declared in g3d_anmtexpat.h, and Skyward Sword's
+ * symbols place its functions here. Bodies follow the matched AnmObjChrNode.
+ * The constructor is the first user of the inline base destructor, which retail
+ * keeps right after DetachAll.
  *
  ******************************************************************************/
-// Retail has no out-of-line ctor: it is expanded inside Construct.
-inline AnmObjTexPat::AnmObjTexPat(MEMAllocator* pAllocator, u16* pBindingBuf,
-                                  int numBinding)
-    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
-      mpBinding(pBindingBuf) {
-    Release();
+AnmObjTexPatNode::AnmObjTexPatNode(MEMAllocator* pAllocator, u16* pBindingBuf,
+                                   int numBinding,
+                                   AnmObjTexPatRes** ppChildrenBuf,
+                                   int numChildren)
+    : AnmObjTexPat(pAllocator, pBindingBuf, numBinding),
+      mChildrenArraySize(numChildren), mpChildrenArray(ppChildrenBuf) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        mpChildrenArray[i] = NULL;
+    }
+}
+
+AnmObjTexPatNode::~AnmObjTexPatNode() {
+    DetachAll();
+}
+
+AnmObjTexPatRes* AnmObjTexPatNode::Attach(int idx, AnmObjTexPatRes* pRes) {
+    AnmObjTexPatRes* pOld = Detach(idx);
+
+    bool found = false;
+
+    for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+        if (pRes->TestDefined(i)) {
+            found = true;
+            mpBinding[i] = 0;
+        }
+    }
+
+    if (found) {
+        SetAnmFlag(FLAG_ANM_BOUND, true);
+    }
+
+    mpChildrenArray[idx] = pRes;
+    pRes->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+
+    return pOld;
+}
+
+AnmObjTexPatRes* AnmObjTexPatNode::Detach(int idx) {
+    AnmObjTexPatRes* pOld = mpChildrenArray[idx];
+
+    if (pOld != NULL) {
+        pOld->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
+        mpChildrenArray[idx] = NULL;
+
+        bool found = false;
+
+        for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+            u16 binding = BINDING_UNDEFINED;
+
+            for (int j = 0; j < mChildrenArraySize; j++) {
+                AnmObjTexPatRes* pChild = mpChildrenArray[j];
+
+                if (pChild != NULL && pChild->TestDefined(i)) {
+                    found = true;
+                    binding = 0;
+                    break;
+                }
+            }
+
+            mpBinding[i] = binding;
+        }
+
+        if (!found) {
+            SetAnmFlag(FLAG_ANM_BOUND, false);
+        }
+    }
+
+    return pOld;
+}
+
+void AnmObjTexPatNode::DetachAll() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        Detach(i);
+    }
+}
+
+void AnmObjTexPatNode::UpdateFrame() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->UpdateFrame();
+        }
+    }
+}
+
+void AnmObjTexPatNode::SetFrame(f32 frame) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetFrame(frame);
+        }
+    }
+}
+
+f32 AnmObjTexPatNode::GetFrame() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetFrame();
+        }
+    }
+
+    return 0.0f;
+}
+
+void AnmObjTexPatNode::SetUpdateRate(f32 rate) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetUpdateRate(rate);
+        }
+    }
+}
+
+f32 AnmObjTexPatNode::GetUpdateRate() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetUpdateRate();
+        }
+    }
+
+    return 1.0f;
+}
+
+bool AnmObjTexPatNode::Bind(const ResMdl mdl) {
+    bool bound = false;
+
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        AnmObjTexPatRes* pChild = mpChildrenArray[i];
+
+        if (pChild != NULL) {
+            bool result = pChild->Bind(mdl);
+            bound = bound || result;
+
+            for (u32 j = 0; j < static_cast<u32>(mNumBinding); j++) {
+                if (pChild->TestDefined(j)) {
+                    mpBinding[j] = 0;
+                }
+            }
+        }
+    }
+
+    SetAnmFlag(FLAG_ANM_BOUND, true);
+    return bound;
+}
+
+void AnmObjTexPatNode::Release() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->Release();
+        }
+    }
+
+    AnmObjTexPat::Release();
+}
+
+void AnmObjTexPatNode::G3dProc(u32 task, u32 param, void* pInfo) {
+    switch (task) {
+    case G3DPROC_CHILD_DETACHED:
+        for (int i = 0; i < mChildrenArraySize; i++) {
+            if (mpChildrenArray[i] == pInfo) {
+                Detach(i);
+                return;
+            }
+        }
+        return;
+    case G3DPROC_DETACH_PARENT:
+        SetParent(NULL);
+        break;
+    case G3DPROC_ATTACH_PARENT:
+        SetParent(static_cast<G3dObj*>(pInfo));
+        break;
+    default:
+        break;
+    }
 }
 
 /******************************************************************************
@@ -93,8 +258,6 @@ inline AnmObjTexPatRes::AnmObjTexPatRes(MEMAllocator* pAllocator,
         UpdateCache();
     }
 }
-
-AnmObjTexPat::~AnmObjTexPat() {}
 
 AnmObjTexPatRes* AnmObjTexPatRes::Construct(MEMAllocator* pAllocator,
                                             u32* pSize, ResAnmTexPat pat,
@@ -172,12 +335,6 @@ void AnmObjTexPatRes::UpdateFrame() {
     }
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 bool AnmObjTexPatRes::Bind(ResMdl mdl) {
     int numMat = mRes.ref().info.numMaterial;
     bool bound = false;
@@ -204,14 +361,6 @@ bool AnmObjTexPatRes::Bind(ResMdl mdl) {
     return bound;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 const TexPatAnmResult* AnmObjTexPatRes::GetResult(TexPatAnmResult* pResult,
                                                   u32 idx) {
     u16 binding = mpBinding[idx];
@@ -230,14 +379,6 @@ const TexPatAnmResult* AnmObjTexPatRes::GetResult(TexPatAnmResult* pResult,
     return pResult;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 void AnmObjTexPatRes::G3dProc(u32 task, u32 arg, void* pArg) {
     switch (task) {
     case G3DPROC_UPDATEFRAME:
@@ -253,14 +394,6 @@ void AnmObjTexPatRes::G3dProc(u32 task, u32 arg, void* pArg) {
         break;
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 void ApplyTexPatAnmResult(ResTexObj texObj, ResTlutObj tlutObj,
                           const TexPatAnmResult* pResult) {

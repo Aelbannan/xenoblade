@@ -74,11 +74,6 @@ void ScnProc::G3dProc(u32 task, u32 param, void* pInfo) {
     }
 }
 
-// Empty body: ScnProc owns no resources of its own. The compiler still emits
-// the implicit ScnLeaf base destruction, which devirtualises straight to
-// ScnObj::~ScnObj (retail's double `this`-null-check + `li r4,0; bl` shape).
-ScnProc::~ScnProc() {}
-
 NW4R_G3D_RTTI_DEF(ScnProc);
 
 } // namespace g3d

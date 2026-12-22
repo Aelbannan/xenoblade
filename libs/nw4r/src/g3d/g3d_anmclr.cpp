@@ -7,10 +7,30 @@ namespace nw4r {
 namespace g3d {
 
 NW4R_G3D_RTTI_DEF(AnmObjMatClr);
+NW4R_G3D_RTTI_DEF(AnmObjMatClrNode);
 NW4R_G3D_RTTI_DEF(AnmObjMatClrRes);
+
+AnmObjMatClr::AnmObjMatClr(MEMAllocator* pAllocator, u16* pBindingBuf,
+                           int numBinding)
+    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
+      mpBinding(pBindingBuf) {
+    Release();
+}
 
 bool AnmObjMatClr::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
+}
+
+bool AnmObjMatClr::TestDefined(u32 idx) const {
+    return (mpBinding[idx] & BINDING_UNDEFINED) == 0;
+}
+
+void AnmObjMatClr::Release() {
+    for (int i = 0; i < mNumBinding; i++) {
+        mpBinding[i] = BINDING_UNDEFINED;
+    }
+
+    SetAnmFlag(FLAG_ANM_BOUND, false);
 }
 
 AnmObjMatClrRes* AnmObjMatClr::Attach(int idx, AnmObjMatClrRes* pRes) {
@@ -23,25 +43,187 @@ AnmObjMatClrRes* AnmObjMatClr::Detach(int idx) {
 
 void AnmObjMatClr::DetachAll() {}
 
-void AnmObjMatClr::Release() {
-    for (int i = 0; i < mNumBinding; i++) {
-        mpBinding[i] = BINDING_UNDEFINED;
-    }
-
-    SetAnmFlag(FLAG_ANM_BOUND, false);
-}
-
 /******************************************************************************
  *
- * AnmObjMatClr
+ * AnmObjMatClrNode
+ *
+ * dead-stripped: AnmObjMatClrNode is declared in g3d_anmclr.h, and Skyward Sword's
+ * symbols place its functions here. Bodies follow the matched AnmObjChrNode.
+ * The constructor is the first user of the inline base destructor, which retail
+ * keeps right after DetachAll.
  *
  ******************************************************************************/
-// Retail has no out-of-line ctor: it is expanded inside Construct.
-inline AnmObjMatClr::AnmObjMatClr(MEMAllocator* pAllocator, u16* pBindingBuf,
-                                  int numBinding)
-    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
-      mpBinding(pBindingBuf) {
-    Release();
+AnmObjMatClrNode::AnmObjMatClrNode(MEMAllocator* pAllocator, u16* pBindingBuf,
+                                   int numBinding,
+                                   AnmObjMatClrRes** ppChildrenBuf,
+                                   int numChildren)
+    : AnmObjMatClr(pAllocator, pBindingBuf, numBinding),
+      mChildrenArraySize(numChildren), mpChildrenArray(ppChildrenBuf) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        mpChildrenArray[i] = NULL;
+    }
+}
+
+AnmObjMatClrNode::~AnmObjMatClrNode() {
+    DetachAll();
+}
+
+AnmObjMatClrRes* AnmObjMatClrNode::Attach(int idx, AnmObjMatClrRes* pRes) {
+    AnmObjMatClrRes* pOld = Detach(idx);
+
+    bool found = false;
+
+    for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+        if (pRes->TestDefined(i)) {
+            found = true;
+            mpBinding[i] = 0;
+        }
+    }
+
+    if (found) {
+        SetAnmFlag(FLAG_ANM_BOUND, true);
+    }
+
+    mpChildrenArray[idx] = pRes;
+    pRes->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+
+    return pOld;
+}
+
+AnmObjMatClrRes* AnmObjMatClrNode::Detach(int idx) {
+    AnmObjMatClrRes* pOld = mpChildrenArray[idx];
+
+    if (pOld != NULL) {
+        pOld->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
+        mpChildrenArray[idx] = NULL;
+
+        bool found = false;
+
+        for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+            u16 binding = BINDING_UNDEFINED;
+
+            for (int j = 0; j < mChildrenArraySize; j++) {
+                AnmObjMatClrRes* pChild = mpChildrenArray[j];
+
+                if (pChild != NULL && pChild->TestDefined(i)) {
+                    found = true;
+                    binding = 0;
+                    break;
+                }
+            }
+
+            mpBinding[i] = binding;
+        }
+
+        if (!found) {
+            SetAnmFlag(FLAG_ANM_BOUND, false);
+        }
+    }
+
+    return pOld;
+}
+
+void AnmObjMatClrNode::DetachAll() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        Detach(i);
+    }
+}
+
+void AnmObjMatClrNode::UpdateFrame() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->UpdateFrame();
+        }
+    }
+}
+
+void AnmObjMatClrNode::SetFrame(f32 frame) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetFrame(frame);
+        }
+    }
+}
+
+f32 AnmObjMatClrNode::GetFrame() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetFrame();
+        }
+    }
+
+    return 0.0f;
+}
+
+void AnmObjMatClrNode::SetUpdateRate(f32 rate) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetUpdateRate(rate);
+        }
+    }
+}
+
+f32 AnmObjMatClrNode::GetUpdateRate() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetUpdateRate();
+        }
+    }
+
+    return 1.0f;
+}
+
+bool AnmObjMatClrNode::Bind(const ResMdl mdl) {
+    bool bound = false;
+
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        AnmObjMatClrRes* pChild = mpChildrenArray[i];
+
+        if (pChild != NULL) {
+            bool result = pChild->Bind(mdl);
+            bound = bound || result;
+
+            for (u32 j = 0; j < static_cast<u32>(mNumBinding); j++) {
+                if (pChild->TestDefined(j)) {
+                    mpBinding[j] = 0;
+                }
+            }
+        }
+    }
+
+    SetAnmFlag(FLAG_ANM_BOUND, true);
+    return bound;
+}
+
+void AnmObjMatClrNode::Release() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->Release();
+        }
+    }
+
+    AnmObjMatClr::Release();
+}
+
+void AnmObjMatClrNode::G3dProc(u32 task, u32 param, void* pInfo) {
+    switch (task) {
+    case G3DPROC_CHILD_DETACHED:
+        for (int i = 0; i < mChildrenArraySize; i++) {
+            if (mpChildrenArray[i] == pInfo) {
+                Detach(i);
+                return;
+            }
+        }
+        return;
+    case G3DPROC_DETACH_PARENT:
+        SetParent(NULL);
+        break;
+    case G3DPROC_ATTACH_PARENT:
+        SetParent(static_cast<G3dObj*>(pInfo));
+        break;
+    default:
+        break;
+    }
 }
 
 /******************************************************************************
@@ -209,26 +391,6 @@ void AnmObjMatClrRes::G3dProc(u32 task, u32 arg, void* pArg) {
     }
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace ut {
-
-Color Color::operator&(u32 color) const {
-    return Color(ToU32() & color);
-}
-
-Color Color::operator|(u32 color) const {
-    return Color(ToU32() | color);
-}
-
-} // namespace ut
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 void ApplyClrAnmResult(ResMatChan chan, ResMatTevColor tev,
                        const ClrAnmResult* pResult) {
     ut::Color color;
@@ -333,4 +495,18 @@ void ApplyClrAnmResult(ResMatChan chan, ResMatTevColor tev,
 }
 
 } // namespace g3d
+} // namespace nw4r
+
+namespace nw4r {
+namespace ut {
+
+Color Color::operator&(u32 color) const {
+    return Color(ToU32() & color);
+}
+
+Color Color::operator|(u32 color) const {
+    return Color(ToU32() | color);
+}
+
+} // namespace ut
 } // namespace nw4r

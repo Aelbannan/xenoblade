@@ -6867,3 +6867,11 @@ land it on its own with a snapshot refresh.
   `ScnRoot::GetFog` returns the 4-byte `Fog` handle in r3, and the retail field-by-field 0x18 copy is
   `copyFogParams(dst, fog)` (type, z ranges, color; the adjustment table is untouched). `sSceneIsActiveRoot`
   is one `bool` (retail size 1, cntlzw store in code_804C8718), declared once in the header.
+
+## 2026-12-22 — B1-G3D (7 nw4r g3d units promoted)
+- `AnmObj::Release()` is declared pure virtual. ogws and Skyward Sword declare it non-pure without defining it. Decided on compiler
+  evidence: with it pure, g3d_obj emits retail's function order and `__vt__Q34nw4r3g3d6AnmObj` is no longer an undefined reference.
+- `AnmObj{TexSrt,MatClr,TexPat}Node` are dead-stripped reconstructions. Names and position come from Skyward Sword's symbols; bodies follow
+  our matched `AnmObjChrNode`, so the bodies themselves are not confirmed by retail bytes. The object report shows `.rodata` at 95.45%
+  because it counts their type names before the linker strips them; `run.py data diff` is an exact match.
+- Open: `ut::Color::operator&` / `operator|` are probably in-class inlines in `ut_Color.h`; they still sit out of line in g3d_anmclr.cpp.

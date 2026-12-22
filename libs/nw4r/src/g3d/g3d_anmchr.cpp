@@ -8,28 +8,17 @@
 namespace nw4r {
 namespace g3d {
 
-void AnmObjChrBlend::SetWeight(int idx, f32 weight) {
-    mpWeightArray[idx] = weight;
-}
-
-f32 AnmObjChrBlend::GetWeight(int idx) const {
-    return mpWeightArray[idx];
-}
-
 NW4R_G3D_RTTI_DEF(AnmObjChr);
 NW4R_G3D_RTTI_DEF(AnmObjChrNode);
 NW4R_G3D_RTTI_DEF(AnmObjChrBlend);
 NW4R_G3D_RTTI_DEF(AnmObjChrRes);
 
-
-
-
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
+AnmObjChr::AnmObjChr(MEMAllocator* pAllocator, u16* pBindingBuf,
+                     int numBinding)
+    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
+      mpBinding(pBindingBuf) {
+    Release();
+}
 
 void AnmObjChr::Release() {
     for (int i = 0; i < mNumBinding; i++) {
@@ -55,46 +44,18 @@ f32 AnmObjChr::GetWeight(int idx) const {
 
 void AnmObjChr::DetachAll() {}
 
-} // namespace g3d
-} // namespace nw4r
-
-
-namespace nw4r {
-namespace g3d {
+AnmObjChrNode::AnmObjChrNode(MEMAllocator* pAllocator, u16* pBindingBuf,
+                             int numBinding, AnmObjChrRes** ppChildrenBuf,
+                             int numChildren)
+    : AnmObjChr(pAllocator, pBindingBuf, numBinding),
+      mChildrenArraySize(numChildren), mpChildrenArray(ppChildrenBuf) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        mpChildrenArray[i] = NULL;
+    }
+}
 
 AnmObjChrNode::~AnmObjChrNode() {
     DetachAll();
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
-// Branch order mirrors retail: ATTACH stores the parent; CHILD_DETACHED
-// detaches the matching child; DETACH_PARENT clears the parent.
-void AnmObjChrNode::G3dProc(u32 task, u32 param, void* pInfo) {
-    switch ((int)task) {
-    case G3DPROC_CHILD_DETACHED:
-        for (int i = 0; i < mChildrenArraySize; i++) {
-            if (mpChildrenArray[i] == pInfo) {
-                Detach(i);
-                return;
-            }
-        }
-        return;
-    case G3DPROC_DETACH_PARENT:
-        SetParent(NULL);
-        break;
-    case G3DPROC_ATTACH_PARENT:
-        SetParent(static_cast<G3dObj*>(pInfo));
-        break;
-    default:
-        break;
-    }
 }
 
 AnmObjChrRes* AnmObjChrNode::Attach(int idx, AnmObjChrRes* pRes) {
@@ -118,14 +79,6 @@ AnmObjChrRes* AnmObjChrNode::Attach(int idx, AnmObjChrRes* pRes) {
 
     return pOld;
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 AnmObjChrRes* AnmObjChrNode::Detach(int index) {
     AnmObjChrRes* pOld = mpChildrenArray[index];
@@ -161,14 +114,19 @@ AnmObjChrRes* AnmObjChrNode::Detach(int index) {
     return pOld;
 }
 
-} // namespace g3d
-} // namespace nw4r
+void AnmObjChrNode::DetachAll() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        Detach(i);
+    }
+}
 
-
-
-
-namespace nw4r {
-namespace g3d {
+void AnmObjChrNode::UpdateFrame() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->UpdateFrame();
+        }
+    }
+}
 
 void AnmObjChrNode::SetFrame(f32 frame) {
     for (int i = 0; i < mChildrenArraySize; i++) {
@@ -204,27 +162,8 @@ f32 AnmObjChrNode::GetUpdateRate() const {
     return 1.0f;
 }
 
-void AnmObjChrNode::DetachAll() {
-    for (int i = 0; i < mChildrenArraySize; i++) {
-        Detach(i);
-    }
-}
-
-void AnmObjChrNode::UpdateFrame() {
-    for (int i = 0; i < mChildrenArraySize; i++) {
-        if (mpChildrenArray[i] != NULL) {
-            mpChildrenArray[i]->UpdateFrame();
-        }
-    }
-}
-
-} // namespace g3d
-} // namespace nw4r
-
 // Propagate Bind down every attached child; we are bound if any child is.
 // The byte-offset induction variables mirror retail's strength reduction.
-namespace nw4r {
-namespace g3d {
 
 bool AnmObjChrNode::Bind(const ResMdl mdl) {
     bool bound = false;
@@ -272,12 +211,6 @@ bool AnmObjChrNode::Bind(const ResMdl mdl, u32 target, BindOption option) {
     return bound;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 void AnmObjChrNode::Release() {
     // Release every bound child, clear all bindings to UNDEFINED, drop the
     // bound flag.
@@ -296,13 +229,8 @@ void AnmObjChrNode::Release() {
     SetAnmFlag(FLAG_ANM_BOUND, false);
 }
 
-} // namespace g3d
-} // namespace nw4r
-
 // Release every child, mark everything UNDEFINED, then re-mark entries
 // whose children still define their own bindings.
-namespace nw4r {
-namespace g3d {
 
 void AnmObjChrNode::Release(const ResMdl mdl, u32 target, BindOption option) {
     for (int i = 0; i < mChildrenArraySize; i++) {
@@ -332,35 +260,31 @@ void AnmObjChrNode::Release(const ResMdl mdl, u32 target, BindOption option) {
     }
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
-// Constructor chain for AnmObjChrBlend. Defined inline in this TU so MWCC
-// inlines the whole chain into Construct below, matching retail's expansion:
-// base fields, then a *virtual* Release() during AnmObjChr construction
-// (initializes every binding to UNDEFINED), then zeroing the child
-// pointer array, then filling the weight array with 1.0f.
-inline AnmObjChr::AnmObjChr(MEMAllocator* pAllocator, u16* pBindingBuf,
-                            int numBinding)
-    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
-      mpBinding(pBindingBuf) {
-    Release();
-}
-
-inline AnmObjChrNode::AnmObjChrNode(MEMAllocator* pAllocator, u16* pBindingBuf,
-                                    int numBinding,
-                                    AnmObjChrRes** ppChildrenBuf,
-                                    int numChildren)
-    : AnmObjChr(pAllocator, pBindingBuf, numBinding),
-      mChildrenArraySize(numChildren), mpChildrenArray(ppChildrenBuf) {
-    for (int i = 0; i < mChildrenArraySize; i++) {
-        mpChildrenArray[i] = NULL;
+// Branch order mirrors retail: ATTACH stores the parent; CHILD_DETACHED
+// detaches the matching child; DETACH_PARENT clears the parent.
+void AnmObjChrNode::G3dProc(u32 task, u32 param, void* pInfo) {
+    switch ((int)task) {
+    case G3DPROC_CHILD_DETACHED:
+        for (int i = 0; i < mChildrenArraySize; i++) {
+            if (mpChildrenArray[i] == pInfo) {
+                Detach(i);
+                return;
+            }
+        }
+        return;
+    case G3DPROC_DETACH_PARENT:
+        SetParent(NULL);
+        break;
+    case G3DPROC_ATTACH_PARENT:
+        SetParent(static_cast<G3dObj*>(pInfo));
+        break;
+    default:
+        break;
     }
 }
 
+// Expanded inside Construct together with the AnmObjChr and AnmObjChrNode
+// constructors.
 inline AnmObjChrBlend::AnmObjChrBlend(MEMAllocator* pAllocator,
                                       u16* pBindingBuf, int numBinding,
                                       AnmObjChrRes** ppChildrenBuf,
@@ -413,12 +337,6 @@ AnmObjChrBlend* AnmObjChrBlend::Construct(MEMAllocator* pAllocator,
         numChildren,
         reinterpret_cast<f32*>(static_cast<char*>(pMem) + weightOfs));
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
 
 // Blended GetResult: weights every attached child's ChrAnmResult by
 // mpWeightArray[idx]. One contributing child forwards directly; none clears
@@ -605,12 +523,13 @@ const ChrAnmResult* AnmObjChrBlend::GetResult(ChrAnmResult* pResult, u32 idx) {
     return pResult;
 }
 
-} // namespace g3d
-} // namespace nw4r
+void AnmObjChrBlend::SetWeight(int idx, f32 weight) {
+    mpWeightArray[idx] = weight;
+}
 
-
-namespace nw4r {
-namespace g3d {
+f32 AnmObjChrBlend::GetWeight(int idx) const {
+    return mpWeightArray[idx];
+}
 
 // Retail-stripped (always inlined); defined ahead of its callers.
 inline void AnmObjChrRes::UpdateCache() {
@@ -677,12 +596,6 @@ AnmObjChrRes* AnmObjChrRes::Construct(MEMAllocator* pAllocator, u32* pSize,
         AnmObjChrRes(pAllocator, chr, pBindingBuf, bindNum, pCacheBuf);
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 void AnmObjChrRes::SetFrame(f32 frame) {
     SetFrm(frame);
 
@@ -717,14 +630,6 @@ void AnmObjChrRes::UpdateFrame() {
     }
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 bool AnmObjChrRes::Bind(ResMdl mdl) {
     int numNode = mRes.ref().info.numNode;
     bool bound = false;
@@ -753,14 +658,6 @@ bool AnmObjChrRes::Bind(ResMdl mdl) {
     SetAnmFlag(FLAG_ANM_BOUND, true);
     return bound;
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 namespace {
 
@@ -865,12 +762,6 @@ void AnmObjChrRes::Release(const ResMdl mdl, u32 target, BindOption option) {
         break;
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
 
 const ChrAnmResult* AnmObjChrRes::GetResult(ChrAnmResult* pResult,
                                             u32 idx) {

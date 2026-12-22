@@ -8,20 +8,24 @@
 namespace nw4r {
 namespace g3d {
 
+NW4R_G3D_RTTI_DEF(AnmObjTexSrt);
+NW4R_G3D_RTTI_DEF(AnmObjTexSrtNode);
+NW4R_G3D_RTTI_DEF(AnmObjTexSrtRes);
+
+AnmObjTexSrt::AnmObjTexSrt(MEMAllocator* pAllocator, u16* pBindingBuf,
+                           int numBinding)
+    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
+      mpBinding(pBindingBuf) {
+    Release();
+}
+
 bool AnmObjTexSrt::TestExistence(u32 idx) const {
     return (mpBinding[idx] & (BINDING_INVALID | BINDING_UNDEFINED)) == 0;
 }
 
-
-NW4R_G3D_RTTI_DEF(AnmObjTexSrt);
-NW4R_G3D_RTTI_DEF(AnmObjTexSrtRes);
-
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
+bool AnmObjTexSrt::TestDefined(u32 idx) const {
+    return (mpBinding[idx] & BINDING_UNDEFINED) == 0;
+}
 
 void AnmObjTexSrt::Release() {
     for (int i = 0; i < mNumBinding; i++) {
@@ -41,25 +45,187 @@ AnmObjTexSrtRes* AnmObjTexSrt::Detach(int idx) {
 
 void AnmObjTexSrt::DetachAll() {}
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 /******************************************************************************
  *
- * AnmObjTexSrt
+ * AnmObjTexSrtNode
+ *
+ * dead-stripped: AnmObjTexSrtNode is declared in g3d_anmtexsrt.h, and Skyward Sword's
+ * symbols place its functions here. Bodies follow the matched AnmObjChrNode.
+ * The constructor is the first user of the inline base destructor, which retail
+ * keeps right after DetachAll.
  *
  ******************************************************************************/
-// Retail has no out-of-line ctor: it is expanded inside Construct.
-inline AnmObjTexSrt::AnmObjTexSrt(MEMAllocator* pAllocator, u16* pBindingBuf,
-                                  int numBinding)
-    : AnmObj(pAllocator, NULL), mNumBinding(numBinding),
-      mpBinding(pBindingBuf) {
-    Release();
+AnmObjTexSrtNode::AnmObjTexSrtNode(MEMAllocator* pAllocator, u16* pBindingBuf,
+                                   int numBinding,
+                                   AnmObjTexSrtRes** ppChildrenBuf,
+                                   int numChildren)
+    : AnmObjTexSrt(pAllocator, pBindingBuf, numBinding),
+      mChildrenArraySize(numChildren), mpChildrenArray(ppChildrenBuf) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        mpChildrenArray[i] = NULL;
+    }
+}
+
+AnmObjTexSrtNode::~AnmObjTexSrtNode() {
+    DetachAll();
+}
+
+AnmObjTexSrtRes* AnmObjTexSrtNode::Attach(int idx, AnmObjTexSrtRes* pRes) {
+    AnmObjTexSrtRes* pOld = Detach(idx);
+
+    bool found = false;
+
+    for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+        if (pRes->TestDefined(i)) {
+            found = true;
+            mpBinding[i] = 0;
+        }
+    }
+
+    if (found) {
+        SetAnmFlag(FLAG_ANM_BOUND, true);
+    }
+
+    mpChildrenArray[idx] = pRes;
+    pRes->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+
+    return pOld;
+}
+
+AnmObjTexSrtRes* AnmObjTexSrtNode::Detach(int idx) {
+    AnmObjTexSrtRes* pOld = mpChildrenArray[idx];
+
+    if (pOld != NULL) {
+        pOld->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
+        mpChildrenArray[idx] = NULL;
+
+        bool found = false;
+
+        for (u32 i = 0; i < static_cast<u32>(mNumBinding); i++) {
+            u16 binding = BINDING_UNDEFINED;
+
+            for (int j = 0; j < mChildrenArraySize; j++) {
+                AnmObjTexSrtRes* pChild = mpChildrenArray[j];
+
+                if (pChild != NULL && pChild->TestDefined(i)) {
+                    found = true;
+                    binding = 0;
+                    break;
+                }
+            }
+
+            mpBinding[i] = binding;
+        }
+
+        if (!found) {
+            SetAnmFlag(FLAG_ANM_BOUND, false);
+        }
+    }
+
+    return pOld;
+}
+
+void AnmObjTexSrtNode::DetachAll() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        Detach(i);
+    }
+}
+
+void AnmObjTexSrtNode::UpdateFrame() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->UpdateFrame();
+        }
+    }
+}
+
+void AnmObjTexSrtNode::SetFrame(f32 frame) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetFrame(frame);
+        }
+    }
+}
+
+f32 AnmObjTexSrtNode::GetFrame() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetFrame();
+        }
+    }
+
+    return 0.0f;
+}
+
+void AnmObjTexSrtNode::SetUpdateRate(f32 rate) {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->SetUpdateRate(rate);
+        }
+    }
+}
+
+f32 AnmObjTexSrtNode::GetUpdateRate() const {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            return mpChildrenArray[i]->GetUpdateRate();
+        }
+    }
+
+    return 1.0f;
+}
+
+bool AnmObjTexSrtNode::Bind(const ResMdl mdl) {
+    bool bound = false;
+
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        AnmObjTexSrtRes* pChild = mpChildrenArray[i];
+
+        if (pChild != NULL) {
+            bool result = pChild->Bind(mdl);
+            bound = bound || result;
+
+            for (u32 j = 0; j < static_cast<u32>(mNumBinding); j++) {
+                if (pChild->TestDefined(j)) {
+                    mpBinding[j] = 0;
+                }
+            }
+        }
+    }
+
+    SetAnmFlag(FLAG_ANM_BOUND, true);
+    return bound;
+}
+
+void AnmObjTexSrtNode::Release() {
+    for (int i = 0; i < mChildrenArraySize; i++) {
+        if (mpChildrenArray[i] != NULL) {
+            mpChildrenArray[i]->Release();
+        }
+    }
+
+    AnmObjTexSrt::Release();
+}
+
+void AnmObjTexSrtNode::G3dProc(u32 task, u32 param, void* pInfo) {
+    switch (task) {
+    case G3DPROC_CHILD_DETACHED:
+        for (int i = 0; i < mChildrenArraySize; i++) {
+            if (mpChildrenArray[i] == pInfo) {
+                Detach(i);
+                return;
+            }
+        }
+        return;
+    case G3DPROC_DETACH_PARENT:
+        SetParent(NULL);
+        break;
+    case G3DPROC_ATTACH_PARENT:
+        SetParent(static_cast<G3dObj*>(pInfo));
+        break;
+    default:
+        break;
+    }
 }
 
 /******************************************************************************
@@ -168,11 +334,6 @@ void AnmObjTexSrtRes::UpdateFrame() {
         }
     }
 }
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
 
 bool AnmObjTexSrtRes::Bind(ResMdl mdl) {
     int numMat = mRes.ref().info.numMaterial;
@@ -200,14 +361,6 @@ bool AnmObjTexSrtRes::Bind(ResMdl mdl) {
     return bound;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 const TexSrtAnmResult* AnmObjTexSrtRes::GetResult(TexSrtAnmResult* pResult,
                                                   u32 idx) {
     u16 binding = mpBinding[idx];
@@ -225,14 +378,6 @@ const TexSrtAnmResult* AnmObjTexSrtRes::GetResult(TexSrtAnmResult* pResult,
     return pResult;
 }
 
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
-
 void AnmObjTexSrtRes::G3dProc(u32 task, u32 arg, void* pArg) {
     switch (task) {
     case G3DPROC_UPDATEFRAME:
@@ -248,14 +393,6 @@ void AnmObjTexSrtRes::G3dProc(u32 task, u32 arg, void* pArg) {
         break;
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 void ApplyTexSrtAnmResult(ResTexSrt texSrt, const TexSrtAnmResult* pResult) {
     ResTexSrtData& data = texSrt.ref();
@@ -278,14 +415,6 @@ void ApplyTexSrtAnmResult(ResTexSrt texSrt, const TexSrtAnmResult* pResult) {
         mask <<= 4;
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 void ApplyTexSrtAnmResult(ResTexSrt texSrt, ResMatIndMtxAndScale indMtxAndScale,
                           const TexSrtAnmResult* pResult) {
@@ -330,14 +459,6 @@ void ApplyTexSrtAnmResult(ResTexSrt texSrt, ResMatIndMtxAndScale indMtxAndScale,
         indMtxAndScale.GXSetIndTexMtx(id, mtx, scaleExp);
     }
 }
-
-} // namespace g3d
-} // namespace nw4r
-
-
-
-namespace nw4r {
-namespace g3d {
 
 } // namespace g3d
 } // namespace nw4r

@@ -12,16 +12,6 @@ using nw4r::g3d::ScnObjGather;
 using nw4r::g3d::Camera;
 using nw4r::g3d::Fog;
 
-// Explicitly instantiate the median-of-3 helper so it is emitted as its own
-// symbol (retail __sort132<...>); MWCC otherwise auto-inlines it into sort.
-namespace std {
-template void __sort132<bool (*&)(const nw4r::g3d::ScnObj*,
-                                  const nw4r::g3d::ScnObj*),
-                        nw4r::g3d::ScnObj**>(
-    nw4r::g3d::ScnObj**, nw4r::g3d::ScnObj**, nw4r::g3d::ScnObj**,
-    bool (*&)(const nw4r::g3d::ScnObj*, const nw4r::g3d::ScnObj*));
-} // namespace std
-
 namespace nw4r {
 namespace g3d {
 
@@ -30,7 +20,7 @@ namespace {
 // Z-priority sort comparators for the scene-object arrays. When priorities
 // tie, the object farther from the view (larger view-space Z at +0x98) sorts
 // first; otherwise lower priority sorts first.
-bool LessZSortOpa(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
+inline bool LessZSortOpa(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
     int pa = a->GetPriorityDrawOpa();
     int pb = b->GetPriorityDrawOpa();
     if (pa == pb) {
@@ -39,7 +29,7 @@ bool LessZSortOpa(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
     }
     return pa < pb;
 }
-bool LessZSortXlu(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
+inline bool LessZSortXlu(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
     int pa = a->GetPriorityDrawXlu();
     int pb = b->GetPriorityDrawXlu();
     if (pa == pb) {
@@ -48,7 +38,7 @@ bool LessZSortXlu(const nw4r::g3d::ScnObj* a, const nw4r::g3d::ScnObj* b) {
     }
     return pa < pb;
 }
-bool LessByGetValueForSortOpa(const nw4r::g3d::ScnObj* pLhs,
+inline bool LessByGetValueForSortOpa(const nw4r::g3d::ScnObj* pLhs,
                               const nw4r::g3d::ScnObj* pRhs) {
     if (pLhs->GetPriorityDrawOpa() == pRhs->GetPriorityDrawOpa()) {
         return pLhs->GetValueForSortOpa() < pRhs->GetValueForSortOpa();
@@ -56,7 +46,7 @@ bool LessByGetValueForSortOpa(const nw4r::g3d::ScnObj* pLhs,
     return pLhs->GetPriorityDrawOpa() < pRhs->GetPriorityDrawOpa();
 }
 
-bool LessByGetValueForSortXlu(const nw4r::g3d::ScnObj* pLhs,
+inline bool LessByGetValueForSortXlu(const nw4r::g3d::ScnObj* pLhs,
                               const nw4r::g3d::ScnObj* pRhs) {
     if (pLhs->GetPriorityDrawXlu() == pRhs->GetPriorityDrawXlu()) {
         return pLhs->GetValueForSortXlu() < pRhs->GetValueForSortXlu();
@@ -67,15 +57,6 @@ bool LessByGetValueForSortXlu(const nw4r::g3d::ScnObj* pLhs,
 } // namespace
 } // namespace g3d
 } // namespace nw4r
-
-void ScnRoot::CalcMaterial() {
-    G3dProc(G3DPROC_CALC_MAT, 0, NULL);
-}
-
-void ScnObjGather::Clear() {
-    mNumScnObjXlu = 0;
-    mNumScnObjOpa = 0;
-}
 
 // Defined inline here so placement-new inside ScnRoot::Construct inlines the
 // vtable + field stores (retail has no out-of-line ScnObjGather ctor symbol).
@@ -318,9 +299,9 @@ void ScnRoot::CalcWorld() {
     G3dProc(nw4r::g3d::G3dObj::G3DPROC_CALC_WORLD, 0, 0);
 }
 
-namespace {
-
-} // namespace
+void ScnRoot::CalcMaterial() {
+    G3dProc(G3DPROC_CALC_MAT, 0, NULL);
+}
 
 void ScnRoot::CalcView() {
     GXInvalidateVtxCache();
@@ -490,6 +471,11 @@ void ScnObjGather::DrawXlu(ResMdlDrawMode* pForceMode) {
 }
 
 u32 ScnObjGather::CheckScnObj(ScnObj* pObj) { return 0; }
+
+void ScnObjGather::Clear() {
+    mNumScnObjXlu = 0;
+    mNumScnObjOpa = 0;
+}
 
 namespace nw4r { namespace g3d { class ScnObj; }}
 

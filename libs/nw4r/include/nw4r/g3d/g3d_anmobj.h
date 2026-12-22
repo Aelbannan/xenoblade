@@ -43,7 +43,7 @@ public:
     virtual f32 GetUpdateRate() const = 0;    // at 0x2C
 
     virtual bool Bind(const ResMdl mdl) = 0; // at 0x30
-    virtual void Release();                  // at 0x34
+    virtual void Release() = 0;              // at 0x34
 
     void SetAnmFlag(AnmFlag flag, bool value);
     bool TestAnmFlag(AnmFlag flag) const;

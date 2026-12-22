@@ -27,7 +27,7 @@ class AnmObjTexPat : public AnmObj {
 public:
     AnmObjTexPat(MEMAllocator* pAllocator, u16* pBindingBuf, int numBinding);
     virtual void G3dProc(u32 task, u32 param, void* pInfo) = 0; // at 0xC
-    virtual ~AnmObjTexPat();                                     // at 0x10
+    virtual ~AnmObjTexPat() {}                                  // at 0x10
 
     virtual void SetFrame(f32 frame) = 0; // at 0x1C
     virtual f32 GetFrame() const = 0;     // at 0x20

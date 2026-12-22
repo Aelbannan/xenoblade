@@ -4,6 +4,12 @@
 #include <harness_catalog.h>
 #include <nw4r/g3d.h>
 
+// MonolithSoft extension bit in the buffer option: when set, vertex data is
+// restored from the model resource when a shape animation object is removed
+// (the request is kept in mFlagRestoreVtx and mirrored inverted in
+// mReplacement.flag).
+static const u32 BUFFER_RESTORE_VTX = (1 << 24);
+
 namespace nw4r {
 namespace g3d {
 
@@ -18,17 +24,6 @@ ResTexSrt ScnMdl::CopiedMatAccess::GetResTexSrt(bool markDirty) {
     return ResTexSrt(NULL);
 }
 
-ResGenMode ScnMdl::CopiedMatAccess::GetResGenMode(bool markDirty) {
-    if (mpScnMdl != NULL && mGenMode.IsValid()) {
-        if (markDirty) {
-            u32* dirtyFlags = mpScnMdl->mpMatBufferDirtyFlag;
-            dirtyFlags[mMatID] |= 0x10;
-        }
-        return mGenMode;
-    }
-    return ResGenMode(NULL);
-}
-
 ResMatChan ScnMdl::CopiedMatAccess::GetResMatChan(bool markDirty) {
     if (mpScnMdl != NULL && mChan.IsValid()) {
         if (markDirty) {
@@ -38,6 +33,17 @@ ResMatChan ScnMdl::CopiedMatAccess::GetResMatChan(bool markDirty) {
         return mChan;
     }
     return ResMatChan(NULL);
+}
+
+ResGenMode ScnMdl::CopiedMatAccess::GetResGenMode(bool markDirty) {
+    if (mpScnMdl != NULL && mGenMode.IsValid()) {
+        if (markDirty) {
+            u32* dirtyFlags = mpScnMdl->mpMatBufferDirtyFlag;
+            dirtyFlags[mMatID] |= 0x10;
+        }
+        return mGenMode;
+    }
+    return ResGenMode(NULL);
 }
 
 // The retail "Ex" accessors are shifted one field against the header's
@@ -75,225 +81,6 @@ ResTev ScnMdl::CopiedMatAccess::GetResTevEx() {
         return mat.GetResTev();
     }
     return ResTev(NULL);
-}
-
-} // namespace g3d
-} // namespace nw4r
-
-// MonolithSoft extension bit in the buffer option: when set, vertex data is
-// restored from the model resource when a shape animation object is removed
-// (the request is kept in mFlagRestoreVtx and mirrored inverted in
-// mReplacement.flag).
-static const u32 BUFFER_RESTORE_VTX = (1 << 24);
-
-namespace nw4r {
-namespace g3d {
-
-NW4R_G3D_RTTI_DEF(ScnMdl);
-
-bool ScnMdl::SetScnObjOption(u32 option, u32 value) {
-    switch (option) {
-    case OPTID_VISBUFFER_REFRESH_NEEDED:
-        if (value) {
-            mFlagVisBuffer &= ~VISBUFFER_NOT_REFRESH_NEEDED;
-        } else {
-            mFlagVisBuffer |= VISBUFFER_NOT_REFRESH_NEEDED;
-        }
-        break;
-
-    default:
-        return ScnMdlSimple::SetScnObjOption(option, value);
-    }
-    return true;
-}
-
-bool ScnMdl::GetScnObjOption(u32 option, u32* pValue) const {
-    if (!pValue) {
-        return false;
-    }
-
-    switch (option) {
-    case OPTID_VISBUFFER_REFRESH_NEEDED:
-        *pValue = (mFlagVisBuffer & VISBUFFER_NOT_REFRESH_NEEDED) ? 0 : 1;
-        break;
-
-    default:
-        return ScnMdlSimple::GetScnObjOption(option, pValue);
-    }
-    return true;
-}
-
-AnmObj* ScnMdl::RemoveAnmObj(AnmObjType type) {
-    if (type == ANMOBJTYPE_SHP) {
-        AnmObj* pAnmObj = mpAnmObjShp;
-        RemoveAnmObj(pAnmObj);
-        return pAnmObj;
-    }
-    return ScnMdlSimple::RemoveAnmObj(type);
-}
-
-AnmObj* ScnMdl::GetAnmObj(AnmObjType type) {
-    if (type == ANMOBJTYPE_SHP) {
-        return mpAnmObjShp;
-    }
-    return ScnMdlSimple::GetAnmObj(type);
-}
-
-const AnmObj* ScnMdl::GetAnmObj(AnmObjType type) const {
-    if (type == ANMOBJTYPE_SHP) {
-        return mpAnmObjShp;
-    }
-    return ScnMdlSimple::GetAnmObj(type);
-}
-
-// Releases the shape animation object before running the base destructor.
-ScnMdl::~ScnMdl() {
-    if (mpAnmObjShp != NULL) {
-        RemoveAnmObj(mpAnmObjShp);
-    }
-}
-
-ScnMdl::CopiedVisAccess::CopiedVisAccess(ScnMdl* pScnMdl, u32 id) {
-    bool valid = false;
-    if (pScnMdl != NULL) {
-        ResMdl mdl(pScnMdl->GetResMdl());
-        ResNode node = mdl.GetResNode(id);
-        if (node.IsValid()) {
-            valid = true;
-        }
-    }
-    if (valid) {
-        mpScnMdl = pScnMdl;
-        mNodeID = id;
-        if (pScnMdl->mReplacement.visArray != NULL) {
-            mpVis = pScnMdl->mReplacement.visArray + id;
-        } else {
-            mpVis = NULL;
-        }
-    } else {
-        mNodeID = id;
-        mpScnMdl = NULL;
-        mpVis = NULL;
-    }
-}
-
-// AnmObjShp TypeName data lives in the g3d_anmshp unit (US .rodata 0x8051D610,
-// JP splits: g3d_anmshp .rodata 0x10); AnmObjShp::GetTypeObjStatic() below
-// resolves it through symbols.txt.
-
-bool ScnMdl::CopiedVisAccess::SetVisibilityEx(bool visible) {
-    if (mpScnMdl != NULL) {
-        if (mpVis != NULL) {
-            // Mark the vis buffer dirty only when the stored visibility
-            // actually changes; then write the new value into the buffer.
-            if ((visible && !*mpVis) || (!visible && *mpVis)) {
-                mpScnMdl->mFlagVisBuffer |=
-                    VISBUFFER_DIRTY;
-            }
-            *mpVis = visible;
-        } else {
-            ResNode node = ResMdl(mpScnMdl->GetResMdl()).GetResNode(mNodeID);
-            if (node.IsValid()) {
-                if (visible) {
-                    node.ref().flags |= ResNodeData::FLAG_VISIBLE;
-                } else {
-                    node.ref().flags &= ~ResNodeData::FLAG_VISIBLE;
-                }
-            }
-        }
-        return true;
-    }
-    return false;
-}
-
-bool ScnMdl::SetAnmObj(AnmObj* pObj, AnmObjType type) {
-    if (pObj != NULL && pObj->GetParent() == NULL) {
-        // Only SHP (and the NOT_SPECIFIED catch-all) are handled here; every
-        // other type falls through to the simple model implementation.
-        if ((u32)type - ANMOBJTYPE_SHP <= 1) {
-            AnmObj* pAnmObj =
-                (pObj != NULL &&
-                 pObj->IsDerivedFrom(AnmObjShp::GetTypeObjStatic()))
-                    ? pObj
-                    : NULL;
-
-            if (pAnmObj != NULL) {
-                if (!pAnmObj->TestAnmFlag(AnmObj::FLAG_ANM_BOUND)) {
-                    return false;
-                }
-
-                if (mpAnmObjShp !=
-                    NULL) {
-                    RemoveAnmObj(
-                        mpAnmObjShp);
-                }
-
-                mpAnmObjShp =
-                    static_cast<AnmObjShp*>(pAnmObj);
-                pAnmObj->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
-
-                mReplacement.flag &= ~1;
-                return true;
-            }
-
-            if (type == ANMOBJTYPE_NOT_SPECIFIED) {
-                return ScnMdlSimple::SetAnmObj(pObj, type);
-            }
-            return false;
-        } else {
-            return ScnMdlSimple::SetAnmObj(pObj, type);
-        }
-    }
-    return false;
-}
-
-bool ScnMdl::RemoveAnmObj(AnmObj* pObj) {
-    if (pObj == NULL) {
-        return false;
-    }
-
-    if (pObj == mpAnmObjShp) {
-        mpAnmObjShp->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
-        mpAnmObjShp = NULL;
-
-        if (!(mFlagRestoreVtx & 1)) {
-            mReplacement.flag |= 1;
-            return true;
-        }
-
-        // Restore the original vertex data from the model resource into the
-        // shape-animation vertex buffers before releasing the shape object.
-        if (mReplacement.vtxPosTable != NULL) {
-            u32 num = ResMdl(GetResMdl()).GetResVtxPosNumEntries();
-            for (u32 i = 0; i < num; i++) {
-                ResVtxPos vtxPos = ResMdl(GetResMdl()).GetResVtxPos(i);
-                if (vtxPos.ptr() != mReplacement.vtxPosTable[i]) {
-                    vtxPos.CopyTo(mReplacement.vtxPosTable[i]);
-                }
-            }
-        }
-        if (mReplacement.vtxNrmTable != NULL) {
-            u32 num = ResMdl(GetResMdl()).GetResVtxNrmNumEntries();
-            for (u32 i = 0; i < num; i++) {
-                ResVtxNrm vtxNrm = ResMdl(GetResMdl()).GetResVtxNrm(i);
-                if (vtxNrm.ptr() != mReplacement.vtxNrmTable[i]) {
-                    vtxNrm.CopyTo(mReplacement.vtxNrmTable[i]);
-                }
-            }
-        }
-        if (mReplacement.vtxClrTable != NULL) {
-            u32 num = ResMdl(GetResMdl()).GetResVtxClrNumEntries();
-            for (u32 i = 0; i < num; i++) {
-                ResVtxClr vtxClr = ResMdl(GetResMdl()).GetResVtxClr(i);
-                if (vtxClr.ptr() != mReplacement.vtxClrTable[i]) {
-                    vtxClr.CopyTo(mReplacement.vtxClrTable[i]);
-                }
-            }
-        }
-        return true;
-    }
-
-    return ScnMdlSimple::RemoveAnmObj(pObj);
 }
 
 ScnMdl::CopiedMatAccess::CopiedMatAccess(ScnMdl* pScnMdl, u32 id) {
@@ -394,75 +181,53 @@ ScnMdl::CopiedMatAccess::CopiedMatAccess(ScnMdl* pScnMdl, u32 id) {
     }
 }
 
-void ScnMdl::CleanMatBuffer(u32 idx, u32 option) {
-    ResMat mat = ResMdl(GetResMdl()).GetResMat(idx);
+bool ScnMdl::CopiedVisAccess::SetVisibilityEx(bool visible) {
+    if (mpScnMdl != NULL) {
+        if (mpVis != NULL) {
+            // Mark the vis buffer dirty only when the stored visibility
+            // actually changes; then write the new value into the buffer.
+            if ((visible && !*mpVis) || (!visible && *mpVis)) {
+                mpScnMdl->mFlagVisBuffer |=
+                    VISBUFFER_DIRTY;
+            }
+            *mpVis = visible;
+        } else {
+            ResNode node = ResMdl(mpScnMdl->GetResMdl()).GetResNode(mNodeID);
+            if (node.IsValid()) {
+                if (visible) {
+                    node.ref().flags |= ResNodeData::FLAG_VISIBLE;
+                } else {
+                    node.ref().flags &= ~ResNodeData::FLAG_VISIBLE;
+                }
+            }
+        }
+        return true;
+    }
+    return false;
+}
 
-    // Restore the original per-material data from the model resource into
-    // each replacement buffer selected by the option bits.
-    if (option & BUFFER_RESTEXOBJ) {
-        if (mReplacement.texObjDataArray != NULL) {
-            mat.GetResTexObj().CopyTo(&mReplacement.texObjDataArray[idx]);
+ScnMdl::CopiedVisAccess::CopiedVisAccess(ScnMdl* pScnMdl, u32 id) {
+    bool valid = false;
+    if (pScnMdl != NULL) {
+        ResMdl mdl(pScnMdl->GetResMdl());
+        ResNode node = mdl.GetResNode(id);
+        if (node.IsValid()) {
+            valid = true;
         }
     }
-    if (option & BUFFER_RESTLUTOBJ) {
-        if (mReplacement.tlutObjDataArray != NULL) {
-            mat.GetResTlutObj().CopyTo(&mReplacement.tlutObjDataArray[idx]);
+    if (valid) {
+        mpScnMdl = pScnMdl;
+        mNodeID = id;
+        if (pScnMdl->mReplacement.visArray != NULL) {
+            mpVis = pScnMdl->mReplacement.visArray + id;
+        } else {
+            mpVis = NULL;
         }
+    } else {
+        mNodeID = id;
+        mpScnMdl = NULL;
+        mpVis = NULL;
     }
-    if (option & BUFFER_RESTEXSRT) {
-        if (mReplacement.texSrtDataArray != NULL) {
-            mat.GetResTexSrt().CopyTo(&mReplacement.texSrtDataArray[idx]);
-        }
-    }
-    if (option & BUFFER_RESCHAN) {
-        if (mReplacement.chanDataArray != NULL) {
-            mat.GetResMatChan().CopyTo(&mReplacement.chanDataArray[idx]);
-        }
-    }
-    if (option & BUFFER_RESGENMODE) {
-        if (mReplacement.genModeDataArray != NULL) {
-            mat.GetResGenMode().CopyTo(&mReplacement.genModeDataArray[idx]);
-        }
-    }
-    if (option & BUFFER_RESMATMISC) {
-        if (mReplacement.matMiscDataArray != NULL) {
-            mat.GetResMatMisc().CopyTo(&mReplacement.matMiscDataArray[idx]);
-        }
-    }
-    if (option & BUFFER_RESMATPIX) {
-        if (mReplacement.pixDLArray != NULL) {
-            mat.GetResMatPix().CopyTo(&mReplacement.pixDLArray[idx]).DCStore(false);
-        }
-    }
-    if (option & BUFFER_RESTEVCOLOR) {
-        if (mReplacement.tevColorDLArray != NULL) {
-            mat.GetResMatTevColor()
-                .CopyTo(&mReplacement.tevColorDLArray[idx])
-                .DCStore(false);
-        }
-    }
-    if (option & BUFFER_RESMATINDMTXSCALE) {
-        if (mReplacement.indMtxAndScaleDLArray != NULL) {
-            mat.GetResMatIndMtxAndScale()
-                .CopyTo(&mReplacement.indMtxAndScaleDLArray[idx])
-                .DCStore(false);
-        }
-    }
-    if (option & BUFFER_RESMATTEXCOORDGEN) {
-        if (mReplacement.texCoordGenDLArray != NULL) {
-            mat.GetResMatTexCoordGen()
-                .CopyTo(&mReplacement.texCoordGenDLArray[idx])
-                .DCStore(false);
-        }
-    }
-    if (option & BUFFER_RESTEV) {
-        if (mReplacement.tevDataArray != NULL) {
-            mat.GetResTev().CopyTo(&mReplacement.tevDataArray[idx]).DCStore(false);
-        }
-    }
-
-    mpMatBufferDirtyFlag[idx] &=
-        ~option;
 }
 
 inline ScnMdl::ScnMdl(MEMAllocator* pAllocator, ResMdl mdl,
@@ -798,87 +563,6 @@ ScnMdl* ScnMdl::Construct(MEMAllocator* pAllocator, u32* pSize, ResMdl mdl,
     return pScnMdl;
 }
 
-// ---------------------------------------------------------------------------
-// ScnMdl::InitBuffer
-//
-// Rebuilds the visibility buffer from the model's node visibility flags and
-// copies every per-material replacement buffer back from the model resource,
-// clearing the dirty flags.
-// ---------------------------------------------------------------------------
-void ScnMdl::InitBuffer() {
-    ResMdl mdl = GetResMdl();
-
-    u32 numMat = mdl.GetResMatNumEntries();
-    u32 numNode = mdl.GetResNodeNumEntries();
-
-    if (mReplacement.visArray != NULL) {
-        u32 i = 0;
-        if (numNode > 0) {
-            for (; i < numNode; i++) {
-                ResNode node = mdl.GetResNode(i);
-                bool visible;
-                if (node.IsValid()) {
-                    visible =
-                        (node.ref().flags & ResNodeData::FLAG_VISIBLE) != 0;
-                } else {
-                    visible = false;
-                }
-                if (visible) {
-                    mReplacement.visArray[i] = 1;
-                } else {
-                    mReplacement.visArray[i] = 0;
-                }
-            }
-        }
-    }
-
-    for (u32 i = 0; i < numMat; i++) {
-        ResMat mat = mdl.GetResMat(i);
-        mpMatBufferDirtyFlag[i] = 0;
-
-        if (mReplacement.texObjDataArray != NULL) {
-            mat.GetResTexObj().CopyTo(&mReplacement.texObjDataArray[i]);
-        }
-        if (mReplacement.tlutObjDataArray != NULL) {
-            mat.GetResTlutObj().CopyTo(&mReplacement.tlutObjDataArray[i]);
-        }
-        if (mReplacement.texSrtDataArray != NULL) {
-            mat.GetResTexSrt().CopyTo(&mReplacement.texSrtDataArray[i]);
-        }
-        if (mReplacement.chanDataArray != NULL) {
-            mat.GetResMatChan().CopyTo(&mReplacement.chanDataArray[i]);
-        }
-        if (mReplacement.genModeDataArray != NULL) {
-            mat.GetResGenMode().CopyTo(&mReplacement.genModeDataArray[i]);
-        }
-        if (mReplacement.matMiscDataArray != NULL) {
-            mat.GetResMatMisc().CopyTo(&mReplacement.matMiscDataArray[i]);
-        }
-        if (mReplacement.pixDLArray != NULL) {
-            mat.GetResMatPix().CopyTo(&mReplacement.pixDLArray[i]).DCStore(false);
-        }
-        if (mReplacement.tevColorDLArray != NULL) {
-            mat.GetResMatTevColor()
-                .CopyTo(&mReplacement.tevColorDLArray[i])
-                .DCStore(false);
-        }
-        if (mReplacement.indMtxAndScaleDLArray != NULL) {
-            mat.GetResMatIndMtxAndScale()
-                .CopyTo(&mReplacement.indMtxAndScaleDLArray[i])
-                .DCStore(false);
-        }
-        if (mReplacement.texCoordGenDLArray != NULL) {
-            mat.GetResMatTexCoordGen()
-                .CopyTo(&mReplacement.texCoordGenDLArray[i])
-                .DCStore(false);
-        }
-        if (mReplacement.tevDataArray != NULL) {
-            mat.GetResTev().CopyTo(&mReplacement.tevDataArray[i]).DCStore(false);
-        }
-    }
-}
-
-
 void ScnMdl::ScnMdl_G3DPROC_CALC_WORLD(u32 param, const math::MTX34* pParent) {
     ScnMdlSmpl_CalcPosture(param, pParent);
 
@@ -1034,6 +718,15 @@ void ScnMdl::ScnMdl_G3DPROC_CALC_MAT(u32 param, void* pInfo) {
     CheckCallback_CALC_MAT(CALLBACK_TIMING_C, param, pInfo);
 }
 
+void ScnMdl::ScnMdl_G3DPROC_CALC_VTX(u32 param, void* pInfo) {
+
+    if (GetAnmObjShp() == NULL) {
+        return;
+    }
+
+    CalcVtx(GetResMdl(), GetAnmObjShp(), mReplacement.vtxPosTable,
+            mReplacement.vtxNrmTable, mReplacement.vtxClrTable);
+}
 
 void ScnMdl::ScnMdl_G3DPROC_DRAW_OPA(u32 param, void* pInfo) {
     CheckCallback_DRAW_OPA(CALLBACK_TIMING_A, param, pInfo);
@@ -1057,16 +750,6 @@ void ScnMdl::ScnMdl_G3DPROC_DRAW_XLU(u32 param, void* pInfo) {
                        &mReplacement, drawMode);
 
     CheckCallback_DRAW_XLU(CALLBACK_TIMING_C, param, pInfo);
-}
-
-void ScnMdl::ScnMdl_G3DPROC_CALC_VTX(u32 param, void* pInfo) {
-
-    if (GetAnmObjShp() == NULL) {
-        return;
-    }
-
-    CalcVtx(GetResMdl(), GetAnmObjShp(), mReplacement.vtxPosTable,
-            mReplacement.vtxNrmTable, mReplacement.vtxClrTable);
 }
 
 void ScnMdl::G3dProc(u32 task, u32 param, void* pInfo) {
@@ -1132,6 +815,189 @@ void ScnMdl::G3dProc(u32 task, u32 param, void* pInfo) {
     }
 }
 
+bool ScnMdl::SetScnObjOption(u32 option, u32 value) {
+    switch (option) {
+    case OPTID_VISBUFFER_REFRESH_NEEDED:
+        if (value) {
+            mFlagVisBuffer &= ~VISBUFFER_NOT_REFRESH_NEEDED;
+        } else {
+            mFlagVisBuffer |= VISBUFFER_NOT_REFRESH_NEEDED;
+        }
+        break;
+
+    default:
+        return ScnMdlSimple::SetScnObjOption(option, value);
+    }
+    return true;
+}
+
+bool ScnMdl::GetScnObjOption(u32 option, u32* pValue) const {
+    if (!pValue) {
+        return false;
+    }
+
+    switch (option) {
+    case OPTID_VISBUFFER_REFRESH_NEEDED:
+        *pValue = (mFlagVisBuffer & VISBUFFER_NOT_REFRESH_NEEDED) ? 0 : 1;
+        break;
+
+    default:
+        return ScnMdlSimple::GetScnObjOption(option, pValue);
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// ScnMdl::InitBuffer
+//
+// Rebuilds the visibility buffer from the model's node visibility flags and
+// copies every per-material replacement buffer back from the model resource,
+// clearing the dirty flags.
+// ---------------------------------------------------------------------------
+void ScnMdl::InitBuffer() {
+    ResMdl mdl = GetResMdl();
+
+    u32 numMat = mdl.GetResMatNumEntries();
+    u32 numNode = mdl.GetResNodeNumEntries();
+
+    if (mReplacement.visArray != NULL) {
+        u32 i = 0;
+        if (numNode > 0) {
+            for (; i < numNode; i++) {
+                ResNode node = mdl.GetResNode(i);
+                bool visible;
+                if (node.IsValid()) {
+                    visible =
+                        (node.ref().flags & ResNodeData::FLAG_VISIBLE) != 0;
+                } else {
+                    visible = false;
+                }
+                if (visible) {
+                    mReplacement.visArray[i] = 1;
+                } else {
+                    mReplacement.visArray[i] = 0;
+                }
+            }
+        }
+    }
+
+    for (u32 i = 0; i < numMat; i++) {
+        ResMat mat = mdl.GetResMat(i);
+        mpMatBufferDirtyFlag[i] = 0;
+
+        if (mReplacement.texObjDataArray != NULL) {
+            mat.GetResTexObj().CopyTo(&mReplacement.texObjDataArray[i]);
+        }
+        if (mReplacement.tlutObjDataArray != NULL) {
+            mat.GetResTlutObj().CopyTo(&mReplacement.tlutObjDataArray[i]);
+        }
+        if (mReplacement.texSrtDataArray != NULL) {
+            mat.GetResTexSrt().CopyTo(&mReplacement.texSrtDataArray[i]);
+        }
+        if (mReplacement.chanDataArray != NULL) {
+            mat.GetResMatChan().CopyTo(&mReplacement.chanDataArray[i]);
+        }
+        if (mReplacement.genModeDataArray != NULL) {
+            mat.GetResGenMode().CopyTo(&mReplacement.genModeDataArray[i]);
+        }
+        if (mReplacement.matMiscDataArray != NULL) {
+            mat.GetResMatMisc().CopyTo(&mReplacement.matMiscDataArray[i]);
+        }
+        if (mReplacement.pixDLArray != NULL) {
+            mat.GetResMatPix().CopyTo(&mReplacement.pixDLArray[i]).DCStore(false);
+        }
+        if (mReplacement.tevColorDLArray != NULL) {
+            mat.GetResMatTevColor()
+                .CopyTo(&mReplacement.tevColorDLArray[i])
+                .DCStore(false);
+        }
+        if (mReplacement.indMtxAndScaleDLArray != NULL) {
+            mat.GetResMatIndMtxAndScale()
+                .CopyTo(&mReplacement.indMtxAndScaleDLArray[i])
+                .DCStore(false);
+        }
+        if (mReplacement.texCoordGenDLArray != NULL) {
+            mat.GetResMatTexCoordGen()
+                .CopyTo(&mReplacement.texCoordGenDLArray[i])
+                .DCStore(false);
+        }
+        if (mReplacement.tevDataArray != NULL) {
+            mat.GetResTev().CopyTo(&mReplacement.tevDataArray[i]).DCStore(false);
+        }
+    }
+}
+
+void ScnMdl::CleanMatBuffer(u32 idx, u32 option) {
+    ResMat mat = ResMdl(GetResMdl()).GetResMat(idx);
+
+    // Restore the original per-material data from the model resource into
+    // each replacement buffer selected by the option bits.
+    if (option & BUFFER_RESTEXOBJ) {
+        if (mReplacement.texObjDataArray != NULL) {
+            mat.GetResTexObj().CopyTo(&mReplacement.texObjDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESTLUTOBJ) {
+        if (mReplacement.tlutObjDataArray != NULL) {
+            mat.GetResTlutObj().CopyTo(&mReplacement.tlutObjDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESTEXSRT) {
+        if (mReplacement.texSrtDataArray != NULL) {
+            mat.GetResTexSrt().CopyTo(&mReplacement.texSrtDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESCHAN) {
+        if (mReplacement.chanDataArray != NULL) {
+            mat.GetResMatChan().CopyTo(&mReplacement.chanDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESGENMODE) {
+        if (mReplacement.genModeDataArray != NULL) {
+            mat.GetResGenMode().CopyTo(&mReplacement.genModeDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESMATMISC) {
+        if (mReplacement.matMiscDataArray != NULL) {
+            mat.GetResMatMisc().CopyTo(&mReplacement.matMiscDataArray[idx]);
+        }
+    }
+    if (option & BUFFER_RESMATPIX) {
+        if (mReplacement.pixDLArray != NULL) {
+            mat.GetResMatPix().CopyTo(&mReplacement.pixDLArray[idx]).DCStore(false);
+        }
+    }
+    if (option & BUFFER_RESTEVCOLOR) {
+        if (mReplacement.tevColorDLArray != NULL) {
+            mat.GetResMatTevColor()
+                .CopyTo(&mReplacement.tevColorDLArray[idx])
+                .DCStore(false);
+        }
+    }
+    if (option & BUFFER_RESMATINDMTXSCALE) {
+        if (mReplacement.indMtxAndScaleDLArray != NULL) {
+            mat.GetResMatIndMtxAndScale()
+                .CopyTo(&mReplacement.indMtxAndScaleDLArray[idx])
+                .DCStore(false);
+        }
+    }
+    if (option & BUFFER_RESMATTEXCOORDGEN) {
+        if (mReplacement.texCoordGenDLArray != NULL) {
+            mat.GetResMatTexCoordGen()
+                .CopyTo(&mReplacement.texCoordGenDLArray[idx])
+                .DCStore(false);
+        }
+    }
+    if (option & BUFFER_RESTEV) {
+        if (mReplacement.tevDataArray != NULL) {
+            mat.GetResTev().CopyTo(&mReplacement.tevDataArray[idx]).DCStore(false);
+        }
+    }
+
+    mpMatBufferDirtyFlag[idx] &=
+        ~option;
+}
+
 void ScnMdl::CleanVisBuffer() {
     ResMdl mdl = GetResMdl();
     u32 nodeNum = mdl.GetResNodeNumEntries();
@@ -1148,6 +1014,131 @@ void ScnMdl::CleanVisBuffer() {
 
     mFlagVisBuffer &= ~VISBUFFER_DIRTY;
 }
+
+// AnmObjShp TypeName data lives in the g3d_anmshp unit (US .rodata 0x8051D610,
+// JP splits: g3d_anmshp .rodata 0x10); AnmObjShp::GetTypeObjStatic() below
+// resolves it through symbols.txt.
+bool ScnMdl::SetAnmObj(AnmObj* pObj, AnmObjType type) {
+    if (pObj != NULL && pObj->GetParent() == NULL) {
+        // Only SHP (and the NOT_SPECIFIED catch-all) are handled here; every
+        // other type falls through to the simple model implementation.
+        if ((u32)type - ANMOBJTYPE_SHP <= 1) {
+            AnmObj* pAnmObj =
+                (pObj != NULL &&
+                 pObj->IsDerivedFrom(AnmObjShp::GetTypeObjStatic()))
+                    ? pObj
+                    : NULL;
+
+            if (pAnmObj != NULL) {
+                if (!pAnmObj->TestAnmFlag(AnmObj::FLAG_ANM_BOUND)) {
+                    return false;
+                }
+
+                if (mpAnmObjShp !=
+                    NULL) {
+                    RemoveAnmObj(
+                        mpAnmObjShp);
+                }
+
+                mpAnmObjShp =
+                    static_cast<AnmObjShp*>(pAnmObj);
+                pAnmObj->G3dProc(G3DPROC_ATTACH_PARENT, 0, this);
+
+                mReplacement.flag &= ~1;
+                return true;
+            }
+
+            if (type == ANMOBJTYPE_NOT_SPECIFIED) {
+                return ScnMdlSimple::SetAnmObj(pObj, type);
+            }
+            return false;
+        } else {
+            return ScnMdlSimple::SetAnmObj(pObj, type);
+        }
+    }
+    return false;
+}
+
+bool ScnMdl::RemoveAnmObj(AnmObj* pObj) {
+    if (pObj == NULL) {
+        return false;
+    }
+
+    if (pObj == mpAnmObjShp) {
+        mpAnmObjShp->G3dProc(G3DPROC_DETACH_PARENT, 0, this);
+        mpAnmObjShp = NULL;
+
+        if (!(mFlagRestoreVtx & 1)) {
+            mReplacement.flag |= 1;
+            return true;
+        }
+
+        // Restore the original vertex data from the model resource into the
+        // shape-animation vertex buffers before releasing the shape object.
+        if (mReplacement.vtxPosTable != NULL) {
+            u32 num = ResMdl(GetResMdl()).GetResVtxPosNumEntries();
+            for (u32 i = 0; i < num; i++) {
+                ResVtxPos vtxPos = ResMdl(GetResMdl()).GetResVtxPos(i);
+                if (vtxPos.ptr() != mReplacement.vtxPosTable[i]) {
+                    vtxPos.CopyTo(mReplacement.vtxPosTable[i]);
+                }
+            }
+        }
+        if (mReplacement.vtxNrmTable != NULL) {
+            u32 num = ResMdl(GetResMdl()).GetResVtxNrmNumEntries();
+            for (u32 i = 0; i < num; i++) {
+                ResVtxNrm vtxNrm = ResMdl(GetResMdl()).GetResVtxNrm(i);
+                if (vtxNrm.ptr() != mReplacement.vtxNrmTable[i]) {
+                    vtxNrm.CopyTo(mReplacement.vtxNrmTable[i]);
+                }
+            }
+        }
+        if (mReplacement.vtxClrTable != NULL) {
+            u32 num = ResMdl(GetResMdl()).GetResVtxClrNumEntries();
+            for (u32 i = 0; i < num; i++) {
+                ResVtxClr vtxClr = ResMdl(GetResMdl()).GetResVtxClr(i);
+                if (vtxClr.ptr() != mReplacement.vtxClrTable[i]) {
+                    vtxClr.CopyTo(mReplacement.vtxClrTable[i]);
+                }
+            }
+        }
+        return true;
+    }
+
+    return ScnMdlSimple::RemoveAnmObj(pObj);
+}
+
+AnmObj* ScnMdl::RemoveAnmObj(AnmObjType type) {
+    if (type == ANMOBJTYPE_SHP) {
+        AnmObj* pAnmObj = mpAnmObjShp;
+        RemoveAnmObj(pAnmObj);
+        return pAnmObj;
+    }
+    return ScnMdlSimple::RemoveAnmObj(type);
+}
+
+AnmObj* ScnMdl::GetAnmObj(AnmObjType type) {
+    if (type == ANMOBJTYPE_SHP) {
+        return mpAnmObjShp;
+    }
+    return ScnMdlSimple::GetAnmObj(type);
+}
+
+const AnmObj* ScnMdl::GetAnmObj(AnmObjType type) const {
+    if (type == ANMOBJTYPE_SHP) {
+        return mpAnmObjShp;
+    }
+    return ScnMdlSimple::GetAnmObj(type);
+}
+
+// Releases the shape animation object before running the base destructor.
+ScnMdl::~ScnMdl() {
+    if (mpAnmObjShp != NULL) {
+        RemoveAnmObj(mpAnmObjShp);
+    }
+}
+
+NW4R_G3D_RTTI_DEF(ScnMdl);
 
 } // namespace g3d
 } // namespace nw4r

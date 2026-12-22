@@ -1332,7 +1332,7 @@
    "void_ptr": 3
   },
   "libs/nw4r/src/g3d/g3d_anmclr.cpp": {
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "libs/nw4r/src/g3d/g3d_anmobj.cpp": {},
   "libs/nw4r/src/g3d/g3d_anmscn.cpp": {
@@ -1341,10 +1341,10 @@
   },
   "libs/nw4r/src/g3d/g3d_anmshp.cpp": {},
   "libs/nw4r/src/g3d/g3d_anmtexpat.cpp": {
-   "void_ptr": 3
+   "void_ptr": 4
   },
   "libs/nw4r/src/g3d/g3d_anmtexsrt.cpp": {
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "libs/nw4r/src/g3d/g3d_anmvis.cpp": {},
   "libs/nw4r/src/g3d/g3d_calcmaterial.cpp": {},
@@ -6881,6 +6881,30 @@
    "to": 2,
    "date": "2026-12-22",
    "reason": "MONO-72: two blob accessors (SchedEntryParamsOf<T>, SchedEntryAt) replace 34 c-ptr + 61 c-prim casts in CSchedAnimItem.cpp; effect-file blobs are byte offsets with a runtime stride, so one cast each remains until CEffectObj blob pointers are typed"
+  },
+  {
+   "tu": "libs/nw4r/src/g3d/g3d_anmtexsrt.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "B1-G3D: dead-stripped AnmObjTexSrtNode::G3dProc(u32, u32, void*) overrides the SDK virtual G3dObj::G3dProc; the signature is attested by g3d_obj.h and Skyward Sword symbols"
+  },
+  {
+   "tu": "libs/nw4r/src/g3d/g3d_anmclr.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "B1-G3D: dead-stripped AnmObjMatClrNode::G3dProc(u32, u32, void*) overrides the SDK virtual G3dObj::G3dProc; the signature is attested by g3d_obj.h and Skyward Sword symbols"
+  },
+  {
+   "tu": "libs/nw4r/src/g3d/g3d_anmtexpat.cpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-22",
+   "reason": "B1-G3D: dead-stripped AnmObjTexPatNode::G3dProc(u32, u32, void*) overrides the SDK virtual G3dObj::G3dProc; the signature is attested by g3d_obj.h and Skyward Sword symbols"
   }
  ]
 }

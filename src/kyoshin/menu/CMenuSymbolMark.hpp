@@ -185,9 +185,9 @@ extern u32 gCurFldMapRow;
 // Pointer-to-member-function triple (copied as a struct so MWCC lowers the
 // assignment with its load-ahead schedule).
 struct PtmfTriple {
-    u32 f0;
-    u32 f1;
-    u32 f2;
+    u32 thisDelta;
+    u32 vtblOffset;
+    u32 func;
 };
 
 

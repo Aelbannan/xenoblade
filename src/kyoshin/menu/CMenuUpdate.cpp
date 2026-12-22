@@ -472,33 +472,32 @@ void CMenuUpdate::RebindLayout() {
 void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     // Local re-declarations in this order pin MWCC's parameter-save order.
     u32 sArg2 = arg2;
-    CMenuUpdate* self = this;
     int sType = type;
     u32 sArg1 = arg1;
     u32 sArg3 = arg3;
 
     // Free-slot scan over entries[0..6] only (entry 7 is never tested).
     int found = 0;
-    if (self->mEntries[0].mType == 0) found = 1;
-    else if (self->mEntries[1].mType == 0) found = 1;
-    else if (self->mEntries[2].mType == 0) found = 1;
-    else if (self->mEntries[3].mType == 0) found = 1;
-    else if (self->mEntries[4].mType == 0) found = 1;
-    else if (self->mEntries[5].mType == 0) found = 1;
-    else if (self->mEntries[6].mType == 0) found = 1;
+    if (this->mEntries[0].mType == 0) found = 1;
+    else if (this->mEntries[1].mType == 0) found = 1;
+    else if (this->mEntries[2].mType == 0) found = 1;
+    else if (this->mEntries[3].mType == 0) found = 1;
+    else if (this->mEntries[4].mType == 0) found = 1;
+    else if (this->mEntries[5].mType == 0) found = 1;
+    else if (this->mEntries[6].mType == 0) found = 1;
     if (!found) return;
 
     if (sType < 4) {
-        if (self->mCurrent.mType == sType) return;
+        if (this->mCurrent.mType == sType) return;
         // Counted loop (mtctr shape): match-type test precedes the free-slot
         // insert; inserting fills the slot then clears the one-shot flag.
         for (u8 i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &self->mEntries[i];
+            CMenuUpdateEntry* e = &this->mEntries[i];
             if (e->mType == sType) return;
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!self->getField64()) return;
-                self->setField64(0);
+                if (!this->getField64()) return;
+                this->setField64(0);
                 return;
             }
         }
@@ -506,19 +505,19 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     }
 
     if (sType == 6) {
-        if (self->mCurrent.mArg1 == (int)sArg1) return;
+        if (this->mCurrent.mArg1 == (int)sArg1) return;
         // Duplicate-substate probe (unrolled x4 by the compiler).
         u8 i;
         for (i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &self->mEntries[i];
+            CMenuUpdateEntry* e = &this->mEntries[i];
             if (e->mType == 6 && e->mArg1 == (int)sArg1) return;
         }
         for (i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &self->mEntries[i];
+            CMenuUpdateEntry* e = &this->mEntries[i];
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!self->getField64()) return;
-                self->setField64(0);
+                if (!this->getField64()) return;
+                this->setField64(0);
                 return;
             }
         }
@@ -533,7 +532,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     u8 i;
     u8 nA = 0;
     for (i = 0; i < 8; i++) {
-        CMenuUpdateEntry* e = &self->mEntries[i];
+        CMenuUpdateEntry* e = &this->mEntries[i];
         if (e->mType != 4 && e->mType != 5) break;
         keepA[nA++] = *e;
     }
@@ -544,25 +543,25 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     u8 idx = nA;
     u8 nB = 0;
     for (; idx < 8; idx++) {
-        if (self->mEntries[idx].mType == 0) break;
-        keepB[nB++] = self->mEntries[idx];
+        if (this->mEntries[idx].mType == 0) break;
+        keepB[nB++] = this->mEntries[idx];
     }
 
     // Blank the whole table.
     for (u8 k = 0; k < 8; k++) {
-        self->mEntries[k] = CMenuUpdateEntry();
+        this->mEntries[k] = CMenuUpdateEntry();
     }
 
     // Re-file: kept tail, the new entry, then the saved prefix run.
     u8 w = 0;
     for (u8 j = 0; j < nA; j++) {
-        self->mEntries[w++] = keepA[j];
+        this->mEntries[w++] = keepA[j];
     }
 
-    self->mEntries[w++] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
+    this->mEntries[w++] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
 
     for (u8 j = 0; j < nB; j++) {
-        self->mEntries[w++] = keepB[j];
+        this->mEntries[w++] = keepB[j];
     }
 }
 

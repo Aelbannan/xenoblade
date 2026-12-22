@@ -24,10 +24,10 @@ class CItemBoxPage;
  * BuildTabEntries); assignment stays compiler-made, so copying a whole
  * CIBLTab block-copies its entries. */
 struct CIBLTabEntry {
-    u16 f0;   // +0x0
-    u32 f4;   // +0x4
-    bool f8;  // +0x8 locked (price above the party money)
-    bool f9;  // +0x9 ready (an unready entry is greyed out)
+    u16 itemId;   // +0x0
+    u32 price;    // +0x4
+    bool locked;  // +0x8 locked (price above the party money)
+    bool isReady; // +0x9 ready (an unready entry is greyed out)
 
     CIBLTabEntry(u16 item = 0, u32 value = 0, bool lock = false, bool ready = false);
     void Set(const CIBLTabEntry& other);

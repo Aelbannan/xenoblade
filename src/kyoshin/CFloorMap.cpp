@@ -55,9 +55,6 @@ const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 1
 // resolves to the retail address via config/<region>/symbols.txt at link
 // time (same mechanism as the buildLayout family).
 
-// operator delete(void*) (retail unmangled C symbol); declared at file scope
-// because MWCC rejects function-local extern "C" declarations.
-
 // Retail symbol: unnamed __dt__80244724.
 CFloorMapWinLayout::~CFloorMapWinLayout() {}
 
@@ -857,7 +854,7 @@ void CFloorMapMarkerLayout::ReleaseMarkers() {
     // Release the map layout itself (double null check is the retail
     // deleting-dtor shape).
     if (mpLayout != 0) {
-        delete (nw4r::lyt::Layout*)mpLayout;
+        delete mpLayout;
         mpLayout = 0;
     }
 }
@@ -1667,7 +1664,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 6: {
             if (CheckState2CC8Active(rowId)) continue;
-            foundPos = *(nw4r::math::VEC3*)GimFindPosByRow(getUnk80664658(), rowId);
+            foundPos = *(nw4r::math::VEC3*)getUnk80664658()->findPosByRow(rowId);
             placed = 1;
             sprintf(buf, "pic_gmk%d", i + 1);
             break;

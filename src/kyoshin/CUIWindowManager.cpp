@@ -28,6 +28,7 @@
 #include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getPlayer
 
 // --- CTTask<CUIWindowManager> out-of-line specializations ---
@@ -538,10 +539,9 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         // Talk-target update window: only while a talk event is active
         // and the player has a live, flagged talk target.
         if ((gmGameFlags & 0x00800000u) != 0) {
-            void* player = cf::CfGameManager::getPlayer(0);
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                int sel = ((int (*)(void*))((void**)player)[0x4C / 4])(
-                    player);
+                int sel = player->CObjectParam_getSelfObjectId();
                 if (sel != 0) {
                     CActorFlagsView* actor =
                         (CActorFlagsView*)findObjectById(sel);

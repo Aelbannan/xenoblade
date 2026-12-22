@@ -157,10 +157,12 @@ void cf::CfMapObjList::spawnRow(int row) {
 
     // Column values stay memory-resident in u32 slots; the narrow reads
     // (lbz/lha/lhz through the slot) match retail's store/reload shape.
-    u32 modelCol = getBdatStringColumnValue(bdat, cols + 0x00, row);
-    u32 motionCol = getBdatStringColumnValue(bdat, cols + 0x06, row);
+    BdatValue modelCol;
+    modelCol.w = getBdatStringColumnValue(bdat, cols + 0x00, row);
+    BdatValue motionCol;
+    motionCol.w = getBdatStringColumnValue(bdat, cols + 0x06, row);
     objects[row] =
-        cf::CfGameManager::createPlayerEffectInstance(*(u8*)&modelCol, *(u8*)&motionCol);
+        cf::CfGameManager::createPlayerEffectInstance(modelCol.b, motionCol.b);
     if (objects[row] == NULL) {
         return;
     }
@@ -182,11 +184,13 @@ void cf::CfMapObjList::spawnRow(int row) {
     u32 rotZCol = getBdatStringColumnValue(bdat, cols + 0x26, row);
     rotZ = 0.01f * (f32)(s16)rotZCol;
 
-    u32 airCol = getBdatStringColumnValue(bdat, cols + 0x2b, row);
-    u32 groundCol = getBdatStringColumnValue(bdat, cols + 0x32, row);
+    BdatValue airCol;
+    airCol.w = getBdatStringColumnValue(bdat, cols + 0x2b, row);
+    BdatValue groundCol;
+    groundCol.w = getBdatStringColumnValue(bdat, cols + 0x32, row);
     // Narrowed immediately into a register-held scalar (retail keeps this
     // byte live in a callee-saved register until the setVisible calls).
-    int ground = *(u8*)&groundCol;
+    int ground = groundCol.b;
     u32 scaleCol = getBdatStringColumnValue(bdat, cols + 0x3a, row);
     f32 scale = 0.1f * (f32)(u16)scaleCol;
 
@@ -194,7 +198,7 @@ void cf::CfMapObjList::spawnRow(int row) {
     rot.x = rotX * ml::deg2rad;
     rot.y = rotY * ml::deg2rad;
     rot.z = rotZ * ml::deg2rad;
-    if (*(u8*)&airCol == 0) {
+    if (airCol.b == 0) {
         objects[row]->CfObject_syncMoveTarget(reinterpret_cast<ml::CVec3*>(&pos));
     } else {
         objects[row]->CfObject_applyMoveOffset(reinterpret_cast<ml::CVec3*>(&pos), 1000.0f);
@@ -209,8 +213,9 @@ void cf::CfMapObjList::spawnRow(int row) {
 
     // Re-derive the column-pool address here (retail rematerializes it for
     // the final call instead of keeping the pointer live past setVisible).
-    u32 dispCol = getBdatStringColumnValue(bdat, (const char*)lbl_eu_805038C8 + 0x40, row);
-    if (*(u8*)&dispCol != 0) {
+    BdatValue dispCol;
+    dispCol.w = getBdatStringColumnValue(bdat, (const char*)lbl_eu_805038C8 + 0x40, row);
+    if (dispCol.b != 0) {
         objects[row]->field_0x6C |= 0x1000;
     } else {
         objects[row]->field_0x6C &= ~0x8;
@@ -227,24 +232,26 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
     BdatFileData* bdat;
-    u32 v1;
+    BdatValue v1;
     u32 v2;
     u32 v3;
-    u32 v4;
-    u32 v5;
-    u32 v6;
-    u32 v7;
+    BdatValue v4;
+    BdatValue v5;
+    BdatValue v6;
+    BdatValue v7;
     u16 cur;
     bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    v1 = getBdatStringColumnValue(bdat, c1, row);
+    v1.w = getBdatStringColumnValue(bdat, c1, row);
     // Narrow reads go through the value's storage (not casts) so MWCC keeps
     // the column values memory-resident like retail (stw + lhz/lbz).
-    if (*(u16*)&v1 != 0) {
+    if (v1.h != 0) {
         // Resource id gate: must sit inside the closed [lo,hi] byte window
         // around the cf game manager resource counter.
-        cur = cf::CfGameManager::getResourceFromTable(*(u16*)&v1);
+        cur = cf::CfGameManager::getResourceFromTable(v1.h);
         v2 = getBdatStringColumnValue(bdat, c2, row);
         v3 = getBdatStringColumnValue(bdat, c3, row);
+        // lo/hi read through the word storage: the union-member form
+        // defers the hi load past the first compare (retail loads both first).
         u8 lo = *(u8*)&v2;
         u8 hi = *(u8*)&v3;
         if ((u32)cur < lo || (u32)cur > hi) {
@@ -252,14 +259,14 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
         }
     }
     cur = cf::CfGameManager::getQueuedFileEventCount();
-    v4 = getBdatStringColumnValue(bdat, c4, row);
-    v5 = getBdatStringColumnValue(bdat, c5, row);
-    v6 = getBdatStringColumnValue(bdat, c6, row);
-    v7 = getBdatStringColumnValue(bdat, c7, row);
+    v4.w = getBdatStringColumnValue(bdat, c4, row);
+    v5.w = getBdatStringColumnValue(bdat, c5, row);
+    v6.w = getBdatStringColumnValue(bdat, c6, row);
+    v7.w = getBdatStringColumnValue(bdat, c7, row);
     // Sequence counter must land in either halfword window; a zero upper
     // bound disables its window.
-    if (((u32)cur >= *(u16*)&v4 && (u32)cur <= *(u16*)&v5 && *(u16*)&v5 != 0) ||
-        ((u32)cur >= *(u16*)&v6 && (u32)cur <= *(u16*)&v7 && *(u16*)&v7 != 0)) {
+    if (((u32)cur >= v4.h && (u32)cur <= v5.h && v5.h != 0) ||
+        ((u32)cur >= v6.h && (u32)cur <= v7.h && v7.h != 0)) {
         return 1;
     }
     return 0;

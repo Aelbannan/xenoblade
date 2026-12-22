@@ -15,7 +15,7 @@ extern "C" float lbl_eu_8050EDE0[4];
 // Retail .sdata2 zero-float pair (this TU defines it); code reads element [0].
 extern float lbl_eu_80668A80[2];
 
-// Tuning-pool constants used by Chain_CheckChanceRoll plus its u16 id table.
+// Tuning-pool constants used by CChainChance::checkChanceRoll plus its u16 id table.
 // Retail object is 16 bytes (8 entries); the bound spells the retail size so
 // MWCC emits exactly one 0x10 object into .rodata (see the tables at EOF).
 extern unsigned short lbl_eu_8050EDD0[8];
@@ -29,13 +29,6 @@ namespace cf { class CfObjectActor; }
 
 extern "C" void SysWinLog_QueueEvent(u32 self);
 extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
-// Chain-activation dice roll (defined in this TU). Retail callers emit a
-// real bl to the unmangled label Chain_CheckChanceRoll (MWCC_CASES CBattleManager::onActorsEmpty
-// record), so it keeps C linkage here like the other imports above; the
-// definition in the .cpp inherits it from this declaration.
-extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,
-                             cf::CfObjectActor* objA,
-                             cf::CfObjectActor* objB);
 
 // (Former CChainSub4/CChainVoiceSub pads removed: +0x30 is
 // cf::CObjectState::getStateData() on CActorState::unk4, +0x4C is

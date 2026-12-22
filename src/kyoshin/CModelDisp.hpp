@@ -76,4 +76,5 @@ struct CDispHolderWordView {
 // now use the owning class directly.)
 
 // C++-linkage helpers owned by kyoshin/CModelDisp.
-int ModelDispGetDoneFlag(void* self);
+int ModelDispGetDoneFlag(CModelDisp* self);
+void ModelDispStartFadeOut(CModelDisp* self);

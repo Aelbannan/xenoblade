@@ -188,7 +188,7 @@ struct ResInfoEntry {
 
     // Entry-state helpers and out-of-line thunks over the field_0x2C policy
     // object (CfRes.cpp; onRelease/onLoaded return on a null policy).
-    void initFields4(int id, int fileHandle, int data, int size);
+    void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size);
     void setBits1_2();
     void onRelease();
     void resetState2();
@@ -208,6 +208,8 @@ struct ResInfoEntry {
     int cmpField4Eq(u32 val);
     u32 getField18();
     void setBits11();
+    // Per-record state-machine tick (IResInfo.cpp).
+    bool update(bool paramLoad, bool paramFade, bool paramCancel);
 };
 
 // Constructor view of the IResInfo container - see ResInfoTable below.
@@ -318,7 +320,6 @@ struct ResInfoTable : ResInfoEntryTable {
 extern u32 gmQueuedEventCount;
 
 // Per-entry helpers (IResInfo.cpp).
-bool CfRes_updateEntry(ResInfoEntry* entry, bool paramLoad, bool paramFade, bool paramCancel);
 void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size);
 
@@ -331,4 +332,4 @@ void clearWordFlag(u32* words, u32 mask);
 // Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
 // slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-extern "C" int CfSoundMan_CloseRecord(int);
+extern "C" void CfSoundMan_CloseRecord(u32 idx);

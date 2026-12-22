@@ -321,11 +321,11 @@ u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
 // and returns the candidate delay; on exhaustion resets to 0xB4 and returns 1.
 u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
                   u16* out3) {
-    u16 f0;
+    u16 locChanged;
     u16 initial = *counter;
     if (::cf::CfBdat::spFldMapListFileData != 0) {
         u16 rnd = (u16)CfT_DispatchFrameCounts();
-        f0 = sReloadLocationChanged & 1;
+        locChanged = sReloadLocationChanged & 1;
         sReloadLocationChanged &= 0xFFFE;
         u16 mrand = (u16)ml::math::mtRand(0x64);
         *counter = 2;
@@ -353,7 +353,7 @@ u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
             u16 sel = ret;
             if (typeRet == 1) {
                 sel = 0x64;
-            } else if (f0 != 0) {
+            } else if (locChanged != 0) {
                 if (spBv == sReloadCount) {
                     sel = 0x64;
                 }

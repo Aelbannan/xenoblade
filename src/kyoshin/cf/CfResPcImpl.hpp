@@ -187,7 +187,6 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
-extern "C" int CfSoundMan_CloseRecord(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 

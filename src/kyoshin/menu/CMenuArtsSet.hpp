@@ -366,9 +366,7 @@ extern const SArts320C0Block lbl_eu_8050ABFC;
 
 // BDAT string -> u16 (code_80135FDC.cpp). u32 3rd arg: retail passes the
 // raw int (no clrlwi at the call site).
-// sprintf (varargs): C declaration mirrors CArtsInfo.hpp (crclr cr1eq at
-// the call site comes from the varargs ABI).
-extern "C" int sprintf(char*, const char*, ...);
+#include <stdio.h>
 
 // ---------------------------------------------------------------------------
 // artsMenuInput (per-frame input dispatch) callees

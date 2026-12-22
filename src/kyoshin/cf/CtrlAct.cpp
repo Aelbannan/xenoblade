@@ -141,10 +141,10 @@ void cf::CtrlAct::updateActMain() {
         // is added on later. Declaration order steers the FPR colors to
         // match retail: radius->f31, height->f30, pf temp->f29, mag->f28,
         // margin->f27.
-        f32 f31 = src->mColi.mExtent.x;
-        f32 f30 = 999.0f;
+        f32 radius = src->mColi.mExtent.x;
+        f32 height = 999.0f;
         f32 pf;
-        f32 f27;
+        f32 margin;
         if (srcFlag != 0) {
             if (this->mPlayer->ring.queue.mSize != 0) {
                 // Retail reuses the source-flag register (r30) as the battle
@@ -155,22 +155,22 @@ void cf::CtrlAct::updateActMain() {
                     if (e->unk18 != 0) {
                         if (e->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
                             float* h = this->mPlayer->CActorParam_UnkVirtualFunc75();
-                            if (f30 > h[0]) {
-                                f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
+                            if (height > h[0]) {
+                                height = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                             }
                         } else {
                             f32 h =
                                 e->unk18->unk60;
-                            if (f30 > h) {
-                                f30 = h;
+                            if (height > h) {
+                                height = h;
                             }
                         }
                     } else {
                         u8 kind = e->entry.b9;
                         if ((u8)(kind + 0xcb) <= 2 || kind == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
                             f32 h = CfCmd_GetThreshold();
-                            if (f30 > h) {
-                                f30 = CfCmd_GetThreshold();
+                            if (height > h) {
+                                height = CfCmd_GetThreshold();
                             }
                         }
                     }
@@ -178,27 +178,27 @@ void cf::CtrlAct::updateActMain() {
             } else {
                 float* v = this->mPlayer->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
+                    height = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
                 } else {
-                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
+                    height = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                 }
             }
-            if (f30 == 999.0f) {
+            if (height == 999.0f) {
                 float* v = this->mPlayer->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
+                    height = this->mPlayer->CActorParam_UnkVirtualFunc79()[0];
                 } else {
-                    f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
+                    height = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
                 }
             }
-            if (f30 < 0.0f) {
-                f30 = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
+            if (height < 0.0f) {
+                height = this->mPlayer->CActorParam_UnkVirtualFunc75()[0];
             }
         } else {
             if (static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(1)) == this->mPlayer) {
-                f30 = 2.0f;
+                height = 2.0f;
             } else {
-                f30 = 3.5f;
+                height = 3.5f;
             }
         }
         // Anchor position: the 0x12C slot returns a position block when
@@ -223,10 +223,10 @@ void cf::CtrlAct::updateActMain() {
             f32 dy = pos58.y - p->y;
             pos58.y = pos58.y - dy * 0.5f;
         }
-        f32 f28 = pos58.y - this->mPlayer->CfObject_getPosVector()->y;
-        if (f28 != 0.0f) {
-            f32 mag2 = f28 * f28 + f30 * f30;
-            f30 = nw4r::math::FSqrt(mag2);
+        f32 dyToPlayer = pos58.y - this->mPlayer->CfObject_getPosVector()->y;
+        if (dyToPlayer != 0.0f) {
+            f32 mag2 = dyToPlayer * dyToPlayer + height * height;
+            height = nw4r::math::FSqrt(mag2);
         }
         // Distance from the (blended) anchor to the source; f27 is the
         // clearance margin = mag - scale * (height + radius).
@@ -238,10 +238,10 @@ void cf::CtrlAct::updateActMain() {
         diff.y = spos->y - pos58.y;
         diff.z = spos->z - pos58.z;
         ml::CVec3 magVec = diff;   // retail materializes a second slot
-        f28 = PSVECMag((const Vec*)&magVec);   // f28 reused (retail fmr f28)
+        dyToPlayer = PSVECMag((const Vec*)&magVec);   // f28 reused (retail fmr f28)
         if (this->mField74 & 0x8000) {
             s16 v = this->mField76;
-            f27 = f28 - 0.7f * (f30 + f31);   // fnmsubs first
+            margin = dyToPlayer - 0.7f * (height + radius);   // fnmsubs first
             this->mField76 = v - 1;
             if (v <= 0) {
                 this->mField74 &= ~0x8000;
@@ -249,7 +249,7 @@ void cf::CtrlAct::updateActMain() {
             }
             srcFlag = 0;
         } else {
-            f27 = f28 - 0.9f * (f30 + f31);
+            margin = dyToPlayer - 0.9f * (height + radius);
         }
         // Battle-manager range gate again: while in range and the chain
         // start gate is open, f27 comes from the chain helper; then the
@@ -258,15 +258,15 @@ void cf::CtrlAct::updateActMain() {
             u8 rangeByte2 =
                 (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.field_2);
             if ((cf::CHAIN_STATE_LINK_SCAN <= rangeByte2 && rangeByte2 <= cf::CHAIN_STATE_RELINK_18) != 0
-                && 3.0f > f28) {
+                && 3.0f > dyToPlayer) {
                 int r = ((cf::CBattleManager*)cf::CBattleManager::getInstance())
                             ->mChain.ValidateTarget(this->mPlayer);
                 // Retail lowers this via cntlzw/srwi: nonzero result picks
                 // D1C, zero keeps CF8.
-                f27 = (r != 0) ? 9999.0f : 0.0f;
+                margin = (r != 0) ? 9999.0f : 0.0f;
             }
         }
-        if (f27 <= 0.0f) {
+        if (margin <= 0.0f) {
             this->mField76 = 0x1e;
             this->mField74 &= ~0x8000;
             this->mField14 = 0.0f;
@@ -279,17 +279,17 @@ void cf::CtrlAct::updateActMain() {
                 if (src->mColi.QuerySpecDispatch(*ppos, 0, 1) != 0) {
                     this->mField14 = 0.0f;
                 } else {
-                    if (f27 < 0.1f) {
-                        f27 = 0.1f;
+                    if (margin < 0.1f) {
+                        margin = 0.1f;
                     }
-                    if (f27 > 1.0f) {
-                        f27 = 1.0f;
+                    if (margin > 1.0f) {
+                        margin = 1.0f;
                     }
                     if (((u32)__cntlzw(
                              (u32)__cntlzw(this->mPlayer->unk64 & 2) >>
                              5) >> 5) !=
                         0) {
-                        this->mField14 = 0.81f * f27;
+                        this->mField14 = 0.81f * margin;
                     } else {
                         // mFlags58 bit 14/13 ladder: scale the player's
                         // height probe by the voice-owner 0x138 height and
@@ -298,44 +298,44 @@ void cf::CtrlAct::updateActMain() {
                             pf = this->mPlayer->CActorParam_getScale();
                             float* hv =
                                 this->mPlayer->CfObject_getMoveRateScale();
-                            f32 f1;
+                            f32 clampedH;
                             if (this->mFlags58.mBit13) {
-                                f1 = 12.0f / hv[0] * pf;
+                                clampedH = 12.0f / hv[0] * pf;
                             } else {
-                                f1 = 18.0f / hv[0] * pf;
+                                clampedH = 18.0f / hv[0] * pf;
                             }
-                            if (f1 < 0.1) {
-                                f1 = 0.1f;
+                            if (clampedH < 0.1) {
+                                clampedH = 0.1f;
                             }
-                            this->mField14 = f1;
-                            this->mField70 = f1;
+                            this->mField14 = clampedH;
+                            this->mField70 = clampedH;
                         } else {
                             // .L_800D2480: playerF0 is held in pf (f29)
                             // across the method138 call (retail fmr f29, f1).
                             pf = this->mPlayer->CActorParam_getScale();
                             float* hv2 =
                                 this->mPlayer->CfObject_getMoveRateScale();
-                            f32 f1 = hv2[0] * pf;
-                            if (f1 >= 34.0f) {
-                                this->mField70 = f27;
-                                this->mField14 = f27;
+                            f32 scaledH = hv2[0] * pf;
+                            if (scaledH >= 34.0f) {
+                                this->mField70 = margin;
+                                this->mField14 = margin;
                             } else {
-                                f32 sum = 10.0f + f30 + f31;
-                                if (f28 < sum) {
-                                    f30 =
+                                f32 sum = 10.0f + height + radius;
+                                if (dyToPlayer < sum) {
+                                    height =
                                         this->mPlayer->CActorParam_getScale();
                                     float* hv3 =
                                         this->mPlayer->CfObject_getMoveRateScale();
-                                    f32 f1b = 34.0f / hv3[0] * f30;
+                                    f32 f1b = 34.0f / hv3[0] * height;
                                     if (f1b < 0.1) {
                                         f1b = 0.1f;
                                     }
                                     f32 m70 = this->mField70;
-                                    f27 = 0.1f * (f1b - m70) + m70;
-                                    this->mField70 = f27;
+                                    margin = 0.1f * (f1b - m70) + m70;
+                                    this->mField70 = margin;
                                 }
-                                this->mField70 = f27;
-                                this->mField14 = f27;
+                                this->mField70 = margin;
+                                this->mField14 = margin;
                             }
                         }
                     }
@@ -1116,16 +1116,16 @@ void cf::CtrlAct::setupActTimer() {
             this->mField14 = 1.0f;
         }
         f32 t = (f32)(int)ml::math::mtRand(0x65) / 100.0f;
-        f32 f30 = 20.0f * (1.0f + t) / 30.0f;
+        f32 timer = 20.0f * (1.0f + t) / 30.0f;
         f32 t2 = (f32)(int)ml::math::mtRand(0x65);
         // Retail order: cast, multiply, divide, add.
-        f32 f31 =
+        f32 facingMag =
             (50.0f + 50.0f * t2 / 100.0f) * ml::deg2rad;
         ml::CVec3* pos = src->CfObject_getPosVector();
         this->mPos30 = *pos;
         this->mField48 = src->CfObject_getMoveHeadAngle();
-        this->mField54 = f30;
-        this->mField50 = f31;
+        this->mField54 = timer;
+        this->mField50 = facingMag;
         ml::CVec3* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
         ml::CVec3 diff;
         nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
@@ -1514,15 +1514,15 @@ void cf::CtrlAct::testAimWobble() {
             } else {
                 this->mField14 = 1.0f;
             }
-            f32 f31;
-            f32 f30;
-            f30 = 0.0f;
-            f31 = 10.0f;
+            f32 timer;
+            f32 facingMag;
+            facingMag = 0.0f;
+            timer = 10.0f;
             ml::CVec3* pos = src->CfObject_getPosVector();
             this->mPos30 = *pos;
             this->mField48 = src->CfObject_getMoveHeadAngle();
-            this->mField54 = f31;
-            this->mField50 = f30;
+            this->mField54 = timer;
+            this->mField50 = facingMag;
             ml::CVec3* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
             nw4r::math::VEC3 diff =
                 *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)this->mPos30;
@@ -1545,24 +1545,24 @@ void cf::CtrlAct::testAimWobble() {
         // First heading band: wrap the source-facing reference (base facing +
         // wobble D88) and the heading delta into (-pi, pi], then check the
         // delta is inside the [-f31, f31] band - if so the action ends.
-        f32 f31 = 20.0f * ml::deg2rad;
-        f32 f30 = 90.0f * ml::deg2rad;
+        f32 bandHalf = 20.0f * ml::deg2rad;
+        f32 facingOffset = 90.0f * ml::deg2rad;
         ml::CVec3* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
         nw4r::math::VEC3 diff =
             *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)this->mPos30;
         ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-        f32 f2;
-        f32 f3 = 0.024543693f * ang;
-        f2 = this->mField48 + f30;
-        while (ml::pi <= f2) f2 -= ml::tau;
-        while (f2 < -ml::pi) f2 += ml::tau;
-        f2 = f3 - f2;
-        while (ml::pi <= f2) f2 -= ml::tau;
-        while (f2 < -ml::pi) f2 += ml::tau;
+        f32 headingDelta;
+        f32 headingRad = 0.024543693f * ang;
+        headingDelta = this->mField48 + facingOffset;
+        while (ml::pi <= headingDelta) headingDelta -= ml::tau;
+        while (headingDelta < -ml::pi) headingDelta += ml::tau;
+        headingDelta = headingRad - headingDelta;
+        while (ml::pi <= headingDelta) headingDelta -= ml::tau;
+        while (headingDelta < -ml::pi) headingDelta += ml::tau;
         int inRange;
-        if ((-f31 <= f2 && f2 <= 0.0f)
-            || (0.0f <= f2 && f2 <= f31)) {
+        if ((-bandHalf <= headingDelta && headingDelta <= 0.0f)
+            || (0.0f <= headingDelta && headingDelta <= bandHalf)) {
             inRange = 1;
         } else {
             inRange = 0;
@@ -1648,15 +1648,15 @@ void cf::CtrlAct::stepActMotion() {
             } else {
                 this->mField14 = 1.0f;
             }
-            f32 f31;
-            f32 f30;
-            f30 = 0.0f;
-            f31 = 10.0f;
+            f32 timer;
+            f32 facingMag;
+            facingMag = 0.0f;
+            timer = 10.0f;
             ml::CVec3* pos = src->CfObject_getPosVector();
             this->mPos30 = *pos;
             this->mField48 = src->CfObject_getMoveHeadAngle();
-            this->mField54 = f31;
-            this->mField50 = f30;
+            this->mField54 = timer;
+            this->mField50 = facingMag;
             ml::CVec3* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
             nw4r::math::VEC3 diff =
                 *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)this->mPos30;
@@ -1676,26 +1676,26 @@ void cf::CtrlAct::stepActMotion() {
             requestItemLoad(this->mPlayer, 0x40);
             break;
         }
-        f32 f31 = 30.0f * ml::deg2rad;
-        f32 f30 = 180.0f * ml::deg2rad;
+        f32 bandHalf = 30.0f * ml::deg2rad;
+        f32 facingOffset = 180.0f * ml::deg2rad;
         ml::CVec3* ppos = ((cf::CfObjectActor*)this->mPlayer)->CfObject_getPosVector();
         nw4r::math::VEC3 diff =
             *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)this->mPos30;
         ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
-        f32 f2;
-        f32 f3 = 0.024543693f * ang;
+        f32 headingDelta;
+        f32 headingRad = 0.024543693f * ang;
         // Wrap the facing reference
         // into (-pi, pi], then check the delta is within the wobble band.
-        f2 = this->mField48 + f30;
-        while (ml::pi <= f2) f2 -= ml::tau;
-        while (f2 < -ml::pi) f2 += ml::tau;
-        f2 = f3 - f2;
-        while (ml::pi <= f2) f2 -= ml::tau;
-        while (f2 < -ml::pi) f2 += ml::tau;
+        headingDelta = this->mField48 + facingOffset;
+        while (ml::pi <= headingDelta) headingDelta -= ml::tau;
+        while (headingDelta < -ml::pi) headingDelta += ml::tau;
+        headingDelta = headingRad - headingDelta;
+        while (ml::pi <= headingDelta) headingDelta -= ml::tau;
+        while (headingDelta < -ml::pi) headingDelta += ml::tau;
         int inRange;
-        if ((-f31 <= f2 && f2 <= 0.0f)
-            || (0.0f <= f2 && f2 <= f31)) {
+        if ((-bandHalf <= headingDelta && headingDelta <= 0.0f)
+            || (0.0f <= headingDelta && headingDelta <= bandHalf)) {
             inRange = 1;
         } else {
             inRange = 0;
@@ -1764,7 +1764,7 @@ void cf::CtrlAct::loadActionSrc() {
     ml::CVec3* pos = src->CfObject_getPosVector();
     ml::CVec3 sumA = *pos + v;
     ml::CVec3 point = sumA;
-    int r0;
+    int needItemLoad;
     if (this->checkBlockedProbe(&sumA) != 0) {
         blocked = 1;
         ml::CVec3 up;
@@ -1780,16 +1780,16 @@ void cf::CtrlAct::loadActionSrc() {
             }
         }
         if (blocked != 0) {
-            r0 = 1;
+            needItemLoad = 1;
         } else if (this->probeTargetReset(&point, 1) != 0) {
-            r0 = 0;
+            needItemLoad = 0;
         } else {
-            r0 = 1;
+            needItemLoad = 1;
         }
     } else {
-        r0 = 0;
+        needItemLoad = 0;
     }
-    if (r0 != 0) {
+    if (needItemLoad != 0) {
         memset(&this->mPos30, 0, 0x2c);
         requestItemLoad(this->mPlayer, 0x40);
     } else {
@@ -1978,10 +1978,10 @@ void cf::CtrlAct::aimNearestFoe() {
                             (const nw4r::math::VEC3*)playerPos);
         ml::CVec3 d2 = diff2;
         f32 a1 = nw4r::math::Atan2FIdx(d2.x, d2.z);
-        f32 f31 = 0.024543693f * a1;
+        f32 aimHeadingRad = 0.024543693f * a1;
         f32 a2 = nw4r::math::Atan2FIdx(vecs[sel].x, vecs[sel].z);
-        f32 f1 = 0.024543693f * a2;
-        f32 delta = f31 - f1;
+        f32 targetHeadingRad = 0.024543693f * a2;
+        f32 delta = aimHeadingRad - targetHeadingRad;
         while (delta >= ml::pi) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
         if (delta >= 0.0f) {
@@ -2011,38 +2011,38 @@ void cf::CtrlAct::snapFacingAng() {
     ml::CVec3 d = diff;
     f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
     u32 kind = this->mFlags58.mKind;
-    f32 f3 = 0.024543693f * ang;
-    f32 f4, f2;
+    f32 headingRad = 0.024543693f * ang;
+    f32 facingPairA, facingPairB;
     if (kind == CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION) {
-        f4 = this->mField48 + gCtrlActFacingAnglePair[0];
-        f2 = this->mField48 + gCtrlActFacingAnglePair[1];
+        facingPairA = this->mField48 + gCtrlActFacingAnglePair[0];
+        facingPairB = this->mField48 + gCtrlActFacingAnglePair[1];
     } else if (kind == CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE) {
-        f4 = this->mField48 + gCtrlActFacingAngles[0];
-        f2 = this->mField48 + gCtrlActFacingAngles[1];
+        facingPairA = this->mField48 + gCtrlActFacingAngles[0];
+        facingPairB = this->mField48 + gCtrlActFacingAngles[1];
     }
-    while (ml::pi <= f4) f4 -= ml::tau;
-    while (f4 < -ml::pi) f4 += ml::tau;
-    while (ml::pi <= f2) f2 -= ml::tau;
-    while (f2 < -ml::pi) f2 += ml::tau;
-    f4 = f3 - f4;
-    f2 = f3 - f2;
-    while (ml::pi <= f4) f4 -= ml::tau;
-    while (f4 < -ml::pi) f4 += ml::tau;
-    while (ml::pi <= f2) f2 -= ml::tau;
-    while (f2 < -ml::pi) f2 += ml::tau;
-    f32 s1 = f4;
-    if (f4 < 0.0f) {
-        s1 = f4 * -1.0f;
+    while (ml::pi <= facingPairA) facingPairA -= ml::tau;
+    while (facingPairA < -ml::pi) facingPairA += ml::tau;
+    while (ml::pi <= facingPairB) facingPairB -= ml::tau;
+    while (facingPairB < -ml::pi) facingPairB += ml::tau;
+    facingPairA = headingRad - facingPairA;
+    facingPairB = headingRad - facingPairB;
+    while (ml::pi <= facingPairA) facingPairA -= ml::tau;
+    while (facingPairA < -ml::pi) facingPairA += ml::tau;
+    while (ml::pi <= facingPairB) facingPairB -= ml::tau;
+    while (facingPairB < -ml::pi) facingPairB += ml::tau;
+    f32 s1 = facingPairA;
+    if (facingPairA < 0.0f) {
+        s1 = facingPairA * -1.0f;
     }
-    f32 s2 = f2;
-    if (f2 < 0.0f) {
-        s2 = f2 * -1.0f;
+    f32 s2 = facingPairB;
+    if (facingPairB < 0.0f) {
+        s2 = facingPairB * -1.0f;
     }
     // Pick the delta with the larger wrapped magnitude.
     if (s1 >= s2) {
-        f4 = f2;
+        facingPairA = facingPairB;
     }
-    if (f4 >= 0.0f) {
+    if (facingPairA >= 0.0f) {
         this->mFlags58.mAngleState = 1;
     } else {
         this->mFlags58.mAngleState = 0;
@@ -2057,7 +2057,7 @@ int cf::CtrlAct::testFacingGap(cf::CfObjectActor* src) {
     // whether the action state must be cleared (return 0) or kept (1).
     // Retail indexes the facing table with flag-word bits 18-19
     // (rlwinm rX, rX, 10, 28, 29) - the upper half of mParam.
-    f32 f31 = gCtrlActFacingAngles[(this->mFlags58.mParam >> 4) & 3];
+    f32 facingBand = gCtrlActFacingAngles[(this->mFlags58.mParam >> 4) & 3];
     ml::CVec3* ppos = this->mPlayer->CfObject_getPosVector();
     ml::CVec3* spos = src->CfObject_getPosVector();
     // Retail spills each difference twice (paired store + component
@@ -2070,16 +2070,16 @@ int cf::CtrlAct::testFacingGap(cf::CfObjectActor* src) {
     ml::CVec3 diff2 = this->mPos30 - *ppos2;
     ml::CVec3 d2 = diff2;
     f32 ang2 = nw4r::math::Atan2FIdx(diff2.x, diff2.z);
-    f32 f1 = 0.024543693f * ang2;
-    f32 f3 = f1 + f31;
-    while (ml::pi <= f3) f3 -= ml::tau;
-    while (f3 < -ml::pi) f3 += ml::tau;
+    f32 diffHeadingRad = 0.024543693f * ang2;
+    f32 relHeadingRad = diffHeadingRad + facingBand;
+    while (ml::pi <= relHeadingRad) relHeadingRad -= ml::tau;
+    while (relHeadingRad < -ml::pi) relHeadingRad += ml::tau;
     int band800 = 0;
     int band400 = 0;
     int band2000 = 0;
     int band1000 = 0;
-    f32 f1b = f31 * ml::rad2deg;
-    this->mFieldC = f3;
+    f32 f1b = facingBand * ml::rad2deg;
+    this->mFieldC = relHeadingRad;
     if (f1b > 35.0f && f1b < 140.0f) band800 = 1;
     if (f1b < -35.0f && f1b > -140.0f) band400 = 1;
     if (f1b < -35.0f && f1b >= 35.0f) band2000 = 1;
@@ -2112,12 +2112,12 @@ int cf::CtrlAct::testFacingGap(cf::CfObjectActor* src) {
     // Project the unit circle along the stored facing: build the Y-rotation
     // from mFieldC, rotate the (0, 0, 1) local, then scale it and add the
     // player position for the collision probe.
-    f32 f30 = this->mFieldC;
-    f32 f1c = 40.743664f * f30;
+    f32 facingRad = this->mFieldC;
+    f32 f1c = 40.743664f * facingRad;
     this->mFlags58.mBit14 = 1;
     ml::CVec3 v(0.0f, 0.0f, 1.0f);
     f32 sin = nw4r::math::SinFIdx(f1c);
-    f32 cos = nw4r::math::CosFIdx(40.743664f * f30);
+    f32 cos = nw4r::math::CosFIdx(40.743664f * facingRad);
     ml::CMat33 mat(cos, 0.0f, sin,
                    0.0f, 1.0f, 0.0f,
                    -sin, 0.0f, cos);
@@ -2327,26 +2327,26 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos,
             // target block into mPos60 and the 0x100 latch.
             u16 save455A = src->mColi.mLevel;
             src->mColi.mLevel = 1;
-            f32 f30 = 0.5f * ml::quarterpi;
-            f32 f29 = ml::quarterpi;
-            f32 f24 = 40.743664f;
-            f32 f26 = 0.0f;
-            f32 f27 = 1.0f;
-            f32 f28 = 5.0f;
+            f32 sweepSpan = 0.5f * ml::quarterpi;
+            f32 sweepStart = ml::quarterpi;
+            f32 angleToIndex = 40.743664f;
+            f32 dirY = 0.0f;
+            f32 stepGain = 1.0f;
+            f32 probeLen = 5.0f;
             int missFlag = 1;
             for (int i = 0; i < 2; i++) {
                 f32 dir = (i & 1) ? 1.0f : -1.0f;
                 f32 t = (f32)(int)(this->mField7B & 1);
-                f32 f23 = dir * (f30 * t + f29) + this->mField6C;
-                f32 cosv = nw4r::math::CosFIdx(f24 * f23);
-                f32 sinv = nw4r::math::SinFIdx(f24 * f23);
-                ml::CVec3 dirVec(sinv, f26, cosv);
+                f32 candFacing = dir * (sweepSpan * t + sweepStart) + this->mField6C;
+                f32 cosv = nw4r::math::CosFIdx(angleToIndex * candFacing);
+                f32 sinv = nw4r::math::SinFIdx(angleToIndex * candFacing);
+                ml::CVec3 dirVec(sinv, dirY, cosv);
                 f32 pz = this->mPlayer->CfObject_getPosVector()->z;
                 f32 py = 1.0f +
                          this->mPlayer->CfObject_getPosVector()->y;
                 f32 px = this->mPlayer->CfObject_getPosVector()->x;
                 ml::CVec3 pos2(px, py, pz);
-                ml::CVec3 scaled = dirVec * f28;
+                ml::CVec3 scaled = dirVec * probeLen;
                 ml::CVec3 sum = pos2 + scaled;
                 ml::CVec3 probe = sum;
                 CColiNode* rangeObj = &this->mPlayer->mColi;
@@ -2457,12 +2457,12 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos,
         u8 x8;
         ml::CVec3 outE4;
         if (this->computeAimVec(&outE4, &x8, target, 1, 0) != 0) {
-            f32 f23 = 0.024543693f *
+            f32 aimFacingRad = 0.024543693f *
                       nw4r::math::Atan2FIdx(outE4.x, outE4.z);
-            this->mFieldC = f23;
+            this->mFieldC = aimFacingRad;
             if (testHeightGap(0) != 0) {
                 if (this->mField74 & 0x8) {
-                    this->mFieldC = f23;
+                    this->mFieldC = aimFacingRad;
                     this->mField14 = 0.0f;
                     this->mField79 = 0;
                 } else if (!(this->mField74 & 0x2)) {
@@ -2470,7 +2470,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos,
                     this->mField79 = old + 1;
                     if ((s8)old >= 0x28) {
                         this->mField79 = 0x2D;
-                        this->mFieldC = f23;
+                        this->mFieldC = aimFacingRad;
                         this->mField14 = 0.0f;
                     }
                 }
@@ -2494,11 +2494,11 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos,
             this->mField10 = this->mFieldC;
         } else {
             this->mField79 = 0;
-            f32 f23 = 0.024543693f *
+            f32 aimFacingRad = 0.024543693f *
                       nw4r::math::Atan2FIdx(outE4.x, outE4.z);
-            this->mFieldC = f23;
+            this->mFieldC = aimFacingRad;
             if (testHeightGap(0) != 0) {
-                this->mFieldC = f23;
+                this->mFieldC = aimFacingRad;
                 this->mField14 = 0.0f;
             }
             if (this->mField14 != 0.0f) {
@@ -2563,16 +2563,16 @@ probe_done:
     if (segProbe == 0) {
         f32 cos = nw4r::math::CosFIdx(this->mFieldC * 40.743664f);
         ml::CVec3* ppos = this->mPlayer->CfObject_getPosVector();
-        f32 f29 = 0.5f * cos + ppos->z;
+        f32 probeZ = 0.5f * cos + ppos->z;
         ml::CVec3* ppos2 = this->mPlayer->CfObject_getPosVector();
-        f32 f30 = 2.0f + ppos2->y;
+        f32 probeY = 2.0f + ppos2->y;
         f32 sin = nw4r::math::SinFIdx(this->mFieldC * 40.743664f);
         ml::CVec3* ppos3 = this->mPlayer->CfObject_getPosVector();
         f32 fx = 0.5f * sin + ppos3->x;
         ml::CVec3 local2;
         local2.x = fx;
-        local2.y = f30;
-        local2.z = f29;
+        local2.y = probeY;
+        local2.z = probeZ;
         if (ScnRes_VertRayForward_E398(&local2, 0x4a11, 0, 0, -13.0f,
                           ScnRes_slopeCos45) != 0) {
             u16 v = this->mField74;
@@ -2610,9 +2610,9 @@ probe_done:
         ml::CVec3* ppos2 = this->mPlayer->CfObject_getPosVector();
         f32 dz = pos->z - ppos2->z;
         f32 dist2 = dx * dx + dz * dz;
-        f32 r2 =
+        f32 radiusSq =
             this->mPlayer->mColi.mExtent.x * this->mPlayer->mColi.mExtent.x;
-        if (dist2 <= r2) {
+        if (dist2 <= radiusSq) {
             this->mField14 = 0.0f;
         }
     }

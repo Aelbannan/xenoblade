@@ -452,8 +452,8 @@ void CModelDispMakeCrystal::StartCharge() {
     if (field_BDC) return;
     field_BDC = 1;
     field_BE8 = 0;
-    int r0 = GetCollectedFlagByte(mSlots[0].field_5ac);
-    if (r0 == 3 || r0 == 8) {
+    int charId = GetCollectedFlagByte(mSlots[0].field_5ac);
+    if (charId == 3 || charId == 8) {
         mGauge.setLevel(3);
     } else {
         mGauge.setLevel(1);
@@ -729,8 +729,8 @@ void CModelDispMakeCrystal::NopD3E4() {
     mCrystalNum++;
     sCrystalProbState[4]++;
     PlaceCrystals();
-    u8 r0 = mCrystalNum;
-    if (r0 >= 0xa) {
+    u8 crystalNum = mCrystalNum;
+    if (crystalNum >= 0xa) {
         // Tuning/failback step exhausted: jump to failure cleanup.
         CSchedule* p = mField14;
         field_BDD = 6;
@@ -747,7 +747,7 @@ void CModelDispMakeCrystal::NopD3E4() {
                 }
             }
         }
-    } else if (r0 >= 3) {
+    } else if (crystalNum >= 3) {
         // Random (1/3) chance to fail the tuning step.
         s8 rem = (s8)((s32)ml::MTRand::getInstance()->rand31() % 10);
         if (rem < 3) {
@@ -2595,21 +2595,21 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
 bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 {
     // Case 1: crystal-list file completed - move the record link to +0x28.
-    CFileHandle* f24 = mFileHandle24;
-    if (f24 == ev->mFileHandle) {
-        mField28 = static_cast<nw4r::g3d::ResFileData*>(f24->getData());
+    CFileHandle* handle24 = mFileHandle24;
+    if (handle24 == ev->mFileHandle) {
+        mField28 = static_cast<nw4r::g3d::ResFileData*>(handle24->getData());
         mFileHandle24 = 0;
         return 1;
     }
     // Case 2: item-source file completed - release the layout-state object.
-    CFileHandle* f18 = mFileHandle18;
-    if (f18 == ev->mFileHandle) {
-        void* nxt = f18->mData;
+    CFileHandle* handle18 = mFileHandle18;
+    if (handle18 == ev->mFileHandle) {
+        void* nxt = handle18->mData;
         // Single named pointer introduced early: MWCC splits the @ha/@l
         // pair around the pending stores and folds the null test into
         // the @l addic.
         EffectRoot* arc = &gEffectSystem;
-        f18->mData = nullptr;
+        handle18->mData = nullptr;
         mField1C = nxt;
         if (arc != nullptr) arc->EffSched_LookupA(nxt);
         mFileHandle18 = 0;

@@ -95,6 +95,16 @@ public:
     static void* clearEntries();
     static void setBdatEntry(u32, void*);
     static void getEntry(u32 val);
+
+    // Raw-table queries; `bdat` is a loaded table image (BdatHeader at +0).
+    static void decodeEntries(void* tbl);
+    static u32 decodeValue(void* bdat, void* data, u32 type);
+    static void* findColumnEntry(void* bdat, const char* col);
+    static u32 queryCell(void* bdat, const char* col, s32 row, s32 index);
+    static u32 getArrayCount(void* bdat, const char* col);
+    static u32 readCell(void* bdat, const char* col, BdatColEntry* colEntry, s32 row);
+    static u32 getElemType(void* bdat, const char* col);
+    static u32 getFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
     static void* getFP(const char* pName) { return ::getFP(pName); }
 };
 
@@ -105,22 +115,16 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 u32 Bdat_GetRowBase_B41C(void* bdat);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-void* Bdat_FindColumnEntry(void* bdat, const char* col);
 // Canonical declaration of the shared bdat column reader (defining TU:
 // ocBdat.cpp; retail signature `u32 (void*, const char*, s32)`). The third
 // parameter MUST be spelled s32 (= signed long under MWCC), never int - the
 // two are distinct types and extern "C" names cannot be overloaded.
 extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index);
-u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
 u32 func_8003B748(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type);
 int getVal(VMThread* t, void* bdat);
 int getArrayVal(VMThread* t, void* bdat);
 extern "C" BOOL vmOCRegist(OCData* pOC);
-u32 Bdat_DecodeValue_B6A0(void* base, void* data, u32 type);
-u32 Bdat_FindColumn_AFC0(void* bdat, const char* col);
-u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col);
 
 
 

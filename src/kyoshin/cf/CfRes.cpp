@@ -956,9 +956,9 @@ void CfRes_rolloverResFields() {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 7; i++) {
-            u32 f4 = (CfRes_getResEntry(inst->mTable7, i))->getField4();
-            u32 f8 = (CfRes_getResEntry(inst->mTable7, i))->getField8();
-            int diff = (int)f4 - (int)f8;
+            u32 field4 = (CfRes_getResEntry(inst->mTable7, i))->getField4();
+            u32 field8 = (CfRes_getResEntry(inst->mTable7, i))->getField8();
+            int diff = (int)field4 - (int)field8;
             if (diff < 0) {
                 diff = 0;
             }
@@ -1160,7 +1160,7 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, ml::FixStr<64>* path, int size, 
             u8* namePtr;
             if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &field40) != 0 &&
                 CfRes_streq(str.mString, (const char*)namePtr) != 0) {
-                e->initFields4((int)c, 0, (int)b, size);
+                e->initFields4(c, 0, b, size);
                 e->setBits1_2();
                 e->onRelease();
                 memcpy(b, (void*)dataPtr, (size_t)size);
@@ -1174,12 +1174,12 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, ml::FixStr<64>* path, int size, 
     return 0;
 }
 
-void ResInfoEntry::initFields4(int a, int b, int c, int d) {
+void ResInfoEntry::initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size) {
     ResInfoEntry* e = this;
-    e->field_0x04 = (u32)a;
-    e->field_0x28 = (CFileHandle*)b;
-    e->data = (u32*)c;
-    e->field_0x18 = (u32)d;
+    e->field_0x04 = id;
+    e->field_0x28 = fileHandle;
+    e->data = static_cast<u32*>(data);
+    e->field_0x18 = size;
 }
 
 void ResInfoEntry::setBits1_2() {
@@ -1279,7 +1279,7 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, ml::FixStr<64>* path, ResInfo
         if (f != 4) {
             CDeviceFile::tryUpdateJobPriority(handle, f);
         }
-        e->initFields4((int)c, (int)handle, (int)b, size);
+        e->initFields4(c, handle, b, size);
         e->setBits1_2();
         e->onRelease();
         result = 1;
@@ -1942,9 +1942,9 @@ int cf::CfRes::resolveAndLinkB8(int a, int b, int c) {
     p1 = mTable.getEntry2();
     p2 = mTable.getEntry3();
     if (v != 0 && p2->getField18() != 0) {
-        u32 f18 = p2->getField18();
-        int vc = (int)p1->getResourceBase(0);
-        p1->initFields4(v, 0, vc, (int)f18);
+        u32 field18 = p2->getField18();
+        void* vc = p1->getResourceBase(0);
+        p1->initFields4(v, 0, vc, field18);
         p1->setBits11();
     }
     return v;
@@ -2037,14 +2037,14 @@ unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned l
 // game-manager fields and store them into the slot.
 void cf::CfRes::updateSlot16C(u8* arg) {
     ResInfoEntry* p = mTable.getEntry6();
-    CfRes_updateEntry((ResInfoEntry*)p, false, false, false);
+    p->update(false, false, false);
     void* vc = p->getResourceBase(0);
     if (vc != 0) {
         u16 first;
         u16 second;
         cf::CfGameManager::getEventHalfwordPair(&first, &second);
-        int packed = (int)CfRes_packThreeFields(0x1d, first, second);
-        p->initFields4(packed, 0, (int)vc, (int)arg);
+        u32 packed = CfRes_packThreeFields(0x1d, first, second);
+        p->initFields4(packed, 0, vc, (u32)arg);
         p->resetState2();
     }
 }

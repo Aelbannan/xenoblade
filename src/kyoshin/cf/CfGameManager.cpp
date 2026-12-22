@@ -51,19 +51,13 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 // CtrlPc.cpp's object helpers. Include-only: owned elsewhere.
-#define GetZealResult ctrlPcFunc_8017FD4C
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
-#undef GetZealResult
 // Full battle-manager class for resetBattlePresentation's real slot-0x1C call
 // (setPartyMaskFlag) and +0x94/+0x194 member access. Include-only: the class
 // and its TU are owned elsewhere; nothing here is redeclared.
-#define CItem_getNameIdFromFam cbattleFunc_80158018
 
-#define getReslistBE8 cbattleFunc_800B6C34
 #include "kyoshin/cf/CBattleManager.hpp"
-#undef getReslistBE8
 
-#undef CItem_getNameIdFromFam
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/core/CView.hpp"
@@ -1521,7 +1515,7 @@ void cf::CfGameManager::func_8007D84C() {
     if (fx != nullptr) {
         fx->EffSys_Init4F9C();
     }
-    CfRes_updateEntry(CfRes_getInstPtr170(), false, false, false);
+    CfRes_getInstPtr170()->update(false, false, false);
     Selector_GetInstance()->resetState();
     cf::CBattleManager::getInstance()->resetBattleState();
     cf::CfScript_ClearReq0();
@@ -4062,7 +4056,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
             world->notifyObjCA0D48();
         }
         if (getUnk80664658() != nullptr) {
-            GimSpawnAll(getUnk80664658());
+            getUnk80664658()->spawnAll();
         }
         cf::CfGameManager::queueCameraRequest(6, 3, 0, nullptr, 0);
         cf::CfGameManager::queueCameraRequest(0x24, 0, 0, nullptr, 0);
@@ -4661,7 +4655,7 @@ void cf::CfGameManager::processFieldLoad() {
         manager->unkAC->pushRec(0x13, 2, 0, 0, 0);
     }
     if (getUnk80664658() != 0) {
-        GimDeactivateLocks(getUnk80664658());
+        getUnk80664658()->deactivateLocks();
     }
 }
 

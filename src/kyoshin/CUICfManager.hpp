@@ -33,9 +33,7 @@ extern char lbl_8066DCF8[4];     // .sbss2 font-name blob (address used as pName
 // C-library delete operators (flat retail symbols; shared runtime helpers).
 // Canonical void-return form - MUST match the ~100 other __dl__FPv decls
 // (mixed void*/void spellings trip MWCC 10505 when headers co-occur).
-// C-library vararg formatter (flat retail symbol; used by the slot sprintf
-// fills). Matches the per-TU declaration used by CMapSel.hpp etc.
-extern "C" int sprintf(char* str, const char* fmt, ...);
+#include <stdio.h>
 // Memory-handle getter for the ctor's node-pool allocation (CUIWindowManager.hpp).
 class CScn;
 

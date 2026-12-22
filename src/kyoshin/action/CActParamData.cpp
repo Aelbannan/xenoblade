@@ -2545,7 +2545,7 @@ void* initParamBlock(CActParamData* host, CActParamDataSub* dst, CActParamRec* s
     }
     u8 byte30 = dst->mByte30;
     char* old38 = dst->mStr38;
-    float f28 = dst->mFloat28;
+    float prevFloat28 = dst->mFloat28;
     const ActParamTbl1Fn* tbl = sActParamTbl1;
     float f40 = dst->mFloat40;
     u32 field0C = src->mFlags0C;
@@ -2556,7 +2556,7 @@ void* initParamBlock(CActParamData* host, CActParamDataSub* dst, CActParamRec* s
     dst->mField20 = 0;
     dst->mField4C = 9999;
     dst->mField00 = field0C;
-    dst->mFloat2C = f28;
+    dst->mFloat2C = prevFloat28;
     dst->mByte31 = byte30;
     dst->mByte30 = 0;
     dst->mFloat28 = -1.0f;

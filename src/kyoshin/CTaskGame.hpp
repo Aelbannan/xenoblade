@@ -15,19 +15,23 @@ class CView;
 class CWorkThread;
 class CScnNw4r;
 class CTaskGameEvt;
+class CTaskGamePic;
+class CMenuTitle;
 
 namespace cf { class CfObjEnumList; }
 
 class ITitleMenu{
 public:
     virtual ~ITitleMenu(){}
-    virtual void ITitleMenu__UnkVirtualFunc1() = 0;
+    // Title-menu result callback (CTaskGame stores the chosen mode).
+    virtual void onTitleMenuSelect(int sel) = 0;
 };
 
 class IErrMesWinSel{
 public:
     virtual ~IErrMesWinSel(){}
-    virtual void IErrMesWinSel__UnkVirtualFunc1() = 0;
+    // Error-message window selection callback.
+    virtual void onErrMesWinSelect(int sel) = 0;
 };
 
 struct UnkClass_8004041C{
@@ -78,7 +82,10 @@ public:
     void setFlag100000(u32 a, u32 b, u32 c);
     void setFlag1000000(u32 enabled);
     void setFlag800000(int enabled);
-    void enableFlag1000(int value);
+    // ITitleMenu override. Declaration order of the overrides (this one,
+    // cbRenderBefore, OnFileEvent, gameExceptionCB, onErrMesWinSelect) fixes
+    // their order in the tail of the primary vtable, as in retail.
+    virtual void onTitleMenuSelect(int sel);
     void moveFadeOut();
     void movePrepFade();
     void moveFadeTick();
@@ -124,9 +131,6 @@ public:
 
     virtual void Term();
     void stub_80040A3C();
-    virtual void ITitleMenu__UnkVirtualFunc1();
-    virtual void IErrMesWinSel__UnkVirtualFunc1();
-    virtual bool gameExceptionCB(u32 r4);
 
     CScnNw4r* getScene() const {
         return unk74;
@@ -160,8 +164,8 @@ public:
     ml::FixStr<32> unkA4; /* 0xA4 */
     u8 unkC8; /* 0xC8 */
     u8 unkC9[0xCC - 0xC9]; /* 0xC9 */
-    u32 unkCC; /* 0xCC */
-    u32 unkD0; /* 0xD0 */
+    CTaskGamePic* unkCC; /* 0xCC */
+    CTaskGamePic* unkD0; /* 0xD0 */
     CTaskGameEvt* unkD4; /* 0xD4 */
     int unkD8; /* 0xD8 */
     u32 unkDC; /* 0xDC */
@@ -169,7 +173,7 @@ public:
     u32 unkE4; /* 0xE4 */
     int unkE8; /* 0xE8 */
     u32 unkEC; /* 0xEC */
-    u32 unkF0; /* 0xF0 */
+    CMenuTitle* unkF0; /* 0xF0 */
     s32 unkF4; /* 0xF4 */
     int unkF8; /* 0xF8 */
     u32 unkFC; /* 0xFC */
@@ -190,8 +194,10 @@ public:
 
 protected:
     CTaskGame();
-    void cbRenderBefore(CScn* scene);
-    void OnFileEvent();
+    virtual void cbRenderBefore(CScn* scene);
+    virtual bool OnFileEvent(CEventFile* pEventFile);
+    virtual bool gameExceptionCB(u32 exceptionCode);
+    virtual void onErrMesWinSelect(int sel);
     void Draw();
 };
 

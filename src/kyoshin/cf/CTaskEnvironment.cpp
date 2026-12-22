@@ -16,12 +16,6 @@ void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
                  const ml::CVec4* b);
 void copyWord4Offset(u32* dst, const u32* src);
 
-// Blend endpoint aliases; expanded by the preprocessor so MWCC reloads the
-// sdata2 constants at each use like retail (no cross-call register lifetime).
-#define FAC 1.0f
-#define FC0 0.5f
-#define FC4 -3.0f
-#define FC8 5.0f
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (flags word)
 #include "monolib/math/CCol4.hpp"
@@ -192,43 +186,43 @@ __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
     // shapes tried; ctor-arg load order still differs from retail by a swap).
     self->mLgtDC = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_6C,
-        &ml::CVec4(FC0, FC0, FC0, FAC));
+        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f));
     // Retail sets the +0x19 flag through the pointer scnVlCreateAmb returned.
     self->mLgtDC->mByte19 = 1;
     self->mLgtAC = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(FAC, FAC, FAC, FAC));
+        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
     self->mLgtB0 = scnVlDirFromVec(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(FC0, FC0, FC0, FAC), &ml::CVec3(FC4, FC8, FC4));
+        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f));
     self->mLgtB8 =
         scnVlCreateAmb(self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_4C,
                       &sCTaskEnvLightPresets[9]);
     self->mLgtBC = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(FAC, FAC, FAC, FAC));
+        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
 
-    // Sun colour/direction pair built from the sdata table scaled by FC0.
+    // Sun colour/direction pair built from the sdata table scaled by 0.5.
     const float* sunTable = &sCTaskEnvLightPresets[3].x;
     self->mLgtC0 = scnVlDirFromVec(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(sunTable[0] * FC0, sunTable[1] * FC0, sunTable[2] * FC0,
+        &ml::CVec4(sunTable[0] * 0.5f, sunTable[1] * 0.5f, sunTable[2] * 0.5f,
                    sunTable[3]),
-        &ml::CVec3(FC4, FC8, FC4));
+        &ml::CVec3(-3.0f, 5.0f, -3.0f));
     self->mLgtC4 = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(FAC, FAC, FAC, FAC));
+        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
     self->mLgtC8 = scnVlDirFromVec(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(FC0, FC0, FC0, FAC), &ml::CVec3(FC4, FC8, FC4));
+        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f));
     self->mLgtD4 = scnVlCreateAmb(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(FAC, FAC, FAC, FAC));
+        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
     self->mLgtD8 = scnVlDirFromVec(
         self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(sunTable[0] * FC0, sunTable[1] * FC0, sunTable[2] * FC0,
+        &ml::CVec4(sunTable[0] * 0.5f, sunTable[1] * 0.5f, sunTable[2] * 0.5f,
                    sunTable[3]),
-        &ml::CVec3(FC4, FC8, FC4));
+        &ml::CVec3(-3.0f, 5.0f, -3.0f));
 
     TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtAC);
     TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtB0);
@@ -374,7 +368,7 @@ void CTaskEnvironment::Move() {
             field_0xA0 = Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = Env_GetFloat58(getSubField78(mScene));
             getField5C(mScene)->applyDir4C(
-                reinterpret_cast<const ml::CVec4*>(tbl + 0x90), FAC);
+                reinterpret_cast<const ml::CVec4*>(tbl + 0x90), 1.0f);
             Env_CopyLightGate(mLgtB8, tbl + 0x20);
             goto postUpdate;
         }
@@ -383,7 +377,7 @@ void CTaskEnvironment::Move() {
             goto nightBlock;
         }
         if (getField68(this) == 0x11 &&
-            !(DayFraction() >= FC0)) {
+            !(DayFraction() >= 0.5f)) {
             // Hour 17 before the threshold: dusk blend begins.
             // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
             float& k = sunAngle;
@@ -393,7 +387,7 @@ void CTaskEnvironment::Move() {
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x00), k);
             Env_ScaleVec4((ml::CVec4*)v210,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x20),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)v220, (const ml::CVec4*)v210,
                           (const ml::CVec4*)v200);
             Env_CopyLightPreset(mUnkE0, v220);
@@ -403,19 +397,19 @@ void CTaskEnvironment::Move() {
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x60), k);
             Env_ScaleVec4((ml::CVec4*)v1e0,
                           reinterpret_cast<const ml::CVec4*>(Env_GetSub64(getSubField78(mScene))),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)v1f0, (const ml::CVec4*)v1e0,
                           (const ml::CVec4*)v1d0);
             copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v1f0));
             field_0xA0 = 0.1f * k +
-                         (FAC - k) * Env_GetFloat54(getSubField78(mScene));
+                         (1.0f - k) * Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = 20000.0f * k +
-                         (FAC - k) * Env_GetFloat58(getSubField78(mScene));
+                         (1.0f - k) * Env_GetFloat58(getSubField78(mScene));
             float va[4], vb[4], vc[4];
             Env_ScaleVec4((ml::CVec4*)va, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
                           k);
             Env_ScaleVec4((ml::CVec4*)vb, reinterpret_cast<const ml::CVec4*>(tbl + 0x90),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)vc, (const ml::CVec4*)vb,
                           (const ml::CVec4*)va);
             copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
@@ -425,11 +419,11 @@ void CTaskEnvironment::Move() {
         }
         // L_597D0: noon hold / evening transition selection for hours 17-18.
         if (getField68(this) == 0x11 &&
-            DayFraction() >= FC0) {
+            DayFraction() >= 0.5f) {
             goto noonBlock;
         }
         if (getField68(this) == 0x12 &&
-            !(DayFraction() >= FC0)) {
+            !(DayFraction() >= 0.5f)) {
         noonBlock:
             Env_CopyLightPreset(mUnkE0, tbl + 0x00);
             Env_CopyLightPreset(mUnkE4, tbl + 0x50);
@@ -443,41 +437,41 @@ void CTaskEnvironment::Move() {
             goto postUpdate;
         }
         if (getField68(this) != 0x12 ||
-            !(DayFraction() >= FC0)) {
+            !(DayFraction() >= 0.5f)) {
             goto postUpdate;
         }
         // Evening: fade the day presets out toward the night rows.
         {
         // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
         float& k = sunAngle;
-        k = 2.0f * (DayFraction() - FC0);
+        k = 2.0f * (DayFraction() - 0.5f);
         float v170[4], v180[4], v190[4];
         Env_ScaleVec4((ml::CVec4*)v170, reinterpret_cast<const ml::CVec4*>(tbl + 0x50), k);
         Env_ScaleVec4((ml::CVec4*)v180, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
-                      FAC - k);
+                      1.0f - k);
         Env_AddVec4((ml::CVec4*)v190, (const ml::CVec4*)v180,
                       (const ml::CVec4*)v170);
         Env_CopyLightPreset(mUnkE0, v190);
         float v140[4], v150[4], v160[4];
         Env_ScaleVec4((ml::CVec4*)v140, reinterpret_cast<const ml::CVec4*>(tbl + 0x40), k);
         Env_ScaleVec4((ml::CVec4*)v150, reinterpret_cast<const ml::CVec4*>(tbl + 0x50),
-                      FAC - k);
+                      1.0f - k);
         Env_AddVec4((ml::CVec4*)v160, (const ml::CVec4*)v150,
                       (const ml::CVec4*)v140);
         Env_CopyLightPreset(mUnkE4, v160);
         float v110[4], v120[4], v130[4];
         Env_ScaleVec4((ml::CVec4*)v110, reinterpret_cast<const ml::CVec4*>(tbl + 0x80), k);
         Env_ScaleVec4((ml::CVec4*)v120, reinterpret_cast<const ml::CVec4*>(tbl + 0x60),
-                      FAC - k);
+                      1.0f - k);
         Env_AddVec4((ml::CVec4*)v130, (const ml::CVec4*)v120,
                       (const ml::CVec4*)v110);
         copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v130));
-        field_0xA0 = 0.1f * k + 0.1f * (FAC - k);
-        field_0xA4 = 10000.0f * k + 20000.0f * (FAC - k);
+        field_0xA0 = 0.1f * k + 0.1f * (1.0f - k);
+        field_0xA4 = 10000.0f * k + 20000.0f * (1.0f - k);
         float ve0[4], vf0[4], v100[4];
         Env_ScaleVec4((ml::CVec4*)ve0, reinterpret_cast<const ml::CVec4*>(tbl + 0x40), k);
         Env_ScaleVec4((ml::CVec4*)vf0, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
-                      FAC - k);
+                      1.0f - k);
         Env_AddVec4((ml::CVec4*)v100, (const ml::CVec4*)vf0,
                       (const ml::CVec4*)ve0);
         copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
@@ -508,7 +502,7 @@ void CTaskEnvironment::Move() {
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x20), k);
             Env_ScaleVec4((ml::CVec4*)vc0,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x50),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)vd0, (const ml::CVec4*)vc0,
                           (const ml::CVec4*)vb0);
             Env_CopyLightPreset(mUnkE0, vd0);
@@ -517,7 +511,7 @@ void CTaskEnvironment::Move() {
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x50), k);
             Env_ScaleVec4((ml::CVec4*)v90,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x40),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)va0, (const ml::CVec4*)v90,
                           (const ml::CVec4*)v80);
             Env_CopyLightPreset(mUnkE4, va0);
@@ -526,20 +520,20 @@ void CTaskEnvironment::Move() {
                           reinterpret_cast<const ml::CVec4*>(Env_GetSub64(getSubField78(mScene))),
                           k);
             Env_ScaleVec4((ml::CVec4*)v60, reinterpret_cast<const ml::CVec4*>(tbl + 0x80),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)v70, (const ml::CVec4*)v60,
                           (const ml::CVec4*)v50);
             copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v70));
-            field_0xA0 = 0.1f * (FAC - k) +
+            field_0xA0 = 0.1f * (1.0f - k) +
                          k * Env_GetFloat54(getSubField78(mScene));
-            field_0xA4 = 10000.0f * (FAC - k) +
+            field_0xA4 = 10000.0f * (1.0f - k) +
                          k * Env_GetFloat58(getSubField78(mScene));
             float v20b[4], v30b[4], v40b[4];
             Env_ScaleVec4((ml::CVec4*)v20b,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x90), k);
             Env_ScaleVec4((ml::CVec4*)v30b,
                           reinterpret_cast<const ml::CVec4*>(tbl + 0x40),
-                          FAC - k);
+                          1.0f - k);
             Env_AddVec4((ml::CVec4*)v40b, (const ml::CVec4*)v30b,
                           (const ml::CVec4*)v20b);
             copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
@@ -566,10 +560,6 @@ postUpdate:
     }
 }
 
-#undef FAC
-#undef FC0
-#undef FC4
-#undef FC8
 
 // Retail 0x80059C74 is the out-of-line ml::CMat33 default ctor: Move's
 // `ml::CMat33 mtx;` emits it weak right after Move, at this address. CfCam
@@ -577,7 +567,7 @@ postUpdate:
 // so the stand-in stays until CfCam reproduces the out-of-line call.
 void nopFunc(ml::CMat33* mtx) {}
 
-// Y-axis rotation matrix: [cos,0,sin; 0,FAC,0; -sin,0,cos]. Angles are
+// Y-axis rotation matrix: [cos,0,sin; 0,1.0f,0; -sin,0,cos]. Angles are
 // scaled into fidx units by FEC before SinFIdx/CosFIdx.
 ml::CMat33* Env_BuildRotY(ml::CMat33* mtx, float angle) {
     float s = nw4r::math::SinFIdx(lbl_eu_80665FEC * angle);

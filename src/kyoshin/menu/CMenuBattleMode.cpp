@@ -2,39 +2,14 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-// Conflicting free-function redeclarations between CAIAction.hpp (via
-// CBattleManager.hpp -> CfObjectActor.hpp), plugin/ocBdat.hpp and
-// chain/CChainActorList.hpp trip MWCC 10197 when they land in one TU.
-// Pre-include the winning copies, then rename CAIAction's stray copies out
-// of the way for the duration of the include (all three are idempotent).
 #include "kyoshin/plugin/ocBdat.hpp"
-// CActorParamStatusTable::SumValues: u32 form in CChainActorList.hpp wins; pre-include it, then
-// rename CChainTimer's int-form copy out of the way across BOTH spans
-// (CChain.hpp pulls CChainActorList then CChainTimer; CBattleManager.hpp
-// re-includes CChainTimer inside the CBattleManager span).
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
-// Pre-include CAIAction.hpp under the renames so its u16 CtrlObjectParam_GetCharEntry form
-// wins; CVision's u32 copy is renamed away inside the CBattleManager span.
 #include "kyoshin/cf/object/CAIAction.hpp"
-#define CtrlObjectParam_GetCharEntry func_8009EC9C_cvision
 #include "kyoshin/cf/CBattleManager.hpp"
-// CtrlObjectParam_GetCharEntry stays defined until after the code_80135FDC.hpp include below.
 #include "kyoshin/cf/CfGameManager.hpp"
-// (findBattleStatusEntry: CAIAction.hpp / CtrlEnemy.hpp declare the identical
-// void*(void*, u32) form - no guard needed.)
 #include "kyoshin/cf/code_800F42AC.hpp"
-
-// Imports from code_800F42AC.cpp (TU-local, as in the other callers).
-
-// CfObjectMove.hpp (via the CBattleManager.hpp include above) declares it
-// const float. This TU uses neither copy.
-// getReloadParam0: CAIAction.hpp's int form is already in; rename
-// code_80135FDC.hpp's u16 copy out of the way (this TU never calls it).
-// CtrlObjectParam_GetCharEntry stays renamed across this span too (CAIAction's u16 form
-// wins; code_80135FDC.hpp carries another u32 copy).
 #include "kyoshin/code_80135FDC.hpp"
-#undef CtrlObjectParam_GetCharEntry
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"

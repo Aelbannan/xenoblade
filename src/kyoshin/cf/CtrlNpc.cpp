@@ -522,12 +522,12 @@ void cf::CtrlNpc::setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB) {
     v.set(diff);
     f32 len2 = v.x * v.x + v.z * v.z;
     f32 len = nw4r::math::FSqrt(len2);
-    f32 f0 = (3.6f * len) / scale;
-    f0 = f0 / *this->mField28->CfObject_getMoveRateScale();
-    f32 f1 = f0 < 0.1f ? 0.1f
-             : (f0 > 1.0f ? 1.0f : f0);
+    f32 rate = (3.6f * len) / scale;
+    rate = rate / *this->mField28->CfObject_getMoveRateScale();
+    f32 clampedRate = rate < 0.1f ? 0.1f
+             : (rate > 1.0f ? 1.0f : rate);
     this->mField14 = 0.0f;
-    this->mMoveFactor = f1;
+    this->mMoveFactor = clampedRate;
     nw4r::math::VEC3Sub(diff2, *vec, *pos);
     v2.set(diff2);
     f32 heading = nw4r::math::Atan2FIdx(v2.x, v2.z) * 0.024543693f;
@@ -711,7 +711,7 @@ void cf::CtrlNpc::turnToTarget() {
     // Inline VEC3Sub into a stack temp, then a component copy, like retail.
     ml::CVec3* posm = const_cast<ml::CVec3*>(posf);
     ml::CVec3 v = *tgt - *posm;
-    f32 f1;
+    f32 heading;
     // Far: aim at the target; close: wander.
     f32 radSq = 0.8f * (this->field_D4 * this->field_D4);
     if (v.x * v.x + v.z * v.z >= radSq) {
@@ -722,7 +722,7 @@ void cf::CtrlNpc::turnToTarget() {
         f32 jitA = ml::pi * ml::math::mtRand(-30, 30);
         this->mTurnTimer = 0x10;
         f32 jitB = 0.01f * jitA;
-        f1 = ang + jitB;
+        heading = ang + jitB;
     } else {
         // Continue the current turn while the timer runs.
         if (this->mWanderTimer != 0) {
@@ -730,17 +730,17 @@ void cf::CtrlNpc::turnToTarget() {
             // _vD8() virtual call (the value lives in f31 across the call).
             f32 rnd = ml::math::mtRand(60);
             f32 base = 180.0f + this->mField28->CfObject_getScaledAngle();
-            f1 = base + rnd;
-            f1 *= ml::deg2rad;
+            heading = base + rnd;
+            heading *= ml::deg2rad;
         } else {
-            f1 = ml::math::mtRand(360);
-            f1 *= ml::deg2rad;
+            heading = ml::math::mtRand(360);
+            heading *= ml::deg2rad;
         }
         this->mTurnTimer = 0;
     }
-    this->mFieldC = f1;
+    this->mFieldC = heading;
     if (this->mField28 != 0) {
-        this->mField28->CfObject_setMoveHeadAngle(f1);
+        this->mField28->CfObject_setMoveHeadAngle(heading);
         if (this->mField28->CfObject_isMoveActiveNow() != 0)
             this->mField28->setAnimModeArgs(3, 0, -1, 1);
     }
@@ -1118,13 +1118,13 @@ void cf::CtrlNpc::advanceWaypoint() {
         f32 prog = this->mField28->CfObject_getMoveFactor();
         this->mMoveFactor = prog;
         if (this->mTargetCount - 1 != idx) {
-            f32 f30 = 0.3f * this->mField28->CfObject_getMoveFactor();
-            if (!(f30 >= 0.1f))
-                f30 = 0.1f;
+            f32 stepFactor = 0.3f * this->mField28->CfObject_getMoveFactor();
+            if (!(stepFactor >= 0.1f))
+                stepFactor = 0.1f;
             if (this->mField28->CfObject_getMoveFactor() >= 1.0f) {
-                f30 = 0.09f * this->mField28->CfObject_getMoveFactor();
-                if (!(f30 >= 0.1f))
-                    f30 = 0.1f;
+                stepFactor = 0.09f * this->mField28->CfObject_getMoveFactor();
+                if (!(stepFactor >= 0.1f))
+                    stepFactor = 0.1f;
                 speed = 2.0f;
             }
             if (distSq < speed * speed) {
@@ -1132,7 +1132,7 @@ void cf::CtrlNpc::advanceWaypoint() {
                     (speed - (f32)VecMath_SafeSqrtF(distSq)) / speed;
                 f32 newProg = 1.0f - ratio;
                 f32 prog2 = this->mField28->CfObject_getMoveFactor();
-                this->mMoveFactor = (prog2 - f30) * newProg + f30;
+                this->mMoveFactor = (prog2 - stepFactor) * newProg + stepFactor;
             }
         }
     }

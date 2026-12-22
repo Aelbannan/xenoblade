@@ -277,8 +277,6 @@ extern CfResManager* gCfResManager;
 // C-linkage runtime import (retail symbol name - keep linkage/signatures verbatim)
 extern "C" long __ptmf_test(void* ptmf);
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int CfSoundMan_CloseRecord(int);
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -

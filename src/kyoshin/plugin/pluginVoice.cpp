@@ -3,7 +3,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
-#undef testActorStatus
 #include "kyoshin/plugin/pluginVoice.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "monolib/util.hpp"

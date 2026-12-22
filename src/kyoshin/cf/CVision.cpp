@@ -1613,9 +1613,9 @@ void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry
             if (bs->isDistinctFrom(fu) != 0) {
                 return;
             }
-            f32 f1 = outF;
-            f64 adj = (f1 > 0.0f) ? 0.5 : -0.5;
-            int r = (int)(f1 + adj);
+            f32 dmg = outF;
+            f64 adj = (dmg > 0.0f) ? 0.5 : -0.5;
+            int r = (int)(dmg + adj);
             if (summed != r || ((bs->field_824 >> 10) & 1) != ((bs->unk10.mFlagsArray[1].flags >> 12) & 1) ||
                 v26 != bs->field_828[0] || v25 != bs->field_828[1]) {
                 bool dropped = (int)outF < summed;

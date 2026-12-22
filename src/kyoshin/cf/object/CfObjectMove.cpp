@@ -632,9 +632,9 @@ void cf::CfObjectMove::resetMoveTarget() {
         } else if (((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x4) >> 5) >> 5) != 0) {
             id = 0x44A11;
         }
-        float f3 = ((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
+        float groundBias = ((u32)__cntlzw((u32)__cntlzw(this->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
         ScnRes_ResolveGroundHeight(&this->mPos, &step, id, 0, 0, 0,
-                      0.7f, 1.4f, f3, ScnRes_slopeCos45, 0.3f);
+                      0.7f, 1.4f, groundBias, ScnRes_slopeCos45, 0.3f);
     }
     // Store the position difference against the snapshot into the +0x54 area.
     ml::CVec3 diff;

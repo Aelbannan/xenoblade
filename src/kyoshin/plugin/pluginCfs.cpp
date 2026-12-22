@@ -1631,11 +1631,11 @@ int setGimmick(VMThread* vmThread) {
     CGimmickGlobal* unk = getUnk80664658();
     if (unk) {
         if (state == 0)
-            GimDispatch14ByRow(unk, gimmickId);
+            unk->dispatch14ByRow(gimmickId);
         else if (state == 1)
-            GimDispatch18ByRow(unk, gimmickId);
+            unk->dispatch18ByRow(gimmickId);
         else if (state == 2)
-            GimDispatch1CType1(unk, gimmickId);
+            unk->dispatch1CType1(gimmickId);
     }
 
     return 0;
@@ -1658,7 +1658,7 @@ int setElvGim(VMThread* vmThread) {
 
     CGimmickGlobal* unk = getUnk80664658();
     if (unk) {
-        GimToggleElevatorLod(unk, gimmickId, value);
+        unk->toggleElevatorLod(gimmickId, value);
     }
 
     return 0;

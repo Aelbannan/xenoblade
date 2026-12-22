@@ -43,13 +43,12 @@ namespace cf {
 // the player's voice is idle and the per-slot voice id allows it, plays the
 // configured voice for this thread's slot.
 void CVS_THREAD_ORDER::startOrderThreadPlayback() {
-    CVS_THREAD_ORDER* self = this;
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
         // Battle is active: jump straight to playback.
-        self->PlayThreadVoice();
+        this->PlayThreadVoice();
         return;
     }
 
@@ -64,14 +63,14 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 
     // Look up the voice id for this thread's slot; play only if positive.
-    s32 tableVal = OrderThreadVoiceIds[self->mSlot];
+    s32 tableVal = OrderThreadVoiceIds[this->mSlot];
     if (tableVal <= 0) {
         return;
     }
 
     cf::CfObjectMove* biased = handle;
-    if (TryRequestVoice(self, biased, tableVal) == 0) {
-        self->PlayThreadVoice();
+    if (TryRequestVoice(this, biased, tableVal) == 0) {
+        this->PlayThreadVoice();
     }
 }
 
@@ -81,7 +80,6 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
 // player's battle-voice list and plays a random voice (mtRand(2)+0x9C9) for
 // each idle entry.
 void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
-    CVS_THREAD_ORDER* self = this;
     cf::CfObjectActor* handle;
     cf::CfObjectActor* arr[3];
     cf::CfObjectActor** bb;
@@ -89,11 +87,11 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     int count;
     int rnd;
 
-    if (IsThreadVoiceActive(self) != 0) {
+    if (IsThreadVoiceActive(this) != 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
-        self->PlayThreadVoice();
+        this->PlayThreadVoice();
         return;
     }
 
@@ -114,8 +112,8 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         // Rand result held in its own temp; the bias is added at the call
         // site (retail keeps mr/addi separate around the argument setup).
         rnd = ml::math::mtRand(2);
-        if (TryRequestVoice(self, biased, rnd + 0x9C9) == 0) {
-            self->PlayThreadVoice();
+        if (TryRequestVoice(this, biased, rnd + 0x9C9) == 0) {
+            this->PlayThreadVoice();
         }
         bb++;
         zz++;

@@ -588,15 +588,15 @@ void CArtsInfo::RefreshLayout() {
         LayoutSetTextBoxFmtValue(mpLayout2, "txt_para00", s, 0);
     }
 
-    u8 f1 = BdatGetU8Direct((const void*)field_0x4C, "trgA", field_0x55);
-    u8 f2 = BdatGetU8Direct((const void*)field_0x4C, "trgB", field_0x55);
-    u8 f3 = BdatGetU8Direct((const void*)field_0x4C, "trgC", field_0x55);
+    u8 trgA = BdatGetU8Direct((const void*)field_0x4C, "trgA", field_0x55);
+    u8 trgB = BdatGetU8Direct((const void*)field_0x4C, "trgB", field_0x55);
+    u8 trgC = BdatGetU8Direct((const void*)field_0x4C, "trgC", field_0x55);
     char* p1 = 0;
     char* p2 = 0;
     char* p3 = 0;
-    if (f1 != 0) p1 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", f1);
-    if (f2 != 0) p2 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", f2);
-    if (f3 != 0) p3 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", f3);
+    if (trgA != 0) p1 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgA);
+    if (trgB != 0) p2 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgB);
+    if (trgC != 0) p3 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgC);
     LayoutSetTextBoxFmtValue(mpLayout1, "txt_para01_00", p1, 0);
     if (field_0x56 < 0xA) {
         LayoutSetTextBoxFmtValue(mpLayout2, "txt_para01_00", p1, 0);
@@ -1031,36 +1031,36 @@ void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     u16 v1 = BdatGetU16ByTableKey("pc_arts", "st_time", field_0x55);
-    float f1 = (float)v1;
+    float baseTime = (float)v1;
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_time", field_0x55);
-    float f2 = (float)v2;
-    if (f1) {
-        f1 *= 0.1f;
+    float growTime = (float)v2;
+    if (baseTime) {
+        baseTime *= 0.1f;
     }
     switch (field_0x55) {
     case 0x68:
-        f1 = 20.0f;
+        baseTime = 20.0f;
         break;
     case 0x69:
-        f1 = 10.0f;
+        baseTime = 10.0f;
         break;
     case 0x70:
-        f1 = 30.0f;
+        baseTime = 30.0f;
         break;
     default:
         break;
     }
-    if (f2) {
-        f2 *= 0.1f;
+    if (growTime) {
+        growTime *= 0.1f;
     }
-    float cur = f1 + f2 * (float)(field_0x56 - 1);
+    float cur = baseTime + growTime * (float)(field_0x56 - 1);
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
     LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
     if (field_0x56 < 0xA) {
-        float nxt = f1 + f2 * (float)(int)field_0x56;
+        float nxt = baseTime + growTime * (float)(int)field_0x56;
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         DotToCommaDE(arg2, buf1);

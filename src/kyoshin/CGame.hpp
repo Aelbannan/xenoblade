@@ -78,8 +78,8 @@ namespace {
         mHandle(mtl::INVALID_HANDLE) {}
         virtual ~CGameRestart(){}
         virtual void wkUpdate(){
-            CWorkThread* r3 = CWorkThread::getWorkThread(mHandle);
-            if(r3 == nullptr){
+            CWorkThread* thread = CWorkThread::getWorkThread(mHandle);
+            if(thread == nullptr){
                 CGame::GameMain();
                 wkSetEvent(EVT_NONE);
                 spInstance = nullptr;

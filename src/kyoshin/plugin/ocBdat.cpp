@@ -22,7 +22,7 @@ BdatNameIndexHdr* sBdatTables[8];
 u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
-    BdatColEntry* colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col));
+    BdatColEntry* colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col));
     if (colEntry == 0) {
         return 0;
     }
@@ -53,15 +53,15 @@ u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     char* dataPtr = base + dataOff;
     dataPtr += rowBytes;
     dataPtr += colDataOff;
-    return Bdat_DecodeValue_B6A0(hdr, dataPtr, elemType);
+    return CBdat::decodeValue(hdr, dataPtr, elemType);
 }
 
-// Bdat_DecodeEntries: decode obfuscated BDAT entries. Each flagged entry holds
+// decodeEntries: decode obfuscated BDAT entries. Each flagged entry holds
 // two running-XOR key bytes at +0x16 and two [start,end) byte ranges (+0x18/
 // +0x1C relative to the entry, and +0x06/+0x0A u16 ranges); bytes are XORed
 // with alternating key bytes which advance by the original byte value. The
 // second range uses the complemented seeds. Clears the flag when done.
-void Bdat_DecodeEntries(void* tblVoid) {
+void CBdat::decodeEntries(void* tblVoid) {
     char* base = static_cast<char*>(tblVoid);
     u32 count = *reinterpret_cast<u32*>(base);
     u32* offsets = reinterpret_cast<u32*>(base + 8);
@@ -159,7 +159,7 @@ void* CBdat::clearEntries() {
 
 void CBdat::setBdatEntry(u32 idx, void* p) {
     sBdatTables[idx] = static_cast<BdatNameIndexHdr*>(p);
-    Bdat_DecodeEntries(p);
+    CBdat::decodeEntries(p);
 }
 
 void CBdat::getEntry(u32 idx) {
@@ -206,9 +206,9 @@ void* getFP(const char* pName) {
     return 0;
 }
 
-// Bdat_DecodeValue_B6A0: read one BDAT column element of the given type from data,
+// decodeValue: read one BDAT column element of the given type from data,
 // widening to u32. Type 6 is an offset resolved against the BDAT base.
-u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
+u32 CBdat::decodeValue(void* bdat, void* data, u32 elemType) {
     u32 val = 0;
     switch (elemType) {
     case 0:
@@ -240,7 +240,7 @@ u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
     return val;
 }
 
-void* Bdat_FindColumnEntry(void* bdat, const char* col){
+void* CBdat::findColumnEntry(void* bdat, const char* col){
     const char* colArg;
     u16 bucketCount;
     char* hashBase;
@@ -290,7 +290,7 @@ void* Bdat_FindColumnEntry(void* bdat, const char* col){
     return 0;
 }
 
-u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
+u32 CBdat::queryCell(void* bdat, const char* col, s32 row, s32 index){
     const char* colArg;
     s32 rowArg;
     s32 indexArg;
@@ -307,7 +307,7 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
     colArg = col;
     rowArg = row;
     indexArg = index;
-    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
+    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
@@ -329,7 +329,7 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
     return func_8003B748(hdr, colEntry, rowArg, indexArg);
 }
 
-u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
+u32 CBdat::getArrayCount(void* bdat, const char* col) {
     const char* colArg;
     BdatColEntry* colEntry;
     char* colHdr;
@@ -340,7 +340,7 @@ u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
-    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
+    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
@@ -362,7 +362,7 @@ u32 Bdat_GetMaxRow_B1EC(void* p) {
     return static_cast<BdatHeader*>(p)->maxRow;
 }
 
-extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, const char*, BdatColEntry* col, s32 row) {
+u32 CBdat::readCell(void* bdat, const char*, BdatColEntry* col, s32 row) {
     BdatColEntry* colArg;
     s32 rowArg;
     s32 rowIdx;
@@ -377,10 +377,10 @@ extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, const char*, BdatColEntry* 
     u8 elemType;
     char* dataPtr;
 
-    if (table == 0) {
+    if (bdat == 0) {
         return 0;
     }
-    BdatHeader* hdr = table;
+    BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
     rowArg = row;
@@ -407,10 +407,10 @@ extern "C" u32 Bdat_ReadCell_B434(BdatHeader* table, const char*, BdatColEntry* 
     elemType = static_cast<u8>(colHdr[1]);
     dataBase += rowBytes;
     dataPtr = dataBase + colDataOff;
-    return Bdat_DecodeValue_B6A0(hdr, dataPtr, elemType);
+    return CBdat::decodeValue(hdr, dataPtr, elemType);
 }
 
-u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
+u32 CBdat::getElemType(void* bdat, const char* col) {
     const char* colArg;
     BdatColEntry* colEntry;
     char* colHdr;
@@ -421,7 +421,7 @@ u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
     char* base = reinterpret_cast<char*>(hdr);
     colArg = col;
-    colEntry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, colArg));
+    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
     if (colEntry == 0) {
         return 0;
     }
@@ -440,7 +440,7 @@ u32 Bdat_GetRowBase_B41C(void* p) {
     return static_cast<BdatHeader*>(p)->rowBase;
 }
 
-u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
+u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     if (bdat == 0) {
         return 0;
     }
@@ -459,11 +459,11 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     if (ok == 0) {
         return 0;
     }
-    BdatColEntry* col1Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col1));
+    BdatColEntry* col1Entry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col1));
     if (col1Entry == 0) {
         return 0;
     }
-    BdatColEntry* col2Entry = static_cast<BdatColEntry*>(Bdat_FindColumnEntry(hdr, col2));
+    BdatColEntry* col2Entry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col2));
     if (col2Entry == 0) {
         return 0;
     }
@@ -493,7 +493,7 @@ u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
         u8 elemType = static_cast<u8>(col1Hdr[1]);
         dataBase += rowBytes;
         char* dataPtr = dataBase + colDataOff;
-        val = Bdat_DecodeValue_B6A0(hdr, dataPtr, elemType);
+        val = CBdat::decodeValue(hdr, dataPtr, elemType);
     }
     u32 mask = flagHdr->mask;
     u8 shift = flagHdr->shift;
@@ -538,7 +538,7 @@ u32 func_8003B748(void* table, void* col, s32 row, s32 index){
     default:
         break;
     }
-    return Bdat_DecodeValue_B6A0(table, dataBase, elemType);
+    return CBdat::decodeValue(table, dataBase, elemType);
 }
 
 
@@ -622,7 +622,7 @@ int getVal(VMThread* t, void* bdat){
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     idx = vmArgIntGet(3, vmArgPtrGet(thread, 2));
     dataSlot = getBdatStringColumnValue(bdatTbl, col, idx);
-    type = Bdat_FindColumnAlt_B204(bdatTbl, col);
+    type = CBdat::getElemType(bdatTbl, col);
     value = dataSlot;
     Bdat_WriteVmArg_B800(&result, &value, type);
     vmRetValSet(thread, &result);
@@ -645,8 +645,8 @@ int getArrayVal(VMThread* t, void* bdat){
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     row = vmArgIntGet(3, vmArgPtrGet(thread, 2));
     index = vmArgIntGet(4, vmArgPtrGet(thread, 3));
-    dataSlot = Bdat_QueryCell_AD98(bdatTbl, col, row, index);
-    type = Bdat_FindColumnAlt_B204(bdatTbl, col);
+    dataSlot = CBdat::queryCell(bdatTbl, col, row, index);
+    type = CBdat::getElemType(bdatTbl, col);
     value = dataSlot;
     Bdat_WriteVmArg_B800(&result, &value, type);
     vmRetValSet(thread, &result);
@@ -663,7 +663,7 @@ int getArrayCount(VMThread* t, void* bdat) {
     bdatTbl = static_cast<BdatHeader*>(bdat);
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_FindColumn_AFC0(bdatTbl, col);
+    result.value.uintVal = CBdat::getArrayCount(bdatTbl, col);
     vmRetValSet(thread, &result);
     return 1;
 }
@@ -678,7 +678,7 @@ int getVarType(VMThread* t, void* bdat) {
     bdatTbl = static_cast<BdatHeader*>(bdat);
     col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_FindColumnAlt_B204(bdatTbl, col);
+    result.value.uintVal = CBdat::getElemType(bdatTbl, col);
     vmRetValSet(thread, &result);
     return 1;
 }
@@ -715,7 +715,7 @@ int getFlagVal(VMThread* t, void* bdat) {
     row = vmArgIntGet(3, vmArgPtrGet(thread, 2));
     col2 = vmArgStringGet(4, vmArgPtrGet(thread, 3));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_GetFlagValue(bdatTbl, col1, row, col2);
+    result.value.uintVal = CBdat::getFlagValue(bdatTbl, col1, row, col2);
     vmRetValSet(thread, &result);
     return 1;
 }

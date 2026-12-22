@@ -18,10 +18,9 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
 void ModelDispUpdateSlots(CModelDisp* self);
-__declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self);
-__declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self);
-__declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self);
-
+void ModelDispFlushSlotAnims(CModelDisp* self);
+void ModelDispDriveFadeIn(CModelDisp* self);
+void ModelDispDriveFadeOut(CModelDisp* self);
 
 // Static helper inlined by -ipa file: its inner loops carry PARAMETER bounds,
 // so MWCC keeps them as mtctr/bdnz countdown loops even after the call-site
@@ -51,8 +50,6 @@ struct CModelDispCtorWords {
     u32 w554;                      // +0x554
 };
 
-#pragma push
-#pragma optimize_for_size on
 CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 
     // Both .sdata2 floats are loaded into registers up front, then stored
@@ -86,9 +83,7 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 
 // Bind the three 0xFF0-strided slot sub-objects (+8 payload) via
 // ModelDispTeardownSlot (retail stmw frame + indexed loop).
-// extern "C" keeps the call-site relocs at the retail unmangled name;
-// noinline keeps -ipa from folding the body into its callers.
-__declspec(noinline) void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h);
+void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h);
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
@@ -118,15 +113,13 @@ void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
     Scn_ReleaseItem(h->mModel);
     h->mModel = NULL;
 }
-#pragma pop
-#pragma optimize_for_size on  // -O4,s keeps the stmw frame and the rolled loop
+
 void ModelDispTeardownAll(CModelDisp* disp) {
     for (u8 i = 0; i < 3; i++)
         ModelDispTeardownSlot(disp, (CActParamHolder*)((u8*)disp + i * 0xFF0 + 8));
 }
-#pragma optimize_for_size off
 
-int ModelDispGetDoneFlag(void* disp) { return ((CModelDisp*)disp)->mDoneFlag; }
+int ModelDispGetDoneFlag(CModelDisp* disp) { return disp->mDoneFlag; }
 
 // retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
 void ModelDispStartFadeIn(CModelDisp* disp) {
@@ -139,10 +132,6 @@ void ModelDispStartFadeIn(CModelDisp* disp) {
 // Retail 0x801FBFD8: fetches the pose block for this display's init param,
 // builds two vec3 temps with writeVec3f, applies them to the pose via
 // ScnCamPointAt, then runs the fade-in state (ModelDispUpdateSlots).
-// optimize_for_size gives the retail _savegpr_29/_restgpr_29 helper frame
-// (-O4,p would emit individual stw/lwz pairs).
-#pragma push
-#pragma optimize_for_size on
 void ModelDispInitPoseSlots(CModelDisp* disp) {
     f32 vecB[3]; // sp+0x14 in retail
     f32 vecA[3]; // sp+0x08 in retail
@@ -156,12 +145,11 @@ void ModelDispInitPoseSlots(CModelDisp* disp) {
     ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
     ModelDispUpdateSlots(disp);
 }
-#pragma pop
 
 // Advances mFadeOutTimer by 1.0f each call. When it reaches
 // 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
 // 0.0f) and calls each sub-object's vmethod (+0x48).
-__declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
+void ModelDispDriveFadeOut(CModelDisp* self) {
     self->mFadeOutTimer += 1.0f;
     if (self->mFadeOutTimer >= 5.0f) {
         self->mDisplayAlpha -= 0.2f;
@@ -184,17 +172,13 @@ __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
 
 // Retail: the compiler-emitted member-array teardown destroys the three
 // sub-objects, then frees the object when the delete flag is set.
-// -O4,s gives the retail stmw/lmw two-register save frame.
-#pragma push
-#pragma optimize_for_size on
 CModelDisp::~CModelDisp() {
 }
-#pragma pop
 
 // Fade-in driver: advances mDisplayAlpha toward lbl_eu_806681E8 (the target
 // value); once past it, clamps and calls each active slot's vmethod (+0x48)
 // with the current alpha.
-__declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
+void ModelDispDriveFadeIn(CModelDisp* self) {
     self->mDisplayAlpha += 0.2f;
     // lhs/right order matters for MWCC's fcmpo operand allocation
     if (self->mDisplayAlpha > 1.0f) {
@@ -212,14 +196,11 @@ __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
     }
 }
 
-
-#pragma push
-#pragma optimize_for_size on
 // Main per-frame update for the three 0xFF0-strided display slots: resolves
 // each slot's actor from the enum list, validates it through the actor's
 // controller vtable chain, (re)builds the display model + two animation
 // objects, applies per-slot colors, and rearms the slot timer (150 frames).
-__declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
+void ModelDispUpdateSlots(CModelDisp* self) {
     // Scene enum ids for the three party slots.
     u32 names[3] = {0x10, 0x100000, 0x200000};
     for (u8 i = 0; i < 3; i++) {
@@ -381,7 +362,6 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
         }
     }
 }
-#pragma pop
 
 // CScnItemModel slot 0xC4 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
@@ -390,10 +370,7 @@ int CScnItemModel::vfuncC4(CScnItemModel* other, const char* name, const ml::CMa
 // Retail 0x801FCAC8: for each active slot, restart its chain buffer once
 // (guarded by the signed countdown at +0x550), then flush it via
 // tickAnimFrame. Resetting the countdown to 150 throttles the restart.
-// -O4,s keeps the stmw/lmw four-register save frame.
-#pragma push
-#pragma optimize_for_size on
-__declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
+void ModelDispFlushSlotAnims(CModelDisp* self) {
     CModelDispSub* sub;
     for (u8 i = 0; i < 3; i++) {
         sub = (CModelDispSub*)((u8*)self + i * 0xFF0);
@@ -408,21 +385,12 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
         ((CActParamAnim*)((u8*)sub + 0x14))->tickAnimFrame();
     }
 }
-#pragma pop
 
-#pragma push
-#pragma optimize_for_size on
 // Slot rebind scan (ModelDispRebindSlot caller): finds the sub-object whose bound
 // model pointer matches param->mModel, enumerates the object list
 // filtered by the per-slot type table, and rebinds the matched actor's
 // animation slot via ModelDispRebindSlot. Returns after the first match.
-// Defined BEFORE ModelDispRebindSlot and declared noinline so -ipa does not
-// fold the callee's body into this dispatch (retail keeps a bl).
-// Defined BEFORE ModelDispRebindSlot and declared noinline so -ipa does not
-// fold the callee's body into this dispatch (retail keeps a bl).
-__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
-                                                   s32 idx, const char* name,
-                                                   s32 slotIdx);
+void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx);
 void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &this->mSubs[i];
@@ -476,14 +444,11 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
         }
     }
 }
-#pragma pop
 
 // Slot rebind: when enabled and the arg object reports active (count > 0),
 // fetches slot idx's animation-model pointer and rebinds it on field_00's
 // model interface (+0xC8 reset, then +0xC4 with the new pointer).
-#pragma push
-#pragma optimize_for_size on
-__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx) {
+void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx) {
     if (enable == 0)
         return;
     if (CfModel_UpdateBdat(name) <= 0)
@@ -498,14 +463,11 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
         }
     }
 }
-#pragma pop
 
 // CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
 int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 
-#pragma push
-#pragma optimize_for_size on
 // Scans sub-objects for one whose mpController matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
 void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
@@ -526,12 +488,11 @@ void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
         }
     }
 }
-#pragma pop
 
-void ModelDispStartFadeOut(void* disp) {
-    if (((CModelDisp*)disp)->mFadeState != CModelDisp::FADE_STATE_IDLE) return;
-    ((CModelDisp*)disp)->mFadeState = CModelDisp::FADE_STATE_OUT;
-    ((CModelDisp*)disp)->mDoneFlag = 0;
+void ModelDispStartFadeOut(CModelDisp* disp) {
+    if (disp->mFadeState != CModelDisp::FADE_STATE_IDLE) return;
+    disp->mFadeState = CModelDisp::FADE_STATE_OUT;
+    disp->mDoneFlag = 0;
 }
 
 // Defined after its callees so -ipa does not fold their bodies into this

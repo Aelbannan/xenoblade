@@ -473,7 +473,7 @@ void CfGimmickEne::finish() {
     releaseProc();
     u16 gimId = mGimId;
     if (gimId != 0) {
-        GimDispatch18ByRow(getUnk80664658(), gimId);
+        getUnk80664658()->dispatch18ByRow(gimId);
     }
     if (mState & 4) {
         mMode = 5;

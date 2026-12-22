@@ -689,9 +689,9 @@ int CEquipChange::GetEquippedResId(u32 param) {
             return 0;
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
         // signed compare (retail cmpi chain) - category value 2/4/5/6/7/8
-        int r0 = (u8)mEquipItemBox.getEIBSelCat();
+        int selCat = (u8)mEquipItemBox.getEIBSelCat();
         CItemData* item;
-        switch (r0) {
+        switch (selCat) {
         case 2: item = CItem_kindPtr(2, obj->equip.items[5]); break;
         case 4: item = CItem_kindPtr(4, obj->equip.items[0]); break;
         case 5: item = CItem_kindPtr(5, obj->equip.items[1]); break;
@@ -706,10 +706,10 @@ int CEquipChange::GetEquippedResId(u32 param) {
     } else {
         // box gate closed - key off the cursor-run flag field_98
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
-        s8 r0 = field_98;
+        s8 cursorRun = field_98;
         CItemData* item;
         // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
-        switch (r0) {
+        switch (cursorRun) {
         case 0: item = CItem_kindPtr(2, obj->equip.items[5]); break;
         case 4: item = CItem_kindPtr(4, obj->equip.items[0]); break;
         case 6: item = CItem_kindPtr(5, obj->equip.items[1]); break;

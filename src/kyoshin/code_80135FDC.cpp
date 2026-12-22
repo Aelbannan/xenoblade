@@ -1336,17 +1336,17 @@ void BuildSlotItemLists(int arg) {
                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
                 if (obj->mParam.unk15F0 != 1) {
                     u8 n = gCollectedFlagCount;
-                    ((u8*)&gCollectedFlags)[n] = (u8)v;
+                    gCollectedFlags[n] = (u8)v;
                     gCollectedFlagCount = n + 1;
                 }
             } else {
                 u8 n = gCollectedFlagCount;
-                ((u8*)&gCollectedFlags)[n] = (u8)v;
+                gCollectedFlags[n] = (u8)v;
                 gCollectedFlagCount = n + 1;
             }
         }
     }
-    u16* list16 = (u16*)&gSlotItemIds;
+    u16* list16 = gSlotItemIds;
     int c = gSlotItemCount;
     for (int j = 0; j < 3; j++) {
         int cm;
@@ -1560,34 +1560,24 @@ void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, cons
     nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
     if (res == NULL) return;
     if (res == NULL) return;
-    s16* data = (s16*)res->GetMaterial();
-    if (data == NULL) return;
-    s16* s1 = (s16*)src1;
-    s16* s2 = (s16*)src2;
-    data[8] = s1[0];
-    data[9] = s1[1];
-    data[10] = s1[2];
-    data[11] = s1[3];
-    data[12] = s2[0];
-    data[13] = s2[1];
-    data[14] = s2[2];
-    data[15] = s2[3];
+    nw4r::lyt::Material* mat = res->GetMaterial();
+    if (mat == NULL) return;
+    mat->SetTevColor(0, *src1);
+    mat->SetTevColor(1, *src2);
 }
 
 void PaneMatSetTevColors(nw4r::lyt::Pane* owner, const GXColorS10* src1, const GXColorS10* src2) {
     if (owner == NULL) return;
-    s16* data = (s16*)owner->GetMaterial();
-    if (data == NULL) return;
-    s16* s1 = (s16*)src1;
-    s16* s2 = (s16*)src2;
-    data[8] = s1[0];
-    data[9] = s1[1];
-    data[10] = s1[2];
-    data[11] = s1[3];
-    data[12] = s2[0];
-    data[13] = s2[1];
-    data[14] = s2[2];
-    data[15] = s2[3];
+    nw4r::lyt::Material* mat = owner->GetMaterial();
+    if (mat == NULL) return;
+    mat->SetTevColor(0, *src1);
+    mat->SetTevColor(1, *src2);
+}
+
+// Top/bottom text colours of a TextBox (TextBox::mTextColors at +0xDC).
+static inline void SetTextBoxColors(nw4r::lyt::TextBox* box, nw4r::ut::Color top, nw4r::ut::Color bottom) {
+    box->SetTextColor(nw4r::lyt::TEXTCOLOR_TOP, top);
+    box->SetTextColor(nw4r::lyt::TEXTCOLOR_BOTTOM, bottom);
 }
 
 void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 src) {
@@ -1598,18 +1588,7 @@ void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 sr
     if (result != NULL) {
         if (result != NULL) {
             if (result != NULL) {
-                // 8-byte color field (0xDC..0xE3): both 32-bit words carry the same value
-                u32 words[2] = { src, src };
-                u8* d = (u8*)result;
-                u8* s = (u8*)words;
-                d[0xDC] = s[0];
-                d[0xDD] = s[1];
-                d[0xDE] = s[2];
-                d[0xDF] = s[3];
-                d[0xE0] = s[4];
-                d[0xE1] = s[5];
-                d[0xE2] = s[6];
-                d[0xE3] = s[7];
+                SetTextBoxColors(static_cast<nw4r::lyt::TextBox*>(result), src, src);
             }
         }
     }
@@ -1622,23 +1601,7 @@ void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u
     if (result != NULL) {
         if (result != NULL) {
             if (result != NULL) {
-                // 8-byte color field (0xDC..0xE3) copied byte-by-byte from
-                // two 32-bit locals spilled to the stack.
-                // hi declared first: MWCC assigns the later slot to it,
-                // matching retail (lo -> sp+8, hi -> sp+0xC).
-                u32 hi = b;
-                u32 lo = a;
-                u8* d = (u8*)result;
-                u8* p = (u8*)&lo;
-                d[0xDC] = p[0];
-                d[0xDD] = p[1];
-                d[0xDE] = p[2];
-                d[0xDF] = p[3];
-                p = (u8*)&hi;
-                d[0xE0] = p[0];
-                d[0xE1] = p[1];
-                d[0xE2] = p[2];
-                d[0xE3] = p[3];
+                SetTextBoxColors(static_cast<nw4r::lyt::TextBox*>(result), a, b);
             }
         }
     }
@@ -1664,21 +1627,14 @@ void InitCol6LodTables() {
         gm->field_0xF0.forwardMpfCallC(i);
     }
 
-    struct B21 {
-        u32 w[5];
-        u8 b;
+    // LOD character ids to activate, -1 terminated.
+    s8 chars[] = {
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A,
+        0x47, 0x48, 0x49, 0x4A, 0x4B, 0x51, 0x52, 0x53, 0x54, -1
     };
-    B21 tab;
-    // copy the 21-byte table as 5 words + 1 byte (a whole-struct assignment
-    // would round the copy up to 24 bytes / 6 words)
-    for (int i = 0; i < 5; i++) {
-        tab.w[i] = ((const u32*)&sLodCharMap)[i];
-    }
-    tab.b = ((const u8*)&sLodCharMap)[20];
-    u8* chars = (u8*)&tab;
     u8 j = 0;
     for (;;) {
-        s8 ch = (s8)chars[j];
+        s8 ch = chars[j];
         if (ch < 0) break;
         CTaskLOD::activateLOD(ch);
         void* snd = getScnHandle();
@@ -2543,26 +2499,20 @@ u32 code80135FDC_getWord_64060(void) {
 
 int IsMenuState621F0() { return gSysMenuActive; }
 
-int GetSysStateFlag11(){
-    unsigned char byte = ((unsigned char*)Class_80296898::getInstance())[0x11];
-    return byte != 0 ? 1 : 0;
+int GetSysStateFlag11() {
+    return Class_80296898::getInstance()->mConfigData[0x01] != 0 ? 1 : 0;
 }
 
-bool GetSysStateFlag10(){
-    u8* inst = (u8*)Class_80296898::getInstance();
-    unsigned char b = inst[0x10];
-    return b != 0;
+bool GetSysStateFlag10() {
+    return Class_80296898::getInstance()->mConfigData[0x00] != 0;
 }
 
-int GetSysStateFlag21(){
-    unsigned char* p = (unsigned char*)Class_80296898::getInstance();
-    return p[0x21] != 0 ? 1 : 0;
+int GetSysStateFlag21() {
+    return Class_80296898::getInstance()->mConfigData[0x11] != 0 ? 1 : 0;
 }
 
 int GetSysStateFlag20() {
-    u8* inst = (u8*)Class_80296898::getInstance();
-    u8 b = inst[0x20];
-    return (b != 0) ? 1 : 0;
+    return (Class_80296898::getInstance()->mConfigData[0x10] != 0) ? 1 : 0;
 }
 
 void code80135FDC_setByte_64064() { gMenuBlockedFlag = 1; }
@@ -2571,28 +2521,27 @@ void MenuStateClear64064() { gMenuBlockedFlag = 0; }
 
 int MenuStateCheck64064or30() {
     if (gMenuBlockedFlag != 0) return 1;
-    return ((u8*)Class_80296898::getInstance())[0x30] != 0;
+    return Class_80296898::getInstance()->mConfigData[0x20] != 0;
 }
 
 int GetSysStateFlag23() {
-    return ((u8*)Class_80296898::getInstance())[0x23] != 0;
+    return Class_80296898::getInstance()->mConfigData[0x13] != 0;
 }
 
 int GetSysStateFlag31() {
-    return ((u8*)Class_80296898::getInstance())[0x31] != 0;
+    return Class_80296898::getInstance()->mConfigData[0x21] != 0;
 }
 
-int GetSysStateFlag22(){
-    u8* obj = (u8*)Class_80296898::getInstance();
-    return (obj[0x22] != 0) ? 1 : 0;
+int GetSysStateFlag22() {
+    return (Class_80296898::getInstance()->mConfigData[0x12] != 0) ? 1 : 0;
 }
 
 int GetSysStateFlag24() {
-    return ((u8*)Class_80296898::getInstance())[0x24] != 0;
+    return Class_80296898::getInstance()->mConfigData[0x14] != 0;
 }
 
 int GetSysStateFlag25() {
-    return ((u8*)Class_80296898::getInstance())[0x25] != 0;
+    return Class_80296898::getInstance()->mConfigData[0x15] != 0;
 }
 
 int CheckState2CC8Active(u32 id) {
@@ -2608,10 +2557,6 @@ int CheckState2CC8Active(u32 id) {
 // are declared above; this block continues with the byte table.
 // Hidden gap_* padding folds into each neighbor array tail.
 
-// 0x80500230: LOD-char table (InitCol6LodTables copies 5 words + 1 byte).
-__attribute__((used)) const u8 sLodCharMap[0x18] = {
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x47, 0x48, 0x49, 0x4A, 0x4B, 0x51, 0x52, 0x53, 0x54, 0xFF, 0x00, 0x00, 0x00
-};
 
 // Face pane names; each [0x0C] spans its 3-byte retail pad gap.
 __attribute__((used)) extern const char sFacePaneN01[0x0C] = "face_n01";

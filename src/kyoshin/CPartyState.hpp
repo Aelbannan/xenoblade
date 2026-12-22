@@ -140,8 +140,7 @@ void confirmPartySelect(CPartyState*);
 void cancelPartySelect(CPartyState*);
 void positionPartyPane(CPartyState*, float, float, u32, u32);
 
-// C library formatted output (retail symbol unmangled).
-extern "C" int sprintf(char*, const char*, ...);
+#include <stdio.h>
 
 
 // Text/layout binding helper (code_80135FDC.cpp, retail unmangled; the

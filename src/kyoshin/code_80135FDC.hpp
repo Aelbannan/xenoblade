@@ -98,7 +98,6 @@ extern const char sFacePaneN02[0x0C];
 extern const char sFacePaneM02[0x0C];
 
 extern const u8 sSjisWordTable[];
-extern const u8 sLodCharMap[];
 // Minimap pointer tables: heterogeneous (strings + NULLs); entries are relocs.
 extern const void* const sMinimapPtrTablePlain[32];
 extern const void* const sMinimapPtrTable34[34];

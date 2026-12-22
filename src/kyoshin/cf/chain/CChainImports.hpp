@@ -132,17 +132,12 @@ extern "C" {
 
 
 
-    extern "C" int  Chain_RollActivation(cf::CChainChance* self, cf::CfObjectActor* target, cf::CfObjectActor* source);
 
 
-    extern "C" void ChainChance_Reset(cf::CChainChance* self);
 
 }
-void Chain_TickChanceCount(cf::CChainChanceS* self);
 void Chain_EmitThresholdEvents(cf::CfObjectActor* actor);
 void Chain_EmitCountEvents(cf::CfObjectActor* actor);
-int  Chain_ReadPadAction(cf::CChainAction* self, u8* out);
-void ChainCounter_Drain(cf::CChainCounter* self);
 void trackChainPlayer(CBattleChainMenuState* self);
 void reinitChainPlayer(CBattleChainMenuState* self);
 void consumeChainToggles(CBattleChainMenuState* self);

@@ -291,7 +291,7 @@ void CMenuLandTelop::retarget(u16 opt, u8 param) {
     if (param == 1) {
         if (opt == mLandmarkId) return;
         for (u8 i = 0; i < 16; i++) {
-            if (opt == mEntries[i].f0) return;
+            if (opt == mEntries[i].telopId) return;
         }
     }
 
@@ -299,7 +299,7 @@ void CMenuLandTelop::retarget(u16 opt, u8 param) {
     u8 count = 0;
     for (u8 i = 0; i < 16; i++) {
         CLandTelopEntry& e = mEntries[i];
-        if (e.f0 != 0) {
+        if (e.telopId != 0) {
             pending[count++] = e;
         }
     }
@@ -312,25 +312,25 @@ void CMenuLandTelop::retarget(u16 opt, u8 param) {
             mEntries[i] = pending[i];
         }
     }
-    mEntries[count].f0 = opt;
-    mEntries[count].f2 = param;
-    mEntries[count].f2 = param;
-    mEntries[count].f2 = param;
+    mEntries[count].telopId = opt;
+    mEntries[count].mode = param;
+    mEntries[count].mode = param;
+    mEntries[count].mode = param;
 }
 
-// Scan the entry table for the first pending entry (nonzero f0): move it to
+// Scan the entry table for the first pending entry (nonzero telopId): move it to
 // the display fields, reset the slot, then reset the layout/animation state
 // and rebuild the screen via the Init helper. Returns 1 when an entry was
 // consumed, 0 otherwise.
 int CMenuLandTelop::consumeEntry() {
     int found = 0;
     for (u8 i = 0; i < 16; i++) {
-        u16 v = mEntries[i].f0;
+        u16 v = mEntries[i].telopId;
         if (v != 0) {
             mLandmarkId = v;
-            mTelopMode = mEntries[i].f2;
-            mEntries[i].f0 = 0;
-            mEntries[i].f2 = 0;
+            mTelopMode = mEntries[i].mode;
+            mEntries[i].telopId = 0;
+            mEntries[i].mode = 0;
             found = 1;
             break;
         }

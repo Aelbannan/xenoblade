@@ -136,17 +136,17 @@ void CChainActorPc::setChainMode(u32 arg) {
             // arg == 0: healing/damage loop over all battle actors
             unk0->mColi.mLevel = 100;
             unk0->mColi.SetMoveEnable(1);
-            float f30 = getActorStatusRate(unk0, 0x44);
-            if (0.0f < f30) {
+            float healRate = getActorStatusRate(unk0, 0x44);
+            if (0.0f < healRate) {
                 if (unk0->CActorParam_isBattleLocked() == 0) {
                     reslist<CfObject*>* list = getListB28();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (actor->CActorParam_isBattleLocked() == 0) {
                             cf::CBattleManager::getInstance();
-                            float f31 = calcBattleDamage(0, actor, 0);
-                            float dmg = f30 * actor->CActorParam_getDamageScale();
-                            actor->CActorParam_addHp(dmg * f31);
+                            float damage = calcBattleDamage(0, actor, 0);
+                            float dmg = healRate * actor->CActorParam_getDamageScale();
+                            actor->CActorParam_addHp(dmg * damage);
                         }
                     }
                 }

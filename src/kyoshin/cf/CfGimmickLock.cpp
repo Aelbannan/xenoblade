@@ -200,9 +200,9 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 } else if (field_1F8 <= 0) {
                     field_1F8 = 0;
                     player = cf::CfGameManager::getPlayer(0);
-                    f32 f31 = player->mColi.mExtent.x;
+                    f32 radius = player->mColi.mExtent.x;
                     ml::CVec3* target = player->CfObject_getPosVector();
-                    if (subA.CheckMoveRadius(*target, 0.01f + f31, 1, 0) != 0) {
+                    if (subA.CheckMoveRadius(*target, 0.01f + radius, 1, 0) != 0) {
                         if ((field_74 & 0x8) == 0) {
                             CfGimmick_PostGimmickName(field_6A);
                             field_74 |= 0xc;

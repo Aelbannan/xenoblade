@@ -638,7 +638,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(NonMatching, "kyoshin/cf/CfResTboxImpl.cpp"),
             Object(NonMatching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
-            Object(NonMatching, "kyoshin/CModelDisp.cpp"),
+            Object(NonMatching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # wave-i forced A/B: -ipa off 49/54, default / -inline noauto 48/54 (BuildPartyModel 100%->98.6%)

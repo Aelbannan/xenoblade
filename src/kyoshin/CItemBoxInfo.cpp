@@ -559,8 +559,8 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
         u16 r = lookup->getArtsDataWord();
         rec.s2C = (s16)(1.4f * (f32)(rec.s2C * r));
-        u32 r2 = lookup->getArtsDataWord();
-        rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)r2));
+        u32 artsWord2 = lookup->getArtsDataWord();
+        rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)artsWord2));
         if (rec.s2C >= 999) rec.s2C = 999;
         if (rec.s2E >= 999) rec.s2E = 999;
     }
@@ -584,8 +584,8 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         f32 slotRatio = BlendFloatAvgScale((u32)a, (u32)b, 0, ratio);
         u8 v1ab = BdatGetU8Direct(global, "arm_phy", cat);
         u8 v1b3 = BdatGetU8Direct(global, "arm_eth", cat);
-        if (rec.f28 > slotRatio) rec.flags[1][(u8)i] = 1;
-        else if (rec.f28 < slotRatio) rec.flags[1][(u8)i] = 2;
+        if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
+        else if (rec.blendScore < slotRatio) rec.flags[1][(u8)i] = 2;
         else rec.flags[1][(u8)i] = 0;
         if (rec.s30 > v1ab) rec.flags[2][(u8)i] = 1;
         else if (rec.s30 < v1ab) rec.flags[2][(u8)i] = 2;
@@ -594,7 +594,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
         else if (rec.s32 < v1b3) rec.flags[3][(u8)i] = 2;
         else rec.flags[3][(u8)i] = 0;
     }
-    rec.f28 = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
+    rec.blendScore = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
     // 0x34-byte copy: pair-copy with s[1]/s[2] accesses reproduces the retail
     // mtctr lwzu/stwu 8-byte-pair loop (li r0,6 + 4-byte tail).
     return rec;
@@ -3821,8 +3821,8 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
             u16 r = lookup->getArtsDataWord();
             rec.s2C = (s16)(1.4f * (f32)(rec.s2C * r));
-            u32 r2 = lookup->getArtsDataWord();
-            rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)r2));
+            u32 artsWord2 = lookup->getArtsDataWord();
+            rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)artsWord2));
             if (rec.s2C >= 999) rec.s2C = 999;
             if (rec.s2E >= 999) rec.s2E = 999;
         }
@@ -3848,8 +3848,8 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             f32 slotRatio = BlendFloatAvgScale((u32)n1, (u32)n2, 0, ratio);
             u8 v1ab = BdatGetU8Direct(global, "arm_phy", cat);
             u8 v1b3 = BdatGetU8Direct(global, "arm_eth", cat);
-            if (rec.f28 > slotRatio) rec.flags[1][(u8)i] = 1;
-            else if (rec.f28 < slotRatio) rec.flags[1][(u8)i] = 2;
+            if (rec.blendScore > slotRatio) rec.flags[1][(u8)i] = 1;
+            else if (rec.blendScore < slotRatio) rec.flags[1][(u8)i] = 2;
             else rec.flags[1][(u8)i] = 0;
             if (rec.s30 > v1ab) rec.flags[2][(u8)i] = 1;
             else if (rec.s30 < v1ab) rec.flags[2][(u8)i] = 2;
@@ -3858,7 +3858,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u32 itemId) {
             else if (rec.s32 < v1b3) rec.flags[3][(u8)i] = 2;
             else rec.flags[3][(u8)i] = 0;
         }
-        rec.f28 = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
+        rec.blendScore = BlendFloatAvgScale((u16)rec.s2C, (u16)rec.s2E, 0, rec.f38);
     }
     return rec;
 }

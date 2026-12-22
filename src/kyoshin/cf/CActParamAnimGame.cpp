@@ -167,44 +167,44 @@ void cf::CActParamAnimGame::trackGroundAt() {
         int needDefault = 1;
         if (ScnRes_VertRayForward_E398(&vec124, 0xa04, 0, 1, -30.0f, 0.0f)) {
             int count = ScnRes_GetEntryCount_E4AC();
-            f32 f30 = 0.3f + this->mVec3A8.y;
+            f32 footY = 0.3f + this->mVec3A8.y;
             int lowerIdx = -1;
-            f32 f29 = 0.01f + this->mVec3A8.y;
+            f32 stepTopY = 0.01f + this->mVec3A8.y;
             int upperIdx = -1;
-            f32 f28 = f30 - 1000.0f;
-            f32 f24 = 2.0f;
+            f32 floorY = footY - 1000.0f;
+            f32 stepHeight = 2.0f;
             int selIdx = -1;
-            f32 f27 = 10000.0f + f30;
+            f32 ceilY = 10000.0f + footY;
             int refIdx = -1;
-            f32 f26 = f30 - f24;
+            f32 stepFloorY = footY - stepHeight;
             int secIdx = -1;
-            f32 f23 = f28;
+            f32 anyFloorY = floorY;
             int faceFlag;
             for (faceFlag = 0; faceFlag < count; faceFlag++) {
                 ml::CVec3 vec208;
                 ScnRes_CopyEntryHead(&vec208, faceFlag);
                 if (ScnRes_EntryFlagThunk_E5A4(0x40000, faceFlag)) {
                     f32 y = vec208.y;
-                    if (y >= f29) {
-                        if (f27 > y) { f27 = y; upperIdx = faceFlag; }
+                    if (y >= stepTopY) {
+                        if (ceilY > y) { ceilY = y; upperIdx = faceFlag; }
                     } else {
-                        if (f24 + this->mVec3A8.y > y) {
-                            if (f26 < y) { f26 = y; refIdx = faceFlag; }
-                            if (f23 < y) { f23 = y; secIdx = faceFlag; }
+                        if (stepHeight + this->mVec3A8.y > y) {
+                            if (stepFloorY < y) { stepFloorY = y; refIdx = faceFlag; }
+                            if (anyFloorY < y) { anyFloorY = y; secIdx = faceFlag; }
                         }
                     }
                 } else {
                     ml::CVec3* obj = ScnRes_GetEntryHead2_E520(faceFlag);
                     f32 y = vec208.y;
                     if (obj->y > 0.0f) {
-                        if (f30 > y) {
-                            if (f28 < y) { f28 = y; lowerIdx = faceFlag; }
-                            if (f23 < y) { f23 = y; secIdx = -1; }
+                        if (footY > y) {
+                            if (floorY < y) { floorY = y; lowerIdx = faceFlag; }
+                            if (anyFloorY < y) { anyFloorY = y; secIdx = -1; }
                         }
                     } else {
-                        if (f29 > y) {
-                            if (f28 < y) { f28 = y; lowerIdx = faceFlag; }
-                            if (f23 < y) { f23 = y; secIdx = -1; }
+                        if (stepTopY > y) {
+                            if (floorY < y) { floorY = y; lowerIdx = faceFlag; }
+                            if (anyFloorY < y) { anyFloorY = y; secIdx = -1; }
                         }
                     }
                 }
@@ -212,7 +212,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             if (lowerIdx != -1) {
                 selIdx = lowerIdx;
                 if (this->mVec3C0.y <= 0.0f) {
-                    if (ml::math::abs(this->mVec3A8.y - f28) <= 0.01f) {
+                    if (ml::math::abs(this->mVec3A8.y - floorY) <= 0.01f) {
                         if ((this->field4EC & 4) == 0) {
                             ml::CVec3 vec1fc;
                             if (ScnRes_FetchScaleRow_E53C((f32*)&vec1fc, (s32)lowerIdx)) {
@@ -224,12 +224,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         }
                     }
                 }
-                this->field47C = f28;
+                this->field47C = floorY;
             }
             if (upperIdx != -1) {
                 faceFlag = 0;
-                this->field4FC = f27;
-                if (lowerIdx != -1) this->field4F8 = f27 - f28;
+                this->field4FC = ceilY;
+                if (lowerIdx != -1) this->field4F8 = ceilY - floorY;
                 selIdx = upperIdx;
                 if ((this->field4EC & 4) == 0) {
                     ml::CVec3 vec1f0;
@@ -241,17 +241,17 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     }
                 }
                 if (this->field4F8 > this->field508) {
-                    f23 = 1.0f + this->mVec3A8.y;
+                    anyFloorY = 1.0f + this->mVec3A8.y;
                     int bandIdx = -1;
-                    f24 = 1.3f + f23;
-                    f27 = -0.95f;
-                    f29 = 0.0f;
+                    stepHeight = 1.3f + anyFloorY;
+                    ceilY = -0.95f;
+                    stepTopY = 0.0f;
                     int cand;
                     for (cand = 0; cand < count; cand++) {
                         if ((ScnRes_GetEntryHead2_E520(cand))->y < 0.0f
-                            && (ScnRes_GetEntryHead2_E520(cand))->y >= f27) {
+                            && (ScnRes_GetEntryHead2_E520(cand))->y >= ceilY) {
                             f32 g = (ScnRes_GetEntryPtr_E50C(cand))->y;
-                            if (f23 < g && f24 > g) { f24 = g; bandIdx = cand; }
+                            if (anyFloorY < g && stepHeight > g) { stepHeight = g; bandIdx = cand; }
                         }
                     }
                     if (bandIdx != -1) {
@@ -337,12 +337,12 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     this->field4EC |= 0x1000000;
                 }
                 if (ScnRes_EntryFlagThunk_E5A4(0x4000, selIdx)) {
-                    if (ml::math::abs(this->mVec3A8.y - f28) <= 2.0f) {
+                    if (ml::math::abs(this->mVec3A8.y - floorY) <= 2.0f) {
                         this->field4EC |= 0x80;
                     }
                 }
                 if (refIdx != -1 && upperIdx == -1) {
-                    if (f26 < f28) refIdx = selIdx;
+                    if (stepFloorY < floorY) refIdx = selIdx;
                 } else {
                     refIdx = selIdx;
                 }
@@ -364,16 +364,16 @@ void cf::CActParamAnimGame::trackGroundAt() {
                         ml::CVec3 vec1a8;
                         ScnRes_CopyEntryMid(&vec1a8, selIdx);
                         ml::CVec3 vec19c = this->mAnimOffset;
-                        f32 f5 = this->field390 * CDeviceVI::getSecPerFrame();
-                        ml::CVec3 tmp = this->mVec3C0 * f5;
+                        f32 frameScale = this->field390 * CDeviceVI::getSecPerFrame();
+                        ml::CVec3 tmp = this->mVec3C0 * frameScale;
                         ml::CVec3 vec190 = tmp;
                         vec190 += this->mAnimDir;
                         if (vec190.x != 0.0f || vec190.z != 0.0f) {
-                            if (f5 != 0.0f) f5 = 1.0f / f5;
+                            if (frameScale != 0.0f) frameScale = 1.0f / frameScale;
                             if (!(this->field0C & 0x200000)) {
-                                vec19c += vec190 * (0.5f * f5);
+                                vec19c += vec190 * (0.5f * frameScale);
                             } else {
-                                vec19c += vec190 * (0.04f * f5);
+                                vec19c += vec190 * (0.04f * frameScale);
                             }
                             f32 len2 = vec19c.x * vec19c.x + vec19c.z * vec19c.z;
                             if (len2 >= 4225.0f) {

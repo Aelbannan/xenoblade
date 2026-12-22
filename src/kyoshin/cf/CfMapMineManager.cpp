@@ -328,12 +328,12 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     u8 lo = (u8)getBdatStringColumnValue(file, cols, id);
     u8 hi = (u8)getBdatStringColumnValue(file, cols + 8, id);
     int r = ml::math::mtRand((hi - lo) + 1);
-    u32 f2 = pt->mFlags;
-    f2 = (f2 & 0xFFFF00FF) | ((lo + r) << 8);
-    pt->mFlags = f2;
+    u32 flags = pt->mFlags;
+    flags = (flags & 0xFFFF00FF) | ((lo + r) << 8);
+    pt->mFlags = flags;
 
-    if (((f2 >> 8) & 0xFF) != 0) {
-        if (((f2 >> 15) & 1) != 0) {
+    if (((flags >> 8) & 0xFF) != 0) {
+        if (((flags >> 15) & 1) != 0) {
             // (double)(0xA0 & ~bit): the int->f64 conversion leaves the
             // 0x4330 magic in fp0 and subtracts it in the callee's fp1.
             CTaskLOD::setLODParam(

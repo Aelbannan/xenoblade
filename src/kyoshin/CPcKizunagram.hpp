@@ -134,7 +134,7 @@ int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
 // BDAT / random / pane-text helpers with unmangled retail names.
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" int sprintf(char*, const char*, ...);
+#include <stdio.h>
 void KizunaCurDestroyLayout(CPcKizunaCur* cur);
 
 

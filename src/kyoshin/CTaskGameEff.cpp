@@ -82,7 +82,6 @@ CTaskGameEff::CEffRenderHighPrio::~CEffRenderHighPrio() {}
 // reslist<CScn> destructor - standard MWCC virtual dtor pattern (retail
 // __dt__reslist_CScn; complete-object flavor). The base-list dtor
 // __dt___reslist_base_CScn is defined below (flat template mangling).
-#pragma optimize_for_size on
 
 // _reslist_base<CScn> deleting destructor (retail __dt___reslist_base_CScn).
 // Old flat template mangling -> plain global function over the ResListCScn
@@ -125,7 +124,6 @@ void* __dt__reslist_CScn(void* _this, int flags) {
     }
     return _this;
 }
-#pragma optimize_for_size off
 
 extern "C" void __dt__Q212CTaskGameEff18CEffRenderHighPrioFv(void* self,
                                                             int flags);
@@ -135,7 +133,6 @@ extern "C" void __dt__8CProcessFv(void* self, int flags);
 // the high-prio render callback, and the CProcess base, then free the object
 // when the delete flag is positive. The redundant `if (self != 0)` re-check
 // reproduces the retail's dead second beq.
-#pragma optimize_for_size on
 extern "C" __declspec(noinline) void* __dt__12CTaskGameEffFv(void* self, int flags) {
     if (self != 0) {
         CTaskGameEff* eff = static_cast<CTaskGameEff*>(self);
@@ -151,12 +148,10 @@ extern "C" __declspec(noinline) void* __dt__12CTaskGameEffFv(void* self, int fla
     }
     return self;
 }
-#pragma optimize_for_size off
 
 // Returns a global word from the sdata2/sdata pool (single lwz+sda21 reloc).
 CTaskGameEff* getEffectTask() { return spGameEffTask; }
 
-#pragma optimize_for_size on
 void CTaskGameEff::Init() {
     spGameEffTask = this;
 
@@ -187,15 +182,12 @@ void CTaskGameEff::Init() {
     }
     mSceneList.mCapacity = 4;
 }
-#pragma optimize_for_size off
 
 // createGameEffTask: allocate a CTaskGameEff (0x94) from work memory, construct it
 // with `scene`, register it under `parent`, then spin up the after-task factory
 // under the scene root process. Returns the new task (or null if the allocation
 // failed; Regist still runs on the null pointer - retail behaviour, same as the
 // CTaskGameEffAfter::create).
-// optimize_for_size on: retail saves r29-r31 via stmw, not individual stw.
-#pragma optimize_for_size on
 CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
     CTaskGameEff* task = (CTaskGameEff*)::operator new(0x94, CWorkThreadSystem::getWorkMem());
     if (task != nullptr) {
@@ -205,7 +197,6 @@ CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
     CTaskGameEffAfter::create(CTaskManager::GetRootProcScn());
     return task;
 }
-#pragma optimize_for_size off
 
 void CTaskGameEff::Term() {
     IScnRender* cb58 = reinterpret_cast<IScnRender*>(this);
@@ -261,7 +252,6 @@ __declspec(noinline) void CTaskGameEff::cbRenderBefore() {
 // runEffectPassA: flush GX state, fold this->mActive into the effect
 // singleton's mActive flag (0x800), run the per-frame effect
 // update pass, then flush GX state again.
-#pragma optimize_for_size on
 __declspec(noinline) void runEffectPassA(CTaskGameEff* task, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
@@ -274,7 +264,6 @@ __declspec(noinline) void runEffectPassA(CTaskGameEff* task, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
-#pragma optimize_for_size off
 
 void noopGameEffTask() {}
 
@@ -282,7 +271,6 @@ void noopGameEffTask() {}
 // host's +0x3E9C container. mode selects the resolver: 1 = the host
 // container's vtable slot 0x220, 2 = createBattleActor, otherwise createNpcActor.
 // The attach target is the caller's +0x3E9C container (or null itself).
-#pragma optimize_for_size on
 extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
@@ -298,13 +286,10 @@ extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfOb
     }
     return obj;
 }
-#pragma optimize_for_size off
 
 // bindIndexedEffect: resolve an effect by table index off the game-manager instance,
 // dynamic-cast it to the base effect type, attach it to `manager`, and copy the
 // manager's 0x304 data block. Returns the resolved effect (or 0).
-// optimize_for_size on: retail prologue saves r30+r31 via stmw, not stw.
-#pragma optimize_for_size on
 void* bindIndexedEffect(int index, void* manager) {
     if (cf::CfGameManager::getInstance() == nullptr) {
         return nullptr;
@@ -324,14 +309,10 @@ void* bindIndexedEffect(int index, void* manager) {
     }
     return obj;
 }
-#pragma optimize_for_size off
 
 // Renders/updates effect resources via the global effect singleton at gEffectSystem.
 // First parameter (this) is unused; second parameter is forwarded to EffSys_PrepareFrame.
 // The cache/ViewRoot pair flushes GX state before and after the effect calls.
-// NOTE: runEffectPassB and registerEffScene share one `optimize_for_size on`
-// region - retail saves r30+r31 via stmw in both.
-#pragma optimize_for_size on
 void runEffectPassB(void*, CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
@@ -346,8 +327,7 @@ void runEffectPassB(void*, CScn* scene) {
 // registerEffScene: register `scene` with the effect task - push it onto the
 // scene list (inlined reslist push_back incl. setItem's guarded item store)
 // and attach the task's three render callbacks to the scene.
-// optimize_for_size on: retail saves r30+r31 via stmw and keeps sp in r31
-// (the inlined setItem try-block SP store targets 0x1c(r31)).
+// The inlined setItem try-block SP store targets 0x1c(r31).
 void registerEffScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask != nullptr && scene != nullptr) {
@@ -435,11 +415,8 @@ CTTask<CTaskGameEff>::CTTask() : mMoveFunc(nullptr), mDrawFunc(nullptr) {}
 
 // CTTask<CTaskGameEff>::~CTTask - dtor body is empty; compiler emits:
 //   null check → CProcess::~CProcess(this, 0) → conditional operator delete
-// #pragma optimize_for_size on keeps stmw r30 instead of individual stw.
-#pragma optimize_for_size on
 template<>
 CTTask<CTaskGameEff>::~CTTask() {}
-#pragma optimize_for_size off
 
 // CTTask<CTaskGameEff>::Move - test PTMF at +0x3C, call if non-null
 template<>

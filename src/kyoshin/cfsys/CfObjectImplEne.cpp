@@ -142,8 +142,8 @@ void cf::CfObjectImplEne::onBattleChange() {
         if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
             mActor->setMoveSpeed(20.0f);
         }
-        f32 f31 = mActor->CfObject_getProgressLow();
-        if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && f31 == 1.0f &&
+        f32 progress = mActor->CfObject_getProgressLow();
+        if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && progress == 1.0f &&
             mActor->CfObjectMove_isEffectSlotUsed(2) == 0) {
             mActor->mFlags68 |= 0x40;
         }
@@ -185,13 +185,13 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
 
         // Waiting: interrupt the current command when the timer is up.
-        f32 f31 = *mActor->CActorParam_UnkVirtualFunc104();
+        f32 timer = *mActor->CActorParam_UnkVirtualFunc104();
         if (mActor->CActorParam_getActorType() == 1) {
-            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
         } else if (mActor->CActorParam_getActorType() == 2) {
-            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
         } else {
-            if (f31 > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
         }
         return;
     }

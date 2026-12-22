@@ -69,15 +69,8 @@ namespace cf {
 extern "C" {
 void CfModel_GetSpeedRate(void* obj, f32* vec);
 
-// Canonical (definition-matched) declaration from CChainActorList.cpp. The slot
-// table is the leading 0x61 bytes of cf::CChainTemp, so the CChainTimer/CChain
-// call sites cast their CChainTemp* to cf::CChainMusic*.
-namespace cf { class CChainMusic; }
-
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 }
-void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
-void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CfObjectActor* owner);
 
 // Data imports (plain globals - MWCC does not mangle global data names).
 extern f32 lbl_eu_80656C40[3];

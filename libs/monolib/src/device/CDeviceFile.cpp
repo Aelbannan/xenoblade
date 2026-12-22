@@ -5,6 +5,9 @@
 #include <string.h>
 
 #include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceFileJobReadDvd.hpp"
+#include "monolib/device/CFileHandle.hpp"
+#include "monolib/work/CEventFile.hpp"
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // Definitions for the retail data sections (see the full blob at the bottom
@@ -41,10 +44,6 @@ void DevFile_SubstLangPath(char* pPath);
 int hasPackFile(const char* pName);
 extern "C" bool func_804DDD54(const char* pName, const char* pPath, char** outPkbPath,
                               u32* outB, u32* outC, u32* outD);
-// Job ctor is old-MWCC-mangled; called through its retail name.
-extern "C" void* __ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(void* self,
-                                                                 const char* pName,
-                                                                 CWorkThread* pParent);
 
 
 class CDevice {
@@ -61,38 +60,6 @@ public:
 // so they must be called through C-linkage declarations with the exact
 // retail names.
 // CDeviceFileDvd / CDeviceFileCri constructors declared in their headers.
-
-class CFileHandle {
-public:
-    ~CFileHandle();
-    u32 getRsrc() const;
-    void addFallbackHandle(unsigned long);
-    CFileHandle* setup1(const char* pPath, unsigned long size, IWorkEvent* pEvent);
-    CFileHandle* setup2(const char* pPath, unsigned long size, IWorkEvent* pEvent);
-
-    u32 field_0x0;              //0x00
-    u8* mData;                  //0x04 (loaded file buffer)
-    u32 field_0x8;              //0x08
-    u32 field_0xC;              //0x0C
-    s32 field_0x10;             //0x10
-    u32 field_0x14;             //0x14 (alloc handle)
-    u32 field_0x18[4];          //0x18 (fallback alloc handles)
-    u8 field_0x28[0x2C - 0x28];
-    u32 field_0x2C;             //0x2C
-    u8 field_0x30[0x38 - 0x30];
-    u32 field_0x38;             //0x38 (read offset)
-    u32 field_0x3C;             //0x3C (file length)
-    u8 field_0x40[0x48 - 0x40];
-    u32 field_0x48;             //0x48 (current request id / priority)
-    u8 field_0x4C[0x58 - 0x4C];
-    u32 field_0x58;             //0x58 (status flags; bit0 = data pending)
-    char mName[0x100];          //0x5C
-    u32 field_0x15C;
-    char field_0x160[0x20];
-    u32 field_0x180;
-    char field_0x184[0x20];
-    u32 field_0x1A4;
-};
 
 class CDeviceFileCri : public CWorkThread {
 public:
@@ -168,28 +135,8 @@ struct CFileJobSlot {
     CFileHandle* mJob;              //0x8
 };
 
-class CDeviceFileJob : public CWorkThread {
-public:
-    CFileHandle* mHandle;  //0x1C4 (current job's file handle)
-};
 
 
-// KEEP: owner-side copy of ::CEventFile (canonical layout in
-// monolib/work/CEventFile.hpp). This TU keeps private CBM/CFileHandle copies
-// that conflict with the monolib headers, and it needs the CBM ctor.
-struct CEventFile {
-    CEventFile(CBM cbm, CFileHandle* handle);
-    u8* getFileDataPtr();
-
-    CBM field_0x0;           //0x0 (call mode)
-    CFileHandle* field_0x4;  //0x4
-    u32 field_0x8;           //0x8
-    u8* field_0xC;           //0xC (handle->mName)
-    u32 field_0x10;          //0x10
-    u32 field_0x14;          //0x14
-    u32 field_0x18;          //0x18
-    u32 field_0x1C;          //0x1C (handle->getRsrc())
-};
 
 
 CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
@@ -380,10 +327,10 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
         sentinel->mPrev = slotNode;
     }
 
-    handle->field_0x38 = offsetUnits;
-    handle->field_0x3C = sizeUnits;
+    handle->mReadOffset = offsetUnits;
+    handle->mLength = sizeUnits;
     if (offsetUnits != 0 || sizeUnits != 0) {
-        handle->field_0x58 |= 1;
+        handle->mFlags |= 1;
     }
 
     // Optional pack-base path: substitute and copy onto the handle.
@@ -396,8 +343,7 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
         pkbPath = pkbBuf;
     }
     if (pkbPath != NULL) {
-        handle->field_0x1A4 = strlen(pkbPath);
-        strcpy(handle->field_0x184, pkbPath);
+        handle->mPackPath = pkbPath;
     }
 
     // Only relative paths reach the device queue.
@@ -423,27 +369,17 @@ static inline CFileHandle* readCommon(unsigned long allocHandle, const char* pPa
     if (!absolute) {
         if (sStandbyReadyFlag == 0) {
             CDeviceFile* dvd = CDeviceFileDvd::getInstance();
-            job = (CDeviceFileJob*)::operator new(
-                0x250, CWorkThreadSystem::getWorkMem());
-            if (job != NULL) {
-                job = (CDeviceFileJob*)__ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(
-                    job, jobName, dvd);
-            }
+            job = new (CWorkThreadSystem::getWorkMem()) CDeviceFileJobReadDvd(jobName, dvd);
             CWorkUtil::entryWork(job, dvd, false);
         } else {
             CDeviceFile* cri = CDeviceFileCri::getInstance();
-            job = (CDeviceFileJob*)::operator new(
-                0x250, CWorkThreadSystem::getWorkMem());
-            if (job != NULL) {
-                job = (CDeviceFileJob*)__ct__21CDeviceFileJobReadDvdFPCcP11CWorkThread(
-                    job, jobName, cri);
-            }
+            job = new (CWorkThreadSystem::getWorkMem()) CDeviceFileJobReadDvd(jobName, cri);
             CWorkUtil::entryWork(job, cri, false);
         }
     }
 
     job->mHandle = handle;
-    u32 prio = handle->field_0x48;
+    u32 prio = handle->mPriority;
     if (!CDeviceFileDvd::getInstance()->updateJobPriority(handle, prio)) {
         CDeviceFileCri::getInstance()->updateJobPriority(handle, prio);
     }
@@ -602,7 +538,7 @@ bool CDeviceFile::updateJobPriority(CFileHandle* pFileHandle, int param) {
     } while (walk != mChildren.mStartNodePtr);
 
     if (idx == 1) {
-        pFileHandle->field_0x48 = param;
+        pFileHandle->mPriority = param;
         return true;
     }
 
@@ -627,9 +563,9 @@ bool CDeviceFile::updateJobPriority(CFileHandle* pFileHandle, int param) {
                 job = NULL;
             }
             CFileHandle* jobHandle = job->mHandle;
-            if (jobHandle != NULL && param < (int)jobHandle->field_0x48) {
+            if (jobHandle != NULL && param < (int)jobHandle->mPriority) {
                 // Preempt the lower-priority job: park its node in the pool.
-                pFileHandle->field_0x48 = param;
+                pFileHandle->mPriority = param;
                 u32 freeIdx;
                 for (freeIdx = 0; freeIdx < mChildren.mCapacity; freeIdx++) {
                     if (((CDevJobSlot*)mChildren.mList)[freeIdx].mNode == NULL) break;
@@ -649,7 +585,7 @@ bool CDeviceFile::updateJobPriority(CFileHandle* pFileHandle, int param) {
     }
 
     // No preemption target: park against the ring sentinel itself.
-    pFileHandle->field_0x48 = param;
+    pFileHandle->mPriority = param;
     u32 freeIdx2;
     for (freeIdx2 = 0; freeIdx2 < mChildren.mCapacity; freeIdx2++) {
         if (((CDevJobSlot*)mChildren.mList)[freeIdx2].mNode == NULL) break;
@@ -671,11 +607,11 @@ void CDeviceFile::setHandleParam(CFileHandle* pHandle, unsigned long param) {
 }
 
 void CDeviceFile::setHandleFlag1(CFileHandle* pFileHandle) {
-    pFileHandle->field_0x58 |= 2;
+    pFileHandle->mFlags |= 2;
 }
 
 void CDeviceFile::setHandleFlag2(CFileHandle* pFileHandle) {
-    pFileHandle->field_0x58 |= 4;
+    pFileHandle->mFlags |= 4;
 }
 
 bool CDeviceFile::wkStandbyLogin() {
@@ -763,21 +699,18 @@ u8 DevFile_GetByteA9() {
 }
 
 CEventFile::CEventFile(CBM cbm, CFileHandle* handle) {
-    field_0x0 = cbm;
-    field_0x4 = handle;
-    field_0x8 = handle->field_0x14;
-    field_0xC = (u8*)handle->mName;
-    field_0x10 = handle->field_0x8;
-    field_0x14 = handle->field_0x3C;
-    field_0x18 = handle->field_0x2C;
-    field_0x1C = handle->getRsrc();
+    unk0 = cbm;
+    mFileHandle = handle;
+    field_08 = handle->unk14;
+    mName = handle->mName.c_str();
+    field_10 = handle->mDest;
+    field_14 = handle->mLength;
+    field_18 = handle->unk2C;
+    mRsrc = handle->getRsrc();
 }
 
 u8* CEventFile::getFileDataPtr() {
-    CFileHandle* h = field_0x4;
-    u8* r = h->mData;
-    h->mData = NULL;
-    return r;
+    return static_cast<u8*>(mFileHandle->getData());
 }
 
 // [.bss] 0x806575C0-0x806576C8: unreferenced 256-char path buffer; its

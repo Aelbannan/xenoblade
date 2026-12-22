@@ -1787,7 +1787,7 @@ void CActParamAnim::shiftAnimPos() {
         quatFromToVec(qa, ml::CVec3::unitY,                                       \
                       iv->mVec408);                \
         makeAxisAngleQ(qb, ml::CVec3::unitY,                                      \
-                      f31);                                                        \
+                      turnAngle);                                                     \
         mulQuatSelf(qa, qb);                                                    \
         if (s->mModel != 0) {                                                  \
             storeAnimQuat(simGetLeafActData(s->mModel), &qa);                       \
@@ -1800,11 +1800,11 @@ void CActParamAnim::steerAnimHead() {
 
     if (this->getAnimChild()->testAnimBit5() != 0) return;
 
-    f32 f31 = 0.0f;
+    f32 turnAngle = 0.0f;
     if (this->getAnimChild()->testAnimBit13() == 0) {
         // dt-scaled angular step limit.
-        f32 f30 = this->getAnimPlayRate();
-        f31 = this->getSnapScale() * f30;
+        f32 playRate = this->getAnimPlayRate();
+        turnAngle = this->getSnapScale() * playRate;
         CActInput* obj = this->getAnimOwner();
         if (obj != 0) {
             // Chase the sub-object target (getOwnerFloat) when the object's
@@ -1819,10 +1819,10 @@ void CActParamAnim::steerAnimHead() {
                 if (this->isSpeedBelow() == 0) {
                     f32 cur = this->getTurnTarget();
                     f32 d = wrapAnglePi(getOwnerFloat(this->getAnimOwner()) - cur);
-                    if (d > f31) {
-                        s->field444 = wrapAnglePi(this->getTurnTarget() + f31);
-                    } else if (d < -f31) {
-                        s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
+                    if (d > turnAngle) {
+                        s->field444 = wrapAnglePi(this->getTurnTarget() + turnAngle);
+                    } else if (d < -turnAngle) {
+                        s->field444 = wrapAnglePi(this->getTurnTarget() - turnAngle);
                     } else {
                         s->field444 = wrapAnglePi(getOwnerFloat(this->getAnimOwner()));
                         clearFlagMask(&s->field0C, 0x100);
@@ -1831,10 +1831,10 @@ void CActParamAnim::steerAnimHead() {
                 }
             } else {
                 f32 d = wrapAnglePi(iv->field440 - this->getTurnTarget());
-                if (d > f31) {
-                    s->field444 = wrapAnglePi(this->getTurnTarget() + f31);
-                } else if (d < -f31) {
-                    s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
+                if (d > turnAngle) {
+                    s->field444 = wrapAnglePi(this->getTurnTarget() + turnAngle);
+                } else if (d < -turnAngle) {
+                    s->field444 = wrapAnglePi(this->getTurnTarget() - turnAngle);
                 } else {
                     s->field444 = wrapAnglePi(iv->field440);
                     clearFlagMask(&s->field0C, 0x100);
@@ -1843,10 +1843,10 @@ void CActParamAnim::steerAnimHead() {
             }
         } else {
             f32 d = wrapAnglePi(iv->field440 - this->getTurnTarget());
-            if (d > f31) {
-                s->field444 = wrapAnglePi(this->getTurnTarget() + f31);
-            } else if (d < -f31) {
-                s->field444 = wrapAnglePi(this->getTurnTarget() - f31);
+            if (d > turnAngle) {
+                s->field444 = wrapAnglePi(this->getTurnTarget() + turnAngle);
+            } else if (d < -turnAngle) {
+                s->field444 = wrapAnglePi(this->getTurnTarget() - turnAngle);
             } else {
                 s->field444 = wrapAnglePi(iv->field440);
                 clearFlagMask(&s->field0C, 0x100);
@@ -1856,7 +1856,7 @@ void CActParamAnim::steerAnimHead() {
     }
 
     // Current anim angle.
-    f31 = this->getTurnTarget();
+    turnAngle = this->getTurnTarget();
 
     bool turnMode = testFlagMask(&s->field0C, 0x2000) != 0;
     if (!turnMode && this->mData.testAnimBit16() != 0) {
@@ -1922,8 +1922,8 @@ void CActParamAnim::steerAnimHead() {
                 mag = 1.0f;
             }
             ml::CVec3 radial;
-            writeVec3f(&radial.x, cosAnimFIdx(f31), 0.0f,
-                          sinAnimFIdx(f31));
+            writeVec3f(&radial.x, cosAnimFIdx(turnAngle), 0.0f,
+                          sinAnimFIdx(turnAngle));
             // Remove the component along n so the radial stays on the plane.
             radial.y -= dotVec3f(&radial.x, &n.x) / mag;
             normVec3(&radial);
@@ -1965,7 +1965,7 @@ void CActParamAnim::steerAnimHead() {
         } else if (s->mModel != 0) {
             if (this->getAnimChild()->testAnimBit13() == 0) {
                 ml::CVec3 v;
-                writeVec3f(&v, 0.0f, f31, 0.0f);
+                writeVec3f(&v, 0.0f, turnAngle, 0.0f);
                 storeObjVec3(simGetLeafActData(s->mModel), &v);
             }
         }

@@ -3,8 +3,8 @@
 #include <types.h>
 
 // Singleton gimmick container (kyoshin/code_801F3BE0): the object stored in
-// lbl_eu_80664658 and returned by getUnk80664658(), plus the Gim* functions
-// that walk it. Each is declared here once.
+// lbl_eu_80664658 and returned by getUnk80664658(), plus the member
+// functions that walk it.
 
 namespace cf {
 class CActorParam;
@@ -39,26 +39,27 @@ struct CGimmickGlobal {
     f32 field_0x21C;                 // 0x21C - fade value
 
     u32 testFlag15(); // flag word bit 15 (out of line in code_800B06A4)
+
+    void spawnAll();
+    void teardownAll();
+    bool spawnObjects();
+    bool spawnLocks();
+    bool spawnElevators();
+    bool spawnWarps();
+    bool spawnJumps();
+    bool spawnItems();
+    bool spawnEnemies();
+    void updateGlobal();
+    void setVisionResumeDist(f32 value);
+    void dispatch14ByRow(s32 id);
+    void dispatch18ByRow(s32 id);
+    void dispatch1CType1(s32 id);
+    void toggleElevatorLod(s32 id, int show);
+    void deactivateLocks();
+    void bindEnemyActor(cf::CfObjectEne* actor);
+    void unbindEnemyActor(cf::CfObjectEne* actor);
+    CGimmickVec3* findPosByRow(s32 id) const;
+    int probeLockAccept(const ml::CVec3* pos);
 };
 
 CGimmickGlobal* getUnk80664658();
-void GimSpawnAll(CGimmickGlobal* self);
-void GimTeardownAll(CGimmickGlobal* self);
-bool GimSpawnObjects(CGimmickGlobal* self);
-bool GimSpawnLocks(CGimmickGlobal* self);
-bool GimSpawnElevators(CGimmickGlobal* self);
-bool GimSpawnWarps(CGimmickGlobal* self);
-bool GimSpawnJumps(CGimmickGlobal* self);
-bool GimSpawnItems(CGimmickGlobal* self);
-bool GimSpawnEnemies(CGimmickGlobal* self);
-void GimUpdateGlobal(CGimmickGlobal* self);
-void GimSetVisionResumeDist(CGimmickGlobal* self, f32 value);
-void GimDispatch14ByRow(CGimmickGlobal* self, s32 id);
-void GimDispatch18ByRow(CGimmickGlobal* self, s32 id);
-void GimDispatch1CType1(CGimmickGlobal* self, s32 id);
-void GimToggleElevatorLod(CGimmickGlobal* self, s32 id, int show);
-void GimDeactivateLocks(CGimmickGlobal* self);
-void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
-void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
-CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* self, s32 id);
-int GimProbeLockAccept(CGimmickGlobal* self, const ml::CVec3* pos);

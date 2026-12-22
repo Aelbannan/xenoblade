@@ -373,9 +373,7 @@ extern const float lbl_eu_80668904;
 // row (CtrlObjectParam_GetCharEntry result + 0x3534).
 extern const u8 sPassiveSkillCharRows[0x40];
 
-// C-library vararg formatter (flat retail symbol; same convention as
-// CUICfManager.hpp / CArtsInfo.hpp).
-extern "C" int sprintf(char* str, const char* fmt, ...);
+#include <stdio.h>
 
 
 // Texture-dimension record read by CPassiveSkillInfo::init: the 'timg' texture

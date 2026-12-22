@@ -124,17 +124,17 @@ CIBLTab::CIBLTab() : count(0), field92(CIBLTab::ITEM_TAB_KIND_NONE), field93(0) 
 }
 
 CIBLTabEntry::CIBLTabEntry(u16 item, u32 value, bool lock, bool ready) {
-    f0 = item;
-    f4 = value;
-    f8 = lock;
-    f9 = ready;
+    itemId = item;
+    price = value;
+    locked = lock;
+    isReady = ready;
 }
 
 void CIBLTabEntry::Set(const CIBLTabEntry& other) {
-    f0 = other.f0;
-    f4 = other.f4;
-    f8 = other.f8;
-    f9 = other.f9;
+    itemId = other.itemId;
+    price = other.price;
+    locked = other.locked;
+    isReady = other.isReady;
 }
 
 // us-801ed7bc: CIBLTab has an empty out-of-line destructor (CItemBoxLine
@@ -168,17 +168,17 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             u16 item = BdatGetU16ByTableKey("shoplist", str.mString, row);
             if (item == 0) return;
             CIBLTabEntry* entry = &entries[count++];
-            entry->f0 = item;
+            entry->itemId = item;
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->f4 = calcCountKey(item);
-            if (entry->f4 > money) entry->f8 = true;
+            entry->price = calcCountKey(item);
+            if (entry->price > money) entry->locked = true;
             if (pc != 0) {
                 if (field92 == CIBLTab::ITEM_TAB_KIND_ARTS) {
                     arts = ::cf::CfBdat::spItmArtsListFileData;
                     if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
-                        entry->f9 = true;
+                        entry->isReady = true;
                     }
                 } else {
                     table = NULL;
@@ -196,16 +196,16 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->f9 = true;
+                        entry->isReady = true;
                     }
                     if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         arts = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
-                            if (skills->TestBit(0x85) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x85) == 0) entry->isReady = false;
                         } else if (armType == 2) {
-                            if (skills->TestBit(0x84) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x84) == 0) entry->isReady = false;
                         }
                     }
                 }
@@ -250,14 +250,14 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             u16 item = BdatGetU16Direct(fp, columns[field92][j], listRow);
             if (item == 0) return;
             CIBLTabEntry* entry = &entries[count++];
-            entry->f0 = item;
+            entry->itemId = item;
             LookupItemTypeTable(item);
             BdatGetItemType(item);
             BdatGetItemId(item);
-            entry->f4 = calcCountKey(item);
+            entry->price = calcCountKey(item);
             if (pc != 0) {
                 if (field92 == CIBLTab::ITEM_TAB_KIND_CRYSTAL) {
-                    entry->f9 = true;
+                    entry->isReady = true;
                 } else if (field92 <= CIBLTab::ITEM_TAB_KIND_LEGG) {
                     table = NULL;
                     switch (field92) {
@@ -274,20 +274,20 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->f9 = true;
+                        entry->isReady = true;
                     }
                     if (field92 != CIBLTab::ITEM_TAB_KIND_WEAPON) {
                         void* equip = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &CtrlObjectParam_GetCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
-                            if (skills->TestBit(0x85) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x85) == 0) entry->isReady = false;
                         } else if (armType == 2) {
-                            if (skills->TestBit(0x84) == 0) entry->f9 = false;
+                            if (skills->TestBit(0x84) == 0) entry->isReady = false;
                         }
                     }
                 } else {
-                    entry->f9 = true;
+                    entry->isReady = true;
                 }
             }
         }
@@ -303,7 +303,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
 bool CIBLTab::getTabEntryLock(unsigned int index) const {
     const CIBLTab* tab = this;
     if (index < tab->count) {
-        return tab->entries[index].f8;
+        return tab->entries[index].locked;
     }
     return false;
 }
@@ -312,7 +312,7 @@ bool CIBLTab::getTabEntryLock(unsigned int index) const {
 u32 CIBLTab::getTabEntryValue(unsigned int index) const {
     const CIBLTab* tab = this;
     if (index < tab->count) {
-        return tab->entries[index].f4;
+        return tab->entries[index].price;
     }
     return 0;
 }
@@ -329,13 +329,13 @@ u8 CIBLTab::probePageSlot(u32 index) {
     int result = 0x63;
     if (index < tab->count) {
         CIBLTabEntry* entry = &tab->entries[index];
-        u16 f0 = entry->f0;
+        u16 itemId = entry->itemId;
         u32 cur = CItemBlock_getMoney();
         for (u8 i = 1; i < 100; i++) {
-            u32 prod = entry->f4 * i;
+            u32 prod = entry->price * i;
             if (cur < prod) {
                 u32 diff = prod - cur;
-                float ratio = (float)(s32)diff / (float)entry->f4;
+                float ratio = (float)(s32)diff / (float)entry->price;
                 int n = (int)ratio;
                 ratio -= (float)n;
                 if (0.0f != ratio) n++;
@@ -347,7 +347,7 @@ u8 CIBLTab::probePageSlot(u32 index) {
             int v = CItemBlock_countEmpty(tab->field92);
             if (v < result) result = v;
         } else {
-            int v = 0x63 - CItem_sumFamilyByte6(f0);
+            int v = 0x63 - CItem_sumFamilyByte6(itemId);
             if (v < result) result = v;
         }
     }
@@ -358,7 +358,7 @@ u8 CIBLTab::probePageSlot(u32 index) {
 u16 CIBLTab::getTabEntryItem(unsigned int index) const {
     const CIBLTab* tab = this;
     if (index < tab->count) {
-        return tab->entries[index].f0;
+        return tab->entries[index].itemId;
     }
     return 0;
 }
@@ -368,7 +368,7 @@ u16 CIBLTab::getTabEntryItem(unsigned int index) const {
 bool CIBLTab::getTabEntryReady(unsigned int index) const {
     const CIBLTab* tab = this;
     if (index < tab->count) {
-        return tab->entries[index].f9;
+        return tab->entries[index].isReady;
     }
     return true;
 }
@@ -397,7 +397,7 @@ void CItemBoxLine::ResetTabBytes() {
 ml::FixStr<32>* CIBLTab::formatTabEntryName(unsigned int index) {
     CIBLTab* tab = this;
     if (index < tab->count) {
-        tab->str94.format("%s", BuildItemNameStr(tab->entries[index].f0));
+        tab->str94.format("%s", BuildItemNameStr(tab->entries[index].itemId));
         return &tab->str94;
     }
     return 0;
@@ -420,13 +420,13 @@ static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail
 // ============================================================================
 char* CIBLTab::formatDisplayName(u16 index) {
     if (index >= count) return NULL;
-    u16 f0 = entries[index].f0;
-    if (f0 == 0) return NULL;
+    u16 itemId = entries[index].itemId;
+    if (itemId == 0) return NULL;
     u8 sel = field92;
     if (sel == 3) {
-        BdatGetItemType(f0);
-        u16 kind = BdatGetItemId(f0);
-        u8 n = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", f0);
+        BdatGetItemType(itemId);
+        u16 kind = BdatGetItemId(itemId);
+        u8 n = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
         u8 pct = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, sItemBoxLinePercentColumns[n], kind);
         ml::FixStr<32> partName(true);
         partName.format("%s", BdatTouchStringCell("MNU_shop", "name", n));
@@ -492,7 +492,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
         if ((u8)(sel + 0xfc) > 5 && sel != 2) {
             table = gItemBoxLineMnuItemMesATable;
         }
-        u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", f0);
+        u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
         char* name = BdatGetPtrDirect((const void*)table, "comment", v);
         strB8.format("%s", name);
     }
@@ -503,17 +503,17 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
     CIBLTab* tab = this;
     if (index >= tab->count) return;
     CIBLTabEntry* entry = &tab->entries[index];
-    LookupItemTypeTable(entry->f0);
-    BdatGetItemType(entry->f0);
-    BdatGetItemId(entry->f0);
+    LookupItemTypeTable(entry->itemId);
+    BdatGetItemType(entry->itemId);
+    BdatGetItemId(entry->itemId);
     if (tab->field92 != CIBLTab::ITEM_TAB_KIND_ARTS) {
         for (u8 i = 0; i < count; i++) {
-            CItem_thunkAllocRecord(entry->f0, 1);
+            CItem_thunkAllocRecord(entry->itemId, 1);
         }
     } else {
-        CItem_thunkAllocRecord(entry->f0, count);
+        CItem_thunkAllocRecord(entry->itemId, count);
     }
-    CItemBlock_setMoney(CItemBlock_getMoney() - entry->f4 * count);
+    CItemBlock_setMoney(CItemBlock_getMoney() - entry->price * count);
 }
 
 // ============================================================================
@@ -525,13 +525,13 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
 // ============================================================================
 int CIBLTab::probeNameSlot(u32 index) {
     CIBLTab* tab = this;
-    u16 f0;
+    u16 itemId;
     u16 v;
     u8 sel;
     if (index < tab->count) {
-        f0 = tab->entries[index].f0;
-        if (f0 != 0) {
-            v = BdatGetItemId(f0);
+        itemId = tab->entries[index].itemId;
+        if (itemId != 0) {
+            v = BdatGetItemId(itemId);
             sel = tab->field92;
             switch (sel) {
             case 2:

@@ -908,7 +908,7 @@ static inline CfSoundSlot* findSlotById2(int count, u32 id) {
 // matching table slot (field_0x2A in-use bit set). No null guard on the
 // lookup result: retail dereferences slot unconditionally.
 u32 CfSoundRecord::startTableSound(u32 a, CfSoundSlotParam* param,
-                             float f1, float f2) {
+                             float gain1, float gain2) {
     CfSoundRecord* rec = this;
     // Declaration order tunes allocation: sid (the scan compare value)
     // declared before the dereferenced cursor p gives sid=r5 / p=r6.
@@ -932,8 +932,8 @@ u32 CfSoundRecord::startTableSound(u32 a, CfSoundSlotParam* param,
         p->field_0x08 = param->field_0x00;
         p->field_0x0C = param->field_0x04;
         p->field_0x10 = param->field_0x08;
-        p->field_0x18 = f2;
-        p->field_0x1C = f1;
+        p->field_0x18 = gain2;
+        p->field_0x1C = gain1;
     }
     return res;
 }
@@ -966,12 +966,12 @@ static inline CfSoundSlot* findSlotById(u32 id) {
 // links the returned id to the matching table slot, filling it from the
 // source's getPosition block plus the caller's gain floats.
 // Declaration order tunes callee-save assignment: rec=r31, param=r30,
-// src=r29, soundId=r28 (retail); gain floats land in f31 (f2) / f30 (f1).
+// src=r29, soundId=r28 (retail); gain floats land in f31 (gainArg2) / f30 (gainArg1).
 u32 CfSoundRecord::playSoundSimple(s32 param, u32 soundId,
-                             float f1, float f2) {
+                             float gainArg1, float gainArg2) {
     CfSoundRecord* rec = this;
-    f32 gain2 = f2;
-    f32 gain1 = f1;
+    f32 gain2 = gainArg2;
+    f32 gain1 = gainArg1;
     u32 res;
     CfSoundActorSrc* src;
     u32 sndId = soundId;

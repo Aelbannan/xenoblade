@@ -679,13 +679,13 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
 
-    u32 f7 = (u32)this->fileSlots[7].data;
-    u32 f6 = (u32)this->fileSlots[6].data;
-    holder->mMcaAnim = initMcaFile(this->somePtr, (u8*)f7, &lbl_eu_80507FF8[0]);
-    holder->mStateAnim = initMcaFile(this->somePtr, (u8*)f6, &lbl_eu_80507FF8[4]);
+    u32 mcaData = (u32)this->fileSlots[7].data;
+    u32 stateData = (u32)this->fileSlots[6].data;
+    holder->mMcaAnim = initMcaFile(this->somePtr, (u8*)mcaData, &lbl_eu_80507FF8[0]);
+    holder->mStateAnim = initMcaFile(this->somePtr, (u8*)stateData, &lbl_eu_80507FF8[4]);
     holder->actParam.initAnimState();
-    holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, f6);
-    holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(f7));
+    holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
+    holder->actParam.pushAnimNode(holder->mMcaAnim, reinterpret_cast<ActParamStackNode*>(mcaData));
     holder->actParam.field0C &= ~0x100;
     setAnimSubPos(&holder->actParam, (const ml::CVec3*)
                   (const f32*)writeVec3f(tmpB, 0.2f, 0.0f, 0.0f));
@@ -693,15 +693,15 @@ void CModelDispEquip::BuildEquipModel() {
     ModelDispEquip_SetActParamParent(&holder->actParam, this);
     writeVec3f(tmpA, 0.2f, 0.0f, 0.0f);
     // Word-copy gives retail's lwz/stw color schedule (float assigns would
-    // emit lfs/stfs). f8 is interleaved mid-copy like retail.
+    // emit lfs/stfs). itemAnimData is interleaved mid-copy like retail.
     struct V3 {
         u32 w[3];
     };
     *(V3*)&this->colorR = *(const V3*)tmpA;
     this->colorA = 0.0f;
 
-    u32 f8 = (u32)this->fileSlots[8].data;
-    CMcaFile mca((u8*)f8);
+    u32 itemAnimData = (u32)this->fileSlots[8].data;
+    CMcaFile mca((u8*)itemAnimData);
     holder->unk_55C = this->somePtr->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, &lbl_eu_80507FF8[8]);
 
     // Wire both anim-model slots into the act-param array and start their anims.
@@ -710,7 +710,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (am != 0 && holder->unk_55C != 0) {
             holder->actParams[i].field378 = i;
             AnimGame_SetStateFlags(&holder->actParams[i]);
-            holder->actParams[i].attachAnimObj(am, holder->unk_55C, f8);
+            holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
             startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
         }
     }

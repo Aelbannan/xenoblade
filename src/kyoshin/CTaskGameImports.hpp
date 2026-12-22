@@ -125,12 +125,6 @@ extern UnkClass_805764CC* getInstance();
 // .sdata flag byte (CTaskGame::movePrepFade branches on it to pick the move-hook).
 extern u8 gMoveHookFlag;
 
-// Object pointed to by CTaskGame::unkD0 / unkCC: a busy/active flag byte at
-// +0x8C (CTaskGame::movePrepFade clears/sets it).
-struct CTaskGameFlag8C {
-    u8 pad[0x8C]; /* 0x00 */
-    u8 field_0x8C;   // +0x8C /* 0x8C */
-};
 
 // Raw view of the unk68 flag word for stores that must not CSE with earlier
 // gate reads (CTaskGame::moveErrWin56 reloads unk68 fresh before raising bit 0x2000).
@@ -161,21 +155,7 @@ struct CTaskGameCaption130 {
     ml::FixStr<64> str;   // +0x130 (mLength at +0x170) /* 0x130 */
 };
 
-// Byte-flag view of the cf::CTaskGameCf object at +0x39 (inside the CProcess
-// base; no named member in CTaskGameCf.hpp); CTaskGame::moveSetCaption sets it to 1.
-struct CTaskGameCfFlag39 {
-    u8 pad[0x39]; /* 0x00 */
-    u8 field_0x39;   // +0x39 /* 0x39 */
-};
 
-// Byte-flag view of the objects pointed to by CTaskGame::unkCC / unkD0 /
-// unkF0 (CTaskGame::moveShowTitle / CTaskGame::moveExitFade set +0x39 to 1 when clearing/null-ing
-// the pointers; the same busy-flag semantics as CTaskGameCfFlag39 but for the
-// task's own object slots).
-struct CTaskGameFlag39 {
-    u8 pad[0x39]; /* 0x00 */
-    u8 field_0x39;   // +0x39 /* 0x39 */
-};
 
 // Flat retail imports used by the CTaskGame::moveFadeTick / CTaskGame::moveShowTitle /
 // CTaskGame::moveExitFade / CTaskGame::updateStream / CTaskGame::moveWaitPad call sites. extern "C" keeps
@@ -233,12 +213,6 @@ extern u32 gmPauseFlags;
 char* CTaskGame_strAppend(ml::FixStr<32>* str, const char* s);
 char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s);
 
-// --- cbRenderBefore (IScnRender render-callback slot) imports ---
-// The retail symbol cbRenderBefore__9CTaskGameFP4CScn is entered with r3 = this and
-// r4 = scene (the CScn::Draw vt+0xC dispatch passes (cb, scn) and the retail
-// vtable thunk subi r3,-0x58 / b cbRenderBefore__9CTaskGameFP4CScn preserves r4), so
-// declare the caller's shape under extern "C" to keep the verbatim symbol.
-extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene);
 
 
 

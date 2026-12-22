@@ -106,48 +106,48 @@ struct CfNandSaveHead {
     u32 version;     // 0x0C version tag
     u8 _10[0xC];
     u32 crc0;         // 0x1C
-    u8 r1[0x9C80];    // 0x20
+    u8 region1[0x9C80];    // 0x20
     u32 crc1;         // 0xA02C
-    u8 r2[0x22C];     // 0xA030
+    u8 region2[0x22C];     // 0xA030
     u32 crc2;         // 0xB25C
-    u8 r3[0x6C28];    // 0xB260
+    u8 region3[0x6C28];    // 0xB260
     u32 crc3;         // 0x11EAC
-    u8 r4[0xC];       // 0x11EB0
+    u8 region4[0xC];       // 0x11EB0
     u32 crc4;         // 0x11EDC
-    u8 r5[0x34];      // 0x11EE0
+    u8 region5[0x34];      // 0x11EE0
     u32 crc5;         // 0x11F2C
-    u8 r6[0x10];      // 0x11F30
+    u8 region6[0x10];      // 0x11F30
     u32 crc6;         // 0x11F5C
 };
 
 // Version-0x70002 tail (base 0x11F60).
 struct CfNandSaveTailOSC {
-    u8 r7[0x12120];   // 0x11F60
+    u8 region7[0x12120];   // 0x11F60
     u32 crc7;         // 0x2408C
-    u8 r8[0x10];      // 0x24090
+    u8 region8[0x10];      // 0x24090
     u32 crc8;         // 0x240BC
-    u8 r9[0x10];      // 0x240C0
+    u8 region9[0x10];      // 0x240C0
     u32 crc9;         // 0x240EC
-    u8 r10[0x384];    // 0x240F0
+    u8 region10[0x384];    // 0x240F0
     u32 crc10;        // 0x2449C
-    u8 r11[0x234];    // 0x244A0
+    u8 region11[0x234];    // 0x244A0
     u32 crc11;        // 0x248AC
-    u8 r12[0x40];     // 0x248B0
+    u8 region12[0x40];     // 0x248B0
 };
 
 // Version-0x70001 tail (base 0x11F60); same shape, larger region 7.
 struct CfNandSaveTailCalc {
-    u8 r7[0x157D0];   // 0x11F60
+    u8 region7[0x157D0];   // 0x11F60
     u32 crc7;         // 0x2774C
-    u8 r8[0x10];      // 0x27750
+    u8 region8[0x10];      // 0x27750
     u32 crc8;         // 0x2777C
-    u8 r9[0x10];      // 0x27780
+    u8 region9[0x10];      // 0x27780
     u32 crc9;         // 0x277AC
-    u8 r10[0x384];    // 0x277B0
+    u8 region10[0x384];    // 0x277B0
     u32 crc10;        // 0x27B5C
-    u8 r11[0x234];    // 0x27B60
+    u8 region11[0x234];    // 0x27B60
     u32 crc11;        // 0x27F6C
-    u8 r12[0x40];     // 0x27F70
+    u8 region12[0x40];     // 0x27F70
 };
 
 namespace cf{

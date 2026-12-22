@@ -868,9 +868,9 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
     // is exactly what retail emits per angle.
     int seg = 8;
     for (int i = 0; i < 8; i++) {
-        float r1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
+        float rs1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
         float rc1 = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)i / seg));
-        float r2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)(i + 1) / seg));
+        float rs2 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)(i + 1) / seg));
         float rc2 = radius * nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)(i + 1) / seg));
         for (int j = 0; j <= 8; j++) {
             float s3 = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
@@ -880,8 +880,8 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
             float x1 = rc1 * c3;
             float x2 = rc2 * c3;
             float y2 = rc2 * s3;
-            draw.add(ml::CVec3(x1, y1, r1));
-            draw.add(ml::CVec3(x2, y2, r2));
+            draw.add(ml::CVec3(x1, y1, rs1));
+            draw.add(ml::CVec3(x2, y2, rs2));
         }
     }
     draw.end();

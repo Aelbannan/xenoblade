@@ -4,20 +4,36 @@
 #include "monolib/util.hpp"
 #include "monolib/monolib_types.hpp"
 
-struct CFileHandle {
-    int unk0;
-    u8* mData; //0x4 (loaded file buffer)
-    u8* mDest; //0x8 (read destination buffer; CEventFile::field_10)
-    u8 unkC[0x10 - 0xC];
-    int unk10;
-    u32 unk14;
-    u8 unk18[0x3C - 0x18];
-    u32 mLength; //0x3C
-    u8 unk40[0x5C - 0x40];
-    ml::FixStr<32> mName; //0x5C
-    u8 unk80[0x160 - 0x80];
-    u32 unk160;
+class IWorkEvent;
 
+// size: 0x1A8. Allocated raw from the work heap by CDeviceFile's read path and
+// initialised in place by setup1/setup2 (no constructor).
+struct CFileHandle {
+    int unk0;               //0x00 (device state)
+    u8* mData;              //0x04 (loaded file buffer)
+    u8* mDest;              //0x08 (read destination buffer; CEventFile::field_10)
+    u32 unkC;               //0x0C (result size)
+    int unk10;              //0x10 (read progress)
+    u32 unk14;              //0x14 (alloc handle)
+    u32 mFallbackHandles[4]; //0x18
+    IWorkEvent* mEvent;     //0x28 (event receiver)
+    u32 unk2C;              //0x2C
+    s32* mOutData;          //0x30
+    s32* mOutLength;        //0x34
+    u32 mReadOffset;        //0x38
+    u32 mLength;            //0x3C
+    u32 unk40[2];           //0x40
+    u32 mPriority;          //0x48 (current request id / priority)
+    u32 unk4C[3];           //0x4C
+    u32 mFlags;             //0x58 (bit0 = ranged read pending)
+    ml::FixStr<256> mName;  //0x5C (full request path)
+    ml::FixStr<32> unk160;  //0x160
+    ml::FixStr<32> mPackPath; //0x184 (pack-base path)
+
+    ~CFileHandle();
+    CFileHandle* setup1(const char* pPath, unsigned long size, IWorkEvent* pEvent);
+    CFileHandle* setup2(const char* pPath, unsigned long size, IWorkEvent* pEvent);
+    void addFallbackHandle(unsigned long handle);
     void call(CBM cbm);
     bool checkExistRsrc(CBM cbm);
     void* getRsrc() const;

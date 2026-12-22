@@ -241,7 +241,6 @@ class CModelDispEquip;
 // define the same symbols). int returns where the retail cmpwi's the call
 // result directly (an u8 return would add a normalizing rlwinm).
 void setupPartySelect(CPartyState*);
-void ModelDispStartFadeOut(void* self);
 
 // Per-frame party-state input handlers used by CPartyStateWin::StatePartyInput's pad chain
 // (retail unmangled; CPartyState.hpp cannot be included here). int returns

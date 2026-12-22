@@ -45,8 +45,8 @@ namespace cf {
         int lookupSoundByParam(s32 target);
         u32 startSlotSound(s32 id, float volume, u32 fadeFrames, CfSoundSlot* slotParam);
         u32 startRecordSound(s32 userParam, float f1, u32 b);
-        u32 startTableSound(u32 a, CfSoundSlotParam* param, float f1, float f2);
-        u32 playSoundSimple(s32 param, u32 soundId, float f1, float f2);
+        u32 startTableSound(u32 a, CfSoundSlotParam* param, float gain1, float gain2);
+        u32 playSoundSimple(s32 param, u32 soundId, float gainArg1, float gainArg2);
         void pauseRecordVoices(bool pause, int fade);
         void stopRecordVoices(s32 mode);
         void setSoundVolume(u32 soundId, u32 fadeFrames, float volume);

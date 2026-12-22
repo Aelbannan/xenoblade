@@ -49,19 +49,19 @@ CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
 }
 
 QstEntry::QstEntry(int a, int b, u8 c, u8 d, u8 e) {
-    f0 = a;
-    f2 = b;
-    f4 = c;
-    f5 = d;
-    f6 = e;
+    questId = a;
+    targetId = b;
+    count = c;
+    goal = d;
+    targetKind = e;
 }
 
 QstEntry& QstEntry::operator=(const QstEntry& other) {
-    f0 = other.f0;
-    f2 = other.f2;
-    f4 = other.f4;
-    f5 = other.f5;
-    f6 = other.f6;
+    questId = other.questId;
+    targetId = other.targetId;
+    count = other.count;
+    goal = other.goal;
+    targetKind = other.targetKind;
     return *this;
 }
 
@@ -217,22 +217,22 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 
     CMenuQstCnt* g = CMenuQstCnt::sInstance;
     if (g != 0 && g->mField64 == 0) {
         int changed = 0;
-        if (g->mSelEntry.f0 == a) {
-            if (g->mSelEntry.f2 != b) {
+        if (g->mSelEntry.questId == a) {
+            if (g->mSelEntry.targetId != b) {
                 changed = 1;
             }
             if (!changed) {
                 switch (g->mState8C) {
                 case 0:
-                    g->mSelEntry.f4 = c;
+                    g->mSelEntry.count = c;
                     if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 case 1:
-                    g->mSelEntry.f4 = c;
+                    g->mSelEntry.count = c;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 case 2:
-                    g->mSelEntry.f4 = c;
+                    g->mSelEntry.count = c;
                     CMenuQstCnt::sInstance->mValue90 = 0.0f;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
@@ -246,7 +246,7 @@ CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 
         }
         if (changed) {
             for (u8 i = 0; i < 0x20; i++) {
-                if (CMenuQstCnt::sInstance->mEntries[i].f0 == 0) {
+                if (CMenuQstCnt::sInstance->mEntries[i].questId == 0) {
                     CMenuQstCnt::sInstance->mEntries[i] = QstEntry(a, b, c, d, e);
                     break;
                 }
@@ -301,7 +301,7 @@ void CMenuQstCnt::TickToOpened() {
 // Retail's prologue is -O4,s shaped (_savegpr_29 at 3 saved regs, elf-vector frame).
 void CMenuQstCnt::FinishAnim() {
     if (AnimRewindFrame(mAnim88, 1.0f) == 0) return;
-    if (mEntries[0].f0 == 0) {
+    if (mEntries[0].questId == 0) {
         mField64 = 1;
         return;
     }
@@ -317,7 +317,7 @@ void CMenuQstCnt::FinishAnim() {
         scratch[i] = QstEntry(0, 0, 0, 0, 0);
     }
     for (i = 0, j = 0; i < 32; i++) {
-        if (mEntries[i].f0 != 0) {
+        if (mEntries[i].questId != 0) {
             scratch[j++] = QstEntry(mEntries[i]);
         }
     }
@@ -327,34 +327,34 @@ void CMenuQstCnt::FinishAnim() {
 }
 
 QstEntry::QstEntry(const QstEntry& other) {
-    f0 = other.f0;
-    f2 = other.f2;
-    f4 = other.f4;
-    f5 = other.f5;
-    f6 = other.f6;
+    questId = other.questId;
+    targetId = other.targetId;
+    count = other.count;
+    goal = other.goal;
+    targetKind = other.targetKind;
 }
 
 void CMenuQstCnt::RefreshDisplay() {
-    if (this->mSelEntry.f0 == 0) return;
-    if (this->mSelEntry.f4 > this->mSelEntry.f5) {
-        this->mSelEntry.f4 = this->mSelEntry.f5;
+    if (this->mSelEntry.questId == 0) return;
+    if (this->mSelEntry.count > this->mSelEntry.goal) {
+        this->mSelEntry.count = this->mSelEntry.goal;
     }
-    u32 v = SearchThresholdIdx(this->mSelEntry.f0);
-    char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", this->mSelEntry.f0);
+    u32 v = SearchThresholdIdx(this->mSelEntry.questId);
+    char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", this->mSelEntry.questId);
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_questtitle", s, 0);
-    if (this->mSelEntry.f6 == 0) {
-        s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", this->mSelEntry.f2);
+    if (this->mSelEntry.targetKind == 0) {
+        s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", this->mSelEntry.targetId);
     } else {
-        s = BuildItemNameStr(this->mSelEntry.f2);
+        s = BuildItemNameStr(this->mSelEntry.targetId);
     }
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_en", s, 0);
-    if (this->mSelEntry.f6 == 0) {
+    if (this->mSelEntry.targetKind == 0) {
         s = BdatTouchStringCell("MNU_quest", "name", 12);
     } else {
         s = BdatTouchStringCell("MNU_quest", "name", 13);
     }
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_num", s, 0);
-    setLayoutTextBoxNumber(this->mLayout, "txt_value00", this->mSelEntry.f4);
-    setLayoutTextBoxNumber(this->mLayout, "txt_value01", this->mSelEntry.f5);
+    setLayoutTextBoxNumber(this->mLayout, "txt_value00", this->mSelEntry.count);
+    setLayoutTextBoxNumber(this->mLayout, "txt_value01", this->mSelEntry.goal);
 }
 

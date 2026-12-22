@@ -203,7 +203,7 @@ struct CArtsItemInfo {
 // narrow explicitly ((u16) casts); a u16 decl forces an early clrlwi.
 // (CItem_kindPtr is declared by kyoshin/cf/CItem.hpp: the real 2-arg
 // CItemData* form. Call sites pass the slot id that retail leaves in r4.)
-extern "C" int sprintf(char*, const char*, ...);
+#include <stdio.h>
 
 // Item-implementation object for an entry (real owner: CItemImpl in
 // kyoshin/cf/CItem.hpp; slots +0x2C/+0x30/+0x40/+0x54/+0x90).

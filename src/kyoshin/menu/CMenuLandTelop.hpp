@@ -29,10 +29,10 @@ class CScn;
 
 // 4-byte land-telop entry record (array at +0x9A, scanned in consumeTelopEntry).
 struct CLandTelopEntry {
-    CLandTelopEntry() : f0(0), f2(0) {}
+    CLandTelopEntry() : telopId(0), mode(0) {}
 
-    u16 f0;   // 0x00
-    u8  f2;   // 0x02
+    u16 telopId;   // 0x00
+    u8  mode;   // 0x02
 };
 
 /*

@@ -684,12 +684,9 @@
    "goto_count": 1
   },
   "libs/monolib/src/device/CDeviceFile.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 33,
-   "extern_c_nonlbl_decl": 2,
-   "extern_c_nonlbl_def": 3,
-   "self_params": 1,
-   "void_ptr": 1
+   "c_style_ptr_cast": 31,
+   "extern_c_nonlbl_decl": 1,
+   "extern_c_nonlbl_def": 3
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -1817,13 +1814,11 @@
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 7,
    "extern_cpp_decl": 1,
-   "reg_local": 5,
    "reinterpret_cast": 2,
    "void_ptr": 2
   },
   "src/kyoshin/CArtsInfo.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "hand_libc_extern": 1,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CBaseCur.hpp": {
@@ -1875,7 +1870,6 @@
    "extern_cpp_decl": 1,
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2,
-   "reg_local": 2,
    "reinterpret_cast": 1,
    "void_ptr": 10
   },
@@ -1924,7 +1918,6 @@
    "extern_cpp_decl": 2
   },
   "src/kyoshin/CGame.hpp": {
-   "reg_local": 1,
    "rn_params": 3,
    "self_params": 3
   },
@@ -1948,26 +1941,20 @@
   },
   "src/kyoshin/CItemBoxInfo.cpp": {
    "c_style_prim_ptr_cast": 6,
-   "reg_local": 2,
    "reinterpret_cast": 4,
    "void_ptr": 3
   },
-  "src/kyoshin/CItemBoxInfo.hpp": {
-   "reg_local": 1
-  },
+  "src/kyoshin/CItemBoxInfo.hpp": {},
   "src/kyoshin/CItemBoxLine.cpp": {
    "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 7,
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 18,
    "goto_count": 9,
-   "reg_local": 3,
    "reinterpret_cast": 1,
    "void_ptr": 8
   },
-  "src/kyoshin/CItemBoxLine.hpp": {
-   "reg_local": 4
-  },
+  "src/kyoshin/CItemBoxLine.hpp": {},
   "src/kyoshin/CKizunaTalkList.cpp": {
    "void_ptr": 4
   },
@@ -2008,8 +1995,6 @@
    "void_ptr": 4
   },
   "src/kyoshin/CMapSel.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "hand_libc_extern": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CMiniMap.cpp": {
@@ -2025,18 +2010,18 @@
   },
   "src/kyoshin/CModelDisp.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 19,
+   "c_style_ptr_cast": 15,
    "cpp_undef": 1,
    "ptr_arith": 2,
    "ptr_to_int_cast": 3,
    "reg_local": 3,
    "reinterpret_cast": 11,
    "self_params": 13,
-   "void_ptr": 5
+   "void_ptr": 3
   },
   "src/kyoshin/CModelDisp.hpp": {
-   "self_params": 1,
-   "void_ptr": 5
+   "self_params": 2,
+   "void_ptr": 4
   },
   "src/kyoshin/CNandData.cpp": {},
   "src/kyoshin/CNandData.hpp": {},
@@ -2046,8 +2031,7 @@
   },
   "src/kyoshin/CNumSelect.hpp": {},
   "src/kyoshin/COccCulling.cpp": {
-   "c_style_ptr_cast": 1,
-   "reg_local": 1
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/COccCulling.hpp": {
    "rn_params": 6,
@@ -2064,10 +2048,7 @@
    "reinterpret_cast": 3,
    "void_ptr": 1
   },
-  "src/kyoshin/CPartyState.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "hand_libc_extern": 1
-  },
+  "src/kyoshin/CPartyState.hpp": {},
   "src/kyoshin/CPartyStateWin.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
@@ -2080,8 +2061,8 @@
   "src/kyoshin/CPartyStateWin.hpp": {
    "extern_c_nonlbl_decl": 11,
    "reg_local": 1,
-   "self_params": 10,
-   "void_ptr": 3
+   "self_params": 9,
+   "void_ptr": 2
   },
   "src/kyoshin/CPassiveSkill.cpp": {
    "c_style_ptr_cast": 91,
@@ -2090,10 +2071,7 @@
    "reg_local": 4,
    "reinterpret_cast": 9
   },
-  "src/kyoshin/CPassiveSkill.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "hand_libc_extern": 1
-  },
+  "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {
    "extern_c_nonlbl_def": 4,
    "self_params": 3,
@@ -2105,8 +2083,7 @@
    "void_ptr": 5
   },
   "src/kyoshin/CPcKizunagram.hpp": {
-   "extern_c_nonlbl_decl": 6,
-   "hand_libc_extern": 1,
+   "extern_c_nonlbl_decl": 5,
    "self_params": 15,
    "void_ptr": 3
   },
@@ -2257,21 +2234,18 @@
   "src/kyoshin/CTalkWindow.hpp": {},
   "src/kyoshin/CTaskEnvironment.hpp": {},
   "src/kyoshin/CTaskGame.cpp": {
-   "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "goto_count": 14,
    "pre_include_define": 1,
-   "pseudo_member": 3,
-   "ptr_to_int_cast": 3,
    "reg_local": 1,
-   "reinterpret_cast": 55
+   "reinterpret_cast": 15
   },
   "src/kyoshin/CTaskGame.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "rn_params": 4,
-   "self_params": 4
+   "rn_params": 3,
+   "self_params": 3
   },
   "src/kyoshin/CTaskGameApi.hpp": {},
   "src/kyoshin/CTaskGameEff.cpp": {
@@ -2297,8 +2271,8 @@
   },
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {
-   "extern_c_nonlbl_decl": 10,
-   "self_params": 2
+   "extern_c_nonlbl_decl": 9,
+   "self_params": 1
   },
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
@@ -2368,8 +2342,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CUICfManager.hpp": {
-   "extern_c_nonlbl_decl": 9,
-   "hand_libc_extern": 1,
+   "extern_c_nonlbl_decl": 8,
    "void_ptr": 1
   },
   "src/kyoshin/CUICfManager_Res.hpp": {
@@ -2379,7 +2352,6 @@
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 1,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/CUIErrMesWin.hpp": {
@@ -2390,10 +2362,9 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 27,
    "goto_count": 35,
-   "hand_vptr_call": 1,
    "pseudo_member": 1,
    "ptr_to_int_cast": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/CUIWindowManager.hpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2422,7 +2393,6 @@
    "cpp_undef": 1,
    "extern_c_nonlbl_def": 10,
    "ptr_pun_deref": 1,
-   "reg_local": 2,
    "reinterpret_cast": 17,
    "self_assign": 3,
    "void_ptr": 2
@@ -2437,7 +2407,6 @@
    "goto_count": 21,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
-   "reg_local": 1,
    "reinterpret_cast": 26,
    "void_ptr": 2
   },
@@ -2447,7 +2416,6 @@
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
    "goto_count": 1,
    "pseudo_member": 1,
-   "reg_local": 8,
    "reinterpret_cast": 4,
    "void_ptr": 2
   },
@@ -2459,7 +2427,6 @@
    "memset_this": 1,
    "ptr_arith": 6,
    "ptr_pun_deref": 1,
-   "reg_local": 8,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CArtsParam.hpp": {},
@@ -2556,7 +2523,6 @@
   },
   "src/kyoshin/cf/CTaskEnvironment.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "cpp_undef": 4,
    "deref_arith": 2,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
@@ -2606,7 +2572,6 @@
    "c_style_ptr_cast": 4,
    "goto_count": 2,
    "pre_include_define": 1,
-   "reg_local": 4,
    "reinterpret_cast": 6,
    "void_ptr": 1
   },
@@ -2617,7 +2582,6 @@
    "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2,
    "ptr_arith": 5,
-   "reg_local": 1,
    "self_params": 1,
    "void_ptr": 14
   },
@@ -2680,7 +2644,6 @@
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 11,
    "const_cast": 1,
-   "cpp_undef": 3,
    "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 9,
@@ -2739,7 +2702,6 @@
    "goto_count": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 1,
-   "reg_local": 1,
    "void_ptr": 4
   },
   "src/kyoshin/cf/CfGimmickLock.hpp": {
@@ -2803,7 +2765,6 @@
    "deref_arith": 1,
    "ptr_arith": 2,
    "ptr_pun_deref": 1,
-   "reg_local": 1,
    "void_ptr": 6
   },
   "src/kyoshin/cf/CfMapMineManager.hpp": {
@@ -2825,7 +2786,6 @@
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
    "extern_c_nonlbl_decl": 4,
-   "reg_local": 18,
    "void_ptr": 10
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
@@ -2851,20 +2811,19 @@
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
-   "c_style_prim_ptr_cast": 12,
-   "c_style_ptr_cast": 14,
+   "c_style_prim_ptr_cast": 11,
+   "c_style_ptr_cast": 12,
    "extern_c_nonlbl_def": 13,
    "extern_cpp_decl": 4,
    "goto_count": 1,
    "pseudo_member": 6,
    "ptr_arith": 1,
    "ptr_to_int_cast": 1,
-   "reg_local": 3,
    "self_params": 2,
-   "void_ptr": 20
+   "void_ptr": 22
   },
   "src/kyoshin/cf/CfRes.hpp": {
-   "extern_c_nonlbl_decl": 12,
+   "extern_c_nonlbl_decl": 11,
    "void_ptr": 6
   },
   "src/kyoshin/cf/CfResBuffer.hpp": {},
@@ -2887,7 +2846,7 @@
    "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "void_ptr": 4
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
@@ -2926,8 +2885,7 @@
    "extern_c_nonlbl_def": 4,
    "extern_cpp_decl": 2,
    "ptr_pun_deref": 8,
-   "ptr_to_int_cast": 2,
-   "reg_local": 2
+   "ptr_to_int_cast": 2
   },
   "src/kyoshin/cf/CfSoundMan.hpp": {
    "extern_c_nonlbl_decl": 7,
@@ -2955,7 +2913,6 @@
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 3,
    "goto_count": 3,
-   "reg_local": 41,
    "void_ptr": 10
   },
   "src/kyoshin/cf/CtrlAct.hpp": {},
@@ -2994,7 +2951,6 @@
   "src/kyoshin/cf/CtrlMovePC.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 2,
-   "reg_local": 4,
    "reinterpret_cast": 11,
    "void_ptr": 4
   },
@@ -3004,7 +2960,6 @@
   "src/kyoshin/cf/CtrlNpc.cpp": {
    "c_style_prim_ptr_cast": 1,
    "const_cast": 1,
-   "reg_local": 4,
    "reinterpret_cast": 1,
    "void_ptr": 1
   },
@@ -3066,12 +3021,11 @@
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 3,
    "ptr_to_int_cast": 2,
-   "self_params": 3,
    "void_ptr": 24
   },
   "src/kyoshin/cf/IResInfo.hpp": {
    "extern_c_nonlbl_decl": 4,
-   "void_ptr": 18
+   "void_ptr": 19
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
@@ -3094,22 +3048,19 @@
   "src/kyoshin/cf/chain/CChainActorEne.hpp": {},
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
   "src/kyoshin/cf/chain/CChainActorList.cpp": {
-   "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 2,
-   "pseudo_member": 8,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2,
    "void_ptr": 5
   },
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "self_params": 3
+   "extern_c_nonlbl_decl": 2,
+   "self_params": 2
   },
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "goto_count": 5,
-   "reg_local": 2
+   "goto_count": 5
   },
   "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
   "src/kyoshin/cf/chain/CChainApi.hpp": {},
@@ -3128,8 +3079,8 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {
-   "extern_c_nonlbl_decl": 8,
-   "self_params": 15
+   "extern_c_nonlbl_decl": 6,
+   "self_params": 10
   },
   "src/kyoshin/cf/chain/CChainMember.hpp": {
    "c_style_ptr_cast": 1
@@ -3142,7 +3093,6 @@
   "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "self_params": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
@@ -3156,7 +3106,6 @@
    "extern_c_nonlbl_def": 5,
    "goto_count": 5,
    "ptr_pun_deref": 1,
-   "reg_local": 1,
    "reinterpret_cast": 6,
    "self_params": 3,
    "void_ptr": 5
@@ -3212,12 +3161,11 @@
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
    "c_style_prim_ptr_cast": 18,
-   "extern_c_nonlbl_decl": 3,
-   "hand_libc_extern": 2,
+   "extern_c_nonlbl_decl": 1,
    "memset_this": 1,
    "ptr_arith": 6,
    "ptr_pun_deref": 1,
-   "void_ptr": 5
+   "void_ptr": 3
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
    "memset_this": 1,
@@ -3310,7 +3258,6 @@
    "pseudo_member": 3,
    "ptr_pun_deref": 4,
    "ptr_to_int_cast": 1,
-   "reg_local": 1,
    "reinterpret_cast": 3,
    "void_ptr": 7
   },
@@ -3364,14 +3311,12 @@
    "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 5,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "goto_count": 5,
    "pseudo_member": 1,
-   "ptr_arith": 1,
-   "ptr_to_int_cast": 10,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
@@ -3516,8 +3461,7 @@
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
    "c_style_ptr_cast": 3,
    "goto_count": 7,
-   "ptr_pun_deref": 6,
-   "reg_local": 2
+   "ptr_pun_deref": 6
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {
    "extern_c_nonlbl_decl": 2,
@@ -3566,7 +3510,6 @@
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
    "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 12,
-   "cpp_undef": 1,
    "extern_c_nonlbl_decl": 1,
    "goto_count": 87,
    "ptr_pun_deref": 6,
@@ -3586,7 +3529,6 @@
    "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 9,
-   "reg_local": 2,
    "reinterpret_cast": 5,
    "self_params": 5,
    "void_ptr": 1
@@ -3612,20 +3554,18 @@
   },
   "src/kyoshin/code_800AA008_Tok.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 42,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 16,
    "goto_count": 33,
-   "ptr_arith": 3,
    "ptr_to_int_cast": 1,
-   "reg_local": 19,
    "reinterpret_cast": 7,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "src/kyoshin/code_800B06A4Api.hpp": {},
   "src/kyoshin/code_80135FDC.cpp": {
-   "c_style_prim_ptr_cast": 54,
+   "c_style_prim_ptr_cast": 37,
    "c_style_ptr_cast": 5,
    "deref_arith": 1,
    "goto_count": 7,
@@ -3647,7 +3587,7 @@
   "src/kyoshin/code_801862C0.cpp": {
    "c_style_prim_ptr_cast": 3,
    "pseudo_member": 5,
-   "ptr_pun_deref": 15,
+   "ptr_pun_deref": 2,
    "reinterpret_cast": 6,
    "void_ptr": 3
   },
@@ -3658,22 +3598,20 @@
   },
   "src/kyoshin/code_801A929C.cpp": {
    "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "ptr_pun_deref": 2,
-   "reinterpret_cast": 1,
-   "void_ptr": 1
+   "reinterpret_cast": 1
   },
   "src/kyoshin/code_801A929C.hpp": {},
   "src/kyoshin/code_801F3BE0.cpp": {
    "c_style_ptr_cast": 14,
    "extern_cpp_decl": 1,
    "ptr_pun_deref": 1,
-   "self_params": 11,
+   "self_params": 2,
    "void_ptr": 1
   },
   "src/kyoshin/code_801F3BE0.hpp": {
-   "self_params": 20,
    "void_ptr": 1
   },
   "src/kyoshin/code_802405F4.cpp": {
@@ -3705,7 +3643,6 @@
   "src/kyoshin/code_80296E20.cpp": {},
   "src/kyoshin/code_802B8A3C.cpp": {
    "c_style_ptr_cast": 4,
-   "self_params": 3,
    "void_ptr": 1
   },
   "src/kyoshin/code_802B8A3C.hpp": {
@@ -3850,7 +3787,6 @@
    "extern_c_nonlbl_decl": 7,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 2,
-   "reg_local": 4,
    "reinterpret_cast": 32,
    "void_ptr": 13
   },
@@ -3864,7 +3800,6 @@
    "extern_cpp_decl": 1,
    "goto_count": 3,
    "pre_include_define": 2,
-   "reg_local": 1,
    "reinterpret_cast": 3,
    "void_ptr": 2
   },
@@ -3875,10 +3810,7 @@
   "src/kyoshin/menu/CMenuArtsSet.cpp": {
    "pre_include_define": 1
   },
-  "src/kyoshin/menu/CMenuArtsSet.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "hand_libc_extern": 1
-  },
+  "src/kyoshin/menu/CMenuArtsSet.hpp": {},
   "src/kyoshin/menu/CMenuBattleChain.cpp": {
    "c_style_ptr_cast": 1
   },
@@ -3910,7 +3842,6 @@
   },
   "src/kyoshin/menu/CMenuBattleEnd.hpp": {},
   "src/kyoshin/menu/CMenuBattleMode.cpp": {
-   "cpp_undef": 1,
    "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuBattleMode.hpp": {},
@@ -3996,16 +3927,13 @@
    "extern_c_nonlbl_decl": 4,
    "extern_cpp_decl": 1,
    "goto_count": 4,
-   "reg_local": 1,
    "self_params": 3
   },
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
   "src/kyoshin/menu/CMenuLandTelop.cpp": {
    "pre_include_define": 2
   },
-  "src/kyoshin/menu/CMenuLandTelop.hpp": {
-   "reg_local": 2
-  },
+  "src/kyoshin/menu/CMenuLandTelop.hpp": {},
   "src/kyoshin/menu/CMenuLvUp.cpp": {
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 3,
@@ -4080,8 +4008,7 @@
    "ptr_pun_deref": 4
   },
   "src/kyoshin/menu/CMenuQstCnt.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "reg_local": 5
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/menu/CMenuQuestLog.cpp": {
    "c_style_ptr_cast": 1,
@@ -4126,7 +4053,6 @@
    "void_ptr": 7
   },
   "src/kyoshin/menu/CMenuSymbolMark.hpp": {
-   "reg_local": 3,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuTitle.cpp": {
@@ -4211,7 +4137,6 @@
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 3,
-   "reg_local": 3,
    "reinterpret_cast": 16
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
@@ -4223,16 +4148,15 @@
   "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {},
   "src/kyoshin/plugin/ocBdat.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "extern_c_nonlbl_def": 1,
-   "pseudo_member": 10,
+   "pseudo_member": 2,
    "ptr_arith": 1,
    "ptr_pun_deref": 4,
    "reinterpret_cast": 35,
-   "void_ptr": 25
+   "void_ptr": 26
   },
   "src/kyoshin/plugin/ocBdat.hpp": {
    "extern_c_nonlbl_decl": 4,
-   "void_ptr": 17
+   "void_ptr": 19
   },
   "src/kyoshin/plugin/ocBuiltin.cpp": {
    "extern_c_nonlbl_decl": 1
@@ -4322,17 +4246,14 @@
    "reinterpret_cast": 15,
    "void_ptr": 1
   },
-  "src/kyoshin/plugin/pluginVoice.cpp": {
-   "cpp_undef": 1
-  },
+  "src/kyoshin/plugin/pluginVoice.cpp": {},
   "src/kyoshin/plugin/pluginVoice.hpp": {},
   "src/kyoshin/plugin/pluginWait.cpp": {},
   "src/kyoshin/plugin/pluginWait.hpp": {},
   "src/kyoshin/plugin/plugins.hpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
    "c_style_ptr_cast": 5,
-   "extern_c_nonlbl_decl": 6,
-   "reg_local": 1
+   "extern_c_nonlbl_decl": 6
   },
   "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
@@ -6980,6 +6901,54 @@
    "to": 20,
    "date": "2026-12-22",
    "reason": "MONO-60 replaced 20 (u32) pointer-to-int extent tests with byte-pointer arithmetic ((const u8*)node + size) over variable-size param nodes; ptr_to_int_cast ban -20. Byte-extent walks are the original shape, objects identical."
+  },
+  {
+   "tu": "src/kyoshin/CModelDisp.hpp",
+   "metric": "self_params",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "LEAF-38 declared ModelDisp helpers in header (were TU-local); memberization queued for LEAF-44"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfRes.cpp",
+   "metric": "void_ptr",
+   "from": 20,
+   "to": 22,
+   "date": "2026-12-22",
+   "reason": "LEAF-42/IRI-01 ResInfoEntry member init takes the raw resource data pointer (opaque file bytes) + getResourceBase result"
+  },
+  {
+   "tu": "src/kyoshin/cf/IResInfo.hpp",
+   "metric": "void_ptr",
+   "from": 18,
+   "to": 19,
+   "date": "2026-12-22",
+   "reason": "ResInfoEntry member decl for raw resource data pointer (moved from free fn)"
+  },
+  {
+   "tu": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 2,
+   "to": 5,
+   "date": "2026-12-22",
+   "reason": "arena offsets now pointer differences ((u8*)node - mArena) replacing (u32) ptr-to-int casts"
+  },
+  {
+   "tu": "src/kyoshin/plugin/ocBdat.cpp",
+   "metric": "void_ptr",
+   "from": 25,
+   "to": 26,
+   "date": "2026-12-22",
+   "reason": "bdat helpers memberized onto CBdat with the retail untyped bdat blob param"
+  },
+  {
+   "tu": "src/kyoshin/plugin/ocBdat.hpp",
+   "metric": "void_ptr",
+   "from": 17,
+   "to": 19,
+   "date": "2026-12-22",
+   "reason": "CBdat static member decls carry the untyped bdat blob param"
   }
  ]
 }

@@ -397,21 +397,21 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 cf::CBattleManager* bm = cf::CBattleManager::getInstance();
                 if (*(u32*)&bm->unk20C8 == 0) {
                     if (p->unk5C != 2) {
-                        f32 f30;
-                        f32 f31 = p->unk60;
+                        f32 coneAngle;
+                        f32 radius = p->unk60;
                         int splashKind = p->unk5E;
-                        f32 f27 = 0.0f;
+                        f32 heightDelta = 0.0f;
                         CfEnumListHolder holder;
-                        f30 = (f32)p->unk64 * ml::deg2rad;
+                        coneAngle = (f32)p->unk64 * ml::deg2rad;
                         int idx = (obj->unk64 & 2) ? 0 : 4;
                         int tblWord = *(u32*)((const u8*)sArtsSelectFlags + 4 + p->unk5C * 8 + idx);
                         if (obj->CActorParam_UnkVirtualFunc128() != 0) {
                             s32 sv;
                             if (obj->CActorParam_UnkVirtualFunc128()->GetSum(0x77, &sv) != 0) {
                                 if (p->unk78 & 2) {
-                                    if (f31 <= 15.0f) {
-                                        f31 += (f32)sv;
-                                        if (f31 > 25.0f) f31 = 25.0f;
+                                    if (radius <= 15.0f) {
+                                        radius += (f32)sv;
+                                        if (radius > 25.0f) radius = 25.0f;
                                     }
                                 }
                             }
@@ -420,15 +420,15 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             cf::CBattleStateEntry* entry = ((cf::CActorParam*)obj)->CBattleState_lookupStatusEntry(0x95);
                             if (entry != 0) {
                                 splashKind = cf::CAttackParam::ARTS_RANGE_TYPE_CONE;
-                                f30 = (f32)entry->unk10 * ml::deg2rad;
+                                coneAngle = (f32)entry->unk10 * ml::deg2rad;
                             }
                         }
                         u32 sv2;
                         if (testActorStatus(obj, &sv2, 0x806) != 0) {
-                            f31 *= 2.0f;
+                            radius *= 2.0f;
                         }
                         if (!(p->unk78 & 2)) {
-                            f31 = obj->CActorParam_UnkVirtualFunc75()[0];
+                            radius = obj->CActorParam_UnkVirtualFunc75()[0];
                         }
                         ml::CVec3 vec70;
                         nw4r::math::MTX34* vpos = obj->CfObject_getPosSample(0);
@@ -442,10 +442,10 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             vec70.z = obj->CfObject_getPosVector()->z;
                         }
                         vec70.y = vec70.y - (vec70.y - obj->CfObject_getPosVector()->y) * 0.5f;
-                        f27 = vec70.y - obj->CfObject_getPosVector()->y;
-                        if (f27 != 0.0f) {
-                            f32 len2 = f27 * f27 + f31 * f31;
-                            f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
+                        heightDelta = vec70.y - obj->CfObject_getPosVector()->y;
+                        if (heightDelta != 0.0f) {
+                            f32 len2 = heightDelta * heightDelta + radius * radius;
+                            radius = nw4r::math::FSqrt(heightDelta * heightDelta + radius * radius);
                         }
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = bm2->mChain.mHead.field_2;
@@ -471,51 +471,51 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         case cf::CAttackParam::ARTS_RANGE_TYPE_CONE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
-                            f32 f28 = obj->CfObjectActor_getAdjustedFacing();
+                            f32 facing = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
-                            list->rebuildByDistanceCone(&vec70, dmgKind, f31, f30, f28);
+                            list->rebuildByDistanceCone(&vec70, dmgKind, radius, coneAngle, facing);
                             list = holder.get();
-                            list->filterInRange(&vec70, 0, f31);
+                            list->filterInRange(&vec70, 0, radius);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
-                            list->filterInRange(&vec70, 0, f31);
-                            f32 f28 = obj->CfObjectActor_getAdjustedFacing() + ml::pi;
+                            list->filterInRange(&vec70, 0, radius);
+                            f32 facing = obj->CfObjectActor_getAdjustedFacing() + ml::pi;
                             list = holder.get();
-                            list->rebuildByDistanceCone(&vec70, dmgKind, f31, f30, f28);
+                            list->rebuildByDistanceCone(&vec70, dmgKind, radius, coneAngle, facing);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_DUAL_CONE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             f32 v1 = obj->CfObjectActor_getAdjustedFacing();
-                            f32 f28 = v1 + ml::pi * 0.5f;
-                            f32 f29 = v1 - ml::pi * 0.5f;
+                            f32 facingL = v1 + ml::pi * 0.5f;
+                            f32 facingR = v1 - ml::pi * 0.5f;
                             list = holder.get();
-                            list->rebuildByDualCone(&vec70, dmgKind, f31, f30, f28, f30, f29);
+                            list->rebuildByDualCone(&vec70, dmgKind, radius, coneAngle, facingL, coneAngle, facingR);
                             list = holder.get();
-                            list->filterInRange(&vec70, 0, f31);
+                            list->filterInRange(&vec70, 0, radius);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_RANGE: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             list = holder.get();
-                            list->filterInRange(&vec70, dmgKind, f31);
+                            list->filterInRange(&vec70, dmgKind, radius);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP: {
                             cf::CfObjEnumList* list = holder.get();
                             list->startEnumObjects(tblWord, 0x1000);
                             f32 f27b = (f32)p->unk64 / 100.0f;
-                            f32 f28 = obj->CfObjectActor_getAdjustedFacing();
+                            f32 facing = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
-                            list->filterInSweep(&vec70, f31, f27b, f28, dmgKind);
+                            list->filterInSweep(&vec70, radius, f27b, facing, dmgKind);
                             list = holder.get();
-                            list->filterInRange(&vec70, 0, f31);
+                            list->filterInRange(&vec70, 0, radius);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE: {
@@ -528,7 +528,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                                 list->appendObjectById(idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
-                            list->filterInRange(&vec70, dmgKind, f31);
+                            list->filterInRange(&vec70, dmgKind, radius);
                             break;
                         }
                         case cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY: {
@@ -546,7 +546,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                                 list->appendObjectById(idObj);
                             }
                             cf::CfObjEnumList* list = holder.get();
-                            list->filterInRange(&vec70, dmgKind, f31);
+                            list->filterInRange(&vec70, dmgKind, radius);
                             break;
                         }
                         }

@@ -413,7 +413,7 @@ int cf::CtrlMovePC::updateTop() {
         CGimmickGlobal* gs = getUnk80664658();
         if (gs->mFlags & 0x8000u) {
             ml::CVec3* pos = mObject->CfObject_getPosVector();
-            if (GimProbeLockAccept(getUnk80664658(), pos) == 0) {
+            if (getUnk80664658()->probeLockAccept(pos) == 0) {
                 mFlags4C |= 0x1000u;
                 mVecCC = mPos;
             }
@@ -479,7 +479,7 @@ int cf::CtrlMovePC::updateTop() {
     }
     cf::CfObjectActor* pObj = mPlayer;
     cf::CObjectState* sub2 = pObj->CActorState::unk4;
-    void* r2 = sub2->getStateData();
+    void* firstState = sub2->getStateData();
     u32 x2;
     cf::CObjectState* subP = pObj->CActorState::unk4;
     void* rP = subP->getStateData();
@@ -879,7 +879,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     CGimmickGlobal* gs = getUnk80664658();
     if ((gs->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
         ml::CVec3* pos = mObject->CfObject_getPosVector();
-        if (GimProbeLockAccept(gs, pos) != 0) {
+        if (gs->probeLockAccept(pos) != 0) {
             mFlags4C |= 0x20u;
         } else {
             mFlags4C |= 0x80u;
@@ -929,7 +929,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
 
     // --- move-task allocation and commit toward the candidate spot ---
     gs = getUnk80664658();
-    if ((gs->mFlags & 0x8000u) && GimProbeLockAccept(gs, &out) != 0) {
+    if ((gs->mFlags & 0x8000u) && gs->probeLockAccept(&out) != 0) {
         int okT;
         if (mTask == 0) {
             okT = 0;
@@ -1086,15 +1086,15 @@ int cf::CtrlMovePC::updateWalk() {
         if (mFlags4C & 0x08000000u) {
             u16 anim = plW->mColi.mLevel;
             plW->mColi.mLevel = anim - 3;
-            f32 f28 = 0.5f;
-            f32 f29 = ml::quarterpi;
-            f32 f30 = f28 * f29;
+            f32 half = 0.5f;
+            f32 quarterPi = ml::quarterpi;
+            f32 eighthPi = half * quarterPi;
             f32 sideScale = 5.0f;
             int notCommitted = 1;   // r23
             for (int i = 0; i < 2; i++) {
                 f32 ampBase = (i & 1) ? 1.0f : -1.0f;
                 s16 cnt = mArr124[3];
-                f32 t = f30 * (f32)(cnt & 1) + f29;
+                f32 t = eighthPi * (f32)(cnt & 1) + quarterPi;
                 f32 angle = ampBase * t + mFloat100;
                 f32 cosv = nw4r::math::CosFIdx(40.7436637878418f * angle);
                 f32 sinv = nw4r::math::SinFIdx(40.7436637878418f * angle);
@@ -1104,7 +1104,7 @@ int cf::CtrlMovePC::updateWalk() {
                 dir.z = cosv;
                 ml::CVec3 probe;
                 probe.x = mObject->CfObject_getPosVector()->x;
-                probe.y = f28
+                probe.y = half
                         + mObject->CfObject_getPosVector()->y;
                 probe.z = mObject->CfObject_getPosVector()->z;
                 ml::CVec3 side = dir * sideScale;

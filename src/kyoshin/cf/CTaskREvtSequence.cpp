@@ -76,7 +76,7 @@
 // substrings.
 cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     : field_0x5C(0), mPath(name), mEvtList(mtl::INVALID_HANDLE) {
-    f32 f0 = 0.0f;
+    f32 zero = 0.0f;
     field_0xB4 = 0;
     field_0xB8 = 0;
     field_0xBC = 0;
@@ -110,7 +110,7 @@ cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     field_0x120 = 0;
     field_0x124 = 0;
     field_0x128 = 0;
-    field_0x12C = f0;
+    field_0x12C = zero;
     field_0x130 = 1;
     field_0x134 = 0;
     field_0x138 = 0;
@@ -209,10 +209,10 @@ int cf::CREvtModel::checkRunGuard() {
     if (mPtr1C->mStartStep == 0xFFFFFFFF) {
         return 0;
     }
-    u32 f8 = st->field_0xF8;
-    if ((s32)(mPtr1C->mStartStep + 1) > (s32)f8) {
+    u32 curStep = st->field_0xF8;
+    if ((s32)(mPtr1C->mStartStep + 1) > (s32)curStep) {
         u32 h = mPtr1C->mPackedSlots[0];
-        if (h != 0 && (s32)((h >> 8) & 0xFF) == (s32)f8) {
+        if (h != 0 && (s32)((h >> 8) & 0xFF) == (s32)curStep) {
             releaseAnims();
         }
         return 0;
@@ -1487,21 +1487,21 @@ void cf::CTaskREvtSequence::StopSequence() {
                             }
                             // Negative duration means a fixed volume;
                             // otherwise convert frames to seconds.
-                            f32 f1;
+                            f32 fadeSec;
                             s16 dur = e->field_0xC;
                             if (dur < 0) {
-                                f1 = 1.0f;
+                                fadeSec = 1.0f;
                             } else {
-                                f1 = (f32)dur * CDeviceVI::getSecPerFrame();
+                                fadeSec = (f32)dur * CDeviceVI::getSecPerFrame();
                             }
                             if (ty == UnkE8Table::EVT_SEQ_ENTRY_TYPE_BGM_SET) {
                                 MenuSnd_SetBGM_89034(
                                     e->mBgmName,
-                                    1, f1, 1.0f);
+                                    1, fadeSec, 1.0f);
                             } else {
                                 MenuSnd_RestartBGM_88D34(
                                     e->mBgmName,
-                                    1, f1, 1.0f);
+                                    1, fadeSec, 1.0f);
                             }
                         }
                     }
@@ -2097,19 +2097,19 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
         cf::CTaskREvtSequence* post = spEvtSeqState;
         CREvtModelParam* pc = mPtr1C;
         u32 idv2 = pc->mField30;
-        u32 f8 = post->field_0xF8;
+        u32 curStep = post->field_0xF8;
         u32 base = post->field_0xC4->field_0x80;
-        u32 diff = idv2 - f8;
+        u32 diff = idv2 - curStep;
         if (diff < base + 3) {
             u32 idx = idv2 - 1;
-            while ((s32)idx >= (s32)f8) {
+            while ((s32)idx >= (s32)curStep) {
                 // Weight word of the idx-th D0-table entry; both the table
                 // pointer and the stride are re-read here each iteration.
                 UnkStateTable_D0* d0 = post->field_0xD0;
                 sum += static_cast<UnkStateTable_D0*>(d0->At(idx))
                            ->field_0xC;
                 if (post->mBuf13C[idx] < 8 && sum >= 0x96) {
-                    post->mBuf13C[f8] +=
+                    post->mBuf13C[curStep] +=
                         (u8)((s32)mField14 == 2 ? 6 : 1);
                     if (out != 0) {
                         *out = mPtr1C
@@ -2124,9 +2124,9 @@ int cf::CREvtModel::probeEvtSlot(u32* out) {
             // Second scan reads the shared state afresh.
             cf::CTaskREvtSequence* cur = spEvtSeqState;
             u32 idx = idv2 - 1;
-            while ((s32)idx >= (s32)f8) {
+            while ((s32)idx >= (s32)curStep) {
                 if (cur->mBuf13C[idx] < 8) {
-                    post->mBuf13C[f8] +=
+                    post->mBuf13C[curStep] +=
                         (u8)((s32)mField14 == 2 ? 6 : 1);
                     if (out != 0) {
                         *out = mPtr1C

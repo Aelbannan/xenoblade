@@ -2156,13 +2156,13 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
                 ratio = -1.0f;
             }
 
-            f32 f30 = static_cast<f32>(unkC4[index]->GetFrameSize()) -
+            f32 endFrame = static_cast<f32>(unkC4[index]->GetFrameSize()) -
                       1.0f;
             bool wasRunning = true;
             if (ratio > 0.0f) {
                 f32 fs2 = static_cast<f32>(unkC4[index]->GetFrameSize());
-                f30 = f30 - ratio * fs2;
-                if (f30 < 0.0f) f30 = 0.0f;
+                endFrame = endFrame - ratio * fs2;
+                if (endFrame < 0.0f) endFrame = 0.0f;
                 if (unk337[index] != 0) {
                     unk337[index] = 0;
                 }
@@ -2182,15 +2182,15 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
             }
 
             f32 fs3 = static_cast<f32>(unkC4[index]->GetFrameSize());
-            if (fs3 - 1.0f > f30) {
+            if (fs3 - 1.0f > endFrame) {
                 unk318 |= bitA;
             }
-            if (f30 != unkC4[index]->GetFrame()) {
+            if (endFrame != unkC4[index]->GetFrame()) {
                 unk318 |= bitB;
             } else if (wasRunning) {
                 unk318 &= ~bitB;
             }
-            unkC4[index]->SetFrame(f30);
+            unkC4[index]->SetFrame(endFrame);
         }
     }
 }

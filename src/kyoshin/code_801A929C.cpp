@@ -410,10 +410,6 @@ void CtrlWork::fill() {
 
 
 
-// Shared bdat column reader taking a pre-resolved column handle (defining
-// TU: ocBdat.cpp).
-extern "C" u32 Bdat_ReadCell_B434(void* table, const char* col, u32 colHandle,
-                              s32 row);
 
 void CtrlWork::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -492,19 +488,19 @@ void CtrlWork::tick() {
 
     // Resolve all column handles once up front (retail spills these to a
     // contiguous stack block, highest slot first).
-    u32 colH[12];
-    colH[11] = (u32)Bdat_FindColumnEntry(tbl, "weather");
-    colH[10] = (u32)Bdat_FindColumnEntry(tbl, "in_out");
-    colH[9] = (u32)Bdat_FindColumnEntry(tbl, "playtime1");
-    colH[8] = (u32)Bdat_FindColumnEntry(tbl, "playtime2");
-    colH[7] = (u32)Bdat_FindColumnEntry(tbl, "playtime3");
-    colH[6] = (u32)Bdat_FindColumnEntry(tbl, "pos_questID");
-    colH[5] = (u32)Bdat_FindColumnEntry(tbl, "pos_qst_sflg");
-    colH[4] = (u32)Bdat_FindColumnEntry(tbl, "pos_qst_eflg");
-    colH[3] = (u32)Bdat_FindColumnEntry(tbl, "pos_sflg1");
-    colH[2] = (u32)Bdat_FindColumnEntry(tbl, "pos_eflg1");
-    colH[1] = (u32)Bdat_FindColumnEntry(tbl, "pos_sflg2");
-    colH[0] = (u32)Bdat_FindColumnEntry(tbl, "pos_eflg2");
+    BdatColEntry* colH[12];
+    colH[11] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "weather"));
+    colH[10] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "in_out"));
+    colH[9] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime1"));
+    colH[8] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime2"));
+    colH[7] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime3"));
+    colH[6] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_questID"));
+    colH[5] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_qst_sflg"));
+    colH[4] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_qst_eflg"));
+    colH[3] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_sflg1"));
+    colH[2] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_eflg1"));
+    colH[1] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_sflg2"));
+    colH[0] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_eflg2"));
 
     // Entries visited this frame: full range once the row span exceeds 15,
     // otherwise a third of it.
@@ -526,7 +522,7 @@ void CtrlWork::tick() {
 
         // Gate column + clock/phase checks decide whether the entry plays.
         ColVal t5f;
-        t5f.v = Bdat_ReadCell_B434(tbl, "weather", colH[11], idx);
+        t5f.v = CBdat::readCell(tbl, "weather", colH[11], idx);
         int gate = 0;
         if (t5f.b[0] == 0 || (u32)t5f.b[0] == (u32)secs) {
             gate = 1;
@@ -537,7 +533,7 @@ void CtrlWork::tick() {
 
         u8 farGate = cf::CfGameManager::getGlobalFlag34();
         ColVal t49;
-        t49.v = Bdat_ReadCell_B434(tbl, "in_out", colH[10], idx);
+        t49.v = CBdat::readCell(tbl, "in_out", colH[10], idx);
         int volOk = 1;
         if (t49.b[0] == 1) {
             if (farGate == 0) {
@@ -558,11 +554,11 @@ void CtrlWork::tick() {
             ColVal t71;
             ColVal t7b;
             u16 modes[3];
-            t67.v = Bdat_ReadCell_B434(tbl, "playtime1", colH[9], idx);
+            t67.v = CBdat::readCell(tbl, "playtime1", colH[9], idx);
             modes[0] = t67.b[0];
-            t71.v = Bdat_ReadCell_B434(tbl, "playtime2", colH[8], idx);
+            t71.v = CBdat::readCell(tbl, "playtime2", colH[8], idx);
             modes[1] = t71.b[0];
-            t7b.v = Bdat_ReadCell_B434(tbl, "playtime3", colH[7], idx);
+            t7b.v = CBdat::readCell(tbl, "playtime3", colH[7], idx);
             modes[2] = t7b.b[0];
             // When a later slot is zero it is skipped and the previous
             // selector result stays live (retail reuses the register).
@@ -586,11 +582,11 @@ void CtrlWork::tick() {
             ColVal t85;
             ColVal t91;
             ColVal t9e;
-            t85.v = Bdat_ReadCell_B434(tbl, "pos_questID", colH[6], idx);
+            t85.v = CBdat::readCell(tbl, "pos_questID", colH[6], idx);
             u16 resId = t85.h[0];
-            t91.v = Bdat_ReadCell_B434(tbl, "pos_qst_sflg", colH[5], idx);
+            t91.v = CBdat::readCell(tbl, "pos_qst_sflg", colH[5], idx);
             u8 loCnt = t91.b[0];
-            t9e.v = Bdat_ReadCell_B434(tbl, "pos_qst_eflg", colH[4], idx);
+            t9e.v = CBdat::readCell(tbl, "pos_qst_eflg", colH[4], idx);
             u8 hiCnt = t9e.b[0];
             int rangeOk = 1;
             if (resId != 0) {
@@ -605,13 +601,13 @@ void CtrlWork::tick() {
                 ColVal tbb;
                 ColVal tbf;
                 ColVal tc92;
-                tab.v = Bdat_ReadCell_B434(tbl, "pos_sflg1", colH[3], idx);
+                tab.v = CBdat::readCell(tbl, "pos_sflg1", colH[3], idx);
                 u16 loA = tab.h[0];
-                tbb.v = Bdat_ReadCell_B434(tbl, "pos_eflg1", colH[2], idx);
+                tbb.v = CBdat::readCell(tbl, "pos_eflg1", colH[2], idx);
                 u16 hiB = tbb.h[0];
-                tbf.v = Bdat_ReadCell_B434(tbl, "pos_sflg2", colH[1], idx);
+                tbf.v = CBdat::readCell(tbl, "pos_sflg2", colH[1], idx);
                 u16 loC = tbf.h[0];
-                tc92.v = Bdat_ReadCell_B434(tbl, "pos_eflg2", colH[0], idx);
+                tc92.v = CBdat::readCell(tbl, "pos_eflg2", colH[0], idx);
                 u16 hiD = tc92.h[0];
                 int ok = 0;
                 if (counter >= loA && counter <= hiB && hiB != 0) {

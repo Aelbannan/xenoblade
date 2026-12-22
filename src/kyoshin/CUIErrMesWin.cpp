@@ -79,12 +79,12 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
 // exists; otherwise allocates the 0xA4-byte window on the work heap, runs the
 // (inlined) constructor and registers it under `parent`. Regist is called even
 // when the allocation failed, matching retail.
-CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind) {
+CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
     if (sErrMesWinActiveFlag != 0) {
         return 0;
     }
     CUIErrMesWin* obj =
-        new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(reinterpret_cast<CScn*>(scene), msgId, kind);
+        new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(scene, msgId, kind);
     sErrMesWinActiveFlag = (u32)obj;
     obj->Regist(parent, false);
     return (CUIErrMesWin*)sErrMesWinActiveFlag;

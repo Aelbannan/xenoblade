@@ -45,7 +45,7 @@ static cf::CChainActor* findActorForKey(cf::CChainActorList* actorList, cf::CfOb
 // boundary, freeing r5/r6 for head/node like retail.
 static cf::CChainActor* searchActorByHead(_reslist_node<cf::CChainActor*>* head, u32 key);
 // Retail keeps Chain_EmitTallyEvents as one bare-C function and emits a real
-// bl for it from ChainCounter_Drain; noinline keeps MWCC (-inline auto) from
+// bl for it from CChainCounter::drain; noinline keeps MWCC (-inline auto) from
 // inlining the same-TU definition at the call site (CChainList::Clear idiom).
 __declspec(noinline) void Chain_EmitTallyEvents(unsigned int param);
 // noinline: -inline auto would inline this same-TU helper at call sites, but
@@ -478,7 +478,7 @@ void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
 
 // Emits chain-tally threshold events based on the accumulated counter.
 // Single bare-C definition matching retail's bytes; the noinline decl above
-// keeps the ChainCounter_Drain call a real bl instead of inlining it here.
+// keeps the CChainCounter::drain call a real bl instead of inlining it here.
 // Thresholds 0xBB8/0x7530/0x186A0 queue SysWin events 0x33/0x34/0x35.
 void Chain_EmitTallyEvents(unsigned int param) {
     if (param >= 0xBB8) {
@@ -509,49 +509,47 @@ void Chain_EmitCountEvents(cf::CfObjectActor* actor) {
 
 // Resets the chain-chance state: clears the chain count, both step counters
 // and the step flag byte.
-extern "C" void ChainChance_Reset(cf::CChainChanceS* chance) {
-    chance->mChainCount = 0;
-    chance->mField08 = 0;
-    chance->mField0A = 0;
-    chance->mField0C = 0;
+void cf::CChainChance::reset() {
+    mTimer.unk0 = 0;
+    mField08 = 0;
+    mField0A = 0;
+    mField0C = 0;
 }
 
 
 // Decrements the chain count; plays the indexed chain sound at the wrap
 // point and advances the step counters (field_8 / field_A wraps at 4).
-void Chain_TickChanceCount(cf::CChainChanceS* chance) {
+void cf::CChainChance::tickCount() {
     int flag;
-    s16 count = chance->mChainCount;
+    s16 count = mTimer.unk0;
     if (count < 1) {
         flag = 0;
     } else {
         count--;
-        chance->mChainCount = count;
+        mTimer.unk0 = count;
         flag = count <= 0;
     }
     if (flag != 0) {
-        float snd = lbl_eu_8050EDE0[chance->mField0A];
+        float snd = lbl_eu_8050EDE0[mField0A];
         CUICfManager_queueFactoryMenu(3, snd);
         // Both counters are read before either store; the wrap check uses
         // the already-updated field0A value.
-        int nextB = chance->mField08 + 1;
-        int nextA = chance->mField0A + 1;
-        chance->mField0A = nextA;
-        chance->mField08 = nextB;
-        if ((s16)nextA >= 4) chance->mField0A = 3;
+        int nextB = mField08 + 1;
+        int nextA = mField0A + 1;
+        mField0A = nextA;
+        mField08 = nextB;
+        if ((s16)nextA >= 4) mField0A = 3;
     }
 }
 
 
-// Starts a chain message; writes 0xa to the message id on success.
-extern "C" int Chain_RollActivation(cf::CChainMsg* msg) {
-    // Retail's call site is a stale-register call: no arguments are set up.
-    // Route through an unprototyped pointer type so the call passes none;
-    // MWCC folds the constant function address back into a direct bl.
-    typedef int (*UnprotoChainRollFn)();
-    if (((UnprotoChainRollFn)Chain_CheckChanceRoll)() != 0) {  // DEBT(callcast): C symbol with 3 params; retail call site is a stale-register call with no args set up
+// Rolls the chain activation; on success sets the chain count to 0xa.
+// The roll takes this call's own (this, target, source) unchanged, so no
+// argument moves precede the bl.
+int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActor* source) {
+    if (checkChanceRoll(target, source) != 0) {
         chainResolveMemberPtr(0xc3, 0);
-        msg->field_0x0 = 0xa;
+        mTimer.unk0 = 0xa;
         return 1;
     }
     return 0;
@@ -563,12 +561,9 @@ extern "C" int Chain_RollActivation(cf::CChainMsg* msg) {
 // tuning-pool record selected by objA's vtable(+0x308) query, offset by one
 // 0x14-byte record when the step flag at +0xC is consumed, and scaled by the
 // pair value capped at 5000. Succeeds when mtRand(100) exceeds the score.
-// C linkage comes from the Chain_CheckChanceRoll declaration in the TU header
-// (retail callers bl the unmangled label; MWCC_CASES CBattleManager::onActorsEmpty record).
-int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
-                  cf::CfObjectActor* objA,
-                  cf::CfObjectActor* objB) {
-    if (chance->mField08 >= 0xf) {
+int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
+                                      cf::CfObjectActor* objB) {
+    if (mField08 >= 0xf) {
         return 0;
     }
     int tblOff = lbl_eu_8050EDD0[objA->CActorParam_getStatusCount()];
@@ -583,8 +578,8 @@ int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
     }
 
     // Consume the step flag: while set, bump the accumulator by 0x14.
-    int fv = chance->mField0C;
-    chance->mField0C = 0;
+    int fv = mField0C;
+    mField0C = 0;
     int flagOff = ((-fv | fv) >> 31) & 0x14;
 
     u32 cnt = pair > 0x1388 ? 0x1388 : pair;
@@ -604,8 +599,8 @@ int Chain_CheckChanceRoll(cf::CChainChanceS* chance,
 
 // Reads the current pad press. If a chain-trigger button is held, performs the
 // action selected by GetZealResult; writes result to *out and returns 1.
-int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){
-    if (padState->field_0 > 0) return 0;
+int cf::CChainChance::readPadAction(u8* out){
+    if (mTimer.unk0 > 0) return 0;
     CMenuZeal* sel = GetZealObjPtr();
     if (sel == 0) {
         *out = 0;
@@ -620,17 +615,17 @@ int Chain_ReadPadAction(cf::CChainAction* padState, u8* out){
         int action = GetZealResult(sel);
         switch (action) {
         default:
-            padState->field_0xc = 0;
+            mField0C = 0;
             *out = 0;
             return 1;
         case 1:
             chainResolveMemberPtr(0xca, 0);
-            padState->field_0xc = 0;
+            mField0C = 0;
             *out = 1;
             return 1;
         case 2:
             chainResolveMemberPtr(0xc9, 0);
-            padState->field_0xc = 1;
+            mField0C = 1;
             *out = 1;
             return 1;
         }
@@ -838,48 +833,48 @@ int cf::CChainList::CheckCondition(int target, int check) {
 
 
 // If the counter is positive, runs chain update steps and resets it.
-void ChainCounter_Drain(cf::CChainCounter* counter) {
-    if (counter->field_0x0 > 0) {
+void cf::CChainCounter::drain() {
+    if (mValue > 0) {
         requestCancelChain();
         UIWin_GetInstance();
-        UIWin_Create6F8B0Win(counter->field_0x0);
-        Chain_EmitTallyEvents(counter->field_0x0);
-        counter->field_0x0 = 0;
+        UIWin_Create6F8B0Win(mValue);
+        Chain_EmitTallyEvents(mValue);
+        mValue = 0;
     }
 }
 
 
 // Copies the owner's arts-param tuning values into the 3x8 slot table and
 // marks it enabled.
-void ChainMusic_SaveSlots(cf::CChainMusic* music, cf::CfObjectActor* owner){
+void cf::CChainTemp::saveSlots(cf::CfObjectActor* owner){
     cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
     float fallback = lbl_eu_80668A80[0];
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                music->mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80;
+                mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80;
             } else {
-                music->mSlots[i][j] = fallback;
+                mSlots[i][j] = fallback;
             }
         }
     }
-    music->mEnabled = 1;
+    mEnabled = true;
 }
 
 
 // Writes the 3x8 slot table back into the owner's arts-param tuning values
 // and clears the enable flag.
-void ChainMusic_RestoreSlots(cf::CChainMusic* music, cf::CfObjectActor* owner){
-    if (music->mEnabled == 0) return;
+void cf::CChainTemp::restoreSlots(cf::CfObjectActor* owner){
+    if (!mEnabled) return;
     cf::CArtsSet* arts = owner->CActorParam_getArtsSet();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80 = music->mSlots[i][j];
+                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80 = mSlots[i][j];
             }
         }
     }
-    music->mEnabled = 0;
+    mEnabled = false;
 }
 
 // --- hand-built retail data (splits: .sdata2 80668A80-80668A88) ---

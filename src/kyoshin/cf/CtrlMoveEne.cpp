@@ -1758,9 +1758,7 @@ void cf::CtrlMoveEne::InitMoveList() {
 // +0x18E mode from the parts element, computes the +0x160/+0x16C scale
 // values from the bdat columns and commits the position to mVec144.
 void cf::CtrlMoveEne::initMove() {
-    cf::CtrlMoveEne* self = this;
-    cf::CtrlMoveEne* view = self;
-    cf::CfObject* sub = self->mpDataPtr->mPosObj;
+    cf::CfObject* sub = this->mpDataPtr->mPosObj;
     // Retail branches around the subtraction only (no null-materialising
     // select): obj stays null when the move-sub pointer is null.
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(sub);
@@ -1770,41 +1768,41 @@ void cf::CtrlMoveEne::initMove() {
     } else {
         active = (lookupCA0BySelf(obj) == 0);
     }
-    view->mStateFlags = 0;
-    view->mMoveMode = 0;
+    this->mStateFlags = 0;
+    this->mMoveMode = 0;
     if ((obj->unk3374 & 0x800u) != 0) {
         // MWCC forwards the just-stored zero into this read-modify-write
         // (retail: ori r0, <zero reg>, 0x40).
-        view->mStateFlags |= 0x40;
+        this->mStateFlags |= 0x40;
     }
     BdatValue row53;
     row53.w = obj->getEneBdatColumn("snap");
     if (row53.b == 0) {
-        self->mMoveFlags |= 1;
+        this->mMoveFlags |= 1;
     }
     if (active != 0) {
         // Battle state active: pick the hook / init path from the flags.
-        if ((view->mStateFlags & 0x40u) != 0) {
-            self->startMoveHeading();
-            self->mMoveFlags &= ~0x80000u;
+        if ((this->mStateFlags & 0x40u) != 0) {
+            this->startMoveHeading();
+            this->mMoveFlags &= ~0x80000u;
         } else {
             BdatValue row58;
             row58.w = obj->getEneBdatColumn("pop_type");
             u8 v58 = row58.b;
             if ((v58 & 1) != 0) {
-                self->InitMoveHook();
+                this->InitMoveHook();
             } else if ((v58 & 4) != 0) {
-                self->InitMoveList();
+                this->InitMoveList();
             } else {
-                self->startMoveHeading();
+                this->startMoveHeading();
             }
         }
     } else {
         // Inactive: seed the counters and run the party-position probe.
-        self->startStateMachine();
-        view->mListFlags = 0;
-        view->mCurrMoveEntryIndex = (u16)(ml::math::mtRand() & 0xF);
-        view->mListSel = (u32)(ml::math::mtRand() & 0xFFFF);
+        this->startStateMachine();
+        this->mListFlags = 0;
+        this->mCurrMoveEntryIndex = (u16)(ml::math::mtRand() & 0xF);
+        this->mListSel = (u32)(ml::math::mtRand() & 0xFFFF);
         cf::CfPartyInfo* b89 = lookupCA0ById(obj->field_0x45c0);
         if (b89 != 0) {
             cf::CfObjectActor* player = b89->ResolveLinkedObj();
@@ -1820,7 +1818,7 @@ void cf::CtrlMoveEne::initMove() {
                 f32 spawnDist = b89->mField8C;
                 u32 seedOrCount = obj->field_0x45c6;
                 if (esc == 1) {
-                    seedOrCount = view->mListSel;
+                    seedOrCount = this->mListSel;
                 } else {
                     spawnDist += obj->mColi.mExtent.x;
                 }
@@ -1829,92 +1827,92 @@ void cf::CtrlMoveEne::initMove() {
                 f32 sum = obj->mColi.mExtent.x + player->mColi.mExtent.x;
                 cf::CfSpawnPose info;
                 info.InitRecord(&tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
-                if ((self->mMoveFlags & 1) != 0) info.field_2D = 0;
-                int r = info.ComputeSpawnPose(&view->mPosition);
+                if ((this->mMoveFlags & 1) != 0) info.field_2D = 0;
+                int r = info.ComputeSpawnPose(&this->mPosition);
                 if ((obj->unk3374 & 0x100u) != 0) {
-                    view->mListFlags |= 4;
-                    view->mPosition.y = obj->CfObject_getPosVector()->y;
-                    obj->CfObject_setMoveTargetVec(&view->mPosition);
+                    this->mListFlags |= 4;
+                    this->mPosition.y = obj->CfObject_getPosVector()->y;
+                    obj->CfObject_setMoveTargetVec(&this->mPosition);
                 } else if (r != 0) {
-                    view->mListFlags |= 4;
-                    obj->CfObject_setMoveTargetVec(&view->mPosition);
+                    this->mListFlags |= 4;
+                    obj->CfObject_setMoveTargetVec(&this->mPosition);
                 }
-                if ((self->mMoveFlags & 1) != 0) view->mStateFlags |= 0x200;
+                if ((this->mMoveFlags & 1) != 0) this->mStateFlags |= 0x200;
             }
         }
         // Commit the battle position and the movement-rate divisor.
-        view->mGoalPos = *obj->CfObject_getPosVector();
-        f32 moveRate = self->getMoveRate();
-        view->field_0x60 = moveRate;
-        view->field_0x64 = 0.0f;
-        view->field_0x70 = 0;
-        view->field_0x72 = 0;
-        view->field_0x76 = 0;
-        view->mStateFlags |= 0x80000004u;
-        view->mMoveMode = 3;
+        this->mGoalPos = *obj->CfObject_getPosVector();
+        f32 moveRate = this->getMoveRate();
+        this->field_0x60 = moveRate;
+        this->field_0x64 = 0.0f;
+        this->field_0x70 = 0;
+        this->field_0x72 = 0;
+        this->field_0x76 = 0;
+        this->mStateFlags |= 0x80000004u;
+        this->mMoveMode = 3;
     }
     // Shared tail: resolve the mode byte and the scale values.
-    view->mPartsMode = 0;
+    this->mPartsMode = 0;
     BdatValue row61;
     row61.w = obj->getEneBdatColumn("posATR");
     u8 mode = row61.b;
     if ((obj->unk3374 & 0x100u) != 0) {
-        self->mMoveFlags |= 0x8;
-        s16 m = (s16)view->mMoveMode;
+        this->mMoveFlags |= 0x8;
+        s16 m = (s16)this->mMoveMode;
         if (m != 1 && m != 2) {
             CfPartsElem4C* p = CPartsChange_GetActorTable()->FindPartsElem(obj);
             if (p != 0 && (p->mFlags24 & 0xB0) != 0) {
-                self->mStateFlags |= 0x10000;
+                this->mStateFlags |= 0x10000;
                 u8 b24 = p->mFlags24;
-                if ((b24 & 0x10) != 0) view->mPartsMode = 1;
-                else if ((b24 & 0x20) != 0) view->mPartsMode = 2;
-                else view->mPartsMode = 3;
+                if ((b24 & 0x10) != 0) this->mPartsMode = 1;
+                else if ((b24 & 0x20) != 0) this->mPartsMode = 2;
+                else this->mPartsMode = 3;
             }
         }
         BdatValue conv160;
         conv160.w = obj->getEneBdatColumn("p_type");
         f32 f160 = (f32)conv160.s;
-        view->mTargetHeight = f160;
-        if (mode == 1) view->mTargetHeight = f160 * 0.10000000149011612f;
-        else if (mode == 2) view->mTargetHeight = f160 * 0.009999999776482582f;
-        view->mApproachHeight = view->mTargetHeight;
+        this->mTargetHeight = f160;
+        if (mode == 1) this->mTargetHeight = f160 * 0.10000000149011612f;
+        else if (mode == 2) this->mTargetHeight = f160 * 0.009999999776482582f;
+        this->mApproachHeight = this->mTargetHeight;
     }
-    if (mode == 5) self->mMoveFlags |= 0x200;
-    if ((obj->unk3374 & 0x10000u) != 0) self->mMoveFlags |= 0x40;
+    if (mode == 5) this->mMoveFlags |= 0x200;
+    if ((obj->unk3374 & 0x10000u) != 0) this->mMoveFlags |= 0x40;
     BdatFileData* fp = static_cast<BdatFileData*>(getFP(obj->mObjectName));
     u32 bval = getBdatStringColumnValue(fp, "avoid",
                                         obj->unk8C_3);
     BdatValue rowC;
     rowC.w = bval;
     u8 v = rowC.b;
-    view->mAvoidDistSq = (f32)v;
-    if (mode == 3 || v == 0xFF) self->mMoveFlags |= 0x2;
-    else if (v == 0xFE) self->mMoveFlags |= 0x4;
-    else if (v == 0xFD) self->mMoveFlags |= 0x80;
+    this->mAvoidDistSq = (f32)v;
+    if (mode == 3 || v == 0xFF) this->mMoveFlags |= 0x2;
+    else if (v == 0xFE) this->mMoveFlags |= 0x4;
+    else if (v == 0xFD) this->mMoveFlags |= 0x80;
     else if (v == 0xFC) {
-        self->mMoveFlags |= 0x100;
-        view->mAvoidDistSq = 70.0f;
+        this->mMoveFlags |= 0x100;
+        this->mAvoidDistSq = 70.0f;
     } else if (v == 0xFB) {
-        self->mMoveFlags |= 0x400;
-        view->mAvoidDistSq = 80.0f;
+        this->mMoveFlags |= 0x400;
+        this->mAvoidDistSq = 80.0f;
     }
-    f32 f16C = view->mAvoidDistSq;
-    if (f16C >= 5.0f) view->mAvoidDistSq = f16C * f16C;
-    else view->mAvoidDistSq = 2500.0f;
-    if ((obj->unk3374 & 0x200u) != 0) self->mMoveFlags |= 0x10;
-    if ((obj->unk3374 & 0x400u) != 0) self->mMoveFlags |= 0x20;
-    view->field_0x00 = *obj->CfObject_getPosVector();
-    if ((self->mMoveFlags & 0x40) != 0) {
+    f32 f16C = this->mAvoidDistSq;
+    if (f16C >= 5.0f) this->mAvoidDistSq = f16C * f16C;
+    else this->mAvoidDistSq = 2500.0f;
+    if ((obj->unk3374 & 0x200u) != 0) this->mMoveFlags |= 0x10;
+    if ((obj->unk3374 & 0x400u) != 0) this->mMoveFlags |= 0x20;
+    this->field_0x00 = *obj->CfObject_getPosVector();
+    if ((this->mMoveFlags & 0x40) != 0) {
         BdatValue conv4;
         conv4.w = obj->getEneBdatColumn("p_type");
         f32 pType = (f32)conv4.s;
-        view->field_0x00.y = pType;
-        if (mode == 1) view->field_0x00.y = pType * 0.10000000149011612f;
-        else if (mode == 2) view->field_0x00.y = pType * 0.009999999776482582f;
+        this->field_0x00.y = pType;
+        if (mode == 1) this->field_0x00.y = pType * 0.10000000149011612f;
+        else if (mode == 2) this->field_0x00.y = pType * 0.009999999776482582f;
     }
-    view->mVec144 = view->field_0x00;
+    this->mVec144 = this->field_0x00;
     if (mode == 4) {
-        ((cf::CFunc8008E760Data*)self->mpDataPtr)->field_74 |= 0x2000;
+        ((cf::CFunc8008E760Data*)this->mpDataPtr)->field_74 |= 0x2000;
     }
 }
 

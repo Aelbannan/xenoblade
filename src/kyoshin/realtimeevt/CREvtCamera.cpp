@@ -89,12 +89,12 @@ cf::CREvtCamera::~CREvtCamera() {
             // locals first then assigning keeps MWCC's f30/f31 allocation
             // on declaration order while emitting the loads in assignment
             // order (0x444 before 0x440, matching retail).
-            f32 f31, f30;
-            f30 = mField444;
-            f31 = mField440;
+            f32 nearZ, farZ;
+            farZ = mField444;
+            nearZ = mField440;
             CScnItemCamera* player = cf::CfGameManager::getCameraDataBlock()->mCamera;
-            player->mNearZ = f31;
-            player->mFarZ = f30;
+            player->mNearZ = nearZ;
+            player->mFarZ = farZ;
             player->depthUp();
         }
     }

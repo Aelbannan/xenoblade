@@ -483,7 +483,7 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
 // ============================================================
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) {
     if (entry->field_0x2C->getFlags() & 0x18E) {
-        CfRes_updateEntry(entry, 0, 0, 0);
+        entry->update(0, 0, 0);
         entry->data = data;
         entry->field_0x1C = size;
         entry->field_0x00 |= 0x80;
@@ -611,14 +611,14 @@ u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
 }
 
 // ============================================================
-// CfRes_updateEntry (0x4D4) - main update
+// ResInfoEntry::update (0x4D4) - main update
 // ============================================================
 // Per-record state machine tick. Drives the fade counter at +0x36 through
 // its load/unload thresholds, cancels in-flight device I/O when the lookup
 // object reports it, and releases the record's data buffer once the fade
 // finishes. paramLoad/paramFade/paramCancel select which caller policy
 // applies; when both load and cancel are false they default to true.
-bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool paramCancel) {
+bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
     if (paramLoad == false && paramCancel == false) {
         paramLoad = true;
         paramFade = true;
@@ -634,45 +634,45 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
 
     bool didWork = false;
 
-    u32* data = self->data;
+    u32* data = this->data;
     u32 gbit6 = (gmPauseFlags >> 6) & 1;
     if (data != 0) {
-        if (self->field_0x00 & 0x80) {
-            u32 flags = self->field_0x2C->getFlags();
+        if (this->field_0x00 & 0x80) {
+            u32 flags = this->field_0x2C->getFlags();
             if (flags & 0x10000) {
                 // Streaming path: probe first, optionally cancel pending IO.
-                if (self->field_0x2C->isReading(self) != 0) {
+                if (this->field_0x2C->isReading(this) != 0) {
                     if (paramCancel) {
-                        CDeviceFile::cancel(self->field_0x28);
-                        self->field_0x28 = 0;
+                        CDeviceFile::cancel(this->field_0x28);
+                        this->field_0x28 = 0;
                     } else {
                         return false;
                     }
                 }
                 CDeviceVI::waitForDrawDone();
-                if (KyoshinHeap_Contains38(self->data)) {
-                    KyoshinHeap_Free38(self->data);
+                if (KyoshinHeap_Contains38(this->data)) {
+                    KyoshinHeap_Free38(this->data);
                 } else {
-                    if (KyoshinHeap_Contains78(self->data)) {
-                        KyoshinHeap_Free78(self->data, 1);
-                    } else if (self->data != 0) {
-                        mtl::MemManager::deallocate(self->data);
-                        self->data = 0;
+                    if (KyoshinHeap_Contains78(this->data)) {
+                        KyoshinHeap_Free78(this->data, 1);
+                    } else if (this->data != 0) {
+                        mtl::MemManager::deallocate(this->data);
+                        this->data = 0;
                     }
                 }
                 didWork = true;
             } else {
-                if (self->field_0x2C->isReading(self) != 0) {
-                    CDeviceFile::cancel(self->field_0x28);
-                    self->field_0x28 = 0;
-                    if (KyoshinHeap_Contains38(self->data)) {
-                        KyoshinHeap_Free38(self->data);
+                if (this->field_0x2C->isReading(this) != 0) {
+                    CDeviceFile::cancel(this->field_0x28);
+                    this->field_0x28 = 0;
+                    if (KyoshinHeap_Contains38(this->data)) {
+                        KyoshinHeap_Free38(this->data);
                     } else {
-                        if (KyoshinHeap_Contains78(self->data)) {
-                            KyoshinHeap_Free78(self->data, 1);
-                        } else if (self->data != 0) {
-                            mtl::MemManager::deallocate(self->data);
-                            self->data = 0;
+                        if (KyoshinHeap_Contains78(this->data)) {
+                            KyoshinHeap_Free78(this->data, 1);
+                        } else if (this->data != 0) {
+                            mtl::MemManager::deallocate(this->data);
+                            this->data = 0;
                         }
                     }
                     didWork = true;
@@ -688,92 +688,92 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                     if ((((f24a & 0x2000000) | (f24a & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
                         mode = 0;
                     }
-                    if (self->field_0x0C == 0) {
-                        self->field_0x0C = self->data;
+                    if (this->field_0x0C == 0) {
+                        this->field_0x0C = this->data;
                         if (mode != 0) {
-                            if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-                                walkReslistBE8vt(self->field_0x10);
+                            if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+                                walkReslistBE8vt(this->field_0x10);
                             }
-                            self->field_0x36 = 2;
-                        } else if (self->field_0x00 & 0x200) {
-                            self->field_0x36 = 5;
+                            this->field_0x36 = 2;
+                        } else if (this->field_0x00 & 0x200) {
+                            this->field_0x36 = 5;
                         } else if (hasClear) {
-                            self->field_0x36 = 3;
+                            this->field_0x36 = 3;
                         } else if (paramFade) {
-                            self->field_0x36 = 0xf;
+                            this->field_0x36 = 0xf;
                         } else {
-                            self->field_0x36 = 0x96;
+                            this->field_0x36 = 0x96;
                         }
                     } else {
                         // Fade running: clamp the counter by priority, then step.
                         if (hasClear) {
-                            if (self->field_0x36 > 3) {
-                                self->field_0x36 = 3;
+                            if (this->field_0x36 > 3) {
+                                this->field_0x36 = 3;
                             }
                         } else if (gbit6 != 0) {
-                            if (self->field_0x36 > 5) {
-                                self->field_0x36 = 5;
+                            if (this->field_0x36 > 5) {
+                                this->field_0x36 = 5;
                             }
                         }
                         if (st == 0) {
-                            if (self->field_0x36 > 3) {
-                                self->field_0x36 = 3;
+                            if (this->field_0x36 > 3) {
+                                this->field_0x36 = 3;
                             }
                         } else if ((u32)st < 1) {
-                            if (self->field_0x36 > 0xf) {
-                                self->field_0x36 = 0xf;
+                            if (this->field_0x36 > 0xf) {
+                                this->field_0x36 = 0xf;
                             }
                         } else if ((u32)st < 2) {
-                            if (self->field_0x36 > 0x1e) {
-                                self->field_0x36 = 0x1e;
+                            if (this->field_0x36 > 0x1e) {
+                                this->field_0x36 = 0x1e;
                             }
                         }
-                        s16 v = self->field_0x36 - 1;
-                        self->field_0x36 = v;
+                        s16 v = this->field_0x36 - 1;
+                        this->field_0x36 = v;
                         if (v == 2) {
                             // Fade threshold reached: unregister from the shared
                             // list and notify the audio grid for ids 0x59..0x60.
-                            if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-                                walkReslistBE8vt(self->field_0x10);
+                            if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+                                walkReslistBE8vt(this->field_0x10);
                             }
                             // Keep the raw id live in r3: retail computes
                             // id+0x10000 into a second register.
-                            u32 id = self->field_0x30;
+                            u32 id = this->field_0x30;
                             u32 n = id + 0x10000;
                             if ((u16)(n - 0x59) <= 7) {
                                 triggerObjsByType(id);
                             }
-                            if (self->field_0x00 & 0x800) {
-                                CfSoundMan_StopSlotByMode(self->field_0x32 + 5, -1, 0);
+                            if (this->field_0x00 & 0x800) {
+                                CfSoundMan_StopSlotByMode(this->field_0x32 + 5, -1, 0);
                             }
                         } else if (v <= 0) {
                             // Fade finished: release the sound voice and buffer.
                             CDeviceVI::waitForDrawDone();
-                            if (self->field_0x00 & 0x800) {
-                                CfSoundMan_CloseRecord(self->field_0x32 + 5);
-                                self->field_0x00 &= ~0x800;
+                            if (this->field_0x00 & 0x800) {
+                                CfSoundMan_CloseRecord(this->field_0x32 + 5);
+                                this->field_0x00 &= ~0x800;
                             }
-                            KyoshinHeap_Free38(self->field_0x0C);
+                            KyoshinHeap_Free38(this->field_0x0C);
                             didWork = true;
                         }
                     }
                 } else {
                     CDeviceVI::waitForDrawDone();
-                    if (self->field_0x00 & 0x800) {
-                        CfSoundMan_CloseRecord(self->field_0x32 + 5);
-                        self->field_0x00 &= ~0x800;
+                    if (this->field_0x00 & 0x800) {
+                        CfSoundMan_CloseRecord(this->field_0x32 + 5);
+                        this->field_0x00 &= ~0x800;
                     }
-                    KyoshinHeap_Free38(self->data);
+                    KyoshinHeap_Free38(this->data);
                     didWork = true;
                 }
             }
         }
     } else {
         // No data attached: just drop any cached resource registration.
-        if (self->field_0x10 != 0 && &gEffectSystem != nullptr) {
-            walkReslistBE8vt(self->field_0x10);
-            gEffectSystem.EffSched_LookupB(self->field_0x10);
-            self->field_0x10 = 0;
+        if (this->field_0x10 != 0 && &gEffectSystem != nullptr) {
+            walkReslistBE8vt(this->field_0x10);
+            gEffectSystem.EffSched_LookupB(this->field_0x10);
+            this->field_0x10 = 0;
         }
     }
 
@@ -781,24 +781,24 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
         // Work was done this tick: clear the global reload bit and fully
         // reset the record back to its empty state.
         gmPauseFlags &= ~0x40;
-        if (&gEffectSystem != nullptr && self->field_0x10 != 0) {
-            walkReslistBE8vt(self->field_0x10);
-            gEffectSystem.EffSched_LookupB(self->field_0x10);
-            self->field_0x10 = 0;
+        if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
+            walkReslistBE8vt(this->field_0x10);
+            gEffectSystem.EffSched_LookupB(this->field_0x10);
+            this->field_0x10 = 0;
         }
-        u32 id = self->field_0x30;
+        u32 id = this->field_0x30;
         u32 n = id + 0x10000;
         if ((u16)(n - 0x59) <= 7) {
             triggerObjsByType(id);
         }
-        self->data = 0;
-        self->field_0x1C = 0;
-        self->field_0x0C = 0;
-        self->field_0x36 = 0;
-        self->field_0x00 = 0;
-        self->field_0x38 = 0;
-        self->field_0x3A = 0;
-        self->field_0x04 = 0;
+        this->data = 0;
+        this->field_0x1C = 0;
+        this->field_0x0C = 0;
+        this->field_0x36 = 0;
+        this->field_0x00 = 0;
+        this->field_0x38 = 0;
+        this->field_0x3A = 0;
+        this->field_0x04 = 0;
     }
     return didWork;
 }
@@ -947,7 +947,7 @@ bool ResInfoTable::updateGrids(bool param) {
                     }
                 }
                 if (res != 0) {
-                    if (CfRes_updateEntry(&entries[i], true, param, false)) {
+                    if (entries[i].update(true, param, false)) {
                         any = true;
                     }
                 }
@@ -1038,7 +1038,7 @@ void ResInfoTable::initHighGrid() {
 void ResInfoTable::updateHighGrid(bool param) {
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].field_0x2C->getResourceBase(&entries[i], 0) != 0) {
-            CfRes_updateEntry(&entries[i], 0, 0, param);
+            entries[i].update(0, 0, param);
         }
     }
 }
@@ -1052,7 +1052,7 @@ void ResInfoTable::updateHighGridFiltered(bool param) {
             u32 cat = entries[i].field_0x04 >> 27;
             bool skip = (cat == 8) || (cat == 11);
             if (skip) continue;
-            CfRes_updateEntry(&entries[i], 0, 0, param);
+            entries[i].update(0, 0, param);
         }
     }
 }
@@ -1065,7 +1065,7 @@ void ResInfoTable::updateHighGridFlagged() {
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].field_0x2C->getResourceBase(&entries[i], 0) != 0) {
             if (entries[i].field_0x00 & 0x3000) {
-                CfRes_updateEntry(&entries[i], 0, 0, true);
+                entries[i].update(0, 0, true);
             }
         }
     }
@@ -1081,7 +1081,7 @@ void ResInfoTable::reloadLoadedEntries() {
         void* r = entries[i].field_0x2C->getResourceBase(&entries[i], 0);
         if (r != 0) {
             if (KyoshinHeap_Contains38(r)) {
-                CfRes_updateEntry(&entries[i], 1, 1, 0);
+                entries[i].update(1, 1, 0);
             }
         }
     }
@@ -1104,11 +1104,11 @@ void ResInfoTable::updateLowGrid(bool param) {
                     u32 fl = entries[i].field_0x00;
                     bool hasFlag2 = (fl & 0x200) || (fl & 0x400);
                     if (param && hasFlag2) {
-                        CfRes_updateEntry(&entries[i], 0, 0, 1);
+                        entries[i].update(0, 0, 1);
                     } else if (!hasFlag2) {
                         u32 cat = entries[i].field_0x04 >> 27;
                         if (!(flagResult && (cat == 8 || cat == 11))) {
-                            CfRes_updateEntry(&entries[i], 0, 0, 1);
+                            entries[i].update(0, 0, 1);
                         }
                     }
                 }
@@ -1135,7 +1135,7 @@ void ResInfoTable::updateFlaggedGrid() {
                     if (hasFlag2) {
                         if (!waited) CDeviceVI::waitForDrawDone();
                         waited = true;
-                        CfRes_updateEntry(&entries[i], 0, 0, 1);
+                        entries[i].update(0, 0, 1);
                     }
                 }
             }

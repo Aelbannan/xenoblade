@@ -49,7 +49,7 @@ CfObjectEne::CfObjectEne()
 // twice) and the move targets; the base destructors follow inline.
 CfObjectEne::~CfObjectEne() {
     if (getUnk80664658() != 0) {
-        GimUnbindEnemyActor(getUnk80664658(), this);
+        getUnk80664658()->unbindEnemyActor(this);
     }
     CfObject_releaseMoveTargets();
 }
@@ -341,7 +341,7 @@ void cf::CfObjectEne::CObjectParam_UnkVirtualFunc4() {
     }
     // retail calls the getter twice (test + argument)
     if (getUnk80664658() != 0) {
-        GimBindEnemyActor(getUnk80664658(), this);
+        getUnk80664658()->bindEnemyActor(this);
     }
 }
 

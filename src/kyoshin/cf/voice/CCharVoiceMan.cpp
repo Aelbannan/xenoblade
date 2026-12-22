@@ -203,7 +203,7 @@ static inline void appendVoiceNode(cf::CCharVoiceMan* m, cf::CVS_THREAD* node) {
         tail->mNext = node;
     if (m->mNodeHead == 0) {
         m->mNodeHead = node;
-        m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
+        m->mHeadOffset = (u8*)node - m->mArena;
     }
     m->mNodeTail = node;
 }
@@ -219,7 +219,7 @@ static inline bool addVoiceThread(cf::CVS_THREAD* node) {
         tail->mNext = node;
     if (m->mNodeHead == 0) {
         m->mNodeHead = node;
-        m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
+        m->mHeadOffset = (u8*)node - m->mArena;
     }
     m->mNodeTail = node;
     return true;
@@ -423,7 +423,7 @@ noAutoTalkClear:;
                     cf::CVS_THREAD* nxt = m->mNodeHead->mNext;
                     if (nxt != 0) {
                         m->mNodeHead = nxt;
-                        m->mHeadOffset = (u32)nxt - (u32)&m->mArena[0];
+                        m->mHeadOffset = (u8*)nxt - m->mArena;
                     } else {
                         m->mNodeHead = 0;
                         m->mNodeTail = 0;
@@ -442,7 +442,7 @@ noAutoTalkClear:;
 // Battle-voice state probe: only for an interact/battle-flagged actor in
 // state id 1 whose +0x3F60 chain selects a voice id in [0x10, 0x17]. When the
 // source is dead (or luck holds on a 15/100 roll) flag byte 0x223, then always
-// poke the sub-id handler with (voicePtr + 0x3508, 1).
+// set shared bit (0x3508 + voice id) to 1.
 void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (!(actor->unk64 & 0x2))
@@ -455,10 +455,10 @@ void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
     if (v > 0x17)
         return;
     {
-        u8* t = (u8*)(v + 0x3508);
-        if (CtrlRemote_TouchBitByArg((int)t) == 0 || ml::math::mtRand(0x64) < 0xF)
+        int bit = v + 0x3508;
+        if (CtrlRemote_TouchBitByArg(bit) == 0 || ml::math::mtRand(0x64) < 0xF)
             m->mAutoTalkPending = 1;
-        CtrlRemote_SetSharedBit((u32)t, 1);
+        CtrlRemote_SetSharedBit(bit, 1);
     }
 }
 // Battle-slot voice hook: if the battle slot manager reports a slot whose id
@@ -781,7 +781,7 @@ void CCharVoiceMan_ResetAndAppend() {
             tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
-            m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
+            m->mHeadOffset = (u8*)node - m->mArena;
         }
         m->mNodeTail = node;
     }

@@ -341,17 +341,17 @@ void CMenuKizunagram::KizunagramDriveChart() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     // Chart transition flags, then the per-button flags.
     u32 openWin, dismiss, toggle;
-    u32 f1, f2, f3, f4, cursorA, cursorB;
+    u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
     if (cf::CfGameManager::isClassicController(-1) == 0) {
         goto wiimote;
     }
     // Classic controller layout (fall-through).
-    f1 = !!(pad->mHeldButtonFlags & 0x8004);
+    heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
     // 0x10008 = bit 16 | bit 3: MWCC splits the over-16-bit mask into
     // rlwinm + rlwimi, matching retail.
-    f2 = !!(pad->mHeldButtonFlags & 0x10008);
-    f3 = !!(pad->mHeldButtonFlags & 0x2001);
-    f4 = !!(pad->mHeldButtonFlags & 0x4002);
+    heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
+    heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
+    heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
     openWin = (pad->mPad.mPressedButtonFlags >> 21) & 1;
     dismiss = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
@@ -360,10 +360,10 @@ void CMenuKizunagram::KizunagramDriveChart() {
     goto merged;
 wiimote:
     // Wii Remote layout.
-    f1 = !!(pad->mHeldButtonFlags & 0x8004);
-    f2 = !!(pad->mHeldButtonFlags & 0x10008);
-    f3 = !!(pad->mHeldButtonFlags & 0x2001);
-    f4 = !!(pad->mHeldButtonFlags & 0x4002);
+    heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
+    heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
+    heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
+    heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
     openWin = (pad->mPad.mPressedButtonFlags >> 4) & 1;
     dismiss = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
@@ -405,19 +405,19 @@ merged:
         // changed stays 1 only when no turbo helper fired; the default
         // chart refresh then runs.
         int changed = 1;
-        if (f1) {
+        if (heldDir1) {
             mKizunagram.kizCursorDir1();
             changed = 0;
         }
-        if (f2) {
+        if (heldDir2) {
             mKizunagram.kizCursorDir2();
             changed = 0;
         }
-        if (f3) {
+        if (heldDir3) {
             mKizunagram.kizCursorDir3();
             changed = 0;
         }
-        if (f4) {
+        if (heldDir4) {
             mKizunagram.kizCursorDir4();
             changed = 0;
         }

@@ -309,7 +309,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
     }
     if (this->field_8 != 0) {
         if (val != 0) {
-            ChainMusic_SaveSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
+            this->mChainTemp.saveSlots(this->field_8);
             mWave.mObject = this->field_8;
             mWave.mCounter = 0;
             this->field_8->CActorParam_setupActorState();
@@ -348,7 +348,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
                 CfModel_GetSpeedRate(&static_cast<cf::CfObjectMove&>(*mWave.mObject), lbl_eu_80656C40);
             mWave.mObject = 0;
             mWave.mCounter = 0;
-            ChainMusic_RestoreSlots((cf::CChainMusic*)&this->mChainTemp, this->field_8);
+            this->mChainTemp.restoreSlots(this->field_8);
         }
     }
     if (val != 0) {

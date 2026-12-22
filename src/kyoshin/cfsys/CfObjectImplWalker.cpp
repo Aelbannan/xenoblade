@@ -573,7 +573,6 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     // Talk-source gate: bit 3 of the actor flags selects the talk path
     // (retail computes the boolean via the cntlzw/srwi idiom).
     u32 f64 = ((cf::CfWalkActorObj*)actor)->flags;
-#undef __cntlzw
     if (((u32)__cntlzw((u32)__cntlzw(f64 & 8) >> 5) >> 5) != 0) {
         cf::CfWalkTalkSrc* mgr = (cf::CfWalkTalkSrc*)((cf::CfObjectMove*)actor)->getSelfIfActive();
         if (mgr->vf228() == 9) return;

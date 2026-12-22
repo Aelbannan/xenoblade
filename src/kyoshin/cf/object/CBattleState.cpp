@@ -5,10 +5,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <cstring>
 
-// C-ABI runtime helpers: extern "C" so MWCC emits the plain `memset`/`memcpy`
-// reloc names (retail `bl memset`; C++ mangling would give memset__FPviUl).
-extern "C" void* memset(void* dest, int val, size_t count);
-extern "C" void* memcpy(void* dest, const void* src, size_t count);
+#include <string.h>
 
 // sdata2 float constants used by CBattleState_enterStatusEntry
 #pragma push

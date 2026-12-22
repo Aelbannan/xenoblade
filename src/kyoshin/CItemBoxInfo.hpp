@@ -359,7 +359,7 @@ union CItemBoxSlotFlagsAny {
 // per-slot {1,2,0} comparison results (candidate vs current item values); the
 // word0 float is the BlendFloatAvgScale result and word4 the name ratio.
 struct CItemBoxCompRecord {
-    f32 f28;       // 0x00 (BlendFloatAvgScale result)
+    f32 blendScore;       // 0x00 (BlendFloatAvgScale result)
     s16 s2C;       // 0x04
     s16 s2E;       // 0x06
     s16 s30;       // 0x08

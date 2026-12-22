@@ -27,11 +27,11 @@ struct QstEntry {
     QstEntry(const QstEntry& other);
     QstEntry& operator=(const QstEntry& other);
 
-    u16 f0;   // 0x00 quest id
-    u16 f2;   // 0x02
-    u8  f4;   // 0x04
-    u8  f5;   // 0x05
-    u8  f6;   // 0x06
+    u16 questId;   // 0x00 quest id
+    u16 targetId;   // 0x02
+    u8  count;   // 0x04
+    u8  goal;   // 0x05
+    u8  targetKind;   // 0x06
 };
 
 /*

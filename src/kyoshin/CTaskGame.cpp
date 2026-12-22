@@ -44,17 +44,6 @@ struct CTaskGameScnCreateParam {
     u16 arr[10];   // +0x0E..+0x20
     u16 field22;   // +0x22
 };
-// Object pointed to by CTaskGame::unkF0 has a flag byte at offset 0xE9
-// (CTaskGame::moveAfterSave sets it to 1; CTaskGame::moveLoadCaption clears it).
-struct CTaskGameFlagE9 {
-    u8 gap0[0xE9];
-    u8 flagE9;   // +0xE9
-};
-// Object pointed to by CTaskGame::unkF0 has a flag byte at offset 0xEA
-struct CTaskGameFlag1000Object {
-    u8 gap0[0xEA];
-    u8 flagEA;
-};
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/CTaskGamePic.hpp"
 #include "kyoshin/menu/CMenuTitle.hpp"
@@ -251,19 +240,19 @@ void CTaskGame::Init(){
         CLibHbm::setHbmActiveFlag(true);
 
         CTaskGamePic* pic1 = CTaskGamePic::create(this, unk74);
-        unkCC = (u32)pic1;
+        unkCC = pic1;
         if (CDeviceSC::getLanguage() == 6) {
-            GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[5]);
+            GamePicStartFileLoad(unkCC, &lbl_eu_804FA890[5]);
         } else {
-            GamePicStartFileLoad((CTaskGamePic*)unkCC, &lbl_eu_804FA890[0x21]);
+            GamePicStartFileLoad(unkCC, &lbl_eu_804FA890[0x21]);
         }
 
         CTaskGamePic* pic2 = CTaskGamePic::create(this, unk74);
-        unkD0 = (u32)pic2;
+        unkD0 = pic2;
         if (CDeviceSC::getLanguage() == 6) {
-            GamePicStartFileLoad((CTaskGamePic*)unkD0, &lbl_eu_804FA890[0x39]);
+            GamePicStartFileLoad(unkD0, &lbl_eu_804FA890[0x39]);
         } else {
-            GamePicStartFileLoad((CTaskGamePic*)unkD0, &lbl_eu_804FA890[0x55]);
+            GamePicStartFileLoad(unkD0, &lbl_eu_804FA890[0x55]);
         }
 
         mMoveFunc = &CTaskGame::moveWaitReady;
@@ -351,7 +340,7 @@ void CTaskGame::setLoadingCaption(u16 titleId, u16 textId, const char* caption, 
 void CTaskGame::moveWaitReady() {
     unk100++;
     // unkCC is the CTaskGamePic work object; +0x64 is its loaded-data pointer.
-    CTaskGamePic* pic = reinterpret_cast<CTaskGamePic*>(unkCC);
+    CTaskGamePic* pic = unkCC;
     if (pic->field_64 != 0) {
         unk78 = 1;
         mMoveFunc = &CTaskGame::moveFadeOut;
@@ -369,10 +358,10 @@ void CTaskGame::moveFadeOut() {
     if ((s32)unk78 > 0) {
         return;
     }
-    reinterpret_cast<CTaskGameFlag8C*>(unkCC)->field_0x8C = 1;
-    GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC), 0,
+    unkCC->mRenderActive = 1;
+    GamePicShiftTexParams(unkCC, 0,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-    GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC),
+    GamePicShiftTexParams(unkCC,
                           CDeviceVI::getTargetFramerate() >> 1,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -391,11 +380,11 @@ void CTaskGame::movePrepFade() {
     if (windowGate() == 0) {
         unk78 = CDeviceVI::getTargetFramerate() * 5;
         mMoveFunc = &CTaskGame::moveFadeTick;
-        reinterpret_cast<CTaskGameFlag8C*>(unkD0)->field_0x8C = 0;
+        unkD0->mRenderActive = 0;
         if (gMoveHookFlag != 0) {
             mMoveFunc = &CTaskGame::moveShowTitle;
         } else {
-            reinterpret_cast<CTaskGameFlag8C*>(unkCC)->field_0x8C = 1;
+            unkCC->mRenderActive = 1;
         }
     }
 }
@@ -416,7 +405,7 @@ void CTaskGame::moveFadeTick() {
         if (unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
             if (padConfirm() != 0) {
                 unk78 = CDeviceVI::getTargetFramerate() >> 1;
-                GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC),
+                GamePicShiftTexParams(unkCC,
                                       CDeviceVI::getTargetFramerate() >> 1,
                                       ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
                 CTaskGame_setLoadScreen(1, 1);
@@ -439,11 +428,11 @@ void CTaskGame::movePrepDual() {
     if (windowGate() == 0) {
         unk78 = CDeviceVI::getTargetFramerate() * 5;
         mMoveFunc = &CTaskGame::moveWaitPad;
-        reinterpret_cast<CTaskGameFlag8C*>(unkCC)->field_0x8C = 0;
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC), 0,
+        unkCC->mRenderActive = 0;
+        GamePicShiftTexParams(unkCC, 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-        reinterpret_cast<CTaskGameFlag8C*>(unkD0)->field_0x8C = 1;
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkD0), 0,
+        unkD0->mRenderActive = 1;
+        GamePicShiftTexParams(unkD0, 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
 }
@@ -469,7 +458,7 @@ void CTaskGame::moveWaitPad() {
     if ((s32)unk78 > 0) {
         if (padConfirm() != 0) {
             unk78 = CDeviceVI::getTargetFramerate() >> 1;
-            GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkD0),
+            GamePicShiftTexParams(unkD0,
                                   CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             CTaskGame_setLoadScreen(1, 1);
@@ -479,7 +468,7 @@ void CTaskGame::moveWaitPad() {
         unk7C++;
         if ((s32)unk7C >= 2) {
             unk78 = CDeviceVI::getTargetFramerate() >> 1;
-            GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkD0),
+            GamePicShiftTexParams(unkD0,
                                   CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             CTaskGame_setLoadScreen(1, 1);
@@ -507,20 +496,20 @@ void CTaskGame::moveTeardown() {
         return;
     }
     if (unkCC != 0) {
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkCC), 0,
+        GamePicShiftTexParams(unkCC, 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     if (unkD0 != 0) {
-        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(unkD0), 0,
+        GamePicShiftTexParams(unkD0, 0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     unk74->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     if (unkCC != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(unkCC)->field_0x39 = 1;
+        unkCC->SetRemove();
         unkCC = 0;
     }
     if (unkD0 != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(unkD0)->field_0x39 = 1;
+        unkD0->SetRemove();
         unkD0 = 0;
     }
     if (cf::CTaskGameCf::getInstance() != 0) {
@@ -582,7 +571,7 @@ void CTaskGame::moveSelectErrWin() {
                 } else if ((s32)fc == 3) {
                     code = 0x61;
                 }
-                ErrWin_Create(this, static_cast<u32>(reinterpret_cast<uintptr_t>(unk74)), code, 4);
+                ErrWin_Create(this, unk74, code, 4);
                 CWorkSystem::setSaveLoadInvalidReset(false);
                 mMoveFunc = &CTaskGame::moveClrErrWin;
             } else {
@@ -638,7 +627,7 @@ void CTaskGame::moveErrWin56() {
         // cached flags word - for the unk74 argument) and lets the store sink
         // below the argument setup, matching retail scheduling.
         reinterpret_cast<CTaskGameFlags68*>(this)->flags |= 0x2000;
-        ErrWin_Create(this, static_cast<u32>(reinterpret_cast<uintptr_t>(unk74)), 0x56, 3);
+        ErrWin_Create(this, unk74, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -672,7 +661,7 @@ void CTaskGame::moveErrWin56b() {
         return;
     }
     if ((unk68 & 0x100000) == 0) {
-        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(unk74));
+        CScnNw4r* scene = unk74;
         // Retail reloads unk68 fresh before the |=.
         volatile u32* f68 = &unk68;
         *f68 = *f68 | 0x2000;
@@ -716,10 +705,10 @@ void CTaskGame::moveErrWin54() {
         volatile u32* f68 = &unk68;
         *f68 = *f68 | 0x2000;
         if ((unk68 & 0x20000) != 0) {
-            ErrWin_Create(this, static_cast<u32>(reinterpret_cast<uintptr_t>(unk74)), 0x54, 3);
+            ErrWin_Create(this, unk74, 0x54, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         } else {
-            ErrWin_Create(this, static_cast<u32>(reinterpret_cast<uintptr_t>(unk74)), 0x55, 3);
+            ErrWin_Create(this, unk74, 0x55, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         }
         mMoveFunc = &CTaskGame::moveClrErrWin2;
@@ -753,7 +742,7 @@ void CTaskGame::moveErrWin56c() {
         return;
     }
     if ((unk68 & 0x800) == 0) {
-        u32 scene = static_cast<u32>(reinterpret_cast<uintptr_t>(unk74));
+        CScnNw4r* scene = unk74;
         // Retail reloads unk68 fresh before the |=.
         volatile u32* f68 = &unk68;
         *f68 = *f68 | 0x2000;
@@ -832,7 +821,6 @@ void CTaskGame::moveClrErrWin2() {
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-extern "C" void __dt__9CTaskGameFv(CTaskGame*);
 // Target us-80042130: title-menu / move-hook setup. Marks save/load
 // reset-invalid, toggles the Hbm state off, sets the sound-state flag, clears
 // unk68 bit 0x200000 and raises the gMoveHookFlag flag. When the
@@ -853,18 +841,18 @@ void CTaskGame::moveShowTitle() {
     gMoveHookFlag = 1;
     if (windowGate() == 0) {
         if (unkCC != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(unkCC)->field_0x39 = 1;
+            unkCC->SetRemove();
             unkCC = 0;
         }
         if (unkD0 != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(unkD0)->field_0x39 = 1;
+            unkD0->SetRemove();
             unkD0 = 0;
         }
         CTaskGame_deleteLoad();
         if (unkF0 != 0) {
-            reinterpret_cast<CTaskGameFlag39*>(unkF0)->field_0x39 = 1;
+            unkF0->SetRemove();
         }
-        unkF0 = reinterpret_cast<u32>(CMenuTitle::create(this, reinterpret_cast<CScn*>(unk74), reinterpret_cast<CTitleAction*>(static_cast<ITitleMenu*>(this))));
+        unkF0 = CMenuTitle::create(this, unk74, reinterpret_cast<CTitleAction*>(static_cast<ITitleMenu*>(this)));
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
         }
@@ -903,7 +891,7 @@ void CTaskGame::moveTitleTick() {
             *f68 = *f68 & ~0x1000;
             if (f4 == 0) {
                 if (unkF0 != 0) {
-                    reinterpret_cast<CTaskGameFlag39*>(unkF0)->field_0x39 = 1;
+                    unkF0->SetRemove();
                     unkF0 = 0;
                 }
             } else if (f4 == 1) {
@@ -918,14 +906,11 @@ void CTaskGame::moveTitleTick() {
             mMoveFunc = &CTaskGame::moveLoadCaption;
         } else {
             if (unkF0 != 0) {
-                reinterpret_cast<CTaskGameFlag1000Object*>(unkF0)->flagEA = 0;
+                unkF0->setInputLock(0);
             }
         }
     }
 }
-// IWorkEvent::OnFileEvent(CEventFile*) override: retail emits a this-adjusting
-// thunk (subi r3,-0x54; b CTaskGame_fileEventStub) named OnFileEvent__9CTaskGameFP10CEventFile.
-class CEventFile;
 // Target us-800423cc: scene gate then move-hook switch by unkF4 mode. When
 // the scene current-process query (CScn::isFadeIdle) returns non-zero: for
 // unkF4==0 show the default loading caption via setLoadingCaption, for
@@ -941,12 +926,12 @@ void CTaskGame::moveLoadCaption() {
             mMoveFunc = &CTaskGame::moveExitFade;
         } else if (unkF4 == 1) {
             if (unkF0 != 0) {
-                reinterpret_cast<CTaskGameFlagE9*>(unkF0)->flagE9 = 0;
+                unkF0->setInputEnable(0);
             }
             mMoveFunc = &CTaskGame::moveAfterSave;
         } else if (unkF4 == 2) {
             if (unkF0 != 0) {
-                reinterpret_cast<CTaskGameFlagE9*>(unkF0)->flagE9 = 0;
+                unkF0->setInputEnable(0);
             }
             mMoveFunc = &CTaskGame::moveAfterOpt;
         }
@@ -975,7 +960,7 @@ void CTaskGame::moveAfterSave() {
     }
     unk188 = 0;
     if (unkF0 != 0) {
-        reinterpret_cast<CTaskGameFlagE9*>(unkF0)->flagE9 = 1;
+        unkF0->setInputEnable(1);
     }
     unk68 &= ~0x1000;
 }
@@ -998,7 +983,7 @@ void CTaskGame::moveAfterOpt() {
     }
     unk188 = 0;
     if (unkF0 != 0) {
-        reinterpret_cast<CTaskGameFlagE9*>(unkF0)->flagE9 = 1;
+        unkF0->setInputEnable(1);
     }
     unk68 &= ~0x1000;
 }
@@ -1011,15 +996,15 @@ void CTaskGame::moveAfterOpt() {
 // and switch the move hook to &CTaskGame::moveStartMission.
 void CTaskGame::moveExitFade() {
     if (unkCC != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(unkCC)->field_0x39 = 1;
+        unkCC->SetRemove();
         unkCC = 0;
     }
     if (unkD0 != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(unkD0)->field_0x39 = 1;
+        unkD0->SetRemove();
         unkD0 = 0;
     }
     if (unkF0 != 0) {
-        reinterpret_cast<CTaskGameFlag39*>(unkF0)->field_0x39 = 1;
+        unkF0->SetRemove();
         unkF0 = 0;
     }
     EffCtl_StoreFlagAndParams(1, 0);
@@ -1143,7 +1128,7 @@ void CTaskGame::moveSetCaption() {
             return;
         }
         cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
-        reinterpret_cast<CTaskGameCfFlag39*>(inst)->field_0x39 = 1;
+        inst->SetRemove();
     }
     const char* s = &lbl_eu_804FA890[0x6D];
     reinterpret_cast<CTaskGameCaptionStr*>(this)->str = s;
@@ -1269,7 +1254,7 @@ void CTaskGame_deleteLoad() {
 }
 
 // Retail cbRenderBefore__9CTaskGameFP4CScn: IScnRender render-callback. Dispatched
-// by CScn::Draw as vt+0xC(cb, scn) through the retail thunk CTaskGame_thunkRenderCB
+// by CScn::Draw as vt+0xC(cb, scn) through the retail thunk @88@cbRenderBefore__9CTaskGameFP4CScn
 // (subi r3,-0x58; b cbRenderBefore__9CTaskGameFP4CScn), so r3 = this, r4 = scene.
 // Sequence:
 //  1. Loading-screen state machine (D24 0..4) while Hbm is disabled.
@@ -1514,9 +1499,9 @@ int CTaskGame::checkBusy7C() {
     }
     return ret;
 }
-// retail CTaskGame_fileEventStub = `li r3,0; blr` (returns 0); called by the
-// IWorkEvent OnFileEvent adjusting thunk below
-__declspec(noinline) int CTaskGame_fileEventStub(CTaskGame* taskGame) { return 0; }
+// IWorkEvent::OnFileEvent override (li r3,0; blr). The compiler emits the
+// this-adjusting thunk @84@OnFileEvent__9CTaskGameFP10CEventFile at the end of the TU.
+bool CTaskGame::OnFileEvent(CEventFile* pEventFile) { return false; }
 // Retail CTaskGame_setLoadScreen: loading-screen lifecycle switch. With the task live
 // and a scene attached (and, when flag bit 0x01000000 is raised, only when
 // b != 0): a != 0 constructs the global CLoad - MEM2 plain when b == 0 and no
@@ -1670,7 +1655,8 @@ void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
         }
     }
 }
-__declspec(noinline) bool CTaskGame_alwaysTrue(CTaskGame* taskGame) { (void)taskGame; return true; }
+// IGameException override; reached through the @92@ thunk.
+bool CTaskGame::gameExceptionCB(u32 exceptionCode) { return true; }
 void CTaskGame::setFlag200(u32 a, u32 b) {
     unsigned int flags = unk68;
     flags &= ~0x100u;
@@ -1847,20 +1833,20 @@ s32 CTaskGame::isMoveHook() {
     return isMoveFunc(&CTaskGame::moveTitleTick);
 }
 
-void CTaskGame::enableFlag1000(int value) {
+void CTaskGame::onTitleMenuSelect(int value) {
     unsigned int flags = unk68;
     if ((flags & 0x2000) != 0 && value == 1) return;
-    CTaskGameFlag1000Object* object = reinterpret_cast<CTaskGameFlag1000Object*>(unkF0);
+    CMenuTitle* object = unkF0;
     unkF4 = static_cast<u32>(value);
     flags = unk68;
     flags |= 0x1000;
     unk68 = flags;
     if (object != nullptr) {
-        object->flagEA = 1;
+        object->setInputLock(1);
     }
 }
-__declspec(noinline) void CTaskGame_setUnkF8(CTaskGame* obj, int val) {
-    obj->unkF8 = val;
+void CTaskGame::onErrMesWinSelect(int sel) {
+    unkF8 = sel;
 }
 // Target us-80043cb4: streaming-open helper for voice/presentation files.
 // When the CTaskGame singleton is live and (with the play-time gate open)
@@ -2125,9 +2111,6 @@ char* CTaskGame_strAppend2(ml::FixStr<32>* str, const char* s) {
     str->operator+=(s);
     return str->mString;
 }
-extern "C" void OnFileEvent__9CTaskGameFP10CEventFile(CEventFile* ev) {
-    CTaskGame_fileEventStub(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(ev)));
-}
 // Retail CTaskGame_enumListCtor: enum-list holder ctor. Seeds +0x00 from the CTaskGame
 // object registry (CTaskGame::allocEnumList); when no slot is free, allocates a fresh
 // CfObjEnumList from the MEM2 region. Zeroes the list's count fields and
@@ -2143,9 +2126,6 @@ CfEnumListHolder::CfEnumListHolder() {
     list->mObjList.mCount = 0;
     list->mObjInfoCount = 0;
 }
-void CTaskGame_thunkIWorkDtor(IWorkEvent* taskGame) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*taskGame));
-}
 // Target us-800443a4: enum-list holder ctor with message fill. Seeds +0x00
 // from the CTaskGame object registry (CTaskGame::allocEnumList); when no slot is free,
 // allocates a fresh CfObjEnumList from the MEM2 region. Unlike CTaskGame_enumListCtor
@@ -2159,29 +2139,5 @@ CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
         this->list = new (this->handle) cf::CfObjEnumList;
     }
     this->list->startEnumObjects(type, filter);
-}
-void CTaskGame_thunkRenderCB(IScnRender* taskGame, CScn* scene) {
-    cbRenderBefore__9CTaskGameFP4CScn(&static_cast<CTaskGame&>(*taskGame), scene);
-}
-void CTaskGame_thunkScnDtor(IScnRender* renderTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*renderTask));
-}
-bool CTaskGame_thunkExcCB(IGameException* exceptionTask) {
-    return CTaskGame_alwaysTrue(&static_cast<CTaskGame&>(*exceptionTask));
-}
-void CTaskGame_thunkExcDtor(IGameException* exceptionTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*exceptionTask));
-}
-void CTaskGame_thunkTitleVF(ITitleMenu* titleTask, int value) {
-    (*(&static_cast<CTaskGame&>(*titleTask))).enableFlag1000(value);
-}
-void CTaskGame_thunkTitleDt(ITitleMenu* titleTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*titleTask));
-}
-void CTaskGame_thunkErrVF(IErrMesWinSel* errTask, int value) {
-    CTaskGame_setUnkF8(&static_cast<CTaskGame&>(*errTask), value);
-}
-void CTaskGame_thunkErrDtor(IErrMesWinSel* errTask) {
-    __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*errTask));
 }
 

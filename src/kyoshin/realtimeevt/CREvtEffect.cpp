@@ -29,33 +29,33 @@ static const char* eff = "eff";
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     : CREvtObj(1), mPtr18(0), mParam1C(param), mModel(0), mMaterial(0), mAnim28(0),
       mBind(0), mEffectCount(0), mNodeIdC0(-1), mNodeIdC4(-1), mNodeIdC8(-1) {
-    mAnm1Translate[0] = 0.0f;
-    mAnm1Translate[1] = 0.0f;
-    mAnm1Translate[2] = 0.0f;
-    mAnm1Rotate[0] = 0.0f;
-    mAnm1Rotate[1] = 0.0f;
-    mAnm1Rotate[2] = 0.0f;
-    mAnm1Scale[0] = 0.0f;
-    mAnm1Scale[1] = 0.0f;
-    mAnm1Scale[2] = 0.0f;
+    mAnm1Translate.x = 0.0f;
+    mAnm1Translate.y = 0.0f;
+    mAnm1Translate.z = 0.0f;
+    mAnm1Rotate.x = 0.0f;
+    mAnm1Rotate.y = 0.0f;
+    mAnm1Rotate.z = 0.0f;
+    mAnm1Scale.x = 0.0f;
+    mAnm1Scale.y = 0.0f;
+    mAnm1Scale.z = 0.0f;
 
-    mAnm2Scale[0] = 1.0f;
-    mAnm2Scale[1] = 1.0f;
-    mAnm2Scale[2] = 1.0f;
+    mAnm2Scale.x = 1.0f;
+    mAnm2Scale.y = 1.0f;
+    mAnm2Scale.z = 1.0f;
 
-    mAnm2Rotate[0] = 0.0f;
-    mAnm2Rotate[1] = 0.0f;
-    mAnm2Rotate[2] = 0.0f;
-    mAnm2Translate[0] = 0.0f;
-    mAnm2Translate[1] = 0.0f;
-    mAnm2Translate[2] = 0.0f;
-    mAnm3Translate[0] = 0.0f;
-    mAnm3Translate[1] = 0.0f;
-    mAnm3Translate[2] = 0.0f;
+    mAnm2Rotate.x = 0.0f;
+    mAnm2Rotate.y = 0.0f;
+    mAnm2Rotate.z = 0.0f;
+    mAnm2Translate.x = 0.0f;
+    mAnm2Translate.y = 0.0f;
+    mAnm2Translate.z = 0.0f;
+    mAnm3Translate.x = 0.0f;
+    mAnm3Translate.y = 0.0f;
+    mAnm3Translate.z = 0.0f;
 
-    mAnm3Scale[0] = 1.0f;
-    mAnm3Scale[1] = 1.0f;
-    mAnm3Scale[2] = 1.0f;
+    mAnm3Scale.x = 1.0f;
+    mAnm3Scale.y = 1.0f;
+    mAnm3Scale.z = 1.0f;
     mFloat12C = 1.0f;
 
     mLastFrame = -1;
@@ -133,41 +133,41 @@ void cf::CREvtEffect::refreshChrAnim() {
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
         scnImN4AnimFn(model, eff, (f32)EvtSeqGetCounter100());
-    resultEff->GetTranslate((nw4r::math::VEC3*)mAnm2Translate);
-    resultEff->GetRotateDeg((nw4r::math::VEC3*)mAnm2Rotate);
-    resultEff->GetScale((nw4r::math::VEC3*)mAnm2Scale);
+    resultEff->GetTranslate(&mAnm2Translate);
+    resultEff->GetRotateDeg(&mAnm2Rotate);
+    resultEff->GetScale(&mAnm2Scale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
         scnImN4AnimFn(model, effAtr, (f32)EvtSeqGetCounter100());
-    resultAtr->GetTranslate((nw4r::math::VEC3*)mAnm1Translate);
-    resultAtr->GetRotateDeg((nw4r::math::VEC3*)mAnm1Rotate);
-    resultAtr->GetScale((nw4r::math::VEC3*)mAnm1Scale);
+    resultAtr->GetTranslate(&mAnm1Translate);
+    resultAtr->GetRotateDeg(&mAnm1Rotate);
+    resultAtr->GetScale(&mAnm1Scale);
 
     // Normalize the alpha in mAnm1Scale.z: keep the integer part and add one
     // when the fractional part is above the 0.9 threshold.
-    f32 alpha = mAnm1Scale[2];
+    f32 alpha = mAnm1Scale.z;
     if (alpha > 0.0f) {
         int intPart = (int)alpha;
         f32 fracPart = alpha - (f32)intPart;
         if (fracPart > 0.9f) {
             fracPart = 1.0f;
         }
-        mAnm1Scale[2] = (f32)(int)mAnm1Scale[2] + fracPart;
+        mAnm1Scale.z = (f32)(int)mAnm1Scale.z + fracPart;
     }
 
     // Copy rotate into mAnm3Scale and translate.z into mFloat12C
-    mAnm3Scale[0] = mAnm1Rotate[0];
-    mAnm3Scale[1] = mAnm1Rotate[1];
-    mAnm3Scale[2] = mAnm1Rotate[2];
-    mFloat12C = mAnm1Translate[2];
+    mAnm3Scale.x = mAnm1Rotate.x;
+    mAnm3Scale.y = mAnm1Rotate.y;
+    mAnm3Scale.z = mAnm1Rotate.z;
+    mFloat12C = mAnm1Translate.z;
 
     // "effTgt" animation -> mAnm3Translate
     nw4r::g3d::ChrAnmResult* resultTgt =
         scnImN4AnimFn(model, effTgt, (f32)EvtSeqGetCounter100());
-    resultTgt->GetTranslate((nw4r::math::VEC3*)mAnm3Translate);
+    resultTgt->GetTranslate(&mAnm3Translate);
 
     // Refresh the spawned effects when the translate.y threshold is crossed
-    if (mAnm1Translate[1] > 0.95f) {
+    if (mAnm1Translate.y > 0.95f) {
         if (mLastFrame != EvtSeqGetCounter100()) {
             if (gmScene->getFrameDelta() >= 0.001f ||
                 (gmScene->getFrameDelta() < 0.001f &&
@@ -216,7 +216,7 @@ bool cf::CREvtEffect::spawnEffect() {
     ((CSchedule*)effect)->AttachChild(static_cast<CScheduleChild*>(this));
 
     // Scale: mAnm1Scale.y clamped below 0.5 to 1.0
-    f32 scale = mAnm1Scale[1];
+    f32 scale = mAnm1Scale.y;
     if (scale < 0.5f) {
         scale = 1.0f;
     }
@@ -226,7 +226,7 @@ bool cf::CREvtEffect::spawnEffect() {
         effect->mField59 = 7;
     }
 
-    ((CSchedule*)effect)->SetStepIntervals(mAnm1Scale[0], scale);
+    ((CSchedule*)effect)->SetStepIntervals(mAnm1Scale.x, scale);
 
     // Priority from the bdat entry
     if (mBind->mPriority >= 0) {
@@ -285,17 +285,17 @@ void cf::CREvtEffect::updateEffects() {
         while (i < mEffectCount) {
             CEffectInst* effect = (CEffectInst*)mEffects[i];
 
-            effect->mPosX = mAnm1Translate[0];
+            effect->mPosX = mAnm1Translate.x;
 
             // Rotation params: raw word copies of mAnm2Translate.
-            effect->mRot[0] = *(s32*)&mAnm2Translate[0];
-            effect->mRot[1] = *(s32*)&mAnm2Translate[1];
-            effect->mRot[2] = *(s32*)&mAnm2Translate[2];
+            effect->mRot[0] = *(s32*)&mAnm2Translate.x;
+            effect->mRot[1] = *(s32*)&mAnm2Translate.y;
+            effect->mRot[2] = *(s32*)&mAnm2Translate.z;
 
             // Rotation scaled by the frame-rate divisor. VEC3Scale is an nw4r
             // inline whose ASM emits the retail psq_l/ps_muls0/psq_st sequence.
             nw4r::math::VEC3 rot;
-            VEC3Scale(&rot, (const nw4r::math::VEC3*)mAnm2Rotate, fpsDiv);
+            VEC3Scale(&rot, &mAnm2Rotate, fpsDiv);
             f32 rot0 = rot.x;
             f32 rot1 = rot.y;
             f32 rot2 = rot.z;
@@ -303,17 +303,17 @@ void cf::CREvtEffect::updateEffects() {
             effect->mRotScaled[1] = *(s32*)&rot1;
             effect->mRotScaled[2] = *(s32*)&rot2;
 
-            effect->mScale[0] = *(s32*)&mAnm2Scale[0];
-            effect->mScale[1] = *(s32*)&mAnm2Scale[1];
-            effect->mScale[2] = *(s32*)&mAnm2Scale[2];
-            effect->mScale2[0] = *(s32*)&mAnm3Scale[0];
-            effect->mScale2[1] = *(s32*)&mAnm3Scale[1];
-            effect->mScale2[2] = *(s32*)&mAnm3Scale[2];
+            effect->mScale[0] = *(s32*)&mAnm2Scale.x;
+            effect->mScale[1] = *(s32*)&mAnm2Scale.y;
+            effect->mScale[2] = *(s32*)&mAnm2Scale.z;
+            effect->mScale2[0] = *(s32*)&mAnm3Scale.x;
+            effect->mScale2[1] = *(s32*)&mAnm3Scale.y;
+            effect->mScale2[2] = *(s32*)&mAnm3Scale.z;
             effect->mFloat4C = *(s32*)&mFloat12C;
 
             // Alpha byte, rounded up by 0.5.
-            if (mAnm1Scale[2] > half) {
-                effect->mField59 = (u8)(int)(half + mAnm1Scale[2]);
+            if (mAnm1Scale.z > half) {
+                effect->mField59 = (u8)(int)(half + mAnm1Scale.z);
             }
 
             // Bind the effect to the name object's model when it accepts it.

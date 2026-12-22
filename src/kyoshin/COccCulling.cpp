@@ -189,8 +189,8 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
 
     if(!(pFrustum->mFlags & CCullFrustum::FLAGS_01)){
         for(int i = 1; i < 6; i++){
-            CFrustum* r0 = unk24;
-            CPlane* plane = &r0->unk258[i];
+            CFrustum* frustum = unk24;
+            CPlane* plane = &frustum->unk258[i];
 
             bool b = true;
 

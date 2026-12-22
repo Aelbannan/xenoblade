@@ -28,6 +28,10 @@ public:
 
     static CMenuTitle* sInstance;
 
+    // Driven by CTaskGame while the title menu is up.
+    void setInputEnable(u8 enable) { mInputEnable = enable; }
+    void setInputLock(u8 lock) { mInputLock = lock; }
+
 private:
     // State handlers dispatched through sStateFuncs[mState] from Move().
     void stateSetReady();

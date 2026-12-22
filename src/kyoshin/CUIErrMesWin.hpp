@@ -140,4 +140,4 @@ public:
 // name-guess: modelled on the retail sibling SysWinLog_Create(CProcess*, u8*)
 // and the JP ErrWin_* prefix of this TU's helpers.
 class CProcess;
-CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind);
+CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind);

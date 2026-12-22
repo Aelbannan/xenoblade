@@ -7129,3 +7129,6 @@ Counts are from that day's source. Don't change these without new evidence.
   Open: `f32 sign = -1.0f` in buildRayTriCb/C2, ClassifyEntries (one `mr`), makeObbPlanes, resolveHitBwd. The .bss move from code_804BC9EC is recorded for US only.
 - Decision 2026-12-23: accepted inline asm `OSSetGQR5` (monolib/coli/code_804B59C8.hpp), taken by the lander under the user's delegated decisions. It is one
   instruction, retail executes it, and leaving it out reads the packed normals at the wrong scale. To undo it, revert that commit alone. Next user: scn/code_8047D2AC.
+- w3 round 2 (kyoshin): CQstLogList (with code_80228DE4 merged in), CMenuLvUp, CSaveLoad, CKizunaTalkList finished. CQstLogInfo 25/26 and CMCCrystalInfo 32/33 differ
+  in registers only. Two extern "C" sprintf declarations (CCol6System.hpp, CModelDispEquip.hpp) still lack the nothrow mark. CItemData::IsKind9State2 duplicates
+  IsSkillItem in CItemBoxGrid.cpp. SYSMES_ROW_57/58 are placeholder names.

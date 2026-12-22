@@ -93,6 +93,7 @@ public:
     nw4r::lyt::ArcResourceAccessor* mParent;      // 0x1404
 
     TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent);
+    ~TalkListEntryArray();
     void Build();
     TalkListEntry* GetEntry(int idx);
     TPLPalette* FindIcon(u8 type);

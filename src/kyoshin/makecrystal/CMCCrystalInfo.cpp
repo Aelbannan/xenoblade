@@ -143,33 +143,21 @@ void CMCCrystalInfo::PlayAnim3B() {
         return BindAnim3();
     }
 }
-void CMCCrystalInfo::ShowItem(u16 arg4, CItemData* item) {
-    CItemData* p;
-    if (item != 0) {
-        p = item;
-    } else {
-        p = 0;
+void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
+    const CItemData* p = item != nullptr ? item : nullptr;
+    u32 no = p != nullptr ? p->mWord.mId : itemNo;
+    u16 type = BdatGetItemType((u16)no);
+    // A crystal in state 2 or 3 takes the crystal display whatever its row's type is.
+    if (p != nullptr && p->field_00 != 0 && (p->IsKind9State2() || p->IsKind9State3())) {
+        type = 9;
     }
-    u32 val;
-    if (p != 0) {
-        val = p->field_00 >> 20;
-    } else {
-        val = arg4;
-    }
-    int code = BdatGetItemType(val & 0xFFFF);
-    if (p != 0 && p->field_00 != 0) {
-        // Type nibble lives at bits 16-19; crystal type 9 with sub-flag 2/3
-        // forces the crystal display path.
-        u32 type = (p->field_00 >> 16) & 0xF;
-        if ((type == 9 && (u32)(p->field_07 & 3) == 2) ||
-            (type == 9 && (u32)(p->field_07 & 3) == 3))
-            code = 9;
-    }
-    // Type 9 (crystal) routes to the crystal slot fill; otherwise clear them.
-    if ((code & 0xFFFF) == 9) {
-        ShowSlots((u16)val, item);
-    } else {
+    switch (type) {
+    case 9: // crystal
+        ShowSlots(no, item);
+        break;
+    default:
         ClearTexts();
+        break;
     }
 }
 

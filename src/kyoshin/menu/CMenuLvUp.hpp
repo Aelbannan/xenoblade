@@ -11,8 +11,21 @@ namespace nw4r { namespace lyt { class Layout; class AnimTransform; } }
 class CProcess;
 class CScn;
 
+// One queued entry state. The constructor clears it: retail builds arrays of
+// these element by element, both in the entry and as a local.
+struct CMenuLvUpState {
+    CMenuLvUpState() : mValue(0) {}
+
+    u8 mValue; // 0x0 - entry state (0 = empty)
+};
+
 // One slot of the 3-entry array at +0x74 (0x38 stride).
 struct CMenuLvUpEntry {
+    CMenuLvUpEntry()
+        : mGrowLayout(nullptr), mGrowAnim(nullptr), mShrinkLayout(nullptr),
+          mShrinkAnim(nullptr), mActorId(0), mState(0),
+          mLastProcessedQueueState(0) {}
+
     nw4r::lyt::Layout* mGrowLayout;      // +0x00 first layout ("grow", mf71_battle18_lv.brlyt)
     nw4r::lyt::AnimTransform* mGrowAnim; // +0x04 first anim (mf71_battle18_lv_in.brlan)
     nw4r::lyt::Layout* mShrinkLayout;    // +0x08 second layout ("shrink", mf71_battle19_mstr.brlyt)
@@ -20,7 +33,7 @@ struct CMenuLvUpEntry {
     u32 mActorId;                        // +0x10 actor id (findObjectById)
     u8 mState;                           // +0x14 state (0/1/2/3: 1 = grow, 2 = shrink, 3 = drive queue)
     u8 mLastProcessedQueueState;         // +0x15 last-processed queue state
-    u8 mQueuedStates[0x20];              // +0x16..0x35 queued-state list (0 = empty)
+    CMenuLvUpState mQueuedStates[0x20];              // +0x16..0x35 queued-state list (0 = empty)
     u8 field_0x36;                        // +0x36
     u8 field_0x37;                        // +0x37
 };

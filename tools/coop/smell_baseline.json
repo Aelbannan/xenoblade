@@ -1952,13 +1952,10 @@
   "src/kyoshin/CQstLogInfo.hpp": {},
   "src/kyoshin/CQstLogList.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 2,
+   "c_style_ptr_cast": 2,
+   "extern_c_nonlbl_decl": 1,
    "goto_count": 4,
-   "hand_vptr_call": 1,
-   "pseudo_member": 2,
-   "reinterpret_cast": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CQstLogList.hpp": {},
   "src/kyoshin/CQuestWindow.cpp": {
@@ -1975,7 +1972,6 @@
   "src/kyoshin/CQuestWindow_Pane.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "goto_count": 6,
    "void_ptr": 1
   },
   "src/kyoshin/CSaveLoad.hpp": {
@@ -3778,9 +3774,6 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/code_8018C5FC.hpp": {},
-  "src/kyoshin/menu/code_80228DE4.cpp": {
-   "void_ptr": 1
-  },
   "src/kyoshin/menu/code_80231950.cpp": {
    "c_style_prim_ptr_cast": 1,
    "deref_arith": 1,

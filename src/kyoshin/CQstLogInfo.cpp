@@ -89,6 +89,87 @@ char* sQstLogBdatColumnNames[] = {
 #include "kyoshin/code_80135FDC_State.hpp"
 
 
+// Constructor: IWorkEvent base, the mMemRegion member ctor, then the
+// zero/default field init.
+CQstLogInfo::CQstLogInfo() : mMemRegion() {
+    mFileHandle = nullptr;
+    mCommonArcHandle = nullptr;
+    mArcResAcc = 0;
+    mLayout = nullptr;
+    mInAnimTransform = nullptr;
+    mInfoInAnimTransform = nullptr;
+    mTagProcessor = 0;
+    mLayoutActive = 0;
+    mState = 0;
+    mLoadedFlag = 0;
+    mReadyFlag = 1;
+    mQuestIdSlot = 0;
+    mBdatTable = 0;
+}
+
+// Destructor: destroys the embedded scratch region, then frees the object
+// when the deleting-dtor flag is set (standard MWCC pattern).
+CQstLogInfo::~CQstLogInfo() {}
+
+// us-8022b2f8 - CQstLogInfo::LoadArcHandle
+// Load the quest-log arc into a mem2 file handle, then clear the loaded flag.
+void CQstLogInfo::LoadArcHandle() {
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+                                              "menu/jp/QstLogInfo.arc", this, 0, 0);
+    mLoadedFlag = 0;
+}
+
+// Loads the quest-category arc: maps mQuestIdSlot through the quest-name table
+// (sQstLogTplNames) and reads the common archive file into mCommonArcHandle,
+// clearing the loaded flag mLoadedFlag.
+void CQstLogInfo::LoadCommonArchive() {
+    mCommonArcHandle = CDeviceFile::readCommonArchiveFile(
+        KyoshinHeap_GetField44(),
+        sQstLogTplNames[SearchThresholdIdx(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
+        this, 0, 0);
+    mLoadedFlag = 0;
+}
+
+// State machine driver: while the quest-log info is active, dispatch on the
+// current state (1/2/4/5) to the per-state animation handlers, then advance
+// the layout animation by one frame.
+void CQstLogInfo::StepStateMachine() {
+    if (mLayoutActive == 0) return;
+    switch (mState) {
+    case 1: AdvanceState1To2(); break;
+    case 2: AdvanceState2To3(); break;
+    case 4: RewindState4To5(); break;
+    case 5: RewindState5To0(); break;
+    }
+    mLayout->Animate(0);
+}
+
+// retail: if (mLayoutActive) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
+void CQstLogInfo::DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mLayoutActive == 0) return;
+    drawLayout(mLayout, drawInfo, 0, 1);
+}
+
+// Quest-log teardown: release the bdat handle, close the two arc handles,
+// delete the layout + tag processor, release the resource accessor and tear
+// down the scratch region.
+void CQstLogInfo::TeardownLayout() {
+    CBdat::getEntry(2);
+    closeFileHandle(&mFileHandle);
+    closeFileHandle(&mCommonArcHandle);
+    mLayoutActive = 0;
+    if (mLayout != nullptr) {
+        delete mLayout;
+        mLayout = nullptr;
+    }
+    if (mTagProcessor != 0) {
+        delete mTagProcessor;
+        mTagProcessor = 0;
+    }
+    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)mArcResAcc);
+    mMemRegion.deleteRegion();
+}
+
 int CQstLogInfo::QstLogInfo_GetLoadedMark() { return mLoadedFlag; }
 
 int CQstLogInfo::QstLogInfo_GetReadyMark() { return mReadyFlag; }
@@ -116,28 +197,6 @@ void CQstLogInfo::Resume() {
 }
 
 void CQstLogInfo::QstLogInfo_SetQuestIdSlot(u16 val) { mQuestIdSlot = val; }
-
-// Destructor: destroys the embedded scratch region, then frees the object
-// when the deleting-dtor flag is set (standard MWCC pattern).
-CQstLogInfo::~CQstLogInfo() {}
-
-// Constructor: IWorkEvent base, the mMemRegion member ctor, then the
-// zero/default field init.
-CQstLogInfo::CQstLogInfo() : mMemRegion() {
-    mFileHandle = nullptr;
-    mCommonArcHandle = nullptr;
-    mArcResAcc = 0;
-    mLayout = nullptr;
-    mInAnimTransform = nullptr;
-    mInfoInAnimTransform = nullptr;
-    mTagProcessor = 0;
-    mLayoutActive = 0;
-    mState = 0;
-    mLoadedFlag = 0;
-    mReadyFlag = 1;
-    mQuestIdSlot = 0;
-    mBdatTable = 0;
-}
 
 // us-8022b5a8 - CQstLogInfo::AdvanceState1To2
 // If the mInAnimTransform animation finishes, transition to state 2.
@@ -179,14 +238,6 @@ void CQstLogInfo::RewindState5To0() {
     }
 }
 
-// us-8022b2f8 - CQstLogInfo::LoadArcHandle
-// Load the quest-log arc into a mem2 file handle, then clear the loaded flag.
-void CQstLogInfo::LoadArcHandle() {
-    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/QstLogInfo.arc", this, 0, 0);
-    mLoadedFlag = 0;
-}
-
 // Same SetAnimationEnable shape as CQstLogList::QstLogList_ShowOpenAnim (FULL_MATCH).
 void CQstLogInfo::SwapAnimEnablePair() {
     mLayout->SetAnimationEnable(mInfoInAnimTransform, false);
@@ -196,51 +247,6 @@ void CQstLogInfo::SwapAnimEnablePair() {
 void CQstLogInfo::SwapAnimEnableDual() {
     mLayout->SetAnimationEnable(mInAnimTransform, false);
     mLayout->SetAnimationEnable(mInfoInAnimTransform, true);
-}
-
-// State machine driver: while the quest-log info is active, dispatch on the
-// current state (1/2/4/5) to the per-state animation handlers, then advance
-// the layout animation by one frame.
-void CQstLogInfo::StepStateMachine() {
-    if (mLayoutActive == 0) return;
-    switch (mState) {
-    case 1: AdvanceState1To2(); break;
-    case 2: AdvanceState2To3(); break;
-    case 4: RewindState4To5(); break;
-    case 5: RewindState5To0(); break;
-    }
-    mLayout->Animate(0);
-}
-
-// Quest-log teardown: release the bdat handle, close the two arc handles,
-// delete the layout + tag processor, release the resource accessor and tear
-// down the scratch region.
-void CQstLogInfo::TeardownLayout() {
-    CBdat::getEntry(2);
-    closeFileHandle(&mFileHandle);
-    closeFileHandle(&mCommonArcHandle);
-    mLayoutActive = 0;
-    if (mLayout != nullptr) {
-        delete mLayout;
-        mLayout = nullptr;
-    }
-    if (mTagProcessor != 0) {
-        delete mTagProcessor;
-        mTagProcessor = 0;
-    }
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)mArcResAcc);
-    mMemRegion.deleteRegion();
-}
-
-// Loads the quest-category arc: maps mQuestIdSlot through the quest-name table
-// (sQstLogTplNames) and reads the common archive file into mCommonArcHandle,
-// clearing the loaded flag mLoadedFlag.
-void CQstLogInfo::LoadCommonArchive() {
-    mCommonArcHandle = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap_GetField44(),
-        sQstLogTplNames[SearchThresholdIdx(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
-        this, 0, 0);
-    mLoadedFlag = 0;
 }
 
 // Full quest-log refresh: reset the log to the current quest id, then run the
@@ -329,6 +335,7 @@ void CQstLogInfo::UpdateExpRewardPane(const char* table, u32 key) {
 // into the layout; the odd/even variant of each format picks the column. The
 // kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
 void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
+    u32 idx;
     char bufE8[0x20];
     char bufC8[0x20];
     char bufA8[0x20];
@@ -350,9 +357,9 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                               "pic_ch01", true), 1);
         }
-        u32 idx = 1;
+        idx = 1;
         if (v >= 0x6F) {
-            u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
+            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
             if (odd) {
                 sprintf(bufE8, "type_succ_A2");
             } else {
@@ -383,7 +390,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             }
         }
         if (v >= 0x79) {
-            u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
+            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
             if (odd) {
                 sprintf(bufC8, "type_succ_A3");
             } else {
@@ -414,7 +421,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             }
         }
         if (v >= 0x83) {
-            u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
+            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
             if (odd) {
                 sprintf(bufA8, "type_succ_A4");
             } else {
@@ -483,14 +490,15 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                           "txt_subtit01", true), 1);
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                           "pic_chbx01", true), 1);
-        u32 odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
+        u32 kind = (s32)v >= 0xFC ? v - 1 : v;
         CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
+        bool odd = kind & 1;
         u32 notOdd = !odd;
         if (queryBuf->queryItemAvail(notOdd, 0) != 0) {
             setPaneVisible(mLayout->GetRootPane()->FindPaneByName(
                               "pic_ch01", true), 1);
         }
-        u32 idx = 1;
+        idx = 1;
         for (u8 i = 0; i < 3; i++) {
             if (odd) {
                 sprintf(buf48, "type_succ_A%d", i + 2);
@@ -568,12 +576,10 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
 // for their pane-name formats and buffers; the switch maps the BDAT quest
 // type (v1) to the table that supplies the objective text.
 void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
-    char buf8[0x20];
-    char buf28[0x20];
-    char buf48[0x20];
-    char buf68[0x20];
     char* str = 0;
     if (v >= 0xFE) {
+        char text[0x20];
+        char name[0x20];
         u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
         if (kind == 1) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
@@ -583,21 +589,20 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
         }
-        u16 a = BdatGetU16Direct(table, "reward_exp", key);
-        u16 b = BdatGetU16Direct(table, "reward_money", key);
+        int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
+        int b = (u16)BdatGetU16Direct(table, "reward_money", key);
         setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
         setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
-        u32 odd = v & 1;
         for (u8 i = 0; i < 3; i++) {
-            if (odd) {
-                sprintf(buf48, "reward_B%d", i + 1);
+            if (v & 1) {
+                sprintf(name, "reward_B%d", i + 1);
             } else {
-                sprintf(buf48, "reward_A%d", i + 1);
+                sprintf(name, "reward_A%d", i + 1);
             }
-            u32 val = BdatGetU16Direct(table, buf48, key);
-            if ((u16)val != 0) {
-                u16 v1 = BdatGetItemType((u16)val);
-                u16 v2 = BdatGetItemId((u16)val);
+            u16 val = BdatGetU16Direct(table, name, key);
+            if (val != 0) {
+                u16 v1 = BdatGetItemType(val);
+                u16 v2 = BdatGetItemId(val);
                 switch (v1) {
                 case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
@@ -638,19 +643,19 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 default:
                     break;
                 }
-                sprintf(buf48, "txt_item%02d", i + 1);
+                sprintf(name, "txt_item%02d", i + 1);
                 if (v1 == 3) {
                     u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
-                                         "rankType", (u16)val);
+                                         "rankType", val);
                     const char* itemTable = "MNU_item";
-                    sprintf(buf68, "%s%s", str,
+                    sprintf(text, "%s%s", str,
                             BdatTouchStringCell(itemTable,
                                           "name",
                                           0x1e - (x - 1)));
                 } else {
-                    sprintf(buf68, "%s", str);
+                    sprintf(text, "%s", str);
                 }
-                LayoutSetTextBoxText(mLayout, buf48, buf68, 0);
+                LayoutSetTextBoxText(mLayout, name, text, 0);
             } else if (i == 0) {
                 str = BdatTouchStringCell("MNU_quest",
                                     "name", 0x33);
@@ -658,13 +663,15 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
             }
         }
     } else {
+        char text[0x20];
+        char name[0x20];
         u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
         if (kind == 3) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
                                         "name", 0x32), 0);
-            u16 a = BdatGetU16Direct(table, "reward_exp", key);
-            u16 b = BdatGetU16Direct(table, "reward_money", key);
+            int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
+            int b = (u16)BdatGetU16Direct(table, "reward_money", key);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
             return;
@@ -677,31 +684,30 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
         }
-        u16 a = BdatGetU16Direct(table, "reward_exp", key);
-        u16 b = BdatGetU16Direct(table, "reward_money", key);
+        int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
+        int b = (u16)BdatGetU16Direct(table, "reward_money", key);
         setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
         setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
-        u32 odd = v & 1;
         for (u8 i = 0; i < 3; i++) {
             if (v == 1) {
-                sprintf(buf8, "reward_A%d", i + 1);
+                sprintf(name, "reward_A%d", i + 1);
             } else if (v >= 0xFC) {
-                if (odd) {
-                    sprintf(buf8, "reward_B%d", i + 1);
+                if (v & 1) {
+                    sprintf(name, "reward_B%d", i + 1);
                 } else {
-                    sprintf(buf8, "reward_A%d", i + 1);
+                    sprintf(name, "reward_A%d", i + 1);
                 }
             } else {
-                if (odd) {
-                    sprintf(buf8, "reward_A%d", i + 1);
+                if (v & 1) {
+                    sprintf(name, "reward_A%d", i + 1);
                 } else {
-                    sprintf(buf8, "reward_B%d", i + 1);
+                    sprintf(name, "reward_B%d", i + 1);
                 }
             }
-            u32 val = BdatGetU16Direct(table, buf8, key);
-            if ((u16)val != 0) {
-                u16 v1 = BdatGetItemType((u16)val);
-                u16 v2 = BdatGetItemId((u16)val);
+            u16 val = BdatGetU16Direct(table, name, key);
+            if (val != 0) {
+                u16 v1 = BdatGetItemType(val);
+                u16 v2 = BdatGetItemId(val);
                 switch (v1) {
                 case 2:
                     str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
@@ -742,19 +748,19 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 default:
                     break;
                 }
-                sprintf(buf8, "txt_item%02d", i + 1);
+                sprintf(name, "txt_item%02d", i + 1);
                 if (v1 == 3) {
                     u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
-                                         "rankType", (u16)val);
+                                         "rankType", val);
                     const char* itemTable = "MNU_item";
-                    sprintf(buf28, "%s%s", str,
+                    sprintf(text, "%s%s", str,
                             BdatTouchStringCell(itemTable,
                                           "name",
                                           0x1e - (x - 1)));
                 } else {
-                    sprintf(buf28, "%s", str);
+                    sprintf(text, "%s", str);
                 }
-                LayoutSetTextBoxText(mLayout, buf8, buf28, 0);
+                LayoutSetTextBoxText(mLayout, name, text, 0);
             } else if (i == 0) {
                 str = BdatTouchStringCell("MNU_quest",
                                     "name", 0x33);
@@ -876,10 +882,4 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         return 1;
     }
     return 0;
-}
-
-// retail: if (mLayoutActive) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
-void CQstLogInfo::DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mLayoutActive == 0) return;
-    drawLayout(mLayout, drawInfo, 0, 1);
 }

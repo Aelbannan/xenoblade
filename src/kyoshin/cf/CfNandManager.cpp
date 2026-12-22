@@ -31,6 +31,7 @@
 extern const char kNandSaveNameFormat[0x18];
 // typed .bss/.sbss zero-fill (nobits compare sizes only; small sbss objects
 // stay in .sbss automatically, no section attr needed).
+u8 sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing and the per-slot save headers
 char gCfNandPartySnapshot[0x38];
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;

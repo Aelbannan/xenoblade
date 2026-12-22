@@ -1,5 +1,7 @@
 // CKizunaTalkList - the affinity (Kizuna) talk list widget and its entry table.
 
+#include <limits.h>
+
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CKizunaTalkList.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -35,6 +37,8 @@ TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent) {
     mParent = parent;
 }
 
+TalkListEntryArray::~TalkListEntryArray() {}
+
 // Build the talk-list entry table from the affinity talk data (retail
 // buildTalkList). Reads the shared character database handed off in
 // sKizunaTalkBdatData, collects the candidate character IDs that have talk
@@ -48,8 +52,8 @@ void TalkListEntryArray::Build() {
 
     mCount = 0;
     u16 collect[0x100];
-    memset(collect, 0, 0x200);
     u16 ccount = 0;
+    memset(collect, 0, sizeof(collect));
 
     // Pass A: collect IDs of characters that have a talk flag set.
     for (u16 c = 1; (u32)c <= (u32)charCount; c++) {
@@ -70,9 +74,8 @@ void TalkListEntryArray::Build() {
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
-        if ((u32)v >= 0x2a && (u32)v < 0x113) {
-            if ((u32)m1 == 3) continue;
-            if ((u32)m2 == 3) continue;
+        if (0x2a <= v && v < 0x113) {
+            if (m1 == 3 || m2 == 3) continue;
         } else if ((u32)v >= 0x113) {
             if ((u32)m1 == 3) m1 = 8;
             if ((u32)m2 == 3) m2 = 8;
@@ -103,9 +106,8 @@ void TalkListEntryArray::Build() {
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
-        if ((u32)v >= 0x2a && (u32)v < 0x113) {
-            if ((u32)m1 == 3) continue;
-            if ((u32)m2 == 3) continue;
+        if (0x2a <= v && v < 0x113) {
+            if (m1 == 3 || m2 == 3) continue;
         } else if ((u32)v >= 0x113) {
             if ((u32)m1 == 3) m1 = 8;
             if ((u32)m2 == 3) m2 = 8;
@@ -132,9 +134,8 @@ void TalkListEntryArray::Build() {
         u8 m1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 m2 = BdatGetU8Direct(fp, "chara_02", id);
         u16 v = (u16)CtrlRemote_TouchBitByArg(0x20);
-        if ((u32)v >= 0x2a && (u32)v < 0x113) {
-            if ((u32)m1 == 3) continue;
-            if ((u32)m2 == 3) continue;
+        if (0x2a <= v && v < 0x113) {
+            if (m1 == 3 || m2 == 3) continue;
         }
 
         TPLPalette* v1 = FindIcon(0);
@@ -490,11 +491,9 @@ void CKizunaTalkList::bindScrollInAnims() {
 // resolves the affinity-level animation string and the row highlight colour,
 // and drives the pane visibility flag (retail renderTalkRows).
 void CKizunaTalkList::renderTalkRows() {
-    char buf[0x10];
-    int i = 0;
-    do {
-        int base = i + this->mUnknown8A;                       // current row index + cursor
-        TalkListEntry* entry = this->mEntryArray.GetEntry((u8)base);
+    char buf[0x20];
+    for (u32 i = 0; i < 7; i++) {
+        TalkListEntry* entry = mEntryArray.GetEntry((u8)(i + mUnknown8A)); // row + scroll
         u8 dispIdx = (u8)(i + 1);                              // 1-based display index
 
         // Row number ("00/01") style panes x3, each with an optional highlight.
@@ -535,64 +534,82 @@ void CKizunaTalkList::renderTalkRows() {
             setPaneVisible(pane, (u8)i + this->mUnknown8A < this->mEntryArray.mCount);
         }
 
-        // Resolve the affinity-level animation string. The six names are
-        // introduced in the order the icon table lists them.
-        const char* iconF = "mf40_kiz_pcicon_f00.tpl";
-        const char* iconE = "mf40_kiz_pcicon_e00.tpl";
-        const char* iconD = "mf40_kiz_pcicon_d00.tpl";
-        const char* iconC = "mf40_kiz_pcicon_c00.tpl";
-        const char* iconB = "mf40_kiz_pcicon_b00.tpl";
-        const char* iconA = "mf40_kiz_pcicon_a00.tpl";
-        const char* lvlStr;
-        int s = entry->mAffinityValue;
-        if (s >= 0x1388)
-            lvlStr = iconA;
-        else if (s >= 0xbb8)
-            lvlStr = iconB;
-        else if (s >= 0x7d0)
-            lvlStr = iconC;
-        else if (s >= 0x3e8)
-            lvlStr = iconD;
-        else if (s >= 0x0)
-            lvlStr = iconE;
-        else
-            lvlStr = iconF;
-
-        TPLPalette* icon = static_cast<TPLPalette*>(this->mAccessor->GetResource(0x74696d67, lvlStr, 0));
-        if (icon)
-            PaneSetTexPaletteByName(this->mpLayout20, buf, icon);
-
-        // Row highlight colour / visibility from the entry subtype.
-        GXColorS10* c0;
-        GXColorS10* c1;
-        bool vis;
-        if (entry->mEntryType == 0) {
-            c0 = &sKizunaTalkRowColorSelectedA;
-            c1 = &sKizunaTalkRowColorSelectedB;
-            vis = true;
-        } else if (entry->mEntryType == 1) {
-            c0 = &sKizunaTalkRowColorSelectedA;
-            c1 = &sKizunaTalkRowColorSelectedB;
-            vis = false;
-        } else if (entry->mEntryType == 2) {
-            c0 = &sKizunaTalkRowColorNeutralA;
-            c1 = &sKizunaTalkRowColorNeutralB;
-            vis = false;
-        } else {   // == 3
-            c0 = &sKizunaTalkRowColorNeutralA;
-            c1 = &sKizunaTalkRowColorNeutralB;
-            vis = false;
+        // Affinity icon for the entry's required affinity value.
+        TPLPalette* icon;
+        switch (entry->mAffinityValue) {
+        case INT_MIN ... -1:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_f00.tpl", 0));
+            break;
+        case 0 ... 999:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_e00.tpl", 0));
+            break;
+        case 1000 ... 1999:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_d00.tpl", 0));
+            break;
+        case 2000 ... 2999:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_c00.tpl", 0));
+            break;
+        case 3000 ... 4999:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_b00.tpl", 0));
+            break;
+        case 5000 ... INT_MAX:
+            icon = static_cast<TPLPalette*>(
+                mAccessor->GetResource('timg', "mf40_kiz_pcicon_a00.tpl", 0));
+            break;
+        }
+        if (icon != nullptr) {
+            PaneSetTexPaletteByName(mpLayout20, buf, icon);
         }
 
-        sprintf(buf, "pic_chbx%02d", dispIdx);
-        PaneMatSetTevColorsByName(this->mpLayout20, buf, c0, c1);
-        sprintf(buf, "pic_ch%02d", dispIdx);
-        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
-        if (pane)
-            setPaneVisible(pane, vis);
-
-        i++;
-    } while (i < 7);
+        // Check box colours and check mark from the entry type.
+        switch (entry->mEntryType) {
+        case 0:
+            sprintf(buf, "pic_chbx%02d", dispIdx);
+            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorSelectedA,
+                                      &sKizunaTalkRowColorSelectedB);
+            sprintf(buf, "pic_ch%02d", dispIdx);
+            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            if (pane != nullptr) {
+                setPaneVisible(pane, true);
+            }
+            break;
+        case 1:
+            sprintf(buf, "pic_chbx%02d", dispIdx);
+            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorSelectedA,
+                                      &sKizunaTalkRowColorSelectedB);
+            sprintf(buf, "pic_ch%02d", dispIdx);
+            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            if (pane != nullptr) {
+                setPaneVisible(pane, false);
+            }
+            break;
+        case 2:
+            sprintf(buf, "pic_chbx%02d", dispIdx);
+            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorNeutralA,
+                                      &sKizunaTalkRowColorNeutralB);
+            sprintf(buf, "pic_ch%02d", dispIdx);
+            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            if (pane != nullptr) {
+                setPaneVisible(pane, false);
+            }
+            break;
+        case 3:
+            sprintf(buf, "pic_chbx%02d", dispIdx);
+            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorNeutralA,
+                                      &sKizunaTalkRowColorNeutralB);
+            sprintf(buf, "pic_ch%02d", dispIdx);
+            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            if (pane != nullptr) {
+                setPaneVisible(pane, false);
+            }
+            break;
+        }
+    }
 }
 
 // Rebuild/render the cursor row highlight (retail moveTalkCursor): resolve the

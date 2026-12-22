@@ -76,6 +76,7 @@ public:
 class QstData {
 public:
     QstData();
+    ~QstData();
 
     void Refresh();
     void Sort(u32 kind, u32 filter);

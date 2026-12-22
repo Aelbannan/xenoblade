@@ -197,6 +197,13 @@ public:
         SAVE_LOAD_STATE_11 = 11,
         SAVE_LOAD_STATE_12 = 12
     };
+
+    // MNU_sysmes rows of the confirm window's second choice (tickWindow). Retail
+    // branches between them; MWCC folds the same choice between plain literals.
+    enum SysMesRow {
+        SYSMES_ROW_57 = 0x57, // saving
+        SYSMES_ROW_58 = 0x58  // loading
+    };
 };
 
 extern "C" int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)

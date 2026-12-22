@@ -1042,14 +1042,10 @@ kyoshin/menu/CMenuQstCnt.cpp:
 	extabindex  start:0x8002E450 end:0x8002E4D4
 	.text       start:0x802280F8 end:0x80228DE4
 
-kyoshin/menu/code_80228DE4.cpp:
-	extab       start:0x8001537C end:0x800153A4
-	extabindex  start:0x8002E4D4 end:0x8002E510
-	.text       start:0x80228DE4 end:0x80229584
 kyoshin/CQstLogList.cpp:
-	extab       start:0x800153A4 end:0x800155AC
-	extabindex  start:0x8002E510 end:0x8002E66C
-	.text       start:0x80229584 end:0x8022B228
+	extab       start:0x8001537C end:0x800155AC
+	extabindex  start:0x8002E4D4 end:0x8002E66C
+	.text       start:0x80228DE4 end:0x8022B228
 	.ctors      start:0x804FA06C end:0x804FA070
 
 kyoshin/CQstLogInfo.cpp:

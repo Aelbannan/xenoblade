@@ -1839,19 +1839,15 @@ kyoshin/menu/CMenuQstCnt.cpp:
 	.sbss        start:0x80664720 end:0x80664728
 	.sdata        start:0x80662858 end:0x80662860
 	.sdata2     start:0x80668568 end:0x80668578
-kyoshin/menu/code_80228DE4.cpp:
-	extab       start:0x8001537C end:0x800153A4
-	extabindex  start:0x8002E4D4 end:0x8002E510
-	.text       start:0x80228DE4 end:0x80229584
 kyoshin/CQstLogList.cpp:
-	extab       start:0x800153A4 end:0x800155AC
-	extabindex  start:0x8002E510 end:0x8002E66C
-	.text       start:0x80229584 end:0x8022B228
+	extab       start:0x8001537C end:0x800155AC
+	extabindex  start:0x8002E4D4 end:0x8002E66C
+	.text       start:0x80228DE4 end:0x8022B228
 	.ctors      start:0x804FA06C end:0x804FA070
 
-	.bss        start:0x80576670 end:0x80576cc0
+	.bss        start:0x80576670 end:0x80576ab0
 	.data        start:0x80536228 end:0x80536320
-	.rodata        start:0x80509aa8 end:0x80509ab4
+	.rodata        start:0x80509aa8 end:0x80509c70
 	.sbss        start:0x80664728 end:0x80664740
 	.sdata        start:0x80662860 end:0x80662870
 	.sdata2     start:0x80668578 end:0x80668590
@@ -1861,7 +1857,7 @@ kyoshin/CQstLogInfo.cpp:
 	.text       start:0x8022B228 end:0x8022D450
 
 	.data        start:0x80536320 end:0x80536510
-	.rodata        start:0x80509ab4 end:0x8050a478
+	.rodata        start:0x80509c70 end:0x8050a478
 	.sdata        start:0x80662870 end:0x80662878
 	.sdata2        start:0x80668590 end:0x80668598
 kyoshin/CSysWin.cpp:
@@ -1946,7 +1942,7 @@ kyoshin/cf/CfNandManager.cpp:
 	.text       start:0x8023DE1C end:0x802427CC
 	.ctors      start:0x804FA074 end:0x804FA078
 
-	.bss        start:0x80576cc0 end:0x80576cf8
+	.bss        start:0x80576ac0 end:0x80576cf8
 	.data        start:0x80536b20 end:0x80536cf8
 	.rodata        start:0x8050b440 end:0x8050b488
 	.sbss        start:0x80664768 end:0x80664788

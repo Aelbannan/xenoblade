@@ -3,15 +3,7 @@
 
 #include <types.h>
 
-// MSL declares every C library function as unable to throw, so a call to one
-// opens no exception range in a C++ caller.
-#ifndef _MSL_CANT_THROW
-#ifdef __cplusplus
-#define _MSL_CANT_THROW __attribute__((nothrow))
-#else
-#define _MSL_CANT_THROW
-#endif
-#endif
+#include "PowerPC_EABI_Support/MSL_C/MSL_Common/ansi_parms.h"
 
 #ifdef __cplusplus
 extern "C" {

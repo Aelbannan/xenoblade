@@ -244,6 +244,13 @@ struct CItemData {
     u16 getSkillId();
     int getSkillValue();
 
+    // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
+    bool IsKind9State2() const {
+        bool r = false;
+        if (mWord.mKind == 9 && mByte7.mState == 2) r = true;
+        return r;
+    }
+
     // Kind-9 items whose low state bits are both set (names show MNU_item
     // row 0x9C instead of their own).
     bool IsKind9State3() const {

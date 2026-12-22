@@ -671,10 +671,7 @@ config.libs = [
             Object(Matching, "kyoshin/makecrystal/CMCCrystalList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/makecrystal/CMCEffStart.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuQstCnt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16 and costs the split 0x60)
-            # Retail CMenuQstCnt .text ends after its MI adjusting thunks at
-            # 0x80228DE4; the QstData members that follow are the next TU.
-            Object(NonMatching, "kyoshin/menu/code_80228DE4.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             Object(Matching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSelShopWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -713,14 +710,14 @@ config.libs = [
             # follows is the next TU.
             Object(Matching, "kyoshin/menu/code_80272AD8.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSysWinBuff.cpp"),
             Object(Matching, "kyoshin/code_80274B20.cpp"),
             # One retail TU: ICamControl base + Remote/Gc/Classic leaves + the
             # pad-type dispatcher (vtables emitted together, reverse order).
             Object(Matching, "kyoshin/cf/ICamControl.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuLvUp.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainActorList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainChance.cpp"),
@@ -736,7 +733,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/chain/CChainActorPc.cpp"),
             Object(NonMatching, "kyoshin/CEquipItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuSave.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CSaveLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CSaveLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfAward.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTChangeNotice.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/chain/CChainCombo.cpp"),

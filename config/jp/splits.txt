@@ -1831,15 +1831,10 @@ kyoshin/menu/CMenuQstCnt.cpp:
 	.sbss       start:0x80667010 end:0x80667018
 	.sdata2     start:0x8066AE28 end:0x8066AE38
 
-kyoshin/menu/code_80228DE4.cpp:
-	extab       start:0x800152DC end:0x80015304
-	extabindex  start:0x8002E244 end:0x8002E280
-	.text       start:0x80226FAC end:0x8022774C
-
 kyoshin/CQstLogList.cpp:
-	extab       start:0x80015304 end:0x8001550C
-	extabindex  start:0x8002E280 end:0x8002E3DC
-	.text       start:0x8022774C end:0x802293F0
+	extab       start:0x800152DC end:0x8001550C
+	extabindex  start:0x8002E244 end:0x8002E3DC
+	.text       start:0x80226FAC end:0x802293F0
 	.ctors      start:0x804F59AC end:0x804F59B0
 	.rodata     start:0x805051B8 end:0x80505380
 	.data       start:0x805399E0 end:0x80539AD8

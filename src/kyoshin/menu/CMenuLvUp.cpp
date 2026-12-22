@@ -281,27 +281,7 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
 // up by the compiler; the scene pointer is stored at +0x70 and the three
 // entry slots are zeroed. Defined inline here, used only by create().
 // ---------------------------------------------------------------------------
-inline CMenuLvUp::CMenuLvUp(CScn* scene) : mScene(scene) {
-    // Zero every entry; the queued-state list is cleared with a pointer loop.
-    CMenuLvUpEntry* p = &mEntries[0];
-    do {
-        p->mGrowLayout = 0;
-        p->mGrowAnim = 0;
-        p->mShrinkLayout = 0;
-        p->mShrinkAnim = 0;
-        p->mActorId = 0;
-        p->mState = 0;
-        p->mLastProcessedQueueState = 0;
-        p->mQueuedStates[0] = 0;
-        // Residual: retail's unroll guard recomputes the start pointer
-        // (begin <= end test); this spelling is the closest found so far.
-        for (u8* q = &p->mQueuedStates[1]; q < &p->mQueuedStates[0x20]; q++) {
-            *q = 0;
-        }
-        p++;
-    } while (p < &mEntries[3]);
-    mMenuActive = 0;
-}
+inline CMenuLvUp::CMenuLvUp(CScn* scene) : mScene(scene), mMenuActive(0) {}
 
 CMenuLvUp* CMenuLvUp::sInstance;
 
@@ -351,27 +331,19 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
     for (u8 i = 0; i < 3; i++) {
         CMenuLvUpEntry* entry = &mEntries[i];
         if (entry->mActorId == actorId) {
-            u8 list[0x20];
-            list[0] = 0;
-            u8* q = &list[1];
-            u8* end = &list[0x20];
-            if (q < end) {
-                for (; q < end; q++) {
-                    *q = 0;
-                }
-            }
+            CMenuLvUpState list[0x20];
             u8 count = 0;
             for (u8 j = 0; j < 0x20; j++) {
-                if (entry->mQueuedStates[j] != 0) {
-                    list[count] = entry->mQueuedStates[j];
-                    count++;
+                CMenuLvUpState& queued = entry->mQueuedStates[j];
+                if (queued.mValue != 0) {
+                    list[count++] = queued;
                 }
             }
             if (count < 0x20) {
                 for (u8 i = 0; i < 0x20; i++) {
                     entry->mQueuedStates[i] = list[i];
                 }
-                entry->mQueuedStates[count] = (u8)state;
+                entry->mQueuedStates[count].mValue = state;
             }
             return;
         }
@@ -380,7 +352,7 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
         if (mEntries[i].mActorId == 0) {
             mEntries[i].mActorId = actorId;
             mEntries[i].mState = 3;
-            mEntries[i].mQueuedStates[0] = (u8)state;
+            mEntries[i].mQueuedStates[0].mValue = state;
             mMenuActive = 1;
             return;
         }
@@ -399,8 +371,8 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         // Retail keeps the slot ADDRESS (entry+i) in a callee-saved register
         // across the state handling (the index itself only feeds i++).
-        u8* slot = &entry->mQueuedStates[i];
-        u8 v = *slot;
+        CMenuLvUpState* slot = &entry->mQueuedStates[i];
+        u8 v = slot->mValue;
         switch (v) {
         case 0:
             continue;
@@ -476,8 +448,8 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
             playUISound(0x92);
             break;
         }
-        entry->mLastProcessedQueueState = *slot;
-        *slot = 0;
+        entry->mLastProcessedQueueState = slot->mValue;
+        slot->mValue = 0;
         goto done;
     }
     entry->mActorId = 0;
@@ -586,9 +558,9 @@ void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
             // Retail fully unrolls this constant-trip byte wipe (0x15..0x35)
             // into 33 ascending stb; subscript loops keep the byte stores.
             entry->mLastProcessedQueueState = 0;
-            entry->mQueuedStates[0] = 0;
+            entry->mQueuedStates[0].mValue = 0;
             for (int j = 1; j < 0x20; j++) {
-                entry->mQueuedStates[j] = 0;
+                entry->mQueuedStates[j].mValue = 0;
             }
         }
         entry->mState = 0;

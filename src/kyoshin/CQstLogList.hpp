@@ -2,6 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 
+#include <stdio.h>
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
@@ -21,12 +22,13 @@
 
 namespace nw4r { namespace math { struct VEC3; } }
 
-/* 0x22-byte quest-log entry record, copied wholesale by QstLogList_CopyEntry.
-   Layout matches the retail copy: 2 head bytes + 4x8-byte word loop. */
+// One row of the quest log's sort menu.
 struct CQstLogListEntry {
-    s8 mField0;          // 0x0 (retail li r5,-1 store - signed)
-    u8 mField1;          // 0x1
-    u8 mData[0x20];      // 0x2..0x21
+    CQstLogListEntry(s8 filter = -1, u8 sortKind = 0, const char* text = nullptr);
+
+    s8 mFilter;       // 0x0 map id for kind 4 (QstData::Sort's filter), else -1
+    u8 mSortKind;     // 0x1 QstData::Sort's kind
+    char mText[0x20]; // 0x2
 };
 
 /* Quest log list widget. Owned by CMenuQuestLog.
@@ -45,21 +47,6 @@ struct CQstLogListEntry {
      +0x80: CSortMenu (0xF0 bytes)
      +0x170: layout-loaded flag
      +0x182: quest-info buffer (8x0x400 array + 6-byte tail, 0x2006 bytes) */
-// Overlay structs for the 'timg' message resource consumed by OnFileEvent:
-// the resource object holds a chain whose first field points at the u16
-// row/column pair used to size the quest-log panes.
-struct CQstLogListCoords {
-    u16 c0;  // 0x0 column
-    u16 c2;  // 0x2 row
-};
-struct CQstLogListMsgChain {
-    CQstLogListCoords* pCoords;  // 0x0
-};
-struct CQstLogListMsgObj {
-    u8 gap[0x8];
-    CQstLogListMsgChain* chain;  // 0x8
-};
-
 class CQstLogList : public IWorkEvent {
 public:
     CQstLogList(u16 arg2);
@@ -118,7 +105,6 @@ public:
     QstData mQstData;                // 0x182..0x2187 quest-info table (0x2006)
 };
 
-CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogListEntry* pSrc);
 // CCur18 per-frame update
 
 
@@ -133,8 +119,6 @@ CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogList
 // playUISound__FUl).
 
 // Shared data pools (retail names; global scope - no C++ mangling).
-extern char lbl_eu_80509AB4[];  // string pool (split1 .rodata)
-extern char sQuestLogEntries[];   // 0x22-byte quest text entry table
 extern s32 sQuestListScrollBase;      // quest-list page/scroll boundary (.sbss)
 extern u32 sQuestEntryCount;      // quest-list init flag (.sbss)
 extern u32 sSelectedQuestId;      // current quest id (.sbss)

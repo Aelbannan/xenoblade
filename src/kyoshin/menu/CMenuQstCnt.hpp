@@ -91,7 +91,6 @@ u32 PTNotice_IsActive_3C10();
 
 extern "C" bool isQuestLogMenuActive();
 extern "C" u32 gmPauseFlags;
-extern "C" char lbl_eu_80509AB4[];
 int QstCnt_HasInstance_6B94();
 CMenuQstCnt* QstCnt_GetOrCreate(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
 void invalidateQstFlag();

@@ -885,46 +885,35 @@ void CSaveLoad::tickWindow() {
     mState = SAVE_LOAD_STATE_8;
 
     if (mErrorPending != 0) {
-        int val = mMsgKind;
-        // Forward-goto structure mirrors retail layout:
-        // dispatch, body1, body2, 3-string block, then mErrorPending=0
-        if ((u32)(val - 3) <= 1u) goto threeString;
-        if (val == 1) goto win54;
-        if (val == 2) goto win55;
-        goto clear12E;
-win54:
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-        mSysWinD4.setKindContent(s1, 0);
-        mSysWinD4.applyKind(1);
-        mSysWinD4.openPhase1();
-        goto clear12E;
-win55:
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-        mSysWinD4.setKindContent(s1, 0);
-        mSysWinD4.applyKind(1);
-        mSysWinD4.openPhase1();
-        goto clear12E;
-threeString:
-        // 3-string path: update syswin 0x98 with strings
-        s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
-        s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
-        // Statement-form selection keeps MWCC branchy (cmpi/li/beq/li), matching retail
-        int msgIdx;
-        if (mLoadMode != 0)
-            msgIdx = 0x58;
-        else
-            msgIdx = 0x57;
-        // Single call site
-        s3 = BdatTouchStringCell("MNU_sysmes", "name",
-                                  msgIdx);
-        mSysWin98.setKindContent(s1, 0);
-        mSysWin98.setTwoTextValues(s2, s3);
-        mSysWin98.applyKind(0);
-        mSysWin98.openPhase1();
-        mConfirmCursor = 1;
-        mDeleteMode = 1;
-        mState = SAVE_LOAD_STATE_6;
-clear12E:
+        switch (mMsgKind) {
+        case 1:
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
+            mSysWinD4.setKindContent(s1, 0);
+            mSysWinD4.applyKind(1);
+            mSysWinD4.openPhase1();
+            break;
+        case 2:
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
+            mSysWinD4.setKindContent(s1, 0);
+            mSysWinD4.applyKind(1);
+            mSysWinD4.openPhase1();
+            break;
+        case 3:
+        case 4:
+            // Confirm window with two choices.
+            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
+            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
+            s3 = BdatTouchStringCell("MNU_sysmes", "name",
+                                     mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
+            mSysWin98.setKindContent(s1, 0);
+            mSysWin98.setTwoTextValues(s2, s3);
+            mSysWin98.applyKind(0);
+            mSysWin98.openPhase1();
+            mConfirmCursor = 1;
+            mDeleteMode = 1;
+            mState = SAVE_LOAD_STATE_6;
+            break;
+        }
         mErrorPending = 0;
         return;
     }
@@ -1017,8 +1006,8 @@ void CSaveLoad::renderSlots() {
     char* str4d = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
 
     // Retail calls getLanguage separately for each flag.
-    u32 isJapanese = (CDeviceSC::getLanguage() == 0);
-    u32 isGerman = (CDeviceSC::getLanguage() == 2);
+    bool isJapanese = CDeviceSC::getLanguage() == 0;
+    bool isGerman = CDeviceSC::getLanguage() == 2;
 
     char slotNameBuf[0x20];
     char textBuf[0x20];
@@ -1053,13 +1042,15 @@ void CSaveLoad::renderSlots() {
             // Language-specific formatting
             if (isJapanese != 0) {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
-                        str4d, str4d, str4d, str4d, str4b, str4d, str4d, str4b, str4d);
+                        str4d, str4d, str4d, str4d, str4b,
+                        str4d, str4d, str4b, str4d, str4d);
             } else if (isGerman != 0) {
                 sprintf(textBuf, "%s%s.%s%s.%s%s%s%s",
-                        str4d, str4d, str4d, str4d, str4d, str4d, str4d, str4d, str4d);
+                        str4d, str4d, str4d, str4d, str4d, str4d, str4d, str4d);
             } else {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
-                        str4d, str4d, str4b, str4d, str4d, str4b, str4d, str4d, str4d);
+                        str4d, str4d, str4b, str4d, str4d,
+                        str4b, str4d, str4d, str4d, str4d);
             }
 
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
@@ -1072,7 +1063,7 @@ void CSaveLoad::renderSlots() {
 
             // Hide all 7 per-slot buttons
             for (u8 btn = 0; btn < 7; btn++) {
-                sprintf(emptyBtnBuf, "pic_facebs%02d_%02d", btn, btn + 1);
+                sprintf(emptyBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(emptyBtnBuf, 1);
                 if (pane != 0) {
@@ -1107,17 +1098,14 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mPlayerName, 0u);
 
-            // Format time played string (minutes clamped to 59 when over an hour cap)
-            u16 playTime = slotData->mPlayTime;
-            u16 minutes = slotData->mMinutes;
-            if (playTime > 0x63) {
-                if (playTime > 0x3e7 || minutes > 0x3b) minutes = 0x3b;
-                u16 hours = (playTime > 0x3e7) ? 0x3e7 : playTime;
-                sprintf(textBuf, "%03d%s%02d", hours, str4a, minutes);
+            // Format time played string (three-digit hours from 100 up)
+            u16 hours = slotData->mPlayTime;
+            if (hours > 99) {
+                sprintf(textBuf, "%03d%s%02d", hours > 999 ? 999 : hours, str4a,
+                        hours > 999 || slotData->mMinutes > 59 ? 59 : slotData->mMinutes);
             } else {
-                if (minutes > 0x3b) minutes = 0x3b;
-                u16 hours = (playTime > 0x63) ? 0x63 : playTime;
-                sprintf(textBuf, "%02d%s%02d", hours, str4a, minutes);
+                sprintf(textBuf, "%02d%s%02d", hours > 99 ? 99 : hours, str4a,
+                        hours > 99 || slotData->mMinutes > 59 ? 59 : slotData->mMinutes);
             }
 
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
@@ -1151,19 +1139,19 @@ void CSaveLoad::renderSlots() {
 
             // Set up the 7 award buttons
             for (u8 btn = 0; btn < 7; btn++) {
-                sprintf(dataBtnBuf, "pic_facebs%02d_%02d", btn, btn + 1);
+                sprintf(dataBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(dataBtnBuf, 1);
 
                 // Record presence flag lives in the low byte of a word entry
-                u32 rec = slotData->mAwardRecord[btn];
-                if ((u8)rec != 0) {
+                u8 rec = slotData->mAwardRecord[btn];
+                if (rec != 0) {
                     if (pane != 0) {
                         setPaneVisible(pane, 1u);
                     }
                     // Look up the award icon texture and attach it
                     char* iconName = MakeTplNameSysFile(
-                        BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", (u8)rec));
+                        BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
                     TPLPalette* awardRes = static_cast<TPLPalette*>(
                         CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, iconName, 0));
                     if (awardRes != 0) {

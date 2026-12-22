@@ -208,7 +208,7 @@ struct CfAward : public IFlagEvent {
 
     inline CfAward();
     virtual ~CfAward();
-    void processAward(int val);
+    virtual void FlagEvent1(int val, int arg2, int arg3);
     // getAwardState is implemented as an extern "C" function (unmangled retail symbol)
 };
 

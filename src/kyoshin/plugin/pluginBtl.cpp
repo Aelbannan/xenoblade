@@ -20,53 +20,6 @@
 
 #include "monolib/vm/yvm2.h"
 
-// Retail TU-local .sdata2 pool starts with the signed int->float magic
-// double: an earlier TU helper (dead-stripped at link) registered it
-// before the live casts.
-float pluginBtlPoolHelper(int n) { return (float)n; }
-
-// name-guess: retail .data object 0x80532360, the btl plugin's VM command table.
-int startObserve(VMThread*);
-int endObserve(VMThread*);
-int defeatingCount(VMThread*);
-int isEnd(VMThread*);
-int end(VMThread*);
-int attack(VMThread*);
-int attackEne(VMThread*);
-int selectTgt(VMThread*);
-int vision(VMThread*);
-int voiceEvent(VMThread*);
-int isVoiceEvent(VMThread*);
-int unlockMonadoArts(VMThread*);
-int setTensionLv(VMThread*);
-int setTP(VMThread*);
-int breakVision(VMThread*);
-int setPTG(VMThread*);
-int getPTG(VMThread*);
-int test(VMThread*);
-
-static PluginFuncData sBtlPluginFuncs[] = {
-    { "startObserve", startObserve },
-    { "endObserve", endObserve },
-    { "defeatingCount", defeatingCount },
-    { "isEnd", isEnd },
-    { "end", end },
-    { "attack", attack },
-    { "attackEne", attackEne },
-    { "selectTgt", selectTgt },
-    { "vision", vision },
-    { "voiceEvent", voiceEvent },
-    { "isVoiceEvent", isVoiceEvent },
-    { "unlockMonadoArts", unlockMonadoArts },
-    { "setTensionLv", setTensionLv },
-    { "setTP", setTP },
-    { "breakVision", breakVision },
-    { "setPTG", setPTG },
-    { "getPTG", getPTG },
-    { "test", test },
-    { nullptr, nullptr },
-};
-
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -364,6 +317,29 @@ int test(VMThread* pThread) {
 }
 
 // --- Plugin registration ---
+
+// name-guess: retail .data object 0x80532360, the btl plugin's VM command table.
+static PluginFuncData sBtlPluginFuncs[] = {
+    { "startObserve", startObserve },
+    { "endObserve", endObserve },
+    { "defeatingCount", defeatingCount },
+    { "isEnd", isEnd },
+    { "end", end },
+    { "attack", attack },
+    { "attackEne", attackEne },
+    { "selectTgt", selectTgt },
+    { "vision", vision },
+    { "voiceEvent", voiceEvent },
+    { "isVoiceEvent", isVoiceEvent },
+    { "unlockMonadoArts", unlockMonadoArts },
+    { "setTensionLv", setTensionLv },
+    { "setTP", setTP },
+    { "breakVision", breakVision },
+    { "setPTG", setPTG },
+    { "getPTG", getPTG },
+    { "test", test },
+    { nullptr, nullptr },
+};
 
 void pluginBtlRegist() {
     vmPluginRegist("btl", sBtlPluginFuncs);

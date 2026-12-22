@@ -42,6 +42,8 @@ static inline const char* getErrMesText(s32 index) {
     return reinterpret_cast<const char*>(getBdatStringColumnValue(sErrMesBdatData, "name", index));
 }
 
+const char* getErrMesText01() { return getErrMesText(1); }
+
 const char* getErrMesText02() { return getErrMesText(2); }
 
 const char* getErrMesText03() { return getErrMesText(3); }
@@ -124,5 +126,3 @@ void setErrMesLanguage(s32 lang) {
         registerPackFile("chr/jp/chr.pkh", flag);
     }
 }
-
-const char* getErrMesText01() { return getErrMesText(1); }

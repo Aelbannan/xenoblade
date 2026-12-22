@@ -2144,11 +2144,14 @@ kyoshin/CKizunaTalkList.cpp:
 kyoshin/CSysWinBuff.cpp:
 	extab       start:0x8001840C end:0x800184C0
 	extabindex  start:0x80030A88 end:0x80030ADC
-	.text       start:0x802744D4 end:0x80274B28
+	.text       start:0x802744D4 end:0x80274B20
 	.rodata     start:0x8050A238 end:0x8050A270
 	.data       start:0x8053B578 end:0x8053B678
 	.sdata      start:0x806652E0 end:0x806652E8
 	.sbss       start:0x806671D0 end:0x806671D8
+
+kyoshin/code_80274B20.cpp:
+	.text       start:0x80274B20 end:0x80274B28
 
 kyoshin/cf/ICamControl.cpp:
 	extab       start:0x800184C0 end:0x800185B8

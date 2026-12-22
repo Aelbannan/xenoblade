@@ -99,8 +99,8 @@ void awardQuestFlags() {
     if (chkAwardFlags9D()) SysWinLog_QueueEvent(0x9d);
 }
 
-// The value is checked against the [0x28, 0x3e) window.
-void cf::CfAward::processAward(int val) {
+// IFlagEvent handler: flag events 0x28..0x3d re-check the affinity awards.
+void cf::CfAward::FlagEvent1(int val, int, int) {
     if (val < 0x28) return;
     if (val >= 0x3e) return;
     awardAffinity();

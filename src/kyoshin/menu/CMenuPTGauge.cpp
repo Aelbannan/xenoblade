@@ -39,7 +39,6 @@
 // CLEANUP: renamed all unk fields to descriptive names.
 
 #include "kyoshin/cf/CfGameManagerData.hpp" // gmPauseFlags (bit 21 = realtime event busy)
-extern char lbl_eu_805039C8[]; // String table base; offsets used for layout/animation/pane names
 
 extern void playUISound(u32);
 
@@ -78,28 +77,28 @@ CMenuPTGauge::~CMenuPTGauge() {}
  */
 void CMenuPTGauge::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mLayoutMem.createRegion(handle, 0x1200, lbl_eu_805039C8, 0); // 0x1200 = layout region budget
+    mLayoutMem.createRegion(handle, 0x1200, "CMenuPTGauge", 0); // 0x1200 = layout region budget
     Class_8045F858 regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor;
 
     accessor = CUICfManager_getArcResourceAccessor();
-    buildLayout(&mLayout, accessor, lbl_eu_805039C8 + 0xd);
+    buildLayout(&mLayout, accessor, "mf71_battle70_party00.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, lbl_eu_805039C8 + 0x29);
+    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf71_battle70_party00_in.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimOpen, accessor, lbl_eu_805039C8 + 0x48);
+    bindLayoutAnimTransform(mLayout, &mAnimOpen, accessor, "mf71_battle70_party00_full_part1.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimClose, accessor, lbl_eu_805039C8 + 0x6f);
+    bindLayoutAnimTransform(mLayout, &mAnimClose, accessor, "mf71_battle70_party00_full_part2.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimIdle, accessor, lbl_eu_805039C8 + 0x96);
+    bindLayoutAnimTransform(mLayout, &mAnimIdle, accessor, "mf71_battle70_party00_full.brlan");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, lbl_eu_805039C8 + 0xb7);
+    bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, "mf71_battle70_party00_wait.brlan");
 
     // Retail: layout+0x10 is the root pane (GetRootPane inlines to this load).
     // CDeviceFont::getFontInfo(1, layout) returns an object whose vt+0x24
@@ -199,7 +198,7 @@ void CMenuPTGauge::Move() {
             if (mGaugeInit != 0) {
                 mGaugeInit = 0;
                 nw4r::lyt::Pane* pane =
-                    mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = pane name for width fixup
+                    mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
                 if (pane != NULL) {
                     nw4r::lyt::Size size;
                     // Collapse the gauge pane using the zeroed gauge value.
@@ -382,7 +381,7 @@ void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
     if (mLayout != NULL && mGaugeInit != partyVal) {
         mGaugeInit = partyVal;
         nw4r::lyt::Pane* pane =
-            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
+            mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
         if (pane != NULL) {
             nw4r::lyt::Size size;
             // 128.0f scaled by partyVal / 300.0f. The int->float cast expands
@@ -401,7 +400,6 @@ void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
 // the .sdata2 double path, clamp at zero (resetting action/base state), then
 // when the value changed resize the gauge pane proportionally.
 void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
-    (void)4503601774854144.0; // pool the shared 2^52+2^31 conversion magic first
     s32 v = (s32)((f32)mSpecialGaugeTimer - 30.0f);
     mSpecialGaugeTimer = v;
     if (v < 0) {
@@ -414,7 +412,7 @@ void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
     if (mLayout != NULL && mGaugeInit != cur) {
         mGaugeInit = cur;
         nw4r::lyt::Pane* pane =
-            mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
+            mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
         if (pane != NULL) {
             nw4r::lyt::Size size;
             // 128.0f scaled by cur / 300.0f.

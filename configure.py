@@ -466,7 +466,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/action/CActParamData.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/CMcaFile.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskEnvironment.cpp"),
-            Object(NonMatching, "kyoshin/CTimeLightGrp.cpp"),
+            Object(Matching, "kyoshin/CTimeLightGrp.cpp"),
             Object(NonMatching, "kyoshin/cf/CActParamAnimGame.cpp"),
             Object(NonMatching, "kyoshin/plugin/pluginCam.cpp"),
             Object(Matching, "kyoshin/cf/CTaskGameEffAfter.cpp"),
@@ -577,9 +577,9 @@ config.libs = [
             Object(NonMatching, "kyoshin/realtimeevt/CREvtEffect.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtObj.cpp"),
             Object(Matching, "kyoshin/plugin/pluginTime.cpp"),
-            Object(NonMatching, "kyoshin/plugin/pluginBtl.cpp"),
+            Object(Matching, "kyoshin/plugin/pluginBtl.cpp"),
             Object(NonMatching, "kyoshin/code_801862C0.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuPTGauge.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuPTGauge.cpp"),
             Object(NonMatching, "kyoshin/menu/code_80187F14.cpp"),
             # Demoted 2026-11-17: the pseudo-constructor calls the cursor ctor through the fake
             # C name __ct__CCur18; retail calls CCur18::CCur18(ArcResourceAccessor*). Re-promote once
@@ -609,7 +609,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
             Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfSoundMan.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CfPadTask.cpp"),
             Object(Matching, "kyoshin/cf/code_801C2C14.cpp"),
@@ -702,7 +702,8 @@ config.libs = [
             Object(NonMatching, "kyoshin/menu/code_80272AD8.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CSysWinBuff.cpp"),
+            Object(Matching, "kyoshin/CSysWinBuff.cpp"),
+            Object(Matching, "kyoshin/code_80274B20.cpp"),
             # One retail TU: ICamControl base + Remote/Gc/Classic leaves + the
             # pad-type dispatcher (vtables emitted together, reverse order).
             Object(Matching, "kyoshin/cf/ICamControl.cpp"),
@@ -776,7 +777,7 @@ config.libs = [
             Object(Matching, "kyoshin/CLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CNandData.cpp"),
             Object(NonMatching, "kyoshin/ErrMesData.cpp", shift_jis = False, extra_cflags=["-enc UTF8"]), #JP only
-            Object(NonMatching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
+            Object(Matching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
             Object(Matching, "kyoshin/plugin/pluginHelp.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
@@ -803,7 +804,7 @@ config.libs = [
             Object(Matching, "kyoshin/help/CHelp_GameOver.cpp"),
             Object(Matching, "kyoshin/help/CHelp_ItemCole.cpp"),
             Object(Matching, "kyoshin/help/CHelp_Kizuna.cpp"),
-            Object(NonMatching, "kyoshin/help/CHelp_LandMark.cpp"),  # cat2 residual: linked data/extab/code PASS, but decomp __vt__Q22cf10IFlagEvent ref is defined by no decomp TU (link-gate new missing) — cat5
+            Object(Matching, "kyoshin/help/CHelp_LandMark.cpp"),
             Object(Matching, "kyoshin/help/CHelp_LearnArts.cpp"),
             Object(Matching, "kyoshin/help/CHelp_ClosePartyMenu.cpp"),
             Object(Matching, "kyoshin/help/CHelp_OpenPartyMenu.cpp"),

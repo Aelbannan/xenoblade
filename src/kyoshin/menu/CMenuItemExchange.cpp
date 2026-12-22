@@ -61,7 +61,7 @@ void CMenuItemExchange::Init() {
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_80505324, lbl_eu_80505324 + 9, 0x1a), 0);
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 0x1a), 0);
     mTitleAHelp.CTitleAHelp_load();
 
     // Item-box line: register the tab entries (retail call order

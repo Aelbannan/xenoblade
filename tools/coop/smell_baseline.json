@@ -2075,7 +2075,6 @@
   "src/kyoshin/CSysWin.hpp": {},
   "src/kyoshin/CSysWinBuff.cpp": {
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "pre_include_define": 2
   },
@@ -3420,6 +3419,9 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/code_8025FB10.hpp": {},
+  "src/kyoshin/code_80274B20.cpp": {
+   "extern_c_nonlbl_def": 2
+  },
   "src/kyoshin/code_8028130C.cpp": {
    "c_style_ptr_cast": 4,
    "extern_c_nonlbl_def": 4,
@@ -3751,7 +3753,7 @@
   },
   "src/kyoshin/menu/CMenuPTChangeNotice.hpp": {},
   "src/kyoshin/menu/CMenuPTGauge.cpp": {
-   "extern_cpp_decl": 2,
+   "extern_cpp_decl": 1,
    "goto_count": 10,
    "pre_include_define": 1,
    "ptr_pun_deref": 2,

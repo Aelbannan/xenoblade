@@ -102,6 +102,3 @@ u32 MenuTutorialIsCreated();
 
 // Move()/phase-handler callees (retail unmangled names).
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-
-// Shared data imports (MWCC does not mangle global-scope data names).
-extern char lbl_eu_80505324[];   // split1 .rodata string pool (Init title name)

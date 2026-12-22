@@ -5,6 +5,10 @@
 // vtables, RTTI and destructors are the copies retail keeps.
 
 #include "monolib/scn/CScn.hpp"
+// Ahead of CTimeLightGrp.hpp: MWCC writes RTTI newest class first, and retail
+// has CTimeLightObj before reslist<CVirtualLightObj *>, so the list type was
+// already complete when CTimeLightObj was defined.
+#include "monolib/scn/CScnVirtualLight.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/CTimeLightGrp.hpp"

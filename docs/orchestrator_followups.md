@@ -6904,3 +6904,13 @@ land it on its own with a snapshot refresh.
 - Open: CAttrTransform `update` is order-only. With `-ipa off` the three rotation copies match and only the translation load registers are wrong.
 - Open lead: if `CVec3::scale` copies through a cast `Vec*` local, as add/sub do, every register in `CPlane::getCross` matches and only the first ~14
   instructions are out of order. Not measured on the header's other users. `mpfQueryRadiusNodes` shows the same entry-schedule problem.
+
+## 2026-12-22 — B2-KYOSHIN (CErrMes, CSysWinBuff + code_80274B20, CTimeLightGrp, CMenuItemExchange, CMenuPTGauge, pluginBtl, CHelp_LandMark promoted)
+- `IFlagEvent::FlagEvent1` is pure virtual: it is never defined and absent from retail. `CfAward::processAward(int)` sits in that vtable slot, so it is
+  `FlagEvent1(int, int, int)`; the two extra parameters come from the base signature, not from its own code.
+- Two empty functions after CSysWinBuff's vtable thunks moved to a new TU, `code_80274B20`: MWCC emits thunks last in a TU. They could instead be the head of
+  ICamControl; nothing links them to it.
+- CTimeLightGrp includes `CScnVirtualLight.hpp` first because retail's RTTI order needs `reslist<CVirtualLightObj*>` complete earlier. That retail used this header is inference.
+- pluginBtl: 0x805038C8..0x805039B8 is code_801862C0's string pool (US split corrected). Open: that TU still reads it through `lbl_eu_805038C8` instead of literals.
+- Allowed `.data` drops in CUICfManager (512) and CUIWindowManager (336) are a measurement effect: retail's bytes and relocations still match exactly; the objects
+  gained a weak `IFlagEvent` vtable that the linker strips.

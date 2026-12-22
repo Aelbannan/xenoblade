@@ -134,9 +134,9 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
             SFH_Destroy(sfh);
         }
 
-        self->field_0x0940 = self->fhd.info.numElemAud;
-        self->field_0x0944 = self->fhd.info.numElemVid;
-        self->field_0x0948 = self->fhd.info.numElemPrv;
+        self->picInf.field_0x24 = self->fhd.info.numElemAud;
+        self->picInf.field_0x28 = self->fhd.info.numElemVid;
+        self->picInf.field_0x2c = self->fhd.info.numElemPrv;
 
         if (self->see.avplay == NULL) {
             fhd = NULL;
@@ -181,9 +181,9 @@ void SFHDS_ReprocessHdr(SfdHandle* self) {
             SFH_Destroy(sfh);
         }
 
-        self->field_0x0940 = self->fhd.info.numElemAud;
-        self->field_0x0944 = self->fhd.info.numElemVid;
-        self->field_0x0948 = self->fhd.info.numElemPrv;
+        self->picInf.field_0x24 = self->fhd.info.numElemAud;
+        self->picInf.field_0x28 = self->fhd.info.numElemVid;
+        self->picInf.field_0x2c = self->fhd.info.numElemPrv;
     }
 }
 

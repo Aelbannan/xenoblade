@@ -275,14 +275,14 @@ SfdErr fn_803C3400(void* cfg) {
 
     sys->field_0x1f0 = 0;
     sys->field_0x1f4 = 0;
-    sys->field_0x1fc[0] = 0;
-    sys->field_0x1fc[1] = 0;
-    sys->field_0x1fc[2] = 0;
-    sys->field_0x1fc[3] = 0;
-    sys->field_0x1fc[4] = 0;
-    sys->field_0x1fc[5] = 0;
-    sys->field_0x1fc[6] = 0;
-    sys->field_0x1fc[7] = 0;
+    sys->hn[0] = 0;
+    sys->hn[1] = 0;
+    sys->hn[2] = 0;
+    sys->hn[3] = 0;
+    sys->hn[4] = 0;
+    sys->hn[5] = 0;
+    sys->hn[6] = 0;
+    sys->hn[7] = 0;
 
     trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
     if (trnResult != SFD_ERR_OK) {

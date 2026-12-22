@@ -43,14 +43,14 @@ extern SfdErr SFLIB_SetErr(void* hn, u32 errCode);
 extern void SFLIB_LockCs(void* cs);
 extern void SFLIB_UnlockCs(void* cs);
 extern void SFTIM_VbIn(void);
-extern void SFTIM_GetTime(void* hn, int* sec, int* usec);
-extern int SFTIM_GetTimeSub(void* hn, int* sec, int* usec);
+extern s32 SFTIM_GetTime(SfdHandle* hn, s32* time, s32* unit);
+extern s32 SFTIM_GetTimeSub(SfdHandle* hn, s32* time, s32* unit);
 extern int SFTIM_IsStagnant(void* hn);
-extern void SFTIM_InitHn(void* hn, void* area);
+extern void SFTIM_InitHn(SfdHandle* hn, SfdTim* tim);
 extern u64 SFTMR_GetTmr(void* hn);
 extern u64 SFTMR_GetTmrUnit(void* hn);
-extern void SFTMR_AddTsum(void* area, s64 elapsed);
-extern void SFTMR_InitTsum(void* area);
+extern void SFTMR_AddTsum(SfdTsum* tsum, s64 delta);
+extern void SFTMR_InitTsum(SfdTsum* tsum);
 extern int SFBUF_GetTermFlg(void* hn, int id);
 extern int SFBUF_SetTermFlg(void* hn, int id, int val);
 extern int SFBUF_GetWTot(void* hn, int type);
@@ -231,7 +231,7 @@ void sfply_ExecOne(void* self) {
     s32 status;
     s32 result;
     void* cs;
-    int timeUsec, timeSec;
+    s32 timeUsec, timeSec;
 
     status = FIELD(s32, self, 0x54);
     if ((u32)(status - 1) > 3) return;
@@ -372,7 +372,7 @@ void sfply_ExecOne(void* self) {
     }
 
     FIELD(s32, self, 0x54) = result;
-    SFTMR_AddTsum(((SfdHandle*)self)->field_0x2740, (s64)(SFTMR_GetTmr(self) - startTmr));
+    SFTMR_AddTsum(&((SfdHandle*)self)->execTsum, (s64)(SFTMR_GetTmr(self) - startTmr));
 }
 
 // ---------------------------------------------------------------------------
@@ -520,7 +520,7 @@ setCond:
 int sfply_IsBpaOn(void* self) {
     int flag;
     int i;
-    int sec, usec;
+    s32 sec, usec;
     int playSec;
     int playFrac;
 
@@ -583,7 +583,7 @@ flagDone:;
 int sfply_IsBpaOff(void* self) {
     int i;
     int ended;
-    int timeSec, timeUsec;
+    s32 timeSec, timeUsec;
     int playStartSec, playStartFrac;
     int limitVal, scaled;
 
@@ -701,7 +701,7 @@ end:;
 // sfply_IsPlayTimeAutoStop
 // ---------------------------------------------------------------------------
 int sfply_IsPlayTimeAutoStop(void* self) {
-    int timeSec, timeUsec;
+    s32 timeSec, timeUsec;
     int limitTime;
     if (FIELD(int, self, 0x54) != 4) goto ret0;
     if (FIELD(int, self, 0x5C) == 1) goto ret0;
@@ -757,7 +757,7 @@ void criware_803CA124(void* self, int fpsArg) {
 static int sfply_FindFreeSlot(void) {
     int i;
     for (i = 0; i < 8; i++) {
-        if (SFD_GLOB->field_0x1fc[i] == 0) {
+        if (SFD_GLOB->hn[i] == 0) {
             return i;
         }
     }
@@ -871,31 +871,31 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
 
         SFHDS_InitFhd(&hn->fhd);
 
-        UTY_MemsetDword(&hn->imageWidth, 0, 0x10);
-        hn->imageWidth = 0;
-        hn->imageHeight = 0;
-        hn->field_0x0924 = 0;
-        hn->field_0x0928 = 0;
-        hn->field_0x092c = 0;
-        hn->field_0x0930 = 0;
-        hn->field_0x0934 = 0;
-        hn->field_0x0938 = 1;
-        hn->field_0x093c = 0;
-        hn->field_0x0940 = -1;
-        hn->field_0x0944 = -1;
-        hn->field_0x0948 = -1;
+        UTY_MemsetDword(&hn->picInf, 0, sizeof(hn->picInf) / 4);
+        hn->picInf.width = 0;
+        hn->picInf.height = 0;
+        hn->picInf.field_0x08 = 0;
+        hn->picInf.field_0x0c = 0;
+        hn->picInf.bitRate = 0;
+        hn->picInf.rateIndex = 0;
+        hn->picInf.field_0x18 = 0;
+        hn->picInf.field_0x1c = 1;
+        hn->picInf.vbvSiz = 0;
+        hn->picInf.field_0x24 = -1;
+        hn->picInf.field_0x28 = -1;
+        hn->picInf.field_0x2c = -1;
 
         sfply_InitPlyInf(&hn->field_0x0960);
 
-        UTY_MemsetDword(hn->field_0x26a0, 0, 0x38);
+        UTY_MemsetDword(hn->decTsum, 0, 0x38);
         {
-            u8* tmr = hn->field_0x26a0;
+            SfdTsum* tsum = hn->decTsum;
             for (i = 0; i < 5; i++) {
-                SFTMR_InitTsum(tmr);
-                tmr += 0x20;
+                SFTMR_InitTsum(tsum);
+                tsum++;
             }
         }
-        SFTMR_InitTsum(hn->field_0x2740);
+        SFTMR_InitTsum(&hn->execTsum);
 
         hn->field_0x2760 = 0;
         fps = 0.0f; /* retail .rodata word 0x00000000 */
@@ -1033,7 +1033,7 @@ int SFD_Destroy(void* self) {
     {
         /* clear any handle-table slot still pointing at us */
         int i;
-        void** p = (void**)SFD_GLOB->field_0x1fc;
+        void** p = (void**)SFD_GLOB->hn;
         for (i = 0; i < 8; i++, p++) {
             if (*p == self) *p = 0;
         }

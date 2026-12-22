@@ -57,7 +57,7 @@ int MPV_GetPicAtr(void *handle, u32 *out) {
 #pragma pop
 
 /* Get bitrate from handle */
-int MPV_GetBitRate(void* handle, u32* out) {
+int MPV_GetBitRate(void* handle, s32* out) {
     MpfGetHd* h = (MpfGetHd*)handle;
     if (MPVLIB_CheckHn(h)) {
         return MPVERR_SetCode(NULL, 0xFF03020D);
@@ -67,7 +67,7 @@ int MPV_GetBitRate(void* handle, u32* out) {
 }
 
 /* Get VBV buffer size (and derived average/max bitrates) */
-int MPV_GetVbvBufSiz(void *handle, u32 *out_size, u32 *out_avg, u32 *out_max) {
+int MPV_GetVbvBufSiz(void *handle, s32 *out_size, s32 *out_avg, s32 *out_max) {
     MpfGetHd *h = (MpfGetHd *)handle;
     if (MPVLIB_CheckHn(h)) {
         return MPVERR_SetCode(NULL, 0xFF03020F);
@@ -78,7 +78,7 @@ int MPV_GetVbvBufSiz(void *handle, u32 *out_size, u32 *out_avg, u32 *out_max) {
 
     // 0x3FFFF sentinel marks "unspecified" max bitrate
     if ((h->bitRate - 0x30000) == 0xFFFF) {
-        *out_max = (u32)-1;
+        *out_max = -1;
     } else {
         *out_max = (s32)(h->frameRate * h->bitRate) / 1800;
     }

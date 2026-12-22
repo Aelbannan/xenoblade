@@ -215,10 +215,10 @@ void sfsee_ExecFinAnaly(SfdHandle* self) {
             }
         }
     }
-    if (avplay->finSize <= 0 && self->tim.tcB.ttime > 0) {
-        avplay->finSize = self->tim.tcB.ttime;
+    if (avplay->finSize <= 0 && self->tim.ttuB.time > 0) {
+        avplay->finSize = self->tim.ttuB.time;
         updated = 1;
-        avplay->finTimeUnit = self->tim.tcB.ftime;
+        avplay->finTimeUnit = self->tim.ttuB.unit;
     }
 
     if (updated)

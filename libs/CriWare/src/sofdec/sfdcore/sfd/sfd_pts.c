@@ -85,7 +85,7 @@ s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, void* data, u32* o) {
     return 0;
 }
 
-s32 SFPTS_ReadPtsQue(SfdHandle* self, s32 idx, u32 arg, void* out) {
+s32 SFPTS_ReadPtsQue(SfdHandle* self, s32 idx, u32 arg, SfdPtsEntry* out) {
     u32* o = (u32*)out;
     SfdPtsQue* q;
     u32 win_start;

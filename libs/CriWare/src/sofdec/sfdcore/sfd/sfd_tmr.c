@@ -1,4 +1,5 @@
 #include <harness_catalog.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
 extern int UTY_IsTmrVoid(s32);
 extern u64 UTY_GetTmrUnit(void);
@@ -84,29 +85,17 @@ u64 SFTMR_GetTmrUnit(SfdTmrClock *sfd) {
     return ((u64)sftmr_tmrunit[0] << 32) | sftmr_tmrunit[1];
 }
 
-/* SFTMR_InitTsum: initialize a timestamp accumulator struct */
-void SFTMR_InitTsum(u32 *tsum) {
-    u32 zero = 0;
-    tsum[1] = zero;
-    tsum[0] = zero;
-    tsum[3] = (u32)-1;
-    tsum[2] = 0x7FFFFFFF;
-    tsum[5] = zero;
-    tsum[4] = zero;
-    tsum[6] = zero;
+/* SFTMR_InitTsum: initialize a time accumulator */
+void SFTMR_InitTsum(SfdTsum *tsum) {
+    tsum->sum = 0;
+    tsum->min = 0x7FFFFFFFFFFFFFFFLL;
+    tsum->max = 0;
+    tsum->num = 0;
 }
 
-/* SFTMR_Tsum: 64-bit accumulate + min/max tracking used by SFTMR_AddTsum */
-typedef struct SFTMR_Tsum {
-    s64 tsum;
-    s64 min;
-    s64 max;
-    u32 num;
-} SFTMR_Tsum;
-
 /* SFTMR_AddTsum: add a 64-bit delta to the accumulator and track min/max of deltas */
-void SFTMR_AddTsum(SFTMR_Tsum *tsum, void *unused, s64 delta) {
-    tsum->tsum += delta;
+void SFTMR_AddTsum(SfdTsum *tsum, s64 delta) {
+    tsum->sum += delta;
 
     tsum->min = (delta < tsum->min) ? delta : tsum->min;
     tsum->max = (tsum->max < delta) ? delta : tsum->max;

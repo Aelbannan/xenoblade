@@ -26,12 +26,12 @@ void SFD_SetMpvParaTbl(SfdMpvPara* para, s32* rfb, s32* ta) {
     s32 i;
 
     sfmpv_para = *para;
-    sfmpv_para.prm[4] = 0;
-    sfmpv_para.prm[8] = 0;
+    sfmpv_para.rfbAdr = 0;
+    sfmpv_para.frmAdr = 0;
     sfmpv_rfb_adr_tbl[0] = (rfb[0] + 0x1F) & ~0x1F;
     sfmpv_rfb_adr_tbl[1] = (rfb[1] + 0x1F) & ~0x1F;
     for (i = 0; i < 16; i++) {
-        if (i < para->prm[7]) {
+        if (i < para->numFrm) {
             sfmpv_ta_adr_tbl[i] = (ta[i] + 0x1F) & ~0x1F;
         } else {
             sfmpv_ta_adr_tbl[i] = 0;
@@ -40,13 +40,13 @@ void SFD_SetMpvParaTbl(SfdMpvPara* para, s32* rfb, s32* ta) {
 }
 
 s32 sfmpvf_CheckMpvPara(void* self) {
-    s32 nfrm = sfmpv_para.prm[7];
+    s32 nfrm = sfmpv_para.numFrm;
     s32 i;
 
     if (nfrm < 1 || nfrm > 16) {
         return -1;
     }
-    if (sfmpv_para.prm[4] == 0 || sfmpv_para.prm[8] == 0) {
+    if (sfmpv_para.rfbAdr == 0 || sfmpv_para.frmAdr == 0) {
         for (i = 0; i < 2; i++) {
             if (sfmpv_rfb_adr_tbl[i] == 0) {
                 return -1;
@@ -72,15 +72,15 @@ s32 SFMPVF_ReadGlobalMpvPara(SfdHandle* self) {
         return SFLIB_SetErr(0, 0xff000f15);
     }
     self->para.para = sfmpv_para;
-    memcpy(self->para.stride, sfmpv_rfb_adr_tbl, sizeof(sfmpv_rfb_adr_tbl));
-    memcpy(self->para.frameSize, sfmpv_ta_adr_tbl, sizeof(sfmpv_ta_adr_tbl));
+    memcpy(self->para.rfbAdr, sfmpv_rfb_adr_tbl, sizeof(sfmpv_rfb_adr_tbl));
+    memcpy(self->para.frmAdr, sfmpv_ta_adr_tbl, sizeof(sfmpv_ta_adr_tbl));
     return 0;
 }
 
 void SFMPVF_WriteGlobalMpvPara(SfdHandle* self) {
     sfmpv_para = self->para.para;
-    memcpy(sfmpv_rfb_adr_tbl, self->para.stride, sizeof(sfmpv_rfb_adr_tbl));
-    memcpy(sfmpv_ta_adr_tbl, self->para.frameSize, sizeof(sfmpv_ta_adr_tbl));
+    memcpy(sfmpv_rfb_adr_tbl, self->para.rfbAdr, sizeof(sfmpv_rfb_adr_tbl));
+    memcpy(sfmpv_ta_adr_tbl, self->para.frmAdr, sizeof(sfmpv_ta_adr_tbl));
     sfmpv_picusr_pbuf = self->picUsr.width;
     sfmpv_picusr_bufnum = self->picUsr.height;
     sfmpv_picusr_buf1siz = self->picUsr.stride;
@@ -499,8 +499,8 @@ s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b) {
 }
 
 s32 SFMPVF_ChkImageSize(SfdHandle* self, u32 w, u32 h) {
-    if (self->imageWidth > 0 &&
-        (self->imageWidth != (s32)w || self->imageHeight != (s32)h)) {
+    if (self->picInf.width > 0 &&
+        (self->picInf.width != (s32)w || self->picInf.height != (s32)h)) {
         return -1;
     }
     {

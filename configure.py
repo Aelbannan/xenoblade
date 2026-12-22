@@ -1591,7 +1591,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_see.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_set.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_tim.c", mw_version = "Wii/1.1", extra_cflags=["-ipa file"]),  # SFD_GetTime and SFTIM_InitHn inline functions defined later in the file
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_trn.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_uo.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_vom.c", mw_version = "Wii/1.1"),

@@ -1045,16 +1045,16 @@ void sfmps_SetMvInf(SfdHandle* self) {
 
     MPS_GetPackHd(mps_work, pack_buf);
     if (pack_buf[3] >= 1)
-        self->field_0x0934 = pack_buf[3];
+        self->picInf.field_0x18 = pack_buf[3];
 
     MPS_GetSysHd(mps_work, sys_buf, 1);
     if (sys_buf[4] != -1)
-        self->field_0x0938 = sys_buf[4];
+        self->picInf.field_0x1c = sys_buf[4];
 
-    if (self->field_0x0940 == -1)
-        self->field_0x0940 = mps_sub->field_0x008;
-    if (self->field_0x0944 == -1)
-        self->field_0x0944 = mps_sub->field_0x004;
+    if (self->picInf.field_0x24 == -1)
+        self->picInf.field_0x24 = mps_sub->field_0x008;
+    if (self->picInf.field_0x28 == -1)
+        self->picInf.field_0x28 = mps_sub->field_0x004;
 }
 
 void sfmps_SetMpsHd(SfdHandle* self) {
@@ -1080,23 +1080,16 @@ void sfmps_SetMpsHd(SfdHandle* self) {
     if (ptsMax == 0x7fffffffffffffffLL)
         return;
 
-    {
-        s64 low = ((s64)mpsHd->field_0x020 << 32) | (u32)mpsHd->field_0x024;
-        s64 diff = ptsMax - low;
-        self->tim.posDeltaHi = (s32)(diff >> 32);
-        self->tim.posDeltaLo = (s32)diff;
-    }
+    self->tim.audioPts = ptsMax - mpsHd->ptsMin;
 
     if (mpsHd->state != 0) return;
 
-    mpsHd->picRate = self->field_0x0934 * 50;
-    mpsHd->timeUnit = self->field_0x0938;
+    mpsHd->picRate = self->picInf.field_0x18 * 50;
+    mpsHd->timeUnit = self->picInf.field_0x1c;
     mpsHd->field_0x00c = sub->field_0x004;
     mpsHd->field_0x010 = sub->field_0x008;
-    mpsHd->bytePosHi = self->tim.streamPosHi;
-    mpsHd->bytePosLo = self->tim.streamPosLo;
-    mpsHd->field_0x020 = (s32)(sub->ptsMin >> 32);
-    mpsHd->field_0x024 = (s32)sub->ptsMin;
+    mpsHd->firstPts = self->tim.firstPts;
+    mpsHd->ptsMin = sub->ptsMin;
     mpsHd->field_0x028 = sub->firstVid;
     mpsHd->field_0x02c = sub->firstAud;
 }
@@ -1283,8 +1276,8 @@ int SFMPS_Seek(SfdHandle* self) {
     mps_sub->firstVid = v0;
     v0 = mpsHd->field_0x02c;
     mps_sub->firstAud = v0;
-    *(u64*)&self->tim.streamPosHi = *(u64*)&mpsHd->bytePosHi;
-    *(u64*)&mps_sub->ptsMin = *(u64*)&mpsHd->field_0x020;
+    self->tim.firstPts = mpsHd->firstPts;
+    mps_sub->ptsMin = mpsHd->ptsMin;
 
     return 0;
 }

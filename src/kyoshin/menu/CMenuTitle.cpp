@@ -230,7 +230,7 @@ void CMenuTitle::stateOnAnimDone9() {
 
 void CMenuTitle::stateNoop() {}
 
-const CMenuTitle::StateFunc CMenuTitle::sStateFuncs[10] = {
+CMenuTitle::StateFunc CMenuTitle::sStateFuncs[10] = {
     &CMenuTitle::stateSetReady,
     &CMenuTitle::stateOnLoadDone,
     &CMenuTitle::stateShowSub,

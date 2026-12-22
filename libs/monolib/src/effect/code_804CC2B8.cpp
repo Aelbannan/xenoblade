@@ -1052,13 +1052,9 @@ void EffectScene::EffFxAccumToneVec() {
         f32 scale = this->field_0x18 * (t->field_0x08 / 30.0f);
         if (scale != lbl_eu_8066B0DC) {
             ml::CVec3 v;
-            u32 c1, c2, c3;
-            c1 = (u32)(s32)t->field_0x00 ^ 0x80000000u;
-            v.x = scale * (f32)(s32)(c1 ^ 0x80000000u);
-            c2 = (u32)(s32)t->field_0x02 ^ 0x80000000u;
-            v.y = scale * (f32)(s32)(c2 ^ 0x80000000u);
-            c3 = (u32)(s32)t->field_0x04 ^ 0x80000000u;
-            v.z = scale * (f32)(s32)(c3 ^ 0x80000000u);
+            v.x = scale * t->field_0x00;
+            v.y = scale * t->field_0x02;
+            v.z = scale * t->field_0x04;
             if (t->field_0x06 == 0) {
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&v, (nw4r::math::VEC3*)&v,
                                       this->field_0x10);

@@ -355,7 +355,7 @@ void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32
     if (manager->mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
         return;
     }
-    manager->mActiveSlotBits[slot >> 5] |= 1 << (manager->mParticleHead & 0x1F);
+    manager->mActiveSlotBits[slot >> 5] |= 1 << (slot & 0x1F);
 
     ml::CVec3 start = *pos;
     ml::CVec3 offset;

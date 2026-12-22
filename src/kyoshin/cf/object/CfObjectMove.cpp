@@ -401,21 +401,8 @@ int cf::CfObjectMove::testMoveProximity() {
             this->mColi.mFlags &= ~0x1000;
         } else {
             if (((u32)__cntlzw((u32)__cntlzw(flags & 0x100) >> 5) >> 5) != 0) {
-                const nw4r::math::VEC3* pos =
-                    (const nw4r::math::VEC3*)this->CfObject_getPosVector();
-                nw4r::math::VEC3 scratch;
-                nw4r::math::VEC3 delta;
-                nw4r::math::VEC3* pDelta = &delta;
-                nw4r::math::VEC3* pScratch = &scratch;
-                nw4r::math::VEC3Sub(pDelta, scene->mTransform.mPrevPos, pos);
-                // Retail materializes the diff to a second stack slot before
-                // the length-sq (MWCC emits the lfs/stfs round-trip for the
-                // inline-asm output hand-off; component-wise so the copy
-                // stays in the float domain).
-                scratch.x = delta.x;
-                scratch.y = delta.y;
-                scratch.z = delta.z;
-                f32 distSq = nw4r::math::VEC3LenSq(pScratch);
+                ml::CVec3 diff = scene->mTransform.mPrevPos - *this->CfObject_getPosVector();
+                f32 distSq = nw4r::math::VEC3LenSq(diff);
                 result = distSq < 3.2399998f;
             } else {
                 f32 dist = 0.4f;

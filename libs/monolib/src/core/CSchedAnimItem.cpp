@@ -1091,8 +1091,7 @@ void CSchedAnimColor::AdvanceColor10(u8* entries, f32 step,
     if (rate < 0.0f) {
         return;
     }
-    CSchedEntryColor* b = &ret[mField06 - mField05];
-    SchedAnim_AdvanceColor10PS(ret, b, rate, this);
+    SchedAnim_AdvanceColor10PS(ret, &ret[mField06 - mField05], rate, this);
     f32 cb = ret[mField06 - mField05].mAlpha;
     f32 ca = ret->mAlpha;
     mAlpha = ca + rate * (cb - ca);

@@ -46,7 +46,7 @@ private:
     void stateNoop();
 
     typedef void (CMenuTitle::*StateFunc)();
-    static const StateFunc sStateFuncs[10];
+    static StateFunc sStateFuncs[10];
 
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ CTitle mTitle;

@@ -7047,14 +7047,15 @@ land it on its own with a snapshot refresh.
 - HELD, 006 CScnVirtualLight (89/89, data and extab match): it needs hand-mangled `extern "C"` names for CVec3/CCol4 members, which the faithful gate counts. The way in is out-of-line
   members of the real classes. Patches: `docs/handoff/lanes-2026-12-22/B10-held-006/`; everything else tried: `B10-NOTES.md` there.
 
-## 2026-12-22 — Wii/1.3 units: most "IRO-off" functions were a compiler version difference
-- Eight of the 12 functions that matched only with the IR optimizer off are byte-exact with the stock Wii/1.3 compiler and no source tricks: CREvtEffect updateEffects, CFloorMap (5),
-  code_80135FDC ScalePaneWorldPos, code_804A7878 SweepSphereBound. Four stay open: code_804A7878 TestCappedSphere/TestPartnerRows, CScnItemCamera setDist, code_8046A530
-  advanceLodAnim (the same diff on every Wii version).
-- Pinned to Wii/1.3 (each gains or holds, none loses a match): CREvtEffect, CFloorMap, code_80135FDC, CPartsChange, code_804A7878, code_802B371C. code_802B371C no longer needs its three
-  local ALIGN(4)s, which were steering 1.1.
-- Not a library-wide switch: over 819 Wii/1.1 units, 1.3 gains 10 and loses 6 (CSchedAnimItem 2, code_804CC2B8 EffFxAccumToneVec, CfObjectMove testMoveProximity, CfHikariItemManager
-  hikariSpawnSlot, GXTransform __GXSetProjection). Most units compile the same on both, so they say nothing about the version.
-- ALIGN(4) is still needed on both versions for the EffectScene (code_804CC2B8) and code_804BC9EC functions, so those are not explained by the version.
+## 2026-12-22 — kyoshin and monolib are built with Wii/1.3
+- Difference found: with an inline-asm store (`psq_st`) in the function, 1.3 turns the IR optimizer off in some cases where 1.1 leaves it on (every loop in a standalone test; read-only asm
+  such as VEC3LenSq keeps it on). The exact trigger is not decoded: 1.3 also keeps the optimizer on for 31 matched functions with asm stores, and retail agrees with it there.
+- Evidence: of 48 matched functions with an asm store where optimizer on and off give different code, 1.1 reproduces retail in 34 and 1.3 in 42 (44 with the source fixes below).
+  CREvtEffect updateEffects, CFloorMap (5), ScalePaneWorldPos, SweepSphereBound, hikariEmitGradQuad and EffFxApplySceneMatrix need no steering on 1.3.
+- Four of the five game functions that matched only on 1.1 match on 1.3 with plainer source: testMoveProximity (CVec3 operator-), hikariSpawnSlot (one `slot` local, exact on 1.3 only),
+  AdvanceColor10 (no local), EffFxAccumToneVec (plain s16 to f32 conversions).
+- CMenuTitle `sStateFuncs` was declared const; 1.3 puts it in .rodata, retail has .data. It was the only const member-function table in the tree; const dropped.
+- Exception: CSchedAnimItem stays on 1.1 for InitPosDir. Retail kept the optimizer on (conversion slots 8/16/24); 1.3 gives 8/8/8. Operators, pointer locals and value locals ruled out.
+- Still open on every version: TestCappedSphere, TestPartnerRows, setDist, advanceLodAnim. ALIGN(4) is still needed by the EffectScene and code_804BC9EC functions.
+- RVL_SDK stays on 1.1 (GXTransform __GXSetProjection is lost on 1.3). 1.5 and later break CFloorMap.
 - An unguarded counted loop is not proof of IRO off: retail has many in IRO-on functions.
-- Before trying alignment or barrier triggers, compile the unit with Wii/1.3.

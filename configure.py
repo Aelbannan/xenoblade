@@ -424,7 +424,7 @@ config.warn_missing_source = False
 config.libs = [
     {
         "lib": "kyoshin",
-        "mw_version": config.linker_version,
+        "mw_version": "Wii/1.3",
         "cflags": cflags_game,
         "progress_category": "game",
         "objects": [
@@ -513,7 +513,7 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlAct.cpp", mw_version="Wii/1.1"),  # VERIFIED 2026-08: Wii/1.1 emits retail early-stw-before-args for address-taken gate locals (GC/3.0a5.2 sinks them) - net 9->12 FULL_MATCH, ctrlActDispatchEntry 98.5%/stepActMotion 91.5%/testHeightGap 94.8% now pure reg-swap; split PASS 0x2C4 spare
+            Object(NonMatching, "kyoshin/cf/CtrlAct.cpp"),
             Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # RTTI on (2026-11-19): hand-declared CtrlAct/__RTTI__ arrays removed; compiler emits the RTTI.
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
@@ -540,7 +540,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CTalkWindow.cpp"),
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
             Object(NonMatching, "kyoshin/CUICfManager.cpp"),
-            Object(NonMatching, "kyoshin/code_80135FDC.cpp", mw_version="Wii/1.3"),
+            Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/cf/CfBdat.cpp"),
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
@@ -574,7 +574,7 @@ config.libs = [
             Object(Matching, "kyoshin/realtimeevt/CREvtModelMap.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModelObj.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtModelPc.cpp"),
-            Object(NonMatching, "kyoshin/realtimeevt/CREvtEffect.cpp", mw_version="Wii/1.3"),
+            Object(NonMatching, "kyoshin/realtimeevt/CREvtEffect.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtObj.cpp"),
             Object(Matching, "kyoshin/plugin/pluginTime.cpp"),
             Object(Matching, "kyoshin/plugin/pluginBtl.cpp"),
@@ -592,7 +592,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuPTState.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
-            Object(NonMatching, "kyoshin/cf/CPartsChange.cpp", mw_version="Wii/1.3", extra_cflags=["-inline noauto"]),  # wave-i A/B after deleting the dummy twin definitions: default 45/84, -inline noauto 50/84 (5 accepted fns lost under default)
+            Object(NonMatching, "kyoshin/cf/CPartsChange.cpp", extra_cflags=["-inline noauto"]),  # wave-i A/B after deleting the dummy twin definitions: default 45/84, -inline noauto 50/84 (5 accepted fns lost under default)
             Object(NonMatching, "kyoshin/cf/CtrlMovePC.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMoveNpc.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleMode.cpp"),
@@ -681,7 +681,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
             Object(NonMatching, "kyoshin/CMapSel.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CFade.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CFloorMap.cpp", mw_version="Wii/1.3"),
+            Object(NonMatching, "kyoshin/CFloorMap.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelectSC.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuPause.cpp"),
             Object(Matching, "kyoshin/menu/CMenuCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -786,7 +786,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
             Object(NonMatching, "kyoshin/cf/CfHikariItemManager.cpp"),
-            Object(NonMatching, "kyoshin/cf/code_802B371C.cpp", mw_version="Wii/1.3"),
+            Object(NonMatching, "kyoshin/cf/code_802B371C.cpp"),
             Object(NonMatching, "kyoshin/CUIErrMesWin.cpp"),
             Object(Matching, "kyoshin/menu/CMenuTitle.cpp"),
             Object(Matching, "kyoshin/CTitle.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1804,7 +1804,7 @@ config.libs = [
     ),
     {
         "lib": "monolib",
-        "mw_version": "Wii/1.1",
+        "mw_version": "Wii/1.3",
         "src_dir": "libs",
         "cflags": cflags_game,
         "progress_category": "monolib",
@@ -1999,7 +1999,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/coli/code_804A7878.cpp", mw_version="Wii/1.3", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/coli/code_804A7878.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/coli/code_804B0924.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
@@ -2041,7 +2041,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/code_804DD754.cpp"),  # retail split: pool restarts at 0x8066b278 (second int->float magic)
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
-            Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
+            Object(NonMatching, "monolib/src/core/CSchedAnimItem.cpp", mw_version="Wii/1.1"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624  # only game-code unit left on 1.1: InitPosDir keeps the IR optimizer on, which 1.3 turns off here
             Object(NonMatching, "monolib/src/core/CSchedule.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces the 3 DECOMP_DONT_INLINE on the CScheduleItem members (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/core/ScheduleList.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlMaterial.cpp"),
@@ -2049,7 +2049,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CMdlAnmUV.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlAnmEye.cpp"),
             Object(NonMatching, "monolib/src/scn/CMdlLook.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 5/8, default 4/8
-            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", mw_version="Wii/1.3", extra_cflags=["-ipa off"]),  # Wii/1.3 matches MdlDyn_AddVecAll (0xa8/0xa8) without hoisting/unrolling; -ipa off keeps .text within split budget
+            Object(NonMatching, "monolib/src/scn/CMdlDynamics.cpp", extra_cflags=["-ipa off"]),  # Wii/1.3 matches MdlDyn_AddVecAll (0xa8/0xa8) without hoisting/unrolling; -ipa off keeps .text within split budget
             Object(Matching, "monolib/src/util/CErrorWii.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail packed (fn sizes sum exactly to the 0x504 slice); align 16 inserted ori r0,r0,0 loop-head pads in removeCallback + inter-fn padding; IErrorWii dtor lives in CDeviceVI.o, not here
             Object(NonMatching, "monolib/src/core/code_804EE558.cpp"),
             Object(NonMatching, "monolib/src/core/code_804F0258.cpp"),

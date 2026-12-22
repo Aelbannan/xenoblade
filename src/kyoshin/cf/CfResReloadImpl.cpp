@@ -231,9 +231,7 @@ int cf::CfResReloadImpl::CfResObj_unk4C(int arg2) {
 // CfRes_findLowEntryOrMark depending on parent flag bit 0x10000), install the found
 // row's values into field_0C/field_0A, set parent flag bits 0x30 and dispatch
 // the +0x10 vtable slot. A failed lookup can instead seed the 0x40 reload
-// flag and run the effect helper. The parent copy taken after the instance
-// check stays live in a register across the flag tests and the lookup-param
-// selection.
+// flag and run the effect helper.
 void cf::CfResReloadImpl::runReloadDrive() {
     field_00->CfObjectModel_releaseModelList();
     CfModel_ReattachTrg(field_00);
@@ -250,7 +248,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     // the tested copy (a const load is never CSE'd with a plain one).
     const u32& f6c = field_00->field_0x6C;
     if (f6c & 0x2) {
-        field_00->field_0x6C = field_00->field_0x6C & ~0x3u;
+        field_00->field_0x6C &= ~0x3;
         return;
     }
     if (!(f6c & 0x1)) {
@@ -260,32 +258,21 @@ void cf::CfResReloadImpl::runReloadDrive() {
         field_1C--;
         return;
     }
-    ResInfoEntry* found;
     int v = ResObj_GetWork_CCBC(1);
     ResInfoTable* inst = CfRes_getInstanceField();
     if (inst == 0) {
         return;
     }
-    int altLoad;
-    cf::CfObjectMove* pB = field_00;
-    altLoad = (pB->unk64 >> 16) & 1;
+    int altLoad = (field_00->unk64 & 0x10000) != 0;
     if (altLoad == 0) {
-        // Two independent SDA reads, both hoisted above the tests (retail
-        // issues lwz r3/lwz r4 back to back; the const view keeps them from
-        // merging). Empty then-branch keeps MWCC's beq-next/b-exit pair.
-        const u32& flags = gmGameFlags;
-        u32 chkA = gmGameFlags;
-        u32 chkB = flags;
-        if (!((chkA & 0x02000000) | (chkA & 0x400)) && !(chkB & 0x40000)) {
-            ;
-        } else {
+        if (gmTestGameFlags(0x02000400) || gmTestGameFlags(0x00040000)) {
             return;
         }
     }
     int p = 5;
     if (gmPauseFlags & 0x20) {
         p = 3;
-    } else if (pB->mFlags68 & 0x04000000) {
+    } else if (field_00->mFlags68 & 0x04000000) {
         p = 3;
     } else if (altLoad != 0) {
         p = 4;
@@ -298,7 +285,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         // retail passes p in r4 (no reload before the call)
         ret = CfRes_tryDelegateLoad0(v, p);
     }
-    found = 0;
+    ResInfoEntry* found = 0;
     if (ret != 0) {
         u32 spC;
         u32 sp8;

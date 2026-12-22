@@ -445,7 +445,7 @@ kyoshin/code_800AA008.cpp:
 kyoshin/cf/object/CfObjectColl.cpp:
 	extab       start:0x80009364 end:0x80009480
 	extabindex  start:0x80024BB4 end:0x80024D10
-	.text       start:0x800AABD4 end:0x800AC62C
+	.text       start:0x800AABD4 end:0x800AC610
 	.rodata     start:0x804F78B0 end:0x804F7970
 	.data       start:0x8052BDB8 end:0x8052C028
 	.sdata      start:0x80664570 end:0x806645B0
@@ -455,7 +455,7 @@ kyoshin/cf/object/CfObjectColl.cpp:
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x80009480 end:0x80009584
 	extabindex  start:0x80024D10 end:0x80024E18
-	.text       start:0x800AC62C end:0x800AD860
+	.text       start:0x800AC610 end:0x800AD860
 	.data       start:0x8052C028 end:0x8052C1E8
 	.sdata2     start:0x80669220 end:0x80669230
 
@@ -2705,16 +2705,24 @@ kyoshin/menu/CMenuGameClear.cpp:
 	.sbss       start:0x806674E8 end:0x806674F0
 
 kyoshin/cf/CfHikariItemManager.cpp:
-	extab       start:0x8001B8B4 end:0x8001B954
-	extabindex  start:0x80033404 end:0x800334B8
-	.text       start:0x802B262C end:0x802B48A0
-	.ctors      start:0x804F59E4 end:0x804F59E8
-	.rodata     start:0x8050C990 end:0x8050C9E0
+	extab       start:0x8001B8B4 end:0x8001B914
+	extabindex  start:0x80033404 end:0x80033458
+	.text       start:0x802B262C end:0x802B371C
+	.rodata     start:0x8050C990 end:0x8050C9B0
 	.data       start:0x8053E5A8 end:0x8053E5C8
-	.bss        start:0x8057AD80 end:0x8057AE90
 	.sdata      start:0x80665760 end:0x80665768
-	.sbss       start:0x806674F0 end:0x80667508
-	.sdata2     start:0x8066B6C8 end:0x8066B7B8
+	.sbss       start:0x806674F0 end:0x806674F8
+	.sdata2     start:0x8066B6C8 end:0x8066B6F8
+
+kyoshin/cf/code_802B371C.cpp:
+	extab       start:0x8001B914 end:0x8001B954
+	extabindex  start:0x80033458 end:0x800334B8
+	.text       start:0x802B371C end:0x802B48A0
+	.ctors      start:0x804F59E4 end:0x804F59E8
+	.rodata     start:0x8050C9B0 end:0x8050C9E0
+	.bss        start:0x8057AD80 end:0x8057AE90
+	.sbss       start:0x806674F8 end:0x80667508
+	.sdata2     start:0x8066B6F8 end:0x8066B7B8
 
 kyoshin/CUIErrMesWin.cpp:
 	extab       start:0x8001B954 end:0x8001BAD8

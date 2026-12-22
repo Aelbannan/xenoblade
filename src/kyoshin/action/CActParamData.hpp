@@ -114,7 +114,7 @@ public:
     s32 mField1C;                   // 0x1C: anim slot (-1 = none; CActParamAnim switchSubAnim)
     s32 mField20;                   // 0x20: anim slot (-1 = none; CActParamAnim dispatchAnimSlot)
     IActParamEvent* mEvent;         // 0x24: event receiver (owner's CfObjectImpl)
-    u8 mBytes28[4];                 // 0x28: inline byte list (appendParamByte)
+    u8 mBytes28[1];                 // 0x28: inline byte list, capacity 1 (appendParamByte)
     s32 mCount2C;                   // 0x2C: entries used in mBytes28
     CActParamRec* mSlots30[0x68];   // 0x30-0x1CF: param slot table (slot id -> record)
     CScnItemAnim* mKeys1D0[8];      // 0x1D0: anim per pushed stream (pushParamNode)

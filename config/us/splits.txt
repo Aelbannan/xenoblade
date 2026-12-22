@@ -449,7 +449,7 @@ kyoshin/code_800AA008.cpp:
 kyoshin/cf/object/CfObjectColl.cpp:
 	extab       start:0x800093C4 end:0x800094E0
 	extabindex  start:0x80024DE4 end:0x80024F40
-	.text       start:0x800AB4A0 end:0x800ACEF8
+	.text       start:0x800AB4A0 end:0x800ACEDC
 	.sdata2     start:0x80666910 end:0x80666958
 	.rodata     start:0x804FC088 end:0x804FC148
 	.data       start:0x805285E8 end:0x80528858
@@ -459,7 +459,7 @@ kyoshin/cf/object/CfObjectColl.cpp:
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x800094E0 end:0x800095E4
 	extabindex  start:0x80024F40 end:0x80025048
-	.text       start:0x800ACEF8 end:0x800AE12C
+	.text       start:0x800ACEDC end:0x800AE12C
 
 	.data        start:0x80528858 end:0x80528A18
 	.sdata2        start:0x80666958 end:0x80666968
@@ -1689,7 +1689,7 @@ kyoshin/cf/CfGimmick.cpp:
 	.bss        start:0x805765a0 end:0x80576658
 	.data        start:0x805357e8 end:0x80535868
 	.rodata        start:0x80508598 end:0x80508668
-	.sbss        start:0x806646b0 end:0x806646bc
+	.sbss        start:0x806646b0 end:0x806646C8
 	.sdata        start:0x80662780 end:0x80662790
 	.sdata2        start:0x80668320 end:0x80668380
 kyoshin/cf/CfGimmickElv.cpp:
@@ -1744,7 +1744,7 @@ kyoshin/makecrystal/CMenuMakeCrystal.cpp:
 
 	.data        start:0x80535ad0 end:0x80535b40
 	.rodata        start:0x80508810 end:0x80508828
-	.sbss        start:0x806646bc end:0x806646d0
+	.sbss        start:0x806646C8 end:0x806646d0
 	.sdata        start:0x806627c8 end:0x806627d0
 kyoshin/makecrystal/CMakeCrystalWin.cpp:
 	extab       start:0x80013488 end:0x8001360C
@@ -2173,6 +2173,7 @@ kyoshin/cfsys/CfObjectImplTbox.cpp:
 	extab       start:0x80018660 end:0x80018688
 	extabindex  start:0x80030EEC end:0x80030F28
 	.text       start:0x8027787C end:0x80277E4C
+	.rodata     start:0x8050EC48 end:0x8050EC60
 	.data       start:0x80537F98 end:0x805380C8
 	.sdata      start:0x80662A10 end:0x80662A18
 	.sdata2     start:0x806689D8 end:0x80668A00
@@ -2183,7 +2184,7 @@ kyoshin/menu/CMenuLvUp.cpp:
 	.text       start:0x80277E4C end:0x802790B4
 
 	.data        start:0x805380C8 end:0x805381C8
-	.rodata        start:0x8050ec48 end:0x8050ed18
+	.rodata        start:0x8050EC60 end:0x8050ed18
 	.sbss        start:0x80664900 end:0x80664908
 	.sdata        start:0x80662A18 end:0x80662A20
 	.sdata2        start:0x80668a00 end:0x80668a18
@@ -2707,17 +2708,25 @@ kyoshin/menu/CMenuGameClear.cpp:
 	.sdata        start:0x80662e30 end:0x80662e38
 	.sdata2     start:0x80668ec0 end:0x80668ec8
 kyoshin/cf/CfHikariItemManager.cpp:
-	extab       start:0x8001B960 end:0x8001BA00
-	extabindex  start:0x800336C4 end:0x80033778
-	.text       start:0x802B509C end:0x802B7310
-	.ctors      start:0x804FA0A4 end:0x804FA0A8
-
-	.bss        start:0x80577680 end:0x80577790
+	extab       start:0x8001B960 end:0x8001B9C0
+	extabindex  start:0x800336C4 end:0x80033718
+	.text       start:0x802B509C end:0x802B618C
 	.data        start:0x8053ae90 end:0x8053aeb0
-	.rodata        start:0x80513568 end:0x805135b8
+	.rodata     start:0x80513568 end:0x80513588
 	.sdata      start:0x80662E38 end:0x80662E40
-	.sbss        start:0x80664C10 end:0x80664c28
-	.sdata2     start:0x80668ec8 end:0x80668fb8
+	.sbss       start:0x80664C10 end:0x80664C18
+	.sdata2     start:0x80668EC8 end:0x80668EF8
+
+kyoshin/cf/code_802B371C.cpp:
+	extab       start:0x8001B9C0 end:0x8001BA00
+	extabindex  start:0x80033718 end:0x80033778
+	.text       start:0x802B618C end:0x802B7310
+	.ctors      start:0x804FA0A4 end:0x804FA0A8
+	.bss        start:0x80577680 end:0x80577790
+	.rodata     start:0x80513588 end:0x805135B8
+	.sbss       start:0x80664C18 end:0x80664C28
+	.sdata2     start:0x80668EF8 end:0x80668FB8
+
 kyoshin/CUIErrMesWin.cpp:
 	extab       start:0x8001BA00 end:0x8001BB18
 	extabindex  start:0x80033778 end:0x80033880

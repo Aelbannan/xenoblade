@@ -3,14 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// ---------------------------------------------------------------------------
-// C-linkage imports
-// ---------------------------------------------------------------------------
-
 class CScn;
-
-
-extern "C" float lbl_eu_806689E8; // 1.0
 
 namespace cf {
 
@@ -35,25 +28,3 @@ struct UnkTargetData {
     u8 _508[0x50C - 0x508];
     float field_0x50C;
 };
-
-// Position container pointed to by CfObjectModel::mSubObj98 (+0x98).
-// Real name unknown; contains world-space coordinates for effects.
-struct UnkPosContainer {
-    u8 _000[0x760];
-    float posX;    // 0x760
-    float posY;    // 0x764
-    float posZ;    // 0x768
-};
-
-// Layout wrapper for CfObjectEff to access field at offset 0xB0
-// without pointer arithmetic. Real field name unknown.
-struct CfObjectEffB0 {
-    u8 _00[0xB0];
-    u8* field_0xB0;
-};
-
-// Child-effect state notifier (retail symbol is unmangled C-linkage).
-
-// setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: retail-unmangled C-linkage
-// imports already declared by CfObjectImplMove.hpp.
-

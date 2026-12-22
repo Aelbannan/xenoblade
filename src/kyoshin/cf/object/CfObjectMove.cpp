@@ -2094,7 +2094,7 @@ namespace cf {
 // Slot 0xF0 (bdat id, slot index). Unlike the 39/42 pair the slot
 // index is first converted to a name (CfBdat::getBdatStringEntry) and the arm
 // path feeds that name back through lookupExwpTag. Slot 0 / flags 6,0.
-int cf::CfObjectMove::CfObject_armAnimSlot0N(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::CfObject_armAnimSlot0(u32 arg1, u32 arg2) {
     int r;
     const char* name;
     name = cf::CfBdat::getBdatStringEntry((u16)arg2);
@@ -2139,7 +2139,7 @@ namespace cf {
 // CfObject_UnkVirtualFunc40 but slot 1 / flags 7,1. r is declared first so
 // MWCC colours it into r31 (retail keeps r in r31, the func_801424A8
 // result in r30).
-int cf::CfObjectMove::CfObject_armAnimSlot1N(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::CfObject_armAnimSlot1(u32 arg1, u32 arg2) {
     int r;
     const char* name;
     name = cf::CfBdat::getBdatStringEntry((u16)arg2);

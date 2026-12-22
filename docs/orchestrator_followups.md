@@ -7003,3 +7003,10 @@ land it on its own with a snapshot refresh.
   monolib/src/lib/CLibCriMoviePlay, monolib/src/lib/CLibCriStreamingPlay, monolib/src/lib/CLibHbm, monolib/src/lib/CLibLayout, monolib/src/lib/UnkClass_80460308, 
   monolib/src/scn/CMdlAnmEye, monolib/src/scn/CMdlMouth, monolib/src/scn/CScnFogMan, monolib/src/scn/CScnLightMan, monolib/src/work/CProcess, monolib/src/work/CWorkSystemCache, 
   nw4r/src/math/math_triangular, nw4r/src/snd/snd_SoundPlayer
+
+## 2026-12-22 — B8-KYOSHIN
+- CfObjectImplTbox: tickState0/tickState1 match in code but use the constants in the wrong `.sdata2` order (retail puts the opening effect's before tickState0's 0.001f). tickState1
+  only counted before through a fake `extern "C" lbl_eu_806689E8`. The retail order says `spawnOpenEffect` (our name) was an earlier function that was inlined and dead-stripped.
+- code_802B371C (split from CfHikariItemManager): only `hikariEmitSparkle` is left, a register-order residual. CfHikariItemManager: only `cbRenderBefore`.
+- `hikariScale/hikariAdd/hikariDistSq` are our names for one extra inline level that retail's registers require.
+- `CCharVoiceMan_Tick`, `Tok_ParseFile` and `reloadOccFrustums`: register-numbering residuals; what was ruled out is in the batch notes (`docs/handoff/lanes-2026-12-22/B8-NOTES.md`).

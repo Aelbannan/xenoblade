@@ -155,18 +155,16 @@ namespace cf {
         // call's result.
         virtual int CfObject_resetAnimSlots(u32 arg) { return 0; } //0xE4
         virtual int CfObject_clearAnimEntry(u32 arg) { return 0; } //0xE8
-        // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
-        // linker names (hand-built tables / CREvtModel); Unk aliases below.
-        virtual int CfObject_armAnimSlot0(u32 id, const char* tag) { return 0; } //0xEC (bdat arm, slot 0)
-        // Wave-64: Unk primary flipped. Fv bodies in CfObjectMove keep Unk
-        // linker names (hand-built tables / CREvtModel). Move's Fv override
-        // is the named bdat arm for slot 0 (armAnimSlot0N alias); float
-        // callers use getActorScale (CfResReloadImpl). Same Fv arity.
-        virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx) { return 0; } //0xF0 (named bdat arm, slot 0)
-        virtual int CfObject_UnkVirtualFunc41() { return 0; } //0xF4
-        virtual int CfObject_armAnimSlot1(u32 id, const char* tag) { return 0; } //0xF8 (bdat arm, slot 1)
-        virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx) { return 0; } //0xFC (named bdat arm, slot 1)
-        virtual int CfObject_UnkVirtualFunc44() { return 0; } //0x100
+        // Each anim slot is one three-member overload set. MWCC emits inline
+        // virtuals in reverse declaration order, but the members of an overload
+        // set forwards, and retail's CfObjectColl copies come out that way.
+        // The parameters of the third member of each set are unknown.
+        virtual int CfObject_armAnimSlot0(u32 id, const char* tag) { return 0; } //0xEC (bdat arm)
+        virtual int CfObject_armAnimSlot0(u32 id, u32 nameIdx) { return 0; } //0xF0 (named bdat arm)
+        virtual int CfObject_armAnimSlot0() { return 0; } //0xF4
+        virtual int CfObject_armAnimSlot1(u32 id, const char* tag) { return 0; } //0xF8 (bdat arm)
+        virtual int CfObject_armAnimSlot1(u32 id, u32 nameIdx) { return 0; } //0xFC (named bdat arm)
+        virtual int CfObject_armAnimSlot1() { return 0; } //0x100
         virtual void CfObject_rearmAnimSlot(const char* name, u32 index) {} //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg) {} //0x108
         virtual void CfObject_createMoveTarget(int kind);     //0x10C
@@ -265,7 +263,7 @@ namespace cf {
         // spellings for the holder-notification slots used by CBattleManager's
         // list-removal paths. Same arity; MWCC inlines them into the
         // identical virtual dispatch.
-        void CfObject_notifyActiveMember() { CfObject_UnkVirtualFunc44(); } //0x100: 0x4-flagged holder notify (registerBattleActor / evalBattleTarget)
+        void CfObject_notifyActiveMember() { CfObject_armAnimSlot1(); } //0x100: 0x4-flagged holder notify (registerBattleActor / evalBattleTarget)
         // Wave-40 UnkVirtual mop-up aliases (non-virtual, inline): same-slot
         // forwarders for the ocUnit call sites; Unk Fv bodies stay for
         // hand-built vtables (CfObjectModel / CfCollSphereImpl / CREvtModel).
@@ -292,9 +290,6 @@ namespace cf {
         // spelling for the object-scale getter (+0xE0, reads +0x60) feeding
         // CfObject_setObjScale. Same arity; MWCC inlines it into the
         // identical virtual dispatch.
-        // Wave-53 / Wave-64 Unk alias: legacy Unk spelling for +0xF0.
-        // Virtual primary is getActorScale; armAnimSlot0N is the Move-side
-        // named-bdat arm spelling of the same slot.
         // Wave-48 UnkVirtual mop-up aliases (non-virtual, inline): behavior-derived
         // spellings for the reset-hook slots used by the NPC char reset helper
         // (CtrlNpc::updateInput). Same arity; MWCC inlines them into the identical
@@ -305,13 +300,7 @@ namespace cf {
         void CfObject_runMoveUpdate() { CfObject_UnkVirtualFunc4(); } //0x60: per-frame move refresh (Move impl)
         // Wave-64 UnkVirtual mop-up aliases (non-virtual, inline): legacy Unk
         // spellings for the Move-family anim-slot managers (+0xE4..+0x104).
-        // armAnimSlot0 (+0xEC) is the flipped virtual primary; Unk alias
-        // below. Other slots keep Unk virtuals (hand-built vtables). Base
-        // stubs return 0; Move overrides do the real work. Same Fv arity;
-        // MWCC inlines into the identical dispatch. UVF41 (+0xF4) stays Unk:
-        // base stub only, no Move override, no named call-site alias yet.
-        // Wave-64: named bdat arm for slot 0 (Move UVF40 Fv); same slot as
-        // getActorScale (float path). Discard float on the arm spelling.
+        // Base stubs return 0; Move overrides do the real work.
         // Wave-63: behavior spelling of +0xA4 (Point setPosXYZ; Coll UVF21).
 
         //not sure if belongs here?

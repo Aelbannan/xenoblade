@@ -35,6 +35,8 @@ char gGimmickMessageBuffer[128];
 f32 gGimmickFixedRotationAngle;
 const CfGimmickObject* gGimmickPartyId;
 u32 gGimmickSelectedRow;
+u32 gGimmickPartyFlags;
+u16 gGimmickInitFlags;
 }
 
 // (No TU-local vtable pad: the field_78 actor dispatch goes through the

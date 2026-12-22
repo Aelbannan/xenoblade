@@ -280,12 +280,12 @@ kyoshin/code_800AA008.cpp:
 kyoshin/cf/object/CfObjectColl.cpp:
 	extab       start:0x800093C4 end:0x800094E0
 	extabindex  start:0x80024DE4 end:0x80024F40
-	.text       start:0x800AB4A0 end:0x800ACEF8
+	.text       start:0x800AB4A0 end:0x800ACEDC
 
 kyoshin/cf/object/CfObjectEff.cpp:
 	extab       start:0x800094E0 end:0x800095E4
 	extabindex  start:0x80024F40 end:0x80025048
-	.text       start:0x800ACEF8 end:0x800AE12C
+	.text       start:0x800ACEDC end:0x800AE12C
 
 kyoshin/cf/object/CfObjectEne.cpp:
 	extab       start:0x800095E4 end:0x800096AC
@@ -1541,9 +1541,14 @@ kyoshin/menu/CMenuGameClear.cpp:
 	.text       start:0x802B3988 end:0x802B509C
 
 kyoshin/cf/CfHikariItemManager.cpp:
-	extab       start:0x8001B960 end:0x8001BA00
-	extabindex  start:0x800336C4 end:0x80033778
-	.text       start:0x802B509C end:0x802B7310
+	extab       start:0x8001B960 end:0x8001B9C0
+	extabindex  start:0x800336C4 end:0x80033718
+	.text       start:0x802B509C end:0x802B618C
+
+kyoshin/cf/code_802B371C.cpp:
+	extab       start:0x8001B9C0 end:0x8001BA00
+	extabindex  start:0x80033718 end:0x80033778
+	.text       start:0x802B618C end:0x802B7310
 	.ctors      start:0x804FA0A4 end:0x804FA0A8
 
 kyoshin/CUIErrMesWin.cpp:

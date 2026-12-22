@@ -96,9 +96,9 @@ public:
     int field52C;                         // +0x52C
     u16 field530;                         // +0x530
     s16 field532;                         // +0x532
-    u16 field534;                         // +0x534
-    u16 field536;                         // +0x536
-    u16 field538;                         // +0x538
+    s16 field534;                         // +0x534
+    s16 field536;                         // +0x536
+    s16 field538;                         // +0x538
     void setStateFlags();
 };
 

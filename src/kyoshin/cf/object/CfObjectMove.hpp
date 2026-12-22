@@ -128,9 +128,9 @@ namespace cf {
         virtual int CfObject_resetAnimSlots(u32 arg);                   //0xE4
         virtual int CfObject_clearAnimEntry(u32 arg);                   //0xE8
         virtual int CfObject_armAnimSlot0(u32 id, const char* tag);          //0xEC
-        virtual int CfObject_armAnimSlot0N(u32 id, u32 nameIdx);        //0xF0
+        virtual int CfObject_armAnimSlot0(u32 id, u32 nameIdx);         //0xF0
         virtual int CfObject_armAnimSlot1(u32 id, const char* tag);          //0xF8
-        virtual int CfObject_armAnimSlot1N(u32 id, u32 nameIdx);        //0xFC
+        virtual int CfObject_armAnimSlot1(u32 id, u32 nameIdx);         //0xFC
         virtual void CfObject_rearmAnimSlot(const char* name, u32 index);      //0x104
         virtual void CfObject_setMoveTargetPtr(CActInput* arg);              //0x108
         virtual void CfObject_createMoveTarget(int kind);               //0x10C

@@ -2565,17 +2565,12 @@
   },
   "src/kyoshin/cf/CfGimmickWarp.hpp": {},
   "src/kyoshin/cf/CfHikariItemManager.cpp": {
-   "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 7,
-   "memset_this": 2,
-   "ptr_pun_deref": 2,
-   "void_ptr": 2
+   "extern_cpp_decl": 3,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfHikariItemManager.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfMapEffectManager.cpp": {
    "reinterpret_cast": 2,
@@ -2936,6 +2931,12 @@
    "reinterpret_cast": 3
   },
   "src/kyoshin/cf/code_801C2C14.hpp": {},
+  "src/kyoshin/cf/code_802B371C.cpp": {
+   "extern_c_nonlbl_def": 1
+  },
+  "src/kyoshin/cf/code_802B371C.hpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "src/kyoshin/cf/object/CAIAction.cpp": {
    "c_style_prim_ptr_cast": 4,
    "void_ptr": 1
@@ -3003,8 +3004,7 @@
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
    "extern_c_nonlbl_decl": 3,
-   "ptr_pun_deref": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectColl.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -3012,7 +3012,7 @@
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 8,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CfObjectEff.hpp": {
    "void_ptr": 1
@@ -3296,7 +3296,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {
-   "c_style_ptr_cast": 5
+   "c_style_ptr_cast": 3
   },
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
@@ -6928,6 +6928,14 @@
    "to": 1,
    "date": "2026-12-22",
    "reason": "FixStr::rfind stores its result once and returns at the end; an early return changes CPackItem::update (exact with this shape) and moves two other callers away from retail"
+  },
+  {
+   "tu": "src/kyoshin/cf/object/CfObjectEff.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "CollObjHasFlag64Bit5(void*) moved here from CfObjectColl.cpp with the corrected unit boundary; that ceiling falls by the same 1"
   }
  ]
 }

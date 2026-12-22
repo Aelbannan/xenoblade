@@ -15,6 +15,7 @@
 // member declaration from the owning header, not a TU-local free spelling.
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 #include <nw4r/math/math_types.h>
 
@@ -26,12 +27,6 @@ class CScn;
 // (No vtable helper structs: the position slots are real CfObject virtuals
 // with retail arity - UVF23 at +0xAC returns the position vector, UVF19 at
 // +0x9C takes it by const pointer - so both sites call this->method(...).)
-
-// The bound driver seen as a CfObjectMove. Retail has one driver class
-// behind mDriver; the views are not unified yet, so each use casts.
-static inline cf::CfObjectMove* tboxDriver(cf::CfObjectImplMove* impl) {
-    return (cf::CfObjectMove*)impl->mDriver;
-}
 
 cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
     &cf::CfObjectImplTbox::tickState0,
@@ -48,153 +43,105 @@ void cf::CfObjectImplTbox::syncChildState(s16 state) {
     }
 }
 
-// State 0 handler: checks target data flags and either spawns a positional
-// effect + sound, or creates a CfObjectEff attached to this controller.
+// Spawn the box's opening effect just above `pos` and play its sound. The
+// low-value variant (45/216) is used when either target timer is still high.
+static inline void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
+    cf::CfObjectMove* obj = impl->mDriver;
+    if (obj == nullptr) {
+        return;
+    }
+
+    int type = 46;
+    int mode = 217;
+    if (((UnkTargetData*)obj->mTarget[0])->field_0x3C4 > -4.0f ||
+        ((UnkTargetData*)obj->mTarget[0])->field_0x4F8 < 0.9f) {
+        type = 45;
+        mode = 216;
+    }
+
+    cf::CfObjectEff* eff =
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
+    if (eff != nullptr) {
+        f32 color[4];
+        ml::CVec3 out = *pos + ml::CVec3(0.0f, 0.01f, 0.0f);
+        eff->CfObject_setMoveTargetVec(&out);
+        CScnItemModelNw4r* model = impl->mDriver->mSubObj98;
+        color[0] = model->mEnvLight.mAmbMul.x;
+        color[1] = model->mEnvLight.mAmbMul.y;
+        color[2] = model->mEnvLight.mAmbMul.z;
+        color[3] = 1.0f;
+        eff->setChildV40__(color);
+    }
+
+    CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos,
+                               1.0f - gmScene->getFadeColor()->a, 30.0f);
+}
+
+// Create the box's idle effect and bind it to the driver, unless the game
+// timer is running or one is already attached.
+static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
+    if (cf::CfGameManager::isTimerActive()) {
+        return;
+    }
+    if (impl->mChild != nullptr) {
+        return;
+    }
+
+    cf::CfObjectEff* eff =
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190));
+    if (eff == nullptr) {
+        return;
+    }
+
+    // The effect's owner is the impl's IObjectInfo base.
+    eff->mFieldB0 = impl;
+    impl->mChild = eff;
+    eff->bindPartnerO_(impl->mDriver, NULL);
+    eff->CfObject_setObjScale(impl->mDriver->CfObject_getObjScale());
+    impl->syncChildState(2);
+
+    f32 color[4];
+    CScnItemModelNw4r* model = impl->mDriver->mSubObj98;
+    color[0] = model->mEnvLight.mAmbMul.x;
+    color[1] = model->mEnvLight.mAmbMul.y;
+    color[2] = model->mEnvLight.mAmbMul.z;
+    color[3] = 1.0f;
+    eff->setChildV40__(color);
+}
+
+// State 0 handler: waits for the box to open (spawning the opening effect),
+// otherwise keeps the idle effect attached.
 void cf::CfObjectImplTbox::tickState0() {
-    cf::CfObjectMove* obj = tboxDriver(this);
+    cf::CfObjectMove* obj = mDriver;
     if (obj->mTarget[0] == nullptr) {
         return;
     }
     UnkTargetData* target = (UnkTargetData*)obj->mTarget[0];
 
-    // Branch 1: field_0x4EC has bit 1 (0x2) set
     if (target->field_0x4EC & 2) {
         mState++;
 
-        // Only proceed if field_0x3C4 is below the threshold
         if (target->field_0x3C4 < 0.001f) {
-            // Position-vector getter at CfObject vtable +0xAC (UVF23). The
-            // static type is CfObject* so the call binds the real virtual
+            // The static type is CfObject* so the call binds the real virtual
             // (CfObjectModel/CfObjectMove declare a non-virtual homonym).
-            ml::CVec3* pos = static_cast<cf::CfObject*>(obj)->CfObject_getPosVector();
-
-            obj = tboxDriver(this);
-            if (obj != nullptr) {
-                UnkTargetData* rtarget = (UnkTargetData*)obj->mTarget[0];
-                int type = 46;   // 0x2e
-                int mode = 217;  // 0xd9
-
-                if (rtarget->field_0x3C4 > -4.0f ||
-                    rtarget->field_0x4F8 < 0.9f) {
-                    type = 45;   // 0x2d
-                    mode = 216;  // 0xd8
-                }
-
-                cf::CfObjectEff* eff =
-                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(type));
-                if (eff != nullptr) {
-                    // Nudge the fetched position up by 0.01. ml::CVec3::add is
-                    // { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the ps
-                    // result lands in a helper temp, then a scalar copy.
-                    ml::CVec3 out;
-                    ml::CVec3::add(out, *pos, ml::CVec3(0.0f, 0.01f, 0.0f));
-                    // Position sink at CfObject vtable +0x9C (UVF19): position
-                    // passed by const pointer.
-                    eff->CfObject_setMoveTargetVec(&out);
-
-                    // Load position from the +0x98 model (mSubObj98)
-                    UnkPosContainer* posContainer =
-                        (UnkPosContainer*)tboxDriver(this)->mSubObj98;
-                    float posVec[4];
-                    posVec[0] = posContainer->posX;
-                    posVec[1] = posContainer->posY;
-                    posVec[2] = posContainer->posZ;
-                    posVec[3] = 1.0f; // 1.0
-                    eff->setChildV40__(posVec);
-                }
-
-                // Play sound effect at the fetched position
-                CfSoundMan_PlayLinkedParam(0, mode, (u32)(uintptr_t)pos, 1.0f - gmScene->getFadeColor()->a,
-                              30.0f);
-            }
+            spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->CfObject_getPosVector());
         }
 
-        cf::CfObjectMove* obj = tboxDriver(this);
-        if (obj->field_0x90 != 0) {
-            target->field_0x504 = 0.1f; // 0.1
-            target->field_0x50C = 0.4f; // 0.4
+        if (mDriver->field_0x90 != 0) {
+            target->field_0x504 = 0.1f;
+            target->field_0x50C = 0.4f;
         }
     } else if (target->field_0xC & 2) {
-        // Branch 2: field_0x4EC bit 1 not set, check field_0xC bit 1.
-        if (!cf::CfGameManager::isTimerActive()) {
-            if (mChild == nullptr) {
-                cf::CfObjectEff* eff =
-                    static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190)); // 0xbe
-                if (eff != nullptr) {
-                    // The effect's owner is this impl's IObjectInfo base.
-                    eff->mFieldB0 = this;
-
-                    mChild = eff;
-                    eff->bindPartnerO_(tboxDriver(this), NULL);
-
-                    // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
-                    eff->CfObject_setObjScale(tboxDriver(this)->CfObject_getObjScale());
-
-                    if (mChild != nullptr && mChildState != 2) {
-                        mChild->setChildB59__(2);
-                        mChildState = 2;
-                    }
-
-                    // Load position from the +0x98 model (mSubObj98)
-                    UnkPosContainer* posContainer =
-                        (UnkPosContainer*)tboxDriver(this)->mSubObj98;
-                    float posVec[4];
-                    posVec[0] = posContainer->posX;
-                    posVec[1] = posContainer->posY;
-                    posVec[2] = posContainer->posZ;
-                    posVec[3] = 1.0f; // 1.0
-                    eff->setChildV40__(posVec);
-                }
-            }
-        }
+        attachChildEffect(this);
     }
 }
 
-// State 1 handler: create and attach a CfObjectEff child when none exists.
+// State 1 handler: keeps the idle effect attached once the box has opened.
 void cf::CfObjectImplTbox::tickState1() {
-    cf::CfObjectMove* obj = tboxDriver(this);
-    if (obj->mTarget[0] == nullptr) {
+    if (mDriver->mTarget[0] == nullptr) {
         return;
     }
-
-    if (cf::CfGameManager::isTimerActive()) {
-        return;
-    }
-
-    if (mChild != nullptr) {
-        return;
-    }
-
-    cf::CfObjectEff* eff =
-        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(190)); // 0xbe
-    if (eff == nullptr) {
-        return;
-    }
-
-    // The effect's owner is this impl's IObjectInfo base.
-    eff->mFieldB0 = this;
-
-    mChild = eff;
-    eff->bindPartnerO_(tboxDriver(this), NULL);
-
-    obj = tboxDriver(this);
-    // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
-    eff->CfObject_setObjScale(obj->CfObject_getObjScale());
-
-    if (mChild != nullptr && mChildState != 2) {
-        mChild->setChildB59__(2);
-        mChildState = 2;
-    }
-
-    // Load position from the +0x98 model (mSubObj98)
-    obj = tboxDriver(this);
-    UnkPosContainer* posContainer = (UnkPosContainer*)obj->mSubObj98;
-    float posVec[4];
-    posVec[0] = posContainer->posX;
-    posVec[1] = posContainer->posY;
-    posVec[2] = posContainer->posZ;
-    posVec[3] = lbl_eu_806689E8; // 1.0
-    eff->setChildV40__(posVec);
+    attachChildEffect(this);
 }
 
 void cf::CfObjectImplTbox::initFields() {
@@ -221,7 +168,7 @@ void cf::CfObjectImplTbox::updateState() {
         (this->*sStateFuncs[mState])();
     }
 
-    cf::CfObjectMove* obj = tboxDriver(this);
+    cf::CfObjectMove* obj = mDriver;
     if (obj == nullptr) {
         return;
     }

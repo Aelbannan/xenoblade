@@ -299,13 +299,15 @@ int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1)
     }
     int ok = getCollImpl(this)->pushOut(this, obj, out, f1);
     // Flag bit 0: a successful load while the flag is set fails without
-    // clearing; a failed load clears the flag. The clear path re-reads the
-    // flag through a volatile cast so MWCC emits a fresh lhz like retail.
-    if (field_0x158 & 1) {
+    // clearing; a failed load clears the flag. The test reads through a const
+    // view: retail reloads the word for the clear, and MWCC never merges a
+    // const load with a plain one.
+    const u16& flags158 = field_0x158;
+    if (flags158 & 1) {
         if (ok != 0) {
             ok = 0;
         } else {
-            *(volatile u16*)&field_0x158 &= ~1;
+            field_0x158 &= ~1;
         }
     }
     if ((int)field_0x94 == 6) {
@@ -651,11 +653,3 @@ bool cf::CfObjectColl::testResIdReady() {
 }
 
 void cf::CfObjectColl::storeResIdRaw(u32 val) { field_0x9C = val; }
-
-void* CollObjHasFlag64Bit5(void* param_1) {
-    if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {
-        return param_1;
-    }
-    return NULL;
-}
-

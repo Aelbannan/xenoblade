@@ -14,8 +14,14 @@
 
 // Global camera-flag query (code_800F42AC.cpp; TU-local import).
 
-
-
+// Effect downcast: the object when its +0x64 effect bit is set, else null. Each
+// object unit opens with its own (getEffOwner__, getValidObject, ...).
+void* CollObjHasFlag64Bit5(void* param_1) {
+    if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {
+        return param_1;
+    }
+    return NULL;
+}
 
 namespace cf {
 

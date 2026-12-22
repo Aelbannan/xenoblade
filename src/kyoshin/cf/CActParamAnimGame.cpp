@@ -1864,11 +1864,11 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                                 field534 = 0;
                                 groundOk = 1;
                             } else {
-                                s16 a = (s16)field534;
-                                s16 b = (s16)field536;
-                                field534 = (u16)(a + 1);
+                                s16 a = field534;
+                                s16 b = field536;
+                                field534 = a + 1;
                                 if (a > b) {
-                                    field534 = (u16)(b + 1);
+                                    field534 = b + 1;
                                 } else {
                                     groundOk = 1;
                                 }
@@ -1880,11 +1880,11 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
                             groundOk = 1;
                         }
                     } else {
-                        s16 a = (s16)field534;
-                        s16 b = (s16)field536;
-                        field534 = (u16)(a + 1);
+                        s16 a = field534;
+                        s16 b = field536;
+                        field534 = a + 1;
                         if (a > b) {
-                            field534 = (u16)(b + 1);
+                            field534 = b + 1;
                         } else {
                             groundOk = 1;
                         }
@@ -1951,8 +1951,8 @@ int cf::CActParamAnimGame::initAnimBlendVectors(ml::CVec3* pos, ml::CVec3* move)
             field4EC &= ~0x40000;
         } else if (field4EC & 0x80000) {
             if (this->getAttachedAnimScale() > 0.0f) {
-                s16 c = (s16)field538;
-                field538 = (u16)(c + 1);
+                s16 c = field538;
+                field538 = c + 1;
                 if (c > 6) field4EC &= ~0x80000;
             }
         }

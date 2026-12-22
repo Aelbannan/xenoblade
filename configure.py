@@ -2020,7 +2020,7 @@ config.libs = [
             Object(Matching, "monolib/src/coli/code_804B2FF0.cpp"),
             Object(NonMatching, "monolib/src/coli/CTaskColiManager.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),
-            Object(NonMatching, "monolib/src/coli/code_804BAE10.cpp"),
+            Object(Matching, "monolib/src/coli/code_804BAE10.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BC9EC.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BD8E8.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 28/36, default 26/36
             Object(Matching, "monolib/src/scn/code_804BF59C.cpp"),

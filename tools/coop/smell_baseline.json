@@ -500,9 +500,9 @@
   "libs/monolib/include/monolib/work/IWorkEvent.hpp": {},
   "libs/monolib/include/monolib/work/UnkStruct_80438AF0.hpp": {},
   "libs/monolib/src/coli/CColiProc.cpp": {
-   "c_style_prim_ptr_cast": 18,
-   "c_style_ptr_cast": 37,
-   "ptr_to_int_cast": 9
+   "c_style_prim_ptr_cast": 13,
+   "c_style_ptr_cast": 19,
+   "ptr_to_int_cast": 2
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
   "libs/monolib/src/coli/CTaskColiManager.cpp": {
@@ -518,7 +518,7 @@
   },
   "libs/monolib/src/coli/code_804A7878.cpp": {
    "c_style_prim_ptr_cast": 17,
-   "c_style_ptr_cast": 66,
+   "c_style_ptr_cast": 60,
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
@@ -526,31 +526,23 @@
   },
   "libs/monolib/src/coli/code_804B0924.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "cpp_undef": 1,
-   "goto_count": 12,
-   "ptr_to_int_cast": 1
+   "goto_count": 12
   },
   "libs/monolib/src/coli/code_804B2FF0.cpp": {
    "c_style_ptr_cast": 11,
    "pseudo_member": 4
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 14,
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 12,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
-   "ptr_pun_deref": 12,
-   "reinterpret_cast": 2,
+   "ptr_arith": 1,
    "void_ptr": 2
   },
-  "libs/monolib/src/coli/code_804BAE10.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1,
-   "reinterpret_cast": 21
-  },
+  "libs/monolib/src/coli/code_804BAE10.cpp": {},
   "libs/monolib/src/core/CDesktop.cpp": {
    "c_style_ptr_cast": 1,
    "ptr_pun_deref": 1,
@@ -7022,6 +7014,14 @@
    "to": 2,
    "date": "2026-12-23",
    "reason": "get<T>() reads a typed value from the 31-byte message payload. A union would pad the entry to 0x28, retail stride is 0x24. Replaces per-file hand casts in CWorkThread, CView, CGXCache, CException and CDesktop."
+  },
+  {
+   "tu": "libs/monolib/src/coli/code_804B59C8.cpp",
+   "metric": "ptr_arith",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "spColiZeroWindow is a word pointer into the byte work area sColiWorkArea. Declaring the buffer as u32[] loses the match of launchRayScan."
   }
  ]
 }

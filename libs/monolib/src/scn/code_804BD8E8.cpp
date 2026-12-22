@@ -265,18 +265,18 @@ s32 ScnRes_RegPassSelect_E2E8(const ml::CVec3* offset, u32 flags, int mode, int 
 // shared entry count.
 s32 ScnRes_SegQueryForward_E348(const void* start, const void* end, u32 filterA, u32 filterB,
                   u32 flag) {
-    sColiMoverState.segVolumePass(static_cast<const Vec*>(start), static_cast<const Vec*>(end), filterA, filterB, flag);
+    sColiMoverState.segVolumePass(*static_cast<const ml::CVec3*>(start), *static_cast<const ml::CVec3*>(end), filterA, filterB, flag);
     return sColiHitCount;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
 s32 ScnRes_VertRayForward_E398(const void* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen,
                                           f32 yBound) {
-    sColiMoverState.updownRayPass(static_cast<const Vec*>(pos), filterA, mode, flag, rayLen, yBound);
+    sColiMoverState.updownRayPass(*static_cast<const ml::CVec3*>(pos), filterA, mode, flag, rayLen, yBound);
     return sColiHitCount;
 }
 
-void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy,
+void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy,
                                  f32 sz) {
     sColiMoverState.obbVolumePass(ctx, mtx, flagsA, flagsB, sx, sy, sz);
 }
@@ -297,12 +297,12 @@ s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32
 
 
 s32 ScnRes_Notify2Word_E458(const void* from, const void* to) {
-    return sColiMoverState.launchRayScan(static_cast<const Vec*>(from), static_cast<const Vec*>(to));
+    return sColiMoverState.launchRayScan(*static_cast<const ml::CVec3*>(from), *static_cast<const ml::CVec3*>(to));
 }
 
 s32 ScnRes_Notify5Ptr_E470(void* src, void* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                                       f32 yRange) {
-    return sColiMoverState.scanVertQuery(static_cast<Vec*>(src), static_cast<Vec*>(dst), angle, flagsA, flagsB, yOff, yRange);
+    return sColiMoverState.scanVertQuery(*static_cast<ml::CVec3*>(src), *static_cast<ml::CVec3*>(dst), angle, flagsA, flagsB, yOff, yRange);
 }
 
 u32 ScnRes_IsStateActive_E4A0() {

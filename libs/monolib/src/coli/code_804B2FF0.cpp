@@ -446,9 +446,8 @@ void Coli_ExpandGlobalBox() {
 // ---------------------------------------------------------------------------
 void CColiHead::ShiftMtxHist(CColiMtxOut* dst, CScnItemModelNw4r* model) {
     dst->old = dst->cur;
-    const CObjMtx* src = (const CObjMtx*)&model->field_0x147C->GetWldMtxArray()[index];
-    dst->cur.m0 = *src;
-    PSMTXInverse(dst->cur.m0.m, dst->cur.m1.m);
+    dst->cur.m0 = model->field_0x147C->GetWldMtxArray()[index];
+    PSMTXInverse(dst->cur.m0, dst->cur.m1);
 }
 
 // ---------------------------------------------------------------------------
@@ -457,10 +456,8 @@ void CColiHead::ShiftMtxHist(CColiMtxOut* dst, CScnItemModelNw4r* model) {
 // history slots.
 // ---------------------------------------------------------------------------
 void CColiHead::CopyBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model) {
-    const s16 idx = index;
-    const CObjMtx* src = (const CObjMtx*)&model->field_0x147C->GetWldMtxArray()[idx];
-    dst->cur.m0 = *src;
-    PSMTXInverse(dst->cur.m0.m, dst->cur.m1.m);
+    dst->cur.m0 = model->field_0x147C->GetWldMtxArray()[index];
+    PSMTXInverse(dst->cur.m0, dst->cur.m1);
     dst->old = dst->cur;
 }
 

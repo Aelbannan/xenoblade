@@ -273,8 +273,8 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
             continue;
         }
 
-        ml::CVec3 segEnd(vol->field_0x70[0], vol->field_0x70[1], vol->field_0x70[2]);
-        ml::CVec3 segStart(vol->field_0x64[0], vol->field_0x64[1], vol->field_0x64[2]);
+        ml::CVec3 segEnd(vol->field_0x70.x, vol->field_0x70.y, vol->field_0x70.z);
+        ml::CVec3 segStart(vol->field_0x64.x, vol->field_0x64.y, vol->field_0x64.z);
         ml::CVec3 pos(vol->m[0][3], vol->m[1][3], vol->m[2][3]);
         ml::CVec3 seg = segStart - segEnd;
         nw4r::math::VEC3Sub(pos, camPos, pos);
@@ -358,15 +358,6 @@ void CScnColiHandle::render(ml::CMat34* viewMtx, ml::CMat44* projMtx) {
 #pragma use_lmw_stmw on
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x8065F3F0-0x8065F418 (0x28, align 4): the collision query vector
-// and bounds (retail spans 0xC / 0x1C).
-// NOTE: retail .bss section align is 4 but MWCC emits 8 here even with
-// explicit align(4) on the objects (probed 2026-10-03: still 2**3),
-// so the align half of this section is currently unreachable from source;
-// cf. kyoshin/cf/CfCam.o, whose retail .bss is likewise align 4.
-ColiQueryVec sColiQueryVec;
-ColiQueryBounds sColiQueryBounds;
-
 // [.sbss] 0x80665968-0x8066597C (0x14, align 8).
 __declspec(align(8)) CScnColiHandle sScnHandleObj;
 u32 sScnResRefPosPtr;

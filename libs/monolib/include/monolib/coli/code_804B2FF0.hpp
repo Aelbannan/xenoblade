@@ -4,7 +4,7 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
-#include "monolib/coli/CColiProc.hpp" // CObjMtx, CColiMtxOut
+#include "monolib/coli/CColiProc.hpp" // CColiMtxOut
 #include <monolib/math/CVec3.hpp>
 
 class CColiManCall;

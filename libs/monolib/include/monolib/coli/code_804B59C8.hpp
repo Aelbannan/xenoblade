@@ -17,24 +17,11 @@ struct CColiMover;
 // (CColiMoverState::obbVolumePass); MaruShadowStreamVerts is the retail client.
 typedef void (*ColiStreamCb)(void* entries, const float* head, u32 count, f32 offs);
 
-// Collision query box: min corner (sColiQueryVec), then max corner and
-// half-extents followed by the tail word of the retail 0x1C bss block.
-// Both defined in code_804BC9EC.cpp.
-struct ColiQueryVec {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
-struct ColiQueryBounds {
-    ColiQueryVec max;   // 0x00
-    ColiQueryVec ext;   // 0x0C
-    u32 field_0x18;     // 0x18
-};
-
-extern ColiQueryVec sColiQueryVec;
-extern ColiQueryBounds sColiQueryBounds;
-
+// Shared query vectors (code_804BAE10.cpp; the box queries leave the box's max
+// corner in sColiQueryVec and its min corner in sColiQueryVec2).
+extern ml::CVec3 sColiQueryVec;
+extern ml::CVec3 sColiQueryVec2;
+extern ml::CVec3 sColiQueryExt;
 
 struct CColiMgr {
     ml::CVec3 rayOrigin;                  // 0x00 - ray offset / plane offset
@@ -73,6 +60,6 @@ extern "C" u16 sScnResourceCategoryList[0x10];
 // .sdata: seen-bit / zeroing-window bases (start of sColiWorkArea) and the
 // scene-collision cull margins (50.0f / 20.0f) read by CScnColiHandle::render.
 extern u32* spColiSeenBits;
-extern u8* spColiZeroWindow;
+extern u32* spColiZeroWindow;
 extern f32 sScnCullMarginA;
 extern f32 sScnCullMarginB;

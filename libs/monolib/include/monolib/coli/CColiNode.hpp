@@ -9,6 +9,7 @@
 struct CColiProcTarget;
 class CColiProc;
 class CScnItemModel;
+class CScnItemModelNw4r;
 
 // Axis-aligned box as the collision code stores it: the max corner first,
 // then the min corner (an empty box is max = -1e5, min = +1e5, grown by
@@ -36,7 +37,7 @@ class CColiNode {
 public:
     CColiProcTarget* mpTarget;   // +0x00 collision spec the node classifies against
     u8* mpBuffer;                // +0x04 classification buffer (MemManager-owned)
-    u32 mKind;                   // +0x08 kind record (flags at +0x7A4)
+    CScnItemModelNw4r* mKind;    // +0x08 model the shapes follow (node matrices)
     CColiAabb mBox;              // +0x0C bounds
     ml::CVec3 mPos;              // +0x24 position
     ml::CVec3 mExtent;           // +0x30 radius / height (or box half-extents)

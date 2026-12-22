@@ -10,8 +10,12 @@
 namespace ml{
     namespace math{
 
+    inline double fabs(double x){
+        return __fabs(x);
+    }
+
     inline float abs(float x){
-        return (double)nw4r::math::FAbs(x);
+        return fabs(x);
     }
 
     inline float sqrt(float x){

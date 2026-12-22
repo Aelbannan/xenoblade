@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
+#include "monolib/math/CMat34.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
 
 // Collision mover state.  The single instance is the 0xC4-byte .bss global
@@ -26,7 +27,6 @@
 // coli unit that walks them).
 struct ColiTri;
 struct ColiNode;
-struct Vec3;
 struct CColiMtx4;
 struct CColiEntry16;
 // 48-byte 3x4 collision matrix.  A struct (not a bare Mtx array) so that a
@@ -39,7 +39,8 @@ struct Vec;
 
 // 12-byte collision entry (indexed from CColiMoverState::field_0x38).
 struct CColiEntry12 {
-    u16 field_0x00;   // 0x00 - enable flag (bit 0x8000 gates registration)
+    u8 field_0x00;    // 0x00
+    u8 field_0x01;    // 0x01 - flags (bit 0: the vertical flag pass takes the volume)
     u16 field_0x02;   // 0x02 - bit flags (word = >>5, bit = & 0x1F); triangle count for the debug render
     u32 field_0x04;   // 0x04 - element index (ColiQuerySphere)
     u32 field_0x08;   // 0x08 - byte offset of its CColiMover run in the IDDE file
@@ -69,8 +70,8 @@ struct CColiVolEntry {
     u16 field_0x02;        // 0x02 - flags (bit 0x8000 selects the triangle-ray callback)
     f32 m[3][4];           // 0x04 - 3x3 rotation (row stride 0x10)
     Mtx field_0x34;        // 0x34 - 3x4 matrix
-    f32 field_0x64[3];     // 0x64 - segment start (ColiTestSegSlab family)
-    f32 field_0x70[3];     // 0x70 - segment end
+    ml::CVec3 field_0x64;  // 0x64 - segment start (ColiTestSegSlab family)
+    ml::CVec3 field_0x70;  // 0x70 - segment end
     f32 field_0x7C;        // 0x7C - scale
 };
 
@@ -117,7 +118,7 @@ public:
     void setBvh(ColiNode* nodes, u16* nodeIndices);
 
     ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
-    Vec3* verts;                   // 0x04 - vertex array (12-byte stride)
+    ml::CVec3* verts;              // 0x04 - vertex array (12-byte stride)
     u16* indices;                  // 0x08 - tree index lists
     ColiNode* tris2;               // 0x0C - BVH nodes (12-byte stride)
     u16* indices2;                 // 0x10 - BVH index lists
@@ -156,8 +157,8 @@ public:
     CColiInEntry* field_0x44;      // 0x44 - input entry array, 0x3C-byte stride (chunk 0x13)
     u8* field_0x48;                // 0x48 - chunk 0xD
     f32* field_0x4C;               // 0x4C - per-entry scale pair table (chunk 0x12)
-    Vec3* field_0x50;              // 0x50 - segment vertex table (chunk 0x11)
-    Vec3* field_0x54;              // 0x54 - ray vertex table (chunk 0x11)
+    nw4r::math::VEC3* field_0x50;  // 0x50 - segment vertex table (chunk 0x11)
+    ml::CVec3* field_0x54;         // 0x54 - ray vertex table (chunk 0x11)
     CColiMtx4* field_0x58;         // 0x58 - 0x30-byte matrix table (chunk 0x11)
     CColiEntry16* field_0x5C;      // 0x5C - 16-byte raycast entry table (chunk 0x11)
     CColiOutEntry* field_0x60;     // 0x60 - 0xE0-byte entry table
@@ -177,7 +178,7 @@ public:
     void initColiMover();
     void DispatchRegCb(u16* entry, u16 value);
     void setSeenBitLst(u16* list, int count);
-    bool rayBoxHitTest(const u16* list, int count);
+    bool rayBoxHitTest(u16* list, int count);
     void installRayTables(u8* data);
     u32 hasRayTable();
 
@@ -218,7 +219,7 @@ public:
     u32 Coli_IsHeightInRange_7044(f32 y);
     u32 Coli_IsUnderCeiling_7074(f32 y);
 
-    void makeObbPlanes(const Vec* center, const Mtx mtx, f32 scaleY, f32 scaleX, f32 scaleZ);
+    void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ);
     u32 regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx);
 
     // Mover table (code_804B59C8): input records from chunk 0x13 and the
@@ -232,15 +233,15 @@ public:
     int getMoverEntry(int idx);
 
     // Registration passes (code_804B59C8).
-    void beginLinkPass(const Vec* offset, u32 flags, int mode, f32 radius);
-    void beginColiPass(const Vec* offset, u32 flags, int mode, f32 radius);
-    void obbVolumePass(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
-    void segVolumePass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
-    void segVolumeFrontPass(const Vec* data, const Vec* pos2, u32 flagsA, u32 flagsB, u32 flag);
-    void updownRayPass(const Vec* pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound);
-    void updownRayFlag(const Vec* pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
-    bool launchRayScan(const Vec* a, const Vec* b);
-    u32 scanVertQuery(Vec* src, Vec* dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
+    void beginLinkPass(const ml::CVec3& offset, u32 flags, int mode, f32 radius);
+    void beginColiPass(const ml::CVec3& offset, u32 flags, int mode, f32 radius);
+    void obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
+    void segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2, u32 flagsA, u32 flagsB, u32 flag);
+    void segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3& pos2, u32 flagsA, u32 flagsB, u32 flag);
+    void updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound);
+    void updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
+    bool launchRayScan(const ml::CVec3& a, const ml::CVec3& b);
+    u32 scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
                       f32 yRange);
 
     // Tree walkers and query entry points (code_804BAE10).  They call the
@@ -251,11 +252,11 @@ public:
     void walkBoxTreeA(ColiTri* tri);
     void walkBoxTreeB(ColiTri* tri);
     bool walkBvhSplit(ColiNode* node);
-    void querySphere(const Vec* src, int idx, f32 radius);
-    void querySegmentSweep(const Vec* a, const Vec* b, int idx);
-    void queryBoxPt(const Vec* src, int idx, f32 radius);
-    void queryOrientBox(const Vec* pts, const Vec* base, f32 s0, f32 s1, f32 s2, int idx);
-    bool queryBoxBvh(const Vec* minSrc, const Vec* maxSrc);
+    void querySphere(const ml::CVec3& src, int idx, f32 radius);
+    void querySegmentSweep(const ml::CVec3& a, const ml::CVec3& b, int idx);
+    void queryBoxPt(const ml::CVec3& src, int idx, f32 radius);
+    void queryOrientBox(const ml::CVec3* pts, const ml::CVec3& base, f32 s0, f32 s1, f32 s2, int idx);
+    bool queryBoxBvh(const ml::CVec3& minSrc, const ml::CVec3& maxSrc);
 };
 
 extern CColiMoverState sColiMoverState;

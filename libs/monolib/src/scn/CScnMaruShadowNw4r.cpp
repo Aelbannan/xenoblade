@@ -406,12 +406,9 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, floa
         gvec[2] = tzOff - 0.5f * depth;
         sMaruShadowDepthScale[0] = depthScale;
 
-        const float k = 1.0f;
-        const float zero = 0.0f;
-        float mtx[3][4];
-        mtx[0][0] = k; mtx[0][1] = zero; mtx[0][2] = zero; mtx[0][3] = sx;
-        mtx[1][0] = zero; mtx[1][1] = k; mtx[1][2] = zero; mtx[1][3] = ty;
-        mtx[2][0] = zero; mtx[2][1] = zero; mtx[2][2] = k; mtx[2][3] = tzOff - 0.5f * depth;
+        ml::CMat34 mtx(1.0f, 0.0f, 0.0f, sx,
+                       0.0f, 1.0f, 0.0f, ty,
+                       0.0f, 0.0f, 1.0f, tzOff - 0.5f * depth);
 
         ml::CMat34* posMtx = ctx->mParent->getCameraMtxInv(-1);
         GXLoadPosMtxImm(posMtx->m, GX_PNMTX0);

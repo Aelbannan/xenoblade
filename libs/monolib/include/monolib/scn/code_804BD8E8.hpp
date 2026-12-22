@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <revolution/MTX.h>
+#include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
 
@@ -33,7 +34,7 @@ extern f32 ScnRes_slopeCos45;
 
 // Oriented-box query over the box `mtx` (translation = centre) scaled by
 // sx/sy/sz; `ctx` is the per-hit callback parked in the query manager.
-void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const Mtx mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
+void ScnRes_ObbQueryForward_E3E0(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
 
 // Mover ray pass, then project the tracked position when any entry is active.
 s32 ScnRes_MoverRayProject(ml::CVec3* out, const ml::CVec3* pos, u32 filter, u32 mode, f32 rayLen,

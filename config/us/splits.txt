@@ -6930,12 +6930,13 @@ monolib/src/coli/code_804B59C8.cpp:
 	.text	start:0x804B9BC4 end:0x804BEF6C
 	.sdata2     start:0x8066aed0 end:0x8066aef0
 monolib/src/coli/code_804BAE10.cpp:
+	.bss	start:0x8065F3F0 end:0x8065F418
 	.ctors	start:0x804FA178 end:0x804FA17C
 	.sbss	start:0x80665960 end:0x80665968
 	.text	start:0x804BEF6C end:0x804C0B48
 	.sdata2     start:0x8066aef0 end:0x8066af10
 monolib/src/scn/code_804BC9EC.cpp:
-	.bss	start:0x8065F3F0 end:0x8065F428
+	.bss	start:0x8065F418 end:0x8065F428
 	.ctors	start:0x804FA17C end:0x804FA180
 	.data	start:0x8056F8F0 end:0x8056F940
 	.sbss	start:0x80665968 end:0x8066597C

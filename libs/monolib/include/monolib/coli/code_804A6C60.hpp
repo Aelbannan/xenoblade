@@ -98,10 +98,10 @@ struct CColiObject {
     s32 field_0x210;          // 0x210
     VEC3 field_0x214[16];     // 0x214..0x2d3 transformed point list
     s32 field_0x2d4;          // 0x2d4
-    f32 field_0x2d8[3];       // 0x2d8 per-kind radius bounds (ColiTraverseRecordRadius)
-    f32 field_0x2e4[3];       // 0x2e4 (ProcessBoxTree transformed partner point)
-    f32 field_0x2f0[3];       // 0x2f0 per-kind lower distance bounds (ColiTraverseRecordTree)
-    f32 field_0x2fc[3];       // 0x2fc per-kind upper distance bounds (ColiTraverseRecordTree)
+    ml::CVec3 field_0x2d8;     // 0x2d8 per-kind radius bounds (ColiTraverseRecordRadius)
+    ml::CVec3 field_0x2e4;     // 0x2e4 (ProcessBoxTree transformed partner point)
+    ml::CVec3 field_0x2f0;     // 0x2f0 per-kind lower distance bounds (ColiTraverseRecordTree)
+    ml::CVec3 field_0x2fc;     // 0x2fc per-kind upper distance bounds (ColiTraverseRecordTree)
     f32 field_0x308;          // 0x308 horizontal squared distance
     f32 field_0x30c;          // 0x30c (SweepTriangle sweep distance gate)
     f32 field_0x310;          // 0x310
@@ -129,8 +129,8 @@ struct CColiObject {
     // Spec registration and dispatch (code_804A7878): publish the spec
     // table's sub-object arrays, link a sweep record, pick the partner
     // column and run the sColiSweepDispatch handler for it.
-    void RegisterSubObjects(const CColiSpecHead* spec);
-    void LinkSweepRecord(u32 cls, u8* entry);
+    void RegisterSubObjects(const CColiProcTarget* spec);
+    void LinkSweepRecord(u32 cls, CColiEntry* entry);
     void SetDispatchIndex(u32 val);
     void TranslatePoints(const VEC3* v);
     int DispatchByIndex(u8* shape);

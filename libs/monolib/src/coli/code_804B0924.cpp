@@ -11,6 +11,7 @@
 #include <monolib/math/CVec3.hpp>
 #include <monolib/util/MemManager.hpp>
 #include <nw4r/math.h>
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include <revolution/mtx/mtx.h>
 #include <revolution/mtx/mtxvec.h>
 #include <revolution/mtx/vec.h>
@@ -51,14 +52,6 @@ typedef CColiWork CColiProcLocal;
 
 
 // Local-proc seed + classify used by ColiDispatchMoveSegment (sibling CColiProc TU).
-
-// Kind/behaviour record pointed at by CColiNode::field_0x08: the
-// word at +0x7a4 carries the collision flags (bits 1/16/26) that gate the
-// axis-block refill in ColiNodeRefreshAxes.
-struct CColiKind804B0CE8 {
-    u8 _00[0x7a4];
-    u32 field_0x7a4;
-};
 
 // Node query helper (sibling of ColiProcessSegmentPair): shared flag gate, then the
 // proc-seeded classify pass, then an argument-gated geometry dispatch -
@@ -110,7 +103,7 @@ void CColiNode::ResetAll() {
 
 void CColiNode::SetTarget(CColiProcTarget* target) { mpTarget = target; RebuildClassify(); }
 
-void CColiNode::SetKind(CScnItemModel* model) { mKind = (u32)model; RebuildClassify(); }
+void CColiNode::SetKind(CScnItemModel* model) { mKind = static_cast<CScnItemModelNw4r*>(model); RebuildClassify(); }
 
 // Node reset: clear the +0x08/+0x00 words first, then release the owned
 // +0x04 buffer and null it. The doubled emptiness check on the saved buffer
@@ -245,7 +238,7 @@ void CColiNode::RefreshAxes() {
     mFlags = flags & ~0x8;
     if (mpTarget != 0 && mKind != 0 &&
         mpBuffer != 0) {
-        u32 w = ((CColiKind804B0CE8*)mKind)->field_0x7a4;
+        u32 w = mKind->flags7A4;
         if (((w & 0x2) && !(w & 0x10000) && !(w & 0x4000000)) ||
             (mFlags & 0x800)) {
             // Axis-block refill (8066AE8C x3, 8066AE90 x3); c2 declared
@@ -384,7 +377,7 @@ void CColiNode::RebuildClassify() {
         mFlags &= 0xFFFFBB01;
         CColiProcLocal proc;
         proc.InitTriple(mpTarget, mKind);
-        switch (proc.ClassifyEntries(&mSelect, (void**)&mpBuffer, &mExtent)) {
+        switch (proc.ClassifyEntries(&mSelect, &mpBuffer, &mExtent)) {
         case 1:
             mFlags |= 0x80;
             break;

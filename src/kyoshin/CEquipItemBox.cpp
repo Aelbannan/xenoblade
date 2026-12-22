@@ -540,40 +540,39 @@ void CEquipItemGrid::sortEIBGridByPage() {
     case 8:
         sortEIBByFlags();
         switch (page) {
-        case 0:
+        case 1:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
             sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
             break;
-        case 1:
+        case 2:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
             sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmEth();
             break;
-        case 2:
+        case 3:
             sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
             sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
             break;
-        case 3:
+        case 4:
             sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
             sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
             break;
-        case 4:
+        case 5:
             sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
             sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
             break;
-        case 5:
+        case 6:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
             sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBByVf30();
             sortEIBByEvaRate();
             break;
-        case 6:
+        case 7:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
             sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagDesc();
             break;
-        case 7:
+        case 8:
             sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
             sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagAsc();
             break;
-        case 8:
         case 9:
             sortEIBByCount();
             break;
@@ -3926,28 +3925,24 @@ int CEquipItemBox::useEIBSelectedItem() {
     return 1;
 }
 
-// Map the current sort-menu page (unk_36c[unk_373]) to a sound-effect id and
-// return its name string, or 0 when the page has no sound.
+// Return the MNU_item name of the current tab's item category (unk_36c[unk_373],
+// 2-13; same map as CItemBoxGrid::GetCatLabelMsg), or 0 for categories 0 and 1.
 char* CEquipItemBox::getEIBPageHint() {
     u32 val = 0;
     u8 v = unk_36c[(s8)unk_373];
     switch (v) {
-    case 0x00: val = 0x33; break;
-    case 0x01: val = 0x3c; break;
-    case 0x02: val = 0x34; break;
-    case 0x03: val = 0x35; break;
-    case 0x04: val = 0x36; break;
-    case 0x05: val = 0x37; break;
-    case 0x06: val = 0x38; break;
-    case 0x07: val = 0x3d; break;
-    case 0x08: val = 0x3e; break;
-    case 0x09: val = 0x39; break;
-    case 0x0a: val = 0x3b; break;
-    case 0x0b:
-    case 0x0c:
-    case 0x0d:
-        val = 0x3a;
-        break;
+    case 0x02: val = 0x33; break;
+    case 0x03: val = 0x3c; break;
+    case 0x04: val = 0x34; break;
+    case 0x05: val = 0x35; break;
+    case 0x06: val = 0x36; break;
+    case 0x07: val = 0x37; break;
+    case 0x08: val = 0x38; break;
+    case 0x09: val = 0x3d; break;
+    case 0x0a: val = 0x3e; break;
+    case 0x0b: val = 0x39; break;
+    case 0x0c: val = 0x3b; break;
+    case 0x0d: val = 0x3a; break;
     }
     if (val != 0) {
         return BdatTouchStringCell("MNU_item", "name", val);

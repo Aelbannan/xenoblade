@@ -247,9 +247,9 @@ void IResInfoMapBdat::onLoaded(ResInfoEntry* entry) {
 // ============================================================
 // IResInfoPc
 // ============================================================
-// Dispatches on the entry type: types 0-4 sum an audio-manager slot value
-// with a subtype-indexed offset, type 5 reads the bank base, and types 6-10
-// map the entry index (guarded < 3) through per-type accessors.
+// Dispatches on the entry type: types 1-5 add slot arg's offset for part
+// type - 1 to the subtype's table base, type 6 reads the subtype's base + 96k,
+// and types 0 and 7-10 map the entry index (guarded < 3) through per-type accessors.
 void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
     int ret = 0;
     u8 type = entry->field_0x33;
@@ -257,15 +257,15 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
     s16 v34 = entry->field_0x34;
 
     switch (type) {
-    case 0: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 0); break;
-    case 1: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 1); break;
-    case 2: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 2); break;
-    case 3: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 3); break;
-    case 4: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 4); break;
-    case 5: ret = KyoshinHeap_GetBaseTblPlus96k(subtype); break;
-    case 6: if (v34 < 3) ret = KyoshinHeap_GetBlk90Plus32k(v34); break;
-    case 7: if (v34 < 3) ret = KyoshinHeap_GetBlk90Raw(v34); break;
-    case 8: if (v34 < 3) ret = KyoshinHeap_GetBlk90PlusFA(v34); break;
+    case 1: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 0); break;
+    case 2: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 1); break;
+    case 3: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 2); break;
+    case 4: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 3); break;
+    case 5: ret = KyoshinHeap_GetBaseTblRaw(subtype) + KyoshinHeap_GetPtrTblB(arg, 4); break;
+    case 6: ret = KyoshinHeap_GetBaseTblPlus96k(subtype); break;
+    case 0: if (v34 < 3) ret = KyoshinHeap_GetBlk90Plus32k(v34); break;
+    case 8: if (v34 < 3) ret = KyoshinHeap_GetBlk90Raw(v34); break;
+    case 7: if (v34 < 3) ret = KyoshinHeap_GetBlk90PlusFA(v34); break;
     case 9: if (v34 < 3) ret = KyoshinHeap_GetBlk94(v34); break;
     case 10: if (v34 < 3) ret = KyoshinHeap_GetBlk98(v34); break;
     }
@@ -296,30 +296,29 @@ u32 IResInfoPc::lookupNameSlot1b(ResInfoEntry* entry) {
     return ret;
 }
 
-// Range check: builds a per-type limit mask, then returns value > mask
-// (unsigned). The retail xor/cntlzw/slw/srwi tail is MWCC's branchless
-// expansion of that unsigned comparison. Types 7..10 have a zero limit, so
-// they fall through to the same false result; keeping them as labeled cases
-// plus a real `default: return false` preserves the dense 0..10 switch range
-// MWCC needs to emit the retail jump table (Wii/1.1 lowers cheaper switches
-// to a compare chain).
+// Range check: looks up the entry type's size limit, then returns value > limit
+// (unsigned). Types 1-5 take the limit of part type - 1 in the token's slot;
+// the rest are fixed (type 9's 0x62800 is the size onLoaded passes to
+// CfSoundMan_BindRecordBuffer).
 bool IResInfoPc::checkLimit(ResInfoEntry* entry, u32 value, u32 param) {
     u32 slot = (param >> 20) & 0x7F;
     u32 mask = 0;
     u8 type = entry->field_0x33;
     switch (type) {
-    case 0: mask = KyoshinHeap_GetPtrTblA(slot, type - 1); break;
-    case 1: mask = 0x10000; break;
-    case 2: mask = 0x32000; break;
-    case 3: mask = 0xC8000; break;
-    case 4: mask = 0xC800; break;
-    case 5: mask = 0x62800; break;
-    case 6: mask = 0x99000; break;
-    default: return false;
-    case 7: case 8: case 9: case 10: break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5: mask = KyoshinHeap_GetPtrTblA(slot, type - 1); break;
+    case 6: mask = 0x10000; break;
+    case 8: mask = 0x32000; break;
+    case 0: mask = 0xC8000; break;
+    case 7: mask = 0xC800; break;
+    case 9: mask = 0x62800; break;
+    case 10: mask = 0x99000; break;
     }
-    if (mask == 0) return false;
-    return value > mask;
+    if (mask != 0) return value > mask;
+    return false;
 }
 
 void IResInfoPc::onRelease(ResInfoEntry* entry) {

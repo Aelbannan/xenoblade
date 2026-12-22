@@ -2987,7 +2987,7 @@ void CFloorMap::OpenRowWindow() {
 
     if (mCursor.GetCurRowFlag()) {
         // Row inside the scenario range: pick the detail-text variant; maps
-        // 14/24/25 with a lucky roll and either global map flag use the
+        // 13/23/24 with a lucky roll and either global map flag use the
         // shorter one.
         u16 nameIdx = 0x16;
         if (sCurrentMapId == 0xD) {
@@ -3039,44 +3039,42 @@ void CFloorMap::OpenRowWindow() {
     playUISound(3);
 }
 
-// Select the floor-table file pointer for map id `id` (29 ids, string offsets
-// stride 0x10). Map 18 aliases map 17's string and maps 26-28 alias map 25's,
-// so the last strings are reused; unknown ids clear the pointer. MWCC emits
+// Select the floor-table file pointer for map id `id` (2-28, string offsets
+// stride 0x10). Map 20 reuses map 19's string; any other id, including 0 and 1,
+// clears the pointer. MWCC emits
 // this as a jump table.
 void CFloorMap::SetMapTable(u8 id) {
     (void)this;
     sCurrentMapId = id;
     switch (id) {
-    case 0:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0101"); break;
-    case 1:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0201"); break;
-    case 2:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0301"); break;
-    case 3:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0401"); break;
-    case 4:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0402"); break;
-    case 5:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0501"); break;
-    case 6:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0601"); break;
-    case 7:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0701"); break;
-    case 8:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0801"); break;
-    case 9:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0901"); break;
-    case 10: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1001"); break;
-    case 11: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1101"); break;
-    case 12: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1201"); break;
-    case 13: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1202"); break;
-    case 14: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1301"); break;
-    case 15: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1401"); break;
-    case 16: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1501"); break;
-    // Maps 17 and 18 are written as two clauses sharing one string, so MWCC
+    case 2:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0101"); break;
+    case 3:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0201"); break;
+    case 4:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0301"); break;
+    case 5:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0401"); break;
+    case 6:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0402"); break;
+    case 7:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0501"); break;
+    case 8:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0601"); break;
+    case 9:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0701"); break;
+    case 10: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0801"); break;
+    case 11: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0901"); break;
+    case 12: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1001"); break;
+    case 13: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1101"); break;
+    case 14: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1201"); break;
+    case 15: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1202"); break;
+    case 16: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1301"); break;
+    case 17: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1401"); break;
+    case 18: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1501"); break;
+    // Maps 19 and 20 are written as two clauses sharing one string, so MWCC
     // emits the body twice instead of merging the jump-table entries.
-    case 17: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
-    case 18: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
-    case 19: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1701"); break;
-    case 20: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1801"); break;
-    case 21: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1901"); break;
-    case 22: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2001"); break;
-    case 23: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2101"); break;
-    case 24: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2201"); break;
-    case 25: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2301"); break;
-    case 26:
-    case 27:
+    case 19: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
+    case 20: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
+    case 21: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1701"); break;
+    case 22: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1801"); break;
+    case 23: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1901"); break;
+    case 24: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2001"); break;
+    case 25: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2101"); break;
+    case 26: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2201"); break;
+    case 27: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2301"); break;
     case 28: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2401"); break;
     default:
         spFloorDataTable = 0;

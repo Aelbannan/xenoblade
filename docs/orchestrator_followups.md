@@ -6959,3 +6959,11 @@ land it on its own with a snapshot refresh.
 - mwld can strip a weak data object and leave its space as unrelocated zeros (COption's 0x88 copy of `__vt__10IWorkEvent`). The linked view always cut it out, so
   COption's `.data` looked 0x8C too short. `weak_dedup._retail_holes` now keeps the space when retail shows the hole and the section sizes agree exactly.
 - Checked on every unit: only COption changes. What makes mwld keep the space is unknown; the `...data.0` anchor alone does not (CREvtModelMap and HBMBase have it and were cut).
+
+## 2026-12-22 — B6-JUMPTABLES (19 wrong switches corrected, +1 function)
+- Case labels in 16 units now follow retail's tables. Most mappings are confirmed by the state values the handlers write; `UpdateArtsRow`, `applyChainColorScheme`,
+  `mapKindToSpawn`, `gateEventCmd` and `onConfirm` rest on the table alone. `IResInfoPc::checkLimit` had wrong size limits and now matches.
+- Debt: names derived from the old labels (`CArtsInfo::AnimStateN` and `FmtRowNN`, `CItemBoxLine::EnterStateN`, the chain T3/T4/T5/T7 colour sets). The rename set is in the batch
+  notes; it overlaps itself, so apply it in one step.
+- Open, wrong labels in functions that do not match yet: `CChain::TickChain`, `CtrlAct::handleActKind`, `CTalkWindow::Init` (blocks start at case 0, retail at 1). To check:
+  `TagProcStepMessage`, `CToken::matchKeyWords`, `CDeviceFileCri::wkUpdate`.

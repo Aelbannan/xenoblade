@@ -288,41 +288,39 @@ void CSaveLoad::update() {
     if (mField120 == 0) return;
 
     switch (mState) {
-    case SAVE_LOAD_STATE_0:
+    case SAVE_LOAD_STATE_1:
         tickOpenA();
         break;
-    case SAVE_LOAD_STATE_1:
+    case SAVE_LOAD_STATE_2:
         tickOpenB();
         break;
-    case SAVE_LOAD_STATE_2:
+    case SAVE_LOAD_STATE_4:
         tickCloseB();
         break;
-    case SAVE_LOAD_STATE_3:
+    case SAVE_LOAD_STATE_5:
         tickCloseA();
         break;
-    case SAVE_LOAD_STATE_4:
+    case SAVE_LOAD_STATE_6:
         tickConf();
         break;
-    case SAVE_LOAD_STATE_5:
+    case SAVE_LOAD_STATE_7:
         execOp();
         break;
-    case SAVE_LOAD_STATE_6:
+    case SAVE_LOAD_STATE_8:
         // Second window finished: drop back to the selection state
         if (mSysWinD4.isActive() != 0) {
             mState = SAVE_LOAD_STATE_3;
         }
         break;
-    case SAVE_LOAD_STATE_7:
+    case SAVE_LOAD_STATE_9:
         finish();
         break;
-    case SAVE_LOAD_STATE_8:
+    case SAVE_LOAD_STATE_10:
         tickWait();
         break;
-    case SAVE_LOAD_STATE_9:
+    case SAVE_LOAD_STATE_11:
         tickWindow();
         break;
-    case SAVE_LOAD_STATE_10:
-    case SAVE_LOAD_STATE_11:
     case SAVE_LOAD_STATE_12:
         tickSlot();
         break;
@@ -781,7 +779,7 @@ void CSaveLoad::tickConf() {
     }
 }
 
-// Handle save/load operation execution (state 5).
+// Handle save/load operation execution (state 7).
 // Checks window state, cursor status, and dispatches to delete/load/save logic.
 void CSaveLoad::execOp() {
     if (mSysWin98.isActive() == 0) return;

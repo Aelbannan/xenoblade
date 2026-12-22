@@ -1143,16 +1143,15 @@ void CCollepedia::onConfirm() {
             setSelTxt();
 
             u32 cat = mCatalog.getRowSubc(field_D9);
-            // Switch range-check covers 0..8; case 8 is empty (fanfare only)
+            // Categories 1-8 each have their own fanfare; 0 has none.
             switch (cat) {
-            case 0: playUISound(0x4B); break;
-            case 1: playUISound(0x4C); break;
-            case 2: playUISound(0x4D); break;
-            case 3: playUISound(0x4E); break;
-            case 4: playUISound(0x4F); break;
-            case 5: playUISound(0x50); break;
-            case 6: playUISound(0x51); break;
-            case 7:
+            case 1: playUISound(0x4B); break;
+            case 2: playUISound(0x4C); break;
+            case 3: playUISound(0x4D); break;
+            case 4: playUISound(0x4E); break;
+            case 5: playUISound(0x4F); break;
+            case 6: playUISound(0x50); break;
+            case 7: playUISound(0x51); break;
             case 8: playUISound(0x52); break;
             }
             incrementEventCounter(0x84);

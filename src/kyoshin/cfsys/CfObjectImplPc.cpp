@@ -1685,8 +1685,8 @@ void cf::CfObjectImplPc::gatePresent(u32 param)
     }
 }
 
-// Arts command dispatch (jump table): when the 0x400000 battle flag is clear,
-// map the command id 0xEA..0xF2 onto action ids sent to the battle object's
+// Arts command dispatch (jump table): when the 0x04000000 battle flag is clear,
+// map the command ids 0xEA..0x10C onto action ids sent to the battle object's
 // +0x3E9C sub-object (vtable 0x20C), then forward the args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void cf::CfObjectImplPc::gateEventCmd(u32 param)
 {
@@ -1694,36 +1694,50 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         return;
     }
-    switch (param - 0xea) {
-    case 0:
+    switch (param) {
+    case 0xee:
         mActor->CfObjectMove_transferSlotBits(0x15);
         break;
-    case 1:
+    case 0xed:
+    case 0xf2:
+    case 0xf3:
+    case 0xf9:
+    case 0xfa:
+    case 0xfb:
+    case 0xfc:
+    case 0xfd:
+    case 0xfe:
+    case 0x100:
+    case 0x101:
+    case 0x102:
+    case 0x106:
+    case 0x10b:
+    case 0x10c:
         mActor->CfObjectMove_transferSlotBits(0x16);
         break;
-    case 2:
+    case 0xf4:
         mActor->CfObjectMove_transferSlotBits(0x18);
         break;
-    case 3:
+    case 0xf5:
         mActor->CfObjectMove_transferSlotBits(0x17);
         break;
-    case 4:
+    case 0xef:
+    case 0xf0:
+    case 0xf1:
         mActor->CfObjectMove_transferSlotBits(0x19);
         break;
-    case 5:
+    case 0xf6:
+    case 0x109:
+    case 0x10a:
         mActor->CfObjectMove_transferSlotBits(0x1a);
         break;
-    case 6:
+    case 0xf7:
         mActor->CfObjectMove_transferSlotBits(0x1b);
         break;
-    case 7:
+    case 0xf8:
         mActor->CfObjectMove_transferSlotBits(0x16);
         break;
-    // Grouping 0x22 with case 8 raises the jump-table bounds to retail's
-    // 35-entry table without emitting an extra block (an empty case would be
-    // folded into default).
-    case 8:
-    case 0x22:
+    case 0xea:
         mActor->CfObjectMove_transferSlotBits(0x27);
         break;
     }

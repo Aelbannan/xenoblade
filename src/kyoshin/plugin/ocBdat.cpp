@@ -179,34 +179,34 @@ BdatHeader* getFP(const char* pName) {
 }
 
 // decodeValue: read one BDAT column element of the given type from data,
-// widening to u32. Type 6 is an offset resolved against the BDAT base.
+// widening to u32. Types 1-3 are u8/u16/u32, 4-6 s8/s16/s32, 7 a string offset
+// resolved against the BDAT base and 8 a raw word (VM_TYPE_FIXED in scripts).
 u32 CBdat::decodeValue(void* bdat, void* data, u32 elemType) {
     const BdatValue* cell = static_cast<const BdatValue*>(data);
     BdatValue val;
     val.w = 0;
     switch (elemType) {
-    case 0:
-        val.b = cell->b;
-        break;
     case 1:
-        val.h = cell->h;
+        val.b = cell->b;
         break;
     case 2:
-        val.w = cell->w;
+        val.h = cell->h;
         break;
     case 3:
-        val.b = cell->b;
-        break;
-    case 4:
-        val.s = cell->s;
-        break;
-    case 5:
         val.w = cell->w;
         break;
+    case 4:
+        val.b = cell->b;
+        break;
+    case 5:
+        val.s = cell->s;
+        break;
     case 6:
-        val.w = reinterpret_cast<uintptr_t>(bdat) + cell->w;
+        val.w = cell->w;
         break;
     case 7:
+        val.w = reinterpret_cast<uintptr_t>(bdat) + cell->w;
+        break;
     case 8:
         val.w = cell->w;
         break;

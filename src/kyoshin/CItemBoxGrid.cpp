@@ -1039,7 +1039,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
         this->SortByItemU16();
         switch (v) {
-        case 0:
+        case 1:
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             this->GroupByCapKey(3);
@@ -1047,7 +1047,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
             break;
-        case 1:
+        case 2:
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             this->GroupByCapKey(3);
@@ -1055,23 +1055,23 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemVf30();
             this->SortByCapKey2Asc();
             break;
-        case 2:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyAsc();
-            this->GroupByCapKey(3);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(1);
-            break;
         case 3:
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
             this->GroupByCapKey(3);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(1);
+            break;
+        case 4:
+            this->SortByEquipAsc();
+            this->SortByItemVf30();
+            this->SortByCapKeyAsc();
+            this->GroupByCapKey(3);
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             break;
-        case 4:
+        case 5:
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
@@ -1079,7 +1079,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->GroupByCapKey(1);
             this->GroupByCapKey(3);
             break;
-        case 5:
+        case 6:
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             this->GroupByCapKey(3);
@@ -1088,7 +1088,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemVf30();
             this->SortByCapKeyDesc();
             break;
-        case 6:
+        case 7:
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             this->GroupByCapKey(3);
@@ -1096,7 +1096,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemVf30();
             this->SortByEquipDesc();
             break;
-        case 7:
+        case 8:
             this->GroupByCapKey(1);
             this->GroupByCapKey(2);
             this->GroupByCapKey(3);
@@ -1104,7 +1104,6 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemVf30();
             this->SortByEquipAsc();
             break;
-        case 8:
         case 9:
             this->SortByPriceDesc();
             break;
@@ -2299,40 +2298,40 @@ void CItemBoxGrid::UpdateItemBox() {
         case 5:
             FinishCloseAnim();
             break;
-        case 6:
+        case 24:
             if (mNumSelect.IsIdle()) {
                 this->field_58 = 0x19;
             }
             break;
-        case 8:
+        case 26:
             FinishNumSelect();
             break;
-        case 9:
+        case 6:
             ShowSubMenuCur();
             break;
-        case 11:
+        case 8:
             DispatchSubmenuConfirm();
             break;
-        case 12:
+        case 9:
             if (mNumSelect.IsIdle()) {
                 this->field_58 = 0xA;
             }
             break;
-        case 14:
+        case 11:
             if (mNumSelect.IsIdle()) {
                 this->field_58 = 0x3;
             }
             break;
-        case 15:
+        case 12:
             ShowExchangeCur();
             break;
-        case 17:
+        case 14:
             FinishExchange();
             break;
-        case 18:
+        case 15:
             ShowPresentCur();
             break;
-        case 20:
+        case 17:
             FinishPresent();
             break;
         case 21:
@@ -2341,12 +2340,12 @@ void CItemBoxGrid::UpdateItemBox() {
         case 23:
             HandleSysWinOK();
             break;
-        case 24:
+        case 18:
             if (mSysWin4E8.isActive()) {
                 this->field_58 = 0x13;
             }
             break;
-        case 26:
+        case 20:
             FinishSysWin();
             break;
     }

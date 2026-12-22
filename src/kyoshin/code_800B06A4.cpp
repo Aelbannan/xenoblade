@@ -973,7 +973,7 @@ cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl
     case 2:  mask = 0x2; break;
     case 3:  mask = 0x8; break;
     case 4:  mask = 0x4; break;
-    case 5:  mask = 0x80; break;
+    case 6:  mask = 0x80; break;
     case 12: mask = 0x100020; break;
     case 14: mask = 0x400020; break;
     case 15:

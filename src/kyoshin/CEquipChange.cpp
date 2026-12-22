@@ -1565,18 +1565,18 @@ int CEquipChange::MapCursorToCat() {
     return 3;
 }
 
-// Target us-80204e98: field_98 (s8) maps via a dense jump table to 1..8 for
-// values 0..6 and 13 (real-body case at 13 keeps the table range at 13 so
-// entries 7..12 route to default 0).
+// Target us-80204e98: field_98 (s8) maps 1/2/3 to the weapon gem slots 1..3 and
+// 5/7/9/11/13 to slots 4..8, one per armor piece. The equipment rows
+// themselves (0/4/6/8/10/12, see MapCursorToCat) have no slot and return 0.
 int CEquipChange::MapCursorToSlot() {
     switch (field_98) {
-    case 0: return 1;
-    case 1: return 2;
-    case 2: return 3;
-    case 3: return 4;
-    case 4: return 5;
-    case 5: return 6;
-    case 6: return 7;
+    case 1: return 1;
+    case 2: return 2;
+    case 3: return 3;
+    case 5: return 4;
+    case 7: return 5;
+    case 9: return 6;
+    case 11: return 7;
     case 13: return 8;
     default: return 0;
     }

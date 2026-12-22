@@ -103,24 +103,16 @@ void CArtsInfo::UpdateAnims() {
     // (emitted by the switch itself; no outer if).
     u32 state = field_0x44;
     switch (state) {
-    case 0: AnimState0(); break;
-    case 1: AnimState1(); break;
-    case 2: AnimState2(); break;
-    case 3: AnimState3(); break;
-    case 4: AnimState4(); break;
-    case 5: AnimState5(); break;
-    case 6: AnimState6(); break;
-    case 7: AnimState7(); break;
-    case 8: AnimState8(); break;
-    // Retail's 13-slot jump table maps states 0xA-0xC onto the state-9 body
-    // (the table entries all point at its `bl CArtsInfo::AnimState9`), so the
-    // switch bound stays 12 and the post-dispatch tail is shared.
-    case 9:
-    case 0xA:
-    case 0xB:
-    case 0xC:
-        AnimState9();
-        break;
+    case 1: AnimState0(); break;
+    case 2: AnimState1(); break;
+    case 4: AnimState2(); break;
+    case 5: AnimState3(); break;
+    case 6: AnimState4(); break;
+    case 7: AnimState5(); break;
+    case 8: AnimState6(); break;
+    case 10: AnimState7(); break;
+    case 11: AnimState8(); break;
+    case 12: AnimState9(); break;
     default:
         break;
     }
@@ -361,7 +353,7 @@ u32 CArtsInfo::IsStateGE6() {
     return (state >= 6) ? 1 : 0;
 }
 
-// CArtsInfo::AnimState0 - animation state 0
+// CArtsInfo::AnimState0 - runs in state 1 (see UpdateAnims)
 // .text:0x864, size 0xB4
 void CArtsInfo::AnimState0() {
     float f = 1.0f;
@@ -376,7 +368,7 @@ void CArtsInfo::AnimState0() {
     field_0x44 = 2;
 }
 
-// CArtsInfo::AnimState1 - animation state 1
+// CArtsInfo::AnimState1 - runs in state 2 (see UpdateAnims)
 // .text:0x918, size 0x4C
 void CArtsInfo::AnimState1() {
     float f = 1.0f;
@@ -386,7 +378,7 @@ void CArtsInfo::AnimState1() {
     }
 }
 
-// CArtsInfo::AnimState2 - animation state 2
+// CArtsInfo::AnimState2 - runs in state 4 (see UpdateAnims)
 // .text:0x964, size 0xB4
 void CArtsInfo::AnimState2() {
     if (AnimRewindFrame(mpAnimTrans2, 1.0f) == 0) return;
@@ -399,7 +391,7 @@ void CArtsInfo::AnimState2() {
     field_0x44 = 5;
 }
 
-// CArtsInfo::AnimState3 - animation state 3
+// CArtsInfo::AnimState3 - runs in state 5 (see UpdateAnims)
 // .text:0xA18, size 0x4C
 void CArtsInfo::AnimState3() {
     if (AnimRewindFrame(mpAnimTrans1, 1.0f) == 0) return;
@@ -408,7 +400,7 @@ void CArtsInfo::AnimState3() {
     field_0x44 = 0;
 }
 
-// CArtsInfo::AnimState4 - animation state 4
+// CArtsInfo::AnimState4 - runs in state 6 (see UpdateAnims)
 // .text:0xA64, size 0xB4
 void CArtsInfo::AnimState4() {
     if (advanceAnimTransform(mpAnimTrans3, 1.0f) == 0) return;
@@ -421,7 +413,7 @@ void CArtsInfo::AnimState4() {
     mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
 }
 
-// CArtsInfo::AnimState5 - animation state 5
+// CArtsInfo::AnimState5 - runs in state 7 (see UpdateAnims)
 // .text:0xB18, size 0xB4
 void CArtsInfo::AnimState5() {
     if (advanceAnimTransform(mpAnimTrans4, 1.0f) == 0) return;
@@ -434,7 +426,7 @@ void CArtsInfo::AnimState5() {
     mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
 }
 
-// CArtsInfo::AnimState6 - animation state 6
+// CArtsInfo::AnimState6 - runs in state 8 (see UpdateAnims)
 // .text:0xBCC, size 0x60
 void CArtsInfo::AnimState6() {
     if (advanceAnimTransform(mpAnimTrans5, 1.0f) == 0) return;
@@ -445,7 +437,7 @@ void CArtsInfo::AnimState6() {
     UpdateCursor();
 }
 
-// CArtsInfo::AnimState7 - animation state 7
+// CArtsInfo::AnimState7 - runs in state 10 (see UpdateAnims)
 // .text:0xC2C, size 0xD4
 void CArtsInfo::AnimState7() {
     u32 done1 = AnimRewindFrame(mpAnimTrans4, 1.0f);
@@ -464,7 +456,7 @@ void CArtsInfo::AnimState7() {
     mpLayout1->SetAnimationEnable(mpAnimTrans3, true);
 }
 
-// CArtsInfo::AnimState8 - animation state 8
+// CArtsInfo::AnimState8 - runs in state 11 (see UpdateAnims)
 // .text:0xD00, size 0x4C
 void CArtsInfo::AnimState8() {
     if (AnimRewindFrame(mpAnimTrans3, 1.0f) == 0) return;
@@ -473,7 +465,7 @@ void CArtsInfo::AnimState8() {
     field_0x49 = 1;
 }
 
-// CArtsInfo::AnimState9 - animation state 9
+// CArtsInfo::AnimState9 - runs in state 12 (see UpdateAnims)
 // .text:0xD4C, size 0xB4
 void CArtsInfo::AnimState9() {
     if (advanceAnimTransform(mpAnimTrans6, 1.0f) == 0) return;
@@ -858,7 +850,8 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 // (BdatGetPtrDirect row lookup for field_0x50 at table 0x1ab) and the level string
 // (arg3 + 2) into a buffer bound to the row pane on both layouts (layout 2 only when
 // field_0x56 < 0xA), then dispatches on the row id (BdatGetU8Direct lookup at 0x225,
-// masked to u8) through a 44-case jump table to the per-arts text-update handlers.
+// masked to u8) to the per-arts text-update handlers. Row kinds start at 1 (kind 0 formats
+// nothing), so the handler FmtRowNN serves kind NN + 1 up to 0x28; FmtRow2C serves 0x2C.
 
 void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     char buf[32]; // sprintf at +0x8
@@ -870,50 +863,49 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     }
     u8 k = (u8)BdatGetU8Direct((const void*)field_0x50, "tagCALC", arg2);
     switch (k) {
-    case 0x00: FmtRow00(arg2, arg3); break;
-    case 0x01: FmtRow01(arg2, arg3); break;
-    case 0x02: FmtRow02(arg2, arg3); break;
-    case 0x03: FmtRow03(arg2, arg3); break;
-    case 0x04: FmtRow04(arg2, arg3, 0); break;
-    case 0x05: FmtRow05(arg2, arg3); break;
-    case 0x06: FmtRow06(arg2, arg3); break;
-    case 0x07: FmtRow07(arg2, arg3); break;
-    case 0x08: FmtRow08(arg2, arg3); break;
-    case 0x09: FmtRow09(arg2, arg3); break;
-    case 0x0A: FmtRow0A(arg2, arg3); break;
-    case 0x0B: FmtRow0B(arg2, arg3); break;
-    case 0x0C: FmtRow0C(arg2, arg3); break;
-    case 0x0D: FmtRow0D(arg2, arg3); break;
-    case 0x0E: FmtRow0E(arg2, arg3); break;
-    case 0x0F: FmtRow0F(arg2, arg3); break;
-    case 0x10: FmtRow10(arg2, arg3); break;
-    case 0x11: FmtRow11(arg2, arg3); break;
-    case 0x12: FmtRow12(arg2, arg3); break;
-    case 0x13: FmtRow13(arg2, arg3); break;
-    case 0x14: FmtRow14(arg2, arg3); break;
-    case 0x15: FmtRow15(arg2, arg3); break;
-    case 0x16: FmtRow16(arg2, arg3); break;
-    case 0x17: FmtRow17(arg2, arg3); break;
-    case 0x18: FmtRow18(arg2, arg3); break;
-    case 0x19: FmtRow19(arg2, arg3); break;
-    case 0x1A: FmtRow1A(arg2, arg3); break;
-    case 0x1B: FmtRow1B(arg2, arg3); break;
-    case 0x1C: FmtRow1C(arg2, arg3); break;
-    case 0x1D: FmtRow1D(arg2, arg3); break;
-    case 0x1E: FmtRow1E(arg2, arg3); break;
-    case 0x1F: FmtRow1F(arg2, arg3); break;
-    case 0x20: FmtRow20(arg2, arg3); break;
-    case 0x21: FmtRow21(arg2, arg3); break;
-    case 0x22: FmtRow22(arg2, arg3); break;
-    case 0x23: FmtRow23(arg2, arg3); break;
-    case 0x24: FmtRow24(arg2, arg3); break;
-    case 0x25: FmtRow25(arg2, arg3); break;
-    case 0x26: FmtRow26(arg2, arg3); break;
-    case 0x27: FmtRow27(arg2, arg3); break;
-    case 0x28: FmtRow04(arg2, arg3, (u8)(field_0x55 + 1)); break;
-    case 0x29: FmtRow04(arg2, arg3, (u8)(field_0x55 + 2)); break;
-    case 0x2A: FmtRow04(arg2, arg3, (u8)(field_0x55 + 3)); break;
-    case 0x2B: break;
+    case 0x01: FmtRow00(arg2, arg3); break;
+    case 0x02: FmtRow01(arg2, arg3); break;
+    case 0x03: FmtRow02(arg2, arg3); break;
+    case 0x04: FmtRow03(arg2, arg3); break;
+    case 0x05: FmtRow04(arg2, arg3, 0); break;
+    case 0x06: FmtRow05(arg2, arg3); break;
+    case 0x07: FmtRow06(arg2, arg3); break;
+    case 0x08: FmtRow07(arg2, arg3); break;
+    case 0x09: FmtRow08(arg2, arg3); break;
+    case 0x0A: FmtRow09(arg2, arg3); break;
+    case 0x0B: FmtRow0A(arg2, arg3); break;
+    case 0x0C: FmtRow0B(arg2, arg3); break;
+    case 0x0D: FmtRow0C(arg2, arg3); break;
+    case 0x0E: FmtRow0D(arg2, arg3); break;
+    case 0x0F: FmtRow0E(arg2, arg3); break;
+    case 0x10: FmtRow0F(arg2, arg3); break;
+    case 0x11: FmtRow10(arg2, arg3); break;
+    case 0x12: FmtRow11(arg2, arg3); break;
+    case 0x13: FmtRow12(arg2, arg3); break;
+    case 0x14: FmtRow13(arg2, arg3); break;
+    case 0x15: FmtRow14(arg2, arg3); break;
+    case 0x16: FmtRow15(arg2, arg3); break;
+    case 0x17: FmtRow16(arg2, arg3); break;
+    case 0x18: FmtRow17(arg2, arg3); break;
+    case 0x19: FmtRow18(arg2, arg3); break;
+    case 0x1A: FmtRow19(arg2, arg3); break;
+    case 0x1B: FmtRow1A(arg2, arg3); break;
+    case 0x1C: FmtRow1B(arg2, arg3); break;
+    case 0x1D: FmtRow1C(arg2, arg3); break;
+    case 0x1E: FmtRow1D(arg2, arg3); break;
+    case 0x1F: FmtRow1E(arg2, arg3); break;
+    case 0x20: FmtRow1F(arg2, arg3); break;
+    case 0x21: FmtRow20(arg2, arg3); break;
+    case 0x22: FmtRow21(arg2, arg3); break;
+    case 0x23: FmtRow22(arg2, arg3); break;
+    case 0x24: FmtRow23(arg2, arg3); break;
+    case 0x25: FmtRow24(arg2, arg3); break;
+    case 0x26: FmtRow25(arg2, arg3); break;
+    case 0x27: FmtRow26(arg2, arg3); break;
+    case 0x28: FmtRow27(arg2, arg3); break;
+    case 0x29: FmtRow04(arg2, arg3, (u8)(field_0x55 + 1)); break;
+    case 0x2A: FmtRow04(arg2, arg3, (u8)(field_0x55 + 2)); break;
+    case 0x2B: FmtRow04(arg2, arg3, (u8)(field_0x55 + 3)); break;
     case 0x2C: FmtRow2C(arg2, arg3); break;
     default: break;
     }

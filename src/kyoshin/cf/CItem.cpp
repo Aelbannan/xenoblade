@@ -1307,21 +1307,17 @@ BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB) {
     // the intervening call may alias it).
     BdatHeader* result = 0;
     switch (*outA) {
-    case 0: result = ::cf::CfBdat::spItmWpnListFileData; break;
-    case 1: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 2: result = ::cf::CfBdat::spItmCrystalListFileData; break;
-    case 3: result = ::cf::CfBdat::spBtlSkillListFileData; break;
-    case 4: result = ::cf::CfBdat::spItmCollectListFileData; break;
-    case 5: result = ::cf::CfBdat::spItmMaterialListFileData; break;
-    case 6: result = ::cf::CfBdat::spItmValuableListFileData; break;
-    // Categories 7-13 share one BDAT handle (retail jumptable has 14 entries
-    // whose tails all point at this body).
+    case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;
+    case 4:
+    case 5:
+    case 6:
     case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
+    case 8: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 9: result = ::cf::CfBdat::spItmCrystalListFileData; break;
+    case 3: result = ::cf::CfBdat::spBtlSkillListFileData; break;
+    case 10: result = ::cf::CfBdat::spItmCollectListFileData; break;
+    case 11: result = ::cf::CfBdat::spItmMaterialListFileData; break;
+    case 12: result = ::cf::CfBdat::spItmValuableListFileData; break;
     case 13: result = ::cf::CfBdat::spItmArtsListFileData; break;
     }
     return result;

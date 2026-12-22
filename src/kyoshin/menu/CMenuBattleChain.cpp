@@ -270,6 +270,8 @@ void CMenuBattleChain::switchChainType(u8 arg) {
  * title colour pair, three fixed pane colours, the progress gauge position,
  * the gauge colour pair and the four bar colour pairs (all pane names live
  * in the lbl_eu_8051088C name table at +0xc9..0x133). Type 0 has no scheme.
+ * The T1-T8 colour records are numbered in storage order, not by chain type:
+ * type 3 uses the T7 set, 4 the T3 set, 5 the T4 set and 7 the T5 set.
  */
 void applyChainColorScheme(CMenuBattleChain* menu) {
     switch (menu->mField9D) {
@@ -301,7 +303,7 @@ void applyChainColorScheme(CMenuBattleChain* menu) {
         PaneMatSetTevColorsByName(menu->mLayout, "txt_num_gl", &chainBarColorT2A, &chainBarColorT2B);
         break;
     }
-    case CMenuBattleChain::CHAIN_MENU_TYPE_3: {
+    case CMenuBattleChain::CHAIN_MENU_TYPE_4: {
         PaneMatSetTevColorsByName(menu->mLayout, "pic_ic", &chainIconColorT3A, &chainIconColorT3B);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain00", -1, chainVtxColorT3);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain01", -1, chainVtxColorT3);
@@ -314,7 +316,7 @@ void applyChainColorScheme(CMenuBattleChain* menu) {
         PaneMatSetTevColorsByName(menu->mLayout, "txt_num_gl", &chainBarColorT3A, &chainBarColorT3B);
         break;
     }
-    case CMenuBattleChain::CHAIN_MENU_TYPE_4: {
+    case CMenuBattleChain::CHAIN_MENU_TYPE_5: {
         PaneMatSetTevColorsByName(menu->mLayout, "pic_ic", &chainIconColorT4A, &chainIconColorT4B);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain00", -1, chainVtxColorT4);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain01", -1, chainVtxColorT4);
@@ -327,7 +329,7 @@ void applyChainColorScheme(CMenuBattleChain* menu) {
         PaneMatSetTevColorsByName(menu->mLayout, "txt_num_gl", &chainBarColorT4A, &chainBarColorT4B);
         break;
     }
-    case CMenuBattleChain::CHAIN_MENU_TYPE_5: {
+    case CMenuBattleChain::CHAIN_MENU_TYPE_7: {
         PaneMatSetTevColorsByName(menu->mLayout, "pic_ic", &chainIconColorT5A, &chainIconColorT5B);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain00", -1, chainVtxColorT5);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain01", -1, chainVtxColorT5);
@@ -353,7 +355,7 @@ void applyChainColorScheme(CMenuBattleChain* menu) {
         PaneMatSetTevColorsByName(menu->mLayout, "txt_num_gl", &chainBarColorT6A, &chainBarColorT6B);
         break;
     }
-    case CMenuBattleChain::CHAIN_MENU_TYPE_7: {
+    case CMenuBattleChain::CHAIN_MENU_TYPE_3: {
         PaneMatSetTevColorsByName(menu->mLayout, "pic_ic", &chainIconColorT7A, &chainIconColorT7B);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain00", -1, chainVtxColorT7);
         PaneSetVtxColorPairsByName(menu->mLayout, "pic_chain01", -1, chainVtxColorT7);

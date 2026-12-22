@@ -680,30 +680,24 @@ void CItemBoxLine::LoadFiles() {
 
 void CItemBoxLine::UpdateStates() {
     if (field4C == 0) return;
+    // EnterState0-3 are numbered in text order; they run in states 1, 2, 4 and 5.
     switch (field50) {
-    case 0: EnterState0(); break;
-    case 1: EnterState1(); break;
-    case 2: EnterState2(); break;
-    case 3: EnterState3(); break;
-    case 4:
+    case 1: EnterState0(); break;
+    case 2: EnterState1(); break;
+    case 4: EnterState2(); break;
+    case 5: EnterState3(); break;
+    case 6:
         if (mNumSel.IsIdle()) {
             field50 = 7;
         }
         break;
-    case 5:
+    case 8:
         if (mNumSel.IsIdle()) {
             field50 = 3;
         }
         break;
-    case 6: PushSyswinCursor(); break;
-    // states 7..0xB share the syswin-commit body and then fall through into
-    // the per-frame tail (the switch exit is the tail start in retail).
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-        CommitOverlayState();
+    case 9: PushSyswinCursor(); break;
+    case 11: CommitOverlayState(); break;
     }
     field40->Animate(0);
     mCur70.Update();

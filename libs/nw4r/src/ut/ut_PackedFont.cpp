@@ -531,19 +531,19 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
         case 5:
             status = ConstructOpAnalyzeCWDH(pCtx, pReader);
             break;
-        case 6:
+        case 9:
             status = ConstructOpCopy(pCtx, pReader);
             break;
-        case 7:
+        case 10:
             status = ConstructOpSkip(pCtx, pReader);
             break;
-        case 8:
+        case 12:
             status = ConstructOpFatalError(pCtx, pReader);
             break;
-        case 9:
+        case 6:
             status = ConstructOpAnalyzeTGLP(pCtx, pReader);
             break;
-        case 10:
+        case 8:
             status = ConstructOpPrepairCopyPackedSheet(pCtx, pReader);
             // Signed compare: retail emits cmpwi here (int-typed check).
             if ((int)pCtx->field_0xC == 9) {
@@ -551,10 +551,9 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
                 field_0x28++;
             }
             break;
-        case 11:
+        case 7:
             pCtx->field_0xC = 0xC;
             return 2;
-        case 12:
         default:
             pCtx->field_0xC = 0xC;
             return 2;

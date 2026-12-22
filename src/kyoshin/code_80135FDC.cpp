@@ -1396,19 +1396,18 @@ BdatHeader* LookupItemTypeTable(u32 row) {
         type = value.h;
     }
     switch (type) {
-    case 0: result = ::cf::CfBdat::spItmNullListFileData; break;
-    case 1: result = ::cf::CfBdat::spItmWpnListFileData; break;
-    case 2: result = ::cf::CfBdat::spBtlSkillListFileData; break;
-    case 3: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 1: result = ::cf::CfBdat::spItmNullListFileData; break;
+    case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;
+    case 3: result = ::cf::CfBdat::spBtlSkillListFileData; break;
     case 4: result = ::cf::CfBdat::spItmEquipListFileData; break;
     case 5: result = ::cf::CfBdat::spItmEquipListFileData; break;
     case 6: result = ::cf::CfBdat::spItmEquipListFileData; break;
     case 7: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 8: result = ::cf::CfBdat::spItmCrystalListFileData; break;
-    case 9: result = ::cf::CfBdat::spItmCollectListFileData; break;
-    case 10: result = ::cf::CfBdat::spItmMaterialListFileData; break;
-    case 11: result = ::cf::CfBdat::spItmValuableListFileData; break;
-    case 12:
+    case 8: result = ::cf::CfBdat::spItmEquipListFileData; break;
+    case 9: result = ::cf::CfBdat::spItmCrystalListFileData; break;
+    case 10: result = ::cf::CfBdat::spItmCollectListFileData; break;
+    case 11: result = ::cf::CfBdat::spItmMaterialListFileData; break;
+    case 12: result = ::cf::CfBdat::spItmValuableListFileData; break;
     case 13: result = ::cf::CfBdat::spItmArtsListFileData; break;
     default: break;
     }

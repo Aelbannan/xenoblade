@@ -254,14 +254,14 @@ nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu* src) {
 }
 
 // Option count for the current sub-action (+0x23) and selection (+0x24).
-u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* subMenu) {
+u8 CItemBoxGridSubMenu::getOptionCount() {
     u8 count = 0;
-    switch (subMenu->mSubState) {
+    switch (mSubState) {
     case 1:
         count = 1;
         break;
     case 2:
-        switch (subMenu->mSelectedIdx) {
+        switch (mSelectedIdx) {
         case 0:
             count = 2;
             break;
@@ -271,7 +271,7 @@ u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* subMenu) {
         }
         break;
     case 3:
-        switch (subMenu->mSelectedIdx) {
+        switch (mSelectedIdx) {
         case 0:
             count = 2;
             break;

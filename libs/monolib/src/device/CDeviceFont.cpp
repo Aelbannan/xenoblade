@@ -554,11 +554,9 @@ void CDeviceFont::wkUpdate() {
                 CWorkUtil::entryWork((CWorkThread*)loader, (CWorkThread*)this,
                                      false);
                 if (func_eu_8044A600()) {
-                    setFontPath__17CDeviceFontLoaderFv(loader, 1,
-                                                          sMenuFontPath);
+                    loader->setFontPath(1, sMenuFontPath);
                 } else {
-                    setFontPath__17CDeviceFontLoaderFv(loader, 1,
-                                                          sEuFontPath);
+                    loader->setFontPath(1, sEuFontPath);
                 }
                 field_0x1EC = 1;
             }

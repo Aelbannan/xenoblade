@@ -240,17 +240,17 @@ void CTaskGame::Init(){
         CTaskGamePic* pic1 = CTaskGamePic::create(this, unk74);
         unkCC = pic1;
         if (CDeviceSC::getLanguage() == 6) {
-            GamePicStartFileLoad(unkCC, &lbl_eu_804FA890[5]);
+            unkCC->startFileLoad(&lbl_eu_804FA890[5]);
         } else {
-            GamePicStartFileLoad(unkCC, &lbl_eu_804FA890[0x21]);
+            unkCC->startFileLoad(&lbl_eu_804FA890[0x21]);
         }
 
         CTaskGamePic* pic2 = CTaskGamePic::create(this, unk74);
         unkD0 = pic2;
         if (CDeviceSC::getLanguage() == 6) {
-            GamePicStartFileLoad(unkD0, &lbl_eu_804FA890[0x39]);
+            unkD0->startFileLoad(&lbl_eu_804FA890[0x39]);
         } else {
-            GamePicStartFileLoad(unkD0, &lbl_eu_804FA890[0x55]);
+            unkD0->startFileLoad(&lbl_eu_804FA890[0x55]);
         }
 
         mMoveFunc = &CTaskGame::moveWaitReady;

@@ -51,16 +51,16 @@ CMdlMaterial::CMdlMaterial() {
     field_0x34 = 0;
 }
 
-// Buffer-owning teardown (flat retail symbol __dt__804E5DE0): release the
-// GXColor array when this object owns it (flag_0x10 == 0).
-extern "C" void __dt__804E5DE0(CMdlMaterial* self) {
-    if (self->flag_0x10 == 0) {
-        if (self->buffer != 0) {
-            operator delete[](self->buffer);
-            self->buffer = 0;
+// Buffer-owning teardown: release the GXColor array when this object owns it
+// (flag_0x10 == 0); a pool-carved buffer is just dropped.
+void CMdlMaterial::releaseBuffer() {
+    if (flag_0x10 == 0) {
+        if (buffer != 0) {
+            operator delete[](buffer);
+            buffer = 0;
         }
     } else {
-        self->buffer = 0;
+        buffer = 0;
     }
 }
 

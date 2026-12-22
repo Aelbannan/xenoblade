@@ -78,7 +78,7 @@ void cf::CtrlEnemy::decideAction() {
             this->field_0x80->setStateBitFlag(0x200);
             this->field_0x80->unk3374 &= ~0x08000000;
             if (this->field_0x80->CActorParam_isBattleLocked() == 0) {
-                dispatchItemLoad(this->field_0x80, 0x3);
+                this->field_0x80->dispatchItemLoad(0x3);
             }
         } else {
             this->mField4 |= 0x8;

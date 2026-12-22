@@ -17,13 +17,6 @@
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
-// Dispatch view of CTimeLightGrp's hand vptr: Term deletes the groups through
-// vtable slot 1 (deleting dtor, r12 indirect). CTimeLightGrp keeps a hand vptr
-// until its vtable/RTTI carve, so the virtual call goes through this view.
-struct CTaskEnvUnk {
-    virtual void vfUnk1(int x);
-};
-
 // Global environment manager (retail spTaskEnvironmentManager). Recovered layout:
 // +0x68 record index, +0x6C record array (60-byte records).
 struct CTaskEnvGlobal {

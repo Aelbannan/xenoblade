@@ -63,9 +63,9 @@ int cf::CfObjectEne::CfObject_initialize(CfObjectImpl* impl) {
     CfObjectModel::CfObject_initialize(impl);
     setPointEnabled(1);
     setModelDisplayFlag(1);
-    dispatchItemLoad(this, 0x100000);
-    dispatchItemLoad(this, 0x08000000);
-    dispatchItemLoad(this, 0x10000000);
+    dispatchItemLoad(0x100000);
+    dispatchItemLoad(0x08000000);
+    dispatchItemLoad(0x10000000);
     CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
     CColiNode* coli = &mColi;
     coli->SetMoveVec2(0, 0.6f, 1.8f);

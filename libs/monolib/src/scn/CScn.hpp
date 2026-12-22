@@ -109,44 +109,7 @@ void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c);
 
 #include "monolib/scn/CScnItemPool.hpp"
 
-struct CScnVirtualLightNode {
-    CScnVirtualLightNode* mNext;
-    CScnVirtualLightNode* mPrev;
-    CVirtualLightObj* mItem;
-};
-
-class CScnVirtualLightReslist {
-public:
-    void* mVtable;
-    CScnVirtualLightNode* mStartNodePtr;
-    CScnVirtualLightNode mStartNode;
-    CScnVirtualLightNode* mList;
-    s32 mCapacity;
-    u8 field_0x1C;
-};
-
-class CScnVirtualLight {
-public:
-    virtual ~CScnVirtualLight();
-    CScnVirtualLight(CScn* scene);
-    CScn* mScene;
-    u32 value08;
-    CScnVirtualLightReslist res_0C;
-    CScnVirtualLightReslist res_2C;
-    CScnVirtualLightReslist res_4C;
-    CScnVirtualLightReslist res_6C;
-    f32 field_0x8C[4];
-    f32 field_0x9C[4];
-    f32 field_0xAC[4];
-    f32 field_0xBC;
-    CLight* mCLights;
-    u32* mExtraAlloc;
-    nw4r::g3d::LightObj* mLightObjs;
-    u32 valueCC;
-    u8 enabled;
-    u8 _D1[3];
-    f32 valueD4;
-};
+#include "monolib/scn/CScnVirtualLight.hpp"
 
 CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, UNKTYPE* param);
 

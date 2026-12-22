@@ -9,31 +9,6 @@
 // Effect-system singleton (gEffectSystem) and its lifecycle/render passes.
 #include "monolib/effect/EffectRoot.hpp"
 
-// Default effect time constant used by setEffectEnabled when the caller does not
-// supply an explicit time (retail sdata2 float).
-
-// Default effect time constant stored into field_0x6C by the ctor (sdata2).
-
-// 3-word view of a pointer-to-member-function slot (mMoveFunc/mDrawFunc),
-// used by the raw-init ctor to null both callback hooks.
-struct CTaskGameEffPtmf {
-    u32 w[3];
-};
-
-
-// Raw CProcess constructor + global null pointer-to-member-function constant
-// (used by the raw-init style ctor, mirroring CTaskGameEffAfter).
-extern "C" void __ct__8CProcessFv(CProcess* self);
-
-// Retail vtables / thunk pointers in .data. lbl_eu_80525BFC is the final
-// CTaskGameEff vtable; lbl_eu_80525CAC the interim; the 0x54/0x58/0x70/0x74
-// fields hold CScn render-callback thunks.
-extern const u8 lbl_eu_80525BFC[];
-extern const u8 lbl_eu_80525CAC[];
-extern const u8 lbl_eu_80525C90[];
-extern const u8 lbl_eu_80525C84[];
-extern const u8 lbl_eu_80525C6C[];
-
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
 // Effect attach helper (retail-unmangled): resolve an effect by id (mode 1:
@@ -48,112 +23,47 @@ extern "C" cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfOb
 
 #include "monolib/scn/CScn.hpp"
 
-// Layout mirror of the retail _reslist_base<CScn> instantiation (same shape
-// as monolib's reslist.hpp template). The retail dtor symbols use old flat
-// template mangling, so the destructor is a plain global function over this.
-struct EffResListNode {
-    EffResListNode* mNext;   // 0x00
-    EffResListNode* mPrev;   // 0x04
-    CScn* mItem;             // 0x08 - stored scene pointer
-
-    // Mirror of _reslist_node<T*>::setItem - the retail inline guards on the
-    // node address itself (addic. rX, node, 8), not on the stored value.
-    void setItem(CScn* value) {
-        CScn** dest = &mItem;
-        if (dest != nullptr) {
-            try {
-                *dest = value;
-            } catch (...) {
-                throw;
-            }
-        }
-    }
-};
-struct ResListCScn {
-    void* mVtable;             // 0x00 - _reslist_base<CScn> vtable
-    EffResListNode* mHead;     // 0x04 - &mStartNode
-    EffResListNode mStartNode; // 0x08
-    EffResListNode* mList;     // 0x14 - slot array
-    int mCapacity;             // 0x18
-    u8 unk1C;                  // 0x1C - when true, array is not owned
-
-    int findFirstEmptySlotIndex() {
-        int i = 0;
-        while (i < mCapacity) {
-            if (mList[i].mNext == nullptr) break;
-            i++;
-        }
-        return i;
-    }
-
-    void push_back(CScn* item) {
-        // Expanded like the proven CF_QUEUE_MENU shape: loop-carried i
-        // declared/colored first, then startNode/capacity assigned in that
-        // order so startNode colors above capacity.
-        EffResListNode* startNode = mHead;
-        int capacity;
-        int i = 0;
-        EffResListNode* temp;
-        capacity = mCapacity;
-        goto slot_check;
-    slot_body:
-        if (mList[i].mNext == nullptr) {
-            goto slot_found;
-        }
-        i++;
-    slot_check:
-        if (i < capacity) {
-            goto slot_body;
-        }
-    slot_found:
-        temp = &mList[i];
-        temp->setItem(item);
-        temp->mNext = startNode;
-        temp->mPrev = startNode->mPrev;
-        startNode->mPrev->mNext = temp;
-        startNode->mPrev = temp;
-    }
-};
-
-// Doubly-linked node of the effect scene list (embedded in CTaskGameEff at
-// 0x7C; the mSceneList field at 0x78 points at the self-linked header node).
-struct EffListNode {
-    EffListNode* next;   // 0x00
-    EffListNode* prev;   // 0x04
-    CScn* scene;         // 0x08
-};
-
 // CRTP task base - canonical monolib template (declared-only members so the
 // owning unit cpp can emit the retail out-of-line Move/Draw/dtor symbols via
 // explicit `template<>` specializations).
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/reslist.hpp"
 
-class CTaskGameEff : public CTTask<CTaskGameEff> {
+// Battle effect task. Retail .data holds the real class data: the primary
+// CProcess vtable, sub-vtables for the IScnRenderPair (+0x54) and IScnRender
+// (+0x58) bases with -0x54/-0x58 thunks, the appended overriders
+// cbRenderPair/cbRenderBefore, the reslist<P4CScn> and CEffRenderHighPrio
+// vtables and the CTTask<12CTaskGameEff> vtable.
+class CTaskGameEff : public CTTask<CTaskGameEff>, private IScnRenderPair, private IScnRender {
+    friend void registerEffScene(CScn* scene);
+    friend void unregisterEffectScene(CScn* scene);
 public:
-    // High-priority render callback subobject at 0x70 (prio 1). Its dtor is
-    // the retail __dt__Q212CTaskGameEff18CEffRenderHighPrioFv; declared-only
-    // so the containing dtor emits an out-of-line member-dtor call.
+    // High-priority render callback subobject at 0x70 (prio 0xe).
     class CEffRenderHighPrio : public IScnRender {
     public:
-        virtual ~CEffRenderHighPrio();
+        virtual ~CEffRenderHighPrio() {}
+        virtual void cbRenderBefore(CScn* scene);
     };
 
+    CTaskGameEff(CScn* scene);
     virtual ~CTaskGameEff();
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore();
-    void Draw();
-    /* 0x54 */ IScnRender field_0x54;    // render callback (prio 0xe)
-    /* 0x58 */ IScnRender field_0x58;    // render callback (prio 8)
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void Draw();
+    // Frame-pair callback (frame 8): steps the effect schedules.
+    virtual void cbRenderPair(CScn* scene);
+    // Render callback (prio 1): runs the main effect pass for `scene`.
+    virtual void cbRenderBefore(CScn* scene);
+
+    /* 0x54 IScnRenderPair, 0x58 IScnRender */
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ u32 mMemAlloc;
     /* 0x64 */ u8 mActive;
     /* 0x68 */ u32 field_0x68;
     /* 0x6C */ f32 field_0x6C;
-    /* 0x70 */ CEffRenderHighPrio field_0x70;   // render callback (prio 1)
-    /* 0x74 */ ResListCScn mSceneList;          // scene list (vtable lbl_eu_80525C6C)
+    /* 0x70 */ CEffRenderHighPrio mHighPrio;
+    /* 0x74 */ reslist<CScn*> mSceneList;
 }; // size 0x94
 
 // Effect-task singleton (set by Init; renamed from the retail .sbss label).

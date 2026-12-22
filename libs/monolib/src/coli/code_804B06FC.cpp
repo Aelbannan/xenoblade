@@ -93,17 +93,17 @@ bool CColiAabb::Overlaps(const CColiNode* node) const {
 
 // Move the embedded AABB corner pair (two 3-float rows) along v: components
 // above the sdata2 threshold extend the max corner (row 0), the rest drag the
-// min corner (row 1). The z block rebases the base pointer (self += 2 floats)
+// min corner (row 1). The z block rebases the base pointer (aabb += 2 floats)
 // so the two stores use 0/0xc displacements (retail's addi r3, r3, 8 shape).
-void ColiMoveAabbThreshold(f32* self, const f32* v) {
-    // 3-axis walk; the unrolled loop rebases self after the second axis
+void ColiMoveAabbThreshold(f32* aabb, const f32* v) {
+    // 3-axis walk; the unrolled loop rebases aabb after the second axis
     // (retail addi r3, r3, 8). The threshold global is referenced directly -
     // MWCC CSEs it into f1 ahead of the v elements (retail colours).
     for (int i = 0; i < 3; i++) {
         if (v[i] > 0.0f) {
-            self[i] += v[i];
+            aabb[i] += v[i];
         } else {
-            self[i + 3] += v[i];
+            aabb[i + 3] += v[i];
         }
     }
 }

@@ -209,10 +209,10 @@ CScnItemAnim* CScn::createItemAnim(nw4r::g3d::ResFileData* data, const char* nam
 CScnItemId* CScn::createItemId(void* data, const char* name) {
     return CScnItemId::create(this, data, name);
 }
-void CScn::addRenderPair(IScnRender* cb, u32 frame) {
+void CScn::addRenderPair(IScnRenderPair* cb, u32 frame) {
     mRoot->AddPair(cb, frame);
 }
-void CScn::removeRenderPair(IScnRender* cb, s32 frame) {
+void CScn::removeRenderPair(IScnRenderPair* cb, s32 frame) {
     mRoot->RemovePair(cb, frame);
 }
 u32 CScn::getBaseHandle() {

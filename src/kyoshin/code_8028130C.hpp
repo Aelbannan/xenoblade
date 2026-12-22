@@ -29,8 +29,8 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner);
 // The mangled scenario helpers (PollBattleStart etc.) are declared with their
 // real C++ linkage in code_8028130C.hpp.
 void SysWinLog_CheckOpenGate();
-void SysWinLog_TickCounter0B(void* self);
-void SysWinLog_TickCounter2C(s32 self);
+void SysWinLog_TickCounter0B(void* flagObj);
+void SysWinLog_TickCounter2C(s32 value);
 void SysWinLog_TickCounter23();
 void SysWinLog_TickCounter29();
 void SysWinLog_TickCounter5A();

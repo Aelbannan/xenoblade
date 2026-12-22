@@ -805,7 +805,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             view->mTension.resetToMid();
             u32 vDC = getBdatStringColumnValue(bdat, &strBase[0xDC], field_00);
             if ((u8)vDC != 0) view->unk15F0 = 1;
-            dispatchItemLoad(&mParam, 3);
+            mParam.dispatchItemLoad(3);
         } else {
             const char* strBase = lbl_eu_804FBCB0;
             u32 v86 = getBdatStringColumnValue(bdat, &strBase[0x86], field_00);

@@ -203,7 +203,6 @@ extern "C" const char* CfModel_GetBdatString(u16 index);
 // (reattaches a detached effect target; defined in CfObjectEff.cpp).
 // extern "C" so the bl relocs reference the unmangled retail names (a plain
 // C++ header declaration makes MWCC emit a mangled __F<params> name).
-extern "C" void simSetFlags7A8_12(void* self, u32 a, u32 b);
 void CfModel_ReleaseAll(cf::CfObjectModel* model);
 IEffectAct* CfModel_GetEffOwner(cf::CfObjectModel* model);
 void CfModel_ReattachTrg(cf::CfObjectModel* model);

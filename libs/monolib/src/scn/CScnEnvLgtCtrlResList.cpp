@@ -625,11 +625,11 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     if (this->flags & 0x100) {
         this->mOwner->mFogMan->setValue08(2);
     }
-    if (this->flags & 0x8) {
-        CScnCameraMan* cam =
-            this->mOwner->mCamWork;
-        cam->findItem(cam->mCamId);
+    if (!(this->flags & 0x8)) {
+        return;
     }
+    CScnCameraMan* cam = this->mOwner->mCamWork;
+    CScnCameraItem* camera = cam->findItem(cam->mCamId);
     flag = 0;
     if (this->flags & 0x80) {
         CScnVirtualLight* mgr = this->mOwner->mVirtualLight;
@@ -639,9 +639,9 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
             base.x = kLgtBlendZero;
             base.y = kLgtBlendOne;
             base.z = kLgtBlendZero;
-            v.x = mgr->field_0x10C[0] + base.x;
-            v.y = mgr->field_0x10C[1] + base.y;
-            v.z = mgr->field_0x10C[2] + base.z;
+            v.x = camera->mPos.x + base.x;
+            v.y = camera->mPos.y + base.y;
+            v.z = camera->mPos.z + base.z;
             ml::CVec3 req;
             req.x = v.x;
             req.y = v.y;

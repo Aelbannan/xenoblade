@@ -51,7 +51,7 @@ public:
 // name so the SDA21 relocations match the stripped retail object.
 
 // Panic() arguments: retail keeps these assert strings in this TU's .data
-// (the AxManager bus-range assertion inlined into applyFxSlotEffect).
+// (the AxManager bus-range assertion inlined into applyEffect).
 char sAxManagerBusBoundsFmt[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
 char sAxManagerFileName[] = "AxManager.h";
 
@@ -115,7 +115,7 @@ FxSoundSlot::~FxSoundSlot() {
     ClearSlotEffect(this);
 }
 
-// Applies an FX effect to one slot object (retail applyFxSlotEffect).
+// Applies an FX effect to one slot object .
 //
 // 1. If the slot already has an active effect, clears it (ClearEffect plus the
 //    matching DPL2 sub-object's ReleaseWorkBuffer) and deactivates the slot.
@@ -123,28 +123,28 @@ FxSoundSlot::~FxSoundSlot() {
 //    (IsFinished() false) - the retail returns 0 in that case.
 // 3. Pushes the stored parameter block into the chosen DPL2 sub-object, then
 //    starts it with (memSize, size) and appends it to the bus effect chain.
-bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
+bool FxSoundSlot::applyEffect(u32 fxType, u32 memSize, u32 size) {
     // The retail builds a {&mReverb, &mChorus, &mDelay} address array on the
     // stack and indexes it by fxType (lwzx); kept as an explicit local array
     // to reproduce that shape.  `pFx` is the pointer handed to AppendEffect.
-    nw4r::snd::FxBase* pFxList[3] = { &self->mReverb, &self->mChorus, &self->mDelay };
+    nw4r::snd::FxBase* pFxList[3] = { &mReverb, &mChorus, &mDelay };
     u32 busId;
     nw4r::snd::FxBase* pFx = pFxList[fxType];
 
-    if (self->mActive) {
+    if (mActive) {
         nw4r::snd::detail::AxManager::GetInstance()
-            .ClearEffect((nw4r::snd::AuxBus)self->mBusId, 0);
-        if (self->mFxType == 0) {
-            self->mReverb.ReleaseWorkBuffer();
-        } else if (self->mFxType == 1) {
-            self->mChorus.ReleaseWorkBuffer();
-        } else if (self->mFxType == 2) {
-            self->mDelay.ReleaseWorkBuffer();
+            .ClearEffect((nw4r::snd::AuxBus)mBusId, 0);
+        if (mFxType == 0) {
+            mReverb.ReleaseWorkBuffer();
+        } else if (mFxType == 1) {
+            mChorus.ReleaseWorkBuffer();
+        } else if (mFxType == 2) {
+            mDelay.ReleaseWorkBuffer();
         }
-        self->mActive = 0;
+        mActive = 0;
     }
 
-    busId = self->mBusId;
+    busId = mBusId;
     nw4r::snd::detail::AxManager& mgr = nw4r::snd::detail::AxManager::GetInstance();
     bool busOk = false;
     if (busId <= 2) {
@@ -158,30 +158,30 @@ bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
     }
 
     if (fxType == 0) {
-        self->mReverb.SetParam(self->mReverbParam);
-        self->mReverb.GetRequiredMemSize();
-        self->mActive = memSize;
-        self->mWorkBufferSize = size;
-        self->mFxType = fxType;
-        self->mReverb.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
+        mReverb.SetParam(mReverbParam);
+        mReverb.GetRequiredMemSize();
+        mActive = memSize;
+        mWorkBufferSize = size;
+        mFxType = fxType;
+        mReverb.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 1) {
-        self->mChorus.SetParam(self->mChorusParam);
-        self->mChorus.GetRequiredMemSize();
-        self->mActive = memSize;
-        self->mWorkBufferSize = size;
-        self->mFxType = fxType;
-        self->mChorus.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
+        mChorus.SetParam(mChorusParam);
+        mChorus.GetRequiredMemSize();
+        mActive = memSize;
+        mWorkBufferSize = size;
+        mFxType = fxType;
+        mChorus.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     } else if (fxType == 2) {
-        self->mDelay.SetParam(self->mDelayParam);
-        self->mDelay.GetRequiredMemSize();
-        self->mActive = memSize;
-        self->mWorkBufferSize = size;
-        self->mFxType = fxType;
-        self->mDelay.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
+        mDelay.SetParam(mDelayParam);
+        mDelay.GetRequiredMemSize();
+        mActive = memSize;
+        mWorkBufferSize = size;
+        mFxType = fxType;
+        mDelay.AssignWorkBuffer(reinterpret_cast<void*>(memSize), size);
     }
 
     return nw4r::snd::detail::AxManager::GetInstance()
-        .AppendEffect((nw4r::snd::AuxBus)self->mBusId, pFx);
+        .AppendEffect((nw4r::snd::AuxBus)mBusId, pFx);
 }
 
 // Two-slot holder: the slots drive aux buses A (0) and B (1).
@@ -218,7 +218,7 @@ int clearFxSlotEffect(FxSoundSlot* slots, int index, int frame) {
     return result;
 }
 
-// Forwards the "apply effect" request for slots[index] to applyFxSlotEffect.
+// Forwards the "apply effect" request for slots[index] to applyEffect.
 bool func_801C358C(FxSoundSlot* slots, int idx, int fxType, u32 memSize, u32 size) {
-    return applyFxSlotEffect(&slots[idx], fxType, memSize, size);
+    return slots[idx].applyEffect(fxType, memSize, size);
 }

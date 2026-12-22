@@ -1,5 +1,6 @@
 // CTaskGameEff: battle effect task (kyoshin/CTaskGameEff)
-#define ISCN_RENDER_NO_DTOR // retail keeps ~IScnRender only as the forced-name __dt__80044BB0 copy
+// Retail ~CTaskGameEff calls __dt__8CProcessFv directly (CTTask dtor inline).
+#define CTTASK_INLINE_DTOR
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -18,136 +19,13 @@
 // name-guess: .sbss:0x80663D40 singleton set by Init/Term and read by the effect helpers.
 CTaskGameEff* spGameEffTask;
 
-extern u32 __ptmf_null[3];
+CTaskGameEff::CTaskGameEff(CScn* scene)
+    : mScene(scene), mMemAlloc(0), mActive(1), field_0x68(0), field_0x6C(1.0f) {}
 
-extern "C" __declspec(noinline) CTaskGameEff* __ct__CTaskGameEff(CTaskGameEff* pThis, CScn* scene) {
-    __ct__8CProcessFv(pThis);
 
-    // Sub-object vtables for the final CTaskGameEff vtable and its two
-    // render-callback thunks.
-    const u8* vtbl = lbl_eu_80525BFC;
-    u32 v54 = (u32)vtbl + 0x24;      // 0x54 render-callback sub-vtable
-    u32 v58 = (u32)vtbl + 0x34;      // 0x58 render-callback sub-vtable
-    u32 v70 = (u32)lbl_eu_80525C90;    // CEffRenderHighPrio vtable
-
-    u32* p = reinterpret_cast<u32*>(pThis);
-
-    // Interim CTTask<CTaskGameEff> vtable (overwritten by the final vptr).
-    p[4] = reinterpret_cast<u32>(lbl_eu_80525CAC);
-
-    f32 time = 1.0f;        // default effect time
-
-    // NULL PTMF -> mMoveFunc (0x3C) / mDrawFunc (0x48): whole 12-byte
-    // pointer-to-member assignments; MWCC picks the load/store schedule.
-    CTaskGameEffPtmf* pMf = reinterpret_cast<CTaskGameEffPtmf*>(reinterpret_cast<char*>(pThis) + 0x3c);
-    const CTaskGameEffPtmf* pNull = reinterpret_cast<const CTaskGameEffPtmf*>(__ptmf_null);
-    *pMf = *pNull;
-    u32 zero = 0;
-    CTaskGameEffPtmf* pDf = reinterpret_cast<CTaskGameEffPtmf*>(reinterpret_cast<char*>(pThis) + 0x48);
-    *pDf = *pNull;
-
-    // Final vtable + member fields.
-    p[4] = (u32)vtbl;
-    p[0x15] = v54;
-    p[0x16] = v58;
-    p[0x17] = (u32)scene;           // 0x5C mScene
-    p[0x18] = zero;                 // 0x60 mMemAlloc
-    reinterpret_cast<u8*>(pThis)[0x64] = 1;  // mActive
-    p[0x1A] = zero;                 // 0x68
-    pThis->field_0x6C = time;       // 0x6C default effect time
-    p[0x1C] = v70;                  // 0x70
-    pThis->mSceneList.mVtable = (void*)lbl_eu_80525C84;  // 0x74 (interim)
-    p[0x22] = zero;                 // 0x88 mSceneList.mList
-    p[0x23] = zero;                 // 0x8C mSceneList.mCapacity
-    reinterpret_cast<u8*>(pThis)[0x90] = (u8)zero;  // mSceneList.unk1C
-    // Self-linked sentinel header node.
-    pThis->mSceneList.mHead = &pThis->mSceneList.mStartNode;   // 0x78
-    pThis->mSceneList.mHead->mNext = pThis->mSceneList.mHead;  // 0x7C
-    pThis->mSceneList.mHead->mPrev = pThis->mSceneList.mHead;  // 0x80
-    pThis->mSceneList.mVtable = (void*)lbl_eu_80525C6C;        // 0x74 (final)
-    return pThis;
-}
-
-void* __dt__80044BB0(void* obj, int mode) {
-    if (obj != 0 && mode > 0) {
-        operator delete(obj);
-    }
-    return obj;
-}
-
-// High-priority render callback dtor (retail __dt__Q212CTaskGameEff18CEffRenderHighPrioFv).
-// Declared-only in the header so the containing dtor emits an out-of-line call.
-CTaskGameEff::CEffRenderHighPrio::~CEffRenderHighPrio() {}
-
-// reslist<CScn> destructor - standard MWCC virtual dtor pattern (retail
-// __dt__reslist_CScn; complete-object flavor). The base-list dtor
-// __dt___reslist_base_CScn is defined below (flat template mangling).
-
-// _reslist_base<CScn> deleting destructor (retail __dt___reslist_base_CScn).
-// Old flat template mangling -> plain global function over the ResListCScn
-// layout mirror (same shape as the matched CUIBattleManager reslist dtors).
-// The C-linkage forward declaration makes the definition adopt the flat
-// retail name instead of MWCC's parameterized mangling.
-extern "C" void* __dt___reslist_base_CScn(ResListCScn* self, int mode);
-__declspec(noinline) void* __dt___reslist_base_CScn(ResListCScn* self, int mode) {
-    if (self != NULL) {
-        self->mVtable = (void*)lbl_eu_80525C84;
-        // Walk the node chain nulling each next pointer (nodes are
-        // pool-allocated, not freed here), then reset the sentinel.
-        EffResListNode* node = self->mHead->mNext;
-        while (node != self->mHead) {
-            EffResListNode* cur = node;
-            node = cur->mNext;
-            cur->mNext = NULL;
-        }
-        self->mHead->mNext = self->mHead;
-        self->mHead->mPrev = self->mHead;
-        if (self->unk1C == false && self->mList != NULL) {
-            delete[] self->mList;
-            self->mList = NULL;
-        }
-        if (mode > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-void* __dt__reslist_CScn(void* _this, int flags) {
-    if (_this != NULL) {
-        // Retail bl's straight to the out-of-line _reslist_base<CScn> dtor
-        // (no vtable dispatch), then conditionally deletes the object.
-        __dt___reslist_base_CScn((ResListCScn*)_this, 0);
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
-
-extern "C" void __dt__Q212CTaskGameEff18CEffRenderHighPrioFv(void* self,
-                                                            int flags);
-extern "C" void __dt__8CProcessFv(void* self, int flags);
-
-// Retail dtor is a plain free function: destroy the scene list (guarded),
-// the high-prio render callback, and the CProcess base, then free the object
-// when the delete flag is positive. The redundant `if (self != 0)` re-check
-// reproduces the retail's dead second beq.
-extern "C" __declspec(noinline) void* __dt__12CTaskGameEffFv(void* self, int flags) {
-    if (self != 0) {
-        CTaskGameEff* eff = static_cast<CTaskGameEff*>(self);
-        if (&eff->mSceneList != nullptr) {
-            __dt___reslist_base_CScn(&eff->mSceneList, 0);
-        }
-        __dt__Q212CTaskGameEff18CEffRenderHighPrioFv(&eff->field_0x70, -1);
-        if (self != 0) {
-            __dt__8CProcessFv(self, 0);
-        }
-        if (flags > 0)
-            operator delete(self);
-    }
-    return self;
-}
+// The scene list, the high-prio callback and the CProcess base are destroyed
+// in reverse order; the IScnRenderPair/IScnRender base dtors are inline-empty.
+CTaskGameEff::~CTaskGameEff() {}
 
 // Returns a global word from the sdata2/sdata pool (single lwz+sda21 reloc).
 CTaskGameEff* getEffectTask() { return spGameEffTask; }
@@ -160,27 +38,12 @@ void CTaskGameEff::Init() {
     gEffectSystem.EffSys_Startup(mMemAlloc, EffSys_GetConstBase());
     gEffectSystem.EffSys_InitScene(mScene, 1);
 
-    // Register render callbacks. Retail re-evaluates the null-guard at each
-    // call site via the two-statement guard idiom.
-    IScnRender* cb = reinterpret_cast<IScnRender*>(this);
-    if (this) cb = &field_0x54;
-    mScene->addRenderPair(cb, 8);
+    // Register the render callbacks (base conversions null-check `this`).
+    mScene->addRenderPair(this, 8);
+    mScene->addRenderCB(this, 1, 0);
+    mScene->addRenderCB(&mHighPrio, 0xe, 0);
 
-    cb = reinterpret_cast<IScnRender*>(this);
-    if (this) cb = &field_0x58;
-    mScene->addRenderCB(cb, 1, 0);
-
-    mScene->addRenderCB(&field_0x70, 0xe, 0);
-
-    mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
-    mSceneList.mList = (EffResListNode*)::operator new[](0x30, mem2);
-
-    // Zero the first word of each of the 4 effect-list slots (stride 0xC).
-    // Access mSceneList.mList directly inside the loop so MWCC reloads it each pass.
-    for (u32 j = 0; j < 4; j++) {
-        reinterpret_cast<u32*>(mSceneList.mList)[j * 3] = 0;
-    }
-    mSceneList.mCapacity = 4;
+    mSceneList.reserve(mtl::MemManager::getHandleMEM2(), 4);
 }
 
 // createGameEffTask: allocate a CTaskGameEff (0x94) from work memory, construct it
@@ -189,25 +52,16 @@ void CTaskGameEff::Init() {
 // failed; Regist still runs on the null pointer - retail behaviour, same as the
 // CTaskGameEffAfter::create).
 CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
-    CTaskGameEff* task = (CTaskGameEff*)::operator new(0x94, CWorkThreadSystem::getWorkMem());
-    if (task != nullptr) {
-        task = __ct__CTaskGameEff(task, scene);
-    }
+    CTaskGameEff* task = new (CWorkThreadSystem::getWorkMem()) CTaskGameEff(scene);
     task->Regist(parent, false);
     CTaskGameEffAfter::create(CTaskManager::GetRootProcScn());
     return task;
 }
 
 void CTaskGameEff::Term() {
-    IScnRender* cb58 = reinterpret_cast<IScnRender*>(this);
-    if (this) cb58 = &field_0x58;
-    mScene->removeRenderCB(cb58);
-
-    IScnRender* cb54 = reinterpret_cast<IScnRender*>(this);
-    if (this) cb54 = &field_0x54;
-    mScene->removeRenderPair(cb54, 8);
-
-    mScene->removeRenderCB(&field_0x70);
+    mScene->removeRenderCB(this);
+    mScene->removeRenderPair(this, 8);
+    mScene->removeRenderCB(&mHighPrio);
     gEffectSystem.EffSys_Teardown();
 
     if (mMemAlloc != 0) {
@@ -245,17 +99,17 @@ void setEffectEnabled(u32 enable) {
     }
 }
 
-__declspec(noinline) void CTaskGameEff::cbRenderBefore() {
+void CTaskGameEff::cbRenderPair(CScn*) {
     gEffectSystem.EffSys_StepSchedules();
 }
 
-// runEffectPassA: flush GX state, fold this->mActive into the effect
-// singleton's mActive flag (0x800), run the per-frame effect
-// update pass, then flush GX state again.
-__declspec(noinline) void runEffectPassA(CTaskGameEff* task, CScn* scene) {
+// Main effect pass: flush GX state, fold mActive into the effect singleton's
+// mActive flag (0x800), run the per-frame effect update pass, then flush GX
+// state again.
+void CTaskGameEff::cbRenderBefore(CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    gEffectSystem.mFlags.mActive = task->mActive;
+    gEffectSystem.mFlags.mActive = mActive;
     gEffectSystem.EffSys_PrepareFrame(scene);
     gEffectSystem.EffRender_PassFirst();
     gEffectSystem.EffRender_PassFilteredA();
@@ -310,10 +164,9 @@ void* bindIndexedEffect(int index, void* manager) {
     return obj;
 }
 
-// Renders/updates effect resources via the global effect singleton at gEffectSystem.
-// First parameter (this) is unused; second parameter is forwarded to EffSys_PrepareFrame.
-// The cache/ViewRoot pair flushes GX state before and after the effect calls.
-void runEffectPassB(void*, CScn* scene) {
+// High-priority effect pass for `scene`; the cache/ViewRoot pair flushes GX
+// state before and after the effect calls.
+void CTaskGameEff::CEffRenderHighPrio::cbRenderBefore(CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     gEffectSystem.EffSys_PrepareFrame(scene);
@@ -332,91 +185,31 @@ void registerEffScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask != nullptr && scene != nullptr) {
         gTask->mSceneList.push_back(scene);
-
-        // Retail re-reads the singleton and null-guards each callback thunk.
-        CTaskGameEff* gt = spGameEffTask;
-        IScnRender* cb54 = reinterpret_cast<IScnRender*>(gt);
-        if (gt != nullptr) cb54 = &gt->field_0x54;
-        scene->addRenderPair(cb54, 8);
-
-        gt = spGameEffTask;
-        IScnRender* cb58 = reinterpret_cast<IScnRender*>(gt);
-        if (gt != nullptr) cb58 = &gt->field_0x58;
-        scene->addRenderCB(cb58, 1, 0);
-
-        gt = spGameEffTask;
-        scene->addRenderCB(&gt->field_0x70, 0xe, 0);
+        scene->addRenderPair(spGameEffTask, 8);
+        scene->addRenderCB(spGameEffTask, 1, 0);
+        scene->addRenderCB(&spGameEffTask->mHighPrio, 0xe, 0);
     }
 }
 
-// unregisterEffectScene: unregister the render callbacks for `scene` and unlink it
-// from the effect-task's scene list. Finds the list node whose scene matches,
-// detaches the task's callbacks, then unlinks the node.
+// unregisterEffectScene: find the list entry for `scene`, detach the task's
+// render callbacks from it, then unlink the entry.
 void unregisterEffectScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     if (scene == nullptr) return;
 
-    EffResListNode* header = gTask->mSceneList.mHead;
-    EffResListNode* node = header->mNext;
-    while (node != header && node->mItem != scene) {
-        node = node->mNext;
-    }
-    if (node == header) return;
+    reslist<CScn*>::iterator it = gTask->mSceneList.find(scene);
+    if (it == gTask->mSceneList.end()) return;
 
-    // Retail re-reads the singleton and null-guards each callback thunk.
-    CTaskGameEff* gt = spGameEffTask;
-    IScnRender* cb = reinterpret_cast<IScnRender*>(gt);
-    if (gt != nullptr) cb = &gt->field_0x58;
-    node->mItem->removeRenderCB(cb);
-
-    gt = spGameEffTask;
-    cb = reinterpret_cast<IScnRender*>(gt);
-    if (gt != nullptr) cb = &gt->field_0x54;
-    node->mItem->removeRenderPair(cb, 8);
-
-    gt = spGameEffTask;
-    node->mItem->removeRenderCB(&gt->field_0x70);
-
-    EffResListNode* p = node->mPrev;
-    EffResListNode* n = node->mNext;
-    p->mNext = n;
-    n->mPrev = p;
-    node->mNext = nullptr;
+    (*it)->removeRenderCB(spGameEffTask);
+    (*it)->removeRenderPair(spGameEffTask, 8);
+    (*it)->removeRenderCB(&spGameEffTask->mHighPrio);
+    gTask->mSceneList.erase(it);
 }
 
 void CTaskGameEff::Draw() {}
 
-// IWorkEvent/IScnRender vtable this-adjusting thunks (retail fwdEffScnCb54..
-// 80045558): subi the subobject pointer, tail-branch to the real impl.
-void fwdEffScnCb54(void* cb54) {
-    ((CTaskGameEff*)((char*)cb54 - 0x54))->cbRenderBefore();
-}
-
-void fwdEffDtor54(void* cb54, int flags) {
-    __dt__12CTaskGameEffFv((char*)cb54 - 0x54, flags);
-}
-
-void fwdEffFrameCb58(CTaskGameEff* cb58, CScn* scene) {
-    runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(cb58) - 0x58), scene);
-}
-
-void fwdEffDtor58(void* cb58, int flags) {
-    __dt__12CTaskGameEffFv((char*)cb58 - 0x58, flags);
-}
-
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-// CTTask<CTaskGameEff> is declared in kyoshin/CTaskGameEff.hpp; the out-of-line
-// template specializations below emit the retail Move/Draw/dtor symbols.
-
-// CTTask<CTaskGameEff> constructor - out-of-line
-template<>
-CTTask<CTaskGameEff>::CTTask() : mMoveFunc(nullptr), mDrawFunc(nullptr) {}
-
-// CTTask<CTaskGameEff>::~CTTask - dtor body is empty; compiler emits:
-//   null check → CProcess::~CProcess(this, 0) → conditional operator delete
-template<>
-CTTask<CTaskGameEff>::~CTTask() {}
+// --- CTTask<CTaskGameEff> out-of-line Move/Draw (template specializations) ---
 
 // CTTask<CTaskGameEff>::Move - test PTMF at +0x3C, call if non-null
 template<>

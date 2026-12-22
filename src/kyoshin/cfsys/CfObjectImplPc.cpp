@@ -293,11 +293,11 @@ void cf::CfObjectImplPc::onBattleChange()
                 // also arm the 0x1c flag for next time.
                 mActor->setAnimModeArgs(5, 0, -1, 1);
                 if (mActor->mTarget[0] == 0) {
-                    dispatchItemLoad(mActor, 0x1c);
+                    mActor->dispatchItemLoad(0x1c);
                 }
                 return;
             }
-            dispatchItemLoad(mActor, 0x04000000);
+            mActor->dispatchItemLoad(0x04000000);
             {
                 cf::CActorParamStatusTable* q = mActor->CActorParam_getStatusTable();
                 if (q != 0) {
@@ -448,10 +448,10 @@ void cf::CfObjectImplPc::sweepMoveEffects()
             (obj->CActorParam_isBattleLocked() != 0 && (obj->unk64 & 2) == 0)) {
             // vtable offset 0x70 (declared index 26).
             rebindHandler(0);
-            dispatchItemLoad(mActor, 0x800000);
+            mActor->dispatchItemLoad(0x800000);
         }
     } else if (mActor->CObjectParam_getSelfObjectId() == 0) {
-        dispatchItemLoad(mActor, 0x800000);
+        mActor->dispatchItemLoad(0x800000);
     }
 
     // Flag ladder: 0x803 must pass; 0x400000 short-circuits past 0x800000.
@@ -1170,7 +1170,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 a3, u32 a4, u32
         if (mActor->mTarget[0] != 0 &&
             (mActor->mTarget[0]->field4EC &
              0x40000000) == 0) {
-            dispatchItemLoad(mActor, 4);
+            mActor->dispatchItemLoad(4);
             CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner(mDriver));
         }
         break;
@@ -1254,7 +1254,7 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->hasActorStatus(0x80000000)) {
         return;
     }
-    dispatchItemLoad(mActor, 0x80000000);
+    mActor->dispatchItemLoad(0x80000000);
 
     // Shared status-effect request buffer (retail keeps one 0x34-byte
     // stack record at sp+0xC and refills it with memset per request).

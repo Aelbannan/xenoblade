@@ -1405,17 +1405,16 @@ void CScnItemModel::setValue7E8(u32 val) { value7E8 = val; }
 
 void CScnItemModel::vfunc50(u32 param) {}
 
-extern "C" void simSetFlags7A8_12(u8* itemModel, u32 a, u32 b) {
-    u32* f = &((CScnItemModel*)itemModel)->flags7A8;
+void CScnItemModel::setFlags7A8_12(u32 a, u32 b) {
     if (a != 0) {
-        *f |= 0x1;
+        flags7A8 |= 0x1;
     } else {
-        *f &= ~0x1;
+        flags7A8 &= ~0x1;
     }
     if (b != 0) {
-        *f |= 0x2;
+        flags7A8 |= 0x2;
     } else {
-        *f &= ~0x2;
+        flags7A8 &= ~0x2;
     }
 }
 

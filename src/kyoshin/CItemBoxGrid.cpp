@@ -3125,7 +3125,7 @@ void CItemBoxGrid::func_801CCAF0() {
     }
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
         if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
-        if (GridSubMenu_GetOptionCount(&mSubMenu) == 1) {
+        if (mSubMenu.getOptionCount() == 1) {
             sub = &mGrid;
             entry = (u8)(field_524 + field_525 * 10);
             item = sub->GetCellItemPtr((u16)entry);
@@ -3711,7 +3711,7 @@ void CItemBoxGrid::ShowSubMenuCur() {
 void CItemBoxGrid::DispatchSubmenuConfirm() {
     if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
     field_58 = 3;
-    if (GridSubMenu_GetOptionCount(&mSubMenu) == 2) {
+    if (mSubMenu.getOptionCount() == 2) {
         // Confirmed: dispatch on the selected cell's category byte.
         s32 val = (s8)this->field_6F;
         if (field_62[val] == 0xa) {

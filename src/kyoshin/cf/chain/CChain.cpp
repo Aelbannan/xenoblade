@@ -1656,7 +1656,7 @@ void cf::CChainActor::update() {
         cf::CfObjectActor* battleObj = unk0;
         u32 local = *(int*)static_cast<cf::CObjectState*>(battleObj->cf::CActorState::unk4)->getStateData();
         if (testActorStatus(battleObj, &local, 0x4000) == 0) {
-            dispatchItemLoad(unk0, 0x4000);
+            unk0->dispatchItemLoad(0x4000);
         }
     }
     if (unk6C & 1) {
@@ -1722,7 +1722,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
     if (param != ((unk6C >> 1) & 1)) {
         if (param != 0) {
             unk0->ring.unk4 |= 2;
-            dispatchItemLoad(unk0, 0x4000);
+            unk0->dispatchItemLoad(0x4000);
         } else {
             unk0->clearRingBits0006();
             static_cast<cf::CObjectState*>(unk0->cf::CActorState::unk4)->clearStateFlags8(0x4000);

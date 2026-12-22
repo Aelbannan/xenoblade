@@ -23,7 +23,7 @@ f32 CfObjectActor_PoolAnchor(f32 value) {
 namespace cf {
 
 CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
-    dispatchItemLoad(this, 3);
+    dispatchItemLoad(3);
     CAIAction_setOwner(this);
     mActionSrcHandle = 0;
     mActionSrcId = -1;
@@ -42,7 +42,7 @@ void* CfObjectActor::CObjectParam_getParamPtr() {
 // arity per CVision.hpp so this TU provides the retail symbols (C++
 // linkage would mangle them __Fv and leave CVision.o's refs dangling).
 void Vision_CopyEngageActor(void* obj, void* dst) { (void)obj; (void)dst; }
-void Vision_CopyFxActor(void* self, void* dst) { (void)self; (void)dst; }
+void Vision_CopyFxActor(void* src, void* dst) { (void)src; (void)dst; }
 
 namespace cf {
 

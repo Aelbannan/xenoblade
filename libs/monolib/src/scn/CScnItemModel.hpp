@@ -195,6 +195,8 @@ public:
     u32 field_860;                 // 0x860 bytes carved from pool
     u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
     void setFlag1Tree(u32 enable);
+    // Set/clear flags7A8 bits 0 (a) and 1 (b).
+    void setFlags7A8_12(u32 a, u32 b);
     void pushWordToBuf(u32 value);
     void removeWordFromBuf(u32 value);
     void setFlag2OnTree(u32 enable);

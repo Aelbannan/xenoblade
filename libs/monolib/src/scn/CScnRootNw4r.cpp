@@ -567,22 +567,22 @@ void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
 
     for (u32 i = 0; i < mPairCount; i++) {
         if (mArrB[i] == mFrame) {
-            mArrA[i]->cbRenderBefore(mpScn);
+            mArrA[i]->cbRenderPair(mpScn);
         }
     }
     mFrame = mFrame + 1;
 }
 
-void CScnRootNw4r::AddPair(IScnRender* cb, u32 frame) {
+void CScnRootNw4r::AddPair(IScnRenderPair* cb, u32 frame) {
     mArrA[mPairCount] = cb;
     mArrB[mPairCount++] = frame;
 }
 
 // us-80494030: remove the (a, b) pair entry, shifting later entries down.
-void CScnRootNw4r::RemovePair(IScnRender* cb, s32 frame) {
+void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 frame) {
     u32 count = mPairCount;
     for (u32 i = 0; i < count; i++) {
-        IScnRender* cur = mArrA[i];
+        IScnRenderPair* cur = mArrA[i];
         if (cur == cb && frame == mArrB[i]) {
             for (u32 j = i; j < mPairCount - 1; j++) {
                 mArrA[j] = mArrA[j + 1];

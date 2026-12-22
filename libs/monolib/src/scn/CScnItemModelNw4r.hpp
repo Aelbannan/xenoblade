@@ -405,7 +405,6 @@ void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
 extern "C" void* getScnRootSlot10(void* self);
-extern "C" void __dt__804E5DE0(CMdlMaterial* self);
 
 // .sbss byte: one-shot allocator-path switch read/cleared by the ctor (the
 // first constructed model uses the getScnRoot49C path, later ones

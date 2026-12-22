@@ -135,8 +135,8 @@ struct UnkClass_804645CC {
     u16 field_0x28;
     u16 field_0x2A;
 
-    static void drawLodRecordExt(UnkClass_804645CC* self, LodDrawObj* obj);
-    static void drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj);
+    static void drawLodRecordExt(UnkClass_804645CC* rec, LodDrawObj* obj);
+    static void drawLodRecord(UnkClass_804645CC* rec, LodDrawObj* obj);
     void updateLodState();
     static void refreshLodView();
     static void resetLodFlags();

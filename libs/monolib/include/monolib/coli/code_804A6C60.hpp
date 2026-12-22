@@ -196,4 +196,4 @@ struct CColiObject {
 // (memberized: ColiProc_IsTargetFlagged -> CColiProc::IsTargetFlagged; declaration moved into class CColiProc)
 // (memberized: ColiProc_TestBit18State -> CColiProc::TestBit18State; declaration moved into class CColiProc)
 // (CColiObject shape constructors: see the class; former ColiInit* free functions.)
-void ColiMoveAabbThreshold(f32* self, const f32* v);
+void ColiMoveAabbThreshold(f32* aabb, const f32* v);

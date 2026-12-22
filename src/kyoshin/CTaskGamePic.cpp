@@ -48,15 +48,15 @@ void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
 }
 
 // ---------------------------------------------------------------------------
-// GamePicStartFileLoad - kicks off an async file load for the scene's
+// startFileLoad - kicks off an async file load for the scene's
 // resource, using the embedded file-event object at +0x54 as the callback.
 // Retail saves r29-r31 with stmw/lmw (size-opt frame shape).
 // ---------------------------------------------------------------------------
-void GamePicStartFileLoad(CTaskGamePic* ths, const char* path) {
-    IWorkEvent* ev = ths;
-    u32 handle = ths->mScene->getBaseHandle();
+void CTaskGamePic::startFileLoad(const char* path) {
+    IWorkEvent* ev = this;
+    u32 handle = mScene->getBaseHandle();
     CFileHandle* fh = CDeviceFile::readFile(handle, path, ev, 0, 0);
-    ths->mFileHandle = fh;
+    mFileHandle = fh;
     CDeviceFile::tryUpdateJobPriority(fh, 0);
 }
 

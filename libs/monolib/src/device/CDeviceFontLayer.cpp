@@ -48,15 +48,6 @@ struct GlyphOut {
     u32 w;     // 0xC
 };
 
-// Shared lazy reservation of the command-slot array (0x180 nodes x 0xC bytes
-// + item padding); the node array is zeroed in blocks of 8 (retail unroll
-// shape).
-#define FONT_LAYER_RESERVE_SLOTS(self) \
-    do { \
-        if ((self)->mQueList.mCapacity == 0) \
-            (self)->mQueList.reserve((self)->mAllocHandle, 0x180); \
-    } while (0)
-
 typedef CDeviceFontLayer::LAYER_QUE LAYER_QUE;
 typedef CDeviceFontLayer::LAYER_QUE_TEXT LAYER_QUE_TEXT;
 typedef CDeviceFontLayer::LAYER_QUE_COLOR LAYER_QUE_COLOR;
@@ -163,8 +154,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
 // Queue a text-draw command (cmd 0) with an inline string payload.
 // No return value (retail leaves r3 untouched at the blr).
 void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
-    if (this->mQueList.mCapacity == 0)
-        this->mQueList.reserve(this->mAllocHandle, 0x180);
+    reserveQueue();
 
     // Carve the record out of the shared scratch buffer: LAYER_QUE_TEXT is exactly
     // 8 bytes, so end-1 addresses the record header (the retail shape keeps
@@ -216,7 +206,7 @@ void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
         return;
 
     LAYER_QUE_COLOR* cmd;
-    FONT_LAYER_RESERVE_SLOTS(this);
+    reserveQueue();
 
     // Record addressed via its end pointer
     // end-relative), rebased to the start for the queue append.
@@ -263,7 +253,7 @@ void CDeviceFontLayer::setBackgroundColor(const ml::CCol4* col) {
 // pointer, writes the leading fields end-relative, then rebases to the
 // record start (subi) for the trailing field and the queue append.
 void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
-    FONT_LAYER_RESERVE_SLOTS(this);
+    reserveQueue();
 
     u32 cursor = sFontCommandCursor + 0xc;
     sFontCommandCursor = cursor;
@@ -308,7 +298,7 @@ void CDeviceFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
 // push_back walk with explicit byteOff + comma-init so the register assignment
 // matches retail (cmd r4, i r5, byteOff r6, capacity r7, sentinel r8).
 void CDeviceFontLayer::setFontId(u32 arg) {
-    FONT_LAYER_RESERVE_SLOTS(this);
+    reserveQueue();
 
     u32 cursor = sFontCommandCursor + 8;
     sFontCommandCursor = cursor;
@@ -348,7 +338,7 @@ void CDeviceFontLayer::setFontId(u32 arg) {
 // ---------------------------------------------------------------------------
 void CDeviceFontLayer::queueLineMode(u32 arg) {
     // Lazily allocate the slot array via the shared reserve() helper.
-    FONT_LAYER_RESERVE_SLOTS(this);
+    reserveQueue();
 
     // Append the command record at the scratch-buffer write cursor. The
     // record is addressed via the end-of-record pointer, one 8-byte header

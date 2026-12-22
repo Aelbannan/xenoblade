@@ -241,11 +241,11 @@ void cf::CChainState::Tmr_Advance() {
     cf::CfObjectActor* o1 = this->field_4;
     u32 id1 = *static_cast<cf::CObjectState*>(o1->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o1, &id1, 0x4000) == 0)
-        dispatchItemLoad(this->field_4, 0x4000);
+        this->field_4->dispatchItemLoad(0x4000);
     cf::CfObjectActor* o2 = this->field_8;
     u32 id2 = *static_cast<cf::CObjectState*>(o2->cf::CActorState::unk4)->getStateData();
     if (testActorStatus(o2, &id2, 0x4000) == 0)
-        dispatchItemLoad(this->field_8, 0x4000);
+        this->field_8->dispatchItemLoad(0x4000);
 
     if (this->field_4->mTarget[0] != 0)
         this->field_4->mTarget[0]->field4EC |= 0x1000;
@@ -298,7 +298,7 @@ void cf::CChainState::Tmr_Advance() {
 void cf::CChainState::Tmr_SetActive(int val) {
     if (this->field_4 != 0) {
         if (val != 0) {
-            dispatchItemLoad(this->field_4, 0x4000);
+            this->field_4->dispatchItemLoad(0x4000);
             this->field_4->rebootAction();
             if (this->field_4->mTarget[0] != 0)
                 this->field_4->mTarget[0]->field4EC |= 0x1000;
@@ -313,8 +313,8 @@ void cf::CChainState::Tmr_SetActive(int val) {
             mWave.mObject = this->field_8;
             mWave.mCounter = 0;
             this->field_8->CActorParam_setupActorState();
-            requestItemLoad(this->field_8, 0x40);
-            dispatchItemLoad(this->field_8, 0x4000);
+            this->field_8->requestItemLoad(0x40);
+            this->field_8->dispatchItemLoad(0x4000);
             this->field_8->CBattleState_clearStatusId(0xeb);
             this->field_8->rebootAction();
 

@@ -17,7 +17,7 @@
 
 struct CScnEnvLgtCtrlResList;
 
-// Retail-owned data referenced by sinit_80494300 (monolib bss / sdata2 slice).
+// Retail-owned data initialized by this TU's static initializer (monolib bss).
 extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by CScnVirtualLight::addAmb4C/2C/6C
 
 
@@ -35,53 +35,6 @@ extern "C" f32 safeFSqrt(f32 value);
 // by CScnVirtualLight::blendStep.
 void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b);
 
-// Retail vtable data for the reslist<CVirtualLightObjPtr> family. The
-// flattened ctors below store them manually (compiler vtables would emit
-// __vt__ relocs the retail lacks; cf. CScnFilterMan.cpp).
-extern u8 lbl_eu_80526430[];  // reslist<CVirtualLightObjPtr> vtable
-// _reslist_base<CVirtualLightObjPtr> vtable
-extern u8 lbl_eu_80526448[];
-
-struct CScnVirtualLightData {
-    u32 value00;
-    u8 _04[4];
-    u32 value08;
-    u8 _0C[8];
-    f32 value14;
-    u8 _18[0x14];
-    u32 value2C;
-    u32 value30;   // flags word (tested by the testFlagMask flag helper)
-    f32 value34;
-    f32 value38;
-    f32 value3C;
-    f32 value40;
-    f32 value44;
-    f32 value48;
-    f32 value4C;
-    u8 _50[0x14];
-    u32 value64;
-    u32 value68;
-    u8 _6C[0x20];
-    f32 field_0x8C[4];  // vec4 (blend target)
-    f32 field_0x9C[4];  // vec4 (blend start)
-    f32 field_0xAC[4];  // vec4 (blend current, += result)
-    f32 field_0xBC;     // blend factor, advanced/clamped by CScnVirtualLight::blendStep
-    u8 _C0[0x10];
-    u8 enabled;
-    u8 _D1[0x3];
-    f32 valueD4;
-    u8 _D8[0x3A8];
-    u32 value480;
-    u32 value484;
-};
-
-// Value-source node for the scnVlLoadValue / scnVlCopyValue value wrappers:
-// scnVlLoadValue reads the value through one pointer hop at +0x04.
-struct CScnVirtualLightValueSrc {
-    u32 field_00;
-    u32* mValue;   // +0x04
-};
-
 class CScnCameraMan;
 
 // Camera-item lookup is the CScnCameraMan member findItem(s32) (declared in
@@ -94,43 +47,13 @@ class CScnCameraMan;
 void VirtLight_SetPair(CVirtualLightDir* dirLight, float a, float b);
 
 
-// Same-TU helpers called out of line by scnVlCreateAmb.
-void scnVlInsertItem(CScnVirtualLightData* lightData, u32 item);
-void scnVlSetIntens(CScnVirtualLightData* lightData, float val);
-
-// Value-compare helper (defined in CScnVirtualLight.cpp): != on two words.
-// Called out of line by scnVlFindNode.
-u32 scnVlWordsNe(const u32* a, const u32* b);
-
-// Ring-walk helpers (defined in CScnVirtualLight.cpp, flat-name symbols):
-// scnVlNodeItem returns the next node (+8 of *node), scnVlAdvance advances
-// a node to its successor, scnVlCopyWord copies one word. Declared here so
-// scnVlFindNode (defined before them in the TU) can call them with flat
-// relocs.
-class CVirtualLightObj; CVirtualLightObj** scnVlNodeItem(void* node);
-void scnVlAdvance(u32* cursor);
-int* scnVlCopyWord(int* dst, int* src);  // returns dst (retail keeps r3)
-
-// Reslist iterator helpers used by the dir-light apply loops (CScnVirtualLight::applyDir6C /
-// CScnVirtualLight::applyDir4C), declared ahead of their definitions.
-void scnVlLoadValue(CScnVirtualLightData* lightData, CScnVirtualLightValueSrc* src);
-void scnVlCopyValue(void* lightData, void* src);
-s32 scnVlGetType(CVirtualLightObj* light);
-s32 scnVlIterNe(const u32* a, const u32* b);
-int* scnVlCopyInt(int* dst, int* src);
-CVirtualLightObj** scnVlIterItem(void* node);
-void scnVlIterNext(u32* cursor);
-
 // Same-TU helpers used by the ctor / light-init walks / per-frame update
 // (CScnVirtualLight::initLights, CScnVirtualLight::initLights2, CScnVirtualLight::dispatchNode, CScnVirtualLight::update),
 // declared ahead of their definitions.
 class CScnVirtualLight;  // full definition below
-struct CScnVirtualLightNode;  // full definition below
 class CLightEnv;       // full definition in CVirtualLightObj.hpp
 class CLight;        // full definition below
 class CScnEnvLgtData;  // full definition in code_804BF59C.hpp
-void scnVlInitVec4(void* vec);
-void scnVlReserve(CScnVirtualLightReslist* list, u32 handle, int capacity);
 s32 scnVlTestArmed(CLight* light);
 s32 scnVlTestFlags(CLight* light, u32 flags);
 void scnVlVecSub(Vec* a, Vec* out, const Vec* b);
@@ -191,16 +114,14 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
 // Light-setup imports (CScnEnvLgtCtrl.cpp / CVirtualLightObj.cpp).
 struct CScnEnvLgtCtrlResList;
 
-// Vector builders (retail 3-float setter / vec3 copy / vec helpers).
-extern "C" ml::CVec3* writeVec3f(ml::CVec3* out, f32 x, f32 y, f32 z);
-extern "C" ml::CVec3* scaleVec3f(ml::CVec3* out, const ml::CVec3* in, f32 f);
+// Vector builders. These are the ml::CVec3 inlines (CVec3(), CVec3(x,y,z),
+// operator*) whose kept retail copies live in kyoshin/action/CActParamAnim.cpp
+// under these flat names; every other caller still uses the flat names, so
+// this TU calls them on plain Vec storage too (a real ml::CVec3 local would
+// emit this TU's own weak CVec3 ctor under -inline off).
+extern "C" ml::CVec3* writeVec3f(Vec* out, f32 x, f32 y, f32 z);
+// scaleVec3f returns its product by value (hidden result slot in r3), so the
+// caller passes the address of that temporary on.
+extern "C" ml::CVec3 scaleVec3f(const ml::CVec3* in, f32 f);
 extern "C" void noopAnimVec3(void*);
-extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
-
-
-
-// reslist<CVirtualLightObj> teardown (nw4r library, flat-name symbol): called
-// explicitly with flag -1 for each reslist member at the end of the
-// CScnVirtualLight dtor.
-extern "C" void* __dt__reslist_CVirtualLightObj(void* obj, int mode);
-
+extern "C" f32 cfCam_vecLenSq(const Vec* v);

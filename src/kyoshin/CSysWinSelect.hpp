@@ -57,6 +57,7 @@ public:
         SYS_WIN_SELECT_STATE_INPUT = 2,
         SYS_WIN_SELECT_STATE_CLOSING = 3
     };
+    void handleInput();
 };
 
 CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str1, const char* str2,
@@ -66,7 +67,6 @@ CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str
 
 #include "kyoshin/CTaskGame.hpp"
 
-void SysWinSelectHandleInput(CSysWinSelect* self);  // C-linkage: retail symbol is unmangled
 
 // C++-linkage helper - retail emits the mangled form
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo (same convention as CSystemWindow.hpp).

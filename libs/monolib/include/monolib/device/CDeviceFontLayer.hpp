@@ -61,6 +61,11 @@ public:
                              s16 x, s16 y, f32 scaleX, f32 scaleY,
                              const ml::CCol4* col, u8 flag);
     void replayQueue(int flush);
+    // Lazy reservation of the 0x180-node command queue.
+    void reserveQueue() {
+        if (mQueList.mCapacity == 0)
+            mQueList.reserve(mAllocHandle, 0x180);
+    }
 
     static void allocFontHeap();
     static void freeFontHeap();

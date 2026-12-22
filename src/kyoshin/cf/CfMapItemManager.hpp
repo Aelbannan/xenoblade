@@ -23,9 +23,6 @@ struct ItemWorkState {
 };
 
 
-// Real C++ entry points defined in this TU
-void requestItemLoad(cf::CActorState* self, u32 id);
-
 // Owner module header for kyoshin/cf/CfMapItemManager.cpp
 // flag/status helpers). These are the single unified declarations; TUs that
 // call them include this header.
@@ -35,8 +32,6 @@ void requestItemLoad(cf::CActorState* self, u32 id);
 // `outFlags` points at the actor's u32 flag word.
 s32 testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 
-// Battle-status flag setter (clear/mask write on the actor's status word).
-extern "C" void dispatchItemLoad(cf::CActorState* actor, u32 flags);
 
 
 // One map-item record; the manager's item array is 0x1C-byte strided.

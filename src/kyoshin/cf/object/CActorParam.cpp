@@ -184,28 +184,28 @@ void CTensionGauge::setThresholds(u8 lv1, u8 lv2, u8 lv3) {
 }
 
 // Open the 0x7c0 item range on the actor's object state and load `id`.
-void requestItemLoad(cf::CActorState* self, u32 id) {
+void cf::CActorState::requestItemLoad(u32 id) {
     // Early returns keep the two unsigned compares separate (retail shape).
     if (id <= 0x3f) return;
     if (id >= 0x7c0) return;
-    self->unk4->clearStateFlags8(0x7c0);
-    self->unk4->applyStateFlags(id);
+    unk4->clearStateFlags8(0x7c0);
+    unk4->applyStateFlags(id);
 }
 
 // Item-status dispatch: ids below 0x3f first open the 0x3f range (and, other
 // than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
-void dispatchItemLoad(cf::CActorState* actor, u32 id) {
+void cf::CActorState::dispatchItemLoad(u32 id) {
     if (id < 0x3f) {
-        actor->unk4->clearStateFlags8(0x3f);
+        unk4->clearStateFlags8(0x3f);
         if (id != 6 && id != 0x13 && id != 0xd) {
-            actor->unk4->clearStateFlags8(0x7c0);
-            actor->unk4->applyStateFlags(0x40);
+            unk4->clearStateFlags8(0x7c0);
+            unk4->applyStateFlags(0x40);
         }
     } else if (id < 0x7c0) {
-        actor->unk4->clearStateFlags8(0x7c0);
+        unk4->clearStateFlags8(0x7c0);
     }
-    actor->unk4->applyStateFlags(id);
+    unk4->applyStateFlags(id);
 }
 
 //  - id >= 0xfff or outside the [0x800,0x807] category window: raw bitmask

@@ -106,8 +106,8 @@ int cf::CfObjectPc::CfObject_initialize(CfObjectImpl* impl) {
     this->setPointEnabled(1);
     (*(&static_cast<cf::CfObjectMove&>(*this))).setModelDisplayFlag(1);
     this->CfObjectModel_setModelVisible(1);
-    dispatchItemLoad(this, 0x8000000);
-    dispatchItemLoad(this, 0x10000000);
+    dispatchItemLoad(0x8000000);
+    dispatchItemLoad(0x10000000);
     CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
     CColiNode* coli = &mColi;
     coli->SetMoveVec2(0, 0.6f, 1.8f);
@@ -130,7 +130,7 @@ CActorParam_getCopyParam());
 
 void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
     field_6CC = 1;
-    dispatchItemLoad(this, 0x00100000);
+    dispatchItemLoad(0x00100000);
     mDamageTimer = 0.0f;
 }
 
@@ -351,7 +351,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
             }
         } else {
             if (chkFlag != 0 && UIWin_HasPendingUpdate(1) == 0) {
-                dispatchItemLoad(this, 3);
+                dispatchItemLoad(3);
                 this->CObjectParam_signalActionEnd(0);
                 this->cf::CfObjectModel::CfObjectModel_bindModelTo(0,
                     lbl_eu_804FC5EC + 0x2D);

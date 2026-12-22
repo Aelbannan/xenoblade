@@ -25,4 +25,4 @@ public:
 
 } // namespace cf
 
-void* CfRes_lookupStrTable(char* self, int index, void** out);
+void* CfRes_lookupStrTable(char* table, int index, void** out);

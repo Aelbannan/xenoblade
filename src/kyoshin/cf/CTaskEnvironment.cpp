@@ -157,21 +157,8 @@ extern "C" CScnVirtualLight* getField5C(CScn* scene) { return scene->mVirtualLig
 __declspec(noinline) void CTaskEnvironment::BuildLights() {
     mScene->mVirtualLight->reset(0);
 
-    // Re-assign from the ctor's returned 'this' so the pointer lives only in
-    // r3 across the call (retail stores the post-ctor r3 at the merge point).
-    CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(::operator new(0x3C,
-                                           mScene->getAllocHandle()));
-    if (grpA != NULL) {
-        grpA = __ct__CTimeLightGrp(grpA, mScene);
-    }
-    mLightGrp0 = grpA;
-
-    CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(::operator new(0x3C,
-                                           mScene->getAllocHandle()));
-    if (grpB != NULL) {
-        grpB = __ct__CTimeLightGrp(grpB, mScene);
-    }
-    mLightGrp1 = grpB;
+    mLightGrp0 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
+    mLightGrp1 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
 
     // Each colour/direction vector is an unnamed temporary at the call site:
     // MWCC materialises temporaries into caller-stack slots (best of the
@@ -247,15 +234,11 @@ void CTaskEnvironment::Init() {
 void CTaskEnvironment::Term() {
     mScene->mLgtCtrl->scnLgtSetBlendBloom(0);
     if (mLightGrp1 != 0) {
-        if (mLightGrp1 != 0) {
-            reinterpret_cast<CTaskEnvUnk*>(mLightGrp1)->vfUnk1(1);
-        }
+        delete mLightGrp1;
         mLightGrp1 = 0;
     }
     if (mLightGrp0 != 0) {
-        if (mLightGrp0 != 0) {
-            reinterpret_cast<CTaskEnvUnk*>(mLightGrp0)->vfUnk1(1);
-        }
+        delete mLightGrp0;
         mLightGrp0 = 0;
     }
 }

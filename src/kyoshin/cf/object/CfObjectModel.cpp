@@ -579,10 +579,10 @@ void cf::CfObjectModel::CfObjectModel_setModelRate(float val) { mMoveRates.z = v
 // Retail symbol is Fv (no params) but the body reads r4 and forwards it to
 // the sub-object's vtable slot +0x6C; written with the verbatim mangled
 // name. The sub-object is read fresh from +0x98 for each call (retail
-// reloads it after the simSetFlags7A8_12 call).
+// reloads it after the setFlags7A8_12 call).
 void cf::CfObjectModel::CfObjectModel_aimAtPosition(const ml::CVec3* pos) {
     if (this->mSubObj98 != 0) {
-        simSetFlags7A8_12(this->mSubObj98, 1, this->field_BD);
+        this->mSubObj98->setFlags7A8_12(1, this->field_BD);
         this->mSubObj98->setLookTarget(pos);
     }
 }
@@ -634,7 +634,7 @@ void cf::CfObjectModel::CfObjectModel_bindModelTo(cf::CfObject* other, const cha
     }
     // Release the current binding when inactive.
     if (((cf::CfObjectModel*)this)->field_BC == 0) {
-        simSetFlags7A8_12(((cf::CfObjectModel*)this)->mSubObj98, 0, 1);
+        ((cf::CfObjectModel*)this)->mSubObj98->setFlags7A8_12(0, 1);
     }
 }
 

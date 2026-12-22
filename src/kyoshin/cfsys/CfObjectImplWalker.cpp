@@ -76,14 +76,14 @@ void cf::CfObjectImplWalker::updateState() {
             if (gmGameFlags & 0x800000) {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
                     mActor->CfObjectModel_bindModelTo(0, lbl_eu_804FC694);
-                    dispatchItemLoad(mActor, 3);
+                    mActor->dispatchItemLoad(3);
                     gmGameFlags &= ~0x800000;
                 }
             }
             if (gmGameFlags & 0x08000000) {
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
                     mActor->CfObjectModel_bindModelTo(0, lbl_eu_804FC694);
-                    dispatchItemLoad(mActor, 3);
+                    mActor->dispatchItemLoad(3);
                     gmGameFlags &= ~0x08000000;
                     UIWin_BuildFlagBufRec(2, 0, 0);
                 }
@@ -259,14 +259,14 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     if (!(actor->unk64 & 8) || actor->CfObject_getProgressLow() == 0.0f) goto L3234;
 L320C:
     rebindHandler(0);
-    dispatchItemLoad(mActor, 0x800000);
+    mActor->dispatchItemLoad(0x800000);
     goto L3294;
 L3234:
     {
         cf::CfObjectMove* src = func_800BBC0C(actor);
         if (src != 0 && src->CfObject_isVisibleFlag() == 0) {
             rebindHandler(0);
-            dispatchItemLoad(mActor, 0x800000);
+            mActor->dispatchItemLoad(0x800000);
         }
     }
     goto L3294;
@@ -275,7 +275,7 @@ L3284:
     // source shape tried so far either folds the test away or re-emits the
     // compare instead of reusing cr0 (net -4 bytes).
     if (gid != 0) goto L3294;
-    dispatchItemLoad(mActor, 0x800000);
+    mActor->dispatchItemLoad(0x800000);
 L3294:
     // Target-query gates: with no query hit the target is attackable and a
     // fresh battle can start; the middle block runs only when the walker's
@@ -356,7 +356,7 @@ L3600:
             }
         } else {
             rebindHandler(0);
-            dispatchItemLoad(mActor, 0x800000);
+            mActor->dispatchItemLoad(0x800000);
         }
     }
 end:
@@ -438,7 +438,7 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4
             v3 = *bo->CActorState::unk4->getStateData();
             if (testActorStatus(bo, &v3, 2) == 0) goto battle_skip;
         battle_exit:
-            dispatchItemLoad(mActor, 0xE);
+            mActor->dispatchItemLoad(0xE);
             UIWin_ControlWindowLists(1, 0);
         battle_skip:
             mActor->setStateBitFlag(0x100);
@@ -683,7 +683,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
 L4C30:
     UIWin_ClearTimer();
     mActor->setStateBitFlag(1);
-    dispatchItemLoad(mActor, 1);
+    mActor->dispatchItemLoad(1);
     mActor->CActorParam_refreshBattleAction();
 }
 
@@ -750,7 +750,7 @@ void cf::CfObjectImplWalker::noopDC() {
             }
             UIWin_ControlWindowLists(1, 0);
             mActor->CfObjectModel_bindModelTo(0, "JUhead");
-            dispatchItemLoad(mActor, 3);
+            mActor->dispatchItemLoad(3);
             gmGameFlags &= ~0x800000;
             cf::CfObject* actor = findObjectById((int)Selector_GetInstance()->mPrimary.mResult);
             if (actor == 0) goto L4070;
@@ -857,7 +857,7 @@ void cf::CfObjectImplWalker::noopDC() {
                 }
             }
             mActor->CfObjectModel_bindModelTo(0, "JUhead");
-            dispatchItemLoad(mActor, 3);
+            mActor->dispatchItemLoad(3);
             gmGameFlags &= ~0x800000;
     L4064:;
         }
@@ -1083,7 +1083,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             if (src->CfObject_checkSubReady() == 0) continue;
             src->setMoveSpeed(20.0f);
         }
-        dispatchItemLoad(mActor, 1);
+        mActor->dispatchItemLoad(1);
         mActor->CActorParam_refreshBattleAction();
         if (mActor->mTarget[0] != 0) {
             mActor->mTarget[0]->field4EC |= 0x1000;
@@ -1136,7 +1136,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
         if (found == 0 || mgr == 0) {
             // No candidate: detach the move sub-object and reset to state 5.
             mActor->CfObjectModel_bindModelTo(0, "JUhead");
-            dispatchItemLoad(mActor, 3);
+            mActor->dispatchItemLoad(3);
             gmGameFlags &= ~0x1000000;
             mField388 = BATTLE_ARTS_STEP_5;
         }

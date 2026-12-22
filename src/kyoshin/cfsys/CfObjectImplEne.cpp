@@ -158,13 +158,13 @@ void cf::CfObjectImplEne::onBattleChange() {
                 if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
                     UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
                 }
-                dispatchItemLoad(mActor, 0x20000000);
+                mActor->dispatchItemLoad(0x20000000);
             }
         }
         if (*mActor->CActorParam_UnkVirtualFunc104() > 0.0f) {
             if (testActorStatus(mActor, &idD, 0x40000000) == 0) {
                 UIWin_BuildFlagBufRec(1, mActor->unk8C_3, 0);
-                dispatchItemLoad(mActor, 0x40000000);
+                mActor->dispatchItemLoad(0x40000000);
             }
         }
         if (mActor->checkStateFlags(0x400) == 0) {
@@ -177,7 +177,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                         if (mActor->CActorParam_UnkVirtualFunc172() != 0) {
                             UIWin_CreateItemMulti(mActor->CActorParam_UnkVirtualFunc172(), 0, 0, 0, 0, 1, 0, 1, 0);
                         }
-                        dispatchItemLoad(mActor, 0x20000000);
+                        mActor->dispatchItemLoad(0x20000000);
                     }
                 }
             }
@@ -187,11 +187,11 @@ void cf::CfObjectImplEne::onBattleChange() {
         // Waiting: interrupt the current command when the timer is up.
         f32 timer = *mActor->CActorParam_UnkVirtualFunc104();
         if (mActor->CActorParam_getActorType() == 1) {
-            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) mActor->dispatchItemLoad(0x1e);
         } else if (mActor->CActorParam_getActorType() == 2) {
-            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) mActor->dispatchItemLoad(0x1e);
         } else {
-            if (timer > 0.0f) dispatchItemLoad(mActor, 0x1e);
+            if (timer > 0.0f) mActor->dispatchItemLoad(0x1e);
         }
         return;
     }
@@ -203,12 +203,12 @@ void cf::CfObjectImplEne::onBattleChange() {
     if (testActorStatus(mActor, &idH, 0x19) != 0) return;
     if (testActorStatus(mActor, &idI, 0x04000000) != 0) {
         mActor->setAnimModeArgs(5, 0, -1, 1);
-        if (mActor->mTarget[0] == 0) dispatchItemLoad(mActor, 0x1c);
+        if (mActor->mTarget[0] == 0) mActor->dispatchItemLoad(0x1c);
         return;
     }
-    dispatchItemLoad(mActor, 0x04000000);
+    mActor->dispatchItemLoad(0x04000000);
     mActor->setAnimModeArgs(5, 0, -1, 1);
-    if (mActor->mTarget[0] == 0) dispatchItemLoad(mActor, 0x1c);
+    if (mActor->mTarget[0] == 0) mActor->dispatchItemLoad(0x1c);
 
     // If a live vision target matches, run the removal sequence.
     cf::CVisionSub* tgt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();

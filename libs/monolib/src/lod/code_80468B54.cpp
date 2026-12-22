@@ -17,25 +17,25 @@ struct LodMatEntry {
     u8 pad_30[0x48 - 0x30];
 };
 
-void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj) {
+void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* rec, LodDrawObj* obj) {
     setLodDepthScale(obj->field_0x3C);
 
-    if ((self->field_0x24 & lbl_eu_8066A5F0) != 0) {
-        if ((self->field_0x24 & 2) != 0) {
-            if (applyLodRangeFade(self->field_0x1E * 60, self->field_0x20 * 60,
-                                  self->field_0x22 * 60, self->field_0x23 * 60) != 0) {
+    if ((rec->field_0x24 & lbl_eu_8066A5F0) != 0) {
+        if ((rec->field_0x24 & 2) != 0) {
+            if (applyLodRangeFade(rec->field_0x1E * 60, rec->field_0x20 * 60,
+                                  rec->field_0x22 * 60, rec->field_0x23 * 60) != 0) {
                 return;
             }
         } else {
             resetLodFlags();
         }
 
-        if (updateLodFade(self->field_0x24) != 0) {
+        if (updateLodFade(rec->field_0x24) != 0) {
             return;
         }
 
-        if ((self->field_0x24 & 0x80) != 0) {
-            if (getLodFadeRatio(self->field_0x28, self->field_0x2A) != 0) {
+        if ((rec->field_0x24 & 0x80) != 0) {
+            if (getLodFadeRatio(rec->field_0x28, rec->field_0x2A) != 0) {
                 return;
             }
         }
@@ -43,14 +43,14 @@ void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj) 
         resetLodFlags();
     }
 
-    selectLodTexCoord(self->field_0x02);
-    applyLodRecState(self->field_0x00);
+    selectLodTexCoord(rec->field_0x02);
+    applyLodRecState(rec->field_0x00);
     refreshLodView();
 
     ml::CVec3 v[5];
-    nw4r::math::VEC3Scale(v[0], sLodGlobalVecA, obj->field_0x30 * self->field_0x0C);
-    v[4].set(0.0f, obj->field_0x34 * self->field_0x10, 0.0f);
-    v[1].set(0.0f, obj->field_0x34 * self->field_0x18, 0.0f);
+    nw4r::math::VEC3Scale(v[0], sLodGlobalVecA, obj->field_0x30 * rec->field_0x0C);
+    v[4].set(0.0f, obj->field_0x34 * rec->field_0x10, 0.0f);
+    v[1].set(0.0f, obj->field_0x34 * rec->field_0x18, 0.0f);
 
     nw4r::math::VEC3Sub(v[2], v[1], v[0]);
     nw4r::math::VEC3Add(v[1], v[1], v[0]);
@@ -59,7 +59,7 @@ void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj) 
 
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
-    if (self->field_0x14) {
+    if (rec->field_0x14) {
         ml::CVec3 dir;
         ml::CVec3 drawPos;
         if ((obj->field_0x44 & 0x20) != 0) {
@@ -68,33 +68,33 @@ void UnkClass_804645CC::drawLodRecord(UnkClass_804645CC* self, LodDrawObj* obj) 
             ml::CVec3 matPos = mat->mtx.getTranslation();
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, matPos);
             dir.normalizeSub();
-            nw4r::math::VEC3Scale(drawPos, dir, self->field_0x14);
+            nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
             nw4r::math::VEC3Add(drawPos, drawPos, matPos);
         } else {
             nw4r::math::VEC3Sub(dir, sLodCameraEyePos, obj->pos);
             dir.normalizeSub();
-            nw4r::math::VEC3Scale(drawPos, dir, self->field_0x14);
+            nw4r::math::VEC3Scale(drawPos, dir, rec->field_0x14);
             nw4r::math::VEC3Add(drawPos, drawPos, obj->pos);
         }
 
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(drawPos.x + v[i].x, drawPos.y + v[i].y, drawPos.z + v[i].z);
-            GXColor1x16(self->field_0x1C);
-            GXTexCoord1x8(self->field_0x04[i]);
+            GXColor1x16(rec->field_0x1C);
+            GXTexCoord1x8(rec->field_0x04[i]);
         }
     } else if ((obj->field_0x44 & 0x20) != 0) {
         u16 idx = ((u16*)LodMatrixIndexTable)[LodMatrixSlotBias];
         const LodMatEntry* mat = &((const LodMatEntry*)LodMatrixDataTable)[idx];
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(mat->mtx.m[0][3] + v[i].x, mat->mtx.m[1][3] + v[i].y, mat->mtx.m[2][3] + v[i].z);
-            GXColor1x16(self->field_0x1C);
-            GXTexCoord1x8(self->field_0x04[i]);
+            GXColor1x16(rec->field_0x1C);
+            GXTexCoord1x8(rec->field_0x04[i]);
         }
     } else {
         for (int i = 0; i < 4; i++) {
             GXPosition3f32(obj->pos.x + v[i].x, obj->pos.y + v[i].y, obj->pos.z + v[i].z);
-            GXColor1x16(self->field_0x1C);
-            GXTexCoord1x8(self->field_0x04[i]);
+            GXColor1x16(rec->field_0x1C);
+            GXTexCoord1x8(rec->field_0x04[i]);
         }
     }
 }

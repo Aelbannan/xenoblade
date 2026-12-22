@@ -22,10 +22,10 @@ public:
     char mFileName[64];        // 0x1C8
     u32 mFileNameLen;          // 0x208
     CFileHandle* mFileHandle;  // 0x20C
+    void setFontPath(u32 arg, const char* pPath);
 };
 
 // setFontPath's retail mangling (Fv) does not encode its two parameters, so it
 // cannot be expressed as a C++ member.
 extern "C" {
-void setFontPath__17CDeviceFontLoaderFv(CDeviceFontLoader* self, u32 arg, const char* pPath);
 }

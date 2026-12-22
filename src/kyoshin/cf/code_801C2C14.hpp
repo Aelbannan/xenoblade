@@ -24,6 +24,7 @@ struct FxSoundSlot {
     nw4r::snd::FxReverbStdDpl2 mReverb;               // 0x60
     nw4r::snd::FxChorusDpl2 mChorus;                  // 0x290
     nw4r::snd::FxDelayDpl2 mDelay;                    // 0x414
+    bool applyEffect(u32 fxType, u32 memSize, u32 size);
 };
 
 // The sound manager's two FX slots (aux buses A and B).

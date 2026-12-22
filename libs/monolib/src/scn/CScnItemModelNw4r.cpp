@@ -1156,7 +1156,7 @@ void CScnItemModelNw4r::vfuncCC() {
     this->mFrameTbl.data = 0;
     this->mFrameTbl.cap = 0;
     this->mFrameTbl.id = -1;
-    __dt__804E5DE0(&this->mMaterial);
+    this->mMaterial.releaseBuffer();
     if (!(this->field_85C & 4)) {
         if (this->field_0x1494 != 0) {
             mtl::MemManager::deallocate(this->field_0x1494);

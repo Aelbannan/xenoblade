@@ -19,9 +19,13 @@ public:
     // CScnVirtualLight calls them too).
     void setColor(const ml::CCol4& color);
     void setTint(const ml::CCol4& tint);
+    // Inline accessors; CScnVirtualLight (built with inlining off) emits them
+    // out of line after their first caller there.
+    void setIntensity(f32 intensity) { mIntensity = intensity; }
+    s32 getType() { return mField2C; }
 
     ml::CCol4 mColor;   // +0x04 base colour (scnVlCreateAmb / setColor)
-    f32 mIntensity;     // +0x14 rgb scale (scnVlSetIntens)
+    f32 mIntensity;     // +0x14 rgb scale (setIntensity)
     u8 mByte18;         // +0x18 enabled (getColor returns black when 0)
     u8 mByte19;         // +0x19 tint lock (CTimeLightGrp skips locked lights)
     ml::CCol4 mTint;    // +0x1C time-of-day tint, multiplied into mColor

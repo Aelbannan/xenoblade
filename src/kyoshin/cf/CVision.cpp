@@ -131,7 +131,7 @@ u32 GetItemMulti_IsActiveFlag(void);
 bool isVisionSlotAnimating(u32 flags);
 void restartVisionSlots(int flags);
 void Vision_CopyEngageActor(void* obj, void* dst);
-void Vision_CopyFxActor(void* self, void* dst);
+void Vision_CopyFxActor(void* src, void* dst);
 extern u8 visionSharedStateFlags;
 extern u32 gmPauseFlags;
 
@@ -518,11 +518,11 @@ void CVision::resumeVisionFromFader() {
         } else {
             p1->setAnimModeArgs(0x1, 1, -1, 1);
         }
-        dispatchItemLoad(p1, 0x4000);
+        p1->dispatchItemLoad(0x4000);
         if (p1 != p2) {
             p2->CfObject_pushRefreshValue(1.0f);
             p2->setAnimModeArgs(0x1, 1, -1, 1);
-            dispatchItemLoad(p2, 0x4000);
+            p2->dispatchItemLoad(0x4000);
             p2->ring.unk4 |= 0x2;
         }
         if (p2->unk64 & 0x2) {
@@ -1231,7 +1231,7 @@ void CVision::driveVisionFxUpdates() {
     if (p2 != 0 && p1 != p2) {
         p2->CBattleState_clearEntriesByMask(0x10);
         Vision_CopyFxActor(p2, &this->unk20D4[1]);
-        requestItemLoad(p2, 0x40);
+        p2->requestItemLoad(0x40);
     }
 
     {
@@ -1247,7 +1247,7 @@ void CVision::driveVisionFxUpdates() {
                 continue;
             }
             Vision_CopyFxActor(obj, (u8*)this + (off + 0x10000) - 0x4efc);
-            requestItemLoad(obj, 0x40);
+            obj->requestItemLoad(0x40);
         }
     }
     CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);

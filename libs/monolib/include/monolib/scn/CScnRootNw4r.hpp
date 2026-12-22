@@ -106,8 +106,8 @@ public:
     virtual void UpdateFrame();
     virtual void DrawFrame();
     virtual void AttachQueued();
-    virtual void AddPair(IScnRender* cb, u32 frame);
-    virtual void RemovePair(IScnRender* cb, s32 frame);
+    virtual void AddPair(IScnRenderPair* cb, u32 frame);
+    virtual void RemovePair(IScnRenderPair* cb, s32 frame);
     virtual u32 getGroupHandle();
     virtual u32 getBaseHandle() { return mGroup[0].mHandle; }
     virtual u32 getAllocHandle();
@@ -131,7 +131,7 @@ public:
     u8 mInBloomPass;                  // +0x19 (draw-in-progress flag)
     u8 mRedrawReq;                    // +0x1A (redraw-request latch)
     u32 mFrame;                       // +0x1C (frame counter / pair id)
-    IScnRender* mArrA[4];             // +0x20 (pair table: per-frame render callbacks)
+    IScnRenderPair* mArrA[4];             // +0x20 (pair table: per-frame render callbacks)
     s32 mArrB[4];                     // +0x30 (pair table: ids)
     u32 mPairCount;                   // +0x40
     u32 mIds[256];                    // +0x44 (queued camera layouts)

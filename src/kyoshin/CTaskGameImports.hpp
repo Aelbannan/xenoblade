@@ -243,7 +243,6 @@ CScn* CfRes_setScene(CScn* scene);
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
-void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
 extern char* sTaskGameSceneName;
 extern const f32 lbl_eu_80665D70;

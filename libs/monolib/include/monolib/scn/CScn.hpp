@@ -13,6 +13,7 @@
 // TU can include it without dragging in unrelated declarations.
 
 class IScnRender;
+class IScnRenderPair;
 class CView;
 class CScnRoot;
 class CScnBloomView;
@@ -65,8 +66,8 @@ public:
     virtual bool WorkEvent4();
     virtual bool WorkEvent3(UNKTYPE* event);
     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
-    void addRenderPair(IScnRender* cb, u32 frame);
-    void removeRenderPair(IScnRender* cb, s32 frame);
+    void addRenderPair(IScnRenderPair* cb, u32 frame);
+    void removeRenderPair(IScnRenderPair* cb, s32 frame);
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();

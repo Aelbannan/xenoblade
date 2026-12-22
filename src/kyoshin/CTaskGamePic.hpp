@@ -51,7 +51,6 @@ struct CDrawGXFlagWord {
 // Private interface bases: retail's RTTI base list names only the CTTask chain
 // (same shape as CTaskGameEvt).
 class CTaskGamePic : public CTTask<CTaskGamePic>, IWorkEvent, IScnRender {
-    friend void GamePicStartFileLoad(CTaskGamePic* ths, const char* path);
 public:
     CTaskGamePic(CScn* scene);
     virtual ~CTaskGamePic();
@@ -78,6 +77,7 @@ public:
     ml::CCol4 mColTo;                 // 0xB0
     u32 param_C0;
     u32 param_C4;
+    void startFileLoad(const char* path);
 }; // size: 0xC8
 
 extern "C" void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src);

@@ -42,10 +42,6 @@ static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
 
 namespace cf {
 
-static inline CfObjectEff*& warpEffect0(CfGimmickWarp* self) {
-    return self->field_78;
-}
-
 CfGimmickWarp::CfGimmickWarp(int row) {
     field_82 = 4;
 
@@ -156,10 +152,10 @@ void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
 }
 
 inline void CfGimmickWarp::releaseEffects() {
-    if (warpEffect0(this) != 0) {
-        (warpEffect0(this))->setChildB59__(1);
-        warpEffect0(this)->mFieldB0 = 0;
-        warpEffect0(this) = 0;
+    if (field_78 != 0) {
+        field_78->setChildB59__(1);
+        field_78->mFieldB0 = 0;
+        field_78 = 0;
     }
     if (mEffect1 != 0) {
         mEffect1->setChildB59__(1);
@@ -183,9 +179,9 @@ inline void CfGimmickWarp::spawnEffects() {
         }
         field_74 &= ~1;
 
-        warpEffect0(this) = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
-        if (warpEffect0(this) != 0) {
-            (warpEffect0(this))->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
+        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
+        if (field_78 != 0) {
+            field_78->bindPartnerO_(CfGameManager::getPlayer(0), NULL);
         }
         mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createBattleActor(mWarpEffect, 0));
         if (mEffect1 != 0) {
@@ -196,8 +192,8 @@ inline void CfGimmickWarp::spawnEffects() {
             mEffect2->bindPartnerO_(CfGameManager::getPlayer(2), NULL);
         }
 
-        if (warpEffect0(this) != 0) {
-            warpEffect0(this)->mFieldB0 = this;
+        if (field_78 != 0) {
+            field_78->mFieldB0 = this;
         }
         if (mEffect1 != 0) {
             mEffect1->mFieldB0 = this;

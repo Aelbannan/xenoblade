@@ -241,7 +241,7 @@ void CSysWinSelect::Move() {
         }
         break;
     case SYS_WIN_SELECT_STATE_INPUT:
-        SysWinSelectHandleInput(this);
+        handleInput();
         break;
     case SYS_WIN_SELECT_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
@@ -285,14 +285,14 @@ CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str
     return spSysWinSelect;
 }
 
-// SysWinSelectHandleInput (us-80125bd8)
+// handleInput (us-80125bd8)
 // The state==2 input handling for the select dialog. Reads the current cf pad
 // data; the confirm button flag is read from a different bit in co-op vs
 // single-player, and the D-pad up/down bits select the cursor row (wrapping).
 // The pad fields are read inside each mode branch - retail emits the loads in
 // both arms, so keep them out of shared locals or MWCC hoists them above the
 // branch and the function grows an extra saved register.
-void SysWinSelectHandleInput(CSysWinSelect* window) {
+void CSysWinSelect::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -309,24 +309,24 @@ void SysWinSelectHandleInput(CSysWinSelect* window) {
 
     if (confirm != 0) {
         // Confirm: close the window and record the chosen row index.
-        window->mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
-        window->mSysWin.advancePhase3();
-        window->mField60 = (s8)window->mCursorSel + 1;
-        window->mCur18.SetVisible(0);
+        mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
+        mSysWin.advancePhase3();
+        mField60 = (s8)mCursorSel + 1;
+        mCur18.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
         // Up: move the cursor up one row, wrapping below 0 to 1.
-        window->mCursorSel = (u8)(window->mCursorSel - 1);
-        if ((s8)window->mCursorSel < 0) window->mCursorSel = 1;
-        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, window->mCursorSel);
-        window->mCur18.setRootPaneTranslate(&tmp);
+        mCursorSel = (u8)(mCursorSel - 1);
+        if ((s8)mCursorSel < 0) mCursorSel = 1;
+        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
+        mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     } else if (down != 0) {
         // Down: move the cursor down one row, wrapping over 1 to 0.
-        window->mCursorSel = (u8)(window->mCursorSel + 1);
-        if ((s8)window->mCursorSel > 1) window->mCursorSel = 0;
-        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, window->mCursorSel);
-        window->mCur18.setRootPaneTranslate(&tmp);
+        mCursorSel = (u8)(mCursorSel + 1);
+        if ((s8)mCursorSel > 1) mCursorSel = 0;
+        nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
+        mCur18.setRootPaneTranslate(&tmp);
         playUISound(1);
     }
 }

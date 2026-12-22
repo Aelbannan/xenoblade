@@ -1454,7 +1454,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 D51CZeroSlots(obj);
                 obj->CObjectParam_signalActionEnd(0);
                 if (obj->CActorParam_isBattleLocked() == 0) {
-                    dispatchItemLoad(obj, 3);
+                    obj->dispatchItemLoad(3);
                 }
                 field_0x168 = 0.0f;
                 this->clearNodeFlags();
@@ -1492,7 +1492,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                     D51CZeroSlots(obj);
                     obj->CObjectParam_signalActionEnd(0);
                     if (obj->CActorParam_isBattleLocked() == 0) {
-                        dispatchItemLoad(obj, 3);
+                        obj->dispatchItemLoad(3);
                     }
                     field_0x168 = 0.0f;
                     if ((mMoveFlags & 0x8u) != 0 &&
@@ -1546,7 +1546,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
                 D51CZeroSlots(obj);
                 obj->CObjectParam_signalActionEnd(0);
                 if (obj->CActorParam_isBattleLocked() == 0) {
-                    dispatchItemLoad(obj, 3);
+                    obj->dispatchItemLoad(3);
                 }
                 field_0x168 = 0.0f;
                 if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {
@@ -1567,7 +1567,7 @@ int cf::CtrlMoveEne::CheckKeepMoving() {
             D51CZeroSlots(obj);
             obj->CObjectParam_signalActionEnd(0);
             if (obj->CActorParam_isBattleLocked() == 0) {
-                dispatchItemLoad(obj, 3);
+                obj->dispatchItemLoad(3);
             }
             field_0x168 = 0.0f;
             if ((mMoveFlags & 0x8u) != 0 && mPartsMode != 0) {

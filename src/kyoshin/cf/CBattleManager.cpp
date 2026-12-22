@@ -1022,8 +1022,8 @@ namespace cf {
                     action->CActorState::unk4->clearStateFlags8(0x400000);
                     action->CActorState::unk4->clearStateFlags8(0x800000);
                     action->CActorState::unk4->clearStateFlags8(0x80000000);
-                    dispatchItemLoad(action, 0x8000000);
-                    dispatchItemLoad(action, 0x10000000);
+                    action->dispatchItemLoad(0x8000000);
+                    action->dispatchItemLoad(0x10000000);
                 }
             }
 
@@ -1147,8 +1147,8 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
             action->CActorState::unk4->clearStateFlags8(0x400000);
             action->CActorState::unk4->clearStateFlags8(0x800000);
             action->CActorState::unk4->clearStateFlags8(0x80000000);
-            dispatchItemLoad(action, 0x8000000);
-            dispatchItemLoad(action, 0x10000000);
+            action->dispatchItemLoad(0x8000000);
+            action->dispatchItemLoad(0x10000000);
         }
     }
 
@@ -3822,7 +3822,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
 
                 // ---- 0x4C48 / 0x4CC0 ----
                 if (target->CActorParam_isBattleLocked() != 0) {
-                    if (!(move->mFlagsArray[1].flags & 0x1)) dispatchItemLoad(attacker, 0x400000);
+                    if (!(move->mFlagsArray[1].flags & 0x1)) attacker->dispatchItemLoad(0x400000);
                     if (mChain.isBattleType()) {
                         unk194.addClamped(0x64);
                     }
@@ -5072,7 +5072,7 @@ target->CActorParam_resetGaugesAndRefresh();                            // slot 
 
     // 0x800EAAA0: shared tail
     CCharVoiceMan_TriggerBattleOrPlainVoice(target);
-    dispatchItemLoad(target, 0x2000000);
+    target->dispatchItemLoad(0x2000000);
 }
 
 // Iterates through one of the actor lists (mActorList3 for the flags&2 path,

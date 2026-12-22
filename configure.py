@@ -1969,7 +1969,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScnRootNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnUtilNw4r.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
             Object(NonMatching, "monolib/src/scn/code_8049431C.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),

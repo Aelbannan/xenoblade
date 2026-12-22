@@ -48,7 +48,7 @@ void CMenuPlayAward::Init() {
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_8050E7A0, lbl_eu_8050E7A0 + 0xb, 0x9), 0x66);
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x9), 0x66);
     mTitleAHelp.CTitleAHelp_load();
 
     mPlayAwardList = CPlayAwardList(0);
@@ -169,8 +169,8 @@ void CMenuPlayAward::PlayAward_Phase1_Advance() {
 
 void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     mPhaseTimer += 1.0f;
-    if (mPhaseTimer > lbl_eu_806689A0) {
-        mPhaseTimer = lbl_eu_806689A0;
+    if (mPhaseTimer > 10.0f) {
+        mPhaseTimer = 10.0f;
     }
 
     CPlayAwardPadData* pad =

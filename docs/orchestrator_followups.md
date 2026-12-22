@@ -6932,3 +6932,16 @@ land it on its own with a snapshot refresh.
 - Open: sfd_lib matches 10/10 but cannot be linked; retail inlines `SFLIB_CheckHn` into a function that precedes it. `-ipa file` is an untested explanation.
 - Open: `lsc.c` holds MFCI's banner (`lbl_eu_80518810`), the same split error as gcci. JP gives it to mfci.
 - Allowed `ptr_to_int_cast` +2 in adx_fs: both request-log casts existed before as `(s32)c`; the detector only sees them now that the parameter is named `buf`.
+
+## 2026-12-22 — jump-table gate
+- hexdiff and `data diff` never compared where jump-table entries point, so a switch with wrong `case` labels counted as matched. Found by relinking.
+  20 of 162 matched functions with jump tables were wrong, three of them in units already linked (CArtsInfo, CMenuBattleChain).
+- `run.py jump-table-gate` now checks every matched function and runs at each checkpoint. Baseline: `docs/evidence/jump_table_baseline.json` (shrink-only).
+
+## 2026-12-22 — B3-KYOSHIN (CMenuKizunagram, CMenuArtsSet, CTitleAHelp, CMCCrystalSupport, CMenuPlayAward, CMenuGameClear, CMenuTutorialList, CSystemWindow, CModelDisp, CTitle promoted)
+- CMenuKizunagram: `Move` sent states 7..10 to the wrong handlers; labels now follow retail. Debt: helper names such as `AdvanceToState9` still use the old numbers.
+- `ClearMenu_GetGlobal10` and its `.sbss` slot moved to CfHikariItemManager. This lowers unmatched `hikariTickRecord` from 85.74% to 82.60%.
+- Open: CfHikariItemManager.cpp is two retail TUs. Its `.sdata2` pool restarts at 0x80668EF8, and functions from `hikariResetQuadCountsAndPublishAnchor` on use only the second pool.
+- Open: COption's source looks right (relink identical), but `data diff` drops a zeroed 0x8C hole that mwld keeps where a weak vtable was stripped. Needs a tool fix.
+- Lead: per-function `optimize_for_size` pragmas may mean the whole TU is `-O4,s`, as in CTitle. Try CSaveLoad, CPartyStateWin, CArtsInfo, CTagProcessor, CPassiveSkill, CQstLogList, CMCCrystalSupport.
+- MFCI's version banner moved from lsc to mfci, as in the JP splits. `mfci_version_string` is our name.

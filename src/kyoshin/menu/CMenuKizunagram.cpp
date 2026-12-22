@@ -166,10 +166,10 @@ body:
     case 4: KizunagramDriveChart(); break;
     case 5: KizunagramSetPhaseFlag54(); break;
     case 6: KizunagramAdvanceToPcWin(); break;
-    case 7: KizunagramAdvanceToState9(); break;
-    case 8: KizunagramHandleCharInput(); break;
-    case 9: KizunagramAdvanceToState7(); break;
-    case 10: KizunagramReopenCharWindow(); break;
+    case 8: KizunagramAdvanceToState9(); break;
+    case 9: KizunagramHandleCharInput(); break;
+    case 10: KizunagramAdvanceToState7(); break;
+    case 7: KizunagramReopenCharWindow(); break;
     }
     mTitleAHelp.updateHelp();
     mKizunagram.tickKizMain();
@@ -215,7 +215,7 @@ CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, CScn* pScene, int b
     return sKizunaInstance;
 }
 
-
+unsigned long KizunagramIsCreated(void) { return sKizunaInstance != 0; }
 
 // ---------------------------------------------------------------------------
 // KizunagramBeginFadeIn (us-80259554)
@@ -491,5 +491,3 @@ void CMenuKizunagram::KizunagramReopenCharWindow() {
         mState = 4;
     }
 }
-
-unsigned long KizunagramIsCreated(void) { return sKizunaInstance != 0; }

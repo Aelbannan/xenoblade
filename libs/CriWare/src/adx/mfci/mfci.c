@@ -1,10 +1,11 @@
 #include <harness_catalog.h>
 #include <string.h>
 
-extern const char lbl_eu_80518810[];
+// Retail build banner of the library.
+const char mfci_version_string[] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
 
 __attribute__((aligned(8))) const void * const mfci_build[1] = {
-    lbl_eu_80518810
+    mfci_version_string
 };
 
 extern void mfCiExecServer();

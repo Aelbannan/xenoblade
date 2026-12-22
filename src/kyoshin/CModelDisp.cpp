@@ -43,6 +43,112 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
     }
 }
 
+// Retail: the compiler-emitted member-array teardown destroys the three
+// sub-objects, then frees the object when the delete flag is set.
+CModelDisp::~CModelDisp() {
+}
+
+// Retail 0x801FBFD8: fetches the pose block for this display's init param,
+// builds two vec3 temps with writeVec3f, applies them to the pose via
+// ScnCamPointAt, then runs the fade-in state (updateSlots).
+void CModelDisp::initPoseSlots() {
+    f32 vecB[3]; // sp+0x14 in retail
+    f32 vecA[3]; // sp+0x08 in retail
+    // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
+    // pointer live across calls; the SECOND dest flows straight into arg3.
+    f32* pVecA;
+    CScnItemCamera* pose = mInitParam->findCamera(-1);
+    f32* pVecB;
+    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], 0.0f, 1.0f, 0.0f));
+    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], 0.0f, 1.5f, 5.0f));
+    ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
+    updateSlots();
+}
+
+// Per-frame state dispatch on mFadeState.
+void CModelDisp::tickState() {
+    switch (mFadeState) {
+    case FADE_STATE_OUT:
+        driveFadeOut();
+        break;
+    case FADE_STATE_ACTIVE:
+        updateSlots();
+        flushSlotAnims();
+        break;
+    case FADE_STATE_IN:
+        driveFadeIn();
+        break;
+    }
+}
+
+// Tears down the three 0xFF0-strided sub-objects via teardownSlot
+// (retail stmw frame + indexed loop).
+void CModelDisp::teardownAll() {
+    for (u8 i = 0; i < 3; i++)
+        teardownSlot(&mSubs[i]);
+}
+
+int CModelDisp::getDoneFlag() { return mDoneFlag; }
+
+void CModelDisp::startFadeOut() {
+    if (mFadeState != FADE_STATE_IDLE) return;
+    mFadeState = FADE_STATE_OUT;
+    mDoneFlag = 0;
+}
+
+// retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
+void CModelDisp::startFadeIn() {
+    if (mFadeState == FADE_STATE_ACTIVE) {
+        mFadeState = FADE_STATE_IN;
+        mDoneFlag = 0;
+    }
+}
+
+// Advances mFadeOutTimer by 1.0f each call. When it reaches
+// 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
+// 0.0f) and calls each sub-object's vmethod (+0x48).
+void CModelDisp::driveFadeOut() {
+    mFadeOutTimer += 1.0f;
+    if (mFadeOutTimer >= 5.0f) {
+        mDisplayAlpha -= 0.2f;
+        if (mDisplayAlpha < 0.0f) {
+            mDisplayAlpha = 0.0f;
+            mFadeState = FADE_STATE_ACTIVE;
+            mDoneFlag = 1;
+        }
+
+        // Iterate over 3 sub-objects and call vmethod (+0x48) on the
+        // controller pointer with the current display alpha.
+        for (u8 i = 0; i < 3; i++) {
+            CModelDispSub* sub = &mSubs[i];
+            if (sub->mModel != NULL) {
+                sub->mModel->vfunc48(mDisplayAlpha);
+            }
+        }
+    }
+}
+
+// Fade-in driver: advances mDisplayAlpha toward lbl_eu_806681E8 (the target
+// value); once past it, clamps and calls each active slot's vmethod (+0x48)
+// with the current alpha.
+void CModelDisp::driveFadeIn() {
+    mDisplayAlpha += 0.2f;
+    // lhs/right order matters for MWCC's fcmpo operand allocation
+    if (mDisplayAlpha > 1.0f) {
+        mDisplayAlpha = 1.0f;
+        mFadeState = FADE_STATE_IDLE;
+        mDoneFlag = 1;
+    }
+
+    for (u8 i = 0; i < 3; i++) {
+        CModelDispSub* sub = &mSubs[i];
+        if (sub->mModel != NULL) {
+            // vmethod at vtable +0x48 takes the current alpha
+            sub->mModel->vfunc48(mDisplayAlpha);
+        }
+    }
+}
+
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
@@ -71,90 +177,6 @@ void CModelDisp::teardownSlot(CModelDispSub* h) {
     Scn_ReleaseItem(h->mStateAnim);
     Scn_ReleaseItem(h->mModel);
     h->mModel = NULL;
-}
-
-// Tears down the three 0xFF0-strided sub-objects via teardownSlot
-// (retail stmw frame + indexed loop).
-void CModelDisp::teardownAll() {
-    for (u8 i = 0; i < 3; i++)
-        teardownSlot(&mSubs[i]);
-}
-
-int CModelDisp::getDoneFlag() { return mDoneFlag; }
-
-// retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
-void CModelDisp::startFadeIn() {
-    if (mFadeState == FADE_STATE_ACTIVE) {
-        mFadeState = FADE_STATE_IN;
-        mDoneFlag = 0;
-    }
-}
-
-// Retail 0x801FBFD8: fetches the pose block for this display's init param,
-// builds two vec3 temps with writeVec3f, applies them to the pose via
-// ScnCamPointAt, then runs the fade-in state (updateSlots).
-void CModelDisp::initPoseSlots() {
-    f32 vecB[3]; // sp+0x14 in retail
-    f32 vecA[3]; // sp+0x08 in retail
-    // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
-    // pointer live across calls; the SECOND dest flows straight into arg3.
-    f32* pVecA;
-    CScnItemCamera* pose = mInitParam->findCamera(-1);
-    f32* pVecB;
-    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], 0.0f, 1.0f, 0.0f));
-    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], 0.0f, 1.5f, 5.0f));
-    ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
-    updateSlots();
-}
-
-// Advances mFadeOutTimer by 1.0f each call. When it reaches
-// 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
-// 0.0f) and calls each sub-object's vmethod (+0x48).
-void CModelDisp::driveFadeOut() {
-    mFadeOutTimer += 1.0f;
-    if (mFadeOutTimer >= 5.0f) {
-        mDisplayAlpha -= 0.2f;
-        if (mDisplayAlpha < 0.0f) {
-            mDisplayAlpha = 0.0f;
-            mFadeState = FADE_STATE_ACTIVE;
-            mDoneFlag = 1;
-        }
-
-        // Iterate over 3 sub-objects and call vmethod (+0x48) on the
-        // controller pointer with the current display alpha.
-        for (u8 i = 0; i < 3; i++) {
-            CModelDispSub* sub = &mSubs[i];
-            if (sub->mModel != NULL) {
-                sub->mModel->vfunc48(mDisplayAlpha);
-            }
-        }
-    }
-}
-
-// Retail: the compiler-emitted member-array teardown destroys the three
-// sub-objects, then frees the object when the delete flag is set.
-CModelDisp::~CModelDisp() {
-}
-
-// Fade-in driver: advances mDisplayAlpha toward lbl_eu_806681E8 (the target
-// value); once past it, clamps and calls each active slot's vmethod (+0x48)
-// with the current alpha.
-void CModelDisp::driveFadeIn() {
-    mDisplayAlpha += 0.2f;
-    // lhs/right order matters for MWCC's fcmpo operand allocation
-    if (mDisplayAlpha > 1.0f) {
-        mDisplayAlpha = 1.0f;
-        mFadeState = FADE_STATE_IDLE;
-        mDoneFlag = 1;
-    }
-
-    for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &mSubs[i];
-        if (sub->mModel != NULL) {
-            // vmethod at vtable +0x48 takes the current alpha
-            sub->mModel->vfunc48(mDisplayAlpha);
-        }
-    }
 }
 
 // Main per-frame update for the three 0xFF0-strided display slots: resolves
@@ -346,6 +368,29 @@ void CModelDisp::flushSlotAnims() {
     }
 }
 
+// Slot rebind: when enabled and the arg object reports active (count > 0),
+// fetches slot idx's animation-model pointer and rebinds it on field_00's
+// model interface (+0xC8 reset, then +0xC4 with the new pointer).
+void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s32 slotIdx) {
+    if (actor == NULL)
+        return;
+    if (CfModel_UpdateBdat(name) <= 0)
+        return;
+    {
+        // Slot table is addressed word-wise off the sub-object base.
+        // animModelPtrs[slotIdx] is the bound model for this slot.
+        CModelDispSub* sub = &mSubs[idx];
+        if (sub->animModelPtrs[slotIdx] != NULL) {
+            sub->mModel->vfuncC8(sub->animModelPtrs[slotIdx]);
+            sub->mModel->vfuncC4(sub->animModelPtrs[slotIdx], name, 0);
+        }
+    }
+}
+
+// CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
+// CScnItemModel.hpp).
+int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
+
 // Slot rebind scan (rebindSlot caller): finds the sub-object whose bound
 // model pointer matches param->mModel, enumerates the object list
 // filtered by the per-slot type table, and rebinds the matched actor's
@@ -404,29 +449,6 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
     }
 }
 
-// Slot rebind: when enabled and the arg object reports active (count > 0),
-// fetches slot idx's animation-model pointer and rebinds it on field_00's
-// model interface (+0xC8 reset, then +0xC4 with the new pointer).
-void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s32 slotIdx) {
-    if (actor == NULL)
-        return;
-    if (CfModel_UpdateBdat(name) <= 0)
-        return;
-    {
-        // Slot table is addressed word-wise off the sub-object base.
-        // animModelPtrs[slotIdx] is the bound model for this slot.
-        CModelDispSub* sub = &mSubs[idx];
-        if (sub->animModelPtrs[slotIdx] != NULL) {
-            sub->mModel->vfuncC8(sub->animModelPtrs[slotIdx]);
-            sub->mModel->vfuncC4(sub->animModelPtrs[slotIdx], name, 0);
-        }
-    }
-}
-
-// CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
-// CScnItemModel.hpp).
-int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
-
 // Scans sub-objects for one whose mModel matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
 void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
@@ -445,29 +467,5 @@ void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
 
             break;
         }
-    }
-}
-
-void CModelDisp::startFadeOut() {
-    if (mFadeState != FADE_STATE_IDLE) return;
-    mFadeState = FADE_STATE_OUT;
-    mDoneFlag = 0;
-}
-
-// Defined after its callees so -ipa does not fold their bodies into this
-// dispatch (retail keeps them as separate bl calls).
-// Per-frame state dispatch on mFadeState.
-void CModelDisp::tickState() {
-    switch (mFadeState) {
-    case FADE_STATE_OUT:
-        driveFadeOut();
-        break;
-    case FADE_STATE_ACTIVE:
-        updateSlots();
-        flushSlotAnims();
-        break;
-    case FADE_STATE_IN:
-        driveFadeIn();
-        break;
     }
 }

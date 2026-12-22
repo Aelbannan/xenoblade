@@ -21,9 +21,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// Shared .sdata2 constants (retail names; global-scope plain extern
-// keeps the symbols unmangled).
-extern const float lbl_eu_80668DD0;     // idle timer cap (.sdata2)
 // Game-state flags word (bit 21 = menu blocked; shared with CMenuTutorial).
 extern u32 gmPauseFlags;
 
@@ -212,8 +209,8 @@ void CMenuTutorialList::PhaseAdvance() {
 // toggle (followed by the help-bar refresh).
 void CMenuTutorialList::PhaseConfirm() {
     mTimer += 1.0f;
-    if (mTimer > lbl_eu_80668DD0) {
-        mTimer = lbl_eu_80668DD0;
+    if (mTimer > 10.0f) {
+        mTimer = 10.0f;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();

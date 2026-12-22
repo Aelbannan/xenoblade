@@ -24,6 +24,13 @@ extern const char lbl_eu_80513580[];
 #include "revolution/MTX.h"
 #include "revolution/gx/GXHardware.h"
 
+// Hikari manager singleton, published by the constructor below.
+cf::CfHikariItemManager* spCfHikariItemManagerInstance;
+
+cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
+    return spCfHikariItemManagerInstance;
+}
+
 // (us-802b50a4): constructor.  Manual vptr store, registers the
 // render callback, loads the static texture archive, initialises four GX
 // texture objects at +0x1114 (one per i), then zeroes the record array and

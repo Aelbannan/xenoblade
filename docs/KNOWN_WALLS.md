@@ -66,7 +66,9 @@ MWCC_CASES sections before re-litigating a ruled-out shape.
     reproduces -O4,s per function inside a -O4,p unit; where -O4,s dominates a unit, flip the unit
     flag instead (applied 2026-10-23 to CEquipItemBox, CItemBoxLine, CModelDispMakeCrystal, CTaskGame,
     CMCCrystalBox, CItemBoxGrid, CMCGetItemBox, CKizunaTalkList, CWorkRoot, CEquipChange, CCollepedia).
-    Mixed TUs (CSaveLoad, CTitle, CPartyStateWin, CArtsInfo, CTagProcessor, CPassiveSkill, CMenuArtsSet,
+    CTitle is not mixed (2026-12-22): out-of-line empty dtors plus unit-wide -O4,s -func_align 4 match 65/65 without
+    pragmas or noinline. Retry the others the same way before trusting this list.
+    Mixed TUs (CSaveLoad, CPartyStateWin, CArtsInfo, CTagProcessor, CPassiveSkill, CMenuArtsSet,
     CQstLogList) stay -O4,p + pragmas (docs/evidence/per_unit_flags_2026-10-23.md).
 14. Section padding — linker artifact; never fabricate in source .
 

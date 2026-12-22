@@ -7,8 +7,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-extern "C" char lbl_eu_8050AA3C[];
-
 CMCCrystalSupport::CMCCrystalSupport(nw4r::lyt::ArcResourceAccessor* accessor)
     : mAccessor(accessor), mLayout(nullptr), mAnimTransform(nullptr), mLoaded(0), mState(0), mFinished(1) {}
 
@@ -17,8 +15,8 @@ CMCCrystalSupport::~CMCCrystalSupport() {}
 #pragma push
 #pragma optimize_for_size on
 void CMCCrystalSupport::BuildLayout() {
-    buildLayout(&mLayout, mAccessor, lbl_eu_8050AA3C);
-    bindLayoutAnimTransform(mLayout, &mAnimTransform, mAccessor, lbl_eu_8050AA3C + 0x15);
+    buildLayout(&mLayout, mAccessor, "mf10_cry02_sup.brlyt");
+    bindLayoutAnimTransform(mLayout, &mAnimTransform, mAccessor, "mf10_cry02_sup_in.brlan");
     mLayout->SetAnimationEnable(mAnimTransform, true);
     mLayout->Animate(0);
     mLoaded = 1;
@@ -60,12 +58,11 @@ void CMCCrystalSupport::StartState() {
 #pragma push
 #pragma optimize_for_size on
 void CMCCrystalSupport::SetTexByIndex(u16 index) {
-    const char* base = lbl_eu_8050AA3C;
-    u16 key = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, base + 0x2d, index);
+    u16 key = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", index);
     char* name = MakeTplNameSysFile(key);
     TPLPalette* palette = (TPLPalette*)mAccessor->GetResource('timg', name, nullptr);
     if (palette != nullptr) {
-        PaneSetTexPaletteByName(mLayout, lbl_eu_8050AA3C + 0x38, palette);
+        PaneSetTexPaletteByName(mLayout, "pic_pcface01", palette);
     }
 }
 #pragma pop

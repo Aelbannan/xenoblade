@@ -63,13 +63,12 @@ CTitleLogo::CTitleLogo() {
     field_0x1A = 0;
 }
 
+CTitleLogo::~CTitleLogo() {}
 
 // Build the logo layout from the freshly-attached arc: init the layout and
 // its three animation transforms, then unbind all (they get rebound by
 // CTitleLogo::bindIntro when the logo becomes active).
-#pragma optimize_for_size on // -O4,s forces the retail stmw r30 block frame
-// noinline: retail keeps bl from OnFileEvent, so the call must survive;
-__declspec(noinline) void CTitleLogo::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+void CTitleLogo::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mAccessor = arcResAcc;
     buildLayout(&mLayout, mAccessor, "mf99_title00.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, "mf99_title00_in.brlan");
@@ -77,7 +76,6 @@ __declspec(noinline) void CTitleLogo::build(nw4r::lyt::ArcResourceAccessor* arcR
     bindLayoutAnimTransform(mLayout, &mAnimTrans2, mAccessor, "mf99_title00_out.brlan");
     mLayout->UnbindAllAnimation();
 }
-#pragma optimize_for_size off
 
 // CTitleLogo per-frame update: run the state-machine entry selected by
 // field_0x1A, then advance the layout animation.
@@ -90,7 +88,7 @@ void CTitleLogo::update() {
     (this->*CTitleLogo::sStateFuncs[field_0x1A])();
     mLayout->Animate(0);
 }
-void CTitleLogo::draw(nw4r::lyt::DrawInfo* drawInfo) {  // noinline: retail keeps bl from CTitle::draw
+void CTitleLogo::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLayout == 0 || field_0x18 == 0) {
         return;
     }
@@ -108,8 +106,7 @@ void CTitleLogo::release() {
     }
 }
 
-#pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
-__declspec(noinline) void CTitleLogo::activate() {  // noinline: retail keeps bl from CTitle_showTitle
+void CTitleLogo::activate() {
     if (field_0x1A == 0) {
         field_0x1A = 1;
         bindIntro();
@@ -117,7 +114,6 @@ __declspec(noinline) void CTitleLogo::activate() {  // noinline: retail keeps bl
         field_0x19 = 0;
     }
 }
-#pragma optimize_for_size off
 
 void CTitleLogo::beginOutro() {
     if (field_0x1A == 2) {
@@ -212,14 +208,13 @@ CTitleMenu::CTitleMenu() {
     field_0x26 = 0;
 }
 
+CTitleMenu::~CTitleMenu() {}
 
 // Build the title menu layout: attach the accessor, load the layout and all
 // six animation transforms, then unbind all (rebound when the menu becomes
 // active). On the bit-30 gate, tint the title text via PaneMatSetTevColorsByName with two
 // grey colors (opaque + transparent).
-// -O4,s forces the retail [stmw]/lmw r29-r31 block frame.
-#pragma optimize_for_size on
-__declspec(noinline) void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
+void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mAccessor = arcResAcc;
     buildLayout(&mLayout, mAccessor, "mf99_title01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, "mf99_title01_anykey_in.brlan");
@@ -235,7 +230,6 @@ __declspec(noinline) void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcR
             &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0xff)));
     }
 }
-#pragma optimize_for_size off
 
 // CTitleMenu per-frame update: run the state-machine entry selected by
 // field_0x26, then advance the layout animation (same gate shape as
@@ -248,7 +242,7 @@ void CTitleMenu::update() {
     mLayout->Animate(0);
 }
 
-void CTitleMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {  // noinline: retail keeps bl from CTitle::draw
+void CTitleMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLayout == 0 || field_0x24 == 0) {
         return;
     }
@@ -268,8 +262,7 @@ void CTitleMenu::release() {
     mLayout = NULL;
 }
 
-#pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
-__declspec(noinline) void CTitleMenu::activate() {
+void CTitleMenu::activate() {
     if (field_0x26 == 0) {
         field_0x26 = 1;
         bindIntro();
@@ -277,7 +270,6 @@ __declspec(noinline) void CTitleMenu::activate() {
         field_0x25 = 0;
     }
 }
-#pragma optimize_for_size off
 
 void CTitleMenu::beginOutro() {
     if (field_0x26 == 2) {
@@ -287,7 +279,7 @@ void CTitleMenu::beginOutro() {
     }
 }
 
-__declspec(noinline) void CTitleMenu::advanceToState4() {
+void CTitleMenu::advanceToState4() {
     if (field_0x26 != 3)
         return;
     field_0x26 = 4;
@@ -307,9 +299,7 @@ void CTitleMenu::beginFinal() {
 // Build the cursor target position for a menu entry: format the pane name
 // into a stack buffer, look up both panes under the layout root, then let
 // ScalePaneWorldPos combine their transforms into dest.
-// -O4,s forces the retail [stmw]/lmw r28-r31 block frame.
-#pragma optimize_for_size on
-__declspec(noinline) nw4r::math::VEC3 CTitleMenu::calcCursorPos(u8 val) {
+nw4r::math::VEC3 CTitleMenu::calcCursorPos(u8 val) {
     char buf[0x28];
     sprintf(buf, "nul_menu%02d", val);
     nw4r::lyt::Pane* pPaneA = mLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -317,7 +307,6 @@ __declspec(noinline) nw4r::math::VEC3 CTitleMenu::calcCursorPos(u8 val) {
     nw4r::math::VEC3 pos = ScalePaneWorldPos(pPaneA, pPaneB, mLayout->GetRootPane());
     return pos;
 }
-#pragma optimize_for_size off
 
 // Menu state 4: park animation 3 on its final frame (frame count minus the
 // per-frame delta), advance the layout, step into state 5, and mark the
@@ -453,9 +442,7 @@ CTitle::CTitle()
 // Retail dtor is a plain free function: destroys the +0x70 CCur18 member and
 // the +0x04 UnkClass_8045F564 member, then frees the object when the delete
 // flag is positive.
-#pragma optimize_for_size on
 CTitle::~CTitle() {}
-#pragma optimize_for_size off
 
 // Kick off the async load of the title layout arc, register the file-event
 // callback, and expose this instance to the callback via the sbss singleton.
@@ -480,19 +467,15 @@ void CTitle::update() {
 }
 
 // Draw the three sub-objects (+0x2C, +0x48, +0x70) with the draw info.
-#pragma optimize_for_size on  // -O4,s forces the retail stmw r30 block frame
 void CTitle::draw(nw4r::lyt::DrawInfo* drawInfo) {
     mLogo.draw(drawInfo);
     mMenu.draw(drawInfo);
     mCur.DrawLayout(drawInfo);
 }
-#pragma optimize_for_size off
 
 // Teardown: release the async file handle, tear down the logo and menu sub-
 // objects, hide the cursor via its +0x0C virtual, release the arc accessor,
 // free the scratch mem region, and clear the file-event singleton.
-// -O4,s forces the retail stmw r30/r31 block frame.
-#pragma optimize_for_size on
 void CTitle::teardown() {
     closeFileHandle(&mFileHandle);
     mLogo.release();
@@ -503,7 +486,6 @@ void CTitle::teardown() {
     mMemRegion.deleteRegion();
     sCurrentTitle = 0;
 }
-#pragma optimize_for_size off
 
 int CTitle::isLoadDone() {
     int r = 0;
@@ -647,8 +629,6 @@ void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v) {
 // region (RAII Class_8045F858 guard), detach the file buffer, attach it to a
 // fresh ArcResourceAccessor, and build the logo + menu layouts plus the
 // embedded CCur18 cursor (construct on stack, copy the body, destroy).
-// -O4,s forces the retail [stmw]/lmw r28-r31 block frame.
-#pragma optimize_for_size on
 bool CTitle::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
@@ -669,4 +649,3 @@ bool CTitle::OnFileEvent(CEventFile* pEventFile) {
     }
     return false;
 }
-#pragma optimize_for_size off

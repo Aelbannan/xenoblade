@@ -535,7 +535,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
-            Object(NonMatching, "kyoshin/CSystemWindow.cpp"),
+            Object(Matching, "kyoshin/CSystemWindow.cpp"),
             Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size)
             Object(NonMatching, "kyoshin/CTalkWindow.cpp"),
             Object(NonMatching, "kyoshin/CUIBattleManager.cpp"),
@@ -621,7 +621,7 @@ config.libs = [
             # CBgTex member calls, so symbols.txt carries the member manglings
             # and the link copy needs no renames.
             Object(Matching, "kyoshin/CBgTex.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CTitleAHelp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CTitleAHelp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CItemBoxGrid.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CCur.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
@@ -638,7 +638,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/object/CfObjectTbox.cpp"),
             Object(Matching, "kyoshin/cf/CfResTboxImpl.cpp"),
             Object(NonMatching, "kyoshin/CPartyStateWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
-            Object(NonMatching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
+            Object(Matching, "kyoshin/CModelDisp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s like its CPartyStateWin/CPartyState/CModelDispEquip siblings: the whole unit compiles byte-identically with no optimize_for_size pragmas or noinline
             Object(NonMatching, "kyoshin/CPartyState.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/plugin/pluginUnit.cpp"),
             Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # wave-i forced A/B: -ipa off 49/54, default / -inline noauto 48/54 (BuildPartyModel 100%->98.6%)
@@ -669,8 +669,8 @@ config.libs = [
             Object(Matching, "kyoshin/CSelShopWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CExchangeWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CPresentWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/makecrystal/CMCCrystalSupport.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuArtsSet.cpp"),
+            Object(Matching, "kyoshin/makecrystal/CMCCrystalSupport.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuArtsSet.cpp"),
             # Retail CMenuArtsSet .text ends after its @88@ MI adjusting thunks
             # at 0x80231950; the 109 CArtsList/SArts helper bodies that follow
             # are the next TU.
@@ -686,7 +686,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuPause.cpp"),
             Object(Matching, "kyoshin/menu/CMenuCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CCollepedia.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/menu/CMenuKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/CMenuKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i A/B after removing the two C++ dummy twins: default 70/83, +`-ipa off` 70/83, +`-inline noauto` 70/83 (all identical); no extra flag
             Object(NonMatching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CPcKizunaChart.cpp"),
@@ -695,7 +695,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuBattleEnd.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
+            Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
             # Retail CMenuPlayAward .text ends after its @88@ MI adjusting thunks
             # at 0x80272AD8; the CPlayAwardEntry/EntryArray/List widget that
             # follows is the next TU.
@@ -772,7 +772,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/code_802ADB08.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickSaveOff.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/CMenuTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTutorialList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CLoad.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CNandData.cpp"),
@@ -782,11 +782,11 @@ config.libs = [
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuGameClear.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
             Object(NonMatching, "kyoshin/cf/CfHikariItemManager.cpp"),
             Object(NonMatching, "kyoshin/CUIErrMesWin.cpp"),
             Object(Matching, "kyoshin/menu/CMenuTitle.cpp"),
-            Object(NonMatching, "kyoshin/CTitle.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/CTitle.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # TU-final 2026: 7/7 FULL_MATCH, split 0x12C exact. All symbols.txt
             # annotations now use the compiled mangled names (refreshPartyMenu
             # renamed 2026-11-19), so no link-time renames are needed.

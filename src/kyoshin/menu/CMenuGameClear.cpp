@@ -60,13 +60,8 @@ void CtrlObjectParam_ClearItemSlotsBitmap();
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 gmPauseFlags;              // task-state flag word (bit 21 gate)
 
-namespace cf { class CfHikariItemManager; }
-
 // CMenuGameClear singleton storage.
 CMenuGameClear* CMenuGameClear::sInstance;
-// Hikari manager singleton, published by cf::CfHikariItemManager's ctor
-// (retail .sbss storage lives in this TU; extern in CfHikariItemManager.hpp).
-cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 
 /*
  * Complete-object destructor. CCur18 and the region are destroyed by the
@@ -658,8 +653,4 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
         ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
     }
-}
-
-cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
-    return spCfHikariItemManagerInstance;
 }

@@ -408,4 +408,3 @@ __attribute__((aligned(8))) const char lsc_mes[] =
     "E2005012821: Invalid parameter lsc=NULL\n\0"
     "E2005012822: Invalid parameter lsc=NULL\n\0"
     "\0\0\0\0\0";
-__attribute__((aligned(8))) const char lbl_eu_80518810[0x30] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";

@@ -3847,7 +3847,7 @@
   "src/kyoshin/menu/CMenuTutorial.hpp": {},
   "src/kyoshin/menu/CMenuTutorialList.cpp": {
    "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 2
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {

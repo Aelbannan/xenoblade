@@ -2918,6 +2918,14 @@ def main() -> int:
     p_order_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
     p_order_gate.add_argument("--verbose", action="store_true", help="print the order of failing units")
 
+    p_jump_gate = sub.add_parser(
+        "jump-table-gate",
+        help="Shrink-only switch jump-table gate for matched functions (docs/evidence/jump_table_baseline.json)",
+    )
+    p_jump_gate.add_argument("--ratchet", action="store_true", help="lower the baseline (shrink-only)")
+    p_jump_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
+    p_jump_gate.add_argument("--verbose", action="store_true", help="print retail and our case targets")
+
     args = parser.parse_args()
     config = load_config(args.config, ROOT)
     project = Project(config)
@@ -3166,6 +3174,11 @@ def main() -> int:
         from tools.coop import text_order_gate
 
         return text_order_gate.gate(args.ratchet, args.init, args.verbose)
+
+    if args.command == "jump-table-gate":
+        from tools.coop import jump_table_gate
+
+        return jump_table_gate.gate(args.ratchet, args.init, args.verbose)
 
     parser.error(f"unknown command: {args.command}")
     return 2

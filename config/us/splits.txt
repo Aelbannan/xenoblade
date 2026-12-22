@@ -1899,7 +1899,7 @@ kyoshin/menu/CMenuArtsSet.cpp:
 	extabindex  start:0x8002EA08 end:0x8002EA5C
 	.text       start:0x80230A50 end:0x80231950
 
-	.data        start:0x80536808 end:0x80536908
+	.data        start:0x80536808 end:0x80536878
 	.rodata        start:0x8050aa88 end:0x8050aaa8
 	.sbss        start:0x80664740 end:0x80664748
 	.sdata        start:0x806628a0 end:0x806628a8
@@ -1909,7 +1909,7 @@ kyoshin/menu/code_80231950.cpp:
 	extabindex  start:0x8002EA5C end:0x8002EE34
 	.text       start:0x80231950 end:0x80237600
 
-	.data        start:0x80536908 end:0x805369a0
+	.data        start:0x80536878 end:0x805369a0
 	.rodata        start:0x8050aaa8 end:0x8050b000
 	.sdata        start:0x806628a8 end:0x806628b8
 	.sdata2     start:0x80668648 end:0x80668680
@@ -2693,24 +2693,24 @@ kyoshin/menu/CMenuGCItem.cpp:
 kyoshin/menu/CMenuGameClear.cpp:
 	extab       start:0x8001B838 end:0x8001B960
 	extabindex  start:0x80033664 end:0x800336C4
-	.text       start:0x802B3988 end:0x802B50A4
+	.text       start:0x802B3988 end:0x802B509C
 
 	.data        start:0x8053ad78 end:0x8053ae90
 	.rodata        start:0x80513510 end:0x80513568
-	.sbss        start:0x80664c08 end:0x80664c18
+	.sbss        start:0x80664c08 end:0x80664C10
 	.sdata        start:0x80662e30 end:0x80662e38
 	.sdata2     start:0x80668ec0 end:0x80668ec8
 kyoshin/cf/CfHikariItemManager.cpp:
 	extab       start:0x8001B960 end:0x8001BA00
 	extabindex  start:0x800336C4 end:0x80033778
-	.text       start:0x802B50A4 end:0x802B7310
+	.text       start:0x802B509C end:0x802B7310
 	.ctors      start:0x804FA0A4 end:0x804FA0A8
 
 	.bss        start:0x80577680 end:0x80577790
 	.data        start:0x8053ae90 end:0x8053aeb0
 	.rodata        start:0x80513568 end:0x805135b8
 	.sdata      start:0x80662E38 end:0x80662E40
-	.sbss        start:0x80664c18 end:0x80664c28
+	.sbss        start:0x80664C10 end:0x80664c28
 	.sdata2     start:0x80668ec8 end:0x80668fb8
 kyoshin/CUIErrMesWin.cpp:
 	extab       start:0x8001BA00 end:0x8001BB18
@@ -4746,7 +4746,7 @@ CriWare/src/adx/lsc/lsc.c:
 	.text       start:0x80394F58 end:0x80395A0C
 
 	.bss        start:0x805ec440 end:0x805ec450
-	.rodata        start:0x80518478 end:0x80518840
+	.rodata        start:0x80518478 end:0x80518810
 CriWare/src/adx/lsc/lsc_crs.c:
 	.text       start:0x80395A0C end:0x80395A1C
 
@@ -4755,7 +4755,7 @@ CriWare/src/adx/mfci/mfci.c:
 
 	.bss        start:0x805ec450 end:0x805ece48
 	.data        start:0x80565b98 end:0x80565c00
-	.rodata        start:0x80518840 end:0x80518a58
+	.rodata        start:0x80518810 end:0x80518a58
 CriWare/src/adx/sj/sj_mem.c:
 	.text       start:0x8039669C end:0x803974BC
 

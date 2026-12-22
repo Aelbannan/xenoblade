@@ -1895,7 +1895,7 @@ kyoshin/menu/CMenuArtsSet.cpp:
 	extabindex  start:0x8002E7B4 end:0x8002E7CC
 	.text       start:0x8022F408 end:0x8022FA58
 	.rodata     start:0x80506188 end:0x805061A8
-	.data       start:0x80539FC0 end:0x8053A0C0
+	.data       start:0x80539FC0 end:0x8053A030
 	.sdata      start:0x80665198 end:0x806651A0
 	.sbss       start:0x80667030 end:0x80667038
 	.sdata2     start:0x8066AEF8 end:0x8066AF08
@@ -1905,7 +1905,7 @@ kyoshin/menu/code_80231950.cpp:
 	extabindex  start:0x8002E7CC end:0x8002EBA4
 	.text       start:0x8022FA58 end:0x80235708
 	.rodata     start:0x805061A8 end:0x80506700
-	.data       start:0x8053A0C0 end:0x8053A158
+	.data       start:0x8053A030 end:0x8053A158
 	.sdata      start:0x806651A0 end:0x806651B0
 	.sdata2     start:0x8066AF08 end:0x8066AF40
 
@@ -2692,7 +2692,7 @@ kyoshin/menu/CMenuGCItem.cpp:
 kyoshin/menu/CMenuGameClear.cpp:
 	extab       start:0x8001B78C end:0x8001B8B4
 	extabindex  start:0x800333A4 end:0x80033404
-	.text       start:0x802B0F18 end:0x802B2634
+	.text       start:0x802B0F18 end:0x802B262C
 	.rodata     start:0x8050C938 end:0x8050C990
 	.data       start:0x8053E490 end:0x8053E5A8
 	.sdata      start:0x80665758 end:0x80665760
@@ -2701,7 +2701,7 @@ kyoshin/menu/CMenuGameClear.cpp:
 kyoshin/cf/CfHikariItemManager.cpp:
 	extab       start:0x8001B8B4 end:0x8001B954
 	extabindex  start:0x80033404 end:0x800334B8
-	.text       start:0x802B2634 end:0x802B48A0
+	.text       start:0x802B262C end:0x802B48A0
 	.ctors      start:0x804F59E4 end:0x804F59E8
 	.rodata     start:0x8050C990 end:0x8050C9E0
 	.data       start:0x8053E5A8 end:0x8053E5C8

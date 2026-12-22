@@ -30,7 +30,7 @@ namespace nw4r { namespace math { struct VEC3; } }
 class CTitleLogo {
 public:
     CTitleLogo();
-    virtual ~CTitleLogo() {}
+    virtual ~CTitleLogo();
 
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x08 */ nw4r::lyt::Layout* mLayout;
@@ -63,7 +63,7 @@ public:
 class CTitleMenu {
 public:
     CTitleMenu();
-    virtual ~CTitleMenu() {}
+    virtual ~CTitleMenu();
 
     /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x08 */ nw4r::lyt::Layout* mLayout;

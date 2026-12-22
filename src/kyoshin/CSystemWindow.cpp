@@ -163,12 +163,6 @@ CSystemWindow* SysWinGetSingleton() {
 // real name exists at 0x80663FDC in us/eu/jp symbols.txt.
 CSysWinSelect* spSysWinSelect = nullptr;
 
-// CSysWinSelect::~CSysWinSelect (us-80282058-style D1/D0 dtor): the compiler
-// destroys mCur18@0xB4 and the embedded CSysWin@0x78, then the CProcess base
-// (through the inlined CTTask<IUIWindow>/IUIWindow dtors) and the conditional
-// operator delete.
-CSysWinSelect::~CSysWinSelect() {}
-
 // CSysWinSelect::CSysWinSelect (us-8012565c)
 // CProcess ctor, inlined CTTask<IUIWindow>/IUIWindow state + vptrs, the embedded
 // CSysWin / CCur18, the three scalar fields, then the three optional strings.
@@ -190,6 +184,12 @@ CSysWinSelect::CSysWinSelect(CScn* scene, const char* a3, const char* a4, const 
         mStrC[0] = 0;
     }
 }
+
+// CSysWinSelect::~CSysWinSelect (us-80282058-style D1/D0 dtor): the compiler
+// destroys mCur18@0xB4 and the embedded CSysWin@0x78, then the CProcess base
+// (through the inlined CTTask<IUIWindow>/IUIWindow dtors) and the conditional
+// operator delete.
+CSysWinSelect::~CSysWinSelect() {}
 
 void CSysWinSelect::Init() {
     IScnRender* render = this;

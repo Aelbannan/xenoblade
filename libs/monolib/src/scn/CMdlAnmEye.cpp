@@ -83,7 +83,7 @@ void CMdlAnmEye::SetState(u32 val) {
 void CMdlAnmEye::TickBlink() {
     if (this->value2C == 4) return;
     if (this->field_1C == 0) return;
-    f32 scale = simGetLeafDist7B0(this->field_04);
+    f32 scale = this->field_04->getLeafDist7B0();
     if (this->field_04->flags7A8 & 4) {
         scale = 1.0f;
     }

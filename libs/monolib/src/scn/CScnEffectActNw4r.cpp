@@ -89,9 +89,9 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* 
 // owning model.
 void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_ReleaseItem(this->mpMgr); }
 
-void CScnEffectActNw4r::EffectActNw4rSetLeafDist(f32 dist) { simSetLeafDist7B0(this->mpMgr, dist); }
+void CScnEffectActNw4r::EffectActNw4rSetLeafDist(f32 dist) { this->mpMgr->setLeafDist7B0(dist); }
 
-void CScnEffectActNw4r::EffectActNw4rSetTreeFlag2(u32 enable) { simSetFlag2OnTree(this->mpMgr, enable); }
+void CScnEffectActNw4r::EffectActNw4rSetTreeFlag2(u32 enable) { this->mpMgr->setFlag2OnTree(enable); }
 
 void CScnEffectActNw4r::EffectActNw4rSetB4(u32 enable) { this->mpMgr->vfuncB4(enable); }
 
@@ -229,10 +229,10 @@ nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const
     return 0;
 }
 
-void CScnEffectActNw4r::EffectActNw4rPushWordBuf(u32 word) { simPushWordToBuf(this->mpMgr, word); }
+void CScnEffectActNw4r::EffectActNw4rPushWordBuf(u32 word) { this->mpMgr->pushWordToBuf(word); }
 
 void CScnEffectActNw4r::EffectActNw4rRemoveWordBuf(u32 word) {
-    simRemoveWordFromBuf(this->mpMgr, word);
+    this->mpMgr->removeWordFromBuf(word);
 }
 
 void CScnEffectActNw4r::EffectActNw4rPushXform() {

@@ -54,7 +54,7 @@ class CTaskGame : public CTTask<CTaskGame>,
                   public ITitleMenu,
                   public IErrMesWinSel {
 public:
-    CTaskGame(CView* pView, CWorkThread* pThread, int r6);
+    CTaskGame(CView* pView, CWorkThread* pThread, int initFlag);
     virtual ~CTaskGame();
 
     static CTaskGame* getInstance();
@@ -67,7 +67,7 @@ public:
         return mMoveFunc == f;
     }
 
-    void setLoadingCaption(u16 r4, u16 r5, const char* r6, s16 r7);
+    void setLoadingCaption(u16 titleId, u16 textId, const char* caption, s16 capMode);
     static bool isFlag01Set();
     void setInitFlag();
 
@@ -123,7 +123,7 @@ public:
     void setNandFlag80000(u32 a, u32 b, u32 c);
     void setNandFlag800(u32 a, u32 b, u32 c);
     void requestGameExit();
-    static CTaskGame* create(CView* pView, CWorkThread* pThread, int r5);
+    static CTaskGame* create(CView* pView, CWorkThread* pThread, int initFlag);
     static s32 isMoveFuncActive();
     // Pooled enum lists (mEnumLists): take a free one / give one back.
     static cf::CfObjEnumList* allocEnumList();

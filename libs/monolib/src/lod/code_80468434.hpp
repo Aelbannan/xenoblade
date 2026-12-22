@@ -114,6 +114,7 @@ extern char sG3dResmatAcFileName[0x10];
 extern char sLodMemPanicMsgB[0x10];
 extern char sObjectNotValidFmt[0x20];
 namespace LOD {
+class UnkClass_80468434;
 
 // Per-type LOD pointer tables: sLodCacheTailFlag / LodDrawRecords18 are the
 // first entries; the helpers index them at stride 0x18 with byte arithmetic.
@@ -129,9 +130,9 @@ extern const f32 lbl_eu_8066A648;    // 1.0f
 // record's field_0x29; called with (r3, r4, r5, r6).
 typedef void (*LodD9B0Fn)(void*, void*, void*, u32);
 
-// Record-draw dispatch table (target dispatchLodRecord): called with the byte-
-// stream pointer in r3; the callee advances the stream in place.
-typedef void (*LodD980Fn)(void*);
+// Record-draw dispatch table (target dispatchLodRecord): called with the
+// stream command; returns the next command (retail ignores it).
+typedef UnkClass_80468434* (*LodD980Fn)(UnkClass_80468434* cmd);
 
 // Cross-TU LOD/scene entry points referenced by the record-draw helpers.
 // ColiLodBuildRecordMatrix / ScnData_FwdB7E0C have unmangled retail symbols (C linkage).
@@ -206,9 +207,9 @@ struct LodDrawRec {
 };
 
 // Per-type render dispatch table (.data): the visibility-cull entry points
-// (dispatchLodRecords walks it).  Each entry takes (self, out) and returns the
-// next record pointer.
-typedef u8* (*LodDispatchFn)(u8*, u8*);
+// (dispatchLodRecords walks it).  Each entry takes (command, visible flag out)
+// and returns the next command of the stream.
+typedef UnkClass_80468434* (*LodDispatchFn)(UnkClass_80468434* cmd, u8* visible);
 
 /**
  * One record of the LOD object's record array (retail stride 0x2C).  The
@@ -244,21 +245,24 @@ class UnkClass_80468434 {
 public:
     LodRenderRecord records[8];  // record array; header fields alias record[0]
 
-    u16* drawLodBillDual();
-    static s32 dispatchLodRecords(u8* self);
-    u16* drawLodBillNorm();
-    u16* drawLodBillView1C();
-    u16* drawLodBillView48();
-    u8* renderLodBatchAlt();
-    u8* renderLodBatch();
-    static u8* cullLodRecordA(UnkClass_80468434* self, u8* out);
-    static u8* cullLodRecordB(UnkClass_80468434* self, u8* out);
-    static u16* cullLodEntry(UnkClass_80468434* self, u8* out);
-    static u16* cullLodEntryAlt(UnkClass_80468434* self, u8* out);
-    static void transformSpawnPos(Vec* self, Vec* vec, const Vec* src, s32 idx);
-    static void transformSpawnPosAlt(Vec* self, Vec* vec, const Vec* src, s32 idx);
+    // Stream commands are walked through plain function-pointer tables
+    // (sLodBatchDrawFuncTable / sLodCullFuncTable), so every handler is a
+    // static function taking the command and returning the next one.
+    static UnkClass_80468434* drawLodBillDual(UnkClass_80468434* cmd);
+    static s32 dispatchLodRecords(u8* obj);
+    static UnkClass_80468434* drawLodBillNorm(UnkClass_80468434* cmd);
+    static UnkClass_80468434* drawLodBillView1C(UnkClass_80468434* cmd);
+    static UnkClass_80468434* drawLodBillView48(UnkClass_80468434* cmd);
+    static UnkClass_80468434* renderLodBatchAlt(UnkClass_80468434* cmd);
+    static UnkClass_80468434* renderLodBatch(UnkClass_80468434* cmd);
+    static UnkClass_80468434* cullLodRecordA(UnkClass_80468434* cmd, u8* visible);
+    static UnkClass_80468434* cullLodRecordB(UnkClass_80468434* cmd, u8* visible);
+    static UnkClass_80468434* cullLodEntry(UnkClass_80468434* cmd, u8* visible);
+    static UnkClass_80468434* cullLodEntryAlt(UnkClass_80468434* cmd, u8* visible);
+    static void transformSpawnPos(Vec* out, Vec* vec, const Vec* src, s32 idx);
+    static void transformSpawnPosAlt(Vec* out, Vec* vec, const Vec* src, s32 idx);
     static void submitLodBillMtx(u32 idx, const f32* srcMtx, u8 arg2);
-    static void dispatchLodRecord(UnkClass_80468434* self, u8* viewSrc);
+    static void dispatchLodRecord(UnkClass_80468434* obj, u8* viewSrc);
 };
 
 } // namespace LOD

@@ -508,9 +508,6 @@ extern char sNw4rAssertAlign32Msg[];
 // verbatim.
 // ===========================================================================
 
-// Scene-root getter (CScnNw4r.cpp); the allocator getters are in CScnMem.hpp.
-u32 getScnRootPtr(CScn* self);
-
 // Sub-object init hooks (retail unmangled fragment names): CMdlDynamics
 // (MdlDyn_BuildLists), CMdlMaterial (setupFromModel / scanNodeUserData), CMdlMouth
 // (MdlMouthBindModel), CMdlAnmUV (UVAnm_RegisterPairs), CMdlAnmEye (EyeAnm_RegisterMats),

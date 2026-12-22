@@ -153,7 +153,7 @@ struct CfNandSaveImageV1 {
     CItemBlockV1 itemBlob;
     u8 itemPad[0x10];
     CfNandSaveTagBlock wthrTag;
-    CfNandWthrBlock wthrBlock;
+    cf::ReloadInfo wthrBlock;
     u8 pad27760[0x10];
     CfNandSaveTagBlock sndTag;
     CfNandSndArea sndArea;
@@ -184,7 +184,6 @@ CScn* CfRes_getScene();
 extern char lbl_eu_8050B470[];
 extern "C" void KizunagramUnpackChart(void* src, void* dst);
 
-extern "C" void loadReloadInfo(void* p);
 void mineLoadFromSave(u8* rec);
 reslist<cf::TboxInfo>* getReslistC48();
 #include "kyoshin/code_80296898.hpp"
@@ -569,7 +568,7 @@ int NandApplySave(CfNandSaveImage* img) {
         }
         u32 cnt = CtrlRemote_TouchBitByArg(0x3F);
         if ((cnt & 0xFFFF) == 0) {
-            cnt = image->wthrBlock.f0E;
+            cnt = image->wthrBlock.field_0E;
         }
         if ((cnt & 0xFFFF) != 0) {
             cf::CfGameManager::setEventCounterA(cnt);
@@ -1002,12 +1001,12 @@ int NandImageMake(void* buf, bool flag) {
                OSCalcCRC16(image->itemBlob, sizeof(image->itemBlob)));
 
     initReloadInfoStruct(&image->wthrBlock);
-    image->wthrBlock.f0E = CtrlRemote_TouchBitByArg(0x3F);
-    if (image->wthrBlock.f0E == 0) {
-        image->wthrBlock.f0E = cf::CfGameManager::getEventCounterA();
+    image->wthrBlock.field_0E = CtrlRemote_TouchBitByArg(0x3F);
+    if (image->wthrBlock.field_0E == 0) {
+        image->wthrBlock.field_0E = cf::CfGameManager::getEventCounterA();
     }
     NandSetTag(&image->wthrTag, 'WTHR', 0x30,
-               OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(CfNandWthrBlock)));
+               OSCalcCRC16((const u8*)&image->wthrBlock, sizeof(cf::ReloadInfo)));
 
     image->sndArea.f00 = getMasterVolume();
     image->sndArea.f04 = MenuSnd_GetSeVol_96A0();

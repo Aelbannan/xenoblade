@@ -115,7 +115,7 @@ public:
     virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
     virtual void vfunc9C(u32 defaultMode, u32 keepState);  // 0x9C (2-arg notify, propagated down the chain)
     virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
-    virtual void vfuncA4(u32 a) = 0;     // 0xA4 (1-arg notify, see simSetFlag2OnTree)
+    virtual void vfuncA4(u32 a) = 0;     // 0xA4 (1-arg notify, see setFlag2OnTree)
     virtual IEffectAct* vfuncA8() = 0;   // 0xA8 effect-act table (Nw4r: &mEffectAct)
     virtual int vfuncAC(CScnItemModel* node);  // 0xAC link node into the 0x7B4 slot list
     virtual int vfuncB0(CScnItemModel* node);  // 0xB0 link node at 0x7C4
@@ -194,6 +194,19 @@ public:
     u32 field_85C;                 // 0x85C
     u32 field_860;                 // 0x860 bytes carved from pool
     u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
+    void setFlag1Tree(u32 enable);
+    void pushWordToBuf(u32 value);
+    void removeWordFromBuf(u32 value);
+    void setFlag2OnTree(u32 enable);
+    void setLeafDist7B0(f32 value);
+    f32 getLeafDist7B0();
+    float getLeafAnimDist();
+    float getLeafAnimDist2();
+    void refreshFlag8(float value);
+    f32 getLeafAnimDist4();
+    bool refreshFadeDist();
+    bool refreshFadeDist2();
+    void setValue7E8(u32 val);
 };
 
 // Opaque light-environment sub-object at CScnItemModel+0x31C (inside the
@@ -230,25 +243,6 @@ ml::CAttrTransform* simGetLeafActData(CScnItemModel* object);
 // Pool broadcasts (CScnItemPool::forEachSetLeafAnimTag / forEachClearNodeRefs):
 // drop the bindings of a dying anim item / the references to a dying model.
 void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag);
-
-// CScnItemModel helpers still known only by their retail placeholder names
-// (plain C symbols; defined in CScnItemModel.cpp). One declaration for every
-// caller.
-extern "C" {
-void simSetFlag1Tree(CScnItemModel* self, u32 enable);
-void simPushWordToBuf(CScnItemModel* self, u32 value);
-void simRemoveWordFromBuf(CScnItemModel* self, u32 value);
-void simSetFlag2OnTree(CScnItemModel* self, u32 enable);
-void simSetLeafDist7B0(CScnItemModel* self, f32 value);
-f32 simGetLeafDist7B0(CScnItemModel* self);
-float simGetLeafAnimDist(CScnItemModel* itemModel);
-float simGetLeafAnimDist2(CScnItemModel* itemModel);
-void simRefreshFlag8(CScnItemModel* itemModel, float value);
-f32 simGetLeafAnimDist4(CScnItemModel* itemModel);
-bool simRefreshFadeDist(CScnItemModel* itemModel);
-bool simRefreshFadeDist2(CScnItemModel* itemModel);
-void simSetValue7E8(CScnItemModel* itemModel, u32 val);
-}
 
 // View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the
 // CScnItemModelNw4r overlay still sees it (until it derives from

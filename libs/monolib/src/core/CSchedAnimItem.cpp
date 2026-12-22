@@ -13,7 +13,7 @@
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
-#include "monolib/effect/code_804CC2B8.hpp"  // EffFxInitStructLinks / EffFxReleaseScene
+#include "monolib/effect/code_804CC2B8.hpp"  // EffFxReleaseScene
 #include "monolib/effect/code_804DB938.hpp"  // CEVec3LerpPS / CEVec4LerpPS
 
 #include "monolib/math/CVec3.hpp"

@@ -65,7 +65,7 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     eff->bindPartnerO_(mManager, act);
     eff->setEffLockFg_(lock);
     eff->setChild34Sc_(&mManager->mSubObj98->mScale);
-    eff->setChildF50G_(simGetLeafDist7B0(mManager->mSubObj98));
+    eff->setChildF50G_(mManager->mSubObj98->getLeafDist7B0());
 }
 
 } // namespace cf

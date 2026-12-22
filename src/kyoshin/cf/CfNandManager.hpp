@@ -6,6 +6,7 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
+#include "kyoshin/cf/ReloadInfo.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -490,7 +491,6 @@ struct CfNandWorkBuf {
 };
 
 // --- imports for the save-image builder (NandImageMake) ---
-void initReloadInfoStruct(void* block);
 void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 
 // Retail symbol is CfGameManager's static member but returns its result in r3.
@@ -515,11 +515,6 @@ struct CfNandProgressArea {
 };
 
 // 0x10 weather block at image +0x24090 (+0xE carries the message id).
-struct CfNandWthrBlock {
-    u8 _pad0[0xE];
-    u16 f0E;
-};
-
 // 0x10 sound/mix area at image +0x240C0 (three floats from audio queries).
 struct CfNandSndArea {
     f32 f00;
@@ -567,7 +562,7 @@ struct CfNandSaveImage {
     CfNandSaveTagBlock itemTag;   // 0x11F50
     u8 itemBlob[0x12120];         // 0x11F60
     CfNandSaveTagBlock wthrTag;   // 0x24080
-    CfNandWthrBlock wthrBlock;    // 0x24090
+    cf::ReloadInfo wthrBlock;    // 0x24090
     u8 pad240A0[0x10];            // -> 0x240B0
     CfNandSaveTagBlock sndTag;    // 0x240B0
     CfNandSndArea sndArea;        // 0x240C0

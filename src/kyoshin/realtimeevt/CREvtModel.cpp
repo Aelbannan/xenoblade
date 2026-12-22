@@ -138,7 +138,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pB
     onEvent(flags & 1);
     CScnItemModel* model = mModel;
     if (model == nullptr) return;
-    simSetFlag2OnTree(model, pBind->mFlags & 1);
+    model->setFlag2OnTree(pBind->mFlags & 1);
     void* anim = mData;
     if (anim != nullptr) {
         vfunc_08();
@@ -158,7 +158,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pB
     simBindChrAnim(model, (CScnItemAnim*)newData, 0, 0, 0, 1, -1);
     setupShadow(model);
     model->vfunc84(0);
-    simSetValue7E8(model, 1);
+    model->setValue7E8(1);
     model->flags7A4 |= 0x20000000;
     mField2C = 0;
     mField30 = 0;

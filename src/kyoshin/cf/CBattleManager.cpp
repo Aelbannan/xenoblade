@@ -930,7 +930,7 @@ void cf::CBattleManager::updateBattleManager() {
 
     mVision.driveVisionRingFx();
     unk194.tickDecay();
-    updatePtStateTimer(&unk19C);
+    unk19C.updateTimer();
     mChain.UpdatePerFrame();
     unk20C8.Tmr_Update();
     mSuddenCommu.driveFrame();
@@ -1546,7 +1546,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
 
     if (obj->unk64 & 0x2) {
         if (move->mFlagsArray[1].flags & 0x400) {
-            refreshPtStateAccum(&unk19C, obj);
+            unk19C.refreshAccum(obj);
         }
     }
 

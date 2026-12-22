@@ -4,7 +4,7 @@
 #include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
 #include <monolib/core/code_804E36DC.hpp> // CScn::getFrameDelta frame-delta query (C ABI)
-#include "libs/monolib/src/scn/CMdlAnmEye.hpp" // simGetLeafDist7B0 fade query
+#include "libs/monolib/src/scn/CMdlAnmEye.hpp" // getLeafDist7B0 fade query
 #include <nw4r/math/math_types.h>
 #include <nw4r/math/math_triangular.h>
 #include <nw4r/db/db_assert.h>
@@ -93,7 +93,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
     }
 
     f32 delta = model->mParent->getFrameDelta();
-    f32 fade = simGetLeafDist7B0(model) * delta;
+    f32 fade = model->getLeafDist7B0() * delta;
     if (fade == 0.0f) {
         // Faded out: only guard against a fully-degenerate facing vector.
         if (!(model->flags7A8 & 1)) {

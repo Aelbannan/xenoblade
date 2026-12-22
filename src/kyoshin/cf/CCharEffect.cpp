@@ -312,7 +312,7 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
         eff->CfObject_setObjScale(0.25f * mManager->mSubObj98->value2E8);
     }
 
-    eff->setChildF50G_(simGetLeafDist7B0(mManager->mSubObj98));
+    eff->setChildF50G_(mManager->mSubObj98->getLeafDist7B0());
 }
 
 // Runs one slot's state machine: predicate -> request/release bits; a request

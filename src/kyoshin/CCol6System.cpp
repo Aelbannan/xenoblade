@@ -52,7 +52,6 @@ template <> void ml::FixStr<128>::format(const char* fmt, ...);
 // layout build col6HintBuild operates on hint offsets 0x9C/0x11C/0x124).
 void col6HintBuild(CCol6Hint* hint);
 void col6SysLayout(CCol6System* sys);
-void col6FillSlots(CCol6System* self, s32 playerIdx);
 // Item-box input handlers defined later in this TU (called by Move).
 extern "C" void col6PadHandle(CCol6System* sys);
 extern "C" void col6SwitchBox(CCol6System* sys);
@@ -1373,7 +1372,7 @@ CCol6System* col6SysCreate(CProcess* pParent, CScn* pScene) {
 // ("out" + four anims), binds the device font, labels the 21 count panes when
 // the font value is present, rebuilds both embedded cursors, labels the
 // player-count rows and summary panes, then refreshes the per-player item box
-// (col6FillSlots) and writes the reserved-slot count string.
+// (fillSlots) and writes the reserved-slot count string.
 void col6SysLayout(CCol6System* sys) {
     s32 cnt; u32 i;
     sys->mCurPlayer = 0;
@@ -1484,7 +1483,7 @@ void col6SysLayout(CCol6System* sys) {
                       0);
     }
 
-    col6FillSlots(sys, sys->mCurPlayer);
+    sys->fillSlots(sys->mCurPlayer);
 
     // Remaining summary rows.
     LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now",
@@ -1527,38 +1526,38 @@ void col6SysLayout(CCol6System* sys) {
     LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now06", s2b6, 0);
 }
 
-// col6FillSlots - refresh the item-box layout for a player slot: write the
+// fillSlots - refresh the item-box layout for a player slot: write the
 // four player-count labels, then either (count < 5) fill the per-slot item
 // panes from the item table, or blank them; an out-of-range slot blanks
 // everything.
-void col6FillSlots(CCol6System* self, s32 playerIdx) {
+void CCol6System::fillSlots(s32 playerIdx) {
     char* name;
     // Four player-count labels (0x7fe + 0..3).
     for (s32 i = 0; i < 4; i++) {
         u32 num = CtrlRemote_TouchBitByArg(i + 0x7fe);
         char buf[0x20];
         sprintf(buf, "txt_num%02d", i + 1);
-        setLayoutTextBoxNumber(self->mLayout, buf, num);
+        setLayoutTextBoxNumber(mLayout, buf, num);
     }
 
     if (playerIdx < 4) {
         s32 f = (s32)CtrlRemote_TouchBitByArg((u32)(playerIdx + 0x7fe));
         char* str = BdatTouchStringCell("MNU_col6", "help",
                                   f + playerIdx * 6 + 0x1f);
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_comment", str, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_comment", str, 0);
 
         if (f < 5) {
             f = f + playerIdx * 5 + 1;
-            setLayoutTextBoxNumber(self->mLayout, "txt_gold01",
+            setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", f) * 100);
             char* s3 = BdatTouchStringCell("MNU_item",
                                      "name", 3);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00", s3, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", s3, 0);
             setLayoutTextBoxNumber(
-                self->mLayout, "txt_gold01_01", CItemBlock_getMoney());
+                mLayout, "txt_gold01_01", CItemBlock_getMoney());
             char* s4 = BdatTouchStringCell("MNU_item",
                                      "name", 3);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00_01", s4, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", s4, 0);
 
             // Per-slot rows: 4 format strings + a lookup for the count value.
             for (s32 i = 0; i < 5; i++) {
@@ -1579,29 +1578,29 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
                     char bufC8[0x20];
                     sprintf(bufC8, "number%d", idx);
                     u8 v = (u8)BdatGetU8ByTableKey("CL6_materiallist", bufC8, f);
-                    LayoutSetTextBoxFmtValue(self->mLayout, buf148, name, 0);
-                    setLayoutTextBoxNumber(self->mLayout,
+                    LayoutSetTextBoxFmtValue(mLayout, buf148, name, 0);
+                    setLayoutTextBoxNumber(mLayout,
                                                             buf128, v);
                     u32 cnt = CItem_sumFamilyByte6(id2);
-                    setLayoutTextBoxNumber(self->mLayout,
+                    setLayoutTextBoxNumber(mLayout,
                                                             buf108, cnt);
                 } else {
-                    LayoutSetTextBoxFmtValue(self->mLayout, buf148,
+                    LayoutSetTextBoxFmtValue(mLayout, buf148,
                                   "", 0);
-                    LayoutSetTextBoxFmtValue(self->mLayout, buf128,
+                    LayoutSetTextBoxFmtValue(mLayout, buf128,
                                   "", 0);
-                    LayoutSetTextBoxFmtValue(self->mLayout, buf108,
+                    LayoutSetTextBoxFmtValue(mLayout, buf108,
                                   "", 0);
                 }
             }
         } else {
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00",
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00",
                           "", 0);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold01",
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold01",
                           "", 0);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00_01",
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01",
                           "", 0);
-            LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold01_01",
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold01_01",
                           "", 0);
             for (s32 i = 0; i < 5; i++) {
                 u8 idx = (u8)(i + 1);
@@ -1611,24 +1610,24 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
                 sprintf(buf88, "txt_mat_val%02d", idx);
                 char buf68[0x20];
                 sprintf(buf68, "txt_mat_val%02d_01", idx);
-                LayoutSetTextBoxFmtValue(self->mLayout, bufA8,
+                LayoutSetTextBoxFmtValue(mLayout, bufA8,
                               "", 0);
-                LayoutSetTextBoxFmtValue(self->mLayout, buf88,
+                LayoutSetTextBoxFmtValue(mLayout, buf88,
                               "", 0);
-                LayoutSetTextBoxFmtValue(self->mLayout, buf68,
+                LayoutSetTextBoxFmtValue(mLayout, buf68,
                               "", 0);
             }
         }
     } else {
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_comment",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_comment",
                       "", 0);
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold00",
                       "", 0);
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold01",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01",
                       "", 0);
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold00_01",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01",
                       "", 0);
-        LayoutSetTextBoxFmtValue(self->mLayout, "txt_gold01_01",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01_01",
                       "", 0);
         for (s32 i = 0; i < 5; i++) {
             u8 idx = (u8)(i + 1);
@@ -1638,9 +1637,9 @@ void col6FillSlots(CCol6System* self, s32 playerIdx) {
             sprintf(buf28, "txt_mat_val%02d", idx);
             char buf8[0x20];
             sprintf(buf8, "txt_mat_val%02d_01", idx);
-            LayoutSetTextBoxFmtValue(self->mLayout, buf48, "", 0);
-            LayoutSetTextBoxFmtValue(self->mLayout, buf28, "", 0);
-            LayoutSetTextBoxFmtValue(self->mLayout, buf8, "", 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf48, "", 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf28, "", 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf8, "", 0);
         }
     }
 }
@@ -1746,7 +1745,7 @@ void col6PadHandle(CCol6System* sys) {
             sys->mLayout->SetAnimationEnable(sys->mAnim90, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim94, 0);
             sys->mLayout->SetAnimationEnable(sys->mAnim98, 1);
-            col6FillSlots(sys, 0);
+            sys->fillSlots(0);
             playUISound(0x6d);
         } else {
             // Other players: switch the anim pair.
@@ -1890,7 +1889,7 @@ void col6SwitchBox(CCol6System* sys) {
         // Player index down (wrap to 4) and refresh the box.
         sys->mCurPlayer = sys->mCurPlayer - 1;
         if (sys->mCurPlayer < 0) sys->mCurPlayer = 4;
-        col6FillSlots(sys, sys->mCurPlayer);
+        sys->fillSlots(sys->mCurPlayer);
         if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
@@ -1915,7 +1914,7 @@ void col6SwitchBox(CCol6System* sys) {
         // Player index up (wrap to 0) and refresh the box.
         sys->mCurPlayer = sys->mCurPlayer + 1;
         if (sys->mCurPlayer > 4) sys->mCurPlayer = 0;
-        col6FillSlots(sys, sys->mCurPlayer);
+        sys->fillSlots(sys->mCurPlayer);
         if (sys->mSysWin1.isOpened() != 0) {
             nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&sys->mSysWin1, sys->mPadA5_1);
             sys->mCur2.setRootPaneTranslate(
@@ -2304,7 +2303,7 @@ void col6DoOpenBox(CCol6System* sys) {
     char* s2b6 = BdatTouchStringCell("MNU_col6", "name", cnt);
     LayoutSetTextBoxFmtValue(sys->mLayout, "txt_now06", s2b6, 0);
 
-    col6FillSlots(sys, sys->mCurPlayer);
+    sys->fillSlots(sys->mCurPlayer);
     sys->mFlagA1 = 1;
     sys->mFieldA4 = CCol6System::COL6_SYS_STATE_15;
 }

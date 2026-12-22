@@ -288,8 +288,8 @@ void CREvtModelMap::finishLoad()
     if (mFlags & 2) {
         if (!mFileHandle1 && mFileData1 && !mEmoteModel) {
             mEmoteModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mFileData1, 7, 1);
-            simSetFlag2OnTree(mEmoteModel, 0);
-            simSetLeafDist7B0(mEmoteModel, 0.0f);
+            mEmoteModel->setFlag2OnTree(0);
+            mEmoteModel->setLeafDist7B0(0.0f);
             mEmoteModel->flags7A8 |= 4;
             mVisible = 0;
             if (sVisibleModel == this) {
@@ -312,7 +312,7 @@ void CREvtModelMap::update()
 {
     if (mEmoteModel) {
         f32 fTime = (f32)(s32)EvtSeqGetCounter100();
-        simRefreshFlag8(mEmoteModel, fTime);
+        mEmoteModel->refreshFlag8(fTime);
     }
     setVisible(REvtCam_IsField98Set());
     checkRunGuard();
@@ -397,7 +397,7 @@ void CREvtModelMap::onEvent(u32 visible)
                 }
             }
         }
-        simSetFlag2OnTree(mEmoteModel, visible);
+        mEmoteModel->setFlag2OnTree(visible);
     }
 visible_store:
     mVisible = (u8)visible;

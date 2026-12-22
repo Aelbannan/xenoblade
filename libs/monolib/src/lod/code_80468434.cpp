@@ -16,11 +16,11 @@ using namespace LOD;
 // matrix translation column by field_0x14 (a normalized offset added to the
 // base position).  Returns the +0x1C record view.
 // ===========================================================================
-u16* LOD::UnkClass_80468434::drawLodBillDual() {
-    LodDrawHeader* h = (LodDrawHeader*)this;
+UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillDual(UnkClass_80468434* cmd) {
+    LodDrawHeader* h = (LodDrawHeader*)cmd;
     // Grouping keeps the scaled index as the add's first operand
     // (retail: mulli r4,r4,0x2c; add r4,r4,r3; addi r0,r4,0x1C).
-    u16* rec = (u16*)((u32)this + (h->field_0x2 * 0x2c + 0x1c));
+    UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x1c));
 
     // Declaration order drives the stack-slot layout (first-declared gets
     // the highest offset): scratch, corners, normals/translation, pos/diff.
@@ -37,17 +37,17 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
         if ((h->field_0x1 & 2) != 0) {
             if (applyLodRangeFade(h->field_0x8 * 0x3c, h->field_0xA * 0x3c,
                               h->field_0xC * 0x3c, h->field_0xD * 0x3c) != 0) {
-                return rec;
+                return next;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
-            return rec;
+            return next;
         }
         if ((h->field_0x1 & 0x80) != 0) {
             if (getLodFadeRatio(h->field_0x10, h->field_0x12) != 0) {
-                return rec;
+                return next;
             }
         }
     } else {
@@ -108,9 +108,9 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
         PSVECNormalize((const Vec*)&normalY, (Vec*)&normalY);
     }
 
-    // Record billboard loop (records start at this + 0x1C).
+    // Record billboard loop (records start at cmd + 0x1C).
     GXBegin(GX_QUADS, GX_VTXFMT0, (u16)(count * 4));
-    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x1c);
+    LodDrawRec* recs = (LodDrawRec*)((u8*)cmd + 0x1c);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
 
@@ -152,7 +152,7 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
             }
         }
     }
-    return rec;
+    return next;
 }
 
 // ===========================================================================
@@ -162,12 +162,12 @@ u16* LOD::UnkClass_80468434::drawLodBillDual() {
 // matrices, submits the display lists, registers the vertex arrays and
 // dispatches the record's render functions through sLodBatchDrawFuncTable.
 // ===========================================================================
-void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
+void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* obj,
                                                 u8* viewSrc) {
-    LodRenderRecord& o = self->records[0];
+    LodRenderRecord& o = obj->records[0];
     u32 idx = LodObjectIndex;
-    LodCurrentObject = (u8*)self;
-    u16 count = *(u16*)((u8*)self + idx * 2 + 6);
+    LodCurrentObject = (u8*)obj;
+    u16 count = *(u16*)((u8*)obj + idx * 2 + 6);
     if (count == 0) {
         return;
     }
@@ -252,11 +252,13 @@ void LOD::UnkClass_80468434::dispatchLodRecord(UnkClass_80468434* self,
     }
 
     // Dispatch the record's render functions through the byte stream at
-    // self + u32[self + idx*4 + 0x1C]; each callee advances the stream.
+    // obj + u32[obj + idx*4 + 0x1C]. Each callee returns the next command,
+    // but retail discards it, so every call receives the first command.
     LodStateFlags &= ~2u;
-    u8* p = (u8*)self + *(u32*)((u8*)self + idx * 4 + 0x1c);
+    UnkClass_80468434* cmd = reinterpret_cast<UnkClass_80468434*>(
+        (u8*)obj + *(u32*)((u8*)obj + idx * 4 + 0x1c));
     for (u32 i = 0; i < count; i++) {
-        sLodBatchDrawFuncTable[*p](p);
+        sLodBatchDrawFuncTable[cmd->records[0].field_0x0](cmd);
     }
 }
 
@@ -335,28 +337,28 @@ void LOD::UnkClass_80468434::submitLodBillMtx(u32 idx, const f32* srcMtx,
 // corners are the scaled direction normal spread around two base vectors
 // (record +0x10 / +0x18 heights) and the position base is record +0x0.
 // ===========================================================================
-u16* LOD::UnkClass_80468434::drawLodBillView48() {
-    LodDrawHeader* h = (LodDrawHeader*)this;
-    // Integer-sum form keeps (idx * 0x2C) as the add's first operand
+UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView48(UnkClass_80468434* cmd) {
+    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand
     // (retail: add r4, r4, r3; addi r31, r4, 0x48).
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x48);
+    UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x48));
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
         if ((h->field_0x1 & 2) != 0) {
             if (applyLodRangeFade(h->field_0x8 * 0x3c, h->field_0xA * 0x3c,
                               h->field_0xC * 0x3c, h->field_0xD * 0x3c) != 0) {
-                return (u16*)rec;
+                return next;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
-            return (u16*)rec;
+            return next;
         }
         if ((h->field_0x1 & 0x80) != 0) {
             if (getLodFadeRatio(h->field_0x10, h->field_0x12) != 0) {
-                return (u16*)rec;
+                return next;
             }
         }
     } else {
@@ -397,8 +399,8 @@ u16* LOD::UnkClass_80468434::drawLodBillView48() {
         trans[i].z = LodBillboardMatrixTable[i][2][3];
     }
 
-    // Record billboard loop (records start at self + 0x48).
-    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x48);
+    // Record billboard loop (records start at cmd + 0x48).
+    LodDrawRec* recs = (LodDrawRec*)((u8*)cmd + 0x48);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
@@ -432,7 +434,7 @@ u16* LOD::UnkClass_80468434::drawLodBillView48() {
             }
         }
     }
-    return (u16*)rec;
+    return next;
 }
 
 namespace LOD {
@@ -442,27 +444,27 @@ namespace LOD {
 // Same guard chain as drawLodBillView48; the quad uses two transformed direction
 // normals (X and Y axes) so the billboard can orient freely.
 // ===========================================================================
-u16* UnkClass_80468434::drawLodBillNorm() {
-    LodDrawHeader* h = (LodDrawHeader*)this;
-    // Integer-sum form keeps (idx * 0x2C) as the add's first operand.
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x48);
+UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillNorm(UnkClass_80468434* cmd) {
+    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand.
+    UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x48));
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
         if ((h->field_0x1 & 2) != 0) {
             if (applyLodRangeFade(h->field_0x8 * 0x3c, h->field_0xA * 0x3c,
                               h->field_0xC * 0x3c, h->field_0xD * 0x3c) != 0) {
-                return (u16*)rec;
+                return next;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
-            return (u16*)rec;
+            return next;
         }
         if ((h->field_0x1 & 0x80) != 0) {
             if (getLodFadeRatio(h->field_0x10, h->field_0x12) != 0) {
-                return (u16*)rec;
+                return next;
             }
         }
     } else {
@@ -516,8 +518,8 @@ u16* UnkClass_80468434::drawLodBillNorm() {
         trans[i].z = LodBillboardMatrixTable[i][2][3];
     }
 
-    // Record billboard loop (records start at self + 0x48).
-    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x48);
+    // Record billboard loop (records start at cmd + 0x48).
+    LodDrawRec* recs = (LodDrawRec*)((u8*)cmd + 0x48);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
         u8 b = r->field_0x2A;
@@ -551,7 +553,7 @@ u16* UnkClass_80468434::drawLodBillNorm() {
             }
         }
     }
-    return (u16*)rec;
+    return next;
 }
 
 // ===========================================================================
@@ -561,27 +563,27 @@ u16* UnkClass_80468434::drawLodBillNorm() {
 // each record either dispatches through sLodBillboardPosFuncTable (bit 0 of +0x2B) or
 // copies its position base directly.
 // ===========================================================================
-u16* UnkClass_80468434::drawLodBillView1C() {
-    LodDrawHeader* h = (LodDrawHeader*)this;
-    // Integer-sum form keeps (idx * 0x2C) as the add's first operand.
-    LodDrawRec* rec = (LodDrawRec*)(h->field_0x2 * 0x2c + (u32)this + 0x1c);
+UnkClass_80468434* LOD::UnkClass_80468434::drawLodBillView1C(UnkClass_80468434* cmd) {
+    LodDrawHeader* h = (LodDrawHeader*)cmd;
+    // Grouping the byte offset keeps (idx * 0x2C) as the add's first operand.
+    UnkClass_80468434* next = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (h->field_0x2 * 0x2c + 0x1c));
 
     // Visibility guard chain (mirrors the cull helpers' checks).
     if ((h->field_0x1 & lbl_eu_8066A5F0) != 0) {
         if ((h->field_0x1 & 2) != 0) {
             if (applyLodRangeFade(h->field_0x8 * 0x3c, h->field_0xA * 0x3c,
                               h->field_0xC * 0x3c, h->field_0xD * 0x3c) != 0) {
-                return (u16*)rec;
+                return next;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
         if (updateLodFade(h->field_0x1) != 0) {
-            return (u16*)rec;
+            return next;
         }
         if ((h->field_0x1 & 0x80) != 0) {
             if (getLodFadeRatio(h->field_0x10, h->field_0x12) != 0) {
-                return (u16*)rec;
+                return next;
             }
         }
     } else {
@@ -624,9 +626,9 @@ u16* UnkClass_80468434::drawLodBillView1C() {
         PSVECNormalize((const Vec*)&normal, (Vec*)&normal);
     }
 
-    // Record billboard loop (records start at self + 0x1C).
+    // Record billboard loop (records start at cmd + 0x1C).
     GXBegin(GX_QUADS, GX_VTXFMT0, (u16)(count * 4));
-    LodDrawRec* recs = (LodDrawRec*)((u8*)this + 0x1c);
+    LodDrawRec* recs = (LodDrawRec*)((u8*)cmd + 0x1c);
     for (u32 i = 0; i < count; i++) {
         LodDrawRec* r = &recs[i];
 
@@ -662,7 +664,7 @@ u16* UnkClass_80468434::drawLodBillView1C() {
             }
         }
     }
-    return (u16*)rec;
+    return next;
 }
 
 // ===========================================================================
@@ -670,35 +672,35 @@ u16* UnkClass_80468434::drawLodBillView1C() {
 // When the object's distance-cull flag (u16@0x16 bit 1) is set, the range
 // [u16@0x2 * 60, u16@0x4 * 60] is tested against the shared LOD distance
 // limit and *out is set on a hit; when the flag is clear the record is always
-// visible (*out = 1).  Returns the render-record pointer at this+0x24.
+// visible (*visible = 1).  Returns the next command at cmd+0x24.
 // ===========================================================================
-u8* LOD::UnkClass_80468434::cullLodRecordA(UnkClass_80468434* self, u8* out) {
-    u8* result = &self->records[0].field_0x24;
-    if ((self->records[0].field_0x16 & 0x2) != 0) {
-        if (isLodRangeStraddlesLimit(self->records[0].field_0x2 * 0x3c,
-                          self->records[0].field_0x4 * 0x3c) != 0) {
-            *out = 1;
+UnkClass_80468434* LOD::UnkClass_80468434::cullLodRecordA(UnkClass_80468434* cmd, u8* visible) {
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>(&cmd->records[0].field_0x24);
+    if ((cmd->records[0].field_0x16 & 0x2) != 0) {
+        if (isLodRangeStraddlesLimit(cmd->records[0].field_0x2 * 0x3c,
+                          cmd->records[0].field_0x4 * 0x3c) != 0) {
+            *visible = 1;
         }
         return result;
     }
-    *out = 1;
+    *visible = 1;
     return result;
 }
 
 // ===========================================================================
 // us-8046e074  cullLodRecordB  (record-B visibility cull)
-// Same shape as cullLodRecordA; returns the render-record pointer at this+0x58.
+// Same shape as cullLodRecordA; returns the next command at cmd+0x58.
 // ===========================================================================
-u8* LOD::UnkClass_80468434::cullLodRecordB(UnkClass_80468434* self, u8* out) {
-    u8* result = &self->records[2].field_0x0;
-    if ((self->records[0].field_0x16 & 0x2) != 0) {
-        if (isLodRangeStraddlesLimit(self->records[0].field_0x2 * 0x3c,
-                          self->records[0].field_0x4 * 0x3c) != 0) {
-            *out = 1;
+UnkClass_80468434* LOD::UnkClass_80468434::cullLodRecordB(UnkClass_80468434* cmd, u8* visible) {
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>(&cmd->records[2].field_0x0);
+    if ((cmd->records[0].field_0x16 & 0x2) != 0) {
+        if (isLodRangeStraddlesLimit(cmd->records[0].field_0x2 * 0x3c,
+                          cmd->records[0].field_0x4 * 0x3c) != 0) {
+            *visible = 1;
         }
         return result;
     }
-    *out = 1;
+    *visible = 1;
     return result;
 }
 
@@ -709,16 +711,16 @@ u8* LOD::UnkClass_80468434::cullLodRecordB(UnkClass_80468434* self, u8* out) {
 // [u16@0x8 * 60, u16@0xA * 60] is tested against the LOD distance limit.
 // Returns the render-record pointer at record+0x1C.
 // ===========================================================================
-u16* LOD::UnkClass_80468434::cullLodEntry(UnkClass_80468434* self, u8* out) {
-    u16* result = (u16*)((u32)self + (self->records[0].field_0x2 * 0x2c + 0x1c));
-    if ((self->records[0].field_0x1 & 0x2) != 0) {
-        if (isLodRangeStraddlesLimit(self->records[0].field_0x8 * 0x3c,
-                          self->records[0].field_0xA * 0x3c) != 0) {
-            *out = 1;
+UnkClass_80468434* LOD::UnkClass_80468434::cullLodEntry(UnkClass_80468434* cmd, u8* visible) {
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (cmd->records[0].field_0x2 * 0x2c + 0x1c));
+    if ((cmd->records[0].field_0x1 & 0x2) != 0) {
+        if (isLodRangeStraddlesLimit(cmd->records[0].field_0x8 * 0x3c,
+                          cmd->records[0].field_0xA * 0x3c) != 0) {
+            *visible = 1;
         }
         return result;
     }
-    *out = 1;
+    *visible = 1;
     return result;
 }
 
@@ -727,19 +729,19 @@ u16* LOD::UnkClass_80468434::cullLodEntry(UnkClass_80468434* self, u8* out) {
 // Same shape as cullLodEntry; returns the render-record pointer at
 // record+0x48 (the next record's +0x1C).
 // ===========================================================================
-u16* LOD::UnkClass_80468434::cullLodEntryAlt(UnkClass_80468434* self, u8* out) {
-    // record = this + idx * 0x2C; return &record->field_0x1C + 0x2C (the next
+UnkClass_80468434* LOD::UnkClass_80468434::cullLodEntryAlt(UnkClass_80468434* cmd, u8* visible) {
+    // record = cmd + idx * 0x2C; return &record->field_0x1C + 0x2C (the next
     // record's view).  Parenthesised (scaled + 0x48) unit keeps the scaled
     // value as the add's first operand (retail: add r5, r5, r3).
-    u16* result = (u16*)((u32)self + (self->records[0].field_0x2 * 0x2c + 0x48));
-    if ((self->records[0].field_0x1 & 0x2) != 0) {
-        if (isLodRangeStraddlesLimit(self->records[0].field_0x8 * 0x3c,
-                          self->records[0].field_0xA * 0x3c) != 0) {
-            *out = 1;
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>((u8*)cmd + (cmd->records[0].field_0x2 * 0x2c + 0x48));
+    if ((cmd->records[0].field_0x1 & 0x2) != 0) {
+        if (isLodRangeStraddlesLimit(cmd->records[0].field_0x8 * 0x3c,
+                          cmd->records[0].field_0xA * 0x3c) != 0) {
+            *visible = 1;
         }
         return result;
     }
-    *out = 1;
+    *visible = 1;
     return result;
 }
 
@@ -757,9 +759,9 @@ u16* LOD::UnkClass_80468434::cullLodEntryAlt(UnkClass_80468434* self, u8* out) {
 // ===========================================================================
 // us-8046e250  transformSpawnPos  (spawn-position transform + copy)
 // Transforms vec[0] and vec[3] in place by the matrix stored at +0x174 of the
-// matrix record selected by bit 2 of (idx + bias), then copies src into self.
+// matrix record selected by bit 2 of (idx + bias), then copies src into out.
 // ===========================================================================
-void LOD::UnkClass_80468434::transformSpawnPos(Vec* self, Vec* vec,
+void LOD::UnkClass_80468434::transformSpawnPos(Vec* out, Vec* vec,
                                                 const Vec* src, s32 idx) {
     u8* record = (u8*)LodMatrixRecordBase + ((idx + LodMatrixSlotBias) & 4) * 0xb4;
     nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&vec[0],
@@ -772,9 +774,9 @@ void LOD::UnkClass_80468434::transformSpawnPos(Vec* self, Vec* vec,
     z = src->z;
     y = src->y;
     x = src->x;
-    self->x = x;
-    self->y = y;
-    self->z = z;
+    out->x = x;
+    out->y = y;
+    out->z = z;
 }
 
 // ===========================================================================
@@ -782,7 +784,7 @@ void LOD::UnkClass_80468434::transformSpawnPos(Vec* self, Vec* vec,
 // Same shape as transformSpawnPos but transforms vec[1]/vec[2] using matrix record
 // ((idx + bias) & 4) + 8.
 // ===========================================================================
-void LOD::UnkClass_80468434::transformSpawnPosAlt(Vec* self, Vec* vec,
+void LOD::UnkClass_80468434::transformSpawnPosAlt(Vec* out, Vec* vec,
                                                 const Vec* src, s32 idx) {
     u8* record = (u8*)LodMatrixRecordBase + (((idx + LodMatrixSlotBias) & 4) + 8) * 0xb4;
     nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&vec[1],
@@ -795,26 +797,27 @@ void LOD::UnkClass_80468434::transformSpawnPosAlt(Vec* self, Vec* vec,
     z = src->z;
     y = src->y;
     x = src->x;
-    self->x = x;
-    self->y = y;
-    self->z = z;
+    out->x = x;
+    out->y = y;
+    out->z = z;
 }
 
 // ===========================================================================
 // us-8046c8fc  dispatchLodRecords  (record dispatch loop)
-// Stores the object pointer, reads the count at u16[self + idx*2 + 6], then
-// walks the byte stream at self + u32[self + idx*4 + 0x1C]: each byte selects
+// Stores the object pointer, reads the count at u16[obj + idx*2 + 6], then
+// walks the command stream at obj + u32[obj + idx*4 + 0x1C]: each command's first byte selects
 // a render function from sLodCullFuncTable which is called with (p, &flag) and
 // whose return value becomes the next pointer.  Returns the flag byte.
 // ===========================================================================
-s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* self) {
-    LodCurrentObject = self;
-    s32 n = *(u16*)(self + LodObjectIndex * 2 + 6);
+s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* obj) {
+    LodCurrentObject = obj;
+    s32 n = *(u16*)(obj + LodObjectIndex * 2 + 6);
     if (n != 0) {
         u8 flag = 0;
-        u8* p = self + *(u32*)(self + LodObjectIndex * 4 + 0x1c);
+        UnkClass_80468434* cmd = reinterpret_cast<UnkClass_80468434*>(
+            obj + *(u32*)(obj + LodObjectIndex * 4 + 0x1c));
         for (s32 i = 0; i < n; i++) {
-            p = sLodCullFuncTable[*p](p, &flag);
+            cmd = sLodCullFuncTable[cmd->records[0].field_0x0](cmd, &flag);
         }
         return flag;
     }
@@ -824,81 +827,81 @@ s32 LOD::UnkClass_80468434::dispatchLodRecords(u8* self) {
 // ===========================================================================
 // us-8046c9a4  renderLodBatch  (per-object visibility + render)
 // When the visibility mask (lbl_eu_8066A5F0) has bit 1 of the u16 flag set,
-// the distance/fade helpers gate an early return of self+0x24; otherwise the
+// the distance/fade helpers gate an early return of cmd+0x24; otherwise the
 // record's display list is submitted.  Bit 7 gates a group fade check.
 // ===========================================================================
-u8* UnkClass_80468434::renderLodBatch() {
-    u8* result = &this->records[0].field_0x24;
-    if ((this->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
-        if ((this->records[0].field_0x16 & 2) != 0) {
-            if (applyLodRangeFade(this->records[0].field_0x2 * 0x3c,
-                              this->records[0].field_0x4 * 0x3c,
-                              this->records[0].field_0x6 * 0x3c,
-                              this->records[0].field_0x7 * 0x3c) != 0) {
+UnkClass_80468434* LOD::UnkClass_80468434::renderLodBatch(UnkClass_80468434* cmd) {
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>(&cmd->records[0].field_0x24);
+    if ((cmd->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
+        if ((cmd->records[0].field_0x16 & 2) != 0) {
+            if (applyLodRangeFade(cmd->records[0].field_0x2 * 0x3c,
+                              cmd->records[0].field_0x4 * 0x3c,
+                              cmd->records[0].field_0x6 * 0x3c,
+                              cmd->records[0].field_0x7 * 0x3c) != 0) {
                 return result;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
-        if (updateLodFade(this->records[0].field_0x16) != 0) {
+        if (updateLodFade(cmd->records[0].field_0x16) != 0) {
             return result;
         }
-        if ((this->records[0].field_0x16 & 0x80) != 0) {
-            if (getLodFadeRatio(*(u16*)&this->records[0].field_0x18,
-                              this->records[0].field_0x1A) != 0) {
+        if ((cmd->records[0].field_0x16 & 0x80) != 0) {
+            if (getLodFadeRatio(*(u16*)&cmd->records[0].field_0x18,
+                              cmd->records[0].field_0x1A) != 0) {
                 return result;
             }
         }
     } else {
         LOD::UnkClass_804645CC::resetLodFlags();
     }
-    selectLodTexCoord(this->records[0].field_0x8);
-    LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
-    UnkClass_80466348::setCurrentMtxCached(this->records[0].field_0x14 + 3);
-    GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
-                      this->records[0].field_0x10);
+    selectLodTexCoord(cmd->records[0].field_0x8);
+    LOD::UnkClass_804645CC::applyLodRecState(cmd->records[0].field_0xA);
+    UnkClass_80466348::setCurrentMtxCached(cmd->records[0].field_0x14 + 3);
+    GXCallDisplayList(LodCurrentObject + cmd->records[0].field_0xC,
+                      cmd->records[0].field_0x10);
     return result;
 }
 
 // ===========================================================================
 // us-8046caa0  renderLodBatchAlt  (per-object visibility + render, record 2)
-// Same guard chain as renderLodBatch but returns self+0x58, uses the fade
-// group ids at records[1].field_0x20/0x22, uploads the matrix at self+0x1C
-// from bytes at self+0x18/0x19, and resets the cached-matrix sentinel
+// Same guard chain as renderLodBatch but returns cmd+0x58, uses the fade
+// group ids at records[1].field_0x20/0x22, uploads the matrix at cmd+0x1C
+// from bytes at cmd+0x18/0x19, and resets the cached-matrix sentinel
 // (sCachedCurrentMtx) to -1 after submitting the display list.
 // ===========================================================================
-u8* UnkClass_80468434::renderLodBatchAlt() {
-    u8* result = &this->records[2].field_0x0;
-    if ((this->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
-        if ((this->records[0].field_0x16 & 2) != 0) {
-            if (applyLodRangeFade(this->records[0].field_0x2 * 0x3c,
-                              this->records[0].field_0x4 * 0x3c,
-                              this->records[0].field_0x6 * 0x3c,
-                              this->records[0].field_0x7 * 0x3c) != 0) {
+UnkClass_80468434* LOD::UnkClass_80468434::renderLodBatchAlt(UnkClass_80468434* cmd) {
+    UnkClass_80468434* result = reinterpret_cast<UnkClass_80468434*>(&cmd->records[2].field_0x0);
+    if ((cmd->records[0].field_0x16 & lbl_eu_8066A5F0) != 0) {
+        if ((cmd->records[0].field_0x16 & 2) != 0) {
+            if (applyLodRangeFade(cmd->records[0].field_0x2 * 0x3c,
+                              cmd->records[0].field_0x4 * 0x3c,
+                              cmd->records[0].field_0x6 * 0x3c,
+                              cmd->records[0].field_0x7 * 0x3c) != 0) {
                 return result;
             }
         } else {
             LOD::UnkClass_804645CC::resetLodFlags();
         }
-        if (updateLodFade(this->records[0].field_0x16) != 0) {
+        if (updateLodFade(cmd->records[0].field_0x16) != 0) {
             return result;
         }
-        if ((this->records[0].field_0x16 & 0x80) != 0) {
-            if (getLodFadeRatio(this->records[1].field_0x20,
-                              this->records[1].field_0x22) != 0) {
+        if ((cmd->records[0].field_0x16 & 0x80) != 0) {
+            if (getLodFadeRatio(cmd->records[1].field_0x20,
+                              cmd->records[1].field_0x22) != 0) {
                 return result;
             }
         }
     } else {
         LOD::UnkClass_804645CC::resetLodFlags();
     }
-    uploadLodMatrix((s32)this->records[0].field_0x18 >> 1,
-                  this->records[0].field_0x19,
-                  (const f32 (*)[3][4])&this->records[0].field_0x1C);
-    selectLodTexCoord(this->records[0].field_0x8);
-    LOD::UnkClass_804645CC::applyLodRecState(this->records[0].field_0xA);
-    GXCallDisplayList(LodCurrentObject + this->records[0].field_0xC,
-                      this->records[0].field_0x10);
+    uploadLodMatrix((s32)cmd->records[0].field_0x18 >> 1,
+                  cmd->records[0].field_0x19,
+                  (const f32 (*)[3][4])&cmd->records[0].field_0x1C);
+    selectLodTexCoord(cmd->records[0].field_0x8);
+    LOD::UnkClass_804645CC::applyLodRecState(cmd->records[0].field_0xA);
+    GXCallDisplayList(LodCurrentObject + cmd->records[0].field_0xC,
+                      cmd->records[0].field_0x10);
     sCachedCurrentMtx = -1;
     return result;
 }
@@ -912,32 +915,22 @@ u8* UnkClass_80468434::renderLodBatchAlt() {
 // way -> zero bytes + matching reloc set); strings are mutable char arrays so
 // MWCC places them in .data (retail keeps them in .data, not .rodata).
 // __declspec(align(8)) matches the retail .data section alignment.
-namespace Blob34 {
-extern "C" {
-void renderLodBatch__Q23LOD17UnkClass_80468434Fv();
-void drawLodBillDual__Q23LOD17UnkClass_80468434Fv();
-void drawLodBillView1C__Q23LOD17UnkClass_80468434Fv();
-void renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv();
-void drawLodBillNorm__Q23LOD17UnkClass_80468434Fv();
-void drawLodBillView48__Q23LOD17UnkClass_80468434Fv();
-}
-}
 __declspec(align(8)) LodD980Fn sLodBatchDrawFuncTable[6] = { // name-guess: retail 0x8056D980 holds the six batch/draw entry points
-    (LodD980Fn)&Blob34::renderLodBatch__Q23LOD17UnkClass_80468434Fv,
-    (LodD980Fn)&Blob34::drawLodBillDual__Q23LOD17UnkClass_80468434Fv,
-    (LodD980Fn)&Blob34::drawLodBillView1C__Q23LOD17UnkClass_80468434Fv,
-    (LodD980Fn)&Blob34::renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv,
-    (LodD980Fn)&Blob34::drawLodBillNorm__Q23LOD17UnkClass_80468434Fv,
-    (LodD980Fn)&Blob34::drawLodBillView48__Q23LOD17UnkClass_80468434Fv,
+    &LOD::UnkClass_80468434::renderLodBatch,
+    &LOD::UnkClass_80468434::drawLodBillDual,
+    &LOD::UnkClass_80468434::drawLodBillView1C,
+    &LOD::UnkClass_80468434::renderLodBatchAlt,
+    &LOD::UnkClass_80468434::drawLodBillNorm,
+    &LOD::UnkClass_80468434::drawLodBillView48,
 };
 
 LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D998 holds the six cull entry points
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodRecordA,
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntry,
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodRecordB,
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntryAlt,
-    (LodDispatchFn)&LOD::UnkClass_80468434::cullLodEntryAlt,
+    &LOD::UnkClass_80468434::cullLodRecordA,
+    &LOD::UnkClass_80468434::cullLodEntry,
+    &LOD::UnkClass_80468434::cullLodEntry,
+    &LOD::UnkClass_80468434::cullLodRecordB,
+    &LOD::UnkClass_80468434::cullLodEntryAlt,
+    &LOD::UnkClass_80468434::cullLodEntryAlt,
 };
 
 LodD9B0Fn sLodBillboardPosFuncTable[4] = { // name-guess: retail 0x8056D9B0 holds spawn/billboard position entry points

@@ -358,7 +358,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
         effect->mRotScaled[0] = *(s32*)&rotScaled[0];
         effect->mRotScaled[1] = *(s32*)&rotScaled[1];
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
-        f32 dt = simGetLeafDist7B0(mActor->mSubObj98);
+        f32 dt = mActor->mSubObj98->getLeafDist7B0();
         ((CSchedule*)effect)->Update(dt);
         ((CSchedule*)effect)->ReleaseAllItems();
     }

@@ -31,6 +31,8 @@ namespace cf{
     public:
         UnkClass_80192BF4();
         void reset();
+        void refreshAccum(CActorParam* obj);
+        void updateTimer();
 
         /* 0x00 */ u32 field_0x00; // counter/state
         /* 0x04 */ f32 field_0x04; // timer/accumulator
@@ -209,9 +211,6 @@ inline s32 cf::CBattleManager::CheckUnk84Flag(u32 mask) { return (unk84 & mask) 
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now
 // real cf::CBattleManager members above.
 
-// PT-state timer helpers over CBattleManager::unk19C (code_80194310.cpp).
-void updatePtStateTimer(cf::UnkClass_80192BF4* self);
-extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self, cf::CActorParam* obj);
 // (line-neutral)
 // (line-neutral)
 

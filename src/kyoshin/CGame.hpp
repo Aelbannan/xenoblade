@@ -24,14 +24,14 @@ public:
     static void setTaskManagerUpdateCount(u32 count);
     virtual void wkUpdate();
     virtual void wkRender();
-    static void setLetterbox(bool r3);
+    static void setLetterbox(bool wide);
     static void setGameActive(bool b) { setLetterbox(b); }
     static void setViewRect(CView* view, s16 x, s16 y, s16 width, s16 height);
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     static void GameMain();
-    static void registerControllerErrorEntry(const char* message, IGameException* r4, u32 param);
-    virtual bool wkStandbyExceptionRetry(u32 r4);
+    static void registerControllerErrorEntry(const char* message, IGameException* handler, u32 param);
+    virtual bool wkStandbyExceptionRetry(u32 wid);
     virtual void OnPauseTrigger(bool paused);
     static void onExit();
 

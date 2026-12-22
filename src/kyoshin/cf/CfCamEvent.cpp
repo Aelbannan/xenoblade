@@ -252,7 +252,7 @@ void CfCamEvent::frameDriver() {
                 if ((payload->mFlags68 & 0x8000) == 0) {
                     scnImN4DynStart(payload->mSubObj98);
                 }
-                simSetValue7E8(payload->mSubObj98, 1);
+                payload->mSubObj98->setValue7E8(1);
                 scnImN4SetShadFlg(payload->mSubObj98);
             }
             node = node->mNext;

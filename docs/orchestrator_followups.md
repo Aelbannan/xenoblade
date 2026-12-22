@@ -6815,3 +6815,8 @@ land it on its own with a snapshot refresh.
   - Open: ocUnit's `player - 0x3E9C` container_of and code_8018F8D8 `FuncActorRef` (a CfObjectActor view) are assigned to the monolib worker (now on plugin/chain).
 - **Ceiling raise.** code_804DEDA8 c_style_ptr_cast 16 -> 17. `spEffectNodeWork` is typed `RenderNode*`, so the 32-byte-aligned integer-to-pointer cast is the floor.
 - **LEAF-03 (code_800B06A4) unresolved.** The gate reports `CScnFilterMan` ctor ✓->✗ in the landtree, while hexdiff in the main tree with the patch applied shows 100%. It is probably weak-dedup/report placement; re-check after the next checkpoint.
+
+## 2026-12-22 rulings (hub typing pass 12)
+- code_800B06A4 sort: hand-written MSL `sort<SortEntryF*>` instantiation kept as floor. Retail calls `__selection_sort` out of line here while CPartsChange inlines it; no single `stl/algorithm` shape matches both TUs (LEAF-45 findings).
+- CTaskEnvironment 24.0f .sdata2 slot: retail layout requires a linker-stripped function (60/24 constants) defined before DayFraction; no name evidence (35 fns in us/eu/jp, no string) so per dead-strip policy it stays debt; SetClock ◇ remains (MONO-65 findings).
+- CTimeLightGrp real-class carve is blocked on CScnVirtualLight using a real `reslist<CVirtualLightObj*>` (retail RTTI). Queued as MONO-66.

@@ -8,7 +8,6 @@
 
 class CScn;
 struct LodTexSel;
-struct LodRotObj;
 struct LodDrawParam;
 struct LodPickObj;
 
@@ -31,6 +30,24 @@ struct LodDrawObj {
 };
 
 namespace LOD {
+// One table reference in the LOD cache file header: byte offset from the file
+// base and the table's element count.
+struct LODTableRef {
+    u32 offset;
+    u32 count;
+};
+
+// LOD cache file header (CLODCacheManagerS::initLodTables binds each table).
+struct LODCacheHeader {
+    LODTableRef records;      // 0x00 CLODCacheManagerS records
+    LODTableRef dist;         // 0x08 LODDistEntry
+    LODTableRef pairOffsets;  // 0x10 u32 pair offsets
+    LODTableRef pairs;        // 0x18 u16 pair table
+    LODTableRef levels;       // 0x20 LODLevelEntry
+    LODTableRef shorts;       // 0x28 LODShortEntry
+    LODTableRef cacheIndex;   // 0x30 LODCacheIndex
+};
+
 struct LodDrawHeader;
 
 
@@ -84,16 +101,14 @@ class UnkClass_8046368C {
 public:
     u8  pad_00[8];
     u16 field_0x8;   // 0x08 lookup-table index
-    u8  pad_0A[2];
-    f32 field_0xC;   // 0x0C
-    u8  pad_10[0x1C - 0x10];
-    f32 field_0x1C;  // 0x1C
     static void selectCubicLookup();
     static void selectLinearLookup();
-    static void getCacheEntry(UnkClass_8046368C* self, f32 f1);
-    static void getCacheCount(UnkClass_8046368C* self, f32 f1);
-    void dispatchLodPair(s32 index);
-    static void setLodRotation(LodRotObj* self, f32 angle);
+    // Record-pair matrix builders (sLodRecordDispatchTable entries): each
+    // applies one looked-up value to the 2x4 texture matrix being built.
+    static void addMtxTransX(Mtx mtx, f32 value);
+    static void addMtxTransY(Mtx mtx, f32 value);
+    static void dispatchLodPair(Mtx mtx, s32 index);
+    static void setLodRotation(Mtx mtx, f32 angle);
     static f32 getLodCacheObject(s32 index);
     static void setupLodFrame(const Mtx* input, u8* records78, u8* records84, u8* texBase70, u8* clrBase74, u8* matsAC, u8* records7C, u32 val8C, u32 val88);
     static void dispatchLodDraw(LodDrawParam* p);

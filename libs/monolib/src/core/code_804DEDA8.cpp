@@ -13,7 +13,7 @@
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
-#include "monolib/effect/code_804CC2B8.hpp"  // EffFxInitStructLinks / EffFxReleaseScene
+#include "monolib/effect/code_804CC2B8.hpp"  // EffFxReleaseScene
 #include "monolib/effect/code_804DB938.hpp"  // CEVec3LerpPS / CEVec4LerpPS
 
 #include "monolib/math/CVec3.hpp"
@@ -610,7 +610,7 @@ struct CEffectNodePool {
             s32 last = idx;
             do {
                 if (mBase[idx].mIndex < 0) {
-                    EffFxInitStructLinks(&mBase[idx]);
+                    mBase[idx].initStructLinks();
                     mBase[idx].mIndex = idx;
                     mLastHandle = (idx + 1) % mCount;
                     mField08++;
@@ -915,7 +915,7 @@ u8* SchedNode_AllocPool(u32 size, s32 count) {
     i = 0;
     s32 off = 0;
     while (i < count) {
-        EffFxInitStructLinks((EffectScene*)((u8*)sEffectNodePool.mBase + off));
+        ((EffectScene*)((u8*)sEffectNodePool.mBase + off))->initStructLinks();
         off += 0x338;
         i++;
     }

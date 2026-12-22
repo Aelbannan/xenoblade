@@ -97,22 +97,21 @@ u16 getReloadParam2() { return sReloadType; }
 u16 getReloadParam1() { return sReloadParam1; }
 
 // Initializes a 0x10-byte struct from global reload params
-void initReloadInfoStruct(void* self) {
-    unsigned char* p = static_cast<unsigned char*>(self);
-    memset(self, 0, 0x10);
-    *reinterpret_cast<float*>(p + 0x0) = sReloadTimer;
-    *reinterpret_cast<unsigned short*>(p + 0x4) = sReloadCount;
-    *reinterpret_cast<unsigned short*>(p + 0x6) = sReloadParam1;
-    *reinterpret_cast<unsigned short*>(p + 0xC) = sReloadType;
-    *reinterpret_cast<unsigned short*>(p + 0x8) = sReloadAreaId;
-    *reinterpret_cast<unsigned short*>(p + 0xA) = sReloadSubId;
+void initReloadInfoStruct(cf::ReloadInfo* info) {
+    memset(info, 0, sizeof(cf::ReloadInfo));
+    info->field_00 = sReloadTimer;
+    info->field_04 = sReloadCount;
+    info->field_06 = sReloadParam1;
+    info->field_0C = sReloadType;
+    info->field_08 = sReloadAreaId;
+    info->field_0A = sReloadSubId;
 }
 
 // Reads a 0x10-byte reload-info struct back into the reload-state globals
 // (inverse of initReloadInfoStruct) and clears sReloadLocationChanged. Loads are
 // assigned in retail order; declarations are reversed to steer MWCC's
 // register colors toward retail's descending r7..r3.
-extern "C" void loadReloadInfo(const cf::ReloadInfo* p) {
+void loadReloadInfo(const cf::ReloadInfo* p) {
     f32 v0;
     u16 v5;
     u16 v4;

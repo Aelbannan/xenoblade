@@ -12,6 +12,7 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
+#include "monolib/scn/CScnMem.hpp"
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <revolution/GX.h>
 
@@ -23,9 +24,6 @@ void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
 }
 void* getScnHandle();
-void* getScnRoot45C(CScn* self);
-CScnRootNw4r* getScnRootPtr(CScn* self);
-nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
 
 // Motion states, indexed by mMode.
 static void (cf::CfGimmickEne::*sStateFuncs[])() = {
@@ -191,7 +189,7 @@ void CfGimmickEne::start() {
         if (mProc == 0) {
             CScn* scn = gmScene;
             u32 size;
-            mProc = nw4r::g3d::ScnProc::Construct((MEMAllocator*)getScnRoot45C(scn), &size, drawProc, true,
+            mProc = nw4r::g3d::ScnProc::Construct(getScnRoot45C(scn), &size, drawProc, true,
                                                    true, 0);
             mProc->SetUserData(this);
             nw4r::g3d::ScnObj* proc = mProc;

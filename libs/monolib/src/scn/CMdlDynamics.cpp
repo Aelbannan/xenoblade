@@ -1051,7 +1051,7 @@ void CMdlDynamics::updateAnimSpeed() {
     if (this->field_0x4 == 0) {
         return;
     }
-    f32 scale = simGetLeafDist7B0(this->field_0x4);
+    f32 scale = this->field_0x4->getLeafDist7B0();
     if ((this->field_0x4->flags7A8 & 0x4) != 0 || (this->field_0x4->flags7A8 & 0x8) != 0) {
         scale = 1.0f;
     }
@@ -1361,7 +1361,7 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
         }
         frame++;
     }
-    simSetValue7E8(this->field_0x4, 1);
+    this->field_0x4->setValue7E8(1);
 }
 
 u32 MdlDyn_IsEnabled(CScnItemModel* model) { return (model->flags7A4 >> 3) & 1; }

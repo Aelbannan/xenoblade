@@ -55,7 +55,7 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* moveObj);
 // CfCamEvent.hpp, which is not included here).
 u32 CfRes_getHeapHandle();
 // Model sub-object helper used by CfObjectMove::ensureAnimTargets's tail (defined in the
-// monolib scene library, same family as simSetFlag2OnTree in
+// monolib scene library, same family as setFlag2OnTree in
 // CfObjectModel.hpp).
 // CModelDisp release helper (defined in kyoshin/makecrystal/
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by

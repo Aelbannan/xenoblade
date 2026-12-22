@@ -329,7 +329,7 @@ void cf::CfObjectMove::attachMoveRegion() {
     u32 flags = mFlags68;
     mFlags68 = (flags & ~0x4000u) | 0x00102000u;
     if (mSubObj98 != 0) {
-        simSetFlag2OnTree(mSubObj98, 1);
+        mSubObj98->setFlag2OnTree(1);
     }
     if (sEneColiProbe != 0) {
         sEneColiProbe->AppendNode(&mColi);
@@ -824,7 +824,7 @@ void cf::CfObjectMove::initAnimTarget() {
     if ((this->mFlags68 & 0x2000000) != 0) {
         ((cf::CfObject*)this)->CfObject_setMoveReadyFlag(1);
     }
-    simSetLeafDist7B0(this->mSubObj98, 1.0f);
+    this->mSubObj98->setLeafDist7B0(1.0f);
     // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
     // identical virtual dispatch to CfObject_syncModelRate).
     this->CfObject_syncModelRate(this->field_A0);
@@ -957,7 +957,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
         }
     }
     if (mSubObj98 != 0) {
-        simSetFlag1Tree(mSubObj98, 1);
+        mSubObj98->setFlag1Tree(1);
     }
 }
 
@@ -1975,7 +1975,7 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mField6F8[i]);
         if (s != 0 && (((s->flags7A4 >> 1) & 1) != flag)) {
-            simSetFlag2OnTree(s, flag);
+            s->setFlag2OnTree(flag);
         }
     }
 }

@@ -73,7 +73,7 @@ void cf::CfObjectImplMove::resetFull() {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && actor->mSubObj98 != 0) {
         void* src = static_cast<CfObjectImplEffectIntf*>(this);
-        simRemoveWordFromBuf(actor->mSubObj98, (u32)src);
+        actor->mSubObj98->removeWordFromBuf((u32)src);
     }
     if (getCharEffect() != 0) {
         getCharEffect()->detachAllSlots();
@@ -93,7 +93,7 @@ void cf::CfObjectImplMove::pushEventId() {
         return;
     }
     void* src = static_cast<CfObjectImplEffectIntf*>(this);
-    simPushWordToBuf(model, (u32)src);
+    model->pushWordToBuf((u32)src);
 }
 
 void cf::CfObjectImplMove::onBattleChange() {}

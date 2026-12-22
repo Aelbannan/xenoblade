@@ -38,26 +38,24 @@ void cf::UnkClass_80192BF4::reset() {
     field_0x08 = 1.0f;
 }
 
-// us-80194348 - refreshPtStateAccum.
+// us-80194348 - refreshAccum.
 // If the accumulator is still positive, bump the counter, then query the
 // passed actor (vtable slot 0x308) for a count and store (count*2+6) into both
 // the value and the timer fields.
-// Retail-unmangled symbol: MWCC would mangle a plain free function here, so
-// C linkage keeps the exact linker name.
-extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self, cf::CActorParam* obj) {
-    if (self->field_0x04 > 0.0f) {
-        self->field_0x00++;
+void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
+    if (field_0x04 > 0.0f) {
+        field_0x00++;
     }
 
     int count = obj->CActorParam_getStatusCount();
 
     f32 val = (f32)(count * 2 + 6);
-    self->field_0x08 = val;
-    self->field_0x04 = val;
+    field_0x08 = val;
+    field_0x04 = val;
 }
 
 // ---------------------------------------------------------------------------
-// updatePtStateTimer: continuous PT-state timer update
+// updateTimer: continuous PT-state timer update
 // ---------------------------------------------------------------------------
 
 
@@ -86,17 +84,16 @@ static inline bool hasPtStateActor() {
     return false;
 }
 
-// us-801943cc - updatePtStateTimer.
+// us-801943cc - updateTimer.
 // If the timer is still running (>threshold), scan the battle object list for any
 // actor carrying status 0x10 or 0xf. If none is found, decay the timer by the
 // per-frame delta; when it crosses zero reset the whole block.
 // NOTE: the element address is (elem - 0x3e9c) + 8, i.e. the status getter is
 // invoked on a fixed header offset within the battle-actor record.
-// Retail-unmangled symbol (see refreshPtStateAccum).
-void updatePtStateTimer(cf::UnkClass_80192BF4* self) {
+void cf::UnkClass_80192BF4::updateTimer() {
     // Written as a '>' guard so MWCC tests the GT bit (plain bge-style skip),
     // matching retail; '<' forms emit an extra cror.
-    if (self->field_0x04 > 0.0f) {
+    if (field_0x04 > 0.0f) {
         bool found = hasPtStateActor();
         if (!found) {
             // No matching actor: decay the timer; when it crosses the threshold,
@@ -104,11 +101,11 @@ void updatePtStateTimer(cf::UnkClass_80192BF4* self) {
             // The product is materialized separately -- writing it as one
             // expression makes MWCC contract to fnmsubs, which retail lacks.
             f32 decay = 0.033333335f * gmScene->getFrameDelta();
-            self->field_0x04 -= decay;
-            if (self->field_0x04 <= 0.0f) {
-                self->field_0x00 = 0;
-                self->field_0x04 = 0.0f;
-                self->field_0x08 = 1.0f;
+            field_0x04 -= decay;
+            if (field_0x04 <= 0.0f) {
+                field_0x00 = 0;
+                field_0x04 = 0.0f;
+                field_0x08 = 1.0f;
             }
         }
     }

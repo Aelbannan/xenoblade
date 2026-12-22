@@ -379,7 +379,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* b
                 &lbl_eu_80503800[0], &handle, 0);
 
             mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
-            simSetLeafDist7B0(mModel, 0.0f);
+            mModel->setLeafDist7B0(0.0f);
             mModel->flags7A8 |= 4;
 
             // Bind the three anim nodes by name.

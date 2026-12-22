@@ -44,6 +44,7 @@ public:
     f32 field_0x60;   // 0x60
     ml::CCol4 mBaseColor; // 0x64 fog colour from the scene fog (FogManCopyFogParams)
     bool ApplyFog();
+    void setValue08(u32 val);
 };
 
 // Cross-TU import (definition in CScnEnvLgtCtrl.cpp): set +0x00 bit 0x20 /

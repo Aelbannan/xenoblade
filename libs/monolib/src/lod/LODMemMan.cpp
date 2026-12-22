@@ -27,6 +27,8 @@
 #include <revolution/GX.h>                  // GXInitLightColor / GXLoadLightObjImm
 #include <nw4r/db/db_assert.h>              // nw4r::db::Panic
 #include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnMem.hpp"
+#include "monolib/scn/CScnRootNw4r.hpp"
 #include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
@@ -241,12 +243,6 @@ struct LODViewFrame {
     f32 field_0x1E0;               // 0x1e0 layer scale
 };
 
-// Scene object returned by getScnRootPtr; the byte at +0x19 gates the
-// per-frame LOD layer update.
-struct LODScnGate {
-    u8 mPad_00[0x19];              // 0x00..0x18
-    u8 field_0x19;                 // 0x19 gate byte
-};
 
 
 
@@ -302,7 +298,6 @@ struct LODRec1C {
 
 // Scene / view helpers defined in other monolib TUs.  Retail kept the plain
 // unmangled names; C linkage forces the verbatim names at the call sites.
-u32 getScnRootPtr(CScn* memMan);
 
 // updateElementLod's callees: the LOD record helper (coli/code_804A6C60.cpp)
 // and the scene resource helpers (scn/code_804BC9EC.cpp).  Retail keeps the
@@ -978,9 +973,8 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
             LODElem20* e = &field_0x4[idx];
             LODTypeDesc18* td = &field_0x94[e->field_0x18];
             if (LOD::UnkClass_8046368C::dispatchLodPick((const LodPickObj*)td) != 0) {
-                LODScnGate* scn =
-                    (LODScnGate*)getScnRootPtr(mView_1C);
-                scn->field_0x19 = 1;
+                CScnRootNw4r* root = getScnRootPtr(mView_1C);
+                root->mInBloomPass = 1;
                 break;
             }
             idx = e->field_0x16;
@@ -2484,7 +2478,7 @@ void LOD::UnkClass_8046D144::dispatchViewUpdate(LOD::UnkClass_8046D144* memMan, 
     LODViewFrame* frame = (LODViewFrame*)Scn_GetCurrentScene()->findViewCamera(view);
     LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)memMan->mG3dMgr.mChildren[2].mBlock;
     if (task != 0) {
-        if (((LODScnGate*)getScnRootPtr(Scn_GetCurrentScene()))->field_0x19 == 0) {
+        if (getScnRootPtr(Scn_GetCurrentScene())->mInBloomPass == 0) {
             sub->updateLodLayersForView(frame->field_0x9C, frame->field_0x1E0);
         }
         sub->updateSubViewFrame(frame->field_0x9C, task);
@@ -2499,8 +2493,8 @@ void LOD::UnkClass_8046D144::dispatchViewUpdate(LOD::UnkClass_8046D144* memMan, 
 void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, int param) {
     if (param == 0) {
         CScn* scn = Scn_GetCurrentScene();
-        CScn* scn2 = (CScn*)getScnRootPtr(scn);
-        if (((LODScnGate*)scn2)->field_0x19 != 0) {
+        CScnRootNw4r* root = getScnRootPtr(scn);
+        if (root->mInBloomPass != 0) {
             return;
         }
         CView* view = CView::getCurrentView();

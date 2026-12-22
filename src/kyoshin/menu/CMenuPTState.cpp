@@ -1136,5 +1136,5 @@ CMenuPTState* CMenuPTState::create(CProcess* parent, CProcess* storedParent) {
     return sInstance;
 }
 
-// Singleton-existence query (retail-unmangled symbol; see refreshPtStateAccum).
+// Singleton-existence query.
 unsigned long menuPTStateIsActive() { return CMenuPTState::sInstance != 0; }

@@ -315,8 +315,7 @@ inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
 // the type, copy the AFE0 color word byte-wise into FogData::color, and set
 // startz/endz (AFE4/AFE8) plus nearz/farz (AFE4/AFE8).
 void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
-    LightManDeactivateArmedLight(
-        this->mOwner->mLightMan);
+    this->mOwner->mLightMan->deactivateArmedLight();
     u32 flags = this->flags;
     this->flags = flags & ~0x40;
     if (!(flags & 0x20)) {
@@ -624,7 +623,7 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
     u32 hitB;
     CScnEnvLgtCtrlListNode* node;
     if (this->flags & 0x100) {
-        FogManSetValue08(this->mOwner->mFogMan, 2);
+        this->mOwner->mFogMan->setValue08(2);
     }
     if (this->flags & 0x8) {
         CScnCameraMan* cam =

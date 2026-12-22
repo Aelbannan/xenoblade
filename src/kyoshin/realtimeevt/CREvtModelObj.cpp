@@ -139,7 +139,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind*
 
     if ((mPtr1C->mFlags & 0x80) && mModel != nullptr) {
         if (cf::CfGameManager::isVisionPackLoaded()) {
-            simSetFlag2OnTree(mModel, 0);
+            mModel->setFlag2OnTree(0);
         }
     }
 }
@@ -513,7 +513,7 @@ void CREvtModelObj::stepSetup() {
             mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
             if (mModel != nullptr) {
                 mModel->flags7A4 |= 0x20000000;
-                simSetLeafDist7B0(mModel, 0.0f);
+                mModel->setLeafDist7B0(0.0f);
                 mModel->flags7A8 |= 4;
                 CScnItemModel* model = mModel;
                 if (mPtr1C->mFlags & 8) {
@@ -541,7 +541,7 @@ void CREvtModelObj::stepSetup() {
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
                     mModel->vfunc84(1);
                 }
-                simSetFlag2OnTree(mModel, 0);
+                mModel->setFlag2OnTree(0);
             }
 
             u32 kind, chara, sub, ext;
@@ -588,7 +588,7 @@ void CREvtModelObj::stepSetup() {
 
             mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mExtractData, -1, 1);
             if (mModel != nullptr) {
-                simSetLeafDist7B0(mModel, 0.0f);
+                mModel->setLeafDist7B0(0.0f);
                 mModel->flags7A4 |= 0x20000000;
                 mModel->flags7A8 |= 4;
                 if (mPtr1C->mKind - 2 <= 1) {
@@ -611,7 +611,7 @@ void CREvtModelObj::stepSetup() {
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
                     mModel->vfunc84(1);
                 }
-                simSetFlag2OnTree(mModel, 0);
+                mModel->setFlag2OnTree(0);
             }
 
             u32 kind, chara, sub, ext;
@@ -644,7 +644,7 @@ void CScnItemModel::vfunc78(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {
-        simRefreshFlag8(mModel, EvtSeqGetCounter100());
+        mModel->refreshFlag8(EvtSeqGetCounter100());
     }
     checkRunGuard();
     scanPlayers();

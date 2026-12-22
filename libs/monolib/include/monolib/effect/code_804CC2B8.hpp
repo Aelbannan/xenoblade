@@ -22,10 +22,8 @@ struct U16Pair {
 struct EffectScene;
 
 // Real C++ entry points defined in code_804CC2B8.cpp.
-void EffFxInitStructLinks(EffectScene* self);
 // Release a pool scene (dtk placeholder name __dt__804CC2E4; not a destructor).
 void EffFxReleaseScene(EffectScene* scene);
-void EffFxRenderDispatch(EffectNode* self, void* arg);
 void EffFxEmptyStub();
 
 // C-linkage imports

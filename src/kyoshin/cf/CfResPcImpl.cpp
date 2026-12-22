@@ -1054,7 +1054,7 @@ const char* bdat2 = cf::CfBdat::getBdatStringEntry(field_00->field_70C[1]);
         if (!(field_00->mFlags68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {
                 if (field_00->mField6F8[i] != 0) {
-                    simSetFlag2OnTree((CScnItemModel*)field_00->mField6F8[i], 0);
+                    ((CScnItemModel*)field_00->mField6F8[i])->setFlag2OnTree(0);
                 }
             }
         }

@@ -265,20 +265,20 @@ extern "C" u32 testAnimMoveBit(const CActParamAnim* anim) {
 
 float CActParamAnim::getAttachedAnimTime() {
     CScnItemModel* obj = this->mModel;
-    if (obj) return simGetLeafAnimDist(obj);
+    if (obj) return obj->getLeafAnimDist();
     return 0.0f;
 }
 
 
 float CActParamAnim::getAttachedAnimRate() {
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) return simGetLeafAnimDist2(obj);
+    if (obj != 0) return obj->getLeafAnimDist2();
     return 0.0f;
 }
 
 float CActParamAnim::getAttachedAnimScale() {
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) return simGetLeafDist7B0(obj);
+    if (obj != 0) return obj->getLeafDist7B0();
     return 0.0f;
 }
 
@@ -311,11 +311,11 @@ int CActParamAnim::checkAnimDist(int param) const {
     CScnItemModel* obj = mModel;
     if (!obj) return 0;
     if (param == 0) {
-        return simGetLeafAnimDist(obj) <= 1.0f;
+        return obj->getLeafAnimDist() <= 1.0f;
     }
     if (obj->mChrAnim.HasChild2Node() != 0) {
         CScnItemModel* obj2 = mModel;
-        return simGetLeafAnimDist4(obj2) <= 1.0f;
+        return obj2->getLeafAnimDist4() <= 1.0f;
     }
     return 0;
 }
@@ -449,9 +449,9 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         // Rewind the previous anim's playback offset before switching.
         f32 v49c = this->field49C;
         if ((this->mData.mSubA.mField00 & 0x1000) != 0)
-            simSetLeafDist7B0(this->mModel, -v49c);
+            this->mModel->setLeafDist7B0(-v49c);
         else
-            simSetLeafDist7B0(this->mModel, v49c);
+            this->mModel->setLeafDist7B0(v49c);
         this->field0C &= ~1u;
     }
 
@@ -560,13 +560,13 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
     f32 speedVal = (speed27 * this->field388) * this->field38C;
     if ((this->mData.mSubA.mField00 & 0x1000) != 0) speedVal = -speedVal;
-    simSetLeafDist7B0(this->mModel, speedVal);
+    this->mModel->setLeafDist7B0(speedVal);
 
     if (((this->mData.mSubA.mField04 & 0x10) != 0 || (this->mData.mSubA.mField04 & 0x8) != 0) &&
         (this->mData.mSubA.mField00 & 0x10) == 0 && (this->mData.mSubA.mField00 & 0x8) == 0 &&
         blendTime > 0.0f) {
         f32 t = getAttachedAnimRate();
-        simRefreshFlag8(this->mModel, prevBlend * t / blendTime);
+        this->mModel->refreshFlag8(prevBlend * t / blendTime);
     }
 
     if (this->field370 == (s32)param) {
@@ -581,7 +581,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
             spd2 = this->field448 / (kmhToMps(kmh) * step) / spdBase;
         }
         if ((this->mData.mSubA.mField00 & 0x1000) != 0) spd2 = -spd2;
-        simSetLeafDist7B0(this->mModel, (spd2 * this->field388) * this->field38C);
+        this->mModel->setLeafDist7B0((spd2 * this->field388) * this->field38C);
     }
 
     if ((this->mData.mSubA.mField00 & 0x80) != 0) {
@@ -830,17 +830,17 @@ void CActParamAnim::updateLeafDist() {
                 f32 dist = kmhToMps(kmh) * step;
                 f32 value = scale2 * (scale * (this->field448 / dist)) / divisor;
                 if ((this->mData.mSubA.mField00 & 0x1000) != 0) {
-                    simSetLeafDist7B0(this->mModel, -value);
+                    this->mModel->setLeafDist7B0(-value);
                 } else {
-                    simSetLeafDist7B0(this->mModel, value);
+                    this->mModel->setLeafDist7B0(value);
                 }
             } else {
-                simSetLeafDist7B0(this->mModel, 0.0f);
+                this->mModel->setLeafDist7B0(0.0f);
             }
         } else if ((this->mData.mSubA.mField00 & 0x1000) != 0) {
-            simSetLeafDist7B0(this->mModel, -this->field388 * this->field38C);
+            this->mModel->setLeafDist7B0(-this->field388 * this->field38C);
         } else {
-            simSetLeafDist7B0(this->mModel, this->field388 * this->field38C);
+            this->mModel->setLeafDist7B0(this->field388 * this->field38C);
         }
     }
 }
@@ -850,8 +850,8 @@ void CActParamAnim::tickAnimFrame() {
     if (this->mModel != 0) {
         // The sub-object's current position is read as ints and re-floated
         // (retail: fctiwz + int-to-float conversion) before the state sync call.
-        f32 v1 = (f32)(s32)simGetLeafAnimDist4(this->mModel);
-        f32 v2 = (f32)(s32)simGetLeafAnimDist(this->mModel);
+        f32 v1 = (f32)(s32)this->mModel->getLeafAnimDist4();
+        f32 v2 = (f32)(s32)this->mModel->getLeafAnimDist();
         this->mData.updateParamFloats(v2, v1);
         f32 rate = this->field388;
         f32 t = this->mModel->mParent->getFrameDelta();
@@ -880,13 +880,13 @@ void CActParamAnim::tickAnimFrame() {
 int CActParamAnim::calcAnimBlendWeight(u32 param) {
     if (param != 0) {
         int result = 1;
-        if (simRefreshFadeDist2(mModel) == 0) {
+        if (mModel->refreshFadeDist2() == 0) {
             s32 v;
             if (param != 0)
                 v = mData.mSubB.mField4C;
             else
                 v = mData.mSubA.mField4C;
-            float progress = simGetLeafAnimDist4(mModel);
+            float progress = mModel->getLeafAnimDist4();
             // Int threshold widened via the 0x4330 magic cast (retail
             // xoris/lis/fsubs template); the pool cookie it synthesizes maps
             // to the compiler's signed int-to-float conversion sequence.
@@ -895,13 +895,13 @@ int CActParamAnim::calcAnimBlendWeight(u32 param) {
         return result;
     }
     int result = 1;
-    if (simRefreshFadeDist(mModel) == 0) {
+    if (mModel->refreshFadeDist() == 0) {
         s32 v;
         if (param != 0)
             v = mData.mSubB.mField4C;
         else
             v = mData.mSubA.mField4C;
-        float progress = simGetLeafAnimDist(mModel);
+        float progress = mModel->getLeafAnimDist();
         if (!(progress >= (f32)v)) result = 0;
     }
     return result;
@@ -1204,12 +1204,12 @@ int CActParamAnim::fireBlendGate(u32 param) {
 }
 
 int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
-    if (from > simGetLeafAnimDist(mModel)) return 0;
+    if (from > mModel->getLeafAnimDist()) return 0;
     if ((f32)((field0C & 2) ? 0 : 0x7FFFFFFF) < to - from && (field0C & 1) != 0) {
         if ((mData.mSubA.mField00 & 0x1000) != 0)
-            simSetLeafDist7B0(mModel, -field49C);
+            mModel->setLeafDist7B0(-field49C);
         else
-            simSetLeafDist7B0(mModel, field49C);
+            mModel->setLeafDist7B0(field49C);
         field0C &= ~1u;
     }
     if ((field0C & 2) != 0) {
@@ -1973,7 +1973,7 @@ void CActParamAnim::steerAnimHead() {
 
     // Tail: decay the snap timer and swap in the stored snap value.
     if (this->getAnimChild()->testAnimBit13() == 0 && s->field4D0 > 0.0f) {
-        f32 dec = simGetLeafDist7B0(s->mModel);
+        f32 dec = s->mModel->getLeafDist7B0();
         f32 rem = s->field4D0 - dec;
         s->field4D0 = rem;
         if (rem <= 0.0f) {
@@ -2451,15 +2451,15 @@ void CActParamAnim::setAttachRate(f32 value) {
     CScnItemModel* ptr = anim->mModel;
     if (ptr == 0)
         return;
-    simRefreshFlag8(ptr, value);
+    ptr->refreshFlag8(value);
 }
 
 int CActParamAnim::callAttachFn(u32 sel) {
     if (this->mModel == 0)
         return 0;
     if (sel != 0)
-        return simRefreshFadeDist2(this->mModel);
-    return simRefreshFadeDist(this->mModel);
+        return this->mModel->refreshFadeDist2();
+    return this->mModel->refreshFadeDist();
 }
 
 void CActParamAnim::setActiveBit(u32 param) {

@@ -37,6 +37,9 @@ public:
 // Free functions in this TU (retail kept plain unmangled names).
 void allocScnMem(CScnMem* mem, u32 a, u32 b, u32 c);
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx);
+class CScnRootNw4r;
+// The scene root (CScn::mRoot) as its real CScnRootNw4r type (CScnNw4r.cpp).
+CScnRootNw4r* getScnRootPtr(CScn* scn);
 
 // Scene-root allocator getters (CScnNw4r.cpp): each resolves one of the
 // CScnRootNw4r MEMAllocator slots for the scene.

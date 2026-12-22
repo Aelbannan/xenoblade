@@ -151,7 +151,7 @@ void cf::CtrlNpc::updateAction() {
     if ((this->mField2C & 0x08) != 0) {
         this->mField14 = 0.0f;
         CScnItemModel* search = this->mField28->mSubObj98;
-        if (search == 0 || simGetLeafAnimDist(search) < 1.0f ||
+        if (search == 0 || search->getLeafAnimDist() < 1.0f ||
             this->mField28->mTarget[0] == 0) {
             this->mField2C &= ~0x08;
             if (search != 0 && this->mAnimAlt2 >= 1) {

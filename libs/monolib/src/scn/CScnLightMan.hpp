@@ -26,6 +26,7 @@ public:
     CScnLightMan(CScn* scene);
     virtual ~CScnLightMan();
     void armSelectedLight(CScnEnvLgtData* env);
+    void deactivateArmedLight();
 
     // +0x04
     CScn* mScene;              // +0x04

@@ -3180,9 +3180,12 @@ void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
 // us-800b58a8 - qsortEntries
 // Same driver as qsortEntriesIndirect but with a plain function-pointer compare;
 // the callee takes its address (a stack slot) instead of the value.
-// Retail prologue calls _savegpr_26/_restgpr_26 runtime helpers (this sort
-// template came from an MSL-style object compiled without -use_lmw_stmw);
-// the TU-level -use_lmw_stmw on would emit inline stmw/lmw instead.
+// Floor: this group (qsortEntries, qsortEntriesIndirect, insertSortTriple,
+// selectSortEntries) is retail's MSL std::sort<SortEntryF*, cmp> instantiation
+// (sort<F>, sort<F&>, __sort132, __selection_sort). Written out by hand because
+// retail calls __selection_sort out of line here while CPartsChange (same
+// -inline noauto flags) inlines it, and no single stl/algorithm header lets
+// both TUs match. std::sort with this header is otherwise instruction-identical.
 void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const void*)) {
     SortEntryF* first = (SortEntryF*)firstV;
     SortEntryF* last = (SortEntryF*)lastV;

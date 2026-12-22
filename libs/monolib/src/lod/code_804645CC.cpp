@@ -717,10 +717,6 @@ using namespace LOD;
 // per-channel ambient scale LUT (written by sinit)
 
 
-// LOD record-pair dispatcher (defined in CLODCacheManagerS.cpp). Declared
-// with C linkage to keep the retail mangled name; the extra ABI args are
-// explicit per the MWCC_CASES "Fv ABI note".
-// dispatchLodPair is a real LOD::UnkClass_8046368C member (CLODCacheManagerS.hpp).
 
 void LOD::UnkClass_80466348::setColorChanRegReg1() {
     // Latch the "diffuse channel setup" state, then emit it once.
@@ -1204,7 +1200,7 @@ void LOD::UnkClass_80466348::loadTexMtxAndSetGen(UnkClass_80466348* texCoordId,
     // Build the LOD matrix in a scratch buffer, upload it, and bind tex-gen.
     s32 index = arg->field_0x8;
     Mtx mtx;
-    ((UnkClass_8046368C*)&mtx)->dispatchLodPair(index);
+    UnkClass_8046368C::dispatchLodPair(mtx, index);
     GXLoadTexMtxImm(mtx, 0x21, GX_MTX_2x4);
     GXSetTexCoordGen2((GXTexCoordID)texCoordId, GX_TG_MTX2x4, (GXTexGenSrc)&texCoordId->field_0x4, 0x21,
                       GX_DISABLE, 0x7D);

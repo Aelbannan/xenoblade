@@ -276,7 +276,7 @@ void CEffectObj::EffRender_PassNoHide() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide != 0) return;
-    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassHideSet: mirror of EffRender_PassNoHide - render only when the bit-7 hide
@@ -290,7 +290,7 @@ void CEffectObj::EffRender_PassHideSet() {
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
     if (hide == 0) return;
-    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
 }
 
 s32 CEffectObj::EffObj_GetPriority() {
@@ -461,7 +461,7 @@ void CEffectObj::EffRender_PassBase() {
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (this->mObjFlags.mEmitType) return;
-    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredA: render pass over the registered effect list. Mirrors
@@ -510,7 +510,7 @@ void CEffectObj::EffRender_PassFlag5() {
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (!this->mObjFlags.mTypeSet) return;
-    EffFxRenderDispatch(&this->mNodeHead, this->mSchedule->field_0x0c);
+    this->mNodeHead.renderDispatch(this->mSchedule->field_0x0c);
 }
 
 // EffRender_PassFilteredB: render pass twin of EffRender_PassFilteredA, running the other hide

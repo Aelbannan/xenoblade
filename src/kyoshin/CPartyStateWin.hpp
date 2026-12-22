@@ -100,34 +100,6 @@ struct CPartyStateWinBlock {
     CPartyStateWinWordPair pairs[4]; // 0xFD0..0xFEC
 };
 
-// 0x24-byte ring-buffer record pushed by PartyStateWin_PushRingRecord into the view object
-// at CPartyStateWin +0x14 (type word, 7 words, u16, u8, u8 - the trailing
-// fields sit at 0x20/0x22/0x23, not packed after 0x18).
-struct CPartyStateWinRec {
-    u32 field_0x0;       // 0x00 type tag
-    u32 field_0x4;       // 0x04
-    u32 field_0x8;       // 0x08
-    u32 field_0xc;       // 0x0C
-    u32 field_0x10;      // 0x10
-    u32 field_0x14;      // 0x14
-    u32 field_0x18;      // 0x18
-    u32 field_0x1c;      // 0x1C
-    u16 field_0x20;      // 0x20
-    u8 field_0x22;       // 0x22
-    u8 field_0x23;       // 0x23
-};
-
-// Ring-buffer view of the object PartyStateWin_PushRingRecord pushes records into (the
-// CView created by the ctor at CPartyStateWin +0x14).
-struct CPartyStateWinRing {
-    u8 _pad00[0x3ec];    // 0x000..0x3EC
-    u8* field_0x3ec;     // 0x3EC record buffer base
-    s32 field_0x3f0;     // 0x3F0
-    s32 field_0x3f4;     // 0x3F4 write offset
-    s32 field_0x3f8;     // 0x3F8 ring size (divisor)
-    s32 field_0x3fc;     // 0x3FC last written offset
-};
-
 /*
  * Party-state window object (US retail).
  *
@@ -609,7 +581,7 @@ struct PartyGaugeRecord {
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 void loadPartyLayoutArc(CPartyState* self);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
-void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
+void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
 class CScnVirtualLight;
@@ -624,7 +596,7 @@ CView* PartyStateWin_GetGameView(CTaskGame* game);
 u32 PartyStateWin_GetSharedWinObj(void);
 
 // Sibling helpers defined later in this TU (retail unmangled names).
-void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag);
+void PartyStateWin_PushRingRecord(CView* view, u32 flag);
 extern "C" CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* self);
 void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
                               u16 d);

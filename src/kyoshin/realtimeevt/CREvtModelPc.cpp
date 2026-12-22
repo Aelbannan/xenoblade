@@ -452,7 +452,7 @@ void CREvtModelPc::checkLoaded() {
 
 void CREvtModelPc::updatePos() {
     if (mModel != 0) {
-        simRefreshFlag8(mModel, EvtSeqGetCounter100());
+        mModel->refreshFlag8(EvtSeqGetCounter100());
     }
 
     if (mFlags & 0x800) {
@@ -485,7 +485,7 @@ void CREvtModelPc::createModel() {
 
     if (data0 != 0 && allLoaded) {
         mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)data0, -1, 1);
-        simSetLeafDist7B0(mModel, 0.0f);
+        mModel->setLeafDist7B0(0.0f);
         simSetFlag2000Chain(mModel, 1);
         simSetLeafFlag4000(mModel, 1);
         mModel->flags7A8 |= 4;

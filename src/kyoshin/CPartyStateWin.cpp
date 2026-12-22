@@ -369,8 +369,8 @@ void CPartyStateWin::OpenWindow() {
 
     f32 c = 0.0f;
     ml::CCol4 quadTmp(c, c, c, c);
-    PartyStateWin_StoreVec4Quad(this, reinterpret_cast<const u32*>(&quadTmp));
-    PartyStateWin_PushRingRecord(reinterpret_cast<CPartyStateWinRing*>(mWork14), 0);
+    PartyStateWin_SetViewClearColor(mWork14, quadTmp);
+    PartyStateWin_PushRingRecord(mWork14, 0);
 
     PartyStateWin_InitMemCounters(&mem);
     PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
@@ -1300,17 +1300,22 @@ CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CP
     return dst;
 }
 
-// Copies 4 u32 from src into the object's 0x444 region. Retail: 4x lwz + 4x stw.
-void PartyStateWin_StoreVec4Quad(CPartyStateWin* win, const u32* src) {
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[0] = src[0];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[1] = src[1];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[2] = src[2];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[3] = src[3];
+// Sets the child view's clear colour (CView::mClearColor at +0x444); OpenWindow
+// passes mWork14. Retail copies the colour as four words (4x lwz + 4x stw) and
+// keeps the helper out of line; a CCol4 struct assignment here gets inlined.
+void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color) {
+    const u32* src = reinterpret_cast<const u32*>(&color);
+    u32* dst = reinterpret_cast<u32*>(&view->mClearColor);
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
 }
 
 // us-801fb410 | PartyStateWin_PushRingRecord
-// Pushes a 0x24-byte record into the ring buffer of the view object at
-// CPartyStateWin +0x14. The record payload is read from an uninitialized
+// Pushes a context message (tag 4, or 5 when flag is set) onto the child
+// view's CMsgParam<10> ring (CView::mContextMsg, opened at CPartyStateWin
+// +0x14). The record payload is read from an uninitialized
 // stack local (retail reads its own frame at sp+0xC..0x2A; the only retail
 // caller passes just the object and the 4/5 type flag). The address-taken
 // `rp` pointer keeps the member reads as real stack loads, and assigning
@@ -1326,31 +1331,31 @@ void PartyStateWin_StoreVec4Quad(CPartyStateWin* win, const u32* src) {
 // (optimizesize && n > 1)). Only an optimize_for_size off pragma or a
 // per-TU -O4,p flag yields the retail save shape; the body below is
 // instruction-identical.
-void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
-    CPartyStateWinRec rec;
-    CPartyStateWinRec* rp = &rec;
+void PartyStateWin_PushRingRecord(CView* view, u32 flag) {
+    CMsgParamEntry rec;
+    CMsgParamEntry* rp = &rec;
     s32 total;
     u32 type = 4;
     if (flag != 0) {
         type = 5;
     }
-    u8* base = self->field_0x3ec;
-    total = self->field_0x3f0 + self->field_0x3f4;
-    CPartyStateWinRec* dst =
-        (CPartyStateWinRec*)(base + (total % self->field_0x3f8) * 0x24);
-    dst->field_0x0 = type;
-    dst->field_0x4 = rp->field_0x4;
-    dst->field_0x8 = rp->field_0x8;
-    dst->field_0xc = rp->field_0xc;
-    dst->field_0x10 = rp->field_0x10;
-    dst->field_0x14 = rp->field_0x14;
-    dst->field_0x18 = rp->field_0x18;
-    dst->field_0x1c = rp->field_0x1c;
-    dst->field_0x20 = rp->field_0x20;
-    dst->field_0x22 = rp->field_0x22;
-    dst->field_0x23 = 0;
-    self->field_0x3f4 += 1;
-    self->field_0x3fc = self->field_0x3f4 - 1;
+    CMsgParamRing<10>& ring = view->mContextMsg.mRing;
+    CMsgParamEntry* base = ring.mArrayPtr;
+    total = (s32)(ring.mFront + ring.mSize);
+    CMsgParamEntry* dst = base + total % (s32)ring.mCapacity;
+    dst->command = type;
+    dst->wid = rp->wid;
+    dst->unk8 = rp->unk8;
+    dst->unkC = rp->unkC;
+    dst->unk10 = rp->unk10;
+    dst->unk14 = rp->unk14;
+    dst->unk18 = rp->unk18;
+    dst->unk1C = rp->unk1C;
+    dst->unk20 = rp->unk20;
+    dst->unk22 = rp->unk22;
+    dst->unk23 = 0;
+    ring.mSize += 1;
+    ring.field6 = ring.mSize - 1;
 }
 // us-801fb4d8 | PartyStateWin_InitMemCounters (0x48)
 // Pre-fills the two memory-accounting counters of a CPartyStateWinMem with

@@ -149,7 +149,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x1470->Insert(this->field_0x1470->Size(),
                                        this->field_0x1474);
         }
-        if (((CScnRootNw4r*)(uintptr_t)getScnRootPtr(pParent))->AttachCamOne(
+        if (getScnRootPtr(pParent)->AttachCamOne(
                 this) != 0) {
             this->flags7A4 |= 0x1000;
         } else {
@@ -401,9 +401,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             this->field_0x17C8 = new (buf) CMdlLook();
             this->field_85C |= 0x2;
         } else {
-            u32 handle = ((CScnRootNw4r*)(uintptr_t)
-                              getScnRootPtr(pParent))
-                              ->getBaseHandle();
+            u32 handle = getScnRootPtr(pParent)->getBaseHandle();
             this->field_0x17C8 = new (handle) CMdlLook();
         }
         this->field_0x17C8->buildMatrices(this);
@@ -489,7 +487,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // Effect-act manager registration + per-frame flags.
     this->field_0x14C0 = &this->mEffectAct;
     EffectActNw4rInitModel(&this->mEffectAct, this);
-    simSetFlag2OnTree(this, 1);
+    setFlag2OnTree(1);
     updateShadowPos();
     // Direct float compare against the shared .sdata2 constant (retail
     // keeps no conversion here).
@@ -727,7 +725,7 @@ inline void CScnItemModelNw4r::syncCamHookup() {
 // frame-table entry (low u16) into the scene object's +0x122 slot, resets
 // the +0x16C4 frame counter and refreshes the fade: the fade value comes
 // from the owner's fade-control object (+0x84 sub, +8 float), combined with
-// the fade-walk result (simGetLeafDist7B0, forced to 1.0 by the +0x7A8 bit-2
+// the fade-walk result (getLeafDist7B0, forced to 1.0 by the +0x7A8 bit-2
 // flag) through the +0x16BC latch, then pushed to the +0x1484 (vtable-0x24)
 // / +0x1488 / +0x148C (vtable-0x28) anim handles. The +0x7A4 bit-16 hidden
 // flag is then re-evaluated from the owner's node-list distance checks, and
@@ -747,7 +745,7 @@ void CScnItemModelNw4r::update() {
         this->field_0x1770.TickBlink();
         this->field_0x1700.teardown();
         f32 fade = this->mParent->mFrame84->mElapsed;
-        f32 f = simGetLeafDist7B0(this);
+        f32 f = getLeafDist7B0();
         if (this->flags7A8 & 4) {
             f = 1.0f;
         }
@@ -1324,7 +1322,7 @@ void CScnItemModelNw4r::vfunc9C(u32 defaultMode, u32 keepState) {
     vec.z = 1.0f;
     if (this->mMaterial.applyAmbientByLight(&vec.x, 0) != 0) {
         if (keepState == 0) {
-            simSetFlag1Tree(this, 1);
+            setFlag1Tree(1);
             SetFlag1MTree(1);
             this->mEnvLight.mFlags |= 8;
         }
@@ -1366,7 +1364,7 @@ void CScnItemModelNw4r::vfunc9C(u32 defaultMode, u32 keepState) {
 // scnImN4ResetAnims: reset both material/anim helpers to 0, then invoke the
 // no-arg vtable-0x98 notify (CScnItemModel::vfunc98) on the model.
 void CScnItemModelNw4r::vfuncA0() {
-    simSetFlag1Tree(this, 0);
+    setFlag1Tree(0);
     SetFlag1MTree(0);
     vfunc98();
 }
@@ -2113,7 +2111,7 @@ void CScnItemModelNw4r::vfunc50(u32 mode) {
 }
 
 // scnImN4UpdateShadowMtx: per-frame shadow-node world-matrix update. Gated on the
-// +0x7A4 bit-28 flag; computes a fade scale (simGetLeafDist7B0 result forced to
+// +0x7A4 bit-28 flag; computes a fade scale (getLeafDist7B0 result forced to
 // 1.0 by the +0x7A8 bit-2 flag, times the owner scale CScn::getFrameDelta, capped
 // at 1.0). For each of the two +0x17DC shadow nodes: resolve the resource
 // node by id and its world-matrix slot; when the entry's flag bit 0 is set,
@@ -2127,7 +2125,7 @@ void CScnItemModelNw4r::updateShadowMtx(nw4r::math::MTX34* worldMtxBase) {
     if (!(flags7A4 & 0x10000000)) {
         return;
     }
-    f32 fade = simGetLeafDist7B0(this);
+    f32 fade = getLeafDist7B0();
     if (flags7A8 & 4) {
         fade = 1.0f;
     }

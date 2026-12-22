@@ -519,7 +519,7 @@ void cf::CfObjectModel::syncVisFlag(u32 flag) {
     cf::CfObjectModel* model = this;
     CScnItemModelNw4r* sub = model->mSubObj98;
     if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
-        simSetFlag2OnTree((CScnItemModel*)sub, flag);
+        ((CScnItemModel*)sub)->setFlag2OnTree(flag);
     }
 }
 
@@ -534,7 +534,7 @@ void cf::CfObjectModel::setPointEnabled(int flag) {
     }
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != flag) {
-        simSetFlag2OnTree((CScnItemModel*)sub, flag);
+        ((CScnItemModel*)sub)->setFlag2OnTree(flag);
     }
 }
 
@@ -553,7 +553,7 @@ void cf::CfObjectModel::CfObject_setVisibleFlag(int flag) {
     int bit20 = (this->mFlags68 >> 20) & 1;
     CScnItemModelNw4r* sub = this->mSubObj98;
     if (sub != 0 && ((sub->flags7A4 >> 1) & 1) != ((flag != 0) && (bit20 != 0))) {
-        simSetFlag2OnTree((CScnItemModel*)sub, (flag != 0) && (bit20 != 0));
+        ((CScnItemModel*)sub)->setFlag2OnTree((flag != 0) && (bit20 != 0));
     }
 }
 

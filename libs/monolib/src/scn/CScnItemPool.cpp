@@ -88,7 +88,7 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 
 // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
 //  kind 1 (model): the scene root (CScnItemPool_resolveScene) drops the item's id (RemoveId);
-//          vfuncCC(); simSetFlag2OnTree(model, 0); recycle onto sub-pool 0xAC
+//          vfuncCC(); model->setFlag2OnTree(0); recycle onto sub-pool 0xAC
 //          via CScnItemPool_pushItemToList (deleted by cleanupACList after the frame).
 //  kind 2 (anim): destroy in place; clear small-slot flag at (item-mSlotsD0)/0x58.
 //  kind 4 (camera): destroy in place; clear big-slot flag at (item-mSlotsD8)/0x3A8.
@@ -97,7 +97,7 @@ void CScnItemPool::releaseItemByKind(CScnItem* item) {
     if (CScnItemPool_getItemKind(item) == 1) {
         CScnItemPool_resolveScene(mScene)->RemoveId((u32)item);
         static_cast<CScnItemModel*>(item)->vfuncCC();
-        simSetFlag2OnTree(static_cast<CScnItemModel*>(item), 0);
+        static_cast<CScnItemModel*>(item)->setFlag2OnTree(0);
         CScnItemPool_pushItemToList(&mListAC, &item);
     } else if (CScnItemPool_getItemKind(item) == 2) {
         item->~CScnItem();

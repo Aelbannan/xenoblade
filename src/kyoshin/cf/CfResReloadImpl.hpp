@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/coli/CColiNode.hpp"
+#include "kyoshin/cf/ReloadInfo.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
@@ -72,17 +73,6 @@ public:
 
 
 
-// 0x10-byte reload-info struct written by initReloadInfoStruct and read back
-// by loadReloadInfo.
-struct ReloadInfo {
-    /* 0x00 */ f32 field_00;
-    /* 0x04 */ u16 field_04;
-    /* 0x06 */ u16 field_06;
-    /* 0x08 */ u16 field_08;
-    /* 0x0A */ u16 field_0A;
-    /* 0x0C */ u16 field_0C;
-    /* 0x0E */ u16 field_0E;
-};
 
 
 } // namespace cf

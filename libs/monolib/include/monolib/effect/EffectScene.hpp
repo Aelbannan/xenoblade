@@ -114,7 +114,7 @@ struct EffectScene {
     void EffFxUpdateLightColor(f32* out, Vec* p1);
     void EffFxBuildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 
-    // Render-dispatch targets (called from EffFxRenderDispatch, code_804D3F60).
+    // Render-dispatch targets (called from renderDispatch, code_804D3F60).
     void EffFxRenderSceneQuad(void* res);
     void EffFxRenderChainStrip(s32 index);
     // Per-render-type node draws (code_804CC2B8), called per chain element.
@@ -125,5 +125,6 @@ struct EffectScene {
     void EffFxRenderType4Walk(void* res);
     void EffFxRenderType7Walk(void* res);
     s32 EffFxProjectWorldToScreen(Vec* outA, Vec* outB);
+    void initStructLinks();
 };
 

@@ -48,12 +48,11 @@ void CScnLightMan::armSelectedLight(CScnEnvLgtData* env) {
 
 // Selects the active light: if the current pool light is armed, deactivate
 // its param block (CLightEnv::upload) and clear the arm flag.
-// Flat retail symbol; declared extern "C" in CScnEnvLgtCtrl.hpp.
-void LightManDeactivateArmedLight(CScnLightMan* ths) {
-    CScnItemLight* light = ths->mLight;
+void CScnLightMan::deactivateArmedLight() {
+    CScnItemLight* light = mLight;
     if (light->mDirty) {
         light->mEnv.upload(0);
-        ths->mLight->mDirty = 0;
+        mLight->mDirty = 0;
     }
 }
 

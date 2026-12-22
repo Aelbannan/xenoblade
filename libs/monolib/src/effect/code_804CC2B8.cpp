@@ -619,15 +619,15 @@ extern "C" { s32 sCachedZMode; s32 sCachedTevMode; s32 sCachedMatColor;
 CScn* sActiveSceneRoot;
 
 // Target 4: us-804d0414 - init: set first three fields to -1, rest to 0
-void EffFxInitStructLinks(EffectScene* scene) {
-    scene->mIndex = -1;
-    scene->field_0x02 = -1;
-    scene->field_0x04 = -1;
-    scene->field_0x06 = 0;
-    scene->field_0x328 = 0;
-    scene->field_0x32c = 0;
-    scene->field_0x330 = 0;
-    scene->field_0x334 = 0;
+void EffectScene::initStructLinks() {
+    mIndex = -1;
+    field_0x02 = -1;
+    field_0x04 = -1;
+    field_0x06 = 0;
+    field_0x328 = 0;
+    field_0x32c = 0;
+    field_0x330 = 0;
+    field_0x334 = 0;
 }
 
 // Release the scene's schedule item, virtual object, trail light and extra
@@ -1890,7 +1890,7 @@ void EffectScene::EffFxRenderChainStrip(s32 index) {
 }
 
 // Per-type node-walk advance helpers (retail C-linkage names). Each advances
-// the node chain one step; the render-dispatch (EffFxRenderDispatch) calls them with
+// the node chain one step; the render-dispatch (renderDispatch) calls them with
 // (node, arg). Stub bodies - separate targets (us-804d5a10 / 6260 / 6804 /
 // 6cd4 / 720c / 7790).
 // Trail-draw entry: same visibility gate as the other node-walk renderers,

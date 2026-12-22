@@ -66,7 +66,7 @@ void cf::CfObjectMap::CfObject_releaseMoveTargets() {
 // Slot 0x158: show/hide the map model and its effect object.
 void cf::CfObjectMap::setPointEnabled(int flag) {
     if (mSubObj98) {
-        simSetFlag2OnTree(mSubObj98, flag);
+        mSubObj98->setFlag2OnTree(flag);
         if (field_0x6C & 0x8000) {
             if (flag) {
                 field_0xF0.field_0x10 |= 4;
@@ -365,7 +365,7 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
     void* unk = this->mSubObj98;
     this->field_0x2F48 = f;
     if (unk != 0) {
-        simSetLeafDist7B0((CScnItemModel*)unk, f);
+        ((CScnItemModel*)unk)->setLeafDist7B0(f);
     }
 }
 

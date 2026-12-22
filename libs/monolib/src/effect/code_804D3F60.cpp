@@ -169,31 +169,31 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
 // refresh the TEV swap tables from the 0x5c swap index when the 0x18 cache is
 // stale. The final block resets the swap tables when the cache is non-zero and
 // pushes the fog state.
-void EffFxRenderDispatch(EffectNode* init, void* arg) {
-    if (init->mCount <= 0) return;
+void EffectNode::renderDispatch(void* arg) {
+    if (mCount <= 0) return;
     GXClearVtxDesc();
-    CEffectObj* t = init->mOwner;
+    CEffectObj* t = mOwner;
     switch (t->mType) {
     case 8: {
-        init->EffFxPushPolyPass();
+        EffFxPushPolyPass();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderType8Trail(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -201,8 +201,8 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     case 0xc: {
-        CSchedule* mh = init->mSchedule;
-        s32 cache = init->mSwapCache;
+        CSchedule* mh = mSchedule;
+        s32 cache = mSwapCache;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -231,28 +231,28 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            init->mSwapCache = idx;
+            mSwapCache = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderTypeCWalk(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -260,8 +260,8 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     case 5: {
-        CSchedule* mh = init->mSchedule;
-        s32 cache = init->mSwapCache;
+        CSchedule* mh = mSchedule;
+        s32 cache = mSwapCache;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -290,28 +290,28 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            init->mSwapCache = idx;
+            mSwapCache = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderType5Walk(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -319,8 +319,8 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     case 6: {
-        CSchedule* mh = init->mSchedule;
-        s32 cache = init->mSwapCache;
+        CSchedule* mh = mSchedule;
+        s32 cache = mSwapCache;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -349,28 +349,28 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            init->mSwapCache = idx;
+            mSwapCache = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderType6Walk(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -378,8 +378,8 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     case 4: {
-        CSchedule* mh = init->mSchedule;
-        s32 cache = init->mSwapCache;
+        CSchedule* mh = mSchedule;
+        s32 cache = mSwapCache;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -408,28 +408,28 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            init->mSwapCache = idx;
+            mSwapCache = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderType4Walk(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -437,8 +437,8 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     case 7: {
-        CSchedule* mh = init->mSchedule;
-        s32 cache = init->mSwapCache;
+        CSchedule* mh = mSchedule;
+        s32 cache = mSwapCache;
         s32 idx = mh->field_0x5c;
         if (cache != idx) {
             switch (idx) {
@@ -467,28 +467,28 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
                 GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
                 break;
             }
-            init->mSwapCache = idx;
+            mSwapCache = idx;
         }
         ((FogPushFn)pushEffectFog)(0);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
         EffFxResetPlacerColors();
         EffectScene* node;
-        if (init->mFirst >= 0) {
-            node = SchedNode_FetchByIndex(init->mFirst);
-            init->mPrev = -1;
-            init->mCur = init->mFirst;
-            init->mNext = node->field_0x02;
-            init->mPos = 0;
+        if (mFirst >= 0) {
+            node = SchedNode_FetchByIndex(mFirst);
+            mPrev = -1;
+            mCur = mFirst;
+            mNext = node->field_0x02;
+            mPos = 0;
         } else {
             node = 0;
         }
         while (node) {
             node->EffFxRenderType7Walk(arg);
-            if (init->mNext >= 0) {
-                init->mPrev = init->mCur;
-                init->mCur = init->mNext;
-                node = SchedNode_FetchByIndex(init->mNext);
-                init->mNext = node->field_0x02;
-                init->mPos += 1;
+            if (mNext >= 0) {
+                mPrev = mCur;
+                mCur = mNext;
+                node = SchedNode_FetchByIndex(mNext);
+                mNext = node->field_0x02;
+                mPos += 1;
             } else {
                 node = 0;
             }
@@ -497,50 +497,50 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
     }
     default: {
         if (t->mBlendMode == 5) {
-            init->EffFxPushPolyPass();
+            EffFxPushPolyPass();
             EffectScene* node;
-            if (init->mFirst >= 0) {
-                node = SchedNode_FetchByIndex(init->mFirst);
-                init->mPrev = -1;
-                init->mCur = init->mFirst;
-                init->mNext = node->field_0x02;
-                init->mPos = 0;
+            if (mFirst >= 0) {
+                node = SchedNode_FetchByIndex(mFirst);
+                mPrev = -1;
+                mCur = mFirst;
+                mNext = node->field_0x02;
+                mPos = 0;
             } else {
                 node = 0;
             }
             if (node) {
                 EffectScene* node2;
-                if (init->mFirst >= 0) {
-                    node2 = SchedNode_FetchByIndex(init->mFirst);
-                    init->mPrev = -1;
-                    init->mCur = init->mFirst;
-                    init->mNext = node2->field_0x02;
-                    init->mPos = 0;
+                if (mFirst >= 0) {
+                    node2 = SchedNode_FetchByIndex(mFirst);
+                    mPrev = -1;
+                    mCur = mFirst;
+                    mNext = node2->field_0x02;
+                    mPos = 0;
                 } else {
                     node2 = 0;
                 }
                 node2->EffFxRenderChainStrip((s32)arg);
             }
         } else {
-            init->EffFxPushPalettePass();
+            EffFxPushPalettePass();
             EffectScene* node;
-            if (init->mFirst >= 0) {
-                node = SchedNode_FetchByIndex(init->mFirst);
-                init->mPrev = -1;
-                init->mCur = init->mFirst;
-                init->mNext = node->field_0x02;
-                init->mPos = 0;
+            if (mFirst >= 0) {
+                node = SchedNode_FetchByIndex(mFirst);
+                mPrev = -1;
+                mCur = mFirst;
+                mNext = node->field_0x02;
+                mPos = 0;
             } else {
                 node = 0;
             }
             while (node) {
                 ((EffectScene*)(void*)node)->EffFxRenderSceneQuad(arg);
-                if (init->mNext >= 0) {
-                    init->mPrev = init->mCur;
-                    init->mCur = init->mNext;
-                    node = SchedNode_FetchByIndex(init->mNext);
-                    init->mNext = node->field_0x02;
-                    init->mPos += 1;
+                if (mNext >= 0) {
+                    mPrev = mCur;
+                    mCur = mNext;
+                    node = SchedNode_FetchByIndex(mNext);
+                    mNext = node->field_0x02;
+                    mPos += 1;
                 } else {
                     node = 0;
                 }
@@ -549,12 +549,12 @@ void EffFxRenderDispatch(EffectNode* init, void* arg) {
         break;
     }
     }
-    if (init->mSwapCache != 0) {
+    if (mSwapCache != 0) {
         GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
-        init->mSwapCache = 0;
+        mSwapCache = 0;
     }
     ((FogPushFn)pushEffectFog)(1);  // DEBT(callcast): retail name pushEffectFog__Fii has 2 params but callers set only r3; extra r4 is stale
 }

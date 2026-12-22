@@ -28,7 +28,7 @@ f32 sLodThresholdDist;     // LOD threshold distance
 u16 sLodEntryKeyThreshold;     // per-entry distance key threshold (8B retail span)
 LOD::LODRecordFn sLodRecordLookupFn __attribute__((aligned(8)));  // active record lookup fn (8B retail span)
 __declspec(align(8)) u32 sLodCacheTailFlag;  // retail tail global (aligns .sbss 8)
-extern void (*sLodRecordDispatchTable[])(LOD::UnkClass_8046368C*);  // .data dispatch
+extern void (*sLodRecordDispatchTable[])(Mtx, f32);  // .data dispatch
 
 using namespace LOD;
 
@@ -37,31 +37,16 @@ using namespace LOD;
 // ===========================================================================
 void CLODCacheManagerS::initLodTables(u8* buf)
 {
-    void* self = buf;
-    struct Layout {
-        unsigned int p00;
-        unsigned int unused04;
-        unsigned int p08;
-        unsigned int unused0C;
-        unsigned int p10;
-        unsigned int unused14;
-        unsigned int p18;
-        unsigned int unused1C;
-        unsigned int p20;
-        unsigned int unused24;
-        unsigned int p28;
-        unsigned int unused2C;
-        unsigned int p30;
-    };
-
-    Layout* cache = static_cast<Layout*>(self);
-    sLodCacheRecords = (CLODCacheManagerS*)(static_cast<char*>(self) + cache->p00);
-    sLodDistTable = (LOD::LODDistEntry*)(static_cast<char*>(self) + cache->p08);
-    sLodPairOffsets = (u32*)(static_cast<char*>(self) + cache->p10);
-    sLodPairTable = (u16*)(static_cast<char*>(self) + cache->p18);
-    sLodLevelTable = (LOD::LODLevelEntry*)(static_cast<char*>(self) + cache->p20);
-    sLodCacheIndexTable = reinterpret_cast<LOD::LODCacheIndex*>(static_cast<char*>(self) + cache->p30);
-    sLodShortTable = (LOD::LODShortEntry*)(static_cast<char*>(self) + cache->p28);
+    // The LOD cache file opens with {offset, count} references to its tables;
+    // each table base is the file base plus the table's offset.
+    const LODCacheHeader* hdr = reinterpret_cast<const LODCacheHeader*>(buf);
+    sLodCacheRecords = reinterpret_cast<CLODCacheManagerS*>(buf + hdr->records.offset);
+    sLodDistTable = reinterpret_cast<LODDistEntry*>(buf + hdr->dist.offset);
+    sLodPairOffsets = reinterpret_cast<u32*>(buf + hdr->pairOffsets.offset);
+    sLodPairTable = reinterpret_cast<u16*>(buf + hdr->pairs.offset);
+    sLodLevelTable = reinterpret_cast<LODLevelEntry*>(buf + hdr->levels.offset);
+    sLodCacheIndexTable = reinterpret_cast<LODCacheIndex*>(buf + hdr->cacheIndex.offset);
+    sLodShortTable = reinterpret_cast<LODShortEntry*>(buf + hdr->shorts.offset);
 }
 
 // ===========================================================================
@@ -81,40 +66,40 @@ void UnkClass_8046368C::selectLinearLookup()
 }
 
 // ===========================================================================
-// us-8046771c  getCacheEntry  (accumulate into field 0xC)
+// us-8046771c  addMtxTransX  (add the value to the X translation)
 // ===========================================================================
-void UnkClass_8046368C::getCacheEntry(UnkClass_8046368C* self, f32 f1)
+void UnkClass_8046368C::addMtxTransX(Mtx mtx, f32 value)
 {
-    self->field_0xC += f1;
+    mtx[0][3] += value;
 }
 
 // ===========================================================================
-// us-8046772c  getCacheCount  (accumulate into field 0x1C)
+// us-8046772c  addMtxTransY  (add the value to the Y translation)
 // ===========================================================================
-void UnkClass_8046368C::getCacheCount(UnkClass_8046368C* self, f32 f1)
+void UnkClass_8046368C::addMtxTransY(Mtx mtx, f32 value)
 {
-    self->field_0x1C += f1;
+    mtx[1][3] += value;
 }
 
 // ===========================================================================
 // us-8046767c  dispatchLodPair  (dispatch one record-pair via bound lookup fn)
 // ===========================================================================
-void UnkClass_8046368C::dispatchLodPair(s32 index)
+void UnkClass_8046368C::dispatchLodPair(Mtx mtx, s32 index)
 {
     u16* pair = sLodPairTable;       // pair table (u16 stride)
     u32 entry = sLodPairOffsets[index];      // offset into the pair table
     u16* cursor = &pair[entry];
     u16 n = pair[entry];                     // record count for this pair
 
-    PSMTXIdentity(*(Mtx*)(void*)this);   // identity into this+0
+    PSMTXIdentity(mtx);
 
     for (s32 i = 0; i < n; i++) {
         u16 kind = cursor[1];                // kind tag of this cache record
         CLODCacheManagerS* rec =
             &sLodCacheRecords[kind];
-        sLodRecordLookupFn(rec);                // distance lookup (dead return)
+        f32 value = sLodRecordLookupFn(rec);    // distance lookup
         u16 id = rec->field_0x4;             // dispatch-table index
-        sLodRecordDispatchTable[id](this);           // .data dispatch table
+        sLodRecordDispatchTable[id](mtx, value);     // .data dispatch table
         cursor++;
     }
 }
@@ -309,12 +294,11 @@ s32 CLODCacheManagerS::findCutBinIdx()
 // [.data] 0x8056D700-0x8056D71C (28B): record dispatch table (0x10) and the
 // per-kind draw dispatch table (0xC).  8046374C/8046375C are this TU's; the
 // rest live in the sibling LOD TUs.
-typedef void (*LODDispFn)(LOD::UnkClass_8046368C*);
-void (*sLodRecordDispatchTable[4])(LOD::UnkClass_8046368C*) = {
-    (LODDispFn)&LOD::UnkClass_8046368C::getCacheEntry,
-    (LODDispFn)&LOD::UnkClass_8046368C::getCacheCount,
-    (LODDispFn)&LOD::UnkClass_8046368C::setLodRotation,
-    (LODDispFn)0,
+void (*sLodRecordDispatchTable[4])(Mtx, f32) = {
+    &LOD::UnkClass_8046368C::addMtxTransX,
+    &LOD::UnkClass_8046368C::addMtxTransY,
+    &LOD::UnkClass_8046368C::setLodRotation,
+    NULL,
 };
 LOD::LodDrawFn LodDrawDispatchTable[3] = {
     (LOD::LodDrawFn)&LOD::UnkClass_804645CC::drawLodRecordExt,

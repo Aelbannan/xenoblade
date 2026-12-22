@@ -163,6 +163,7 @@ public:
         COL6_SYS_STATE_39 = 39,
         COL6_SYS_STATE_40 = 40
     };
+    void fillSlots(s32 playerIdx);
 };
 
 // CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).

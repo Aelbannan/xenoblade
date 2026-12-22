@@ -133,14 +133,6 @@ __declspec(align(4)) LodPickFn LodPickDispatchTable[3] = {
 };
 
 
-typedef struct LodRotObj {
-    f32 f00;
-    f32 f04;
-    u8 gap08[8];
-    f32 f10;
-    f32 f14;
-} LodRotObj;
-
 typedef struct LodVtxPool {
     u32 f00;
     u32 version;
@@ -149,13 +141,13 @@ typedef struct LodVtxPool {
 // ===========================================================================
 // us-8046773c  func_8046376C  (rotation table entry, angle in f1)
 // ===========================================================================
-void LOD::UnkClass_8046368C::setLodRotation(LodRotObj* self, f32 angle) {
+void LOD::UnkClass_8046368C::setLodRotation(Mtx mtx, f32 angle) {
     f32 s = nw4r::math::SinFIdx(sLodScale.v * angle);
     f32 c = nw4r::math::CosFIdx(sLodScale.v * angle);
-    self->f00 = c;
-    self->f04 = -s;
-    self->f10 = s;
-    self->f14 = c;
+    mtx[0][0] = c;
+    mtx[0][1] = -s;
+    mtx[1][0] = s;
+    mtx[1][1] = c;
 }
 
 // ===========================================================================

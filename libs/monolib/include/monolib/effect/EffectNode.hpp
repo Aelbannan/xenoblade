@@ -33,4 +33,5 @@ struct EffectNode {
     // GX material passes run by the render dispatch before a chain is drawn.
     void EffFxPushPolyPass();
     void EffFxPushPalettePass();
+    void renderDispatch(void* arg);
 };

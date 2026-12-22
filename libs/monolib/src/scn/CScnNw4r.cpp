@@ -38,7 +38,7 @@ nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
     return NULL;
 }
 
-u32 getScnRootPtr(CScn* scn) { return (u32)scn->mRoot; }
+CScnRootNw4r* getScnRootPtr(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot); }
 
 extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot; }
 

@@ -397,10 +397,6 @@ struct CScnEnvLgtCtrlLightEnvView {
 // (libs/monolib/src/scn/CScnCameraMan.hpp); scnLgtBindCamera resolves the active
 // camera item through mParam->mPool and the camera id at +0x34.
 
-// Scene light-manager refresh (defined in CScnLightMan.cpp; flat retail
-// name). extern "C" keeps the flat name on the call-site reloc (the retail
-// call is `bl LightManDeactivateArmedLight`).
-void LightManDeactivateArmedLight(CScnLightMan* self);
 
 // Count-control blob at CScnEnvLgtCtrl+0x48: entry count at +0x04, consulted
 // by scnLgtBindType1Entry / scnLgtBindType2Entry before walking the +0x14 entry array.
@@ -940,7 +936,6 @@ struct CScnEnvLgtCtrlLgtRow50 {
 };
 
 // Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
-void FogManSetValue08(CScnFogMan* self, u32 val);
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
 // at this call site.
 

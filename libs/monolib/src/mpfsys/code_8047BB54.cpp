@@ -115,7 +115,6 @@ struct UnkBuf8047BB54 {
 
 class CView;
 
-CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
 
 
 // .sdata2 float for the layer-scale setup (func_8047230C).
@@ -123,10 +122,6 @@ CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mRoot
 extern f32 sMpfProbeRefVec3[3];
 extern f32 sColiProbeCoefVec[3];
 
-
-// Scene-root child lookup defined in monolib/src/scn/CScnMem.cpp; retail kept
-// the unmangled name getScnGroupChild, so C linkage is required for the reloc.
-nw4r::g3d::ScnGroup* getScnGroupChild(CScn* self, u32 idx);
 
 // MWCC's operator-delete runtime symbol; C linkage keeps the unmangled name
 // (same pattern as CNBanner.cpp).

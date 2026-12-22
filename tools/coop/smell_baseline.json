@@ -1929,9 +1929,8 @@
   "src/kyoshin/CPartyState.hpp": {},
   "src/kyoshin/CPartyStateWin.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "goto_count": 4,
    "pseudo_member": 2,
-   "reinterpret_cast": 7
+   "reinterpret_cast": 3
   },
   "src/kyoshin/CPartyStateWin.hpp": {
    "extern_c_nonlbl_decl": 5,
@@ -2256,13 +2255,9 @@
   },
   "src/kyoshin/cf/CActParamAnimGame.hpp": {},
   "src/kyoshin/cf/CArtsParam.cpp": {
-   "c_style_prim_ptr_cast": 13,
-   "deref_arith": 5,
-   "extern_cpp_decl": 5,
+   "extern_cpp_decl": 1,
    "memset_this": 1,
-   "ptr_arith": 6,
-   "ptr_pun_deref": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CArtsParam.hpp": {},
   "src/kyoshin/cf/CArtsSet.hpp": {},
@@ -3490,9 +3485,7 @@
   "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {
    "void_ptr": 3
   },
-  "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {
-   "reinterpret_cast": 3
-  },
+  "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {
@@ -3660,9 +3653,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuLvUp.hpp": {},
-  "src/kyoshin/menu/CMenuMapSelect.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuMapSelect.cpp": {},
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
    "extern_cpp_decl": 3,

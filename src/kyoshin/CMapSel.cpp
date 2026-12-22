@@ -43,51 +43,35 @@ CMapSel::CMapSel()
         mScrollBar = bar;
     }
 
-    // --- Build the map grid ---------------------------------------------
-    void* mapTable = ::cf::CfBdat::spLandmarkListFileData;    // BDAT table for map ids
-    void* orderTable = ::cf::CfBdat::spFldMapListFileData;  // BDAT table for sort keys
-    s32 mapCount = (s32)Bdat_GetMaxRow_B1EC(mapTable);
-    u8 curMap = (u8)gCurFldMapRow;     // current map id -> initial selection
+    // Build the map grid from the visited maps, leaving out the ids that are not
+    // selectable.
+    void* mapTable = ::cf::CfBdat::spLandmarkListFileData;
+    void* orderTable = ::cf::CfBdat::spFldMapListFileData;
+    int mapCount = Bdat_GetMaxRow_B1EC(mapTable);
+    u8 curMap = gCurFldMapRow;
 
-    // For each map id 2..28 (types 10/20/22/26/28 excluded), append the map
-    // to the grid when it is a valid map of that type. mapId stays an s32
-    // counter (retail truncates per use); the switch operand is the u8 view,
-    // which selects the retail jump-table dispatch.
     for (u8 mapId = 2; mapId <= 0x1c; mapId++) {
-        char* base = lbl_eu_8050B4A8;        // pane-name / BDAT format string
-        switch (mapId) {
-        case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7:
-        case 8: case 9: case 11: case 12: case 13: case 14: case 15: case 16:
-        case 17: case 18: case 19: case 21: case 23: case 24: case 25: case 27:
-            for (s32 j = 1; j <= mapCount; j++) {
-                if (BdatGetU8Direct((const void*)mapTable, base, (u32)j) == mapId) {
-                    if (CtrlRemote_TouchBitByArg((u32)(j + 0x20c8)) != 0) {
-                        u8 idx = mCount;
-                        mGrid[idx] = mapId;
-                        mCount = idx + 1;
-                        break;
-                    }
+        if (mapId == 10 || mapId == 20 || mapId == 22 || mapId == 26 || mapId == 28) {
+            continue;
+        }
+        for (int j = 1; j <= mapCount; j++) {
+            u8 id = BdatGetU8Direct(mapTable, "mapID", j);
+            if (id == mapId) {
+                if (CtrlRemote_TouchBitByArg(j + 0x20c8) != 0) {
+                    mGrid[mCount++] = mapId;
+                    break;
                 }
             }
-            break;
-        case 10: case 20: case 22: case 26: case 28:
-            ;  // empty: falls to the loop increment
         }
     }
 
-    // Bubble-sort the grid by BDAT sort key (early exit when a pass makes
-    // no swap). Count is re-read from memory each check, matching retail;
-    // both keys land in u8 temps so lookups truncate via clrlwi.
+    // Bubble-sort the grid by the map list's display order.
     for (u8 pass = 0; pass < mCount; pass++) {
-        char* keys = lbl_eu_8050B4A8;        // BDAT sort-key field name (+6)
         int swapped = 0;
         for (u8 k = 0; k < mCount - 1 - pass; k++) {
-            // Retail hoists grid[k+1] into a callee-saved temp before the
-            // first lookup, but passes grid[k] inline as its third argument.
             u8 b = mGrid[k + 1];
-            u8 keyA = BdatGetU8Direct((const void*)orderTable, keys + 6,
-                                    mGrid[k]);
-            u8 keyB = BdatGetU8Direct((const void*)orderTable, keys + 6, b);
+            u8 keyA = BdatGetU8Direct(orderTable, "index", mGrid[k]);
+            u8 keyB = BdatGetU8Direct(orderTable, "index", b);
             if (keyA > keyB) {
                 mGrid[k] ^= mGrid[k + 1];
                 mGrid[k + 1] ^= mGrid[k];
@@ -98,18 +82,15 @@ CMapSel::CMapSel()
         if (!swapped) break;
     }
 
-    // Place the selection on the current map: grid index -> (y, x) cell.
+    // Place the selection on the current map.
     for (u8 i = 0; i < mCount; i++) {
         if (mGrid[i] == curMap) {
-            int v = i + 1;
-            mSelY = (s8)v;
-            // Retail re-uses the u8-truncated v (clrlwi) and sign-extends it
-            // for the >= 10 test; the branches subtract from the truncated form.
-            if ((s8)(u8)v >= 10) {
-                mSelX = (s8)((u8)v - 10);
+            mSelY = i + 1;
+            if (mSelY >= 10) {
+                mSelX = mSelY - 10;
                 mSelY = 9;
             } else {
-                mSelY = (s8)((u8)v - 1);
+                mSelY = mSelY - 1;
             }
             break;
         }
@@ -125,7 +106,7 @@ CMapSel::~CMapSel() {}
    then read the scrollbar's layout arc. */
 void CMapSel::startLoad() {
     mFileHandle = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), &lbl_eu_8050B4A8[0xc],
+        mtl::MemManager::getHandleMEM2(), "menu/jp/MapSel.arc",
         this, 0, 0);
     mImagePending = 1;
     loadSelectedMapResource();
@@ -427,20 +408,19 @@ void CMapSel::activate() {
    string at +0x52. */
 void CMapSel::refreshGridText() {
     char buf[32];
-    char* base = lbl_eu_8050B4A8;
     for (u32 i = 0; i < 10; i++) {
-        sprintf(buf, base + 0x1f, (u8)i + 1);
+        sprintf(buf, "txt_map%02d", (u8)i + 1);
         if (mSelX + (u8)i < mCount) {
             u8 g = mGrid[mSelX + (u8)i];
-            char* res = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, base + 0x2b, g);
+            char* res = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", g);
             LayoutSetTextBoxFmtValue(mLayout, buf, res, 0);
             if (mSelY == (u8)i) {
-                LayoutSetTextBoxFmtValue(mLayout, base + 0x30, res, 0);
-                char* res2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, base + 0x3a, g);
-                LayoutSetTextBoxFmtValue(mLayout, base + 0x46, res2, 0);
+                LayoutSetTextBoxFmtValue(mLayout, "txt_map00", res, 0);
+                char* res2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "map_caption", g);
+                LayoutSetTextBoxFmtValue(mLayout, "txt_comment", res2, 0);
             }
         } else {
-            LayoutSetTextBoxFmtValue(mLayout, buf, base + 0x52, 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
         }
     }
 }
@@ -451,21 +431,18 @@ void CMapSel::refreshGridText() {
    otherwise re-fetch the "timg" resource from the arc and (when present) use
    it for the same pane. */
 void CMapSel::refreshImage() {
-    char* base;
     if (mFileHandle2 != 0 || mAllocatedMem == 0 ||
         mImagePending != 0) {
-        base = lbl_eu_8050B4A8;
         const void* res = mArcAccessor->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, base + 0x53, 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         if (res != 0) {
-            PaneSetTexPaletteByName(mLayout, base + 0x66, (TPLPalette*)res);
+            PaneSetTexPaletteByName(mLayout, "pic_map", (TPLPalette*)res);
         }
         return;
     }
-    base = lbl_eu_8050B4A8;
-    PaneSetTexPaletteByName(mLayout, base + 0x66, (TPLPalette*)mAllocatedMem);
+    PaneSetTexPaletteByName(mLayout, "pic_map", (TPLPalette*)mAllocatedMem);
     nw4r::lyt::Pane* pane =
-        mLayout->GetRootPane()->FindPaneByName(base + 0x66, true);
+        mLayout->GetRootPane()->FindPaneByName("pic_map", true);
     setPaneVisible(pane, 1);
 }
 
@@ -486,11 +463,10 @@ void CMapSel::loadSelectedMapResource() {
         mAllocatedMem = 0;
     }
     char buf[64];
-    char* base = lbl_eu_8050B4A8;
     u8 idx = mGrid[mSelX + mSelY];
-    u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, base + 0x6e, idx);
+    u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, "map_fileID", idx);
     char* name = MakeTplNameSysFile(res);
-    sprintf(buf, base + 0x79, name);
+    sprintf(buf, "menu/jp/tpl/%s", name);
     mFileHandle2 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
         this, 0, 0);
@@ -499,7 +475,7 @@ void CMapSel::loadSelectedMapResource() {
 void CMapSel::requestImage() {
     mImagePending = 1;
     mTimer = 1.0f;
-    setPaneVisible(mLayout->GetRootPane()->FindPaneByName(lbl_eu_8050B4A8 + 0x66, true), 0);
+    setPaneVisible(mLayout->GetRootPane()->FindPaneByName("pic_map", true), 0);
 }
 
 /* updateCursor - Refresh the cursor position on the map grid: format the
@@ -507,14 +483,12 @@ void CMapSel::requestImage() {
    bracket the selection, and move the cursor to the computed point.
    Retail uses an stmw/lmw r29 frame; the scoped size pragma selects it. */
 void CMapSel::updateCursor() {
-    /* Strings live at buf+4 (retail sp+0x18) */
-    char buf[0x2C];
-    char* base = lbl_eu_8050B4A8;
-    sprintf(buf + 4, base + 0x1f, mSelY + 1);
+    char buf[32];
+    sprintf(buf, "txt_map%02d", mSelY + 1);
     nw4r::lyt::Pane* pane1 =
-        mLayout->GetRootPane()->FindPaneByName(buf + 4, true);
+        mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(
-        base + 0x88, true);
+        "nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
@@ -527,16 +501,15 @@ void CMapSel::updateCursor() {
 bool CMapSel::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
-        char* base = lbl_eu_8050B4A8;
-        mMemRegion.createRegion(mem2, 0x14000, base + 0x97, 0);
+        mMemRegion.createRegion(mem2, 0x14000, "CMapSel", 0);
         Class_8045F858 memHost(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcAccessor = CLibLayout::createArcResourceAccessor();
-        mArcAccessor->Attach(fileData, base + 0x9f);
-        buildLayout(&mLayout, mArcAccessor, base + 0xa3);
-        bindLayoutAnimTransform(mLayout, &mAnimTransform1, mArcAccessor, base + 0xbb);
-        bindLayoutAnimTransform(mLayout, &mAnimTransform2, mArcAccessor, base + 0xd6);
+        mArcAccessor->Attach(fileData, "arc");
+        buildLayout(&mLayout, mArcAccessor, "mf03_map00_mpslct.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimTransform1, mArcAccessor, "mf03_map00_mpslct_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimTransform2, mArcAccessor, "mf03_map00_mpslct_in_info.brlan");
 
         // Bind the font: take the layout root pane, ask the font object for
         // its pane, and push it back onto the root.

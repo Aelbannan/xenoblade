@@ -108,6 +108,12 @@ public:
         rect.mSize.y = mRectData.mViewSize.y;
     }
 
+    // View rect as a value: screen position of the client area and the viewport size.
+    ml::CRect16 getRect() const {
+        const ml::CPnt16& size = mRectData.mViewSize;
+        return ml::CRect16(mFrame.getViewPos(), size);
+    }
+
     // Rect helpers: retail passes the target rect in r3 and the source view in
     // r4, so they are class-scope statics (no `this`).
     static void fitRectToView(ml::CRect& rect, CView* other);

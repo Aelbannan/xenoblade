@@ -9,7 +9,7 @@
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"
 
 class CScn;
-class CWorkThread;
+class CView;
 
 // Main crystal-crafting window. Sub-objects: a title-help banner
 // (CTitleAHelp) at +0x18, the crystal model display at +0x50, the crystal box
@@ -25,7 +25,7 @@ public:
     /* 0x08 */ u32 field_08;            // ctor arg 1
     /* 0x0C */ u32 field_0C;            // ctor arg 2
     /* 0x10 */ CScn* mScene;            // owning scene (0 until assigned)
-    /* 0x14 */ CWorkThread* mThread;    // child work thread (0 until assigned)
+    /* 0x14 */ CView* mThread;          // child view (0 until opened)
     /* 0x18 */ CTitleAHelp mTitleAHelp;             // sizeof 0x38
     /* 0x50 */ CModelDispMakeCrystal mModelDisp;    // sizeof 0x2DD8
     /* 0x2E28 */ CMCCrystalBox mCrystalBox;         // sizeof 0x1508

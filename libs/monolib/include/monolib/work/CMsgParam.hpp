@@ -85,31 +85,11 @@ public:
     }
 
     void enqueue(u32 msg){
-        volatile CMsgParamEntry entry;
-        u32 value4 = entry.wid;
-        u32 value8 = entry.unk8;
-        u32 valueC = entry.unkC;
-        u32 value10 = entry.unk10;
-        u32 value14 = entry.unk14;
-        u32 value18 = entry.unk18;
-
-        // Ring buffer index: (mRing.mFront + mRing.mSize) % mRing.mCapacity, entry stride 0x24.
+        // Only the command is set; the rest of the entry is copied uninitialized.
+        CMsgParamEntry entry;
         CMsgParamEntry& target = mRing.mArrayPtr[(int)(mRing.mFront + mRing.mSize) % (int)mRing.mCapacity];
-
-        u32 value1C = entry.unk1C;
-        u16 value20 = entry.unk20;
-        u8 value22 = entry.unk22;
-
         target.command = msg;
-        target.wid = value4;
-        target.unk8 = value8;
-        target.unkC = valueC;
-        target.unk10 = value10;
-        target.unk14 = value14;
-        target.unk18 = value18;
-        target.unk1C = value1C;
-        target.unk20 = value20;
-        target.unk22 = value22;
+        __memcpy(&target.wid, &entry.wid, 0x1F);
         target.unk23 = 0;
 
         mRing.mSize++;

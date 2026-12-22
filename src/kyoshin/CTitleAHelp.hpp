@@ -17,7 +17,7 @@ public:
     void drawHelp(nw4r::lyt::DrawInfo*);
     void teardown();
     int isInitialized();
-    u8 isActive();
+    int isActive();  // callers test r3 with cmpwi (no u8 mask)
     int func_801C4124();  // retail callers test r3 with cmpwi (no u8 mask)
     void func_801C412C();
     void beginClose();

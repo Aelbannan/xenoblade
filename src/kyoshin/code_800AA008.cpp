@@ -6,19 +6,51 @@
 
 #include "monolib/util/CPathUtil.hpp"
 
+// One resource name format: two-letter prefix, directory, extension and how the
+// packed parameters are printed (the cases of Tok_AppendTxt).
 struct FormatEntry {
     u16 id;
     u8 formatType;
-    u8 _pad;
+    u8 kind;    // never read here; 1 = models, maps and sounds, 2 = effects, 4 = music
     const char* name;
-    const char* template_;
+    const char* directory;
     const char* suffix;
 };
 
-extern "C" {
-extern FormatEntry sTokFormatTable[0x1F]; // token format table (.data)
-extern char sExtSeparatorChar;
-}
+// Indexed by the top five bits of a packed token.
+FormatEntry sTokFormatTable[0x1F] = {
+    {0x00, 0, 0, "", "", ""},
+    {0x01, 4, 1, "ma", "map/", ".dap"},
+    {0x02, 2, 1, "pc", "chr/jp/pc/", ".chr"},
+    {0x03, 2, 1, "np", "chr/jp/np/", ".kp"},
+    {0x04, 2, 1, "en", "chr/jp/en/", ".kp"},
+    {0x05, 4, 1, "wp", "chr/jp/wp/", ".chr"},
+    {0x06, 2, 1, "oj", "chr/jp/oj/", ".kp"},
+    {0x07, 2, 1, "mp", "chr/jp/pc/", ".mca"},
+    {0x08, 2, 1, "mn", "chr/jp/pc/", ".mca"},
+    {0x09, 2, 1, "me", "chr/jp/en/", ".mca"},
+    {0x0A, 2, 1, "mo", "chr/jp/mo/", ".mca"},
+    {0x0B, 4, 1, "mw", "chr/jp/wp/", ".mca"},
+    {0x0C, 7, 1, "em", "eff/em/", ".rec"},
+    {0x0D, 1, 2, "eg", "eff/eg/", ".rec"},
+    {0x0E, 8, 2, "er", "eff/rec/er/", ".rec"},
+    {0x0F, 4, 2, "ep", "eff/rec/ep/", ".rec"},
+    {0x10, 2, 2, "ee", "eff/rec/en/", ".rec"},
+    {0x11, 2, 2, "el", "eff/rec/el/", ".rec"},
+    {0x12, 8, 1, "ss", "snd/se/", ".se"},
+    {0x13, 4, 1, "sm", "snd/se/", ".se"},
+    {0x14, 4, 1, "sp", "snd/se/pc/", ".se"},
+    {0x15, 2, 1, "se", "snd/se/", ".kp"},
+    {0x16, 2, 1, "sn", "snd/se/", ".kp"},
+    {0x17, 0, 4, "fl", "snd/bgm/fl/", ".bgm"},
+    {0x18, 0, 4, "ve", "snd/bgm/ve/", ".bgm"},
+    {0x19, 0, 4, "bt", "snd/bgm/bt/", ".bgm"},
+    {0x1A, 0, 4, "dn", "snd/bgm/dn/", ".bgm"},
+    {0x1B, 0, 4, "tw", "snd/bgm/tw/", ".bgm"},
+    {0x1C, 6, 1, "vs", "script/vs/", ".t"},
+    {0x1D, 4, 1, "md", "map/md/", ".kp"},
+    {0x1E, 2, 1, "cc", "", ".kp"},
+};
 
 ml::FixStr<64> sTokFormatResBuf;
 
@@ -133,7 +165,7 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
     while (idx < 0x1F) {
         if (id == entry->id) {
             if (prefixFlag != 0) {
-                buf = entry->template_;
+                buf = entry->directory;
             }
 
             buf += entry->name;
@@ -195,10 +227,7 @@ u32 Tok_ParseFile(const char* path) {
     const char* file = ml::CPathUtil::getFilePtrFromPath(path);
     ml::FixStr<64> name;
     name = file;
-    int dot = name.rfind(&sExtSeparatorChar, -1);
-    if (dot + 1 > 1u) {
-        name = ml::FixStr<64>(name, 0, dot);
-    }
+    ml::CPathUtil::removeExt(name);
 
     for (u32 i = 1; i < 0x1F; i++) {
         if (sTokFormatTable[i].name[0] == name[0] && sTokFormatTable[i].name[1] == name[1]) {

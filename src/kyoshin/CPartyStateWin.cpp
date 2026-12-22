@@ -46,7 +46,7 @@ CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2)
 
 
 
-u32 PartyStateWin_GetSharedWinObj(void) {
+CView* PartyStateWin_GetSharedWinObj(void) {
     return gmCurrentView;
 }
 
@@ -78,23 +78,19 @@ mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* mem, s32 size
 // helper + temp-dtor sequence.
 #pragma dont_inline on  // noinline-ok: retail calls every small helper and implicit operator= out of line in this function
 void CPartyStateWin::OpenWindow() {
-    CPartyStateS16Quad quad;
-    CPartyStateWinMem mem;
-    PartyGaugeRecord gauge;
-
     CWorkThread* work = PartyStateWin_GetGameView(CTaskGame::getInstance());
     CProc* proc = static_cast<CProc*>(PartyStateWin_GetGameThread(CTaskGame::getInstance()));
     mWork14 = proc->pssCreateView("CPartyStateWin", work, 0);
 
-    PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
-    mWork14->setRect(
-        *reinterpret_cast<ml::CRect16*>(&quad));
+    ml::CRect16 rect = PartyStateWin_GetSharedWinObj()->getRect();
+    mWork14->setRect(rect);
 
     PartyStateWin_SetViewClearColor(mWork14, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     PartyStateWin_PushRingRecord(mWork14, 0);
 
+    CPartyStateWinMem mem;
     PartyStateWin_InitMemCounters(&mem);
-    PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
+    PartyGaugeRecord gauge(mArg2, 0.0f, 0x20, 0x20, 0x10);
     mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x90000);
 
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
@@ -236,18 +232,7 @@ void CPartyStateWin::FrameStep() {
     }
     mSysWin.dispatchPhase();
     if (mWork14 != 0) {
-        // The shared window object's stored pair is the rect size; the origin
-        // is {0,0}. The quad is fed into setRect through PartyStateWin_BuildS16Quad's call
-        // result (retail: mr r4, r3) rather than a fresh address computation.
-        CPartyStateWinRectSrc* obj =
-            reinterpret_cast<CPartyStateWinRectSrc*>(gmCurrentView);
-        CPartyStateS16Pair zero;
-        zero.x = 0;
-        zero.y = 0;
-        CPartyStateS16Quad quad;
-        mWork14->setRect(
-            *reinterpret_cast<ml::CRect16*>(
-                PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
+        mWork14->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
 }
 
@@ -802,106 +787,95 @@ void CPartyStateWin::StateEquipExit() {
     }
 }
 
+// Equip display input (state 0x12): the held buttons turn, zoom, fade and move
+// the model, the pressed ones toggle the title help or open the equip menu.
 void CPartyStateWin::StateEquipDisplay() {
-    // Equip-display input step (state 0x12): decode the mode-appropriate
-    // held/pressed flag set, then walk a fixed dispatch chain over the equip
-    // display. The flag decoding is duplicated per controller layout (retail
-    // shape: each branch reloads both flag words and re-decodes).
     const CPad* pad = cf::CfGameManager::getCurrentPad();
-    int up, down, left, right, y, aCond;
+    int shift, reset, depthDown, depthUp, alphaDown, alphaUp, heightA, heightB, help, menu;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        u32 pressed = pad->mPressedButtonFlags;
-        u32 held = pad->mHeldButtonFlags;
-        aCond = (pressed & 0x00400400) != 0;
-        y = (pressed >> 9) & 1;
-        up = (held >> 25) & 1;
-        down = (held >> 28) & 1;
-        left = (held >> 1) & 1;
-        right = held & 1;
-        int c4 = (held >> 17) & 1;
-        int c5 = (held >> 18) & 1;
-        int c6 = (held >> 2) & 1;
-        int c7 = (held >> 3) & 1;
-        if (down) {
+        shift = (pad->mHeldButtonFlags >> 25) & 1;
+        reset = (pad->mHeldButtonFlags >> 28) & 1;
+        depthDown = (pad->mHeldButtonFlags >> 1) & 1;
+        depthUp = pad->mHeldButtonFlags & 1;
+        alphaDown = (pad->mHeldButtonFlags >> 17) & 1;
+        alphaUp = (pad->mHeldButtonFlags >> 18) & 1;
+        heightA = (pad->mHeldButtonFlags >> 2) & 1;
+        heightB = (pad->mHeldButtonFlags >> 3) & 1;
+        help = (pad->mPressedButtonFlags >> 9) & 1;
+        menu = ((pad->mPressedButtonFlags & 0x400000) | (pad->mPressedButtonFlags & 0x400)) != 0;
+    } else {
+        shift = (pad->mHeldButtonFlags >> 11) & 1;
+        reset = (pad->mHeldButtonFlags >> 12) & 1;
+        depthDown = (pad->mHeldButtonFlags >> 4) & 1;
+        depthUp = (pad->mHeldButtonFlags >> 5) & 1;
+        alphaDown = pad->mHeldButtonFlags & 1;
+        alphaUp = (pad->mHeldButtonFlags >> 1) & 1;
+        heightA = (pad->mHeldButtonFlags >> 2) & 1;
+        heightB = (pad->mHeldButtonFlags >> 3) & 1;
+        help = (pad->mPressedButtonFlags >> 9) & 1;
+        menu = (pad->mPressedButtonFlags & 0x60) != 0;
+    }
+
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (reset) {
             mModelDispEquip.ResetColorWhite();
-        } else if (left) {
+        } else if (depthDown) {
             mModelDispEquip.ScaleDepthDown();
-        } else if (right) {
+        } else if (depthUp) {
             mModelDispEquip.ScaleDepthUp();
-        } else if (c4) {
+        } else if (alphaDown) {
             mModelDispEquip.FadeAlphaDown();
-        } else if (c5) {
+        } else if (alphaUp) {
             mModelDispEquip.FadeAlphaUp();
-        } else if (c6) {
+        } else if (heightA) {
             mModelDispEquip.ScaleHeightUp();
-        } else if (c7) {
+        } else if (heightB) {
             mModelDispEquip.ScaleHeightDown();
-        } else if (y) {
-            goto helpBlock;
-        } else if (aCond) {
-            goto armBlock;
+        } else if (help) {
+            mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
+            if (mTitleHelp.isActive() != 0) {
+                playUISound(0xd);
+            } else {
+                playUISound(0xe);
+            }
+        } else if (menu) {
+            field_6BE4 = PARTY_STATE_EQUIP_MENU_OPEN;
+            mModelDispEquip.StartFadeIn();
+            playUISound(0x2);
         }
         mTitleHelp.layoutHelpRow(0x2f);
-        return;
-    }
-    {
-        u32 pressed = pad->mPressedButtonFlags;
-        u32 held = pad->mHeldButtonFlags;
-        aCond = (pressed & 0x00600000) != 0;
-        y = (pressed >> 9) & 1;
-        int wUp = (held >> 11) & 1;
-        int wDown = (held >> 12) & 1;
-        int c3 = (held >> 4) & 1;
-        int c2 = (held >> 5) & 1;
-        int c4b = held & 1;
-        int c5b = (held >> 1) & 1;
-        int c6b = (held >> 2) & 1;
-        int c7b = (held >> 3) & 1;
-        up = wUp;
-        down = wDown;
-        left = c2;
-        right = c3;
-        if (wUp) {
-            mTitleHelp.layoutHelpRow(0x2d);
-            if (down) {
-                mModelDispEquip.ResetColorWhite();
-            } else if (left) {
-                mModelDispEquip.ScaleDepthDown();
-            } else if (right) {
-                mModelDispEquip.ScaleDepthUp();
-            } else if (c4b) {
-                mModelDispEquip.FadeAlphaDown();
-            } else if (c5b) {
-                mModelDispEquip.FadeAlphaUp();
-            }
-            return;
+    } else if (shift) {
+        mTitleHelp.layoutHelpRow(0x2d);
+        if (reset) {
+            mModelDispEquip.ResetColorWhite();
+        } else if (depthDown) {
+            mModelDispEquip.ScaleDepthDown();
+        } else if (depthUp) {
+            mModelDispEquip.ScaleDepthUp();
+        } else if (alphaDown) {
+            mModelDispEquip.FadeAlphaDown();
+        } else if (alphaUp) {
+            mModelDispEquip.FadeAlphaUp();
         }
-        if (c6b) {
+    } else {
+        if (heightA) {
             mModelDispEquip.ScaleHeightDown();
-        } else if (c7b) {
+        } else if (heightB) {
             mModelDispEquip.ScaleHeightUp();
-        } else if (y) {
-            goto helpBlock;
-        } else if (aCond) {
-            goto armBlock;
+        } else if (help) {
+            mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
+            if (mTitleHelp.isActive() != 0) {
+                playUISound(0xd);
+            } else {
+                playUISound(0xe);
+            }
+        } else if (menu) {
+            field_6BE4 = PARTY_STATE_EQUIP_MENU_OPEN;
+            mModelDispEquip.StartFadeIn();
+            playUISound(0x2);
         }
         mTitleHelp.layoutHelpRow(0x2c);
-        return;
     }
-helpBlock:
-    // Refresh the title help from the idle state and play the matching cue.
-    mTitleHelp.setActive(
-        (u32)(mTitleHelp.isActive() == 0));
-    if (mTitleHelp.isActive() != 0) {
-        playUISound(0xd);
-    } else {
-        playUISound(0xe);
-    }
-    return;
-armBlock:
-    field_6BE4 = PARTY_STATE_EQUIP_MENU_OPEN;
-    mModelDispEquip.StartFadeIn();
-    playUISound(0x2);
 }
 
 // us-801fd89c | CPartyStateWin::StateEquipMenuOpen
@@ -965,42 +939,6 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
 CPartyStateWin::~CPartyStateWin() {}
 
 
-// us-801fb358 | PartyStateWin_BuildRectQuad
-// Content rect for a window row: offset the embedded frame rect by the frame's
-// content origin, then copy the offset pair + the stored pair out as a 4x s16
-// quad.
-// Cached frame reference lets MWCC hoist the second content load above the
-// first store (retail interleave).
-void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj) {
-    // Origin pair first: local offset slot lands at sp+8, summed pair at sp+12.
-    CPartyStateS16Pair origin;
-    ml::CPnt16 local = obj->mFrame1DC.getFrame2ViewOffset();
-    const CViewFrame& frame = obj->mFrame1DC;
-    // Retail loads the y chain first (mContent.y, local.y, mContent.x, ...)
-    // interleaved with the stores; the frame reloads off the saved obj ptr.
-    s16 cx = frame.mContent.x;
-    s16 px = local.x;
-    s16 cy = frame.mContent.y;
-    s16 py = local.y;
-    origin.x = cx + px;
-    origin.y = cy + py;
-    // NOTE: retail uses speed-mode individual stw/lwz saves; -O4,s emits stmw/lmw.
-    PartyStateWin_BuildS16Quad(dst, &origin, &obj->mPair1C8);
-}
-
-// Copies two s16 pairs (e.g. a rect) into a 4x s16 quad. Retail: 4x lha + 4x sth.
-// Returns dst (which stays in r3 throughout the body, so the return adds no
-// instructions - byte-identical to the matched void form) so CPartyStateWin::FrameStep
-// can feed the quad straight into setRect via the call result (retail: mr r4, r3).
-CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CPartyStateS16Pair* srcA,
-                                                   const CPartyStateS16Pair* srcB) {
-    dst->x = srcA->x;
-    dst->y = srcA->y;
-    dst->z = srcB->x;
-    dst->w = srcB->y;
-    return dst;
-}
-
 // Sets the child view's clear colour (CView::mClearColor at +0x444); OpenWindow
 // passes mWork14. Retail copies the colour as four words (4x lwz + 4x stw) and
 // keeps the helper out of line; a CCol4 struct assignment here gets inlined.
@@ -1033,30 +971,7 @@ void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color) {
 // per-TU -O4,p flag yields the retail save shape; the body below is
 // instruction-identical.
 void PartyStateWin_PushRingRecord(CView* view, u32 flag) {
-    CMsgParamEntry rec;
-    CMsgParamEntry* rp = &rec;
-    s32 total;
-    u32 type = 4;
-    if (flag != 0) {
-        type = 5;
-    }
-    CMsgParamRing<10>& ring = view->mContextMsg.mRing;
-    CMsgParamEntry* base = ring.mArrayPtr;
-    total = (s32)(ring.mFront + ring.mSize);
-    CMsgParamEntry* dst = base + total % (s32)ring.mCapacity;
-    dst->command = type;
-    dst->wid = rp->wid;
-    dst->unk8 = rp->unk8;
-    dst->unkC = rp->unkC;
-    dst->unk10 = rp->unk10;
-    dst->unk14 = rp->unk14;
-    dst->unk18 = rp->unk18;
-    dst->unk1C = rp->unk1C;
-    dst->unk20 = rp->unk20;
-    dst->unk22 = rp->unk22;
-    dst->unk23 = 0;
-    ring.mSize += 1;
-    ring.field6 = ring.mSize - 1;
+    view->mContextMsg.enqueue(flag ? 5 : 4);
 }
 // us-801fb4d8 | PartyStateWin_InitMemCounters (0x48)
 // Pre-fills the two memory-accounting counters of a CPartyStateWinMem with
@@ -1068,15 +983,3 @@ CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* mem) {
     return mem;
 }
 
-// us-801fb520 | PartyStateWin_InitGaugeRecord (0x30) Records a 6-argument party-window
-// payload into a PartyGaugeRecord (layout in CPartyStateWin.hpp).
-void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
-                              u16 d) {
-    rec->field_0 = a;
-    rec->field_8 = f;
-    rec->field_C = b;
-    rec->field_22 = d;
-    for (int i = 0; i < 10; i++) {
-        rec->gauge[i] = c;
-    }
-}

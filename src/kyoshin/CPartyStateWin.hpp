@@ -235,28 +235,6 @@ void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
 
 
 
-// 2x s16 pair / 4x s16 quad views for PartyStateWin_BuildS16Quad (retail lha/sth copy).
-struct CPartyStateS16Pair { s16 x, y; };
-struct CPartyStateS16Quad { s16 x, y, z, w; };
-
-// C-linkage sibling copy helper (retail unmangled name). Returns dst so the
-// CPartyStateWin::FrameStep call site can pass the copied quad straight to setRect
-// (retail: mr r4, r3 after the bl). The body keeps dst in r3 throughout, so
-// `return dst` adds no instructions (byte-identical to the void form).
-CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst,
-                                               const CPartyStateS16Pair* srcA,
-                                               const CPartyStateS16Pair* srcB);
-
-// Source view of PartyStateWin_BuildRectQuad's second argument: an embedded CViewFrame at
-// 0x1DC whose content origin (mContent.x/y at frame +0x54/0x56) doubles as the
-// s16 pair at 0x230/0x232 read by the offset computation.
-struct CPartyStateWinRectSrc {
-    u8 _pad00[0x1c8];              // 0x000..0x1C8
-    CPartyStateS16Pair mPair1C8;   // 0x1C8
-    u8 _pad1CC[0x1dc - 0x1cc];     // 0x1CC..0x1DC
-    CViewFrame mFrame1DC;          // 0x1DC (mContent.x@0x230, mContent.y@0x232)
-};
-
 // Title-help idle check. The retail symbol is the C++-mangled member name, so
 // it is referenced under C linkage with that literal name (repo-wide pattern
 // used by CMenuOption/CMenuShopBuy/...); int return avoids the u8-normalizing
@@ -286,9 +264,10 @@ void advancePartyPanel(CPartyState*);
 // u8/u16 returns where the retail masks the call result (clrlwi) before
 // comparing; int returns where the retail cmpwi's the call result directly.
 
-// Shared window object pointer value (.sdata, retail unmangled; PartyStateWin_GetSharedWinObj
-// returns it, CPartyStateWin::FrameStep reads its stored s16 pair at +0x1C8).
-extern u32 gmCurrentView;
+// The game's main view (defined in CfGameManager.cpp); the menu windows size
+// their own view to its rect.
+class CView;
+extern CView* gmCurrentView;
 
 // CModelDispEquip select-slot setter used by CPartyStateWin::StateRefresh (retail unmangled;
 // the value is masked to u8 at the call site, but the parameter is int: the
@@ -304,9 +283,18 @@ namespace cf { class CfObjectMove; }
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
 
-// 6-argument party-window gauge record filled by PartyStateWin_InitGaugeRecord and handed to
-// CScnNw4r::create by the factory.
+// Set-up record handed to CScnNw4r::create.
 struct PartyGaugeRecord {
+    PartyGaugeRecord(u32 a, f32 f, u16 b, u16 c, u16 d) {
+        field_0 = a;
+        field_8 = f;
+        field_C = b;
+        field_22 = d;
+        for (int i = 0; i < 10; i++) {
+            gauge[i] = c;
+        }
+    }
+
     u32 field_0;   // 0x00
     u32 field_4;   // 0x04
     f32 field_8;   // 0x08
@@ -319,7 +307,6 @@ struct PartyGaugeRecord {
 // cannot be included here - see the forward-decl note at the top).
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 void loadPartyLayoutArc(CPartyState* self);
-void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
 void PartyStateWin_SetViewClearColor(CView* view, const ml::CCol4& color);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
@@ -332,13 +319,11 @@ class CScnNw4r;
 class CView;
 CWorkThread* PartyStateWin_GetGameThread(CTaskGame* game);
 CView* PartyStateWin_GetGameView(CTaskGame* game);
-u32 PartyStateWin_GetSharedWinObj(void);
+CView* PartyStateWin_GetSharedWinObj(void);
 
 // Sibling helpers defined later in this TU (retail unmangled names).
 void PartyStateWin_PushRingRecord(CView* view, u32 flag);
 extern "C" CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* self);
-void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
-                              u16 d);
 extern "C" mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* self, s32 size);
 // Equip-display pad-chain targets used by CPartyStateWin::StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).

@@ -351,7 +351,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* b
             // Load the monochrome layout model from the static archive.
             void* handle;
             getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
-                &lbl_eu_80503800[0], &handle, 0);
+                "EFF", &handle, 0);
 
             mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
             mModel->setLeafDist7B0(0.0f);
@@ -382,8 +382,8 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* b
             // mMaterial for each call rather than keeping a local alive).
             mTime = 0;
             mType = 0;
-            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, &lbl_eu_80503800[4], &mTime);
-            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, &lbl_eu_80503800[0xF], &mType);
+            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, "Monochrome", &mTime);
+            EvtSeqResolveAnmChr((CScnItemAnim*)mMaterial, "MonoRGB", &mType);
         }
     }
 

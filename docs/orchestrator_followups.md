@@ -7110,3 +7110,5 @@ Counts are from that day's source. Don't change these without new evidence.
 - CDeviceFont is blocked only by `.sdata2`: a stripped function (JP func_80452A5C) used the two int-to-float constants first.
 - w6 (CriWare sfd): sfd_tim finished. The single-use helpers in sfd_mpv.c have guessed names; retail re-forms the same pointers inside the callers, which separate
   function bodies explain. Rename leads from the JP map: fn_803C99C8 = sfmpv_SetStartTtu, lbl_eu_8051C4E0 = SFD_tr_ad_adxt.
+- w3 (kyoshin): code_800AA008, CREvtEffect, CMapSel finished. checkArtsFull and mkCrystalBuildWin have the exact size but do not match yet. Leads: CQstLogList and
+  code_80228DE4 look like one TU; CPartyStateWin mixes size- and speed-optimised code. `CMsgParam::enqueue` copies an uninitialised entry.

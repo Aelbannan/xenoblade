@@ -1965,7 +1965,7 @@ kyoshin/menu/CMenuMapSelect.cpp:
 	.text       start:0x80243624 end:0x80245264
 
 	.data        start:0x80536cf8 end:0x80536d98
-	.rodata        start:0x8050b488 end:0x8050b498
+	.rodata        start:0x8050b488 end:0x8050b4a8
 	.sdata        start:0x806628d8 end:0x806628e0
 	.sdata2        start:0x80668728 end:0x80668738
 	.sbss        start:0x80664790 end:0x80664798
@@ -1975,7 +1975,7 @@ kyoshin/CMapSel.cpp:
 	.text       start:0x80245264 end:0x80246498
 
 	.data        start:0x80536d98 end:0x80536ea8
-	.rodata        start:0x8050b498 end:0x8050b5a0
+	.rodata        start:0x8050b4a8 end:0x8050b5a0
 	.sdata        start:0x806628e0 end:0x806628e8
 	.sdata2        start:0x80668738 end:0x80668750
 kyoshin/CFade.cpp:

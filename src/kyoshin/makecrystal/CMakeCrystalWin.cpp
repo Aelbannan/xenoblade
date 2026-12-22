@@ -17,6 +17,10 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/core/CView.hpp"
+#include "monolib/core/CTaskManager.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
+#include "monolib/scn/CScnVirtualLight.hpp"
+#include "monolib/util/MemManager.hpp"
 
 CMakeCrystalWin::CMakeCrystalWin(u32 arg4, u32 arg5)
     : field_08(arg4), field_0C(arg5), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
@@ -27,8 +31,32 @@ CMakeCrystalWin::CMakeCrystalWin(u32 arg4, u32 arg5)
 
 CMakeCrystalWin::~CMakeCrystalWin() {}
 
-// Retail 0x80214464 (0x390): builds the window subobjects. Not yet decompiled.
-void CMakeCrystalWin::mkCrystalBuildWin() {}
+// Retail 0x80214464 (0x390): opens the window's view and scene, then builds the
+// title help, crystal box, model display and loading overlay.
+void CMakeCrystalWin::mkCrystalBuildWin() {
+    CView* parentView = CTaskGame::getInstance()->unk70;
+    mThread = static_cast<CProc*>(CTaskGame::getInstance()->unk6C)->pssCreateView("CMakeCrystalWin", parentView, 0);
+    mThread->setRect(gmCurrentView->getRect());
+    mThread->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f);
+    mThread->mContextMsg.enqueue(4);
+
+    PartyGaugeRecord record(field_0C, 20.0f, 0x20, 0x20, 8);
+    mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
+    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, handle, &record);
+    mScene->swapViewParam(mThread, 0);
+    mScene->mVirtualLight->initLights2();
+    registerEffScene(mScene);
+
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_crystal", "info", 1), 0x30);
+    mTitleAHelp.CTitleAHelp_load();
+    mCrystalBox = CMCCrystalBox(0);
+    mCrystalBox.initCrystalBoxResources();
+    mModelDisp = CModelDispMakeCrystal(mScene);
+    mModelDisp.InitFiles();
+    mLoad = CLoad(1);
+    mLoad.beginFileRequest();
+    mScene->addRenderCB(this, 0xd, 0);
+}
 
 // Retail 0x802147F4: tear down the crystal window. Removes the render
 // callback from the owning scene, releases all four subobjects, flags the
@@ -58,7 +86,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
         mScene = 0;
     }
 
-    CWorkThread* thread = mThread;
+    CView* thread = mThread;
     if (thread != 0) {
         WORK_ID workID = thread->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
@@ -90,15 +118,7 @@ void CMakeCrystalWin::mkCrystalTick() {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B: mkCrystalRebuildOnChargeC(); break;
     }
     if (mThread != 0) {
-        CPartyStateWinRectSrc* obj =
-            reinterpret_cast<CPartyStateWinRectSrc*>(gmCurrentView);
-        CPartyStateS16Pair zero;
-        zero.x = 0;
-        zero.y = 0;
-        CPartyStateS16Quad quad;
-        reinterpret_cast<CView*>(mThread)->setRect(
-            *reinterpret_cast<ml::CRect16*>(
-                PartyStateWin_BuildS16Quad(&quad, &zero, &obj->mPair1C8)));
+        mThread->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
     mTitleAHelp.updateHelp();
     mModelDisp.TickAll();

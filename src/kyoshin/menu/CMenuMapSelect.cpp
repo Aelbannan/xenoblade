@@ -24,8 +24,6 @@
 void setupFloorMapPhase(CMenuMapSelect* menu);
 void handleFloorMapInput(CMenuMapSelect* menu);
 
-// CMapSel.cpp .rodata string pair (bdat sheet/field names) shared with this TU.
-extern char lbl_eu_8050B498[];
 int CMainMenu_IsOpen();
 
 CMenuMapSelect* CMenuMapSelect::sInstance;
@@ -47,7 +45,7 @@ void CMenuMapSelect::Init() {
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1), 0x4a);
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_map", "name", 1), 0x4a);
     mTitleAHelp.CTitleAHelp_load();
 
     mMapSel = CMapSel();
@@ -126,7 +124,7 @@ void CMenuMapSelect::Move() {
     case MAP_SELECT_STATE_FLOOR_LOAD:
         if (mFloorMap.GetField42Gated() == 0) break;
         mTitleAHelp.setTitleVisible(false);
-        mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
+        mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
         if (CtrlRemote_TouchBitByArg((u32)0x3212) != 0) {
             mTitleAHelp.setCautionVisible(true);
         }
@@ -150,7 +148,7 @@ void CMenuMapSelect::Move() {
         if (mFade.IsVisible() == 0) break;
         mFloorMap.Teardown();
         mTitleAHelp.setTitleVisible(true);
-        mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
+        mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
         mTitleAHelp.setCautionVisible(false);
         mTitleAHelp.layoutHelpRow(0x4a);
         mFade.FadeOut();

@@ -206,7 +206,7 @@ void CTitleAHelp::teardown() {
 
 int CTitleAHelp::isInitialized() { return unk35; }
 
-u8 CTitleAHelp::isActive() {
+int CTitleAHelp::isActive() {
 	return unk28;
 }
 

@@ -121,8 +121,3 @@ extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animN
 // include monolib/device/CDeviceSC.hpp (no pre-mangled extern here).
 extern "C" bool getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
     const char* name, void* handle, u32* outSize);
-
-// Globals
-extern "C" {
-    extern const char lbl_eu_80503800[]; // "EFFMonochrome\0MonoRGB\0"
-}

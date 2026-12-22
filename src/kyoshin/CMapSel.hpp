@@ -107,9 +107,6 @@ public:
 // Cursor position helper: fill output with the point derived from two panes.
 // Grid-text helpers / cursor construction (C-ABI retail symbols).
 #include <stdio.h>
-// Map-select string pool (split1 .rodata): pane-name format at +0x1F, fixed
-// pane name at +0x88.
-extern "C" char lbl_eu_8050B4A8[];
 // BDAT map-table pointers (.sbss, sda21-relative).
 // Current map id (.sbss) - initial grid selection target.
 extern u32 gCurFldMapRow;

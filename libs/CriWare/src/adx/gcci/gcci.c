@@ -506,9 +506,9 @@ void gcCiSetSctLen(GciHndl *hndl, s32 sctlen) {
         GCCI_ERR(0x1d7);
         return;
     }
-    hndl->sctLen = sctlen;
     hndl->numSct = (hndl->fileSize + sctlen - 1) / sctlen;
-    hndl->pos = (oldSct * hndl->pos) / sctlen;
+    hndl->sctLen = sctlen;
+    hndl->pos = (hndl->pos * oldSct) / sctlen;
     hndl->transferred = hndl->length * sctlen;
 }
 

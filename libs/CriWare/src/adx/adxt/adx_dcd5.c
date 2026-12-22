@@ -20,16 +20,15 @@ int ADX_DecodeMono4(const u8 *in, int nblocks, s16 *out, s16 *prev,
     s32 pcm2, pcm;
     s32 prev_lo, prev_hi;
     int block, i;
+    s16 header;
     s32 hist_val;
     s16 scale_val;
-    s32 nib_hi;
-    s32 tbl_val;
 
     prev_lo = prev[0];
     prev_hi = prev[1];
 
     for (block = 0; block < nblocks; block++) {
-        s16 header = *(s16 *)in;
+        header = *(s16 *)in;
 
         if (header & 0x8000)
             return block;
@@ -43,19 +42,17 @@ int ADX_DecodeMono4(const u8 *in, int nblocks, s16 *out, s16 *prev,
 
         for (i = 0; i < 16; i++) {
             s32 byte = (s8)*in++;
-            nib_hi = byte >> 4;
 
-            pcm = nib_hi * scale_val + ((c1 * prev_lo + c2 * prev_hi) >> 12);
+            pcm = (byte >> 4) * scale_val + ((c1 * prev_lo + c2 * prev_hi) >> 12);
             if ((u32)(pcm + 0x8000) > 0xFFFF) {
-            if (pcm < -0x8000)
-                pcm = -0x8000;
-            else if (pcm > 0x7FFF)
-                pcm = 0x7FFF;
-        }
-            tbl_val = adxdcd_nibble_table[byte & 0xF];
+                if (pcm < -0x8000)
+                    pcm = -0x8000;
+                else if (pcm > 0x7FFF)
+                    pcm = 0x7FFF;
+            }
             out[0] = (s16)pcm;
 
-            pcm2 = ((c1 * pcm + c2 * prev_lo) >> 12) + tbl_val * scale_val;
+            pcm2 = adxdcd_nibble_table[byte & 0xF] * scale_val + ((c1 * pcm + c2 * prev_lo) >> 12);
             if ((u32)(pcm2 + 0x8000) > 0xFFFF) {
                 if (pcm2 < -0x8000)
                     pcm2 = -0x8000;

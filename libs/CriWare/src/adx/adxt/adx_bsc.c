@@ -291,7 +291,7 @@ s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding) {
         return -1;
     }
 
-    p->field_0x02 = 1;
+    p->hdrDone = 1;
 
     if (ADX_DecodeInfo(data, (s32)out_encoding, &hp,
             &p->encoding, &p->bitPerSmpl, &p->blkByte, &p->numChan,
@@ -311,8 +311,8 @@ s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding) {
         p->fmt = 10;
         p->coefPos = 0;
         p->numLoop = 0;
-        p->field_0x26 = 0;
-        p->field_0x20 = 0;
+        p->lpType = 0;
+        p->lpInsNsmpl = 0;
         p->lpStartPos = 0;
         p->lpStartOfst = 0;
         p->lpEndPos = 0;
@@ -355,7 +355,7 @@ s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding) {
         ADXPD_SetDly(p->pd, &dly1, &dly2);
         /* Loop/ainf header info results are intentionally unchecked. */
         ADX_DecodeInfoExLoop(data, (s32)out_encoding,
-            &p->field_0x20, &p->numLoop, &p->field_0x26, &p->lpStartPos,
+            &p->lpInsNsmpl, &p->numLoop, &p->lpType, &p->lpStartPos,
             &p->lpStartOfst, &p->lpEndPos, &p->lpEndOfst);
         ADX_DecodeInfoAinf(data, (s32)out_encoding,
             &p->ainfLen, &p->loopTbl[0], &p->defOutVol, &p->defPan[0]);
@@ -386,7 +386,7 @@ void criware_eu_8038A864(ADXB* self) {
 void ADXB_SetDefPrm(ADXB* self) {
     ADXB* p = (ADXB*)self;
 
-    p->field_0x02 = 1;
+    p->hdrDone = 1;
     p->sfreq = 48000;
     p->numChan = 2;
     p->bitPerSmpl = 16;
@@ -402,8 +402,8 @@ void ADXB_SetDefPrm(ADXB* self) {
     p->decPos = 0;
     p->coefPos = 0;
     p->numLoop = 0;
-    p->field_0x26 = 0;
-    p->field_0x20 = 0;
+    p->lpType = 0;
+    p->lpInsNsmpl = 0;
     p->lpStartPos = 0;
     p->lpStartOfst = 0;
     p->lpEndPos = 0;

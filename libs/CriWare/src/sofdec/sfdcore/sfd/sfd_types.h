@@ -504,7 +504,7 @@ typedef struct SfdTst {
     s32 baseTime[2];       /* 0x190 in-point the next frame is measured from */
     s32 speedNum;          /* 0x198 SFTST_SetSpeed */
     s32 speedDen;          /* 0x19c */
-    u8  field_0x1a0[0x30]; /* 0x1a0 */
+    s32 field_0x1a0[12]; /* 0x1a0 */
 } SfdTst;                   /* 0x1d0 */
 
 /* Per-handle time controller at handle+0xd98 (the SFTIM context): the

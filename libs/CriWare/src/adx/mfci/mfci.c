@@ -379,8 +379,8 @@ void mfCiSetSctLen(MfCiFile* sct, int sctsize)
         return;
     }
     old = sct->sctsize;
-    sct->sctsize = sctsize;
     sct->totalSct = (sctsize + sct->fileSize - 1) / sctsize;
+    sct->sctsize = sctsize;
     sct->pos = (sct->pos * old) / sctsize;
     sct->numTr = sct->trSize * sctsize;
 }

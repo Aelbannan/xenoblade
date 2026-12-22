@@ -83,10 +83,9 @@ void getDevName(char *dev, char *name, const char *fname);
 static inline void cvfs_upper(char *name) {
     u32 i;
     u32 len = strlen(name) + 1;
-    char *p = name;
-    for (i = 0; i < len; i++, p++) {
-        u8 c = *p;
-        if ((u8)(c - 'a') <= 25) *p = c - 32;
+    for (i = 0; i < len; i++) {
+        u8 c = name[i];
+        if ((u8)(c - 'a') <= 25) name[i] = c - 32;
     }
 }
 

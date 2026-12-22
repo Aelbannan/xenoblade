@@ -287,6 +287,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
     u8* ptr;
     s32 mb_width;
     s32 first = 1;
+    u32 len;
 
     ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
 
@@ -313,7 +314,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             else
                 t = mpvvlc_mbai_p_1[mb >> 6];
 
-            u32 len = (u32)t & 0xF;
+            len = (u32)t & 0xF;
             bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -367,17 +368,16 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code5 = hi >> 27;
             if (bc > 0x1b)
                 code5 |= lo >> (0x3b - bc);
-            s16 v = mpvvlc_p_mbtype[code5];
-            u32 val = (u32)v >> 8;
-            self->ce8 = val;
-            bc += (u32)v & 0xFF;
+            u32 len1 = (u32)mpvvlc_p_mbtype[code5] & 0xFF;
+            self->ce8 = (u32)mpvvlc_p_mbtype[code5] >> 8;
+            bc += len1;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= (u32)v & 0xFF;
+                hi <<= len1;
             }
         }
 
@@ -408,17 +408,16 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            s16 v = mpvvlc_cbp[code9];
-            u32 val = ((u32)v >> 4) << 20;
-            self->cec = val;
-            bc += (u32)v & 0xFF;
+            u32 len2 = (u32)mpvvlc_cbp[code9] & 0xFF;
+            self->cec = ((u32)mpvvlc_cbp[code9] >> 4) << 20;
+            bc += len2;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= (u32)v & 0xFF;
+                hi <<= len2;
             }
         } else {
             self->cec = 0;
@@ -581,6 +580,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
     u8* ptr;
     s32 mb_width;
     s32 first = 1;
+    u32 len;
 
     ((void (*)(void*, s32, s32, MpvSjChunk*))sj->vtbl->f[6])(sj, 1, 0x7fffffff, &self->chunk);
 
@@ -607,7 +607,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             else
                 t = mpvvlc_mbai_b_1[mb >> 6];
 
-            u32 len = (u32)t & 0xF;
+            len = (u32)t & 0xF;
             bc += len;
             if (bc >= 0x20) {
                 bc -= 0x20;
@@ -659,17 +659,16 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code6 = hi >> 26;
             if (bc > 0x1a)
                 code6 |= lo >> (0x3a - bc);
-            s16 v = mpvvlc_b_mbtype[code6];
-            u32 val = (u32)v >> 8;
-            self->ce8 = val;
-            bc += (u32)v & 0xFF;
+            u32 len1 = (u32)mpvvlc_b_mbtype[code6] & 0xFF;
+            self->ce8 = (u32)mpvvlc_b_mbtype[code6] >> 8;
+            bc += len1;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= (u32)v & 0xFF;
+                hi <<= len1;
             }
         }
 
@@ -715,17 +714,16 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            s16 v = mpvvlc_cbp[code9];
-            u32 val = ((u32)v >> 4) << 20;
-            self->cec = val;
-            bc += (u32)v & 0xFF;
+            u32 len2 = (u32)mpvvlc_cbp[code9] & 0xFF;
+            self->cec = ((u32)mpvvlc_cbp[code9] >> 4) << 20;
+            bc += len2;
             if (bc >= 0x20) {
                 bc -= 0x20;
                 hi = lo << bc;
                 lo = *(u32*)ptr;
                 ptr += 4;
             } else {
-                hi <<= (u32)v & 0xFF;
+                hi <<= len2;
             }
         } else {
             self->cec = 0;

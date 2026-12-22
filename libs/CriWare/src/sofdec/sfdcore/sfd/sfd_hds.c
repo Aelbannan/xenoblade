@@ -92,11 +92,11 @@ s32 SFHDS_SetHdr(SfdHandle* self, s32 type, u8* buf, u8* end, s32* outFlag) {
     SFHContext ctx;
     SFHContext* sfh;
     SfdFhd* fhd;
+    s32 copySize;
     u8* stop;
     u8* start;
     s32 sync;
     s32 valid;
-    s32 copySize;
     s32 flag;
 
     *outFlag = 0;

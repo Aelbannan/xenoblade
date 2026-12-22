@@ -284,10 +284,10 @@ s32 fn_803C3400(void* cfg) {
     sys->field_0x1fc[7] = 0;
 
     trnResult = SFTRN_Init(sys->trn, *(u32*)cfg);
-    if (trnResult != 0) {
-        return trnResult;
+    if (trnResult == 0) {
+        return 0;
     }
-    return 0;
+    return trnResult;
 }
 
 typedef struct SfdErrorState {

@@ -304,17 +304,18 @@ void adxsjd_decode_prep(ADXSJD* self) {
 }
 
 void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap) {
+    ADXSJD* sjd = self;
     u8* wr;
     u8* p;
     /* Channel 0 SJ kept live across the loop: reused for the buffer-pointer query */
     void* chan0;
     int i;
-    p = (u8*)self;
-    wr = (u8*)&self->chanChunk[0];
+    p = (u8*)sjd;
+    wr = (u8*)&sjd->chanChunk[0];
     i = 0;
-    chan0 = self->chan[0];
+    chan0 = sjd->chan[0];
 
-    for (; i < ADXB_GetNumChan(self->adxb); i++) {
+    for (; i < ADXB_GetNumChan(sjd->adxb); i++) {
         void* chan = *(void**)(p + 0x0C);
         void (*getBufFn)(void*, s32, s32, void*) =
             (void (*)(void*, s32, s32, void*))(*(void***)chan)[6];
@@ -325,14 +326,14 @@ void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap) {
 
     /* outHalf = distance of chanChunk[0].ptr from the channel buffer start, halved */
     {
-        s32 diff = (u32)self->chanChunk[0].ptr - (u32)SJRBF_GetBufPtr(chan0);
+        s32 diff = (u32)sjd->chanChunk[0].ptr - (u32)SJRBF_GetBufPtr(chan0);
         *(s32*)outHalf = diff / 2;
     }
 
     /* outNumSmpl = min(chanChunk[0].len / 2, maxDecSmpl) */
     {
-        s32 half = self->chanChunk[0].len / 2;
-        u32 maxSmpl = self->maxDecSmpl;
+        s32 half = sjd->chanChunk[0].len / 2;
+        u32 maxSmpl = sjd->maxDecSmpl;
         if (half < (s32)maxSmpl) {
             maxSmpl = (u32)half;
         }
@@ -341,15 +342,15 @@ void adxsjd_get_wr(ADXSJD* self, u32* outHalf, u32* outNumSmpl, u32* outTrap) {
 
     /* outTrap = remaining samples until trap, or a large sentinel */
     {
-        s32 trapNum = self->trapNumSmpl;
+        s32 trapNum = sjd->trapNumSmpl;
         if (trapNum >= 0) {
-            *(u32*)outTrap = (u32)(trapNum - (s32)self->trapCnt);
+            *(u32*)outTrap = (u32)(trapNum - (s32)sjd->trapCnt);
         } else {
             *(u32*)outTrap = 0x1FFFFFFF;
         }
     }
 
-    ADXB_GetPcmBuf(self->adxb);
+    ADXB_GetPcmBuf(sjd->adxb);
 }
 
 /* Round-half-up signed division by 2, as emitted by MWCC for s32 x / 2:

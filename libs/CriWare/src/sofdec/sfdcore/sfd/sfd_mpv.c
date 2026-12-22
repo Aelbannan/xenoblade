@@ -2452,7 +2452,8 @@ s32 sfmpv_GoDdelim(SfdHandle* self, u32 unused, u32 mask) {
         }
     }
     if (found != 0) {
-        self->field_0x09c0 += n;
+        s64 delta = n;
+        self->field_0x09c0 += delta;
     }
     self->field_0x09b8 += n;
     return n;

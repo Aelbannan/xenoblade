@@ -13,7 +13,7 @@
  */
 typedef struct ADXB {
     s16  state;            /* 0x00 1 = handle in use */
-    s16  field_0x02;       /* 0x02 */
+    s16  hdrDone;          /* 0x02 1 = header decoded */
     u32  stat;             /* 0x04 ADXB_STAT_* playback state */
     void* pd;              /* 0x08 ADXPD decoder object */
     s8   encoding;         /* 0x0c codec/encoding id of the stream */
@@ -25,9 +25,9 @@ typedef struct ADXB {
     u32  totalSmpl;        /* 0x18 total sample count */
     s16  coefPos;          /* 0x1c ADPCM coefficient set */
     s16  field_0x1e;       /* 0x1e */
-    u32  field_0x20;       /* 0x20 loop header field */
+    u32  lpInsNsmpl;       /* 0x20 loop inserted samples */
     s16  numLoop;          /* 0x24 loop count */
-    s16  field_0x26;       /* 0x26 */
+    s16  lpType;           /* 0x26 loop type */
     u32  lpStartPos;       /* 0x28 loop start position */
     u32  lpStartOfst;      /* 0x2c loop start offset */
     u32  lpEndPos;         /* 0x30 loop end position */

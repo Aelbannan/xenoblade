@@ -1145,11 +1145,7 @@ s32 adxt_InsertSilence(ADXT_OBJ_* self, s32 ch, s32 smpl) {
         return 0;
     }
     chunkSize = ch * 0x12;
-    {
-        /* temp forces the divide pseudo to be created before chunkSize */
-        s32 q = smpl / 32;
-        numBytes = q * chunkSize;
-    }
+    numBytes = (smpl / 32) * chunkSize;
     {
         void** vtbl = *(void***)sj;
         ((void (*)(void*, s32, s32, void**))vtbl[6])(sj, 0, numBytes, (void**)&data);

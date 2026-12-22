@@ -288,7 +288,8 @@ void mwsfcre_CalcWorkStmBuf(void* stm, u32* outA, u32* outB, u32* outC,
  * block of 0x20000 bytes). */
 s32 mwPlyCalcWorkCprmSfd(PlyCprm* self) {
     u32 frames;
-    s32 siz[2];
+    s32 siz1;
+    s32 siz0;
     u32 out[6];
     s32 sfxSize;
     s32 result;
@@ -316,8 +317,8 @@ s32 mwPlyCalcWorkCprmSfd(PlyCprm* self) {
 
     if (mwsfcre_IsOuterFrmPoolUsed(self) == 1) {
         /* Frames come from the caller-supplied pool: no library allocation. */
-        siz[0] = 0;
-        siz[1] = 0;
+        siz0 = 0;
+        siz1 = 0;
     } else {
         /* Width/frame-count cache lives in callee-saved regs in retail:
          * the loads sit before the mode check, so they stay live across the
@@ -340,12 +341,12 @@ s32 mwPlyCalcWorkCprmSfd(PlyCprm* self) {
         s32 frameSize = ((chroma >> 1) * ((((luma >> 1) + 0x1f) / 32) * 32)) * 2 +
                         H * blkW;
         s32 unit = frameSize + 0x20;
-        siz[1] = frames * unit;
-        siz[0] = unit * 2;
+        siz1 = frames * unit;
+        siz0 = unit * 2;
     }
 
-    total = out[0] + siz[0];
-    total += siz[1];
+    total = out[0] + siz0;
+    total += siz1;
     total += out[4];
     half = out[1] + out[2];
     half += out[3];

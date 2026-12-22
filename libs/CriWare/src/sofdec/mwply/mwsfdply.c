@@ -404,7 +404,8 @@ void mwPlyPause(MWSFDPLY* self, s32 pause) {
 }
 
 void MWSFPLY_SetFlowLimit(MWSFDPLY *h) {
-    s32 lim = (s32)(0.8 * (double)h->field_0x50c);
+    s32 size = h->field_0x50c;
+    s32 lim = (s32)((double)size * 0.8);
     MWSFD_SetFlowLimit(h, (u32)lim);
 }
 

@@ -8,12 +8,54 @@ extern void *memset(void *, int, unsigned long);
 extern void *memcpy(void *, const void *, unsigned long);
 extern char* strcpy(char*, const char*);
 extern unsigned long strlen(const char*);
+extern int sprintf(char*, const char*, ...);
+extern s32 sfadxt_stat;
 
-u32 sftst_debout_siz;
-char* sftst_debout_buf;
-char* sftst_debout_write;
-char* sftst_debout_round;
-char* sftst_last;
+typedef struct SfdTime64 {
+    s64 count;
+    s64 scale;
+} SfdTime64;
+
+typedef struct SfdTst64 {
+    s32 tstFlg;          /* 0x000 */
+    s32 pause;           /* 0x004 */
+    s32 adjmode;         /* 0x008 */
+    s32 adjFlg;          /* 0x00c */
+    s32 movaveRange;     /* 0x010 */
+    s32 histIdx;         /* 0x014 */
+    s32 table[60];       /* 0x018..0x107 */
+    SfdTime64 last_mt;   /* 0x108 */
+    SfdTime64 last_ht;   /* 0x118 */
+    SfdTime64 last_ot;   /* 0x128 */
+    SfdTime64 tolerance; /* 0x138 */
+    SfdTime64 excessErr; /* 0x148 */
+    SfdTime64 adjStart;  /* 0x158 */
+    SfdTime64 adjPoff;   /* 0x168 */
+    s64 prevTime;        /* 0x178 */
+    s64 baseHt;          /* 0x180 */
+    s64 baseMt;          /* 0x188 */
+    s64 mtMax;           /* 0x190 */
+    s32 speedNum;        /* 0x198 */
+    s32 speedDen;        /* 0x19c */
+    s32 adj_limit;       /* 0x1a0 */
+    s32 adj_front;       /* 0x1a4 */
+    s32 adj_rear;        /* 0x1a8 */
+    s32 resethist;       /* 0x1ac */
+    s32 excesserr;       /* 0x1b0 */
+    s32 movave_1st;      /* 0x1b4 */
+    s32 movave_2nd;      /* 0x1b8 */
+    s32 diff_l_max;      /* 0x1bc */
+    s32 diff_l_min;      /* 0x1c0 */
+    s32 diff_a_max;      /* 0x1c4 */
+    s32 diff_a_min;      /* 0x1c8 */
+    s32 field_0x1cc;     /* 0x1cc */
+} SfdTst64;
+
+u32 sftst_debout_siz = 0;
+char* sftst_debout_buf = NULL;
+char* sftst_debout_write = NULL;
+char* sftst_debout_round = NULL;
+char* sftst_last = NULL;
 
 void SFTST_Create(SfdTst* tst) {
     memset(tst, 0, 0x1D0);
@@ -43,13 +85,22 @@ void SFTST_Create(SfdTst* tst) {
     tst->field_0x188[1] = 0; tst->field_0x188[0] = 0;
     tst->baseTime[1] = 0; tst->baseTime[0] = 0;
     tst->speedNum = 1; tst->speedDen = 1;
-    memset(tst->field_0x1a0, 0, 0x2C);
+    tst->field_0x1a0[0] = 0;
+    tst->field_0x1a0[1] = 0;
+    tst->field_0x1a0[2] = 0;
+    tst->field_0x1a0[3] = 0;
+    tst->field_0x1a0[4] = 0;
+    tst->field_0x1a0[5] = 0;
+    tst->field_0x1a0[6] = 0;
+    tst->field_0x1a0[7] = 0;
+    tst->field_0x1a0[8] = 0;
+    tst->field_0x1a0[9] = 0;
+    tst->field_0x1a0[10] = 0;
     {
         char local[274] = "tst, help_time_sec, help_time_msec, help_time_64, help_time, mt_max, master_time, out_time,  mt_ot, mtmax_ot,  diff_l_max, diff_l_min, diff_a_max, tst->diff_a_min, pastat, adjmode, resethist, excesserr, adj_limit, adj_front, adj_rear,  movave_1st, movave_2nd,  adxt_stat \n\n";
-        u32 siz = sftst_debout_siz;
 
         if (sftst_debout_buf != NULL) {
-            memset(sftst_debout_buf, 0, siz);
+            memset(sftst_debout_buf, 0, sftst_debout_siz);
             sftst_debout_write = sftst_debout_buf;
             strcpy(sftst_debout_write, local);
             sftst_debout_write += strlen(local);
@@ -58,7 +109,7 @@ void SFTST_Create(SfdTst* tst) {
     }
 }
 
-const char lbl_eu_8051CE2C[148] = "%p, %ld, %ld, 0x%08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
+static const char sftst_debout_fmt[148] = "%p, %ld, %ld, 0x%08lX%08lX, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld,   %ld, %ld,   %ld, %ld, %ld, %ld, %ld,   %ld, %ld,   %ld \n";
 
 void SFTST_SetTstFlg(SfdTst* tst, u32 val) { tst->tstFlg = val; }
 
@@ -132,7 +183,7 @@ void SFTST_SetSpeed(SfdTst* tst, u32 a, u32 b) {
     tst->speedDen = b;
 }
 
-static void sftst_CalcSub(SfdTst* tst, s32* param, s32* arg5, s32* out);
+static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64* ot);
 
 void SFTST_Calc(SfdTst* tst, s32* param, s32* arg5, s32* out) {
     s32 speed_a = tst->speedNum;
@@ -140,7 +191,7 @@ void SFTST_Calc(SfdTst* tst, s32* param, s32* arg5, s32* out) {
 
     if (speed_a == speed_b) {
         /* No speed change: pass through directly */
-        sftst_CalcSub(tst, param, arg5, out);
+        sftst_CalcSub((SfdTst64*)tst, (SfdTime64*)param, (SfdTime64*)arg5, (SfdTime64*)out);
     } else {
         /* Rescale the position by the speed ratio before adjusting */
         s32 local_param[4];
@@ -149,36 +200,174 @@ void SFTST_Calc(SfdTst* tst, s32* param, s32* arg5, s32* out) {
         *(s64*)&local_param[0] = *(s64*)&param[0];
         *(s64*)&local_param[2] = *(s64*)(param + 2) * speed_a / (s64)speed_b;
 
-        sftst_CalcSub(tst, local_param, arg5, result);
+        sftst_CalcSub((SfdTst64*)tst, (SfdTime64*)local_param, (SfdTime64*)arg5, (SfdTime64*)result);
 
         *(s64*)&out[0] = *(s64*)&result[0];
         *(s64*)&out[2] = *(s64*)&param[2];
     }
 }
 
-static void sftst_CalcSub(SfdTst* tst, s32* param, s32* arg5, s32* out) {
-    if (((arg5[3] ^ 1) | arg5[2]) != 0 && tst->tstFlg != 0) {
-        s64 d1;
-        s64 p01;
-
-        if (*(s64*)&tst->prevTime[0] == -1)
-            *(s64*)&tst->prevTime[0] = *(s64*)arg5;
-
-        d1 = (s64)(((s64)arg5[1] << 32) | (u32)arg5[0]) -
-             (s64)(((s64)tst->prevTime[1] << 32) |
-                   (u32)tst->prevTime[0]);
-        p01 = (s64)(((s64)param[1] << 32) | (u32)param[0]) -
-              (s64)(((s64)tst->baseTime[1] << 32) |
-                    (u32)tst->baseTime[0]);
-
-        if (p01 >= 0) {
-            param[0] = tst->baseTime[0];
-            param[1] = tst->baseTime[1];
-        }
-        (void)d1;
+static inline s64 sftst_CalcEst(SfdTst64* tst, const SfdTime64* ht, const SfdTime64* mt) {
+    if (tst->baseHt == -1) {
+        return 0;
     }
-    out[0] = param[0];
-    out[1] = param[1];
-    out[2] = param[2];
-    out[3] = param[3];
+    return tst->baseMt + (mt->scale * (ht->count - tst->baseHt)) / ht->scale;
+}
+
+static inline s32 sftst_CalcMovave(SfdTst64* tst) {
+    s32 sum = 0;
+    s32 i;
+    for (i = 0; i < tst->movaveRange; i++) {
+        sum += tst->table[i];
+    }
+    return sum / tst->movaveRange;
+}
+
+static void sftst_CalcSub(SfdTst64* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64* ot) {
+    SfdTime64 help_time;
+    s64 est;
+    s64 out_cnt;
+    s32 i;
+    s32 mt_ot;
+
+    if (ht->scale == 1 || tst->tstFlg == 0) {
+        *ot = *mt;
+        return;
+    }
+
+    if (tst->prevTime == -1) {
+        tst->prevTime = ht->count;
+    }
+    help_time.count = ht->count - tst->prevTime;
+    help_time.scale = ht->scale;
+
+    mt->count = (tst->mtMax > mt->count) ? tst->mtMax : mt->count;
+
+    if (tst->pause == 1) {
+        tst->adjmode = 0;
+        if (tst->baseHt == -1) {
+            tst->baseHt = help_time.count;
+            tst->baseMt = mt->count;
+        }
+    } else if (tst->adjmode == 0) {
+        if (tst->mtMax < mt->count) {
+            s64 ofs;
+            tst->adjmode = 1;
+            if (tst->baseHt == -1) {
+                ofs = (mt->scale * tst->adjStart.count) / tst->adjStart.scale;
+            } else {
+                ofs = (mt->scale * tst->adjPoff.count) / tst->adjPoff.scale;
+            }
+            tst->baseHt = help_time.count;
+            tst->baseMt = mt->count + ofs;
+            memset(tst->table, 0, 0xF0);
+            tst->histIdx = 0;
+            tst->resethist++;
+        } else if (tst->adjFlg == 0) {
+            tst->adjmode = 1;
+        }
+    }
+
+    tst->mtMax = (tst->mtMax > mt->count) ? tst->mtMax : mt->count;
+
+    est = sftst_CalcEst(tst, &help_time, mt);
+
+    if (tst->adjmode == 0) {
+        if (est > tst->mtMax) {
+            if (tst->adjFlg != 0) {
+                tst->baseHt = help_time.count;
+                tst->baseMt = tst->mtMax;
+            } else {
+                tst->baseHt = help_time.count;
+                tst->baseMt = tst->last_ot.count;
+            }
+            tst->adj_limit++;
+        }
+    } else if (tst->adjFlg == 1) {
+        s64 diff = mt->count - est;
+        s64 ex = (mt->scale * tst->excessErr.count) / tst->excessErr.scale;
+        s64 abs_diff = (diff < 0) ? -diff : diff;
+        if (ex < abs_diff) {
+            tst->baseHt = help_time.count;
+            tst->baseMt = mt->count;
+            memset(tst->table, 0, 0xF0);
+            tst->histIdx = 0;
+            tst->resethist++;
+            tst->excesserr++;
+        } else {
+            s64 avg64;
+            s64 tol;
+            s64 abs_avg;
+            tst->table[tst->histIdx++ % tst->movaveRange] = (s32)diff;
+            avg64 = sftst_CalcMovave(tst);
+            tst->movave_1st = (s32)avg64;
+            tst->movave_2nd = (s32)avg64;
+            tol = (mt->scale * tst->tolerance.count) / tst->tolerance.scale;
+            abs_avg = (avg64 < 0) ? -avg64 : avg64;
+            if (tol < abs_avg) {
+                s64 step_n;
+                s64 delta;
+                if (tol < avg64) {
+                    step_n = ((avg64 * 2) / tol) - 1;
+                    tst->adj_front += (s32)step_n;
+                } else {
+                    step_n = ((avg64 * 2) / tol) + 1;
+                    tst->adj_rear += (s32)(-step_n);
+                }
+                delta = (step_n * tol) / 2;
+                tst->baseHt = help_time.count;
+                tst->baseMt = est + delta;
+                for (i = 0; i < tst->movaveRange; i++) {
+                    tst->table[i] -= (s32)delta;
+                }
+                tst->movave_2nd = sftst_CalcMovave(tst);
+            }
+        }
+    }
+
+    out_cnt = sftst_CalcEst(tst, &help_time, mt);
+    ot->count = out_cnt;
+    ot->scale = mt->scale;
+    if (ot->count < tst->last_ot.count) {
+        *ot = tst->last_ot;
+    }
+
+    tst->last_mt = *mt;
+    tst->last_ht = help_time;
+    tst->last_ot = *ot;
+
+    mt_ot = (s32)(mt->count - ot->count);
+    if (tst->adjmode == 0) {
+        tst->diff_l_max = (tst->diff_l_max > mt_ot) ? tst->diff_l_max : mt_ot;
+        tst->diff_l_min = (tst->diff_l_min < mt_ot) ? tst->diff_l_min : mt_ot;
+    } else {
+        tst->diff_a_max = (tst->diff_a_max > mt_ot) ? tst->diff_a_max : mt_ot;
+        tst->diff_a_min = (tst->diff_a_min < mt_ot) ? tst->diff_a_min : mt_ot;
+    }
+
+    sftst_last = (char*)tst;
+    if (sftst_debout_buf != NULL) {
+        char str[256];
+        int len = sprintf(str, sftst_debout_fmt,
+            tst,
+            (s32)(tst->last_ht.count / tst->last_ht.scale),
+            (s32)((tst->last_ht.count * 1000) / tst->last_ht.scale),
+            (u32)(tst->last_ht.count >> 32), (u32)tst->last_ht.count,
+            (s32)(tst->last_ht.count & 0x7FFFFFFF),
+            (s32)tst->mtMax, (s32)tst->last_mt.count, (s32)tst->last_ot.count,
+            (s32)(tst->last_mt.count - tst->last_ot.count),
+            (s32)(tst->mtMax - tst->last_ot.count),
+            tst->diff_l_max, tst->diff_l_min,
+            tst->diff_a_max, tst->diff_a_min,
+            tst->pause, tst->adjmode,
+            tst->resethist, tst->excesserr,
+            tst->adj_limit, tst->adj_front, tst->adj_rear,
+            tst->movave_1st, tst->movave_2nd,
+            sfadxt_stat);
+        strcpy(sftst_debout_write, str);
+        sftst_debout_write += len;
+        if (sftst_debout_write >= sftst_debout_buf + sftst_debout_siz - 0x400) {
+            sftst_debout_write = sftst_debout_round;
+        }
+    }
 }

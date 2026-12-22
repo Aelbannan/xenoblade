@@ -184,16 +184,19 @@ s32 SFD_SetSeekPos(SfdHandle* self, s32 seekPos) {
 // Fin analysis: once decoding is finishing up, accumulate the final playback
 // position/time into the avplay handle from the seek target or stream header.
 void sfsee_ExecFinAnaly(SfdHandle* self) {
-    SfdAvp* p = self->see.avplay;
-    s32 flag = 0;
+    SfdSee* see = &self->see;
+    SfdAvp* p = see->avplay;
+    s32 flag;
 
     if (SFCON_IsEndcodeSkip(self) != 0)
         return;
 
+    flag = 0;
+
     if (p->finTime <= 0) {
         s32 v6;
 
-        if (self->see.seekTime == -3)
+        if (see->seekTime == -3)
             v6 = 0;
         else
             v6 = p->seekPos;
@@ -201,8 +204,9 @@ void sfsee_ExecFinAnaly(SfdHandle* self) {
             // Look up the current channel's remaining duration; only apply it
             // when the header carried a valid (non-negative) value.
             s32 r0 = -1;
-            SfdBuf* slot = &self->buf[self->trn[0].termIdx];
-            SfdTrn* trn = &self->trn[slot->outTrn];
+            SfdTrn* trns = self->trn;
+            SfdBuf* slot = &self->buf[trns[0].termIdx];
+            SfdTrn* trn = &trns[slot->outTrn];
             s32 v = trn->field_0x20;
             if (v >= 0)
                 r0 = v;

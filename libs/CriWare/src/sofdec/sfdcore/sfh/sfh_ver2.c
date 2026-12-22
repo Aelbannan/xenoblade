@@ -120,9 +120,9 @@ static inline int anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
     u32 t1;
     u32 t2;
     u32 ok;
-    int c;
-    char *p;
     u32 d;
+    char *p;
+    int c;
 
     *out1 = 0;
     *out2 = 0;

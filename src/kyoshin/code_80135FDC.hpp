@@ -114,6 +114,4 @@ extern const Table_80500188 sThresholdPairTable;
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
-extern "C" void ScnData_FwdB7D9C(void*, u8);
-extern "C" void ScnData_FwdB7DD4(void*, u8);
 // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (included above).

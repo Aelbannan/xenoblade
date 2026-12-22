@@ -6845,3 +6845,16 @@ land it on its own with a snapshot refresh.
   rowBase) with derived LgtEntry30/3C (mDir) / LgtPosEntry (mPos, outer, inner) -> LgtEntry50 (attn) / LgtEntry64
   (mDir, attn, spot), one per CtorCtl sub-array (ambient/directional/point/spot). Fixed a layout bug on the way:
   FadeEntry put sel20 at +0x1C; retail reads +0x20 (scnLgtRefreshEntryFade residual is unrelated to this).
+- SCNCOLI-01: scn/code_804BC9EC's handle object is now `class CScnColiHandle` (name invented) with
+  `CScnColiHandle sScnHandleObj;` + `getScnHandle()`. Evidence: every caller does `bl getScnHandle` and keeps r3 for
+  the following call (parseChunks/hasTriTree/reset/clrSeenBit/setSeenBit/updateMover/getOutMatrix/clearOutFlag/
+  getMoverEntry/render), so they are members; the former `getScnHandle(); ScnData_FwdBC9A0();` pairs were one call
+  `getScnHandle()->hasTriTree()`. The hand-written `ScnRmObj` sinit/dtor in code_804BD8E8 was the class's own
+  inline ctor/dtor: MWCC emits the generated `__sinit_\code_804BC9EC_cpp`, then the weak `__dt__14CScnColiHandleFv`
+  right after it (first-use emission), and puts the 0xC registration block (`@2648`) at the end of BC9EC .bss. So
+  the retail TU boundary moves: BC9EC .text now ends at the dtor (US/EU 0x804C1AA8, JP 0x804BD94C), BC9EC owns the
+  extra extab/extabindex entry (EU/JP), and US .bss ends at 0x8065F428. Landed with a `split:` allow (BD8E8 -> BC9EC).
+  `CColiMtx` moved into CColiMoverState.hpp (shared by updateMover callers).
+- Task 68 (CGXCache self-params): floor. Retail out-of-lines each inline ctor only inside that one ctor, which no
+  faithful source shape reproduces short of a banned pragma. Inventing extra types with late ctors would clear 4 of
+  6 self-param smells but has no retail evidence, so it is declined; the 6 stay as retail-faithful floor.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
 #include <revolution/GX.h>
 #include <revolution/gx/GXVert.h>
@@ -32,14 +33,12 @@ extern "C" {
 
 
 // monolib helpers called from the maru-shadow draw path.
-extern void* getScnHandle();
 
 // Canonical void*(void*) act-data accessor from CScnItemModel.cpp.
 
 extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* ctx, float scale);
 
 } // extern "C"
-extern int ScnData_FwdBC9A0();
 
 // String / key globals referenced by the shadow setup.
 extern const char* sShadowUserDataKeyA; // user-data dictionary key A

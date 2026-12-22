@@ -36,8 +36,6 @@ extern "C" {
 extern u32 sNpcMoveInitialStateFunc[3];
 
 // code_80135FDC.cpp scene-data forwarders.
-void ScnData_FwdB7D9C(void*, u8 v);
-void ScnData_FwdB7DD4(void*, u8 v);
 // Defined below.
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7);
@@ -264,7 +262,7 @@ void refreshNpcRowFlags() {
             if (bit & w) {
                 bitmap[word] = w & ~bit;
                 CTaskLOD::activateLOD(v);
-                ScnData_FwdB7D9C(getScnHandle(), v);
+                getScnHandle()->clrSeenBit(v);
             }
         } else {
             s32 word = idx >> 5;
@@ -273,7 +271,7 @@ void refreshNpcRowFlags() {
             if (!(bit & w)) {
                 bitmap[word] = w | bit;
                 CTaskLOD::deactivateLOD(v);
-                ScnData_FwdB7DD4(getScnHandle(), v);
+                getScnHandle()->setSeenBit(v);
             }
         }
     }

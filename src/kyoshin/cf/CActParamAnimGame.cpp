@@ -500,8 +500,7 @@ void cf::CActParamAnimGame::applyFallMove() {
         f32 len = 0.0f;
         len = nw4r::math::FSqrt(sp2);
         this->field448 = len;
-        getScnHandle();
-        if (ScnData_FwdBC9A0() != 0) {
+        if (getScnHandle()->hasTriTree() != 0) {
             // Paused: probe the +0xE8 hook (initAnimBlendVectors) with the
             // position/delta pair; land only when the vertical speed is
             // positive or the hook reports failure.
@@ -856,8 +855,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     if (timerB >= 0.0f) this->field508 = timerB;
     if (this->field50C >= 0.0f) this->field508 = this->field50C;
 
-    getScnHandle();
-    if (ScnData_FwdBC9A0() != 0 && (this->field4EC & 1) == 0) {
+    if (getScnHandle()->hasTriTree() != 0 && (this->field4EC & 1) == 0) {
         trackGroundAt();
     }
 

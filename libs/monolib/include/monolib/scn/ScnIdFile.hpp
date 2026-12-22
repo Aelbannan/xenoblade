@@ -3,7 +3,7 @@
 #include <types.h>
 
 // Map id/collision data handed to CScnItemId (CScn::createItemId) and parsed
-// by Coli_ParseChunks. The blob is either a bare "IDDE" chunk file or a
+// by CScnColiHandle::parseChunks. The blob is either a bare "IDDE" chunk file or a
 // "WPOI" file that wraps one: the WPOI header is followed by the walk-node
 // config UnkClass_8047CD0C::initFromConfig reads, and names the offset of
 // the inner IDDE file.

@@ -33,6 +33,8 @@ struct CPcKizunaSlot {                // 0xC4 bytes
     u8 byteC0;                        // 0xC0
     u8 _padC1[3];                     // 0xC1
 
+    CPcKizunaSlotEntry* GetEntry(int i) { return &entries[i]; }
+
     // Index (0-4) of the first empty skill entry after the head, or -1.
     int FindFreeEntry() const {
         for (int i = 0; i < 5; i++) {

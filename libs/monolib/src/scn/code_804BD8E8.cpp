@@ -47,24 +47,6 @@ extern u32 ScnResMoveThreshold;
 // nw4r math/db helpers (retail plain symbols; C linkage keeps them unmangled).
 
 
-struct ScnRmObj {
-    u32 field_0x00;
-};
-
-// Destructor for a scene-resource holder object: clear its header word,
-// reset the shared mover state and optionally free the object (the scalar
-// deleting destructor passes flags > 0 when ownership is released).
-void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
-    if (obj != NULL) {
-        obj->field_0x00 = 0;
-        sColiMoverState.initColiMover();
-        if (flags > 0) {
-            ::operator delete(obj);
-        }
-    }
-    return obj;
-}
-
 // Triangle descriptor referenced by the resource-entry header words.
 struct ScnTriInfo {
     u8 field_0x00[0x04];
@@ -841,8 +823,7 @@ void sinit_804BF540() {
 // [.sdata] 0x80663AD8-0x80663AE0 (8B). (__RTTI__6CLight follows; CLight.cpp emits it.)
 u32 ScnResCrossCallback[2] = { (u32)&ScnRes_RecordCrossing, 0x00000000 };
 
-// [.bss] 0x8065F418-0x8065FA40 (0x628 = 1576B) zero-fill
-u8 sScnRmObjRegBlock[16];
+// [.bss] 0x8065F428-0x8065FA40 (0x618 = 1560B) zero-fill
 u8 sColiHitList[1152];
 u8 ScnResAnchorArray[24];
 u8 ScnResHistoryRecords[384];

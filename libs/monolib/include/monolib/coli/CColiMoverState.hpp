@@ -6,7 +6,7 @@
 
 // Collision mover state.  The single instance is the 0xC4-byte .bss global
 // sColiMoverState, defined in coli/code_804B59C8.cpp (whose static
-// initializer constructs it and registers its destructor).  Coli_ParseChunks
+// initializer constructs it and registers its destructor).  CScnColiHandle::parseChunks
 // in scn/code_804BC9EC.cpp fills its table pointers from the map's 'IDDE'
 // chunk file.
 //
@@ -36,7 +36,12 @@ struct CColiInEntry;
 struct CColiMtx4;
 struct CColiEntry16;
 struct CColiOutEntry;
-struct CColiMtx;
+// 48-byte 3x4 collision matrix.  A struct (not a bare Mtx array) so that a
+// whole-matrix copy assignment compiles to the retail 8-byte lwz/stw pair
+// schedule.
+struct CColiMtx {
+    f32 m[3][4];   // 0x00 - row-major 3x4
+};
 struct Vec;
 
 // Triangle tree (chunk 0xA via Coli_RebiasIndices) and BVH node tree
@@ -76,7 +81,7 @@ public:
     ml::CVec3* field_0x18;         // 0x18 - float vertex table (chunk 5)
     s16 (*field_0x1C)[3];          // 0x1C - quantized s16 triples, 1/16384 scale (chunk 7)
     // 0x20 - half-float triple-3 table, 18-byte stride (chunk 6). Aligned:
-    // retail compiles this member's readers (Coli_ParseChunks, resolveHitFwd,
+    // retail compiles this member's readers (CScnColiHandle::parseChunks, resolveHitFwd,
     // resolveHitBwd) without the IR optimizer, and the aligned qualifier is
     // what turns it off; no other member's readers change.
     u8* field_0x20 ALIGN(4);

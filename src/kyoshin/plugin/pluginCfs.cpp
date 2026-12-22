@@ -59,8 +59,6 @@ extern "C" {
     // concurrent rename, so spell the (u32,u32) form locally (identical
     // redeclaration is harmless even if a header provides it again).
     void CtrlRemote_SetSharedBit(u32, u32);
-    void ScnData_FwdB7D9C(void*, int);
-    void ScnData_FwdB7DD4(void*, int);
 }
 void gmWalkByName(const char*);
 void CTaskGame_callCGameInit();
@@ -887,11 +885,11 @@ int setMapDispID(VMThread* pThread) {
     if (gm) {
         if (v27) {
             if (v28) CTaskLOD::activateLOD(v26);
-            if (v29) { ScnData_FwdB7D9C(getScnHandle(), v26); }
+            if (v29) { getScnHandle()->clrSeenBit(v26); }
             if (v30) gm->field_0xF0.forwardMpfCallB(v26);
         } else {
             if (v28) CTaskLOD::deactivateLOD(v26);
-            if (v29) { ScnData_FwdB7DD4(getScnHandle(), v26); }
+            if (v29) { getScnHandle()->setSeenBit(v26); }
             if (v30) gm->field_0xF0.forwardMpfCallC(v26);
         }
     }

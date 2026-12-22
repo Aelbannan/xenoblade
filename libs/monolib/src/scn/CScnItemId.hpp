@@ -5,9 +5,6 @@
 #include <monolib/util/FixStr.hpp>
 
 // Scene-resource helpers (scn/code_804BC9EC.cpp).
-void* getScnHandle();
-void resetScnData(void* p);
-int Coli_ParseChunks(void* outStruct, void* data);
 
 
 /**

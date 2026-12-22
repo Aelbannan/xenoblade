@@ -98,13 +98,6 @@ struct CColiVolEntry {
     f32 field_0x7C;        // 0x7C - scale
 };
 
-// 48-byte 3x4 collision matrix.  A struct (not a bare Mtx array) so that a
-// whole-matrix copy assignment compiles to the retail 8-byte lwz/stw pair
-// schedule.
-struct CColiMtx {
-    f32 m[3][4];   // 0x00 - row-major 3x4
-};
-
 // 0xE0-byte mover-state entry (indexed from CColiMoverState::field_0x60).
 struct CColiOutEntry {
     u32 field_0x00;        // 0x00 - flags (0 / 2)

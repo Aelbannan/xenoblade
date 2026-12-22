@@ -167,8 +167,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
     if ((flags & 1) == 0 || (flags & 0x40) != 0) {
         return;
     }
-    getScnHandle();
-    if (ScnData_FwdBC9A0() == 0 || ctx == NULL) {
+    if (getScnHandle()->hasTriTree() == 0 || ctx == NULL) {
         return;
     }
 

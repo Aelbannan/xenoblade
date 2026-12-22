@@ -304,10 +304,6 @@ struct LODRec1C {
 // plain unmangled names (C ABI); the Fv-suffixed names carry explicit ABI
 // args (MWCC_CASES "Fv ABI note").
 s32 ColiLodLookupRecordBin(void* rec);
-extern "C" u8 ScnData_FwdB80CC(void* ptr, u16 id);
-extern "C" void ScnData_FwdB7D9C(void* unused, int a);
-extern "C" void ScnData_FwdB7DD4(void* unused, s32 a);
-void ScnData_FwdB8078(void* unused, int a);
 
 // Not decompiled yet (retail body 0x3b8): the callers see only this
 // declaration, so the empty member definition below is never inlined into them.
@@ -552,8 +548,8 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
         if (e->field_0x44 & 8) {
             u32 w = field_0x98[e->field_0x47].field_0x0;
             if (w & 3) {
-                void* p = getScnHandle();
-                rec->field_0x1D = ScnData_FwdB80CC(p, e->field_0x40);
+                CScnColiHandle* p = getScnHandle();
+                rec->field_0x1D = p->getMoverEntry(e->field_0x40);
             }
         }
         rec->field_0x16 = (u16)sLodLinkSentinel[0];
@@ -1035,7 +1031,7 @@ void LOD::UnkClass_8046D144::attachSceneObjects(u32 param) {
 // setLodScaleAndRefresh: store the scale into +0x1CDC, then - while the +0x5C buffer
 // is present - walk the elements and, for each whose +0x44 has bit 3 set and
 // whose +0x47 descriptor's flag bits are nonzero, refresh the element via
-// getScnHandle/ScnData_FwdB80CC and record the result byte at +0x1D.
+// getScnHandle()->getMoverEntry and record the result byte at +0x1D.
 // ---------------------------------------------------------------------------
 void LOD::UnkClass_8046D144::setLodScaleAndRefresh(float scale) {
     LOD::UnkClass_8046D144* memMan = this;
@@ -1048,7 +1044,7 @@ void LOD::UnkClass_8046D144::setLodScaleAndRefresh(float scale) {
     while (i < buf->field_0x34) {
         if ((p48->field_0x44 & 8) &&
             (field_0x98[p48->field_0x47].field_0x0 & 3) != 0) {
-            p20->field_0x1D = ScnData_FwdB80CC(getScnHandle(), p48->field_0x40);
+            p20->field_0x1D = getScnHandle()->getMoverEntry(p48->field_0x40);
         }
         i++;
         p20++;
@@ -2290,25 +2286,25 @@ void LOD::UnkClass_8046D144::updateElementLod(LODElem20* elem) {
                 sLodEntryKeyThreshold = (s16)v;
                 if (rec->field_0x0 & 2) {
                     if (ColiLodLookupRecordBin(rec) != 0) {
-                        void* p = getScnHandle();
-                        ScnData_FwdB7D9C(p, desc->field_0x40);
+                        CScnColiHandle* p = getScnHandle();
+                        p->clrSeenBit(desc->field_0x40);
                     } else {
-                        void* p = getScnHandle();
-                        ScnData_FwdB7DD4(p, desc->field_0x40);
+                        CScnColiHandle* p = getScnHandle();
+                        p->setSeenBit(desc->field_0x40);
                     }
                 }
                 if (rec->field_0x0 & 1) {
                     LOD::UnkClass_80468434::submitLodBillMtx(
                         rec->field_0x8, (const f32*)desc, elem->field_0x1D);
                     if (changed) {
-                        void* p = getScnHandle();
-                        ScnData_FwdB8078(p, elem->field_0x1D);
+                        CScnColiHandle* p = getScnHandle();
+                        p->clearOutFlag(elem->field_0x1D);
                     }
                 }
             } else {
                 if (rec->field_0x0 & 1) {
-                    void* p = getScnHandle();
-                    ScnData_FwdB8078(p, elem->field_0x1D);
+                    CScnColiHandle* p = getScnHandle();
+                    p->clearOutFlag(elem->field_0x1D);
                 }
             }
         } else {

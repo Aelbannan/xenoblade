@@ -400,8 +400,7 @@
   },
   "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {},
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 3
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {
    "extern_c_nonlbl_decl": 14,
@@ -874,14 +873,14 @@
    "c_style_prim_ptr_cast": 50,
    "c_style_ptr_cast": 40,
    "deref_arith": 2,
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 4,
    "goto_count": 3,
    "ptr_arith": 10,
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 6,
    "reg_local": 4,
-   "void_ptr": 12
+   "void_ptr": 3
   },
   "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
    "c_style_prim_ptr_cast": 9,
@@ -905,7 +904,7 @@
    "void_ptr": 2
   },
   "libs/monolib/src/lod/code_80468434.cpp": {
-   "c_style_prim_ptr_cast": 31,
+   "c_style_prim_ptr_cast": 29,
    "c_style_ptr_cast": 13,
    "deref_arith": 2,
    "ptr_arith": 18,
@@ -1125,9 +1124,9 @@
   },
   "libs/monolib/src/scn/CScnFrame.cpp": {},
   "libs/monolib/src/scn/CScnIdMan.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemAnim.cpp": {
    "extern_c_nonlbl_def": 1,
@@ -1260,14 +1259,12 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
-   "c_style_prim_ptr_cast": 55,
+   "c_style_prim_ptr_cast": 53,
    "c_style_ptr_cast": 16,
-   "extern_c_nonlbl_def": 5,
-   "extern_cpp_decl": 4,
-   "pseudo_member": 1,
+   "extern_cpp_decl": 2,
    "ptr_arith": 7,
    "ptr_to_int_cast": 1,
-   "void_ptr": 9
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/code_804BD8E8.cpp": {
    "c_style_ptr_cast": 15,
@@ -1278,7 +1275,7 @@
    "ptr_arith": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
-   "void_ptr": 7
+   "void_ptr": 6
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -1316,9 +1313,8 @@
   "libs/monolib/src/work/CWorkFlowWiiReset.cpp": {},
   "libs/monolib/src/work/CWorkRoot.cpp": {},
   "libs/monolib/src/work/CWorkSystem.cpp": {
-   "extern_cpp_decl": 5,
-   "raw_hex_escape_str": 1,
-   "void_ptr": 1
+   "extern_cpp_decl": 2,
+   "raw_hex_escape_str": 1
   },
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
@@ -1802,7 +1798,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CCol6System.hpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 1
   },
   "src/kyoshin/CCol6SystemApi.hpp": {},
@@ -2003,11 +1999,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/CPassiveSkill.cpp": {
-   "c_style_ptr_cast": 91,
-   "pre_include_define": 1,
-   "pseudo_member": 1,
-   "reg_local": 4,
-   "reinterpret_cast": 9
+   "void_ptr": 1
   },
   "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {
@@ -2305,7 +2297,7 @@
   },
   "src/kyoshin/action/CActParamAnim.hpp": {
    "extern_c_nonlbl_decl": 15,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "src/kyoshin/action/CActParamAnimForeign.hpp": {},
   "src/kyoshin/action/CActParamData.cpp": {
@@ -2557,14 +2549,13 @@
   },
   "src/kyoshin/cf/CfGimmickElv.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 6
+   "extern_c_nonlbl_decl": 1,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickElv.hpp": {},
   "src/kyoshin/cf/CfGimmickEne.cpp": {
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 2,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickEne.hpp": {},
   "src/kyoshin/cf/CfGimmickItem.cpp": {
@@ -2599,8 +2590,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickObject.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfGimmickSaveOff.cpp": {
    "c_style_ptr_cast": 1,
@@ -2811,7 +2801,7 @@
   },
   "src/kyoshin/cf/CtrlMoveEne.hpp": {},
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 5,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
@@ -3410,10 +3400,9 @@
    "goto_count": 7,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 24,
-   "void_ptr": 38
+   "void_ptr": 33
   },
   "src/kyoshin/code_80135FDC.hpp": {
-   "extern_c_nonlbl_decl": 2,
    "void_ptr": 2
   },
   "src/kyoshin/code_80135FDC_Bdat.hpp": {
@@ -4023,7 +4012,7 @@
   },
   "src/kyoshin/plugin/pluginCam.hpp": {},
   "src/kyoshin/plugin/pluginCfs.cpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 4,
    "extern_cpp_decl": 4,
    "void_ptr": 1
   },
@@ -6854,6 +6843,14 @@
    "to": 12,
    "date": "2026-12-22",
    "reason": "POOL-01: scnImN4AllocFree decl+def now take the RVL SDK MEMAllocatorFreeFunc signature (MEMAllocator*, void* block) - SDK-forced, retail-faithful"
+  },
+  {
+   "tu": "src/kyoshin/CPassiveSkill.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-22",
+   "reason": "LEAF-66: refreshNameTex u32 resource pun -> void* GetResource result + static_cast<TPLPalette*>; a direct TPLPalette* local loses the function's match (97.14%) so the void* local is retail-forced"
   }
  ]
 }

@@ -101,6 +101,12 @@ public:
     void stepToState3B();
     void stepToState5();
     void stepToState0();
+    // Retail callers in CPassiveSkillLine pass &mInfo (addi r3, rX, 0x120).
+    void refreshSkillCell(int state, int id, int row, int col, int spId);
+    void refreshSP(int id);
+    void setCellMessage(int charId, int row, int slot);
+    void linearizeGridSlot(u8 row, u8 col, u8 slot);
+    void setSlotNamePanes(u8 index);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
     nw4r::lyt::Layout* mpLayout;                // +0x08 - main layout
@@ -134,11 +140,6 @@ public:
     void cursorDown();
     void cursorRight();
     void openRefresh();
-    void refreshSkillCell(int state, int id,
-                              int row, int col, int spId);
-    void refreshSP(int id);
-    void setCellMessage(int charId, int row, int slot);
-    void setSlotNamePanes(u8 index);
     void rebuildLayouts();
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
@@ -150,6 +151,7 @@ public:
     void cursorLeft();
     void closeDispatch();
     void handleInput();
+    void confirmAcquire();
     void learnedClose();
     void syswinAdvance();
     void maybeEnterState2();
@@ -184,7 +186,6 @@ public:
     void refreshGridPositions();
     void refreshGridAlpha();
     u8 countSkillId(int id);
-    void linearizeGridSlot(u8 row, u8 col, u8 slot);
     u8 getCellFlag();
 
     nw4r::lyt::ArcResourceAccessor* mArg; // +0x004 - resource accessor (set by the ctor)
@@ -376,24 +377,6 @@ extern const u8 sPassiveSkillCharRows[0x40];
 #include <stdio.h>
 
 
-// Texture-dimension record read by CPassiveSkillInfo::init: the 'timg' texture
-// resource's +0x8 chain pointer leads (via +0x0) to a pair of u16 dims.
-struct CPSkillTexCoords {
-    u16 c0;   // +0x00
-    u16 c2;   // +0x02
-};
-
-// Chain record at CPSkillTexRes+0x8: its +0x0 gives the coord record above.
-struct CPSkillTexChain {
-    CPSkillTexCoords* pCoords;   // +0x00
-};
-
-// Head of the 'timg' texture resource: the +0x8 pointer is the chain record.
-struct CPSkillTexRes {
-    u8 _pad0[0x8];            // +0x00..0x07
-    CPSkillTexChain* chain;   // +0x08
-};
-
 // Cursor draw helper (CCur.cpp; retail symbol unmangled).
 
 
@@ -411,7 +394,7 @@ struct CPSkillTexRes {
 // setPaneVisible (declared in CQuestWindow_Pane.hpp) sets a pane's visible
 // flag; isPaneVisible queries it and is declared once in CTitleAHelp.hpp.
 
-// Message-table lookup used by CPassiveSkillLine::setSlotNamePanes (retail symbol unmangled):
+// Message-table lookup used by CPassiveSkillInfo::setSlotNamePanes (retail symbol unmangled):
 // returns the u16 id for (table, label, category).
 
 // Character-data lookup by id (retail symbol unmangled; also declared in
@@ -427,7 +410,7 @@ struct CPSkillTexRes {
 
 // Skill grid data tables (.sdata pointers; values resolved at link time).
 // gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
-// CPassiveSkillLine::setSlotNamePanes; CPassiveSkillLine::refreshLearnGrid reads all three (80664880 name lookup,
+// CPassiveSkillInfo::setSlotNamePanes; CPassiveSkillLine::refreshLearnGrid reads all three (80664880 name lookup,
 // 80664888 slot-category lookup, 8066488C learned-slot lookup).
 struct BdatFileData;
 extern BdatFileData* gpPassiveSkillBdat;
@@ -451,9 +434,4 @@ class CfObjEnumList;
 }
 
 
-// First word of a CItem_kindPtr item record: the top 12 bits are the item
-// category (CPassiveSkillLine::syncEquipState reads them via BdatGetItemId).
-struct CPSkillItem {
-    u32 word;    // +0x00
-};
 

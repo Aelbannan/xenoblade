@@ -201,10 +201,10 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             continue;
         if ((field_161 & 0x2) != 0) {
             CTaskLOD::setLODEnable(lod, 0);
-            ScnData_FwdB7DD4(getScnHandle(), lod);
+            getScnHandle()->setSeenBit(lod);
         } else if (field_162 != 0 || field_163 != 0) {
             CTaskLOD::setLODEnable(lod, 1);
-            ScnData_FwdB7D9C(getScnHandle(), lod);
+            getScnHandle()->clrSeenBit(lod);
         }
         CTaskLOD::attachLODObject(lod, 0);
         CTaskLOD::removeLODEntry(lod, 0.0f);
@@ -557,9 +557,9 @@ void cf::CfGimmickObject::GimObjRefreshLodTasks(int mode) {
         if (this->mLod[i] != 0) {
             CTaskLOD::setLODEnable(this->mLod[i], mode);
             if (mode != 0) {
-                ScnData_FwdB7D9C(getScnHandle(), this->mLod[i]);
+                getScnHandle()->clrSeenBit(this->mLod[i]);
             } else {
-                ScnData_FwdB7DD4(getScnHandle(), this->mLod[i]);
+                getScnHandle()->setSeenBit(this->mLod[i]);
             }
         }
     }

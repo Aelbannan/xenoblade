@@ -11,11 +11,11 @@
 
 CScnItemId::CScnItemId(CScn* pParent, const char* name, UNKTYPE* data)
     : CScnItem(pParent, 5), mName(name), mResData(data) {
-    Coli_ParseChunks(getScnHandle(), data);
+    getScnHandle()->parseChunks(data);
 }
 
 CScnItemId::~CScnItemId() {
-    resetScnData(getScnHandle());
+    getScnHandle()->reset();
 }
 
 // Scene-id item factory (CScn::createItemId). Creates a CScnItemId (kind 5)

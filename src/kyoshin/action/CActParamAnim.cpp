@@ -2176,8 +2176,7 @@ void CActParamAnim::stepAnimFrame() {
             nw4r::math::VEC3Sub(delta, delta, mAnimDir);
         }
 
-        getScnHandle();
-        if (ScnData_FwdBC9A0() != 0) {
+        if (getScnHandle()->hasTriTree() != 0) {
             if ((field0C & 0x400000) != 0) {
                 (this)->func_80053198(&delta);
             }

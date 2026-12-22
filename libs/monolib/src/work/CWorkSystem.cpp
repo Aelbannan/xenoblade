@@ -5,12 +5,10 @@
 #include <revolution/BASE.h>
 #include <revolution/OS.h>
 #include <revolution/VI.h>
+#include "monolib/scn/code_804BC9EC.hpp"
 
 extern void resetScriptCode();
 extern void execScriptCode();
-extern UNKTYPE* getScnHandle();
-extern void resetScnData(UNKTYPE* scn);
-extern int Coli_ParseChunks(void* outStruct, void* data);
 
 
 // sbss data owned by this TU (blob monolibdata1d dissolve):
@@ -125,8 +123,8 @@ bool CWorkSystem::wkStandbyLogin(){
     s64 time = CDeviceClock::getTimeNow();
     ml::math::mtInit(time & 0xFFFFFFFF);
 
-    UNKTYPE* scn = getScnHandle();
-    Coli_ParseChunks(scn, 0);
+    CScnColiHandle* scn = getScnHandle();
+    scn->parseChunks(0);
 
     //Call base
     return CWorkThread::wkStandbyLogin();
@@ -143,8 +141,8 @@ bool CWorkSystem::wkStandbyLogout(){
 
     if(!hasChild(this)){
         CTaskManager::Release();
-        UNKTYPE* scn = getScnHandle();
-        resetScnData(scn); //probably class function
+        CScnColiHandle* scn = getScnHandle();
+        scn->reset(); //probably class function
 
         mMemHandle = mtl::INVALID_HANDLE;
 

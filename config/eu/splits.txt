@@ -5047,15 +5047,15 @@ monolib/src/coli/code_804BAE10.cpp:
 	.ctors      start:0x804FA178 end:0x804FA17C
 
 monolib/src/scn/code_804BC9EC.cpp:
-	extab       start:0x80020090 end:0x800200A8
-	extabindex  start:0x80037F90 end:0x80037FB4
-	.text       start:0x804C0B48 end:0x804C1A44
+	extab       start:0x80020090 end:0x800200B0
+	extabindex  start:0x80037F90 end:0x80037FC0
+	.text       start:0x804C0B48 end:0x804C1AA8
 	.ctors      start:0x804FA17C end:0x804FA180
 
 monolib/src/scn/code_804BD8E8.cpp:
-	extab       start:0x800200A8 end:0x800200F8
-	extabindex  start:0x80037FB4 end:0x8003802C
-	.text       start:0x804C1A44 end:0x804C36F8
+	extab       start:0x800200B0 end:0x800200F8
+	extabindex  start:0x80037FC0 end:0x8003802C
+	.text       start:0x804C1AA8 end:0x804C36F8
 	.ctors      start:0x804FA180 end:0x804FA184
 
 monolib/src/scn/code_804BF59C.cpp:

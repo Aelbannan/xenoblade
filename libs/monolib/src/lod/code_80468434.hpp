@@ -135,10 +135,9 @@ typedef void (*LodD9B0Fn)(void*, void*, void*, u32);
 typedef UnkClass_80468434* (*LodD980Fn)(UnkClass_80468434* cmd);
 
 // Cross-TU LOD/scene entry points referenced by the record-draw helpers.
-// ColiLodBuildRecordMatrix / ScnData_FwdB7E0C have unmangled retail symbols (C linkage).
+// ColiLodBuildRecordMatrix has an unmangled retail symbol (C linkage).
 extern "C" {
 void ColiLodBuildRecordMatrix(void* mtx, void* record);
-void ScnData_FwdB7E0C(void* res, void* viewData, void* renderParams);
 }
 
 // Object + records used by submitLodBillMtx (stride-0x68 record array selected

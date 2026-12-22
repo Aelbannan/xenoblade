@@ -9,18 +9,14 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "nw4r/math/math_types.h"
+#include "monolib/scn/code_804BC9EC.hpp"
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void ScnData_FwdB7D9C(void* scn, u8 lod);
-void ScnData_FwdB7DD4(void* scn, u8 lod);
-u16 ScnData_FwdB80CC(void* scn, u8 lod);
 void CfSoundMan_WriteSlotParam(u32 handle, const ml::CVec3* pos);
 }
-void* getScnHandle();
-const ml::CMat34* ScnData_FwdB80A4(void* scn, int source);
 void CfGimmick_SetGlobalFlagC0002();
 
 // Motion-state handlers, indexed by mState.
@@ -145,7 +141,7 @@ CfGimmickElv::CfGimmickElv(int row) {
         int open = 0;
         if (mRectypeC & 0x10) {
             open = 1;
-            ScnData_FwdB7D9C(getScnHandle(), shutterA);
+            getScnHandle()->clrSeenBit(shutterA);
             CTaskLOD::refreshLOD(mLod[1], 1.0f);
             CTaskLOD::activateLOD(mLod[1]);
         }
@@ -157,7 +153,7 @@ CfGimmickElv::CfGimmickElv(int row) {
         int open = 0;
         if (mRectypeD & 0x10) {
             open = 1;
-            ScnData_FwdB7D9C(getScnHandle(), shutterB);
+            getScnHandle()->clrSeenBit(shutterB);
             CTaskLOD::refreshLOD(mLod[2], 1.0f);
             CTaskLOD::activateLOD(mLod[2]);
         }
@@ -386,7 +382,7 @@ void CfGimmickElv::openShutter() {
                 if (rectype & 0x10) {
                     if (mTimer >= 30.0f) {
                         CTaskLOD::deactivateLOD(lod);
-                        ScnData_FwdB7DD4(getScnHandle(), lod);
+                        getScnHandle()->setSeenBit(lod);
                         field_74 &= ~(8 << mDest);
                         field_74 |= 2 << mDest;
                     } else {
@@ -436,7 +432,7 @@ void CfGimmickElv::closeShutters() {
                 if (testFlag(fading)) {
                     if (rectype & 0x10) {
                         if (mTimer >= 30.0f) {
-                            ScnData_FwdB7D9C(getScnHandle(), lod);
+                            getScnHandle()->clrSeenBit(lod);
                             CTaskLOD::refreshLOD(lod, 1.0f);
                             field_74 &= ~fading;
                         field_74 &= ~closed;
@@ -547,7 +543,7 @@ void CfGimmickElv::moveLift() {
                 } else {
                     if ((field_74 & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
                         field_74 &= ~0x100000;
-                        const ml::CMat34* mtx = ScnData_FwdB80A4(getScnHandle(), mSoundSource);
+                        const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             field_80 = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
@@ -560,7 +556,7 @@ void CfGimmickElv::moveLift() {
                         }
                     }
                     if (field_80 != 0 && mSoundSource != -1) {
-                        const ml::CMat34* mtx = ScnData_FwdB80A4(getScnHandle(), mSoundSource);
+                        const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             CfSoundMan_WriteSlotParam(field_80, &pos);
@@ -610,7 +606,7 @@ void CfGimmickElv::moveLift() {
                         CfSoundMan_ApplySlotStop(1, field_80, 10);
                         field_80 = 0;
                     }
-                    mSoundSource = ScnData_FwdB80CC(getScnHandle(), lod);
+                    mSoundSource = getScnHandle()->getMoverEntry(lod);
                     field_74 |= 0x100000;
                 }
                 if (field_74 & 0x1000) {

@@ -15,15 +15,13 @@
 #include "monolib/scn/CScnMem.hpp"
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <revolution/GX.h>
+#include "monolib/scn/code_804BC9EC.hpp"
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void ScnData_FwdB7D9C(void* scn, u8 lod);
-void ScnData_FwdB7DD4(void* scn, u8 lod);
 }
-void* getScnHandle();
 
 // Motion states, indexed by mMode.
 static void (cf::CfGimmickEne::*sStateFuncs[])() = {
@@ -363,7 +361,7 @@ void CfGimmickEne::runPhases() {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODEnable(lods[j], 1);
-                            ScnData_FwdB7D9C(getScnHandle(), lods[j]);
+                            getScnHandle()->clrSeenBit(lods[j]);
                         }
                     }
                 }
@@ -374,7 +372,7 @@ void CfGimmickEne::runPhases() {
                 for (int j = 0; j < 4; j++) {
                     if (lods[j] != 0) {
                         CTaskLOD::refreshLOD(lods[j], t);
-                        ScnData_FwdB7D9C(getScnHandle(), lods[j]);
+                        getScnHandle()->clrSeenBit(lods[j]);
                     }
                 }
             }
@@ -384,7 +382,7 @@ void CfGimmickEne::runPhases() {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODEnable(lods[j], 1);
                             CTaskLOD::refreshLOD(lods[j], 1.0f);
-                            ScnData_FwdB7D9C(getScnHandle(), lods[j]);
+                            getScnHandle()->clrSeenBit(lods[j]);
                         }
                     }
                 } else if (fade & 4) {
@@ -392,7 +390,7 @@ void CfGimmickEne::runPhases() {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODEnable(lods[j], 0);
                             CTaskLOD::refreshLOD(lods[j], 1.0f);
-                            ScnData_FwdB7DD4(getScnHandle(), lods[j]);
+                            getScnHandle()->setSeenBit(lods[j]);
                         }
                     }
                 }

@@ -1622,8 +1622,8 @@ void InitCol6LodTables() {
 
     for (u8 i = 0; i <= 0x63; i++) {
         CTaskLOD::deactivateLOD(i);
-        void* snd = getScnHandle();
-        ScnData_FwdB7DD4(snd, i);
+        CScnColiHandle* snd = getScnHandle();
+        snd->setSeenBit(i);
         gm->field_0xF0.forwardMpfCallC(i);
     }
 
@@ -1637,24 +1637,24 @@ void InitCol6LodTables() {
         s8 ch = chars[j];
         if (ch < 0) break;
         CTaskLOD::activateLOD(ch);
-        void* snd = getScnHandle();
-        ScnData_FwdB7D9C(snd, ch);
+        CScnColiHandle* snd = getScnHandle();
+        snd->clrSeenBit(ch);
         gm->field_0xF0.forwardMpfCallB(ch);
         j++;
     }
 
     if (CtrlRemote_TouchBitByArg(0x7D0) == 1) {
         CTaskLOD::activateLOD(0x50);
-        void* snd = getScnHandle();
-        ScnData_FwdB7D9C(snd, 0x50);
+        CScnColiHandle* snd = getScnHandle();
+        snd->clrSeenBit(0x50);
         gm->field_0xF0.forwardMpfCallB(0x50);
         CTaskLOD::activateLOD(0x63);
         snd = getScnHandle();
-        ScnData_FwdB7D9C(snd, 0x63);
+        snd->clrSeenBit(0x63);
         gm->field_0xF0.forwardMpfCallB(0x63);
         CTaskLOD::activateLOD(0x09);
         snd = getScnHandle();
-        ScnData_FwdB7D9C(snd, 0x09);
+        snd->clrSeenBit(0x09);
         gm->field_0xF0.forwardMpfCallB(0x09);
     }
 
@@ -1664,207 +1664,207 @@ void InitCol6LodTables() {
         for (u8 k = 1; k <= n; k++) {
             u8 v1 = (u8)(base + k);
             CTaskLOD::activateLOD(v1);
-            void* snd = getScnHandle();
-            ScnData_FwdB7D9C(snd, v1);
+            CScnColiHandle* snd = getScnHandle();
+            snd->clrSeenBit(v1);
             gm->field_0xF0.forwardMpfCallB(v1);
 
             u8 v2 = (u8)(k + 0x3C);
             CTaskLOD::activateLOD(v2);
             snd = getScnHandle();
-            ScnData_FwdB7D9C(snd, v2);
+            snd->clrSeenBit(v2);
             gm->field_0xF0.forwardMpfCallB(v2);
 
             u8 v3 = (u8)(k + 0x46);
             CTaskLOD::deactivateLOD(v3);
             snd = getScnHandle();
-            ScnData_FwdB7DD4(snd, v3);
+            snd->setSeenBit(v3);
             gm->field_0xF0.forwardMpfCallC(v3);
 
             if (v2 == 0x3D) {
                 CTaskLOD::activateLOD(0x55);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x55);
+                snd->clrSeenBit(0x55);
                 gm->field_0xF0.forwardMpfCallB(0x55);
             }
             if (v2 == 0x3E) {
                 CTaskLOD::activateLOD(0x56);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x56);
+                snd->clrSeenBit(0x56);
                 gm->field_0xF0.forwardMpfCallB(0x56);
             }
             if (v2 == 0x3D) {
                 CTaskLOD::activateLOD(0x57);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x57);
+                snd->clrSeenBit(0x57);
                 gm->field_0xF0.forwardMpfCallB(0x57);
             }
             if (v2 == 0x3D) {
                 CTaskLOD::activateLOD(0x58);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x58);
+                snd->clrSeenBit(0x58);
                 gm->field_0xF0.forwardMpfCallB(0x58);
             }
             if (CtrlRemote_TouchBitByArg(0x20) >= 0x16E) {
                 CTaskLOD::activateLOD(0x59);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x59);
+                snd->clrSeenBit(0x59);
                 gm->field_0xF0.forwardMpfCallB(0x59);
                 if (v1 == 0x0E) {
                     CTaskLOD::activateLOD(0x5A);
                     snd = getScnHandle();
-                    ScnData_FwdB7D9C(snd, 0x5A);
+                    snd->clrSeenBit(0x5A);
                     gm->field_0xF0.forwardMpfCallB(0x5A);
                 }
             }
             if (v2 == 0x3D) {
                 CTaskLOD::activateLOD(0x5B);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x5B);
+                snd->clrSeenBit(0x5B);
                 gm->field_0xF0.forwardMpfCallB(0x5B);
             }
             if (v2 == 0x3D) {
                 CTaskLOD::activateLOD(0x5C);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x5C);
+                snd->clrSeenBit(0x5C);
                 gm->field_0xF0.forwardMpfCallB(0x5C);
             }
             if (v2 == 0x3E) {
                 CTaskLOD::activateLOD(0x5D);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x5D);
+                snd->clrSeenBit(0x5D);
                 gm->field_0xF0.forwardMpfCallB(0x5D);
             }
             if (v2 == 0x3F) {
                 CTaskLOD::activateLOD(0x5E);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x5E);
+                snd->clrSeenBit(0x5E);
                 gm->field_0xF0.forwardMpfCallB(0x5E);
             }
             if (v2 == 0x40) {
                 CTaskLOD::activateLOD(0x5F);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x5F);
+                snd->clrSeenBit(0x5F);
                 gm->field_0xF0.forwardMpfCallB(0x5F);
             }
             if (v2 == 0x40) {
                 CTaskLOD::activateLOD(0x60);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x60);
+                snd->clrSeenBit(0x60);
                 gm->field_0xF0.forwardMpfCallB(0x60);
             }
             if (v2 == 0x41) {
                 CTaskLOD::activateLOD(0x61);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x61);
+                snd->clrSeenBit(0x61);
                 gm->field_0xF0.forwardMpfCallB(0x61);
             }
             if (v2 == 0x41) {
                 CTaskLOD::activateLOD(0x62);
                 snd = getScnHandle();
-                ScnData_FwdB7D9C(snd, 0x62);
+                snd->clrSeenBit(0x62);
                 gm->field_0xF0.forwardMpfCallB(0x62);
             }
 
             if (CTaskLOD::getLODData(0x2D)) {
                 CTaskLOD::deactivateLOD(0x50);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x50);
+                snd->setSeenBit(0x50);
                 gm->field_0xF0.forwardMpfCallC(0x50);
             }
             if (CTaskLOD::getLODData(0x0E)) {
                 CTaskLOD::deactivateLOD(0x51);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x51);
+                snd->setSeenBit(0x51);
                 gm->field_0xF0.forwardMpfCallC(0x51);
             }
             if (CTaskLOD::getLODData(0x2A)) {
                 CTaskLOD::deactivateLOD(0x52);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x52);
+                snd->setSeenBit(0x52);
                 gm->field_0xF0.forwardMpfCallC(0x52);
             }
             if (CTaskLOD::getLODData(0x22)) {
                 CTaskLOD::deactivateLOD(0x53);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x53);
+                snd->setSeenBit(0x53);
                 gm->field_0xF0.forwardMpfCallC(0x53);
             }
             if (CTaskLOD::getLODData(0x23)) {
                 CTaskLOD::deactivateLOD(0x54);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x54);
+                snd->setSeenBit(0x54);
                 gm->field_0xF0.forwardMpfCallC(0x54);
             }
             if (CTaskLOD::getLODData(0x3E)) {
                 CTaskLOD::deactivateLOD(0x55);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x55);
+                snd->setSeenBit(0x55);
                 gm->field_0xF0.forwardMpfCallC(0x55);
             }
             if (CTaskLOD::getLODData(0x2D)) {
                 CTaskLOD::deactivateLOD(0x57);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x57);
+                snd->setSeenBit(0x57);
                 gm->field_0xF0.forwardMpfCallC(0x57);
             }
             if (CTaskLOD::getLODData(0x2D)) {
                 CTaskLOD::deactivateLOD(0x58);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x58);
+                snd->setSeenBit(0x58);
                 gm->field_0xF0.forwardMpfCallC(0x58);
             }
             if (CTaskLOD::getLODData(0x0E)) {
                 CTaskLOD::deactivateLOD(0x59);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x59);
+                snd->setSeenBit(0x59);
                 gm->field_0xF0.forwardMpfCallC(0x59);
             }
             if (CTaskLOD::getLODData(0x0B)) {
                 CTaskLOD::deactivateLOD(0x5B);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x5B);
+                snd->setSeenBit(0x5B);
                 gm->field_0xF0.forwardMpfCallC(0x5B);
             }
             if (CTaskLOD::getLODData(0x15)) {
                 CTaskLOD::deactivateLOD(0x5C);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x5C);
+                snd->setSeenBit(0x5C);
                 gm->field_0xF0.forwardMpfCallC(0x5C);
             }
             if (CTaskLOD::getLODData(0x0C)) {
                 CTaskLOD::deactivateLOD(0x5D);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x5D);
+                snd->setSeenBit(0x5D);
                 gm->field_0xF0.forwardMpfCallC(0x5D);
             }
             if (CTaskLOD::getLODData(0x0D)) {
                 CTaskLOD::deactivateLOD(0x5E);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x5E);
+                snd->setSeenBit(0x5E);
                 gm->field_0xF0.forwardMpfCallC(0x5E);
             }
             if (CTaskLOD::getLODData(0x0E)) {
                 CTaskLOD::deactivateLOD(0x5F);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x5F);
+                snd->setSeenBit(0x5F);
                 gm->field_0xF0.forwardMpfCallC(0x5F);
             }
             if (CTaskLOD::getLODData(0x2C)) {
                 CTaskLOD::deactivateLOD(0x60);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x60);
+                snd->setSeenBit(0x60);
                 gm->field_0xF0.forwardMpfCallC(0x60);
             }
             if (CTaskLOD::getLODData(0x0F)) {
                 CTaskLOD::deactivateLOD(0x61);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x61);
+                snd->setSeenBit(0x61);
                 gm->field_0xF0.forwardMpfCallC(0x61);
             }
             if (CTaskLOD::getLODData(0x19)) {
                 CTaskLOD::deactivateLOD(0x62);
                 snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, 0x62);
+                snd->setSeenBit(0x62);
                 gm->field_0xF0.forwardMpfCallC(0x62);
             }
         }
@@ -1874,8 +1874,8 @@ void InitCol6LodTables() {
     for (u8 k = 1; k <= n2; k++) {
         u8 v = (u8)(k + 0x32);
         CTaskLOD::activateLOD(v);
-        void* snd = getScnHandle();
-        ScnData_FwdB7D9C(snd, v);
+        CScnColiHandle* snd = getScnHandle();
+        snd->clrSeenBit(v);
         gm->field_0xF0.forwardMpfCallB(v);
     }
 }

@@ -190,8 +190,6 @@ void* CfSoundMan_TouchSlotById(u16 handle);                                     
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
 
 // CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
-void ScnData_FwdB7D9C(void*, u8);                                        // code_80135FDC.cpp
-void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
 void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)

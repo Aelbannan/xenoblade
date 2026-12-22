@@ -74,17 +74,13 @@ extern const f32 sScnCullMarginB;  // 20.0f (pass-B/C cull margin) // 1/3
 
 // String constants for warning
 
-extern u32 sScnHandleObj[2];
-extern u8 sScnRmObjRegBlock[0x10];
-
-
-void* getScnHandle() { return &sScnHandleObj; }
+CScnColiHandle* getScnHandle() { return &sScnHandleObj; }
 
 // Compiled without the IR optimizer (per-case entry address, lhzx switch,
 // i + byte-offset induction pair): the aligned CColiMoverState::field_0x20
 // written below is what turns it off.
-int Coli_ParseChunks(void* outStruct, void* data) {
-    *(u32*)outStruct = 0;
+int CScnColiHandle::parseChunks(void* data) {
+    this->field_0x00 = 0;
     sColiMoverState.initColiMover();
 
     ScnIdFile* file = (ScnIdFile*)data;
@@ -161,36 +157,36 @@ int Coli_ParseChunks(void* outStruct, void* data) {
 }
 
 // tail calls with &sColiMoverState (retail: lis;addi;b callee)
-void ScnData_FwdBC9A0() { sColiMoverState.hasTriTree(); }
+u32 CScnColiHandle::hasTriTree() { return sColiMoverState.hasTriTree(); }
 
-void resetScnData(void* p) {
-    *(u32*)p = 0;
+void CScnColiHandle::reset() {
+    this->field_0x00 = 0;
     sColiMoverState.initColiMover();
 }
 
-extern "C" void ScnData_FwdB7D9C(void* unused, int a) { sColiMoverState.clrSeenBitTbl(a); }
+void CScnColiHandle::clrSeenBit(int idx) { sColiMoverState.clrSeenBitTbl(idx); }
 
-extern "C" void ScnData_FwdB7DD4(void* unused, int a) { sColiMoverState.setSeenBitTbl(a); }
+void CScnColiHandle::setSeenBit(int idx) { sColiMoverState.setSeenBitTbl(idx); }
 
-extern "C" void ScnData_FwdB7E0C(void* unused, int idx, const CColiMtx* data) {
+void CScnColiHandle::updateMover(int idx, const CColiMtx* data) {
     sColiMoverState.updateMoverSt(idx, data);
 }
 
-void ScnData_FwdB80A4(void* unused, int a) { sColiMoverState.getOutMatrix(a); }
+CColiMtx* CScnColiHandle::getOutMatrix(int idx) { return sColiMoverState.getOutMatrix(idx); }
 
-void ScnData_FwdB8078(void* unused, int a) { sColiMoverState.clearOutFlag(a); }
+void CScnColiHandle::clearOutFlag(int idx) { sColiMoverState.clearOutFlag(idx); }
 
-extern "C" int ScnData_FwdB80CC(void* unused, int idx) {
+int CScnColiHandle::getMoverEntry(int idx) {
     return sColiMoverState.getMoverEntry(idx);
 }
 
 // Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while
-// Coli_ParseChunks uses inline stmw/lmw - reproduce with a per-function pragma.
+// CScnColiHandle::parseChunks uses inline stmw/lmw - reproduce with a per-function pragma.
 #pragma use_lmw_stmw off
-extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) {
+void CScnColiHandle::render(ml::CMat34* viewMtx, u8* renderParams) {
     // Retail structure (fully decoded from build/us/asm reference; see
-    // attempts.jsonl "Coli_RenderChunks ANALYZED"):
-    //  - viewData (r4): view matrix, 12 f32 (cam pos at [3],[7],[11])
+    // attempts.jsonl "Coli_RenderChunks ANALYZED", now CScnColiHandle::render):
+    //  - viewMtx (r4): view matrix, 12 f32 (cam pos at [3],[7],[11])
     //  - renderParams (r5): Mtx44 projection, 16 f32
     CColiMoverState* res = &sColiMoverState;
     u8* base = res->field_0x14;
@@ -199,7 +195,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
     }
 
     u32* projSrc = (u32*)renderParams;
-    u32* viewSrc = (u32*)viewData;
+    u32* viewSrc = (u32*)viewMtx;
     Mtx44 proj;
     Mtx mv;
     for (int i = 0; i < 16; i++) {
@@ -208,7 +204,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
     for (int i = 0; i < 12; i++) {
         ((u32*)mv)[i] = viewSrc[i];
     }
-    f32* vf = (f32*)viewData;
+    f32* vf = (f32*)viewMtx;
 #define CAMX vf[3]
 #define CAMY vf[7]
 #define CAMZ vf[11]
@@ -471,16 +467,6 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
 
 #pragma use_lmw_stmw on
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
-void sinit_804BD8A0() {
-    sScnHandleObj[0] = 0;
-    sColiMoverState.initColiMover();
-    u32* const obj = sScnHandleObj;
-    void* (*const dtor)(ScnRmObj*, s32) = &__dt__804BD8E8;
-    u8* const reg = sScnRmObjRegBlock;
-    __register_global_object(obj, dtor, reg);
-}
-
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x8065F3F0-0x8065F418 (0x28, align 4): the collision query vector
 // and bounds (retail spans 0xC / 0x1C).
@@ -492,7 +478,7 @@ ColiQueryVec sColiQueryVec;
 ColiQueryBounds sColiQueryBounds;
 
 // [.sbss] 0x80665968-0x8066597C (0x14, align 8).
-__declspec(align(8)) u32 sScnHandleObj[2];
+__declspec(align(8)) CScnColiHandle sScnHandleObj;
 u32 sScnResRefPosPtr;
 u32 sScnIndexCount;
 u32 sScnRmObjCounter;

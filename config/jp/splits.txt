@@ -7063,9 +7063,9 @@ monolib/src/coli/code_804BAE10.cpp:
 	.sdata2     start:0x8066D6A0 end:0x8066D6C0
 
 monolib/src/scn/code_804BC9EC.cpp:
-	extab       start:0x8001FF2C end:0x8001FF44
-	extabindex  start:0x80037C70 end:0x80037C94
-	.text       start:0x804BC9EC end:0x804BD8E8
+	extab       start:0x8001FF2C end:0x8001FF4C
+	extabindex  start:0x80037C70 end:0x80037CA0
+	.text       start:0x804BC9EC end:0x804BD94C
 	.ctors      start:0x804F5AB8 end:0x804F5ABC
 	.data       start:0x80573138 end:0x80573188
 	.sdata      start:0x806663F0 end:0x806663F8
@@ -7073,9 +7073,9 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.sdata2     start:0x8066D6C0 end:0x8066D708
 
 monolib/src/scn/code_804BD8E8.cpp:
-	extab       start:0x8001FF44 end:0x8001FF94
-	extabindex  start:0x80037C94 end:0x80037D0C
-	.text       start:0x804BD8E8 end:0x804BF59C
+	extab       start:0x8001FF4C end:0x8001FF94
+	extabindex  start:0x80037CA0 end:0x80037D0C
+	.text       start:0x804BD94C end:0x804BF59C
 	.ctors      start:0x804F5ABC end:0x804F5AC0
 	.bss        start:0x80662168 end:0x80662300
 	.sdata      start:0x806663F8 end:0x80666400

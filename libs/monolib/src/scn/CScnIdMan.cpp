@@ -8,7 +8,6 @@
 
 extern "C" {
     extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
-    extern void Coli_RenderChunks(void* pScnHandle, void* pCamItem, void* pStack);
 }
 
 CScnIdMan::CScnIdMan(CScn* pScn) {
@@ -46,6 +45,6 @@ void CScnIdMan::cbRenderBefore(CScn*) {
         u8 stackbuf[0x38];
         CamMan_BuildPerspective(stackbuf, camItem);
         ml::CMat34* camMtx = mScn->getCameraMtx(-1);
-        Coli_RenderChunks(getScnHandle(), camMtx, stackbuf);
+        getScnHandle()->render(camMtx, stackbuf);
     }
 }

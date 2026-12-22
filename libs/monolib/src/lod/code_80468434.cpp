@@ -306,8 +306,8 @@ void LOD::UnkClass_80468434::submitLodBillMtx(u32 idx, const f32* srcMtx,
     // submit through the ScnRes wrapper).
     LodRec1* rec2 = (LodRec1*)(LodCurrentObject + o->field_0x28);
 
-    Mtx work;
-    f32* dst = &work[0][0];
+    CColiMtx work;
+    f32* dst = &work.m[0][0];
     // Retail copies the caller matrix with a specific element permutation;
     // the loads are hoisted in reverse statement order into f11..f0.
     dst[11] = srcMtx[2];
@@ -324,8 +324,8 @@ void LOD::UnkClass_80468434::submitLodBillMtx(u32 idx, const f32* srcMtx,
     dst[0] = srcMtx[3];
     for (i = 0; i < o->field_0x4; i++) {
         if ((rec2[i].field_0x0 & 4) != 0) {
-            PSMTXConcat(work, LodMatrixWorkArea[i], work);
-            ScnData_FwdB7E0C(getScnHandle(), (u8*)(u32)arg2, (u8*)work);
+            PSMTXConcat(work.m, LodMatrixWorkArea[i], work.m);
+            getScnHandle()->updateMover(arg2, &work);
         }
     }
 }

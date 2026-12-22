@@ -1,6 +1,7 @@
 #pragma once
 
 #include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
 #include "monolib/util/flagword.hpp"
 
@@ -315,9 +316,6 @@ extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
 void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
 Quaternion* mulQuatSelf(Quaternion* q, const Quaternion* param);
 void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
-// Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
-void* getScnHandle();
-int ScnData_FwdBC9A0();
 
 // Extra sdata2/sdata float constants.
 

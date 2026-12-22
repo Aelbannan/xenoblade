@@ -7057,5 +7057,15 @@ land it on its own with a snapshot refresh.
 - CMenuTitle `sStateFuncs` was declared const; 1.3 puts it in .rodata, retail has .data. It was the only const member-function table in the tree; const dropped.
 - Exception: CSchedAnimItem stays on 1.1 for InitPosDir. Retail kept the optimizer on (conversion slots 8/16/24); 1.3 gives 8/8/8. Operators, pointer locals and value locals ruled out.
 - Still open on every version: TestCappedSphere, TestPartnerRows, setDist, advanceLodAnim. ALIGN(4) is still needed by the EffectScene and code_804BC9EC functions.
+- Retried on 1.3, no gain: code_804A7878 TestSphereOverlap/TestCappedSphere/TestPartnerRows/TestSphereCone with `ml::CVec3` operators (6 or more instructions too long, so these are
+  nw4r VEC3s), raw VEC3Sub, or the length taken first; ColiTestQueryRadius with VEC3LenSq (8 -> 10 lines); setDist with the matrix passed directly (still 2 lines).
 - RVL_SDK stays on 1.1 (GXTransform __GXSetProjection is lost on 1.3). 1.5 and later break CFloorMap.
 - An unguarded counted loop is not proof of IRO off: retail has many in IRO-on functions.
+
+## 2026-12-23 — batch 12 leftovers
+Full ruled-out lists: `docs/handoff/lanes-2026-12-22/B12-NOTES.md`.
+- CChainActorList RebuildLinks (3 register lines), CfGimmick CfGimmick_PostGimmickName (register only), CVision setupVisionEngagement (register only): the oracle reports colouring order only.
+- CLibCriStreamingPlay wkUpdate: `lfs f30` (0.0f) scheduled early in the loop preheader. CVision matchVisionModelCallback: 0.0 load and compare scheduled late.
+- CPartyStateWin: BuildRectQuad, PushRingRecord, StateEquipDisplay open. OpenWindow uses `dont_inline` (retail calls its small helpers out of line).
+- CfGameManager: retail's last 0x10 .data bytes are a base list for a class derived from IActParamEvent that our source lacks.
+- An `aligned(8)` on any object also turns the IR optimizer off. Other files still contain `aligned(`; check them on Wii/1.3 without it.

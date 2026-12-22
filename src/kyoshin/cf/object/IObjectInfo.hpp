@@ -6,10 +6,10 @@ namespace cf {
     class CfObjectEff;
 
     // Root interface of the cf object/gimmick hierarchies (RTTI name
-    // "cf::IObjectInfo", __RTTI__Q22cf11IObjectInfo). Retail has no
-    // IObjectInfo vtable object at all (only the RTTI record and the
-    // out-of-line dtor copy), hence novtable.
-    class __declspec(novtable) IObjectInfo {
+    // "cf::IObjectInfo", __RTTI__Q22cf11IObjectInfo). No unit keeps a vtable
+    // for it, but it is an ordinary class: CVision's .data has the zeroed
+    // 0x10-byte hole of the discarded weak copy.
+    class IObjectInfo {
     public:
         virtual ~IObjectInfo(){}
         // name-guess: slot 1 (+0x0C). An effect object keeps its owner

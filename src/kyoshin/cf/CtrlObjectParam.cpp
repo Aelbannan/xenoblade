@@ -2135,22 +2135,6 @@ u32 CtrlObjectParam_FindCharByItemInst(CItemData* arg) {
     return 0;
 }
 
-void cf::CObjectState::setStateBitMask3() {
-    unkC = unk8;
-}
-
-void* cf::CObjectState::setStateBitMask2() {
-    return &unkC;
-}
-
-void cf::CObjectState::clearStateWord8() {
-    unk8 = 0;
-}
-
-void cf::CObjectState::clearStateWord4() {
-    unk4 = 0;
-}
-
 int cf::CObjectParam::CObjectParam_hasObjectName() {
     return this->field_30 != 0 ? 1 : 0;
 }

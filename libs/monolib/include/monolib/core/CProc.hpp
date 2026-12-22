@@ -22,11 +22,11 @@ public:
     static CProc* pssGetRoot(CProc* pProc);
     void pssSetFocus();
     bool pssDetachView(WORK_ID id);
-    // pssAttachView / no-arg pssDetachView are not separate US .text symbols;
-    // attach/detach-all are inlined at call sites. pssGetView/pssMakeClientRect
-    // are inline (defined in CProc.cpp, inlined into pssCreateView).
+    // Inline, defined in CProc.cpp.
     inline CView* pssGetView();
-    inline ml::CRect16 pssMakeClientRect(f32 rate);
+    inline CView* pssGetView() const;
+    inline ml::CRect16 pssMakeClientRect(float scale) const;
+    inline void pssAttachView(CView* view);
     CView* pssCreateView(const char* pName, CWorkThread* pThread, int childCapacity);
 
     CWorkThread* pssGetParent() const {

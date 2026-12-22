@@ -424,7 +424,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                     writeVec3f(&EquipV3().w, 0.2f, 0.0f, 0.0f));
                 holder->actParam.field0C |= 0x160;
                 ModelDispEquip_SetActParamParent(&holder->actParam, this);
-                *(EquipV3*)&this->colorR = EquipV3(0.2f, 0.0f, 0.0f);
+                *(EquipV3*)&this->color = EquipV3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getArrayElem18Idx(be);
                 if ((actor->field_0x6C & 0x1000) != 0) {
@@ -692,7 +692,7 @@ void CModelDispEquip::BuildEquipModel() {
     struct V3 {
         u32 w[3];
     };
-    *(V3*)&this->colorR = *(const V3*)tmpA;
+    *(V3*)&this->color = *(const V3*)tmpA;
     this->colorA = 0.0f;
 
     u32 itemAnimData = (u32)this->fileSlots[8].data;
@@ -1200,12 +1200,12 @@ void CModelDispEquip::ResetColorStep() {
         };
         u32 tmp[4];
         writeVec3f(tmp, 0.2f, 0.0f, 0.0f);
-        *(V3*)&colorR = *(const V3*)tmp;
+        *(V3*)&color = *(const V3*)tmp;
         colorA = 0.0f;
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&colorR);
+        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
         actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {
@@ -1228,12 +1228,12 @@ void CModelDispEquip::ResetColorWhite() {
         };
         u32 tmp[4];
         writeVec3f(tmp, 0.0f, 0.0f, 0.0f);
-        *(V3*)&colorR = *(const V3*)tmp;
+        *(V3*)&color = *(const V3*)tmp;
         colorA = 0.0f;
         actParamHolder.actParam.field0C &= ~0x20;
         setTurnScale(&actParamHolder.actParam, colorA);
         actParamHolder.actParam.field0C = (actParamHolder.actParam.field0C | 0x20) & ~0x100;
-        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&colorR);
+        setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
         actParamHolder.actParam.field0C |= 0x100;
     }
     struct V3 {

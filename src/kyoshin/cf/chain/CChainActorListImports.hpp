@@ -2,7 +2,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 
-// TU-private imports for kyoshin/cf/chain/CChainActorList.cpp (moved out of the public
+// Imports shared by CChainActorList.cpp, CChainChance.cpp and CChainList.cpp (moved out of the public
 // CChainActorList.hpp, which keeps the classes).
 
 #include "kyoshin/cf/chain/CChainActorList.hpp"
@@ -10,15 +10,6 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern int sChainActorEventCount;
-extern "C" float lbl_eu_8050EDE0[4];
-// Retail .sdata2 zero-float pair (this TU defines it); code reads element [0].
-extern float lbl_eu_80668A80[2];
-
-// Tuning-pool constants used by CChainChance::checkChanceRoll plus its u16 id table.
-// Retail object is 16 bytes (8 entries); the bound spells the retail size so
-// MWCC emits exactly one 0x10 object into .rodata (see the tables at EOF).
-extern unsigned short lbl_eu_8050EDD0[8];
 #include "kyoshin/code_800B06A4Api.hpp"
 // CfGameManager pair-value query (retail Fv-form symbol; call sites pass
 // two ids even though the suffix does not reflect them) and the tuning-value
@@ -26,6 +17,9 @@ extern unsigned short lbl_eu_8050EDD0[8];
 // form matches CfGameManagerUnityHelpers.hpp; int(void*,u32) form matches
 // CChainTimer.hpp so both headers co-exist without rename guards.
 namespace cf { class CfObjectActor; }
+
+// Reports the chain tally thresholds (CChainChance.cpp).
+void Chain_EmitTallyEvents(unsigned int tally);
 
 extern "C" void SysWinLog_QueueEvent(u32 id);
 extern "C" u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
@@ -35,8 +29,4 @@ extern "C" u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
 // cf::CObjectParam::CObjectParam_getSelfObjectId() on the actor's
 // CfObjectMove base.)
 
-
-// _reslist_base<CChainActor*> base vtable (retail .data), restored into the
-// mChainActorList member's vptr slot by its inlined base destructor.
-extern u8 lbl_eu_8053832C[];
 

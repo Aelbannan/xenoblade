@@ -226,15 +226,10 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     strcpy(entry->mFilename, filename);
 
     entry->mAllocHandle = allocHandle;
-    entry->mGlobalPause = globalPause;
     entry->mAllocHandle2 = allocHandle2;
 
-    // Stream id: low byte of the entry flags plus the global counter shifted
-    // up by one byte (24-bit insert).
-    u32 counter = sInstance->mStreamIdCounter;
-    entry->mPlayerId = entry->mFlags & 0xFF;
-    entry->mPlayerId |= (counter & 0x00FFFFFF) << 8;
-    sInstance->mStreamIdCounter = counter + 1;
+    // Stream id: slot number in the low byte, running counter above it
+    entry->mPlayerId = (sInstance->mStreamIdCounter++ << 8) | (entry->mFlags & 0xFF);
 
     // Reset per-entry playback state
     entry->mActive = true;
@@ -246,32 +241,13 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     entry->mColor[3] = 0.0f;
     entry->mAction = 3;
     entry->mTexBufYFixedAddr = 0;
+    entry->mGlobalPause = globalPause;
     entry->mPauseOverride = false;
 
     // Kick off playback
     mwPlyStartFname(entry->mPlyHandle, filename);
 
-    // Propagate the new entry's pause state to every active entry sharing
-    // its stream id (id -1 matches all).
-    if (sInstance != nullptr) {
-        MovieEntry* other = &sInstance->mEntries[0];
-        for (int i = 0; i < 4; i++) {
-            if (other->mPlyHandle != nullptr &&
-                (other->mPlayerId == entry->mPlayerId ||
-                 entry->mPlayerId == 0xFFFFFFFF)) {
-                other->mPauseOverride = entry->mPauseOverride;
-                int pa = 0;
-                if (!entry->mPauseOverride && !other->mGlobalPause &&
-                    sInstance->mPauseCounter == 0) {
-                    // not paused
-                } else {
-                    pa = 1;
-                }
-                mwPlyPause(other->mPlyHandle, pa);
-            }
-            other++;
-        }
-    }
+    setMoviePause(entry->mPauseOverride, entry->mPlayerId);
 
     // Optionally block until playback leaves the "starting" state
     if (waitFinish) {
@@ -285,27 +261,124 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     return entry->mPlayerId;
 }
 
-// ============================================================================
-// releaseEntry (us-8045e564)
-// CLibCriMoviePlay::releaseMovieEntry()
-// Cleans up and releases movie entries. The outlined static member (see
-// below) is large enough that MWCC keeps it out of line and other functions
-// call it directly.
-// ============================================================================
-// ============================================================================
-// isMoviePlaying / unsetPauseFlag / hasActiveMovie / setPauseState
-// Implemented directly as the retail-named wrappers at the bottom of this
-// file (their retail symbols take the arguments in registers that do not
-// match a member-function ABI).
-// ============================================================================
-// renderMovie (us-8045e8e0)
-// CLibCriMoviePlay::renderMovie()
-// Renders a movie frame to the screen using GX
-// Returns true on success, false if movie not found
-// ============================================================================
+// Finds the movie entry whose player ID matches id (id == -1 matches none).
+inline MovieEntry* CLibCriMoviePlay::findMovieEntry(u32 id) {
+    if (sInstance == nullptr) return nullptr;
+    if (id == 0xFFFFFFFF) return nullptr;
+
+    MovieEntry* entry = &sInstance->mEntries[0];
+    for (u32 i = 0; i < 4; i++) {
+        if (entry->mPlayerId == id) return entry;
+        entry++;
+    }
+
+    return nullptr;
+}
+
+void CLibCriMoviePlay::stopMovie(int id) {
+    if (sInstance == nullptr) {
+        return;
+    }
+
+    MovieEntry* entry = findMovieEntry(id);
+    if (entry != nullptr) {
+        mwPlyStop(entry->mPlyHandle);
+        CLibCriMoviePlay::releaseMovieEntry(entry, 0);
+    }
+}
+
+void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
+    if (sInstance == nullptr) return;
+
+    // Lock memory manager
+    mtl::MemManager::setMemInitFlag(false);
+
+    MovieEntry* cur = &sInstance->mEntries[0];
+    for (u32 i = 0; i < 4; i++) {
+        if (entry == nullptr || entry == cur) {
+            // Destroy CRI player handle
+            if (cur->mPlyHandle != nullptr) {
+                criware_803A09B4(cur->mPlyHandle);
+                cur->mPlyHandle = nullptr;
+            }
+
+            // Handle different action states
+            if (cur->mAction == 0 || cur->mAction == 3) {
+                // Free work buffer and save texture state
+                if (cur->mWorkBuf != nullptr) {
+                    MemManager::deallocate(cur->mWorkBuf);
+                    cur->mWorkBuf = nullptr;
+                }
+                cur->mSavedTexBufY = cur->mTexBufY;
+                cur->mSavedTexBufCbCr = cur->mTexBufCbCr;
+            } else if (cur->mAction == 2) {
+                // Free work buffer (alternate-buffer mode)
+                if (cur->mWorkBuf != nullptr) {
+                    MemManager::deallocate(cur->mWorkBuf);
+                    cur->mWorkBuf = nullptr;
+                }
+            }
+        }
+        cur++;
+    }
+
+    // Unlock memory manager
+    mtl::MemManager::setMemInitFlag(true);
+}
+
+// Returns true if any active movie matches id (id == -1 matches any).
+bool CLibCriMoviePlay::isMoviePlaying(u32 id) {
+    if (sInstance == nullptr) return false;
+
+    MovieEntry* cur = &sInstance->mEntries[0];
+    for (int i = 0; i < 4; i++) {
+        if (cur->mPlyHandle != nullptr &&
+            (cur->mPlayerId == id || id + 0x10000 == 0xFFFF)) {
+            return true;
+        }
+        cur++;
+    }
+
+    return false;
+}
+
+// Clears the global-pause flag on the movie matching id, then propagates
+// that movie's pause-override flag to every active entry.
+void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
+    MovieEntry* entry;
+
+    if (sInstance == nullptr) {
+        return;
+    }
+
+    entry = &sInstance->mEntries[0];
+    for (int i = 0; i < 4; i++, entry++) {
+        if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id &&
+            entry->mGlobalPause) {
+            entry->mGlobalPause = false;
+            setMoviePause(entry->mPauseOverride, -1);
+            return;
+        }
+    }
+}
+
+// Returns true if the movie matching id is globally paused.
+bool CLibCriMoviePlay::isMovieGlobalPaused(int id) {
+    if (sInstance == nullptr) return false;
+
+    for (int i = 0; i < 4; i++) {
+        const MovieEntry& entry = sInstance->mEntries[i];
+        if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id &&
+            entry.mGlobalPause) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Renders the movie frame matching id as a textured quad spanning rect.
-// Retail ABI passes id in r3 and the destination rectangle in r4 despite the
-// Fv mangling.
+// Returns false if there is no such movie.
 bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
     if (sInstance == nullptr) return false;
 
@@ -374,6 +447,139 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         // (destructor runs automatically at scope exit)
 
         return true;
+    }
+
+    return false;
+}
+
+// ============================================================================
+// wkUpdate (us-8045eb54)
+// CLibCriMoviePlay::wkUpdate()
+// Main update loop - processes movie playback state
+// ============================================================================
+void CLibCriMoviePlay::wkUpdate() {
+    bool hasActive = false;
+    MovieEntry* entry = &mEntries[0];
+    u32 i;
+
+    for (i = 0; i < 4; i++, entry++) {
+        if (entry->mPlyHandle == nullptr) {
+            // Entry not in use - free its saved texture buffers under the
+            // memory-manager lock.
+            mtl::MemManager::setMemInitFlag(false);
+            if (entry->mSavedTexBufY != nullptr) {
+                MemManager::deallocate(entry->mSavedTexBufY);
+                entry->mSavedTexBufY = nullptr;
+            }
+            if (entry->mSavedTexBufCbCr != nullptr) {
+                MemManager::deallocate(entry->mSavedTexBufCbCr);
+                entry->mSavedTexBufCbCr = nullptr;
+            }
+            mtl::MemManager::setMemInitFlag(true);
+            continue;
+        }
+
+        // Get playback status
+        int stat = mwPlyGetStat(entry->mPlyHandle);
+        entry->mPlaybackState = stat;
+
+        if (stat == 3 || stat == 4 || stat == 0) {
+            // Playback ended or error - release entry
+            CLibCriMoviePlay::releaseMovieEntry(entry, 1);
+            continue;
+        }
+
+        // Active playback - poll output volume
+        int volume = mwPlyGetOutVol(entry->mPlyHandle);
+
+        // Build status string for debug
+        FixStr<0x40> status(true);
+        switch (entry->mPlaybackState) {
+        case 0:
+            status = "\x92\xe2\x8e\x7e\x92\x86";
+            break;
+        case 1:
+            status = "\x8d\xc4\x90\xb6\x8f\x80\x94\xf5\x92\x86";
+            hasActive = true;
+            break;
+        case 2:
+            status = "\x8d\xc4\x90\xb6\x92\x86";
+            break;
+        case 3:
+            status = "\x8d\xc4\x90\xb6\x8f\x49\x97\xb9";
+            break;
+        case 4:
+            status = "\x83\x47\x83\x89\x81\x5b\x94\xad\x90\xb6";
+            break;
+        }
+
+        // Mute while a flow event is active (-960 selected via mask)
+        mwPlySetOutVol(entry->mPlyHandle, CWorkControl::hasFlow() ? -960 : 0);
+    }
+
+    mPlaybackState = hasActive;
+}
+
+// ============================================================================
+// wkStandbyLogin (us-8045ed1c)
+// CLibCriMoviePlay::wkStandbyLogin()
+// ============================================================================
+bool CLibCriMoviePlay::wkStandbyLogin() {
+    // Initialize SFD effects with the TV-format frame rate
+    u32 fxData[8];
+    memset(fxData, 0, 0x20);
+
+    float frameRate = CDeviceVI::isTvFormatPal()
+                      ? 50.0f : 59.94f;
+    *(float*)fxData = frameRate;
+    fxData[3] = 1;
+
+    mwPlyInitSfdFx(fxData);
+
+    // Call base class login
+    return CWorkThread::wkStandbyLogin();
+}
+
+// Returns true while any slot holds a player.
+inline bool CLibCriMoviePlay::hasActiveMovie() {
+    if (sInstance == nullptr) return false;
+
+    MovieEntry* entry = &sInstance->mEntries[0];
+    for (u32 i = 0; i < 4; i++) {
+        if (entry->mPlyHandle != nullptr) return true;
+        entry++;
+    }
+
+    return false;
+}
+
+// ============================================================================
+// wkStandbyLogout (us-8045ed88)
+// CLibCriMoviePlay::wkStandbyLogout()
+// ============================================================================
+bool CLibCriMoviePlay::wkStandbyLogout() {
+    // Refuse to log out unless this thread has no children left
+    if (mChildren.begin() == mChildren.end()) {
+        if (!hasActiveMovie()) {
+            // Release saved texture buffers of all four local entries under
+            // the memory-manager lock.
+            MovieEntry* cur = &mEntries[0];
+            for (u32 i = 0; i < 4; i++) {
+                mtl::MemManager::setMemInitFlag(false);
+                if (cur->mSavedTexBufY != nullptr) {
+                    MemManager::deallocate(cur->mSavedTexBufY);
+                    cur->mSavedTexBufY = nullptr;
+                }
+                if (cur->mSavedTexBufCbCr != nullptr) {
+                    MemManager::deallocate(cur->mSavedTexBufCbCr);
+                    cur->mSavedTexBufCbCr = nullptr;
+                }
+                mtl::MemManager::setMemInitFlag(true);
+                cur++;
+            }
+
+            return CWorkThread::wkStandbyLogout();
+        }
     }
 
     return false;
@@ -505,11 +711,8 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
     }
 }
 
-// ============================================================================
-// onMovieViBegin (us-8045f208)
-// Empty function - just returns
-// ============================================================================
-// (declared inline in header)
+void CLibCriMoviePlay::viAfterDrawDone() {
+}
 
 // ============================================================================
 // getWorkSize (us-8045f20c)
@@ -531,6 +734,16 @@ int CLibCriMoviePlay::getMovieWorkSize() {
 
     u32 size = mwPlyCalcWorkCprmSfd(cprm);
     return size + 0x100;
+}
+
+// Pauses or resumes one entry's player from its own flags and the global counter.
+inline void CLibCriMoviePlay::updatePause(MovieEntry* entry) {
+    MwPly* ply = entry->mPlyHandle;
+    int pause = 0;
+    if (entry->mPauseOverride || entry->mGlobalPause || sInstance->mPauseCounter != 0) {
+        pause = 1;
+    }
+    mwPlyPause(ply, pause);
 }
 
 // ============================================================================
@@ -555,342 +768,27 @@ void CLibCriMoviePlay::OnPauseTrigger(bool pause) {
         MovieEntry* entry = &sInstance->mEntries[0];
         for (i = 0; i < 4; i++) {
             if (entry->mPlyHandle != nullptr) {
-                int pa = 0;
-                if (!entry->mPauseOverride && !entry->mGlobalPause &&
-                    sInstance->mPauseCounter == 0) {
-                    // no pause requested - leave pa at 0
-                } else {
-                    pa = 1;
-                }
-                mwPlyPause(entry->mPlyHandle, pa);
+                updatePause(entry);
             }
             entry++;
         }
     }
 }
 
-// ============================================================================
-// wkUpdate (us-8045eb54)
-// CLibCriMoviePlay::wkUpdate()
-// Main update loop - processes movie playback state
-// ============================================================================
-void CLibCriMoviePlay::wkUpdate() {
-    bool hasActive = false;
-    MovieEntry* entry = &mEntries[0];
-    u32 i;
-
-    for (i = 0; i < 4; i++, entry++) {
-        if (entry->mPlyHandle == nullptr) {
-            // Entry not in use - free its saved texture buffers under the
-            // memory-manager lock.
-            mtl::MemManager::setMemInitFlag(false);
-            if (entry->mSavedTexBufY != nullptr) {
-                MemManager::deallocate(entry->mSavedTexBufY);
-                entry->mSavedTexBufY = nullptr;
-            }
-            if (entry->mSavedTexBufCbCr != nullptr) {
-                MemManager::deallocate(entry->mSavedTexBufCbCr);
-                entry->mSavedTexBufCbCr = nullptr;
-            }
-            mtl::MemManager::setMemInitFlag(true);
-            continue;
-        }
-
-        // Get playback status
-        int stat = mwPlyGetStat(entry->mPlyHandle);
-        entry->mPlaybackState = stat;
-
-        if (stat == 3 || stat == 4 || stat == 0) {
-            // Playback ended or error - release entry
-            CLibCriMoviePlay::releaseMovieEntry(entry, 1);
-            continue;
-        }
-
-        // Active playback - poll output volume
-        int volume = mwPlyGetOutVol(entry->mPlyHandle);
-
-        // Build status string for debug
-        FixStr<0x40> status(true);
-        switch (entry->mPlaybackState) {
-        case 0:
-            status = "\x92\xe2\x8e\x7e\x92\x86";
-            break;
-        case 1:
-            status = "\x8d\xc4\x90\xb6\x8f\x80\x94\xf5\x92\x86";
-            hasActive = true;
-            break;
-        case 2:
-            status = "\x8d\xc4\x90\xb6\x92\x86";
-            break;
-        case 3:
-            status = "\x8d\xc4\x90\xb6\x8f\x49\x97\xb9";
-            break;
-        case 4:
-            status = "\x83\x47\x83\x89\x81\x5b\x94\xad\x90\xb6";
-            break;
-        }
-
-        // Mute while a flow event is active (-960 selected via mask)
-        mwPlySetOutVol(entry->mPlyHandle, CWorkControl::hasFlow() ? -960 : 0);
-    }
-
-    mPlaybackState = hasActive;
-}
-
-// ============================================================================
-// wkStandbyLogin (us-8045ed1c)
-// CLibCriMoviePlay::wkStandbyLogin()
-// ============================================================================
-bool CLibCriMoviePlay::wkStandbyLogin() {
-    // Initialize SFD effects with the TV-format frame rate
-    u32 fxData[8];
-    memset(fxData, 0, 0x20);
-
-    float frameRate = CDeviceVI::isTvFormatPal()
-                      ? 50.0f : 59.94f;
-    *(float*)fxData = frameRate;
-    fxData[3] = 1;
-
-    mwPlyInitSfdFx(fxData);
-
-    // Call base class login
-    return CWorkThread::wkStandbyLogin();
-}
-
-// ============================================================================
-// wkStandbyLogout (us-8045ed88)
-// CLibCriMoviePlay::wkStandbyLogout()
-// ============================================================================
-bool CLibCriMoviePlay::wkStandbyLogout() {
-    // Refuse to log out unless this thread has no children left
-    if (mChildren.begin() == mChildren.end()) {
-        // A movie is still active if any entry of the singleton holds a
-        // player handle (no singleton means nothing is active).
-        bool anyActive;
-        if (sInstance == nullptr) {
-            anyActive = false;
-        } else {
-            MovieEntry* entry = sInstance->mEntries;
-            if (entry->mPlyHandle != nullptr) {
-                anyActive = true;
-            } else if (entry[1].mPlyHandle != nullptr) {
-                anyActive = true;
-            } else if (entry[2].mPlyHandle != nullptr) {
-                anyActive = true;
-            } else {
-                anyActive = false;
-            }
-        }
-
-        if (!anyActive) {
-            // Release saved texture buffers of all four local entries under
-            // the memory-manager lock.
-            MovieEntry* cur = &mEntries[0];
-        for (int i = 0; i < 4; i++) {
-            mtl::MemManager::setMemInitFlag(false);
-            if (cur->mSavedTexBufY != nullptr) {
-                MemManager::deallocate(cur->mSavedTexBufY);
-                cur->mSavedTexBufY = nullptr;
-            }
-            if (cur->mSavedTexBufCbCr != nullptr) {
-                MemManager::deallocate(cur->mSavedTexBufCbCr);
-                cur->mSavedTexBufCbCr = nullptr;
-            }
-            mtl::MemManager::setMemInitFlag(true);
-            cur++;
-        }
-
-            return CWorkThread::wkStandbyLogout();
-        }
-    }
-
-    return false;
-}
-
-
-// Finds the movie entry whose player ID matches id (id == -1 matches none).
-// The search peeks entry[1] then advances, matching the retail load schedule
-// (constant 0x220 offset per stage with the stride addi hoisted above cmpl).
-
-void CLibCriMoviePlay::stopMovie(int id) {
-    if (sInstance == nullptr) {
-        return;
-    }
+// Sets the pause override flag on the movie matching id (id == -1
+// matches every movie).
+void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
+    if (sInstance == nullptr) return;
 
     MovieEntry* entry;
-    do {
-        if (sInstance == nullptr) {
-            entry = nullptr;
-            break;
+    u32 i;
+    entry = &sInstance->mEntries[0];
+    for (i = 0; i < 4; i++) {
+        if (entry->mPlyHandle != nullptr &&
+            (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
+            entry->mPauseOverride = pause;
+            updatePause(entry);
         }
-        if ((u32)id == 0xFFFFFFFFu) {
-            entry = nullptr;
-            break;
-        }
-        entry = sInstance->mEntries;
-        for (int i = 0; i < 4; i++, entry++) {
-            if (entry->mPlayerId == (u32)id) {
-                goto found;
-            }
-        }
-        entry = nullptr;
-    } while (0);
-found:
-    if (entry != nullptr) {
-        mwPlyStop(entry->mPlyHandle);
-        CLibCriMoviePlay::releaseMovieEntry(entry, 0);
+        entry++;
     }
 }
-
-    void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
-        if (sInstance == nullptr) return;
-
-        // Lock memory manager
-        mtl::MemManager::setMemInitFlag(false);
-
-        MovieEntry* cur = &sInstance->mEntries[0];
-        for (u32 i = 0; i < 4; i++) {
-            if (entry == nullptr || entry == cur) {
-                // Destroy CRI player handle
-                if (cur->mPlyHandle != nullptr) {
-                    criware_803A09B4(cur->mPlyHandle);
-                    cur->mPlyHandle = nullptr;
-                }
-
-                // Handle different action states
-                if (cur->mAction == 0 || cur->mAction == 3) {
-                    // Free work buffer and save texture state
-                    if (cur->mWorkBuf != nullptr) {
-                        MemManager::deallocate(cur->mWorkBuf);
-                        cur->mWorkBuf = nullptr;
-                    }
-                    cur->mSavedTexBufY = cur->mTexBufY;
-                    cur->mSavedTexBufCbCr = cur->mTexBufCbCr;
-                } else if (cur->mAction == 2) {
-                    // Free work buffer (alternate-buffer mode)
-                    if (cur->mWorkBuf != nullptr) {
-                        MemManager::deallocate(cur->mWorkBuf);
-                        cur->mWorkBuf = nullptr;
-                    }
-                }
-            }
-            cur++;
-        }
-
-        // Unlock memory manager
-        mtl::MemManager::setMemInitFlag(true);
-    }
-
-    // Returns true if any active movie matches id (id == -1 matches any).
-    bool CLibCriMoviePlay::isMoviePlaying(u32 id) {
-        if (sInstance == nullptr) return false;
-
-        MovieEntry* cur = &sInstance->mEntries[0];
-        for (int i = 0; i < 4; i++) {
-            if (cur->mPlyHandle != nullptr &&
-                (cur->mPlayerId == id || id + 0x10000 == 0xFFFF)) {
-                return true;
-            }
-            cur++;
-        }
-
-        return false;
-    }
-
-    // Clears the global-pause flag on the movie matching id, then propagates
-    // the resulting pause state to every active entry (the matched entry's
-    // pause-override flag is fanned out to all entries before evaluating the
-    // per-entry pause conditions).
-    void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
-        MovieEntry* entry;
-
-        if (sInstance == nullptr) {
-            return;
-        }
-
-        entry = &sInstance->mEntries[0];
-        for (int i = 0; i < 4; i++, entry++) {
-            if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id &&
-                entry->mGlobalPause) {
-                entry->mGlobalPause = false;
-                bool overrideState = entry->mPauseOverride;
-
-                if (sInstance == nullptr) {
-                    return;
-                }
-
-                u32 j;
-                MovieEntry* other = &sInstance->mEntries[0];
-                for (j = 0; j < 4; j++) {
-                    if (other->mPlyHandle == nullptr) {
-                        goto nextOther;
-                    }
-                    other->mPauseOverride = overrideState;
-                    // Reloaded ahead of the pause tests so the call argument
-                    // sits in r3 before the flag branches.
-                    MwPly* ply = other->mPlyHandle;
-                    int pa = 0;
-                    if (!overrideState && !other->mGlobalPause &&
-                        sInstance->mPauseCounter == 0) {
-                        // no pause requested
-                    } else {
-                        pa = 1;
-                    }
-                    mwPlyPause(ply, pa);
-                nextOther:
-                    other++;
-                }
-                return;
-            }
-        }
-    }
-
-    // Returns true if the movie matching id is globally paused.
-    bool CLibCriMoviePlay::isMovieGlobalPaused(int id) {
-        if (sInstance == nullptr) return false;
-
-        for (int i = 0; i < 4; i++) {
-            const MovieEntry& entry = sInstance->mEntries[i];
-            if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id &&
-                entry.mGlobalPause) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Sets the pause override flag on the movie matching id (id == -1
-    // matches none). The player handle is loaded before evaluating the pause
-    // conditions so the call argument is ready ahead of the branches.
-    // Sets the pause override flag on the movie matching id (id == -1
-    // matches none).
-    void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
-        if (sInstance == nullptr) return;
-
-        MovieEntry* entry;
-        u32 i;
-        entry = &sInstance->mEntries[0];
-        for (i = 0; i < 4; i++) {
-            if (entry->mPlyHandle != nullptr &&
-                (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
-                entry->mPauseOverride = pause;
-                MwPly* ply = entry->mPlyHandle;
-                int pa = 0;
-                if (!entry->mPauseOverride && !entry->mGlobalPause &&
-                    sInstance->mPauseCounter == 0) {
-                    // nothing to pause
-                } else {
-                    pa = 1;
-                }
-                mwPlyPause(ply, pa);
-            }
-            entry++;
-        }
-    }
-
-void CLibCriMoviePlay::viAfterDrawDone() {
-}
-
-
-

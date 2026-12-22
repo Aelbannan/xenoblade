@@ -39,11 +39,9 @@ public:
     nw4r::lyt::AnimTransform* mAnimTrans1;      // 0x20
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x24
     u8 mPanelActive;                            // 0x28 - panel built/active gate (advancePartyPanel/drawPartyState) // name-guess
-    u8 _29[0x2C - 0x29];                        // 0x29
     s32 mPanelState;                            // 0x2C - panel advance state (0 idle .. 5 closing; retail compares signed) // name-guess
     u8 mIsPartySettled;                         // 0x30 - isPartySettled() flag // name-guess
     u8 mIsPartyIdle;                            // 0x31 - isPartyIdle() flag // name-guess
-    u8 _32[0x34 - 0x32];                        // 0x32
     CCur22 mCur22;                              // 0x34 (0x18 bytes)
     u8 mPartySelectIndex;                       // 0x4C - current selected party member index (getPartySelectIndex) // name-guess
     s8 mHighlightIndex;                         // 0x4D - highlighted slot, -1 = none (isPartyHighlightSet) // name-guess

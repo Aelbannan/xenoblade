@@ -800,16 +800,14 @@
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "goto_count": 2,
    "raw_hex_escape_str": 5,
    "reinterpret_cast": 2
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 17,
-   "extern_c_nonlbl_def": 1,
+   "extern_c_nonlbl_decl": 16,
    "extern_cpp_decl": 4,
-   "reinterpret_cast": 4,
+   "reinterpret_cast": 2,
    "void_ptr": 14
   },
   "libs/monolib/src/lib/CLibG3d.cpp": {
@@ -1948,15 +1946,12 @@
   "src/kyoshin/CPartyStateWin.cpp": {
    "c_style_prim_ptr_cast": 1,
    "goto_count": 4,
-   "pseudo_member": 5,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 48,
-   "self_params": 1
+   "pseudo_member": 2,
+   "reinterpret_cast": 7
   },
   "src/kyoshin/CPartyStateWin.hpp": {
-   "extern_c_nonlbl_decl": 11,
-   "reg_local": 1,
-   "self_params": 6,
+   "extern_c_nonlbl_decl": 5,
+   "self_params": 4,
    "void_ptr": 2
   },
   "src/kyoshin/CPassiveSkill.cpp": {
@@ -2776,7 +2771,7 @@
    "extern_c_nonlbl_def": 1,
    "ptr_pun_deref": 16,
    "reinterpret_cast": 23,
-   "void_ptr": 8
+   "void_ptr": 7
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
    "extern_c_nonlbl_decl": 4,
@@ -2850,12 +2845,7 @@
   },
   "src/kyoshin/cf/chain/CChainActorEne.hpp": {},
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorList.cpp": {
-   "extern_cpp_decl": 2,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 2,
-   "void_ptr": 5
-  },
+  "src/kyoshin/cf/chain/CChainActorList.cpp": {},
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -2867,6 +2857,7 @@
   "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
   "src/kyoshin/cf/chain/CChainApi.hpp": {},
   "src/kyoshin/cf/chain/CChainBattleObj.hpp": {},
+  "src/kyoshin/cf/chain/CChainChance.cpp": {},
   "src/kyoshin/cf/chain/CChainChance.hpp": {},
   "src/kyoshin/cf/chain/CChainCombo.cpp": {},
   "src/kyoshin/cf/chain/CChainCombo.hpp": {},
@@ -2880,6 +2871,9 @@
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {
    "extern_c_nonlbl_decl": 4
+  },
+  "src/kyoshin/cf/chain/CChainList.cpp": {
+   "reinterpret_cast": 2
   },
   "src/kyoshin/cf/chain/CChainMember.hpp": {
    "c_style_ptr_cast": 1
@@ -3743,11 +3737,7 @@
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuPTGauge.hpp": {},
-  "src/kyoshin/menu/CMenuPTState.cpp": {
-   "cpp_undef": 2,
-   "extern_c_nonlbl_decl": 1,
-   "reinterpret_cast": 6
-  },
+  "src/kyoshin/menu/CMenuPTState.cpp": {},
   "src/kyoshin/menu/CMenuPTState.hpp": {},
   "src/kyoshin/menu/CMenuPassiveSkill.cpp": {},
   "src/kyoshin/menu/CMenuPassiveSkill.hpp": {
@@ -3931,7 +3921,6 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 14,
    "extern_cpp_decl": 5,
-   "goto_count": 4,
    "ptr_pun_deref": 3,
    "reinterpret_cast": 1,
    "void_ptr": 5

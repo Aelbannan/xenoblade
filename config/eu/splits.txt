@@ -1241,9 +1241,19 @@ kyoshin/cf/chain/CChain.cpp:
 	.text       start:0x802790B4 end:0x8027CED4
 
 kyoshin/cf/chain/CChainActorList.cpp:
-	extab       start:0x800188C4 end:0x80018ABC
-	extabindex  start:0x80031120 end:0x800312DC
-	.text       start:0x8027CED4 end:0x8027F258
+	extab       start:0x800188C4 end:0x80018A2C
+	extabindex  start:0x80031120 end:0x80031204
+	.text       start:0x8027CED4 end:0x8027E3DC
+
+kyoshin/cf/chain/CChainChance.cpp:
+	extab       start:0x80018A2C end:0x80018A64
+	extabindex  start:0x80031204 end:0x80031258
+	.text       start:0x8027E3DC end:0x8027E8E0
+
+kyoshin/cf/chain/CChainList.cpp:
+	extab       start:0x80018A64 end:0x80018ABC
+	extabindex  start:0x80031258 end:0x800312DC
+	.text       start:0x8027E8E0 end:0x8027F258
 
 kyoshin/cf/chain/CChainTime.cpp:
 	extab       start:0x80018ABC end:0x80018ADC

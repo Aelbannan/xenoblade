@@ -114,6 +114,8 @@ public:
     // Movie player methods (defined in CLibCriMoviePlay.cpp).
     static void setupMovieGfx(unsigned int texMapStage1, unsigned int texMapStage02);
     static MovieEntry* findFreeMovieEntry();
+    static MovieEntry* findMovieEntry(u32 id);
+    static bool hasActiveMovie();
     static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
                           bool globalPause, bool waitFinish);
     static void stopMovie(int id);
@@ -122,6 +124,7 @@ public:
     static void clearMovieGlobalPause(int id);
     static bool isMovieGlobalPaused(int id);
     static void setMoviePause(bool pause, u32 id);
+    static void updatePause(MovieEntry* entry);
     static bool renderMovie(int id, const ml::CRect16& rect);
     static int getMovieWorkSize();
 

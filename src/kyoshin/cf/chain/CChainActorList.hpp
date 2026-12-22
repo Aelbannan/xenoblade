@@ -21,6 +21,7 @@ namespace cf {
 
         CChainActorList();
         virtual ~CChainActorList();
+        inline CChainActor* findActor(CfObjectActor* obj);
         void ClearAll();
         void SweepDeadActors();
         void RebuildLinks();
@@ -42,6 +43,9 @@ namespace cf {
         u32 mCount;                 //0xE0
         u8 mFlag;                   //0xE4
 
+        CChainActor* getActor(int index) { return index < (int)mCount ? mActors[index] : 0; }
+        // Index after @p index, wrapping to the first.
+        int getNext(int index) const { return index + 1 < (int)mCount ? index + 1 : 0; }
         void Clear();
         void SweepDead();
         void UpdateAll();

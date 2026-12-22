@@ -2197,13 +2197,26 @@ kyoshin/cf/chain/CChain.cpp:
 	.sdata2     start:0x8066B2C0 end:0x8066B310
 
 kyoshin/cf/chain/CChainActorList.cpp:
-	extab       start:0x8001881C end:0x80018A14
-	extabindex  start:0x80030E84 end:0x80031040
-	.text       start:0x8027AA50 end:0x8027CDD4
-	.rodata     start:0x8050A3E8 end:0x8050A490
-	.data       start:0x8053BAC0 end:0x8053BB10
-	.sdata      start:0x80665358 end:0x80665388
-	.sdata2     start:0x8066B310 end:0x8066B330
+	extab       start:0x8001881C end:0x80018984
+	extabindex  start:0x80030E84 end:0x80030F68
+	.text       start:0x8027AA50 end:0x8027BF58
+	.data       start:0x8053BAC0 end:0x8053BB00
+	.rodata     start:0x8050A3E8 end:0x8050A450
+	.sdata      start:0x80665358 end:0x80665378
+
+kyoshin/cf/chain/CChainChance.cpp:
+	extab       start:0x80018984 end:0x800189BC
+	extabindex  start:0x80030F68 end:0x80030FBC
+	.text       start:0x8027BF58 end:0x8027C45C
+	.rodata     start:0x8050A450 end:0x8050A470
+	.sdata      start:0x80665378 end:0x80665380
+	.sdata2     start:0x8066B310 end:0x8066B328
+
+kyoshin/cf/chain/CChainList.cpp:
+	extab       start:0x800189BC end:0x80018A14
+	extabindex  start:0x80030FBC end:0x80031040
+	.text       start:0x8027C45C end:0x8027CDD4
+	.sdata2     start:0x8066B328 end:0x8066B330
 
 kyoshin/cf/chain/CChainTime.cpp:
 	extab       start:0x80018A14 end:0x80018A34
@@ -2215,6 +2228,9 @@ kyoshin/cf/chain/CChainTimer.cpp:
 	extab       start:0x80018A34 end:0x80018ACC
 	extabindex  start:0x80031070 end:0x800310F4
 	.text       start:0x8027D0E8 end:0x8027E4B0
+	.rodata     start:0x8050A470 end:0x8050A490
+	.data       start:0x8053BB00 end:0x8053BB10
+	.sdata      start:0x80665380 end:0x80665388
 	.sdata2     start:0x8066B338 end:0x8066B378
 
 kyoshin/CSysWinScenarioLog.cpp:

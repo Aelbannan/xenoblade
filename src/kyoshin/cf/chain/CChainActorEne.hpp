@@ -9,11 +9,11 @@ namespace cf {
     class CfObjectEne;
     struct CfPartyInfo;
     // Enemy chain participant (size 0x80). Its vtable (retail 0x80538458) is
-    // emitted by CChainActorEne.o, the key-function TU; the ctor and dtor
-    // live in CChainActorList.o, so the dtor is declared after the overrides.
+    // emitted by CChainActorEne.o, the key-function TU; the ctor and dtor are
+    // inline and are emitted by their first user, CChainActorList.o.
     class CChainActorEne : public CChainActor {
     public:
-        CChainActorEne();
+        CChainActorEne() {}
         virtual void attach(CfObjectActor* obj);
         virtual void detach();
         virtual int checkReady(int target);
@@ -27,7 +27,7 @@ namespace cf {
         virtual int getSlotType();
         virtual int isAlwaysValid() { return 1; }
         virtual void releaseEffect(int obj) { mEffect.unlinkOnOwnerMatch(obj); }
-        virtual ~CChainActorEne();
+        virtual ~CChainActorEne() {}
 
         CChainEffect mEffect; // 0x74
 

@@ -452,11 +452,6 @@ struct Unk87588TypedData {
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CItem.hpp"
 
-// CObjectState slot 0x20.
-void cf::CObjectState::clearStateFlags8(int mask) {
-    unk8 &= ~mask;
-}
-
 
 extern const float lbl_eu_80666538;
 

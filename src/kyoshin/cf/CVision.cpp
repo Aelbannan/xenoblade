@@ -1,6 +1,8 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/CVision
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8028130C.hpp"
@@ -615,16 +617,17 @@ void CVision::matchVisionModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor
     if (isState(&CVision::runVisionTierWindows) || isState(&CVision::gateVisionByFusionParam)) {
         // FX-install path: pull the item block and the mid block from `obj`.
         cf::CActorParam_UnkStruct1* src = obj->CActorParam_getBattleStats();
-        sub->items[obj->CActorParam_getStatsSlot()] = *src;
+        int slot = obj->CActorParam_getStatsSlot();
+        sub->items[slot] = *src;
         if (obj->CActorParam_getStatsSlot() == 0) {
-            cf::CActorParam_UnkStruct1* mid = obj->CActorParam_getBattleStats();
-            sub->unk10 = *mid;
-            if (sub->unk10.getRoundedDamage() <= 0) {
-                sub->unk10.unk5C = 0.0f;
+            sub->unk10 = *obj->CActorParam_getBattleStats();
+            cf::CActorParam_UnkStruct1& base = sub->unk10;
+            if (base.getRoundedDamage() <= 0) {
+                base.unk5C = 0.0f;
             }
         } else {
             cf::CActorParam_UnkStruct1* d = obj->CActorParam_getBattleStats();
-            if (d->mFlagsArray[0].flags & 1) {
+            if (d->mFlagsArray[0].flags & 0x80000000) {
                 sub->unk10.mFlagsArray[0].flags |= d->mFlagsArray[0].flags;
             } else {
                 sub->unk10.mFlagsArray[1].flags |= d->mFlagsArray[0].flags;
@@ -1018,20 +1021,20 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
         if (bitClear) {
             return 0;
         }
-        s32 mode = CtrlRemote_TouchBitByArg(0x20);
+        u32 mode = CtrlRemote_TouchBitByArg(0x20);
         int type;
         int index;
         s32 ok = CtrlObjectParam_GetSlotTableBase()->findTypeIndex(1, &type, &index);
-        if (ok == 0 && mode != 0x166) {
+        if (ok == 0 && (int)mode != 0x166) {
             return 0;
         }
         if (CtrlObjectParam_GetCharEntry(1)->getRowColumnByte() != 0) {
             return 0;
         }
-        if (mode <= 0x1f) {
+        if ((int)mode <= 0x1f) {
             return 0;
         }
-        if (!(mode <= 0x16a || mode >= 0x178)) {
+        if ((int)mode > 0x16a && (int)mode < 0x178) {
             return 0;
         }
     } else {
@@ -1050,7 +1053,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
     // Forced arts, a forced battle mode, or the active vision slot already
     // holding this model id.
     if ((arts->unk78 & 0x1000) || CBattleManager::getInstance()->CheckUnk84Flag(0x100) ||
-        (getActiveSub() && getActiveSub()->field_00 == obj->field_0x74)) {
+        (getActiveSub() && getActiveSub()->isOwner(obj->field_0x74))) {
         engage = 1;
     }
 
@@ -1082,6 +1085,17 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorParam_Unk
 }
 
 
+static inline CVisionSub* findOwned(CVision* v, cf::CfObjectActor* obj) {
+    if (obj->field_0x74 == 0) {
+        return 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (obj->field_0x74 == v->sub[i].field_00) {
+            return &v->sub[i];
+        }
+    }
+    return 0;
+}
 int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     if (obj == 0) {
         this->teardownVisionFx(1);
@@ -1098,7 +1112,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
     if (sub != 0) {
         if (eff->unk78 & 0x8000) {
             this->checkVisionCallbackState();
-        } else if (sub->field_00 != obj->field_0x74) {
+        } else if (!sub->isOwner(obj->field_0x74)) {
             return 0;
         }
     }
@@ -1478,6 +1492,8 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
     // (and clears the bit the next tier owns), lazily engages the gauge once,
     // then pushes a ring entry while mode < 4.
     switch (mode) {
+    default:
+        return;
     case 5:
         slot->field_824 |= 0x1;
         restartVisionSlots(1);
@@ -1502,7 +1518,8 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             engaged = 1;
         }
         if (mode < 4) {
-            unk261C4.push_back(CVisionU32F32U32(3, 0.5f * stage++ + 1.0f, 0));
+            unk261C4.push_back(CVisionU32F32U32(3, 0.5f * stage + 1.0f, 0));
+            stage++;
         }
     case 2:
         slot->field_824 = (slot->field_824 | 0x8) & ~0x100;
@@ -1534,8 +1551,6 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
         if (mode < 4) {
             unk261C4.push_back(CVisionU32F32U32(5, 0.5f * stage + 1.0f, 0));
         }
-    default:
-        break;
     }
 
     gmPauseFlags |= 0x8;
@@ -1553,7 +1568,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             if (pl->CActorParam_getStatusTable() == 0) continue;
             if (pl->CActorParam_getStatusTable()->TestBit(0x8c) == 0) continue;
             rates = data;
-            s32 n = (s32)(rates.f[mode - 1] * fu->CActorParam_getSpentCurrency());
+            s32 n = (s32)(*(rates.f + mode - 1) * fu->CActorParam_getSpentCurrency());
             cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->unk8C_3);
             handle->runPartyArtsFlow(n, 0, fu->CActorParam_getActorLevel(), 0, 0, 1);
         }

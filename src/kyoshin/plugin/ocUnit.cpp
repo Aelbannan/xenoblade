@@ -414,10 +414,6 @@ int dispOff(VMThread* pThread, int handle) {
 
 // checkStateFlags8 body is the forced Unk Fv below (slot 0x24).
 
-int cf::CObjectState::checkStateFlags(int mask) {
-    return ((((cf::CObjectState*)this)->unk4 & (u32)mask) != 0) ? 1 : 0;
-}
-
 int hideUnit(VMThread* pThread, int handle) {
     int arg;
     if (vmArgOmitChk(pThread, 1)) {
@@ -702,8 +698,6 @@ int isTalk(VMThread* pThread, int handle) {
     return 1;
 }
 
-u32* cf::CObjectState::getStateData() { return &unk8; }
-
 int onEvent(VMThread* pThread, int handle) {
     CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(ctx, handle);
@@ -729,54 +723,6 @@ int onEvent(VMThread* pThread, int handle) {
     }
     vmRetValSet(pThread, &retVal);
     return 1;
-}
-
-int cf::CObjectState::setStateBitMask0(int mask, int flag) {
-    int realArg = mask;
-    // State query: slot 0x28 (checkStateFlagsC) is a gate check; slot 0x24
-    // (checkStateFlags8) tests the requested state bit. flag selects polarity.
-    s32 result;
-    if (flag != 0) {
-        result = 0;
-        if (this->checkStateFlagsC(realArg) != 0) {
-            goto done;
-        }
-        if (this->checkStateFlags8((int)realArg) == 0) {
-            goto done;
-        }
-        result = 1;
-    } else {
-        result = 0;
-        if (this->checkStateFlagsC(realArg) == 0) {
-            goto done;
-        }
-        if (this->checkStateFlags8((int)realArg) != 0) {
-            goto done;
-        }
-        result = 1;
-    }
-done:
-    return result;
-}
-
-// Retail linker name for slot 0x28 (hand-built tables). Virtual decl is
-// checkStateFlagsC.
-int cf::CObjectState::checkStateFlagsC(int mask) {
-    if ((u32)mask < 0x3F) {
-        u32 f = static_cast<cf::CObjectState*>(this)->unkC & 0x3F;
-        return (u32)mask == f;
-    }
-    return (static_cast<cf::CObjectState*>(this)->unkC & (u32)mask) != 0;
-}
-
-// Retail linker name for slot 0x24 (hand-built tables). Virtual decl is
-// checkStateFlags8.
-int cf::CObjectState::checkStateFlags8(int mask) {
-    if ((u32)mask < 0x3F) {
-        u32 f = static_cast<cf::CObjectState*>(this)->unk8 & 0x3F;
-        return (u32)mask == f;
-    }
-    return (static_cast<cf::CObjectState*>(this)->unk8 & (u32)mask) != 0;
 }
 
 // --- Batch 2 targets start here ---
@@ -2045,17 +1991,9 @@ void ocUnitRegist() {
     vmOCRegist(&area->d4);
 }
 
-void cf::CObjectState::setStateBitMask(u32 bits) {
-    ((cf::CObjectState*)this)->unk4 |= bits;
-}
-
 // Trailing word of CObjectParam at +0x34 (signalActionEnd payload /
 // getSelfObjectId return); the class spells it as u8 unk34[4].
 void cf::CObjectParam::CObjectParam_signalActionEnd(int val) { unk34 = val; }
-
-void cf::CObjectState::setStateBitFlag(u32 mask) {
-    ((cf::CObjectState*)this)->unk4 &= ~mask;
-}
 
 void cf::CfObjectModel::CfObjectModel_setBoneRotate(int val) { static_cast<cf::CfObjectModel*>(this)->field_BD = val; }
 

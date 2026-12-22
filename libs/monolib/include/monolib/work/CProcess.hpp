@@ -83,6 +83,7 @@ private:
 
     static bool Remove(CProcess* proc);
 
+    static void DeleteList(TChildListHeader<CProcess>& list);
     static void DeleteImpl(CProcess* proc);
 
     static bool sIsInitialized;

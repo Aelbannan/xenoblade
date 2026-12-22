@@ -473,13 +473,6 @@ fp2, "npcmeet_no", count);
     }
 }
 
-// 0x80095274: CObjectState slot 0x18.
-void cf::CObjectState::applyStateFlags(int arg) {
-    if ((u32)arg < 0x3f)
-        clearStateFlags8(0x3f);
-    unk8 |= (u32)arg;
-}
-
 // 0x800952D0: record the movement range (mWindowBegin/164) and duration, then
 // copy `count` 12-byte elements from src into the +0xE0 target array. Bulk
 // copies run in 8-element groups (retail unrolls each group into 24 word

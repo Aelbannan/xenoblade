@@ -72,351 +72,51 @@ mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* mem, s32 size
     return handle;
 }
 
-// Copies the three 0xFF0-byte blocks and trailing scalars of a
-// CPartyStateWinCopy blob; returns dst (retail keeps `this` in r3). src is
-// intentionally non-const: MWCC would otherwise hoist the trailing loads
-// above the stores (const implies non-aliasing) and batch them, while the
-// retail interleaves each load with its store.
-CPartyStateWinCopy* PartyStateWin_CopyWinBlob(CPartyStateWinCopy* dst,
-                                   CPartyStateWinCopy* src) {
-    dst->field_0x4 = src->field_0x4;
-    PartyStateWin_CopyBlockFF0(dst->block0, src->block0);
-    PartyStateWin_CopyBlockFF0(dst->block1, src->block1);
-    PartyStateWin_CopyBlockFF0(dst->block2, src->block2);
-    dst->field_0x2FD8 = src->field_0x2FD8;
-    dst->field_0x2FDC = src->field_0x2FDC;
-    dst->field_0x2FE0 = src->field_0x2FE0;
-    dst->field_0x2FE4 = src->field_0x2FE4;
-    return dst;
-}
-
-// Compiler-generated copy assignment of CPartyStateWinBlock (retail returns
-// `this` in r3): three leading words, three 0x53C sub-objects assigned through
-// their copy-assignment helpers, two words, the 0xFC8 word-pair and a counted
-// four-iteration word-pair loop.
-u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src) {
-    CPartyStateWinBlock* d = reinterpret_cast<CPartyStateWinBlock*>(dst);
-    CPartyStateWinBlock* s = reinterpret_cast<CPartyStateWinBlock*>(src);
-    *d = *s;
-    return dst;
-}
-
-// Copy helper (retail C-linkage): copy-constructs a 0x58-byte menu-state blob from src
-// into dst. The 4-word mem region at +0x04 goes through the
-// __as__17UnkClass_8045F564FRC17UnkClass_8045F564 helper, scalar fields +0x14..+0x31
-// are copied field-by-field, the cursor sub-object at +0x34 through
-// MenuShopSellCopyCursor, then the packed tail +0x4C..+0x57. Returns dst (retail keeps
-// `this` in r3). src is intentionally non-const: MWCC would otherwise hoist the field
-// loads above the stores and batch them, while the retail interleaves each load with
-// its store. Stand-in for a compiler-generated operator= of a class that is not real
-// yet.
-CPartyStateWinBlob58* PartyStateWin_CopyStateBlob58(CPartyStateWinBlob58* dst,
-                                     CPartyStateWinBlob58* src) {
-    dst->field_0x4 = src->field_0x4;
-    dst->field_0x14 = src->field_0x14;
-    dst->field_0x18 = src->field_0x18;
-    dst->field_0x1C = src->field_0x1C;
-    dst->field_0x20 = src->field_0x20;
-    dst->field_0x24 = src->field_0x24;
-    dst->field_0x28 = src->field_0x28;
-    dst->field_0x2C = src->field_0x2C;
-    dst->field_0x30 = src->field_0x30;
-    dst->field_0x31 = src->field_0x31;
-    *reinterpret_cast<CBaseCur*>(&dst->field_0x34) = *reinterpret_cast<const CBaseCur*>(&src->field_0x34);
-    dst->field_0x4C = src->field_0x4C;
-    dst->field_0x4D = src->field_0x4D;
-    dst->field_0x4E = src->field_0x4E;
-    dst->field_0x4F = src->field_0x4F;
-    dst->field_0x53 = src->field_0x53;
-    dst->field_0x55 = src->field_0x55;
-    dst->field_0x56 = src->field_0x56;
-    dst->field_0x57 = src->field_0x57;
-    return dst;
-}
-
-// Copy helper (retail C-linkage): copies a 0x10C0-byte state blob from src into dst:
-// the scalar head, three 0x53C SCopy_80191C88 regions, the fused word pairs, two
-// counted 8-byte pair loops and the trailing scalars. Returns dst (retail keeps `this`
-// in r3). src is intentionally non-const (the scalar fields must copy load-store
-// interleaved, not batched - same scheme as PartyStateWin_CopyStateBlob58). The pair
-// runs use the u32 pointer-walk form so MWCC keeps them as counted loops at -O4,p (the
-// indexed .lo/.hi form unrolls - MWCC_CASES wall #9); the fused word pairs are 8-byte
-// struct assignments for the 2-load/2-reverse-store shape (CInfoCfPair pattern).
-CPartyStateWinBlob10C0* PartyStateWin_CopyBlob10C0(CPartyStateWinBlob10C0* self,
-                                       CPartyStateWinBlob10C0* src) {
-    self->field_0xC = src->field_0xC;
-    self->field_0x10 = src->field_0x10;
-    self->field_0x14 = src->field_0x14;
-    self->field_0x18 = src->field_0x18;
-    CopyPTSubBlob(self->copy0, src->copy0);
-    self->field_0x558 = src->field_0x558;
-    self->field_0x55c = src->field_0x55c;
-    CopyPTSubBlob(self->copy1, src->copy1);
-    CopyPTSubBlob(self->copy2, src->copy2);
-    // Retail shape: value temps (lo first, held longer), dst/src pointer
-    // setup at +hi base, stores hi-then-lo.
-    u32 vLo = src->pairFd8.lo;
-    u32 vHi = src->pairFd8.hi;
-    u32* wd = &self->pairFd8.hi;
-    u32* ws = &src->pairFd8.hi;
-    self->pairFd8.hi = vHi;
-    self->pairFd8.lo = vLo;
-    for (int i = 0; i < 4; i++) {
-        wd[1] = ws[1];
-        wd[2] = ws[2];
-        wd += 2;
-        ws += 2;
-    }
-    self->field_0x1000 = src->field_0x1000;
-    u32* wd2 = reinterpret_cast<u32*>(&self->field_0x1020);
-    u32* ws2 = reinterpret_cast<u32*>(&src->field_0x1020);
-    u32 pLo = src->pair1004.lo;
-    u32 pHi = src->pair1004.hi;
-    self->pair1004.hi = pHi;
-    self->pair1004.lo = pLo;
-    self->field_0x100c = src->field_0x100c;
-    self->field_0x1010 = src->field_0x1010;
-    self->field_0x1014 = src->field_0x1014;
-    self->field_0x1018 = src->field_0x1018;
-    self->field_0x101c = src->field_0x101c;
-    self->field_0x1020 = src->field_0x1020;
-    self->field_0x1021 = src->field_0x1021;
-    for (int i = 0; i < 13; i++) {
-        wd2[1] = ws2[1];
-        wd2[2] = ws2[2];
-        wd2 += 2;
-        ws2 += 2;
-    }
-    self->field_0x108c = src->field_0x108c;
-    self->field_0x1090 = src->field_0x1090;
-    self->field_0x1094 = src->field_0x1094;
-    self->pair1098 = src->pair1098;
-    self->field_0x10a0 = src->field_0x10a0;
-    self->field_0x10a4 = src->field_0x10a4;
-    self->pair10A8 = src->pair10A8;
-    self->field_0x10b0 = src->field_0x10b0;
-    self->pair10B4 = src->pair10B4;
-    self->field_0x10bc = src->field_0x10bc;
-    return self;
-}
-
-// Stand-in for a compiler-generated operator= of a class that is not real yet.
-void PartyStateWin_CopyEquipChange(CEquipChange* dstP,
-                                                    CEquipChange* srcP) {
-    CEquipChangeCopyView* self = reinterpret_cast<CEquipChangeCopyView*>(dstP);
-    CEquipChangeCopyView* src = reinterpret_cast<CEquipChangeCopyView*>(srcP);
-    self->f04 = src->f04;
-    self->f14 = src->f14;
-    for (int i = 0; i < 8; i++) {
-        self->f24[i] = src->f24[i];
-    }
-    self->f44 = src->f44;
-    self->f48 = src->f48;
-    self->f4c = src->f4c;
-    self->f4d = src->f4d;
-    *reinterpret_cast<CBaseCur*>(&self->f50[0]) = *reinterpret_cast<const CBaseCur*>(&src->f50[0]);
-    *reinterpret_cast<CBaseCur*>(&self->f68[0]) = *reinterpret_cast<const CBaseCur*>(&src->f68[0]);
-    *reinterpret_cast<CBaseCur*>(&self->f80[0]) = *reinterpret_cast<const CBaseCur*>(&src->f80[0]);
-    self->f98 = src->f98;
-    self->f99 = src->f99;
-    // Adjacent word pairs copy as one 2-load/2-reverse-store unit.
-    u32 vLo = src->f9a;
-    u32 vHi = src->f9e;
-    self->f9e = vHi;
-    self->f9a = vLo;
-    self->fa8 = src->fa8;
-    self->fb8 = src->fb8;
-    for (int i = 0; i < 27; i++) {
-        self->fc8[i] = src->fc8[i];
-    }
-    self->f134 = src->f134;
-    self->f138 = src->f138;
-    self->f13c = src->f13c;
-    self->f13d = src->f13d;
-    self->f13e = src->f13e;
-    vLo = src->f140;
-    vHi = src->f144;
-    self->f144 = vHi;
-    self->f140 = vLo;
-    vLo = src->f148;
-    vHi = src->f14c;
-    self->f14c = vHi;
-    self->f148 = vLo;
-    self->f150 = src->f150;
-    self->f152 = src->f152;
-    self->f154 = src->f154;
-    self->f2b4 = src->f2b4;
-    self->f2c4 = src->f2c4;
-    for (int i = 0; i < 7; i++) {
-        self->f2d4[i] = src->f2d4[i];
-    }
-    for (int i = 0; i < 4; i++) {
-        self->f2f0[i] = src->f2f0[i];
-    }
-    *reinterpret_cast<CEIBCur*>(&self->f2f4[0]) = *reinterpret_cast<const CEIBCur*>(&src->f2f4[0]);
-    *reinterpret_cast<CEIBCur*>(&self->f30c[0]) = *reinterpret_cast<const CEIBCur*>(&src->f30c[0]);
-    *reinterpret_cast<CBaseCur*>(&self->f324[0]) = *reinterpret_cast<const CBaseCur*>(&src->f324[0]);
-    self->f340 = src->f340;
-    for (int i = 0; i < 5; i++) {
-        self->f350[i] = src->f350[i];
-    }
-    for (int i = 0; i < 4; i++) {
-        self->f364[i] = src->f364[i];
-    }
-    self->f36c = src->f36c;
-    // Tail of the +0x368 sub-record: the source base sits at +0x368 and the
-    // copied fields start at +0x14 (dst +0x37c).
-    self->f37c[0] = src->f37c[0];
-    self->f37c[1] = src->f37c[1];
-    self->f37c[2] = src->f37c[2];
-    self->f37c[3] = src->f37c[3];
-    for (int i = 0; i < 4; i++) {
-        self->f38c[i] = src->f38c[i];
-    }
-    for (int i = 0; i < 5; i++) {
-        self->f390[i] = src->f390[i];
-    }
-    self->f3a4 = src->f3a4;
-    u32* wd = reinterpret_cast<u32*>(&self->f3a4);
-    u32* ws = reinterpret_cast<u32*>(&src->f3a4);
-    for (int i = 0; i < 16; i++) {
-        wd[1] = ws[1];
-        wd[2] = ws[2];
-        wd += 2;
-        ws += 2;
-    }
-    for (int i = 0; i < 3; i++) {
-        self->f428[i] = src->f428[i];
-    }
-    *reinterpret_cast<CSysWin*>(&self->f42c[0]) = *reinterpret_cast<const CSysWin*>(&src->f42c[0]);
-    *reinterpret_cast<CSysWin*>(&self->f468[0]) = *reinterpret_cast<const CSysWin*>(&src->f468[0]);
-    for (int i = 0; i < 3; i++) {
-        self->f4a4[i] = src->f4a4[i];
-    }
-    self->f4a8 = src->f4a8;
-    self->f4aa = src->f4aa;
-    self->f4ac = src->f4ac;
-    self->f4ae = src->f4ae;
-    vLo = src->f4b0;
-    vHi = src->f4b4;
-    self->f4b4 = vHi;
-    self->f4b0 = vLo;
-    self->f4b8 = src->f4b8;
-    self->f4bc = src->f4bc;
-    self->f4c0 = src->f4c0;
-    self->f61c = src->f61c;
-    self->f620 = src->f620;
-    for (int i = 0; i < 11; i++) {
-        self->f622[i] = src->f622[i];
-    }
-    wd = reinterpret_cast<u32*>(&self->f622[8]);   // base 0x62a
-    ws = reinterpret_cast<u32*>(&src->f622[8]);
-    for (int i = 0; i < 0x400; i++) {
-        wd[1] = ws[1];
-        wd[2] = ws[2];
-        wd += 2;
-        ws += 2;
-    }
-    self->f262e = src->f262e;
-    for (int i = 0; i < 4; i++) {
-        self->f2630[i] = src->f2630[i];
-    }
-    wd = reinterpret_cast<u32*>(&self->f2630[0]);  // base 0x2630
-    ws = reinterpret_cast<u32*>(&src->f2630[0]);
-    for (int i = 0; i < 4; i++) {
-        wd[1] = ws[1];
-        wd[2] = ws[2];
-        wd += 2;
-        ws += 2;
-    }
-    wd = reinterpret_cast<u32*>(&self->f2650[0]);  // base 0x2650
-    ws = reinterpret_cast<u32*>(&src->f2650[0]);
-    for (int i = 0; i < 0x80; i++) {
-        wd[1] = ws[1];
-        wd[2] = ws[2];
-        wd += 2;
-        ws += 2;
-    }
-    self->f2a54 = src->f2a54;
-}
-
-// PartyStateWin_CopySlotRec is the weak implicit CEIBCur::operator=, emitted
-// here after its first use in PartyStateWin_CopyEquipChange.
-
 // Factory for the party-state window. Builds the child work-thread view,
 // sizes the client rect from the shared window object, allocates the scene,
 // then constructs each embedded sub-object through a stack temp + copy
 // helper + temp-dtor sequence.
+#pragma dont_inline on  // noinline-ok: retail calls every small helper and implicit operator= out of line in this function
 void CPartyStateWin::OpenWindow() {
-    // Locals declared in retail stack-frame order (displacements are encoded
-    // in the instructions): mem@0x08, quad@0x10, vec4 tmp@0x18, CSysWin
-    // temp@0x28, CTitleAHelp temp@0x68, gauge record@0xa0, CPartyState
-    // temp@0xc8, CEquipChange temp@0x120, CModelDispEquip temp@0x2b78,
-    // CModelDisp temp@0x3c38.
-    CPartyStateWinMem mem;
     CPartyStateS16Quad quad;
-    u32 titleTmp[0x18];
+    CPartyStateWinMem mem;
     PartyGaugeRecord gauge;
 
-    CTaskGame* game = CTaskGame::getInstance();
-    CWorkThread* work = PartyStateWin_GetGameView(game);
-    CProc* proc = static_cast<CProc*>(PartyStateWin_GetGameThread(game));
+    CWorkThread* work = PartyStateWin_GetGameView(CTaskGame::getInstance());
+    CProc* proc = static_cast<CProc*>(PartyStateWin_GetGameThread(CTaskGame::getInstance()));
     mWork14 = proc->pssCreateView("CPartyStateWin", work, 0);
 
     PartyStateWin_BuildRectQuad(&quad, reinterpret_cast<CPartyStateWinRectSrc*>(PartyStateWin_GetSharedWinObj()));
     mWork14->setRect(
         *reinterpret_cast<ml::CRect16*>(&quad));
 
-    f32 c = 0.0f;
-    ml::CCol4 quadTmp(c, c, c, c);
-    PartyStateWin_SetViewClearColor(mWork14, quadTmp);
+    PartyStateWin_SetViewClearColor(mWork14, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     PartyStateWin_PushRingRecord(mWork14, 0);
 
     PartyStateWin_InitMemCounters(&mem);
     PartyStateWin_InitGaugeRecord(&gauge, mArg2, 0.0f, 0x20, 0x20, 0x10);
-    mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x09000000);
+    mtl::ALLOC_HANDLE handle = PartyStateWin_PickAllocHandle(&mem, 0x90000);
 
-    CScn* scn = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x09000000,
-                                 handle, &gauge);
-    mScene = scn;
-    scn->swapViewParam(mWork14, 0);
-    registerEffScene(scn);
-    getField5C(scn)->initLights2();
+    mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
+                              handle, &gauge);
+    mScene->swapViewParam(mWork14, 0);
+    registerEffScene(mScene);
+    getField5C(mScene)->initLights2();
     mtl::MemManager::setOptimalAlloc(true);
 
-    char* titleName =
-        BdatTouchStringCell("MNU_party", "name", 1);
-    __ct__11CTitleAHelpFPcUc(reinterpret_cast<CTitleAHelp*>(titleTmp), titleName, 0x10);
-    __as__11CTitleAHelpFRC11CTitleAHelp(&mTitleHelp,
-                  reinterpret_cast<CTitleAHelp*>(titleTmp));
-    __dt__11CTitleAHelpFv(reinterpret_cast<CTitleAHelp*>(titleTmp), -1);
+    mTitleHelp = CTitleAHelp(BdatTouchStringCell("MNU_party", "name", 1), 0x10);
     mTitleHelp.CTitleAHelp_load();
 
-    {
-        CModelDisp tmp((u8*)scn);
-        PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
-                      reinterpret_cast<CPartyStateWinCopy*>(&tmp));
-    }
+    mModelDisp = CModelDisp((u8*)mScene);
     mModelDisp.initPoseSlots();
 
-    {
-        CPartyState tmp;
-        PartyStateWin_CopyStateBlob58(reinterpret_cast<CPartyStateWinBlob58*>(&mPartyState),
-                      reinterpret_cast<CPartyStateWinBlob58*>(&tmp));
-    }
+    mPartyState = CPartyState();
     loadPartyLayoutArc(&mPartyState);
 
-    {
-        CModelDispEquip tmp((u32)scn, 0);
-        PartyStateWin_CopyBlob10C0(reinterpret_cast<CPartyStateWinBlob10C0*>(&mModelDispEquip),
-                      reinterpret_cast<CPartyStateWinBlob10C0*>(&tmp));
-    }
+    mModelDispEquip = CModelDispEquip((u32)mScene, 0);
     mModelDispEquip.SyncScalePose();
 
-    {
-        CEquipChange tmp;
-        PartyStateWin_CopyEquipChange(&mEquipChange, &tmp);
-    }
+    mEquipChange = CEquipChange();
     mEquipChange.LoadFiles();
 
     mSysWin = CSysWin(0);
@@ -425,8 +125,9 @@ void CPartyStateWin::OpenWindow() {
     CSysWin* sysWin = &mSysWin;
     sysWin->loadSystemArc();
 
-    scn->addRenderCB(this, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
+#pragma dont_inline reset  // noinline-ok: closes the block above
 
 // us-801fbf10 | CPartyStateWin::TeardownWindow Window teardown: wait for the draw
 // callback, switch the mem allocator off the optimal path, unregister the owning

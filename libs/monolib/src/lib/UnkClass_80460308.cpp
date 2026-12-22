@@ -175,7 +175,7 @@ extern "C" void inflate_fast(InfStream* strm, u32 start)
     const InfCode* dcode;
     u32 lmask;
     u32 dmask;
-    const InfCode* here;
+    InfCode here;
     u32 op;
     u32 len;
     u32 dist;
@@ -205,17 +205,18 @@ extern "C" void inflate_fast(InfStream* strm, u32 start)
             INF_PULLBYTE();
             INF_PULLBYTE();
         }
-        here = lcode + (hold & lmask);
+        here = lcode[hold & lmask];
     dolen:
-        op = here->op;
-        INF_DROPBITS(here->bits);
-        len = here->val;
+        op = here.bits;
+        INF_DROPBITS(op);
+        op = here.op;
         if (op == 0) {
             /* literal */
-            INF_PUP(out) = (u8)len;
+            INF_PUP(out) = (u8)here.val;
         }
         else if (op & 16) {
             /* length base */
+            len = here.val;
             op &= 15; /* number of extra bits */
             if (op) {
                 if (bits < op) {
@@ -228,13 +229,14 @@ extern "C" void inflate_fast(InfStream* strm, u32 start)
                 INF_PULLBYTE();
                 INF_PULLBYTE();
             }
-            here = dcode + (hold & dmask);
+            here = dcode[hold & dmask];
         dodist:
-            op = here->op;
-            INF_DROPBITS(here->bits);
-            dist = here->val;
+            op = here.bits;
+            INF_DROPBITS(op);
+            op = here.op;
             if (op & 16) {
                 /* distance base */
+                dist = here.val;
                 op &= 15; /* number of distance bits */
                 if (bits < op) {
                     INF_PULLBYTE();
@@ -331,7 +333,7 @@ extern "C" void inflate_fast(InfStream* strm, u32 start)
             }
             else if ((op & 64) == 0) {
                 /* 2nd level distance code */
-                here = dcode + (dist + (hold & ((1U << op) - 1)));
+                here = dcode[here.val + (hold & ((1U << op) - 1))];
                 goto dodist;
             }
             else {
@@ -342,7 +344,7 @@ extern "C" void inflate_fast(InfStream* strm, u32 start)
         }
         else if ((op & 64) == 0) {
             /* 2nd level length code */
-            here = lcode + (len + (hold & ((1U << op) - 1)));
+            here = lcode[here.val + (hold & ((1U << op) - 1))];
             goto dolen;
         }
         else if (op & 32) {

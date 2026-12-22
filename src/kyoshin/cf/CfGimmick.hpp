@@ -3,6 +3,7 @@
 #include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include <types.h>
+#include "monolib/math/CMat34.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
@@ -32,7 +33,7 @@ class CfGameManager;
 // an array: MWCC copies a float array word-wise in a struct copy, while the
 // scalar distance moves through lfs/stfs (retail CfGimmickJump_RefreshMatrices).
 struct CfGimmickCollider {
-    /* 0x00 */ f32 matrix[12];  // 3x4 placement matrix (inverted)
+    /* 0x00 */ ml::CMat34 matrix;  // 3x4 placement matrix (inverted)
     /* 0x30 */ f32 extents[4];  // radius / half-width, vertical high, vertical low, depth
     /* 0x40 */ f32 distance;    // squared interaction distance
     /* 0x44 */ u32 kind;        // placement kind (0..4)
@@ -68,7 +69,6 @@ public:
     /* 0x80 */ u16 field_80;
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
-    int CfGimmick_CheckerKind0Always();
     // True when `obj` is the gimmick object the loaded party is interacting with.
     int checkPartyIdLoaded(const CfGimmickObject* obj);
     void StopManagedSound();

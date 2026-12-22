@@ -94,8 +94,100 @@ void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     PlayThreadVoice();
 }
 
-void CVS_THREAD_BATTLE_BEGIN::reinitSlots(){
+// Relation of the voice class @p col to the character row @p row; 0 when either
+// index is outside the table.
+static inline int getVoiceRelation(u32 row, u32 col) {
+    if ((int)col < 0 || (int)col >= 12) return 0;
+    if ((int)row < 0 || (int)row >= 10) return 0;
+    return btlBegVoiceRelationTable[row][col];
+}
+
+// Table row of a character (actor type 1-10), or -1.
+static inline int getVoiceRelationRow(cf::CfObjectActor* actor) {
+    u32 row = actor->CActorParam_getActorType() - 1;
+    if ((int)row >= 0 && (int)row < 10) return row;
+    return -1;
+}
+
+inline bool CVS_THREAD_BATTLE_BEGIN::checkRelation(cf::CfObjectActor* handle, int relation) {
+    if (mDedicatedVoiceHandle == NULL || mDedicatedVoiceHandle->CActorParam_isBattleLocked()) {
+        return false;
+    }
+    int row = getVoiceRelationRow(mDedicatedVoiceHandle);
+    return getVoiceRelation(row, selectVoiceId(handle)) == relation;
+}
+
+// Line of the first speaker: special lines for a lone speaker, otherwise one
+// picked by the level gap.
+inline int CVS_THREAD_BATTLE_BEGIN::selectFirstVoiceId(cf::CfObjectActor* handle) {
+    int voiceId;
+    if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 1) {
+        voiceId = (ml::math::mtRand(100) < 50) ? 0xdbb : 0x25b;
+    } else if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 3) {
+        voiceId = (ml::math::mtRand(100) < 50) ? 0x259 : 0x25e;
+    } else if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 7) {
+        voiceId = (ml::math::mtRand(100) < 50) ? 0x25b : 0x25c;
+    } else {
+        switch (mPhase) {
+        default:
+            voiceId = 0x25d;
+            break;
+        case 1:
+            voiceId = ml::math::mtRand(3) + 0x259;
+            break;
+        case 2:
+            voiceId = 0x25c;
+            break;
+        }
+    }
+    return voiceId;
+}
+
+// us-802b2738
+// Play the line of the active slot. The first speaker's line depends on the
+// party size, the speaker and the level gap; later speakers answer it, using
+// the relation table for the special replies.
+void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
+
+    cf::CfObjectActor* handle = mVoiceHandleSlots[mActiveSlotIndex];
+    if (handle == NULL) return;
+    if (handle->CActorParam_isBattleLocked()) return;
+
+    int voiceId;
+    if (mActiveSlotIndex == 0) {
+        voiceId = selectFirstVoiceId(mVoiceHandleSlots[mActiveSlotIndex]);
+        cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
+        cf::CfObjectMove* voice = slot;
+        if (TryRequestVoice(this, voice, voiceId) == 0) {
+            PlayThreadVoice();
+        }
+    } else {
+        if (ml::math::mtRand(100) < 50 && mPhase >= 2) {
+            voiceId = 0x8a0;
+        } else if (ml::math::mtRand(100) < 20 && checkRelation(mVoiceHandleSlots[mActiveSlotIndex], 1)) {
+            voiceId = 0x89e;
+        } else if (ml::math::mtRand(100) < 25 && checkRelation(mVoiceHandleSlots[mActiveSlotIndex], 2)) {
+            voiceId = 0x89f;
+        } else {
+            switch (mPhase) {
+            default:
+                voiceId = 0x261;
+                break;
+            case 1:
+                voiceId = ml::math::mtRand(2) + 0x25e;
+                break;
+            case 2:
+                voiceId = 0x260;
+                break;
+            }
+        }
+        cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
+        cf::CfObjectMove* voice = slot;
+        if (TryRequestVoice(this, voice, voiceId) == 0) {
+            PlayThreadVoice();
+        }
+    }
 }
 
 // us-802b2b5c (BtlBeg_AdvanceSlot_00EC)

@@ -5,6 +5,7 @@
 // at +0x3090) can include it without the unit-private declarations in
 // CModelDispEquip.hpp.
 #include <types.h>
+#include <revolution/MTX.h>
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
@@ -108,18 +109,14 @@ public:
     u32 weaponId;  // 0x100C
     s32 equipSlot; // 0x1010
     u8 state;      // 0x1014
-    u8 _pad1015[3];
     f32 alpha;     // 0x1018
     f32 alphaTimer; // 0x101C
     u8 state20;    // 0x1020
     u8 state21;    // 0x1021
-    u8 _pad1022[2];
     FileSlot fileSlots[9]; // 0x1024-0x108F
     CFileHandle* modelFileHandle; // 0x1090
     u8* modelData;  // 0x1094
-    f32 colorR;     // 0x1098
-    f32 colorG;     // 0x109C
-    f32 colorB;     // 0x10A0
+    Vec color;      // 0x1098 r, g, b
     f32 colorA;     // 0x10A4
     f32 scale1[3];  // 0x10A8
     f32 scale2[3];  // 0x10B4

@@ -94,15 +94,18 @@ void CfGimmick::CfGimmick_UpdateColliderMatrix() {
     mCollider.BuildColliderMtx(&field_04.x, &field_10);
 }
 
-int CfGimmick::CfGimmick_CheckerKind0Always() { return 1; }
+// Forward a refresh value to the bound effect.
+void cf::CfGimmick::PushRefreshValue(float value) {
+    if (field_78 == 0)
+        return;
+    field_78->CfObject_pushRefreshValue(value);
+}
 
 // Build a rotation/placement matrix for the gimmick's collider box from its
-// axis-extents (extents[0..3]) and the requested point direction, then
-// invert it in place.  kind records which placement shape was selected.
-// Retail never CSEs the float-pool constants: every test reloads 0.0f
-// via lfs, so the source references the globals directly (no zero/one locals).
-void CfGimmickCollider::BuildColliderMtx(const f32* basis, const ml::CVec3* point) {
-    f32* m = ((nw4r::math::MTX34*)matrix)->m[0];
+// axis-extents (extents[0..3]), its position and its rotation, then invert it
+// in place.  kind records which placement shape was selected.
+void CfGimmickCollider::BuildColliderMtx(const f32* position, const ml::CVec3* rotation) {
+    const ml::CVec3& pos = *(const ml::CVec3*)position;
 
     if (extents[2] > 0.0f)
         extents[2] = -extents[2];
@@ -113,60 +116,37 @@ void CfGimmickCollider::BuildColliderMtx(const f32* basis, const ml::CVec3* poin
         return;
     }
 
-    if (extents[3] != 0.0f) {
-        // With depth: full placement.  Extent/clamp/squared-length run before
-        // the direction test.
-        ml::CVec3 v;
-        v.x = extents[0];
-        v.y = extents[1];
-        v.z = extents[3];
+    if (extents[3]) {
+        // With depth: a box around the position.
+        ml::CVec3 v(extents[0], extents[1], extents[3]);
         if (v.y < -extents[2])
             v.y = -extents[2];
-        // PS-paired kernel reproduces retail's psq_l/ps_mul/ps_madd/ps_sum0.
-        distance = VEC3LenSq((const nw4r::math::VEC3*)&v);
-        if (point->x != 0.0f || point->y != 0.0f ||
-            point->z != 0.0f) {
+        distance = v.lenSq();
+        if (rotation->x || rotation->y || rotation->z) {
             kind = 4;
-            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)matrix, 40.743664f * point->x,
-                                        40.743664f * point->y, 40.743664f * point->z);
-            m[3] = basis[0];
-            m[7] = basis[1];
-            m[11] = basis[2];
+            matrix.setRotXYZ(*rotation);
+            matrix.replaceTranslation(pos);
         } else {
             kind = 3;
-            f32 one = 1.0f;
-            m[0] = one; m[1] = 0.0f; m[2] = 0.0f; m[3] = basis[0];
-            m[4] = 0.0f; m[5] = one; m[6] = 0.0f; m[7] = basis[1];
-            m[8] = 0.0f; m[9] = 0.0f; m[10] = one; m[11] = basis[2];
+            matrix.setTranslation(pos);
         }
     } else {
-        // No depth: horizontal-only placement.  Direction test comes first;
-        // the extent/squared-length math only runs on the rotated path.
-        if (point->x != 0.0f || point->z != 0.0f) {
-            ml::CVec3 v;
-            v.x = extents[0];
-            v.y = extents[1];
-            v.z = extents[3];
+        // No depth: a cylinder; only its tilt needs the matrix.
+        if (rotation->x || rotation->z) {
+            ml::CVec3 v(extents[0], extents[1], extents[3]);
             if (v.y < -extents[2])
                 v.y = -extents[2];
-            distance = VEC3LenSq((const nw4r::math::VEC3*)&v);
+            distance = v.lenSq();
             kind = 2;
-            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)matrix, 40.743664f * point->x,
-                                        40.743664f * point->y, 40.743664f * point->z);
-            m[3] = basis[0];
-            m[7] = basis[1];
-            m[11] = basis[2];
+            matrix.setRotXYZ(*rotation);
+            matrix.replaceTranslation(pos);
         } else {
             kind = 1;
-            f32 one = 1.0f;
-            m[0] = one; m[1] = 0.0f; m[2] = 0.0f; m[3] = basis[0];
-            m[4] = 0.0f; m[5] = one; m[6] = 0.0f; m[7] = basis[1];
-            m[8] = 0.0f; m[9] = 0.0f; m[10] = one; m[11] = basis[2];
+            matrix.setTranslation(pos);
         }
     }
 
-    // Invert the rotation/translation matrix in place (retail PSMTXInverse).
-    PSMTXInverse((const f32 (*)[4])this, (f32 (*)[4])this);
+    matrix.invert(&matrix);
 }
 
 // Sound-id helpers: first arg is a u16/u32 effect id (Elv val1B6 / Item field_8E),
@@ -459,8 +439,12 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
         if (base->CActorParam_getHp() <= 0.0f)
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
-        if (anim != 0 && anim->hasFlag100000())
-            return false;
+        if (anim != 0 && (anim->field4EC & 0x100000)) {
+            // Retail tests the same bit a second time (beq/beq on one rlwinm.).
+            int flag = anim->field4EC & 0x100000;
+            if (flag != 0)
+                return false;
+        }
         return true;
     }
     return false;
@@ -679,7 +663,6 @@ int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
 // 0x20 buffer), activate it, reposition it above the given point, and return
 // it.  Returns 0 if allocation fails.
 CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
-    ml::CVec3 pos;
     char buf[0x40];
     CfGimmickObject* obj = static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
     if (obj != 0) {
@@ -693,13 +676,7 @@ CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const m
 
         // Activate, then reposition the object above the requested point.
         obj->setPointEnabled(1);
-        f32 x, y, z;
-        z = point->z;
-        y = 1.5f + point->y;
-        x = point->x;
-        pos.x = x;
-        pos.y = y;
-        pos.z = z;
+        ml::CVec3 pos(point->x, 1.5f + point->y, point->z);
         obj->setPos(&pos);
         obj->field_90 = 1;
         return obj;
@@ -714,57 +691,36 @@ void CfGimmickReg::UnregisterSpawnedObject() {
     }
 }
 
-// Message-format gate shared by CfGimmick_PostGimmickName / CfGimmickReg::UpdateProximity.
-
-// Look up a gimmick name from the bdat table: resolve the column for the
-// requested row (prefixing the column string with '3'), format it into the
-// shared message buffer and post the message.  The write-format path is
-// gated on UIWin_GetInstance() (message system loaded) and SysWinGetSingleton() being
-// zero (via the inlined CfGimmick_IsMessageSystemBusy boolean).  When the row is out of range
-// (or the bdat file isn't loaded), the fallback name gGimmickFallbackName is used.
-int CfGimmick_PostGimmickName(int index) {
-    // One reused `name` local: retail colors the bdat/column-string web and
-    // the cap/default-name web into r31/r30 respectively.
-    u8* bdat;
-    s32 cap;
-    s32 cnt;
-    const char* name;
-    if (index != 0) {
-        if (cf::CfBdat::spCurGimMessFileData != 0) {
-            bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
-            Bdat_GetTable_AA34();
-            // Named cap/cnt like the matched CfGimmick_LookupBdatGimmickName: B41C's result
-            // stays callee-saved across the B1EC call.
-            cap = Bdat_GetRowBase_B41C(bdat);
-            cnt = Bdat_GetMaxRow_B1EC(bdat);
-            if (cap + cnt > index) {
-                // Column 0x11 (name1) is the gimmick-name slot of the shared
-                // bdat column table; retail patches its prefix digit to '3'
-                // and re-reads the same slot as the column argument.
-                char* col = (char*)gGimmickBdatColumns[0x11];
-                col[4] = 0x33;
-                name = (const char*)getBdatStringColumnValue(
-                    bdat, gGimmickBdatColumns[0x11], index);
-                // Retail inlines the CfGimmick_IsMessageSystemBusy boolean (neg/or/srwi) here.
-                if (UIWin_GetInstance() != 0) {
-                    if (CfGimmick_IsMessageSystemBusy() == 0) {
-                        sprintf(gGimmickMessageBuffer, "%s", name);
-                        UIWin_CreateSysWin0(gGimmickMessageBuffer, 0, 0);
-                        return 1;
-                    }
-                }
-                return 0;
-            }
-        }
-    }
-    // gGimmickFallbackName is the {name, terminator} pair; retail loads element 0.
-    name = (const char*)gGimmickFallbackName[0];
+// Post a message window with the given text; returns 0 while the message system
+// is not loaded or is already showing a window.
+static int postMessage(const char* name) {
     if (UIWin_GetInstance() != 0 && CfGimmick_IsMessageSystemBusy() == 0) {
         sprintf(gGimmickMessageBuffer, "%s", name);
         UIWin_CreateSysWin0(gGimmickMessageBuffer, 0, 0);
         return 1;
     }
     return 0;
+}
+
+// Look up a gimmick name from the bdat table and post it: column 0x11 (name1)
+// with its digit patched to '3'.  When the row is out of range (or the bdat
+// file isn't loaded), the fallback name gGimmickFallbackName is used.
+int CfGimmick_PostGimmickName(int index) {
+    if (index != 0) {
+        u8* bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
+        if (bdat != 0) {
+            Bdat_GetTable_AA34();
+            s32 cap = Bdat_GetRowBase_B41C(bdat);
+            s32 cnt = Bdat_GetMaxRow_B1EC(bdat);
+            if (cap + cnt > index) {
+                char* col = (char*)gGimmickBdatColumns[0x11];
+                col[4] = '3';
+                return postMessage((const char*)getBdatStringColumnValue(
+                    bdat, gGimmickBdatColumns[0x11], index));
+            }
+        }
+    }
+    return postMessage((const char*)gGimmickFallbackName[0]);
 }
 
 // Returns 1 if SysWinGetSingleton() is non-zero, else 0 (retail: neg/or/srwi 31 idiom).
@@ -797,20 +753,22 @@ const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
     return (const char*)gGimmickFallbackName[0];
 }
 
+static inline void subVec(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3& rhs) {
+    nw4r::math::VEC3Sub(out, lhs, rhs);
+}
+
 void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius,
                    s32 mod, s32 arg7) {
     // Distance from the fixed reference point to the requested position.
-    // The nw4r paired-single kernels reproduce retail's psq_l/ps_sub block.
-    nw4r::math::VEC3 diff;
-    VEC3Sub(&diff, (const nw4r::math::VEC3*)&gGimmickAnchorPoint,
-            (const nw4r::math::VEC3*)point);
+    ml::CVec3 diff;
+    subVec(diff, gGimmickAnchorPoint, *point);
     f32 radiusSq = radius * radius;
 
     if (field_00 != 0) {
         // Registered object: unregister once the target leaves the radius.
         // Retail re-tests the entry-time null compare (cr1) after the length
         // check, keeping one shared return path for both guard fails.
-        f32 lenSq = VEC3LenSq(&diff);
+        f32 lenSq = diff.lenSq();
         if (lenSq > radiusSq && field_00 != 0) {
             getInstance()->removeManagedObject(field_00);
             field_00 = 0;
@@ -820,37 +778,10 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
 
     // No object yet: spawn one only when the target is within range.  Both
     // paths recompute the length (retail duplicates the PS block per branch).
-    if (VEC3LenSq(&diff) <= radiusSq) {
+    if (diff.lenSq() <= radiusSq) {
         const char* name = CfGimmick_LookupBdatGimmickName(index, mod);
 
-        // Same body as CfGimmick_SpawnNamedObject (retail inlines it here).
-        CfGimmickObject* obj =
-            static_cast<CfGimmickObject*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
-        if (obj != 0) {
-            if (strlen(name) >= 0x20) {
-                char buf[0x40];
-                strcpy(buf, name);
-                buf[0x1F] = 0;
-                ObjPoint_SetName_13FC(obj, buf, arg7);
-            } else {
-                ObjPoint_SetName_13FC(obj, name, arg7);
-            }
-
-            obj->setPointEnabled(1);
-            ml::CVec3 pos;
-            f32 x, y, z;
-            z = point->z;
-            y = 1.5f + point->y;
-            x = point->x;
-            pos.x = x;
-            pos.y = y;
-            pos.z = z;
-            obj->setPos(&pos);
-            obj->field_90 = 1;
-        } else {
-            obj = 0;
-        }
-        field_00 = obj;
+field_00 = CfGimmick_SpawnNamedObject(name, arg7, point);
     }
 }
 
@@ -863,6 +794,11 @@ int CfGimmick::checkPartyIdLoaded(const CfGimmickObject* arg) {
         return arg == a;
     }
     return 0;
+}
+
+// Checker for placement kind 0: always passes.
+int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+    return 1;
 }
 
 int CfGimmick_CheckerCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
@@ -885,10 +821,9 @@ int CfGimmick_CheckerCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* po
 // space it must lie inside the horizontal radius (extents[0]) and vertical
 // band [extents[2], extents[1]].
 int CfGimmick_CheckerCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
-    // The SDK operator- inline kernel reproduces the retail paired-single
-    // subtraction and length-square sequence.
-    nw4r::math::VEC3 diff = *(const nw4r::math::VEC3*)center - *(const nw4r::math::VEC3*)point;
-    if (VEC3LenSq(&diff) <= collider->distance) {
+    ml::CVec3 diff;
+    subVec(diff, *center, *point);
+    if (diff.lenSq() <= collider->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
         // Right addend first keeps retail's z-load-first schedule.
@@ -919,10 +854,11 @@ int CfGimmick_CheckerBoxExtent(CfGimmickCollider* collider, const ml::CVec3* poi
 // inlined paired-single kernels reproduce retail's psq_l/ps_sub/ps_mul/
 // ps_madd/ps_sum0 sequence.
 int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
-    nw4r::math::VEC3 diff = *(const nw4r::math::VEC3*)center - *(const nw4r::math::VEC3*)point;
+    ml::CVec3 diff;
+    subVec(diff, *center, *point);
     // Success path nested inside the radius test keeps one shared fail-exit
     // like retail (.L_8020C9BC).
-    if (VEC3LenSq(&diff) <= collider->distance) {
+    if (diff.lenSq() <= collider->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
         // Retail tests the local-space extents in x, z, y order, fneg-ing each
@@ -933,32 +869,6 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
             return 1;
     }
     return 0;
-}
-
-// Retail free function taking (gimmick, float): the 801F3BE0 callers set f1
-// from lbl_eu_80668158/60 before bl CfGimmick::PushRefreshValue, and the body tail-forwards
-// (field_78, f1) to vtable slot +0x88 with no f1 setup of its own. Slot and
-// arity coincide with the CfObject-layout +0x88 float slot
-// (CfObject_pushRefreshValue); the sibling +0x9C (vec) / +0xC4 (float)
-// dispatches on the same object in CfGimmickElv match the CfObject-layout
-// slots too. The object itself is the createBattleActor product (back-pointer
-// at +0xB0, cleared by releaseEffect/CfGimmick_ClearManagerBinding), driven here through the
-// CfObject view. The dispatch is the function's last statement, so MWCC
-// emits it as a tail call (bctr).
-void cf::CfGimmick::PushRefreshValue(float value) {
-    if (field_78 == 0)
-        return;
-    field_78->CfObject_pushRefreshValue(value);
-}
-
-
-// Retail free-function checker for placement kind 0 (always passes). The
-// CfGimmick::CfGimmick_CheckerKind0Always method above is its C++-linkage twin kept for
-// header compat; this C-linkage twin owns the retail jumptable slot
-// (retail .data jumptable_eu_80535830[0] = CfGimmick_CheckerKind0Always).
-int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
-    (void)collider; (void)point; (void)center;
-    return 1;
 }
 
 extern "C" {

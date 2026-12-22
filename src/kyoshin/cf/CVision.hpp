@@ -122,6 +122,8 @@ namespace cf{
         int decodeFlagPriority();
         CAttackParam* getSubObject();
         CAttackParam* getOptSubObject();
+        // name-guess: isOwner. The vision belongs to the actor with this id.
+        bool isOwner(u32 id) const { return field_00 == id; }
     };
 
     // Member-function pointer triplet (ptmf) at CVision+0x261B8.
@@ -171,7 +173,7 @@ namespace cf{
         CActorParam_UnkStruct3 unk15F0; // 0x15F0
         CActorParam_UnkStruct3 unk1668; // 0x1668
         CBattleStateEntryList unk16E0;  // 0x16E0
-        CActorParam_UnkStruct5 blocks2C00[8]; // 0x2C00
+        CActorParamHateTable mHateTable; // 0x2C00
         u32 w_2CC0;                     // 0x2CC0
         u32 w_2CC4;                     // 0x2CC4
         CArtsSet mArtsSet;              // 0x2CC8
@@ -224,7 +226,7 @@ namespace cf{
         CVisionSub* getActiveSub();
         CVisionSub* findSub(u32 id) {
             for (int i = 0; i < 4; i++) {
-                if (sub[i].field_00 == id) {
+                if (sub[i].isOwner(id)) {
                     return &sub[i];
                 }
             }

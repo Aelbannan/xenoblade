@@ -56,7 +56,6 @@ public:
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects
     // name-guess: mFadeState/mDisplayAlpha/mFadeOutTimer/mDoneFlag (see tickState/driveFadeOut/driveFadeIn/getDoneFlag).
     u8 mFadeState;               // 0x2FD8 - fade state (0 idle, 1 fade-out, 2 slots active, 3 fade-in)
-    u8 _pad2FD9[3];              // 0x2FD9
     f32 mDisplayAlpha;           // 0x2FDC - display alpha (fade-out 1.0 -> 0.0, fade-in back to 1.0)
     f32 mFadeOutTimer;           // 0x2FE0 - fade-out delay accumulator (+1.0 per driveFadeOut call; alpha drops once it reaches 5.0)
     u8 mDoneFlag;                // 0x2FE4 - transition done flag (getDoneFlag; 1 idle/complete, 0 while fading)

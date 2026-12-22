@@ -83,6 +83,15 @@ namespace ml {
             setScale(scale.x, scale.y, scale.z);
         }
 
+        //Unofficial
+        void setTranslation(const CVec3& vec){
+            set(
+                1, 0, 0, vec.x,
+                0, 1, 0, vec.y,
+                0, 0, 1, vec.z
+            );
+        }
+
         void setRotX(float x){
             float sinX, cosX;
             math::sincos(x, sinX, cosX);

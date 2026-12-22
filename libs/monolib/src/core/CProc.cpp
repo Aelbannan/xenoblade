@@ -41,8 +41,15 @@ CProc* CProc::pssGetRoot(CProc* pProc) {
     return pssGetRoot(parent);
 }
 
-// Returns the proc's first attached view (nullptr when none is attached).
+//Returns the first attached view, or null if there is none
 inline CView* CProc::pssGetView() {
+    if (mViewIDList.size() == 0) {
+        return nullptr;
+    }
+    return CView::convertToView(CWorkUtil::getWorkThread(*mViewIDList.begin()));
+}
+
+inline CView* CProc::pssGetView() const {
     if (mViewIDList.size() == 0) {
         return nullptr;
     }
@@ -72,32 +79,33 @@ bool CProc::pssDetachView(WORK_ID id){
 }
 
 
-// Client rect for a new child view: the parent view's rect shrunk by `rate`
-// around its centre, cascaded by 20px per existing child view. Stripped inline
-// (no US symbol); name-guess: pssMakeClientRect. The scale is a parameter:
-// retail multiplies size * rate (fmuls conv, rate), the operand order MWCC
-// keeps only for a non-literal operand.
-inline ml::CRect16 CProc::pssMakeClientRect(f32 rate) {
+//Rect for a new child of this proc's view: the view's rect scaled around its centre,
+//moved by 20 pixels for each child the view already has
+inline ml::CRect16 CProc::pssMakeClientRect(float scale) const {
     if (mViewIDList.size() == 0) {
         return ml::CRect16(0, 0, 0, 0);
     }
 
-    CView* parentView = pssGetView();
-    u32 numChildren = parentView->mChildren.size();
-    ml::CPnt16 viewPos = parentView->mFrame.getViewPos();
+    CView* view = pssGetView();
+    u32 numChildren = view->mChildren.size();
+    ml::CRect16 rect(view->mFrame.getViewPos(), view->mRectData.mViewSize);
 
-    int sizeX = parentView->mRectData.mViewSize.x;
-    int sizeY = parentView->mRectData.mViewSize.y;
-    s16 scaledX = (s16)(sizeX * rate);
-    s16 scaledY = (s16)(sizeY * rate);
-    s16 anotherX = (scaledX - sizeX) / 2;
-    s16 anotherY = (scaledY - sizeY) / 2;
-    s16 childOff = (s16)(numChildren * 20);
+    s16 growX = ((s16)(rect.mSize.x * scale) - rect.mSize.x) / 2;
+    s16 growY = ((s16)(rect.mSize.y * scale) - rect.mSize.y) / 2;
+    rect.mPos.x -= growX;
+    rect.mPos.y -= growY;
+    rect.mSize.x += (s16)(growX * 2);
+    rect.mSize.y += (s16)(growY * 2);
 
-    s16 growX = anotherX * 2;
-    s16 growY = anotherY * 2;
-    return ml::CRect16(viewPos.x - anotherX + childOff, viewPos.y - anotherY + childOff,
-                       sizeX + growX, sizeY + growY);
+    rect.mPos.x += numChildren * 20;
+    rect.mPos.y += numChildren * 20;
+    return ml::CRect16(rect.mPos.x, rect.mPos.y, rect.mSize.x, rect.mSize.y);
+}
+
+inline void CProc::pssAttachView(CView* view) {
+    view->attachRenderWork(this);
+    WORK_ID id = view->mWorkID;
+    mViewIDList.push_back(id);
 }
 
 CView* CProc::pssCreateView(const char* pName, CWorkThread* pThread, int childCapacity){
@@ -105,8 +113,7 @@ CView* CProc::pssCreateView(const char* pName, CWorkThread* pThread, int childCa
     viewName += pName;
     CView* view = CView::create(viewName.c_str(), pThread);
     view->wkReplaceHasChild((s16)childCapacity);
-    view->attachRenderWork(this);
-    mViewIDList.push_back(view->mWorkID);
+    pssAttachView(view);
 
     CWorkThread* parent = mParent;
     if (parent->mType == THREAD_CPROC) {

@@ -16,13 +16,11 @@ CProcess::CProcess() {
 
 CProcess::~CProcess() {
     //Delete child processes (next fetched before the destructive delete)
-    CProcess* iter;
-    CProcess* next;
-    for (iter = static_cast<CProcess*>(mChildren.Begin());
-        iter != nullptr; iter = next) {
-
-        next = static_cast<CProcess*>(mChildren.IterNext(iter));
+    CProcess* iter = static_cast<CProcess*>(mChildren.Begin());
+    while (iter != nullptr) {
+        CProcess* next = static_cast<CProcess*>(mChildren.IterNext(iter));
         delete iter;
+        iter = next;
     }
 
     //Remove from process lists
@@ -36,7 +34,8 @@ CProcess::~CProcess() {
         list->Remove(this);
     }
     else {
-        mParent->GetChildren().Remove(this);
+        TChildListHeader<CChildListNode>& children = mParent->GetChildren();
+        children.Remove(this);
     }
 }
 
@@ -227,23 +226,18 @@ void CProcessMan::TailImpl(CProcess* proc) {
     }
 }
 
-// Retail inlines DeleteList twice (no separate DeleteList symbol in this TU).
 void CProcessMan::Delete() {
+    DeleteList(GetFreeProcessList());
+    DeleteList(GetRootProcessList());
+}
+
+//Deletes the processes marked for removal, in the list and below its other processes
+inline void CProcessMan::DeleteList(TChildListHeader<CProcess>& list) {
     CProcess* proc;
     CProcess* next;
 
-    for (proc = sFreeProcessList.Begin(); proc != nullptr; proc = next) {
-        next = sFreeProcessList.IterNext(proc);
-
-        if (proc->mIsRemove == true) {
-            delete proc;
-        } else {
-            DeleteImpl(proc);
-        }
-    }
-
-    for (proc = sRootProcessList.Begin(); proc != nullptr; proc = next) {
-        next = sRootProcessList.IterNext(proc);
+    for (proc = list.Begin(); proc != nullptr; proc = next) {
+        next = list.IterNext(proc);
 
         if (proc->mIsRemove == true) {
             delete proc;

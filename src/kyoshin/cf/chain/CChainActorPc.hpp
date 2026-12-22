@@ -6,12 +6,11 @@
 
 namespace cf {
 // Party-member chain participant (size 0x80). Its vtable (retail 0x805384E0)
-// is emitted by CChainActorPc.o, the key-function TU; the ctor and dtor live
-// in CChainActorList.o, so the dtor is declared after the overrides to keep
-// it from becoming the key function.
+// is emitted by CChainActorPc.o, the key-function TU; the ctor and dtor are
+// inline and are emitted by their first user, CChainActorList.o.
 class CChainActorPc : public CChainActor {
 public:
-    CChainActorPc();
+    CChainActorPc() {}
     virtual void attach(CfObjectActor* obj);
     virtual void update();
     virtual void detach();
@@ -35,7 +34,7 @@ public:
     virtual void releaseEffect(int obj) { mEffect.unlinkOnOwnerMatch(obj); }
     virtual void setRunKey(int key);
     virtual int isLocked();
-    virtual ~CChainActorPc();
+    virtual ~CChainActorPc() {}
 
     CChainEffect mEffect; // 0x74
 };

@@ -590,7 +590,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/code_8018C5FC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfResPcImpl.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuPTState.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
             Object(NonMatching, "kyoshin/cf/CPartsChange.cpp", extra_cflags=["-inline noauto"]),  # wave-i A/B after deleting the dummy twin definitions: default 45/84, -inline noauto 50/84 (5 accepted fns lost under default)
             Object(NonMatching, "kyoshin/cf/CtrlMovePC.cpp"),
@@ -711,7 +711,9 @@ config.libs = [
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplTbox.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
-            Object(NonMatching, "kyoshin/cf/chain/CChainActorList.cpp", extra_cflags=["-RTTI off"]),  # DL4-t3 experiment: retail carries manual vtables/RTTI pairs, no __RTTI__; -RTTI off drops weak typeinfo so .rodata/.sdata start empty for hand-built tables
+            Object(NonMatching, "kyoshin/cf/chain/CChainActorList.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChainChance.cpp"),
+            Object(Matching, "kyoshin/cf/chain/CChainList.cpp"),
             Object(Matching, "kyoshin/cf/chain/CChainTime.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChainTimer.cpp"),
             Object(Matching, "kyoshin/CSysWinScenarioLog.cpp"),
@@ -782,7 +784,7 @@ config.libs = [
             Object(Matching, "kyoshin/CErrMes.cpp", extra_cflags=["-O4,s", "-func_align 4"]), #EU/US only; retail TU is -O4,s (stmw/lmw + rolled CTR loops in setErrMesLanguage, 4-byte packed .text)
             Object(Matching, "kyoshin/plugin/pluginHelp.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp", extra_cflags=["-inline noauto"]),  # retail keeps the BmVoice_FindPool* selectors outlined in their same-TU callers
-            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
+            Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGCItem.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGameClear.cpp"),
             Object(NonMatching, "kyoshin/cf/CfHikariItemManager.cpp"),
@@ -1839,7 +1841,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkThreadSystem.cpp"),
             Object(NonMatching, "monolib/src/work/CWorkThread.cpp"),
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
-            Object(NonMatching, "monolib/src/core/CProc.cpp"),
+            Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
@@ -1860,7 +1862,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkRoot.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystemMem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "monolib/src/work/CProcess.cpp", extra_cflags=["-func_align 4"], link_transform={
+            Object(Matching, "monolib/src/work/CProcess.cpp", extra_cflags=["-func_align 4"], link_transform={
                 # Retail __sinit_\CProcess_cpp is global; MWCC emits it local.
                 "globalize": [r"__sinit_\CProcess_cpp"],
             }),
@@ -1920,7 +1922,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CViewRectDataCore.cpp"),
             Object(MatchingCodeOnly, "monolib/src/lib/CLib.cpp"),
             Object(Matching, "monolib/src/lib/CLibCri.cpp"),
-            Object(NonMatching, "monolib/src/lib/CLibCriMoviePlay.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/lib/CLibCriMoviePlay.cpp"),
             Object(NonMatching, "monolib/src/lib/CLibCriStreamingPlay.cpp"),
             # TU-final 2026: 6/6 FULL_MATCH (hexdiff byte-identical, data
             # 100%, split 0x204 exact). Vtable symbol renamed in symbols.txt
@@ -1935,7 +1937,7 @@ config.libs = [
             Object(Matching, "monolib/src/lib/Class_8045F858.cpp"),
             Object(Matching, "monolib/src/lib/CLibStaticData.cpp"),
             Object(Matching, "monolib/src/lib/CLibVM.cpp"),
-            Object(NonMatching, "monolib/src/lib/UnkClass_80460308.cpp"),
+            Object(Matching, "monolib/src/lib/UnkClass_80460308.cpp"),
             Object(NonMatching, "monolib/src/lib/UnkClass_80460C34.cpp"),
             Object(Matching, "monolib/src/lod/CTaskLOD.cpp"),
             Object(NonMatching, "monolib/src/lod/CLODCacheManagerS.cpp"),

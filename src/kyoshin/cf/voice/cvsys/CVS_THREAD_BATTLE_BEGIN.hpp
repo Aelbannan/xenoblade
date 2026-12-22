@@ -54,6 +54,9 @@ public:
     void advanceSlot();
 
     int selectVoiceId(cf::CfObjectActor* handle);
+    inline int selectFirstVoiceId(cf::CfObjectActor* handle);
+    // True when the relation between the opponent and @p handle is @p relation.
+    inline bool checkRelation(cf::CfObjectActor* handle, int relation);
 
     cf::CfObjectActor*  mDedicatedVoiceHandle;  // 0x24: single voice handle
     cf::CfObjectActor*  mVoiceHandleSlots[3];   // 0x28-0x33: voice-handle slot array

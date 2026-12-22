@@ -100,7 +100,7 @@ public:
     CSubCur mSubCur;                          // 0x80
     s8 field_98;                              // 0x98 - cursor position
     u8 field_99;                              // 0x99 - party slot
-    u8 mSlotMarks[10];                        // 0x9A
+    u8 mSlotMarks[8];                         // 0x9A
     CItemBoxInfo mItemBoxInfo;                // 0xA4
     CEquipItemBox mEquipItemBox;              // 0x2B0
 

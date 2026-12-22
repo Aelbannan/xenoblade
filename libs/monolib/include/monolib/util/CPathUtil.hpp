@@ -21,7 +21,8 @@ namespace ml{
         static void itoa(FixStr<16>& outStr, int num, int digits);
 
         /// Removes the file extension from a fixed string in-place.
-        static inline void removeExt(FixStr<32>& str){
+        template <size_t N>
+        static inline void removeExt(FixStr<N>& str){
             int length = str.rfind(".", -1);
 
             if((u32)length + 1 > 1){

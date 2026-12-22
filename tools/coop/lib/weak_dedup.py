@@ -58,6 +58,9 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   locator that named them was deduplicated to another unit; dropping those
   locals would shrink the retail slice (CfBdat's ``@8669``/``@8668``).  With no
   retail object available the rule is deliberately conservative: keep the data.
+* A compiler-made ``@N`` data constant that **nothing** references is dropped
+  too, with the same retail proof: mwld strips it (micro-link: the unused bias
+  double of an int->float conversion whose result is dead).
 * mwld sometimes strips a weak data object but keeps its **space**, leaving
   zeros without relocations (COption's copy of ``__vt__10IWorkEvent``, 0x88 at
   the end of ``.data``).  Which condition triggers it is not known, so only the
@@ -621,10 +624,10 @@ def compute_exclusions(elf: _Elf, unit_ranges, symbol_addrs: dict[str, int],
     active = _force_active(elf)
 
     # Weak copies mwld discarded take their exception records and the local
-    # data only they reference (RTTI name strings) with them.
-    if weak:
-        _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs,
-                 retail_sections, local=True)
+    # data only they reference (RTTI name strings) with them.  Constants that
+    # nothing references go too.
+    _cascade(elf, ranges, refs, excl, notes, weak, active, symbol_addrs,
+             retail_sections, local=True)
 
     # Functions mwld garbage-collected take their exception records and any
     # nameless global/weak data object (a vtable) only they reference.  Local
@@ -722,13 +725,18 @@ def _cascade(elf: _Elf, ranges, refs, excl, notes: list[str], weak: set[int], ac
             if not users and local:
                 bases = pool_bases.get(sec, set())
                 users = [(src, off) for src, off, tsec, toff in refs if tsec == sec and toff in bases]
-            if not (users and all(excluded(src, off) for src, off in users)):
+            # mwld also drops a compiler-made ``@N`` constant nothing names (the
+            # bias of an int->float conversion whose result is unused).
+            unused = (local and not users and elf.names[sec] in _RETAIL_DATA_SECTIONS
+                      and _ANON_LOCAL.fullmatch(elf.symnames[i]))
+            if not unused and not (users and all(excluded(src, off) for src, off in users)):
                 continue
             if local:
                 keeps, linked = _retail_keeps(retail_sections, elf, sec, a, b, excl)
                 if keeps:
                     continue
-                reason = (f"only excluded symbols reference it; retail lacks those bytes at +0x{linked:X}")
+                who = "nothing references it" if unused else "only excluded symbols reference it"
+                reason = f"{who}; retail lacks those bytes at +0x{linked:X}"
             else:
                 reason = "only excluded symbols reference it"
             excl.setdefault(sec, []).append((a, b))
@@ -948,7 +956,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "9:data-only-units"
+_REWRITE_VERSION = "10:unused-constants"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

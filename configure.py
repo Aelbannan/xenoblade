@@ -493,7 +493,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CtrlRemote.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
-            Object(NonMatching, "kyoshin/code_800A75FC.cpp"),
+            Object(Matching, "kyoshin/code_800A75FC.cpp"),
             Object(NonMatching, "kyoshin/code_800AA008.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectColl.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEff.cpp"),
@@ -1965,7 +1965,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemModel.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B after twin removal: -ipa off 64/69, default 62/69
             Object(NonMatching, "monolib/src/scn/CScnItemModelNw4r.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnItemPool.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnItemPool.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnLightMan.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnMaruShadowNw4r.cpp"),  # NOT GC/3.0a5.2 (tested 2026: EA48/EA74 regress 100->90, ctor unchanged 75); ctor open item = source-shape scheduling
             Object(Matching, "monolib/src/scn/CScnMem.cpp"),

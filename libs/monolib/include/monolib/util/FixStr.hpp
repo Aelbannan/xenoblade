@@ -135,8 +135,10 @@ namespace ml{
             } else {
                 int strLength = std::strlen(str);
                 const char* p = mString + pos;
+                p += size();
+                const char* end = mString + pos;
 
-                for (p += size(); p != mString + pos; p--) {
+                for (; p != end; p--) {
                     if (!std::strncmp(p, str, strLength)) {
                         result = p - mString;
                         goto found;

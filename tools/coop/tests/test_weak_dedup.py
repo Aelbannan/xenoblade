@@ -284,6 +284,21 @@ class WeakDedupTest(unittest.TestCase):
                     sdata_relocs=[])
         self.assertEqual(self.view(obj, {}).excluded, [])
 
+    def test_unused_anonymous_constant_retail_lacks_is_dropped(self):
+        def unit(name, rodata, *anon):
+            return build(self.d / name, text=b"\x60\0\0\0" * 4, rodata=rodata, sdata=b"\0" * 4,
+                         symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                                  ("keep", ".sdata", 0, 4, GLOBAL, OBJECT),
+                                  ("@1", ".rodata", 0, 8, LOCAL, OBJECT), *anon],
+                         sdata_relocs=[(0, "@1")])
+
+        full = b"Unit\0\0\0\0" + b"\x43\x30\0\0\0\0\0\0"
+        obj = unit("u.o", full, ("@2", ".rodata", 8, 8, LOCAL, OBJECT))
+        for rodata, removed in ((full[:8], {".rodata": 8}), (full, {})):
+            retail = W._retail_sections(unit("r.o", rodata))
+            v = linked_view_for(obj, RANGES, self.OWN, "this/Unit.cpp", retail_sections=retail)
+            self.assertEqual(v.removed, removed)
+
     def _hole_case(self, retail_sdata: bytes, retail_relocs):
         obj = unit_object(self.d / "u.o")
         retail = build(self.d / "r.o",

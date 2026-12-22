@@ -7020,3 +7020,11 @@ land it on its own with a snapshot refresh.
   precompiled header gives retail's order; the per-TU `$N` ids in JP argue against one shared header.
 - CtrlMoveNpc: retail's string order suggests a stripped function that calls `isNpcRowUsable`; its name is not attested, so it was not added.
 - What was tried on the units left (CScnLightMan, CLibLayout, btm_inq, CfGimmickItem, lsc_svr, synctrl, sfx_set, AXFXChorusExp, l2c_link): `docs/handoff/lanes-2026-12-22/B9-NOTES.md`.
+
+## 2026-12-22 — B10 (first part)
+- code_800A75FC is finished: mwld drops an unreferenced `@N` constant (shown with a micro-link), and the linked view now does the same when retail lacks the bytes.
+- `ml::FixStr::rfind` names the end of its walk, and `CPathUtil::removeExt` is a template that CfScript::LoadScript calls. Leads with it: `CfRes_stripExtension` (18 -> 9 register
+  swaps) and `Tok_ParseFile` (19 -> 10) through `removeExt`.
+- CScnItemPool uses the real `reslist` members and `std::find`; its `-inline noauto` flag became `dont_inline`, because retail emits each member right after its first caller.
+- The template form of `removeExt` is supported by retail: it keeps one weak `"."` per FixStr size (32 and 128), and CWorkSystemPack's reference resolves to the 32-byte copy in
+  another unit. The two string symbols carry the template spelling now; before, the 128 copy was a hand-made `sExtensionSeparator`.

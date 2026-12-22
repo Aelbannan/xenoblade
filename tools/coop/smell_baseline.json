@@ -1151,9 +1151,8 @@
    "void_ptr": 11
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 3,
-   "extern_c_nonlbl_def": 1,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 2,
    "manual_dtor_call": 2,
    "ptr_to_int_cast": 3,
    "void_ptr": 1

@@ -264,10 +264,7 @@ bool CfScript::LoadScript(const char* name) {
     path = name;
 
     // Strip the extension so only the bare filename remains.
-    int index = path.rfind(sExtensionSeparator, -1);
-    if ((u32)index + 1 > 1) {
-        path = path.substr(0, index);
-    }
+    ml::CPathUtil::removeExt(path);
 
     // Build "dir + bare-name" into path (format varargs).
     ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&extBuffer, path.mString);
@@ -520,7 +517,7 @@ void CfScriptManager::resetScripts() {
 //   "cf::CfScript" typeinfo name, then the 0x34 script-name/extension
 //   literals form the compiler-owned string pool.
 // - .sdata: script-dir string pointer (8-byte slot), compiler-emitted
-//   {name, base} typeinfo pair, "." separator.
+//   {name, base} typeinfo pair, the "." literal of CPathUtil::removeExt.
 
 //   camera-default Vec3 (0xC, copied as 3 words into CfCam's 80570A2C by
 //   resetCamConsts).
@@ -535,12 +532,6 @@ void CfScriptManager::resetScripts() {
 // --- .sdata (retail 0x18) ---
 __declspec(section ".sdata") __attribute__((used, aligned(8)))
 char* cf::CfScriptManager::spDirPointer = "/script/jp/";  // name-guess: pointer to the script directory string
-__declspec(section ".sdata") __attribute__((used))
-
-// (retail sh_size 0x18 over 0x12 content; same tail-fill idiom as
-// CfGimmickItem's rodata pad). Auditor is offset-only; the gate needs.
-char sExtensionSeparator[8] = ".";
-
 // --- .data (retail 0xB0) ---
 // PMF dispatch pair selected by mWaitCount (retail bytes {0,-1,func} x2).
 __attribute__((used))

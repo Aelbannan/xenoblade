@@ -816,8 +816,7 @@
   },
   "libs/monolib/src/lib/CLibHbm.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 2,
-   "ptr_to_int_cast": 11,
+   "extern_cpp_decl": 1,
    "reinterpret_cast": 1,
    "void_ptr": 1
   },
@@ -1022,9 +1021,7 @@
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CLight.cpp": {},
-  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "libs/monolib/src/scn/CMdlAnmEye.cpp": {},
   "libs/monolib/src/scn/CMdlAnmUV.cpp": {},
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
    "c_style_prim_ptr_cast": 23,
@@ -1076,8 +1073,7 @@
    "c_style_ptr_cast": 53,
    "cpp_undef": 2,
    "ptr_arith": 3,
-   "ptr_pun_deref": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -1106,7 +1102,6 @@
   "libs/monolib/src/scn/CScnFogMan.cpp": {
    "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 6,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnFrame.cpp": {},
@@ -1831,9 +1826,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/CExchangeWin.hpp": {},
-  "src/kyoshin/CFade.cpp": {
-   "const_cast": 1
-  },
+  "src/kyoshin/CFade.cpp": {},
   "src/kyoshin/CFade.hpp": {},
   "src/kyoshin/CFloorMap.cpp": {
    "goto_count": 2,
@@ -2754,7 +2747,7 @@
   "src/kyoshin/cf/CtrlMoveEne.hpp": {},
   "src/kyoshin/cf/CtrlMoveNpc.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 5,
+   "extern_cpp_decl": 4,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
   },
@@ -3325,7 +3318,6 @@
    "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/code_800A75FC.cpp": {
-   "c_style_prim_ptr_cast": 6,
    "pseudo_member": 7,
    "ptr_to_int_cast": 2,
    "void_ptr": 32
@@ -3786,7 +3778,6 @@
   },
   "src/kyoshin/menu/CMenuQuestLog.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 2
   },
@@ -3817,7 +3808,7 @@
   "src/kyoshin/menu/CMenuSymbolMark.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 4,
-   "extern_cpp_decl": 22,
+   "extern_cpp_decl": 19,
    "ptr_arith": 5,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,

@@ -126,18 +126,17 @@ void KyoshinHeap::CreateRegions() {
     // word in .sdata2 (retail has none); all uses already fold to li.
     u32 zero = 0;
 
-    // --- memory debug statistics (retail keeps these as unused locals) ---
-    double memStat[2];
-    ((u32*)memStat)[0] = 0x43300000;
-    ((u32*)memStat)[2] = 0x43300000;
-    mtl::MemManager::getPercentAlloc(mtl::MemManager::getHandleMEM1());
-    ((u32*)memStat)[1] = mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM1()) >> 20;
-    u32 rsize1 = mtl::MemManager::getRegionSize(mtl::MemManager::getHandleMEM1());
-    ((u32*)memStat)[3] = (rsize1 - mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM1())) >> 20;
-    mtl::MemManager::getPercentAlloc(mtl::MemManager::getHandleMEM2());
-    ((u32*)memStat)[1] = mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM2()) >> 20;
-    u32 rsize2 = mtl::MemManager::getRegionSize(mtl::MemManager::getHandleMEM2());
-    ((u32*)memStat)[3] = (rsize2 - mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM2())) >> 20;
+    // Heap usage figures (percent used, MB used, MB free). Nothing reads them in
+    // the release build; retail still makes the calls and starts the u32->float
+    // conversions.
+    f32 percent = mtl::MemManager::getPercentAlloc(mtl::MemManager::getHandleMEM1());
+    f32 usedMb = mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM1()) >> 20;
+    f32 freeMb = (mtl::MemManager::getRegionSize(mtl::MemManager::getHandleMEM1()) -
+                  mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM1())) >> 20;
+    percent = mtl::MemManager::getPercentAlloc(mtl::MemManager::getHandleMEM2());
+    usedMb = mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM2()) >> 20;
+    freeMb = (mtl::MemManager::getRegionSize(mtl::MemManager::getHandleMEM2()) -
+              mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM2())) >> 20;
 
     // --- Create the three main handle allocations if not present ---
     if ((u32)field_0x00 == 0xFFFFFFFF) {

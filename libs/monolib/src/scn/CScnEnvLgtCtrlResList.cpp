@@ -297,16 +297,6 @@ void CScnEnvLgtCtrlResList::scnLgtDeactLightMan(CScnEnvLgtData* lgt) {
     this->mOwner->mLightMan->armSelectedLight(lgt);
 }
 
-inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
-    if (fog.ptr() == NULL) {
-        nw4r::db::Panic("g3d_fog.h", 0x57, "NW4R:Failed assertion IsValid()");
-    }
-    if (fog.ptr() != NULL) {
-        fog.ptr()->nearz = nearZ;
-        fog.ptr()->farz = farZ;
-    }
-}
-
 // scnLgtRefreshLightMan (us-804c5888): refresh the scene's light manager
 // (LightManDeactivateArmedLight on the owner's +0x64 slot), then clear +0x00 bit 0x40;
 // unless bit 0x20 was set, walk the light-object ring and hand every active
@@ -337,27 +327,11 @@ void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
         nw4r::g3d::Fog fog =
             getScnG3dRoot(this->mOwner)
                 ->GetFog(0x1e);
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->type = GX_FOG_NONE;
-        }
+        fog.SetFogType(GX_FOG_NONE);
         GXColor colParam = col;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->color = colParam;
-        }
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->startz = kLgtFogNearDefault;
-            fog.ptr()->endz = kLgtFogFarDefault;
-        }
-        scnLgtFogSetNearFar(fog, kLgtFogNearDefault, kLgtFogFarDefault);
+        fog.SetFogColor(colParam);
+        fog.SetZ(kLgtFogNearDefault, kLgtFogFarDefault);
+        fog.SetNearFar(kLgtFogNearDefault, kLgtFogFarDefault);
     }
 }
 
@@ -410,12 +384,7 @@ void CScnEnvLgtCtrlResList::scnLgtPushFogNone() {
         nw4r::g3d::ScnRoot* root =
             getScnG3dRoot(this->mOwner);
         nw4r::g3d::Fog fog = root->GetFog(0);
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->type = GX_FOG_NONE;
-        }
+        fog.SetFogType(GX_FOG_NONE);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }

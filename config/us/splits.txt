@@ -739,8 +739,8 @@ kyoshin/menu/CMenuQuestLog.cpp:
 	extabindex  start:0x80026F98 end:0x80027070
 	.text       start:0x8011CF28 end:0x8011DDD4
 
-	.data        start:0x8052cc10 end:0x8052cd50
-	.rodata        start:0x804fe508 end:0x804fe6f0
+	.data        start:0x8052cc10 end:0x8052cca8
+	.rodata        start:0x804fe508 end:0x804fe528
 	.sbss        start:0x80663fc0 end:0x80663fc8
 	.sdata        start:0x80661e70 end:0x80661e78
 kyoshin/menu/CMenuSymbolMark.cpp:
@@ -748,8 +748,8 @@ kyoshin/menu/CMenuSymbolMark.cpp:
 	extabindex  start:0x80027070 end:0x800271A8
 	.text       start:0x8011DDD4 end:0x80122C40
 
-	.data        start:0x8052CD50 end:0x8052CF80
-	.rodata        start:0x804fe6f0 end:0x804fe710
+	.data        start:0x8052cca8 end:0x8052CF80
+	.rodata        start:0x804fe528 end:0x804fe710
 	.sbss        start:0x80663fc8 end:0x80663fd0
 	.sdata        start:0x80661E78 end:0x80661EB8
 	.sdata2     start:0x806670d0 end:0x80667138
@@ -1969,8 +1969,8 @@ kyoshin/CFade.cpp:
 	extabindex  start:0x8002F53C end:0x8002F59C
 	.text       start:0x80246498 end:0x802468DC
 
-	.data        start:0x80536ea8 end:0x80536fb0
-	.rodata        start:0x8050b5a0 end:0x8050b798
+	.data        start:0x80536ea8 end:0x80536f40
+	.rodata        start:0x8050b5a0 end:0x8050b5e8
 	.sdata        start:0x806628e8 end:0x806628f0
 	.sdata2        start:0x80668750 end:0x80668760
 kyoshin/CFloorMap.cpp:
@@ -1979,8 +1979,8 @@ kyoshin/CFloorMap.cpp:
 	.text       start:0x802468DC end:0x80252F5C
 	.ctors      start:0x804FA078 end:0x804FA07C
 
-	.data        start:0x80536FB0 end:0x80537110
-	.rodata        start:0x8050b798 end:0x8050c590
+	.data        start:0x80536f40 end:0x80537110
+	.rodata        start:0x8050b5e8 end:0x8050c590
 	.sbss        start:0x80664798 end:0x806647c0
 	.sdata2        start:0x80668760 end:0x806687c0
 	.sdata      start:0x806628F0 end:0x80662918
@@ -5745,7 +5745,7 @@ nw4r/src/snd/snd_SoundPlayer.cpp:
 	.text       start:0x8042277C end:0x80423324
 	.sdata2     start:0x8066a058 end:0x8066a060
 
-	.bss        start:0x806382e0 end:0x80638900
+	.bss        start:0x806382e0 end:0x806388f0
 	.sbss        start:0x80665500 end:0x80665508
 nw4r/src/snd/snd_SoundStartable.cpp:
 	.text       start:0x80423324 end:0x80423384
@@ -6441,7 +6441,7 @@ monolib/src/lib/CLibHbm.cpp:
 	.sbss       start:0x806656F8 end:0x80665708
 	.sdata	start:0x806637B8 end:0x806637D0
 	.text	start:0x80461398 end:0x80462520
-	.sdata2        start:0x8066A530 end:0x8066A568
+	.sdata2        start:0x8066A530 end:0x8066A570
 monolib/src/lib/CLibHbmControl.cpp:
 	.data	start:0x8056D260 end:0x8056D350
 	.rodata	start:0x80523190 end:0x805231B0
@@ -7133,7 +7133,7 @@ monolib/src/scn/CMdlAnmEye.cpp:
 	.rodata	start:0x805247E8 end:0x80524810
 	.sdata	start:0x80663C88 end:0x80663CA0
 	.text	start:0x804EB9E0 end:0x804EBF1C
-	.sdata2        start:0x8066B360 end:0x8066B370
+	.sdata2        start:0x8066B358 end:0x8066B370
 monolib/src/scn/CMdlLook.cpp:
 	.data	start:0x805701E0 end:0x805701F0
 	.rodata	start:0x80524810 end:0x80524830

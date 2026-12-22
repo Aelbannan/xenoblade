@@ -1321,31 +1321,11 @@ void CScnEnvLgtCtrl::scnLgtPushFogView0(nw4r::g3d::ScnRoot* root) {
     if (gate != NULL && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         u32 fogType = this->mFog.mType[0];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->type = (GXFogType)fogType;
-        }
+        fog.SetFogType((GXFogType)fogType);
         union { u32 u; GXColor c; } cv;
         cv.u = this->mFog.mColor[0];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->color = cv.c;
-        }
-        f32 start;
-        f32 end;
-        end = this->mFog.mEnd[0];
-        start = this->mFog.mStart[0];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->startz = start;
-            fog.ptr()->endz = end;
-        }
+        fog.SetFogColor(cv.c);
+        fog.SetZ(this->mFog.mStart[0], this->mFog.mEnd[0]);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
@@ -1357,31 +1337,11 @@ void CScnEnvLgtCtrl::scnLgtPushFogView1(nw4r::g3d::ScnRoot* root) {
     if (gate != NULL && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         u32 fogType = this->mFog.mType[1];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->type = (GXFogType)fogType;
-        }
+        fog.SetFogType((GXFogType)fogType);
         union { u32 u; GXColor c; } cv;
         cv.u = this->mFog.mColor[1];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->color = cv.c;
-        }
-        f32 start;
-        f32 end;
-        end = this->mFog.mEnd[1];
-        start = this->mFog.mStart[1];
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->startz = start;
-            fog.ptr()->endz = end;
-        }
+        fog.SetFogColor(cv.c);
+        fog.SetZ(this->mFog.mStart[1], this->mFog.mEnd[1]);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
@@ -1423,12 +1383,7 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
         } else {
             type = this->mFog.mType[0];
         }
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->type = (GXFogType)type;
-        }
+        fog.SetFogType((GXFogType)type);
         f32 t = 1.0f - f;
         // Color bytes: each channel blends the two views' bytes (view-0
         // weighted by f, view-1 by t), then clamps to the shared ceiling.
@@ -1455,22 +1410,11 @@ void CScnEnvLgtCtrl::scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root,
         cv.c.r = (u8)r;
         cv.c.g = (u8)g;
         cv.c.b = (u8)b;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->color = cv.c;
-        }
+        fog.SetFogColor(cv.c);
         // Near/far blend across the two views.
         f32 fa = this->mFog.mStart[0] * f + this->mFog.mStart[1] * t;
         f32 fb = this->mFog.mEnd[0] * f + this->mFog.mEnd[1] * t;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->startz = fa;
-            fog.ptr()->endz = fb;
-        }
+        fog.SetZ(fa, fb);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
@@ -2190,34 +2134,17 @@ void CScnEnvLgtCtrl::scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag) {
         col.g = (u8)(int)(scale * row->mColor.g);
         col.b = (u8)(int)(scale * row->mColor.b);
         col.a = 0xff;
-        if (*(u32*)&col == 0) {
-            nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->color = col;
-        }
+        fog.SetFogColor(col);
         f32 endz = row->field_0x10;
         f32 startz = row->field_0x0C;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ptr()->startz = startz;
-            fog.ptr()->endz = endz;
-        }
+        fog.SetZ(startz, endz);
         if ((row->field_0x18 & 1) == 0) {
             GXFogType ty;
             fog.GetFog(&ty, NULL, NULL, NULL, NULL, NULL);
             row->field_0x14 = (u32)ty;
             row->field_0x18 |= 1;
         } else {
-            void* saved = (void*)row->field_0x14;
-            if (fog.ptr() == NULL) {
-                nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-            }
-            if (fog.ptr() != NULL) {
-                *(void**)fog.ptr() = saved;
-            }
+            fog.SetFogType((GXFogType)row->field_0x14);
         }
     }
     // Re-fetch the gate: the loop calls may have aliased it.

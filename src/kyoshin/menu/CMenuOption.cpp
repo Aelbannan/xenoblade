@@ -161,6 +161,8 @@ CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg)
     return (CMenuOption*)gOptionMenuPtr[0];
 }
 
+u32 hasOptionMenu() { return gOptionMenuPtr[0] != 0; }
+
 /* Advance the option menu to phase 1 once the background texture, title bar
  * and option panel are all ready, then start the panel intro animations and
  * play the confirm sound effect (writes the state byte at 0x1BC). */
@@ -273,8 +275,6 @@ void CMenuOption::flagOptionPhase1() {
         mField54 = 1;
     }
 }
-
-unsigned long hasOptionMenu(void) { return gOptionMenuPtr[0] != 0; }
 
 // Retail tables owned by this unit.
 // .rodata (0x20): the "CMenuOption" RTTI name head and the compiler-pooled

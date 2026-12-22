@@ -84,8 +84,6 @@ struct CQuestLogPadData {
     u32 mTurboPressButtonFlags; // +0x104
 };
 
-// Init() imports (retail unmangled names).
-extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rodata)
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // Embedded widgets are torn down through their owning helpers above.

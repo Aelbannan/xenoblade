@@ -23,30 +23,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
-// NW4R assert strings living in this TU's blob (see data below):
-// each Panic site references its own copy of the file/message pair.
-extern char sScnFogManFileName[];
-extern char sCScnEnvLgtCtrlFogPanicFile[];
-extern char sScnEnvLgtFogNameA[];
-extern char sScnFogManFileName2[];
-extern char sScnEnvLgtFogNameB[];
-extern char sScnFogColorFileName[];
-
-
-// [.data] string definitions live at end of file (same order); keeping this
-// block comment-only preserves downstream line numbers for -ipa file.
-// Layout: EBE0[0x20] EC00[0x10] EC10[0x20] EC30[0x10] EC40[0x20] EC60[0x10].
-// (msg strings are 0x20 each; file [0x10] sizes include the 6 zero pad
-// bytes to the next 8-aligned label; section stays byte-identical 0x90.)
-// Retail defines one label per string (msg 0x20, file 0xA); see EOF defs.
-// The three message/file pairs below appear in source order at EOF.
-// EBE0/EC00 is the first pair, EC10/EC30 the second, EC40/EC60 third.
-// Each pair is one assert message plus its g3d_fog.h file string, exactly
-// as the retail splitter records them (sizes 0x20/0xA alternating).
-// Byte content is unchanged from the previous single-blob initializer.
-// (retired DECOMP_FORCEACTIVE keep-alives: assert-blob and RTTI name are
-// section-defined globals that survive linking without text refs.)
-
 CScnFogMan::CScnFogMan(CScn* scene) {
     this->mScene = scene;
     this->value08 = 0;
@@ -128,19 +104,6 @@ static inline GXColor packFogColor(const ml::CCol4& col) {
     return *(GXColor*)tmp;
 }
 
-static inline void setFogColor(nw4r::g3d::Fog& fog, GXColor c) {
-    if (fog.ptr() == NULL) {
-        nw4r::db::Panic(sScnFogColorFileName, 0x63, sScnEnvLgtFogNameB);
-    }
-    if (fog.ptr() != NULL) {
-        nw4r::g3d::FogData* pfd = &fog.ref();
-        pfd->color.r = c.r;
-        pfd->color.g = c.g;
-        pfd->color.b = c.b;
-        pfd->color.a = c.a;
-    }
-}
-
 // Apply the fog-manager state to the scene root's slot-0 fog according to
 // value08, then optionally propagate a grayscaled fog colour to all 32 slots
 // (when field_0x28 is set). Fog mode 4 means "fog disabled".
@@ -155,59 +118,18 @@ bool CScnFogMan::ApplyFog() {
 
     // Comparison order matches the retail branch chain (1, 2, 0, 3).
     if (this->value08 == 1) {
-        GXFogType newType = (GXFogType)this->field_0x2c;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().type = newType;
-        }
-
-        f32 startz1;
-        f32 endz1;
-        endz1 = this->field_0x34;
-        startz1 = this->field_0x30;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().startz = startz1;
-            fog.ref().endz = endz1;
-        }
-
-        setFogColor(fog, packFogColor(this->mMode1Color));
+        fog.SetFogType((GXFogType)this->field_0x2c);
+        fog.SetZ(this->field_0x30, this->field_0x34);
+        fog.SetFogColor(packFogColor(this->mMode1Color));
         return true;
     } else if (this->value08 == 2) {
         this->mScene->mLgtCtrl->scnLgtApplyFogByte();
     } else if (this->value08 == 0) {
-        GXFogType newType = (GXFogType)this->field_0x50;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().type = newType;
-        }
-
-        setFogColor(fog, packFogColor(this->mColor));
-
-        f32 startz0;
-        f32 endz0;
-        endz0 = this->field_0x1c;
-        startz0 = this->field_0x20;
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sScnFogManFileName2, 0x4b, sScnEnvLgtFogNameA);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().startz = startz0;
-            fog.ref().endz = endz0;
-        }
+        fog.SetFogType((GXFogType)this->field_0x50);
+        fog.SetFogColor(packFogColor(this->mColor));
+        fog.SetZ(this->field_0x20, this->field_0x1c);
     } else if (this->value08 == 3) {
-        if (fog.ptr() == NULL) {
-            nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
-        }
-        if (fog.ptr() != NULL) {
-            fog.ref().type = GX_FOG_NONE;
-        }
+        fog.SetFogType(GX_FOG_NONE);
     }
 
     if (this->field_0x28 != 0) {
@@ -227,7 +149,7 @@ bool CScnFogMan::ApplyFog() {
             color.r = (u8)gray;
             color.g = (u8)gray;
             color.b = (u8)gray;
-            setFogColor(fogSlot, color);
+            fogSlot.SetFogColor(color);
         }
     }
 
@@ -246,14 +168,3 @@ void FogManSetNearFar(CScnFogMan* fog, float a, float b) {
     fog->field_0x20 = a;
     fog->field_0x1c = b;
 }
-
-
-// [.data] 0x8056EBE0-0x8056EC70: NW4R assert message/file string pairs.
-// One label per retail string; file [0x10] sizes include the 6 zero pad
-// bytes to the next 8-aligned label so the section stays byte-identical.
-__declspec(align(8)) char sScnFogManFileName[0x20] = { 0x4E,0x57,0x34,0x52,0x3A,0x46,0x61,0x69,0x6C,0x65,0x64,0x20,0x61,0x73,0x73,0x65, 0x72,0x74,0x69,0x6F,0x6E,0x20,0x49,0x73,0x56,0x61,0x6C,0x69,0x64,0x28,0x29,0x00 };
-__declspec(align(8)) char sCScnEnvLgtCtrlFogPanicFile[0x10] = { 0x67,0x33,0x64,0x5F,0x66,0x6F,0x67,0x2E,0x68,0x00,0x00,0x00,0x00,0x00,0x00,0x00 };
-__declspec(align(8)) char sScnEnvLgtFogNameA[0x20] = { 0x4E,0x57,0x34,0x52,0x3A,0x46,0x61,0x69,0x6C,0x65,0x64,0x20,0x61,0x73,0x73,0x65, 0x72,0x74,0x69,0x6F,0x6E,0x20,0x49,0x73,0x56,0x61,0x6C,0x69,0x64,0x28,0x29,0x00 };
-__declspec(align(8)) char sScnFogManFileName2[0x10] = { 0x67,0x33,0x64,0x5F,0x66,0x6F,0x67,0x2E,0x68,0x00,0x00,0x00,0x00,0x00,0x00,0x00 };
-__declspec(align(8)) char sScnEnvLgtFogNameB[0x20] = { 0x4E,0x57,0x34,0x52,0x3A,0x46,0x61,0x69,0x6C,0x65,0x64,0x20,0x61,0x73,0x73,0x65, 0x72,0x74,0x69,0x6F,0x6E,0x20,0x49,0x73,0x56,0x61,0x6C,0x69,0x64,0x28,0x29,0x00 };
-__declspec(align(8)) char sScnFogColorFileName[0x10] = { 0x67,0x33,0x64,0x5F,0x66,0x6F,0x67,0x2E,0x68,0x00,0x00,0x00,0x00,0x00,0x00,0x00 };

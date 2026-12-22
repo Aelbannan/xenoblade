@@ -4,12 +4,6 @@
   "main/CriWare/src/adx/adxt/srcwii/adx_suwii": [
    "fn:ADXWII_SetupDvdFs"
   ],
-  "main/RVL_SDK/src/revolution/ax/AXCL": [
-   "data:.bss"
-  ],
-  "main/RVL_SDK/src/revolution/bte/main/bte_main": [
-   "data:.bss"
-  ],
   "main/RVL_SDK/src/revolution/bte/stack/l2cap/l2c_utils": [
    "fn:l2cu_create_conn"
   ],
@@ -24,9 +18,6 @@
   ],
   "main/RVL_SDK/src/revolution/os/__start": [
    "fn:__init_registers"
-  ],
-  "main/nw4r/src/snd/snd_SoundSystem": [
-   "data:.bss"
   ]
  }
 }

@@ -39,6 +39,16 @@ GXColorS10 sFloorRowColor0;
 GXColorS10 sFloorRowColor1;
 GXColorS10 sFoundRowColor0;
 GXColorS10 sFoundRowColor1;
+// Per-map "markerlistNNNN" BDAT table names, indexed by map id - 1.
+const char* markerNameTable[28] = {
+    "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
+    "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
+    "markerlist0701", "markerlist0801", "markerlist0901", "markerlist1001",
+    "markerlist1101", "markerlist1201", "markerlist1202", "markerlist1301",
+    "markerlist1401", "markerlist1501", "markerlist1601", "markerlist1601",
+    "markerlist1701", "markerlist1801", "markerlist1901", "markerlist2001",
+    "markerlist2101", "markerlist2201", "markerlist2301", "markerlist2401",
+};
 const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 177, 188, 215, 227, 232, 251, 277, 294, 309, 0, 337, 0, 363, 386, 410, 425, 0, 431, 0 };
 
 // Wider-view import for the marker-placement lookups: retail masks the raw

@@ -40,7 +40,7 @@ void CMenuQuestLog::Init() {
     mBgTex = CBgTex(0);
     mBgTex.BgTex_Acquire_3C14();
 
-    char* name = BdatTouchStringCell(lbl_eu_804FE518, lbl_eu_804FE518 + 0xa, 1);
+    char* name = BdatTouchStringCell("MNU_quest", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0x3c);
     mTitleAHelp.CTitleAHelp_load();
 
@@ -358,35 +358,3 @@ void reopenQuestLogList(CMenuQuestLog* questLog) {
 
 // sbss singleton (retail 0x8: pointer + emitted zero word).
 CMenuQuestLog* spQuestLogMenuInstance[2] = { 0, 0 };
-
-// --- hand-built retail data (splits: .rodata 804FE508-804FE6F0,
-// .data 8052CC10-8052CD50, .sdata 80661E70-80661E78) ---
-// .rodata menu-text pool (BdatTouchStringCell reads +0x0/+0xA in Init).
-extern "C" __attribute__((used, aligned(8)))
-const char lbl_eu_804FE518[0x10] = "MNU_quest\0name";
-// .rodata marker-name table (each 0xF content+null, MWCC zero-pads to 0x10;
-// referenced by the .data string-pointer table below).
-// .data string-pointer table (28 marker addresses + 8 zero words) and the
-// resource table below need the retail names visible here.
-// .data marker-pointer table (retail sQuestLogMarkerNames, 28 addresses + zero fill).
-struct QuestLogStrTable { const char* p[28]; u32 reserved[8]; };
-__attribute__((used, aligned(4)))
-struct QuestLogStrTable sQuestLogMarkerNames = {
-    {
-        "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
-        "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
-        "markerlist0701", "markerlist0801", "markerlist0901", "markerlist1001",
-        "markerlist1101", "markerlist1201", "markerlist1202", "markerlist1301",
-        "markerlist1401", "markerlist1501", "markerlist1601", "markerlist1601",
-        "markerlist1701", "markerlist1801", "markerlist1901", "markerlist2001",
-        "markerlist2101", "markerlist2201", "markerlist2301", "markerlist2401",
-    },
-    { 0 },
-};
-// .rodata float table (read cross-TU by CMenuSymbolMark as f32s).
-extern "C" __attribute__((used, aligned(8)))
-const float lbl_eu_804FE6D8[6] = { -0.2f, 1.81f, -260.26f, -0.18f, 1.76f, -338.3f };
-
-// .data float table (retail sMenuLightColorTable).
-extern "C" __attribute__((used, aligned(4)))
-float sMenuLightColorTable[6] = { 1.0f, 1.0f, 1.0f, 0.9f, 0.7f, 0.9f };

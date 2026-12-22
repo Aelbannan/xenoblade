@@ -7010,3 +7010,13 @@ land it on its own with a snapshot refresh.
 - code_802B371C (split from CfHikariItemManager): only `hikariEmitSparkle` is left, a register-order residual. CfHikariItemManager: only `cbRenderBefore`.
 - `hikariScale/hikariAdd/hikariDistSq` are our names for one extra inline level that retail's registers require.
 - `CCharVoiceMan_Tick`, `Tok_ParseFile` and `reloadOccFrustums`: register-numbering residuals; what was ruled out is in the batch notes (`docs/handoff/lanes-2026-12-22/B8-NOTES.md`).
+
+## 2026-12-22 — B9-FALSEFLAGS
+- 14 of the units that lost or doubted their `Matching` flag are finished properly: CFade, CMenuQuestLog, CMenuOption, AXCL, bte_main, hbm lyt_window, math_triangular,
+  CDeviceGX, CLibHbm, CWorkSystemCache, snd_SoundPlayer, snd_SoundSystem, uty_tmr, CScnFogMan. Byte blobs, a fake jump table and absorb pads are gone.
+- `reinitSlots` (CVS_THREAD_BATTLE_BEGIN) was recorded as FULL_MATCH but is a stub (0x20 of 0x424 bytes); the registry now says so.
+- code_800A75FC: all code and extab match. Its `.sdata2` has one conversion constant nothing uses; check whether mwld drops an unreferenced `@N`, and if so teach the linked view.
+- monolib/scn `.sdata` order: retail puts the `__FUNCTION__` string "ref" after pointers and RTTI, ours first (CMdlAnmEye, CMdlMouth and most scn units). Compiling the headers as a
+  precompiled header gives retail's order; the per-TU `$N` ids in JP argue against one shared header.
+- CtrlMoveNpc: retail's string order suggests a stripped function that calls `isNpcRowUsable`; its name is not attested, so it was not added.
+- What was tried on the units left (CScnLightMan, CLibLayout, btm_inq, CfGimmickItem, lsc_svr, synctrl, sfx_set, AXFXChorusExp, l2c_link): `docs/handoff/lanes-2026-12-22/B9-NOTES.md`.

@@ -13,14 +13,8 @@ class CDesktop;
 extern "C" {
     extern const char lbl_eu_8066A428[];
 }
-extern "C" __declspec(section ".rodata") u32 lbl_eu_80522ED0[4] = { 0x43446576, 0x69636547, 0x58000000, 0x00000000 };
 int CDeviceGX::gxHeapSize = 0x00200000;
 const char* CDeviceGX::someString = lbl_eu_8066A428;
-// Retail .data layout: the compiler emits __vt__9CDeviceGX (0xC0) itself;
-// lbl_eu_8056CA20 (the RTTI base-list, 0x28) resolves to the retail data
-// object at link -- only its reloc name must match.
-extern "C" u32 lbl_eu_8056CA20[];
-// (compiler-emitted RTTI for CDeviceGX supplies the retail RTTI object)
 extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
 // (DECOMP_FORCEACTIVE removed: every anchor below is referenced by real
 // code/data, and the anchor stub's name embeds a line number, which made

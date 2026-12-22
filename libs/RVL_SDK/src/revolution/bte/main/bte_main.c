@@ -25,7 +25,7 @@ extern void btu_task_msg_handler(void);
 // in the .sbss group (0x0..0x4), followed by _bte_app_info (0x4..0x8).
 volatile u32 bte_target_mode;
 tBTE_APP_INFO_CB _bte_app_info;
-char __BTUInterruptHandlerStack[0x1000];
+char __BTUInterruptHandlerStack[0x1000] ALIGN(32);
 
 // retail .sdata symbol bte_hcisu_h2_cfg is 8 bytes; the header type tHCI_CFG
 // is only 4, so back the symbol with an 8-byte array and alias the 4-byte view.

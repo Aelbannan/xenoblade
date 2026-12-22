@@ -46,7 +46,7 @@ static u16* __AXClWrite;
 u32 __AXClMode;
 
 static u32 __AXCommandListCycles;
-static u8 __AXCommandList[AX_CL_SIZE * LIST_MAX];
+static u8 __AXCommandList[AX_CL_SIZE * LIST_MAX] ALIGN(32);
 
 static BOOL __AXCompressor;
 

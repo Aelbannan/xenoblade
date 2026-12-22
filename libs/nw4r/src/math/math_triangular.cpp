@@ -25,17 +25,6 @@ struct ArcTanSample {
 
 extern ArcTanSample sArcTanTbl[];
 
-f32 AtanFIdx_(f32 x) {
-    x *= 32.0f;
-
-    u16 whole = F32ToU16(x);
-    f32 frac = x - U16ToF32(whole);
-
-    f32 atan = sArcTanTbl[whole].atan_val + frac * sArcTanTbl[whole].atan_delta;
-
-    return atan;
-}
-
 } // namespace
 
 f32 SinFIdx(f32 fidx) {
@@ -145,6 +134,17 @@ void SinCosFIdx(register f32* pSin, register f32* pCos, register f32 fidx) {
 
 }
 
+
+f32 AtanFIdx_(f32 x) {
+    x *= 32.0f;
+
+    u16 whole = F32ToU16(x);
+    f32 frac = x - U16ToF32(whole);
+
+    f32 atan = sArcTanTbl[whole].atan_val + frac * sArcTanTbl[whole].atan_delta;
+
+    return atan;
+}
 
 f32 Atan2FIdx(f32 y, f32 x) {
     f32 a, b, c;

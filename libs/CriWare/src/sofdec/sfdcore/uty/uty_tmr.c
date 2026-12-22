@@ -8,6 +8,7 @@
 
 #include <harness_catalog.h>
 #include <revolution/os/OSHardware.h>
+#include <revolution/OS/OSTime.h>
 
 // name-guess: JP keeps this 8-byte, 8-aligned string as a local label
 // (lbl_80520838); it is the only config key read by this TU.
@@ -54,14 +55,35 @@ void UTY_FinishTmr(void) {
     }
 }
 
-u64 __mftb(void);
-
+// Raw time base while the timer is armed; 0 otherwise.
+//
+// PLAN 17.6 "original-asm SDK/middleware": retail inlines a mftbu/mftb/mftbu
+// retry loop. No MWCC intrinsic or C form emits mftb, and the cr1 compares
+// around it are what MWCC does in a function that holds inline asm.
 u64 UTY_GetTmr(void) {
-    // Raw time base while the timer is armed; 0 otherwise.
+#ifdef __MWERKS__
+    register u32 hi;
+    register u32 lo;
+    register u32 check;
+
     if (utytmr_init_cnt <= 0 || utytmr_ch == -1) {
         return 0;
     }
-    return __mftb();
+    asm {
+    retry:
+        mftbu hi
+        mftb lo
+        mftbu check
+        cmpw check, hi
+        bne retry
+    }
+    return ((u64)hi << 32) | lo;
+#else
+    if (utytmr_init_cnt <= 0 || utytmr_ch == -1) {
+        return 0;
+    }
+    return OSGetTime();
+#endif
 }
 
 s32 UTY_IsTmrVoid(s32 idx) {

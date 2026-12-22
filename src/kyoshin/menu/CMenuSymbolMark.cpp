@@ -39,12 +39,27 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Naturally-mangled retail import (findObjectById__Fi).
 extern u32 sSymbolMarkStrings[];
-extern u32 sQuestLogMarkerNames[];
 
 
 
 // Scene pose block comes from the typed view in the header
 // (the CScnItemCamera returned by CScn::findCamera).
+// Per-map marker BDAT table names, indexed by map id - 1; maps without a
+// marker table are NULL.
+const char* sSymbolMarkMarkerNames[36] = {
+    "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
+    "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
+    "markerlist0701", "markerlist0801", "markerlist0901", "markerlist1001",
+    "markerlist1101", "markerlist1201", "markerlist1202", "markerlist1301",
+    "markerlist1401", "markerlist1501", "markerlist1601", "markerlist1601",
+    "markerlist1701", "markerlist1801", "markerlist1901", "markerlist2001",
+    "markerlist2101", "markerlist2201", "markerlist2301", "markerlist2401",
+};
+// Arrow camera positions: wide-screen view, then 4:3 view.
+const f32 sArrowViewPos[6] = { -0.2f, 1.81f, -260.26f, -0.18f, 1.76f, -338.3f };
+// Arrow rgb scales: light color, then channel material color.
+f32 sArrowLightColors[6] = { 1.0f, 1.0f, 1.0f, 0.9f, 0.7f, 0.9f };
+
 // Panic/format string blobs.
 extern char sG3dResfileAcFileName[];
 extern char sNw4rAssertAlign32Msg[];
@@ -148,7 +163,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     // Archive/table setup only when the current map id owns a menu-table row.
     u32 mapId = gCurFldMapRow;
     u32 mapIdx = mapId - 1;
-    if (sQuestLogMarkerNames[mapIdx] != 0) {
+    if (sSymbolMarkMarkerNames[mapIdx] != NULL) {
         Bdat_GetTable_AA34();
         mArchiveFP = getFP(S + 0x39);
         Bdat_GetTable_AA34();
@@ -1601,10 +1616,7 @@ extern u32 sPanicArgB0;
 extern u32 sPanicArgB4;
 // Chan-mat color seed word + view matrix pair (wide/normal).
 extern u32 sArrowChanMatSeed;
-extern const f32 lbl_eu_804FE6D8[12];
 // Current scene pointer (also used by Term/Init).
-// Light color floats (rgb triple) used by both light and chan setup.
-extern const f32 sMenuLightColorTable[8];
 
 void CArrow3D::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) {
@@ -1723,7 +1735,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
         Mtx44 proj44;
         cache->makePerspProj(proj44, sMarkStep, sArrowProjNear, sArrowProjFar);
         GXSetProjection(proj44, GX_PERSPECTIVE);
-        const f32* viewBase = &lbl_eu_804FE6D8[0];
+        const f32* viewBase = &sArrowViewPos[0];
         const f32* view = CDeviceVI::isWideAspectRatio() ? viewBase : viewBase + 3;
         // Model matrix: pitch, then yaw, then roll concatenations.
         float m1[12];
@@ -1800,7 +1812,7 @@ void CArrow3D::cbRenderBefore(CScn*) {
                       (GXLightID)1, (GXDiffuseFn)2, (GXAttnFn)2);
         // Light color: scaled rgb triple + full alpha.
         {
-            const f32* lc = &sMenuLightColorTable[0];
+            const f32* lc = &sArrowLightColors[0];
             float k = sArrowLightScale;
             GXLightObj lightBuf;
             u32 col;
@@ -1854,7 +1866,7 @@ ArrowResourceHeader* rp = (ArrowResourceHeader*)mDataPtr;
         }
         // Channel material color: seeded word with scaled rgb bytes patched in.
         {
-            const f32* lc = &sMenuLightColorTable[0];
+            const f32* lc = &sArrowLightColors[0];
             float k = sArrowLightScale;
             u32 matCol = sArrowChanMatSeed;
             ((u8*)&matCol)[0] = (u8)(s32)(k * lc[3]);

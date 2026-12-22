@@ -36,42 +36,70 @@ public:
                              const math::MTX44& rProjMtx);
     void SetGP() const;
 
-    void SetFogType(GXFogType type) {
-        if (!IsValid()) {
-            return;
-        }
+    // The setters are live asserts in game code: retail panics name this header
+    // and lines 65, 75, 87 and 99, so keep each NW4R_ASSERT on its line.
 
-        ref().type = type;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    void SetFogType(GXFogType type) {
+        NW4R_ASSERT(IsValid());
+        if (IsValid()) {
+            ref().type = type;
+        }
     }
+
+
+
 
     void SetZ(f32 startZ, f32 endZ) {
-        if (!IsValid()) {
-            return;
+        NW4R_ASSERT(IsValid());
+        if (IsValid()) {
+            FogData& r = ref();
+            r.startz = startZ;
+            r.endz = endZ;
         }
-
-        FogData& r = ref();
-
-        r.startz = startZ;
-        r.endz = endZ;
     }
+
+
+
 
     void SetNearFar(f32 nearZ, f32 farZ) {
-        if (!IsValid()) {
-            return;
+        NW4R_ASSERT(IsValid());
+        if (IsValid()) {
+            FogData& r = ref();
+            r.nearz = nearZ;
+            r.farz = farZ;
         }
-
-        FogData& r = ref();
-
-        r.nearz = nearZ;
-        r.farz = farZ;
     }
 
-    void SetFogColor(GXColor color) {
-        if (!IsValid()) {
-            return;
-        }
 
-        ref().color = color;
+
+
+    void SetFogColor(GXColor color) {
+        NW4R_ASSERT(IsValid());
+        if (IsValid()) {
+            ref().color = color;
+        }
     }
 
     void GetFog(GXFogType* type, f32* startz, f32* endz,

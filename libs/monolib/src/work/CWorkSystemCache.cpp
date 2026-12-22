@@ -131,6 +131,3 @@ void SysCacheStoreIdentityMat(ml::CMat34* out) {
 // Compiler-emitted data owns the vtables, base lists, RTTI locators and
 // RTTI name strings for CWorkSystemCache, reslist<CCacheItem*> and
 // _reslist_base<CCacheItem*>.
-
-// [.sbss] 0x806659C8-0x806659D0 (8B): singleton cache pointer + pad word.
-u32 lbl_eu_806659CC;

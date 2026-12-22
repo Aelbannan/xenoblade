@@ -529,7 +529,7 @@ config.libs = [
                         # -func_align 4: retail menu TU is packed on 4-byte boundaries
             # (default -func_align 16 adds 0xB4 of inter-function padding,
             # pushing .text over the split budget).
-            Object(NonMatching, "kyoshin/menu/CMenuQuestLog.cpp",
+            Object(Matching, "kyoshin/menu/CMenuQuestLog.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/menu/CMenuSymbolMark.cpp"),
             Object(NonMatching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
@@ -680,7 +680,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_802405F4.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelect.cpp"),
             Object(NonMatching, "kyoshin/CMapSel.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CFade.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CFade.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CFloorMap.cpp"),
             Object(Matching, "kyoshin/menu/CMenuMapSelectSC.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuPause.cpp"),
@@ -746,7 +746,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/makecrystal/CMCGetItemBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
             Object(Matching, "kyoshin/menu/CMenuSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
@@ -1251,7 +1251,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_picture.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_resourceAccessor.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_textBox.cpp"),
-            Object(NonMatching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window.cpp"),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/math/math_triangular.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_binaryFileFormat.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_CharStrmReader.cpp"),
@@ -1593,7 +1593,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/memsetd.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldiv.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldivr.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c", mw_version = "Wii/1.1"),  # retail: Wii/1.1 — materializes the p2 base (addi r3,r31,8) before both pair stores in UTY_InitTmr; GC/3.0a5.2 folds to 12(r31) displacement stores (MWCC_CASES "UTY_InitTmr p2 base")
+            Object(Matching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c", mw_version = "Wii/1.1"),  # retail: Wii/1.1 — materializes the p2 base (addi r3,r31,8) before both pair stores in UTY_InitTmr; GC/3.0a5.2 folds to 12(r31) displacement stores (MWCC_CASES "UTY_InitTmr p2 base")
             Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_set.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_inf.c"),
@@ -1710,7 +1710,7 @@ config.libs = [
         "libnw4r_math",
         [
             Object(NonMatching, "nw4r/src/math/math_arithmetic.cpp"),
-            Object(NonMatching, "nw4r/src/math/math_triangular.cpp"),
+            Object(Matching, "nw4r/src/math/math_triangular.cpp"),
             Object(Matching, "nw4r/src/math/math_types.cpp"),
             Object(Matching, "nw4r/src/math/math_geometry.cpp"),
         ],
@@ -1755,7 +1755,7 @@ config.libs = [
             Object(Matching, "nw4r/src/snd/snd_SoundArchiveLoader.cpp"), # Fully dead-stripped (see link_order_callback)
             Object(Matching, "nw4r/src/snd/snd_SoundArchivePlayer.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundHandle.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_SoundPlayer.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_SoundPlayer.cpp"),
             # Alloc* / CheckPlayable / ambient helpers — outside SoundPlayer split.
             Object(NonMatching, "nw4r/src/snd/snd_SoundPlayerAlloc.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundStartable.cpp"),
@@ -1910,7 +1910,7 @@ config.libs = [
             Object(Matching, "monolib/src/device/CDeviceFontInfoRom.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceFontLayer.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontLoader.cpp"),
-            Object(NonMatching, "monolib/src/device/CDeviceGX.cpp"),
+            Object(Matching, "monolib/src/device/CDeviceGX.cpp"),
             # data-diff MATCH: retail .rodata/.sdata/.data/.sbss dissolved into the TU;
             # code residual: wkStandbyLogin + ctor vtable-store scheduling (see attempts.jsonl)
             Object(NonMatching, "monolib/src/core/CDesktop.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -1928,7 +1928,7 @@ config.libs = [
             # ctor until the retail .o is re-split (baked name), as with
             # CDeviceGX's own vtable.
             Object(Matching, "monolib/src/lib/CLibG3d.cpp", extra_cflags=["-i libs/monolib/src/lib"]),
-            Object(NonMatching, "monolib/src/lib/CLibHbm.cpp"),
+            Object(Matching, "monolib/src/lib/CLibHbm.cpp"),
             Object(NonMatching, "monolib/src/lib/CLibHbmControl.cpp"),
             Object(NonMatching, "monolib/src/lib/CLibLayout.cpp"),
             Object(Matching, "monolib/src/lib/Class_8045F858.cpp"),
@@ -1990,7 +1990,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnFadeMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilter.cpp"),
             Object(Matching, "monolib/src/scn/CScnFilterMan.cpp", extra_cflags=["-inline off"]),  # retail builds this TU with inlining off: every reslist member it uses is out of line, emitted right after its first caller
-            Object(NonMatching, "monolib/src/scn/CScnFogMan.cpp"),
+            Object(Matching, "monolib/src/scn/CScnFogMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnFrame.cpp"),
             Object(Matching, "monolib/src/scn/CScnIdMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemAnim.cpp"),
@@ -2025,7 +2025,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(NonMatching, "monolib/src/effect/CETrailLight.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),
-            Object(NonMatching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s"]),
+            Object(Matching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),
             Object(Matching, "monolib/src/nand/CNand.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNReqtask.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

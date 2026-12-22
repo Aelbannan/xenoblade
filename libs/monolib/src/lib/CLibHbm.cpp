@@ -464,21 +464,3 @@ void CLibHbm::renderHbmstopIcon(){
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
-
-// [.data] 0x8056D260 (0x2C): CLibHbmControl::wkUpdate state-dispatch table.
-// Foreign switch-table target: CLibHbmControl::wkUpdate body.
-// Global-scope variable names are not mangled by MWCC, so no extern "C" needed.
-extern char wkUpdate__14CLibHbmControlFv[];
-extern "C" u32 jumptable_eu_8056D260[11] = {
-    (u32)&wkUpdate__14CLibHbmControlFv[0x270],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x224],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x22C],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x270],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x234],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x244],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x250],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x270],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x23C],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x25C],
-    (u32)&wkUpdate__14CLibHbmControlFv[0x268],
-};

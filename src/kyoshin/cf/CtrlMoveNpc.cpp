@@ -48,8 +48,7 @@ extern int (CtrlMoveNpc::*const __ptmf_null)();
 // sdata2 float literals referenced by beginNpcMove / tickNpcMove.
 extern const f32 lbl_eu_80667C78[2];
 
-// bdat column string table + row bitmap + other globals.
-extern const char sNpcRowColumnNames[];
+// Row bitmap (128 rows).
 extern u32 sNpcRowUsableBitmap[];
 
 // ---------------------------------------------------------------------------
@@ -120,68 +119,6 @@ int NpcMove_DispatchState(CtrlMoveNpc* ths) {
 }
 
 
-// NpcMove_ClearRowBmp - clear the 16-byte Npc row bitmap.
-void NpcMove_ClearRowBmp() {
-    memset(sNpcRowUsableBitmap, 0, 0x10);
-}
-
-
-
-// ---------------------------------------------------------------------------
-// isNpcRowUsable - range check an Npc table row against row/value
-// columns. Returns whether the row is "usable" for the current situation.
-// C linkage inherited from the prototype above (retail symbol is unmangled).
-// ---------------------------------------------------------------------------
-int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
-                  const char* p4, const char* p5, const char* p6, const char* p7) {
-    BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
-    // Column values are BdatValue words (full-word stores after each call);
-    // the narrow reads at each use site lower to lbz/lhz +0.
-    BdatValue v0;
-    v0.w = getBdatStringColumnValue(bdat, sNpcRowColumnNames, idx);
-    u32 f = gmGameFlags;
-    u8 v0b = v0.b;
-    if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
-        return 0;
-    }
-
-    u16 range0 = (u16)cf::CfGameManager::getQueuedFileEventCount();
-    BdatValue v20, v1c, v18, v14;
-    v20.w = getBdatStringColumnValue(bdat, p4, idx);
-    v1c.w = getBdatStringColumnValue(bdat, p5, idx);
-    v18.w = getBdatStringColumnValue(bdat, p6, idx);
-    v14.w = getBdatStringColumnValue(bdat, p7, idx);
-    int flag1 = 1;
-    if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
-        (u32)range0 <= (u32)v1c.h) flag1 = 0;
-    if (v14.h != 0 && (u32)v18.h <= (u32)range0 &&
-        (u32)range0 <= (u32)v14.h) flag1 = 0;
-
-    BdatValue v10;
-    v10.w = getBdatStringColumnValue(bdat, p1, idx);
-    int flag2 = 1;
-    if (v10.h != 0) {
-        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)v10.h);
-        BdatValue v0c, v08;
-        v0c.w = getBdatStringColumnValue(bdat, p2, idx);
-        v08.w = getBdatStringColumnValue(bdat, p3, idx);
-        u8 v08b = v08.b;
-        if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
-            flag2 = 0;
-
-        if (v1c.h != 0 || v14.h != 0) {
-            int ret = 0;
-            if (flag1 != 0 || flag2 != 0) {
-                ret = 1;
-            }
-            return ret;
-        }
-        return flag2;
-    }
-    return flag1;
-}
-
-
 // ---------------------------------------------------------------------------
 // tickNpcMove - approach-an Npc toward its movement target. Computes
 // the target delta, drives the move helpers, and returns to idle (empty state
@@ -232,12 +169,69 @@ void tickNpcMove(CtrlMoveNpc* ths) {
 }
 
 
+// NpcMove_ClearRowBmp - clear the 16-byte Npc row bitmap.
+void NpcMove_ClearRowBmp() {
+    memset(sNpcRowUsableBitmap, 0, 0x10);
+}
+
+
+
 // ---------------------------------------------------------------------------
-// refreshNpcRowFlags - walk the table rows, toggling a per-row bit in the
-// bitmap and notifying LOD when the usable-flag flips.
-// C linkage inherited from the CfGameManager.hpp declaration
-// (retail symbol is the unmangled pre-mangled name).
+// isNpcRowUsable - range check an Npc table row against row/value
+// columns. Returns whether the row is "usable" for the current situation.
+// C linkage inherited from the prototype above (retail symbol is unmangled).
 // ---------------------------------------------------------------------------
+int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
+                  const char* p4, const char* p5, const char* p6, const char* p7) {
+    BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
+    // Column values are BdatValue words (full-word stores after each call);
+    // the narrow reads at each use site lower to lbz/lhz +0.
+    BdatValue v0;
+    v0.w = getBdatStringColumnValue(bdat, "erase", idx);
+    u32 f = gmGameFlags;
+    int v0b = v0.b;
+    if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
+        return 0;
+    }
+
+    u16 range0 = (u16)cf::CfGameManager::getQueuedFileEventCount();
+    BdatValue v20, v1c, v18, v14;
+    v20.w = getBdatStringColumnValue(bdat, p4, idx);
+    v1c.w = getBdatStringColumnValue(bdat, p5, idx);
+    v18.w = getBdatStringColumnValue(bdat, p6, idx);
+    v14.w = getBdatStringColumnValue(bdat, p7, idx);
+    int flag1 = 1;
+    if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
+        (u32)range0 <= (u32)v1c.h) flag1 = 0;
+    if (v14.h != 0 && (u32)v18.h <= (u32)range0 &&
+        (u32)range0 <= (u32)v14.h) flag1 = 0;
+
+    BdatValue v10;
+    v10.w = getBdatStringColumnValue(bdat, p1, idx);
+    int flag2 = 1;
+    if (v10.h != 0) {
+        u16 range1 = (u16)cf::CfGameManager::getResourceFromTable((u32)v10.h);
+        BdatValue v0c, v08;
+        v0c.w = getBdatStringColumnValue(bdat, p2, idx);
+        v08.w = getBdatStringColumnValue(bdat, p3, idx);
+        int v08b = v08.b;
+        if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
+            flag2 = 0;
+
+        if (v1c.h != 0 || v14.h != 0) {
+            int ret = 0;
+            if (flag1 != 0 || flag2 != 0) {
+                ret = 1;
+            }
+            return ret;
+        }
+        return flag2;
+    }
+    return flag1;
+}
+
+// Walks the table rows, toggling the per-row bit in the bitmap and notifying
+// LOD when the usable flag flips.
 void refreshNpcRowFlags() {
     Bdat_GetTable_AA34();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
@@ -245,31 +239,21 @@ void refreshNpcRowFlags() {
 
     s32 base = (s32)Bdat_GetRowBase_B41C(bdat);
     s32 count = (s32)Bdat_GetMaxRow_B1EC(bdat);
-    u32* bitmap = sNpcRowUsableBitmap;
-    const char* str = sNpcRowColumnNames;
     s32 end = base + count;
 
     for (s32 idx = base; idx < end; idx++) {
-        // Byte column read through the BdatValue word (stw + lbz +0).
         BdatValue vfull;
-        vfull.w = getBdatStringColumnValue(bdat, &str[0x38], idx);
-        u8 v = vfull.b;
-        if (isNpcRowUsable(idx, &str[0x6], &str[0xe], &str[0x17],
-                          &str[0x20], &str[0x26], &str[0x2c], &str[0x32]) != 0) {
-            s32 word = idx >> 5;
-            u32 w = bitmap[word];
-            u32 bit = 1u << (idx & 31);
-            if (bit & w) {
-                bitmap[word] = w & ~bit;
+        vfull.w = getBdatStringColumnValue(bdat, "model", idx);
+        int v = vfull.b;
+        if (isNpcRowUsable(idx, "questID", "qst_sflg", "qst_eflg", "sflg1", "eflg1", "sflg2", "eflg2") != 0) {
+            if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {
+                sNpcRowUsableBitmap[idx >> 5] &= ~(1 << (idx & 31));
                 CTaskLOD::activateLOD(v);
                 getScnHandle()->clrSeenBit(v);
             }
         } else {
-            s32 word = idx >> 5;
-            u32 w = bitmap[word];
-            u32 bit = 1u << (idx & 31);
-            if (!(bit & w)) {
-                bitmap[word] = w | bit;
+            if (!(sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31)))) {
+                sNpcRowUsableBitmap[idx >> 5] |= 1 << (idx & 31);
                 CTaskLOD::deactivateLOD(v);
                 getScnHandle()->setSeenBit(v);
             }
@@ -292,17 +276,6 @@ u32 sNpcMoveInitialStateFunc[3] = {
 // [.bss] 0x805757E0-0x805757F0 (16B). The bss that follows belongs to
 // COccCulling, CTaskCulling, CMenuVision and CSuddenCommu (JP splits).
 u32 sNpcRowUsableBitmap[4];
-
-// [.rodata] bdat column-name table (after the compiler-emitted RTTI name).
-// name-guess: nine BDAT column names used only by isNpcRowUsable / refreshNpcRowFlags
-__attribute__((used, aligned(8)))
-const char sNpcRowColumnNames[0x40] = {
-    0x65,0x72,0x61,0x73,0x65,0x00,0x71,0x75,0x65,0x73,0x74,0x49,0x44,0x00,0x71,0x73,
-    0x74,0x5F,0x73,0x66,0x6C,0x67,0x00,0x71,0x73,0x74,0x5F,0x65,0x66,0x6C,0x67,0x00,
-    0x73,0x66,0x6C,0x67,0x31,0x00,0x65,0x66,0x6C,0x67,0x31,0x00,0x73,0x66,0x6C,0x67,
-    0x32,0x00,0x65,0x66,0x6C,0x67,0x32,0x00,0x6D,0x6F,0x64,0x65,0x6C,0x00,0x00,0x00,
-};
-
 
 // [.sdata2] 0x80667C58-0x80667C80 (40B): movement float table in retail order
 // (splits .sdata2 80667C58-80): 0.1/0.0/0.2/3.6/1.0/~0.04/4.0/0.5/360.0+0.0.

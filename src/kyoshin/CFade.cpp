@@ -1,8 +1,4 @@
 // kyoshin/CFade
-// FULL_MATCH: CFade::CFade, CFade_Update, CFade_IsReady, CFade_IsVisible,
-// CFade_StepFadeIn, CFade_StepFadeOut, CFade_MarkLoaded.
-// The dtor/OnFileEvent need stmw r30/r28 which requires -O4,s (walls #13);
-// the source is byte-perfect apart from that fixed -O4,p save/restore split.
 
 #include "kyoshin/CFade.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -24,14 +20,12 @@ CFade::CFade() : mMemRegion() {
 }
 
 // destructor (member region + conditional delete are compiler-emitted).
-#pragma push
 CFade::~CFade() {}
-#pragma pop
 
 // start an async read of the fade layout arc.
 void CFade::StartLoad() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-        lbl_eu_8050B5A0, this, 0, 0);
+        "menu/jp/Fade.arc", this, 0, 0);
     CDeviceFile::setHandleFlag2(mFileHandle);
 }
 
@@ -117,28 +111,12 @@ void CFade::MarkLoaded() {
     }
 }
 
-// The fade layout arc's file/branch/arc resource strings live at these offsets
-// into the shared string pool (US/EU split1 .rodata):
-//   +0x00 "/menu/jp/CFade.arc" (approx base)
-//   +0x11 region tag for createRegion
-//   +0x17 "arc"
-//   +0x1B layout brlyt name
-//   +0x2B animation brlan name
-// Function-local optimize-for-size: retail compiles this TU at -O4,s (stmw
-// r28/r30 multi-saves); the pragma reproduces that shape without changing the
-// unit-level flags.
-#pragma push
+// Builds the fade layout and its animation once the archive has been read.
 bool CFade::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        // Retail evaluates the MEM2 handle call before materializing the
-        // string pool base (kept in r30 with per-use addi offsets below).
-        mtl::ALLOC_HANDLE memHandle = mtl::MemManager::getHandleMEM2();
-        const char* str = lbl_eu_8050B5A0;
-
         // Reserve a scratch region inside the memory handle for the layout build,
         // then RAII-register it with CLibLayout (frees on scope exit).
-        mMemRegion.createRegion(memHandle, 0x400,
-                                &str[0x11], 0);
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x400, "CFade", 0);
         Class_8045F858 sp8(&mMemRegion);
 
         // Detach the loaded file buffer for the layout archive.
@@ -147,11 +125,11 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
 
         // Build the arc resource accessor and attach the archive buffer.
         mArcResAcc = CLibLayout::createArcResourceAccessor();
-        mArcResAcc->Attach(data, &str[0x17]);
+        mArcResAcc->Attach(data, "arc");
 
         // Load the fade layout and its animation transform.
-        buildLayout(&mLayout, mArcResAcc, &str[0x1B]);
-        bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResAcc, const_cast<char*>(&str[0x2B]));
+        buildLayout(&mLayout, mArcResAcc, "mf00_fade.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResAcc, "mf00_fade_fade_in.brlan");
 
         // Enable the animation and kick off the first frame.
         mLayout->SetAnimationEnable(mAnimTrans, true);
@@ -166,40 +144,3 @@ bool CFade::OnFileEvent(CEventFile* pEventFile) {
     }
     return false;
 }
-#pragma pop
-
-// ============================================================================
-// Retail data owned by this TU. Defined here at EOF so -ipa codegen for the
-// functions above is unaffected.
-// NOTE (wave DL): the sdata2 tail ("CFade" pool + zeros after the 1.0f)
-// stays out: only the frame-target constant carries a label and the section
-// has no other references. sdata2 therefore rebuilds as 4/16 bytes (gate notes it).
-// ============================================================================
-
-// [.rodata] 0x8050B5A0-0x8050B798 (0x1F8): fade layout arc/branch/anim
-// strings. This blob is the pool base reached with fixed offsets by the two
-// matched callers; the marker names below are ordinary C string literals.
-__attribute__((used, aligned(8)))
-const char lbl_eu_8050B5A0[0x48] = {
-    0x6D,0x65,0x6E,0x75,0x2F,0x6A,0x70,0x2F,0x46,0x61,0x64,0x65,0x2E,0x61,0x72,0x63,
-    0x00,0x43,0x46,0x61,0x64,0x65,0x00,0x61,0x72,0x63,0x00,0x6D,0x66,0x30,0x30,0x5F,
-    0x66,0x61,0x64,0x65,0x2E,0x62,0x72,0x6C,0x79,0x74,0x00,0x6D,0x66,0x30,0x30,0x5F,
-    0x66,0x61,0x64,0x65,0x5F,0x66,0x61,0x64,0x65,0x5F,0x69,0x6E,0x2E,0x62,0x72,0x6C,
-    0x61,0x6E,0x00,0x00,0x00,0x00,0x00,0x00,
-};
-// name-guess: real object at .data:0x80536F40, 28 markerlist* name pointers.
-// The names are ordinary C string literals, so the compiler emits the retail
-// .rodata pool in first-use order; no linker name is needed for a string.
-extern const char* markerNameTable[28] = {
-    "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
-    "markerlist0401", "markerlist0402", "markerlist0501", "markerlist0601",
-    "markerlist0701", "markerlist0801", "markerlist0901", "markerlist1001",
-    "markerlist1101", "markerlist1201", "markerlist1202", "markerlist1301",
-    "markerlist1401", "markerlist1501", "markerlist1601", "markerlist1601",
-    "markerlist1701", "markerlist1801", "markerlist1901", "markerlist2001",
-    "markerlist2101", "markerlist2201", "markerlist2301", "markerlist2401",
-};
-// [.sdata2] 0x80668750: 1.0f frame target (the "CFade" RTTI name string that
-// follows it is compiler-emitted).
-#pragma section data_type ".sdata2" ".sdata2"
-#pragma section data_type ".data" ".data"

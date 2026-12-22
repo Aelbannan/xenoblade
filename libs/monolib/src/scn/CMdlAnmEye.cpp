@@ -17,10 +17,8 @@
 static const f32 sLeftEyeBlinkAngles[3] = { 0.0f, 0.335999995470047f, 0.671999990940094f }; // name-guess: CMdlAnmEye.hpp calls the first table the left-eye angles
 static const f32 sRightEyeBlinkAngles[3] = { 0.0f, -0.125f, -0.25f }; // name-guess: CMdlAnmEye.hpp calls the second table the negated right-eye angles
 
-// Foreign .sdata2 string owned outside this unit (retail "mtEye" material-name prefix).
-extern const char lbl_eu_8066B358[];
-// name-guess: .sdata pointer targets the "mtEye" material-name prefix used as the left-eye strstr needle.
-const char* sLeftEyeMaterialPrefix = lbl_eu_8066B358;
+// name-guess: material-name prefix used as the left-eye strstr needle.
+const char* sLeftEyeMaterialPrefix = "mtEye";
 
 CMdlAnmEye::CMdlAnmEye() {
     field_04 = 0;
@@ -39,34 +37,26 @@ void CMdlAnmEye::RegisterMats(CScnItemModelNw4r* model) {
     this->field_04 = model;
     u32 num = nw4r::g3d::ResMdl(model->field_0x146C)
                   .GetResMatNumEntries();
-    u32 j;
-    u32 flag;
-    u32 i;
-    for (i = 0; i < num; i++) {
+    for (u32 i = 0; i < num; i++) {
         const nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(i);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, sLeftEyeMaterialPrefix)) {
             this->field_08[this->field_1C] = mat.GetID();
-            s32 n = this->field_1C + 1;
-            this->field_18[this->field_1C] = 0;
-            this->field_1C = n;
+            this->field_18[this->field_1C++] = 0;
             break;
         }
     }
-    flag = 1;
-    for (j = 0; j < num; j++) {
+    for (u32 j = 0; j < num; j++) {
         const nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(j);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, mdlAnmUVGetGlobal74())) {
             this->field_08[this->field_1C] = mat.GetID();
-            s32 n = this->field_1C + 1;
-            this->field_18[this->field_1C] = flag;
-            this->field_1C = n;
-            if (n == 2) break;
+            this->field_18[this->field_1C++] = 1;
+            if (this->field_1C == 2) break;
         }
     }
 }

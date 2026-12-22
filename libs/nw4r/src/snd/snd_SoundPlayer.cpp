@@ -88,7 +88,7 @@ void SoundPlayer::detail_SortPriorityList() {
         return;
     }
 
-    // Static buckets (retail lbl_eu_806382F0), not a stack array.
+    // Static buckets, not a stack array.
     static detail::BasicSoundPlayerPrioList
         listsByPrio[detail::BasicSound::PRIORITY_MAX + 1];
 
@@ -244,7 +244,3 @@ void SoundPlayer::detail_FreePlayerHeap(detail::BasicSound* pSound) {
 
 } // namespace snd
 } // namespace nw4r
-
-// ABSORB pad - make raw BSS sizes match retail
-unsigned char absorb_pad_snd_SoundPlayer_bss_10[0x10] __attribute__((aligned(8)));
-unsigned char absorb_pad_snd_SoundPlayer_sbss_4[4];

@@ -6954,3 +6954,8 @@ land it on its own with a snapshot refresh.
 - Declined: the CAttrTransform patch. It needs an accessor spelling found by about 270 trials plus `-ipa off`, and the natural form of that accessor breaks three matched functions.
 - Open, all order-only with an exact forced trace: CfGimmickLock `Refresh`, CfGimmickElv `moveLift`, code_8016F2E0 `reloadInRange`, `VER2_IsSfdHeader`. `sftst_CalcSub` needs a graph change.
 - Lead: CfObjectColl is now 78/78 but fails text order on five functions (weak accessor groups come out reversed).
+
+## 2026-12-22 — comparison tool: zeroed holes; COption promoted
+- mwld can strip a weak data object and leave its space as unrelocated zeros (COption's 0x88 copy of `__vt__10IWorkEvent`). The linked view always cut it out, so
+  COption's `.data` looked 0x8C too short. `weak_dedup._retail_holes` now keeps the space when retail shows the hole and the section sizes agree exactly.
+- Checked on every unit: only COption changes. What makes mwld keep the space is unknown; the `...data.0` anchor alone does not (CREvtModelMap and HBMBase have it and were cut).

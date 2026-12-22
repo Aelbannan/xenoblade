@@ -56,6 +56,12 @@ remove exactly what mwld would remove before they compare.  The rule is narrow:
   locator that named them was deduplicated to another unit; dropping those
   locals would shrink the retail slice (CfBdat's ``@8669``/``@8668``).  With no
   retail object available the rule is deliberately conservative: keep the data.
+* mwld sometimes strips a weak data object but keeps its **space**, leaving
+  zeros without relocations (COption's copy of ``__vt__10IWorkEvent``, 0x88 at
+  the end of ``.data``).  Which condition triggers it is not known, so only the
+  retail object decides (:func:`_retail_holes`): the space stays when retail is
+  zero and unrelocated over the object's whole extent and the section sizes
+  then agree exactly.
 
 :func:`linked_view` writes a temp copy of the object with those ranges cut
 out (sections compacted, relocations re-based, and references to an
@@ -747,6 +753,33 @@ def _sym_aligns(elf: _Elf) -> dict[int, int]:
     return out
 
 
+def _retail_holes(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
+                  retail_sections: dict[str, bytes] | None) -> dict[int, list[tuple[int, int]]]:
+    """Excluded weak data objects whose space retail keeps as zeros (see module doc)."""
+    relocs = getattr(retail_sections, "relocs", None)
+    if relocs is None:
+        return {}
+    ranges = _sym_ranges(elf)
+    holes: dict[int, list[tuple[int, int]]] = {}
+    for sec, rs in excl.items():
+        name = elf.names[sec]
+        data = retail_sections.get(name)
+        if not data or elf.sh[sec][1] == SHT_NOBITS:
+            continue
+        weak_ranges = {ranges[i] for i in weak if i in ranges and elf.syms[i][5] == sec}
+        cut, kept = 0, []
+        for a, b in rs:
+            lo, hi = a - cut, b - cut
+            if ((a, b) in weak_ranges and hi <= len(data) and not any(data[lo:hi])
+                    and not any(lo <= off < hi for off, _t in relocs.get(name, ()))):
+                kept.append((a, b))
+            else:
+                cut += b - a
+        if kept and elf.sh[sec][5] - cut == len(data):
+            holes[sec] = kept
+    return holes
+
+
 def _keep_alignment(elf: _Elf, excl: dict[int, list[tuple[int, int]]]):
     """Trim excluded data ranges so the object after each one stays aligned.
 
@@ -804,9 +837,14 @@ def _keep_alignment(elf: _Elf, excl: dict[int, list[tuple[int, int]]]):
     return out, zero
 
 
-def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int]) -> bytes:
+def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int],
+            holes: dict[int, list[tuple[int, int]]] | None = None) -> bytes:
     full = excl
-    excl, zero = _keep_alignment(elf, excl)
+    holes = holes or {}
+    excl, zero = _keep_alignment(
+        elf, {sec: [r for r in rs if r not in holes.get(sec, ())] for sec, rs in excl.items()})
+    for sec, rs in holes.items():
+        zero.setdefault(sec, []).extend(rs)
     maps = {sec: _mapper(rs) for sec, rs in excl.items()}
     contents = list(elf.contents)
     for sec, zs in zero.items():
@@ -888,7 +926,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int]) -
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "6:skip-scope-local-data"
+_REWRITE_VERSION = "7:retail-zero-holes"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,
@@ -925,6 +963,7 @@ def linked_view_for(decomp_object: Path, unit_ranges, symbol_addrs: dict[str, in
                                            retail_sections, local_symbols=local_symbols)
     if not excl:
         return LinkedView(decomp_object)
+    holes = _retail_holes(elf, excl, weak, retail_sections)
     # The exclusions and the retail evidence are part of the key: a rule change
     # must not reuse a view written under the old rule.
     evidence = repr(sorted((s, len(b), hashlib.sha1(b).hexdigest()[:8])
@@ -933,15 +972,16 @@ def linked_view_for(decomp_object: Path, unit_ranges, symbol_addrs: dict[str, in
                             getattr(retail_sections, "relocs", {}).items()))
     key = (_REWRITE_VERSION
            + repr(sorted((s, tuple(rs)) for s, rs in excl.items()))
-           + repr(sorted(weak)) + evidence)
+           + repr(sorted(weak)) + repr(sorted(holes.items())) + evidence)
     digest = hashlib.sha1(data + str(this_unit).encode() + key.encode()).hexdigest()[:16]
 
     out = _VIEW_DIR / f"{decomp_object.stem}.{digest}.o"
     if not out.is_file():
         out.parent.mkdir(parents=True, exist_ok=True)  # $TMPDIR is cleaned by the OS
         tmp = out.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_bytes(rewrite(elf, excl, weak))
+        tmp.write_bytes(rewrite(elf, excl, weak, holes))
         tmp.replace(out)
-    removed = {elf.names[s]: sum(b - a for a, b in rs) for s, rs in excl.items()}
+    removed = {elf.names[s]: sum(b - a for a, b in rs if (a, b) not in holes.get(s, ()))
+               for s, rs in excl.items()}
     return LinkedView(out, notes, removed)
 

@@ -747,7 +747,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTutorial.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
+            Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
             Object(Matching, "kyoshin/menu/CMenuSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
             Object(Matching, "kyoshin/cf/chain/CChainEffect.cpp"),

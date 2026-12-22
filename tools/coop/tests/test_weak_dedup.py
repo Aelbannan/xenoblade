@@ -269,6 +269,37 @@ class WeakDedupTest(unittest.TestCase):
                     sdata_relocs=[])
         self.assertEqual(self.view(obj, {}).excluded, [])
 
+    def _hole_case(self, retail_sdata: bytes, retail_relocs):
+        obj = unit_object(self.d / "u.o")
+        retail = build(self.d / "r.o",
+                       text=b"\x60\0\0\0" * 4 + b"\x4e\x80\x00\x20" * 4,
+                       rodata=b"Unit\0\0\0\0Base\0\0\0\0", sdata=retail_sdata,
+                       symbols=[("f", ".text", 0, 0x10, GLOBAL, FUNC),
+                                ("__dt__4BaseFv", ".text", 0x10, 0x10, WEAK, FUNC),
+                                ("@1", ".rodata", 0, 5, LOCAL, OBJECT),
+                                ("@2", ".rodata", 8, 5, LOCAL, OBJECT),
+                                ("__RTTI__4Unit", ".sdata", 0, 4, GLOBAL, OBJECT)],
+                       sdata_relocs=retail_relocs)
+        v = linked_view_for(obj, RANGES, {**self.OWN, "__RTTI__4Base": 0x80600004},
+                            "this/Unit.cpp", retail_sections=W._retail_sections(retail))
+        return retail, v
+
+    def test_weak_data_space_retail_keeps_as_zeros_stays(self):
+        retail, v = self._hole_case(b"\0" * 8, [(0, "@1")])
+        self.assertEqual(v.removed.get(".sdata"), 0)
+        self.assertTrue(any("__RTTI__4Base" in n for n in v.excluded))
+        # The bytes stay, the relocation in them does not.
+        self.assertEqual(W._retail_sections(v.path).relocs[".sdata"], {(0, R_PPC_ADDR32)})
+        self.assertTrue(check_data_sections(retail, v.path).ok)
+
+    def test_weak_data_is_cut_when_retail_has_no_hole(self):
+        _, relocated = self._hole_case(b"\0" * 8, [(0, "@1"), (4, "@2")])
+        self.assertEqual(relocated.removed.get(".sdata"), 4)
+        _, shorter = self._hole_case(b"\0" * 4, [(0, "@1")])
+        self.assertEqual(shorter.removed.get(".sdata"), 4)
+        _, longer = self._hole_case(b"\0" * 12, [(0, "@1")])
+        self.assertEqual(longer.removed.get(".sdata"), 4)
+
     def test_no_retail_evidence_keeps_locals_referenced_only_by_weak_copy(self):
         obj = unit_object(self.d / "u.o")
         v = self.view(obj, {"__RTTI__4Base": 0x80600004})

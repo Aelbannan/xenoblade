@@ -8,7 +8,7 @@
 #include "monolib/scn/code_804BF59C.hpp"
 
 // Arms/disarms the light environment (+0x1174).
-void CLightEnv::setEnable(u8 enable) {
+void CLightEnv::setEnable(int enable) {
     mByte1174 = enable;
 }
 

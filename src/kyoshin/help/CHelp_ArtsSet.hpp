@@ -22,4 +22,4 @@ public:
 } // namespace cf
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-bool CMenuArtsSet_isCreated();
+u32 CMenuArtsSet_isCreated();

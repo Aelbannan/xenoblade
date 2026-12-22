@@ -149,6 +149,12 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
   DST's extab baseline is the AND of DST's and SRC's (an extab mismatch SRC already had is inherited, not new).
 - `SRC split:DST 0 -- reason` — a TU split (evidence-backed; one retail split covered several TUs): a function that left SRC may be ✓ in DST, and the hard ratchet compares SRC+DSTs summed as one group. One line per DST.
 
+- `UNIT extab:SYMBOL 0 -- reason` — UNIT's extab/extabindex may stop matching because the exception record of SYMBOL
+  changed (user decision 2026-12-23). SYMBOL (pre-rename name) must be unmatched both before and after, so the record
+  belongs to code that is not finished; a ✓ function never qualifies. Before using it, check that SYMBOL's record is
+  the only one that changed (`tools.coop.lib.data_match.extab_function_diffs`), and say in the reason why the source is
+  closer to retail. It does not touch `extab-gate`, which covers completed units only and stays shrink-only.
+
 Every allowance needs a reason after `--`.
 
 ## Review still matters

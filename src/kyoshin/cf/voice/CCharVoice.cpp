@@ -21,8 +21,6 @@ extern char*       sVoicePathTemplates[2]; // voice path template pair (path, nu
 // ---------------------------------------------------------------
 extern "C" {
 
-    s32   CfSoundMan_TouchSlotById(u16);                                // battle sound busy check
-    void  CfSoundMan_WriteSlotParam(u16, CVoicePos*);                    // update battle sound position
 }
 
 // cf::CCharVoice::CCharVoice (0x802A3230)
@@ -144,21 +142,21 @@ void cf::CCharVoice::updatePosition()
 
         // Model position fetch: the sub-object word (+0x128) is read twice by retail
         // (once for the null test, once in the body) -- mirror that.
-        CVoicePos pos;
+        ml::CVec3 pos;
         if (mOwner->CfObject_getSubPosWord() != 0) {
             nw4r::math::MTX34* mp = mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->_23;     // retail loads z, y, x but stores x, y, z
             y = mp->_13;
             x = mp->_03;
-            pos.f[0] = x;
-            pos.f[1] = y;
-            pos.f[2] = z;
+            pos.x = x;
+            pos.y = y;
+            pos.z = z;
         } else {
-            pos = *reinterpret_cast<CVoicePos*>(mOwner->CfObject_getPosVector());
+            pos = *mOwner->CfObject_getPosVector();
         }
 
-        MenuSnd_SetSlotPan_9C40(mSoundHandle, (f32*)&pos, (s32)ch,
+        MenuSnd_SetSlotPan_9C40(mSoundHandle, &pos.x, (s32)ch,
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & 4) {
@@ -170,18 +168,18 @@ void cf::CCharVoice::updatePosition()
             return;
         }
 
-        CVoicePos pos;
+        ml::CVec3 pos;
         if (mOwner->CfObject_getSubPosWord() != 0) {
             nw4r::math::MTX34* mp = mOwner->CfObject_getSubPosWord();
             float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
             z = mp->_23;     // retail loads z, y, x but stores x, y, z
             y = mp->_13;
             x = mp->_03;
-            pos.f[0] = x;
-            pos.f[1] = y;
-            pos.f[2] = z;
+            pos.x = x;
+            pos.y = y;
+            pos.z = z;
         } else {
-            pos = *reinterpret_cast<CVoicePos*>(mOwner->CfObject_getPosVector());
+            pos = *mOwner->CfObject_getPosVector();
         }
 
         CfSoundMan_WriteSlotParam(mBattleSndHandle, &pos);

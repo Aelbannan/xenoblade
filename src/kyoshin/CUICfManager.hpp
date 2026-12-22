@@ -57,7 +57,7 @@ class CTaskGame;
 // CMainMenu.hpp declare the same flat names but pull nw4r/snd.h / CMainMenu
 // classes into this TU).
 // (dead isSceneActive__Q22cf13CfGameManagerFv removed)
-extern "C" int isQuestLogMenuActive();
+extern "C" bool isQuestLogMenuActive();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).

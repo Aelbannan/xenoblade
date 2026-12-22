@@ -39,7 +39,7 @@ CSLData* gCSLDataInstance;
 CSaveLoad* gCSaveLoadInstance;
 
 // DevFile_SetByteA9 is defined in monolib CDeviceFile.cpp.
-extern "C" void DevFile_SetByteA9(int);
+extern "C" void DevFile_SetByteA9(u8);
 
 // Global CfAward instance is defined below so MWCC emits __sinit_\CSaveLoad_cpp.
 

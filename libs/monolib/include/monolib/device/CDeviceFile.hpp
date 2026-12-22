@@ -47,3 +47,4 @@ public:
 
 extern s8 sLanguageOverride;
 extern u8 sStandbyLoginDoneFlag;
+int DevFile_GetByteA9();

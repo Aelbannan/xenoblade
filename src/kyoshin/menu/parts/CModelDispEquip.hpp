@@ -10,6 +10,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/MTRand.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 
 // Owner-class definitions for the recovered virtual calls in this TU.
 // The three hidden free-function names keep this TU's retail-arity
@@ -115,10 +116,9 @@ struct CModelDispFilterTbl {
 // C-linkage imports (retail unmangled symbols).
 extern "C" void* writeVec3f(void*, f32, f32, f32);
 
-// Data written by sinit_802019F8 (set-vector helper args); read back as raw
-// 32-bit words by CModelDispEquip::SyncScalePose (lwzu/lwz word copies into scale1/scale2).
-extern u32 equipScaleBaseA[3];
-extern u32 equipScaleBaseB[3];
+// Default camera eye / target, written by sinit_802019F8.
+extern ml::CVec3 equipScaleBaseA;
+extern ml::CVec3 equipScaleBaseB;
 // 3 state filter values selected by equipSlot (ModelDispEquip_BuildPartyModel / CModelDispEquip::SwapPartyEquip).
 extern u32 equipFilterTripleAlt[];
 extern u32 equipFilterTriple[];
@@ -136,13 +136,12 @@ extern const u32 equipSignAnimTable[2];
 
 extern "C" int atoi(const char* str);
 
-extern "C" void ScnCamPointAt(void*, f32, void*, void*);
 // __destroy_arr is declared once by the MWCC runtime owner header above.
 
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
+extern "C" CModelDispFileCtx* PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----

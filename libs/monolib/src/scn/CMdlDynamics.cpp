@@ -40,10 +40,10 @@ extern "C" void subVec3f(nw4r::math::VEC3* out, const nw4r::math::VEC3* a,
 extern "C" nw4r::math::VEC3* scaleVec3f(nw4r::math::VEC3* out,
                                            const nw4r::math::VEC3* in, f32 s);
 extern "C" void addVec3f(void* a, const void* b);
-extern "C" void copyVec3f(void* out, const void* v);
+extern "C" void* copyVec3f(void* out, const void* v);
 extern "C" void* writeVec3f(nw4r::math::VEC3* out, f32 a, f32 b, f32 c);
 extern "C" f32 cfCam_vecLength(const nw4r::math::VEC3* v);
-extern "C" f32 cfCam_psScaleVec(nw4r::math::VEC3* v, f32 s);
+extern "C" void cfCam_psScaleVec(nw4r::math::VEC3* v, f32 s);
 extern "C" f32 cfCam_vecLenSq(const nw4r::math::VEC3* v);
 extern "C" f32 safeFSqrt(f32 x);
 extern "C" void cfCam_psAddVec3(nw4r::math::VEC3* out, const nw4r::math::VEC3* a,
@@ -52,7 +52,7 @@ extern "C" void quatFromToVec(void* out, const void* a, const void* b);
 extern "C" void cfCam_extractTrans(void* out, const Mtx m);
 extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* out, const nw4r::math::MTX34* m);
 extern "C" s32 cfCam_isVecNear0(void* vecData);
-extern "C" void normVec3(void* vecData);
+extern "C" void* normVec3(void* vecData);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
 float scaleByGlobal(float val);
@@ -954,9 +954,10 @@ void CMdlDynamics::update(nw4r::math::MTX34* matrices) {
                             } else {
                                 MdlDyn_SetVec3((u8*)&v124, zero, zero, one);
                             }
-                            scaleVec3f(&e->field_0x80, &v124, mag);
+                            nw4r::math::VEC3 v80t;
+                            scaleVec3f(&v80t, &v124, mag);
                             nw4r::math::VEC3 v8Ct;
-                            cfCam_psAddVec3(&v8Ct, &e->field_0x80, &v130);
+                            cfCam_psAddVec3(&v8Ct, &v80t, &v130);
                             copyVec3Words(&e->field_0x80, &v8Ct);
                         }
                     }

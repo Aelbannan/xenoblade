@@ -149,22 +149,13 @@ void cf::CChainActorList::RebuildLinks() {
 }
 
 
-cf::CChainActor* cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
-    // Inlined search: testing the call result directly keeps the value in
-    // the return register r3 at the merge, matching retail.
-    cf::CChainActor* found =
-        findActor(obj);
-    if (found == 0) {
+void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
+    if (findActor(obj) == 0) {
         cf::CChainActor* newActor = unk0.allocActor(obj);
         InsertOrdered(newActor);
         if (unk1DA8[0]) {
             newActor->setMoveLock(1);
         }
-    } else {
-        // Returning the found actor here colors the merged search result
-        // into r3 (the return register), like retail; the not-found path
-        // still falls through with unspecified r3.
-        return found;
     }
 }
 

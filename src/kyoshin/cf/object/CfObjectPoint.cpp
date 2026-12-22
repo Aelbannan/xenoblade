@@ -59,8 +59,8 @@ void CfObjectPoint::CObjectParam_UnkVirtualFunc4() {
 // (no __Q2 class qualifier), so it must be defined with C linkage. Other TUs
 // (CfGimmick, CfMapMineManager) call it through their own C-linkage
 // declarations; the first parameter is the object pointer.
-extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, u32 a, u8 val) {
-    ths->CObjectParam_setObjectName(reinterpret_cast<const char*>(a));
+extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val) {
+    ths->CObjectParam_setObjectName(name);
     ths->mFlag91 = val;
 }
 

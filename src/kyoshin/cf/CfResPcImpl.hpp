@@ -151,10 +151,6 @@ namespace nw4r { namespace math { struct VEC3; } }
 
 namespace cf {
 
-// Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
-// the active sound object, which CfResPcImpl_notifySound calls SetPlayerPriority on.
-typedef SoundSlotEntry CfResPcSoundSlotEntry;
-
 // Entry returned by CfRes_getEntryPtrCol0 in CfResPcImpl_cleanupStateCounters: +0x04 resource id
 // (compared against the secondary vtable slot +0x34 result) and s16 counters
 // at +0x38/+0x3A (incremented on a hit).
@@ -188,13 +184,11 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
 int CfRes_tryRefreshSlot16C(int a, int b);
-extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 
 // C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
 void CfRes_decTblRefByIdx(int idx);
 void CfRes_setTblHandle(int a, int b);
-extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 #include "kyoshin/cf/object/CfObjectModel.hpp"  // CfModel_ReleaseAll / CfModel_ReattachTrg
 
 
@@ -235,7 +229,6 @@ extern const cf::CfResPcPosTable cfResPcPosTableData;
 // the plain retail names.
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
-extern "C" char* Tok_FormatRes(void* handle);
 
 extern const float lbl_eu_80666B08;
 

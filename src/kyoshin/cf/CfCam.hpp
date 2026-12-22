@@ -61,7 +61,7 @@ extern "C" float cfCamTuneRatesB[5];
 // .sdata floats (retail 0x80661B3C, 0x80661B40, 0x80661B44, 0x80661B48,
 // 0x80661B74). Scalar stores - only the .data tables below are indexed.
 extern "C" u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
-extern "C" void Env_BuildRotY(void*, float);        // retail 0x80059C78
+extern "C" ml::CMat33* Env_BuildRotY(ml::CMat33*, float);        // retail 0x80059C78
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* mtx);                    // CfCam sibling no-op (retail 0x8006BEC0)
 extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* cam); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
 extern "C" float* cfCam_makeYRotMtx(float* mtx, float scale);       // CfCam sibling (retail 0x800742FC)
@@ -113,7 +113,7 @@ class CTaskColiManager;
 extern "C" {
 void cfCam_seedProbeVec(ml::CVec3* a, ml::CVec3* b);      // in-unit (retail 0x800711B0)
 ml::CVec3* normVec3(ml::CVec3* vec);            // retail 0x8004D260 (normalize)
-void scaleVec3f(float* destination, const float* source, float scale); // retail 0x8004BE34
+float* scaleVec3f(float* destination, const float* source, float scale); // retail 0x8004BE34
 f32 sinAnimFIdx(f32 angle);                        // retail 0x8004D300 (SinFIdx wrapper)
 f32 cosAnimFIdx(f32 angle);                        // retail 0x8004D30C (CosFIdx wrapper)
 void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, ml::CVec3* out, int flag2, int flag3, f32 heading); // in-TU def (defined below its first use); retail callers pass self->unk244 in f1 - body ignores it

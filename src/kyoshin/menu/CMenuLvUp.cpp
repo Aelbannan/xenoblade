@@ -318,25 +318,25 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-extern "C" void fireLvUpCombo(CMenuLvUp* actor, u32 flag) {
+extern "C" void fireLvUpCombo(u32 actorId, u32 flag) {
     if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actor, 1);
-        CMenuLvUp::sInstance->registerAction(actor, 2);
+        CMenuLvUp::sInstance->registerAction(actorId, 1);
+        CMenuLvUp::sInstance->registerAction(actorId, 2);
         if (flag != 0) {
-            CMenuLvUp::sInstance->registerAction(actor, 3);
+            CMenuLvUp::sInstance->registerAction(actorId, 3);
         }
     }
 }
 
-extern "C" void fireLvUpMode2(CMenuLvUp* actor) {
+extern "C" void fireLvUpMode2(u32 actorId) {
     if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actor, 2);
+        CMenuLvUp::sInstance->registerAction(actorId, 2);
     }
 }
 
-extern "C" void fireLvUpMode4(CMenuLvUp* actor) {
+extern "C" void fireLvUpMode4(u32 actorId) {
     if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actor, 4);
+        CMenuLvUp::sInstance->registerAction(actorId, 4);
     }
 }
 
@@ -347,10 +347,10 @@ extern "C" void fireLvUpMode4(CMenuLvUp* actor) {
 // appended; otherwise the first empty entry claims the id with state 3 and
 // the new state as its first queue element. The menu-active flag is set.
 // ---------------------------------------------------------------------------
-void CMenuLvUp::registerAction(CMenuLvUp* actor, int state) {
+void CMenuLvUp::registerAction(u32 actorId, int state) {
     for (u8 i = 0; i < 3; i++) {
         CMenuLvUpEntry* entry = &mEntries[i];
-        if (entry->mActorId == (u32)actor) {
+        if (entry->mActorId == actorId) {
             u8 list[0x20];
             list[0] = 0;
             u8* q = &list[1];
@@ -378,7 +378,7 @@ void CMenuLvUp::registerAction(CMenuLvUp* actor, int state) {
     }
     for (u8 i = 0; i < 3; i++) {
         if (mEntries[i].mActorId == 0) {
-            mEntries[i].mActorId = (u32)actor;
+            mEntries[i].mActorId = actorId;
             mEntries[i].mState = 3;
             mEntries[i].mQueuedStates[0] = (u8)state;
             mMenuActive = 1;

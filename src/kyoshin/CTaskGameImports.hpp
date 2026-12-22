@@ -85,7 +85,7 @@ u32 isSaveMenuActive();
 extern "C" u32 hasOptionMenu();
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
-extern "C" void DevFile_SetByteA9(int value);
+extern "C" void DevFile_SetByteA9(u8 value);
 // Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
 // names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
 // Default caption/title string data (.data); setLoadingCaption / CTaskGame::moveSetCaption

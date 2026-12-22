@@ -91,5 +91,4 @@ namespace cf { class CfObjectActor; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern u32 gmPauseFlags; // menu-open flag (bit 24)
-u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)
 extern "C" void destroyHelpManager();

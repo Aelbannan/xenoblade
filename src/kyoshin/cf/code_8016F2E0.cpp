@@ -38,7 +38,7 @@ static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
 
 u16 getReloadParam0() { return sReloadCount; }
 
-extern "C" void updateReloadFloat(short param_1)
+extern "C" void updateReloadFloat(int param_1)
 {
     sReloadCount = param_1;
     sReloadTimer = 120.0f * gCfTFrameRate;
@@ -97,9 +97,9 @@ extern "C" void seedReloadTmr(u32 type) {
     MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
 }
 
-u16 getReloadParam2() { return sReloadType; }
+u32 getReloadParam2() { return sReloadType; }
 
-u16 getReloadParam1() { return sReloadParam1; }
+u32 getReloadParam1() { return sReloadParam1; }
 
 // Initializes a 0x10-byte struct from global reload params
 void initReloadInfoStruct(cf::ReloadInfo* info) {

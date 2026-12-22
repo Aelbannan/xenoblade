@@ -382,6 +382,8 @@ extern const char* spScnImN4UserDataItemName;
 // CScnItemModel.cpp): syncs the +0x7A4 bit-30 flag to `param`.
 // Node lookup by name (defined in CScnUtilNw4r.cpp; returns the model
 // resource's ResNode).
+// Adds a node id to the model's sorted frame table (CScnItemModelNw4r.cpp).
+extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* model, u32 value);
 extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, const char* name);
 
 // scnImN4LinkList2 / scnImN4SyncMatCol / scnImN4SetTevSwap / scnImN4CreateModel cross-TU

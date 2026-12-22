@@ -191,7 +191,6 @@ extern u32 gmPauseFlags;
 // C linkage in retail so extern "C" is required to emit the raw name.
 // ---------------------------------------------------------------------------
 extern "C" {
-extern "C" cf::CfSoundSlot* CfSoundMan_TouchSlotById(u32 id);  // CfSoundMan.cpp: tail-calls CfSoundMan_FindSlotById
 #include "kyoshin/cf/CfMapObjList.hpp"
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).

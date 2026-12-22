@@ -735,7 +735,7 @@ void CCharVoiceMan_EnqueueFreqAndLevelVoice(cf::CfObjectActor* actor) {
 void CCharVoiceMan_EnqueuePcStateVoice(cf::CfObjectActor* actor) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CVS_THREAD* node = TutorialList_PlayTutorialVoice();
+    cf::CVS_THREAD* node = TutorialList_PlayTutorialVoice(actor);
     addVoiceThread(node);
 }
 void CCharVoiceMan_EnqueuePcActionVoice(cf::CfObjectActor* actor) {
@@ -759,7 +759,7 @@ void CCharVoiceMan_EnqueueItemVoice(cf::CfObjectActor* actor) {
 void CCharVoiceMan_EnqueueRebindVoice(cf::CfObjectActor* actor, u32 oldId, u32 newId) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CVS_THREAD* node = ErrWin_PlayBattleVoice_5970();
+    cf::CVS_THREAD* node = ErrWin_PlayBattleVoice_5970(actor, oldId, newId);
     addVoiceThread(node);
 }
 int CCharVoiceMan_AllocChainVoiceId() {

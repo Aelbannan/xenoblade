@@ -386,12 +386,12 @@ int CfRes_getPackedFileSize(u32 packed) {
 
 // CfRes_lookupNameTable: zero the output word, then resolve a resource through the
 // manager's CfRes_lookupNameByType helper when the CfRes manager exists (0 otherwise).
-extern "C" int CfRes_lookupNameTable(int a, int b, int* out) {
-    int ret = 0;
+extern "C" u8* CfRes_lookupNameTable(u32* data, int index, u32* out) {
+    u8* ret = 0;
     *out = 0;
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance();
-        ret = CfRes_lookupNameByType(a, b, out);
+        ret = (u8*)CfRes_lookupNameByType((int)data, index, (int*)out);
     }
     return ret;
 }
@@ -593,9 +593,7 @@ void* CfRes_tryResolveToken(u32 packed, int* out) {
 }
 
 // CfRes_tryDelegateLoad1: forward (a, b) into the manager's delegate-op handler
-// (delegateOp1) when the CfRes manager exists; 0 otherwise. The
-// delegate is declared to return a value (retail callers capture r3) even
-// though its body is a void call to dispatchLoad followed by blr.
+// (delegateOp1) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryDelegateLoad1(u32 packed, int op) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -604,14 +602,11 @@ int CfRes_tryDelegateLoad1(u32 packed, int op) {
     return ret;
 }
 
-// Retail callers capture r3 after this call, so the delegate is declared with
-// an int return even though the body is a void call to dispatchLoad followed
-// by blr (the value left in r3 is dispatchLoad's result). Omitting the
-// return statement keeps the compiled bytes identical to the void form.
+// Returns dispatchLoad's result (a tail call in retail; the callers use it).
 // The unit's -inline noauto keeps callers (CfRes_tryDelegateLoad1) from
 // inlining this body.
 int cf::CfRes::delegateOp1(u32 packed, int kind) {
-    dispatchLoad(packed, 1, kind);
+    return dispatchLoad(packed, 1, kind);
 }
 
 // CfRes_tryDelegateLoad0: forward (a, b) into the manager's delegate-op handler
@@ -624,15 +619,13 @@ int CfRes_tryDelegateLoad0(int a, int b) {
     return ret;
 }
 
-// Retail callers capture r3 after this call, so the delegate is declared with
-// an int return even though the body is a void call to dispatchLoad followed
-// by blr (the value left in r3 is dispatchLoad's result).
+// Returns dispatchLoad's result, like delegateOp1.
 int cf::CfRes::delegateOp0(u32 packed, int kind) {
-    dispatchLoad(packed, 0, kind);
+    return dispatchLoad(packed, 0, kind);
 }
 
-extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, IWorkEvent* c) {
-    CDeviceFile::readCommonArchiveFile(a, b, c, 0, 0);
+CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event) {
+    return CDeviceFile::readCommonArchiveFile(allocHandle, path, event, 0, 0);
 }
 
 // Retail symbol is a resource-table accessor (see CfResPcImpl.hpp); the

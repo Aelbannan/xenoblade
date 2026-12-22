@@ -90,7 +90,7 @@ static s16 resolveOrderVoice(cf::CfObjectActor*& playHandle) {
     return cfg->voiceId;
 }
 
-int requestOrderConfigVoice() {
+cf::CVS_THREAD* requestOrderConfigVoice() {
     cf::CfObjectActor* playHandle;
     s16 voiceId = resolveOrderVoice(playHandle);
     if (voiceId <= 0) {

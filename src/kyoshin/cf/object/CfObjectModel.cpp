@@ -426,7 +426,7 @@ float cf::CfObjectModel::CfObject_getHeightDiff() const {
     if (this->mSubObj98 == 0) {
         return 0.0f;
     }
-    CfObjectModelVec3 outA, outB;
+    ml::CVec3 outA, outB;
     TexMan_GetDefaultXf_0A44(this->mSubObj98, &outA, &outB);
     return outB.y - outA.y;
 }

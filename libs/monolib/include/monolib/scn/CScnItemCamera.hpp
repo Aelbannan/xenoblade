@@ -87,3 +87,5 @@ public:
 // Defined in monolib/src/scn/CScnCameraMan.cpp.
 BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos);
 
+// Places the camera at `eye` looking at `target`, with the given roll angle.
+extern "C" void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3* eye, const ml::CVec3* target, f32 roll);

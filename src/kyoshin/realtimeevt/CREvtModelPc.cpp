@@ -5,7 +5,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 
 #include <cstring>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn)
@@ -29,8 +29,6 @@ extern "C" {
 
     // Resource helpers
     // Packed-token helpers (canonical declarations in code_800AA008.hpp)
-    extern char* Tok_FormatRes(u32 handle);
-    extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
     // Archive
 
@@ -286,7 +284,7 @@ void CREvtModelPc::loadFiles() {
                     continue;
                 }
 
-                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i]);
+                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i])->c_str();
                 CfRes_tryResolveToken(mFileHandle[i], &typeOut);
                 if (forceLoad != 0) {
                     typeOut = -1;
@@ -473,7 +471,7 @@ void CREvtModelPc::createModel() {
 
         for (u32 i = 1; i <= 5; i++) {
             if (mFileHandle[i] != 0) {
-                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i]);
+                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i])->c_str();
                 void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
                 if (i != 5) {
                     mModel->attachModel((nw4r::g3d::ResFileData*)data);

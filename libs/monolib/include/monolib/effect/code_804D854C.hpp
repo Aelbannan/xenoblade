@@ -26,5 +26,5 @@ void restoreTexCursor(CScn* desktop);
 void pushEffectFog(int type, int flag);
 void releaseEffectDrawTex(CDrawCtx* draw);
 void initEffectDrawCtx(CDrawCtx* draw);
-int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material);
+int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes);
 void blitEffectViewRect(CDrawCtx* draw, GXTexMapID texMap, const ml::CVec2* scale);

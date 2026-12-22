@@ -170,20 +170,12 @@ namespace cf {
     };
 }
 
-// Output vector pair filled by TexMan_GetDefaultXf_0A44 (monolib scene helper used by
-// CfObject_UnkVirtualFunc56: the two positions' Y difference is returned).
-struct CfObjectModelVec3 {
-    float x;  // 0x00
-    float y;  // 0x04
-    float z;  // 0x08
-};
-
 // Imports (retail uses unmangled names; extern "C" so the linkage matches
 // the CfObjectMap.hpp declarations of the same helpers).
 // Releases a sub-object (used by CfObjectModel_UnkVirtualFunc1).
 // Fills the two output vectors for the model sub-object (used by
 // CfObject_UnkVirtualFunc56).
-extern "C" void TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* obj, CfObjectModelVec3* outA, CfObjectModelVec3* outB);
+extern "C" int TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* model, ml::CVec3* pos, ml::CVec3* scale);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // EXwp attach-tag index for a model name (CfObjectModel.cpp; tail-calls

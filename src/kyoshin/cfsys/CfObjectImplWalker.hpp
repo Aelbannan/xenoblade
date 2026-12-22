@@ -39,7 +39,7 @@ extern "C" {
 
 int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
-void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg form: this TU passes st in r6 (retail 800C5850); CfObjectImplPc passes 2, so the relay stays a free function
+void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 
 
 // Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
@@ -49,7 +49,7 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 3-arg for
 
 // cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
-int TalkWin_IsActive_CD24(void);
+bool TalkWin_IsActive_CD24(void);
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 
 // Enum-list constructors (decompiler placeholder addresses; same pattern as

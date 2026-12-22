@@ -67,7 +67,8 @@ int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int arg);
 }
 class CScn;
 CScn* CfRes_getScene();
-void* CCharVoiceMan_DispatchById(int size, int align);
+int CCharVoiceMan_DispatchById(int priority, int mode);
+namespace cf { class CVS_THREAD; }
 
 
 // State-dispatch ptmf tables (retail .data). Indexed by the window state byte

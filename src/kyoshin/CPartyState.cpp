@@ -154,11 +154,12 @@ void func_801FD594(void* partyState) {
     playUISound(6);
 }
 
-extern "C" int func_801FD5C4(CPartyState* partyState) {
+extern "C" u8 func_801FD5C4(CPartyState* partyState) {
     s8 a = partyState->mHighlightIndex;
     if (a < 0) return 0;
     s8 b = (s8)partyState->mPartySelectIndex;
-    return (a - b) != 0 ? 1 : 2;
+    if (a != b) return 1;
+    return 2;
 }
 
 int CPartyState::isPartyCloseRequested() { return mCloseRequested; }

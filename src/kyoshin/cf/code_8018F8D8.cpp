@@ -233,21 +233,21 @@ int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
 int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
     cf::CfTFile* file = mManager->mFiles[1];
     if (!(file->mField82C & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mField830) {
-        cf::CfTFileData* tab = &file->mData;
-        for (int i = 0; i < tab->mCount0; i++) {
-            u32 handle = tab->mEntries0[i].mField00;
+        CmTextTable* tab = &file->mData;
+        for (int i = 0; i < tab->cnt0; i++) {
+            u32 handle = tab->set0[i].hash;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1(handle, 4);
             }
         }
-        for (int i = 0; i < tab->mCount1; i++) {
-            u32 handle = tab->mEntries1[i].mField00;
+        for (int i = 0; i < tab->cnt1; i++) {
+            u32 handle = tab->set1[i].hash;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1(handle, 4);
             }
         }
-        for (int i = 0; i < tab->mCount2; i++) {
-            u32 handle = tab->mEntries2[i].mField00;
+        for (int i = 0; i < tab->cnt2; i++) {
+            u32 handle = tab->set2[i].hash;
             if (handle != 0) {
                 CfRes_tryDelegateLoad1(handle, 4);
             }
@@ -265,9 +265,9 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
 int CfResBuffer::cleanupMgrSlots() {
     cf::CfTFile* file = mManager->mFiles[0];
     if (!(file->mField82C & 0x4)) {
-        cf::CfTFileData* tab = &file->mData;
-        for (int i = 0; i < tab->mCount5; i++) {
-            u32 obj = tab->mEntries5[i].mField00;
+        CmTextTable* tab = &file->mData;
+        for (int i = 0; i < tab->cnt5; i++) {
+            u32 obj = tab->set5[i].hash;
             if (obj != 0) {
                 if (KyoshinHeap_GetField34() == 0) {
                     KyoshinHeap_AllocFld34(0x200000);

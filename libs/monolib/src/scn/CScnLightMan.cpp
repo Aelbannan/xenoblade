@@ -11,16 +11,15 @@
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
 // Retail references this helper under its unmangled C name.
 
-// OPEN ITEM: retail also passes `this` in r5 to the light factory (the
-// 8-byte wrapper forwards it untouched), and stores the vptr before the
-// argument set-up; a three-argument call here grows the ctor by one `mr`
-// (vptr store scheduled after `li r4,0`), so the two-argument shape stays
-// until the source form that reproduces retail's scheduling is found.
+// OPEN ITEM: the statements match retail, but its instruction order does not:
+// ours stores the vptr after `li r4,0` and needs one extra `mr` (0xC4 vs 0xC0).
+// Only `#pragma scheduling 603` reproduces it, and no other unit supports that
+// pragma, so it is not used here.
 CScnLightMan::CScnLightMan(CScn* scene) {
     CScnItemLight* item;
 
     mScene = scene;
-    item = constructItemLightNw4r(scene, 0);
+    item = constructItemLightNw4r(scene, 0, this);
     mLight = item;
 
     // Walk the scene pool's light-item list; keep the last item whose id is

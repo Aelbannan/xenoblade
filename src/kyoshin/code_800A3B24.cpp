@@ -8,6 +8,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MTRand.hpp"
 #include "monolib/core/CDrawGX.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -40,7 +41,6 @@ extern float sVecMathBoxFaceOffsets[4];
 // (r4 = the second pointer argument), and the callee reads only the four GPR
 // arguments (the trailing float is ignored).
 // Debug-draw setup: binds a CDrawGX to the scene + view (r5 = view, 0 = current).
-extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, CView* c);
 // Copy the 12-byte header / info block of scene-resource entry [index].
 
 void VecMath_RandomAngleOffset(ml::CVec3* out, int seed) {

@@ -52,8 +52,8 @@ cf::CREvtMem::~CREvtMem() {
 // ============================================================================
 u32 initEvtMemArena(u32 size, u32 offset) {
     // Establish the arena bounds from the realtime event region.
-    cf::CREvtMem::sInstance->field_08 = (u32)InfoCfGetUnk0C();
-    cf::CREvtMem::sInstance->field_0C = (u32)InfoCfGetUnk10();
+    cf::CREvtMem::sInstance->field_08 = InfoCfGetUnk0C();
+    cf::CREvtMem::sInstance->field_0C = InfoCfGetUnk10();
     cf::CREvtMem::sInstance->arenaStart = cf::CREvtMem::sInstance->field_08;
     cf::CREvtMem::sInstance->arenaEnd = cf::CREvtMem::sInstance->field_08 + cf::CREvtMem::sInstance->field_0C;
     cf::CREvtMem::sInstance->arenaSize = cf::CREvtMem::sInstance->arenaEnd - cf::CREvtMem::sInstance->arenaStart;

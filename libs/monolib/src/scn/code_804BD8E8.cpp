@@ -18,9 +18,7 @@ extern u8 ScnResAnchorArray[];
 using ml::CVec3;
 
 // Cross-TU imports (monolib/coli ray/query passes; retail plain symbols).
-extern "C" {
-void ScnEnvLgt_noopF59C(void* obj, void* other);
-}
+extern "C" void ScnEnvLgt_noopF59C(void);
 extern u8 ScnResValidateCrossingEnabled;
 
 void operator delete(void* ptr) throw();

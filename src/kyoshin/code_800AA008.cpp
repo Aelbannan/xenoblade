@@ -170,8 +170,8 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 // Forward the arg into the FixStr formatter, then return the buffer address
 // (retail re-materializes r3 = &sTokFormatResBuf after the call; dispatch-table
 // slot, so the result is consumed by a caller).
-extern "C" ml::FixStr<64>* Tok_FormatRes(void* arg) {
-    Tok_FormatStr(sTokFormatResBuf, (u32)arg, 0, 1);
+extern "C" ml::FixStr<64>* Tok_FormatRes(u32 packed) {
+    Tok_FormatStr(sTokFormatResBuf, packed, 0, 1);
     return &sTokFormatResBuf;
 }
 

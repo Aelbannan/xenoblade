@@ -256,7 +256,7 @@ public:
     static void lookupEffectForResource(u32 first, u32 second, u32 third);
     static void createBattleEffect(u32 first, cf::CfObjectMove* second);
     static void updateBattleEffectState(u32 first, u32 third);
-    static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
+    static void notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, CfObject* target);
     static void notifyCameraManager();
     static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
     static bool isCameraReady();

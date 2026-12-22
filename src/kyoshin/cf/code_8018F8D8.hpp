@@ -71,5 +71,5 @@ extern u16 gmGlobalFlag44;  // current area sub-id (reloadMapSection)
 void CfRes_runUpdatePipeline();
 void loadLayoutScales();
 int CfRes_tryRefreshByBits(int a, int b);
-extern "C" void updateReloadTypeState(u32 a, u32 b);
+extern "C" void updateReloadTypeState(u16 areaId, u16 subId);
 void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)

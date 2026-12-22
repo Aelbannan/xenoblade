@@ -37,8 +37,8 @@ void vmStackDump(VMThread* pThread){
 }
 
 //Unfortuntely, both of these are also stubbed in XCX...
-void vmPackageDump(){
+void vmPackageDump(void){
 }
 
-void vmThreadDump(){
+void vmThreadDump(void){
 }

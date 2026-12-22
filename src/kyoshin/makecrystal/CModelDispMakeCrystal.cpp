@@ -42,6 +42,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/math/CAttrTransform.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 
 #include "monolib/work/CEventFile.hpp"
 // Owning classes for the folded vtable slots (cf. CModelDispEquip.hpp):
@@ -101,7 +102,6 @@ int sprintf(char*, const char*, ...);
 
 
 // OnFileEvent now uses real C++ constructors/destructors and member calls directly.
-void ScnCamPointAt(void*, void*, void*);
 
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
@@ -2685,15 +2685,19 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 
 void CModelDispMakeCrystal::UnlinkFileSlot(u8 slotA, u8 slotB) {
     mItemBox.loadMCGetItemBoxFiles();
-    void* m = (mScene)->findCamera(-1);
-    nw4r::math::VEC3 v1;
-    writeVec3f(&v1, 0.0f, 1.0f, 0.0f);
-    nw4r::math::VEC3 v2;
-    writeVec3f(&v2, 0.0f, 1.5f, 5.0f);
-    ScnCamPointAt(m, &v2, &v1);
+    // Same default camera as CModelDisp::initPoseSlots.
+    ml::CVec3 eye;
+    ml::CVec3 target;
+    ml::CVec3* pTarget;
+    CScnItemCamera* camera = mScene->findCamera(-1);
+    ml::CVec3* pEye;
+    pTarget = static_cast<ml::CVec3*>(writeVec3f(&target, 0.0f, 1.0f, 0.0f));
+    pEye = static_cast<ml::CVec3*>(writeVec3f(&eye, 0.0f, 1.5f, 5.0f));
+    ScnCamPointAt(camera, pEye, pTarget, 0.0f);
     for (u8 j = 0; j < 2; j++) {
+        CMCrystalDispSub* slot = &mSlots[j];
         for (u8 i = 0; i < 6; i++) {
-            closeFileHandle(&mSlots[j].mSubBufs[i].mHandle);
+            closeFileHandle(&slot->mSubBufs[i].mHandle);
         }
     }
     for (u8 k = 0; k < 2; k++) {

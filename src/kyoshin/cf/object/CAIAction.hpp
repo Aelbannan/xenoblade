@@ -139,7 +139,6 @@ u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index = 0); // canonical ocBdat.hpp form; default keeps 2-arg call sites compiling
-int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
 bool isBattleStatusKind1(int value);

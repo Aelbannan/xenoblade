@@ -136,11 +136,6 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
 
 
 #include <nw4r/snd/snd_BasicSound.h>
-// Sound-slot record returned by CfSoundMan_TouchSlotById (+0x00 active sound object).
-struct SndSlotRef {
-    nw4r::snd::detail::BasicSound* mSound;
-};
-
 union SndConv {
     u32 w[2];
     f64 d;
@@ -149,7 +144,6 @@ union SndConv {
 class CScn;
 
 CScn* CfRes_getScene();
-SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     cf::CfCam* cam = cf::CfGameManager::getCameraDataBlock();
@@ -251,9 +245,9 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
                                                     m1C);
         m2C = h;
-        SndSlotRef* slot = CfSoundMan_TouchSlotById(h);
-        if (slot != NULL && slot->mSound != NULL) {
-            slot->mSound->SetPlayerPriority(0x50);
+        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById(h);
+        if (slot != NULL && slot->mHandle.IsAttachedSound()) {
+            slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(0x50);
         }
     }
 

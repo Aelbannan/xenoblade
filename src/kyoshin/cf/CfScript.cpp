@@ -3,6 +3,7 @@
 
 
 #include "kyoshin/cf/CfScript.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/pluginMain.hpp"
@@ -312,7 +313,7 @@ bool CfScript::LoadScript(const char* name) {
     this->mFlags = this->mFlags & ~0x3B;
     this->mFlags = this->mFlags & ~0x09;
 
-    CFileHandle* handle = CfRes_readCommonArchive(this->mVmContext, path.mString, this);
+    CFileHandle* handle = CfRes_readCommonArchive((mtl::ALLOC_HANDLE)this->mVmContext, path.mString, this);
     this->mFileHandle = handle;
     // Bool survives the name-store calls in a saved register (retail:
     // neg/or/srwi. r27, then `beq` on the same bits).

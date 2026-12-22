@@ -120,8 +120,8 @@ s32 EffFxSegmentRegionTest(void* scene, Vec* a, Vec* b, Vec* c);
 
 // Per-node quad emit used by the type-0xc walker (matrix/color payload draw).
 // Marker draw entry point (defined in code_804EE558.cpp).
-extern "C" void drawScreenMarker(void* desktop, const ml::CVec3* pos, const f32* color,
-                                 const ml::CVec3* size, s32 clamp, s32 material,
+extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const f32* color,
+                                 const ml::CVec3* size, s32 clamp, s32 halfRes,
                                  TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
 
 void EffFxAccumNodeWeight(EffectScene* scene);
@@ -2023,7 +2023,7 @@ void EffectScene::EffFxRenderType5Walk(void* res) {
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->field_0x19c.getTranslation();
     drawGradBands(this->mSchedule->field_0x10, &pos, &this->mRandVec.mVec,
-                  (TexDrawSize*)&this->field_0x1cc, (void*)additive, &src);
+                  (TexDrawSize*)&this->field_0x1cc, additive, &src);
 }
 void EffectScene::EffFxRenderType6Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2049,7 +2049,7 @@ void EffectScene::EffFxRenderType6Walk(void* res) {
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     blitTexQuad(this->mSchedule->field_0x10, &pos,
-                (TexDrawSize*)&this->field_0x1cc, alpha, alphaMax, (void*)additive, &src);
+                (TexDrawSize*)&this->field_0x1cc, alpha, alphaMax, additive, &src);
 }
 void EffectScene::EffFxRenderType4Walk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2085,7 +2085,7 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
         EffFxInitTexMtxSrc(this, &src, res);
         drawMarkerEntry(this->mSchedule->field_0x10, alpha, &pos,
                         (const TexDrawSize*)&this->field_0x1cc, (const f32*)(s16)mode,
-                        (void*)additive, &src, this->field_0x334);
+                        additive, &src, this->field_0x334);
     }
 }
 void EffectScene::EffFxRenderType7Walk(void* res) {
@@ -2109,7 +2109,7 @@ void EffectScene::EffFxRenderType7Walk(void* res) {
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
             drawGradQuad(this->mSchedule->field_0x10, (DrawQuad*)&this->field_0x1cc,
-                         mode, (void*)additive, &src);
+                         mode, additive, &src);
         }
     }
 }

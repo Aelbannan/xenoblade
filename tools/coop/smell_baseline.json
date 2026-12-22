@@ -149,14 +149,14 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
-   "void_ptr": 3
+   "void_ptr": 4
   },
   "libs/monolib/include/monolib/core/code_804E36DC.hpp": {
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/code_804F0258.hpp": {
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/device.hpp": {},
   "libs/monolib/include/monolib/device/CDevice.hpp": {},
@@ -202,7 +202,9 @@
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/effect/CERand.hpp": {},
+  "libs/monolib/include/monolib/effect/CERand.hpp": {
+   "extern_c_nonlbl_decl": 3
+  },
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
   "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {
@@ -218,11 +220,9 @@
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
    "extern_c_nonlbl_decl": 4
   },
-  "libs/monolib/include/monolib/effect/code_804D854C.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/effect/code_804D854C.hpp": {},
   "libs/monolib/include/monolib/effect/code_804DB938.hpp": {
-   "extern_c_nonlbl_decl": 1
+   "extern_c_nonlbl_decl": 4
   },
   "libs/monolib/include/monolib/effect/code_804DD754.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -372,6 +372,7 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnItemCamera.hpp": {
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnItemCameraNw4r.hpp": {
@@ -388,7 +389,9 @@
   "libs/monolib/include/monolib/scn/CScnRootNw4r.hpp": {
    "void_ptr": 4
   },
-  "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp": {
    "extern_c_nonlbl_decl": 2
   },
@@ -636,19 +639,18 @@
    "void_ptr": 8
   },
   "libs/monolib/src/core/code_804EE558.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "deref_arith": 1,
-   "extern_c_nonlbl_decl": 4,
-   "ptr_arith": 3,
+   "c_style_prim_ptr_cast": 2,
+   "extern_c_nonlbl_decl": 1,
+   "ptr_arith": 1,
    "ptr_pun_deref": 4,
    "reinterpret_cast": 4,
-   "void_ptr": 7
+   "void_ptr": 1
   },
   "libs/monolib/src/core/code_804F0258.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 7,
    "reinterpret_cast": 50,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "libs/monolib/src/device/CDevice.cpp": {
    "extern_cpp_decl": 1
@@ -749,12 +751,12 @@
   "libs/monolib/src/effect/code_804C8718.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 10,
-   "extern_c_nonlbl_decl": 8,
+   "extern_c_nonlbl_decl": 5,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 1,
    "ptr_to_int_cast": 2,
    "reg_local": 2,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -763,7 +765,7 @@
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 10,
-   "void_ptr": 13
+   "void_ptr": 12
   },
   "libs/monolib/src/effect/code_804D3F60.cpp": {
    "c_style_prim_ptr_cast": 14,
@@ -776,8 +778,7 @@
    "c_style_ptr_cast": 2,
    "extern_cpp_decl": 4,
    "ptr_pun_deref": 2,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/effect/code_804D9274.cpp": {
    "extern_c_nonlbl_decl": 2,
@@ -803,6 +804,7 @@
   },
   "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
    "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_decl": 16,
    "extern_cpp_decl": 4,
    "reinterpret_cast": 2,
@@ -1027,7 +1029,6 @@
    "void_ptr": 22
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "reinterpret_cast": 1
   },
@@ -1118,7 +1119,7 @@
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1242,7 +1243,7 @@
    "ptr_arith": 1,
    "ptr_pun_deref": 1,
    "ptr_to_int_cast": 3,
-   "void_ptr": 6
+   "void_ptr": 5
   },
   "libs/monolib/src/scn/code_804BF59C.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -1682,7 +1683,7 @@
   "libs/nw4r/src/snd/snd_adpcm.cpp": {},
   "libs/nw4r/src/ut/ut_ArchiveFontBase.cpp": {
    "ptr_pun_deref": 9,
-   "ptr_to_int_cast": 7,
+   "ptr_to_int_cast": 6,
    "void_ptr": 12
   },
   "libs/nw4r/src/ut/ut_CharStrmReader.cpp": {},
@@ -1710,7 +1711,7 @@
    "const_cast": 2,
    "extern_c_nonlbl_decl": 2,
    "ptr_to_int_cast": 7,
-   "void_ptr": 11
+   "void_ptr": 13
   },
   "libs/nw4r/src/ut/ut_ResFont.cpp": {
    "ptr_to_int_cast": 1,
@@ -1759,8 +1760,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CCol6System.hpp": {
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 3
   },
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
@@ -2202,8 +2202,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/CUIErrMesWin.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/CUIWindowManager.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -2334,8 +2333,7 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 13,
    "goto_count": 2,
-   "reinterpret_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CPartsChange.hpp": {
    "void_ptr": 1
@@ -2428,7 +2426,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfCam.cpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "extern_c_nonlbl_def": 10,
    "reinterpret_cast": 6,
    "void_ptr": 7
@@ -2487,11 +2485,10 @@
   },
   "src/kyoshin/cf/CfGimmick.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 9
+   "void_ptr": 8
   },
   "src/kyoshin/cf/CfGimmickElv.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickElv.hpp": {},
@@ -2507,9 +2504,8 @@
   },
   "src/kyoshin/cf/CfGimmickItem.hpp": {},
   "src/kyoshin/cf/CfGimmickJump.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "ptr_pun_deref": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmickJump.hpp": {},
   "src/kyoshin/cf/CfGimmickLock.cpp": {
@@ -2530,9 +2526,7 @@
    "reinterpret_cast": 5,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfGimmickObject.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/cf/CfGimmickObject.hpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.cpp": {
    "c_style_ptr_cast": 1,
    "ptr_pun_deref": 3
@@ -2575,7 +2569,7 @@
   },
   "src/kyoshin/cf/CfMapMineManager.hpp": {
    "extern_c_nonlbl_decl": 2,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CfMapObjList.hpp": {},
   "src/kyoshin/cf/CfNandManager.cpp": {
@@ -2617,9 +2611,9 @@
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
-   "c_style_prim_ptr_cast": 11,
+   "c_style_prim_ptr_cast": 13,
    "c_style_ptr_cast": 12,
-   "extern_c_nonlbl_def": 4,
+   "extern_c_nonlbl_def": 3,
    "extern_cpp_decl": 4,
    "goto_count": 1,
    "pseudo_member": 6,
@@ -2628,7 +2622,7 @@
    "void_ptr": 22
   },
   "src/kyoshin/cf/CfRes.hpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 3,
    "void_ptr": 7
   },
   "src/kyoshin/cf/CfResBuffer.hpp": {},
@@ -2637,30 +2631,28 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfResObjImpl.cpp": {
-   "c_style_prim_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 3
   },
   "src/kyoshin/cf/CfResObjImpl.hpp": {
-   "extern_c_nonlbl_decl": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfResPcImpl.cpp": {
-   "c_style_prim_ptr_cast": 9,
+   "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 21,
-   "ptr_arith": 1,
    "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
-   "extern_c_nonlbl_decl": 4,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 1,
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
    "goto_count": 1
   },
   "src/kyoshin/cf/CfResReloadImpl.hpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
@@ -2679,28 +2671,24 @@
    "self_params": 2,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfScript.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfScript.hpp": {},
   "src/kyoshin/cf/CfSoundMan.cpp": {
    "c_style_ptr_cast": 7,
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2
   },
   "src/kyoshin/cf/CfSoundMan.hpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 10,
    "void_ptr": 4
   },
   "src/kyoshin/cf/CfTFile.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
-   "ptr_arith": 1,
-   "ptr_to_int_cast": 1
+   "ptr_arith": 1
   },
   "src/kyoshin/cf/CfTFile.hpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CfTaskMain.cpp": {
    "extern_cpp_decl": 1
@@ -2904,7 +2892,7 @@
   },
   "src/kyoshin/cf/code_801C1064.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
+   "c_style_ptr_cast": 2,
    "extern_c_nonlbl_def": 4
   },
   "src/kyoshin/cf/code_801C2C14.cpp": {
@@ -2948,12 +2936,11 @@
   "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "c_style_prim_ptr_cast": 18,
-   "extern_c_nonlbl_decl": 1,
+   "c_style_prim_ptr_cast": 11,
    "memset_this": 1,
    "ptr_arith": 6,
    "ptr_pun_deref": 1,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
    "memset_this": 1,
@@ -2983,8 +2970,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/cf/object/CfObjectColl.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/cf/object/CfObjectColl.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -3065,7 +3051,7 @@
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
    "ptr_pun_deref": 1,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectSelectorObj.hpp": {},
@@ -3077,11 +3063,9 @@
   "src/kyoshin/cf/voice/CCharVoice.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 2,
    "extern_cpp_decl": 1,
    "ptr_arith": 4,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 2
+   "ptr_to_int_cast": 1
   },
   "src/kyoshin/cf/voice/CCharVoice.hpp": {},
   "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
@@ -3092,7 +3076,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/voice/CCharVoiceMan.hpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 3,
    "void_ptr": 4
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {},
@@ -3221,7 +3205,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp": {
+   "extern_c_nonlbl_decl": 2
+  },
   "src/kyoshin/cf/voice/cvsys/code_802A3EF0.cpp": {
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 1,
@@ -3240,7 +3226,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
-   "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 6,
    "goto_count": 9,
    "ptr_to_int_cast": 3,
@@ -3248,14 +3233,10 @@
    "void_ptr": 5
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
-  "src/kyoshin/cfsys/CfObjectImplNpc.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cfsys/CfObjectImplNpc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -3291,11 +3272,10 @@
    "void_ptr": 3
   },
   "src/kyoshin/code_800A3B24.cpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 9,
-   "reinterpret_cast": 5,
-   "void_ptr": 1
+   "reinterpret_cast": 5
   },
   "src/kyoshin/code_800A3B24.hpp": {
    "extern_c_nonlbl_decl": 2
@@ -3307,12 +3287,10 @@
   },
   "src/kyoshin/code_800AA008.cpp": {
    "const_cast": 1,
-   "extern_c_nonlbl_def": 1,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 1
+   "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/code_800AA008.hpp": {
-   "extern_c_nonlbl_decl": 3
+   "extern_c_nonlbl_decl": 4
   },
   "src/kyoshin/code_800AA008_Tok.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
@@ -3415,8 +3393,7 @@
   "src/kyoshin/code_802B8D4C.cpp": {},
   "src/kyoshin/code_802B9064.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
-   "reinterpret_cast": 3
+   "extern_c_nonlbl_def": 1
   },
   "src/kyoshin/harness_catalog.hpp": {},
   "src/kyoshin/help/CHelp.cpp": {},
@@ -3544,11 +3521,11 @@
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
    "c_style_prim_ptr_cast": 6,
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 32,
-   "void_ptr": 13
+   "void_ptr": 12
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "extern_c_nonlbl_decl": 1,
@@ -3693,7 +3670,6 @@
    "extern_cpp_decl": 1,
    "goto_count": 1,
    "pre_include_define": 1,
-   "ptr_to_int_cast": 2,
    "reinterpret_cast": 2,
    "void_ptr": 1
   },
@@ -3868,14 +3844,14 @@
   "src/kyoshin/menu/code_802ADB08.cpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "c_style_ptr_cast": 21,
+   "c_style_ptr_cast": 9,
    "extern_c_nonlbl_def": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 3,
    "reinterpret_cast": 16
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {
-   "extern_c_nonlbl_decl": 7,
+   "extern_c_nonlbl_decl": 6,
    "hand_libc_extern": 1,
    "void_ptr": 1
   },
@@ -3956,7 +3932,6 @@
   "src/kyoshin/plugin/pluginPad.cpp": {},
   "src/kyoshin/plugin/pluginPad.hpp": {},
   "src/kyoshin/plugin/pluginSnd.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2
   },
   "src/kyoshin/plugin/pluginTime.cpp": {},
@@ -4003,8 +3978,7 @@
   },
   "src/kyoshin/realtimeevt/CREvtMem.hpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 5,
-   "void_ptr": 2
+   "extern_c_nonlbl_decl": 5
   },
   "src/kyoshin/realtimeevt/CREvtModel.cpp": {
    "c_style_ptr_cast": 14,
@@ -4026,7 +4000,7 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 3,
    "extern_cpp_decl": 2,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 9,
@@ -4036,7 +4010,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
-   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2,
    "void_ptr": 6
   },
@@ -6938,6 +6912,118 @@
    "to": 7,
    "date": "2026-12-23",
    "reason": "getFldMapList() must return void* (the type the Bdat calls take): retail's load order in bdatLookupRes and bdatSetResRow needs that conversion, and an accessor returning BdatHeader* does not match"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "metric": "void_ptr",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "SchedRes_AllocEntries really returns void*; its declaration moved to the owner's header"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/CERand.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/effect/code_804DB938.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 1,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/scn/CScnItemCamera.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "libs/monolib/src/lib/CLibCriStreamingPlay.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-23",
+   "reason": "CamMan_ComputeViewFalloff takes a camera item and a position; setStreamPanVolume still carries both as const u8* (its symbol name encodes that)"
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnItemLight.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "the factory takes opaque user data, which the wrapper used to leave out of its signature"
+  },
+  {
+   "tu": "libs/nw4r/src/ut/ut_PackedFont.cpp",
+   "metric": "void_ptr",
+   "from": 11,
+   "to": 13,
+   "date": "2026-12-23",
+   "reason": "Destroy returns RemoveResourceBuffer's void*, which callers use"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfRes.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 11,
+   "to": 13,
+   "date": "2026-12-23",
+   "reason": "CfRes_lookupNameTable now has the pointer signature its callers use; CfRes_lookupNameByType works on integer addresses"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfRes.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfSoundMan.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 7,
+   "to": 10,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "src/kyoshin/cf/code_801C1064.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "CfSoundMan_WriteSlotParam takes a position and stores it word by word; this one cast replaces three in its callers"
+  },
+  {
+   "tu": "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
+  },
+  {
+   "tu": "src/kyoshin/code_800AA008.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 3,
+   "to": 4,
+   "date": "2026-12-23",
+   "reason": "declaration moved to the owner's header, replacing local copies in the callers that disagreed with the definition (docs/PC_PORT_RISKS.md group 1)"
   }
  ]
 }

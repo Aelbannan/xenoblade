@@ -102,7 +102,8 @@ extern "C" CfSoundSlot* CfSoundMan_TouchSlotById(u32 id) { return CfSoundMan_Fin
 
 // Resolve the sound slot for id, then copy the 12-byte parameter block
 // into the slot record at +0x08.
-extern "C" void CfSoundMan_WriteSlotParam(u32 id, const CfSoundSlotParam* param) {
+extern "C" void CfSoundMan_WriteSlotParam(u32 id, const ml::CVec3* pos) {
+    const CfSoundSlotParam* param = (const CfSoundSlotParam*)pos;
     CfSoundSlot* slot = CfSoundMan_FindSlotById(id);
     if (slot != 0) {
         slot->field_0x08 = param->field_0x00;

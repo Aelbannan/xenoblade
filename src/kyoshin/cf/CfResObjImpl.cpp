@@ -45,10 +45,10 @@ int CfResObjImpl::ResObj_DefaultParam_C880() { return 128; }
 void CfResObjImpl::ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 f1, f32 f2) {
     if (ResObj_IsInUse_C860() != 0) {
         int id = ResObj_PollActive_C950();
-        cf::SoundSlotEntry* slot =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, (u8*)field_00->field_0x74, f1, f2));
-        if (slot != 0 && arg4 != 0 && slot->field_00 != 0) {
-            slot->field_00->SetPlayerPriority(arg4);
+        cf::CfSoundSlot* slot =
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, field_00->field_0x74, f1, f2));
+        if (slot != 0 && arg4 != 0 && slot->mHandle.IsAttachedSound()) {
+            slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(arg4);
         }
     }
 }

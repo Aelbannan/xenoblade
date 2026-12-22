@@ -25,7 +25,7 @@ namespace cf {
         void ClearAll();
         void SweepDeadActors();
         void RebuildLinks();
-        cf::CChainActor* FindOrCreateActor(cf::CfObjectActor* obj);
+        void FindOrCreateActor(cf::CfObjectActor* obj);
         int RemoveActor(u32 key);
         void InsertOrdered(cf::CChainActor* actor);
         void CollectChainable(cf::CChainList* other,

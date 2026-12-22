@@ -56,7 +56,7 @@ public:
 class CDeviceFile {
 public:
     static CDeviceFile* getInstance(); // getInstance__11CDeviceFileFv
-    static bool isInitialized();       // isInitialized__11CDeviceFileFv
+    static int isInitialized();        // isInitialized__11CDeviceFileFv
 };
 
 // The font-file loader work thread is opaque here: the full struct layout

@@ -14,6 +14,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CMdlLook.hpp"
 
 
@@ -23,7 +24,6 @@ extern const float lbl_eu_8066B37C; // 0.1f
 // Warning message strings (retail .rodata)
 
 // Stripped retail placeholder symbol: C linkage keeps the reloc name.
-extern "C" void scnImN4AddFrameId(CScnItemModel* model);
 
 
 // Model-look controller ctor: vtable + zeroed vectors, cleared slots.
@@ -63,7 +63,7 @@ void CMdlLook::syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
 }
 
 void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
-    scnImN4AddFrameId(model);
+    scnImN4AddFrameId(static_cast<CScnItemModelNw4r*>(model), nodeId);
 }
 
 // Aims the model's facing axes toward a target direction: builds the

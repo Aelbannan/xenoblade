@@ -39,15 +39,15 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // form as below): the shared CfObjectMove.hpp owner decl (u8*,int x4) is a
 // distinct overload here (MWCC 10197), and only this TU uses it.
 
-void dropPendingFx(int value);
+class CPcEffect07;
+void dropPendingFx(CPcEffect07* data);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)
 // startAnimSlot is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
 }
 u32 CfRes_getHeapHandle();
-int isBattleEventKind1(int id);
-int isBattleEventKind3(int val);
+bool isBattleEventKind1(int id);
 
 // C++-mangled imports (plain declarations let MWCC append the retail
 // mangling from the parameter types).

@@ -13,8 +13,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void* CfSoundMan_TouchSlotById(u16 handle);
-void CfSoundMan_WriteSlotParam(u16 handle, const ml::CVec3* pos);
 }
 void CfGimmick_SetGlobalFlagC0002();
 

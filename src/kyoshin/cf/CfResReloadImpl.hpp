@@ -122,8 +122,6 @@ int CfRes_tryResolveType0(int a, int b, int c);
 // code_801A929C.cpp); same extern "C" convention as above.
 #include "kyoshin/code_801A929C.hpp"
 // More C-ABI imports used by this unit's functions.
-extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
-extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /

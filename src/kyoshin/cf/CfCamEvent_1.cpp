@@ -1593,7 +1593,7 @@ cf::CfCam* CfCamEventManager::releaseThenFire(u32 idx, cf::CfObject* target) {
 // re-seed the three shake-table groups (manager 0x1DC group + the two shake
 // units) with the given id/float constants, then forward the parameters to
 // the cam-data setup helper when the game manager is alive.
-u32 CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target) {
+void CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target) {
     cf::CfGameManager::getCamManagerData(first);
     f32 zero = 0.0f;
     f32 half = 0.5f;

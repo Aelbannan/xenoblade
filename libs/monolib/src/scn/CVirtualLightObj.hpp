@@ -39,7 +39,7 @@ public:
     ~CLightEnv();
 
     // Slot helpers (CVirtualLightObj.cpp).
-    void setEnable(u8 enable);
+    void setEnable(int enable);
     void blendSlotAmbient(const ml::CCol4* color);
     void init();
     void selectSlot(u32 idx);

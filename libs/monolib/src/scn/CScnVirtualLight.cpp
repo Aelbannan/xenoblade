@@ -233,17 +233,11 @@ void CScnVirtualLight::addAmb6C(const ml::CCol4& arg, f32 val) {
 }
 
 // Retail CScnVirtualLight::initLights2: richer sibling of CScnVirtualLight::initLights - five directional
-// slots built from (vec3 direction via writeVec3f, vec3 copy via
-// scaleVec3f, vec4 color via ml::CCol4) before the shared
+// slots built from (vec3 direction times 4 with the CVec3 operators, which
+// -inline off calls out of line, vec4 color via ml::CCol4) before the shared
 // sVlBlendVec vec4 feeds CScnVirtualLight::addAmb4C/DE0/DFC, plus the same blend
 // seed tail.
 void CScnVirtualLight::initLights2() {
-    Vec v_d8;
-    Vec v_b0;
-    Vec v_88;
-    Vec v_60;
-    Vec v_38;
-    Vec v_18;
     // No named local for the B60C result feeding CScnVirtualLight::addDir2C: as a nested
     // call temp it gets its own callee-saved register (r31), leaving r30 for
     // the sVlBlendVec address constant, matching retail.
@@ -252,30 +246,29 @@ void CScnVirtualLight::initLights2() {
     addAmb0C(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
     addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-             scaleVec3f(writeVec3f(&v_d8, -0.578272f, 0.575502f, -0.578272f), 4.0f),
+             ml::CVec3(-0.578272f, 0.575502f, -0.578272f) * 4.0f,
              1.0f);
     addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-             scaleVec3f(writeVec3f(&v_b0, 0.577489f, 0.577074f, 0.577489f), 4.0f),
+             ml::CVec3(0.577489f, 0.577074f, 0.577489f) * 4.0f,
              1.0f);
     addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-             scaleVec3f(writeVec3f(&v_88, -0.56259f, 0.556509f, 0.611383f), 4.0f),
+             ml::CVec3(-0.56259f, 0.556509f, 0.611383f) * 4.0f,
              1.0f);
     addDir0C(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-             scaleVec3f(writeVec3f(&v_60, 0.554256f, 0.578181f, -0.598755f), 4.0f),
+             ml::CVec3(0.554256f, 0.578181f, -0.598755f) * 4.0f,
              1.0f);
     addDir0C(ml::CCol4(0.1f, 0.1f, 0.1f, 1.0f),
-             scaleVec3f(writeVec3f(&v_38, 0.001649f, -0.8954f, 0.445259f), 4.0f),
+             ml::CVec3(0.001649f, -0.8954f, 0.445259f) * 4.0f,
              1.0f);
     addAmb4C(sVlBlendVec, 1.0f);
     addAmb2C(sVlBlendVec, 1.0f);
     addDir2C(ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
                             0.29411765933036804f, 1.0f),
-                  *writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
+                  ml::CVec3(-3.0f, 5.0f, -3.0f),
                   1.0f);
     // Fresh address expression for the tail call keeps the label web short.
     addAmb6C(sVlBlendVec, 1.0f);
-    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
+    ml::CCol4* d = copyCol4(&field_0xAC, &static_cast<const ml::CCol4&>(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f)));
     d = copyCol4(&field_0x9C, d);
     copyCol4(&field_0x8C, d);
     field_0xBC = 0.0f;

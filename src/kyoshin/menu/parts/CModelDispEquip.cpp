@@ -95,16 +95,11 @@ CModelDispEquip::~CModelDispEquip() {}
 // ============================================================
 // us-802014a0 | CModelDispEquip::SyncScalePose
 // ============================================================
-// Snap scale1/scale2 to the sinit-built global vectors (bit-copied as words,
-// retail lwzu/lwz -> stw), then sync pose+scales. Pointer-walk locals trigger
-// MWCC's lwzu base fold (MWCC_CASES btm_sco_init note).
+// Snap scale1/scale2 to the sinit-built global vectors, then sync pose+scales.
 void CModelDispEquip::SyncScalePose() {
-    struct V3 {
-        u32 w[3];
-    };
-    *(V3*)scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1 = equipScaleBaseA;
+    scale2 = equipScaleBaseB;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1141,13 +1136,13 @@ void CModelDispEquip::FadeAlphaDown() {
 // ============================================================
 // Ramp scale1[1]/scale2[1] up by the step, clamped at the upper bounds.
 void CModelDispEquip::ScaleHeightUp() {
-    scale1[1] += 0.1f;
-    if (scale1[1] > 4.0f)
-        scale1[1] = 4.0f;
-    scale2[1] += 0.1f;
-    if (scale2[1] > 3.5f)
-        scale2[1] = 3.5f;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1.y += 0.1f;
+    if (scale1.y > 4.0f)
+        scale1.y = 4.0f;
+    scale2.y += 0.1f;
+    if (scale2.y > 3.5f)
+        scale2.y = 3.5f;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1155,13 +1150,13 @@ void CModelDispEquip::ScaleHeightUp() {
 // ============================================================
 // Ramp scale1[1]/scale2[1] down by the step, clamped at the lower bounds.
 void CModelDispEquip::ScaleHeightDown() {
-    scale1[1] -= 0.1f;
-    if (scale1[1] < -1.0f)
-        scale1[1] = -1.0f;
-    scale2[1] -= 0.1f;
-    if (scale2[1] < -1.5f)
-        scale2[1] = -1.5f;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1.y -= 0.1f;
+    if (scale1.y < -1.0f)
+        scale1.y = -1.0f;
+    scale2.y -= 0.1f;
+    if (scale2.y < -1.5f)
+        scale2.y = -1.5f;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1169,10 +1164,10 @@ void CModelDispEquip::ScaleHeightDown() {
 // ============================================================
 // Decrement scale1[2] toward lbl_eu_80668294, then sync pose + scales.
 void CModelDispEquip::ScaleDepthDown() {
-    scale1[2] -= 0.1f;
-    if (scale1[2] < 2.0f)
-        scale1[2] = 2.0f;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1.z -= 0.1f;
+    if (scale1.z < 2.0f)
+        scale1.z = 2.0f;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1180,10 +1175,10 @@ void CModelDispEquip::ScaleDepthDown() {
 // ============================================================
 // Increment scale1[2] toward lbl_eu_80668298 (mirror of CModelDispEquip::ScaleDepthDown).
 void CModelDispEquip::ScaleDepthUp() {
-    scale1[2] += 0.1f;
-    if (scale1[2] > 8.0f)
-        scale1[2] = 8.0f;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1.z += 0.1f;
+    if (scale1.z > 8.0f)
+        scale1.z = 8.0f;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1208,12 +1203,9 @@ void CModelDispEquip::ResetColorStep() {
         setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
         actParamHolder.actParam.field0C |= 0x100;
     }
-    struct V3 {
-        u32 w[3];
-    };
-    *(V3*)scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1 = equipScaleBaseA;
+    scale2 = equipScaleBaseB;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
@@ -1236,20 +1228,17 @@ void CModelDispEquip::ResetColorWhite() {
         setAnimSubPos(&actParamHolder.actParam, (const ml::CVec3*)&color);
         actParamHolder.actParam.field0C |= 0x100;
     }
-    struct V3 {
-        u32 w[3];
-    };
-    *(V3*)scale1 = *(const V3*)equipScaleBaseA;
-    *(V3*)scale2 = *(const V3*)equipScaleBaseB;
-    ScnCamPointAt(somePtr->findCamera(-1), 0.0f, scale1, scale2);
+    scale1 = equipScaleBaseA;
+    scale2 = equipScaleBaseB;
+    ScnCamPointAt(somePtr->findCamera(-1), &scale1, &scale2, 0.0f);
 }
 
 // ============================================================
 // us-802036f0 | sinit_802019F8
 // ============================================================
 extern "C" void sinit_802019F8() {
-    writeVec3f(equipScaleBaseA, 0.0f, 1.5f, 5.0f);
-    writeVec3f(equipScaleBaseB, 0.0f, 1.0f, 0.0f);
+    writeVec3f(&equipScaleBaseA, 0.0f, 1.5f, 5.0f);
+    writeVec3f(&equipScaleBaseB, 0.0f, 1.0f, 0.0f);
 }
 
 // ============================================================

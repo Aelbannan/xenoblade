@@ -1289,7 +1289,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
     }
 }
 
-cf::CActorParam* cf::CActorParam::CActorParam_getCopyParam() {}
+cf::CActorParam* cf::CActorParam::CActorParam_getCopyParam() { return this; }
 
 // Resolve the actor for this arts type id, then hand the vtable-0x28C result
 // (a pointer) plus the arts-data write target at +0x17C to CActorParam_copyAll

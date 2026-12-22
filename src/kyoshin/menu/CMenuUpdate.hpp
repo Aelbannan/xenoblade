@@ -94,7 +94,7 @@ bool hasQuestWindow();
 int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 
 bool isKizunaTalkActive();
-bool SkipTimer_IsActiveFlag();
+u32 SkipTimer_IsActiveFlag();
 
 class CScn;
 

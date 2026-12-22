@@ -1,7 +1,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/IUIWindow.hpp"
+#include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <cstring>
 
@@ -12,8 +14,6 @@
 #pragma section sdata_type ".sdata" ".sdata"
 u8 sBattleStateParamBlock[8] = {0};
 #pragma pop      // .sdata object; CBattleState_UnkVirtualFunc3 returns its address
-
-extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
 
 // name-guess: getTelopDbgString. Debug sibling of getTelopString reading the
 // "name_dbg" column; its stripped out-of-line copy is why retail pools
@@ -686,14 +686,14 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
     // -- Phase 6: choose Branch A or B based on arg->unk08 -----------
     if ((arg->unk08 == 0x2000 || arg->unk08 == 0x4000 || arg->unk08 == 0x8000) && !(arg->unk30 & 0x800)) {
         if (getEnterStatusKind(arg->unk0C) == 0) {
-            u8* obj = (u8*)this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 5);
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 5);
         } else if (getEnterStatusKind(arg->unk0C) == 1) {
-            u8* obj = (u8*)this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 6);
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 6);
         } else {
-            u8* obj = (u8*)this->CBattleState_getOwner();
-            BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 4);
+            CfObjectActor* owner = this->CBattleState_getOwner();
+            BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 4);
         }
         UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
     } else {
@@ -701,26 +701,26 @@ void cf::CBattleState::CBattleState_enterStatusEntry(cf::CBattleStateEntry* arg)
         if (getEnterStatusKind(arg->unk0C) == 0 && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
             if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
-                u8* obj = (u8*)this->CBattleState_getOwner();
-                BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 1);
+                CfObjectActor* owner = this->CBattleState_getOwner();
+                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
                 UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
             }
         } else if (getEnterStatusKind(arg->unk0C) == 1 && !(arg->unk30 & 0x800)) {
             u32 flags = arg->unk30;
             if (arg->unk2E == 0 || (flags & 2) || (flags & 0x400)) {
                 if (flags & 0x20000) {
-                    u8* obj = (u8*)this->CBattleState_getOwner();
-                    BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 0x20);
+                    CfObjectActor* owner = this->CBattleState_getOwner();
+                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 0x20);
                 } else {
-                    u8* obj = (u8*)this->CBattleState_getOwner();
-                    BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 2);
+                    CfObjectActor* owner = this->CBattleState_getOwner();
+                    BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 2);
                 }
                 UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
             }
         } else if (getEnterStatusKind(arg->unk0C) == 3) {
             if (!(arg->unk30 & 0x800)) {
-                u8* obj = (u8*)this->CBattleState_getOwner();
-                BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 1);
+                CfObjectActor* owner = this->CBattleState_getOwner();
+                BtlDmg_FilterNotifyDamage(owner->field_0x74, arg->unk0C, 1);
                 UIWin_CreateMenuUpdate(6, arg->unk0C, 0, 0);
             }
         }
@@ -1120,7 +1120,7 @@ void* cf::CBattleState::CBattleState_callOwnerObject() { return 0; }
 // Builds a zeroed CBattleStateEntry on the stack with
 // unk0C = id and unk30 bit 0 set, then dispatches through vt+0x18
 // (enterStatusEntry) to enter the new status.
-u8 classifyBattleCommand(int index) {
+int classifyBattleCommand(int index) {
     // Low-byte of the bdat column value: retail truncates via stw/lbz (a
     // memory round-trip), which MWCC only emits for a union member read -
     // a plain (u8) cast compiles to rlwinm instead.

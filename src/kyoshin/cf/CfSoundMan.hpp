@@ -302,6 +302,11 @@ float getMasterVolume();
 
 // Sound-slot table (retail unmangled symbols).
 extern "C" cf::CfSoundSlot* CfSoundMan_FindSlotById(u32 id);
+extern "C" cf::CfSoundSlot* CfSoundMan_TouchSlotById(u32 id);
+// Sets the world position of a playing slot.
+extern "C" void CfSoundMan_WriteSlotParam(u32 id, const ml::CVec3* pos);
+// Plays sound `a` on record `idx` for the actor with id `b`; returns the slot id.
+extern "C" u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b, float f1, float f2);
 extern "C" void CfSoundMan_SweepIdleSlots();
 extern "C" void CfSoundMan_ResetAllSlots(s32 stopFlag);
 extern "C" void CfSoundMan_StopSlotsOfSound(u32 soundId, s32 stopFlag);

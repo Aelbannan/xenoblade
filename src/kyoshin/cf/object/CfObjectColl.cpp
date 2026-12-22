@@ -14,6 +14,7 @@
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "types.h"
 #include "monolib/core/CDrawGX.hpp"
+#include "monolib/scn/CScnTexWorkMan.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "monolib/math.hpp"
 #include "monolib/math/CCol4.hpp"
@@ -24,7 +25,6 @@ namespace ml {
 }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void TexMan_ApplyCamPersp_034C(void* a, void* b, int c);
 namespace cf {
 
 
@@ -33,7 +33,7 @@ namespace cf {
 // (truncated to an integer).
 void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
     CDrawGX gx;
-    TexMan_ApplyCamPersp_034C(gmScene, &gx, 0);
+    TexMan_ApplyCamPersp_034C(gmScene, &gx, NULL);
 
     ml::CCol4 col;
     col.r = 0.0f;
@@ -103,7 +103,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
     }
 
     CDrawGX gx;
-    TexMan_ApplyCamPersp_034C(gmScene, &gx, 0);
+    TexMan_ApplyCamPersp_034C(gmScene, &gx, NULL);
 
     ml::CCol4 col(0.0f, 1.0f, 1.0f, 0.3f);
     gx.setCol(col);

@@ -7,6 +7,7 @@
 // screen clamping, gradient texcoord shift and per-vertex colors.
 
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/core/code_804DEDA8.hpp"
 #include <harness_catalog.h>
@@ -41,9 +42,6 @@ extern CGradEntry sCosTable[360]; // cos table
 // External helpers (other monolib TUs).
 
 extern void* cacheInstance__9CDeviceGX;
-extern void CERotEulerZXY(void* dst, void* src);
-extern void CERotYMatrix(void* dst, void* src, float f);
-extern void CERotZMatrix(void* mtx, float angle);
 
 } // extern "C"
 
@@ -124,7 +122,7 @@ struct CFanColor {
 
 // Forward declarations for the renderer helpers defined below (retail text order).
 u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
-                                    const float* color, const ml::CVec3* size, void* clampInfo,
+                                    const float* color, const ml::CVec3* size, s32 clamp,
                                     s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                                     float vertRot);
 void buildMarkerFan(ml::CVec3* verts);
@@ -193,10 +191,10 @@ void CLytBind::refreshMatrix(EffectScene* src) {
     case 11: {
         if (mFlag == 0) {
             CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
-            CERotEulerZXY(&mMtx, (u8*)obj + 0x118);
+            CERotEulerZXY(&mMtx, obj->mTransform.mPrevRot);
         } else {
             CScnItemCamera* obj = mSchedule->field_0x10->findCamera(-1);
-            CERotYMatrix(&mMtx, obj, *(float*)((u8*)obj + 0x11C));
+            CERotYMatrix(mMtx.mtx, obj->mTransform.mPrevRot.y);
         }
         break;
     }
@@ -314,7 +312,7 @@ bool CLytBind::canResolveTarget() {
 
 // drawScreenMarker: high-level marker draw entry point.
 extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const float* color,
-                              const ml::CVec3* size, void* clampInfo, void* material,
+                              const ml::CVec3* size, s32 clamp, s32 halfRes,
                               CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha, float vertRot) {
     if (CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
         return;
@@ -323,17 +321,17 @@ extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const floa
     snapTexCursor(desktop);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
-            drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, -1, NULL, angleDeg, alpha,
+            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, -1, NULL, angleDeg, alpha,
                           vertRot);
         } else {
             blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
             if (mtxSrc->mTex != NULL) {
                 SchedTexLoadCached(mtxSrc->mTex, mtxSrc->mIndex, GX_TEXMAP1, mtxSrc->mWrap);
             }
-            drawScreenMarkerFan(0, &draw, pos, color, size, clampInfo, 1, mtxSrc, angleDeg, alpha,
+            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, 1, mtxSrc, angleDeg, alpha,
                           vertRot);
         }
         releaseEffectDrawTex(&draw);
@@ -343,7 +341,7 @@ extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const floa
 
 // drawScreenMarkerFan: GX renderer for the marker fan.
 u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
-                             const float* color, const ml::CVec3* size, void* clampInfo,
+                             const float* color, const ml::CVec3* size, s32 clamp,
                              s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                              float vertRot) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
@@ -375,7 +373,7 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
     ml::CVec3 scaledSize = *size * 0.5f;
     placeMarkerFan(verts, pos, scaledSize, vertRot);
 
-    if (clampInfo != NULL) {
+    if (clamp != 0) {
         alpha *= clampMarkerFan(verts);
     }
 
@@ -395,7 +393,7 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtx* draw, const ml::CVec3* pos,
     CFanColor colors[10];
     memcpy(colors, sMarkerFanVertexColors, 0x78);
 
-    if (clampInfo == NULL) {
+    if (clamp == 0) {
         clampMarkerFanAttrs(verts, tex, (ml::CVec3*)colors);
     }
 

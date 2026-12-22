@@ -24,7 +24,7 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // CHelpManager singleton is declared (with mLearnArtsFlag @0x16) in
 // kyoshin/cf/CHelpManager.hpp; see that header.
-UNKWORD hasQuestWindow();
+bool hasQuestWindow();
 u32 GetItemMulti_IsActiveFlag();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 

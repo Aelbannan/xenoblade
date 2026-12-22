@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-int ShopBuy_HasInstance();
+bool ShopBuy_HasInstance();
 
 namespace cf {
 class CHelp_ShopBuy : public CHelp {

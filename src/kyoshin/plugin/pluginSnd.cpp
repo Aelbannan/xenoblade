@@ -14,18 +14,6 @@
 // TUs, e.g. pluginHelp.cpp).
 // ---------------------------------------------------------------------------
 
-// Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A
-// u16 flag word is touched by playSeCommon.
-struct SoundSlotEntry {
-    u8 field_0x00[0x2A];
-    u16 field_0x2A;
-};
-
-
-extern "C" {
-    extern SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);                      // SE slot lookup (tail-call stub)
-}
-
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
 
 // Resolve ml::FixStr<128>::format calls to the explicit specialization that
@@ -277,7 +265,7 @@ int playSeCommon(VMThread* pThread) {
         float fadeF = (float)fadeInt / 4096.0f;
         int volScaled = (int)((float)volInt / 4096.0f);
         u16 handle = cf::CfSoundMan::playActorSound(0, id, volScaled, 1, fadeF);
-        SoundSlotEntry* entry = CfSoundMan_TouchSlotById(handle);
+        cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
             entry->field_0x2A |= 0x20;
         }
@@ -317,7 +305,7 @@ int playSeMap(VMThread* pThread) {
         float fadeF = (float)fadeInt / 4096.0f;
         int volScaled = (int)((float)volInt / 4096.0f);
         u16 handle = cf::CfSoundMan::playActorSound(1, id, volScaled, 1, fadeF);
-        SoundSlotEntry* entry = CfSoundMan_TouchSlotById(handle);
+        cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
             entry->field_0x2A |= 0x20;
         }

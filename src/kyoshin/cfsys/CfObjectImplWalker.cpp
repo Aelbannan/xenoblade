@@ -1166,9 +1166,8 @@ int cf::CfObjectImplWalker::advanceBattleStep(u32 a, u32 b) {
         break;
     case BATTLE_ARTS_STEP_1: {
         UIWin_CreateTalkWin(mField394, "<ex>", 1);
-        u32 st = mField388;
-        mField388 = st + 1;
-        CfObjectMove_relaySubB0Slot58(mgr, 0x65, 0, st);
+        mField388++;
+        CfObjectMove_relaySubB0Slot58(mgr, 0x65, 0);
         break;
     }
     case BATTLE_ARTS_STEP_2:

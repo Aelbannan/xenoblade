@@ -798,7 +798,7 @@ void LOD::UnkClass_8046D144::updateLodTick() {
 // updateViewLayers: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 // rebuildElementChains: now a real LOD::UnkClass_8046D144 member (declaration in the header).
 // teardownSubEntries: now a real LOD::UnkClass_8046D144 member (declaration in the header).
-extern "C" u8* Coli_GetBitTable_5A68(u8* buf);           // bitmap allocator
+extern "C" u8* Coli_GetBitTable_5A68();           // bitmap allocator
 
 
 // ---------------------------------------------------------------------------
@@ -884,7 +884,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
 
     LOLDBufHdr* bh = (LOLDBufHdr*)buf;
     field_0x60 = (LODBoxElem*)(buf + bh->field_0x38);
-    field_0x64 = (u32*)Coli_GetBitTable_5A68(buf);
+    field_0x64 = (u32*)Coli_GetBitTable_5A68();
     memset(field_0x64, 0, (((mCount_18 >> 5) + 1) << 2));
     memset(mPairs, 0, bh->field_0x1C * 0x18);
     mHeadClr[2] = 0;

@@ -239,12 +239,14 @@ extern "C" void addVec3f(float* destination, const float* source) {
         *reinterpret_cast<const nw4r::math::VEC3*>(source);
 }
 
-extern "C" void scaleVec3f(float* destination, const float* source, float scale) {
+// Returns `destination` (retail leaves it in r3 and callers use it).
+extern "C" float* scaleVec3f(float* destination, const float* source, float scale) {
     nw4r::math::VEC3 scaled =
         *reinterpret_cast<const nw4r::math::VEC3*>(source) * scale;
     destination[0] = scaled.x;
     destination[1] = scaled.y;
     destination[2] = scaled.z;
+    return destination;
 }
 f32 CActParamAnim::getAnimPlayRate() {
     CActParamAnim* anim = this;

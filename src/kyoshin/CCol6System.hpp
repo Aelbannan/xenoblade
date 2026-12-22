@@ -184,7 +184,6 @@ void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      /
 // local redeclaration here would mangle and trip MWCC 10197.
 
 
-void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
 
 
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).

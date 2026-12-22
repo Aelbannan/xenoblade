@@ -189,9 +189,8 @@ void startPartyPanelClose(CPartyState*);
 // retail name.
 
 // C-linkage imports for the embedded CPartyState sub-object used by
-// CPartyStateWin::StateSettle / CPartyStateWin::RefreshTitleHelp. func_801FD5C4 returns u8 here (the caller
-// masks at use sites, retail has no post-call rlwinm); isPartyReady returns
-// int (retail cmpwi's the call result directly).
+// CPartyStateWin::StateSettle / CPartyStateWin::RefreshTitleHelp. func_801FD5C4 returns u8 (the
+// caller masks at each use, not after the call); isPartyReady returns int.
 extern "C" u8 func_801FD5C4(CPartyState*);
 
 // Party-state selection getter used by CPartyStateWin::StateRefresh's equip-display refresh

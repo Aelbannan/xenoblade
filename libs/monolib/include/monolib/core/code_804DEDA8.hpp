@@ -78,6 +78,7 @@ s32 SchedNode_ClaimActivate(const EffSrc3* src);
 // Effect-node activator run on every claimed pool node (effect/code_804CC2B8.cpp).
 struct EffectScene;
 void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src);
+void* SchedRes_AllocEntries(u32 size, u32 count);
 void SchedRes_AllocElemTables(u32 count);
 // Release the arrays SchedRes_AllocElemTables allocated (dtk placeholder name __dt__804DF744).
 void SchedRes_FreeElemTables();

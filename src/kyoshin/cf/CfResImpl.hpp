@@ -6,12 +6,6 @@ namespace nw4r { namespace snd { namespace detail { class BasicSound; } } }
 
 namespace cf {
 
-struct SoundSlotEntry {
-    /* 0x00 */ nw4r::snd::detail::BasicSound* field_00;
-    u8 field_04[0x26];
-    /* 0x2A */ u16 field_2A;
-};
-
 struct CfResFindEntry {
     u8 field_00[0x0C];
     /* 0x0C */ u32 field_0C;

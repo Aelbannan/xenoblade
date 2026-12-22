@@ -89,8 +89,8 @@ extern CMenuSelectShop* spCMenuSelectShopInstance;
 CMenuSelectShop* ShopSel_GetSingleton();
 
 // Menu/gate and cursor helper imports (retail C-ABI symbols; keep un-mangled).
-int ShopBuy_HasInstance();
-int MenuShopSellIsCreated();
+bool ShopBuy_HasInstance();
+bool MenuShopSellIsCreated();
 
 // Task-game gate helpers. Declared with C linkage because CTaskGame.hpp
 // defines a minimal local CLibHbm view that clashes with the full CLibHbm

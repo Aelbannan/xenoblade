@@ -18,4 +18,8 @@ void CEVec4LerpPS(ml::CVec4* out, const ml::CVec4* a, const ml::CVec4* b, f32 t)
 extern "C" {
 // Order X, Y, Z: mtx = Rz * (Ry * Rx); single-axis angles take a shortcut.
 void CERotEulerXYZ(ml::CMat34* mtx, Vec* ang);
+void CERotEulerZXY(ml::CMat34* mtx, Vec* ang);
+// Single-axis rotation matrices.
+void CERotYMatrix(Mtx mtx, f32 rad);
+void CERotZMatrix(Mtx mtx, f32 rad);
 }

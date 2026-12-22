@@ -114,14 +114,10 @@ extern "C" void* __construct_new_array(void* block, ConstructorDestructor ctor,
 // Light-setup imports (CScnEnvLgtCtrl.cpp / CVirtualLightObj.cpp).
 struct CScnEnvLgtCtrlResList;
 
-// Vector builders. These are the ml::CVec3 inlines (CVec3(), CVec3(x,y,z),
-// operator*) whose kept retail copies live in kyoshin/action/CActParamAnim.cpp
-// under these flat names; every other caller still uses the flat names, so
-// this TU calls them on plain Vec storage too (a real ml::CVec3 local would
-// emit this TU's own weak CVec3 ctor under -inline off).
+// Vector builders. These are the ml::CVec3 inlines (CVec3(), CVec3(x,y,z))
+// whose kept retail copies live in kyoshin/action/CActParamAnim.cpp under these
+// flat names. initLights2 uses the real class: under -inline off its constructor
+// and operator* calls match retail exactly, apart from the callee names.
 extern "C" ml::CVec3* writeVec3f(Vec* out, f32 x, f32 y, f32 z);
-// scaleVec3f returns its product by value (hidden result slot in r3), so the
-// caller passes the address of that temporary on.
-extern "C" ml::CVec3 scaleVec3f(const ml::CVec3* in, f32 f);
 extern "C" void noopAnimVec3(void*);
 extern "C" f32 cfCam_vecLenSq(const Vec* v);

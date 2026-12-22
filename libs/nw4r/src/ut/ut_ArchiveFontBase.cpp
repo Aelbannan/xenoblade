@@ -112,7 +112,8 @@ public:
 
     u16 AdjustIndex(u16 index) const;
 
-    int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader, u32 size);
+    static int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader,
+                           u32 size);
 
     static int ConstructOpCopy(ConstructContext* pCtx,
                                CachedStreamReader* pReader);
@@ -293,16 +294,11 @@ bool ArchiveFontBase::IsValidResource(const void* pResource, u32 size) {
 
 int ArchiveFontBase::RequestData(ConstructContext* pCtx,
                                  CachedStreamReader* pReader, u32 size) {
-    // The construct context aliases the font object being built (in-place
-    // construction): accumulate the consumed-byte total on this->0x18.
-    ConstructContext* pSelf = reinterpret_cast<ConstructContext*>(this);
-    pSelf->field_0x18 +=
-        (pCtx->field_0x4 - pCtx->field_0x0) + (pCtx->field_0x10 - pCtx->field_0xC);
+    // Accumulate the consumed-byte total before asking for more data.
+    pCtx->field_0x18 += (pReader->mStreamPos - pReader->mStreamStart) +
+                        (pReader->mBufferPos - pReader->mBufferStart);
 
-    // Note: retail passes the reader pointer where the size argument belongs
-    // (the size parameter is unused).
-    int result = reinterpret_cast<CachedStreamReader*>(pCtx)->RequestData(
-        pSelf, reinterpret_cast<u32>(pReader));
+    int result = pReader->RequestData(pCtx, size);
     int ret = 2;
     if (result != 0) {
         ret = 0;

@@ -220,7 +220,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
             (BdatHeader*)fp, cols + 0x4E, (u16)resId);
         name.mLen = strlen(nm);
         strcpy(name.mText, nm);
-        ObjPoint_SetName_13FC(obj, &name, 0xC);
+        ObjPoint_SetName_13FC(obj, name.mText, 0xC);
         obj->setPointEnabled(1);
         obj->CfObject_setMoveTargetVec((const ml::CVec3*)&pt->mPosX);
         obj->mFlag90 = 0;

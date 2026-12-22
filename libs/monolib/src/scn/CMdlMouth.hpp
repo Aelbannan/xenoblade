@@ -12,10 +12,6 @@ struct ChrAnmResult;
 class CScnItemModelNw4r;
 class CMdlMouth;
 
-// Frame-table add + ascending bubble-sort for the owner model's frame table
-
-extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* ths, u32 value);
-
 
 class CMdlMouth {
 public:

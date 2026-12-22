@@ -66,7 +66,7 @@ extern const char* sMiniMapLayoutNames[];
 // Gimmick-row helpers used by CMiniMapGimmickData::RebuildGimmickPanes (unmangled retail symbols;
 // same declaration scheme as CFloorMap.hpp).
 unsigned long CtrlObjectParam_GetWorkField50();
-int isVisionAnimating();
+bool isVisionAnimating();
 // Move() gate/state helpers.
 u32 isMapSelectActive();
 bool MapSelectSCIsCreated();

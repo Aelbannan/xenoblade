@@ -118,8 +118,8 @@ public:
     u8* modelData;  // 0x1094
     Vec color;      // 0x1098 r, g, b
     f32 colorA;     // 0x10A4
-    f32 scale1[3];  // 0x10A8
-    f32 scale2[3];  // 0x10B4
+    ml::CVec3 scale1;  // 0x10A8
+    ml::CVec3 scale2;  // 0x10B4
     int LoadModelArc(u32 param);
 
     enum State {

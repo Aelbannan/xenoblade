@@ -69,12 +69,12 @@ extern f32 sTexScaleOutput[4];
 
 // Marker / overlay draw entry points (code_804F0258.cpp).
 void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
-                   void* material, TexMtxSrc* mtxSrc);
+                   s32 halfRes, TexMtxSrc* mtxSrc);
 void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const TexDrawSize* size,
-                     const f32* color, void* material, TexMtxSrc* mtxSrc, const void* clampInfo);
+                     const f32* color, s32 halfRes, TexMtxSrc* mtxSrc, const void* clampInfo);
 void blitTexQuad(CScn* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha, f32 alphaMax,
-                 void* material, TexMtxSrc* mtxSrc);
-void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material, TexMtxSrc* mtxSrc);
+                 s32 halfRes, TexMtxSrc* mtxSrc);
+void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc);
 
 // Direct-FIFO quad workers.
 void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const f32* gradDir,

@@ -126,10 +126,10 @@ inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
 void cf::CfResReloadImpl::ResObj_NotifySound_C888(int arg2, int arg3, int priority, f32 f1, f32 f2) {
     int id = resolveReloadAttrId();
     if (id != -1) {
-        cf::SoundSlotEntry* s =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, (u8*)field_00->field_0x74, f1, f2));
-        if (s != 0 && priority != 0 && s->field_00 != 0) {
-            s->field_00->SetPlayerPriority(priority);
+        cf::CfSoundSlot* s =
+            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, arg2, field_00->field_0x74, f1, f2));
+        if (s != 0 && priority != 0 && s->mHandle.IsAttachedSound()) {
+            s->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
     }
 }

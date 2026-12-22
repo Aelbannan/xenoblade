@@ -25,3 +25,9 @@ public:
 
 mtl::ALLOC_HANDLE getScnCounter();
 void updateScnCounter(u32 busy);
+
+class CDrawGX;
+class CScn;
+class CView;
+// Loads the perspective of `view`'s camera into `gx` (NULL = current view).
+extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view);

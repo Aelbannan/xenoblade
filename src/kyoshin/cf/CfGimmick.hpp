@@ -183,7 +183,8 @@ extern "C" CfGimmickChecker jumptable_eu_80535830[];
 // Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
 extern "C" f32 gGimmickFixedRotationAngle;
 
-extern "C" void ObjPoint_SetName_13FC(void* obj, const char* name, int arg);
+namespace cf { class CfObjectPoint; }
+extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
 // Shared message format buffer (retail .data, absolute-address access).

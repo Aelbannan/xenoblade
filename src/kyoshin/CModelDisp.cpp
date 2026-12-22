@@ -52,16 +52,16 @@ CModelDisp::~CModelDisp() {
 // builds two vec3 temps with writeVec3f, applies them to the pose via
 // ScnCamPointAt, then runs the fade-in state (updateSlots).
 void CModelDisp::initPoseSlots() {
-    f32 vecB[3]; // sp+0x14 in retail
-    f32 vecA[3]; // sp+0x08 in retail
+    ml::CVec3 eye;    // sp+0x14 in retail
+    ml::CVec3 target; // sp+0x08 in retail
     // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
-    // pointer live across calls; the SECOND dest flows straight into arg3.
-    f32* pVecA;
+    // pointer live across calls; the SECOND dest flows straight into the call.
+    ml::CVec3* pTarget;
     CScnItemCamera* pose = mInitParam->findCamera(-1);
-    f32* pVecB;
-    pVecA = static_cast<f32*>(writeVec3f(&vecA[0], 0.0f, 1.0f, 0.0f));
-    pVecB = static_cast<f32*>(writeVec3f(&vecB[0], 0.0f, 1.5f, 5.0f));
-    ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
+    ml::CVec3* pEye;
+    pTarget = static_cast<ml::CVec3*>(writeVec3f(&target, 0.0f, 1.0f, 0.0f));
+    pEye = static_cast<ml::CVec3*>(writeVec3f(&eye, 0.0f, 1.5f, 5.0f));
+    ScnCamPointAt(pose, pEye, pTarget, 0.0f);
     updateSlots();
 }
 

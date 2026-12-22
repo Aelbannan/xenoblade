@@ -9,7 +9,7 @@
 class CDeviceFileJob;
 class CDeviceFile {
 public:
-    static void removeFileJob(CDeviceFileJob* pJob);
+    static bool removeFileJob(CDeviceFileJob* pJob);
 };
 
 // Local vtable-positioned view of the job classes: the retail dispatch is

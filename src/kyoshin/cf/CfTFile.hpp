@@ -6,34 +6,9 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/code_800AA008.hpp"  // Tok_FormatStr
+#include "kyoshin/cf/code_800C17DC.hpp"  // CmTextTable, CmText_ParseWithStaticProc
 
 namespace cf {
-
-// 8-byte entry in the file-event lookup tables (sections at mData+0x000 /
-// +0x100 / +0x200 / +0x400 / +0x600). CfTFile::findEntryByKey matches entries by mKey;
-// CfTFile::firstEntry3 returns the first entry whose mField00 is non-zero.
-struct CfTFileEntry {
-    u32 mField00;  // 0x00
-    u16 mField04;  // 0x04
-    u16 mKey;      // 0x06
-};  // size 0x08
-
-// 0x628-byte payload at CfTFile+0x834 (cleared/copied as one block).
-struct CfTFileData {
-    CfTFileEntry mEntries0[0x20];  // 0x000
-    CfTFileEntry mEntries1[0x20];  // 0x100
-    CfTFileEntry mEntries2[0x40];  // 0x200
-    CfTFileEntry mEntries3[0x40];  // 0x400
-    CfTFileEntry mEntries4[0x02];  // 0x600
-    CfTFileEntry mEntries5[0x01];  // 0x610 (walked by CfResBuffer::cleanupMgrSlots)
-    u16 mCount0;                   // 0x618
-    u16 mCount1;                   // 0x61A
-    u16 mCount2;                   // 0x61C
-    u16 mCount3;                   // 0x61E
-    u16 mCount4;                   // 0x620
-    u16 mCount5;                   // 0x622
-    u8 mPad[0x628 - 0x624];        // 0x624
-};  // size 0x628
 
 // The retail RTTI (__RTTI__Q22cf7CfTFile) and deleting destructor
 // (__dt__Q22cf7CfTFileFv) put the class itself in namespace cf.
@@ -49,16 +24,16 @@ public:
     void cancelResetFull();
     void copyPayload(CfTFile* src);
     int loadEventArchive(u32 token);
-    CfTFileEntry* firstEntry3();
-    CfTFileEntry* findEntryByKey(int key);
+    TextEntry* firstEntry3();
+    TextEntry* findEntryByKey(int key);
 
     // 0x000: vtable (retail lbl_eu_80526F98, stored by __ct__cf_CfTFile)
     u8 mPad004[0x824 - 0x004];  // 0x004
-    u8* mDataAligned;           // 0x824 (32-byte aligned sub-buffer)
+    char* mDataAligned;         // 0x824 (32-byte aligned sub-buffer)
     CFileHandle* mFile;         // 0x828 (active file handle, CDeviceFile::cancel target)
     u32 mField82C;              // 0x82C
     u32 mField830;              // 0x830
-    cf::CfTFileData mData;      // 0x834
+    CmTextTable mData;          // 0x834 (parsed file-event tables)
 };
 
 } // namespace cf
@@ -82,7 +57,6 @@ void CfT_SetPlayClockMinute(u32 minute);
 void CfT_SetPlayClockHour(u32 hour);
 float CfT_PlayTimeGet();
 void CfT_PlayClockUpdate();
-extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
 class CScn;
 CScn* CfRes_getScene();
 void CfT_PlayClockReset(float v);

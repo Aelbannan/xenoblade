@@ -34,8 +34,8 @@ cf::CfTFile::CfTFile() {
     mField82C = 0;
     mField830 = 0;
     // 32-byte aligned sub-buffer pointer inside the object.
-    mDataAligned = (u8*)(((u32)this + 0x23) & ~0x1Fu);
-    memset(&mData, 0, sizeof(cf::CfTFileData));
+    mDataAligned = (char*)(((u32)this + 0x23) & ~0x1Fu);
+    memset(&mData, 0, sizeof(CmTextTable));
 }
 
 // Cancel the active file (if any), wipe the payload and reset the file-event
@@ -44,7 +44,7 @@ void cf::CfTFile::cancelResetNibble() {
     if (mFile != 0) {
         CDeviceFile::cancel(mFile);
         mFile = 0;
-        memset(&mData, 0, sizeof(cf::CfTFileData));
+        memset(&mData, 0, sizeof(CmTextTable));
     }
     mField830 = 0;
     // Top-nibble mask keeps only bits 28-31 of the flag word (wrap-form
@@ -57,7 +57,7 @@ void cf::CfTFile::cancelResetFull() {
     if (mFile != 0) {
         CDeviceFile::cancel(mFile);
         mFile = 0;
-        memset(&mData, 0, sizeof(cf::CfTFileData));
+        memset(&mData, 0, sizeof(CmTextTable));
     }
     mField830 = 0;
     mField82C = 0;
@@ -66,7 +66,7 @@ void cf::CfTFile::cancelResetFull() {
 // Copy the payload block and the current-entry counter from src.
 void cf::CfTFile::copyPayload(CfTFile* src) {
     if (src != 0) {
-        memcpy(&mData, &src->mData, sizeof(cf::CfTFileData));
+        memcpy(&mData, &src->mData, sizeof(CmTextTable));
         mField830 = src->mField830;
     }
 }
@@ -84,7 +84,7 @@ int cf::CfTFile::loadEventArchive(u32 param) {
     if (mFile != 0) {
         CDeviceFile::cancel(mFile);
         mFile = 0;
-        memset(&mData, 0, sizeof(cf::CfTFileData));
+        memset(&mData, 0, sizeof(CmTextTable));
     }
     mField830 = 0;
     // Clear the completed/error flags (bits 1-2) of the event flag word.
@@ -126,44 +126,44 @@ u32 CfTFile::isFileIdle() {
 }
 
 // First non-null entry of the mData+0x400 file-event section.
-cf::CfTFileEntry* cf::CfTFile::firstEntry3() {
-    cf::CfTFileData* data = &mData;
+TextEntry* cf::CfTFile::firstEntry3() {
+    CmTextTable* data = &mData;
     if (data != 0) {
-        for (int i = 0; i < data->mCount3; i++) {
-            if (data->mEntries3[i].mField00 != 0) {
-                return &data->mEntries3[i];
+        for (int i = 0; i < data->cnt3; i++) {
+            if (data->set3[i].hash != 0) {
+                return &data->set3[i];
             }
         }
     }
     return 0;
 }
 
-// Match a file-event key against the five event tables (mEntries0..4) in
+// Match a file-event key against the five event tables (set0..4) in
 // order, returning a pointer to the first entry whose mKey equals `key`.
 // Returns null when the key is zero or not present in any table.
-cf::CfTFileEntry* cf::CfTFile::findEntryByKey(int key) {
+TextEntry* cf::CfTFile::findEntryByKey(int key) {
     u16 count;
-    cf::CfTFileData* data = &mData;
+    CmTextTable* data = &mData;
     if (data != 0 && key != 0) {
-        count = data->mCount0;
+        count = data->cnt0;
         for (int i = 0; i < count; i++) {
-            if (key == data->mEntries0[i].mKey) return &data->mEntries0[i];
+            if (key == data->set0[i].seq) return &data->set0[i];
         }
-        count = data->mCount1;
+        count = data->cnt1;
         for (int i = 0; i < count; i++) {
-            if (key == data->mEntries1[i].mKey) return &data->mEntries1[i];
+            if (key == data->set1[i].seq) return &data->set1[i];
         }
-        count = data->mCount2;
+        count = data->cnt2;
         for (int i = 0; i < count; i++) {
-            if (key == data->mEntries2[i].mKey) return &data->mEntries2[i];
+            if (key == data->set2[i].seq) return &data->set2[i];
         }
-        count = data->mCount3;
+        count = data->cnt3;
         for (int i = 0; i < count; i++) {
-            if (key == data->mEntries3[i].mKey) return &data->mEntries3[i];
+            if (key == data->set3[i].seq) return &data->set3[i];
         }
-        count = data->mCount4;
+        count = data->cnt4;
         for (int i = 0; i < count; i++) {
-            if (key == data->mEntries4[i].mKey) return &data->mEntries4[i];
+            if (key == data->set4[i].seq) return &data->set4[i];
         }
     }
     return 0;
@@ -177,7 +177,7 @@ bool cf::CfTFile::OnFileEvent(CEventFile* pEventFile) {
         if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
             this->mField82C |= 2;
             this->mDataAligned[pEventFile->field_14] = 0;
-            CmText_ParseWithStaticProc((u32)this->mDataAligned, (u32)&this->mData);
+            CmText_ParseWithStaticProc(this->mDataAligned, &this->mData);
         }
         this->mFile = 0;
         result = true;

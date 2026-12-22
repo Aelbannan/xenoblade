@@ -71,7 +71,6 @@ extern "C" {
     extern const char* sCriFilePathC[2];
     extern u8 sFileCriState[];
 }
-int DevFile_GetByteA9();
 
 // Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.
 void DevFile_SubstLangPath(char* pPath);

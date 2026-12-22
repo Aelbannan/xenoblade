@@ -5,7 +5,7 @@
 // (stepProbe -> stepLoad -> stepSetup -> stepUpdate).
 
 
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
@@ -34,7 +34,6 @@ extern "C" {
 
 extern int evtLookupEntryWord(const char* key, int slot);
 
-extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 
@@ -352,7 +351,7 @@ void CREvtModelObj::stepLoad() {
     }
 
     if (delegated == 0) {
-        ml::FixStr<32> resName(Tok_FormatRes(mResId5C));
+        ml::FixStr<32> resName(Tok_FormatRes(mResId5C)->c_str());
         mFlags |= 2;
         ml::FixStr<32> base(true);
         base = resName;

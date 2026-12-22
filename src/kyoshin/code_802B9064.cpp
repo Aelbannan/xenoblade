@@ -3,19 +3,8 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-
-// Minimal layout of the battle object's fields this helper touches. The full
-// type is not yet identified, so only the offsets actually read are declared.
-struct BattleGauge {
-    u8 pad_00[0x3E9C];
-    cf::CfObjectMove* voiceEntry;                      // +0x3E9C voice-position sub-object
-    u8 pad_3EA0[0x3F00 - 0x3EA0];
-    u32 flags;                                   // +0x3F00 flag word (bit 1 = battle enabled?)
-};
-
-// (Gauge slots fold onto cf::CActorParam -- getArtsScale at +0x15C is
-// CActorParam_getArtsScale (slot 0x15C), isActive at +0x2BC is
-// CActorParam_isBattleLocked.)
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 
 // C-ABI import from the CVS voice-thread family (retail .text:0x802A6488,
 // unmangled name; the CVS_THREAD_* classes declare the same parameter list).
@@ -23,32 +12,27 @@ extern "C" int RequestVoicePlayback(cf::CfObjectMove* voicePtr, int voiceId, int
 // C-ABI voice-event dispatch defined in CCharVoiceMan.cpp.
 int CCharVoiceMan_DispatchById(int a, int b);
 
-// Retail symbol is the unmangled BattleGaugeTierVoiceGate (C linkage) - CCharVoiceMan
-// and other TUs reference it via extern "C"; without this the mangled
-// __FP11BattleGaugeff breaks the main.dol link.
-extern "C" bool BattleGaugeTierVoiceGate(BattleGauge* obj, f32 curVal, f32 prevVal) {
-    cf::CActorParam* battle = reinterpret_cast<cf::CActorParam*>(obj);
-
+extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
-    if (!(obj->flags & 2)) {
-        return false;
+    if (!(actor->unk64 & 2)) {
+        return 0;
     }
     if (curVal <= prevVal) {
-        return false;
+        return 0;
     }
     // A related gauge action is already in flight -- don't double-trigger.
-    if (battle->CActorParam_isBattleLocked()) {
-        return false;
+    if (actor->CActorParam_isBattleLocked()) {
+        return 0;
     }
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->unk20C8.field_0 != 0) {
-        return false;
+        return 0;
     }
 
     // Normalise the rising gauge value to [0,1] against the object's scale.
-    f32 curNorm = curVal / battle->CActorParam_getArtsScale();
-    f32 prevNorm = prevVal / battle->CActorParam_getArtsScale();
+    f32 curNorm = curVal / actor->CActorParam_getArtsScale();
+    f32 prevNorm = prevVal / actor->CActorParam_getArtsScale();
 
     // Play the matching tier-crossing voice cue the moment a tier is reached.
     int voiceID;
@@ -57,21 +41,19 @@ extern "C" bool BattleGaugeTierVoiceGate(BattleGauge* obj, f32 curVal, f32 prevV
     } else if (prevNorm < 0.5f && 0.5f <= curNorm) {
         voiceID = 0xA29;   // crossing half gauge   (>= 0.5)
     } else {
-        return false;
+        return 0;
     }
 
     // Request the voice-subsystem resources first; bail if unavailable.
     if (!CCharVoiceMan_DispatchById(0x7D, 1)) {
-        return false;
+        return 0;
     }
     if (!CCharVoiceMan_AllocVoiceArena(0x20)) {
-        return false;
+        return 0;
     }
 
-// Play the cue through the battle object's own voice-position sub-object.
-    if (obj != NULL) {
-        obj = reinterpret_cast<BattleGauge*>(&obj->voiceEntry);
-    }
-    RequestVoicePlayback(reinterpret_cast<cf::CfObjectMove*>(obj), voiceID, 0x7D);
-    return false;
+    // Play the cue through the actor's own voice-position base.
+    cf::CfObjectMove* voice = actor;
+    RequestVoicePlayback(voice, voiceID, 0x7D);
+    return 0;
 }

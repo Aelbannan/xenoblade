@@ -12,7 +12,7 @@ static ml::CCol4 sEffInitColor0(1.0f, 0.0f, 0.0f, 0.8f);
 static ml::CCol4 sEffInitColor1(1.0f, 1.0f, 1.0f, 0.8f);
 static ml::CVec3 sEffInitVec(5.0f, 395.0f, 0.0f);
 
-extern "C" void EffCtl_EmptyStub84(void) {}
+extern "C" void EffCtl_EmptyStub84(CScn*) {}
 void EffCtl_EmptyStub88(void) {}
 void EffCtl_EmptyStub8C(void) {}
 

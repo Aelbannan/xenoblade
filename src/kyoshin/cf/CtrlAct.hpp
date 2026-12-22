@@ -193,7 +193,6 @@ f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
-int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.

@@ -34,7 +34,7 @@ struct CFileHandle {
     CFileHandle* setup1(const char* pPath, unsigned long size, IWorkEvent* pEvent);
     CFileHandle* setup2(const char* pPath, unsigned long size, IWorkEvent* pEvent);
     void addFallbackHandle(unsigned long handle);
-    void call(CBM cbm);
+    bool call(CBM cbm);
     bool checkExistRsrc(CBM cbm);
     void* getRsrc() const;
 

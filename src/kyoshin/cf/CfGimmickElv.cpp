@@ -15,7 +15,6 @@
 // C-linkage imports (retail symbol names).
 // ---------------------------------------------------------------------------
 extern "C" {
-void CfSoundMan_WriteSlotParam(u32 handle, const ml::CVec3* pos);
 }
 void CfGimmick_SetGlobalFlagC0002();
 

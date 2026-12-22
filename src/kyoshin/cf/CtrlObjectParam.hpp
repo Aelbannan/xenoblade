@@ -69,7 +69,7 @@ u16 CItem_getNameIdFromFam(u16 value);                                        //
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
 
-struct cf::CActorParamStatusTable;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
+namespace cf { struct CActorParamStatusTable; }  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 
 
 struct CItemData;  // cf::CtrlObjectParamEquipStats::getItem (owner: kyoshin/cf/CItem.hpp)

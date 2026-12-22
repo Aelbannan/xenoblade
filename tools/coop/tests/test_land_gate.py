@@ -67,6 +67,29 @@ class CompareTests(unittest.TestCase):
         # pre-existing mismatch staying a mismatch is not a regression
         self.assertTrue(cmp.compare(a, a).ok)
 
+    def test_extab_allowance_only_for_an_unmatched_function(self):
+        b = snap({"main/a": unit({"f": "≈", "g": "✓"}, extab=True)})
+        a = snap({"main/a": unit({"f": "≈", "g": "✓"}, extab=False)})
+        al = cmp.Allowance.parse("main/a extab:f 0 -- f gained the argument retail passes")
+        v = cmp.compare(b, a, allowances=[al])
+        self.assertTrue(v.ok, cmp.format_verdict(v))
+        self.assertEqual(v.used_allowances, [al])
+        # a matched function, an unknown function and another unit never qualify
+        for text in ("a extab:g 0 -- x", "a extab:nope 0 -- x", "b extab:f 0 -- x"):
+            v = cmp.compare(b, a, allowances=[cmp.Allowance.parse(text)])
+            self.assertEqual([x.kind for x in v.violations], ["extab"], text)
+        # one bad name spoils the set, and a function that now matches must match its record too
+        both = [al, cmp.Allowance.parse("a extab:g 0 -- x")]
+        self.assertFalse(cmp.compare(b, a, allowances=both).ok)
+        now = snap({"main/a": unit({"f": "✓", "g": "✓"}, extab=False)})
+        self.assertFalse(cmp.compare(b, now, allowances=[al]).ok)
+
+    def test_extab_allowance_follows_renames(self):
+        b = snap({"main/a": unit({"old": "≈"}, extab=True)})
+        a = snap({"main/a": unit({"new": "≈"}, extab=False)})
+        al = cmp.Allowance.parse("a extab:old 0 -- x")
+        self.assertTrue(cmp.compare(b, a, {"old": "new"}, [al]).ok)
+
     def test_hard_rise_rejected_unless_allowed(self):
         b = snap({"main/a": unit(hard={"label": 2})})
         a = snap({"main/a": unit(hard={"label": 5})})

@@ -65,7 +65,7 @@ public:
     int setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamDataTable* cam);
     int buildFollowState(int unk34, cf::CfObject* srcArg, u32 rowOverride);
     cf::CfCam* releaseThenFire(u32 idx, cf::CfObject* target);
-    u32 start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target);
+    void start(u32 first, u32 second, u32 third, u32 fourth, cf::CfObject* target);
     void dispatchState(u32 a, u32 b, CamEventVecSrc* c, u32 d);
     void pushCamEntry(int add, ml::CVec3* p5, ml::CVec3* aimVec, int p7, int p8, f32 p1);
     void stepShake();

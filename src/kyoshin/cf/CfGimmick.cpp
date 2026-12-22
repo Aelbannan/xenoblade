@@ -16,6 +16,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
 #include "kyoshin/cf/object/CfObjectEff.hpp"
+#include "kyoshin/cf/object/CfObjectPoint.hpp"
 
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
@@ -669,9 +670,9 @@ CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int other, const m
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
             buf[0x1F] = 0;
-            ObjPoint_SetName_13FC(obj, buf, other);
+            ObjPoint_SetName_13FC(static_cast<cf::CfObjectPoint*>(static_cast<cf::CfObject*>(obj)), buf, other);
         } else {
-            ObjPoint_SetName_13FC(obj, name, other);
+            ObjPoint_SetName_13FC(static_cast<cf::CfObjectPoint*>(static_cast<cf::CfObject*>(obj)), name, other);
         }
 
         // Activate, then reposition the object above the requested point.

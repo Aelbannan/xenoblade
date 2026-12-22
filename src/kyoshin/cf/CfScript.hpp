@@ -19,7 +19,6 @@ extern "C" {
 
 
 
-    CFileHandle* CfRes_readCommonArchive(u8* vmContext, const char* path, void* callback);
     // CDeviceFile::cancel is a real static member in
     // monolib/device/CDeviceFile.hpp; callers bind through the class.
 }

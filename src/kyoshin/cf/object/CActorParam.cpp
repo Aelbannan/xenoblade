@@ -39,7 +39,6 @@
 extern "C" void SysWinLog_ScanDeviceOwners(void*);
 // findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 int classifyBattleCommand(int);
-int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
 bool isBattleStatusValid(unsigned int);
 
 // releaseVisionSlot: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.

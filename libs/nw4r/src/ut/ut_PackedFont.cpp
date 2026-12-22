@@ -124,10 +124,6 @@ public:
     struct ConstructContext;
     struct FontGlyphGroupsAcs;
 
-    // Declared static so construct-op calls pass (ctx, reader, size) straight
-    // through r3/r4/r5. The retail definition in ut_ArchiveFontBase.cpp is a
-    // non-static member whose `this` aliases the context being built; both
-    // mangle to the same symbol.
     static int RequestData(ConstructContext* pCtx, CachedStreamReader* pReader,
                            u32 size);
     void* RemoveResourceBuffer();
@@ -271,7 +267,7 @@ public:
 
     bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
                    const char* pName);
-    void Destroy();
+    void* Destroy();
     void MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const;
     u8* AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum, u32 glyphNum,
                      u32 imageSize);
@@ -445,13 +441,13 @@ PackedFont::~PackedFont() {}
  *
  ******************************************************************************/
 
-void PackedFont::Destroy() {
+void* PackedFont::Destroy() {
     field_0x2A = 0;
     field_0x2C = 0;
     field_0x30 = 0;
     field_0x34 = 0;
     field_0x38 = 0;
-    RemoveResourceBuffer();
+    return RemoveResourceBuffer();
 }
 
 /******************************************************************************

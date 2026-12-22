@@ -9,8 +9,8 @@ extern "C" {
 
 void vmCodePut(VMThread* pThread, u8 code);
 void vmStackDump(VMThread* pThread);
-void vmPackageDump();
-void vmThreadDump();
+void vmPackageDump(void);
+void vmThreadDump(void);
 
 #ifdef __cplusplus
 }

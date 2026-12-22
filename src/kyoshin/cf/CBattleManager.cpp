@@ -188,9 +188,8 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 // object/CAIAction.hpp / CVision.hpp (included via CBattleManager.hpp).
 // Retail C wrapper (this += 0x18, tail-call): the actor is forwarded in r4 as
 // the Chain_FindOrCreateActor key.
-int isBattleEventKind1(int);
+bool isBattleEventKind1(int);
 int classifyBattleCommand(int);
-int isBattleEventKind3(int);
 // 0.01f (existing lbl_80666DD8 without eu_ is a different symbol)
 
 // --- updateBattleManager imports (retail-unmangled names) ---

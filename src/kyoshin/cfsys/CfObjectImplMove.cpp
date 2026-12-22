@@ -805,7 +805,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         }
         u32 handle = mDriver->field_0x74;
         f32 vol = gmScene->getFadeColor()->a;
-        CfSoundMan_PlayActorParam(0, snd, (u8*)(uintptr_t)handle,
+        CfSoundMan_PlayActorParam(0, snd, handle,
             1.0f - vol, 30.0f);
         break;
     }
@@ -1042,7 +1042,7 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, CfMoveSndParam* p
         CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
             0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
     } else {
-        u8* handle = (u8*)mDriver->field_0x74;
+        u32 handle = mDriver->field_0x74;
         CfSoundMan_PlayActorParam(linked, param->soundId, handle,
             0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
     }
@@ -1830,7 +1830,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         }
         f32 vol = gmScene->getFadeColor()->a;
         u32 handle = mDriver->field_0x74;
-        CfSoundMan_PlayActorParam(0, 0xce, (u8*)(uintptr_t)handle,
+        CfSoundMan_PlayActorParam(0, 0xce, handle,
             0.3f * (1.0f - vol), 30.0f);
         return;
     }
@@ -1987,7 +1987,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     if ((int)sndId >= 0 && sMoveImplEffectCooldown == 0) {
         f32 vol = gmScene->getFadeColor()->a;
         u32 handle = mDriver->field_0x74;
-        CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
+        CfSoundMan_PlayActorParam(0, sndId, handle,
             0.3f * (1.0f - vol), 30.0f);
     }
 }
@@ -2211,7 +2211,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
         return;
     u32 handle = mDriver->field_0x74;
     f32 vol = gmScene->getFadeColor()->a;
-    CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
+    CfSoundMan_PlayActorParam(0, sndId, handle,
                   0.3f * (1.0f - vol),
                   30.0f);
 }

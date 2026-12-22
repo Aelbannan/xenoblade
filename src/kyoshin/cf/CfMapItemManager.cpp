@@ -49,7 +49,7 @@ union BdatCell {
 extern "C" {
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
 }
-int MapSelectSCIsCreated();
+bool MapSelectSCIsCreated();
 int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"

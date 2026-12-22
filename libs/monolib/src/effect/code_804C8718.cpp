@@ -99,9 +99,6 @@ extern "C" {
 
 
 
-void cerandRandDir(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
-void cerandRandBox(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
-void cerandRandCylinder(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
 void cerandRandArc(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b);
 }
 void resolveEffectFog(void);
@@ -135,7 +132,7 @@ extern "C" {
 
 
 
-void EffCtl_EmptyStub84(void* scene);
+void EffCtl_EmptyStub84(CScn* scene);
 
 // (memberized: EffFxInitNodeHead -> EffectNode::EffFxInitNodeHead; declaration moved into class EffectNode)
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
@@ -178,7 +175,6 @@ void func_804D401C(EffectNode* a, f32 f);
 void EffCtl_EmptyStub8C(void);
 void SchedRes_ClearLiveCount(void);
 u32 SchedFx_CountTotal(void);
-u32 SchedRes_AllocEntries(u32 p, u32 size);
 CEffectObj* SchedFx_FetchByHandle(s16 handle);
 void SchedList_TeardownAll(u32 x);
 CSchedule* SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, CScn* scene);
@@ -360,7 +356,7 @@ u32 EffSys_GetConstBase() { return 0x2FDA00; }
 // generator, marks the 0x8800 flags, then creates the effect memory region.
 void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     u32 p = memAlloc;
-    p = SchedRes_AllocEntries(p, 0x80);
+    p = (u32)SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
     p = SchedFx_AllocPool(p, 0x200);
     p = (u32)SchedNode_AllocPool(p, 0xc80);
@@ -1327,11 +1323,7 @@ static inline double s32ToF64_b0b0(s32 v) {
 // argument of the 4-arg callees (cerandRandArc ignores it). When the object
 // type is 0xe the y component is post-processed.
 void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::CVec3* in, const ml::CVec3* refPos) {
-    // Radius stays in double precision end-to-end (no frsp); the signed
-    // argument converts through the shared 2^52+2^31 magic (helper above).
-    double t = s32ToF64_b0b0(emitScale);
-    double div = t / 100.0f;
-    double radius = 1.0f - div;
+    f32 radius = 1.0f - emitScale / 100.0f;
     switch (mode) {
     case 7:
     case 1:
@@ -1343,14 +1335,14 @@ void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 emitScale, const ml::
         break;
     case 2:
         cerandRandBox(out, in, refPos, radius);
-        if (this->mType == 0xe) out->y = __fabs(in->y) * 0.5f;
+        if (this->mType == 0xe) out->y = (f32)__fabs(in->y) * 0.5f;
         break;
     case 4:
         cerandRandArc(out, in, refPos);
         break;
     case 3:
         cerandRandCylinder(out, in, refPos, radius);
-        if (this->mType == 0xe) out->y = __fabs(in->y) * 0.5f;
+        if (this->mType == 0xe) out->y = (f32)__fabs(in->y) * 0.5f;
         break;
     }
 }

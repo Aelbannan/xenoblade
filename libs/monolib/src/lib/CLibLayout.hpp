@@ -28,8 +28,8 @@ public:
 
     DECL_WORKTHREAD_CREATE(CLibLayout);
 
-    bool isInitialized();
-    CLibLayout* getInstance();
+    static bool isInitialized();
+    static CLibLayout* getInstance();
     static CLibLayout* spInstance; // retail .sbss symbol spInstance__10CLibLayout
     static nw4r::lyt::ArcResourceAccessor* createArcResourceAccessor();
     static nw4r::lyt::Layout* createLayout();

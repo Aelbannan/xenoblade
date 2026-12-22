@@ -38,7 +38,7 @@ const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 #include "monolib/math.hpp"
 #include "kyoshin/cf/CfCam_ps.inl"
 #include "monolib/math/FloatUtils.hpp"
-extern "C" void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3* v, const ml::CVec3* v2, f32 f1);
+#include "monolib/scn/CScnItemCamera.hpp"
 
 #include "monolib/device/CDeviceRemotePad.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -4102,7 +4102,7 @@ float cfCam_xzLength(const ml::CVec3* v) {
 // noinline keeps the retail `bl cfCam_applyBasis` inside cfCam_pickFollowAim.
 void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f) {
     ml::CVec3 tmp2;
-    nw4r::math::MTX33 tmp1; // larger stack slot - retail reserves extra frame space here
+    ml::CMat33 tmp1; // larger stack slot - retail reserves extra frame space here
     nopFunc(&tmp1);
     Env_BuildRotY(&tmp1, f);
     Env_MtxMulVec(&tmp2, &tmp1, c);

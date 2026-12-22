@@ -10,6 +10,11 @@
 // Defined in CfRes.cpp; canonical declaration for callers.
 // The resource table of the CfRes singleton (null before the task exists).
 ResInfoTable* CfRes_getInstanceField();
+class CFileHandle;
+class IWorkEvent;
+
+extern "C" CFileHandle* CfRes_readCommonArchive(u32 allocHandle, const char* path, IWorkEvent* event);
+
 class CScn;
 CScn* CfRes_getScene();
 CScn* CfRes_setScene(CScn* scene);
@@ -190,8 +195,7 @@ public:
     // buffer, allocating through the archive cache or the memory-manager
     // fallback chain.
     int dispatchLoad(u32 packed, int flag, int kind);
-    // Retail callers capture r3, so these are int-returning even though the
-    // body is a void dispatchLoad call followed by blr.
+    // Forward to dispatchLoad with flag 1 / 0 and return its result.
     int delegateOp1(u32 packed, int kind);
     int delegateOp0(u32 packed, int kind);
 

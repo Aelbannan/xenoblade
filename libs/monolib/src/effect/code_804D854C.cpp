@@ -178,16 +178,16 @@ void initEffectDrawCtx(CDrawCtx* draw) {
     draw->mHalfRes = 0;
 }
 
-// setupEffectDrawCtx: establish the draw context for a desktop/material, computing
+// setupEffectDrawCtx: establish the draw context for a desktop, computing
 //       the target texture size from the owning view's rect.
-int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, void* material) {
+int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
     ScnObj* obj = (ScnObj*)desktop->findCamera(-1);
     CView* view = desktop->getView((s32)obj->field_0x0c);
     ml::CRect rect;
     CView::insetRectToView(rect, view);
     draw->mScene = desktop;
-    draw->mHalfRes = (u8)(u32)material;
-    if (material == 0) {
+    draw->mHalfRes = (u8)halfRes;
+    if (halfRes == 0) {
         draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)rect.mSize.x,
                                                (u16)rect.mSize.y, 6);
     } else {

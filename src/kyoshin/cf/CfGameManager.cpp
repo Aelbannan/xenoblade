@@ -3042,9 +3042,9 @@ void cf::CfGameManager::updateBattleEffectState(u32 first, u32 third) {
     manager->unkB0 = CamEvtCreateSlotObj(first, player, third, 0, 0, 0, 0);
 }
 
-u32 cf::CfGameManager::notifyBattleSystem(u32 first, u32 second, u32 third,
+void cf::CfGameManager::notifyBattleSystem(u32 first, u32 second, u32 third,
                                           u32 fourth, cf::CfObject* target) {
-    return cf::CfGameManager::getInstance()->unkB4->start(first, second, third, fourth, target);
+    cf::CfGameManager::getInstance()->unkB4->start(first, second, third, fourth, target);
 }
 
 

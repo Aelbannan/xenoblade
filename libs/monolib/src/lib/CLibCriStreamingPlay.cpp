@@ -24,8 +24,9 @@ extern "C" {
     void ADXT_DetachAhx(void* adxt);
     void ADXM_ExecMain(void);
     
-    // Pan calculation: (float a, float b, float* out1, float* out2, in1, in2)
-    void CamMan_ComputeViewFalloff(float a, float b, float* out1, float* out2, const u8* in1, const u8* in2);
+    // Distance pan/volume of a position relative to a camera item (CScnCameraMan.cpp).
+    void CamMan_ComputeViewFalloff(f32* outDirX, f32* outFall, struct CScnCameraItem* item, ml::CVec3* pos,
+                                   f32 fMin, f32 fMax);
     
     // CRT/OS
     void VIWaitForRetrace(void);
@@ -520,7 +521,7 @@ void CLibCriStreamingPlay::setStreamPanVolume(int id, const u8* in2, const u8* i
     if (slot != NULL) {
         // Compute base volume/pan from the two 3D positions.
         float pan, vol;
-        CamMan_ComputeViewFalloff(a, b, &pan, &vol, in1, in2);
+        CamMan_ComputeViewFalloff(&pan, &vol, (CScnCameraItem*)in1, (ml::CVec3*)in2, a, b);
 
         // Clamp the volume to the caller's minimum level.
         if (vol < c) {

@@ -179,9 +179,9 @@ void cf::CfResPcImpl::ResObj_NotifySound_C888(int arg2, int arg3, int arg4, f32 
         }
     }
     if (ok != 0) {
-        cf::CfResPcSoundSlotEntry* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, arg2, (u8*)field_00->field_0x74, f1, f2));
-        if (slot != 0 && arg4 != 0 && slot->field_00 != 0) {
-            slot->field_00->SetPlayerPriority(arg4);
+        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(state + 2, arg2, field_00->field_0x74, f1, f2));
+        if (slot != 0 && arg4 != 0 && slot->mHandle.IsAttachedSound()) {
+            slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(arg4);
         }
     }
 }
@@ -734,7 +734,7 @@ void cf::CfResPcImpl::advance() {
         msg->clear();
         int v1 = ResObj_GetWork_CCBC(0);
         int v2 = ResObj_GetWork_CCBC(0);
-        msg->format("%s(%x)", (const char*)Tok_FormatRes((void*)v2), v1);
+        msg->format("%s(%x)", Tok_FormatRes(v2)->c_str(), v1);
         return;
     }
     if (field_00->field_0x6C & 0x2) {

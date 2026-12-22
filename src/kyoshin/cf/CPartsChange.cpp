@@ -68,7 +68,7 @@ extern const f32 sPartsChangeZeroF;
 // C-linkage import from CMenuLvUp.cpp (menu-owned, defined extern "C";
 // getBdatStringColumnValue and the award helpers come from ocBdat.hpp /
 // CfAward.hpp).
-extern "C" void fireLvUpMode2(void* p);
+extern "C" void fireLvUpMode2(u32 actorId);
 
 // The element whose row id matches (none for id 0). Defined here so MWCC
 // inlines the scan at the call sites below (retail keeps a real call only
@@ -972,7 +972,7 @@ void CPartsChange_UpdateCollectionState(u32 id) {
     for (s32 j = 0; j < 3; j++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(j);
         if (player != 0) {
-            fireLvUpMode2(reinterpret_cast<void*>(player->field_0x74));
+            fireLvUpMode2(player->field_0x74);
         }
     }
 }

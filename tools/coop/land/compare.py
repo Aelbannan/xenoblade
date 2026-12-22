@@ -160,7 +160,8 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
     * every function ✓ before must be ✓ after (keys mapped through *renames*)
     * per section, the whole-tree sum of identical bytes must not fall
       (bytes moving between units, e.g. a split move, are conserved)
-    * a unit whose extab passed must still pass
+    * a unit whose extab passed must still pass (or name the still-unmatched function whose
+      record changed: ``unit extab:SYMBOL 0 -- reason``)
     * no unit / unpaired header may gain a hard faithful category or ban
     * a unit present and measurable before must still be measurable after
     * the final link gains no missing / multiply-defined symbol
@@ -201,6 +202,7 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
     # Documented ✓ drops: ``UNIT lost:SYMBOL 0 -- reason`` (design-approved real
     # class/header landings whose regain is logged; see docs/orchestrator_followups.md).
     lost_al = {(a.unit, a.key): a for a in (allowances or []) if a.kind == "lost"}
+    extab_al = [a for a in (allowances or []) if a.kind == "extab"]
     v.used_allowances += [a for a in merge_al if a.unit in bu and a.unit not in au and merges[a.unit] in au]
     # Split corrections: ``SRC split:DST 0 -- reason`` (evidence-backed TU split, e.g. a
     # retail split that covered two TUs).  A function that left SRC may be ✓ in any of its
@@ -254,7 +256,17 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
             if dst == u and src in bu and bu[src].get("extab") is False:
                 b_extab = False
         if b_extab is True and a.get("extab") is False:
-            v.violations.append(Violation("extab", u, "extab/extabindex now mismatch"))
+            # `UNIT extab:SYMBOL 0 -- reason`: the changed exception record belongs to SYMBOL, which
+            # is unmatched on both sides, so its record cannot be judged against retail yet.
+            eal = [x for x in extab_al if x.unit == u]
+            bad = [x.key for x in eal
+                   if b.get("fns", {}).get(x.key, PASS_MARK) == PASS_MARK
+                   or afns.get(renames.get(x.key, x.key), PASS_MARK) == PASS_MARK]
+            if eal and not bad:
+                v.used_allowances += eal
+            else:
+                note = f" (extab allowance needs a function unmatched before and after: {', '.join(bad)})" if bad else ""
+                v.violations.append(Violation("extab", u, "extab/extabindex now mismatch" + note))
 
     # whole-tree data conservation per section
     secs: set[str] = set()

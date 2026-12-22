@@ -54,14 +54,14 @@ u8 lbl_eu_80665A8F_pad = 0;
 class CMarkerDistProvider;
 
 // Marker trail renderer (see definition below).
-s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos,
+void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
                   TexMtxSrc* mtxSrc, s32 boundFlag);
 
 // Marker/overlay draw entry point: sets up a draw context for `desktop` and
 // blits the view into it, then emits the quad via drawMarkerTrail.
 void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const TexDrawSize* size,
-                   const f32* color, void* material, TexMtxSrc* mtxSrc, const void* clampInfo) {
+                   const f32* color, s32 halfRes, TexMtxSrc* mtxSrc, const void* clampInfo) {
     // Degenerate size or fully transparent: nothing to draw.
     if (size->field_0x0c <= 0.0f) return;
     if (alpha <= 0.0f) return;
@@ -70,7 +70,7 @@ void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const TexDr
     snapTexCursor(desktop);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
             drawMarkerTrail(0, alpha, &draw, pos, reinterpret_cast<const f32*>(size),
@@ -116,7 +116,7 @@ union FifoWord {
 // recordMarkerPos. The triangle strip is bookended by two FIFO vertices: the
 // scaled marker position up front and the first emitted trail point (saved
 // in the saved marker coordinates via recordMarkerPos's saveFirst) at the end.
-s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos,
+void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
                   TexMtxSrc* mtxSrc, s32 boundFlag) {
     f32 scrH = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
@@ -467,7 +467,7 @@ void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3*
 // Comment above the B498/B4B8 externs: MWCC unifies the internal (f32)u16
 // magic with an identical extern; binding follows the LAST declaration.
 void blitTexQuad(CScn* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha,
-                   f32 alphaMax, void* material, TexMtxSrc* mtxSrc) {
+                   f32 alphaMax, s32 halfRes, TexMtxSrc* mtxSrc) {
     // Bare declarations, then assignments in alpha/fadeMax order: allocation
     // still pins fadeMax to f31 and alpha to f30, and the split keeps retail's
     // fmr f30,f1 (alpha) before fmr f31,f2 (alphaMax) emission. Copy-initialized
@@ -491,7 +491,7 @@ void blitTexQuad(CScn* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha,
     snapTexCursor(desktop);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
             streamGradStrip(0, &draw, &p, reinterpret_cast<const f32*>(size), -1, NULL,
@@ -849,13 +849,13 @@ s32 CAnimPlayerRef::getPos(ml::CVec3* out) const {
 // default gradient table, then routes the quad through drawTexQuad either
 // directly or via a nested sub-context when the quad sits outside the
 // threshold band.
-void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material,
+void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, s32 halfRes,
                    TexMtxSrc* mtxSrc) {
     if (quad->field_0xc <= 0.0f) return;
     snapTexCursor(desktop);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         bool bound = mtxSrc != NULL && mtxSrc->mTex != NULL && mtxSrc->mIndex >= 0;
         bool inside = quad->x >= 1.0f && quad->y >= 1.0f &&
                       quad->z >= 1.0f;
@@ -880,7 +880,7 @@ void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material,
             } else {
                 CDrawCtx sub;
                 initEffectDrawCtx(&sub);
-                if (setupEffectDrawCtx(&sub, draw.mScene, NULL) != 0) {
+                if (setupEffectDrawCtx(&sub, draw.mScene, 0) != 0) {
                     blitEffectViewRect(&sub, GX_TEXMAP0, NULL);
                     DbgSetTevSwapMode(mode);
                     drawTexQuad(0, &sub,
@@ -915,7 +915,7 @@ void drawGradQuad(CScn* desktop, DrawQuad* quad, s32 mode, void* material,
             } else {
                 CDrawCtx sub;
                 initEffectDrawCtx(&sub);
-                if (setupEffectDrawCtx(&sub, draw.mScene, NULL) != 0) {
+                if (setupEffectDrawCtx(&sub, draw.mScene, 0) != 0) {
                     blitEffectViewRect(&sub, GX_TEXMAP0, NULL);
                     DbgSetTevSwapMode(mode);
                     drawTexQuad(0, &sub,
@@ -1210,7 +1210,7 @@ ml::CMat34* getTexMtx(int update, TexScaleParam* params) {
 // unit band, then emits up to three gradient quads through emitGradQuad -
 // a background pair via a nested sub-context and the main quad directly.
 void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* size,
-                   void* material, TexMtxSrc* mtxSrc) {
+                   s32 halfRes, TexMtxSrc* mtxSrc) {
     if (size->field_0x0c <= 0.0f) return;
     snapTexCursor(desktop);
 
@@ -1226,7 +1226,7 @@ void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
 
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, material) != 0) {
+    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
         if (!(mtxSrc != NULL && mtxSrc->mTex != NULL && mtxSrc->mIndex >= 0)) {
             // Unbound path.
             if (1.0f == v.x && 1.0f == v.y) {
@@ -1236,7 +1236,7 @@ void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
                 f32 loU[3];
                 CDrawCtx subU;
                 initEffectDrawCtx(&subU);
-                if (setupEffectDrawCtx(&subU, draw.mScene, NULL) != 0) {
+                if (setupEffectDrawCtx(&subU, draw.mScene, 0) != 0) {
                     // Per-axis min/max band for the gradient falloff.
                     f32 t = v.x * 1.01f;
                     if (t < 1.0f) {
@@ -1283,7 +1283,7 @@ void drawGradBands(CScn* desktop, ml::CVec3* pos, ml::CVec3* dir, TexDrawSize* s
                 f32 loB[3];
                 f32 hiB[3];
                 initEffectDrawCtx(&subB);
-                if (setupEffectDrawCtx(&subB, draw.mScene, NULL) != 0) {
+                if (setupEffectDrawCtx(&subB, draw.mScene, 0) != 0) {
                     f32 t = v.x * 1.01f;
                     if (t < 1.0f) {
                         loB[0] = t;

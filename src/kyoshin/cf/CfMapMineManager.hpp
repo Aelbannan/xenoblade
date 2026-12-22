@@ -41,7 +41,7 @@ extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
-extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
+extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 int CMainMenu_IsOpen();
 
 

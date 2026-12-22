@@ -1,7 +1,6 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cfsys/CfObjectImplNpc.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
@@ -31,7 +30,7 @@ void cf::CfObjectImplNpc::initFields()
         mVoice.attachOwner(mDriver);
     }
     if (mDriver != 0) {
-        char* name = Tok_FormatRes((void*)mDriver->mTarget70);
+        const char* name = Tok_FormatRes((u32)mDriver->mTarget70)->c_str();
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
                 toggleObjectMask8(0x400, true);

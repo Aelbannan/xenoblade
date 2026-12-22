@@ -694,7 +694,7 @@ extern "C" void DevFile_SetByteA9(u8 val) {
     sStandbyLoginDoneFlag = val;
 }
 
-u8 DevFile_GetByteA9() {
+int DevFile_GetByteA9() {
     return sStandbyLoginDoneFlag;
 }
 

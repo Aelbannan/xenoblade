@@ -1167,13 +1167,27 @@ int adxf_read_sj32(void *adxf, int n, void *sj) {
  * parameter checks (matching retail). */
 int adxf_ReadNw32(void *a, int b, void *c) {
     struct AdxFsWork *work;
+    struct AdxFsReq *req;
+    u16 seq;
     s32 size;
     void *sj;
     int r;
     s32 openreq;
     s32 opened;
 
-    adxf_PutLog(4, 0, a, b, (s32)c);
+    {
+        s32 idx = adxf_reqidx % 16;
+        req = &adxf_reqslot[idx];
+        seq = adxf_reqseq[4] + 1;
+        adxf_reqseq[4] = seq;
+        req->flag = 4;
+        req->status = 0;
+        req->seq = seq;
+        req->work = a;
+        req->p1 = b;
+        req->p2 = (s32)c;
+        adxf_reqidx = idx + 1;
+    }
     work = (struct AdxFsWork *)a;
 
     if (a == NULL) {

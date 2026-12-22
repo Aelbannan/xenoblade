@@ -73,8 +73,8 @@ u8* AU_GetInfo(u8* data, s32 maxBytes, s32* outSampleRate, s32* outTotalSamples,
                s32* outBlockSize, s32* outChannelCount, s32* outFormat) {
     // Big-endian AU (.snd) header: magic@0, dataOfst@4, encoding@0xC, dataSize@8,
     // sampleRate@0x10, channelCount@0x14
-    u32 formatId;
     u32 dataSize;
+    u32 formatId;
     u32 sig = data[0] | (data[1] << 8) | (data[2] << 16) | ((u32)data[3] << 24);
     if (sig != 0x0064732E && sig != 0x646E732E) {
         return NULL;
@@ -85,10 +85,9 @@ u8* AU_GetInfo(u8* data, s32 maxBytes, s32* outSampleRate, s32* outTotalSamples,
         return NULL;
     }
 
-    formatId = read_be32(data + 0xC);
     dataSize = read_be32(data + 8);
 
-    switch (formatId) {
+    switch (read_be32(data + 0xC)) {
     case 1:
         *outFormat = 2;
         *outBlockSize = 8;
@@ -356,16 +355,13 @@ void ADXB_ExecOneAuUlaw(void* self) {
             // Stereo: deinterleave ulaw sample pairs through the decode table
             dstR = (u16*)(p->field_0x5C + (p->field_0x64 + p->field_0x68) * 2);
             for (i = 0; i < remain; i++) {
-                u32 idxL = src[i * 2];
-                dstL[i] = sAdxBauUlawDecodeTable[idxL];
-                u32 idxR = src[i * 2 + 1];
-                dstR[i] = sAdxBauUlawDecodeTable[idxR];
+                dstL[i] = sAdxBauUlawDecodeTable[src[i * 2]];
+                dstR[i] = sAdxBauUlawDecodeTable[src[i * 2 + 1]];
             }
         } else {
             // Mono ulaw decode
             for (i = 0; i < remain; i++) {
-                u32 idx = src[i];
-                dstL[i] = sAdxBauUlawDecodeTable[idx];
+                dstL[i] = sAdxBauUlawDecodeTable[src[i]];
             }
         }
 

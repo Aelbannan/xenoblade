@@ -2,18 +2,18 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
-// Retail .rodata 0x8051C3B0-0x8051C430 (0x80 B): 16 doubles (first 8 cos, 2 tiny denormals, 0.5, 131072, 2097152, magic, 4194304, 0)
-// Use raw bytes to avoid literal range issues for the denormals.
-__declspec(section ".rodata") __attribute__((aligned(8))) const unsigned char lbl_eu_8051C3B0[0x80] = {
-    0x3F,0xD6,0xA0,0x9E,0x66,0x7F,0x3B,0xCD,0x3F,0xDF,0x62,0x97,0xCF,0xF7,0x5C,0xB0,
-    0x3F,0xDD,0x90,0x6B,0xCF,0x32,0x8D,0x46,0x3F,0xDA,0x9B,0x66,0x29,0x0E,0xA1,0xA3,
-    0x3F,0xD6,0xA0,0x9E,0x66,0x7F,0x3B,0xCD,0x3F,0xD1,0xC7,0x3B,0x39,0xAE,0x68,0xC8,
-    0x3F,0xC8,0x7D,0xE2,0xA6,0xAE,0xA9,0x63,0x3F,0xB8,0xF8,0xB8,0x3C,0x69,0xA6,0x0B,
-    0x00,0x00,0x00,0x0B,0x00,0x00,0x00,0x10,0x00,0x00,0x00,0x10,0x00,0x00,0x00,0x00,
-    0x3F,0xE0,0x00,0x00,0x00,0x00,0x00,0x00,0x41,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-    0x41,0x40,0x00,0x00,0x00,0x00,0x00,0x00,0x43,0x30,0x00,0x00,0x80,0x00,0x00,0x00,
-    0x41,0x50,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
+static const double cos_tbl[8] = {
+    0.35355339059327379,
+    0.49039264020161522,
+    0.46193976625564337,
+    0.41573480615127262,
+    0.35355339059327379,
+    0.27778511650980109,
+    0.19134171618254489,
+    0.097545161008064138,
 };
+
+const s32 sDctShift[4] = { 11, 16, 16, 0 };
 
 int dctisr_version_dummy;
 double sfsd_scale_tbl_f[64];
@@ -33,31 +33,17 @@ extern void DCT_AcIdctDouble(const double *in, double *out);
 
 /* Initialize DCT ISR coefficient tables (8x8 cos matrix scaled to s16). */
 void DCT_IsrInit(void) {
-    double *cos_tbl = (double*)lbl_eu_8051C3B0;
-    double s1, bias, s2;
-    int i, j;
+    int j, i;
 
     dctisr_version_dummy = (u32)DCT_GetVerStr();
 
-    s1 = cos_tbl[11];
-    bias = cos_tbl[10];
-    s2 = cos_tbl[12];
-
     for (i = 0; i < 8; i++) {
         double row = cos_tbl[i];
-        double *pd = sfsd_scale_tbl_f + i * 8;
-        s16 *ps1 = sfsd_scale_tbl + i * 8;
-        s16 *ps2 = sfsd_scale_tbl2 + i * 8;
-        double *pc = cos_tbl;
         for (j = 0; j < 8; j++) {
-            double p = row * *pc++;
-            double v1;
-            double v2;
-            *pd++ = p;
-            v1 = s1 * p + bias;
-            *ps1++ = (s16)DCT_FLOOR(v1);
-            v2 = s2 * p + bias;
-            *ps2++ = (s16)DCT_FLOOR(v2);
+            double p = row * cos_tbl[j];
+            sfsd_scale_tbl_f[i * 8 + j] = p;
+            sfsd_scale_tbl[i * 8 + j] = (s16)DCT_FLOOR(p * 131072.0 + 0.5);
+            sfsd_scale_tbl2[i * 8 + j] = (s16)DCT_FLOOR(p * 2097152.0 + 0.5);
         }
     }
 
@@ -81,21 +67,14 @@ void DCT_IsrTrans(void* self, s32 val) {
 
 void initSparseTbl(void) {
     s16 buf[64];
-    double out[64];
     double tmp[64];
-    double *cos_tbl = (double*)lbl_eu_8051C3B0;
-    double bias;
-    double scale;
-    double zero;
+    double out[64];
     s16 *row;
     int i;
 
     memset(PreIDCT, 0, 0x2000);
     DCT_AcInit();
 
-    bias = cos_tbl[10];  /* 0.5 */
-    scale = cos_tbl[14]; /* 4194304.0 */
-    zero = cos_tbl[15];  /* 0.0 */
     row = PreIDCT;
 
     for (i = 0; i < 64; i++, row += 64) {
@@ -106,11 +85,11 @@ void initSparseTbl(void) {
         s16 *pb;
         int col;
 
-        for (col = 0; col < 64; col++, ps++, pt++) {
+        for (col = 0; col < 64; ps++, pt++, col++) {
             if (col == i) {
-                *pt = scale / (double)*ps;
+                *pt = 4194304.0 / (double)*ps;
             } else {
-                *pt = zero;
+                *pt = 0.0;
             }
         }
 
@@ -120,11 +99,11 @@ void initSparseTbl(void) {
         pr = row;
         for (col = 0; col < 64; col++, po++, pr++) {
             double v = *po;
-            if (v >= zero) {
-                double t = bias + v;
+            if (v >= 0.0) {
+                double t = 0.5 + v;
                 *pr = (s16)DCT_FLOOR(t);
             } else {
-                double t = bias + (-v);
+                double t = 0.5 + (-v);
                 *pr = (s16)(-DCT_FLOOR(t));
             }
         }

@@ -198,9 +198,35 @@ int SFD_ExecOne(void* self) {
 // ---------------------------------------------------------------------------
 // sfply_ExecOne - main player state machine
 // ---------------------------------------------------------------------------
+static s32 sfply_StopPlay(void* self) {
+    s32 tr = sfply_StopTrn(self);
+    if (tr != 0) return tr;
+    {
+        /* park in sub-state 6 and refresh the frame-rate estimate */
+        u64 unit;
+        s64 diff;
+        FIELD(s32, self, 0x58) = 6;
+        FIELD(u64, self, 0x2768) = SFTMR_GetTmr(self);
+        unit = SFTMR_GetTmrUnit(self);
+        diff = (s64)(FIELD(u64, self, 0x2768) - FIELD(u64, self, 0x2760));
+        FIELD(u64, self, 0x2770) = unit;
+        FIELD(s32, self, 0x2778) = FIELD(s32, self, 0x978);
+        if (diff != 0) {
+            FIELD(f32, self, 0x277C) =
+                (f32)(FIELD(s32, self, 0x2778) * (s64)FIELD(u64, self, 0x2770)) /
+                (f32)diff;
+        }
+    }
+    return 0;
+}
+
 void sfply_ExecOne(void* self) {
     u64 startTmr;
     s32 canExec;
+    s32 pauseErr;
+    s32 next;
+    s32 limUsec;
+    s32 limSec;
     s32 status;
     s32 result;
     void* cs;
@@ -241,8 +267,8 @@ void sfply_ExecOne(void* self) {
         result = sfply_StatPrep(self, canExec);
         break;
     case 3: {
-        s32 next = result;
         s32 nextSub = FIELD(s32, self, 0x58);
+        next = result;
         switch (nextSub) {
         case 2: next = 2; break;
         case 3: next = 3; break;
@@ -271,9 +297,8 @@ void sfply_ExecOne(void* self) {
     case 4: {
         /* playback monitor: enforce the seek deadline, event triggers,
            stagnation and auto-stop; otherwise service pause requests */
-        s32 limSec;
-        s32 limUsec;
         s32 reached;
+        s32 tr;
         limSec = FIELD(s32, self, 0xA6C);
         limUsec = FIELD(s32, self, 0xA70);
         if (limSec == -4) {
@@ -302,57 +327,33 @@ void sfply_ExecOne(void* self) {
                 stag = (s != 0);
             }
             if (stag || sfply_IsPlayTimeAutoStop(self) || FIELD(s32, self, 0x70) != 0) {
-                goto stop_path;
+            stop_path:
+                tr = sfply_StopPlay(self);
+            } else {
+                tr = 0;
             }
         }
-        goto do_pause;
-
-    stop_path:
-        {
-            s32 tr = sfply_StopTrn(self);
-            if (tr == 0) {
-                /* park in sub-state 6 and refresh the frame-rate estimate */
-                u64 unit;
-                s64 diff;
-                FIELD(s32, self, 0x58) = 6;
-                FIELD(u64, self, 0x2768) = SFTMR_GetTmr(self);
-                unit = SFTMR_GetTmrUnit(self);
-                diff = (s64)(FIELD(u64, self, 0x2768) - FIELD(u64, self, 0x2760));
-                FIELD(u64, self, 0x2770) = unit;
-                FIELD(s32, self, 0x2778) = FIELD(s32, self, 0x978);
-                if (diff != 0) {
-                    FIELD(f32, self, 0x277C) =
-                        (f32)(FIELD(s32, self, 0x2778) * (s64)FIELD(u64, self, 0x2770)) /
-                        (f32)diff;
-                    tr = 0;
-                } else {
-                    tr = 0;
-                }
-            }
-            if (tr != 0) {
-                result = FIELD(s32, self, 0x54);
-                break;
-            }
+        if (tr != 0) {
+            result = FIELD(s32, self, 0x54);
+            break;
         }
-
-    do_pause:
         /* pause servicing under the player critical section */
         SFLIB_LockCs(&cs);
-        canExec = 0;
+        pauseErr = 0;
         if (FIELD(s32, self, 0x980) == 0) {
             if (sfply_IsBpaOn(self)) {
                 FIELD(s32, self, 0x980) = 1;
                 FIELD(s32, self, 0x984) = FIELD(s32, self, 0x984) + 1;
-                canExec = SFPL2_Pause(self, 1);
+                pauseErr = SFPL2_Pause(self, 1);
             }
         } else {
             if (sfply_IsBpaOff(self)) {
                 FIELD(s32, self, 0x980) = 0;
-                canExec = SFPL2_Pause(self, 0);
+                pauseErr = SFPL2_Pause(self, 0);
             }
         }
         SFLIB_UnlockCs(&cs);
-        if (canExec != 0) {
+        if (pauseErr != 0) {
             result = FIELD(s32, self, 0x54);
         } else {
             result = FIELD(s32, self, 0x54);
@@ -1094,7 +1095,6 @@ int fn_803CD484(void* self) {
 // ---------------------------------------------------------------------------
 int SFD_Stop(void* self) {
     void* ctx;
-    SfdSys* g;
     int result;
     int status;
 
@@ -1116,15 +1116,15 @@ int SFD_Stop(void* self) {
         if (tr != 0) {
             result = tr;
         } else {
-            /* run the protected reset */
-            g = SFD_GLOB;
             result = 0;
             FIELD(int, self, 0x58) = 0;
             FIELD(int, self, 0x54) = 0;
-            g->field_0x1f0 = 1;
+            SFD_GLOB->field_0x1f0 = 1;
             tr = sfply_ResetHn(self);
-            g->field_0x1f0 = result;
-            if (tr != 0) result = tr;
+            SFD_GLOB->field_0x1f0 = 0;
+            if (tr != 0) {
+                result = tr;
+            }
         }
     }
     FIELD(int, self, 0x50) = 1;

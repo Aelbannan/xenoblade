@@ -5913,7 +5913,7 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   (recordState, itemIndex, count, equipped, equipmentIndex, destination) and the `replacement`
   ternary temp (@35513) are numbered in the up-front locals block. The optimizer adds only 6 GPRs
   (optimizeloops). `why` needs destination numbered above the statement temps %2190/%2196, equipped
-  above %2170, and equipmentIndex above %2175. No declaration order can do that, because named
+  above %2170, and equipmentIndex above %2175. [Corrected 2026-12-22: wrong, see B1-KYOSHIN; moving two declarations fixed it.] No declaration order can do that, because named
   locals are always numbered before statement temps (gc2 `allocate_local_vregs`). Retail's values
   must come from a later-created register: a different copy/coalescing or inline shape. Still parked
   at 57; next try should target how destination/equipped get their registers, not their order.
@@ -6882,3 +6882,11 @@ land it on its own with a snapshot refresh.
   `-ipa file` (18 of 149 CriWare units lose matches, 1 gains). For CalcSub: about 15,000 local order/type variants. Neither has had a compiler trace yet.
 - `SfdErr` (sfd_err.h) is our name. Retail's compare-and-return shape needs an enum return. Next: use it for the other SFLIB_SetErr / SFTRN_*
   declarations; sfd_lib `fn_803C3400` shows the same idiom.
+
+## 2026-12-22 — B1-KYOSHIN (CItemBoxInfo and CfGimmickJump promoted)
+- `CItemBoxInfo::SetupDetail` matches. `recordState` and `recordValue` are declared at the top of the block, before `destination`, which keeps five loop
+  locals at a high enough degree to be coloured in a later simplify pass. A "parked, order-only" colouring residual can still be a declaration-order fix.
+- `getRiderAnim` in CfGimmickJump is an inferred one-line accessor. The real `CfObjectMove::getAnimTarget()` was tried as an in-class inline: CfGameManager and
+  CfGimmickJump match, but CfCam loses 4 functions because retail calls it out of line there. `-inline off` and `-O4,s` are both worse for CfCam. Declaration shape still open.
+- Last function open: CfGimmickLock `Refresh` 99.90% (load order of gmCurrentView/gmScene), CfGimmickElv `moveLift` 99.19%, code_8016F2E0 `reloadInRange` 99.84%
+  (a volatile read matches but has no evidence, so it was not used).

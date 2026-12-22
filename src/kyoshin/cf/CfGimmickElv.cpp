@@ -421,13 +421,18 @@ void CfGimmickElv::closeShutters() {
     mTimer += gmScene->getFrameDelta();
     bool done = true;
     for (int i = 0; i < 2; i++) {
-        u32 closed = 2 << i;
         u32 fading;
+        u32 closed = 2 << i;
         if (testFlag(closed)) {
             done = false;
             u8 lod = mLod[i + 1];
             if (lod != 0) {
-                u8 rectype = i != 0 ? mRectypeD : mRectypeC;
+                u8 rectype;
+                if (i != 0) {
+                    rectype = mRectypeD;
+                } else {
+                    rectype = mRectypeC;
+                }
                 fading = 8 << i;
                 if (testFlag(fading)) {
                     if (rectype & 0x10) {
@@ -435,7 +440,7 @@ void CfGimmickElv::closeShutters() {
                             getScnHandle()->clrSeenBit(lod);
                             CTaskLOD::refreshLOD(lod, 1.0f);
                             field_74 &= ~fading;
-                        field_74 &= ~closed;
+                            field_74 &= ~closed;
                         } else {
                             CTaskLOD::refreshLOD(lod, mTimer / 30.0f);
                         }
@@ -479,7 +484,7 @@ void CfGimmickElv::closeShutters() {
 // State 6: move the lift to mDest, with its sounds and the switch model.
 void CfGimmickElv::moveLift() {
     bool done = true;
-    if ((field_74 & (0x20 << mDest)) == 0) {
+    if (!testFlag(0x20 << mDest)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer > 0.0f) {
             CfGimmick_SetGlobalFlagC0002();
@@ -572,8 +577,8 @@ void CfGimmickElv::moveLift() {
                                 if (mSwitchSe != 0) {
                                     ml::CVec3 toA = gGimmickAnchorPoint - field_04;
                                     ml::CVec3 toB = gGimmickAnchorPoint - mPosB;
-                                    f32 distA = nw4r::math::VEC3LenSq(toA);
-                                    f32 distB = nw4r::math::VEC3LenSq(toB);
+                                    f32 distA = toA.lenSq();
+                                    f32 distB = toB.lenSq();
                                     if (distA >= distB) {
                                         if (distB <= 900.0f) {
                                             CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);

@@ -286,9 +286,9 @@ void cf::CfGimmickLock::Refresh() {
     if ((field_74 & 1) == 0) {
         if (sEneColiProbe != 0) {
             sEneColiProbe->AppendNode(&subA);
+            field_74 |= 1;
+            placeRegion(&subA);
         }
-        field_74 |= 1;
-        placeRegion(&subA);
     }
 
     if ((field_66 & 1) == 0) {

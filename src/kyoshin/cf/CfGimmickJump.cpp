@@ -28,6 +28,11 @@ static void (cf::CfGimmickJump::*sStateFuncs[])() = {
 
 namespace cf {
 
+// Primary animation target of a player standing on the pad.
+static inline CActParamAnimGame* getRiderAnim(CfObjectActor* actor) {
+    return actor->mTarget[0];
+}
+
 static inline f32 wrapRad(f32 angle) {
     while (ml::pi <= angle) {
         angle -= ml::tau;
@@ -183,7 +188,7 @@ void CfGimmickJump::moveRiders() {
                 }
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
-                    CActParamAnimGame* anim = (CActParamAnimGame*)actor->mTarget[0];
+                    CActParamAnimGame* anim = getRiderAnim(actor);
                     if (anim != 0 && (anim->field0C & 2) == 0 && (anim->getFlags4EC() & 2) == 0) {
                         anim->field4EC = (anim->field4EC & ~0xA0000) | 0x40000;
                         f32 step = 0.3f * gmScene->getFrameDelta();
@@ -314,7 +319,6 @@ void CfGimmickJump::waitLift() {
 
 // State 3: raise the players on the pad to the top, then release them.
 void CfGimmickJump::runLift() {
-    CActParamAnimGame* anim;
     bool finished = false;
     updateLiftSound();
 
@@ -329,7 +333,7 @@ void CfGimmickJump::runLift() {
         for (int i = 0; i < 3; i++) {
             if ((field_74 & (2 << i)) == 0) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-                if (actor != 0 && actor->mTarget[0] != 0 &&
+                if (actor != 0 && getRiderAnim(actor) != 0 &&
                     jumptable_eu_80535830[mLiftCollider.kind](&mLiftCollider, actor->CfObject_getPosVector(),
                                                               &field_04) != 0 &&
                     actor->CfObject_getPosVector()->y <= mLiftOffset + field_04.y) {
@@ -349,7 +353,7 @@ void CfGimmickJump::runLift() {
             CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
             if (actor != 0) {
                 mRiderY[i] += step;
-                anim = (CActParamAnimGame*)actor->mTarget[0];
+                CActParamAnimGame* anim = getRiderAnim(actor);
                 if (anim != 0) {
                     ml::CVec3 pos(actor->CfObject_getPosVector()->x, mRiderY[i],
                                   actor->CfObject_getPosVector()->z);
@@ -396,7 +400,7 @@ void CfGimmickJump::runLift() {
             if ((field_74 & (2 << i)) != 0 && (field_74 & (0x10 << i)) == 0) {
                 CfObjectMove* player = CfGameManager::getPlayer(i);
                 if (player != 0) {
-                    CActParamAnimGame* anim = (CActParamAnimGame*)player->mTarget[0];
+                    CActParamAnimGame* anim = player->mTarget[0];
                     if (anim != 0) {
                         anim->field4EC &= ~0x4000000;
                     }

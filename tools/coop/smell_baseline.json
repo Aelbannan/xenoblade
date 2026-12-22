@@ -2541,7 +2541,6 @@
   },
   "src/kyoshin/cf/CfGimmickItem.hpp": {},
   "src/kyoshin/cf/CfGimmickJump.cpp": {
-   "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 2,
    "ptr_pun_deref": 1,
    "void_ptr": 2

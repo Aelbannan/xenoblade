@@ -405,6 +405,17 @@ struct GXColorS10Copy {
     s16 r, g, b, a;
 };
 
+// Inline member: retail emits its weak copy after SetItem, its first caller,
+// ahead of CItemData::IsKind9State3 (called later in SetItem).
+inline void CItemBoxPage::Clear() {
+    float f = 0.0f;
+    for (u8 i = 0; i < 12; i++) {
+        mItemIds[i] = 0;
+        nw4r::math::VEC3 temp(f, f, f);
+        static_cast<nw4r::math::VEC3&>(mPos[i]) = temp;
+    }
+}
+
 // Retail renderItemBox2ByKind: ItemBox2 info dispatch. Zeroes the slot VEC3 block,
 // renders the base panel, derives the item id (or the candidate's own), then
 // dispatches on the item category to the per-category renderers. Ends by formatting a
@@ -464,15 +475,6 @@ void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u16 arg4) {
                   text.c_str(), NULL);
 }
 //
-
-void CItemBoxPage::Clear() {
-    float f = 0.0f;
-    for (u8 i = 0; i < 12; i++) {
-        mItemIds[i] = 0;
-        nw4r::math::VEC3 temp(f, f, f);
-        static_cast<nw4r::math::VEC3&>(mPos[i]) = temp;
-    }
-}
 
 void CItemBoxInfo::SetNamedText(int index, char* text) {
     char buf[0x20];
@@ -2724,6 +2726,8 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             CItemBoxInfoEntry candidate;
             CItemData* replacement = arg3 != NULL ? arg3 : NULL;
             if (replacement != NULL && arg4 != 0) {
+                u16 recordState;
+                s16 recordValue;
                 u8 destination = 0;
                 u32 equippedTypes[6] = { 2, 4, 5, 6, 7, 8 };
                 s16 equippedIds[6] = {
@@ -2757,12 +2761,10 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
                                 CItemRec* record = recordImpl->getSlotGem(equipped, itemIndex);
                                 if (record == NULL || record->mSlot.lo == 0) continue;
 
-                                u16 recordState = record->mSlot.hi;
-                                CItemImpl* candidateStateImpl = CItem_initItemImplInstances(replacement);
-                                u16 candidateState = candidateStateImpl->getSkillId(replacement);
-                                s16 recordValue = record->mWord.mB;
-                                CItemImpl* candidateValueImpl = CItem_initItemImplInstances(replacement);
-                                u32 candidateValue = candidateValueImpl->getSkillValue(replacement);
+                                recordState = record->mSlot.hi;
+                                u16 candidateState = replacement->getSkillId();
+                                recordValue = record->mWord.mB;
+                                u32 candidateValue = replacement->getSkillValue();
                                 int stateDiff = candidateState - recordState;
                                 int valueDiff = candidateValue - recordValue;
                                 if (stateDiff == 0 && valueDiff == 0) {
@@ -3013,6 +3015,12 @@ void CItemBoxInfo::SetupDetail(u32 arg2, CItemData* arg3, u32 arg4) {
             row++;
         }
     }
+}
+
+CItemBoxInfoEntry::CItemBoxInfoEntry(u16 id, u32 v, u8 st) {
+    itemId = id;
+    value = v;
+    state = st;
 }
 
 
@@ -4693,25 +4701,14 @@ void CItemBoxInfo2::Activate() {
 // NOTE: arg3 (r5) is dead in retail - clobbered by the prologue (lis r5, 0x4330).
 // ============================================================================
 
-// Item-list entry: the out-of-line inline ctor (0x801EAD7C) and operator=
-// (0x801EAD60) follow SetupDetail, their first non-inlining user; an
-// `ItemBoxInfoCopy list[8]` inlines the first element's ctor and calls it
-// for the other seven (MWCC array-construction shape).
+// Item-list entry. The implicit operator= (0x801EAD60) is a weak copy emitted
+// after SetupDetail, its first caller; the ctor (0x801EAD7C) follows it because
+// it is defined there. An `ItemBoxInfoCopy list[8]` inlines the first element's
+// ctor and calls it for the other seven (MWCC array-construction shape).
 struct ItemBoxInfoCopy {
-    ItemBoxInfoCopy(unsigned short id = 0, unsigned int v = 0, unsigned char st = 0) {
-        itemId = id;
-        value = v;
-        state = st;
-    }
-    ItemBoxInfoCopy& operator=(const ItemBoxInfoCopy& o) {
-        itemId = o.itemId;
-        value = o.value;
-        state = o.state;
-        return *this;
-    }
+    ItemBoxInfoCopy(unsigned short id = 0, unsigned int v = 0, unsigned char st = 0);
 
     unsigned short itemId;
-    unsigned short _02;
     unsigned int value;
     unsigned char state;
 };
@@ -5636,6 +5633,12 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u16 arg4, u32 arg5) {
             row++;
         }
     }
+}
+
+ItemBoxInfoCopy::ItemBoxInfoCopy(unsigned short id, unsigned int v, unsigned char st) {
+    itemId = id;
+    value = v;
+    state = st;
 }
 
 

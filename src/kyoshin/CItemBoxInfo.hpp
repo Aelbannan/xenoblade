@@ -296,19 +296,9 @@ public:
 };
 
 struct CItemBoxInfoEntry {
-    CItemBoxInfoEntry(u16 id = 0, u32 v = 0, u8 st = 0) {
-        itemId = id;
-        value = v;
-        state = st;
-    }
-    CItemBoxInfoEntry& operator=(const CItemBoxInfoEntry& o) {
-        itemId = o.itemId;
-        value = o.value;
-        state = o.state;
-        return *this;
-    }
+    CItemBoxInfoEntry(u16 id = 0, u32 v = 0, u8 st = 0);
+
     u16 itemId;
-    u16 _02;
     u32 value;
     u8 state;
 };

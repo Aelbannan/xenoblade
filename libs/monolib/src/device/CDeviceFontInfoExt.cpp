@@ -48,12 +48,14 @@ CDeviceFontInfoExt::~CDeviceFontInfoExt() {
     }
 }
 
-// Byte-uniform view of CharWidths so the 3-byte copy lowers as halfword+byte.
-struct PlainWidths {
-    u8 left;
-    u8 glyphWidth;
-    u8 charWidth;
-};
+// Converts a UTF-8 string into the UTF-16 buffer (same shape as kyoshin's
+// Utf8ToWcsCopyFix). Retail inlines it into getCharGlyph: its two length words sit
+// below every local of the caller in the frame.
+static inline void convertUtf8ToUtf16(const char* src, u16* dest, u32 destSize) {
+    u32 destLen = destSize;
+    u32 srcLen = strlen(src);
+    ENCConvertStringUtf8ToUtf16(dest, &destLen, (const u8*)src, &srcLen);
+}
 
 const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
                                              u32* pCellX, u32* pCellY,
@@ -127,9 +129,7 @@ const char* CDeviceFontInfoExt::getCharGlyph(const char* pStr, void** ppTexture,
     }
 
     // Convert to UTF-16 and fetch that codepoint's glyph from the embedded font.
-    u32 destLen = 2;
-    u32 srcLen = strlen(src);
-    ENCConvertStringUtf8ToUtf16(dest, &destLen, (const u8*)src, &srcLen);
+    convertUtf8ToUtf16(src, dest, 2);
 
     mPackedFont.GetGlyph(&glyph, dest[0]);
 

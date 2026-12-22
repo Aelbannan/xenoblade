@@ -45,8 +45,9 @@ void CColiAabb::SetAsym(const VEC3* in, f32 a, f32 b, f32 c) {
 // AABB corner pair from two points: mMax gets the component-wise
 // maximum of the two points, mMin the minimum. Written as a
 // 3-component walk; MWCC unrolls it and rebases the output pointer after
-// the second component (retail addi r4, r3, 8).
-void CColiAabb::SetMinMax(const VEC3* a, const VEC3* b) {
+// the second component. Retail rebases into r4 (addi r4, r3, 8) and leaves r3
+// alone, because r3 is still live as the returned this.
+CColiAabb* CColiAabb::SetMinMax(const VEC3* a, const VEC3* b) {
     // The box is walked as its six floats (max row, then min row 3 floats on).
     f32* d = (f32*)this;
     const f32* pa = (const f32*)a;
@@ -60,6 +61,7 @@ void CColiAabb::SetMinMax(const VEC3* a, const VEC3* b) {
             d[i + 3] = pa[i];
         }
     }
+    return this;
 }
 
 // Duplicate the source 12 bytes into both AABB corners (+0x00 and +0x0C):

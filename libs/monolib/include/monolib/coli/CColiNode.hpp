@@ -23,7 +23,7 @@ struct CColiAabb {
     // Builders and the overlap test (code_804B06FC; retail calls them via `bl`).
     void SetRadius(const nw4r::math::VEC3* in, f32 d);
     void SetAsym(const nw4r::math::VEC3* in, f32 a, f32 b, f32 c);
-    void SetMinMax(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b);
+    CColiAabb* SetMinMax(const nw4r::math::VEC3* a, const nw4r::math::VEC3* b);
     void SetPoint(const nw4r::math::VEC3* p);
     bool Overlaps(const CColiNode* node) const;
 };

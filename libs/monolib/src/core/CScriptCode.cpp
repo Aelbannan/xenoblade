@@ -96,36 +96,23 @@ void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
 // Splits pIn on '|' into 256-byte segments stored into pOut. Each
 // segment is null-terminated. Returns the number of segments (incl. the final
 // one) when the input ends with '\0', or 8 once 8 segments have been filled.
-// Register-shape notes: seg/pos are s16 (re-sign-extended on use) and base
-// accumulates the segment offset; addresses are formed base-first so MWCC
-// emits add rBase, rPtr in retail operand order.
 s16 CScriptCode::splitSegments(u8* pOut, u8* pIn) {
-    s32 base;
-    s16 seg;
-    s16 pos;
-    char z;
-    seg = 0;
-    pos = 0;
-    base = 0;
-    z = 0;
+    s16 seg = 0;
+    s16 pos = 0;
 
     for (;;) {
         char c = *pIn;
         if (c == '|') {
-            seg++;
-            (pOut + base)[pos] = z;
+            pOut[seg * 0x100 + pos] = '\0';
             pos = 0;
             pIn++;
-            base += 0x100;
-            if (seg < 8) {
-                continue;
-            }
-            return 8;
+            seg++;
+            if (seg >= 8) return 8;
         } else if (c == '\0') {
-            (pOut + pos)[seg << 8] = 0;
+            pOut[seg * 0x100 + pos] = '\0';
             return seg + 1;
         } else {
-            (pOut + base)[pos] = *pIn;
+            pOut[seg * 0x100 + pos] = *pIn;
             pIn++;
             pos++;
         }

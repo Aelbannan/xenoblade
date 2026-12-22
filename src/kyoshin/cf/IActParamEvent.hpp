@@ -70,9 +70,9 @@ public:
     // compare it with the anim target they are bound to (CfObjectMove's +0xC4
     // mTarget, a void*), so it is kept as void*.
     virtual void onBattleEntry(CActParamAnim* src);                               // +0x10
-    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);            // +0x14
+    virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);            // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);      // +0x18
-    virtual void driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param);      // +0x1C
+    virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);      // +0x1C
     virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);      // +0x20
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);                // +0x24
     // Last slot is overridden by CModelDisp (dispatch chain) and

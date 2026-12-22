@@ -470,16 +470,9 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
         data->raiseArtsLevelBy(1);
         this->CActorParam_copyArtsBlock1650(
             data->mParam.CActorParam_getArtsDataBlock());
-        u32 gained = this->CActorParam_getSpentCurrency();
-        u32 cur = unk1600;
-        u32 total = (u32)spent + gained;
-        // Best-of-N (19 formulations tried: inline chains x4 orders,
-        // signed/mixed-sign casts, compound assigns, guard-folded store,
-        // volatile pins, decl/textual reorders). MWCC collapses every
-        // variant to "add r4, r4, r0"; retail has "add r4, r0, r4".
-        total = cur + total;
-        unk1600 = total;
-        if (total > 0x05F60000u - 0x1F01u) {
+        u32 gained = this->CActorParam_getSpentCurrency() + spent;
+        unk1600 += gained;
+        if (unk1600 > 0x05F60000u - 0x1F01u) {
             unk1600 = 0x05F60000u - 0x1F01u;
         }
         unk1604 = -spent;

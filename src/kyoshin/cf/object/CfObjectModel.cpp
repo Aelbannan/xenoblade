@@ -269,7 +269,6 @@ void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
     ml::CVec3 hitPos;
     ml::CVec3 normal;
 
-    u32 flags = this->unk64;
     // Filter word: default mid variant; bit30 SET picks the narrow one
     // (retail pairs 0x4a05 with the taken path: the beq at +0x38 falls
     // through to the li, and the final beq takes the if-path for the same
@@ -277,13 +276,13 @@ void cf::CfObject::CfObject_snapMoveTarget(const ml::CVec3* pos, float scale) {
     // test is normalized through the double-cntlzw booleanize idiom (retail
     // booleanizes twice).
     u32 filter = 0x44a09;
-    if ((((u32)__cntlzw((u32)__cntlzw(flags & 0x2) >> 5)) >> 5) != 0) {
+    if (this->isKind(2)) {
         filter = 0x4a05;
-    } else if ((((u32)__cntlzw((u32)__cntlzw(flags & 0x4) >> 5)) >> 5) != 0) {
+    } else if (this->isKind(4)) {
         filter = 0x44a11;
     }
 
-    if ((((u32)__cntlzw((u32)__cntlzw(flags & 0x2) >> 5)) >> 5) != 0) {
+    if (this->isKind(2)) {
         VecMath_GroundProbeDown(pos, &probe, filter, scale, 0.0f);
 
         // Probe down from the hit point...

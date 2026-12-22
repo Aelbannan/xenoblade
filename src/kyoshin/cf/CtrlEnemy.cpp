@@ -398,7 +398,7 @@ int cf::CtrlEnemy::probeTargetReset(ml::CVec3* out, int flag) {
     return mMove.followRoute(out, flag);
 }
 
-int cf::CtrlEnemy::checkBlockedProbe(ml::CVec3* out) {
+int cf::CtrlEnemy::checkBlockedProbe() {
     return mMove.dispatchScnCmd();
 }
 

@@ -2671,10 +2671,9 @@
   },
   "src/kyoshin/cf/CfTaskMain.hpp": {},
   "src/kyoshin/cf/CtrlAct.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 3,
-   "goto_count": 3,
-   "void_ptr": 8
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 2,
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CtrlAct.hpp": {},
   "src/kyoshin/cf/CtrlBase.hpp": {
@@ -2991,7 +2990,6 @@
    "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_def": 1,
    "pseudo_member": 3,
-   "ptr_pun_deref": 1,
    "reinterpret_cast": 3,
    "void_ptr": 6
   },
@@ -3214,11 +3212,10 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "c_style_prim_ptr_cast": 15,
-   "c_style_ptr_cast": 5,
+   "c_style_prim_ptr_cast": 13,
    "cpp_undef": 2,
    "goto_count": 1,
-   "ptr_to_int_cast": 4
+   "ptr_to_int_cast": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {
    "extern_c_nonlbl_decl": 2,

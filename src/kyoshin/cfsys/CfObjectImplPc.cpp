@@ -517,187 +517,145 @@ void cf::CfObjectImplPc::runEffectVirtuals(u32 arg)
 // original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
 {
-    if (parent != 0 && (u32)parent != (u32)mActor->mTarget[0]) {
+    if (parent != 0 && parent != mActor->mTarget[0]) {
         return;
     }
-    cf::CfObjectPc* battleObj = getCfObjectPc(mActor);
     const char* name = 0;
-    int flag = 0;
+    int slot = 0;
+    cf::CfObjectPc* pc = getCfObjectPc(mActor);
     switch (arg3) {
     case 0:
-    {
-        // Laid out to match retail's dispatch order: tests, default jump,
-        // slot-0 body, jump, slot-1 body, then the shared name check.
-        if (arg4 == 0) {
-            flag = 0;
-            name = battleObj->getBdatNameCol11(0);
-        } else if (arg4 == 1) {
-            flag = 1;
-            name = battleObj->getBdatNameCol11(1);
+        switch (arg4) {
+        case 0:
+            slot = 0;
+            name = pc->getBdatNameCol11(0);
+            break;
+        case 1:
+            slot = 1;
+            name = pc->getBdatNameCol11(1);
+            break;
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            battleObj->CfObject_rearmAnimSlot(name, flag);
-            battleObj->_714 = 1;
+            pc->CfObject_rearmAnimSlot(name, slot);
+            pc->_714 = 1;
         }
         break;
-    }
     case 1:
-    {
-        if (arg4 == 0) {
-            flag = 0;
-            name = battleObj->getBdatNameCol7(0);
-        } else if (arg4 == 1) {
-            flag = 1;
-            name = battleObj->getBdatNameCol7(1);
+        switch (arg4) {
+        case 0:
+            slot = 0;
+            name = pc->getBdatNameCol7(0);
+            break;
+        case 1:
+            slot = 1;
+            name = pc->getBdatNameCol7(1);
+            break;
         }
         if (strcmp(name, "") == 0) {
             name = 0;
         }
         if (name != 0) {
-            battleObj->CfObject_rearmAnimSlot(name, flag);
-            battleObj->_714 = 0;
+            pc->CfObject_rearmAnimSlot(name, slot);
+            pc->_714 = 0;
         }
         break;
-    }
     }
 }
 
-// Battle effect dispatch (the player-side twin of CfObjectImplMove's
-// move-request driver). Resolves a manager/effect object per the request
-// mode byte (+0x0A), attaches it to the battle object's embedded sub-object
-// with the child id from slot 0xA8, passes the event's bit-7 flag through
-// slot 0x194 and mirrors the actor's +0x3F34 data block. Mode 1 resolves
-// the manager via the battle object's slot 0x220 and re-resolves the action
-// target through the slot-0x298 entry table.
-void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, CfMoveParam* moveParam)
+// Starts the effect a motion asks for: a free one (mode 0), a battle one
+// (mode 2) or one loaded from the actor's resources (mode 1), and ties it to
+// the hand model the motion or the effect type names. Mode 1 also aims the
+// effect at the target of the running move.
+void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* moveParam)
 {
-    u32 child = 0;
-
-    // Carried through the whole call: starts as the battle object, is
-    // advanced onto its embedded +0x3E9C sub-object when attached, and is
-    // finally reassigned to the resolved action-target actor.
+    IEffectAct* partner = 0;
     cf::CfObjectActor* actor = mActor;
+    u8 type = moveParam->field_0xE & 0x7F;    // effect type
+    u8 lock = (moveParam->field_0xE >> 7) & 1; // passed to setEffLockFg_
 
-    u8 type7 = moveParam->field_0xE & 0x7F;    // low 7 bits: effect type
-    u8 bit7 = (moveParam->field_0xE >> 7) & 1; // bit 7: flag passed to setEffLockFg_
-
-    CScnItemModel* tgt = 0;
-    if (type7 == 2 || type7 == 5 || type7 == 0x85 ||
-        (u32)src == (u32)actor->mTarget[1]) {
-        tgt = actor->mField6F8[0];
-    } else if (type7 == 3 || type7 == 6 || type7 == 0x86 ||
-               (u32)src == (u32)actor->mTarget[2]) {
-        tgt = actor->mField6F8[1];
+    bool left = type == 2 || type == 5 || type == 0x85;
+    bool right = type == 3 || type == 6 || type == 0x86;
+    CScnItemModel* model = 0;
+    if (src == actor->mTarget[1] || left) {
+        model = actor->mField6F8[0];
+    } else if (src == actor->mTarget[2] || right) {
+        model = actor->mField6F8[1];
+    }
+    if (model != 0) {
+        partner = model->vfuncA8();
     }
 
-    u8 mode = moveParam->field_0xA;
-    if (mode == 0) {
-        cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(moveParam->field_0xC));
-        if (mgr == 0) {
-            return;
+    if (moveParam->field_0xA == 0) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(moveParam->field_0xC));
+        if (eff != 0) {
+            eff->bindPartnerO_(actor, partner);
+            eff->setEffLockFg_(lock);
+            if (mDriver->mSubObj98 != 0) {
+                eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+            }
         }
-        mgr->bindPartnerO_(actor, (IEffectAct*)child);
-        mgr->setEffLockFg_(bit7);
-        if (mDriver->mSubObj98 != 0) {
-            mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
+    } else if (moveParam->field_0xA == 2) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(moveParam->field_0xC, 0));
+        if (eff != 0) {
+            eff->bindPartnerO_(actor, partner);
+            eff->setEffLockFg_(lock);
+            if (mDriver->mSubObj98 != 0) {
+                eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
+            }
         }
-    } else if (mode == 2) {
-        cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createBattleActor(moveParam->field_0xC, 0));
-        if (mgr == 0) {
-            return;
-        }
-        mgr->bindPartnerO_(actor, (IEffectAct*)child);
-        mgr->setEffLockFg_(bit7);
-        if (mDriver->mSubObj98 != 0) {
-            mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
-        }
-    } else if (mode == 1) {
-        cf::CfObjectEff* mgr = 0;
-        if (type7 == 1) {
-            mActor->CActorParam_getStatsSlot();
-            cf::CActorParam_UnkStruct1* res = mActor->CActorParam_getStatsEntry(0);
-            // Dispatch when the target query flags an active/queued state,
-            // or - with no query result - for the 0x6b event on battle 6.
-            if (res != 0 && (((res->mFlagsArray[0].flags & 1) != 0) ||
-                             ((res->mFlagsArray[1].flags & 0x80) != 0))) {
-                mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
-                if (mgr != 0) {
-                    // Advance the carrier onto the embedded sub-object.
-                    mgr->bindPartnerO_(actor, (IEffectAct*)child);
-                    mgr->setEffLockFg_(bit7);
+    } else if (moveParam->field_0xA == 1) {
+        cf::CfObjectEff* eff = 0;
+        if (type == 1) {
+            cf::CActorParam_UnkStruct1* stats = mActor->CActorParam_getStatsEntry(mActor->CActorParam_getStatsSlot());
+            if ((stats != 0 && ((stats->mFlagsArray[0].flags & 0x1) || (stats->mFlagsArray[1].flags & 0x100))) ||
+                (stats == 0 && actor->unk8C_3 == 6 && moveParam->field_0xC == 0x6B)) {
+                eff = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
+                if (eff != 0) {
+                    eff->bindPartnerO_(actor, partner);
+                    eff->setEffLockFg_(lock);
                     if (mDriver->mSubObj98 != 0) {
-                        mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
+                        eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
                     }
                 }
-            } else if (res == 0 && actor->unk8C_3 == 6 &&
-                       moveParam->field_0xC == 0x6b) {
-                mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
-                if (mgr != 0) {
-                    mgr->bindPartnerO_(actor, (IEffectAct*)child);
-                    mgr->setEffLockFg_(bit7);
-                    if (mDriver->mSubObj98 != 0) {
-                        mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
-                    }
-                }
-            } else {
-                return;
             }
         } else {
-            mgr = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
-            if (mgr != 0) {
-                mgr->bindPartnerO_(actor, (IEffectAct*)child);
-                mgr->setEffLockFg_(bit7);
+            eff = actor->CfObjectMove_loadResourceById(moveParam->field_0xC);
+            if (eff != 0) {
+                eff->bindPartnerO_(actor, partner);
+                eff->setEffLockFg_(lock);
                 if (mDriver->mSubObj98 != 0) {
-                    mgr->setChild34Sc_(&mDriver->mSubObj98->mScale);
+                    eff->setChild34Sc_(&mDriver->mSubObj98->mScale);
                 }
             }
         }
-        if (mgr == 0) {
-            return;
-        }
-
-        // Re-resolve the action target: an entry equal to the table's id
-        // word wins outright; otherwise the first non-null entry is used.
-        cf::CActorParam_UnkStruct1* list = mActor->CActorParam_getBattleStats();
-        bool resolved = false;
-        u32* p = list->unk8;
-        for (u32 i = 0; i < 2 && !resolved; i++) {
-            for (u32 j = 0; j < 8; j++) {
-                if (p[j] == list->unk4) {
-                    actor = MapFx_ResolveOwner((u8*)findObjectById((int)list->unk4));
-                    resolved = true;
-                    break;
+        if (eff != 0) {
+            cf::CActorParam_UnkStruct1* stats = mActor->CActorParam_getBattleStats();
+            cf::CfObjectActor* target = 0;
+            if (stats->isMainTargetListed()) {
+                target = MapFx_ResolveOwner(findObjectById((int)mActor->CActorParam_getBattleStats()->unk4));
+            } else {
+                for (int i = 0; i < 16; i++) {
+                    if (stats->unk8[i] != 0) {
+                        target = MapFx_ResolveOwner(findObjectById((int)stats->unk8[i]));
+                        break;
+                    }
                 }
             }
-            p += 8;
-        }
-        if (!resolved) {
-            for (u32 i = 0; i < 16; i++) {
-                if (list->unk8[i] != 0) {
-                    actor = MapFx_ResolveOwner((u8*)findObjectById((int)list->unk8[i]));
-                    break;
+            // Only these effect types follow the target.
+            if (!((type >= 4 && type <= 6) || (type >= 0x85 && type <= 0x86) || type == 1)) {
+                target = 0;
+            }
+            if (target != 0) {
+                eff->setTargetObj_(target);
+                if (target->mSubObj98 != 0) {
+                    eff->setChild34Sc_(&target->mSubObj98->mScale);
                 }
             }
+            eff->setEffLockFg_(lock);
         }
-        // Keep the actor only for effect types {1,4,5,6} / {0x85,0x86}
-        // (mod-256 window tests, mirroring retail's addi/clrlwi pairs).
-        if ((u8)(type7 + 0xFC) > 2) {
-            if ((u8)(type7 + 0x7B) > 1) {
-                if (type7 != 1) {
-                    actor = 0;
-                }
-            }
-        }
-        if (actor != 0) {
-            mgr->setTargetObj_(actor);
-            if (actor->mSubObj98 != 0) {
-                mgr->setChild34Sc_(&actor->mSubObj98->mScale);
-            }
-        }
-        mgr->setEffLockFg_(bit7);
     }
 }
 
@@ -1525,7 +1483,7 @@ void cf::CfObjectImplPc::resetStateDriver()
 // notification pipeline.
 // Field accesses are deliberately not cached (no local id/obj copies): retail
 // holds self in r30 and evt in r31 and reloads field_18 / field_0C per use.
-void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
+void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
 {
     // Flat short-circuit form reproduces retail's single beq-skip of the
     // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
@@ -1586,7 +1544,7 @@ void cf::CfObjectImplPc::dispatchStart(cf::CBattleStateEntry* param)
 // live): forwards the command id to vtable 0x94, runs per-id handling on the
 // battle object / its +0x3E9C sub-object, then refreshes the 0x66 entry for
 // ids 0xEA/0xF0/0x10A and chains to CfObjectImplMove::dispatchEvent.
-void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
+void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
 {
     if (mActor->mTarget[0] == 0) {
         return;
@@ -1596,15 +1554,17 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
     case 0xea:
         // Battle start: clear the idle flag word via vtable 0x27C.
         if (mActor->unk8C_3 == 1) {
-            mActor->CActorParam_getArtsSet()->unk0 = 0;
+            cf::CArtsSet* set = mActor->CActorParam_getArtsSet();
+            set->unk0 = 0;
         }
         break;
-    case 0xeb:
-        if (mActor->unk8C_3 == 2 &&
-            mActor->mTarget[0]->field374 != 0xb) {
-            mActor->setAnimModeArgs(0x31, 0, -1, 1);
+    case 0xeb: {
+        cf::CfObjectMove& sub = *mActor;
+        if (sub.unk8C_3 == 2 && sub.mTarget[0]->field374 != 0xb) {
+            sub.setAnimModeArgs(0x31, 0, -1, 1);
         }
         break;
+    }
     case 0xef: {
         cf::CfObjectMove& sub = *mActor;
         if (sub.unk8C_3 == 5) {
@@ -1645,10 +1605,8 @@ void cf::CfObjectImplPc::dispatchEvent(cf::CBattleStateEntry* param)
             cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, 0);
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
-                cf::CfObjectActor* obj = mActor;
-                cf::CfObjectMove* me = obj;
-                if (cf::CfGameManager::getPlayer(0) ==
-                    me) {
+                cf::CfObjectMove* mover = mActor;
+                if (cf::CfGameManager::getPlayer(0) == mover) {
                     mActor->setStateBitMask(0x200);
                 }
             }

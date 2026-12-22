@@ -57,8 +57,8 @@ public:
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
     virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd);
-    virtual void driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param);
-    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);
+    virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
+    virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void resetBase();

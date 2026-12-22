@@ -94,8 +94,8 @@ public:
     virtual void resetStateDriver();            // +0x7C
     virtual void resolveActorRef();             // +0x80
     virtual void syncBattleRoster(u32 id); // +0x84
-    virtual void dispatchStart(CBattleStateEntry* param); // +0x88
-    virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
+    virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
+    virtual void dispatchEvent(const CBattleStateEntry* param); // +0x8C
     virtual void dispatch204(u32 id);           // +0x90
     virtual void gateEventCmd(u32 id);          // +0x94
     virtual void gatePresent(u32 id);           // +0x98
@@ -131,9 +131,9 @@ public:
 
     // IActParamEvent overrides (+0x10..+0x28).
     virtual void onBattleEntry(CActParamAnim* src);
-    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);
+    virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);
-    virtual void driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param);
+    virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
     virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);
     virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
@@ -145,8 +145,8 @@ public:
     virtual void resetStateDriver();
     virtual void resolveActorRef();
     virtual void syncBattleRoster(u32 id);
-    virtual void dispatchStart(CBattleStateEntry* param);
-    virtual void dispatchEvent(CBattleStateEntry* param);
+    virtual void dispatchStart(const CBattleStateEntry* param);
+    virtual void dispatchEvent(const CBattleStateEntry* param);
     virtual void dispatch204(u32 id);
     virtual void gateEventCmd(u32 id);
     virtual void gatePresent(u32 id);
@@ -171,8 +171,8 @@ public:
     // name-guess: getJointMtx. Inline joint lookup through the actor's model
     // (+0x3f34), caching the joint index in mField20.
     inline ml::CMat34* getJointMtx(const char* name);
-    void groundProbeA(CfMoveContact* contact);
-    void groundProbeB(CfMoveContact* contact);
+    void groundProbeA(const CfMoveContact* contact);
+    void groundProbeB(const CfMoveContact* contact);
 
     cf::CfObjectMove* mDriver;       // 0x14 (bound object's move part, func_800BBC0C)
     cf::CfObjectActor* mActor;              // 0x18 (owning actor, when the driver has one)
@@ -210,13 +210,13 @@ public:
     virtual void sweepMoveEffects();                 // +0xD8
     virtual void runEffectVirtuals(u32 arg);         // +0xE8
     virtual void actParamNop0(CActParamAnim* parent, int kind, int index); // +0x0C
-    virtual void driveRequest(CActParamAnim* src, CfMoveParam* param);       // +0x14
+    virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);       // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param); // +0x18
     virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
-    virtual void dispatchStart(CBattleStateEntry* param); // +0x88
-    virtual void dispatchEvent(CBattleStateEntry* param); // +0x8C
+    virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
+    virtual void dispatchEvent(const CBattleStateEntry* param); // +0x8C
     virtual void gatePresent(u32 id);                // +0x98
     virtual void gateEventCmd(u32 id);               // +0x94
     virtual void syncBattleRoster(u32 id);    // +0x84

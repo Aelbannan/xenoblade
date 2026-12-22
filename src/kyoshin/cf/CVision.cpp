@@ -1576,7 +1576,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
 // us-801aa050: Release an arbitrary slot of the battle manager's vision
 // sub-object (retail releaseVisionSlot). Args are forwarded untouched.
 // ---------------------------------------------------------------------------
-void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry) {
+void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (CBattleManager::getInstance() &&
         &CBattleManager::getInstance()->mVision) {
         CBattleManager::getInstance()->mVision.manageVisionSlotFx(actor, entry);
@@ -1589,7 +1589,7 @@ void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry) {
 // the matching battle slot (timing/rounding/state checks) and re-engage FX via
 // routeVisionSlotFx; with `actor` null, walk the four 0x834-strided vision slots,
 // run the gate/flag machinery, and refresh or clear each slot's effect.
-void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry) {
+void CVision::manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (actor != 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
             return;

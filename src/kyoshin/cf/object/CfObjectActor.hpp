@@ -36,7 +36,7 @@ class CActParamData;
 
 // C-ABI imports (retail symbols unmangled).
 namespace cf { class CfObjectActor; struct CBattleStateEntry; }
-extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry);   // vision slot release
+extern "C" void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
 
 
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"

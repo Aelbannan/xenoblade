@@ -58,7 +58,8 @@ struct CtrlActFlags {
     u32 mBit15 : 1;       // 15
     u32 mBit14 : 1;       // 14 (0x4000, set by testFacingGap)
     u32 mBit13 : 1;       // 13 (0x2000, latched by testFacingGap)
-    u32 : 13;             // 0-12
+    u32 mWait : 8;        // 5-12 name-guess: updates left to wait next to the target (tickTargetAct)
+    u32 : 5;              // 0-4
 
     enum Phase {
         CTRL_ACT_PHASE_SETUP = 0,
@@ -66,17 +67,17 @@ struct CtrlActFlags {
     };
 
     enum ActionKind {
-        CTRL_ACT_KIND_SETUP_TIMER = 0,
-        CTRL_ACT_KIND_PROGRESS_PHASE = 1,
-        CTRL_ACT_KIND_ROTATE_POSE = 2,
-        CTRL_ACT_KIND_STORE_PARAM = 3,
-        CTRL_ACT_KIND_MOVE_CASE4 = 4,
+        CTRL_ACT_KIND_NONE = 0,
+        CTRL_ACT_KIND_SETUP_TIMER = 1,
+        CTRL_ACT_KIND_PROGRESS_PHASE = 2,
+        CTRL_ACT_KIND_ROTATE_POSE = 3,
+        CTRL_ACT_KIND_STORE_PARAM = 4,
         CTRL_ACT_KIND_TEST_AIM_WOBBLE = 5,
         CTRL_ACT_KIND_STEP_MOTION = 6,
         CTRL_ACT_KIND_LOAD_ACTION_SRC = 7,
         CTRL_ACT_KIND_CLEAR_STATE = 8,
-        CTRL_ACT_KIND_DECAY_TIMER_A = 9,
-        CTRL_ACT_KIND_DECAY_TIMER_B = 10
+        CTRL_ACT_KIND_DECAY_TIMER = 9,
+        CTRL_ACT_KIND_MOVE_CASE4 = 10
     };
 };
 
@@ -108,7 +109,7 @@ public:
     virtual int aimAtTarget(ml::CVec3* out, const CVoicePos* pos);         // 0x68
     virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
     virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
-    virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
+    virtual int checkBlockedProbe();                         // 0x74
     virtual int dispatchEntry(CAIActionSlot* entry);                  // 0x78
     virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
     virtual int vfunc80() { return 1; }                                    // 0x80
@@ -121,6 +122,18 @@ public:
     int testFacingGap(CfObjectActor* src);
     void setupActTimer();
     void progressPhase();
+    void startTimedPose(cf::CfObjectActor* src, f32 timer, f32 range);
+    f32 getPlayerHeading();
+    bool isPlayerHeadingNear(f32 offset, f32 half);
+    f32 getOwnerMoveRate();
+    f32 getMoveRatio();
+    bool isStuck();
+    CfObjectActor* getActionSource();
+    void turnTowards(const ml::CVec3& dir);
+    // name-guess (the base declares getField14 for the same member)
+    f32 getMoveRate() const { return mField14; }
+    bool isStepUnsafe(const ml::CVec3& dir);
+    bool isSpotUnsafe(ml::CVec3& pos);
     void rotateActPose();
     void ctrlActState4Handler();
     void testAimWobble();
@@ -138,9 +151,7 @@ public:
     void tickTargetAct(ml::CVec3* pos, CfObjectActor* src, int flag);
 
     ml::CVec3 mPos30;          // 0x30 (start of the 0x2C-byte block cleared in the handlers)
-    f32 mField3C;              // 0x3C
-    f32 mField40;              // 0x40
-    f32 mField44;              // 0x44
+    ml::CVec3 mPos3C;          // 0x3C last position (handleActKind)
     f32 mField48;              // 0x48
     f32 mField4C;              // 0x4C (facing angle written by progressPhase)
     f32 mField50;              // 0x50
@@ -154,7 +165,7 @@ public:
     s16 mField76;              // 0x76 (countdown, updateActMain)
     u8 mField78;               // 0x78 (probe countdown, scanPlayerTgt)
     u8 mField79;               // 0x79
-    u8 mField7A;               // 0x7A (cleared by handleActKind kind 9/10)
+    u8 mField7A;               // 0x7A (cleared by handleActKind kind 9)
     u8 mField7B;               // 0x7B (probe counter, scanPlayerTgt)
 };
 } // namespace cf

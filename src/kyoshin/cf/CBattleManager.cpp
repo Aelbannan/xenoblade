@@ -209,9 +209,6 @@ int classifyBattleCommand(int);
 // Retail bool-normalize for (byte & mask): neg/or/rlwinm -> 0/1 (not >>n&1).
 #define bmByteBit01(byte, mask) \
     ((s32)((u32)(-(s32)(u8)((byte) & (mask)) | (u8)((byte) & (mask))) >> 31))
-// Word bit-test -> double cntlzw/rlwinm (CtrlAct / CfObjectMove pattern).
-#define bmFlagBit(flags, mask) \
-    (((u32)__cntlzw((u32)__cntlzw((flags) & (mask)) >> 5) >> 5) != 0)
 
 
 
@@ -2030,7 +2027,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             tgtValue = 0;
             rateGap = (f32)tgtValue;
         }
-        if (bmFlagBit(attacker->unk64, 0x4) &&
+        if (attacker->isKind(0x4) &&
             (move->mFlagsArray[1].flags & 0x800)) {
             tgtValue = 0;
             rateGap = (f32)tgtValue;
@@ -2048,7 +2045,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         if (move->mFlagsArray[1].flags & 0x200) {
             s32 vf = sub->getArtsFlagByte();
             s32 rangeValue = sub->unk38[0] + (s32)sub->unk6C[0] * (vf - 1);
-            if (bmFlagBit(attacker->unk64, 0x2)) {
+            if (attacker->isKind(0x2)) {
                 // Dual fctiwz spills (retail sp+168/176): keep both floats live.
                 f32 lo = atkParam->field_24;
                 f32 hi = atkParam->field_28;
@@ -2070,7 +2067,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
         } else if (move->mFlagsArray[1].flags & 0xC00) {
             // --- non-guard: move->mFlagsArray[1].flags bits 20-21 (0xC00) ---
             // 0x800DDAB0: same r25 variance as above
-            if (bmFlagBit(attacker->unk64, 0x2)) {
+            if (attacker->isKind(0x2)) {
                 f32 lo = atkParam->field_24;
                 f32 hi = atkParam->field_28;
                 atkValue = (s32)(atkValue + lo) + (s32)move->unk84[4] % (s32)(hi - lo + 1.0f);
@@ -2179,7 +2176,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             // CRIT BLOCK (0x800DE698..0x800DE8DC) -- r20 accumulation
             // ================================================================
         s32 critRate = atkParam->unk38;
-        if (bmFlagBit(attacker->unk64, 0x2)) {
+        if (attacker->isKind(0x2)) {
             critRate += sCritRateByStatusCount[attacker->CActorParam_getStatusCount()];
         }
         bool critBoost = false;
@@ -2270,7 +2267,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 tgtValue = 0;
                 rateGap = (f32)tgtValue;
             }
-            if (bmFlagBit(attacker->unk64, 0x4) &&
+            if (attacker->isKind(0x4) &&
                 (move->mFlagsArray[1].flags & 0x800)) {             // 0x800DEA24
                 tgtValue = 0;
                 rateGap = (f32)tgtValue;
@@ -2288,7 +2285,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 // 0x800DEAC0: variance computation
                 s32 vf = sub->getArtsFlagByte();
                 s32 rangeValue = sub->unk38[0] + (s32)sub->unk6C[0] * (vf - 1);
-                if (bmFlagBit(attacker->unk64, 0x2)) {
+                if (attacker->isKind(0x2)) {
                     f32 lo = atkParam->field_24;
                     f32 hi = atkParam->field_28;
                     atkValue = (s32)(atkValue + lo) + (s32)move->unk84[4] % (s32)(hi - lo + 1.0f);
@@ -2309,7 +2306,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             } else if (move->mFlagsArray[1].flags & 0xC00) {
                 // --- non-guard: move->mFlagsArray[1].flags bits 20-21 (0xC00) ---
                 // 0x800DEC58: same r25 variance as above
-                if (bmFlagBit(attacker->unk64, 0x2)) {
+                if (attacker->isKind(0x2)) {
                     f32 lo = atkParam->field_24;
                     f32 hi = atkParam->field_28;
                     atkValue = (s32)(atkValue + lo) + (s32)move->unk84[4] % (s32)(hi - lo + 1.0f);
@@ -2322,7 +2319,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
                 move->unk54 = (f32)(atkValue - tgtValue) * (f32)picked / 100.0f;
 
                 // --- 0x800DED98: vf0xE0-based half-damage selection ---
-                if (bmFlagBit(attacker->unk64, 0x2)) {
+                if (attacker->isKind(0x2)) {
                     f32 f26b = 1.0f;
                     s32 etype = (s32)(target)->CActorParam_getActorType();
                     if (etype == 1) {
@@ -2462,7 +2459,7 @@ void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObject
             if (!move->testFlag(cf::CActorParam_UnkStruct1::FLAG_BIT_3)) {
                 // CRIT BLOCK ALT -- base atkParam->unk3A (not field_38)
                 s32 critRate = atkParam->unk3A;
-                if (bmFlagBit(attacker->unk64, 0x2)) {
+                if (attacker->isKind(0x2)) {
                     critRate += sCritRateByStatusCount[attacker->CActorParam_getStatusCount()];
                 }
                 bool critBoost = false;
@@ -2581,7 +2578,7 @@ post_dispatch:;
                     }
                 }
             }
-            if (bmFlagBit(attacker->unk64, 0x2) &&
+            if (attacker->isKind(0x2) &&
                 (attacker->unk8C_3) == 5 &&
                 (move->mFlagsArray[1].flags & 0x400)) {
                 f32 artsGauge = attacker->CActorParam_getArtsGauge();
@@ -3753,7 +3750,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             localMove = *move;
             s32 attackerKind = 0;
 
-            if (bmFlagBit(attacker->unk64, 0x2)) {
+            if (attacker->isKind(0x2)) {
                 cf::CfObjectMove* sub2 = attacker;
                 if (sub2 != cf::CfGameManager::getPlayer(0)) {
                     CfEnumListHolder holder;
@@ -3828,7 +3825,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                     SysWinLog_DrivePair(target, attacker);
                     isSelfTarget = false;
                 } else {
-                    if ((localMove.mFlagsArray[0].flags & 0x100) && bmFlagBit(target->unk64, 0x2)) {
+                    if ((localMove.mFlagsArray[0].flags & 0x100) && target->isKind(0x2)) {
                         cf::CBattleManager::spInstance->func_800F3970(target, 0, 0x16, 0);
                     }
                 }
@@ -3851,14 +3848,14 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                         }
                     }
                     if (localMove.mFlagsArray[0].flags & 0x100) {
-                        if (bmFlagBit(attacker->unk64, 0x2)) {
+                        if (attacker->isKind(0x2)) {
                             s32 v = 0;
                             if (attacker->CActorParam_getStatusTable()) attacker->CActorParam_getStatusTable()->GetSum(0x3A, &v);
                             cf::CBattleManager::spInstance->func_800F3970(attacker, target, 3, v);
                             unk194.addClamped(0xA);
                         }
                     }
-                    if (bmFlagBit(attacker->unk64, 0x2)) {
+                    if (attacker->isKind(0x2)) {
                         if ((localMove.mFlagsArray[0].flags & 0x2) || (localMove.mFlagsArray[0].flags & 0x40)) {
                             if (attacker->CActorParam_getStatusCount() == 4) unk194.addClamped(0xA);
                         }
@@ -4000,7 +3997,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
             applyBattleDamage((cf::CfObjectPc*)attacker, (cf::CfObjectEne*)target);
 
             bool frozen = false;
-            if (bmFlagBit(target->unk64, 0x4) && target->unk8C_3 != 0 &&
+            if (target->isKind(0x4) && target->unk8C_3 != 0 &&
                 (u32)target->unk8C_3 >= 0x9C5 && 0x9C7 >= (u32)target->unk8C_3 && hasStatus(target, 0x806)) {
                 frozen = true;
             }
@@ -4043,7 +4040,7 @@ SysWinLog_PollSequenceProgress(attacker, appliedDamage, move);
                             target->setAnimModeArgs(0x1D, 0, -1, 1);
                         }
                     } else if (localMove.mFlagsArray[0].flags & 0x20000) {
-                        if (bmFlagBit(target->unk64, 0x2)) {
+                        if (target->isKind(0x2)) {
                             if (!(static_cast<cf::CActParamAnimGame*>(target->mTarget[0])->field530 & 1)) {
                                 target->CfObject_setMoveHeadAngle(ml::pi + attacker->CfObject_getMoveHeadAngle());
                             }
@@ -4478,7 +4475,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             move->mFlagsArray[0].flags |= 0x80000400;
         }
         if (hit) {
-            if (bmFlagBit(actor->unk64, 0x2) && sub->unk66 != cf::CAttackParam::ARTS_COND_NONE) {
+            if (actor->isKind(0x2) && sub->unk66 != cf::CAttackParam::ARTS_COND_NONE) {
                 unk194.addClamped(0x14);
             }
             if ((int)sub->unk67 == cf::CAttackParam::ARTS_PROC_SPECIAL) {

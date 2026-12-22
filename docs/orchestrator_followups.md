@@ -7120,3 +7120,6 @@ Counts are from that day's source. Don't change these without new evidence.
   constructor: with the default `-ipa file` retail's constructor calls appear without any pragma, so `-ipa off` is probably wrong for the file. Open question: why
   dispatchCmdGX, getCmdPayload and findRingEntry stay out of line in the setters. Answering it should drop the flag and regain __ct__CRect16, __ct__CMat44 and
   __ct__CGXBlendParam. WPAD is 77/77 but blocked by the FAKE_ALIGNMENT array and __wpadBssPin before __rvl_wpadcb.
+- w2 round 2 (CtrlAct/actor), Wii/1.3 findings: `f(a + b)` with a const reference parameter schedules differently from `f(&(a + b))`; `if (x)` on a float gives
+  `fcmpu x,0`, every written comparison gives `fcmpu 0,x`; const on pointer parameters decides load order. Leads: CfObject_getPosSample should return ml::CMat34*;
+  tickTargetAct wants reference-taking wrappers around the segment queries. Walker sweepMoveEffects keeps `(int)targetId == 0`: no evidence for a better form.

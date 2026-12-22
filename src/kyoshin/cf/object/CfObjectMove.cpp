@@ -515,7 +515,7 @@ void cf::CfObjectMove::tickSpeed() {
     if (this->mSubObj98 == 0) {
         return;
     }
-    if ((*(volatile u32*)&gmGameFlags & 0x02040000) == 0) {
+    if ((gmGameFlags & 0x02040000) == 0) {
         u32 flags = this->unk64;
         if ((flags & 0x2) != 0 || (flags & 0x4) != 0 || (flags & 0x8) != 0 ||
             (flags & 0x80000000u) != 0 || (flags & 0x100) != 0) {

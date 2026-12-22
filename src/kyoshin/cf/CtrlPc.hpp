@@ -27,7 +27,7 @@ public:
     virtual int aimAtTarget(ml::CVec3* out, const CVoicePos* pos);         // 0x68
     virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
     virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
-    virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
+    virtual int checkBlockedProbe();                         // 0x74
     virtual int vfunc80();                                                 // 0x80 arts selection match
     virtual void vfunc84();                                                // 0x84 pad tri-state
     virtual void decideAction();                                           // 0x8C

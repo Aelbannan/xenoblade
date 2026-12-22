@@ -642,7 +642,7 @@ int cf::CtrlPc::faceTargetVec(ml::CVec3* out) {
 int cf::CtrlPc::probeTargetReset(ml::CVec3* out, int flag) {
     return mMovePc.followRoute(out, flag);
 }
-int cf::CtrlPc::checkBlockedProbe(ml::CVec3* out) {
+int cf::CtrlPc::checkBlockedProbe() {
     return mMovePc.dispatchScnCmd();
 }
 

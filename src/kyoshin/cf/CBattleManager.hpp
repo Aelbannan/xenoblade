@@ -159,6 +159,11 @@ namespace cf{
             return active;
         }
 
+        // name-guess: whether the actor can't take part in the running chain.
+        static bool isOutOfChain(CfObjectActor* actor) {
+            return getInstance()->mChain.ValidateTarget(actor) == 0;
+        }
+
         //0x0: vtable
 
         reslist<CfObjectActor*> mActorList1; //0x4

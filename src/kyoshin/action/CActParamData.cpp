@@ -248,9 +248,9 @@ int CActParamData::getParamByteSel(u32 sel) {
 
 
 void IActParamEvent::onBattleEntry(CActParamAnim*) {}
-void IActParamEvent::driveRequest(CActParamAnim*, CfMoveParam*) {}
+void IActParamEvent::driveRequest(CActParamAnim*, const CfMoveParam*) {}
 void IActParamEvent::dispatchRequest(CActParamAnim*, const CfMoveReqParam*) {}
-void IActParamEvent::driveMoveSounds(CActParamAnim*, CfMoveSndParam*) {}
+void IActParamEvent::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
 
 
 void IActParamEvent::matchIdSetRegion(CActParamAnim*, u32) {}
@@ -2469,7 +2469,7 @@ int evalParamCb0C(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPar
     }
     if (actParamShouldFire(host, vals, t)) {
         if (host->mEvent != 0) {
-            host->mEvent->driveRequest(host->mOwner, reinterpret_cast<CfMoveParam*>(src));
+            host->mEvent->driveRequest(host->mOwner, reinterpret_cast<const CfMoveParam*>(src));
         }
     }
     return 0;
@@ -2485,7 +2485,7 @@ int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPar
     }
     if (actParamShouldFire(host, vals, t)) {
         if (host->mEvent != 0) {
-            host->mEvent->driveMoveSounds(host->mOwner, reinterpret_cast<CfMoveSndParam*>(src));
+            host->mEvent->driveMoveSounds(host->mOwner, reinterpret_cast<const CfMoveSndParam*>(src));
         }
     }
     return 0;

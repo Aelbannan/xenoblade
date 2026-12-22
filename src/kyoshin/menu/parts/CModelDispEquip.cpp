@@ -1006,7 +1006,7 @@ void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u3
 // ============================================================
 // us-80203010 | CModelDispEquip::driveRequest (empty override)
 // ============================================================
-void CModelDispEquip::driveRequest(CActParamAnim*, CfMoveParam*) {}
+void CModelDispEquip::driveRequest(CActParamAnim*, const CfMoveParam*) {}
 
 // ============================================================
 // us-80203014 | CModelDispEquip::dispatchRequest (IActParamEvent slot 3)
@@ -1055,7 +1055,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
 // ============================================================
 // us-80203138 | CModelDispEquip::driveMoveSounds (empty override)
 // ============================================================
-void CModelDispEquip::driveMoveSounds(CActParamAnim*, CfMoveSndParam*) {}
+void CModelDispEquip::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
 
 // ============================================================
 // us-8020313c | CModelDispEquip::OnScheduleDelete (CScheduleChild)

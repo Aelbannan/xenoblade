@@ -115,7 +115,7 @@ static inline s32 actorHasStatus(cf::CfObjectActor* actor, u32 id) {
 // the presentation gate. Case bodies are laid out in retail's emission order
 // (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
 // match.
-void cf::CfObjectImplMove::dispatchStart(cf::CBattleStateEntry* param) {
+void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     u32 id = param->unk0C;
     CfObjectImplMove::dispatch204(id);
     switch (id) {
@@ -294,7 +294,7 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
 // conditional 0x31 move-state request behind three handler probes; case 0x10
 // re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
 // stats entries (CActorParam_getStatsEntry) while clearing flag-bit groups of the actor's +0x74 word.
-void cf::CfObjectImplMove::dispatchEvent(cf::CBattleStateEntry* param) {
+void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
     // Retail reloads the id halfword from the parameter block for every
     // comparison (param stays cached in r31), so no local copy is kept.
     CfObjectImplMove::gateEventCmd(param->unk0C);
@@ -700,7 +700,7 @@ void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
     }
 }
 
-void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, CfMoveParam* param) {
+void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* param) {
     // Move-request driver: gate on the driver's id, then resolve the move
     // object from the request mode, reposition it for the 0x65/0x66 event
     // pair, and finally attach partner objects / fire the count effect.
@@ -790,10 +790,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     switch (param->field_A) {
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A:
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT:
-        groundProbeA((CfMoveContact*)param);
+        groundProbeA((const CfMoveContact*)param);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_B:
-        groundProbeB((CfMoveContact*)param);
+        groundProbeB((const CfMoveContact*)param);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_PLAY_JINGLE: {
         // Only the first player's own driver plays the jingle.
@@ -1009,7 +1009,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
 // presentation cooldown runs), play the parameter block's sound at the named
 // bone, at the actor, or relayed through the driver, scaled by the percent
 // volume and the scene's master fade.
-void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, CfMoveSndParam* param) {
+void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param) {
     cf::CfObjectMove* drv = mDriver;
     if (src != drv->mTarget[0]) {
         return;
@@ -1760,7 +1760,7 @@ void cf::CfObjectImplMove::presentEffect() {
 // chain or selects tiered move/sound ids from the move state (+0x4ac) and
 // drives the effect-manager orientation update (quaternion decomposition of
 // the surface-relative direction into the slot-0xbc angle triple).
-void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
+void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     if (mDriver->mSubObj98 == 0) {
         return;
     }
@@ -2001,7 +2001,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
 // effect (short-timer path) or rebuilds the effect orientation from the move
 // direction (quaternion decomposition into the slot-0xbc angle triple) before
 // the tiered impact sound.
-void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
+void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     cf::CfObjectMove* drv = mDriver;
     if (drv->mSubObj98 == 0)
         return;

@@ -248,7 +248,7 @@ namespace cf{
         void runVisionResetWindows();
         void evalVisionTrigger();
         void pollVisionSlots();
-        void manageVisionSlotFx(cf::CfObjectActor* actor, cf::CBattleStateEntry* entry);
+        void manageVisionSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);
         void driveSubVisionFx();
 
         // name-guess: setState. Switches the state handler and restarts the

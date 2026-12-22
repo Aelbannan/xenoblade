@@ -11,7 +11,7 @@ class CScn;
 
 namespace cf {
 
-    class CfPadTask : public CTTask<CfPadTask>, public IGameException, public IHBMCallback {
+    class CfPadTask : public CTTask<CfPadTask>, private IGameException, private IHBMCallback {
     public:
         CfPadTask();
         virtual ~CfPadTask();

@@ -986,9 +986,7 @@ RenderNode* SchedNode_FetchSlotPtr(s32 arg) {
 
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.bss] 0x80660038-0x80661748 (0x1710 = 5904B) zero-fill
-u8 sGradSinTable[2880];
-u8 sCosTable[2880];
+// [.bss] 0x806616B8-0x80661748 (0x90 = 144B) zero-fill
 CTexLoadCacheEntry sTexLoadCache[8];
 CScheduleItemPool sScheduleItemPool;
 CEffectPool sEffectPool;

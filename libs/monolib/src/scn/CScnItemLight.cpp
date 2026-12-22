@@ -1,9 +1,7 @@
 // Translation unit: monolib/src/scn/CScnItemLight
-// CScnItemLight and the CScnItemLightNw4r virtuals (both vtables live here).
+// Scene light item base class.
 
-#include <string.h>
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
-#include <nw4r/g3d/g3d_scnroot.h>
 #include "monolib/scn/CScnVirtualLight.hpp"
 
 // Opaque retail helpers resolved by the symbol map (C linkage keeps the
@@ -30,12 +28,3 @@ CScnItemLight* constructItemLightNw4r(CScn* scene, int val) {
 }
 
 const char* CScnItemLight::getName() { return mName.c_str(); }
-
-CScnItemLightNw4r::~CScnItemLightNw4r() {}
-
-// Import this light's nw4r light setting into the scene root, then clear
-// the dirty flag.
-void CScnItemLightNw4r::apply() {
-    reinterpret_cast<nw4r::g3d::ScnRoot*>(mpScnRoot)->mLightSetting.Import(mEnv.mLightSetting);
-    mDirty = 0;
-}

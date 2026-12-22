@@ -12,11 +12,6 @@ namespace nw4r
     {
         using namespace detail;
 
-        // Retail TU .data starts with the "%s:%d Warning:" format string:
-        // an earlier TU helper (dead-stripped at link) registered it
-        // before the TRACE/Panic literals.
-        const char* WarningFormat_() { return "%s:%d Warning:"; }
-
         static u32 sWarningTime;
         static ConsoleHead* sAssertionConsole;
         static bool sDispWarningAuto = true;

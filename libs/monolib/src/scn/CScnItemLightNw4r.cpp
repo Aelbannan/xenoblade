@@ -1,6 +1,6 @@
 // Translation unit: monolib/src/scn/CScnItemLightNw4r
-// Light item factory: names the light "Global(%d)" and registers it in the
-// scene-item pool.
+// nw4r-backed light item, plus its factory (names the light "Global(%d)" and
+// registers it in the scene-item pool).
 
 #include "monolib/scn/CScn.hpp"
 #include <types.h>
@@ -8,6 +8,15 @@
 #include <monolib/util/FixStr.hpp>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
+
+CScnItemLightNw4r::~CScnItemLightNw4r() {}
+
+// Import this light's nw4r light setting into the scene root, then clear
+// the dirty flag.
+void CScnItemLightNw4r::apply() {
+    mpScnRoot->mLightSetting.Import(mEnv.mLightSetting);
+    mDirty = 0;
+}
 
 extern "C" CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* ths, int index,
                                                       void* pUserData) {

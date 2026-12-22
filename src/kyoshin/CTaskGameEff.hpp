@@ -41,7 +41,6 @@ public:
     // High-priority render callback subobject at 0x70 (prio 0xe).
     class CEffRenderHighPrio : public IScnRender {
     public:
-        virtual ~CEffRenderHighPrio() {}
         virtual void cbRenderBefore(CScn* scene);
     };
 

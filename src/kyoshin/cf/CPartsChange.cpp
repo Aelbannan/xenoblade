@@ -1901,6 +1901,7 @@ cf::CPartsChangeMan* spPartsLandmarkTable;
 cf::CPartsChangeMan* spPartsActorTable;
 unsigned char sPartsChangeEntryActive;
 short sPartsChangeScratch;
+short sPartsChangeLoadState;
 void CPartsChange_SetLoadFlag(int arg) {
     if (spPartsActorTable == 0) return;
     spPartsActorTable->mFieldB278 = (unsigned short)arg;

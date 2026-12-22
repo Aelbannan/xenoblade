@@ -293,12 +293,8 @@ UI::CPassiveSkillInfo::CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accesso
     : mArcResAcc(accessor), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0), mpAnimTrans2(0),
       mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), field_19(1), field_1A(1), field_1B(1), field_1C(lbl_eu_80668904), mInit(0) {}
 
-// Member destruction of CPassiveSkillLine::mInfo must stay a real `bl` to this
-// empty body (retail keeps a __dt__ reloc at +0x34 of the Line dtor); MWCC's
-// front end folds an empty member dtor into the containing dtor regardless of
-// -O4,p/-O4,s, -ipa on/off, -inline noauto, or definition order (Info dtor moved
-// below the Line dtor: no change), so the declspec is the only lever left.
-__declspec(noinline) UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}  // noinline-ok: TU boundary ok (both in this split), definition-order move tried (no effect), unit flags -O4,p/-O4,s/-ipa off/-inline noauto tried; front end folds the empty member dtor
+// Retail's ~CPassiveSkillLine calls this empty body with a real `bl`.
+UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}
 
 // Skill-info init (retail CPassiveSkillInfo::init): create the main layout, bind the
 // three animation transforms, attach the font, push the name text into the six skill

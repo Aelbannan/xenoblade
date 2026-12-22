@@ -199,20 +199,5 @@ public:
     };
 };
 
-#include "kyoshin/cf/IFlagEvent.hpp"
-
-namespace cf {
-
-struct CfAward : public IFlagEvent {
-    void* mSecondBase; // +0x04 - second vtable base (points to lbl_eu_80538858)
-
-    inline CfAward();
-    virtual ~CfAward();
-    virtual void FlagEvent1(int val, int arg2, int arg3);
-    // getAwardState is implemented as an extern "C" function (unmangled retail symbol)
-};
-
-} // namespace cf
-
 extern "C" int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)
 extern CSaveLoad* gCSaveLoadInstance; // .sbss, set while a CSaveLoad task is alive

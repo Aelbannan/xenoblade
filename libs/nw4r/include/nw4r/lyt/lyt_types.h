@@ -167,7 +167,14 @@ struct AlphaCompare {
         Set(GX_ALWAYS, 0, GX_AOP_AND, GX_ALWAYS, 0);
     }
 
-    AlphaCompare& operator=(const AlphaCompare& rOther);
+    AlphaCompare& operator=(const AlphaCompare& rOther) {
+        comp = rOther.comp;
+        op = rOther.op;
+        ref0 = rOther.ref0;
+        ref1 = rOther.ref1;
+
+        return *this;
+    }
 
     void Set(GXCompare comp0, u8 _ref0, GXAlphaOp _op, GXCompare comp1,
              u8 _ref1) {
@@ -212,7 +219,14 @@ struct BlendMode {
         Set(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
     }
 
-    BlendMode& operator=(const BlendMode& rOther);
+    BlendMode& operator=(const BlendMode& rOther) {
+        type = rOther.type;
+        srcFactor = rOther.srcFactor;
+        dstFactor = rOther.dstFactor;
+        op = rOther.op;
+
+        return *this;
+    }
 
     void Set(GXBlendMode _type, GXBlendFactor src, GXBlendFactor dst,
              GXLogicOp _op) {
@@ -254,7 +268,14 @@ struct ChanCtrl {
         Set(GX_SRC_VTX, GX_SRC_VTX);
     }
 
-    ChanCtrl& operator=(const ChanCtrl& rOther);
+    ChanCtrl& operator=(const ChanCtrl& rOther) {
+        matSrcCol = rOther.matSrcCol;
+        matSrcAlp = rOther.matSrcAlp;
+        reserve1 = rOther.reserve1;
+        reserve2 = rOther.reserve2;
+
+        return *this;
+    }
 
     void Set(GXColorSrc color, GXColorSrc alpha) {
         matSrcCol = color;
@@ -284,7 +305,14 @@ struct IndirectStage {
         Set(GX_TEXCOORD0, GX_TEXMAP0, GX_ITS_1, GX_ITS_1);
     }
 
-    IndirectStage& operator=(const IndirectStage& rOther);
+    IndirectStage& operator=(const IndirectStage& rOther) {
+        texCoordGen = rOther.texCoordGen;
+        texMap = rOther.texMap;
+        scaleS = rOther.scaleS;
+        scaleT = rOther.scaleT;
+
+        return *this;
+    }
 
     void Set(GXTexCoordID gen, GXTexMapID map, GXIndTexScale _scaleS,
              GXIndTexScale _scaleT) {
@@ -400,7 +428,20 @@ struct TevStage {
                     GX_ITW_OFF, GX_ITW_OFF, false, false, GX_ITBA_OFF);
     }
 
-    TevStage& operator=(const TevStage& rOther);
+    TevStage& operator=(const TevStage& rOther) {
+        texCoordGen = rOther.texCoordGen;
+        colChan = rOther.colChan;
+        texMap = rOther.texMap;
+        swapSel = rOther.swapSel;
+        colIn = rOther.colIn;
+        alpIn = rOther.alpIn;
+        indStage = rOther.indStage;
+        indBiMt = rOther.indBiMt;
+        indWrap = rOther.indWrap;
+        indFoAdUtAl = rOther.indFoAdUtAl;
+
+        return *this;
+    }
 
     void SetOrder(GXTexCoordID gen, GXTexMapID map, GXChannelID chan,
                   GXTevSwapSel ras, GXTevSwapSel tex) {
@@ -571,7 +612,11 @@ struct TevStage {
 struct TevSwapMode {
     u8 swap; // at 0x0
 
-    TevSwapMode& operator=(const TevSwapMode& rOther);
+    TevSwapMode& operator=(const TevSwapMode& rOther) {
+        swap = rOther.swap;
+
+        return *this;
+    }
 
     void Set(GXTevColorChan r, GXTevColorChan g, GXTevColorChan b,
              GXTevColorChan a) {
@@ -636,8 +681,6 @@ struct TexSRT {
     math::VEC2 translate; // at 0x0
     f32 rotate;           // at 0x8
     math::VEC2 scale;     // at 0xC
-
-    TexSRT& operator=(const TexSRT& rOther);
 };
 
 } // namespace lyt

@@ -222,6 +222,9 @@
   "libs/monolib/include/monolib/effect/code_804DB938.hpp": {
    "extern_c_nonlbl_decl": 1
   },
+  "libs/monolib/include/monolib/effect/code_804DD754.hpp": {
+   "extern_c_nonlbl_decl": 1
+  },
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLib.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
@@ -418,7 +421,9 @@
   "libs/monolib/include/monolib/util/CErrorWii.hpp": {},
   "libs/monolib/include/monolib/util/CPathUtil.hpp": {},
   "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
-  "libs/monolib/include/monolib/util/FixStr.hpp": {},
+  "libs/monolib/include/monolib/util/FixStr.hpp": {
+   "goto_count": 1
+  },
   "libs/monolib/include/monolib/util/MemManager.hpp": {
    "reinterpret_cast": 3,
    "void_ptr": 16
@@ -542,7 +547,6 @@
    "extern_cpp_decl": 1,
    "reinterpret_cast": 21
   },
-  "libs/monolib/src/core/CArcItem.cpp": {},
   "libs/monolib/src/core/CDesktop.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
@@ -558,12 +562,6 @@
    "reinterpret_cast": 3
   },
   "libs/monolib/src/core/CFontLayer.cpp": {
-   "void_ptr": 1
-  },
-  "libs/monolib/src/core/CPackItem.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 3,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CPadManager.cpp": {
@@ -788,8 +786,10 @@
   },
   "libs/monolib/src/effect/code_804DB938.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 3,
-   "extern_cpp_decl": 1
+   "extern_c_nonlbl_def": 3
+  },
+  "libs/monolib/src/effect/code_804DD754.cpp": {
+   "extern_c_nonlbl_def": 1
   },
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
@@ -1130,7 +1130,6 @@
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
    "extern_c_nonlbl_decl": 1,
-   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
@@ -1178,16 +1177,14 @@
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnMem.cpp": {},
-  "libs/monolib/src/scn/CScnNw4r.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "libs/monolib/src/scn/CScnNw4r.cpp": {},
   "libs/monolib/src/scn/CScnRoot.cpp": {
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnRootNw4r.cpp": {
    "c_style_ptr_cast": 9,
    "extern_cpp_decl": 2,
-   "ptr_to_int_cast": 2,
+   "ptr_to_int_cast": 1,
    "void_ptr": 4
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
@@ -1302,11 +1299,11 @@
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
-   "c_style_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 4,
    "extern_c_nonlbl_def": 3,
-   "extern_cpp_decl": 2,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "libs/monolib/src/work/CWorkThread.cpp": {
    "goto_count": 3,
@@ -1480,9 +1477,7 @@
   "libs/nw4r/src/lyt/lyt_layout.cpp": {
    "void_ptr": 4
   },
-  "libs/nw4r/src/lyt/lyt_material.cpp": {
-   "ptr_pun_deref": 8
-  },
+  "libs/nw4r/src/lyt/lyt_material.cpp": {},
   "libs/nw4r/src/lyt/lyt_pane.cpp": {
    "const_cast": 2
   },
@@ -2033,8 +2028,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CSaveLoad.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/CScrollBar.cpp": {
    "void_ptr": 1
@@ -2315,7 +2309,6 @@
   },
   "src/kyoshin/cf/CCharEffect.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CCharEffect.hpp": {},
@@ -2425,9 +2418,9 @@
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 4,
-   "goto_count": 2,
+   "goto_count": 1,
    "pre_include_define": 1,
-   "reinterpret_cast": 6,
+   "reinterpret_cast": 5,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {},
@@ -2441,10 +2434,7 @@
   },
   "src/kyoshin/cf/CVision.hpp": {},
   "src/kyoshin/cf/CfAward.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 2,
-   "ptr_arith": 2,
-   "void_ptr": 1
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/cf/CfAward.hpp": {},
   "src/kyoshin/cf/CfBdat.cpp": {
@@ -3129,11 +3119,7 @@
    "extern_c_nonlbl_decl": 5,
    "void_ptr": 4
   },
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.hpp": {
    "extern_c_nonlbl_decl": 7,
    "void_ptr": 2
@@ -3260,6 +3246,11 @@
   },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp": {},
   "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/code_802A3EF0.cpp": {
+   "extern_c_nonlbl_decl": 3,
+   "extern_c_nonlbl_def": 1,
+   "extern_cpp_decl": 1
+  },
   "src/kyoshin/cfsys/CfObjectImpl.hpp": {
    "void_ptr": 1
   },
@@ -3442,6 +3433,7 @@
   "src/kyoshin/code_802B8A3C.hpp": {
    "extern_c_nonlbl_decl": 1
   },
+  "src/kyoshin/code_802B8D4C.cpp": {},
   "src/kyoshin/code_802B9064.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
@@ -6904,6 +6896,38 @@
    "to": 4,
    "date": "2026-12-22",
    "reason": "B1-G3D: dead-stripped AnmObjTexPatNode::G3dProc(u32, u32, void*) overrides the SDK virtual G3dObj::G3dProc; the signature is attested by g3d_obj.h and Skyward Sword symbols"
+  },
+  {
+   "tu": "libs/monolib/src/work/CWorkSystemPack.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 5,
+   "date": "2026-12-22",
+   "reason": "CPackItem.cpp and CArcItem.cpp merged into this TU (one retail string pool at 0x80524714); the count moved with their code"
+  },
+  {
+   "tu": "libs/monolib/src/work/CWorkSystemPack.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-22",
+   "reason": "CPackItem.cpp and CArcItem.cpp merged into this TU (one retail string pool at 0x80524714); the count moved with their code"
+  },
+  {
+   "tu": "libs/monolib/src/work/CWorkSystemPack.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "CPackItem.cpp and CArcItem.cpp merged into this TU (one retail string pool at 0x80524714); the count moved with their code"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/util/FixStr.hpp",
+   "metric": "goto_count",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-22",
+   "reason": "FixStr::rfind stores its result once and returns at the end; an early return changes CPackItem::update (exact with this shape) and moves two other callers away from retail"
   }
  ]
 }

@@ -24,16 +24,16 @@ namespace ml{
             *this = str;
         }
 
-        FixStr(const FixStr<N>& str, int pos, int length){
+        FixStr(FixStr<N>& str, int pos, int length){
             copy(str, pos, length);
         }
 
-        void copy(const FixStr<N>& str, int pos, int length){
+        void copy(FixStr<N>& str, int pos, int length){
             clear();
             if (str.empty()) return;
 
             //Copy entire string if length is -1
-            if (length == npos) length = str.size();
+            if (length == npos) length = str.mLength;
             std::strncpy(mString, str.mString + pos, length);
             //Stop the string after the copied characters, and recalculate the length
             mString[length] = 0;
@@ -103,7 +103,7 @@ namespace ml{
 
         //Sets the given string to the first characters of this string, up to the specified length.
         //TODO: This might just be substr, but when the start index is 0?
-        const char* substr(int pos = 0, int length = npos) const {
+        const char* substr(int pos = 0, int length = npos) {
             FixStr<N> str = FixStr(*this, pos, length);
             return str.c_str();
         }
@@ -128,24 +128,27 @@ namespace ml{
         }
 
         int rfind(const char* str, int pos = npos) const {
-            int length = mLength;
-            
-            if (length == 0) {
-                //Return -1 if the string is empty
-                return npos;
-            }
-            
-            int strLength = std::strlen(str);
+            int result;
 
-            const char* p = mString + pos;
-            for (p += length; p != mString + pos; p--) {
-                if (!std::strncmp(p, str, strLength)) {
-                    return (int)(p - mString);
+            if (size() == 0) {
+                result = npos;
+            } else {
+                int strLength = std::strlen(str);
+                const char* p = mString + pos;
+
+                for (p += size(); p != mString + pos; p--) {
+                    if (!std::strncmp(p, str, strLength)) {
+                        result = p - mString;
+                        goto found;
+                    }
                 }
+
+                //Reached start of string without finding the string
+                result = npos;
             }
 
-            //Reached start of string without finding the string, return -1
-            return npos;
+        found:
+            return result;
         }
 
         int find_last_of(char c, int pos) const {

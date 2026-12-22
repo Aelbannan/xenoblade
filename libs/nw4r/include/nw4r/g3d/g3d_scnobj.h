@@ -405,6 +405,8 @@ public:
     }
 
     ScnObj* operator[](u32 idx) {
+#line 555 "g3d_scnobj.h"
+        NW4R_ASSERT(idx < mNumScnObj);
         return mpScnObjArray[idx];
     }
 

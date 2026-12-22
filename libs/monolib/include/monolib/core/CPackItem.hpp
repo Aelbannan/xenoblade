@@ -1,8 +1,8 @@
 #pragma once
 
 #include <types.h>
-#include "monolib/work.hpp"
-#include "monolib/util.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/util/FixStr.hpp"
 
 struct PackHeader {
     u32 mMagic;                   // 0x00 - always 0x00FE1200
@@ -75,5 +75,5 @@ public:
 // lives in monolib/device/CDeviceFileCri.hpp (int, const char*) and the
 // inline copy in CPackItem.cpp drifted (void, char*), breaking the build with
 // "illegal function overloading" - it was deleted instead of relocated.
-void DevFile_SetLangOverride(s8);
+void DevFile_SetLangOverride(u8);
 void func_eu_804521B0();

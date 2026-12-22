@@ -21,16 +21,8 @@
 #include "monolib/core/CFontLayer.hpp"
 #include "monolib/core/CDesktop.hpp"
 
-// ---- Retail data labels (monolibdata2 dissolve) ----
-// Foreign RTTI / base-list objects referenced by the CDeviceFont vtable and
-// the reslist<IDeviceFontInfo> sub-vtables.
-// Foreign rodata RTTI name strings referenced by the .sdata locators.
-extern "C" u32 lbl_eu_80522D68;
-extern "C" u32 lbl_eu_80522D7C;
-
-// name-guess: sdata pointer to the "font/font_eu5.brfna" pool entry.
-const char* sEuFontPath = (const char*)&lbl_eu_80522D68;
-const char* sMenuFontPath = (const char*)&lbl_eu_80522D7C; // name-guess: "font/MenuFont.brfna" pool entry
+const char* sEuFontPath = "font/font_eu5.brfna";
+const char* sMenuFontPath = "font/MenuFont.brfna";
 
 // === .sbss size=0x10 align=8 (zero-fill) ===
 CDeviceFont* spDeviceFont = 0;

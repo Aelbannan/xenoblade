@@ -4,8 +4,9 @@ namespace nw4r {
 namespace snd {
 namespace detail {
 
+static const int TABLE_SIZE = 32;
+
 static s8 GetSinIdx(int idx) {
-    static const int TABLE_SIZE = 32;
     static const s8 sinTable[TABLE_SIZE + 1] = {
         0,   6,   12,  19,  25,  31,  37,  43,  49,  54,  60,
         65,  71,  76,  81,  85,  90,  94,  98,  102, 106, 109,

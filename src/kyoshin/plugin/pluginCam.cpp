@@ -11,13 +11,6 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "monolib/core.hpp"
 
-
-
-// Retail TU .rodata starts with the "cf::CActParamAnimGame" name string
-// (22 bytes + pad); the plugin-name strings follow at +0x18.
-static const char* pluginCamClassNamePtr = "cf::CActParamAnimGame";
-const char* pluginCamClassName() { return pluginCamClassNamePtr; }
-
 static inline f32 fixedToFloat(s32 fixed) {
     return (f32)fixed / 4096.0f;
 }

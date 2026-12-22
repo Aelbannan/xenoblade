@@ -2271,131 +2271,37 @@ u32 EvtSeqIsSlotIndexFour() {
 }
 
 void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {
-    // Filename-strip + byte cipher. The path's file portion is copied into a
-    // local key buffer with its extension stripped (searching for the
-    // sDotExtStr marker), then `buf`'s data area
-    // (buf[0 .. buf->field_0x10 + 0x800)) is XOR-encrypted byte by byte:
-    // byte = seed ^ ~(byte ^ key[keyIdx]), seed++ per byte; keyIdx wraps at
-    // the key length (and at 256). The first 132 bytes go through a fixed
-    // 33x4 loop, then the remainder runs until the end marker / limit.
-    char nameBuf[0x20];
-    s32 nameLen;
-    char stripped[0x20];
-    s32 strippedLen;
-    const char* filePtr;
-    int extLen;
-    int extOff;
-    int dotLen;
-    char* p;
-    char* pEnd;
-    u8* dst;
-    u32 seed;
-    u32 keyIdx;
-    u32 byteCount;
-    u32 end;
+    // XOR cipher keyed on the file's base name: byte = seed ^ ~(byte ^ key[i]),
+    // with seed counting up per byte and the key index wrapping at the name's
+    // length. The 0x84-byte header is always processed, the body up to `limit`.
+    ml::FixStr<32> name;
+    name = ml::CPathUtil::getFilePtrFromPath(path);
+    ml::CPathUtil::removeExt(name);
 
-    nameBuf[0] = 0;
-    nameLen = 0;
-    filePtr = ml::CPathUtil::getFilePtrFromPath(path);
-    nameLen = strlen(filePtr);
-    strcpy(nameBuf, filePtr);
-    extLen = nameLen;
-    if (extLen == 0) {
-        extOff = -1;
-    } else {
-        dotLen = strlen(sDotExtStr);
-        p = (nameBuf - 1) + extLen;
-        pEnd = nameBuf - 1;
-        while (p != pEnd) {
-            if (strncmp(p, sDotExtStr, dotLen) == 0) {
-                extOff = (int)(p - nameBuf);
-                goto found_ext;
-            }
-            p--;
-        }
-        extOff = -1;
-    }
-found_ext:
-    if (extOff + 1 > 1) {
-        stripped[0] = 0;
-        strippedLen = 0;
-        if (extLen != 0) {
-            if (extOff != -1) {
-                strncpy(stripped, nameBuf, extOff);
-                stripped[extOff] = 0;
-                strippedLen = strlen(stripped);
-            }
-            nameLen = strlen(stripped);
-            strcpy(nameBuf, stripped);
+    u8* data = reinterpret_cast<u8*>(buf);
+    u8 seed = 0xC2;
+    u8 keyIdx = 0;
+    int i;
+    for (i = 0; i < 0x84; i++) {
+        u8 c = data[i];
+        data[i] = seed ^ (u8)~(c ^ name.mString[keyIdx++]);
+        seed++;
+        if (keyIdx >= name.mLength) {
+            keyIdx = 0;
         }
     }
-    // Fixed first phase: 33 iterations x 4 bytes = 132 bytes.
-    seed = 0xC2;
-    keyIdx = 0;
-    byteCount = 0;
-    dst = reinterpret_cast<u8*>(buf);
-    for (byteCount = 0; byteCount < 0x84; byteCount += 4) {
-        u8 k0 = (u8)keyIdx;
-        keyIdx = keyIdx + 1;
-        u8 b0 = dst[0];
-        u8 nk0 = (u8)keyIdx;
-        u8 kb0 = (u8)nameBuf[k0];
-        dst[0] = (u8)(seed ^ (u8)~(b0 ^ kb0));
-        seed = seed + 1;
-        if ((s32)nk0 >= nameLen) {
-            keyIdx = 0;
-        }
-        u8 k1 = (u8)keyIdx;
-        keyIdx = keyIdx + 1;
-        u8 b1 = dst[1];
-        u8 nk1 = (u8)keyIdx;
-        u8 kb1 = (u8)nameBuf[k1];
-        dst[1] = (u8)(seed ^ (u8)~(b1 ^ kb1));
-        seed = seed + 1;
-        if ((s32)nk1 >= nameLen) {
-            keyIdx = 0;
-        }
-        u8 k2 = (u8)keyIdx;
-        keyIdx = keyIdx + 1;
-        u8 b2 = dst[2];
-        u8 nk2 = (u8)keyIdx;
-        u8 kb2 = (u8)nameBuf[k2];
-        dst[2] = (u8)(seed ^ (u8)~(b2 ^ kb2));
-        seed = seed + 1;
-        if ((s32)nk2 >= nameLen) {
-            keyIdx = 0;
-        }
-        u8 k3 = (u8)keyIdx;
-        keyIdx = keyIdx + 1;
-        u8 b3 = dst[3];
-        u8 nk3 = (u8)keyIdx;
-        u8 kb3 = (u8)nameBuf[k3];
-        dst[3] = (u8)(seed ^ (u8)~(b3 ^ kb3));
-        seed = seed + 1;
-        if ((s32)nk3 >= nameLen) {
-            keyIdx = 0;
-        }
-        dst += 4;
-    }
-    // Remainder until the end marker, stopping at `limit` when non-negative.
-    end = (u32)buf->field_0x10 + 0x800;
-    dst = reinterpret_cast<u8*>(buf) + byteCount;
-    while (byteCount < end) {
-        if (limit >= 0 && (s32)byteCount >= limit) {
+
+    int end = (int)buf->field_0x10 + 0x800;
+    for (; i < end; i++) {
+        if (limit >= 0 && i >= limit) {
             break;
         }
-        u8 k0 = (u8)keyIdx;
-        keyIdx = keyIdx + 1;
-        u8 b0 = dst[0];
-        u8 nk0 = (u8)keyIdx;
-        u8 kb0 = (u8)nameBuf[k0];
-        dst[0] = (u8)(seed ^ (u8)~(b0 ^ kb0));
-        seed = seed + 1;
-        if ((s32)nk0 >= nameLen) {
+        u8 c = data[i];
+        data[i] = seed ^ (u8)~(c ^ name.mString[keyIdx++]);
+        seed++;
+        if (keyIdx >= name.mLength) {
             keyIdx = 0;
         }
-        byteCount++;
-        dst++;
     }
 }
 

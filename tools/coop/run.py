@@ -2926,6 +2926,13 @@ def main() -> int:
     p_jump_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
     p_jump_gate.add_argument("--verbose", action="store_true", help="print retail and our case targets")
 
+    p_complete_gate = sub.add_parser(
+        "complete-unit-gate",
+        help="Shrink-only gate for units marked Matching that are not finished (docs/evidence/complete_unit_baseline.json)",
+    )
+    p_complete_gate.add_argument("--ratchet", action="store_true", help="lower the baseline (shrink-only)")
+    p_complete_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
+
     args = parser.parse_args()
     config = load_config(args.config, ROOT)
     project = Project(config)
@@ -3179,6 +3186,11 @@ def main() -> int:
         from tools.coop import jump_table_gate
 
         return jump_table_gate.gate(args.ratchet, args.init, args.verbose)
+
+    if args.command == "complete-unit-gate":
+        from tools.coop import complete_unit_gate
+
+        return complete_unit_gate.gate(config.region, args.ratchet, args.init)
 
     parser.error(f"unknown command: {args.command}")
     return 2

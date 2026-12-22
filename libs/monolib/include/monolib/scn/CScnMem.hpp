@@ -5,12 +5,6 @@
 #include <nw4r/g3d/g3d_scnroot.h>
 #include <revolution/MEM.h>
 
-// String/data labels this TU references (declared here so they resolve as
-// properly-typed imports; no local extern "C" needed at global scope).
-// Panic file path / format string for getScnGroupChild's bounds check.
-extern char sCScnRootNw4rFilePath[];
-extern char sNw4rAssertGroupChildIdxMsg[];
-
 // CScnNw4r (canonical class in monolib/scn/CScnNw4r.hpp) derives the real
 // CScn (CTTask<CScn> + IWorkEvent at +0x54). This TU defines its ctor/dtor,
 // so MWCC emits __vt__8CScnNw4r here together with the weak +0x54 thunks

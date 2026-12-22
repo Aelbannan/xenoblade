@@ -418,10 +418,8 @@ void copyTagParam(TagParam* dst, const TagParam* src) {
 // base-dtor call with flag 0 and the operator delete when the deleting flag is set
 // (the retail shape). Derived-class dtors must keep a real `bl` to this (retail:
 // __dt__13CTagProcessorFv 0x80126BE8 and __dt__15CTagProcessorSEFv 0x80128A34 both
-// emit `li r4,0; bl` with no extra null guard). Definition order already matches
-// retail (this dtor sits above both), -O4,s / -ipa off do not stop the front end
-// folding the empty body, so the declspec is the only lever.
-__declspec(noinline) CTagProcessorBase::~CTagProcessorBase() {}  // noinline-ok: TU boundary ok (this split), definition order already retail, -O4,p/-O4,s/-ipa off tried; front end folds the empty member dtor
+// emit `li r4,0; bl` with no extra null guard).
+CTagProcessorBase::~CTagProcessorBase() {}
 
 // Tag-code dispatch for Process: walk the handler table; a null handler
 // falls back to the base TagProcessor, a matching tag dispatches to the

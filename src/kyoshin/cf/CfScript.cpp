@@ -248,10 +248,9 @@ bool CfScript::LoadScript(const char* name) {
     // Ctor-less raw storage laid out by declaration order (sp+0x08/0x4C/0xD0);
     // retail inlines the FixStr ctors/clear() rather than calling them.
     CfScriptNameBuffer extBuffer;   // 0x08: FixStr<64>-shaped
-    u8 pathStorage[0x84];                // 0xD0: ctor-less FixStr<128>
-    u8 tempStorage[0x84];           // 0x4C: ctor-less FixStr<128>
+    ml::FixStr<128> path(false);
 
-    (*(ml::FixStr<128>*)pathStorage).clear();
+    path.clear();
 
     // Ignore the two reserved "no-op" script names.
     if (name != nullptr) {
@@ -262,45 +261,28 @@ bool CfScript::LoadScript(const char* name) {
     }
 
     // operator=(const char*): strlen + strcpy.
-    (*(ml::FixStr<128>*)pathStorage) = name;
-
-    // Backward search for the extension separator (inlined FixStr::rfind).
-    int length = (*(ml::FixStr<128>*)pathStorage).mLength;
-    int index = (*(ml::FixStr<128>*)pathStorage).rfind(sExtensionSeparator, -1);
+    path = name;
 
     // Strip the extension so only the bare filename remains.
-    if ((u32)(index + 1) > 1u) {
-        ((ml::FixStr<128>*)tempStorage)->mString[0] = '\0';
-        ((ml::FixStr<128>*)tempStorage)->mLength = 0;
-        if (length != 0) {
-            int cut = index;
-            if (cut == -1) {
-                cut = (*(ml::FixStr<128>*)pathStorage).mLength;
-            }
-            strncpy(((ml::FixStr<128>*)tempStorage)->mString,
-                         (*(ml::FixStr<128>*)pathStorage).mString, cut);
-            ((ml::FixStr<128>*)tempStorage)->mString[cut] = '\0';
-            ((ml::FixStr<128>*)tempStorage)->mLength =
-                strlen(((ml::FixStr<128>*)tempStorage)->mString);
-        }
-        (*(ml::FixStr<128>*)pathStorage) = ((ml::FixStr<128>*)tempStorage)->mString;
+    int index = path.rfind(sExtensionSeparator, -1);
+    if ((u32)index + 1 > 1) {
+        path = path.substr(0, index);
     }
 
     // Build "dir + bare-name" into path (format varargs).
-    ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&extBuffer, (*(ml::FixStr<128>*)pathStorage).mString);
-    ml::FixStr<128>& path = *(ml::FixStr<128>*)pathStorage;
+    ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&extBuffer, path.mString);
     path.format("%s%s", cf::CfScriptManager::sPathBuffer.c_str(), extBuffer.mString);
 
-    (*(ml::FixStr<128>*)pathStorage) += ".sb";
+    path += ".sb";
 
     // If the current directory already matches, sanity-check the file exists.
     // Retail materializes the strcmp == 0 test into a named int temp
     // (MWCC cntlzw/srwi boolean idiom, CR reused by the branch).
     int sameDir = strcmp(cf::CfScriptManager::sPathBuffer.c_str(), cf::CfScriptManager::spDirPointer) == 0;
     if (sameDir) {
-        if (CDeviceFile::getFileSize((*(ml::FixStr<128>*)pathStorage).mString, 1) < 0) {
-            if (strstr((*(ml::FixStr<128>*)pathStorage).mString, "am.sb") == nullptr) {
-                strstr((*(ml::FixStr<128>*)pathStorage).mString, "pm.sb");
+        if (CDeviceFile::getFileSize(path.mString, 1) < 0) {
+            if (strstr(path.mString, "am.sb") == nullptr) {
+                strstr(path.mString, "pm.sb");
             }
             return false;
         }
@@ -336,7 +318,7 @@ bool CfScript::LoadScript(const char* name) {
     this->mFlags = this->mFlags & ~0x3B;
     this->mFlags = this->mFlags & ~0x09;
 
-    CFileHandle* handle = CfRes_readCommonArchive(this->mVmContext, (*(ml::FixStr<128>*)pathStorage).mString, this);
+    CFileHandle* handle = CfRes_readCommonArchive(this->mVmContext, path.mString, this);
     this->mFileHandle = handle;
     // Bool survives the name-store calls in a saved register (retail:
     // neg/or/srwi. r27, then `beq` on the same bits).

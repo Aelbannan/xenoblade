@@ -2,28 +2,6 @@
 
 #include <cstring>
 
-// Explicit instantiations: retail keeps these template bodies out of line in
-// this object, so emit them here instead of letting -inline auto expand them
-// at every call site.
-namespace nw4r { namespace ut {
-template nw4r::ut::LinkList<nw4r::lyt::AnimationLink, 0>::LinkList();
-}}
-namespace nw4r { namespace lyt { namespace detail {
-    template const BlendMode* ConvertOffsToPtr<BlendMode>(const void*, unsigned int);
-    template const AlphaCompare* ConvertOffsToPtr<AlphaCompare>(const void*, unsigned int);
-    template const TevStage* ConvertOffsToPtr<TevStage>(const void*, unsigned int);
-    template const IndirectStage* ConvertOffsToPtr<IndirectStage>(const void*, unsigned int);
-    template const TevSwapMode* ConvertOffsToPtr<TevSwapMode>(const void*, unsigned int);
-    template const ut::Color* ConvertOffsToPtr<ut::Color>(const void*, unsigned int);
-    template const ChanCtrl* ConvertOffsToPtr<ChanCtrl>(const void*, unsigned int);
-    template const res::Texture* ConvertOffsToPtr<res::Texture>(const void*, unsigned int);
-    template const TexCoordGen* ConvertOffsToPtr<TexCoordGen>(const void*, unsigned int);
-    template const TexSRT* ConvertOffsToPtr<TexSRT>(const void*, unsigned int);
-    template const res::TexMap* ConvertOffsToPtr<res::TexMap>(const void*, unsigned int);
-    // const overload returning const char*
-    template const char* ConvertOffsToPtr<char>(const void*, unsigned int);
-}}}
-
 /******************************************************************************
  *
  * Utility functions
@@ -286,28 +264,6 @@ u32 CalcOffsetTevStageAry(const detail::BitGXNums& rNums) {
  * Material
  *
  ******************************************************************************/
-void Material::Init() {
-    mTevCols[TEVCOLOR_REG0] = DefaultBlackColor;
-
-    // Default white TEV colors; retail materializes these as immediates
-    // (li 255) rather than as a shared .sdata2 constant.
-    mTevCols[TEVCOLOR_REG1].r = 255;
-    mTevCols[TEVCOLOR_REG1].g = 255;
-    mTevCols[TEVCOLOR_REG1].b = 255;
-    mTevCols[TEVCOLOR_REG1].a = 255;
-
-    mTevCols[TEVCOLOR_REG2].r = 255;
-    mTevCols[TEVCOLOR_REG2].g = 255;
-    mTevCols[TEVCOLOR_REG2].b = 255;
-    mTevCols[TEVCOLOR_REG2].a = 255;
-
-    InitBitGXNums(&mGXMemCap);
-    InitBitGXNums(&mGXMemNum);
-
-    mbUserAllocated = false;
-    mpGXMem = NULL;
-}
-
 Material::Material() {
     Init();
     std::memset(mName, 0, sizeof(mName));
@@ -478,6 +434,28 @@ Material::Material(const res::Material* pRes, const ResBlockSet& rBlockSet) {
             *GetBlendModePtr() = *pResBlendMode;
         }
     }
+}
+
+void Material::Init() {
+    mTevCols[TEVCOLOR_REG0] = DefaultBlackColor;
+
+    // Default white TEV colors; retail materializes these as immediates
+    // (li 255) rather than as a shared .sdata2 constant.
+    mTevCols[TEVCOLOR_REG1].r = 255;
+    mTevCols[TEVCOLOR_REG1].g = 255;
+    mTevCols[TEVCOLOR_REG1].b = 255;
+    mTevCols[TEVCOLOR_REG1].a = 255;
+
+    mTevCols[TEVCOLOR_REG2].r = 255;
+    mTevCols[TEVCOLOR_REG2].g = 255;
+    mTevCols[TEVCOLOR_REG2].b = 255;
+    mTevCols[TEVCOLOR_REG2].a = 255;
+
+    InitBitGXNums(&mGXMemCap);
+    InitBitGXNums(&mGXMemNum);
+
+    mbUserAllocated = false;
+    mpGXMem = NULL;
 }
 
 Material::~Material() {
@@ -1260,179 +1238,5 @@ Size GetTextureSize(Material* pMaterial, u8 idx) {
 }
 
 } // namespace detail
-} // namespace lyt
-} // namespace nw4r
-
-/******************************************************************************
- *
- * Material sub-structs
- *
- ******************************************************************************/
-namespace nw4r {
-namespace lyt {
-
-/******************************************************************************
- * res::MaterialResourceNum
- ******************************************************************************/
-namespace res {
-
-u8 MaterialResourceNum::GetTexMapNum() const {
-    return detail::GetBits(bits, 0, 4);
-}
-
-u8 MaterialResourceNum::GetTexSRTNum() const {
-    return detail::GetBits(bits, 4, 4);
-}
-
-u8 MaterialResourceNum::GetTexCoordGenNum() const {
-    return detail::GetBits(bits, 8, 4);
-}
-
-bool MaterialResourceNum::HasTevSwapTable() const {
-    return detail::TestBit(bits, 12);
-}
-
-u8 MaterialResourceNum::GetIndTexSRTNum() const {
-    return detail::GetBits(bits, 13, 2);
-}
-
-u8 MaterialResourceNum::GetIndTexStageNum() const {
-    return detail::GetBits(bits, 15, 3);
-}
-
-u8 MaterialResourceNum::GetTevStageNum() const {
-    return detail::GetBits(bits, 18, 5);
-}
-
-bool MaterialResourceNum::HasAlphaCompare() const {
-    return detail::TestBit(bits, 23);
-}
-
-bool MaterialResourceNum::HasBlendMode() const {
-    return detail::TestBit(bits, 24);
-}
-
-u8 MaterialResourceNum::GetChanCtrlNum() const {
-    return detail::GetBits(bits, 25, 1);
-}
-
-u8 MaterialResourceNum::GetMatColNum() const {
-    return detail::GetBits(bits, 27, 1);
-}
-
-/******************************************************************************
- * res::TexMap
- ******************************************************************************/
-// The binary wrap/filter modes are packed into the two flag bytes: wrapS
-// (2 bits) and minFilter (3 bits) share byte 0x2, wrapT (2 bits) and
-// magFilter (1 bit) share byte 0x3. The filters are stored biased by one.
-GXTexWrapMode TexMap::GetWarpModeS() const {
-    return static_cast<GXTexWrapMode>(wrapS & 0x3);
-}
-
-GXTexWrapMode TexMap::GetWarpModeT() const {
-    return static_cast<GXTexWrapMode>(wrapT & 0x3);
-}
-
-GXTexFilter TexMap::GetMinFilter() const {
-    return static_cast<GXTexFilter>(((wrapS >> 2 & 0x7) + 1) & 0x7);
-}
-
-GXTexFilter TexMap::GetMagFilter() const {
-    return static_cast<GXTexFilter>(((wrapT >> 2 & 0x1) + 1) & 0x1);
-}
-
-} // namespace res
-
-/******************************************************************************
- * AlphaCompare
- ******************************************************************************/
-AlphaCompare& AlphaCompare::operator=(const AlphaCompare& rOther) {
-    comp = rOther.comp;
-    op = rOther.op;
-    ref0 = rOther.ref0;
-    ref1 = rOther.ref1;
-
-    return *this;
-}
-
-/******************************************************************************
- * BlendMode
- ******************************************************************************/
-BlendMode& BlendMode::operator=(const BlendMode& rOther) {
-    type = rOther.type;
-    srcFactor = rOther.srcFactor;
-    dstFactor = rOther.dstFactor;
-    op = rOther.op;
-
-    return *this;
-}
-
-/******************************************************************************
- * ChanCtrl
- ******************************************************************************/
-ChanCtrl& ChanCtrl::operator=(const ChanCtrl& rOther) {
-    matSrcCol = rOther.matSrcCol;
-    matSrcAlp = rOther.matSrcAlp;
-    reserve1 = rOther.reserve1;
-    reserve2 = rOther.reserve2;
-
-    return *this;
-}
-
-/******************************************************************************
- * IndirectStage
- ******************************************************************************/
-IndirectStage& IndirectStage::operator=(const IndirectStage& rOther) {
-    texCoordGen = rOther.texCoordGen;
-    texMap = rOther.texMap;
-    scaleS = rOther.scaleS;
-    scaleT = rOther.scaleT;
-
-    return *this;
-}
-
-/******************************************************************************
- * TevSwapMode
- ******************************************************************************/
-TevSwapMode& TevSwapMode::operator=(const TevSwapMode& rOther) {
-    swap = rOther.swap;
-
-    return *this;
-}
-
-/******************************************************************************
- * TevStage
- ******************************************************************************/
-TevStage& TevStage::operator=(const TevStage& rOther) {
-    texCoordGen = rOther.texCoordGen;
-    colChan = rOther.colChan;
-    texMap = rOther.texMap;
-    swapSel = rOther.swapSel;
-    colIn = rOther.colIn;
-    alpIn = rOther.alpIn;
-    indStage = rOther.indStage;
-    indBiMt = rOther.indBiMt;
-    indWrap = rOther.indWrap;
-    indFoAdUtAl = rOther.indFoAdUtAl;
-
-    return *this;
-}
-
-/******************************************************************************
- * TexSRT
- ******************************************************************************/
-// The vector members are copied as raw 32-bit pairs and the bare rotate
-// as a float, matching retail's copy schedule.
-TexSRT& TexSRT::operator=(const TexSRT& rOther) {
-    *(u32*)&translate.x = *(const u32*)&rOther.translate.x;
-    *(u32*)&translate.y = *(const u32*)&rOther.translate.y;
-    rotate = rOther.rotate;
-    *(u32*)&scale.x = *(const u32*)&rOther.scale.x;
-    *(u32*)&scale.y = *(const u32*)&rOther.scale.y;
-
-    return *this;
-}
-
 } // namespace lyt
 } // namespace nw4r

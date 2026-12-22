@@ -18,7 +18,7 @@ union {
     MdlZ mdlZ[WORKMEM_NUMMDLZ];                       // at 0x0
     math::_MTX34 skinningMtx[WORKMEM_NUMSKINNINGMTX]; // at 0x0
     math::_MTX34 bbMtx[WORKMEM_NUMBBMTX];             // at 0x0
-} sTemp __attribute__((aligned(8))) = {};
+} sTemp __attribute__((aligned(128))) = {};
 
 } // namespace
 

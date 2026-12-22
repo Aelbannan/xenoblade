@@ -361,6 +361,7 @@ void CMenuLandTelop::buildTelopLayout() {
     Class_8045F858 regionGuard(&mMemRegion);
     const char* head;
     const char* land;
+    u8 category;
 
     mGetItemActive = CMenuGetItem_IsActive();
     mState = 0;
@@ -383,9 +384,8 @@ void CMenuLandTelop::buildTelopLayout() {
             ->FindPaneByName("nul_land02", true)
             ->SetVisible(false);
 
-        switch (
-            BdatGetU8ByTableKey("landmarklist", "category",
-                          mLandmarkId)) {
+        category = BdatGetU8ByTableKey("landmarklist", "category", mLandmarkId);
+        switch (category) {
         case 0:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
@@ -437,9 +437,8 @@ void CMenuLandTelop::buildTelopLayout() {
             ->FindPaneByName("txt_area", true)
             ->SetVisible(false);
 
-        switch (
-            BdatGetU8ByTableKey("landmarklist", "category",
-                          mLandmarkId)) {
+        category = BdatGetU8ByTableKey("landmarklist", "category", mLandmarkId);
+        switch (category) {
         case 0:
             mLayout->GetRootPane()
                 ->FindPaneByName("pic_landmark", true)

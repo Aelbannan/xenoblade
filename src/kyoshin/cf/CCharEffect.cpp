@@ -21,7 +21,7 @@
 static const s8 sReleaseFade[44] = {
     0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-    1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0,
+    1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1,
 };
 
 // name-guess: per-slot setChildB59__ value used when a loaded slot's effect
@@ -39,7 +39,7 @@ static const s8 sCharEffTypeAction[0x30] = {
 };
 
 // Default target used when registerSlot is given none.
-extern cf::CfObjectModel* sDefaultCfObjectModel;
+cf::CfObjectModel* sDefaultCfObjectModel;
 
 
 int CharEffIsTimeNot4(cf::CCharEffect* effect);

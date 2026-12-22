@@ -20,40 +20,12 @@
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include <new>
 
-// --- CTTask<CScn> out-of-line specializations ---
-// The canonical declared-only template emits no bodies; these explicit
-// specializations produce the retail standalone Move__13CTTask<4CScn>Fv /
-// Draw__13CTTask<4CScn>Fv / __dt__13CTTask<4CScn>Fv symbols.
-template<>
-void CTTask<CScn>::Move() {
-    if (mMoveFunc) {
-        (static_cast<CScn*>(this)->*mMoveFunc)();
-    }
-}
+// Scene the current draw pass belongs to (set around CScnRootNw4r draws and
+// while a scene runs its work events).
+CScn* sCurrentScene;
 
-template<>
-void CTTask<CScn>::Draw() {
-    if (mDrawFunc) {
-        (static_cast<CScn*>(this)->*mDrawFunc)();
-    }
-}
-
-template<>
-CTTask<CScn>::~CTTask() {}
-
-// CScn::~CScn() (retail __dt__4CScnFv). MWCC repoints both vtable pointers
-// (+0x10 primary, +0x54 IWorkEvent) at __vt__4CScn, destroys the +0x88
-// subobject, then runs the ~CProcess base dtor directly (the empty ~CTTask
-// specialization above is elided). The deleting-flag tail (operator delete)
-// is emitted automatically because the destructor is virtual.
-CScn::~CScn() {
-    if (unk88 != NULL) {
-        if (unk88 != NULL) {  // twin guard matches retail's paired beq
-            ((ScnSubDtor*)unk88)->dtorSlot(1);
-        }
-        unk88 = NULL;
-    }
-}
+void CamMan_EvalScript0_B3FC();
+void CamMan_EvalScript_B408();
 
 // CScn constructor (retail __ct__4CScnFv). The inlined CTTask<CScn> ctor runs
 // the CProcess base ctor, installs __vt__13CTTask<4CScn> and nulls the two
@@ -95,9 +67,54 @@ CScn::CScn() {
     unk_3E9 = 0;
 }
 
-// Scene the current draw pass belongs to (set around CScnRootNw4r draws and
-// while a scene runs its work events).
-CScn* sCurrentScene;
+template<>
+CTTask<CScn>::~CTTask() {}
+
+// CScn::~CScn() (retail __dt__4CScnFv). MWCC repoints both vtable pointers
+// (+0x10 primary, +0x54 IWorkEvent) at __vt__4CScn, destroys the +0x88
+// subobject, then runs the ~CProcess base dtor directly (the empty ~CTTask
+// specialization above is elided). The deleting-flag tail (operator delete)
+// is emitted automatically because the destructor is virtual.
+CScn::~CScn() {
+    if (unk88 != NULL) {
+        if (unk88 != NULL) {  // twin guard matches retail's paired beq
+            ((ScnSubDtor*)unk88)->dtorSlot(1);
+        }
+        unk88 = NULL;
+    }
+}
+
+bool Scn_ReleaseItem(CScnItem* item) {
+    if (item == 0) {
+        return 1;
+    }
+    return item->mParent->mItemPool->unlinkAndReleaseItem(item);
+}
+
+void CScn::releaseItem(IEffectAct* act) {
+    mItemPool->releaseItemByKey(act);
+}
+
+CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable) {
+    return simFwdAnimSetup102(this, data, param, enable, 0);
+}
+
+CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {
+    return simFwdAnimSetup102(this, data, -1, 0, 0);
+}
+
+// The caller's third argument is dead: the relay always passes 8.
+CScnItemModel* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
+    return simFwdAnimReset(this, data, 8);
+}
+
+CScnItemAnim* CScn::createItemAnim(nw4r::g3d::ResFileData* data, const char* name) {
+    return __ct__8049E710(this, data, name);
+}
+
+CScnItemId* CScn::createItemId(void* data, const char* name) {
+    return CScnItemId::create(this, data, name);
+}
 
 void CScn::addRenderCB(IScnRender* cb, u32 prio, u32 flag) {
     mRenderCBs[mRenderCBCount].cb = cb;
@@ -149,90 +166,38 @@ void CScn::removeRenderCB(IScnRender* cb) {
     }
 }
 
-// CScn::Init() = empty (retail blr)
-void CScn::Init() {}
-
-void CScn::Draw() {
-    if (mCamWork->syncCameraToView() != 0) {
-        CView* view = (CView*)mCamWork->getViewThread(
-            (s16)mCamWork->mCamId);
-        if (view == CView::getCurrentView()) {
-            if (unk_3E4 == 0) {
-                sCurrentScene = this;
-
-                if (unk_3E5 != 0) {
-                    if (unk_3E6 != 0) {
-                        mRoot->DrawFrame();
-                    }
-                }
-
-                s32 i = 0;
-                for (; i < (s32)mRenderCBCount;) {
-                    if (unk_3E5 != 0 || mRenderCBs[i].flag != 0) {
-                        mRenderCBs[i].cb->cbRenderBefore(this);
-                    }
-                    i += 1;
-                }
-
-                sCurrentScene = 0;
-                unk_3E8 = 1;
-                mRoot->AttachQueued();
-            }
-        }
-    }
-    unk_3E8 = 1;
-}
-
-
-bool Scn_ReleaseItem(CScnItem* item) {
-    if (item == 0) {
-        return 1;
-    }
-    return item->mParent->mItemPool->unlinkAndReleaseItem(item);
-}
-void CScn::releaseItem(IEffectAct* act) {
-    mItemPool->releaseItemByKey(act);
-}
-CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable) {
-    return simFwdAnimSetup102(this, data, param, enable, 0);
-}
-CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {
-    return simFwdAnimSetup102(this, data, -1, 0, 0);
-}
-// The caller's third argument is dead: the relay always passes 8.
-CScnItemModel* CScn::createModel(nw4r::g3d::ResFileData* data, int) {
-    return simFwdAnimReset(this, data, 8);
-}
-CScnItemAnim* CScn::createItemAnim(nw4r::g3d::ResFileData* data, const char* name) {
-    return __ct__8049E710(this, data, name);
-}
-CScnItemId* CScn::createItemId(void* data, const char* name) {
-    return CScnItemId::create(this, data, name);
-}
 void CScn::addRenderPair(IScnRenderPair* cb, u32 frame) {
     mRoot->AddPair(cb, frame);
 }
+
 void CScn::removeRenderPair(IScnRenderPair* cb, s32 frame) {
     mRoot->RemovePair(cb, frame);
 }
+
 u32 CScn::getBaseHandle() {
     return mRoot->getBaseHandle();
 }
+
 u32 CScn::getAllocHandle() {
     return mRoot->getAllocHandle();
 }
+
 u32 CScn::getGroupHandle() {
     return mRoot->getGroupHandle();
 }
+
 void CScn::startFade(u32 frames, const ml::CCol4& color) {
     mFadeMan->startFade(frames, color);
 }
+
 u32 CScn::isFadeIdle() {
     return mFadeMan->isFadeIdle();
 }
+
 ml::CCol4* CScn::getFadeColor() {
     return mFadeMan->getFadeColor();
 }
+
 bool CScn::isFadeInDone() {
     bool result = false;
     if (mFadeMan->isFadeIdle()) {
@@ -241,6 +206,7 @@ bool CScn::isFadeInDone() {
     }
     return result;
 }
+
 // Same shape as isFadeInDone but an ordered >= compare against 1.0f.
 bool CScn::isFadeOutDone() {
     bool result = false;
@@ -250,12 +216,15 @@ bool CScn::isFadeOutDone() {
     }
     return result;
 }
+
 u32 CScn::isFadeSettled() {
     return mFadeMan->isFadeSettled();
 }
+
 void CScn::swapViewParam(CView* view, u32 idx) {
     mCamWork->swapViewParam(view, idx);
 }
+
 // Fetches the camera item for `id` and copies its +0x194 projection matrix
 // (MTX44, 16 words) into dest. Per-slot coloring recipe (MWCC_CASES.md
 // LODMemMan rule): the hi-word temp is DECLARED first (colors r0 like
@@ -324,6 +293,7 @@ void CScn::copyProjMtx(Mtx44 out, s32 id) {
         dest->w[14] = l7;
     }
 }
+
 // Get the camera item handle, lazily creating id -1 when missing; returns
 // the item's local matrix (+0x9C, sibling Scn_GetCamItemCC returns the
 // inverse at +0xCC).
@@ -341,18 +311,23 @@ ml::CMat34* CScn::getCameraMtxInv(s32 id) {
         r = (CScnItemCamera*)mCamWork->getItem(-1);
     return &r->mTransform.mLocalMatInv;
 }
+
 CScnItemCamera* CScn::findCamera(s32 id) {
     return (CScnItemCamera*)mCamWork->findItem(id);
 }
+
 CScnItemCamera* CScn::findViewCamera(CView* view) {
     return (CScnItemCamera*)mCamWork->findViewItem(view);
 }
+
 CScnItemCamera* CScn::getViewCamera(CView* view) {
     return (CScnItemCamera*)mCamWork->getViewItem(view);
 }
+
 CView* CScn::getView(s32 id) {
     return static_cast<CView*>(mCamWork->getViewThread((s16)id));
 }
+
 // Scene time scale: PAL consoles without the speed fix run at 1.2x.
 f32 CScn::getFrameDelta() {
     int pal = 0;
@@ -368,47 +343,52 @@ f32 CScn::getFrameDelta() {
     float scale = mFrame84->mElapsed;
     return scale * mul;
 }
+
 // retail: lwz r3,0x84(r3); stfs f1,0xC(r3); blr
 void CScn::setTimeScale(f32 scale) {
     mFrame84->mStep = scale;
 }
+
 void CScn::setPauseFlag(u8 flag) {
     unk_3E5 = flag;
 }
+
 // retail: stb r4,0x3e6(r3); blr
 void CScn::setStopFlag(u8 flag) { unk_3E6 = flag; }
-// IWorkEvent overrides: forward the event to the camera manager / item pool
-// (both IWorkEvent-derived). Overriding a secondary-base virtual makes MWCC
-// append these real bodies to the end of __vt__4CScn and route the +0x54
-// slots through weak @84@ thunks (see MWCC_CASES "MI: overriding a
-// secondary-base virtual").
-bool CScn::WorkEvent3(UNKTYPE* event) {
-    return mCamWork->WorkEvent3(event);
-}
-bool CScn::WorkEvent4() {
-    return mItemPool->WorkEvent4();
-}
-void Scn_SetCurrentScene(CScn* scene) {
-    sCurrentScene = scene;
-}
-CScn* Scn_GetCurrentScene() {
-    return sCurrentScene;
-}
-void CamMan_EvalScript0_B3FC();
-void CamMan_EvalScript_B408();
-void execScriptCode(void) { CamMan_EvalScript0_B3FC(); }
-void resetScriptCode(void) { CamMan_EvalScript_B408(); }
-// Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
 
-
-void CScn::setPalFixFlag(u8 flag) {
-    unk_3E9 = flag;
+void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
+    if (param != 0) {
+        ScnInitParam* p = (ScnInitParam*)param;
+        *(ScnInitParam*)&unk90 = *p;
+    }
+    unk58 = unk90;
+    char* name = (char*)str;
+    unk3E0 = strlen(name);
+    strcpy(unk3C0, name);
+    mTexWorkMan = new (mtl::MemManager::getHandleMEM1()) CScnTexWorkMan(
+        (u32)this, mtl::MemManager::getHandleMEM2(),
+        GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth,
+                           CDeviceVI::getRenderModeObj()->efbHeight + 1,
+                           6, 0, 0) * 2);
+    CScnMem* mem = new (CWorkThreadSystem::getWorkMem()) CScnMem();
+    unk88 = mem;
+    allocScnMem(mem, (u32)this, handle, arg);
+    mRoot = createScnRootNw4r(this, handle, (UNKTYPE*)param);
+    u32 group = mRoot->getGroupHandle();
+    mFrame84 = new (group) CScnFrame((u32)this);
+    mItemPool = new (group) CScnItemPool(this, 0x180, unkB2, 1, 10, 8);
+    mVirtualLight = new (group) CScnVirtualLight(this);
+    mCamWork = new (group) CScnCameraMan(this);
+    mFogMan = new (group) CScnFogMan(this);
+    mLgtCtrl = new (group) CScnEnvLgtCtrlResList(this);
+    mFadeMan = new (group) CScnFadeMan(this);
+    mLightMan = new (group) CScnLightMan(this);
+    unk74 = new (group) CScnIdMan(this);
+    mFilterMan = new (group) CScnFilterMan(this);
 }
 
-CScnBloomView* CScn::getBloom() {
-    return mRoot->getBloom();
-}
-
+// CScn::Init() = empty (retail blr)
+void CScn::Init() {}
 
 // CScn::Term() (retail Term__4CScnFv). Releases every subsystem handle in
 // retail order: each non-null field gets its first virtual slot called with
@@ -467,6 +447,7 @@ void CScn::Term() {
         mRoot = NULL;
     }
 }
+
 // CScn::Move() (retail Move__4CScnFv). Runs every scene subsystem's per-frame
 // update, gated by the pause/stop flags.
 void CScn::Move() {
@@ -481,6 +462,67 @@ void CScn::Move() {
     }
     unk_3E8 = 0;
 }
+
+void CScn::Draw() {
+    if (mCamWork->syncCameraToView() != 0) {
+        CView* view = (CView*)mCamWork->getViewThread(
+            (s16)mCamWork->mCamId);
+        if (view == CView::getCurrentView()) {
+            if (unk_3E4 == 0) {
+                sCurrentScene = this;
+
+                if (unk_3E5 != 0) {
+                    if (unk_3E6 != 0) {
+                        mRoot->DrawFrame();
+                    }
+                }
+
+                s32 i = 0;
+                for (; i < (s32)mRenderCBCount;) {
+                    if (unk_3E5 != 0 || mRenderCBs[i].flag != 0) {
+                        mRenderCBs[i].cb->cbRenderBefore(this);
+                    }
+                    i += 1;
+                }
+
+                sCurrentScene = 0;
+                unk_3E8 = 1;
+                mRoot->AttachQueued();
+            }
+        }
+    }
+    unk_3E8 = 1;
+}
+
+// IWorkEvent overrides: forward the event to the camera manager / item pool
+// (both IWorkEvent-derived). Overriding a secondary-base virtual makes MWCC
+// append these real bodies to the end of __vt__4CScn and route the +0x54
+// slots through weak @84@ thunks (see MWCC_CASES "MI: overriding a
+// secondary-base virtual").
+bool CScn::WorkEvent3(UNKTYPE* event) {
+    return mCamWork->WorkEvent3(event);
+}
+
+bool CScn::WorkEvent4() {
+    return mItemPool->WorkEvent4();
+}
+
+void Scn_SetCurrentScene(CScn* scene) {
+    sCurrentScene = scene;
+}
+
+CScn* Scn_GetCurrentScene() {
+    return sCurrentScene;
+}
+
+void execScriptCode(void) { CamMan_EvalScript0_B3FC(); }
+
+void resetScriptCode(void) { CamMan_EvalScript_B408(); }
+
+CScnBloomView* CScn::getBloom() {
+    return mRoot->getBloom();
+}
+
 // Scene factory: builds and registers a CScnNw4r, then initialises its subsystems.
 CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 arg, u32 handle, void* param) {
     // Inline clear(): mString[0] = 0, mLength = 0 (retail stores, no
@@ -500,35 +542,26 @@ CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 arg, u32 hand
     return scn;
 }
 
-void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
-    if (param != 0) {
-        ScnInitParam* p = (ScnInitParam*)param;
-        *(ScnInitParam*)&unk90 = *p;
-    }
-    unk58 = unk90;
-    char* name = (char*)str;
-    unk3E0 = strlen(name);
-    strcpy(unk3C0, name);
-    mTexWorkMan = new (mtl::MemManager::getHandleMEM1()) CScnTexWorkMan(
-        (u32)this, mtl::MemManager::getHandleMEM2(),
-        GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth,
-                           CDeviceVI::getRenderModeObj()->efbHeight + 1,
-                           6, 0, 0) * 2);
-    CScnMem* mem = new (CWorkThreadSystem::getWorkMem()) CScnMem();
-    unk88 = mem;
-    allocScnMem(mem, (u32)this, handle, arg);
-    mRoot = createScnRootNw4r(this, handle, (UNKTYPE*)param);
-    u32 group = mRoot->getGroupHandle();
-    mFrame84 = new (group) CScnFrame((u32)this);
-    mItemPool = new (group) CScnItemPool(this, 0x180, unkB2, 1, 10, 8);
-    mVirtualLight = new (group) CScnVirtualLight(this);
-    mCamWork = new (group) CScnCameraMan(this);
-    mFogMan = new (group) CScnFogMan(this);
-    mLgtCtrl = new (group) CScnEnvLgtCtrlResList(this);
-    mFadeMan = new (group) CScnFadeMan(this);
-    mLightMan = new (group) CScnLightMan(this);
-    unk74 = new (group) CScnIdMan(this);
-    mFilterMan = new (group) CScnFilterMan(this);
+// Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
+
+void CScn::setPalFixFlag(u8 flag) {
+    unk_3E9 = flag;
 }
 
+// --- CTTask<CScn> out-of-line specializations ---
+// The canonical declared-only template emits no bodies; these explicit
+// specializations produce the retail standalone Move__13CTTask<4CScn>Fv /
+// Draw__13CTTask<4CScn>Fv / __dt__13CTTask<4CScn>Fv symbols.
+template<>
+void CTTask<CScn>::Move() {
+    if (mMoveFunc) {
+        (static_cast<CScn*>(this)->*mMoveFunc)();
+    }
+}
 
+template<>
+void CTTask<CScn>::Draw() {
+    if (mDrawFunc) {
+        (static_cast<CScn*>(this)->*mDrawFunc)();
+    }
+}

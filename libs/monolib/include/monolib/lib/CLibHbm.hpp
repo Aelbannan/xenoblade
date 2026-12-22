@@ -13,8 +13,8 @@
 class IHBMCallback {
 public:
     virtual ~IHBMCallback(){}
-    virtual void onInitHbm();
-    virtual void onDeleteHbm();
+    virtual void onInitHbm() = 0;
+    virtual void onDeleteHbm() = 0;
 };
 
 //size: 0x268

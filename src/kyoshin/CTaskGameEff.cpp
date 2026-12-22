@@ -46,18 +46,6 @@ void CTaskGameEff::Init() {
     mSceneList.reserve(mtl::MemManager::getHandleMEM2(), 4);
 }
 
-// createGameEffTask: allocate a CTaskGameEff (0x94) from work memory, construct it
-// with `scene`, register it under `parent`, then spin up the after-task factory
-// under the scene root process. Returns the new task (or null if the allocation
-// failed; Regist still runs on the null pointer - retail behaviour, same as the
-// CTaskGameEffAfter::create).
-CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
-    CTaskGameEff* task = new (CWorkThreadSystem::getWorkMem()) CTaskGameEff(scene);
-    task->Regist(parent, false);
-    CTaskGameEffAfter::create(CTaskManager::GetRootProcScn());
-    return task;
-}
-
 void CTaskGameEff::Term() {
     mScene->removeRenderCB(this);
     mScene->removeRenderPair(this, 8);
@@ -120,6 +108,18 @@ void CTaskGameEff::cbRenderBefore(CScn* scene) {
 }
 
 void noopGameEffTask() {}
+
+// createGameEffTask: allocate a CTaskGameEff (0x94) from work memory, construct it
+// with `scene`, register it under `parent`, then spin up the after-task factory
+// under the scene root process. Returns the new task (or null if the allocation
+// failed; Regist still runs on the null pointer - retail behaviour, same as the
+// CTaskGameEffAfter::create).
+CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
+    CTaskGameEff* task = new (CWorkThreadSystem::getWorkMem()) CTaskGameEff(scene);
+    task->Regist(parent, false);
+    CTaskGameEffAfter::create(CTaskManager::GetRootProcScn());
+    return task;
+}
 
 // attachEffectById: resolve an effect object by id and attach it to the battle
 // host's +0x3E9C container. mode selects the resolver: 1 = the host

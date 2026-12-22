@@ -11,31 +11,11 @@ CScnNw4r::CScnNw4r() {}
 
 CScnNw4r::~CScnNw4r() {}
 
-// getScnGroupChild: return the idx-th child of the scene root only if it derives
-// from ScnGroup, else NULL. Panics on an out-of-range index.
-//
+// getScnGroupChild: the idx-th child of the scene root if it derives from
+// ScnGroup, else NULL.
 nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
-    nw4r::g3d::ScnGroup* group = static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot;
-
-    if (idx >= group->Size()) {
-        nw4r::db::Panic(sCScnRootNw4rFilePath, 0x22b, (const char*)sNw4rAssertGroupChildIdxMsg);
-    }
-
-    nw4r::g3d::ScnObj* obj = group->Begin()[idx];
-    s32 isGroup = 0;
-    if (obj != NULL) {
-        // Separate TypeObj statement: retail materializes the ScnGroup type
-        // object (lis/addi) before loading `this` into r3.
-        nw4r::g3d::G3dObj::TypeObj type =
-            nw4r::g3d::ScnGroup::GetTypeObjStatic();
-        if (obj->IsDerivedFrom(type)) {
-            isGroup = 1;
-        }
-    }
-    if (isGroup) {
-        return static_cast<nw4r::g3d::ScnGroup*>(obj);
-    }
-    return NULL;
+    return nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>(
+        (*static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot)[idx]);
 }
 
 CScnRootNw4r* getScnRootPtr(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot); }
@@ -51,11 +31,3 @@ MEMAllocator* getScnRootSel46C(CScn* scn) { return static_cast<CScnRootNw4r*>(sc
 MEMAllocator* getScnRootSel47C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->selectAlloc3(); }
 
 MEMAllocator* getScnRoot49C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc5(); }
-
-// NW4R assert strings for getScnGroupChild (retail .data tail of this TU).
-__declspec(align(8)) char sNw4rAssertGroupChildIdxMsg[0x38] = {
-    0x4E,0x57,0x34,0x52,0x3A,0x46,0x61,0x69,0x6C,0x65,0x64,0x20,0x61,0x73,0x73,0x65,
-    0x72,0x74,0x69,0x6F,0x6E,0x20,0x69,0x64,0x78,0x20,0x3C,0x20,0x6D,0x4E,0x75,0x6D,
-    0x53,0x63,0x6E,0x4F,0x62,0x6A,0x00,0x00,
-    0x67,0x33,0x64,0x5F,0x73,0x63,0x6E,0x6F,0x62,0x6A,0x2E,0x68,0x00,0x00,0x00,0x00,
-};

@@ -57,6 +57,7 @@ STEPS = [
     ("extab-gate", [PY, "tools/coop/run.py", "extab-gate"]),
     ("text-order-gate", [PY, "tools/coop/run.py", "text-order-gate", "--ratchet"]),
     ("jump-table-gate", [PY, "tools/coop/run.py", "jump-table-gate", "--ratchet"]),
+    ("complete-unit-gate", [PY, "tools/coop/run.py", "complete-unit-gate", "--ratchet"]),
     ("registry", [PY, "tools/coop/registry_check.py"]),
     ("faithful", [PY, "tools/coop/run.py", "faithful", "--ratchet"]),
     # Smell report: regenerate the committed reports (commit them with the checkpoint) and

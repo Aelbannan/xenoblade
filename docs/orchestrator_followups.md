@@ -6966,3 +6966,35 @@ land it on its own with a snapshot refresh.
 - Renamed to follow the corrected labels: `CArtsInfo::AnimStateN` and `FmtRowNN`, `CItemBoxLine::EnterStateN`, the chain T3/T4/T5/T7 colour sets.
 - Open, wrong labels in functions that do not match yet: `CChain::TickChain`, `CtrlAct::handleActKind`, `CTalkWindow::Init` (blocks start at case 0, retail at 1). To check:
   `TagProcStepMessage`, `CToken::matchKeyWords`, `CDeviceFileCri::wkUpdate`.
+
+## 2026-12-22 — comparison tool: pooled data of dead functions
+- mwld drops the statics and literals of a dead function that are reached only through the pool base (`...data.0`). The linked view kept them, so db_assert, pluginCam and
+  CfObjectEff looked too big. They now go when the retail object proves the bytes are absent. No verdict of a finished unit changed.
+
+## 2026-12-22 — B5-MONOLIB (code_804DB938 + code_804DD754, CScnItemLight, CDeviceFileJobReadDvd, CScn, CScnNw4r, CWorkSystemPack, db_assert, snd_Lfo, g3d_state, lyt_material promoted)
+- CWorkSystemPack, CPackItem and CArcItem are one TU: all three use one string pool at 0x80524714, and the vtable order agrees.
+- `FixStr::copy`, the 3-argument constructor and `substr` take a non-const string, and `rfind` has one return. Units not used to derive it improved: `EvtSeqXorSeqBuffer` 74.85 to 99.76%,
+  `LoadScript` 98.27 to 99.84%.
+- Open: `CDevice::isColdStartReady` (retail loads `*it` twice with one flag test, about 20 shapes ruled out). CMdlAnmUV and CScnEffectActNw4r: retail places the two g3d `__FUNCTION__`
+  strings after the weak RTTI. A precompiled header moves them but was rejected, because retail's `$N` ids differ per TU. CScnRootNw4r: `AttachQueued` or `AttachCamOne` is exact, not both.
+
+## 2026-12-22 — B7-KYOSHIN (code_802B8A3C + code_802B8D4C, CVS_THREAD + code_802A3EF0, CfAward, CTaskGameEff, CCharEffect, CREvtModelPc, pluginCam, CMenuLandTelop, CMenuBattleMode promoted)
+- MWCC emits a TU's vtables last in `.data`, so data that follows a vtable belongs to the next TU. That gave both new splits.
+- CfPadTask passes every check but stays NonMatching: its `.sdata2` order depends on `CfPadTaskPoolHelper()`, an invented function that nothing calls.
+- Open: CfObjectEff has one wrong extab byte. An inline `CfGameManager::isGlobalCamFlagSet` fixes it and breaks three matched functions.
+- Lead: the CREvtModelMap/CREvtModelObj `.data` boundary should be 0x80531EF8 (as in jp); the retail-hole rule may now accept it.
+
+## 2026-12-22 — units wrongly marked Matching
+- 38 units were flagged `Matching` although code, data or size differs from retail (list below). Unit counts reported before this date were too high by that amount.
+  36 are `NonMatching` again. AXVPB and MWRTTI keep the flag for now, because unlinking them exposes two gaps elsewhere: the dead-stripped `AXSetMaxDspCycles`, which AxManager's
+  dead code still calls, and New.cp, which fakes `std::exception`'s RTTI under a private name instead of emitting the weak symbol.
+- The new `complete-unit-gate` fails when a unit marked `Matching` is unfinished. Its baseline holds those two and units that differ only in
+  relocation names, `.bss` alignment or padding symbols.
+- Units: CriWare/src/adx/lsc/lsc_svr, CriWare/src/sofdec/sfdcore/uty/uty_tmr, CriWare/src/sofdec/sfx/sfx_set, PowerPC_EABI_Support/src/Runtime/MWRTTI, 
+  RVL_SDK/src/revolution/ax/AXVPB, RVL_SDK/src/revolution/axfx/AXFXChorusExp, RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2, RVL_SDK/src/revolution/bte/stack/btm/btm_inq, 
+  RVL_SDK/src/revolution/bte/stack/l2cap/l2c_link, RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window, RVL_SDK/src/revolution/hbm/synctrl, kyoshin/CFade, kyoshin/cf/CVision, 
+  kyoshin/cf/CfGimmick, kyoshin/cf/CfGimmickItem, kyoshin/cf/CfScript, kyoshin/cf/CtrlMoveNpc, kyoshin/cf/chain/CChainActorList, kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN, 
+  kyoshin/code_800A75FC, kyoshin/menu/CMenuOption, kyoshin/menu/CMenuPTState, kyoshin/menu/CMenuQuestLog, monolib/src/core/CProc, monolib/src/device/CDeviceGX, 
+  monolib/src/lib/CLibCriMoviePlay, monolib/src/lib/CLibCriStreamingPlay, monolib/src/lib/CLibHbm, monolib/src/lib/CLibLayout, monolib/src/lib/UnkClass_80460308, 
+  monolib/src/scn/CMdlAnmEye, monolib/src/scn/CMdlMouth, monolib/src/scn/CScnFogMan, monolib/src/scn/CScnLightMan, monolib/src/work/CProcess, monolib/src/work/CWorkSystemCache, 
+  nw4r/src/math/math_triangular, nw4r/src/snd/snd_SoundPlayer

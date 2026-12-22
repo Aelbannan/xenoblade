@@ -2,8 +2,8 @@
 
 #include <types.h>
 #include "monolib/monolib_types.hpp"
-#include "monolib/work.hpp"
-#include "monolib/util.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/util/FixStr.hpp"
 #include <revolution/ARC.h>
 
 class CArcItem : IWorkEvent {

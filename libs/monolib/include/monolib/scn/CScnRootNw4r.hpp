@@ -62,11 +62,6 @@ void LightManInvokeLightV3(CScnLightMan* man);
 bool FogManIsFogEnabled(CScnFogMan* fogMan);
 
 
-
-// Panic strings for the ScnGroup bounds check (same file/format as CScnMem).
-extern char sCScnRootNw4rFilePath[];
-extern char sNw4rAssertGroupChildIdxMsg[];
-
 // Bloom post-effect owned at CScnRootNw4r::field_0x14.
 class CScnBloomView;
 

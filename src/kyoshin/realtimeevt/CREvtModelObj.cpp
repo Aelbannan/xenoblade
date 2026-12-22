@@ -356,10 +356,7 @@ void CREvtModelObj::stepLoad() {
         mFlags |= 2;
         ml::FixStr<32> base(true);
         base = resName;
-        int sep = base.rfind(sDotExtStr, -1);
-        if (sep != -1 && sep != 0) {
-            base = ml::FixStr<32>(base, 0, sep);
-        }
+        ml::CPathUtil::removeExt(base);
 
         u32 type = mPtr1C->mKind;
         if (type - 3 <= 3) {

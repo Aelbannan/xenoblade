@@ -95,9 +95,6 @@ void activateVisionMenu();
 
 
 
-// .sdata string extension marker used by EvtSeqXorSeqBuffer's filename strip
-// (retail .sdata:0x806623C0, size 2).
-extern char sDotExtStr[2];
 extern char sEvtSeqFileExtMarker[4];
 
 // .sbss event-window halfword toggled by EvtSeqPumpCxStream (bit 0).

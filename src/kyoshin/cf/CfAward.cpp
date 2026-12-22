@@ -4,21 +4,11 @@
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 
-extern "C" u8 lbl_eu_80538858[];
-
 extern "C" void SysWinLog_QueueEvent(u32);
 extern "C" u32 SysWinLog_BumpEventValue(u32, u32);
 
-
-
 cf::CfAward::~CfAward() {
-    // Restore vtable to the complete object vtable before destruction
-    void* base = (void*)&lbl_eu_80538858;
-    mSecondBase = base;
-    *(void**)this = (char*)base + 8;
-
-    // Call the cleanup function (subobject destructor)
-    CtrlRemote_ResetSlotArrayByIndex((u32)this);
+    CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<cf::IFlagEvent*>(this));
 }
 
 // Count valid entries (0-299) and award achievements based on thresholds.
@@ -204,27 +194,6 @@ int isCollepediaId(int v) {
     return 1;
 }
 
-// Check if all save/load related resources are available
-u32 chkAwardFlags99() {
-    bool b = CtrlRemote_TouchBitByArg(0xa61);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa7a);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa60);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa62);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa63);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa64);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xa65);
-    if (b) {} else return 0;
-    b = CtrlRemote_TouchBitByArg(0xaee);
-    return b;
-}
-
-// Forward declarations for retail functions not yet decompiled in this TU
 // Check if a set of specific flags are all set.
 // Returns 1 if all flags are valid (non-zero), 0 otherwise.
 // Uses bool conversion to match MWCC's neg+or+srwi. pattern.
@@ -254,6 +223,25 @@ u32 chkAwardFlags98() {
     return 1;
 }
 
+// Check if all save/load related resources are available
+u32 chkAwardFlags99() {
+    bool b = CtrlRemote_TouchBitByArg(0xa61);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa7a);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa60);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa62);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa63);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa64);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xa65);
+    if (b) {} else return 0;
+    b = CtrlRemote_TouchBitByArg(0xaee);
+    return b;
+}
 
 // Check if flags 0xa71-0xa79, 0xa70, 0xac1-0xac5, 0xac6/0xac7, 0xac8-0xacc,
 // 0xacd/0xace, 0xacf-0xad3, 0xad4/0xad5, 0xad6, 0xad7 are all set.
@@ -607,14 +595,8 @@ u32 chkAwardFlags9D() {
     return b;
 }
 
-
-
-// Compiler-generated __sinit_\CfAward_cpp constructs the global CfAward
-// instance and registers its atexit destructor.
-inline cf::CfAward::CfAward() {
-    mSecondBase = (void*)&lbl_eu_80538858;
-    *(void**)this = (char*)&lbl_eu_80538858 + 8;
-    CtrlRemote_ResetSlotArrayObj(this);
+cf::CfAward::CfAward() {
+    CtrlRemote_ResetSlotArrayObj(static_cast<cf::IFlagEvent*>(this));
 }
 
 cf::CfAward award;

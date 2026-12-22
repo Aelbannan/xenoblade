@@ -1,9 +1,9 @@
 /**
- * monolib code_804DB938 — isolated Gekko paired-single backend for the
+ * monolib code_804DD754 — isolated Gekko paired-single backend for the
  * CEVec3LerpPS / CEVec4LerpPS vector lerps.
  *
  * Isolated PS backend under PLAN.md §17.6 ("Isolated MWCC Gekko paired-single
- * backend").  Included ONLY by code_804DB938.cpp on the Wii/MWCC build;
+ * backend").  Included ONLY by code_804DD754.cpp on the Wii/MWCC build;
  * non-MWCC / PC builds compile the readable scalar fallback in that TU.
  *
  * The retail functions are straight paired-single lerp kernels
@@ -17,12 +17,12 @@
  *
  * Opcode set: psq_l (pair W=0 and single W=1), ps_sub, ps_madds0, psq_st.
  * Guard: __MWERKS__ && !NONMATCHING (Wii/MWCC matching build only).
- * Fallback: the scalar field lerp in code_804DB938.cpp (validated for
+ * Fallback: the scalar field lerp in code_804DD754.cpp (validated for
  * numerical equivalence, not PS bit identity).
  */
 
-#ifndef MONOLIB_EFFECT_CODE_804DB938_PS_INL
-#define MONOLIB_EFFECT_CODE_804DB938_PS_INL
+#ifndef MONOLIB_EFFECT_CODE_804DD754_PS_INL
+#define MONOLIB_EFFECT_CODE_804DD754_PS_INL
 
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
@@ -82,4 +82,4 @@ void CEVec4LerpPS(ml::CVec4* out, const ml::CVec4* a, const ml::CVec4* b, f32 t)
 
 #endif
 
-#endif // MONOLIB_EFFECT_CODE_804DB938_PS_INL
+#endif // MONOLIB_EFFECT_CODE_804DD754_PS_INL

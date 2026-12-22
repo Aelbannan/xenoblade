@@ -82,16 +82,3 @@ void CDeviceFileJobReadDvd::callCBM3() {
     }
     CDeviceFile::removeFileJob(this);
 }
-
-// name-guess: retail font-path literals pooled in this TU's rodata; the
-// functions that used them were dead-stripped from the linked game.
-void CDeviceFileJobReadDvd_setEuFontPath() {
-    const char* path = "font/font_eu5.brfna";
-    CDeviceFile::getFileSize(path, 1);
-}
-
-// name-guess: see above (font/MenuFont.brfna).
-void CDeviceFileJobReadDvd_setMenuFontPath() {
-    const char* path = "font/MenuFont.brfna";
-    CDeviceFile::getFileSize(path, 1);
-}

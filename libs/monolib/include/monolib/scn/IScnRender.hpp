@@ -35,5 +35,5 @@ public:
 class IScnRenderPair {
 public:
     virtual ~IScnRenderPair() {}
-    virtual void cbRenderPair(CScn* scene);
+    virtual void cbRenderPair(CScn* scene) = 0;
 };

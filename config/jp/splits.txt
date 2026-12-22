@@ -2456,13 +2456,19 @@ kyoshin/cf/voice/CCharVoiceMan.cpp:
 	.sdata2     start:0x8066B510 end:0x8066B530
 
 kyoshin/cf/voice/cvsys/CVS_THREAD.cpp:
-	extab       start:0x8001AA90 end:0x8001AAF8
-	extabindex  start:0x80032948 end:0x800329E4
-	.text       start:0x802A3A80 end:0x802A4870
+	extab       start:0x8001AA90 end:0x8001AAD0
+	extabindex  start:0x80032948 end:0x800329A8
+	.text       start:0x802A3A80 end:0x802A3EF0
 	.rodata     start:0x8050BD08 end:0x8050BD18
-	.data       start:0x8053D088 end:0x8053D0E8
+	.data       start:0x8053D088 end:0x8053D0C0
 	.sdata      start:0x806655A8 end:0x806655C0
 	.sdata2     start:0x8066B530 end:0x8066B538
+
+kyoshin/cf/voice/cvsys/code_802A3EF0.cpp:
+	extab       start:0x8001AAD0 end:0x8001AAF8
+	extabindex  start:0x800329A8 end:0x800329E4
+	.text       start:0x802A3EF0 end:0x802A4870
+	.data       start:0x8053D0C0 end:0x8053D0E8
 
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp:
 	extab       start:0x8001AAF8 end:0x8001AB44
@@ -2863,12 +2869,18 @@ kyoshin/help/CHelp_ToAttack.cpp:
 	.text       start:0x802B7A90 end:0x802B7BD4
 
 kyoshin/code_802B8A3C.cpp:
-	extab       start:0x8001BE38 end:0x8001BE84
-	extabindex  start:0x800339E0 end:0x80033A1C
-	.text       start:0x802B8A3C end:0x802B8F70
+	extab       start:0x8001BE38 end:0x8001BE7C
+	extabindex  start:0x800339E0 end:0x80033A10
+	.text       start:0x802B8A3C end:0x802B8D4C
 	.rodata     start:0x8050CD98 end:0x8050CDB0
-	.data       start:0x8053EF00 end:0x8053EF98
+	.data       start:0x8053EF00 end:0x8053EF58
 	.sdata      start:0x80665848 end:0x80665850
+
+kyoshin/code_802B8D4C.cpp:
+	extab       start:0x8001BE7C end:0x8001BE84
+	extabindex  start:0x80033A10 end:0x80033A1C
+	.text       start:0x802B8D4C end:0x802B8F70
+	.data       start:0x8053EF58 end:0x8053EF98
 
 kyoshin/plugin/pluginVoice.cpp:
 	extab       start:0x8001BE84 end:0x8001BE8C
@@ -6693,17 +6705,17 @@ monolib/src/scn/CScnItemId.cpp:
 	.sdata      start:0x806661D8 end:0x806661E0
 
 monolib/src/scn/CScnItemLight.cpp:
-	extab       start:0x8001E284 end:0x8001E2B8
-	extabindex  start:0x800361E8 end:0x80036218
-	.text       start:0x804822A0 end:0x80482440
+	extab       start:0x8001E284 end:0x8001E2A8
+	extabindex  start:0x800361E8 end:0x80036200
+	.text       start:0x804822A0 end:0x804823A8
 	.rodata     start:0x805277D0 end:0x805277E0
 	.data       start:0x80571550 end:0x80571580
 	.sdata      start:0x806661E0 end:0x806661E8
 
 monolib/src/scn/CScnItemLightNw4r.cpp:
-	extab       start:0x8001E2B8 end:0x8001E2C0
-	extabindex  start:0x80036218 end:0x80036224
-	.text       start:0x80482440 end:0x80482528
+	extab       start:0x8001E2A8 end:0x8001E2C0
+	extabindex  start:0x80036200 end:0x80036224
+	.text       start:0x804823A8 end:0x80482528
 	.rodata     start:0x805277E0 end:0x80527800
 	.data       start:0x80571580 end:0x805715B8
 	.sdata      start:0x806661E8 end:0x806661F0
@@ -7250,40 +7262,32 @@ monolib/src/effect/CERand.cpp:
 	.sdata2     start:0x8066D9D8 end:0x8066DA08
 
 monolib/src/effect/code_804DB938.cpp:
-	extab       start:0x800207E8 end:0x80020830
-	extabindex  start:0x80038828 end:0x80038894
-	.text       start:0x804DB980 end:0x804DD8F4
-	.sdata2     start:0x8066DA08 end:0x8066DA30
+	extab       start:0x800207E8 end:0x80020828
+	extabindex  start:0x80038828 end:0x80038888
+	.text       start:0x804DB980 end:0x804DD754
+	.sdata2     start:0x8066DA08 end:0x8066DA20
+
+monolib/src/effect/code_804DD754.cpp:
+	extab       start:0x80020828 end:0x80020830
+	extabindex  start:0x80038888 end:0x80038894
+	.text       start:0x804DD754 end:0x804DD8F4
+	.bss        start:0x80662940 end:0x80663FC0
+	.sdata2     start:0x8066DA20 end:0x8066DA30
 
 monolib/src/work/CWorkSystemPack.cpp:
-	extab       start:0x80020830 end:0x800208F4
-	extabindex  start:0x80038894 end:0x80038948
-	.text       start:0x804DD8F4 end:0x804DE38C
-	.rodata     start:0x80527F88 end:0x80528014
-	.data       start:0x805736A0 end:0x805737A0
-	.sdata      start:0x806664E8 end:0x80666510
+	extab       start:0x80020830 end:0x80020980
+	extabindex  start:0x80038894 end:0x800389C0
+	.text       start:0x804DD8F4 end:0x804DEDA8
+	.rodata     start:0x80527F88 end:0x80528028
+	.data       start:0x805736A0 end:0x805738B0
+	.sdata      start:0x806664E8 end:0x80666520
 	.sbss       start:0x806682E8 end:0x806682F8
-
-monolib/src/core/CPackItem.cpp:
-	extab       start:0x800208F4 end:0x80020938
-	extabindex  start:0x80038948 end:0x80038990
-	.text       start:0x804DE38C end:0x804DEB14
-	.rodata     start:0x80528014 end:0x80528028
-	.data       start:0x805737A0 end:0x80573828
-	.sdata      start:0x80666510 end:0x80666518
-
-monolib/src/core/CArcItem.cpp:
-	extab       start:0x80020938 end:0x80020980
-	extabindex  start:0x80038990 end:0x800389C0
-	.text       start:0x804DEB14 end:0x804DEDA8
-	.data       start:0x80573828 end:0x805738B0
-	.sdata      start:0x80666518 end:0x80666520
 
 monolib/src/core/code_804DEDA8.cpp:
 	extab       start:0x80020980 end:0x80020A18
 	extabindex  start:0x800389C0 end:0x80038AA4
 	.text       start:0x804DEDA8 end:0x804E0188
-	.bss        start:0x80662940 end:0x80664050
+	.bss        start:0x80663FC0 end:0x80664050
 	.sbss       start:0x806682F8 end:0x80668328
 	.sdata2     start:0x8066DA30 end:0x8066DA38
 monolib/src/core/CSchedAnimItem.cpp:

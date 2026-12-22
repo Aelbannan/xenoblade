@@ -103,16 +103,16 @@ void CArtsInfo::UpdateAnims() {
     // (emitted by the switch itself; no outer if).
     u32 state = field_0x44;
     switch (state) {
-    case 1: AnimState0(); break;
-    case 2: AnimState1(); break;
-    case 4: AnimState2(); break;
-    case 5: AnimState3(); break;
-    case 6: AnimState4(); break;
-    case 7: AnimState5(); break;
-    case 8: AnimState6(); break;
-    case 10: AnimState7(); break;
-    case 11: AnimState8(); break;
-    case 12: AnimState9(); break;
+    case 1: AnimState1(); break;
+    case 2: AnimState2(); break;
+    case 4: AnimState4(); break;
+    case 5: AnimState5(); break;
+    case 6: AnimState6(); break;
+    case 7: AnimState7(); break;
+    case 8: AnimState8(); break;
+    case 10: AnimState10(); break;
+    case 11: AnimState11(); break;
+    case 12: AnimState12(); break;
     default:
         break;
     }
@@ -353,9 +353,9 @@ u32 CArtsInfo::IsStateGE6() {
     return (state >= 6) ? 1 : 0;
 }
 
-// CArtsInfo::AnimState0 - runs in state 1 (see UpdateAnims)
+// CArtsInfo::AnimState1
 // .text:0x864, size 0xB4
-void CArtsInfo::AnimState0() {
+void CArtsInfo::AnimState1() {
     float f = 1.0f;
     if (advanceAnimTransform(mpAnimTrans1, f) == 0) return;
 
@@ -368,9 +368,9 @@ void CArtsInfo::AnimState0() {
     field_0x44 = 2;
 }
 
-// CArtsInfo::AnimState1 - runs in state 2 (see UpdateAnims)
+// CArtsInfo::AnimState2
 // .text:0x918, size 0x4C
-void CArtsInfo::AnimState1() {
+void CArtsInfo::AnimState2() {
     float f = 1.0f;
     if (advanceAnimTransform(mpAnimTrans2, f)) {
         field_0x44 = 3;
@@ -378,9 +378,9 @@ void CArtsInfo::AnimState1() {
     }
 }
 
-// CArtsInfo::AnimState2 - runs in state 4 (see UpdateAnims)
+// CArtsInfo::AnimState4
 // .text:0x964, size 0xB4
-void CArtsInfo::AnimState2() {
+void CArtsInfo::AnimState4() {
     if (AnimRewindFrame(mpAnimTrans2, 1.0f) == 0) return;
 
     mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
@@ -391,18 +391,18 @@ void CArtsInfo::AnimState2() {
     field_0x44 = 5;
 }
 
-// CArtsInfo::AnimState3 - runs in state 5 (see UpdateAnims)
+// CArtsInfo::AnimState5
 // .text:0xA18, size 0x4C
-void CArtsInfo::AnimState3() {
+void CArtsInfo::AnimState5() {
     if (AnimRewindFrame(mpAnimTrans1, 1.0f) == 0) return;
 
     field_0x49 = 1;
     field_0x44 = 0;
 }
 
-// CArtsInfo::AnimState4 - runs in state 6 (see UpdateAnims)
+// CArtsInfo::AnimState6
 // .text:0xA64, size 0xB4
-void CArtsInfo::AnimState4() {
+void CArtsInfo::AnimState6() {
     if (advanceAnimTransform(mpAnimTrans3, 1.0f) == 0) return;
 
     field_0x44 = 7;
@@ -413,9 +413,9 @@ void CArtsInfo::AnimState4() {
     mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
 }
 
-// CArtsInfo::AnimState5 - runs in state 7 (see UpdateAnims)
+// CArtsInfo::AnimState7
 // .text:0xB18, size 0xB4
-void CArtsInfo::AnimState5() {
+void CArtsInfo::AnimState7() {
     if (advanceAnimTransform(mpAnimTrans4, 1.0f) == 0) return;
 
     field_0x44 = 8;
@@ -426,9 +426,9 @@ void CArtsInfo::AnimState5() {
     mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
 }
 
-// CArtsInfo::AnimState6 - runs in state 8 (see UpdateAnims)
+// CArtsInfo::AnimState8
 // .text:0xBCC, size 0x60
-void CArtsInfo::AnimState6() {
+void CArtsInfo::AnimState8() {
     if (advanceAnimTransform(mpAnimTrans5, 1.0f) == 0) return;
 
     field_0x44 = 9;
@@ -437,9 +437,9 @@ void CArtsInfo::AnimState6() {
     UpdateCursor();
 }
 
-// CArtsInfo::AnimState7 - runs in state 10 (see UpdateAnims)
+// CArtsInfo::AnimState10
 // .text:0xC2C, size 0xD4
-void CArtsInfo::AnimState7() {
+void CArtsInfo::AnimState10() {
     u32 done1 = AnimRewindFrame(mpAnimTrans4, 1.0f);
     u32 done2 = AnimRewindFrame(mpAnimTrans5, 1.0f);
 
@@ -456,18 +456,18 @@ void CArtsInfo::AnimState7() {
     mpLayout1->SetAnimationEnable(mpAnimTrans3, true);
 }
 
-// CArtsInfo::AnimState8 - runs in state 11 (see UpdateAnims)
+// CArtsInfo::AnimState11
 // .text:0xD00, size 0x4C
-void CArtsInfo::AnimState8() {
+void CArtsInfo::AnimState11() {
     if (AnimRewindFrame(mpAnimTrans3, 1.0f) == 0) return;
 
     field_0x44 = 3;
     field_0x49 = 1;
 }
 
-// CArtsInfo::AnimState9 - runs in state 12 (see UpdateAnims)
+// CArtsInfo::AnimState12
 // .text:0xD4C, size 0xB4
-void CArtsInfo::AnimState9() {
+void CArtsInfo::AnimState12() {
     if (advanceAnimTransform(mpAnimTrans6, 1.0f) == 0) return;
 
     field_0x44 = 0xB;
@@ -637,7 +637,7 @@ void CArtsInfo::UpdateCursor() {
 
 // CArtsInfo::GetStatId1C - fetch stat block via vtable[0x224] dispatch, return s16 id.
 // Declared int (not s16): the callee already sign-extends the s16 slot value
-// in r3, so callers (CArtsInfo::FmtRow04/802384F4) add it directly without an
+// in r3, so callers (CArtsInfo::FmtRow05/802384F4) add it directly without an
 // explicit extsh (retail codegen).
 int CArtsInfo::GetStatId1C() {
     cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
@@ -647,7 +647,7 @@ int CArtsInfo::GetStatId1C() {
 
 // CArtsInfo::GetStatId20 - same dispatch, return the id at +0x20. Retail treats the
 // result as a full-width int (callers use it without re-sign-extending:
-// CArtsInfo::FmtRow15 shifts it directly), so the return type is int.
+// CArtsInfo::FmtRow16 shifts it directly), so the return type is int.
 // .text:0x16E8, size 0x38
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatId20() {
@@ -851,7 +851,7 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 // (arg3 + 2) into a buffer bound to the row pane on both layouts (layout 2 only when
 // field_0x56 < 0xA), then dispatches on the row id (BdatGetU8Direct lookup at 0x225,
 // masked to u8) to the per-arts text-update handlers. Row kinds start at 1 (kind 0 formats
-// nothing), so the handler FmtRowNN serves kind NN + 1 up to 0x28; FmtRow2C serves 0x2C.
+// nothing); handlers are named by kind, and FmtRow05 also serves 0x29-0x2B.
 
 void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     char buf[32]; // sprintf at +0x8
@@ -863,62 +863,62 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     }
     u8 k = (u8)BdatGetU8Direct((const void*)field_0x50, "tagCALC", arg2);
     switch (k) {
-    case 0x01: FmtRow00(arg2, arg3); break;
-    case 0x02: FmtRow01(arg2, arg3); break;
-    case 0x03: FmtRow02(arg2, arg3); break;
-    case 0x04: FmtRow03(arg2, arg3); break;
-    case 0x05: FmtRow04(arg2, arg3, 0); break;
-    case 0x06: FmtRow05(arg2, arg3); break;
-    case 0x07: FmtRow06(arg2, arg3); break;
-    case 0x08: FmtRow07(arg2, arg3); break;
-    case 0x09: FmtRow08(arg2, arg3); break;
-    case 0x0A: FmtRow09(arg2, arg3); break;
-    case 0x0B: FmtRow0A(arg2, arg3); break;
-    case 0x0C: FmtRow0B(arg2, arg3); break;
-    case 0x0D: FmtRow0C(arg2, arg3); break;
-    case 0x0E: FmtRow0D(arg2, arg3); break;
-    case 0x0F: FmtRow0E(arg2, arg3); break;
-    case 0x10: FmtRow0F(arg2, arg3); break;
-    case 0x11: FmtRow10(arg2, arg3); break;
-    case 0x12: FmtRow11(arg2, arg3); break;
-    case 0x13: FmtRow12(arg2, arg3); break;
-    case 0x14: FmtRow13(arg2, arg3); break;
-    case 0x15: FmtRow14(arg2, arg3); break;
-    case 0x16: FmtRow15(arg2, arg3); break;
-    case 0x17: FmtRow16(arg2, arg3); break;
-    case 0x18: FmtRow17(arg2, arg3); break;
-    case 0x19: FmtRow18(arg2, arg3); break;
-    case 0x1A: FmtRow19(arg2, arg3); break;
-    case 0x1B: FmtRow1A(arg2, arg3); break;
-    case 0x1C: FmtRow1B(arg2, arg3); break;
-    case 0x1D: FmtRow1C(arg2, arg3); break;
-    case 0x1E: FmtRow1D(arg2, arg3); break;
-    case 0x1F: FmtRow1E(arg2, arg3); break;
-    case 0x20: FmtRow1F(arg2, arg3); break;
-    case 0x21: FmtRow20(arg2, arg3); break;
-    case 0x22: FmtRow21(arg2, arg3); break;
-    case 0x23: FmtRow22(arg2, arg3); break;
-    case 0x24: FmtRow23(arg2, arg3); break;
-    case 0x25: FmtRow24(arg2, arg3); break;
-    case 0x26: FmtRow25(arg2, arg3); break;
-    case 0x27: FmtRow26(arg2, arg3); break;
-    case 0x28: FmtRow27(arg2, arg3); break;
-    case 0x29: FmtRow04(arg2, arg3, (u8)(field_0x55 + 1)); break;
-    case 0x2A: FmtRow04(arg2, arg3, (u8)(field_0x55 + 2)); break;
-    case 0x2B: FmtRow04(arg2, arg3, (u8)(field_0x55 + 3)); break;
+    case 0x01: FmtRow01(arg2, arg3); break;
+    case 0x02: FmtRow02(arg2, arg3); break;
+    case 0x03: FmtRow03(arg2, arg3); break;
+    case 0x04: FmtRow04(arg2, arg3); break;
+    case 0x05: FmtRow05(arg2, arg3, 0); break;
+    case 0x06: FmtRow06(arg2, arg3); break;
+    case 0x07: FmtRow07(arg2, arg3); break;
+    case 0x08: FmtRow08(arg2, arg3); break;
+    case 0x09: FmtRow09(arg2, arg3); break;
+    case 0x0A: FmtRow0A(arg2, arg3); break;
+    case 0x0B: FmtRow0B(arg2, arg3); break;
+    case 0x0C: FmtRow0C(arg2, arg3); break;
+    case 0x0D: FmtRow0D(arg2, arg3); break;
+    case 0x0E: FmtRow0E(arg2, arg3); break;
+    case 0x0F: FmtRow0F(arg2, arg3); break;
+    case 0x10: FmtRow10(arg2, arg3); break;
+    case 0x11: FmtRow11(arg2, arg3); break;
+    case 0x12: FmtRow12(arg2, arg3); break;
+    case 0x13: FmtRow13(arg2, arg3); break;
+    case 0x14: FmtRow14(arg2, arg3); break;
+    case 0x15: FmtRow15(arg2, arg3); break;
+    case 0x16: FmtRow16(arg2, arg3); break;
+    case 0x17: FmtRow17(arg2, arg3); break;
+    case 0x18: FmtRow18(arg2, arg3); break;
+    case 0x19: FmtRow19(arg2, arg3); break;
+    case 0x1A: FmtRow1A(arg2, arg3); break;
+    case 0x1B: FmtRow1B(arg2, arg3); break;
+    case 0x1C: FmtRow1C(arg2, arg3); break;
+    case 0x1D: FmtRow1D(arg2, arg3); break;
+    case 0x1E: FmtRow1E(arg2, arg3); break;
+    case 0x1F: FmtRow1F(arg2, arg3); break;
+    case 0x20: FmtRow20(arg2, arg3); break;
+    case 0x21: FmtRow21(arg2, arg3); break;
+    case 0x22: FmtRow22(arg2, arg3); break;
+    case 0x23: FmtRow23(arg2, arg3); break;
+    case 0x24: FmtRow24(arg2, arg3); break;
+    case 0x25: FmtRow25(arg2, arg3); break;
+    case 0x26: FmtRow26(arg2, arg3); break;
+    case 0x27: FmtRow27(arg2, arg3); break;
+    case 0x28: FmtRow28(arg2, arg3); break;
+    case 0x29: FmtRow05(arg2, arg3, (u8)(field_0x55 + 1)); break;
+    case 0x2A: FmtRow05(arg2, arg3, (u8)(field_0x55 + 2)); break;
+    case 0x2B: FmtRow05(arg2, arg3, (u8)(field_0x55 + 3)); break;
     case 0x2C: FmtRow2C(arg2, arg3); break;
     default: break;
     }
 }
 
-// CArtsInfo::FmtRow00 - arts info text update. Formats a computed percentage
+// CArtsInfo::FmtRow01 - arts info text update. Formats a computed percentage
 // (base value scaled by the arts-skill lookups CArtsInfo::GetEquipValue(0x2d) and
 // CArtsInfo::GetSkill5C) into buf1, post-processes it (SjisDotToCommaEU +
 // CArtsInfo::DotToCommaDE), then pushes it onto both layouts (layout 2 only when
 // field_0x56 < 0xA). The base is a u8-keyed lookup scaled by
 // 0.1f when non-zero; the skill values are s32->float converted
 // with MWCC's xoris magic.
-void CArtsInfo::FmtRow00(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -940,7 +940,7 @@ void CArtsInfo::FmtRow00(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow01 - arts info text update. Reads the character-data category
+// CArtsInfo::FmtRow02 - arts info text update. Reads the character-data category
 // (CtrlObjectParam_GetCurrentRowKey), discards a 0x24c-keyed lookup, then formats
 // v - 0.5 * (level-1) * v * w (float arithmetic via MWCC's u32/s32
 // conversion magics: clrlwi + 2^52 for the u8 lookups, xoris + 2^52+2^31
@@ -948,7 +948,7 @@ void CArtsInfo::FmtRow00(u8 arg2, int arg3) {
 // layout 1, then on level-up (< 0xA) formats the next-level value
 // (level instead of level-1) into buf3 for layout 2 and runs the
 // colour-pair helper when the raw lookup v differs from the next value.
-void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x48
     char buf2[32]; // sprintf at +0x28
     char buf3[32]; // sprintf at +0x8
@@ -984,7 +984,7 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow02 - arts info text update. Same shape as CArtsInfo::FmtRow13 but the
+// CArtsInfo::FmtRow03 - arts info text update. Same shape as CArtsInfo::FmtRow14 but the
 // lookup is BdatGetS8ByTableKey (s8 result): the value is abs()'d and narrowed back
 // to s8 (retail: extsb after the abs call) for the sprintf vararg.
 // Entry param shadows: declaring arg2's shadow first asks MWCC to copy r4
@@ -993,8 +993,8 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
 // entry-store order in matched siblings); retail copies r4 before r3.
 // Residual 2-instr reg swap: entry param-copy emission order (retail births
 // r4->r29 before r3->r27). Documented MWCC claim-order invariant - not
-// source-controllable (see CArtsInfo::FmtRow09 / CArtsInfo::FmtRow20 notes).
-void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
+// source-controllable (see CArtsInfo::FmtRow0A / CArtsInfo::FmtRow21 notes).
+void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1008,7 +1008,7 @@ void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow03 - arts info text update. The first grid value (u16-keyed
+// CArtsInfo::FmtRow04 - arts info text update. The first grid value (u16-keyed
 // lookup BdatGetU16ByTableKey at 0x26d) is converted to float and scaled by
 // 0.1f when non-zero, then overridden by the field_0x55
 // arts-type switch (0x68/0x69/0x70 -> fixed constants); the second grid
@@ -1016,8 +1016,8 @@ void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
 // The displayed value is base + second*(level-1), post-processed and pushed
 // onto both layouts; on level-up the level grid is recomputed for layout 2
 // and the colour-pair helper runs when the two values differ.
-// Entry param-save-order wall (see CArtsInfo::FmtRow09).
-void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
+// Entry param-save-order wall (see CArtsInfo::FmtRow0A).
+void CArtsInfo::FmtRow04(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1063,11 +1063,11 @@ void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow04 - arts info text update. Same shape as CArtsInfo::FmtRow05
+// CArtsInfo::FmtRow05 - arts info text update. Same shape as CArtsInfo::FmtRow06
 // (stat + min(damage1, damage2) grids scaled by 0.5) but the grid lookups
 // CArtsInfo::GetGridA/8023719C are keyed on the 4th parameter instead of 0 and
 // the stat comes from CArtsInfo::GetStatId1C.
-void CArtsInfo::FmtRow04(u8 arg2, int arg3, u8 arg4) {
+void CArtsInfo::FmtRow05(u8 arg2, int arg3, u8 arg4) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     int level;
@@ -1101,7 +1101,7 @@ void CArtsInfo::FmtRow04(u8 arg2, int arg3, u8 arg4) {
     }
 }
 
-// CArtsInfo::FmtRow05 - arts info text update. Combines the stat id
+// CArtsInfo::FmtRow06 - arts info text update. Combines the stat id
 // (CArtsInfo::GetStatId20) with the min of the two damage/level helpers
 // (CArtsInfo::CalcDmg52/80237394): the two grids are 0.5*stat*(m+stat) products,
 // formatted into buf1 (sprintf 0x282). On level-up the level+1 grids are
@@ -1109,7 +1109,7 @@ void CArtsInfo::FmtRow04(u8 arg2, int arg3, u8 arg4) {
 // NOTE: the (float)(int) casts intentionally use MWCC's plain-cast form
 // (retail-identical schedule: lis 0x4330 hoisted into the prologue, one
 // stack-slot pair per conversion site).
-void CArtsInfo::FmtRow05(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     int level;
@@ -1141,7 +1141,7 @@ void CArtsInfo::FmtRow05(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow06 - arts info text update. Combines the stat id
+// CArtsInfo::FmtRow07 - arts info text update. Combines the stat id
 // (CArtsInfo::GetStatId1C) with the min of the two damage/level helpers
 // (CArtsInfo::CalcDmg52/80237394): the two grids are 0.5*stat*(m+stat) products
 // (RoundHalfAway0), then both grids are scaled by a byte-keyed factor
@@ -1149,9 +1149,9 @@ void CArtsInfo::FmtRow05(u8 arg2, int arg3) {
 // (CArtsInfo::GetEquipValue) contribution added: value = v + 0.5*v*CArtsInfo::GetEquipValue(0x49).
 // Two BdatGetU16ByTableKey lookups (0x26d/0x290) are called with results discarded.
 // NOTE: the (float)(int) casts intentionally use MWCC's plain-cast form
-// (same retail schedule as CArtsInfo::FmtRow05: lis 0x4330 hoisted into the
+// (same retail schedule as CArtsInfo::FmtRow06: lis 0x4330 hoisted into the
 // prologue, one stack-slot pair per conversion site).
-void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     GetSkill20C(arg2);
@@ -1199,8 +1199,8 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow07 - arts info text update. Same stat+min(damage1,damage2)
-// grid shape as CArtsInfo::FmtRow05 (CArtsInfo::GetStatId20 stat, CArtsInfo::GetGridA/8023719C
+// CArtsInfo::FmtRow08 - arts info text update. Same stat+min(damage1,damage2)
+// grid shape as CArtsInfo::FmtRow06 (CArtsInfo::GetStatId20 stat, CArtsInfo::GetGridA/8023719C
 // offsets), then the grids are scaled by a field_0x55 arts-type base
 // (BdatGetU8ByTableKey at 0x289, overridden by the 0x68/0x69/0x70 switch to fixed
 // 0x28/0x3c/0x64). A BdatGetU16ByTableKey lookup at 0x297 picks the arts lookup
@@ -1210,9 +1210,9 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
 // 0x289 base is kept in a register across the branch) and the colour-pair
 // helper always runs.
 // NOTE: the (float)(int) casts intentionally use MWCC's plain-cast form
-// (same retail schedule as CArtsInfo::FmtRow06: lis 0x4330 hoisted into the
+// (same retail schedule as CArtsInfo::FmtRow07: lis 0x4330 hoisted into the
 // prologue, one stack-slot pair per conversion site).
-void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
     int level;
     int v2n;
     char buf1[32]; // sprintf at +0x28
@@ -1289,12 +1289,12 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow08 - arts info text update. Same shape as CArtsInfo::FmtRow24 but the
+// CArtsInfo::FmtRow09 - arts info text update. Same shape as CArtsInfo::FmtRow25 but the
 // two lookups' results are combined into a grid offset (CArtsInfo::GetGridA
 // pattern: first-entry + second-entry * (level - 1)), formatted, then on
 // level-up the offset for the next level is formatted on layout 2 and the
 // colour-pair helper runs when the two offsets differ.
-void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1315,7 +1315,7 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow09 - arts grid percentage. Both string lookups are called but
+// CArtsInfo::FmtRow0A - arts grid percentage. Both string lookups are called but
 // their results discarded; the stat id (CArtsInfo::GetStatId20) is multiplied by two
 // grid offsets (CArtsInfo::GetGridA/8023719C keyed on the arts level), each scaled
 // by 0.5 and converted via RoundHalfAway0, then formatted with the
@@ -1333,7 +1333,7 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
 // conversions to evaluate eagerly before the calls, +0x10 frame),
 // u32-const arg2 lever (full regalloc shift), shadow declaration order
 // (no effect on ABI param-copy sequence).
-void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     // level assigned late (after sprintf1) so the addi lands after the first
@@ -1364,12 +1364,12 @@ void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow0A - arts info text update. The stat value (CArtsInfo::GetStatF10) is
+// CArtsInfo::FmtRow0B - arts info text update. The stat value (CArtsInfo::GetStatF10) is
 // scaled by 100 into cur, combined with a grid offset (v1*(level-1)+v2) and
 // scaled again, then formatted into buf1. On level-up (< 0xA) the lookups are
 // re-fetched and the level grid recomputed for layout 2; the colour-pair
 // helper runs when the two formatted values differ.
-void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1394,16 +1394,16 @@ void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow0B - arts info text update. The stat value (CArtsInfo::GetStatF10,
+// CArtsInfo::FmtRow0C - arts info text update. The stat value (CArtsInfo::GetStatF10,
 // (int)float at +0x10) is scaled by 100 then halved into x1; the two grids
 // are x1*g1 and x1*g2, each halved, formatted into buf1 (sprintf 0x282). On
 // level-up the level+1 grids are recomputed for layout 2 and the colour-pair
 // helper always runs.
 // The (float)(int) casts use MWCC's plain-cast form (retail-identical
 // instruction schedule and compiler-temp slot placement).
-// Entry param-save-order wall (same as CArtsInfo::FmtRow09): retail copies arg2
+// Entry param-save-order wall (same as CArtsInfo::FmtRow0A): retail copies arg2
 // (r4) before artsInfo (r3); MWCC invariantly emits the param-1 (r3) copy first.
-void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     // level assigned late (after sprintf1) so the addi lands after the first
@@ -1439,13 +1439,13 @@ void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow0C - arts info text update. Same shape as CArtsInfo::FmtRow26: the
+// CArtsInfo::FmtRow0D - arts info text update. Same shape as CArtsInfo::FmtRow27: the
 // two string lookups are discarded and the formatted string comes from
 // BdatTouchStringCell(0x32, 0x3d, 0x52), but the two grid offsets come from the
 // CArtsInfo::GetGridA/8023719C lookups keyed on the current arts level. On level-up
 // (< 0xA) the offsets for level+1 are formatted on layout 2 and the
 // colour-pair helper always runs.
-void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow0D(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     int level;
@@ -1475,32 +1475,8 @@ void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow0D - arts info text update. Byte-identical body to
-// CArtsInfo::FmtRow08 (same lookups, same grid-offset formatting, same level-up
-// branch), kept as a separate retail symbol.
-void CArtsInfo::FmtRow0D(u8 arg2, int arg3) {
-    char buf1[32]; // sprintf at +0x28
-    char buf2[32]; // sprintf at +0x8
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
-    sprintf(buf1, "%s%d%s", s1, cur, s2);
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
-        sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
-        }
-    }
-}
-
 // CArtsInfo::FmtRow0E - arts info text update. Byte-identical body to
-// CArtsInfo::FmtRow08 (same lookups, same grid-offset formatting, same level-up
+// CArtsInfo::FmtRow09 (same lookups, same grid-offset formatting, same level-up
 // branch), kept as a separate retail symbol.
 void CArtsInfo::FmtRow0E(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
@@ -1523,10 +1499,34 @@ void CArtsInfo::FmtRow0E(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow0F - arts info text update. Same shape as CArtsInfo::FmtRow08 but the
+// CArtsInfo::FmtRow0F - arts info text update. Byte-identical body to
+// CArtsInfo::FmtRow09 (same lookups, same grid-offset formatting, same level-up
+// branch), kept as a separate retail symbol.
+void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
+    char buf1[32]; // sprintf at +0x28
+    char buf2[32]; // sprintf at +0x8
+    char* s1 = GetSkill20C(arg2);
+    char* s2 = GetSkillStr(arg2);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
+    u32 cur = v1 + v2 * (field_0x56 - 1);
+    sprintf(buf1, "%s%d%s", s1, cur, s2);
+    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
+    if (field_0x56 < 0xA) {
+        u32 nxt = v1 + v2 * field_0x56;
+        sprintf(buf1, "%s%d%s", s1, nxt, s2);
+        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        if (cur != nxt) {
+            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        }
+    }
+}
+
+// CArtsInfo::FmtRow10 - arts info text update. Same shape as CArtsInfo::FmtRow09 but the
 // grid offset is scaled by 10 (mulli 0xa) before formatting: the value is the
 // arts AP cost rather than a raw grid index.
-void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1547,15 +1547,15 @@ void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow10 - arts info text update. The two byte lookups are converted
+// CArtsInfo::FmtRow11 - arts info text update. The two byte lookups are converted
 // to float; when the first is non-zero it is scaled by 0.1f, then
 // the value scale*v2*(level-1) is added and formatted into buf1. On level-up
 // (< 0xA) the level grid is recomputed for layout 2; the colour-pair helper
 // runs when the two values differ.
-// Entry param-save-order wall (see CArtsInfo::FmtRow09).
+// Entry param-save-order wall (see CArtsInfo::FmtRow0A).
 // fb declared (uninitialized) before fa: MWCC colours equal-lifetime FPRs
 // in reverse declaration order, and retail keeps fb in f31 / fa in f30.
-void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1592,11 +1592,11 @@ void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
 }
 
 
-// CArtsInfo::FmtRow11 - arts info text update. Formats the arts skill name and a
+// CArtsInfo::FmtRow12 - arts info text update. Formats the arts skill name and a
 // byte-keyed table value (BdatGetU8ByTableKey) into buf1, the level string into
 // buf2, then pushes both onto the layouts (layout 2 only when field_0x56
-// < 0xA). Same shape as CArtsInfo::FmtRow18 but the 3rd sprintf arg is a lookup.
-void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
+// < 0xA). Same shape as CArtsInfo::FmtRow19 but the 3rd sprintf arg is a lookup.
+void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1610,12 +1610,12 @@ void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow12 - arts info text update. Same shape as CArtsInfo::FmtRow11 (u8
+// CArtsInfo::FmtRow13 - arts info text update. Same shape as CArtsInfo::FmtRow12 (u8
 // lookup at 0x2ab) but the displayed value is a percentage:
 // scale * level + base (MWCC u32->float conversions via the 2^52 magic),
 // rounded to unsigned. On level-up the level+1 percentage is formatted on
 // layout 2 and the colour-pair helper runs when the two values differ.
-void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow13(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1635,26 +1635,9 @@ void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow13 - arts info text update. Same shape as CArtsInfo::FmtRow11 but
+// CArtsInfo::FmtRow14 - arts info text update. Same shape as CArtsInfo::FmtRow12 but
 // uses the s16-keyed lookup BdatGetS16ByTableKey (result sign-extended at the
 // sprintf call site).
-void CArtsInfo::FmtRow13(u8 arg2, int arg3) {
-    char buf1[32]; // sprintf at +0x28
-    char buf2[32]; // sprintf at +0x8
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
-    sprintf(buf1, "%s%d%s", s1, r, s2);
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-    }
-}
-
-// CArtsInfo::FmtRow14 - arts info text update. Same shape as CArtsInfo::FmtRow13
-// (s16-keyed lookup BdatGetS16ByTableKey, result sign-extended at the sprintf call
-// site via the s16 vararg promotion).
 void CArtsInfo::FmtRow14(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
@@ -1669,10 +1652,27 @@ void CArtsInfo::FmtRow14(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow15 - arts info text update. Formats the arts skill name and the
+// CArtsInfo::FmtRow15 - arts info text update. Same shape as CArtsInfo::FmtRow14
+// (s16-keyed lookup BdatGetS16ByTableKey, result sign-extended at the sprintf call
+// site via the s16 vararg promotion).
+void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
+    char buf1[32]; // sprintf at +0x28
+    char buf2[32]; // sprintf at +0x8
+    char* s1 = GetSkill20C(arg2);
+    char* s2 = GetSkillStr(arg2);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
+    sprintf(buf1, "%s%d%s", s1, r, s2);
+    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
+    if (field_0x56 < 0xA) {
+        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    }
+}
+
+// CArtsInfo::FmtRow16 - arts info text update. Formats the arts skill name and the
 // doubled stat id (CArtsInfo::GetStatId20) into buf1, the level string into buf2,
 // then pushes both onto the layouts (layout 2 only when field_0x56 < 0xA).
-void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1686,10 +1686,10 @@ void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow16 - arts info text update. Same shape as CArtsInfo::FmtRow11
+// CArtsInfo::FmtRow17 - arts info text update. Same shape as CArtsInfo::FmtRow12
 // (u8-keyed lookup BdatGetU8ByTableKey at 0x289, zero-extended at the sprintf
 // call site via the u8 vararg promotion).
-void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1703,10 +1703,10 @@ void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow17 - arts info text update. Same shape as CArtsInfo::FmtRow27 but the
+// CArtsInfo::FmtRow18 - arts info text update. Same shape as CArtsInfo::FmtRow28 but the
 // converted double is scaled by 0.1f when the s16 lookup is
 // non-zero (retail: extsh. branch + lfs/fmuls).
-void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1727,14 +1727,14 @@ void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow18 - arts info text update. Formats two strings (arts skill
+// CArtsInfo::FmtRow19 - arts info text update. Formats two strings (arts skill
 // names + level) and pushes them onto both layouts (layout 2 only when
 // field_0x56 < 0xA).
 // Shadowed locals keep the retail register mapping (arg2->r31, artsInfo->r28);
 // the residual 2-instruction reg swap is the entry param-save order
-// (retail copies r4->r31 before r3->r28; see CArtsInfo::FmtRow09). Witness-blocked
+// (retail copies r4->r31 before r3->r28; see CArtsInfo::FmtRow0A). Witness-blocked
 // (abi-boundary); plain -O4,p without the pragma breaks the stmw merge.
-void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1746,18 +1746,18 @@ void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow19 - arts info text update. Formats the skill name, a double
+// CArtsInfo::FmtRow1A - arts info text update. Formats the skill name, a double
 // constant and the second skill string into buf1, post-processes it
 // (SjisDotToCommaEU) and hands it to CArtsInfo::DotToCommaDE before the usual
 // level-string + dual-layout push (layout 2 only when field_0x56 < 0xA).
-// CArtsInfo::FmtRow19 - arts info text update. Formats the skill name, a double
+// CArtsInfo::FmtRow1A - arts info text update. Formats the skill name, a double
 // constant and the second skill string into buf1, post-processes it
 // (SjisDotToCommaEU) and hands it to CArtsInfo::DotToCommaDE before the usual
 // level-string + dual-layout push (layout 2 only when field_0x56 < 0xA).
 // Residual 2-instruction reg swap is the retail entry param-save order:
 // retail copies r4 before r3; MWCC invariantly emits the param-1 (r3) copy
 // first (same ABI-boundary artifact as CMenuShopSell MenuShopSellCopyData).
-void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow1A(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1772,23 +1772,7 @@ void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow1A - same shape as CArtsInfo::FmtRow18 with level constant 0x19.
-void CArtsInfo::FmtRow1A(u8 arg2, int arg3) {
-    char buf1[32]; // sprintf at +0x28
-    char buf2[32]; // sprintf at +0x8
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    sprintf(buf1, "%s%d%s", s1, 25, s2);
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-    }
-}
-
-// CArtsInfo::FmtRow1B - arts info text update with fixed level 25 (same shape as
-// CArtsInfo::FmtRow1A). Formats the arts skill name/level strings and pushes them
-// onto both layouts (layout 2 only when field_0x56 < 0xA).
+// CArtsInfo::FmtRow1B - same shape as CArtsInfo::FmtRow19 with level constant 0x19.
 void CArtsInfo::FmtRow1B(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
@@ -1802,8 +1786,24 @@ void CArtsInfo::FmtRow1B(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow1C - same shape as CArtsInfo::FmtRow1B with level constant 50.
+// CArtsInfo::FmtRow1C - arts info text update with fixed level 25 (same shape as
+// CArtsInfo::FmtRow1B). Formats the arts skill name/level strings and pushes them
+// onto both layouts (layout 2 only when field_0x56 < 0xA).
 void CArtsInfo::FmtRow1C(u8 arg2, int arg3) {
+    char buf1[32]; // sprintf at +0x28
+    char buf2[32]; // sprintf at +0x8
+    char* s1 = GetSkill20C(arg2);
+    char* s2 = GetSkillStr(arg2);
+    sprintf(buf1, "%s%d%s", s1, 25, s2);
+    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
+    if (field_0x56 < 0xA) {
+        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    }
+}
+
+// CArtsInfo::FmtRow1D - same shape as CArtsInfo::FmtRow1C with level constant 50.
+void CArtsInfo::FmtRow1D(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1816,8 +1816,8 @@ void CArtsInfo::FmtRow1C(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow1D - same shape as CArtsInfo::FmtRow1B with level constant 100.
-void CArtsInfo::FmtRow1D(u8 arg2, int arg3) {
+// CArtsInfo::FmtRow1E - same shape as CArtsInfo::FmtRow1C with level constant 100.
+void CArtsInfo::FmtRow1E(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1830,9 +1830,9 @@ void CArtsInfo::FmtRow1D(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow1E - arts info text update. Same shape as CArtsInfo::FmtRow19 with
+// CArtsInfo::FmtRow1F - arts info text update. Same shape as CArtsInfo::FmtRow1A with
 // a different format offset (0x2bb) and double constant (1.25).
-void CArtsInfo::FmtRow1E(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow1F(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1847,10 +1847,10 @@ void CArtsInfo::FmtRow1E(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow1F - same shape as CArtsInfo::FmtRow1B with level constant 50.
-// Entry param-save-order wall (see CArtsInfo::FmtRow09): retail saves arg2 (r31)
+// CArtsInfo::FmtRow20 - same shape as CArtsInfo::FmtRow1C with level constant 50.
+// Entry param-save-order wall (see CArtsInfo::FmtRow0A): retail saves arg2 (r31)
 // before artsInfo (r28); MWCC invariantly emits the param-1 copy first.
-void CArtsInfo::FmtRow1F(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1863,12 +1863,12 @@ void CArtsInfo::FmtRow1F(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow20 - same shape as CArtsInfo::FmtRow1B with level constant 2.
+// CArtsInfo::FmtRow21 - same shape as CArtsInfo::FmtRow1C with level constant 2.
 // Residual: retail spills arg2->r31 BEFORE artsInfo->r28; MWCC (size-mode, which
 // is required for the retail stmw r28 frame) always copies r3 first. This is
 // the documented param-save claim-order invariant (MWCC_CASES "VM-op/
 // saved-param claim order", OPEN) - not source-controllable.
-void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1882,14 +1882,14 @@ void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
 }
 
 
-// CArtsInfo::FmtRow21 - arts info text update. Formats
+// CArtsInfo::FmtRow22 - arts info text update. Formats
 // 1.0 + scale*(float)v1 + (float)v2*(level-1) into buf1, post-processes it
 // and pushes it onto layout 1. On level-up (< 0xA) the level grid is
 // recomputed (level instead of level-1, s32 magic) for layout 2; the
 // colour-pair helper runs when the two values differ.
-// Entry param-save-order wall (see CArtsInfo::FmtRow09).
+// Entry param-save-order wall (see CArtsInfo::FmtRow0A).
 // Int->float conversions are plain casts (pooled u32/s32 magics).
-void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1916,9 +1916,9 @@ void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow22 - arts info text update. Same shape as CArtsInfo::FmtRow11 with
+// CArtsInfo::FmtRow23 - arts info text update. Same shape as CArtsInfo::FmtRow12 with
 // the u8-keyed lookup BdatGetU8ByTableKey at 0x2ab.
-void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow23(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1932,13 +1932,13 @@ void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow23 - arts info text update. Byte-identical body to
-// CArtsInfo::FmtRow08 / CArtsInfo::FmtRow0E (same lookups, same grid-offset formatting,
+// CArtsInfo::FmtRow24 - arts info text update. Byte-identical body to
+// CArtsInfo::FmtRow09 / CArtsInfo::FmtRow0F (same lookups, same grid-offset formatting,
 // same level-up branch), kept as a separate retail symbol. Entry param-save-order
 // artifact (unit-wide, ~40 dispatch handlers): retail copies arg2 (r4->r25) BEFORE
 // artsInfo (r3->r31) at entry; our build invariantly emits the param-1 copy first. Same
-// 2-op reg_swap present in CArtsInfo::FmtRow08/39AA0/916C/9EFC/A55C.
-void CArtsInfo::FmtRow23(u8 arg2, int arg3) {
+// 2-op reg_swap present in CArtsInfo::FmtRow09/39AA0/916C/9EFC/A55C.
+void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1959,13 +1959,13 @@ void CArtsInfo::FmtRow23(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow24 - arts info text update. Two byte-keyed lookups
+// CArtsInfo::FmtRow25 - arts info text update. Two byte-keyed lookups
 // (BdatGetU8ByTableKey at 0x289/0x29f) are called and their results discarded
 // (retail keeps the bl's but never materializes the return values), then the
 // arts level (field_0x56) is formatted. On level-up (< 0xA) the level+1
 // string replaces buf1 on layout 2 and the colour-pair helper runs when the
 // two level values differ.
-void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -1986,10 +1986,10 @@ void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow25 - arts info text update. Same shape as CArtsInfo::FmtRow19 but the
+// CArtsInfo::FmtRow26 - arts info text update. Same shape as CArtsInfo::FmtRow1A but the
 // vararg is a float local (1.5f), so the value is loaded with lfs from the
 // float pool slot instead of a pooled double.
-void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -2005,12 +2005,12 @@ void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow26 - arts info text update. The two string lookups
+// CArtsInfo::FmtRow27 - arts info text update. The two string lookups
 // (CArtsInfo::GetSkill20C/8023754C) are called but their results discarded; the
 // formatted string comes from BdatTouchStringCell(0x32, 0x3d, 0x52) instead. Same
-// grid-offset (v1 + v2*(level-1)) and level-up branch as CArtsInfo::FmtRow08, with
+// grid-offset (v1 + v2*(level-1)) and level-up branch as CArtsInfo::FmtRow09, with
 // the format at 0x282 and the level constant 5.
-void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     char buf1[32]; // sprintf at +0x28
@@ -2033,11 +2033,11 @@ void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow27 - arts info text update. Same shape as CArtsInfo::FmtRow19 but the
+// CArtsInfo::FmtRow28 - arts info text update. Same shape as CArtsInfo::FmtRow1A but the
 // vararg double is the s16-keyed lookup result (BdatGetS16ByTableKey at 0x2b3)
 // converted via MWCC's s32->f32 magic (retail: extsh + 0x4330/xoris/lfd/fsubs
 // trick, no frsp).
-void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
+void CArtsInfo::FmtRow28(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
@@ -2055,7 +2055,7 @@ void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
     }
 }
 
-// CArtsInfo::FmtRow2C - arts info text update. Same shape as CArtsInfo::FmtRow13 but the
+// CArtsInfo::FmtRow2C - arts info text update. Same shape as CArtsInfo::FmtRow14 but the
 // s16-keyed lookup BdatGetS16ByTableKey uses table offset 0x2c4.
 void CArtsInfo::FmtRow2C(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28

@@ -6963,7 +6963,6 @@ land it on its own with a snapshot refresh.
 ## 2026-12-22 — B6-JUMPTABLES (19 wrong switches corrected, +1 function)
 - Case labels in 16 units now follow retail's tables. Most mappings are confirmed by the state values the handlers write; `UpdateArtsRow`, `applyChainColorScheme`,
   `mapKindToSpawn`, `gateEventCmd` and `onConfirm` rest on the table alone. `IResInfoPc::checkLimit` had wrong size limits and now matches.
-- Debt: names derived from the old labels (`CArtsInfo::AnimStateN` and `FmtRowNN`, `CItemBoxLine::EnterStateN`, the chain T3/T4/T5/T7 colour sets). The rename set is in the batch
-  notes; it overlaps itself, so apply it in one step.
+- Renamed to follow the corrected labels: `CArtsInfo::AnimStateN` and `FmtRowNN`, `CItemBoxLine::EnterStateN`, the chain T3/T4/T5/T7 colour sets.
 - Open, wrong labels in functions that do not match yet: `CChain::TickChain`, `CtrlAct::handleActKind`, `CTalkWindow::Init` (blocks start at case 0, retail at 1). To check:
   `TagProcStepMessage`, `CToken::matchKeyWords`, `CDeviceFileCri::wkUpdate`.

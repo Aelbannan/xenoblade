@@ -680,12 +680,12 @@ void CItemBoxLine::LoadFiles() {
 
 void CItemBoxLine::UpdateStates() {
     if (field4C == 0) return;
-    // EnterState0-3 are numbered in text order; they run in states 1, 2, 4 and 5.
+    // EnterState1-3 are numbered in text order; they run in states 1, 2, 4 and 5.
     switch (field50) {
-    case 1: EnterState0(); break;
-    case 2: EnterState1(); break;
-    case 4: EnterState2(); break;
-    case 5: EnterState3(); break;
+    case 1: EnterState1(); break;
+    case 2: EnterState2(); break;
+    case 4: EnterState4(); break;
+    case 5: EnterState5(); break;
     case 6:
         if (mNumSel.IsIdle()) {
             field50 = 7;
@@ -1721,7 +1721,7 @@ u8 CItemBoxLine::ResolveFocusId() {
 // ItemBoxLine_EnterState0: when the animation transform at +0x44 has finished, disable
 // animation on it and enable it on +0x48 (intro -> loop), entering state 2.
 // ============================================================================
-void CItemBoxLine::EnterState0() {
+void CItemBoxLine::EnterState1() {
     if (advanceAnimTransform(field44, 1.0f) != 0) {
         field40->SetAnimationEnable(field44, false);
         field40->SetAnimationEnable(field48, true);
@@ -1733,7 +1733,7 @@ void CItemBoxLine::EnterState0() {
 // ItemBoxLine_EnterState1: animate the item-box intro (0x48), store state 3, prime cursors
 // and re-format/push the tab name overlay.
 // ============================================================================
-void CItemBoxLine::EnterState1() {
+void CItemBoxLine::EnterState2() {
     if (advanceAnimTransform(field48, 1.0f) == 0) return;
     field50 = 3;
     unk59 = 1;
@@ -1749,7 +1749,7 @@ void CItemBoxLine::EnterState1() {
 // ItemBoxLine_EnterState2: when the animation transform at +0x48 has finished, disable
 // animation on it and re-enable it on +0x44 (outro -> intro), entering state 5.
 // ============================================================================
-void CItemBoxLine::EnterState2() {
+void CItemBoxLine::EnterState4() {
     if (AnimRewindFrame(field48, 1.0f) != 0) {
         field40->SetAnimationEnable(field48, false);
         field40->SetAnimationEnable(field44, true);
@@ -1762,7 +1762,7 @@ void CItemBoxLine::EnterState2() {
 // navigation state, silence both cursors (+0x70/+0xA0) and clear the visible
 // flag so the line stops rendering.
 // ============================================================================
-void CItemBoxLine::EnterState3() {
+void CItemBoxLine::EnterState5() {
     if (AnimRewindFrame(field44, 1.0f) != 0) {
         unk59 = 1;
         field50 = 0;

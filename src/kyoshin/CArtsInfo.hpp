@@ -63,16 +63,16 @@ public:
     void CursorNext();
     u32 IsCursorZero();
     u32 IsStateGE6();
-    void AnimState0();
     void AnimState1();
     void AnimState2();
-    void AnimState3();
     void AnimState4();
     void AnimState5();
     void AnimState6();
     void AnimState7();
     void AnimState8();
-    void AnimState9();
+    void AnimState10();
+    void AnimState11();
+    void AnimState12();
     void BindAllPanes();
     void RefreshLayout();
     void UpdateCursor();
@@ -89,12 +89,11 @@ public:
     char* GetSkill20C(u32 arg2);
     char* GetSkillStr(u32 arg2);
     void UpdateArtsRow(u8 arg2, u8 arg3);
-    void FmtRow00(u8 arg2, int arg3);
     void FmtRow01(u8 arg2, int arg3);
     void FmtRow02(u8 arg2, int arg3);
     void FmtRow03(u8 arg2, int arg3);
-    void FmtRow04(u8 arg2, int arg3, u8 arg4);
-    void FmtRow05(u8 arg2, int arg3);
+    void FmtRow04(u8 arg2, int arg3);
+    void FmtRow05(u8 arg2, int arg3, u8 arg4);
     void FmtRow06(u8 arg2, int arg3);
     void FmtRow07(u8 arg2, int arg3);
     void FmtRow08(u8 arg2, int arg3);
@@ -106,8 +105,8 @@ public:
     void FmtRow0E(u8 arg2, int arg3);
     void FmtRow0F(u8 arg2, int arg3);
     void FmtRow10(u8 arg2, int arg3);
-    void FmtRow21(u8 arg2, int arg3);
     void FmtRow11(u8 arg2, int arg3);
+    void FmtRow22(u8 arg2, int arg3);
     void FmtRow12(u8 arg2, int arg3);
     void FmtRow13(u8 arg2, int arg3);
     void FmtRow14(u8 arg2, int arg3);
@@ -123,12 +122,13 @@ public:
     void FmtRow1E(u8 arg2, int arg3);
     void FmtRow1F(u8 arg2, int arg3);
     void FmtRow20(u8 arg2, int arg3);
-    void FmtRow22(u8 arg2, int arg3);
+    void FmtRow21(u8 arg2, int arg3);
     void FmtRow23(u8 arg2, int arg3);
     void FmtRow24(u8 arg2, int arg3);
     void FmtRow25(u8 arg2, int arg3);
     void FmtRow26(u8 arg2, int arg3);
     void FmtRow27(u8 arg2, int arg3);
+    void FmtRow28(u8 arg2, int arg3);
     void FmtRow2C(u8 arg2, int arg3);
     void DotToCommaDE(u32 arg2, char* str);
     void Refresh();
@@ -207,7 +207,7 @@ struct CArtsItemInfo {
 // (CItem_initItemImplInstances is declared by kyoshin/cf/CItem.hpp.)
 
 // Float -> s32 rounding helper used by the arts-grid percentage functions
-// (CArtsInfo::FmtRow09).
+// (CArtsInfo::FmtRow0A).
 #include "kyoshin/CItemBoxGridApi.hpp"
 
 // Arts bdat file pointer used by CArtsInfo::GetEquipValue's final row lookup

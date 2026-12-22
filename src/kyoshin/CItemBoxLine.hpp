@@ -117,10 +117,10 @@ public:
     void Info2SelectNext();
     void ShowDetailWin();
     u8 ResolveFocusId();
-    void EnterState0();
     void EnterState1();
     void EnterState2();
-    void EnterState3();
+    void EnterState4();
+    void EnterState5();
     void PushSyswinCursor();
     void CommitOverlayState();
     void CompactTabList();

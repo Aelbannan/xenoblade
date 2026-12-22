@@ -118,25 +118,23 @@ public:
     void setNameSlot(const char* name, int index);
     void setResIdPathName(const char* name, const char* tag);
     void storeResIdRaw(u32 val);
+
+    // Two-point shape 4 / rotated box shape 3, both in state 4 (CfGameManager
+    // bdat collision spawns).
+    void setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
+    void packResIdWords(u32 a, u32 b);
+    void setResIdReady(u32 value);
+    bool testResIdReady();
+    // Proximity probe against obj (state-dependent shape test, +0x154 timer).
+    int loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1);
 };
 
 } // namespace cf
 
 
-// Shape setup helper defined in CfObjectColl.cpp, called from CfGameManager.
-extern "C" {
-void CollObjSetupVecsState4(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-}
-
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
-void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos,
-                                   const ml::CVec3* ext, f32 angle);
-void CollObjPackResIdWords(void* self, u32 a, u32 b);
-void CollObjSetResIdReady(void* self, u32 value);
-bool CollObjTestResIdReady(void* self);
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* coll);
-// Proximity probe against obj (state-dependent shape test, +0x154 timer).
-extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* obj, ml::CVec3* out, float f1);
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).

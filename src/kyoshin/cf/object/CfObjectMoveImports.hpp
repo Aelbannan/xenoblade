@@ -45,11 +45,9 @@ CScn* CfRes_getScene();
 // kyoshin/action/CActParamAnim.cpp / CActParamAnimGame.cpp, retail
 // unmangled names; the canonical CModelDispEquip.hpp declarations take
 // CActParamAnim*/CScnItemModel*, and that menu header is not included here).
-// AnimGame_SetStateFlags advances the view's animation model; attachAnimObj
+// attachAnimObj
 // attaches a model list + state with a vtable-query parameter;
 // getAnimModelId returns the C4 target's page id.
-// Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
-void AnimGame_SetStateFlags(cf::CActParamAnimGame* moveObj);
 // Heap query + MemManager allocate used by CfObjectMove::ensureAnimTargets's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).

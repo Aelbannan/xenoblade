@@ -1211,7 +1211,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         // once the select state sits in pages 1/2.
         u32 sel = fd->mField_B8;
         if (sel == 1) {
-            switch (GetZealResult(fd)) {
+            switch (fd->getZealResult()) {
             case 0:
                 sub->nopF4();
                 return;
@@ -1233,7 +1233,7 @@ void cf::CtrlRemote::artsWindowDispatch()
             ea =
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (ea != NULL) {
-                page = GetZealResult(fd);
+                page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
                     ea->field_824 |= 0x00080000;
                 }

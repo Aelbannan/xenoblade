@@ -31,62 +31,9 @@
 class CScn;
 class CTaskGame;
 
-
-// Retail-unmangled callee names (US strips mangling for these func_ helpers);
-// declared extern "C" so call sites emit the literal retail reloc names.
-// Return types are int (not u8) so callers compare with cmpwi directly
-// (no byte mask), matching retail.
-// memberized: extern "C" int kizChartOpen(CKizunagram* self);
-
-// (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
-
-// Additional retail-unmangled callee names for the kizuna-gram screen state
-// helpers (same scheme as CMenuMapSelectSC / CMakeCrystalWin). Return types
-// are int where retail compares r3 with cmpwi directly (no byte mask);
-// kizChartStatus returns int; callers mask its result where retail does.
-// memberized: extern "C" int kizChartReady(CKizunagram* self);
-// memberized: extern "C" void kizStartChart(CKizunagram* self);
-
-
-
-
-// C++-linkage helper - retail emits the mangled form playUISound__FUl.
-
-// Scene/task-system helpers (retail-unmangled callee names).
-
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-// code_80135FDC helpers (retail-unmangled).
-
-// CTitleAHelp / CFade helpers used by Term / cbRenderBefore (retail strips
-// the mangling for these member helpers).
-// (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
-
-// CLoad draw/reset helpers.
-
-// Kizuna-chart sub-object helpers (retail-unmangled; CKizunagram unit).
-// memberized: extern "C" void kizOpenWinNop(CKizunagram* self);
-// memberized: int kizChartBusy(void* self);
-// memberized: extern "C" int kizHasSelFlag(CKizunagram* self);
-// memberized: extern "C" void kizToggleHelp(CKizunagram* self);
-// memberized: extern "C" void kizCursorDir1(CKizunagram* self);
-// memberized: extern "C" void kizCursorDir2(CKizunagram* self);
-// memberized: extern "C" void kizCursorDir3(CKizunagram* self);
-// memberized: extern "C" void kizCursorDir4(CKizunagram* self);
-// CPcKizunagram helpers.
-// with cmpwi directly (no byte mask), matching retail.
-
-// Move() per-state helper methods are declared in CMenuKizunagram.hpp.
-
-// Move() per-frame sub-object refresh helpers (retail-unmangled).
-// memberized: extern "C" void tickKizMain(CKizunagram* self);
-
 // Sound helpers used by Move() (retail-unmangled).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
-
-
 
 // Ctor tail helpers (retail-unmangled).
 void CTaskGame_deleteLoad();

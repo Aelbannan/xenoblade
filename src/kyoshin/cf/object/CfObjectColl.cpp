@@ -286,10 +286,10 @@ void CfObjectColl::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {
 // per-state +0x154 timer update.
 // Retail symbol is flat/unmangled; C linkage keeps the emitted name
 // byte-exact so objdiff/certifier pair it (body codegen is unchanged).
-extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* coll, cf::CfObject* obj, ml::CVec3* out, float f1) {
+int cf::CfObjectColl::loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1) {
     if (obj == NULL)
         return 0;
-    u32 flags = coll->mFlags68;
+    u32 flags = mFlags68;
     // IBM bits 13/15 of the shared flag word.
     if (flags & 0x00040000)
         return 0;
@@ -297,51 +297,51 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* coll, cf::CfObject* ob
         *out = *obj->CfObject_getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
-    int ok = getCollImpl(coll)->pushOut(coll, obj, out, f1);
+    int ok = getCollImpl(this)->pushOut(this, obj, out, f1);
     // Flag bit 0: a successful load while the flag is set fails without
     // clearing; a failed load clears the flag. The clear path re-reads the
     // flag through a volatile cast so MWCC emits a fresh lhz like retail.
-    if (coll->field_0x158 & 1) {
+    if (field_0x158 & 1) {
         if (ok != 0) {
             ok = 0;
         } else {
-            *(volatile u16*)&coll->field_0x158 &= ~1;
+            *(volatile u16*)&field_0x158 &= ~1;
         }
     }
-    if ((int)coll->field_0x94 == 6) {
+    if ((int)field_0x94 == 6) {
         if (ok != 0) {
             if (gmGameFlags & 0x00200000) {
-                coll->field_0x154 = 30.0f;
+                field_0x154 = 30.0f;
             } else {
-                coll->field_0x154 += cf::CfGameManager::updatePadState();
+                field_0x154 += cf::CfGameManager::updatePadState();
             }
-            if (coll->field_0x154 < 30.0f) {
+            if (field_0x154 < 30.0f) {
                 ok = 0;
             } else {
-                coll->field_0x154 = 30.0f;
+                field_0x154 = 30.0f;
             }
         } else {
-            coll->field_0x154 = 0.0f;
+            field_0x154 = 0.0f;
         }
-    } else if ((int)coll->field_0x94 == 4) {
+    } else if ((int)field_0x94 == 4) {
         if (ok != 0) {
-            coll->field_0x154 += cf::CfGameManager::updatePadState();
-            if (coll->field_0x154 < 3.0f) {
+            field_0x154 += cf::CfGameManager::updatePadState();
+            if (field_0x154 < 3.0f) {
                 ok = 0;
             } else {
-                coll->field_0x154 = 3.0f;
+                field_0x154 = 3.0f;
             }
         } else {
-            coll->field_0x154 = 0.0f;
+            field_0x154 = 0.0f;
         }
     }
-    if (ok != 0 && ((int)coll->field_0x94 == 1 || (int)coll->field_0x94 == 6)) {
-        if ((int)coll->field_0x98 == 3) {
-            coll->field_0x150 = 0.0f;
+    if (ok != 0 && ((int)field_0x94 == 1 || (int)field_0x94 == 6)) {
+        if ((int)field_0x98 == 3) {
+            field_0x150 = 0.0f;
         } else {
-            coll->field_0x150 = VecMath_SegmentParam(
-                coll->mSegStart,
-                coll->mSegEnd,
+            field_0x150 = VecMath_SegmentParam(
+                mSegStart,
+                mSegEnd,
                 *obj->CfObject_getPosVector());
         }
     }
@@ -553,14 +553,14 @@ void cf::CfObjectColl::setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
 // the radius, then stamp shape 4 / state 4.
-void CollObjSetupVecsState4(cf::CfObjectColl* coll, const ml::CVec3* a, const ml::CVec3* b, float val) {
-    coll->field_0x154 = 0.0f;
-    coll->CfObject_setMoveTargetVec(a);
-    coll->mSegStart = *a;
-    coll->mSegEnd = *b;
-    coll->field_0xB8 = val;
-    coll->field_0x98 = 4;
-    coll->field_0x94 = 4;
+void cf::CfObjectColl::setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, float val) {
+    field_0x154 = 0.0f;
+    CfObject_setMoveTargetVec(a);
+    mSegStart = *a;
+    mSegEnd = *b;
+    field_0xB8 = val;
+    field_0x98 = 4;
+    field_0x94 = 4;
 }
 
 // Refresh resource via slot 0x9C, negate/expand the extent vector into the
@@ -568,22 +568,21 @@ void CollObjSetupVecsState4(cf::CfObjectColl* coll, const ml::CVec3* a, const ml
 // (angle scaled to FIdx space), invert it in place, then stamp 0x98=3 / 0x94=4.
 // pos is intentionally non-const: retail relies on potential aliasing with
 // the matrix block, which keeps both translation stores alive.
-void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* coll, ml::CVec3* pos, const ml::CVec3* ext,
-                   float angle) {
-    coll->CfObject_setMoveTargetVec(pos);
-    Mtx& m = coll->mBoxMtx;
+void cf::CfObjectColl::setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* ext, float angle) {
+    CfObject_setMoveTargetVec(pos);
+    Mtx& m = mBoxMtx;
     ml::CVec3 e;
     e.x = ext->x;
     e.y = ext->y;
     e.z = ext->z;
-    coll->mBoxMin.x = -e.x;
-    coll->mBoxMin.y = 0.0f;
-    coll->mBoxMin.z = -e.z;
-    coll->mBoxMax.x = e.x;
-    coll->mBoxMax.y = e.y;
-    coll->mBoxMax.z = e.z;
-    coll->field_0x14C = angle;
-    coll->field_0x154 = 0.0f;
+    mBoxMin.x = -e.x;
+    mBoxMin.y = 0.0f;
+    mBoxMin.z = -e.z;
+    mBoxMax.x = e.x;
+    mBoxMax.y = e.y;
+    mBoxMax.z = e.z;
+    field_0x14C = angle;
+    field_0x154 = 0.0f;
     f32 s = nw4r::math::SinRad(angle);
     f32 c = nw4r::math::CosRad(angle);
     m[0][0] = c;
@@ -602,8 +601,8 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* coll, ml::CVec3* pos, const
     m[1][3] = pos->y;
     m[2][3] = pos->z;
     PSMTXInverse(m, m);
-    coll->field_0x98 = 3;
-    coll->field_0x94 = 4;
+    field_0x98 = 3;
+    field_0x94 = 4;
 }
 
 // Resolve the packed resource id from the (a, b) pair via the shared helper,
@@ -635,20 +634,20 @@ void cf::CfObjectColl::setResIdPathName(const char* name, const char* tag) {
     this->mNames[0].format("%s", name);
 }
 
-void CollObjPackResIdWords(void* coll, unsigned long a, unsigned long b) {
-    ((cf::CfObjectColl*)coll)->field_0x9C = (a << 16) + b;
+void cf::CfObjectColl::packResIdWords(u32 a, u32 b) {
+    field_0x9C = (a << 16) + b;
 }
 
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
-void CollObjSetResIdReady(void* coll, u32 value) {
-    unsigned long v = ((cf::CfObjectColl*)coll)->field_0x9C;
+void cf::CfObjectColl::setResIdReady(u32 value) {
+    unsigned long v = field_0x9C;
     CtrlRemote_SetSharedBit((v >> 16) + 0x20c8, value);
 }
 
 // Sign test on a call through the u16 index at +0x9C (offset 0x20C8 table).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-bool CollObjTestResIdReady(void* coll) {
-    return CtrlRemote_TouchBitByArg((((cf::CfObjectColl*)coll)->field_0x9C >> 16) + 0x20C8) != 0;
+bool cf::CfObjectColl::testResIdReady() {
+    return CtrlRemote_TouchBitByArg((field_0x9C >> 16) + 0x20C8) != 0;
 }
 
 void cf::CfObjectColl::storeResIdRaw(u32 val) { field_0x9C = val; }

@@ -17,7 +17,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/CtrlMoveNpc.hpp"
+#include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
@@ -59,7 +59,7 @@ extern u32 sNpcRowUsableBitmap[];
 // ---------------------------------------------------------------------------
 namespace cf {
 
-CtrlMoveNpc::CtrlMoveNpc(void* owner) : CtrlMoveBase(owner) {
+CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
     this->mStateFunc = __ptmf_null;
 }
 
@@ -79,13 +79,13 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
 
     // The base data pointer is re-loaded for each access in the retail.
     ths->mMoveRateScale =
-        *reinterpret_cast<float*>(ths->mpDataPtr->mPosObj->CfObject_getMoveRateScale());
+        *reinterpret_cast<float*>(ths->mpDataPtr->mField28->CfObject_getMoveRateScale());
     ths->mStartFrame = gCfTEventFrameCounter;
     ths->mApproachSpeed = 0.1f;
-    ths->mpDataPtr->field_0x14 = 0.0f;
+    ths->mpDataPtr->mField14 = 0.0f;
 
     // PS vector subtraction: delta = target - current position.
-    ml::CVec3* pos = ths->mpDataPtr->mPosObj->CfObject_getPosVector();
+    ml::CVec3* pos = ths->mpDataPtr->mField28->CfObject_getPosVector();
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
@@ -192,7 +192,7 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 namespace cf {
 void tickNpcMove(CtrlMoveNpc* ths) {
     const ml::CVec3* pos =
-        ths->mpDataPtr->mPosObj->CfObject_getPosVector();
+        ths->mpDataPtr->mField28->CfObject_getPosVector();
 
     // PS vector subtraction: delta = target - current position.
     ml::CVec3 v2;
@@ -220,7 +220,7 @@ void tickNpcMove(CtrlMoveNpc* ths) {
 
     // Idle tail: clear the approach rate; when paramB allows it, also run the
     // turn-rate helper before dropping back to the idle state function.
-    ths->mpDataPtr->field_0x14 = 0.0f;
+    ths->mpDataPtr->mField14 = 0.0f;
     if (ths->mHeadAngleDeg < lbl_eu_80667C78[0]) {
         ths->mpDataPtr->commitHeadAngle(
                       ths->mHeadAngleDeg * ml::deg2rad);

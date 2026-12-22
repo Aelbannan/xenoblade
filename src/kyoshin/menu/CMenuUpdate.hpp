@@ -88,7 +88,8 @@ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32);
 // BdatGetPtrDirect: declared with char* return in code_80135FDC.hpp
 // BdatTouchStringCell: declared with char* return in code_80135FDC.hpp (caller-tuned)
 extern "C" bool CUICfManager_hasInUseSlot();
-void UIWin_CreateSysWinBuff(u32);
+class IUIWindow;
+IUIWindow* UIWin_CreateSysWinBuff(u32 id);
 bool hasQuestWindow();
 int QstCnt_HasInstance_6B94();  // owner: CMenuQstCnt.hpp
 

@@ -823,7 +823,7 @@ void cf::CfResPcImpl::advance() {
         CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)field_00->field_0x90, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
         field_00->installSub(d);
-        simResetAnimAtC(field_00->mSubObj98, "JUspA");
+        field_00->mSubObj98->resetAnimAtC("JUspA");
         field_00->mSubObj98->flags7A4 |= 0x400000;
         if (field_00->mSubObj98 != 0) {
             reinterpret_cast<CScnItemModel*>(field_00->mSubObj98)->vfunc64(0);
@@ -833,7 +833,7 @@ void cf::CfResPcImpl::advance() {
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].field_0x2C)->getResourceBase(&a[i], slot);
                 if (*(u32*)res != 0) {
-                    simAttachModel((CScnItemModel*)field_00->mSubObj98, (nw4r::g3d::ResFileData*)res);
+                    ((CScnItemModel*)field_00->mSubObj98)->attachModel((nw4r::g3d::ResFileData*)res);
                 }
             }
         }

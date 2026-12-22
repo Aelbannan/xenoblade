@@ -29,35 +29,35 @@
 // ---------------------------------------------------------------------------
 // ColiFindNodePair: scan the model's node table for up to two node names - the
 // caller's `name` and a second name taken from the shared name table - and
-// record each match's matrix id into self->index / self->index2. Both found
+// record each match's matrix id into capsule->hd.index / capsule->index2. Both found
 // (flags == 3) exits early; unmatched indices fall back to 0 / 1.
 // ---------------------------------------------------------------------------
-void ColiFindNodePair(CColiCapsuleNode* self, const char* name,
+void ColiFindNodePair(CColiCapsuleNode* capsule, const char* name,
                    CScnItemModelNw4r* model, const CNameRef* ref) {
     const char* name2 = g_coliSpecTable + ref->offset;
     int num = (int)nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries();
     u32 flags = 0;
-    self->hd.flags = (u16)flags;
+    capsule->hd.flags = (u16)flags;
     for (int i = 0; i < num; i++) {
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(i);
         if (!(flags & 1)) {
             if (strcmp(name, node.GetName()) == 0) {
-                self->hd.index = (s16)node.GetMtxID();
+                capsule->hd.index = (s16)node.GetMtxID();
                 flags |= 1;
                 if (flags == 3) return;
             }
         }
         if (!(flags & 2)) {
             if (strcmp(name2, node.GetName()) == 0) {
-                self->index2 = (s16)node.GetMtxID();
+                capsule->index2 = (s16)node.GetMtxID();
                 flags |= 2;
                 if (flags == 3) return;
             }
         }
     }
-    if (!(flags & 1)) self->hd.index = 0;
-    if (!(flags & 2)) self->index2 = 1;
+    if (!(flags & 1)) capsule->hd.index = 0;
+    if (!(flags & 2)) capsule->index2 = 1;
 }
 
 
@@ -212,13 +212,13 @@ void Coli_FindNodeByName(CColiHead* head, const char* name, CScnItemModelNw4r* m
 // sphere's position, derive the sphere radius from the transformed
 // (x, 0, 0) normal, and expand the global AABB around the new position.
 // ---------------------------------------------------------------------------
-void ColiSetSphereMtx(CColiSphereOb* self, CScnItemModelNw4r* model, const Vec* other) {
+void ColiSetSphereMtx(CColiSphereOb* sphere, CScnItemModelNw4r* model, const Vec* other) {
     // Struct-typed matrix source (vs array-pointer) to steer scheduling.
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (sphere->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[sphere->hd.index];
     }
 
     f32 pz;
@@ -227,9 +227,9 @@ void ColiSetSphereMtx(CColiSphereOb* self, CScnItemModelNw4r* model, const Vec* 
     pz = src->m[2][3];
     py = src->m[1][3];
     px = src->m[0][3];
-    self->pos[0] = px;
-    self->pos[1] = py;
-    self->pos[2] = pz;
+    sphere->pos[0] = px;
+    sphere->pos[1] = py;
+    sphere->pos[2] = pz;
 
     nw4r::math::VEC3 n;
     n.x = other->x;
@@ -239,58 +239,58 @@ void ColiSetSphereMtx(CColiSphereOb* self, CScnItemModelNw4r* model, const Vec* 
 
     // Direct field uses: the first read is store-forwarded (frsp) from the
     // call result; later reads (across aliasing stores) reload from memory.
-    self->radius = nw4r::math::VEC3Len(&n);
-    self->hd.flags |= 1;
+    sphere->radius = nw4r::math::VEC3Len(&n);
+    sphere->hd.flags |= 1;
 
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[0] < r + self->pos[0])
-            g_coliBounds->max[0] = r + self->pos[0];
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[0] < r + sphere->pos[0])
+            g_coliBounds->max[0] = r + sphere->pos[0];
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[0] > self->pos[0] - r)
-            g_coliBounds->min[0] = self->pos[0] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[0] > sphere->pos[0] - r)
+            g_coliBounds->min[0] = sphere->pos[0] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[1] < r + self->pos[1])
-            g_coliBounds->max[1] = r + self->pos[1];
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[1] < r + sphere->pos[1])
+            g_coliBounds->max[1] = r + sphere->pos[1];
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[1] > self->pos[1] - r)
-            g_coliBounds->min[1] = self->pos[1] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[1] > sphere->pos[1] - r)
+            g_coliBounds->min[1] = sphere->pos[1] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[2] < r + self->pos[2])
-            g_coliBounds->max[2] = r + self->pos[2];
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[2] < r + sphere->pos[2])
+            g_coliBounds->max[2] = r + sphere->pos[2];
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[2] > self->pos[2] - r)
-            g_coliBounds->min[2] = self->pos[2] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[2] > sphere->pos[2] - r)
+            g_coliBounds->min[2] = sphere->pos[2] - r;
     }
 }
 
-void ColiUpdateMtxNode(CColiMtxNode* self, CScnItemModelNw4r* model,
+void ColiUpdateMtxNode(CColiMtxNode* mtxNode, CScnItemModelNw4r* model,
                    const CColiSphereOb* other) {
     // Select the matrix source: the flagged root (identity/bind) matrix, or
     // the per-node bone table entry addressed by the signed bone index.
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (mtxNode->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[mtxNode->hd.index];
     }
 
-    // Copy the source matrix word-by-word into self-space (retail keeps the
+    // Copy the source matrix word-by-word into the node (retail keeps the
     // temp on the stack), then derive inverse world from the same source.
     nw4r::math::MTX34 tmp;
     PSMTXCopy(*src, tmp);
-    self->mtxW = tmp;
-    PSMTXInverse(*src, self->invW);
+    mtxNode->mtxW = tmp;
+    PSMTXInverse(*src, mtxNode->invW);
 
     // Build a (radius, 0, 0) normal in world space and record its magnitude
     // as the node's scalar radius.
@@ -298,31 +298,31 @@ void ColiUpdateMtxNode(CColiMtxNode* self, CScnItemModelNw4r* model,
     n.x = other->radius;
     n.y = 0.0f;
     n.z = 0.0f;
-    nw4r::math::VEC3TransformNormal(&n, &self->mtxW, &n);
-    self->radius = nw4r::math::VEC3Len(&n);
-    self->hd.flags |= 1;
+    nw4r::math::VEC3TransformNormal(&n, &mtxNode->mtxW, &n);
+    mtxNode->radius = nw4r::math::VEC3Len(&n);
+    mtxNode->hd.flags |= 1;
 
     // Expand the global box around each translation-column axis by the
     // radius; every check reloads the stored radius, the matrix element and
     // the shared bounds pointer.
-    f32 r = self->radius;
-    if (g_coliBounds->max[0] < self->mtxW.m[0][3] + r)
-        g_coliBounds->max[0] = self->mtxW.m[0][3] + r;
-    r = self->radius;
-    if (g_coliBounds->min[0] > self->mtxW.m[0][3] - r)
-        g_coliBounds->min[0] = self->mtxW.m[0][3] - r;
-    r = self->radius;
-    if (g_coliBounds->max[1] < self->mtxW.m[1][3] + r)
-        g_coliBounds->max[1] = self->mtxW.m[1][3] + r;
-    r = self->radius;
-    if (g_coliBounds->min[1] > self->mtxW.m[1][3] - r)
-        g_coliBounds->min[1] = self->mtxW.m[1][3] - r;
-    r = self->radius;
-    if (g_coliBounds->max[2] < self->mtxW.m[2][3] + r)
-        g_coliBounds->max[2] = self->mtxW.m[2][3] + r;
-    r = self->radius;
-    if (g_coliBounds->min[2] > self->mtxW.m[2][3] - r)
-        g_coliBounds->min[2] = self->mtxW.m[2][3] - r;
+    f32 r = mtxNode->radius;
+    if (g_coliBounds->max[0] < mtxNode->mtxW.m[0][3] + r)
+        g_coliBounds->max[0] = mtxNode->mtxW.m[0][3] + r;
+    r = mtxNode->radius;
+    if (g_coliBounds->min[0] > mtxNode->mtxW.m[0][3] - r)
+        g_coliBounds->min[0] = mtxNode->mtxW.m[0][3] - r;
+    r = mtxNode->radius;
+    if (g_coliBounds->max[1] < mtxNode->mtxW.m[1][3] + r)
+        g_coliBounds->max[1] = mtxNode->mtxW.m[1][3] + r;
+    r = mtxNode->radius;
+    if (g_coliBounds->min[1] > mtxNode->mtxW.m[1][3] - r)
+        g_coliBounds->min[1] = mtxNode->mtxW.m[1][3] - r;
+    r = mtxNode->radius;
+    if (g_coliBounds->max[2] < mtxNode->mtxW.m[2][3] + r)
+        g_coliBounds->max[2] = mtxNode->mtxW.m[2][3] + r;
+    r = mtxNode->radius;
+    if (g_coliBounds->min[2] > mtxNode->mtxW.m[2][3] - r)
+        g_coliBounds->min[2] = mtxNode->mtxW.m[2][3] - r;
 }
 
 
@@ -368,13 +368,13 @@ void CColiHead::ShiftMtxHist(CColiMtxOut* dst, CScnItemModelNw4r* model) {
 // (1,0,0) axis magnitude into the radius, then expand the global AABB around
 // both endpoints swept by the radius.
 // ---------------------------------------------------------------------------
-void ColiUpdateCapsule(CColiCapsuleNode* self, CScnItemModelNw4r* model,
+void ColiUpdateCapsule(CColiCapsuleNode* capsule, CScnItemModelNw4r* model,
                    const CColiRigid* other) {
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (capsule->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[capsule->hd.index];
     }
 
     nw4r::math::MTX34 tmp;
@@ -397,42 +397,42 @@ void ColiUpdateCapsule(CColiCapsuleNode* self, CScnItemModelNw4r* model,
     const f32 seedX = 1.0f;
     const f32 seedYZ = 0.0f;
 
-    self->posA[1] = ay;
-    self->posA[0] = ax;
-    self->posA[2] = az;
+    capsule->posA[1] = ay;
+    capsule->posA[0] = ax;
+    capsule->posA[2] = az;
 
     const f32 by = tmp.m[1][3] - v.y;
     const f32 bx = tmp.m[0][3] - v.x;
     const f32 bz = tmp.m[2][3] - v.z;
-    self->posB[0] = bx;
-    self->posB[1] = by;
-    self->posB[2] = bz;
+    capsule->posB[0] = bx;
+    capsule->posB[1] = by;
+    capsule->posB[2] = bz;
 
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&self->dir,
-                        (const nw4r::math::VEC3*)&self->posB,
-                        (const nw4r::math::VEC3*)&self->posA);
-    self->lenSq = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&self->dir,
-                                      (const nw4r::math::VEC3*)&self->dir);
+    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&capsule->dir,
+                        (const nw4r::math::VEC3*)&capsule->posB,
+                        (const nw4r::math::VEC3*)&capsule->posA);
+    capsule->lenSq = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&capsule->dir,
+                                      (const nw4r::math::VEC3*)&capsule->dir);
 
     v.x = seedX;
     v.y = seedYZ;
     v.z = seedYZ;
     nw4r::math::VEC3TransformNormal(&v, &tmp, &v);
-    self->radius = 0.5f * nw4r::math::VEC3Len(&v);
-    self->hd.flags |= 1;
+    capsule->radius = 0.5f * nw4r::math::VEC3Len(&v);
+    capsule->hd.flags |= 1;
 
     // Expand the global AABB around both endpoints swept by the radius, one
     // axis per counted-loop iteration (retail reloads the bounds pointer for
     // every check, so dereference the global directly).
     for (int i = 0; i < 3; i++) {
-        if (g_coliBounds->max[i] < self->posA[i] + self->radius)
-            g_coliBounds->max[i] = self->posA[i] + self->radius;
-        if (g_coliBounds->min[i] > self->posA[i] - self->radius)
-            g_coliBounds->min[i] = self->posA[i] - self->radius;
-        if (g_coliBounds->max[i] < self->posB[i] + self->radius)
-            g_coliBounds->max[i] = self->posB[i] + self->radius;
-        if (g_coliBounds->min[i] > self->posB[i] - self->radius)
-            g_coliBounds->min[i] = self->posB[i] - self->radius;
+        if (g_coliBounds->max[i] < capsule->posA[i] + capsule->radius)
+            g_coliBounds->max[i] = capsule->posA[i] + capsule->radius;
+        if (g_coliBounds->min[i] > capsule->posA[i] - capsule->radius)
+            g_coliBounds->min[i] = capsule->posA[i] - capsule->radius;
+        if (g_coliBounds->max[i] < capsule->posB[i] + capsule->radius)
+            g_coliBounds->max[i] = capsule->posB[i] + capsule->radius;
+        if (g_coliBounds->min[i] > capsule->posB[i] - capsule->radius)
+            g_coliBounds->min[i] = capsule->posB[i] - capsule->radius;
     }
 }
 
@@ -498,19 +498,19 @@ void Coli_ExpandGlobalBox() {
 }
 
 // ---------------------------------------------------------------------------
-// ColiXformRigid: transform a rigid reference node into self space, invert,
+// ColiXformRigid: transform a rigid reference node into the shape's space, invert,
 // then expand the global AABB using the transformed position and magnitude.
 // ---------------------------------------------------------------------------
-void ColiXformRigid(CColiXformShape* self, CScnItemModelNw4r* model, const CColiRigid* other) {
+void ColiXformRigid(CColiXformShape* shape, CScnItemModelNw4r* model, const CColiRigid* other) {
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (shape->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[shape->hd.index];
     }
 
-    PSMTXConcat(*src, other->mtx, self->mtxW);
-    PSMTXInverse(self->mtxW, self->invW);
+    PSMTXConcat(*src, other->mtx, shape->mtxW);
+    PSMTXInverse(shape->mtxW, shape->invW);
 
     nw4r::math::VEC3 n;
 
@@ -520,48 +520,48 @@ void ColiXformRigid(CColiXformShape* self, CScnItemModelNw4r* model, const CColi
     const f32 py = other->pos[1];
     const f32 pz = other->pos[2];
 
-    self->vec[0] = px;
-    self->vec[1] = py;
-    self->vec[2] = pz;
-    nw4r::math::VEC3TransformNormal(&n, &self->mtxW,
-                                    (const nw4r::math::VEC3*)self->vec);
+    shape->vec[0] = px;
+    shape->vec[1] = py;
+    shape->vec[2] = pz;
+    nw4r::math::VEC3TransformNormal(&n, &shape->mtxW,
+                                    (const nw4r::math::VEC3*)shape->vec);
 
     // First bounds check store-forwards the live magnitude (frsp); later
-    // checks re-read self->radius after the possible-aliasing AABB stores.
-    self->radius = nw4r::math::VEC3Len(&n);
-    self->hd.flags |= 1;
+    // checks re-read shape->radius after the possible-aliasing AABB stores.
+    shape->radius = nw4r::math::VEC3Len(&n);
+    shape->hd.flags |= 1;
 
     // Expand the shared AABB around the world matrix translation column;
     // every check re-dereferences the bounds pointer and re-reads radius.
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[0] < self->mtxW.m[0][3] + r)
-            g_coliBounds->max[0] = self->mtxW.m[0][3] + r;
+        f32 r = shape->radius;
+        if (g_coliBounds->max[0] < shape->mtxW.m[0][3] + r)
+            g_coliBounds->max[0] = shape->mtxW.m[0][3] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[0] > self->mtxW.m[0][3] - r)
-            g_coliBounds->min[0] = self->mtxW.m[0][3] - r;
+        f32 r = shape->radius;
+        if (g_coliBounds->min[0] > shape->mtxW.m[0][3] - r)
+            g_coliBounds->min[0] = shape->mtxW.m[0][3] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[1] < self->mtxW.m[1][3] + r)
-            g_coliBounds->max[1] = self->mtxW.m[1][3] + r;
+        f32 r = shape->radius;
+        if (g_coliBounds->max[1] < shape->mtxW.m[1][3] + r)
+            g_coliBounds->max[1] = shape->mtxW.m[1][3] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[1] > self->mtxW.m[1][3] - r)
-            g_coliBounds->min[1] = self->mtxW.m[1][3] - r;
+        f32 r = shape->radius;
+        if (g_coliBounds->min[1] > shape->mtxW.m[1][3] - r)
+            g_coliBounds->min[1] = shape->mtxW.m[1][3] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[2] < self->mtxW.m[2][3] + r)
-            g_coliBounds->max[2] = self->mtxW.m[2][3] + r;
+        f32 r = shape->radius;
+        if (g_coliBounds->max[2] < shape->mtxW.m[2][3] + r)
+            g_coliBounds->max[2] = shape->mtxW.m[2][3] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[2] > self->mtxW.m[2][3] - r)
-            g_coliBounds->min[2] = self->mtxW.m[2][3] - r;
+        f32 r = shape->radius;
+        if (g_coliBounds->min[2] > shape->mtxW.m[2][3] - r)
+            g_coliBounds->min[2] = shape->mtxW.m[2][3] - r;
     }
 }
 
@@ -572,12 +572,12 @@ void ColiXformRigid(CColiXformShape* self, CScnItemModelNw4r* model, const CColi
 // ---------------------------------------------------------------------------
 
 
-void ColiXformSphere(CColiSphereOb* self, CScnItemModelNw4r* model,
+void ColiXformSphere(CColiSphereOb* sphere, CScnItemModelNw4r* model,
                    const CColiSphereSeed* other) {
     const CColiSphereSeed* o = other;
-    const nw4r::math::MTX34* src = (self->hd.flags & 2)
+    const nw4r::math::MTX34* src = (sphere->hd.flags & 2)
                               ? model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD)
-                              : &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+                              : &model->field_0x147C->GetWldMtxArray()[sphere->hd.index];
 
     Vec outv;
     PSMTXMultVec(*src, &o->pos, &outv);
@@ -586,9 +586,9 @@ void ColiXformSphere(CColiSphereOb* self, CScnItemModelNw4r* model,
     const f32 pz = outv.z;
     const f32 py = outv.y;
     const f32 px = outv.x;
-    self->pos[0] = px;
-    self->pos[1] = py;
-    self->pos[2] = pz;
+    sphere->pos[0] = px;
+    sphere->pos[1] = py;
+    sphere->pos[2] = pz;
 
     nw4r::math::VEC3 n;
     n.x = o->radius;
@@ -598,38 +598,38 @@ void ColiXformSphere(CColiSphereOb* self, CScnItemModelNw4r* model,
 
     // Radius stored straight from the magnitude; the first bounds check's
     // radius local is store-forwarded (frsp).
-    self->radius = nw4r::math::VEC3Len(&n);
-    self->hd.flags |= 1;
+    sphere->radius = nw4r::math::VEC3Len(&n);
+    sphere->hd.flags |= 1;
 
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[0] < self->pos[0] + r)
-            g_coliBounds->max[0] = self->pos[0] + r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[0] < sphere->pos[0] + r)
+            g_coliBounds->max[0] = sphere->pos[0] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[0] > self->pos[0] - r)
-            g_coliBounds->min[0] = self->pos[0] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[0] > sphere->pos[0] - r)
+            g_coliBounds->min[0] = sphere->pos[0] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[1] < self->pos[1] + r)
-            g_coliBounds->max[1] = self->pos[1] + r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[1] < sphere->pos[1] + r)
+            g_coliBounds->max[1] = sphere->pos[1] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[1] > self->pos[1] - r)
-            g_coliBounds->min[1] = self->pos[1] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[1] > sphere->pos[1] - r)
+            g_coliBounds->min[1] = sphere->pos[1] - r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->max[2] < self->pos[2] + r)
-            g_coliBounds->max[2] = self->pos[2] + r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->max[2] < sphere->pos[2] + r)
+            g_coliBounds->max[2] = sphere->pos[2] + r;
     }
     {
-        f32 r = self->radius;
-        if (g_coliBounds->min[2] > self->pos[2] - r)
-            g_coliBounds->min[2] = self->pos[2] - r;
+        f32 r = sphere->radius;
+        if (g_coliBounds->min[2] > sphere->pos[2] - r)
+            g_coliBounds->min[2] = sphere->pos[2] - r;
     }
 }
 
@@ -638,12 +638,12 @@ void ColiXformSphere(CColiSphereOb* self, CScnItemModelNw4r* model,
 // scale an (x/y/z) extent by the (1,0,0)-transformed normal magnitude, and
 // expand the global AABB with horizontal (XZ) and vertical (Y) radii.
 // ---------------------------------------------------------------------------
-void ColiSetEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model, const Vec* other) {
+void ColiSetEllipsoid(CColiEllipsoidOb* ellipsoid, CScnItemModelNw4r* model, const Vec* other) {
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (ellipsoid->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[ellipsoid->hd.index];
     }
 
     // Keep the translation components in x/y/z order; MWCC schedules the
@@ -651,9 +651,9 @@ void ColiSetEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model, const Ve
     const f32 px = src->m[0][3];
     const f32 py = src->m[1][3];
     const f32 pz = src->m[2][3];
-    self->pos[0] = px;
-    self->pos[1] = py;
-    self->pos[2] = pz;
+    ellipsoid->pos[0] = px;
+    ellipsoid->pos[1] = py;
+    ellipsoid->pos[2] = pz;
 
     nw4r::math::VEC3 n;
     n.x = 1.0f;
@@ -664,33 +664,33 @@ void ColiSetEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model, const Ve
     f32 mag = nw4r::math::VEC3Len(&n);
     // Single-precision throughout: retail multiplies the extents straight
     // into the returned magnitude (fmuls chain, no frsp).
-    self->extentZ = other->z * mag;
-    self->radiusY = other->y * mag;
-    self->radiusXZ = other->x * mag;
-    self->hd.flags |= 1;
+    ellipsoid->extentZ = other->z * mag;
+    ellipsoid->radiusY = other->y * mag;
+    ellipsoid->radiusXZ = other->x * mag;
+    ellipsoid->hd.flags |= 1;
 
     // Expand the shared AABB with the horizontal (XZ) and vertical (Y)
     // radii; plain field expressions keep pos as the leading operand
     // (retail loads pos -> f1 before the radius -> f0).
-    if (g_coliBounds->max[0] < self->pos[0] + self->radiusXZ)
-        g_coliBounds->max[0] = self->pos[0] + self->radiusXZ;
-    if (g_coliBounds->min[0] > self->pos[0] - self->radiusXZ)
-        g_coliBounds->min[0] = self->pos[0] - self->radiusXZ;
-    if (g_coliBounds->max[2] < self->pos[2] + self->radiusXZ)
-        g_coliBounds->max[2] = self->pos[2] + self->radiusXZ;
-    if (g_coliBounds->min[2] > self->pos[2] - self->radiusXZ)
-        g_coliBounds->min[2] = self->pos[2] - self->radiusXZ;
-    if (g_coliBounds->max[1] < self->pos[1] + self->radiusY)
-        g_coliBounds->max[1] = self->pos[1] + self->radiusY;
-    if (g_coliBounds->min[1] > self->pos[1] - self->radiusY)
-        g_coliBounds->min[1] = self->pos[1] - self->radiusY;
+    if (g_coliBounds->max[0] < ellipsoid->pos[0] + ellipsoid->radiusXZ)
+        g_coliBounds->max[0] = ellipsoid->pos[0] + ellipsoid->radiusXZ;
+    if (g_coliBounds->min[0] > ellipsoid->pos[0] - ellipsoid->radiusXZ)
+        g_coliBounds->min[0] = ellipsoid->pos[0] - ellipsoid->radiusXZ;
+    if (g_coliBounds->max[2] < ellipsoid->pos[2] + ellipsoid->radiusXZ)
+        g_coliBounds->max[2] = ellipsoid->pos[2] + ellipsoid->radiusXZ;
+    if (g_coliBounds->min[2] > ellipsoid->pos[2] - ellipsoid->radiusXZ)
+        g_coliBounds->min[2] = ellipsoid->pos[2] - ellipsoid->radiusXZ;
+    if (g_coliBounds->max[1] < ellipsoid->pos[1] + ellipsoid->radiusY)
+        g_coliBounds->max[1] = ellipsoid->pos[1] + ellipsoid->radiusY;
+    if (g_coliBounds->min[1] > ellipsoid->pos[1] - ellipsoid->radiusY)
+        g_coliBounds->min[1] = ellipsoid->pos[1] - ellipsoid->radiusY;
 }
 
 // ---------------------------------------------------------------------------
 // ColiXformEllipsoid: transform a position into ellipsoid space, scale an offset
 // into XZ/Y radii, and expand the global AABB (same layout as ColiSetEllipsoid).
 // ---------------------------------------------------------------------------
-void ColiXformEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model,
+void ColiXformEllipsoid(CColiEllipsoidOb* ellipsoid, CScnItemModelNw4r* model,
                    const CColiPosVec* other) {
     // Distinct-local web for `other` so its local colors the first saved
     // register (r31), matching retail; the matrix source then colors r30.
@@ -698,10 +698,10 @@ void ColiXformEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model,
     const CColiPosVec* o = (const CColiPosVec*)ov;
 
     const nw4r::math::MTX34* src;
-    if (self->hd.flags & 2) {
+    if (ellipsoid->hd.flags & 2) {
         src = model->field_0x147C->GetMtxPtr(nw4r::g3d::ScnObj::MTX_WORLD);
     } else {
-        src = &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        src = &model->field_0x147C->GetWldMtxArray()[ellipsoid->hd.index];
     }
 
     Vec outv;
@@ -712,89 +712,89 @@ void ColiXformEllipsoid(CColiEllipsoidOb* self, CScnItemModelNw4r* model,
     const f32 pz = outv.z;
     const f32 py = outv.y;
     const f32 px = outv.x;
-    self->pos[0] = px;
+    ellipsoid->pos[0] = px;
     nw4r::math::VEC3 n;
     n.x = 1.0f;
-    self->pos[1] = py;
+    ellipsoid->pos[1] = py;
     n.y = 0.0f;
-    self->pos[2] = pz;
+    ellipsoid->pos[2] = pz;
     n.z = 0.0f;
     nw4r::math::VEC3TransformNormal(&n, src, &n);
     f32 mag = nw4r::math::VEC3Len(&n);
 
-    self->extentZ = o->v.z * mag;
-    self->radiusY = o->v.y * mag;
-    self->radiusXZ = o->v.x * mag;
-    self->hd.flags |= 1;
+    ellipsoid->extentZ = o->v.z * mag;
+    ellipsoid->radiusY = o->v.y * mag;
+    ellipsoid->radiusXZ = o->v.x * mag;
+    ellipsoid->hd.flags |= 1;
 
-    // Every check re-reads the shared bounds pointer and the self fields
+    // Every check re-reads the shared bounds pointer and the ellipsoid fields
     // (retail reloads both per check).
-    if (g_coliBounds->max[0] < self->pos[0] + self->radiusXZ)
-        g_coliBounds->max[0] = self->pos[0] + self->radiusXZ;
-    if (g_coliBounds->min[0] > self->pos[0] - self->radiusXZ)
-        g_coliBounds->min[0] = self->pos[0] - self->radiusXZ;
-    if (g_coliBounds->max[2] < self->pos[2] + self->radiusXZ)
-        g_coliBounds->max[2] = self->pos[2] + self->radiusXZ;
-    if (g_coliBounds->min[2] > self->pos[2] - self->radiusXZ)
-        g_coliBounds->min[2] = self->pos[2] - self->radiusXZ;
-    if (g_coliBounds->max[1] < self->pos[1] + self->radiusY)
-        g_coliBounds->max[1] = self->pos[1] + self->radiusY;
-    if (g_coliBounds->min[1] > self->pos[1] - self->radiusY)
-        g_coliBounds->min[1] = self->pos[1] - self->radiusY;
+    if (g_coliBounds->max[0] < ellipsoid->pos[0] + ellipsoid->radiusXZ)
+        g_coliBounds->max[0] = ellipsoid->pos[0] + ellipsoid->radiusXZ;
+    if (g_coliBounds->min[0] > ellipsoid->pos[0] - ellipsoid->radiusXZ)
+        g_coliBounds->min[0] = ellipsoid->pos[0] - ellipsoid->radiusXZ;
+    if (g_coliBounds->max[2] < ellipsoid->pos[2] + ellipsoid->radiusXZ)
+        g_coliBounds->max[2] = ellipsoid->pos[2] + ellipsoid->radiusXZ;
+    if (g_coliBounds->min[2] > ellipsoid->pos[2] - ellipsoid->radiusXZ)
+        g_coliBounds->min[2] = ellipsoid->pos[2] - ellipsoid->radiusXZ;
+    if (g_coliBounds->max[1] < ellipsoid->pos[1] + ellipsoid->radiusY)
+        g_coliBounds->max[1] = ellipsoid->pos[1] + ellipsoid->radiusY;
+    if (g_coliBounds->min[1] > ellipsoid->pos[1] - ellipsoid->radiusY)
+        g_coliBounds->min[1] = ellipsoid->pos[1] - ellipsoid->radiusY;
 }
 
 // ---------------------------------------------------------------------------
 // ColiSetCapsulePos: build a capsule from two bone matrices and expand the global
 // AABB by both endpoints swept by the (transformed) radius magnitude.
 // ---------------------------------------------------------------------------
-void ColiSetCapsulePos(CColiCapsuleNode* self, CScnItemModelNw4r* model, const Vec* other) {
+void ColiSetCapsulePos(CColiCapsuleNode* capsule, CScnItemModelNw4r* model, const Vec* other) {
     // Seed x-component read first so its load hoists above the table walks.
     const f32 ox = other->x;
     const nw4r::math::MTX34* srcA =
-        &model->field_0x147C->GetWldMtxArray()[self->hd.index];
+        &model->field_0x147C->GetWldMtxArray()[capsule->hd.index];
     const nw4r::math::MTX34* srcB =
-        &model->field_0x147C->GetWldMtxArray()[self->index2];
+        &model->field_0x147C->GetWldMtxArray()[capsule->index2];
 
     // Translation columns load back-to-front (z,y,x), store forward.
     const f32 az = srcA->m[2][3];
     const f32 ay = srcA->m[1][3];
     const f32 ax = srcA->m[0][3];
-    self->posA[0] = ax;
-    self->posA[1] = ay;
-    self->posA[2] = az;
+    capsule->posA[0] = ax;
+    capsule->posA[1] = ay;
+    capsule->posA[2] = az;
 
     const f32 bz = srcB->m[2][3];
     const f32 by = srcB->m[1][3];
     const f32 bx = srcB->m[0][3];
-    self->posB[0] = bx;
-    self->posB[1] = by;
-    self->posB[2] = bz;
+    capsule->posB[0] = bx;
+    capsule->posB[1] = by;
+    capsule->posB[2] = bz;
 
     // Segment direction + squared length via the PS-inlined SDK helpers.
-    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&self->dir,
-                        (const nw4r::math::VEC3*)&self->posB,
-                        (const nw4r::math::VEC3*)&self->posA);
-    self->lenSq = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&self->dir,
-                                      (const nw4r::math::VEC3*)&self->dir);
+    nw4r::math::VEC3Sub((nw4r::math::VEC3*)&capsule->dir,
+                        (const nw4r::math::VEC3*)&capsule->posB,
+                        (const nw4r::math::VEC3*)&capsule->posA);
+    capsule->lenSq = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&capsule->dir,
+                                      (const nw4r::math::VEC3*)&capsule->dir);
 
     nw4r::math::VEC3 n;
     n.x = ox;
     n.y = 0.0f;
     n.z = 0.0f;
     nw4r::math::VEC3TransformNormal(&n, srcA, &n);
-    self->radius = nw4r::math::VEC3Len(&n);
-    self->hd.flags |= 1;
+    capsule->radius = nw4r::math::VEC3Len(&n);
+    capsule->hd.flags |= 1;
 
     // Every check re-dereferences the shared bounds pointer (aliasing).
     for (int i = 0; i < 3; i++) {
-        if (g_coliBounds->max[i] < self->posA[i] + self->radius)
-            g_coliBounds->max[i] = self->posA[i] + self->radius;
-        if (g_coliBounds->min[i] > self->posA[i] - self->radius)
-            g_coliBounds->min[i] = self->posA[i] - self->radius;
-        if (g_coliBounds->max[i] < self->posB[i] + self->radius)
-            g_coliBounds->max[i] = self->posB[i] + self->radius;
-        if (g_coliBounds->min[i] > self->posB[i] - self->radius)
-            g_coliBounds->min[i] = self->posB[i] - self->radius;
+        if (g_coliBounds->max[i] < capsule->posA[i] + capsule->radius)
+            g_coliBounds->max[i] = capsule->posA[i] + capsule->radius;
+        if (g_coliBounds->min[i] > capsule->posA[i] - capsule->radius)
+            g_coliBounds->min[i] = capsule->posA[i] - capsule->radius;
+        if (g_coliBounds->max[i] < capsule->posB[i] + capsule->radius)
+            g_coliBounds->max[i] = capsule->posB[i] + capsule->radius;
+        if (g_coliBounds->min[i] > capsule->posB[i] - capsule->radius)
+            g_coliBounds->min[i] = capsule->posB[i] - capsule->radius;
     }
 }
 

@@ -251,7 +251,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
         float cx = rec->m[0][3];
         float cy = rec->m[1][3];
         float cz = rec->m[2][3];
-        ml::CAttrTransform* obj = simGetLeafActData(ctx);
+        ml::CAttrTransform* obj = ctx->getLeafActData();
         float dx = obj->mPrevPos.x - cx;
         float dy = obj->mPrevPos.y - cy;
         float dz = obj->mPrevPos.z - cz;

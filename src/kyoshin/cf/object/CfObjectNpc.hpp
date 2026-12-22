@@ -33,7 +33,7 @@ namespace cf {
 
         virtual void loadIconType();                  //0x224
         virtual int getIconType();                    //0x228 (retail callers compare the full word)
-        virtual s16 getRltMeet();                     //0x22C
+        virtual int getRltMeet();                     //0x22C (callers use the full word: no extsh)
 
         // 0x0-718: CfObjectMove
 

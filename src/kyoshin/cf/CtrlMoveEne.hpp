@@ -171,13 +171,6 @@ public:
     int CheckKeepMoving();
 };
 
-// Move-data block view for the +0x74 halfword CtrlMoveEne_InitBattleMove /
-// UpdateBattleAI read (CCtrlMoveData in CtrlMoveBase.hpp declares only the
-// first 0x2C bytes).
-struct CFunc8008E760Data {
-    u8 _pad[0x74];                                      // 0x00-0x73
-    u16 field_74;                                       // 0x74
-};
 
  // Proximity threshold table (retail .data floats indexed by the +0x17C
 // mode bits in CtrlMoveEne_UpdateBattleAI).
@@ -186,8 +179,8 @@ extern const f32 lbl_eu_804FB9C8[];
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
-    return *mpDataPtr->mPosObj->CfObject_getMoveRateScale()
-               ? static_cast<CfObjectMove*>(mpDataPtr->mPosObj)->getRateRatio()
+    return *mpDataPtr->mField28->CfObject_getMoveRateScale()
+               ? mpDataPtr->mField28->getRateRatio()
                : 0.0f;
 }
 

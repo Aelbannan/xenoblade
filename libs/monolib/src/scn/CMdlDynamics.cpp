@@ -71,7 +71,6 @@ inline void ResCommonCheckData(const void* mpData) {
 
 // Element-array allocator used by MdlDyn_ScanShapes.
 void* scnImN4PoolAlloc(void* heap, u32 size);
-extern "C" void simMarkTree100000(CScnItemModel* model, u32 param);
 
 
 // Retail nw4r math kernels (PS-asm bodies in nw4r/src/math/math_types.cpp;
@@ -2245,7 +2244,7 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* root) {
         }
     }
 
-    simMarkTree100000(this->field_0x4, 0);
+    this->field_0x4->markTree100000(0);
     for (CMdlDynList** it = (CMdlDynList**)this->buf08.field_0x0;
          it != (CMdlDynList**)this->buf08.field_0x0 +
                            this->buf08.field_0x4;

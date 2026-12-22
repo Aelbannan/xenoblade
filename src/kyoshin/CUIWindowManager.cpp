@@ -3,6 +3,7 @@
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/menu/CMenuUpdate.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
 #include "kyoshin/CSimpleEveTalkWin.hpp"
 #include "kyoshin/CSysWinSave.hpp"

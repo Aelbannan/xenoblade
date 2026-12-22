@@ -58,9 +58,6 @@ namespace nw4r { namespace lyt { class ArcResourceAccessor; } }
 
 
 
-// CMenuUpdate window factory (owning TU: kyoshin/menu/CMenuUpdate).
-IUIWindow* MenuUpdate_SpawnProcessForMode(CProcess* self, CScn* pScene, int r5, int r6, int r7,
-                          int r8);
 
 // Quest text lookup: returns a byte value for the entry/text/row.
 

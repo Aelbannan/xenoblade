@@ -17,11 +17,10 @@
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemId.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
 
 // (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
-
-extern const float lbl_eu_80666A84;
 
 // Fake table removed: retail slots at 0xC4/0xD0 are CfObject 29/32.
 // Wrappers below now call the real CfObject virtuals directly.
@@ -41,7 +40,7 @@ int cf::CfObjectMap::CfObject_initialize(CfObjectImpl* impl) {
 void cf::CfObjectMap::CfObject_releaseMoveTargets() {
     this->CfObjectModel_releaseModelSub();
     if (this->field_0xEC != 0) {
-        Scn_ReleaseItem((CScnItem*)this->field_0xEC);
+        Scn_ReleaseItem(this->field_0xEC);
         this->field_0xEC = 0;
     }
     this->field_0x2F2C.resetPoolState();
@@ -82,11 +81,10 @@ void cf::CfObjectMap::setPointEnabled(int flag) {
 
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
-void CfObjectMap_refreshRegion(void* mapObj) {
-    cf::CfObjectMap* map = (cf::CfObjectMap*)mapObj;
-    if (map->field_0x6C & 0x8000) {
-        CScnItemCamera* camera = (CScnItemCamera*)gmScene->findViewCamera(gmCurrentView);
-        map->field_0xF0.checkMpfFlags(&camera->mTransform.mLocalMat);
+void cf::CfObjectMap::refreshRegion() {
+    if (field_0x6C & 0x8000) {
+        CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
+        field_0xF0.checkMpfFlags(&camera->mTransform.mLocalMat);
     }
 }
 
@@ -94,20 +92,21 @@ void cf::CfObjectMap::CfObject_UnkVirtualFunc3() {
     field_0x8E = 0;
 }
 
-void noopMapStub() {}
+// Update state 0 (no map bound): nothing to do.
+void cf::CfObjectMap::updateNone() {}
 
 int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     this->CfObjectModel_releaseModelSub();
     if (this->field_0xEC != 0) {
-        Scn_ReleaseItem((CScnItem*)this->field_0xEC);
+        Scn_ReleaseItem(this->field_0xEC);
         this->field_0xEC = 0;
     }
-    void* handle = CfRes_tryResolveLink(a, b, 3);
+    int handle = CfRes_tryResolveLink(a, b, 3);
     if (handle != 0) {
         this->field_0x2F38 = Tok_Pack08(a, b);
         this->mFlags68 &= 0x40000000;
         this->field_0x8E = 1;
-        this->mTarget70 = (u32)handle;
+        this->mTarget70 = handle;
     }
     u32 packed = this->field_0x2F38;
     if (packed != 0) {
@@ -120,7 +119,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes_getInstPtr134();
-            if (res->field_0x2C->cmpField4Eq((ResInfoEntry*)res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap_GetField18() != 0) {
+            if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap_GetField18() != 0) {
                 this->field_0xE4 = KyoshinHeap_GetField18();
                 this->field_0x2F40 = 1;
             } else {
@@ -158,20 +157,20 @@ void cf::CfObjectMap::updateEvents() {
     if ((resB->field_0x00 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).
         if (resA->field_0x2C->isInUse(resA) != 0) {
-            void* iter = resA->field_0x2C->getResourceBase((ResInfoEntry*)resA, 0);
-            u32 count = CfRes_getNameRecCount();
-            for (s32 i = 0; i < (s32)count; i++) {
+            void* iter = resA->field_0x2C->getResourceBase(resA, 0);
+            int count = CfRes_getNameRecCount(static_cast<CfResNameRec*>(iter));
+            for (s32 i = 0; i < count; i++) {
                 u32 type;
-                u32 out10;
-                u32 outC;
-                void* delegate = CfRes_extType(iter, (s16)i, &type, &out10, &outC);
+                u32 fieldC;
+                u32 field10;
+                char* delegate = CfRes_extType(static_cast<char*>(iter), (s16)i, &type, &fieldC, &field10);
                 void* obj = 0;
                 u32 flag = 0;
                 if (type == 1) {
-                    KyoshinHeap_AllocFld10(outC);
-                    obj = resB->field_0x2C->getResourceBase((ResInfoEntry*)resB, 0);
+                    KyoshinHeap_AllocFld10(field10);
+                    obj = resB->field_0x2C->getResourceBase(resB, 0);
                 } else if (type == 2) {
-                    obj = KyoshinHeap_AllocFld14(outC);
+                    obj = KyoshinHeap_AllocFld14(field10);
                     this->field_0xE0 = obj;
                 } else if (type == 3) {
                     obj = resC->field_0x2C->getLazyField20(resC);
@@ -180,8 +179,8 @@ void cf::CfObjectMap::updateEvents() {
                     obj = KyoshinHeap_GetField1C();
                     this->field_0xE8 = obj;
                 } else if (type == 6) {
-                    obj = KyoshinHeap_AllocFld34(outC);
-                    CfRes_tryUpdateSlot16C((void*)outC);
+                    obj = KyoshinHeap_AllocFld34(field10);
+                    CfRes_tryUpdateSlot16C(field10);
                 } else if (type == 5) {
                     obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
@@ -189,7 +188,7 @@ void cf::CfObjectMap::updateEvents() {
                     flag = 1;
                 }
                 if (obj != 0) {
-                    CfRes_delegateOp2(obj, delegate, (void*)out10);
+                    CfRes_delegateOp2(obj, delegate, (void*)fieldC);
                     if (flag != 0) {
                         CBdat::setBdatEntry(1, obj);
                     }
@@ -228,8 +227,8 @@ void cf::CfObjectMap::updateEvents() {
         Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), resB->field_0x04, 1, 0);
         this->field_0x90 = (u8*)resB->field_0x2C->getLazyField10(resB);
         this->field_0xDC = resC->field_0x2C->getLazyField20(resC);
-        void* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_0x90, 5, 1, 0, 0x30);
-        this->installSub((CScnItemModelNw4r*)sub);
+        CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_0x90, 5, 1, 0, 0x30);
+        this->installSub(sub);
         this->field_0x2F2C.clearPoolData();
         if (this->field_0xDC != 0) {
             this->field_0xEC = gmScene->createItemId(this->field_0xDC, buf);
@@ -346,26 +345,27 @@ void cf::CfObjectMap::updateFrame() {
     }
 }
 
-// PTMF dispatch: field_0x8E (u16 index) selects a CfObjectMap method from
-// the 3-entry point-to-member-function table lbl_eu_80529100 (0x28 bytes).
+// Update-state table indexed by field_0x8E: 0 = no map, 1 = loading
+// (resolveResource sets it), 2 = running (updateEvents advances to it).
 // MWCC lowers (this->*table[idx])() to mulli/lis/addi + `bl __ptmf_scall`.
-// The table is declared at file scope with C linkage: a block-scope extern
-// inside the member function lands in ns cf and mangles to
-// lbl_eu_80529100__2cf, drifting from retail's plain name.
-typedef void (cf::CfObjectMap::*CfObjectMapDispatchPMF)();
-extern "C" { extern CfObjectMapDispatchPMF lbl_eu_80529100[3]; }
+static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
+    &cf::CfObjectMap::updateNone,
+    &cf::CfObjectMap::updateEvents,
+    &cf::CfObjectMap::updateFrame,
+};
+
 void cf::CfObjectMap::CfObject_UnkVirtualFunc4() {
     u16 idx = this->field_0x8E;
     if (idx < 3) {
-        (this->*lbl_eu_80529100[idx])();
+        (this->*sUpdateFuncs[idx])();
     }
 }
 
 void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
-    void* unk = this->mSubObj98;
+    CScnItemModel* model = this->mSubObj98;
     this->field_0x2F48 = f;
-    if (unk != 0) {
-        ((CScnItemModel*)unk)->setLeafDist7B0(f);
+    if (model != 0) {
+        model->setLeafDist7B0(f);
     }
 }
 

@@ -18,6 +18,7 @@ int Coli_ParseChunks(void* outStruct, void* data);
 class CScnItemId : public CScnItem {
 public:
     CScnItemId(CScn* pParent, const char* name, UNKTYPE* data);
+    static CScnItemId* create(CScn* pScn, void* data, const char* name);
     virtual ~CScnItemId();
 
     virtual const char* getName() { return mName.c_str(); } // 0x18
@@ -27,5 +28,3 @@ public:
     void* mResData;       // 0x50 - chunked map data ("WPOI"-wrapped "IDDE" file)
 }; // 0x54
 
-// Scene-id item factory (retail placeholder name, C linkage).
-extern "C" CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name);

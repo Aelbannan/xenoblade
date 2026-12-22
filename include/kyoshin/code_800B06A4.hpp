@@ -16,7 +16,6 @@ namespace cf { class CfObjectMove; }
 namespace cf { class CPartsChangeMan; }
 namespace cf { class CfHikariItemManager; }
 namespace cf { class CfObjectMap; }
-void CfObjectMap_refreshRegion(void* obj);
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"

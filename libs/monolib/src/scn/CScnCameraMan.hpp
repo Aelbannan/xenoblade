@@ -41,17 +41,7 @@ struct CScnCameraList {
 
 class CScn;
 
-// Event payload object handed to WorkEvent1: indexed accessors resolve slots
-// in an array at +0x1104 (defined with C linkage in work/CEvent1.cpp).
-struct CEvent1 {
-    u8 _00[0x1104];
-    void* mPtrArray[1];   // +0x1104 - indexed value slots
-};
-
-// Retail symbols keep their Fv mangling because the defining TU declares them
-// with C linkage.
-extern "C" f32 getFloatParam__7CEvent1Fv(CEvent1* self, int index);
-extern "C" void* getPtrParam__7CEvent1Fv(CEvent1* self, int index);
+#include "monolib/work/CEvent1.hpp"
 
 // Camera-item fields written by WorkEvent1 (overlay over CScnItemCamera;
 // the read-only header stops before these offsets).

@@ -13,7 +13,7 @@ struct TboxInfo {
     u32 field_00;       // box id (the object's +0x74 id)
     ml::CVec3 field_04; // position
     float field_10;
-    u32 field_14;       // box tag
+    s32 field_14;       // box tag (signed: the walker tests == 2/3 and >= 2 with cmpwi)
     u16 field_18;       // bdat row
     u8 field_1A;
     u8 field_1B;

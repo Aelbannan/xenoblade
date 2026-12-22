@@ -6,7 +6,6 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"
-#include "kyoshin/cf/CtrlActApi.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
@@ -129,6 +128,9 @@ public:
     void loadActionSrc();
     void ctrlActHandleCase4Move();
     void aimNearestFoe();
+    // Move-controller resets driven through the owner (CtrlMoveEne / CtrlMovePC).
+    void clearState30();
+    void updateData70();
     void snapFacingAng();
     void scanPlayerTgt(ml::CVec3* pos);
     int isMoveBlocked();

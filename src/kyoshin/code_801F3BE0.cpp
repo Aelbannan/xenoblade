@@ -61,8 +61,6 @@ extern const f32 lbl_eu_80668158;
 namespace cf {
 class CfGimmickLock;
 }
-void gimmickLockClearBinding(cf::CfGimmickLock* self);
-int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target);
 
 // Teardown / spawn helpers used by the lifecycle functions below.
 // CfGimmick_InitPartyGlobals resets the shared CfGimmick state globals (CfGimmick.cpp).
@@ -472,7 +470,7 @@ void CGimmickGlobal::deactivateLocks() {
     for (s32 i = 0; i < mGimmickCount; i++) {
         CGimmickEntry* g = mGimmicks[i];
         if (g->typeId == 2)
-            gimmickLockClearBinding((cf::CfGimmickLock*)g);
+            ((cf::CfGimmickLock*)g)->clearBinding();
     }
 }
 
@@ -520,7 +518,7 @@ CGimmickVec3* CGimmickGlobal::findPosByRow(s32 id) const {
 int CGimmickGlobal::probeLockAccept(const ml::CVec3* pos) {
     for (s32 i = 0; i < mGimmickCount; i++) {
         CGimmickEntry* g = mGimmicks[i];
-        if (g->typeId == 2 && gimmickLockDispatchState((cf::CfGimmickLock*)g, (void*)pos))
+        if (g->typeId == 2 && ((cf::CfGimmickLock*)g)->dispatchState((void*)pos))
             return 1;
     }
     return 0;

@@ -11,10 +11,12 @@
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "kyoshin/cf/CfResInstPtr.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 namespace cf { class IResInfo; }
 class IScnEnvCtl;  // env-light controller interface (libs/monolib/src/scn/IScnEnvCtl.hpp)
 
 class CScn;
+class CScnItemId;
 class CView;
 
 // External imports used by CfObjectMap.cpp: retail Fv/unmangled symbols
@@ -36,20 +38,6 @@ class CfMapEffectManager;
 }
 
 extern "C" {
-    // ---- CfRes helpers ----
-extern "C" u32 CfRes_getNameRecCount();
-extern "C" void* CfRes_extType(void* r3, s16 r4, void* r5, void* r6, void* r7);
-extern "C" void* CfRes_tryResolveLink(u32 a, u32 b, u32 c);
-extern "C" void CfRes_tryResolveSlotF4(u32 a, u32 b, u32 c);
-extern "C" u32 CfRes_tryResolveSlot130(u32 a, u32 b, u32 c, u32 d);
-
-
-
-
-
-
-extern "C" void CfRes_tryUpdateSlot16C(void* r3);
-
     int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
     // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp.
@@ -58,7 +46,6 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
 
 }
-void CfRes_delegateOp2(void* r3, void* r4, void* r5);
 u32 getReloadParam2();
 u32 getReloadParam1();
 
@@ -78,7 +65,7 @@ namespace cf {
         void* field_0xE0;                  // 0xE0
         void* field_0xE4;                  // 0xE4
         void* field_0xE8;                  // 0xE8
-        void* field_0xEC;                  // 0xEC
+        CScnItemId* field_0xEC;            // 0xEC map collision item (CScn::createItemId)
         UnkClass_8047BB54 field_0xF0;      // 0xF0-0x2F2B
         UnkClass_8047CD0C field_0x2F2C;    // 0x2F2C-0x2F37 node-pool owner
         u32 field_0x2F38;                  // 0x2F38 packed map id
@@ -112,6 +99,8 @@ namespace cf {
         virtual void* CfObjectModel_checkTargetNode(void* packedId);    //0x18C load map by packed id
         virtual void CfObjectModel_setMono(u32 enable); //0x190 red-mono flag (also map effect / LOD filter)
 
+        void refreshRegion();
+        void updateNone();
         int resolveResource(u32 a, u32 b);
         void updateEvents();
         void updateFrame();

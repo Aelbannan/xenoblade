@@ -81,7 +81,6 @@ extern "C" void init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs(CScnNw4r* scene, C
 // Alias so the call site reads cleanly next to the other manager setup calls.
 #define UnkClass_8007DAE0_init init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs
 class CUIBattleManager;
-CUIBattleManager* UIBattleGetOrCreate(CProcess* self, CScnNw4r* pScene, u32 memHandle);
 extern "C" void CUICfManager_createInstance(CProcess* pParent, CScnNw4r* pScene, s32 memHandle);
 namespace cf { struct CtrlObjectParamSlots; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

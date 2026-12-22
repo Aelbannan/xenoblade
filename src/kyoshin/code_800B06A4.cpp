@@ -2879,7 +2879,7 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
     }
     syncPlayerSubMgr();
     if (probe != 0) {
-        CfObjectMap_refreshRegion(probe);
+        static_cast<cf::CfObjectMap*>(probe)->refreshRegion();
     }
     if (instField != 0) {
         if (cf::CfGameManager::isSceneLoading() == 0 &&
@@ -3372,13 +3372,13 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
             } else if (t == 5) {
                 keep = 0;
                 if ((u16)item->field_0x9C == 1) {
-                    if (CollObjLoadResourceTimed(item, arg, 0, 0.0f)) {
+                    if (item->loadResourceTimed(arg, 0, 0.0f)) {
                         minDistSq = 0.0f;
                         bestObj = item;
                         found = 1;
                         flagR19 = 1;
                     } else {
-                        if (statusObj == 0 && CollObjLoadResourceTimed(item, arg, 0, 75.0f)) {
+                        if (statusObj == 0 && item->loadResourceTimed(arg, 0, 75.0f)) {
                             ml::CVec3 diff = *arg->CfObject_getPosVector() - *item->CfObject_getPosVector();
                             // Horizontal (XZ) distance: y is never squared.
                             float d = diff.z * diff.z + diff.x * diff.x;
@@ -3387,7 +3387,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                                 bestObj = item;
                             }
                         }
-                        if (statusObj == 0 && CollObjLoadResourceTimed(item, arg, 0, 10.0f)) {
+                        if (statusObj == 0 && item->loadResourceTimed(arg, 0, 10.0f)) {
                             if (eligible == 0 && sp6C != 0) {
                                 flagR19 = 1;
                             }
@@ -3399,7 +3399,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                 keep = 0;
             }
             // Retail issues this probe even when the candidate is rejected.
-            int ab = CollObjLoadResourceTimed(item, arg, 0, 0.0f);
+            int ab = item->loadResourceTimed(arg, 0, 0.0f);
             if (keep != 0 && ab != 0) {
                 b64 = 1;
                 u32 f9c = item->field_0x9C;
@@ -3418,10 +3418,10 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                         if ((item->field_0x158 & 0x300) == 0) {
                             CtrlRemote_SetSharedBit(0x3f, f9c >> 16);
                         }
-                        if (CollObjTestResIdReady(item) != 0) {
+                        if (item->testResIdReady() != 0) {
                             UIWin_Create44EE4Win(f9c >> 16, 1);
                         } else {
-                            CollObjSetResIdReady(item, 1);
+                            item->setResIdReady(1);
                             if ((item->field_0x158 & 0x200) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
                                 u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;
@@ -3484,7 +3484,7 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
                             // Quirk: retail passes each node's payload as the
                             // probe's second argument on this path.
                             for (reslist<cf::CfObject*>::iterator n2 = lst->begin(); n2 != lst->end(); ++n2) {
-                                if (CollObjLoadResourceTimed(item, *n2, 0, 0.0f)) {
+                                if (item->loadResourceTimed(*n2, 0, 0.0f)) {
                                     found = 1;
                                     break;
                                 }

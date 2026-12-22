@@ -16,7 +16,7 @@
 // Tail-called from getLeafAnimDist / getLeafAnimDist2 (retail C-ABI, unmangled
 // symbols; defined in CScn_80496B0C.cpp; declared in CScnItemModel.hpp so
 // the call reloc names stay verbatim).
-// Defined below in this TU; forward-declared for simSetLeafFlag4000's depth-5
+// Defined below in this TU; forward-declared for setLeafFlag4000's depth-5
 // tail call. noinline: retail makes a real tail call here (MWCC_CASES
 // MWCC_CASES 9135 - same-TU helpers get auto-inlined otherwise).
 
@@ -24,10 +24,8 @@ void simToggleWordBits(u8* itemModel, u32 flags, u32 enable);
 
 
 // Same-TU chain-walk helpers (defined below in this TU); forward-declared
-// so simCoupleModel can inline their walk shapes with the depth-5/4 handle
+// so coupleModel can inline their walk shapes with the depth-5/4 handle
 // calling the helper (the retail keeps those as real calls).
-extern "C" void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param);
-void simMarkTree80000(CScnItemModel* itemModel, u32 param);
 
 // CScnItemModel::CScnItemModel: kind-1 scene item. Initialises the anim
 // sub-object at 0xC, the act-data floats at 0x2D8..0x318, the embedded light
@@ -72,27 +70,27 @@ CScnItemModel824::~CScnItemModel824() {
 // mEnvLight, mChrAnim).
 CScnItemModel::~CScnItemModel() {}
 
-extern "C" void simResetAnimAtC(CScnItemModel* itemModel, const char* name) { itemModel->mChrAnim.SetNodeIdByName(name); }
+void CScnItemModel::resetAnimAtC(const char* name) { mChrAnim.SetNodeIdByName(name); }
 
-// simMarkTree100000: set/clear the 0x100000 flag at 0x7A4 on self, then walk
-// simMarkTree100000: set/clear the 0x100000 flag at 0x7A4 on self, then walk
+// markTree100000: set/clear the 0x100000 flag at 0x7A4 on self, then walk
+// markTree100000: set/clear the 0x100000 flag at 0x7A4 on self, then walk
 // the model tree: for every live model in the 4-slot list, then the linked
 // model, repeat the flag and recurse two levels down the reference list
-// before recursing simMarkTree100000 itself on the deepest nodes. The 7C4 chain
+// before recursing markTree100000 itself on the deepest nodes. The 7C4 chain
 // is followed 2 levels at the top (the recursion covers deeper levels).
-// Same shape as simMarkTree80000 (retail sizes identical, 0x2B8); extern "C"
+// Same shape as markTree80000 (retail sizes identical, 0x2B8); extern "C"
 // keeps the self-recursion reloc name verbatim (reloc-site gate).
 // Flag helper comment retained at site; inline set/clear form matches retail
 // branch-for-branch.
-extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
+void CScnItemModel::markTree100000(u32 param) {
     u32 i, j, k;
     if (param) {
-        itemModel->flags7A4 |= 0x100000;
+        flags7A4 |= 0x100000;
     } else {
-        itemModel->flags7A4 &= ~0x100000;
+        flags7A4 &= ~0x100000;
     }
     for (i = 0; i < 4; i++) {
-        CScnItemModel* a = itemModel->slots7B4[i];
+        CScnItemModel* a = slots7B4[i];
         if (a != 0) {
             if (param != 0) {
                 a->flags7A4 |= 0x100000;
@@ -110,11 +108,11 @@ extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
                     for (k = 0; k < 4; k++) {
                         CScnItemModel* c = b->slots7B4[k];
                         if (c != 0) {
-                            simMarkTree100000(c, param);
+                            c->markTree100000(param);
                         }
                     }
                     if (b->field_0x7C4 != 0) {
-                        simMarkTree100000(b->field_0x7C4, param);
+                        b->field_0x7C4->markTree100000(param);
                     }
                 }
             }
@@ -128,16 +126,16 @@ extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
                 for (k = 0; k < 4; k++) {
                     CScnItemModel* c = b->slots7B4[k];
                     if (c != 0) {
-                        simMarkTree100000(c, param);
+                        c->markTree100000(param);
                     }
                 }
                 if (b->field_0x7C4 != 0) {
-                    simMarkTree100000(b->field_0x7C4, param);
+                    b->field_0x7C4->markTree100000(param);
                 }
             }
         }
     }
-    CScnItemModel* b = itemModel->field_0x7C4;
+    CScnItemModel* b = field_0x7C4;
     if (b != 0) {
         if (param != 0) {
             b->flags7A4 |= 0x100000;
@@ -155,11 +153,11 @@ extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
                 for (k = 0; k < 4; k++) {
                     CScnItemModel* d = c->slots7B4[k];
                     if (d != 0) {
-                        simMarkTree100000(d, param);
+                        d->markTree100000(param);
                     }
                 }
                 if (c->field_0x7C4 != 0) {
-                    simMarkTree100000(c->field_0x7C4, param);
+                    c->field_0x7C4->markTree100000(param);
                 }
             }
         }
@@ -173,11 +171,11 @@ extern "C" void simMarkTree100000(CScnItemModel* itemModel, u32 param) {
             for (k = 0; k < 4; k++) {
                 CScnItemModel* d = c->slots7B4[k];
                 if (d != 0) {
-                    simMarkTree100000(d, param);
+                    d->markTree100000(param);
                 }
             }
             if (c->field_0x7C4 != 0) {
-                simMarkTree100000(c->field_0x7C4, param);
+                c->field_0x7C4->markTree100000(param);
             }
         }
     }
@@ -196,13 +194,13 @@ void CScnItemModel::pushWordToBuf(u32 val) {
     field_0x7F0[count820++] = val;
 }
 
-// simGetLeafActData: walk the field_0x7C4 chain to its last node and return the
+// getLeafActData: walk the field_0x7C4 chain to its last node and return the
 // base of its act-data region (node + 0x1F8). Hand-unrolled 5 levels with a
 // self tail-call, mirroring setLeafDist7B0 (MWCC does not auto-unroll
 // pointer-chasing loops; retail is this shape). extern "C" keeps the self
 // tail-call reloc name verbatim (reloc-site gate, same as setLeafDist7B0).
-ml::CAttrTransform* simGetLeafActData(CScnItemModel* itemModel) {
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+ml::CAttrTransform* CScnItemModel::getLeafActData() {
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
@@ -212,7 +210,7 @@ ml::CAttrTransform* simGetLeafActData(CScnItemModel* itemModel) {
                 if (n4 != 0) {
                     CScnItemModel* n5 = n4->field_0x7C4;
                     if (n5 != 0) {
-                        return simGetLeafActData(n5);
+                        return n5->getLeafActData();
                     }
                     return &n4->mTransform;
                 }
@@ -222,23 +220,23 @@ ml::CAttrTransform* simGetLeafActData(CScnItemModel* itemModel) {
         }
         return &n1->mTransform;
     }
-    return &itemModel->mTransform;
+    return &mTransform;
 }
 
-// simAttachModel: when self has no linked model, fetch the model owned by
+// attachModel: when self has no linked model, fetch the model owned by
 // self's scene owner (Scn_SetupAnimDefault), notify via the 1-arg virtual at vtable
-// 0xAC, mark the whole model tree with the 0x80000 flag (simMarkTree80000 walk
-// shape, recursing simMarkTree80000(c, 1) at depth 3), then sync bit 9 of
+// 0xAC, mark the whole model tree with the 0x80000 flag (markTree80000 walk
+// shape, recursing c->markTree80000(1) at depth 3), then sync bit 9 of
 // self->flags7A4 onto the model (set 0x40 / clear 0x400000), notify via
 // vtable 0x64 and return 1. extern "C" keeps the call reloc names verbatim.
-u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
-    CScnItemModel* model = itemModel->mParent->loadModel(data);
+u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
+    CScnItemModel* model = mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }
-    itemModel->vfuncAC(model);
-    // 0x80000 flag tree walk (simMarkTree80000 shape, always set; recursion
-    // hands the depth-3+ nodes to simMarkTree80000 with enable = 1).
+    vfuncAC(model);
+    // 0x80000 flag tree walk (markTree80000 shape, always set; recursion
+    // hands the depth-3+ nodes to markTree80000 with enable = 1).
     u32 i, j, k;
     model->flags7A4 |= 0x80000;
     for (i = 0; i < 4; i++) {
@@ -252,11 +250,11 @@ u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                     for (k = 0; k < 4; k++) {
                         CScnItemModel* c = b->slots7B4[k];
                         if (c != 0) {
-                            simMarkTree80000(c, 1);
+                            c->markTree80000(1);
                         }
                     }
                     if (b->field_0x7C4 != 0) {
-                        simMarkTree80000(b->field_0x7C4, 1);
+                        b->field_0x7C4->markTree80000(1);
                     }
                 }
             }
@@ -266,11 +264,11 @@ u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                 for (k = 0; k < 4; k++) {
                     CScnItemModel* c = b->slots7B4[k];
                     if (c != 0) {
-                        simMarkTree80000(c, 1);
+                        c->markTree80000(1);
                     }
                 }
                 if (b->field_0x7C4 != 0) {
-                    simMarkTree80000(b->field_0x7C4, 1);
+                    b->field_0x7C4->markTree80000(1);
                 }
             }
         }
@@ -285,11 +283,11 @@ u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                 for (k = 0; k < 4; k++) {
                     CScnItemModel* d = c->slots7B4[k];
                     if (d != 0) {
-                        simMarkTree80000(d, 1);
+                        d->markTree80000(1);
                     }
                 }
                 if (c->field_0x7C4 != 0) {
-                    simMarkTree80000(c->field_0x7C4, 1);
+                    c->field_0x7C4->markTree80000(1);
                 }
             }
         }
@@ -299,16 +297,16 @@ u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
             for (k = 0; k < 4; k++) {
                 CScnItemModel* d = c2->slots7B4[k];
                 if (d != 0) {
-                    simMarkTree80000(d, 1);
+                    d->markTree80000(1);
                 }
             }
             if (c2->field_0x7C4 != 0) {
-                simMarkTree80000(c2->field_0x7C4, 1);
+                c2->field_0x7C4->markTree80000(1);
             }
         }
     }
     // sync bit 9 of self->flags7A4 onto the model.
-    if (itemModel->flags7A4 & 0x400000) {
+    if (flags7A4 & 0x400000) {
         model->flags7A4 |= 0x400000;
     } else {
         model->flags7A4 &= ~0x400000;
@@ -317,29 +315,29 @@ u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
     return 1;
 }
 
-// simCoupleModel: model-coupling setup. When self has no linked model, create
+// coupleModel: model-coupling setup. When self has no linked model, create
 // one: fetch the model owned by self's scene owner (Scn_SetupAnimDefault), copy
 // self's chain-last 0x7B0 fade distance onto the model's chain-last node
 // (the two 0x7B0 chain walks are inlined - shallow leaves use lfs/stfs,
 // depth-5/4 handles call getLeafDist7B0 / setLeafDist7B0), notify via the
 // 1-arg virtual at vtable 0xB0, sync the 0x4000 / 0x400000 flags from self
-// onto the model chain's last node (simSetLeafFlag4000 shape; the 0x4000 param is
+// onto the model chain's last node (setLeafFlag4000 shape; the 0x4000 param is
 // bit 14 of self->flags7A4), sync the 0x4 flag at 0x7A8, mark the whole
-// model tree with the 0x80000 flag (simMarkTree80000 walk shape, recursing
-// simMarkTree80000(c, 1) at depth 3), then notify via vtable 0x64 and return 1.
+// model tree with the 0x80000 flag (markTree80000 walk shape, recursing
+// c->markTree80000(1) at depth 3), then notify via vtable 0x64 and return 1.
 // extern "C" keeps the call reloc names verbatim (reloc-site gate).
-u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
-    if (itemModel->field_0x7C4 != 0) {
+u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
+    if (field_0x7C4 != 0) {
         return 1;
     }
-    CScnItemModel* model = itemModel->mParent->loadModel(data);
+    CScnItemModel* model = mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }
     // walk 1: last node's 0x7B0 distance of self's chain (getLeafDist7B0 /
     // lfs leaves), cur/next shape (alternating rotation with self in r30).
     f32 value;
-    CScnItemModel* cur = itemModel;
+    CScnItemModel* cur = this;
     CScnItemModel* next = cur->field_0x7C4;
     if (next != 0) {
         cur = next;
@@ -393,11 +391,11 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
     } else {
         model->value7B0 = value;
     }
-    itemModel->vfuncB0(model);
+    vfuncB0(model);
     // walk 3: set/clear the 0x4000 flag on model's chain last node (param =
     // bit 14 of self->flags7A4). Inline set/clear at depths 1-4, the depth-5
-    // handle calls simSetLeafFlag4000 (which itself uses simToggleWordBits deeper).
-    u32 param = (itemModel->flags7A4 >> 14) & 1;
+    // handle calls setLeafFlag4000 (which itself uses simToggleWordBits deeper).
+    u32 param = (flags7A4 >> 14) & 1;
     CScnItemModel* k1 = model->field_0x7C4;
     if (k1 != 0) {
         CScnItemModel* k2 = k1->field_0x7C4;
@@ -408,7 +406,7 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                 if (k4 != 0) {
                     CScnItemModel* k5 = k4->field_0x7C4;
                     if (k5 != 0) {
-                        simSetLeafFlag4000(k5, param);
+                        k5->setLeafFlag4000(param);
                     } else {
                         if (param != 0) {
                             k4->flags7A4 |= 0x4000;
@@ -445,13 +443,13 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
         }
     }
     // sync the 0x4 flag at 0x7A8 from self onto model.
-    if (itemModel->flags7A8 & 0x4) {
+    if (flags7A8 & 0x4) {
         model->flags7A8 |= 0x4;
     } else {
         model->flags7A8 &= ~0x4;
     }
-    // 0x80000 flag tree walk (simMarkTree80000 shape, always set; recursion
-    // hands the depth-3+ nodes to simMarkTree80000 with enable = 1).
+    // 0x80000 flag tree walk (markTree80000 shape, always set; recursion
+    // hands the depth-3+ nodes to markTree80000 with enable = 1).
     u32 i, j, k;
     model->flags7A4 |= 0x80000;
     for (i = 0; i < 4; i++) {
@@ -465,11 +463,11 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                     for (k = 0; k < 4; k++) {
                         CScnItemModel* c = b->slots7B4[k];
                         if (c != 0) {
-                            simMarkTree80000(c, 1);
+                            c->markTree80000(1);
                         }
                     }
                     if (b->field_0x7C4 != 0) {
-                        simMarkTree80000(b->field_0x7C4, 1);
+                        b->field_0x7C4->markTree80000(1);
                     }
                 }
             }
@@ -479,11 +477,11 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                 for (u32 k = 0; k < 4; k++) {
                     CScnItemModel* c = b->slots7B4[k];
                     if (c != 0) {
-                        simMarkTree80000(c, 1);
+                        c->markTree80000(1);
                     }
                 }
                 if (b->field_0x7C4 != 0) {
-                    simMarkTree80000(b->field_0x7C4, 1);
+                    b->field_0x7C4->markTree80000(1);
                 }
             }
         }
@@ -498,11 +496,11 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
                 for (u32 k = 0; k < 4; k++) {
                     CScnItemModel* d = c->slots7B4[k];
                     if (d != 0) {
-                        simMarkTree80000(d, 1);
+                        d->markTree80000(1);
                     }
                 }
                 if (c->field_0x7C4 != 0) {
-                    simMarkTree80000(c->field_0x7C4, 1);
+                    c->field_0x7C4->markTree80000(1);
                 }
             }
         }
@@ -512,16 +510,16 @@ u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data) {
             for (u32 k = 0; k < 4; k++) {
                 CScnItemModel* d = c->slots7B4[k];
                 if (d != 0) {
-                    simMarkTree80000(d, 1);
+                    d->markTree80000(1);
                 }
             }
             if (c->field_0x7C4 != 0) {
-                simMarkTree80000(c->field_0x7C4, 1);
+                c->field_0x7C4->markTree80000(1);
             }
         }
     }
     // sync the 0x400000 flag from self onto model.
-    if (itemModel->flags7A4 & 0x400000) {
+    if (flags7A4 & 0x400000) {
         model->flags7A4 |= 0x400000;
     } else {
         model->flags7A4 &= ~0x400000;
@@ -564,7 +562,7 @@ void CScnItemModel::setFlag2OnTree(u32 param) {
     }
 }
 
-// simBindChrAnim: bind the chr animation resource to the model tree. After an
+// bindChrAnim: bind the chr animation resource to the model tree. After an
 // entry guard on the resFile's chr-entry count vs `index`, walks the 7C4
 // chain re-checking the count at each of the first 3 nodes (a failed check
 // clears the result to 0 but still runs the trailing 0x80 flag on self).
@@ -576,13 +574,13 @@ void CScnItemModel::setFlag2OnTree(u32 param) {
 // / self chain (simQueryLeafAnim shape inlined twice) and self gets the same
 // 0x200 treatment, then self's 0x80 flag is set and the resource result is
 // returned. extern "C" keeps the call reloc names verbatim.
-u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
+u32 CScnItemModel::bindChrAnim(CScnItemAnim* resFile,
                              int index, u32 c, s32 f, u32 g, u32 h) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
         return 0;
     }
     u32 result;
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
             result = 0;
@@ -594,7 +592,7 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                 } else {
                     CScnItemModel* n3 = n2->field_0x7C4;
                     if (n3 != 0) {
-                        result = simBindChrAnim(n3, resFile, index, c, f, g, h);
+                        result = n3->bindChrAnim(resFile, index, c, f, g, h);
                     } else {
                         u32 leaf = n2->QueryLeafAnim();
                         result = n2->mChrAnim.BindChrAnmPack(resFile, index, c, f, g, h);
@@ -622,7 +620,7 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
         // (simQueryLeafAnim shape, one level shallower than the helper: the
         // depth-3 handle calls simQueryLeafAnim itself; H budgets 0..2).
         u32 leafAnim;
-        CScnItemModel* base = itemModel->field_0x7C4;
+        CScnItemModel* base = field_0x7C4;
         if (base != 0) {
             CScnItemModel* e1 = base->field_0x7C4;
             if (e1 != 0) {
@@ -684,7 +682,7 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                 }
             }
         } else {
-            CScnItemModel* base2 = itemModel->field_0x7C8;
+            CScnItemModel* base2 = field_0x7C8;
             if (base2 != 0) {
                 CScnItemModel* e1 = base2->field_0x7C4;
                 if (e1 != 0) {
@@ -746,14 +744,14 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                     }
                 }
             } else {
-                leafAnim = itemModel->mChrAnim.HasChild1Node();
+                leafAnim = mChrAnim.HasChild1Node();
             }
         }
-        result = itemModel->mChrAnim.BindChrAnmPack(resFile, index, c, f, g, h);
+        result = mChrAnim.BindChrAnmPack(resFile, index, c, f, g, h);
         if (leafAnim == 0) {
             // deep walk #2: re-walk when the first leaf was null.
             u32 w2;
-            CScnItemModel* base = itemModel->field_0x7C4;
+            CScnItemModel* base = field_0x7C4;
             if (base != 0) {
                 CScnItemModel* e1 = base->field_0x7C4;
                 if (e1 != 0) {
@@ -815,7 +813,7 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                     }
                 }
             } else {
-                CScnItemModel* base2 = itemModel->field_0x7C8;
+                CScnItemModel* base2 = field_0x7C8;
                 if (base2 != 0) {
                     CScnItemModel* e1 = base2->field_0x7C4;
                     if (e1 != 0) {
@@ -877,35 +875,35 @@ u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* resFile,
                         }
                     }
                 } else {
-                    w2 = itemModel->mChrAnim.HasChild1Node();
+                    w2 = mChrAnim.HasChild1Node();
                 }
             }
             if (w2 != 0) {
-                itemModel->flags7A4 |= 0x200;
+                flags7A4 |= 0x200;
             } else {
-                itemModel->flags7A4 &= ~0x200;
+                flags7A4 &= ~0x200;
             }
         } else {
-            itemModel->flags7A4 &= ~0x200;
+            flags7A4 &= ~0x200;
         }
     }
-    itemModel->flags7A4 |= 0x80;
+    flags7A4 |= 0x80;
     return result;
 }
 
-// simBindChrAnimChain: walk the field_0x7C4 chain binding the chr animation
+// bindChrAnimChain: walk the field_0x7C4 chain binding the chr animation
 // resource. At each of the first 4 nodes (self..n3) the resFile's entry
 // count must exceed `index` (signed compare), else 0 is returned; the
 // walk's tail calls scn80496CrossfadeStep on the last node's 0xC sub-object, and
 // chains longer than 4 recurse. Nested form: the four scn80496CrossfadeStep
 // return-handlers fall to the bottom of the function (retail order) and
 // the `return 0` blocks stay inline after each count check.
-u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
+u32 CScnItemModel::bindChrAnimChain(CScnItemAnim* resFile,
                              int index, u32 c, s32 f) {
     if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
     }
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
             return 0;
@@ -922,7 +920,7 @@ u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
                 }
                 CScnItemModel* n4 = n3->field_0x7C4;
                 if (n4 != 0) {
-                    return simBindChrAnimChain(n4, resFile, index, c, f);
+                    return n4->bindChrAnimChain(resFile, index, c, f);
                 }
                 return n3->mChrAnim.CrossfadeStep(resFile, index, c, f);
             }
@@ -930,7 +928,7 @@ u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* resFile,
         }
         return n1->mChrAnim.CrossfadeStep(resFile, index, c, f);
     }
-    return itemModel->mChrAnim.CrossfadeStep(resFile, index, c, f);
+    return mChrAnim.CrossfadeStep(resFile, index, c, f);
 }
 
 // simQueryLeafAnim: depth-first walk of the field_0x7C4 / field_0x7C8 tree,
@@ -1849,15 +1847,15 @@ bool CScnItemModel::refreshFadeDist2() {
     return b;
 }
 
-// simSetLeafFlag4000: walk the field_0x7C4 chain to its last node and set/clear
+// setLeafFlag4000: walk the field_0x7C4 chain to its last node and set/clear
 // the 0x4000 flag at its 0x7A4 according to `param`. The depth-5 handle
 // tail-calls the shared bit-set helper simToggleWordBits (retail shape); the
 // four shallow handles inline the ori/rlwinm. Chains longer than 5 recurse
 // (tail call) with the next node. extern "C" keeps the self-recursion and
 // simToggleWordBits tail-call reloc names verbatim (reloc-site gate, same as
 // getLeafAnimDist).
-void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+void CScnItemModel::setLeafFlag4000(u32 param) {
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
@@ -1867,7 +1865,7 @@ void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
                 if (n4 != 0) {
                     CScnItemModel* n5 = n4->field_0x7C4;
                     if (n5 != 0) {
-                        simSetLeafFlag4000(n5, param);
+                        n5->setLeafFlag4000(param);
                     } else {
                         simToggleWordBits((u8*)&n4->flags7A4, 0x4000, param);
                     }
@@ -1894,18 +1892,18 @@ void simSetLeafFlag4000(CScnItemModel* itemModel, u32 param) {
         }
     } else {
         if (param != 0) {
-            itemModel->flags7A4 |= 0x4000;
+            flags7A4 |= 0x4000;
         } else {
-            itemModel->flags7A4 &= ~0x4000;
+            flags7A4 &= ~0x4000;
         }
     }
 }
 
-// simSetLeafAnimTag: walk the field_0x7C4 chain to its last node and tail-call
+// setLeafAnimTag: walk the field_0x7C4 chain to its last node and tail-call
 // scn80496RefreshBlendTag with the node's 0xC sub-object, forwarding `tag`. The live
 // tag occupies r4, so the walk rotates r5,r3,r5,r6,r3 (retail shape).
-void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag) {
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+void CScnItemModel::setLeafAnimTag(CScnItemAnim* tag) {
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
@@ -1915,7 +1913,7 @@ void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag) {
                 if (n4 != 0) {
                     CScnItemModel* n5 = n4->field_0x7C4;
                     if (n5 != 0) {
-                        simSetLeafAnimTag(n5, tag);
+                        n5->setLeafAnimTag(tag);
                     } else {
                         n4->mChrAnim.RefreshBlendTag(tag);
                     }
@@ -1929,7 +1927,7 @@ void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag) {
             n1->mChrAnim.RefreshBlendTag(tag);
         }
     } else {
-        itemModel->mChrAnim.RefreshBlendTag(tag);
+        mChrAnim.RefreshBlendTag(tag);
     }
 }
 
@@ -2289,18 +2287,18 @@ void CScnItemModel::SetFlag2000000(u32 enable) {
     }
 }
 
-// simSetFlag2000Chain: set/clear the 0x2000 flag at 0x7A4 on self and every
+// setFlag2000Chain: set/clear the 0x2000 flag at 0x7A4 on self and every
 // model in the field_0x7C4 chain according to `param`. The first 3 chain
 // nodes inline the ori/rlwinm; the depth-4 handle calls the shared bit-set
 // helper simToggleWordBits; chains longer than 4 recurse. Same hand-unrolled
-// register shape as simSetLeafFlag4000 (retail).
-extern "C" void simSetFlag2000Chain(CScnItemModel* itemModel, u32 param) {
+// register shape as setLeafFlag4000 (retail).
+void CScnItemModel::setFlag2000Chain(u32 param) {
     if (param != 0) {
-        itemModel->flags7A4 |= 0x2000;
+        flags7A4 |= 0x2000;
     } else {
-        itemModel->flags7A4 &= ~0x2000;
+        flags7A4 &= ~0x2000;
     }
-    CScnItemModel* n1 = itemModel->field_0x7C4;
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         if (param != 0) {
             n1->flags7A4 |= 0x2000;
@@ -2325,7 +2323,7 @@ extern "C" void simSetFlag2000Chain(CScnItemModel* itemModel, u32 param) {
                 if (n4 != 0) {
                     simToggleWordBits((u8*)&n4->flags7A4, 0x2000, param);
                     if (n4->field_0x7C4 != 0) {
-                        simSetFlag2000Chain(n4->field_0x7C4, param);
+                        n4->field_0x7C4->setFlag2000Chain(param);
                     }
                 }
             }
@@ -2404,15 +2402,15 @@ void CScnItemModel::removeWordFromBuf(u32 value) {
         }
     }
 }
-// simMarkTree80000: set/clear the 0x80000 flag at 0x7A4 on `self`, then walk
+// markTree80000: set/clear the 0x80000 flag at 0x7A4 on `self`, then walk
 // the model tree: for every live model in the 4-slot list, then the linked
 // model, repeat the flag and recurse two levels down the reference list
-// before recursing simMarkTree80000 itself on the deepest nodes. The 7C4 chain
+// before recursing markTree80000 itself on the deepest nodes. The 7C4 chain
 // is followed 2 levels at the top (the recursion covers deeper levels).
-// simMarkTree80000: set/clear the 0x80000 flag at 0x7A4 on `self`, then walk
+// markTree80000: set/clear the 0x80000 flag at 0x7A4 on `self`, then walk
 // the model tree: for every live model in the 4-slot list, then the linked
 // model, repeat the flag and recurse two levels down the reference list
-// before recursing simMarkTree80000 itself on the deepest nodes. The 7C4 chain
+// before recursing markTree80000 itself on the deepest nodes. The 7C4 chain
 // is followed 2 levels at the top (the recursion covers deeper levels).
 // Flag helper: set/clear the 0x80000 bit at +0x7A4 (inlined at every site).
 static inline void SetFlag80(CScnItemModel* m, u32 en) {
@@ -2423,12 +2421,12 @@ static inline void SetFlag80(CScnItemModel* m, u32 en) {
     }
 }
 
-void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
+void CScnItemModel::markTree80000(u32 param) {
     CScnItemModel* a;
     u32 i;
-    SetFlag80(itemModel, param);
+    SetFlag80(this, param);
     for (i = 0; i < 4; i++) {
-        a = itemModel->slots7B4[i];
+        a = slots7B4[i];
         if (a != 0) {
             SetFlag80(a, param);
             for (u32 j = 0; j < 4; j++) {
@@ -2438,11 +2436,11 @@ void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
                     for (u32 k = 0; k < 4; k++) {
                         CScnItemModel* c = b->slots7B4[k];
                         if (c != 0) {
-                            simMarkTree80000(c, param);
+                            c->markTree80000(param);
                         }
                     }
                     if (b->field_0x7C4 != 0) {
-                        simMarkTree80000(b->field_0x7C4, param);
+                        b->field_0x7C4->markTree80000(param);
                     }
                 }
             }
@@ -2452,16 +2450,16 @@ void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
                 for (u32 k = 0; k < 4; k++) {
                     CScnItemModel* c = b->slots7B4[k];
                     if (c != 0) {
-                        simMarkTree80000(c, param);
+                        c->markTree80000(param);
                     }
                 }
                 if (b->field_0x7C4 != 0) {
-                    simMarkTree80000(b->field_0x7C4, param);
+                    b->field_0x7C4->markTree80000(param);
                 }
             }
         }
     }
-    CScnItemModel* b = itemModel->field_0x7C4;
+    CScnItemModel* b = field_0x7C4;
     if (b != 0) {
         SetFlag80(b, param);
         for (u32 j = 0; j < 4; j++) {
@@ -2471,11 +2469,11 @@ void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
                 for (u32 k = 0; k < 4; k++) {
                     CScnItemModel* d = c->slots7B4[k];
                     if (d != 0) {
-                        simMarkTree80000(d, param);
+                        d->markTree80000(param);
                     }
                 }
                 if (c->field_0x7C4 != 0) {
-                    simMarkTree80000(c->field_0x7C4, param);
+                    c->field_0x7C4->markTree80000(param);
                 }
             }
         }
@@ -2485,11 +2483,11 @@ void simMarkTree80000(CScnItemModel* itemModel, u32 param) {
             for (u32 k = 0; k < 4; k++) {
                 CScnItemModel* d = c->slots7B4[k];
                 if (d != 0) {
-                    simMarkTree80000(d, param);
+                    d->markTree80000(param);
                 }
             }
             if (c->field_0x7C4 != 0) {
-                simMarkTree80000(c->field_0x7C4, param);
+                c->field_0x7C4->markTree80000(param);
             }
         }
     }

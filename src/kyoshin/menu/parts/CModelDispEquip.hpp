@@ -148,14 +148,10 @@ extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
 extern "C" int sprintf(char* str, const char* fmt, ...);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" void simSetLeafFlag4000(void* model, int flag);
-extern "C" void simMarkTree100000(void* model, int flag);
 #include "kyoshin/cf/CMcaFile.hpp"
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
 
 // into an s16 local, forcing the extsh into the home register at assignment.
-// Defined in kyoshin/cf/CActParamAnimGame.cpp with C++ linkage.
-void AnimGame_SetStateFlags(cf::CActParamAnimGame* self);
 // __construct_array is declared once by the MWCC runtime owner header above.
 
 // cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.

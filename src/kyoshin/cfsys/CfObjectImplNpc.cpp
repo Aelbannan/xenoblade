@@ -28,7 +28,7 @@ void cf::CfObjectImplNpc::initFields()
     mTalkIndex = -1;
     CfObjectImplMove::initFields();
     if ((mDriver->unk64 & 0x80000000) != 0) {
-        attachOwner(&mVoice, mDriver);
+        mVoice.attachOwner(mDriver);
     }
     if (mDriver != 0) {
         char* name = Tok_FormatRes((void*)mDriver->mTarget70);
@@ -54,7 +54,7 @@ void cf::CfObjectImplNpc::updateState()
                 mDriver->mSubObj98->vfunc5C(sNpcTalkValues[idx]);
             }
             if ((mDriver->unk64 & 0x80000000) != 0) {
-                updatePosition(&mVoice);
+                mVoice.updatePosition();
             }
         }
     }

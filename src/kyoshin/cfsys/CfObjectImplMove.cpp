@@ -62,7 +62,7 @@ void cf::CfObjectImplMove::updateState() {
         getCharEffect()->update();
     }
     if (mDriver->field_0x90 != 0 && (mDriver->unk64 & 2) != 0) {
-        updatePosition(&mVoice);
+        mVoice.updatePosition();
     }
 }
 
@@ -78,7 +78,7 @@ void cf::CfObjectImplMove::resetFull() {
     if (getCharEffect() != 0) {
         getCharEffect()->detachAllSlots();
     }
-    stopVoiceA(&mVoice);
+    mVoice.stopVoiceA();
     if (mLinkEff != 0) {
         mLinkEff->mFieldB0 = 0;
         mLinkEff->mFlags68 |= 0x40;
@@ -1771,7 +1771,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
     // the shared presentation matrix + 0x48).
     void* mtx;
     if ((s8)param->field_1C == 0) {
-        mtx = &simGetLeafActData(mDriver->mSubObj98)->mLocalMat;
+        mtx = &mDriver->mSubObj98->getLeafActData()->mLocalMat;
     } else {
         mtx = mDriver->CfObject_findNodeMatrix((const char*)&param->field_1C);
     }
@@ -2012,7 +2012,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     if ((s8)param->field_1C != 0) {
         mtx = drv->CfObject_findNodeMatrix((const char*)&param->field_1C);
     } else {
-        mtx = &simGetLeafActData(drv->mSubObj98)->mLocalMat;
+        mtx = &drv->mSubObj98->getLeafActData()->mLocalMat;
     }
     if (mtx == nullptr)
         return;

@@ -11,8 +11,7 @@
 // CfGameManager.hpp carries no local copy.
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <nw4r/math.h>
@@ -20,12 +19,12 @@
 
 using cf::CtrlMoveBase;
 
-// Position source: data->mPosObj is a CfObject (vtable slot 0xAC is
+// Position source: data->mField28 is a CfObject (vtable slot 0xAC is
 // CfObject_getPosVector). Real owning class is CfObject, not a TU-local
 // pad with _vNNN dummies. Call the real virtual directly.
 static inline ml::CVec3* getPos(CtrlMoveBase* move) {
-    cf::CCtrlMoveData* data = move->mpDataPtr;
-    return data->mPosObj->CfObject_getPosVector();
+    cf::CtrlBase* data = move->mpDataPtr;
+    return data->mField28->CfObject_getPosVector();
 }
 
 // Normalize a vector; a zero-length vector is replaced by ml::CVec3::zero.
@@ -90,7 +89,7 @@ inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
 }
 
 // Constructor (the compiler stores the vptr at +0x48).
-CtrlMoveBase::CtrlMoveBase(void* dataPtr) {
+CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     // Interleaving matters: retail loads param1 before the mpSomePtr store
     // and param2 after it.
     f32 param2;
@@ -98,7 +97,7 @@ CtrlMoveBase::CtrlMoveBase(void* dataPtr) {
     param1 = 4.0f;
     mpSomePtr = 0;
     param2 = 0.1f;
-    mpDataPtr = (cf::CCtrlMoveData*)dataPtr;
+    mpDataPtr = dataPtr;
     mFlagsU16_1 = 0;
     mPosition = ml::CVec3::zero;
     mVelocity = ml::CVec3::zero;
@@ -309,7 +308,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 // ============================================================================
 void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
-    ml::CVec3* pos = this->mpDataPtr->mPosObj->CfObject_getPosVector();
+    ml::CVec3* pos = this->mpDataPtr->mField28->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
     normalizeOrZero(dst);
@@ -374,9 +373,9 @@ void CtrlMoveBase::clearMoveFlags() {
 // move data block. mpDataPtr is re-read per store, matching the two retail
 // loads at +0x34.
 void CtrlMoveBase::setFacing(const ml::CVec3* vec, f32 speed) {
-    this->mpDataPtr->field_0x0C =
+    this->mpDataPtr->mFieldC =
         nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
-    this->mpDataPtr->field_0x14 = speed;
+    this->mpDataPtr->mField14 = speed;
 }
 
 // Move toward src: direction = normalized(src - entityPos), then lerp the

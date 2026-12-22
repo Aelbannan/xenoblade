@@ -33,7 +33,7 @@ public:
 
     // Lazily constructs the single tutorial menu instance and registers it as a
     // child of `self`. Returns nullptr when one already exists.
-    static CMenuTutorial* create(CProcess* self, CProcess* parent, u32 arg2);
+    static CMenuTutorial* create(CProcess* owner, CProcess* parent, u32 arg2);
 
     // CProcess overrides (Draw is inherited from CTTask<IUICf>)
     virtual void Init();

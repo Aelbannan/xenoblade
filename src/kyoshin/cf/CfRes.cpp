@@ -489,9 +489,9 @@ int CfRes_tryRefreshSlot16C(int a, int b) {
 }
 
 // CfRes_tryUpdateSlot16C: register the resource with the CfRes manager if it exists
-extern "C" void CfRes_tryUpdateSlot16C(u8* arg) {
+extern "C" void CfRes_tryUpdateSlot16C(u32 size) {
     if (CfRes_getInstance() != 0) {
-        CfRes_getInstance()->updateSlot16C(arg);
+        CfRes_getInstance()->updateSlot16C(size);
     }
 }
 
@@ -1746,12 +1746,12 @@ int ResInfoEntry::checkMask(u32 mask) {
 
 // CfRes::OnFileEvent - async file-read completion for the resource manager:
 // pass the event and its owning-handle field into the per-event handler.
-u32 CfRes_getField4_64A6C(CEventFile* self);
+u32 CfRes_getField4_64A6C(CEventFile* file);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {
     return onFileEventDone(ev, CfRes_getField4_64A6C(ev));
 }
 
-u32 CfRes_getField4_64A6C(CEventFile* self) { return (u32)self->mFileHandle; }
+u32 CfRes_getField4_64A6C(CEventFile* file) { return (u32)file->mFileHandle; }
 
 u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
 
@@ -2035,7 +2035,7 @@ unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned l
 // CfRes_updateSlot16C (0x80065AEC): run the archive-update step for the manager's
 // +0x16c slot; when the slot's vtable probe returns an object, pack the
 // game-manager fields and store them into the slot.
-void cf::CfRes::updateSlot16C(u8* arg) {
+void cf::CfRes::updateSlot16C(u32 size) {
     ResInfoEntry* p = mTable.getEntry6();
     p->update(false, false, false);
     void* vc = p->getResourceBase(0);
@@ -2044,7 +2044,7 @@ void cf::CfRes::updateSlot16C(u8* arg) {
         u16 second;
         cf::CfGameManager::getEventHalfwordPair(&first, &second);
         u32 packed = CfRes_packThreeFields(0x1d, first, second);
-        p->initFields4(packed, 0, vc, (u32)arg);
+        p->initFields4(packed, 0, vc, size);
         p->resetState2();
     }
 }

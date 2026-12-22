@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 
 namespace cf {
+class CtrlNpc;
 
 // CtrlMoveNpc - NPC movement controller. Derived from CtrlMoveBase (base
 // occupies 0x00..0x4B, vptr at 0x48; initMove is inherited). Own fields begin at 0x4C; mStateFunc (0x4C) is a ptmf, null by
@@ -14,7 +15,7 @@ namespace cf {
 // (retail leaves r4 untouched before the base call).
 class CtrlMoveNpc : public CtrlMoveBase {
 public:
-    CtrlMoveNpc(void* owner);
+    CtrlMoveNpc(CtrlNpc* owner);
 
     int (CtrlMoveNpc::*mStateFunc)();  // 0x4C state dispatch ptmf (12 bytes)
     ml::CVec3 mTargetPos;   // 0x58 movement target (raw-copied from vec) // name-guess: mTargetPos

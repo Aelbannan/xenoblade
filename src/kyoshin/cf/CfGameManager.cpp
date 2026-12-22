@@ -1815,7 +1815,7 @@ void cf::CfGameManager::teardownGameManager() {
     // from the library call potentially clearing the slot).
     for (u32 i = 0; i < 3; ++i) {
         if (manager->mFiles[i] != nullptr) {
-            CfTFile_CancelResetFull(manager->mFiles[i]);
+            manager->mFiles[i]->cancelResetFull();
             if (manager->mFiles[i] != nullptr) {
                 delete manager->mFiles[i];
                 manager->mFiles[i] = nullptr;
@@ -1895,7 +1895,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
     gmFieldCountdown = 0.0f;
     for (u32 i = 0; i < 3; ++i) {
         if (manager->mFiles[i] != nullptr) {
-            CfTFile_CancelResetFull(manager->mFiles[i]);
+            manager->mFiles[i]->cancelResetFull();
         }
     }
     if (name != nullptr) {
@@ -2840,8 +2840,8 @@ cf::CfObject* cf::CfGameManager::createPlayerEffectInstance(u32 firstKey, u32 se
     if (file->isFlag82C()) {
         goto done;
     }
-    first = (ResourceLookup81694*)CfTFile_FindEntryByKey(file, (int)firstKey);
-    second = (ResourceLookup81694*)CfTFile_FindEntryByKey(file, (int)secondKey);
+    first = (ResourceLookup81694*)file->findEntryByKey((int)firstKey);
+    second = (ResourceLookup81694*)file->findEntryByKey((int)secondKey);
     if (first == nullptr || first->value == 0) {
         goto done;
     }
@@ -2874,7 +2874,7 @@ cf::CfObject* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     cf::CfObject* result = nullptr;
     if (!file->isFlag82C() &&
-        CfTFile_FirstEntry3(file) != nullptr) {
+        file->firstEntry3() != nullptr) {
         u32 packed = CfRes_packThreeFields(12, gmGlobalFlag42,
                                            gmGlobalFlag44);
         u32 resource = CfRes_packFourFields(12, gmGlobalFlag42,
@@ -4776,15 +4776,15 @@ void cf::CfGameManager::spawnLandmarkColliders() {
             ml::CVec3 top;
             top = pos;
             top.y += height;
-            CollObjSetupVecsState4(obj, &pos, &top, radius);
+            obj->setupVecsState4(&pos, &top, radius);
         } else {
             f32 width = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x121], row));
             f32 depth = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x127], row));
             f32 angle = BdatValue::toU16(getBdatStringColumnValue(bdat, &lbl_eu_804FB824[0x12d], row));
             ml::CVec3 extent(width, height, depth);
-            CollObjSetupRotBoxState4Timed(obj, &pos, &extent, angle * ml::deg2rad);
+            obj->setupRotBoxState4Timed(&pos, &extent, angle * ml::deg2rad);
         }
-        CollObjPackResIdWords(obj, static_cast<u16>(row), mapId);
+        obj->packResIdWords(static_cast<u16>(row), mapId);
         obj->setPointEnabled(0);
         obj->unk64 &= ~0x10000;
         if (kind == 0) {
@@ -4995,9 +4995,9 @@ CPad* cf::CfGameManager::getPad(int channel) {
     return &gmPadTable[channel & 7];
 }
 
-void cf::CfGameManager::setPad(u32 channel, CPad* pad, u32 arg3) {
+void cf::CfGameManager::setPad(u32 channel, CPad* pad, u32 systemType) {
     gmPadTable[channel & 7] = *pad;
-    if (gmActivePadChannel == 0xFFFFFFFF && channel <= 3 && arg3 != 0) {
+    if (gmActivePadChannel == 0xFFFFFFFF && channel <= 3 && systemType != 0) {
         gmActivePadChannel = channel;
     }
 }

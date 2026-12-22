@@ -146,7 +146,7 @@ bool setAnimSubPos(CActParamAnim* anim, const ml::CVec3* value) {
     if (anim->mModel != nullptr && (anim->field0C & 0x100) == 0) {
         // Commit the new position to the cached state and the attached sub-object.
         anim->mVec3A8 = *value;
-        simGetLeafActData(anim->mModel)->mPos = *value;
+        anim->mModel->getLeafActData()->mPos = *value;
         return true;
     }
     return false;
@@ -172,7 +172,7 @@ bool setAnimLastPos(CActParamAnim* anim, const ml::CVec3* value) {
     if (anim->mModel != nullptr && (flags & 0x100) == 0) {
         // Commit the new position to the cached state and the attached sub-object.
         anim->mVec3A8 = *value;
-        simGetLeafActData(anim->mModel)->mPos = *value;
+        anim->mModel->getLeafActData()->mPos = *value;
         result = true;
     } else {
         result = false;
@@ -206,7 +206,7 @@ bool setTurnScale(CActParamAnim* anim, f32 value) {
             rot.y = (f32)(f64)value;
             rot.x = 0.0f;
             rot.z = 0.0f;
-            simGetLeafActData(obj)->mRot = rot;
+            obj->getLeafActData()->mRot = rot;
         }
     }
     return true;
@@ -484,7 +484,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                     rot.x = 0.0f;
                     rot.y = angle;
                     rot.z = 0.0f;
-                    simGetLeafActData(obj)->mRot = rot;
+                    obj->getLeafActData()->mRot = rot;
                 }
             }
         } else if (angle < -pi) {
@@ -501,7 +501,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                     rot.x = 0.0f;
                     rot.y = angle;
                     rot.z = 0.0f;
-                    simGetLeafActData(obj)->mRot = rot;
+                    obj->getLeafActData()->mRot = rot;
                 }
             }
         } else {
@@ -517,7 +517,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                     rot.x = 0.0f;
                     rot.y = angle;
                     rot.z = 0.0f;
-                    simGetLeafActData(obj)->mRot = rot;
+                    obj->getLeafActData()->mRot = rot;
                 }
             }
         }
@@ -527,9 +527,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
 
     if (sel != 0) {
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnimChain(this->mModel,
-                      anim, param, static_cast<u16>(frameS),
-                      this->mData.mSubB.mShort7C);
+        this->mModel->bindChrAnimChain(anim, param, static_cast<u16>(frameS), this->mData.mSubB.mShort7C);
     } else {
         if (this->mData.getSubObjPlus14() == NULL) this->field4BD = 1;
         if (this->field4BD != 0 || (this->mData.mSubA.mField00 & 0x800) == 0) {
@@ -540,12 +538,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
             }
         }
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnim(this->mModel,
-                      anim, param,
-                      static_cast<u16>(frameS),
-                      (this->mData.mSubA.mField00 >> 6) & 1,
-                      ((this->field4BD != 0) || ((this->mData.mSubA.mField00 & 0x800) == 0)) ? 1 : 0,
-                      (sel != 0) ? this->mData.mSubB.mShort7C : this->mData.mSubA.mShort7C);
+        this->mModel->bindChrAnim(anim, param, static_cast<u16>(frameS), (this->mData.mSubA.mField00 >> 6) & 1, ((this->field4BD != 0) || ((this->mData.mSubA.mField00 & 0x800) == 0)) ? 1 : 0, (sel != 0) ? this->mData.mSubB.mShort7C : this->mData.mSubA.mShort7C);
     }
 
     this->field370 = param;
@@ -1790,7 +1783,7 @@ void CActParamAnim::shiftAnimPos() {
                       turnAngle);                                                     \
         mulQuatSelf(qa, qb);                                                    \
         if (s->mModel != 0) {                                                  \
-            storeAnimQuat(simGetLeafActData(s->mModel), &qa);                       \
+            storeAnimQuat(s->mModel->getLeafActData(), &qa);                       \
         }                                                                         \
     } while (0)
 
@@ -1966,7 +1959,7 @@ void CActParamAnim::steerAnimHead() {
             if (this->getAnimChild()->testAnimBit13() == 0) {
                 ml::CVec3 v;
                 writeVec3f(&v, 0.0f, turnAngle, 0.0f);
-                storeObjVec3(simGetLeafActData(s->mModel), &v);
+                storeObjVec3(s->mModel->getLeafActData(), &v);
             }
         }
     }
@@ -2206,7 +2199,7 @@ void CActParamAnim::stepAnimFrame() {
 
         if (mModel != NULL && (field0C & 0x100) == 0) {
             mVec3A8 = pos;
-            simGetLeafActData(mModel)->mPos = pos;
+            mModel->getLeafActData()->mPos = pos;
         }
     }
 

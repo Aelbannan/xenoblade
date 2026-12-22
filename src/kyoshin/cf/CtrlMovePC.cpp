@@ -17,7 +17,6 @@
 #include "kyoshin/cf/CtrlMovePC.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
-#include "kyoshin/cf/CtrlActApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -249,7 +248,7 @@ int cf::CtrlMovePC::updateTop() {
         mVecD8 = *pos;
         mFloatParam1 = 32.0f;      // 32.0
         (mObject)->mColi.mLevel = 100;
-        ctrlActUpdateData70(mpDataPtr);
+        static_cast<cf::CtrlAct*>(mpDataPtr)->updateData70();
         // Retail interleaves the ptmf-table address calc between the array
         // zeroing stores, so the assignment sits lexically after [17].
         mArr124[17] = 0;
@@ -299,19 +298,19 @@ int cf::CtrlMovePC::updateTop() {
 
     mPlayer = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (mPlayer == 0) {
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
         return 0;
     }
     if (mine == 0) {
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
         return 0;
     }
     if ((mObject)->mTarget[0] == 0) {
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
         return 0;
     }
     if ((mPlayer)->mTarget[0] == 0) {
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
         return 0;
     }
 
@@ -629,11 +628,11 @@ int cf::CtrlMovePC::updateTop() {
 
     if ((gmPauseFlags & 0x4000000u) == 0) {
         if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.field_0 != 0) {
-            mpDataPtr->field_0x14 = 0.0f;
+            mpDataPtr->mField14 = 0.0f;
             return 0;
         }
         if (cf::CfGameManager::isGlobalCamFlagSet(0x40000000) != 0) {
-            mpDataPtr->field_0x14 = 0.0f;
+            mpDataPtr->mField14 = 0.0f;
             return 0;
         }
         cf::CfObjectActor* obj2 = mObject;
@@ -642,7 +641,7 @@ int cf::CtrlMovePC::updateTop() {
         void* stateData = sub3->getStateData();
         y = *(u32*)stateData;
         if (testActorStatus(obj2, &y, 8) != 0) {
-            mpDataPtr->field_0x14 = 0.0f;
+            mpDataPtr->mField14 = 0.0f;
             return 0;
         }
         f32 g = mObject->CActorParam_getHp();
@@ -651,7 +650,7 @@ int cf::CtrlMovePC::updateTop() {
         }
     }
 
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
     return 0;
 }
 
@@ -1144,13 +1143,13 @@ int cf::CtrlMovePC::updateWalk() {
 
     // ---- common tail: move-task contact / wall-slide handling ----
     if (mpSomePtr != 0) {
-        ml::CVec3* tp = mpDataPtr->mPosObj->CfObject_getPosVector();
+        ml::CVec3* tp = mpDataPtr->mField28->CfObject_getPosVector();
         if (mpSomePtr->updateWalker(tp, goalPtr,
                 0.0f, 0.0f, 1) != 0) {
             // Contact: slide along the surface normal toward the goal.
             mFlags4C &= ~0x01000000u;
             ml::CVec3 delta = *goalPtr
-                - *mpDataPtr->mPosObj->CfObject_getPosVector();
+                - *mpDataPtr->mField28->CfObject_getPosVector();
             ml::CVec3 dirTmp = delta;
             ml::CVec3 n = dirTmp;
             if (n.x != 0.0f || n.y != 0.0f || n.z != 0.0f) {
@@ -1176,11 +1175,11 @@ int cf::CtrlMovePC::updateWalk() {
                     mFlags50 |= 0x400u;
                     ml::CVec3 probe;
                     probe.x = 0.5f * out.x
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->x;
+                            + mpDataPtr->mField28->CfObject_getPosVector()->x;
                     probe.y = 2.0f
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->y;
+                            + mpDataPtr->mField28->CfObject_getPosVector()->y;
                     probe.z = 0.5f * out.z
-                            + mpDataPtr->mPosObj->CfObject_getPosVector()->z;
+                            + mpDataPtr->mField28->CfObject_getPosVector()->z;
                     if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f,
                                       0.0f) == 0) {
                         mFlags50 |= 0x800u;
@@ -1456,13 +1455,13 @@ int cf::CtrlMovePC::updateApproach() {
             if (!(f50 & 0x400u)) {
                 // Obstacle probe ahead: steer around or mark blocked.
                 mFlags50 |= 0x400u;
-                ml::CVec3* p1 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                ml::CVec3* p1 = mpDataPtr->mField28->CfObject_getPosVector();
                 f32 pz = p1->z;
-                ml::CVec3* p2 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                ml::CVec3* p2 = mpDataPtr->mField28->CfObject_getPosVector();
                 f32 tz = 0.5f * mVec90.z + pz;
-                ml::CVec3* p3 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                ml::CVec3* p3 = mpDataPtr->mField28->CfObject_getPosVector();
                 f32 ty = 2.0f + p3->y;
-                ml::CVec3* p4 = mpDataPtr->mPosObj->CfObject_getPosVector();
+                ml::CVec3* p4 = mpDataPtr->mField28->CfObject_getPosVector();
                 ml::CVec3 probe(0.5f * mVec90.x + p4->x, ty, tz);
                 if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -4.0f, 0.0f) == 0) {
                     mFlags50 |= 0x800u;
@@ -1500,7 +1499,7 @@ int cf::CtrlMovePC::updateApproach() {
             if ((f50e & 0x1000u) && !(f50e & 0x8000u)
                 && !((mObject)->mTarget[0]->field4EC & 0x100u)
                 && ((mPlayer)->mTarget[0]->field4EC & 0x100u)) {
-                mpDataPtr->field_0x14 = 0.0f;
+                mpDataPtr->mField14 = 0.0f;
                 return 0;
             }
 
@@ -1533,7 +1532,7 @@ int cf::CtrlMovePC::updateApproach() {
     mFlags4C = (g | 0x01000000u) & 0xE1FFFFFFu;
     mArr124[1] = 0;
     mArr124[3] = 0;
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
     return 0;
 }
 
@@ -1551,7 +1550,7 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
         this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
     } else {
         mStateFunc = &cf::CtrlMovePC::updateApproach;
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
     }
     return 0;
 }
@@ -1811,7 +1810,7 @@ int cf::CtrlMovePC::steerToGoal() {
     mArr124[2] = 0;
     mArr124[1] = 0;
     mArr124[3] = 0;
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
     return 0;
 }
 // ============================================================================
@@ -1882,7 +1881,7 @@ int cf::CtrlMovePC::updateFollow() {
         mFlags4C = (mFlags4C | 0x100u) & ~0x0F000000u;
         mArr124[1] = 0;
         mArr124[3] = 0;
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
         return 0;
     }
 
@@ -1897,7 +1896,7 @@ int cf::CtrlMovePC::updateFollow() {
 // ============================================================================
 int cf::CtrlMovePC::updateReposition() {
     mFlags4C |= 0x8;
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
 
     // Bail out while the move-state reports an active condition/anim lock.
     cf::CActParamAnimGame* sub = (mObject)->mTarget[0];
@@ -2258,7 +2257,7 @@ int cf::CtrlMovePC::tickState() {
         g &= 0xE1FFFFFFu;
         mArr124[3] = 0;
         mFlags4C = g;
-        mpDataPtr->field_0x14 = 0.0f;
+        mpDataPtr->mField14 = 0.0f;
     }
     return 0;
 }
@@ -2271,11 +2270,10 @@ int cf::CtrlMovePC::tickCounterWrap() {
     mArr124[1] = (s16)(v + 1);
     if (v >= 8) {
         mArr124[1] = 0;
-        u32* d = (u32*)mpDataPtr;
-        d[1] |= 1u;                    // *(data+4) |= 1
+        mpDataPtr->mField4 |= 1u;
         mStateFunc = &cf::CtrlMovePC::facingSinCosUpdate;
     }
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
     return 0;
 }
 
@@ -2300,7 +2298,7 @@ int cf::CtrlMovePC::flagTransitionReset() {
     g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
     mArr124[3] = 0;              // 0x12a
     mFlags4C = g;
-    mpDataPtr->field_0x14 = 0.0f;
+    mpDataPtr->mField14 = 0.0f;
     return 0;
 }
 

@@ -52,8 +52,6 @@ extern "C" {
     // Archive
 
     // Model helpers
-    extern void simSetFlag2000Chain(void* model, int flag);
-    void simSetLeafFlag4000(CScnItemModel* self, u32 param);
 
 
 
@@ -486,8 +484,8 @@ void CREvtModelPc::createModel() {
     if (data0 != 0 && allLoaded) {
         mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)data0, -1, 1);
         mModel->setLeafDist7B0(0.0f);
-        simSetFlag2000Chain(mModel, 1);
-        simSetLeafFlag4000(mModel, 1);
+        mModel->setFlag2000Chain(1);
+        mModel->setLeafFlag4000(1);
         mModel->flags7A8 |= 4;
 
         for (u32 i = 1; i <= 5; i++) {
@@ -495,9 +493,9 @@ void CREvtModelPc::createModel() {
                 ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i]);
                 void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
                 if (i != 5) {
-                    simAttachModel(mModel, (nw4r::g3d::ResFileData*)data);
+                    mModel->attachModel((nw4r::g3d::ResFileData*)data);
                 } else {
-                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)data);
+                    mModel->coupleModel((nw4r::g3d::ResFileData*)data);
                 }
             }
         }

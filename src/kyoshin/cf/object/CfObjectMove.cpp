@@ -20,7 +20,7 @@
 // mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
 // shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
 // the canonical (void*, int, int, int, int) shape used by this TU and its other
-// callers, and the ScnRes_VertRayForward_E398 / simGetLeafActData forms visible
+// callers, and the ScnRes_VertRayForward_E398 / getLeafActData forms visible
 // here already agree; no declaration is renamed around this include any more.
 // Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -911,7 +911,7 @@ int CScnItemModelNw4r::vfunc54() {
 // Walk the two +0x6F8 animation slots; when the matching +0xC8/+0xCC
 // target is missing, allocate and construct it (field_378 = slot index,
 // +0x4/+0x34 = the +0x38 sub-object, +0x4F4 = self), then advance the
-// animation model (AnimGame_SetStateFlags), attach the model list via the vtable
+// animation model (setStateFlags), attach the model list via the vtable
 // +0x188 query and attachAnimObj, and reset the C4 target's pages via
 // getAnimModelId + the 5-arg startAnimSlot form. Retail re-reads the
 // member target for the object field writes (no register reuse), so the
@@ -944,7 +944,7 @@ void cf::CfObjectMove::ensureAnimTargets() {
                 mTarget[i + 1]->field4F4 = this;
             }
             if (mTarget[i + 1] != 0) {
-                AnimGame_SetStateFlags((cf::CActParamAnimGame*)mTarget[i + 1]);
+                ((cf::CActParamAnimGame*)mTarget[i + 1])->setStateFlags();
                 u32 anim = reinterpret_cast<cf::CfObjectModel*>(this)->CfObjectModel_getAnimFlags();
                 (mTarget[i + 1])->attachAnimObj(slot, mField6D8, anim);
                 if (mTarget[0] != 0) {
@@ -1762,7 +1762,7 @@ namespace cf {
 bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        return playGated(&sub->mVoice, c, a, b);
+        return sub->mVoice.playGated(c, a, b);
     }
     return false;
 }
@@ -1801,7 +1801,7 @@ namespace cf {
 void cf::CfObjectMove::releaseVoiceHandle() {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mSubObj38);
     if (sub != 0) {
-        stopVoiceB(&sub->mVoice);
+        sub->mVoice.stopVoiceB();
     }
 }
 } // namespace cf

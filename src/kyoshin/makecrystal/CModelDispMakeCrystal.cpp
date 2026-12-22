@@ -88,8 +88,6 @@ extern const CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of pe
 extern "C" {
 void* writeVec3f(void*, f32, f32, f32);
 
-void simSetLeafFlag4000(void*, int);
-void simMarkTree100000(void*, int);
 
 
 
@@ -2364,17 +2362,17 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         // the allocator's second argument.
         mField20 =
             mScene->loadModel(mField28, -1, 1);
-        simSetLeafFlag4000(mField20, 1);
-        simMarkTree100000(mField20, 1);
+        mField20->setLeafFlag4000(1);
+        mField20->markTree100000(1);
         mField20->vfunc48(
             field_BE0);
-        void* p1 = simGetLeafActData(mField20);
+        void* p1 = mField20->getLeafActData();
         u8* s1 = reinterpret_cast<u8*>(sCrystalLeafVecA);
         u8* o1 = reinterpret_cast<u8*>(p1);
         *reinterpret_cast<u32*>(o1 + 0x0) = *reinterpret_cast<u32*>(s1 + 0x0);
         *reinterpret_cast<u32*>(o1 + 0x4) = *reinterpret_cast<u32*>(s1 + 0x4);
         *reinterpret_cast<u32*>(o1 + 0x8) = *reinterpret_cast<u32*>(s1 + 0x8);
-        void* p2 = simGetLeafActData(mField20);
+        void* p2 = mField20->getLeafActData();
         u8* s2 = reinterpret_cast<u8*>(sCrystalLeafVecB);
         u8* o2 = reinterpret_cast<u8*>(p2);
         *reinterpret_cast<u32*>(o2 + 0xc) = *reinterpret_cast<u32*>(s2 + 0x0);
@@ -2472,7 +2470,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         do {
             if (actor->CfObject_getSlotBits(idx) != 0) {
                 nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_0x2C->getResourceBase(&params[idx], actor->unk8C_3);
-                simAttachModel(sub->field_00, obj);
+                sub->field_00->attachModel(obj);
                 sub->mCrystalVals[idx] =
                     (actor->CfObject_getSlotBits(idx) >>
                      12) &
@@ -2485,8 +2483,8 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, reinterpret_cast<u32>(handle));
         sub->mAnim.field0C |= 0x160;
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        simGetLeafActData(sub->field_00)->mPos = sub->mPos1;
-        simGetLeafActData(sub->field_00)->mRot = sub->mPos2;
+        sub->field_00->getLeafActData()->mPos = sub->mPos1;
+        sub->field_00->getLeafActData()->mRot = sub->mPos2;
         sub->field_00->vfunc48(field_BE0);
         sub->field_00->vfunc9C(3, 0);
         if (sub->field_00 != nullptr) {
@@ -2556,13 +2554,13 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         // Build the display model from the re-armed buffers (shared tail
         // with CModelDispMakeCrystal::BuildCrystalList's initial build).
         sub->field_00 = this->mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
-        simSetLeafFlag4000(sub->field_00, 1);
-        simMarkTree100000(sub->field_00, 1);
+        sub->field_00->setLeafFlag4000(1);
+        sub->field_00->markTree100000(1);
         if (sub->field_00 == 0) return;
-        simAttachModel(sub->field_00, static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
-        simAttachModel(sub->field_00, static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
-        simAttachModel(sub->field_00, static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
-        simAttachModel(sub->field_00, static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
+        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
+        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
+        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
+        sub->field_00->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
         u8* f5a4 = static_cast<u8*>(sub->mSubBufs[5].mData);
         sub->field_04 = initMcaFile(
             this->mScene, f5a4,
@@ -2571,8 +2569,8 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->field_00, sub->field_04, reinterpret_cast<u32>(f5a4));
         sub->mAnim.field0C |= 0x160;
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        simGetLeafActData(sub->field_00)->mPos = sub->mPos1;
-        simGetLeafActData(sub->field_00)->mRot = sub->mPos2;
+        sub->field_00->getLeafActData()->mPos = sub->mPos1;
+        sub->field_00->getLeafActData()->mRot = sub->mPos2;
         sub->field_00->vfunc48(
             field_BE0);
         sub->field_00->vfunc9C(3, 0);

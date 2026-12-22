@@ -348,7 +348,7 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
 
     // Slot 2 holds the target euler vector; scale every component, then copy
     // member-wise into the non-const argument (retail uses lfs/stfs).
-    ml::CVec3* src = (ml::CVec3*)getPtrParam__7CEvent1Fv(ev, 2);
+    ml::CVec3* src = (ml::CVec3*)ev->getPtrParam(2);
     ml::CVec3 scaled;
     scaled.x = src->x * scale;
     scaled.y = src->y * scale;
@@ -367,17 +367,17 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     cam->field_0x64 = *(u32*)&rot.y;
     cam->field_0x68 = *(u32*)&rot.z;
 
-    cam->mFovY = getFloatParam__7CEvent1Fv(ev, 3);
+    cam->mFovY = ev->getFloatParam(3);
     item->depthUp();
 
-    f32 farZ = getFloatParam__7CEvent1Fv(ev, 5);
-    cam->mNearZ = getFloatParam__7CEvent1Fv(ev, 4);
+    f32 farZ = ev->getFloatParam(5);
+    cam->mNearZ = ev->getFloatParam(4);
     cam->mFarZ = farZ;
     item->depthUp();
 
     // Slot 1 holds the new position; slot 6 the camera distance.
-    item->placeAt((ml::CVec3*)getPtrParam__7CEvent1Fv(ev, 1));
-    item->setDist(getFloatParam__7CEvent1Fv(ev, 6));
+    item->placeAt((ml::CVec3*)ev->getPtrParam(1));
+    item->setDist(ev->getFloatParam(6));
     return true;
 }
 

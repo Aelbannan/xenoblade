@@ -337,7 +337,7 @@ void cf::CtrlPc::handleMenuSelect() {
             return;
         }
         // Retail duplicates the whole attach sequence in each arm.
-        switch (GetZealResult(h)) {
+        switch (h->getZealResult()) {
         case 2: {
             player()->CActorParam_accumulateTension(0x19);
             dispatchPadAction(5);

@@ -224,7 +224,7 @@ void CModelDisp::updateSlots() {
                 if (actor->CfObject_getSlotBits(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
                     nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->unk8C_3));
-                    simAttachModel(h->mModel, p);
+                    h->mModel->attachModel(p);
                     u32 bits = actor->CfObject_getSlotBits(j);
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;
                 }
@@ -304,7 +304,7 @@ void CModelDisp::updateSlots() {
                     if (mp != NULL && h->unk_55C != NULL) {
                         h->actParams[j].field378 = j;
                         ap = &h->actParams[j];
-                        AnimGame_SetStateFlags(ap);
+                        ap->setStateFlags();
                         ap->attachAnimObj(mp, h->unk_55C, actor->CfObjectModel_getAnimFlags());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }

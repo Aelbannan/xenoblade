@@ -176,7 +176,7 @@ void CfObjectNpc::loadIconType() {
 }
 
 // 0x800C0368
-s16 CfObjectNpc::getRltMeet() {
+int CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
         Bdat_GetTable_AA34();
         u8* fp = (u8*)getFP(mObjectName);

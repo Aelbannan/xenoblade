@@ -99,7 +99,7 @@ public:
     virtual void vfunc58(int mode, int reset) = 0;
     virtual void vfunc5C(f32 val) = 0;
     virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
-    virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
+    virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see attachModel)
     virtual int vfunc68() = 0;           // 0x68 Nw4r: eye-anim state (CMdlAnmEye value2C)
     virtual void vfunc6C(const ml::CVec3* target) = 0; // 0x6C Nw4r: CMdlLook target
     virtual void vfunc70(f32 a, f32 b) = 0;            // 0x70 Nw4r: CMdlLook angles
@@ -158,7 +158,7 @@ public:
     void SetFlag1MTree(u32 enable);
 
     CScn80496B0C mChrAnim;         // 0x0C..0x1F8 chr-anim binding root (scn80496* helpers)
-    ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by simGetLeafActData)
+    ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by getLeafActData)
     f32 value2DC;                  // 0x2DC
     f32 value2E0;                  // 0x2E0
     f32 value2E4;                  // 0x2E4
@@ -207,6 +207,17 @@ public:
     bool refreshFadeDist();
     bool refreshFadeDist2();
     void setValue7E8(u32 val);
+    u32 attachModel(nw4r::g3d::ResFileData* data);
+    u32 bindChrAnim(CScnItemAnim* anim, int index, u32 c, s32 f, u32 g, u32 h);
+    u32 bindChrAnimChain(CScnItemAnim* anim, int index, u32 c, s32 f);
+    u32 coupleModel(nw4r::g3d::ResFileData* data);
+    ml::CAttrTransform* getLeafActData();
+    void setLeafAnimTag(CScnItemAnim* tag);
+    void setLeafFlag4000(u32 param);
+    void markTree80000(u32 param);
+    void resetAnimAtC(const char* name);
+    void markTree100000(u32 param);
+    void setFlag2000Chain(u32 param);
 };
 
 // Opaque light-environment sub-object at CScnItemModel+0x31C (inside the
@@ -230,19 +241,6 @@ CScnItemModelNw4r* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFi
 // Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
 void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
 void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);
-// Attach / couple a sub-model built from `data` to `itemModel` (CScnItemModel.cpp).
-extern "C" u32 simAttachModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
-extern "C" u32 simBindChrAnim(CScnItemModel* itemModel, CScnItemAnim* anim, int index, u32 c,
-                              s32 f, u32 g, u32 h);
-extern "C" u32 simBindChrAnimChain(CScnItemModel* itemModel, CScnItemAnim* anim, int index,
-                                   u32 c, s32 f);
-u32 simCoupleModel(CScnItemModel* itemModel, nw4r::g3d::ResFileData* data);
-
-ml::CAttrTransform* simGetLeafActData(CScnItemModel* object);
-
-// Pool broadcasts (CScnItemPool::forEachSetLeafAnimTag / forEachClearNodeRefs):
-// drop the bindings of a dying anim item / the references to a dying model.
-void simSetLeafAnimTag(CScnItemModel* itemModel, CScnItemAnim* tag);
 
 // View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the
 // CScnItemModelNw4r overlay still sees it (until it derives from

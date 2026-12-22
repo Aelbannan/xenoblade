@@ -598,7 +598,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
 
 
 // Reads the current pad press. If a chain-trigger button is held, performs the
-// action selected by GetZealResult; writes result to *out and returns 1.
+// action selected by getZealResult; writes result to *out and returns 1.
 int cf::CChainChance::readPadAction(u8* out){
     if (mTimer.unk0 > 0) return 0;
     CMenuZeal* sel = GetZealObjPtr();
@@ -612,7 +612,7 @@ int cf::CChainChance::readPadAction(u8* out){
                   ? (pad->mPressedButtonFlags >> 22) & 1
                   : (pad->mPressedButtonFlags >> 5) & 1;
     if (bit != 0) {
-        int action = GetZealResult(sel);
+        int action = sel->getZealResult();
         switch (action) {
         default:
             mField0C = 0;

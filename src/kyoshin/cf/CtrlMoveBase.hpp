@@ -7,13 +7,13 @@
 #include "monolib/coli/CColiProc.hpp"
 #include "monolib/scn/UnkClass_8047CD0C.hpp"
 #include "monolib/scn/UnkClass_8047D2AC.hpp"
+#include "kyoshin/cf/CtrlBase.hpp"
 
 union CVoicePos;
 
 namespace cf {
 
     class CfObject; // real owner of position slot at +0xAC (CfObject_getPosVector)
-    struct CCtrlMoveData;
 
     // Collision callback for the enemy/PC wall-steer probes (retail RTTI
     // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.
@@ -28,7 +28,7 @@ namespace cf {
 
     class CtrlMoveBase {
     public:
-        CtrlMoveBase(void* dataPtr);
+        CtrlMoveBase(CtrlBase* dataPtr);
 
         // Steering helpers shared by the PC/NPC/enemy move controllers. The
         // walk node at +0x30 is created lazily from the game manager's pool.
@@ -56,7 +56,7 @@ namespace cf {
         ml::CVec3 mVelocity;     // 0x18
         ml::CVec3 field_0x24;    // 0x24
         UnkClass_8047E064* mpSomePtr; // 0x30 move node (UnkClass_8047CD0C pool)
-        CCtrlMoveData* mpDataPtr; // 0x34 owner object (ctor param)
+        CtrlBase* mpDataPtr;      // 0x34 owning controller (ctor param)
         f32 mFloatParam1;        // 0x38
         f32 mFloatParam2;        // 0x3C
         u16 mFlagsU16_1;         // 0x40
@@ -71,15 +71,6 @@ namespace cf {
         virtual void initMove();
     };
 
-    struct CCtrlMoveData {
-        u8 field_0x00[0xC];                // 0x00..0x0B
-        f32 field_0x0C;                    // facing angle (rad)
-        u8 field_0x10[4];                  // 0x10..0x13
-        f32 field_0x14;                    // cached x component
-        u8 field_0x18[0x10];               // 0x18..0x27
-        CfObject* mPosObj;          // 0x28 real type is CfObject (vtable +0xAC is CfObject_getPosVector)
-        void commitHeadAngle(f32 f);
-    };
 
     // Sub-object at CfGameManager's instance slot +0x2F2C: its first word
     // decides whether the per-object move instance is created lazily.

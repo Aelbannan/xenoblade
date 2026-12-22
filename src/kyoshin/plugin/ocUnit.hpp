@@ -16,7 +16,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-#include "kyoshin/cf/object/CfObjectColl.hpp"  // CollObjLoadResourceTimed
+#include "kyoshin/cf/object/CfObjectColl.hpp"  // CfObjectColl::loadResourceTimed
 
 // Retail data symbols (other splits): .sdata2 float/double pool constants
 // used by the OC plugin functions. Declared here (header) per repo

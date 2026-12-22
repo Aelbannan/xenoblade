@@ -31,7 +31,7 @@ const char* sEneTokenName = "en0153";
 void cf::CfObjectImplEne::initFields() {
     CfObjectImplMove::initFields();
     getCharEffect()->init(mDriver, mActor);
-    attachOwner(&mVoice, mDriver);
+    mVoice.attachOwner(mDriver);
 
     if (mDriver != 0) {
         ml::FixStr<64> buf(true);
@@ -102,7 +102,7 @@ void cf::CfObjectImplEne::updateState() {
         mDriver->mTarget[0]->field50C = battleObj->CActorParam_UnkVirtualFunc17();
     }
     getCharEffect()->update();
-    updatePosition(&mVoice);
+    mVoice.updatePosition();
     if (mDriver->field_0x90 != 0) {
         if (hasAnyFlags(0x400)) {
             mDriver->mSubObj98->vfunc5C(0.02f);

@@ -71,31 +71,6 @@ CDeviceFileCri::~CDeviceFileCri() {
     }
 }
 
-namespace {
-
-inline int criFindException(CDeviceFileCri* self) {
-    const CMsgParamRing<8>& ring = self->mMsgQueue.mRing;
-    for (int i = 0; (u32)i < ring.mSize; i++) {
-        u32 slot = (ring.mFront + i) % ring.mCapacity;
-        if (ring.mArrayPtr[slot].command == CWorkThread::EVT_EXCEPTION) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-inline bool criIsException(CDeviceFileCri* self) {
-    // Raw bitwise-and test: retail branches on the record form of the
-    // extract (rlwinm.) rather than a normalized bool.
-    if (self->mFlags & CWorkThread::THREAD_FLAG_EXCEPTION) {
-        return true;
-    }
-    // Sign-bit test (srwi/xori in retail): found >= 0.
-    return criFindException(self) >= 0;
-}
-
-} // namespace
-
 bool CDeviceFileCri::checkDriveStatus() {
     if (CWorkSystem::isOff()) return true;
     if (!DevFile_GetByteA9()) return true;
@@ -111,17 +86,17 @@ bool CDeviceFileCri::checkDriveStatus() {
         // is not already pending (flag or queued EVT_EXCEPTION), then stay
         // busy. The message pointers are static pointer VARIABLES (.sdata) -
         // retail loads their CONTENTS (lwz @sda21), not their addresses.
-        if (!criIsException(this)) {
+        if (!isException()) {
             CException::createException(this, sCriFilePathA, 4);
         }
         return false;
     } else if (status == 11) {
-        if (!criIsException(this)) {
+        if (!isException()) {
             CException::createException(this, sCriFilePathB, 4);
         }
         return false;
     } else if (status == 4) {
-        if (!criIsException(this)) {
+        if (!isException()) {
             CException::createException(this, sCriFilePathA, 4);
         }
         return false;
@@ -267,12 +242,12 @@ void CDeviceFileCri::cancel(CFileHandle* pHandle) {
 
 void CDeviceFileCri::abortRead() {
     u32 count = sInstance->mChildren.size();
-    CDeviceFileCri* self = sInstance;
+    CDeviceFileCri* instance = sInstance;
     if (count == 0) return;
 
     // First child: seed job from the item unconditionally, then null it via
     // two plain ifs (that's what yields retail's beq-over-li polarity).
-    CWorkThread* child = self->mChildren.mStartNodePtr->mNext->mItem;
+    CWorkThread* child = instance->mChildren.mStartNodePtr->mNext->mItem;
     CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)child;
     if (child == nullptr) {
         job = nullptr;
@@ -297,16 +272,16 @@ void CDeviceFileCri::abortRead() {
 // cancel call, and the child-list count/extraction share that cached copy.
 // Declared in the class header and inlined at every abort site.
 inline void CDeviceFileCri::closeADXFAndCleanup() {
-    CDeviceFileCri* self = sInstance;
-    u32 count = self->mChildren.size();
+    CDeviceFileCri* instance = sInstance;
+    u32 count = instance->mChildren.size();
     if (count != 0) {
-        CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)self->mChildren.front();
+        CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)instance->mChildren.front();
         if (job2 == nullptr) {
             job2 = nullptr;
         } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
             job2 = nullptr;
         }
-        if (self->mADXFHandle != nullptr) {
+        if (instance->mADXFHandle != nullptr) {
             ADXF_Stop(sInstance->mADXFHandle);
             ADXF_GetNumReqSct(sInstance->mADXFHandle);
             ADXF_Close(sInstance->mADXFHandle);
@@ -514,13 +489,13 @@ bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job
         // Retail caches the singleton ONCE here (r6) for the size walk, the
         // front() extraction and the first ADXF-handle null check, but
         // re-reads the global between every call inside the teardown.
-        CDeviceFileCri* self = sInstance;
-        const reslist<CWorkThread*>& children = self->mChildren;
+        CDeviceFileCri* instance = sInstance;
+        const reslist<CWorkThread*>& children = instance->mChildren;
         u32 count = children.size();
         if (count != 0) {
             // Retail reuses the outer job register for the second getFirst
             // extraction (the old job died with the cancel call).
-            child = self->mChildren.front();
+            child = instance->mChildren.front();
             job = (CDeviceFileJobReadDvd*)child;
             if (child == nullptr) {
                 job = nullptr;
@@ -528,7 +503,7 @@ bool CDeviceFileCri::copyTail() {    // Seed-then-null shape (retail): keeps job
                 job = nullptr;
             }
 
-            if (self->mADXFHandle != nullptr) {
+            if (instance->mADXFHandle != nullptr) {
                 ADXF_Stop(sInstance->mADXFHandle);
                 ADXF_GetNumReqSct(sInstance->mADXFHandle);
                 ADXF_Close(sInstance->mADXFHandle);
@@ -567,14 +542,13 @@ void CDeviceFileCri::wkUpdate() {
                 (CDeviceFileJobReadDvd*)mChildren.front();
 
             // Skip the job while an exception is pending (flag or queued
-            // EVT_EXCEPTION scan over the child's message queue, whose
-            // layout mirrors our own at the same offsets) - except when it
+            // EVT_EXCEPTION in the job's message queue) - except when it
             // sits in a retryable state (2 or 3).
             int ready;
             if (job->mFlags & THREAD_FLAG_EXCEPTION) {
                 ready = 1;
             } else {
-                ready = criFindException((CDeviceFileCri*)job) >= 0;
+                ready = job->mMsgQueue.find(EVT_EXCEPTION) >= 0;
             }
             if (ready == 0) {
                 int jobState = job->mState;

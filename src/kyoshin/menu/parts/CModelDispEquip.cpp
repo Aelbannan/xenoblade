@@ -403,8 +403,7 @@ void CModelDispEquip::BuildPartyModel() {
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->CfObject_getSlotBits(idx) != 0) {
                         cf::IResInfo* obj = param[idx].field_0x2C;
-                        simAttachModel(holder->mModel,
-                                      reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->unk8C_3)));
+                        holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->unk8C_3)));
                         holder->equipPtrs[idx] =
 ((u32)actor->CfObject_getSlotBits(idx) >> 10) & 0x3FF;
                     }
@@ -456,7 +455,7 @@ if (actor->CfObject_getSlotBits(idx) != 0) {
                             if (am == 0 || holder->unk_55C == 0)
                                 continue;
                             holder->actParams[i].field378 = i;
-                            AnimGame_SetStateFlags(&holder->actParams[i]);
+                            holder->actParams[i].setStateFlags();
                             holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->CfObjectModel_getAnimFlags());
                             startAnimSlot(&holder->actParams[i],
                                           (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
@@ -628,17 +627,13 @@ void CModelDispEquip::BuildEquipModel() {
     // lwz) before every use; an extra live value shifts the saved-reg pool.
     holder->mModel = this->somePtr->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[0].data), -1, 1);
     holder->mModel->vfunc64(0);
-    simSetLeafFlag4000(holder->mModel, 1);
-    simMarkTree100000(holder->mModel, 1);
+    holder->mModel->setLeafFlag4000(1);
+    holder->mModel->markTree100000(1);
     if (holder->mModel == 0) return;
-    simAttachModel(holder->mModel,
-                  reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[1].data));
-    simAttachModel(holder->mModel,
-                  reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[2].data));
-    simAttachModel(holder->mModel,
-                  reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[3].data));
-    simAttachModel(holder->mModel,
-                  reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[4].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[1].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[2].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[3].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[4].data));
 
     // Pick the anim-model set for the weapon type (2 = off-hand only,
     // 3 = both, 8 = both, anything else = main-hand only).
@@ -709,7 +704,7 @@ void CModelDispEquip::BuildEquipModel() {
         CScnItemModel* am = holder->animModelPtrs[i];
         if (am != 0 && holder->unk_55C != 0) {
             holder->actParams[i].field378 = i;
-            AnimGame_SetStateFlags(&holder->actParams[i]);
+            holder->actParams[i].setStateFlags();
             holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
             startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
         }

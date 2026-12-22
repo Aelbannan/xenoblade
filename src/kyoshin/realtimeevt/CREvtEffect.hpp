@@ -131,7 +131,6 @@ class CScnItemAnim;
 
 // Model / animation
 extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);
-extern "C" void simSetFlag2000Chain(void* model, int val);
 
 // Memory
 

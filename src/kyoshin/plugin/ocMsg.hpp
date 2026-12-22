@@ -49,7 +49,7 @@ struct OcMsgThreeValueObj {
 
 
 /* Getters/setters for the two-value ring (offsets 0x64/0x68). */
-int OcMsgMakeListValue(VMThread* pThread, void* r4, s16 r5);
+int OcMsgMakeListValue(VMThread* pThread, void*, s16 argType);
 int OcMsgGetValue0(VMThread* pThread, OcMsgTwoValueObj* target);
 int OcMsgGetValue1(VMThread* pThread, OcMsgTwoValueObj* target);
 int OcMsgSetValue0(VMThread* pThread, OcMsgTwoValueObj* target);
@@ -67,7 +67,7 @@ s32 OcMsgRingPushTwo(s32 ret, OcMsgRingHdr* list);
 s32 OcMsgRingPopTwo(s32 ret, OcMsgRingHdr* list);
 
 /* Same set for the three-value ring (offsets 0x8c/0x90/0x94). */
-int OcLogMakeListValue(VMThread* pThread, void* r4, s16 r5);
+int OcLogMakeListValue(VMThread* pThread, void*, s16 argType);
 int OcLogGetValue0(VMThread* pThread, OcMsgThreeValueObj* target);
 int OcLogGetValue1(VMThread* pThread, OcMsgThreeValueObj* target);
 int OcLogGetValue2(VMThread* pThread, OcMsgThreeValueObj* target);

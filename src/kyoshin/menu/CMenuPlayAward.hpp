@@ -49,6 +49,8 @@ public:
     u8 mPageIndex;                   // 0x100A: page index for entry lookup (<< 11)
     s16 field_100C;                  // 0x100C (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
     s16 field_100E;                  // 0x100E (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
+    void buildEntries();
+    u8* findEntry(int param);
 };
 
 // Minimal mirror of cf::CfPadData (see kyoshin/cf/CfPadData.hpp; the real
@@ -229,7 +231,7 @@ extern void* sPlayAwardBdat;
 // Second string pool (split .rodata): title/help arc paths used by Init.
 extern char lbl_eu_8050E7A0[];
 
-// .sdata2 float pool: award-list page-progress scale for PlayAward_BuildEntries's
+// .sdata2 float pool: award-list page-progress scale for buildEntries's
 // field_1004 ratio (const * field_1000 / field_1001).
 extern const float lbl_eu_806689AC;
 
@@ -249,8 +251,6 @@ extern u32 gmPauseFlags;
 // Retail-unmangled free functions of this unit (US retail strips the
 // mangling). C linkage keeps call relocs on the bare retail names.
 // Return types are int (not u8) so callers compare with cmpwi directly.
-extern "C" void PlayAward_BuildEntries(CPlayAwardEntryArray* self);
-extern "C" u8* PlayAward_FindEntry(CPlayAwardEntryArray* self, int param);
 
 // Per-frame list update (retail-unmangled name; same C-linkage scheme as
 // the rest of this unit).

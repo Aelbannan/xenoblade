@@ -235,7 +235,6 @@ extern const cf::CfResPcPosTable cfResPcPosTableData;
 // the plain retail names.
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
-extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" char* Tok_FormatRes(void* handle);
 
 extern const float lbl_eu_80666B08;

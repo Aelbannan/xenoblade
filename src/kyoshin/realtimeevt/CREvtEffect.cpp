@@ -394,14 +394,14 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, EvtSeqEffectBind* b
             mNodeIdC4 = animModel->vfunc44(effAtr);
             mNodeIdC8 = animModel->vfunc44(effTgt);
 
-            simSetFlag2000Chain(mModel, 1);
+            mModel->setFlag2000Chain(1);
         }
 
         // Load the material entry for the source.
         void* material = gmScene->createItemAnim(src, 0);
         mMaterial = material;
         if (material != 0) {
-            simBindChrAnim(mModel, (CScnItemAnim*)material, 0, 0, 0, 1, -1);
+            mModel->bindChrAnim((CScnItemAnim*)material, 0, 0, 0, 1, -1);
 
             // Read the duration/type properties from the entry (retail reloads
             // mMaterial for each call rather than keeping a local alive).

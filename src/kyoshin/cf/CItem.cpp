@@ -9,6 +9,7 @@
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
+#include <algorithm>
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 // Forward declarations for item-related classes
 struct CItemData;
@@ -133,25 +134,6 @@ const char* sItemNameTableB[7] = {"", "upper_E", "upper_D", "upper_C", "upper_B"
 const char* sItemNameTableC[7] = {"", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S"};
 CItemSlotSizeRange sItemSlotSizeRange[4] = {{20, 30}, {32, 40}, {80, 90}, {92, 99}};
 char* sItemSingleColumn = "jwl_skill1";
-s32 sItemIntroSortDepth = -4;
-s32 sItemIntroSortHalfDepth = -4;
-char sItemSortNamePrefix[3] = "\xC2\xB6"; // UTF-8 pilcrow
-char* sTwoColPickColumnA = "crystal1";
-char* sTwoColPickColumnB = "crystal1Per";
-char* sThreeColColumnA = "wpn1";
-char* sThreeColColumnB = "wpn1Per";
-char* sThreeColColumnC = "wpn1_slot";
-char* sTwoColColumnA = "uni_wpn1";
-char* sTwoColColumnB = "uni_wpn1Per";
-char* sThreeColAltColumnA = "equip1";
-char* sThreeColAltColumnB = "equip1Per";
-char* sThreeColAltColumnC = "equip1_slot";
-char* sTwoColAltColumnA = "uni_equip1";
-char* sTwoColAltColumnB = "uni_equip1Per";
-char* sSubColumnsColumnA = "arts1";
-char* sSubColumnsColumnB = "arts1Per";
-char* sForcedColumnA = "materia1";
-char* sForcedColumnB = "materia1Per";
 
 // Category-driven item-name refresh on an inventory slot (52-byte CItemData):
 // clear the count, then re-derive it from the BDAT name column when the
@@ -184,7 +166,7 @@ void CItemData::reCount() {
         u32 cat = mWord.mKind;
         BdatFileData* h = 0;
         if (cat == 2) {
-            h = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
+            h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
             bool b = 4 <= cat && cat <= 8;
             if (b) {
@@ -457,7 +439,7 @@ void cf::ItemEquipImpl::setup(CItemData* data) {
         u32 kind = (w1 >> 16) & 0xF;
         s32 flag = 0;
         if (kind == 2) {
-            h = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
+            h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
             // Materialized boolean keeps the retail's two separate cmplwi
             // compares.
@@ -490,7 +472,7 @@ void cf::ItemEquipImpl::setup(CItemData* data) {
         s32 bound = 0;
         s32 flag = 0;
         if (kind == 2) {
-            handle = (BdatFileData*)::cf::CfBdat::spItmWpnListFileData;
+            handle = ::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
         } else {
             if (4 <= kind) {
@@ -740,7 +722,7 @@ void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, u16 valu
         obj->mByte7.mAtr = tmp.b;
     }
 
-    CItemSlotFlags* slot = (CItemSlotFlags*)&obj->field_08[index * 2];
+    CItemSlotFlags* slot = &obj->mCrystal.mSkills[index];
     slot->hi = value;
     slot->rank = CItem_rankVal(value);
 }
@@ -810,11 +792,11 @@ static inline void CItem_clearRec(void* rec, u32 kind) {
 
 // Copy an item record to dst, sized by the category recorded in the source
 // word's bits 16-19 (CItem_catSize maps the category to the record stride).
-void* CItem_copyRecordByCat(void* dst, const void* src) {
-    u32 w = static_cast<const CItemData*>(src)->field_00;
+CItemData* CItemData::copyRecordByCat(const CItemData* src) {
+    u32 w = src->field_00;
     int size = CItem_catSize((u16)((w >> 16) & 0xF));
-    memcpy(dst, src, size);
-    return dst;
+    memcpy(this, src, size);
+    return this;
 }
 
 // Assign an item record: copy only the category-sized prefix of the source
@@ -1635,43 +1617,43 @@ int CItem_compactRecList(u32 arg, s16* out, s32 capacity) {
     return 1;
 }
 
-u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b) {
-    return a->mpFamily->mId < b->mpFamily->mId;
+int CItem_cmpAge(CItemData* const& a, CItemData* const& b) {
+    return a->mHalf04 < b->mHalf04;
 }
 
-// Reassign the per-kind record ranks: for the given kind, collect the
-// non-empty records from CItemBlock_getKindList's list into a scratch buffer, sort
-// them by family id (CItemFamily_cmpId) and write each record's new 1-based
-// rank into the u16 at record+4. Returns one past the highest rank (1 when
-// the list is empty, 2 when a single record was found).
+// Compact the per-kind record ages (mHalf04: 0 for a new record, bumped on
+// every older record when an item is added): collect the non-empty records
+// from CItemBlock_getKindList's list into a scratch buffer, std::sort them by
+// age (CItem_cmpAge) and renumber the ages 1..n in that order. Returns one past
+// the highest age (1 when the list is empty, 2 when a single record was found).
 extern "C" s32 __dt__801589BC(u32 arg) {
     s32 i;
-    CItemFamilyRec* list;   // r31
+    CItemData* list;        // r31
     s32 result = 1;         // r30
-    CItemFamilyBuf* buf;    // r29
+    CItemAgeSortBuf* buf;      // r29
     s32 count, stride;      // stack out-params (count@0xc, stride@0x8)
-    list = (CItemFamilyRec*)CItemBlock_getKindList(arg, &count, &stride);
+    list = CItemBlock_getKindList(arg, &count, &stride);
     if (list == 0) return 1;
-    buf = (CItemFamilyBuf*)::operator new(0x644, mtl::MemManager::getHandleMEM2());
+    buf = static_cast<CItemAgeSortBuf*>(::operator new(0x644, mtl::MemManager::getHandleMEM2()));
     buf->mCount = 0;
     for (i = 0; i < count; i++) {
-        CItemFamilyRec* rec = (CItemFamilyRec*)((char*)list + stride * i);
-        if (rec->mpFamily != 0) {
+        CItemData* rec = (CItemData*)((char*)list + stride * i);
+        if (rec->field_00 != 0) {
             buf->mRecs[buf->mCount++] = rec;
         }
     }
     s32 n = buf->mCount;
     if (n == 1) {
-        buf->mRecs[0]->mRank = 1;
+        buf->mRecs[0]->mHalf04 = 1;
         result = 2;
     } else if (n >= 2) {
-        CItemFamilyRec** pBase = buf->mRecs;
-        CItemFamilyRec** pEnd = pBase + n;
-        CItem_introSort((u32*)pBase, (u32*)pEnd, (int (*)(u32*, u32*))CItemFamily_cmpId);
-        CItemFamilyRec** p = buf->mRecs;
+        CItemData** pBase = buf->mRecs;
+        CItemData** pEnd = pBase + n;
+        std::sort(pBase, pEnd, CItem_cmpAge);
+        CItemData** p = buf->mRecs;
         s32 i = 0;
         while (i < buf->mCount) {
-            (*p)->mRank = (u16)result;
+            (*p)->mHalf04 = (u16)result;
             p++;
             result++;
             i++;
@@ -1682,291 +1664,9 @@ extern "C" s32 __dt__801589BC(u32 arg) {
 }
 
 
-// Introsort over the pointer range [base, end): small ranges (<= 20
-// elements) are selection-sorted; larger ranges pick a median-of-3 pivot
-// (two depth-jittered sample points plus the last element, sorted via
-// CItem_sortMedian3), Hoare-partition around the last element, recurse on the
-// smaller half through CItem_introSortHalf and keep looping on the larger half.
-// The depth counter (sItemIntroSortDepth) jitters the sample points to avoid
-// quadratic behavior on sorted input.
-void CItem_introSort(u32* base, u32* end, int (*cmp)(u32*, u32*)) {
-    // The comparator receives element slot addresses, not the elements:
-    // callers pass a record-typed callback whose first field aliases the
-    // stored pointer (see CItemFamily_cmpId).
-    while (true) {
-        s32 count = end - base;
-        if (count <= 1) return;
-        if (count <= 20) {
-            // Selection sort: put the minimum of [p, end) at p. Uses base
-            // itself as the loop cursor (retail coalesces it there).
-            if (base == end) return;
-            u32* last = end - 1;
-            while (base != last) {
-                u32* min = base;
-                if (base != end) {
-                    for (u32* q = base + 1; q != end; q++) {
-                        if (cmp(q, min) != 0) min = q;
-                    }
-                }
-                if (min != base) {
-                    u32 t = *min;
-                    *min = *base;
-                    *base = t;
-                }
-                base++;
-            }
-            return;
-        }
-        // Pivot selection: two depth-jittered sample points + the last
-        // element, sorted so the last element becomes the pivot value.
-        // The depth-counter update is inlined twice (sample + counter
-        // write); retail computes off1/p1, clamps the sample, then updates
-        // the counter, then computes off2.
-        // Pivot selection: two depth-jittered sample points plus the last
-        // element. Retail stores the bumped counter eagerly, then overwrites
-        // it with -4 when it wraps past 5.
-        s32 depth = sItemIntroSortDepth;
-        s32 d = depth + 1;
-        if (d >= 5) d = -4;
-        u32* p1 = base + ((count / 4) + depth % 5);
-        sItemIntroSortDepth = d + 1;
-        u32* p2 = base + (((3 * count) / 4) + d % 5);
-        if (d + 1 >= 5) sItemIntroSortDepth = -4;
-        u32* pivot = end - 1;
-        CItem_sortMedian3(p1, p2, pivot, &cmp);
-        // Hoare partition around the pivot slot.
-        u32* i = base;
-        u32* j = pivot;
-        while (cmp(i, pivot) == 0) i++;
-    first_scan:
-        do {
-            j--;
-            if (i == j) goto partition_done;
-        } while (cmp(j, pivot) == 0);
-        if (i < j) {
-            u32 t = *i;
-            *i = *j;
-            *j = t;
-            i++;
-        } else {
-            goto partition_done;
-        }
-    main_scan:
-        while (cmp(i, pivot) != 0) i++;
-        do {
-            j--;
-        } while (cmp(j, pivot) == 0);
-        if (i < j) {
-            u32 t = *i;
-            *i = *j;
-            *j = t;
-            i++;
-            goto main_scan;
-        }
-    partition_done:
-        if (i == base) {
-            // The pivot ended up at the start: move it there and repartition
-            // the rest with the pivot value at base.
-            u32 t = *i;
-            *i = *pivot;
-            *pivot = t;
-            i++;
-            j = end - 1;
-            if (cmp(base, j) == 0) {
-                while (i != end && cmp(base, i) == 0) i++;
-                if (i < j) {
-                    u32 u = *i;
-                    *i = *j;
-                    *j = u;
-                }
-            }
-            while (i < j) {
-                while (cmp(base, i) == 0) i++;
-                do {
-                    j--;
-                } while (cmp(base, j) != 0);
-                if (i < j) {
-                    u32 u = *i;
-                    *i = *j;
-                    *j = u;
-                    i++;
-                }
-            }
-            base = i;
-        } else {
-            // Recurse into the smaller half, loop on the larger half.
-            s32 left = i - base;
-            s32 right = end - i;
-            if (left < right) {
-                CItem_introSortHalf(base, i, &cmp);
-                base = i;
-            } else {
-                CItem_introSortHalf(i, end, &cmp);
-                end = i;
-            }
-        }
-    }
-}
-
-// Recursive half-sort helper (twin of CItem_introSort): introsort over the
-// pointer range [base, end). Small ranges (<= 20 elements) are selection-
-// sorted; larger ranges pick a median-of-3 pivot (two depth-jittered sample
-// points plus the last element, sorted via CItem_sortMedian3), Hoare-partition
-// around the last element, recurse on the smaller half and keep looping on
-// the larger half. Uses its own depth counter (sItemIntroSortHalfDepth) and its
-// own recursion target (itself).
-void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
-                                        int (**cmp)(u32*, u32*)) {
-    while (true) {
-        s32 count = end - base;
-        if (count <= 1) return;
-        if (count <= 20) {
-            // Selection sort: put the minimum of [p, end) at p. Uses base
-            // itself as the loop cursor (retail coalesces it there).
-            if (base == end) return;
-            u32* q;
-            u32* last = end - 1;
-            while (base != last) {
-                u32* min = base;
-                if (base != end) {
-                    q = base + 1;
-                    while (q != end) {
-                        if ((*cmp)(q, min) != 0) min = q;
-                        q++;
-                    }
-                }
-                if (min != base) {
-                    u32 t = *min;
-                    *min = *base;
-                    *base = t;
-                }
-                base++;
-            }
-            return;
-        }
-        // Quicksort: pivot selection with two depth-jittered sample points +
-        // the last element, sorted so the last element becomes the pivot.
-        // Statement order mirrors retail: p1 uses the raw depth, then the
-        // bumped counter is stored eagerly, then p2 uses the clamped value,
-        // then the store is overwritten with -4 when it wrapped past 5.
-        s32 depth = sItemIntroSortHalfDepth;
-        u32* p1 = base + ((count / 4) + depth % 5);
-        s32 d = depth + 1;
-        // Wrap past 4: d is always in [-3,5] here, so d >= 5 means d == 5;
-        // subtracting 9 yields -4 without a shared literal the compiler
-        // would cache in a callee-saved register.
-        if (d >= 5) d -= 9;
-        sItemIntroSortHalfDepth = d + 1;
-        u32* p2 = base + (((3 * count) / 4) + d % 5);
-        if (d + 1 >= 5) sItemIntroSortHalfDepth = d - 8;
-        u32* pivot = end - 1;
-        CItem_sortMedian3(p1, p2, pivot, cmp);
-        // Hoare partition around the pivot slot.
-        u32* i = base;
-        u32* j = pivot;
-        while ((*cmp)(i, pivot) == 0) i++;
-    first_scan:
-        do {
-            j--;
-            if (i == j) goto partition_done;
-        } while ((*cmp)(j, pivot) == 0);
-        if (i < j) {
-            u32 t = *i;
-            *i = *j;
-            *j = t;
-            i++;
-        } else {
-            goto partition_done;
-        }
-    main_scan:
-        while ((*cmp)(i, pivot) != 0) i++;
-        do {
-            j--;
-        } while ((*cmp)(j, pivot) == 0);
-        if (i < j) {
-            u32 t = *i;
-            *i = *j;
-            *j = t;
-            i++;
-            goto main_scan;
-        }
-    partition_done:
-        if (i == base) {
-            // The pivot ended up at the start: move it there and
-            // repartition the rest with the pivot value at base.
-            u32 t = *i;
-            *i = *pivot;
-            *pivot = t;
-            i++;
-            j = end - 1;
-            if ((*cmp)(base, j) == 0) {
-                while (i != end && (*cmp)(base, i) == 0) i++;
-                if (i < j) {
-                    u32 u = *i;
-                    *i = *j;
-                    *j = u;
-                }
-            }
-            while (i < j) {
-                while ((*cmp)(base, i) == 0) i++;
-                do {
-                    j--;
-                } while ((*cmp)(base, j) != 0);
-                if (i < j) {
-                    u32 u = *i;
-                    *i = *j;
-                    *j = u;
-                    i++;
-                }
-            }
-            base = i;
-        } else {
-            s32 left = i - base;
-            s32 right = end - i;
-            if (left < right) {
-                CItem_introSortHalf(base, i, cmp);
-                base = i;
-            } else {
-                CItem_introSortHalf(i, end, cmp);
-                end = i;
-            }
-        }
-    }
-}
-
-// Sort the three 4-byte values *a/*b/*c using the comparator function
-// pointer *pCmp (returns 0 for equal). When both the (c,a) and (b,c)
-// comparisons are equal nothing moves; when both differ the two are
-// swapped; otherwise the odd element is pushed to the right slot.
-void CItem_sortMedian3(u32* a, u32* b, u32* c, int (**pCmp)(u32*, u32*)) {
-    int eq_ca = ((*pCmp)(c, a) == 0);
-    int eq_bc = ((*pCmp)(b, c) == 0);
-    if (eq_ca && eq_bc) {
-        // both pairs equal: no reorder needed
-    } else if (!eq_ca && !eq_bc) {
-        u32 t = *a;
-        *a = *b;
-        *b = t;
-    } else {
-        if ((*pCmp)(b, a) != 0) {
-            u32 t = *a;
-            *a = *b;
-            *b = t;
-        }
-        if (eq_ca) {
-            u32 t = *b;
-            *b = *c;
-            *c = t;
-        } else {
-            u32 t = *a;
-            *a = *c;
-            *c = t;
-        }
-    }
-}
-
-// Re-rank every kind (2..13) and return the smallest one-past-max rank.
-// Ranks are compared as u16 but kept full-width when stored (retail mr).
+// Compact the record ages of every kind (2..13), tracking the largest
+// one-past-max age. Ages are compared as u16 but kept full-width when
+// stored (retail mr).
 void CItem_rerankAllKinds() {
     s32 best = 1;
     for (s32 i = 2; i < 14; i++) {
@@ -2266,6 +1966,24 @@ found:
 // console-language-specific order (some languages weave the prefix in
 // between the parts). The running lengths are tracked per stage and the
 // final length is written to buf->mLen.
+
+char sItemSortNamePrefix[3] = "\xC2\xB6"; // UTF-8 pilcrow
+char* sTwoColPickColumnA = "crystal1";
+char* sTwoColPickColumnB = "crystal1Per";
+char* sThreeColColumnA = "wpn1";
+char* sThreeColColumnB = "wpn1Per";
+char* sThreeColColumnC = "wpn1_slot";
+char* sTwoColColumnA = "uni_wpn1";
+char* sTwoColColumnB = "uni_wpn1Per";
+char* sThreeColAltColumnA = "equip1";
+char* sThreeColAltColumnB = "equip1Per";
+char* sThreeColAltColumnC = "equip1_slot";
+char* sTwoColAltColumnA = "uni_equip1";
+char* sTwoColAltColumnB = "uni_equip1Per";
+char* sSubColumnsColumnA = "arts1";
+char* sSubColumnsColumnB = "arts1Per";
+char* sForcedColumnA = "materia1";
+char* sForcedColumnB = "materia1Per";
 
 // name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
 // retail pool gap between itemType and cylinder_name.

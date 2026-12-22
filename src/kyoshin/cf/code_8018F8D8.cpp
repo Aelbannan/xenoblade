@@ -113,14 +113,14 @@ int CfResBuffer::loadFileEventArchive(u16 flag, u32 param, u32*, u32)
     } else {
         file = mManager->mFiles[0];
     }
-    CfTFile_LoadEventArchive(file, param);
+    file->loadEventArchive(param);
     return 1;
 }
 
 // CfResPcImpl_handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
 // by arg2 (field_04 when arg2 != 0, field_00 otherwise) and, depending on the
 // archive state (CfTFile::isFileIdle), either clears the event flags and cancels
-// the archive (CfTFile_CancelResetNibble), runs the 9-event, the 0xa-event or the
+// the archive (CfTFile::cancelResetNibble), runs the 9-event, the 0xa-event or the
 // 0x26-event.
 int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
     cf::CfTFile* file;
@@ -137,7 +137,7 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
             // CSE-eliminating the second read (same pattern as getReloadCand).
             *(volatile u32*)&gmGameFlags &= ~0x2;
             gmPauseFlags &= ~0x10000;
-            CfTFile_CancelResetNibble(file);
+            file->cancelResetNibble();
         } else {
             pushBackwards(9, arg2, arg3, arg4, arg5);
             result = 1;
@@ -368,7 +368,7 @@ CfRes_tryRefreshByBits(((u32)gmGlobalFlag44 << 10) | (((u32)gmGlobalFlag42 << 20
         }
     }
     gmGameFlags |= 0x800;
-    CfTFile_CopyPayload(mManager->mFiles[2], mManager->mFiles[0]);
+    mManager->mFiles[2]->copyPayload(mManager->mFiles[0]);
     if (((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
         updateReloadTypeState(gmGlobalFlag42, gmGlobalFlag44);
     }

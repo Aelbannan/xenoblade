@@ -216,7 +216,7 @@ namespace cf{
         virtual void createVisionEffect(int index);                                 //0x2C
         virtual void clearVisionEffect(int index);                                  //0x30
         virtual void clearAllVisionEffects();                                       //0x34
-        void setEffectScale(u32 r4);
+        void setEffectScale(u32 active);
         int installVisionStateCallback(CfObjectActor* obj);
         void routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfObjectActor* voiceActor);
         void driveVisionRingFx();

@@ -34,6 +34,8 @@ public:
     /* 0x140 */ CColiNode subB;
     /* 0x1F4 */ f32 field_1F4;
     /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmick_Update)
+    void clearBinding();
+    int dispatchState(void* target);
 };
 
 // Function-pointer types for the vtable slots the lock invokes on the
@@ -67,7 +69,3 @@ void CfGimmick_SetGlobalFlag8008();
 extern const void* sGimmickLockIdColumns[2];      // sda21 pointer table (first word is lock-id column name buffer)
 extern CView* gmCurrentView;    // current scene view
 extern u32 gGimmickPartyFlags;
-
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void gimmickLockClearBinding(cf::CfGimmickLock* lock);
-int gimmickLockDispatchState(cf::CfGimmickLock* lock, void* target);

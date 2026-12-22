@@ -10,8 +10,8 @@
 namespace cf {
 
 // 8-byte entry in the file-event lookup tables (sections at mData+0x000 /
-// +0x100 / +0x200 / +0x400 / +0x600). CfTFile_FindEntryByKey matches entries by mKey;
-// CfTFile_FirstEntry3 returns the first entry whose mField00 is non-zero.
+// +0x100 / +0x200 / +0x400 / +0x600). CfTFile::findEntryByKey matches entries by mKey;
+// CfTFile::firstEntry3 returns the first entry whose mField00 is non-zero.
 struct CfTFileEntry {
     u32 mField00;  // 0x00
     u16 mField04;  // 0x04
@@ -45,6 +45,12 @@ public:
     bool isFlag82C();
     // Nonzero while the stream has no active file handle (+0x828 == 0).
     u32 isFileIdle();
+    void cancelResetNibble();
+    void cancelResetFull();
+    void copyPayload(CfTFile* src);
+    int loadEventArchive(u32 token);
+    CfTFileEntry* firstEntry3();
+    CfTFileEntry* findEntryByKey(int key);
 
     // 0x000: vtable (retail lbl_eu_80526F98, stored by __ct__cf_CfTFile)
     u8 mPad004[0x824 - 0x004];  // 0x004
@@ -76,14 +82,7 @@ void CfT_SetPlayClockMinute(u32 minute);
 void CfT_SetPlayClockHour(u32 hour);
 float CfT_PlayTimeGet();
 void CfT_PlayClockUpdate();
-extern "C" {
-// Entry lookups over a CfTFile (bodies in CfTFile.cpp).
-cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self);
-cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
-
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
-
-}
 class CScn;
 CScn* CfRes_getScene();
 void CfT_PlayClockReset(float v);
@@ -133,10 +132,6 @@ extern const float gCfTFrameRate;
 // File-event / play-clock helpers defined in CfTFile.cpp. Retail mangles these
 // as C++ free functions; callers include this header instead of repeating a
 // per-TU C-linkage prototype.
-int CfTFile_LoadEventArchive(CfTFile* self, u32 param);
-void CfTFile_CancelResetNibble(CfTFile* self);
-void CfTFile_CancelResetFull(CfTFile* self);
-void CfTFile_CopyPayload(CfTFile* dst, CfTFile* src);
 float CfT_PlayRateGet();
 void func_80069EA8(int param);
 bool CfT_IsTvPal();
@@ -149,6 +144,6 @@ u16 CfT_FrameCounterLoad();
 u32 CfT_DispatchFrameCounts();
 void CfT_AdvanceFrameTimer();
 u32 CfT_FrameTimerGet();
-void CfT_FrameTimerSet(u32* self);
+void CfT_FrameTimerSet(u32* value);
 void CfT_ResetEventState();
 extern "C" void CfT_FrameCounterStore(int val);

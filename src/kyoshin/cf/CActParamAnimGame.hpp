@@ -99,6 +99,7 @@ public:
     u16 field534;                         // +0x534
     u16 field536;                         // +0x536
     u16 field538;                         // +0x538
+    void setStateFlags();
 };
 
 } // namespace cf

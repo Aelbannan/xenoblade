@@ -60,10 +60,6 @@ struct CItemSlotSizeRange {
 };
 extern CItemSlotSizeRange sItemSlotSizeRange[4];
 
-// Introsort depth counters (CItem_introSort / CItem_introSortHalf pivot-sample
-// jitter - each recursive helper keeps its own counter).
-extern s32 sItemIntroSortDepth;
-extern s32 sItemIntroSortHalfDepth;
 
 // Item-name prefix string used by CItem_buildSortName's per-language name
 // concatenation (copied to the prefix buffer, then appended in language-
@@ -205,8 +201,6 @@ struct CItemCrystalBody {
 };
 
 
-// Category-sized record copy (CItem.cpp); backs CItemData's copy constructor.
-void* CItem_copyRecordByCat(void* dst, const void* src);
 // Record stride for an item category (CItem.cpp).
 int CItem_catSize(u32 kind);
 
@@ -220,9 +214,11 @@ struct CItemData {
         field_00 = 0;
     }
     // Copies only the category-sized prefix of the source record.
-    CItemData(const CItemData& other) { CItem_copyRecordByCat(this, &other); }
+    CItemData(const CItemData& other) { copyRecordByCat(&other); }
     // Copies only the category-sized prefix of the source record (CItem.cpp).
     CItemData& operator=(const CItemData& other);
+    // Category-sized record copy (CItem.cpp); backs the copy constructor.
+    CItemData* copyRecordByCat(const CItemData* src);
 
     // Packs the item id, category and per-category row into the item word.
     void SetIdent(u32 id, u32 kind, u32 row) {
@@ -358,40 +354,16 @@ struct CItemScratch {
     /* 0x06 */ u8 field_06[46];
 };
 
-// Indirect u16-id holder used by the CItemFamily_cmpId comparator (returns 1 when
-// a->mpFamily->mId < b->mpFamily->mId).
-struct CItemFamily {
-    u8 field_00[4];
-    /* 0x04 */ u16 mId;
-};
-
-struct CItemFamilyRef {
-    /* 0x00 */ CItemFamily* mpFamily;
-};
-
-// Per-kind family record sorted by __dt__801589BC: family descriptor pointer
-// at 0x00, u16 rank written by the sorter at 0x04.
-struct CItemFamilyRec {
-    /* 0x00 */ CItemFamily* mpFamily;
-    /* 0x04 */ u16 mRank;
-};
-
 // Scratch buffer allocated by __dt__801589BC (0x644 bytes): up to 0x190
 // collected record pointers, then the count word at 0x640.
-struct CItemFamilyBuf {
-    /* 0x000 */ CItemFamilyRec* mRecs[0x190];
+struct CItemAgeSortBuf {
+    /* 0x000 */ CItemData* mRecs[0x190];
     /* 0x640 */ s32 mCount;
 };
 
-// Sort the pointer range [base, end) using the CItemFamily_cmpId comparator
-// (retail symbol unmangled - C linkage). The comparator receives element
-// slot addresses; callers pass a record-typed callback whose first field
-// aliases the stored pointer.
-void CItem_introSort(u32* base, u32* end,
-                              int (*cmp)(u32*, u32*));
-
-// Comparator used by __dt__801589BC's sort: 1 when a's family id < b's.
-u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b);
+// Comparator used by __dt__801589BC's sort: 1 when a's age (the u16 at
+// record+4) is lower than b's.
+int CItem_cmpAge(CItemData* const& a, CItemData* const& b);
 
 // Global item inventory (spItemBlock; 0x12120 bytes from MEM2, saved
 // verbatim by CfNandManager). Records are stored at their category size
@@ -517,13 +489,7 @@ CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family);
 
 
 
-// Three-element sort helper used by CItem_introSort's median-of-3 pivot
-// selection.
-void CItem_sortMedian3(u32* a, u32* b, u32* c, int (**pCmp)(u32*, u32*));
 
-// Recursive half-sort used by CItem_introSort's introsort loop.
-void __declspec(noinline) CItem_introSortHalf(u32* base, u32* end,
-                              int (**cmp)(u32*, u32*));
 
 
 // Character-data / equip-table helpers (defined in CtrlObjectParam.cpp):

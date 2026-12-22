@@ -1838,9 +1838,9 @@ void cf::CtrlAct::ctrlActHandleCase4Move() {
 
 int cf::CtrlAct::faceTargetVec(ml::CVec3* out) { return 0; }
 
-void ctrlActClearState30(void* act) {
-    memset(&((cf::CtrlAct*)act)->mPos30, 0, 0x2C);
-    requestItemLoad(((cf::CtrlAct*)act)->mPlayer, 0x40);
+void cf::CtrlAct::clearState30() {
+    memset(&mPos30, 0, 0x2C);
+    requestItemLoad(mPlayer, 0x40);
 }
 
 u32 cf::CtrlAct::vfunc14() {
@@ -1899,26 +1899,16 @@ void cf::CtrlAct::ctrlActSetupActionKind(u32 kindParam, int param2) {
     }
 }
 
-void ctrlActUpdateData70(void* act) {
-    struct __attribute__((packed)) Data70 {
-        float f70;
-        unsigned short u74;
-        unsigned short u76;
-        unsigned char u78;
-        unsigned char u79;
-        unsigned char u7a;
-        unsigned char u7b;
-    };
-    Data70* data = (Data70*)&((cf::CtrlAct*)act)->mField70;
-    unsigned short temp = data->u74;
+void cf::CtrlAct::updateData70() {
+    u16 temp = mField74;
     f32 v = 1.0f;  // 1.0f (SDA2 float pool)
-    data->u78 = 0;
-    data->u7b = 0;
-    data->f70 = v;
-    data->u7a = 0;
-    data->u79 = 0;
-    data->u76 = 0;
-    data->u74 = temp & 0x2000;
+    mField78 = 0;
+    mField7B = 0;
+    mField70 = v;
+    mField7A = 0;
+    mField79 = 0;
+    mField76 = 0;
+    mField74 = temp & 0x2000;
 }
 
 // Target us-800d6514. Facing picker: when the player's 0x3F00 bit 1 is set,

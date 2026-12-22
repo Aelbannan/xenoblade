@@ -201,7 +201,7 @@ void CScnItemPool::releaseItemByKey(IEffectAct* act) {
         CScnItemPool_advanceIter(&node);
     }
 }
-// CScnItemPool::forEachSetLeafAnimTag: iterates the model list and calls simSetLeafAnimTag
+// CScnItemPool::forEachSetLeafAnimTag: iterates the model list and calls setLeafAnimTag
 // on each model, forwarding the anim item being destroyed.
 void CScnItemPool::forEachSetLeafAnimTag(CScnItemAnim* anim) {
     CScnItemNode* iter;
@@ -210,7 +210,7 @@ void CScnItemPool::forEachSetLeafAnimTag(CScnItemAnim* anim) {
     while ((CScnItemPool_getStartNode(&sentinel, &mList0C),
             CScnItemPool_nodesNotEqual(&iter, &sentinel)) != 0) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*CScnItemPool_getItemPtr(&iter));
-        simSetLeafAnimTag(model, anim);
+        model->setLeafAnimTag(anim);
         CScnItemPool_advanceIter(&iter);
     }
 }

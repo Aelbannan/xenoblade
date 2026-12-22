@@ -23,9 +23,7 @@
 
 extern "C" {
 extern u32  REvtCam_IsField98Set(void);
-extern void simMarkTree100000(void* model, int flag);
 }
-void simMarkTree80000(CScnItemModel* self, u32 param);
 
 // Event-data block
 // +0x58, four toggle frame numbers at +0x6C.
@@ -111,12 +109,12 @@ void CREvtModel::vfunc_04() {
         pos.a[0] = 0.0f;
         pos.a[1] = 0.0f;
         pos.a[2] = 0.0f;
-        ((CREvtModelPose*)simGetLeafActData(mModel))->translate = pos;
+        ((CREvtModelPose*)mModel->getLeafActData())->translate = pos;
         Vec3 rot;
         rot.a[0] = 0.0f;
         rot.a[1] = 0.0f;
         rot.a[2] = 0.0f;
-        ((CREvtModelPose*)simGetLeafActData(mModel))->rotate = rot;
+        ((CREvtModelPose*)mModel->getLeafActData())->rotate = rot;
     }
 }
 
@@ -154,8 +152,8 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pB
     }
     void* newData = gmScene->createItemAnim(pData, 0);
     mData = newData;
-    simMarkTree100000(model, REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
-    simBindChrAnim(model, (CScnItemAnim*)newData, 0, 0, 0, 1, -1);
+    model->markTree100000(REvtCam_GetFieldA5Flag() == 0 ? 1 : 0);
+    model->bindChrAnim((CScnItemAnim*)newData, 0, 0, 0, 1, -1);
     setupShadow(model);
     model->vfunc84(0);
     model->setValue7E8(1);
@@ -170,7 +168,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, EvtSeqModelBind* pB
         setVisible((mField2C != 2) ? 1 : 0);
     }
     s32 sv = 0; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "noDynamics", &sv);
-    if (sv >= 1) { simMarkTree80000(model, 1); }
+    if (sv >= 1) { model->markTree80000(1); }
     s32 sv2 = 1; EvtSeqResolveAnmChr((CScnItemAnim*)newData, "LgtID", &sv2);
     if (sv2 != 0) { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 |= 0x8; }
     else { reinterpret_cast<CREvtItemModelView*>(model)->mFlags7A0 &= ~0x8; }

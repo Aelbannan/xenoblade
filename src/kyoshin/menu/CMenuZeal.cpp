@@ -378,7 +378,7 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
 CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
 
 // ---------------------------------------------------------------------------
-// GetZealResult: advance the Zeal menu state when the collective-gauge intro
+// getZealResult: advance the Zeal menu state when the collective-gauge intro
 // has played. Sets the 0xA0 draw flag, binds the second layout's anim colours
 // (two 0xff s16 quads), then when the 0x94 timer passes the threshold binds
 // the layout-1 texture (name depends on classic-controller detection) and
@@ -386,11 +386,11 @@ CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
 // with result 1/2 (2 when 0x98 is inside the b4-scaled window), otherwise
 // the fallback path plays sound 0xaa and returns 0.
 // ---------------------------------------------------------------------------
-extern "C" int GetZealResult(CMenuZeal* self) {
-    if (self->mField_A1 != 0) {
+int CMenuZeal::getZealResult() {
+    if (mField_A1 != 0) {
         return 0;
     }
-    self->mField_A0 = 1;
+    mField_A0 = 1;
 
     // Bind the second layout's animation colours: src1 = {ff,ff,ff,0} and
     // src2 = {ff,ff,ff,ff} s16 quads, filled descending (retail store order
@@ -407,9 +407,9 @@ extern "C" int GetZealResult(CMenuZeal* self) {
     quadP[2] = 0xff;
     quadP[1] = 0xff;
     quadP[0] = 0xff;
-    PaneMatSetTevColorsByName(self->mLayout2, "pic_pointer_def", (const GXColorS10*)quadP, (const GXColorS10*)quadQ);
+    PaneMatSetTevColorsByName(mLayout2, "pic_pointer_def", (const GXColorS10*)quadP, (const GXColorS10*)quadQ);
 
-    if (self->mField_94 >= 100.0f) {
+    if (mField_94 >= 100.0f) {
         // Texture name depends on the detected pad type.
         const char* texName = cf::CfGameManager::isClassicController(-1)
                                   ? "mf71_btl90_chn_btn_c01.tpl"
@@ -417,21 +417,21 @@ extern "C" int GetZealResult(CMenuZeal* self) {
         TPLPalette* tex = static_cast<TPLPalette*>(
             CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
         if (tex != 0) {
-            PaneSetTexPaletteByName(self->mLayout1, "pic_button_r", tex);
+            PaneSetTexPaletteByName(mLayout1, "pic_button_r", tex);
         }
 
-        self->mField_94 = 0.0f;
-        if (self->mField_C4 == 3) {
+        mField_94 = 0.0f;
+        if (mField_C4 == 3) {
             // Stage-3 timing: result 2 while 0x98 sits in
             // [100.0, 1.5 * 0xB4 + 100.0], else 1. The sound id is
             // Named float temps keep MWCC's retail FPR allocation.
             f32 minGauge = 100.0f;
-            f32 gauge = self->mField_98;
+            f32 gauge = mField_98;
             int result;
             u32 sound;
             if (minGauge <= gauge &&
                 gauge <=
-                    self->mField_B4 * 1.5f + minGauge) {
+                    mField_B4 * 1.5f + minGauge) {
                 result = 2;
                 sound = 0xa9;
             } else {
@@ -439,17 +439,17 @@ extern "C" int GetZealResult(CMenuZeal* self) {
                 sound = 0xa9;
             }
             playUISound(sound);
-            self->mField_A1 = 1;
-            self->mField_BC = 0;
-            self->mField_C4 = 6;
+            mField_A1 = 1;
+            mField_BC = 0;
+            mField_C4 = 6;
             return result;
         }
     }
 
     playUISound(0xaa);
-    self->mField_A1 = 1;
-    self->mField_BC = 0;
-    self->mField_C4 = 6;
+    mField_A1 = 1;
+    mField_BC = 0;
+    mField_C4 = 6;
     return 0;
 }
 

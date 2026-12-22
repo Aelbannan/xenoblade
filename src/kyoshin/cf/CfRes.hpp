@@ -152,7 +152,7 @@ public:
     int resolveSlotB8(int a, int b, int c);
     int resolveSlotF4(int a, int b, int c);
     int resolveSlot130(int a, int b, int c, int d);
-    void updateSlot16C(u8* arg);
+    void updateSlot16C(u32 size);
     int resolveSlot16C(int a, int b);
     int resolveSlot1E4(int a, int b, int c);
     int resolveSlot220(int a, int b);
@@ -220,6 +220,16 @@ public:
 // The CfRes singleton (CfResTask's +0x54 subobject); null until the task exists.
 extern cf::CfRes* gCfResInstance;
 cf::CfRes* CfRes_getInstance();
+
+// Map-archive record helpers (defined in CfRes.cpp; used by CfObjectMap).
+struct CfResNameRec;
+extern "C" int CfRes_getNameRecCount(CfResNameRec* rec);
+extern "C" char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10);
+void CfRes_delegateOp2(void* a, void* b, void* c);
+extern "C" int CfRes_tryResolveLink(int a, int b, int c);
+extern "C" int CfRes_tryResolveSlotF4(int a, int b, int c);
+extern "C" int CfRes_tryResolveSlot130(int a, int b, int c, int d);
+extern "C" void CfRes_tryUpdateSlot16C(u32 size);
 
 // Resource-table slots of the singleton (null when no CfRes exists):
 // entries[idx * 11 + NN] rows, column 0 of a group, and fixed slots.

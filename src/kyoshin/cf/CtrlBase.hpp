@@ -25,6 +25,9 @@ public:
     virtual int vfunc10(); // 0x10
     virtual u32 vfunc14(); // 0x14
 
+    // Stores a heading value and forwards it to the move object (CtrlMoveEne.cpp).
+    void commitHeadAngle(f32 f);
+
     CfObjectMove* mField28;     // 0x28 owner's move object
     u32 mField2C;               // 0x2C
 };

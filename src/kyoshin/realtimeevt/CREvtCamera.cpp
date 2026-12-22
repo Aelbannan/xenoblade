@@ -173,7 +173,7 @@ void cf::CREvtCamera::vfunc_04() {
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mField1C = obj;
-        simSetFlag2000Chain(obj, 1);
+        obj->setFlag2000Chain(1);
         mField1C->setLeafDist7B0(0.0f);
         mField1C->flags7A8 |= 4;
         mField90 = (u32)mField1C->vfunc3C(sCamAtrAnimName);
@@ -254,7 +254,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, EvtSeqCamBin
         if (eventData) {
             CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, 0);
             mField20 = taskObj;
-            simBindChrAnim(mField1C, taskObj, 0, 0, 0, 1, -1);
+            mField1C->bindChrAnim(taskObj, 0, 0, 0, 1, -1);
             mField43C = (s32)(u32)mField1C->getLeafAnimDist2();
             EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 4, &mField98);
             EvtSeqResolveAnmChr(mField20, lbl_eu_805036D8 + 15, &mField9C);

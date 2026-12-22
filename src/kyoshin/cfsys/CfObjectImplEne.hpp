@@ -16,7 +16,6 @@
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------
 extern "C" {
-void attachOwner(void* self, void* owner);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 

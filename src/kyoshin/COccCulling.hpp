@@ -53,14 +53,14 @@ class COccCulling{
 public:
     COccCulling();
     virtual ~COccCulling();
-    void createHeap(u32 r4, int size);
+    void createHeap(mtl::ALLOC_HANDLE handle, int size);
     DECOMP_DONT_INLINE void clear();
-    int addFrustum(const ml::CVec3& r4, const ml::CVec3& r5, const ml::CVec3& r6, u32 flags);
-    void setFrustum(CCullFrustum* r4);
-    bool update(ml::CFrustum* r4);
-    void func_801A1188(CCullFrustum* r4);
+    int addFrustum(const ml::CVec3& pos, const ml::CVec3& rot, const ml::CVec3& scale, u32 flags);
+    void setFrustum(CCullFrustum* pFrustum);
+    bool update(ml::CFrustum* viewFrustum);
+    void func_801A1188(CCullFrustum* pFrustum);
     bool isOccluded(const ml::CVec3& vec, float distance);
-    bool isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& rayEndPos, UNKWORD r6);
+    bool isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& rayEndPos, UNKWORD flagBits);
 
     static ml::CVec3 sPlaneCoords[4];
 

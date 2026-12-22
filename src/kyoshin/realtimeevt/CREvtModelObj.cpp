@@ -535,7 +535,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
+                    mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
@@ -605,7 +605,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    simCoupleModel(mModel, (nw4r::g3d::ResFileData*)mAllocData2);
+                    mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
                     mModel->vfunc64(4);
                 }
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {

@@ -174,7 +174,7 @@ public:
     void updateLodFrame();
     void bindLodChildren(const f32* matrixBlock);
     void handleViewUpdate(int param);
-    static void dispatchViewUpdate(UnkClass_8046D144* self, int task);
+    static void dispatchViewUpdate(UnkClass_8046D144* memMan, int task);
 
 public:
     /* 0x000 */ nw4r::g3d::ScnGroup* field_0x0;    // scene group holding the models

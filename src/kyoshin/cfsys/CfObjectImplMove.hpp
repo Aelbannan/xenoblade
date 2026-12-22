@@ -81,12 +81,10 @@ struct CfBoundObj {
 // C-linkage imports (retail symbol names are unmangled - keep verbatim).
 extern "C" {
 
-void updatePosition(void* self);
 
 // Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
 
 
-extern "C" void stopVoiceA(void* self);
 }
 
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are

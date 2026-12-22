@@ -1810,7 +1810,7 @@ int chkRange(VMThread* pThread, int handle) {
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = CollObjLoadResourceTimed(coll, target, (ml::CVec3*)0,
+        ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
                            lbl_eu_80665D44);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->unk64 & 0x2)) {
@@ -1850,7 +1850,7 @@ int chkEventRange(VMThread* pThread, int handle) {
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = CollObjLoadResourceTimed(coll, target, (ml::CVec3*)0,
+        ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
                            lbl_eu_80665D44);
         if (!(target->unk64 & 0x2)) {
             ok = 0;

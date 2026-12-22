@@ -18,18 +18,18 @@ CScnItemId::~CScnItemId() {
     resetScnData(getScnHandle());
 }
 
-// __ct__804820F8 - scene-id item factory (retail placeholder name). Creates a
-// CScnItemId (kind 5) from the host's item pool, named after `name` without
-// its path or extension, and registers it back into the pool. Returns the
-// item, or null when the pool is full or the id list is already occupied.
-CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name) {
+// Scene-id item factory (CScn::createItemId). Creates a CScnItemId (kind 5)
+// from the scene's item pool, named after `name` without its path or
+// extension, and registers it back into the pool. Returns the item, or null
+// when the pool is full or the id list is already occupied.
+CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
     CScnItemId* item = NULL;
-    if (self->mItemPool->hasFreeSlot(5) == 0) {
+    if (pScn->mItemPool->hasFreeSlot(5) == 0) {
         return 0;
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
-    CScnItemList* slot = self->mItemPool->lookupSubPool(5);
+    CScnItemList* slot = pScn->mItemPool->lookupSubPool(5);
     CScnItemNode* node;
     u32 count;
     CScnItemNode* anchor;
@@ -49,12 +49,12 @@ CScnItemId* __ct__804820F8(CScn* self, void* data, const char* name) {
         // fills it (no ctor call in the retail body).
         u8 nameBuf[0x44];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
-        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle())
-            CScnItemId(self, ((ml::FixStr<64>*)nameBuf)->mString, data);
+        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle())
+            CScnItemId(pScn, ((ml::FixStr<64>*)nameBuf)->mString, data);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)self->getGroupHandle()) CScnItemId(self, name, data);
+        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, name, data);
     }
 
-    self->mItemPool->registerOtherList(item, data);
+    pScn->mItemPool->registerOtherList(item, data);
     return item;
 }

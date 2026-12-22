@@ -856,7 +856,7 @@ void CScnItemModelNw4r::vfuncD0() {
         this->mPos.y = src->_13;
         this->mPos.z = src->_23;
     } else {
-        ml::CAttrTransform* t = simGetLeafActData(this);
+        ml::CAttrTransform* t = getLeafActData();
         // Two u32 copies with the +4 store first (retail's exact order and
         // register colors: x->r4, y->r0, then stores 0x314, 0x310).
         u32 lo = *(u32*)&t->mPrevPos.x;
@@ -871,7 +871,7 @@ void CScnItemModelNw4r::vfuncD0() {
 // push the +0x240 matrix into the g3d scene object (SetMtx), then copy the
 // +0x304 scale triple into its ScnLeaf scale slot.
 void CScnItemModelNw4r::pushXform() {
-    simGetLeafActData(this)->update();
+    getLeafActData()->update();
     this->field_0x147C->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL,
                                *(const nw4r::math::MTX34*)&this->mTransform.mLocalMat);
     this->field_0x147C->SetScale(*static_cast<const nw4r::math::VEC3*>(this->mScale));
@@ -903,7 +903,7 @@ void CScnItemModelNw4r::apply() {
             this->value2DC = this->field_0x14B4.x;
             this->value2E0 = this->field_0x14B4.y;
             this->value2E4 = this->field_0x14B4.z;
-            PSMTXMultVec(simGetLeafActData(this)->mLocalMat.m,
+            PSMTXMultVec(getLeafActData()->mLocalMat.m,
                          (const Vec*)&this->value2DC,
                          (Vec*)&this->value2DC);
         } else {
@@ -924,7 +924,7 @@ void CScnItemModelNw4r::apply() {
                 mx = this->mScale.z;
             }
             this->value2E8 = this->value7AC * mx;
-            PSMTXMultVec(simGetLeafActData(this)->mLocalMat.m,
+            PSMTXMultVec(getLeafActData()->mLocalMat.m,
                          (const Vec*)&this->value2DC,
                          (Vec*)&this->value2DC);
         }
@@ -1577,10 +1577,10 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         f32 mag = PSVECMag((const Vec*)src);
         this->value2E8 = this->value7AC * mag;
         if (this->field_854 != 0) {
-            ml::CAttrTransform* t = simGetLeafActData(this);
+            ml::CAttrTransform* t = getLeafActData();
             t->mMtx1 = *(const ml::CMat34*)src;
             t->mFlags |= ml::CAttrTransform::FLAG_0;
-            simGetLeafActData(this)->update();
+            getLeafActData()->update();
         }
     } else {
         this->value2DC =
@@ -1600,7 +1600,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
             mx = this->mScale.z;
         }
         this->value2E8 = this->value7AC * mx;
-        ml::CAttrTransform* t = simGetLeafActData(this);
+        ml::CAttrTransform* t = getLeafActData();
         PSMTXMultVec(t->mLocalMat.m, (const Vec*)&this->value2DC,
                      (Vec*)&this->value2DC);
     }
@@ -1637,27 +1637,27 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
 
             {
                 const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&simGetLeafActData(this)->mLocalMat;
+                    (const nw4r::math::MTX34*)&getLeafActData()->mLocalMat;
                 nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaTrans, mtx,
                                                 (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
             {
                 const nw4r::math::MTX34* mtx =
-                    (const nw4r::math::MTX34*)&simGetLeafActData(this)->mLocalMat;
+                    (const nw4r::math::MTX34*)&getLeafActData()->mLocalMat;
                 nw4r::math::VEC3TransformNormal((nw4r::math::VEC3*)&this->mDeltaRot, mtx,
                                                 (nw4r::math::VEC3*)&this->mDeltaRot);
             }
             {
-            ml::CAttrTransform* t = simGetLeafActData(this);
+            ml::CAttrTransform* t = getLeafActData();
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&t->mPos,
                                 (nw4r::math::VEC3*)&t->mPos,
                                 (nw4r::math::VEC3*)&this->mDeltaTrans);
             }
         }
         if ((this->flags7A4 & 0x20) == 0 && this->field_854 == 0) {
-            ml::CAttrTransform* t = simGetLeafActData(this);
+            ml::CAttrTransform* t = getLeafActData();
             t->update();
-            t = simGetLeafActData(this);
+            t = getLeafActData();
             this->field_0x147C->SetMtx(
                 nw4r::g3d::ScnObj::MTX_LOCAL,
                 *(const nw4r::math::MTX34*)&t->mLocalMat);
@@ -2461,7 +2461,7 @@ void CScnItemModelNw4r::updateShadowPos() {
             (value300 + value2F4) * c;
         value2E8 = 0.0f;
     }
-    ml::CAttrTransform* t = simGetLeafActData(this);
+    ml::CAttrTransform* t = getLeafActData();
     *(nw4r::math::VEC3*)&value2DC += *(nw4r::math::VEC3*)&t->mPrevPos;
     f32 maxDist = 0.0f;
     // Each candidate mixes components from the two stored vec3s: x from

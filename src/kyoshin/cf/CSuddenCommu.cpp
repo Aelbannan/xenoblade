@@ -808,7 +808,7 @@ int CSuddenCommu::tickActive() {
                         padBit = (pad->mHeldButtonFlags >> 5) & 1;
                     }
                     if (padBit == 0) return 0;
-                    moveSel = GetZealResult(winState);
+                    moveSel = winState->getZealResult();
                 }
                 if (field_20p != 0) {
                     field_20p->mFieldB0 = 0;

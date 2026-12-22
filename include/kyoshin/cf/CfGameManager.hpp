@@ -102,7 +102,7 @@ namespace cf{
         static bool isClassicController(s16 selector);
         static void setCurrentPadPtr(const CPad* pad, u32 channel);
         static CPad* getPad(int channel);
-        static void setPad(u32 channel, CPad* pPad, u32 r5);
+        static void setPad(u32 channel, CPad* pPad, u32 systemType);
         static CfPadData* getCfPadData();
         static CPad* getCurrentPad();
 

@@ -73,9 +73,9 @@ void cf::CActParamAnimGame::initAnimState() {
 
 // Marks the anim as game-driven: sets the +0x0C run bits and the +0x4EC
 // active bit (called by the model-display and move owners).
-void AnimGame_SetStateFlags(cf::CActParamAnimGame* actor) {
-    actor->field0C |= 0x160;
-    actor->field4EC |= 1;
+void cf::CActParamAnimGame::setStateFlags() {
+    field0C |= 0x160;
+    field4EC |= 1;
 }
 
 f32 simGetTvFadeConst();

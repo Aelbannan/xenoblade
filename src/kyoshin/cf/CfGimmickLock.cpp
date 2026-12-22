@@ -232,8 +232,8 @@ cleanup:
 
 // Deactivate the lock: clear the active/linked flags, detach the manager,
 // release the outer region if it was registered, and reset the radius.
-void gimmickLockClearBinding(cf::CfGimmickLock* lock) {
-    lock->unbind();
+void cf::CfGimmickLock::clearBinding() {
+    unbind();
 }
 
 // Place a region node at the lock area: box kinds (3/4) at the vertical
@@ -459,9 +459,9 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
 
 // Active-lock probe: tail-call the placement checker for the lock's kind,
 // passing the scale matrix, the caller's target and the position vector.
-int gimmickLockDispatchState(cf::CfGimmickLock* lock, void* target) {
-    if (lock->field_74 & 2) {
-        return jumptable_eu_80535830[lock->mCollider.kind](&lock->mCollider, (const ml::CVec3*)target, &lock->field_04);
+int cf::CfGimmickLock::dispatchState(void* target) {
+    if (field_74 & 2) {
+        return jumptable_eu_80535830[mCollider.kind](&mCollider, (const ml::CVec3*)target, &field_04);
     }
     return 0;
 }

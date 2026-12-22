@@ -54,7 +54,7 @@ void cf::CfObjectImplPc::initFields()
 {
     CfObjectImplMove::initFields();
     getCharEffect()->init(mDriver, mActor);
-    attachOwner(&mVoice, static_cast<cf::CfObjectMove*>(mActor));
+    mVoice.attachOwner(static_cast<cf::CfObjectMove*>(mActor));
     u32 out14;
     u32 out10;
     u32 outC;

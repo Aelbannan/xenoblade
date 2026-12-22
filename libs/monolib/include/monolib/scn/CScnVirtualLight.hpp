@@ -83,8 +83,8 @@ public:
     void addAmb6C(const ml::CCol4& col, f32 val);
     // Per-frame: blend / apply the dir-light colour, push into a light env,
     // update an env-light data block.
-    void applyDir4C(const ml::CVec4* src, f32 value);
-    void applyDir6C(const ml::CVec4* src, f32 value);
+    void applyDir4C(const ml::CCol4* src, f32 value);
+    void applyDir6C(const ml::CCol4* src, f32 value);
     void pushFrame(CLightEnv* env);
     void dispatchNode(CLightEnv* env, CScnVirtualLightNode* node);
     void update(CScnEnvLgtData* data, const ml::CVec3* vec, int mode, f32 height);
@@ -101,9 +101,9 @@ public:
     CScnVirtualLightReslist res_2C; // +0x2C
     CScnVirtualLightReslist res_4C; // +0x4C
     CScnVirtualLightReslist res_6C; // +0x6C
-    f32 field_0x8C[4];              // +0x8C (blend target)
-    f32 field_0x9C[4];              // +0x9C (blend start)
-    f32 field_0xAC[4];              // +0xAC (blend current)
+    ml::CCol4 field_0x8C;           // +0x8C (blend target)
+    ml::CCol4 field_0x9C;           // +0x9C (blend start)
+    ml::CCol4 field_0xAC;           // +0xAC (blend current)
     f32 field_0xBC;                 // +0xBC (blend factor)
     CLight* mCLights;               // +0xC0 (delete[]'d by the dtor)
     CLight** mLightSlots;           // +0xC4 128 live-light handles into mCLights (deallocated by the dtor)
@@ -117,3 +117,11 @@ public:
     u8 _118[0x68];                  // +0x118..+0x17F
     u32 value480;                   // +0x180
 };
+
+// Light constructors over one of the manager's reslists (C-linkage retail
+// entry points, CScnVirtualLight.cpp): colour + intensity, plus a direction
+// vector for the directional variant.
+extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
+                                           const ml::CCol4& data, f32 val);
+extern "C" CVirtualLightDir* scnVlDirFromVec(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
+                                            const ml::CCol4& data, const ml::CVec3* val, f32 value);

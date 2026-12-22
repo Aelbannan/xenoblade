@@ -23,43 +23,43 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 // Track the current player and clear both pending toggle flags.
-void trackChainPlayer(CBattleChainMenuState* state) {
-    state->mPlayer = cf::CfGameManager::getPlayer(0);
-    state->mFlag4 = 0;
-    state->mFlag5 = 0;
+void CBattleChainMenuState::trackChainPlayer() {
+    mPlayer = cf::CfGameManager::getPlayer(0);
+    mFlag4 = 0;
+    mFlag5 = 0;
 }
 
 // Consume the pending toggle flags once the arts-select menu is interactable.
-void consumeChainToggles(CBattleChainMenuState* state) {
+void CBattleChainMenuState::consumeChainToggles() {
     if (CMenuArtsSelect_isInteractable()) {
-        if (state->mFlag4 != 0) {
+        if (mFlag4 != 0) {
             CMenuArtsSelect_CreateArtsRef();
-            state->mFlag4 = 0;
+            mFlag4 = 0;
         }
-        if (state->mFlag5 != 0) {
+        if (mFlag5 != 0) {
             CMenuArtsSelect_ResetSlotAnims();
-            state->mFlag5 = 0;
+            mFlag5 = 0;
         }
     }
 }
 
 // Disable the arts-select menu, then (re)track the current player.
-void reinitChainPlayer(CBattleChainMenuState* state) {
+void CBattleChainMenuState::reinitChainPlayer() {
     CMenuArtsSelect_setDisabled();
-    state->mPlayer = cf::CfGameManager::getPlayer(0);
-    state->mFlag4 = 0;
-    state->mFlag5 = 0;
+    mPlayer = cf::CfGameManager::getPlayer(0);
+    mFlag4 = 0;
+    mFlag5 = 0;
 }
 
 // Disable the arts-select menu only when the tracked player changed, then
 // (re)track the current player.
-void updateChainPlayer(CBattleChainMenuState* state) {
-    if (state->mPlayer != cf::CfGameManager::getPlayer(0)) {
+void CBattleChainMenuState::updateChainPlayer() {
+    if (mPlayer != cf::CfGameManager::getPlayer(0)) {
         CMenuArtsSelect_setDisabled();
     }
-    state->mPlayer = cf::CfGameManager::getPlayer(0);
-    state->mFlag4 = 0;
-    state->mFlag5 = 0;
+    mPlayer = cf::CfGameManager::getPlayer(0);
+    mFlag4 = 0;
+    mFlag5 = 0;
 }
 
 /*
@@ -67,7 +67,7 @@ void updateChainPlayer(CBattleChainMenuState* state) {
  * set *outFlag when the current selection is "chain ready" (state 0 with
  * substate 5). A missing state or a -1 substate means "not usable".
  */
-bool isChainReady(CBattleChainMenuState* chainState, u8* outFlag) {
+bool CBattleChainMenuState::isChainReady(u8* outFlag) {
     // Retail keeps the two flag stores in separate branches (no store merge).
     CArtsSelectState* sel = CMenuArtsSelect_getSelectState();
     if (sel == NULL)
@@ -84,11 +84,11 @@ bool isChainReady(CBattleChainMenuState* chainState, u8* outFlag) {
     return true;
 }
 
-void requestArtsRef(CBattleChainMenuState* state) { state->mFlag4 = 1; }
+void CBattleChainMenuState::requestArtsRef() { mFlag4 = 1; }
 
 // Whether the chain menu is busy (pending flag or arts-select not ready).
-bool isChainMenuBusy(CBattleChainMenuState* state) {
-    return state->mFlag4 != 0 || CMenuArtsSelect_isNotReady();
+bool CBattleChainMenuState::isChainMenuBusy() {
+    return mFlag4 != 0 || CMenuArtsSelect_isNotReady();
 }
 
-void requestAnimReset(CBattleChainMenuState* state) { state->mFlag5 = 1; }
+void CBattleChainMenuState::requestAnimReset() { mFlag5 = 1; }

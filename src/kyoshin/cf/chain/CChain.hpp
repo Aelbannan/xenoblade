@@ -7,6 +7,8 @@
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainChance.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
+#include "kyoshin/menu/CBattleChainMenuState.hpp"
+#include "kyoshin/CErrMesEntry.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 
@@ -110,7 +112,8 @@ namespace cf {
         CChainTime mChainTime; //0x1EC4
         CChainChance mChainChance; //0x1EDC
         CChainCombo mChainCombo; //0x1EF4
-        u8 unk1F0C[0x14];
+        CBattleChainMenuState mChainMenu; //0x1F0C
+        CErrMesEntry mErrMes; //0x1F14
         void UpdatePerFrame();
     };
 

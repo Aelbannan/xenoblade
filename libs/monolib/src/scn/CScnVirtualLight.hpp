@@ -20,12 +20,6 @@ struct CScnEnvLgtCtrlResList;
 // Retail-owned data referenced by sinit_80494300 (monolib bss / sdata2 slice).
 extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by CScnVirtualLight::addAmb4C/2C/6C
 
-// Vec4 scale helper (defined in kyoshin/cf/CTaskEnvironment.cpp, flat-name
-// symbol): out = in * s with w unscaled.
-namespace ml {
-struct CVec4;  // full definition in monolib/math/CVec4.hpp
-}
-void Env_ScaleVec4(ml::CVec4* out, const ml::CVec4* in, float s);
 
 // Single-float math helpers used by scnVlDirFromVec's direction-vector to
 // dir-light-angle conversion (flat-name retail symbols; not yet decompiled).
@@ -36,13 +30,10 @@ extern "C" f32 atan2AnimFIdx(f32 y, f32 x);
 extern "C" f32 cfCam_mulSda2Const(f32 value);
 extern "C" f32 safeFSqrt(f32 value);
 
-// Word-array copy helper (CTaskEnvironment.cpp, flat-name symbol). Returns
-// the destination pointer (retail CScnVirtualLight::initLights threads the result).
-u32* copyWord4(u32* dst, const u32* src);
 
 // Same-TU vec4-add helper (defined in CScnVirtualLight.cpp), called out of line
 // by CScnVirtualLight::blendStep.
-void scnVlVec4Add(f32* a, const f32* b);
+void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b);
 
 // Retail vtable data for the reslist<CVirtualLightObjPtr> family. The
 // flattened ctors below store them manually (compiler vtables would emit
@@ -102,8 +93,6 @@ class CScnCameraMan;
 // writes the +0x34/+0x38 fields.
 void VirtLight_SetPair(CVirtualLightDir* dirLight, float a, float b);
 
-// Word-array copy helper (kyoshin CTaskEnvironment.cpp, flat-name symbol).
-void copyWord4Offset(u32* dst, const u32* src);
 
 // Same-TU helpers called out of line by scnVlCreateAmb.
 void scnVlInsertItem(CScnVirtualLightData* lightData, u32 item);

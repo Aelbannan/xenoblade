@@ -258,9 +258,9 @@ void CScnVirtualLight::initLights() {
                   1.0f);
     addAmb6C(sVlBlendVec, 1.0f);
     ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&field_0xAC, (const u32*)&v_8);
-    d = copyWord4((u32*)&field_0x9C, d);
-    copyWord4((u32*)&field_0x8C, d);
+    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
+    d = copyCol4(&field_0x9C, d);
+    copyCol4(&field_0x8C, d);
     field_0xBC = 0.0f;
 }
 
@@ -273,7 +273,7 @@ extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, CScnVirt
     CVirtualLightAmb* ptr;
     ptr = new (lightMgr->value08) CVirtualLightAmb;
     scnVlInsertItem((CScnVirtualLightData*)list, (u32)&ptr);
-    copyWord4Offset((u32*)ptr, (const u32*)&data);
+    ptr->setColor(data);
     scnVlSetIntens((CScnVirtualLightData*)ptr, val);
     return ptr;
 }
@@ -285,12 +285,12 @@ extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLight* lightMgr, CScnVirt
 // as t2 = mulSda(atan2(-y, len)). Passing z/len explicitly is what makes
 // MWCC hoist the z load (f2) up front and keep the fmr f2,f1 of the sqrt
 // result like retail.
-extern "C" void scnVlDirFromVec(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
-                                const ml::CCol4& data, const ml::CVec3* val, f32 value) {
+extern "C" CVirtualLightDir* scnVlDirFromVec(CScnVirtualLight* lightMgr, CScnVirtualLightReslist* list,
+                                            const ml::CCol4& data, const ml::CVec3* val, f32 value) {
     f32 t1 = cfCam_mulSda2Const(-atan2AnimFIdx(-val->x, val->z));
     f32 len = safeFSqrt(val->x * val->x + val->z * val->z);
     f32 t2 = cfCam_mulSda2Const(atan2AnimFIdx(-val->y, len));
-    lightMgr->createDir(list, data, value, t1, t2);
+    return lightMgr->createDir(list, data, value, t1, t2);
 }
 
 void CScnVirtualLight::addAmb0C(const ml::CCol4& arg, f32 val) {
@@ -376,9 +376,9 @@ void CScnVirtualLight::initLights2() {
     // Fresh address expression for the tail call keeps the label web short.
     addAmb6C(sVlBlendVec, 1.0f);
     ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&field_0xAC, (const u32*)&v_8);
-    d = copyWord4((u32*)&field_0x9C, d);
-    copyWord4((u32*)&field_0x8C, d);
+    ml::CCol4* d = copyCol4(&field_0xAC, &v_8);
+    d = copyCol4(&field_0x9C, d);
+    copyCol4(&field_0x8C, d);
     field_0xBC = 0.0f;
 }
 
@@ -467,7 +467,7 @@ CVirtualLightDir* CScnVirtualLight::createDir(CScnVirtualLightReslist* list, con
     CVirtualLightDir* ptr;
     ptr = new (value08) CVirtualLightDir;
     scnVlInsertItem((CScnVirtualLightData*)list, (u32)&ptr);
-    copyWord4Offset((u32*)ptr, (const u32*)&data);
+    ptr->setColor(data);
     scnVlSetIntens((CScnVirtualLightData*)ptr, val1);
     VirtLight_SetPair(ptr, val2, val3);
     return ptr;
@@ -476,8 +476,7 @@ CVirtualLightDir* CScnVirtualLight::createDir(CScnVirtualLightReslist* list, con
 // Sibling of CScnVirtualLight::applyDir6C over the +0x4C reslist: applies `value`/`src` to
 // every armed dir light, then stores the scaled vec4 into the +0x8C blend
 // target and copies that into the +0xAC blend-current field.
-void CScnVirtualLight::applyDir4C(const ml::CVec4* src, f32 value) {
-    ml::CVec4 v18;                  // sp+0x18
+void CScnVirtualLight::applyDir4C(const ml::CCol4* src, f32 value) {
     CScnVirtualLightNode* it;       // sp+0x14
     CScnVirtualLightNode* itTmp;    // sp+0x10
     CScnVirtualLightNode* end;      // sp+0xC
@@ -487,14 +486,14 @@ void CScnVirtualLight::applyDir4C(const ml::CVec4* src, f32 value) {
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_4C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
         if (scnVlGetType(*scnVlIterItem(&it)) == 1) {
-            copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
+            (*scnVlIterItem(&it))->setColor(*src);
             scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
         scnVlIterNext((u32*)&it);
     }
-    Env_ScaleVec4(&v18, src, value);
-    copyWord4((u32*)&field_0x8C, (const u32*)&v18);
-    copyWord4((u32*)&field_0xAC, (const u32*)&field_0x8C);
+    ml::CCol4 v18 = *src * value;  // sp+0x18
+    copyCol4(&field_0x8C, &v18);
+    copyCol4(&field_0xAC, &field_0x8C);
 }
 
 s32 scnVlGetType(CVirtualLightObj* light) { return light->mField2C; }
@@ -519,8 +518,7 @@ s32 scnVlIterNe(const u32* a, const u32* b) {
 // iteration (scnVlCopyValue + copy), advance scnVlIterNext, deref scnVlIterItem.
 // The item is re-dereferenced at every use (retail calls scnVlIterItem three
 // times; MWCC cannot CSE the call across the other calls).
-void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
-    ml::CVec4 v18;                  // sp+0x18
+void CScnVirtualLight::applyDir6C(const ml::CCol4* src, f32 value) {
     CScnVirtualLightNode* it;       // sp+0x14
     CScnVirtualLightNode* itTmp;    // sp+0x10
     CScnVirtualLightNode* end;      // sp+0xC
@@ -530,13 +528,13 @@ void CScnVirtualLight::applyDir6C(const ml::CVec4* src, f32 value) {
     while ((scnVlCopyValue(&endTmp, (CScnVirtualLightValueSrc*)&res_6C),
             scnVlIterNe((const u32*)&it, (const u32*)scnVlCopyInt((int*)&end, (int*)&endTmp))) != 0) {
         if (scnVlGetType(*scnVlIterItem(&it)) == 1) {
-            copyWord4Offset((u32*)*scnVlIterItem(&it), (const u32*)src);
+            (*scnVlIterItem(&it))->setColor(*src);
             scnVlSetIntens((CScnVirtualLightData*)*scnVlIterItem(&it), value);
         }
         scnVlIterNext((u32*)&it);
     }
-    Env_ScaleVec4(&v18, src, value);
-    copyWord4((u32*)&field_0x9C, (const u32*)&v18);
+    ml::CCol4 v18 = *src * value;  // sp+0x18
+    copyCol4(&field_0x9C, &v18);
 }
 
 // Retail CScnVirtualLight::pushFrame: per-frame environment push. When the pool's flag bit
@@ -957,22 +955,20 @@ void CScnVirtualLight::blendStep(int flag) {
             field_0xBC = lim;
         }
     }
-    ml::CVec4 v18;
-    ml::CVec4 v8;
-    Env_ScaleVec4(&v18, (const ml::CVec4*)&field_0x9C, field_0xBC);
-    copyWord4((u32*)&field_0xAC, (const u32*)&v18);
-    Env_ScaleVec4(&v8, (const ml::CVec4*)&field_0x8C, 1.0f - field_0xBC);
-    scnVlVec4Add((f32*)&field_0xAC, (const f32*)&v8);
+    ml::CCol4 v18 = field_0x9C * field_0xBC;
+    copyCol4(&field_0xAC, &v18);
+    ml::CCol4 v8 = field_0x8C * (1.0f - field_0xBC);
+    scnVlCol4Add(&field_0xAC, &v8);
 }
 
-// Retail scnVlVec4Add: vec4 += (a[i] += b[i]). The bl from
+// Retail scnVlCol4Add: colour += (a.c += b.c per component). The bl from
 // CScnVirtualLight::blendStep out-of-line (retail calls it; the trivial body would otherwise
 // be inlined, dropping the call-site reloc).
-void scnVlVec4Add(f32* a, const f32* b) {
-    a[0] += b[0];
-    a[1] += b[1];
-    a[2] += b[2];
-    a[3] += b[3];
+void scnVlCol4Add(ml::CCol4* a, const ml::CCol4* b) {
+    a->r += b->r;
+    a->g += b->g;
+    a->b += b->b;
+    a->a += b->a;
 }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---

@@ -37,19 +37,19 @@ public:
         ANIM_STEP_FADE_HOLD = 2,
         ANIM_STEP_RETRY = 3
     };
+
+    void beginFileRequest();
+    void updateLayout();
+    void drawIfVisible(nw4r::lyt::DrawInfo* drawInfo);
+    void teardownLayout();
+    // int (not u8): retail callers test the return with a full-word cmpi.
+    int isLoadReady();
+    int isLoaded();
+    int isAnimSettled();
+    void startFadeInStep();
+    void startRetryStep();
+    void advanceFadeHold();
+    void finishRetryIdle();
+    void markFileArrived();
 };
 
-extern "C" void CLoadBeginFileRequest(CLoad* self);
-extern "C" void CLoadUpdateLayout(CLoad* self);
-extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" void CLoadTeardownLayout(CLoad* self);
-// int (not u8): retail callers test the return with a full-word cmpi, so the
-// canonical return type is int across every TU.
-extern "C" int CLoadIsLoadReady(CLoad* self);
-extern "C" int CLoadIsLoaded(CLoad* self);
-extern "C" int CLoadIsAnimSettled(CLoad* self);
-extern "C" void CLoadStartFadeInStep(CLoad* self);
-extern "C" void CLoadStartRetryStep(CLoad* self);
-void CLoadAdvanceFadeHold(CLoad* self);
-void CLoadFinishRetryIdle(CLoad* self);
-void CLoadMarkFileArrived(CLoad* self);

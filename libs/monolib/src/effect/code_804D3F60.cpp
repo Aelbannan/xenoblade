@@ -588,7 +588,7 @@ void EffectNode::EffFxPushPalettePass() {
         // Ambient color: 4-word copy of the source block (retail uses lwz/stw),
         // scaled by the material factor then clamped into [B140, B14C].
         CScnVirtualLight* cs = this->mSchedule->field_0x10->mVirtualLight;
-        ml::CCol4 s = *(ml::CCol4*)cs->field_0xAC;
+        ml::CCol4 s = cs->field_0xAC;
         void* q2 = this->mOwner->mColorData;
         f32 f7 = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
         f32 d[4];
@@ -691,7 +691,7 @@ void EffectNode::EffFxPushPolyPass() {
         // Ambient color: word-copy of the source RGBA block, scaled by the
         // material factor and the B148 gain, then clamped into [B140, B14C].
         CScnVirtualLight* cs = this->mSchedule->field_0x10->mVirtualLight;
-        ml::CCol4 src = *(ml::CCol4*)cs->field_0xAC;
+        ml::CCol4 src = cs->field_0xAC;
         void* q2 = this->mOwner->mColorData;
         f32 factor = q2 ? *(f32*)((u8*)q2 - 4) : 0.9f;
         ml::CCol4 mult;

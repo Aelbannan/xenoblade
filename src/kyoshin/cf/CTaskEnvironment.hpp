@@ -8,16 +8,18 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "libs/monolib/src/scn/CVirtualLightAmb.hpp"
+#include "monolib/scn/CVirtualLightDir.hpp"
+#include "monolib/math/CCol4.hpp"
+#include "kyoshin/CTimeLightGrp.hpp"
 
 // Env-controller list owner reached through the scene slot at +0x7C
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
-// Opaque monolib light-group objects created by Env_BuildLights.
-class CTimeLightGrp;
-
-// Object pointed to by CTaskEnvironment +0xE0/+0xE4 (Term calls its vtable
-// slot-1 method with 1; retail r12 indirect dispatch).
+// Dispatch view of CTimeLightGrp's hand vptr: Term deletes the groups through
+// vtable slot 1 (deleting dtor, r12 indirect). CTimeLightGrp keeps a hand vptr
+// until its vtable/RTTI carve, so the virtual call goes through this view.
 struct CTaskEnvUnk {
     virtual void vfUnk1(int x);
 };
@@ -45,14 +47,13 @@ class CVirtualLightObj2;
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, float x, float y, float z);
 extern "C" float cosAnimFIdx(float angle);
-extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp);
 void FogManSetNearFar(CScnFogMan* self, float a, float b);
 void FogManCopyFogWords(CScnFogMan* self, const void* src);
 
-// Light-preset tables (.bss, constructed by the TU's __sinit): the
+// Light-preset colour table (.bss, constructed by the TU's __sinit): the
 // per-hour presets read by Move; rows 3/9 are the sun/ambient colours read
-// by Env_BuildLights.
-extern ml::CVec4 sCTaskEnvLightPresets[10];
+// by BuildLights.
+extern ml::CCol4 sCTaskEnvLightPresets[10];
 
 // Retail CTaskEnvironment vtables (.data): interim CTask<CTaskEnvironment>
 // vtable written right after the raw CProcess base ctor, then the final one.
@@ -64,15 +65,6 @@ extern u32 sCTaskEnvironmentTable[9];
 
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
-
-// C-linkage imports used by the environment-light setup (retail symbols).
-extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self,
-                                               void* parent);
-extern "C" CVirtualLightObj* scnVlCreateAmb(CScnVirtualLight* mgr, CScnVirtualLightReslist* list,
-                                           const void* color);
-extern "C" CVirtualLightObj* scnVlDirFromVec(CScnVirtualLight* mgr, CScnVirtualLightReslist* list,
-                                           const void* color, const void* dir);
-extern "C" void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* obj);
 
 // u32 word-pair / f64 view used to build the 0x43300000-prefixed int->float
 // conversion pattern by hand so the pool reloc names the retail constant
@@ -103,6 +95,7 @@ public:
     float DayFraction();
     void SetClock(int hour, int minute, int second);
     void AdvanceClock(float delta);
+    void BuildLights();
 
     /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 field_0x58;
@@ -119,10 +112,7 @@ public:
     /* 0x84 */ f32 field_0x84;
     /* 0x88 */ f32 field_0x88;
     /* 0x8C */ f32 field_0x8C;
-    /* 0x90 */ u32 field_0x90;      // fog colour words (CScnFogMan +0x64 copy)
-    /* 0x94 */ u32 field_0x94;
-    /* 0x98 */ u32 field_0x98;
-    /* 0x9C */ u32 field_0x9C;
+    /* 0x90 */ ml::CCol4 mFogColor; // fog colour (CScnFogMan +0x64 copy)
     /* 0xA0 */ f32 field_0xA0;      // fog near (CScnFogMan +0x54 copy)
     /* 0xA4 */ f32 field_0xA4;      // fog far (CScnFogMan +0x58 copy)
     /* 0xA8 */ u8 field_0xA8;
@@ -139,8 +129,8 @@ public:
     /* 0xD4 */ CVirtualLightObj* mLgtD4;
     /* 0xD8 */ CVirtualLightObj* mLgtD8;
     /* 0xDC */ CVirtualLightObj* mLgtDC;
-    /* 0xE0 */ void* mUnkE0;   // first CTimeLightGrp (Term calls its vtable slot-1 method)
-    /* 0xE4 */ void* mUnkE4;   // second CTimeLightGrp (Term calls its vtable slot-1 method)
+    /* 0xE0 */ CTimeLightGrp* mLightGrp0;  // sun/ambient group
+    /* 0xE4 */ CTimeLightGrp* mLightGrp1;  // second group
     /* 0xE8 */ u8 field_0xE8;
     /* 0xE9 */ u8 field_0xE9;
     /* 0xEA */ u8 field_0xEA;
@@ -157,17 +147,13 @@ CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg);
 // Build a Y-axis rotation matrix from 'angle' (scaled into fidx units);
 // returns the matrix pointer.
 extern "C" ml::CMat33* Env_BuildRotY(ml::CMat33* mtx, float angle);
-// Environment-light setup (retail unmangled C-linkage entry point): builds
-// the two CTimeLightGrp groups, creates the ambient/sun/fog light objects from
-// sdata tables and copies the world clock.
-void Env_BuildLights(CTaskEnvironment* self);
 // Rotate the three row vectors of 'mtx' about the X axis by 'angle'
 // (fidx units scaled by the FEC constant), writing the product back.
 void Env_ApplyRotX(ml::CMat33* mtx, float angle);
 
 // Flat-name accessors shared with Move (retail unmangled symbols).
 CScnFogMan* getSubField78(CScn* self);
-u32* Env_GetSub64(CScnFogMan* self);
+ml::CCol4* Env_GetSub64(CScnFogMan* self);
 extern "C" f32 Env_GetFloat54(CScnFogMan* self);
 extern "C" f32 Env_GetFloat58(CScnFogMan* self);
 extern "C" void nopFunc(ml::CMat33* mtx); // = ml::CMat33::CMat33() (retail 0x80059C74), see CTaskEnvironment.cpp

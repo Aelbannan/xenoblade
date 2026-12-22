@@ -8,6 +8,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/menu/CBattleChainMenuState.hpp"
 
 namespace cf {
 class CfObjectMove;
@@ -29,14 +30,6 @@ class CScn;
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
-// Battle-chain menu state shared by the trackChainPlayer..requestAnimReset helpers:
-// the current player reference plus two pending toggle flags consumed when the
-// arts-select menu becomes interactable.
-struct CBattleChainMenuState {
-    cf::CfObjectMove* mPlayer; // +0x00 current player (cf::CfGameManager::getPlayer(0))
-    u8 mFlag4;                 // +0x04 pending flag
-    u8 mFlag5;                 // +0x05 pending flag
-};
 
 /*
  * Battle-chain menu controller (size 0xA0).

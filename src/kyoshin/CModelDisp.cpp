@@ -17,38 +17,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-void ModelDispUpdateSlots(CModelDisp* self);
-void ModelDispFlushSlotAnims(CModelDisp* self);
-void ModelDispDriveFadeIn(CModelDisp* self);
-void ModelDispDriveFadeOut(CModelDisp* self);
-
-// Static helper inlined by -ipa file: its inner loops carry PARAMETER bounds,
-// so MWCC keeps them as mtctr/bdnz countdown loops even after the call-site
-// constants 2/8 are folded (direct constant-bound loops would fully unroll).
-static void ClearSubWords(CModelDispSub* sub, int c1, int c2) {
-    u8 j;
-    for (j = 0; j < c1; j++) {
-        (&sub->mFlagFD0)[j] = 0;
-    }
-    for (j = 0; j < c2; j++) {
-        // Retail zeroes 8 words at 0xFD8, spilling 8 bytes past the 0xFF0
-        // stride (the tail member is only 0x18 bytes) - reproduced verbatim.
-        ((u32*)sub->_FD8)[j] = 0;
-    }
-}
-
-// Word-clearing view used by the constructor loop. The retail loop base
-// pointer walks this + i*0xFF0 (NOT the sub-object base at +8), so the
-// cleared words sit at these raw offsets.
-struct CModelDispCtorWords {
-    u8 _00[0x08];
-    void* w08;                     // +0x08
-    void* w0C;                     // +0x0C
-    void* w10;                     // +0x10
-    u8 _14[0x550 - 0x14];
-    u32 w550;                      // +0x550
-    u32 w554;                      // +0x554
-};
 
 CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
 
@@ -60,111 +28,104 @@ CModelDisp::CModelDisp(u8* initParam) : mInitParam((CScn*)initParam) {
     mDoneFlag = 1;
 
     for (u8 i = 0; i < 3; i++) {
-        CModelDispCtorWords* w = (CModelDispCtorWords*)((u8*)this + i * 0xFF0);
-        w->w08 = NULL;
-        w->w0C = NULL;
-        w->w10 = NULL;
-        w->w554 = NULL;
-        w->w550 = 0;
-
-        // Slot pointers at +0xFC8 and flags at +0xFD0 are cleared word-wise
-        // off the +8 payload base (retail recomputes the address per word).
-        u32* payload = (u32*)&w->w08;
+        CModelDispSub* sub = &mSubs[i];
+        sub->mModel = NULL;
+        sub->mMcaAnim = NULL;
+        sub->mStateAnim = NULL;
+        sub->unk_55C = NULL;
+        sub->timer = 0;
         for (u8 j = 0; j < 2; j++) {
-            payload[(0xFC8 / sizeof(u32)) + j] = 0;
+            sub->animModelPtrs[j] = NULL;
         }
         for (u8 j = 0; j < 8; j++) {
-            // Zeroes 8 words at +0xFD8, spilling 8 bytes past the 0xFF0
-            // stride - reproduced verbatim from retail.
-            payload[(0xFD0 / sizeof(u32)) + j] = 0;
+            sub->equipPtrs[j] = 0;
         }
     }
 }
 
-// Bind the three 0xFF0-strided slot sub-objects (+8 payload) via
-// ModelDispTeardownSlot (retail stmw frame + indexed loop).
-void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h);
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
-void ModelDispTeardownSlot(CModelDisp* disp, CActParamHolder* h) {
+void CModelDisp::teardownSlot(CModelDispSub* h) {
     if (h->mModel == NULL) {
         return;
     }
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
             // Controller pointer lives in the first word of each act param.
-            reinterpret_cast<CActParamAnim*>(&h->actParams[i])->initAnimState();
+            static_cast<CActParamAnim&>(h->actParams[i]).initAnimState();
         }
     }
     Scn_ReleaseItem(h->unk_55C);
     h->unk_55C = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
-            Scn_ReleaseItem((CScnItem*)h->animModelPtrs[i]);
+            Scn_ReleaseItem(h->animModelPtrs[i]);
             h->animModelPtrs[i] = NULL;
         }
     }
     h->actParam.releaseAnimObj(h->mMcaAnim);
     h->actParam.releaseAnimObj(h->mStateAnim);
-    reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
+    static_cast<CActParamAnim&>(h->actParam).initAnimState();
     Scn_ReleaseItem(h->mMcaAnim);
     Scn_ReleaseItem(h->mStateAnim);
     Scn_ReleaseItem(h->mModel);
     h->mModel = NULL;
 }
 
-void ModelDispTeardownAll(CModelDisp* disp) {
+// Tears down the three 0xFF0-strided sub-objects via teardownSlot
+// (retail stmw frame + indexed loop).
+void CModelDisp::teardownAll() {
     for (u8 i = 0; i < 3; i++)
-        ModelDispTeardownSlot(disp, (CActParamHolder*)((u8*)disp + i * 0xFF0 + 8));
+        teardownSlot(&mSubs[i]);
 }
 
-int ModelDispGetDoneFlag(CModelDisp* disp) { return disp->mDoneFlag; }
+int CModelDisp::getDoneFlag() { return mDoneFlag; }
 
 // retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
-void ModelDispStartFadeIn(CModelDisp* disp) {
-    if (disp->mFadeState == CModelDisp::FADE_STATE_ACTIVE) {
-        disp->mFadeState = CModelDisp::FADE_STATE_IN;
-        disp->mDoneFlag = 0;
+void CModelDisp::startFadeIn() {
+    if (mFadeState == FADE_STATE_ACTIVE) {
+        mFadeState = FADE_STATE_IN;
+        mDoneFlag = 0;
     }
 }
 
 // Retail 0x801FBFD8: fetches the pose block for this display's init param,
 // builds two vec3 temps with writeVec3f, applies them to the pose via
-// ScnCamPointAt, then runs the fade-in state (ModelDispUpdateSlots).
-void ModelDispInitPoseSlots(CModelDisp* disp) {
+// ScnCamPointAt, then runs the fade-in state (updateSlots).
+void CModelDisp::initPoseSlots() {
     f32 vecB[3]; // sp+0x14 in retail
     f32 vecA[3]; // sp+0x08 in retail
     // Retail keeps CScn::findCamera's pose and the FIRST writeVec3f dest
     // pointer live across calls; the SECOND dest flows straight into arg3.
     f32* pVecA;
-    CScnItemCamera* pose = disp->mInitParam->findCamera(-1);
+    CScnItemCamera* pose = mInitParam->findCamera(-1);
     f32* pVecB;
     pVecA = static_cast<f32*>(writeVec3f(&vecA[0], 0.0f, 1.0f, 0.0f));
     pVecB = static_cast<f32*>(writeVec3f(&vecB[0], 0.0f, 1.5f, 5.0f));
     ScnCamPointAt(pose, 0.0f, pVecB, pVecA);
-    ModelDispUpdateSlots(disp);
+    updateSlots();
 }
 
 // Advances mFadeOutTimer by 1.0f each call. When it reaches
 // 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
 // 0.0f) and calls each sub-object's vmethod (+0x48).
-void ModelDispDriveFadeOut(CModelDisp* self) {
-    self->mFadeOutTimer += 1.0f;
-    if (self->mFadeOutTimer >= 5.0f) {
-        self->mDisplayAlpha -= 0.2f;
-        if (self->mDisplayAlpha < 0.0f) {
-            self->mDisplayAlpha = 0.0f;
-            self->mFadeState = CModelDisp::FADE_STATE_ACTIVE;
-            self->mDoneFlag = 1;
+void CModelDisp::driveFadeOut() {
+    mFadeOutTimer += 1.0f;
+    if (mFadeOutTimer >= 5.0f) {
+        mDisplayAlpha -= 0.2f;
+        if (mDisplayAlpha < 0.0f) {
+            mDisplayAlpha = 0.0f;
+            mFadeState = FADE_STATE_ACTIVE;
+            mDoneFlag = 1;
         }
 
         // Iterate over 3 sub-objects and call vmethod (+0x48) on the
         // controller pointer with the current display alpha.
         for (u8 i = 0; i < 3; i++) {
-            CModelDispSub* sub = &self->mSubs[i];
-            if (sub->mpController != NULL) {
-                sub->mpController->vfunc48(self->mDisplayAlpha);
+            CModelDispSub* sub = &mSubs[i];
+            if (sub->mModel != NULL) {
+                sub->mModel->vfunc48(mDisplayAlpha);
             }
         }
     }
@@ -178,20 +139,20 @@ CModelDisp::~CModelDisp() {
 // Fade-in driver: advances mDisplayAlpha toward lbl_eu_806681E8 (the target
 // value); once past it, clamps and calls each active slot's vmethod (+0x48)
 // with the current alpha.
-void ModelDispDriveFadeIn(CModelDisp* self) {
-    self->mDisplayAlpha += 0.2f;
+void CModelDisp::driveFadeIn() {
+    mDisplayAlpha += 0.2f;
     // lhs/right order matters for MWCC's fcmpo operand allocation
-    if (self->mDisplayAlpha > 1.0f) {
-        self->mDisplayAlpha = 1.0f;
-        self->mFadeState = CModelDisp::FADE_STATE_IDLE;
-        self->mDoneFlag = 1;
+    if (mDisplayAlpha > 1.0f) {
+        mDisplayAlpha = 1.0f;
+        mFadeState = FADE_STATE_IDLE;
+        mDoneFlag = 1;
     }
 
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &self->mSubs[i];
-        if (sub->mpController != NULL) {
+        CModelDispSub* sub = &mSubs[i];
+        if (sub->mModel != NULL) {
             // vmethod at vtable +0x48 takes the current alpha
-            sub->mpController->vfunc48(self->mDisplayAlpha);
+            sub->mModel->vfunc48(mDisplayAlpha);
         }
     }
 }
@@ -200,15 +161,15 @@ void ModelDispDriveFadeIn(CModelDisp* self) {
 // each slot's actor from the enum list, validates it through the actor's
 // controller vtable chain, (re)builds the display model + two animation
 // objects, applies per-slot colors, and rearms the slot timer (150 frames).
-void ModelDispUpdateSlots(CModelDisp* self) {
+void CModelDisp::updateSlots() {
     // Scene enum ids for the three party slots.
     u32 names[3] = {0x10, 0x100000, 0x200000};
     for (u8 i = 0; i < 3; i++) {
-        CActParamHolder* h = (CActParamHolder*)&self->mSubs[i];
+        CModelDispSub* h = &mSubs[i];
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(names[i], 0);
         if (holder.get()->mObjList.mCount == 0) {
-            ModelDispTeardownSlot(self, h);
+            teardownSlot(h);
             continue;
         }
         cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
@@ -253,10 +214,10 @@ void ModelDispUpdateSlots(CModelDisp* self) {
         // both values like the retail branch chain.
         if (h->mModel == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
-            h->mModel = self->mInitParam->loadModel(modelData, -1, 1);
+            h->mModel = mInitParam->loadModel(modelData, -1, 1);
             h->mModel->vfunc64(0);
             u32 stateBits = actor->CfObject_getSlotBits(1);
-            ((CModelDispSub*)h)->mFlagFD4 = (stateBits >> 10) & 0x3FF;
+            h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
             s16 idx2 = actor->getSubB0FieldA();
             ResInfoEntry* table2 = CfRes_getPcGridEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
@@ -265,80 +226,81 @@ void ModelDispUpdateSlots(CModelDisp* self) {
                     nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->unk8C_3));
                     simAttachModel(h->mModel, p);
                     u32 bits = actor->CfObject_getSlotBits(j);
-                    // Slot words are addressed word-wise off the holder base.
-                    ((CModelDispSub*)((u32*)h + j))->mFlagFD0 = (bits >> 10) & 0x3FF;
+                    h->equipPtrs[j] = (bits >> 10) & 0x3FF;
                 }
             }
-            h->mMcaAnim = initMcaFile(self->mInitParam, (u8*)actor->field_0x94,
+            h->mMcaAnim = initMcaFile(mInitParam, (u8*)actor->field_0x94,
                                           "BBB");
             h->mStateAnim = initMcaFile(
-                self->mInitParam,
+                mInitParam,
                 static_cast<u8*>(actor->CfObjectModel_getAnimState()), "FFF");
-            reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
+            static_cast<CActParamAnim&>(h->actParam).initAnimState();
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, reinterpret_cast<u32>(actor->CfObjectModel_getAnimState()));
             h->actParam.pushAnimNode(h->mMcaAnim, reinterpret_cast<ActParamStackNode*>(actor->field_0x94));
             // Clear act-param flag bit 8, then restart its chain buffer.
-            ((CDispHolderWordView*)h)->flags18 &= ~0x100;
-            startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
-            // Per-slot color triple (f1 differs when the weapon id is 6).
-            f32 f0 = 0.0f;
-            f32 f1 = 0.0f;
-            f32 f2 = 0.0f;
+            h->actParam.field0C &= ~0x100;
+            startAnimSlot(&h->actParam, 1, 0, -1, 0);
+            // Per-slot color triple (subY differs when the weapon id is 6).
+            f32 subX = 0.0f;
+            f32 subY = 0.0f;
+            f32 subZ = 0.0f;
             switch (i) {
             case 0:
-                f0 = -0.7f;
+                subX = -0.7f;
                 break;
             case 1:
-                f0 = -2.0f;
-                f2 = -1.0f;
+                subX = -2.0f;
+                subZ = -1.0f;
                 break;
             case 2:
-                f0 = 0.3f;
-                f2 = -1.0f;
+                subX = 0.3f;
+                subZ = -1.0f;
                 break;
             }
             if (actor->unk8C_3 == 6) {
                 switch (i) {
                 case 0:
-                    f1 = 0.25f;
+                    subY = 0.25f;
                     break;
                 case 1:
-                    f1 = 0.1f;
+                    subY = 0.1f;
                     break;
                 case 2:
-                    f1 = 0.1f;
+                    subY = 0.1f;
                     break;
                 }
             }
-            setAnimSubPos(&h->actParam, &ml::CVec3(f0, f1, f2));
-            ((CDispHolderWordView*)h)->flags18 |= 0x160;
-            ((CDispHolderWordView*)h)->owner10 = self;
-            ((CDispHolderWordView*)h)->owner40 = self;
+            setAnimSubPos(&h->actParam, &ml::CVec3(subX, subY, subZ));
+            h->actParam.field0C |= 0x160;
+            // +0x04 is an integer word in retail: ModelDispEquip_SetActParamParent stays
+            // out of line only with the pointer-to-int conversion in its body.
+            h->actParam.field04 = reinterpret_cast<u32>(this);
+            h->actParam.mData.mEvent = this;
             ResInfoEntry* e3 = CfRes_getArrayElem18Idx(idx2);
             if (actor->field_0x6C & 0x1000) {
                 h->animModelPtrs[0] =
-                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     h->mModel->vfuncC4(
-                        (CScnItemModel*)h->animModelPtrs[0],
+                        h->animModelPtrs[0],
                         actor->getBdatNameCol7(0), 0);
                 }
             }
             if (actor->field_0x6C & 0x2000) {
                 h->animModelPtrs[1] =
-                    self->mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mInitParam->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     h->mModel->vfuncC4(
-                        (CScnItemModel*)h->animModelPtrs[1],
+                        h->animModelPtrs[1],
                         actor->getBdatNameCol7(1), 0);
                 }
             }
             if (actor->field_0x6C & 0x20000 &&
                 actor->CfObjectModel_getAnimFlags() != 0) {
                 CMcaFile mca((u8*)actor->CfObjectModel_getAnimFlags());
-                h->unk_55C = self->mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                h->unk_55C = mInitParam->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
                 for (u8 j = 0; j < 2; j++) {
-                    CScnItemModel* mp = (CScnItemModel*)h->animModelPtrs[j];
+                    CScnItemModel* mp = h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {
                         h->actParams[j].field378 = j;
                         ap = &h->actParams[j];
@@ -354,11 +316,11 @@ void ModelDispUpdateSlots(CModelDisp* self) {
                 actor->mSubObj98->vfunc28("core", 0);
             }
             h->timer = 150;
-            h->mModel->vfunc48(self->mDisplayAlpha);
+            h->mModel->vfunc48(mDisplayAlpha);
             h->mModel->vfunc9C(3, 0);
-            ModelDispFlushSlotAnims(self);
+            flushSlotAnims();
         } else if (h->mModel != NULL && ok == false) {
-            ModelDispTeardownSlot(self, h);
+            teardownSlot(h);
         }
     }
 }
@@ -370,31 +332,28 @@ int CScnItemModel::vfuncC4(CScnItemModel* other, const char* name, const ml::CMa
 // Retail 0x801FCAC8: for each active slot, restart its chain buffer once
 // (guarded by the signed countdown at +0x550), then flush it via
 // tickAnimFrame. Resetting the countdown to 150 throttles the restart.
-void ModelDispFlushSlotAnims(CModelDisp* self) {
-    CModelDispSub* sub;
+void CModelDisp::flushSlotAnims() {
     for (u8 i = 0; i < 3; i++) {
-        sub = (CModelDispSub*)((u8*)self + i * 0xFF0);
-        CModelDispSub* realSub = &self->mSubs[i];
-        if (realSub->mpController == NULL) {
+        CModelDispSub* sub = &mSubs[i];
+        if (sub->mModel == NULL) {
             continue;
         }
-        if (realSub->mTimer548 <= 0) {
-            startAnimSlot(reinterpret_cast<CActParamAnim*>(&realSub->mObj0C), 1, 0, -1, 0);
-            realSub->mTimer548 = 150;
+        if (sub->timer <= 0) {
+            startAnimSlot(&sub->actParam, 1, 0, -1, 0);
+            sub->timer = 150;
         }
-        ((CActParamAnim*)((u8*)sub + 0x14))->tickAnimFrame();
+        sub->actParam.tickAnimFrame();
     }
 }
 
-// Slot rebind scan (ModelDispRebindSlot caller): finds the sub-object whose bound
+// Slot rebind scan (rebindSlot caller): finds the sub-object whose bound
 // model pointer matches param->mModel, enumerates the object list
 // filtered by the per-slot type table, and rebinds the matched actor's
-// animation slot via ModelDispRebindSlot. Returns after the first match.
-void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx);
+// animation slot via rebindSlot. Returns after the first match.
 void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &this->mSubs[i];
-        if (sub->mpController == param->mModel) {
+        CModelDispSub* sub = &mSubs[i];
+        if (sub->mModel == param->mModel) {
             u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(names[i], 0);
@@ -419,7 +378,7 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(this, (s32)actor, i, res, flag);
+                            rebindSlot(actor, i, res, flag);
                         }
                         break;
                     case 1:
@@ -434,7 +393,7 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(this, (s32)actor, i, res, flag);
+                            rebindSlot(actor, i, res, flag);
                         }
                         break;
                     }
@@ -448,18 +407,18 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
 // Slot rebind: when enabled and the arg object reports active (count > 0),
 // fetches slot idx's animation-model pointer and rebinds it on field_00's
 // model interface (+0xC8 reset, then +0xC4 with the new pointer).
-void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name, s32 slotIdx) {
-    if (enable == 0)
+void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s32 slotIdx) {
+    if (actor == NULL)
         return;
     if (CfModel_UpdateBdat(name) <= 0)
         return;
     {
         // Slot table is addressed word-wise off the sub-object base.
-        // mSlotPointers[slotIdx] is the bound model for this slot.
-        CModelDispSub* sub = &self->mSubs[idx];
-        if (sub->mSlotPointers[slotIdx] != NULL) {
-            sub->mpController->vfuncC8(sub->mSlotPointers[slotIdx]);
-            sub->mpController->vfuncC4(sub->mSlotPointers[slotIdx], name, 0);
+        // animModelPtrs[slotIdx] is the bound model for this slot.
+        CModelDispSub* sub = &mSubs[idx];
+        if (sub->animModelPtrs[slotIdx] != NULL) {
+            sub->mModel->vfuncC8(sub->animModelPtrs[slotIdx]);
+            sub->mModel->vfuncC4(sub->animModelPtrs[slotIdx], name, 0);
         }
     }
 }
@@ -468,20 +427,20 @@ void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, const char* name
 // CScnItemModel.hpp).
 int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 
-// Scans sub-objects for one whose mpController matches param's mModel,
+// Scans sub-objects for one whose mModel matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
 void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &this->mSubs[i];
-        if (sub->mpController == src->mModel) {
-            if (sub->mSlotPointers[0] != NULL) {
-                sub->mActParams[0].field4B4 = sub->mObj0C.getAnimChain();
-                startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[0]), (int)kind, 0, -1, 0);
+        CModelDispSub* sub = &mSubs[i];
+        if (sub->mModel == src->mModel) {
+            if (sub->animModelPtrs[0] != NULL) {
+                sub->actParams[0].field4B4 = sub->actParam.getAnimChain();
+                startAnimSlot(&sub->actParams[0], kind, 0, -1, 0);
             }
 
-            if (sub->mSlotPointers[1] != NULL) {
-                sub->mActParams[1].field4B4 = sub->mObj0C.getAnimChain();
-                startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[1]), (int)kind, 0, -1, 0);
+            if (sub->animModelPtrs[1] != NULL) {
+                sub->actParams[1].field4B4 = sub->actParam.getAnimChain();
+                startAnimSlot(&sub->actParams[1], kind, 0, -1, 0);
             }
 
             break;
@@ -489,26 +448,26 @@ void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
     }
 }
 
-void ModelDispStartFadeOut(CModelDisp* disp) {
-    if (disp->mFadeState != CModelDisp::FADE_STATE_IDLE) return;
-    disp->mFadeState = CModelDisp::FADE_STATE_OUT;
-    disp->mDoneFlag = 0;
+void CModelDisp::startFadeOut() {
+    if (mFadeState != FADE_STATE_IDLE) return;
+    mFadeState = FADE_STATE_OUT;
+    mDoneFlag = 0;
 }
 
 // Defined after its callees so -ipa does not fold their bodies into this
 // dispatch (retail keeps them as separate bl calls).
 // Per-frame state dispatch on mFadeState.
-void ModelDispTickState(CModelDisp* disp) {
-    switch (disp->mFadeState) {
-    case CModelDisp::FADE_STATE_OUT:
-        ModelDispDriveFadeOut(disp);
+void CModelDisp::tickState() {
+    switch (mFadeState) {
+    case FADE_STATE_OUT:
+        driveFadeOut();
         break;
-    case CModelDisp::FADE_STATE_ACTIVE:
-        ModelDispUpdateSlots(disp);
-        ModelDispFlushSlotAnims(disp);
+    case FADE_STATE_ACTIVE:
+        updateSlots();
+        flushSlotAnims();
         break;
-    case CModelDisp::FADE_STATE_IN:
-        ModelDispDriveFadeIn(disp);
+    case FADE_STATE_IN:
+        driveFadeIn();
         break;
     }
 }

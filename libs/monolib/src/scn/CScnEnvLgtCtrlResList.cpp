@@ -193,7 +193,7 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     CScnCameraItem* camView =
         mOwner->mCamWork->findItem(
         mOwner->mCamWork->mCamId);
-    ml::CVec4 v18;   // sp+0x18 ring-walk vec4 (declared first -> higher slot)
+    ml::CCol4 v18;   // sp+0x18 ring-walk colour (declared first -> higher slot)
     ml::CCol4 v8;    // sp+0x8 slot color
     for (u32 i = 0; i < 4; i++) {
         env->selectSlot(i);

@@ -72,20 +72,12 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
 
-// CCollepedia callees (retail-unmangled func_ names).
-extern "C" int clpGetInputOk(CCollepedia* self);
-int clpIsOverlay(CCollepedia* self);
-u32 clpIsBusy(CCollepedia* self);
-
 // Widget ctor/dtor and Init helper calls (US retail strips these names).
 extern "C" void __ct__CCollepedia(CCollepedia* self);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Colle_HandleInput callees (retail-unmangled func_ names).
-void clpPrevCatPg(CCollepedia* self);
-void clpNextCatPg(CCollepedia* self);
-void clpOnConfirm(CCollepedia* self);
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol
 // (the no-arg member wrapper drops it), so call through the C name directly.
 

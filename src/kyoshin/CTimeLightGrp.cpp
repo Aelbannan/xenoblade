@@ -19,34 +19,17 @@
 // MWCC places the secondary base at +0x08 and stores lbl_eu_80526430
 // as a "data pointer" in the vtable slot during normal operation,
 // restoring the true base vtable (lbl_eu_80526448) only during destruction.
-struct CTimeLightGrp_BaseLayout {
-    void* vtbl;                                                      // +0x00
-    CScn* parent;                                                    // +0x04 owning scene
-    void* resVtbl;                                                   // +0x08
-    _reslist_node<CVirtualLightObjPtr>* mStartNodePtr;               // +0x0C
-    _reslist_node<CVirtualLightObjPtr> mStartNode;                   // +0x10
-    _reslist_node<CVirtualLightObjPtr>* mList;                       // +0x1C
-    int mCapacity;                                                   // +0x20
-    u8 unk1C;                                                        // +0x24
-    u8 pad_25[3];                                                    // +0x25..+0x27
-    float mVal0;                                                     // +0x28
-    float mVal1;                                                     // +0x2C
-    float mVal2;                                                     // +0x30
-    float mVal3;                                                     // +0x34
-    float mScale;                                                    // +0x38
-};
 
 // ================== __ct__CTimeLightGrp ==================
-extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayout* self, CScn* parent) {
-    CTimeLightGrp_BaseLayout* p = self;
-    _reslist_base<CVirtualLightObjPtr>* base =
-        (_reslist_base<CVirtualLightObjPtr>*)((u8*)self + 8);
+extern "C" CTimeLightGrp* __ct__CTimeLightGrp(CTimeLightGrp* self, CScn* parent) {
+    CTimeLightGrp* p = self;
+    _reslist_base<CVirtualLightObjPtr>* base = &self->mList;
     int i;
 
     // CTimeLightGrp fields
-    p->vtbl = lbl_eu_80526418;
-    p->parent = parent;
-    p->resVtbl = lbl_eu_80526448;
+    p->mVtable = lbl_eu_80526418;
+    p->mParent = parent;
+    *(void**)base = lbl_eu_80526448;
 
     // Base init (inlined _reslist_base ctor)
     base->mList = nullptr;
@@ -60,13 +43,13 @@ extern "C" CTimeLightGrp_BaseLayout* __ct__CTimeLightGrp(CTimeLightGrp_BaseLayou
     // Retail stores lbl_eu_80526430 here (data pointer).
     // But the destructor restores lbl_eu_80526448.
     // MWCC: this is a secondary vtable optimization.
-    *(void**)((u8*)self + 8) = lbl_eu_80526430;
+    *(void**)base = lbl_eu_80526430;
 
     // Zero extra float fields
-    p->mVal0 = 1.0f;
-    p->mVal1 = 1.0f;
-    p->mVal2 = 1.0f;
-    p->mVal3 = 1.0f;
+    p->mColor.r = 1.0f;
+    p->mColor.g = 1.0f;
+    p->mColor.b = 1.0f;
+    p->mColor.a = 1.0f;
     p->mScale = 1.0f;
 
     // Allocate and initialise node array
@@ -155,49 +138,34 @@ CTimeLightGrp::~CTimeLightGrp() {
 
 // ================== TimeLightPushBack ==================
 // reslist<CVirtualLightObjPtr>::push_back, inlined.
-extern "C" void TimeLightPushBack(CTimeLightGrp_BaseLayout* grp, CVirtualLightObjPtr item) {
-    reslist<CVirtualLightObjPtr>* base =
-        (reslist<CVirtualLightObjPtr>*)&grp->resVtbl;
-
-    base->push_back(item);
+extern "C" void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light) {
+    grp->mList.push_back(reinterpret_cast<CVirtualLightObjPtr>(light));
 }
 
 // ================== TimeLightApplyScaledColor ==================
-extern "C" void TimeLightApplyScaledColor(CTimeLightGrp_BaseLayout* grp) {
-    CTimeLightGrp_BaseLayout* p = grp;
+extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
+    // Colour scale (rgb * mScale, alpha kept; same shape as Env_ScaleCol4,
+    // inlined here). Declaration order matters: sw must be declared before
+    // sy so MWCC assigns sw the register freed by the g multiply.
+    float scale = grp->mScale;
+    float sz = grp->mColor.b * scale;
+    float sw = grp->mColor.a;
+    float sy = grp->mColor.g * scale;
+    float sx = grp->mColor.r * scale;
+    ml::CCol4 col;
+    col.b = sz;
+    col.r = sx;
+    col.g = sy;
+    col.a = sw;
 
-    // Scaled colour components. Retail keeps mScale in one FPR and computes
-    // sz, sy, sx (with sw loaded in between). Declaration order matters here:
-    // sw must be declared before sy so MWCC assigns sw the register freed by
-    // mVal1's multiply (sy gets a fresh FPR), matching retail's allocation.
-    float scale = p->mScale;
-    float sz = p->mVal2 * scale;
-    float sw = p->mVal3;
-    float sy = p->mVal1 * scale;
-    float sx = p->mVal0 * scale;
-
-    // Materialise the four components into a stack block. The store order
-    // (sz, sx, sy, sw -> slots 16, 8, 12, 20) matches the retail stfs
-    // sequence; the array keeps the bit patterns so the walk below can copy
-    // them to each light object (stfs + hoisted lwz + stw round-trip).
-    f32 vals[4];
-    vals[2] = sz;
-    vals[0] = sx;
-    vals[1] = sy;
-    vals[3] = sw;
-
-    // Walk the light-object list and overwrite each object's four f32 scale
-    // fields with the bit patterns. obj is declared before the loop so MWCC
-    // assigns cur r9 and obj r8 like retail; the byte flag gates the write.
-    CVirtualLightObjFields* obj;
-    _reslist_node<CVirtualLightObjPtr>* cur = grp->mStartNodePtr->mNext;
-    while (cur != grp->mStartNodePtr) {
-        obj = (CVirtualLightObjFields*)cur->mItem;
+    // Write the tint into every unlocked light of the list. obj is declared
+    // before the loop so MWCC assigns cur r9 and obj r8 like retail.
+    CVirtualLightObj* obj;
+    _reslist_node<CVirtualLightObjPtr>* cur = grp->mList.mStartNodePtr->mNext;
+    while (cur != grp->mList.mStartNodePtr) {
+        obj = reinterpret_cast<CVirtualLightObj*>(cur->mItem);
         if (obj->mByte19 == 0) {
-            *(u32*)&obj->mScaleX = *(u32*)&vals[0];   // sx
-            *(u32*)&obj->mScaleY = *(u32*)&vals[1];   // sy
-            *(u32*)&obj->mScaleZ = *(u32*)&vals[2];   // sz
-            *(u32*)&obj->mScaleW = *(u32*)&vals[3];   // sw
+            obj->mTint = col;
         }
         cur = cur->mNext;
     }

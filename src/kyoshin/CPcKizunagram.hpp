@@ -56,14 +56,32 @@ public:
     CPcKizunaCur mKizunaCur;                  // 0x2C
     u8 mByte44;                               // 0x44
     f32 mFloat48;                             // 0x48
+    int isHidden();
+    void updateMainState();
+    void term();
+    int isOpen();
+    void beginFileRead();
+    void refreshRows();
+    void stepRow(u32 arg);
+    void placeCursor();
+    void finishOpening();
+    void tickPulse();
+    void finishClosing();
+    void pulseRise();
+    void pulseFall();
+    void updateMoodIcons(u32 value);
+    int checkMappedRowValid(const void* table, int val);
+    int checkRowHighlight(const void* table, int id);
+    int checkRowAvailable(const void* table, int id);
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
+    void open();
+    void close();
+    void cursorUp();
+    void cursorDown();
+    void cursorPageUp();
+    void cursorPageDown();
 };
 
-// C-linkage accessors matching retail unmangled symbols.
-// int: the screen tests the result with a full-word compare.
-extern "C" int KizunagramIsHidden(CPcKizunagram* pKizunagram);
-extern "C" void KizunagramUpdateMainState(CPcKizunagram* self);
-extern "C" void KizunagramTerm(CPcKizunagram* self);
-extern "C" int KizunagramIsOpen(CPcKizunagram* pKizunagram);
 
 
 // ---------------------------------------------------------------------------
@@ -115,20 +133,7 @@ struct CPcKizunaTreeRoot {
 // ---------------------------------------------------------------------------
 
 // Intra-TU callees defined in CPcKizunagram.cpp (free unmangled functions).
-void KizunagramBeginFileRead(CPcKizunagram* pKizunagram);
-void KizunagramRefreshRows(CPcKizunagram* self);
-void KizunagramStepRow(CPcKizunagram* self, u32 arg);
-extern "C" void KizunagramPlaceCursor(CPcKizunagram* self);
-void KizunagramFinishOpening(CPcKizunagram* self);
-void KizunagramTickPulse(CPcKizunagram* self);
-void KizunagramFinishClosing(CPcKizunagram* self);
-void KizunagramPulseRise(CPcKizunagram* self);
-void KizunagramPulseFall(CPcKizunagram* self);
-void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value);
 void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self);
-int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
-int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
-int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
 
 
 // BDAT / random / pane-text helpers with unmangled retail names.

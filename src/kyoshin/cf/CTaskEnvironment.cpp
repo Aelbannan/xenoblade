@@ -10,11 +10,6 @@ struct CScnEnvLgtCtrlResList;
 
 float scaleByGlobal(float val);
 extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* list);
-void Env_CopyLightPreset(void* dst, const void* src);
-void Env_CopyLightGate(void* light, const void* src);
-void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
-                 const ml::CVec4* b);
-void copyWord4Offset(u32* dst, const u32* src);
 
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (flags word)
@@ -88,28 +83,25 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     mLgtD4 = 0;
     mLgtD8 = 0;
     mLgtDC = 0;
-    mUnkE0 = 0;
-    mUnkE4 = 0;
+    mLightGrp0 = 0;
+    mLightGrp1 = 0;
     field_0xE8 = 0;
     field_0xE9 = 0;
     field_0xEA = 0;
 
     spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
-    *(ml::CCol4*)&field_0x90 = scene->mFogMan->mBaseColor;
+    mFogColor = scene->mFogMan->mBaseColor;
     field_0xA0 = scene->mFogMan->field_0x54;
     field_0xA4 = scene->mFogMan->field_0x58;
 }
 
-void copyWord4(u32* dst, const u32* src) {
-    const u32* s = src;
-    u32* d = dst;
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
+// Colour copy (returns the destination; CScnVirtualLight chains it).
+ml::CCol4* copyCol4(ml::CCol4* dst, const ml::CCol4* src) {
+    *dst = *src;
+    return dst;
 }
 
-u32* Env_GetSub64(CScnFogMan* fog) { return (u32*)&fog->mBaseColor; }
+ml::CCol4* Env_GetSub64(CScnFogMan* fog) { return &fog->mBaseColor; }
 CScnFogMan* getSubField78(CScn* scene) { return scene->mFogMan; }
 
 f32 Env_GetFloat54(CScnFogMan* fog) { return fog->field_0x54; }
@@ -162,127 +154,122 @@ extern "C" CScnVirtualLight* getField5C(CScn* scene) { return scene->mVirtualLig
 // the task.) No float is held live across a call here - every colour/direction
 // vector is materialised on the stack by its ctor - so retail needs no FP
 // callee-saves.
-__declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
-    self->mScene->mVirtualLight->reset(0);
+__declspec(noinline) void CTaskEnvironment::BuildLights() {
+    mScene->mVirtualLight->reset(0);
 
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
     // r3 across the call (retail stores the post-ctor r3 at the merge point).
     CTimeLightGrp* grpA = static_cast<CTimeLightGrp*>(::operator new(0x3C,
-                                           self->mScene->getAllocHandle()));
+                                           mScene->getAllocHandle()));
     if (grpA != NULL) {
-        grpA = __ct__CTimeLightGrp(grpA, self->mScene);
+        grpA = __ct__CTimeLightGrp(grpA, mScene);
     }
-    self->mUnkE0 = grpA;
+    mLightGrp0 = grpA;
 
     CTimeLightGrp* grpB = static_cast<CTimeLightGrp*>(::operator new(0x3C,
-                                           self->mScene->getAllocHandle()));
+                                           mScene->getAllocHandle()));
     if (grpB != NULL) {
-        grpB = __ct__CTimeLightGrp(grpB, self->mScene);
+        grpB = __ct__CTimeLightGrp(grpB, mScene);
     }
-    self->mUnkE4 = grpB;
+    mLightGrp1 = grpB;
 
     // Each colour/direction vector is an unnamed temporary at the call site:
     // MWCC materialises temporaries into caller-stack slots (best of the
     // shapes tried; ctor-arg load order still differs from retail by a swap).
-    self->mLgtDC = scnVlCreateAmb(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_6C,
-        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f));
+    mLgtDC = scnVlCreateAmb(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_6C,
+        ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
     // Retail sets the +0x19 flag through the pointer scnVlCreateAmb returned.
-    self->mLgtDC->mByte19 = 1;
-    self->mLgtAC = scnVlCreateAmb(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
-    self->mLgtB0 = scnVlDirFromVec(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f));
-    self->mLgtB8 =
-        scnVlCreateAmb(self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_4C,
-                      &sCTaskEnvLightPresets[9]);
-    self->mLgtBC = scnVlCreateAmb(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
+    mLgtDC->mByte19 = 1;
+    mLgtAC = scnVlCreateAmb(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_0C,
+        ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
+    mLgtB0 = scnVlDirFromVec(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_0C,
+        ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
+    mLgtB8 =
+        scnVlCreateAmb(mScene->mVirtualLight, &mScene->mVirtualLight->res_4C,
+                      sCTaskEnvLightPresets[9], 1.0f);
+    mLgtBC = scnVlCreateAmb(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_2C,
+        ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
 
     // Sun colour/direction pair built from the sdata table scaled by 0.5.
-    const float* sunTable = &sCTaskEnvLightPresets[3].x;
-    self->mLgtC0 = scnVlDirFromVec(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(sunTable[0] * 0.5f, sunTable[1] * 0.5f, sunTable[2] * 0.5f,
-                   sunTable[3]),
-        &ml::CVec3(-3.0f, 5.0f, -3.0f));
-    self->mLgtC4 = scnVlCreateAmb(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
-    self->mLgtC8 = scnVlDirFromVec(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_0C,
-        &ml::CVec4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f));
-    self->mLgtD4 = scnVlCreateAmb(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f));
-    self->mLgtD8 = scnVlDirFromVec(
-        self->mScene->mVirtualLight, &self->mScene->mVirtualLight->res_2C,
-        &ml::CVec4(sunTable[0] * 0.5f, sunTable[1] * 0.5f, sunTable[2] * 0.5f,
-                   sunTable[3]),
-        &ml::CVec3(-3.0f, 5.0f, -3.0f));
+    mLgtC0 = scnVlDirFromVec(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_2C,
+        sCTaskEnvLightPresets[3] * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
+    mLgtC4 = scnVlCreateAmb(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_0C,
+        ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
+    mLgtC8 = scnVlDirFromVec(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_0C,
+        ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
+    mLgtD4 = scnVlCreateAmb(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_2C,
+        ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
+    mLgtD8 = scnVlDirFromVec(
+        mScene->mVirtualLight, &mScene->mVirtualLight->res_2C,
+        sCTaskEnvLightPresets[3] * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
 
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtAC);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtB0);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtB8);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtBC);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE0), self->mLgtC0);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtC4);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtC8);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtD4);
-    TimeLightPushBack(static_cast<CTimeLightGrp*>(self->mUnkE4), self->mLgtD8);
+    TimeLightPushBack(mLightGrp0, mLgtAC);
+    TimeLightPushBack(mLightGrp0, mLgtB0);
+    TimeLightPushBack(mLightGrp0, mLgtB8);
+    TimeLightPushBack(mLightGrp0, mLgtBC);
+    TimeLightPushBack(mLightGrp0, mLgtC0);
+    TimeLightPushBack(mLightGrp1, mLgtC4);
+    TimeLightPushBack(mLightGrp1, mLgtC8);
+    TimeLightPushBack(mLightGrp1, mLgtD4);
+    TimeLightPushBack(mLightGrp1, mLgtD8);
 
-    const u32* color = (const u32*)&self->mScene->mFogMan->mBaseColor;
-    u32 c0 = color[0];
-    u32 c1 = color[1];
-    self->field_0x94 = c1;
-    self->field_0x90 = c0;
-    u32 c2 = color[2];
-    u32 c3 = color[3];
-    self->field_0x9C = c3;
-    self->field_0x98 = c2;
+    mFogColor = mScene->mFogMan->mBaseColor;
 }
 
-void Env_ScaleVec4(ml::CVec4* out, const ml::CVec4* in, float s) {
-    float z = in->z * s;
-    float y = in->y * s;
-    float x = in->x * s;
-    float w = in->w;
-    out->z = z;
-    out->x = x;
-    out->y = y;
-    out->w = w;
+// Colour scale: rgb * s, alpha kept.
+ml::CCol4 ml::CCol4::operator*(float s) const {
+    CCol4 out;
+    float bs = b * s;
+    float gs = g * s;
+    float rs = r * s;
+    float as = a;
+    out.b = bs;
+    out.r = rs;
+    out.g = gs;
+    out.a = as;
+    return out;
 }
 
 void CTaskEnvironment::Init() {
-    Env_BuildLights(this);
+    BuildLights();
     mScene->mLgtCtrl->scnLgtSetBlendBloom(1);
     mScene->mLgtCtrl->flags |= 0x80;
 }
 
 void CTaskEnvironment::Term() {
     mScene->mLgtCtrl->scnLgtSetBlendBloom(0);
-    if (mUnkE4 != 0) {
-        if (mUnkE4 != 0) {
-            static_cast<CTaskEnvUnk*>(mUnkE4)->vfUnk1(1);
+    if (mLightGrp1 != 0) {
+        if (mLightGrp1 != 0) {
+            reinterpret_cast<CTaskEnvUnk*>(mLightGrp1)->vfUnk1(1);
         }
-        mUnkE4 = 0;
+        mLightGrp1 = 0;
     }
-    if (mUnkE0 != 0) {
-        if (mUnkE0 != 0) {
-            static_cast<CTaskEnvUnk*>(mUnkE0)->vfUnk1(1);
+    if (mLightGrp0 != 0) {
+        if (mLightGrp0 != 0) {
+            reinterpret_cast<CTaskEnvUnk*>(mLightGrp0)->vfUnk1(1);
         }
-        mUnkE0 = 0;
+        mLightGrp0 = 0;
     }
 }
 
+// Retail Move is a no-inline region: every helper it uses (getField68, the
+// colour helpers, the CMat33 ctor, setColor/setTint, ...) is called out of
+// line while the rest of the TU expands the same inlines (CfGameManager
+// precedent, docs/orchestrator_followups.md).
+#pragma dont_inline on
 // Day-cycle light update. Reads the world clock (or CfGameManager time when
 // available), advances the sun-angle/colour factors and blends the per-hour
 // light presets from the sdata table into the two CTimeLightGrp groups.
 void CTaskEnvironment::Move() {
-    u8* tbl = reinterpret_cast<u8*>(sCTaskEnvLightPresets);
+    ml::CCol4* tbl = sCTaskEnvLightPresets;
     u16 hourArg, minuteArg;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         // Live clock from the game manager: (hour, minute) out-params plus a
@@ -361,15 +348,14 @@ void CTaskEnvironment::Move() {
         u32 hr = getField68(this);
         if (hr >= 6 && getField68(this) <= 0x10) {
             // Full daytime: copy preset rows directly.
-            Env_CopyLightPreset(mUnkE0, tbl + 0x20);
-            Env_CopyLightPreset(mUnkE4, tbl + 0x50);
-            copyWord4(&this->field_0x90,
-                      Env_GetSub64(getSubField78(mScene)));
+            mLightGrp0->setColor(tbl[2]);
+            mLightGrp1->setColor(tbl[5]);
+            copyCol4(&mFogColor, Env_GetSub64(getSubField78(mScene)));
             field_0xA0 = Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = Env_GetFloat58(getSubField78(mScene));
             getField5C(mScene)->applyDir4C(
-                reinterpret_cast<const ml::CVec4*>(tbl + 0x90), 1.0f);
-            Env_CopyLightGate(mLgtB8, tbl + 0x20);
+                &tbl[9], 1.0f);
+            mLgtB8->setTint(tbl[2]);
             goto postUpdate;
         }
         if (getField68(this) < 0x11 ||
@@ -382,39 +368,18 @@ void CTaskEnvironment::Move() {
             // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
             float& k = sunAngle;
             k = 2.0f * DayFraction();
-            float v200[4], v210[4], v220[4];
-            Env_ScaleVec4((ml::CVec4*)v200,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x00), k);
-            Env_ScaleVec4((ml::CVec4*)v210,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x20),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)v220, (const ml::CVec4*)v210,
-                          (const ml::CVec4*)v200);
-            Env_CopyLightPreset(mUnkE0, v220);
-            Env_CopyLightPreset(mUnkE4, tbl + 0x50);
-            float v1d0[4], v1e0[4], v1f0[4];
-            Env_ScaleVec4((ml::CVec4*)v1d0,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x60), k);
-            Env_ScaleVec4((ml::CVec4*)v1e0,
-                          reinterpret_cast<const ml::CVec4*>(Env_GetSub64(getSubField78(mScene))),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)v1f0, (const ml::CVec4*)v1e0,
-                          (const ml::CVec4*)v1d0);
-            copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v1f0));
+            ml::CCol4 v220 = tbl[2] * (1.0f - k) + tbl[0] * k;
+            mLightGrp0->setColor(v220);
+            mLightGrp1->setColor(tbl[5]);
+            ml::CCol4 v1f0 = *Env_GetSub64(getSubField78(mScene)) * (1.0f - k) + tbl[6] * k;
+            copyCol4(&mFogColor, &v1f0);
             field_0xA0 = 0.1f * k +
                          (1.0f - k) * Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = 20000.0f * k +
                          (1.0f - k) * Env_GetFloat58(getSubField78(mScene));
-            float va[4], vb[4], vc[4];
-            Env_ScaleVec4((ml::CVec4*)va, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
-                          k);
-            Env_ScaleVec4((ml::CVec4*)vb, reinterpret_cast<const ml::CVec4*>(tbl + 0x90),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)vc, (const ml::CVec4*)vb,
-                          (const ml::CVec4*)va);
-            copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
-                            reinterpret_cast<const u32*>(vc));
-            Env_CopyLightGate(mLgtB8, tbl + 0x20);
+            ml::CCol4 vc = tbl[9] * (1.0f - k) + tbl[0] * k;
+            mLgtB8->setColor(vc);
+            mLgtB8->setTint(tbl[2]);
             goto postUpdate;
         }
         // L_597D0: noon hold / evening transition selection for hours 17-18.
@@ -425,15 +390,13 @@ void CTaskEnvironment::Move() {
         if (getField68(this) == 0x12 &&
             !(DayFraction() >= 0.5f)) {
         noonBlock:
-            Env_CopyLightPreset(mUnkE0, tbl + 0x00);
-            Env_CopyLightPreset(mUnkE4, tbl + 0x50);
-            copyWord4(&this->field_0x90,
-                      reinterpret_cast<const u32*>(tbl + 0x60));
+            mLightGrp0->setColor(tbl[0]);
+            mLightGrp1->setColor(tbl[5]);
+            copyCol4(&mFogColor, &tbl[6]);
             field_0xA0 = 0.1f;
             field_0xA4 = 20000.0f;
-            copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
-                            reinterpret_cast<const u32*>(tbl + 0x00));
-            Env_CopyLightGate(mLgtB8, tbl + 0x20);
+            mLgtB8->setColor(tbl[0]);
+            mLgtB8->setTint(tbl[2]);
             goto postUpdate;
         }
         if (getField68(this) != 0x12 ||
@@ -445,38 +408,17 @@ void CTaskEnvironment::Move() {
         // Reuse the sun-angle slot so MWCC pins k to f31 like retail.
         float& k = sunAngle;
         k = 2.0f * (DayFraction() - 0.5f);
-        float v170[4], v180[4], v190[4];
-        Env_ScaleVec4((ml::CVec4*)v170, reinterpret_cast<const ml::CVec4*>(tbl + 0x50), k);
-        Env_ScaleVec4((ml::CVec4*)v180, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
-                      1.0f - k);
-        Env_AddVec4((ml::CVec4*)v190, (const ml::CVec4*)v180,
-                      (const ml::CVec4*)v170);
-        Env_CopyLightPreset(mUnkE0, v190);
-        float v140[4], v150[4], v160[4];
-        Env_ScaleVec4((ml::CVec4*)v140, reinterpret_cast<const ml::CVec4*>(tbl + 0x40), k);
-        Env_ScaleVec4((ml::CVec4*)v150, reinterpret_cast<const ml::CVec4*>(tbl + 0x50),
-                      1.0f - k);
-        Env_AddVec4((ml::CVec4*)v160, (const ml::CVec4*)v150,
-                      (const ml::CVec4*)v140);
-        Env_CopyLightPreset(mUnkE4, v160);
-        float v110[4], v120[4], v130[4];
-        Env_ScaleVec4((ml::CVec4*)v110, reinterpret_cast<const ml::CVec4*>(tbl + 0x80), k);
-        Env_ScaleVec4((ml::CVec4*)v120, reinterpret_cast<const ml::CVec4*>(tbl + 0x60),
-                      1.0f - k);
-        Env_AddVec4((ml::CVec4*)v130, (const ml::CVec4*)v120,
-                      (const ml::CVec4*)v110);
-        copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v130));
+        ml::CCol4 v190 = tbl[0] * (1.0f - k) + tbl[5] * k;
+            mLightGrp0->setColor(v190);
+        ml::CCol4 v160 = tbl[5] * (1.0f - k) + tbl[4] * k;
+            mLightGrp1->setColor(v160);
+        ml::CCol4 v130 = tbl[6] * (1.0f - k) + tbl[8] * k;
+            copyCol4(&mFogColor, &v130);
         field_0xA0 = 0.1f * k + 0.1f * (1.0f - k);
         field_0xA4 = 10000.0f * k + 20000.0f * (1.0f - k);
-        float ve0[4], vf0[4], v100[4];
-        Env_ScaleVec4((ml::CVec4*)ve0, reinterpret_cast<const ml::CVec4*>(tbl + 0x40), k);
-        Env_ScaleVec4((ml::CVec4*)vf0, reinterpret_cast<const ml::CVec4*>(tbl + 0x00),
-                      1.0f - k);
-        Env_AddVec4((ml::CVec4*)v100, (const ml::CVec4*)vf0,
-                      (const ml::CVec4*)ve0);
-        copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
-                        reinterpret_cast<const u32*>(v100));
-        Env_CopyLightGate(mLgtB8, tbl + 0x20);
+        ml::CCol4 v100 = tbl[0] * (1.0f - k) + tbl[4] * k;
+            mLgtB8->setColor(v100);
+        mLgtB8->setTint(tbl[2]);
         }
         goto postUpdate;
 
@@ -484,81 +426,51 @@ void CTaskEnvironment::Move() {
         if (getField68(this) >= 0x13 ||
             getField68(this) <= 4) {
             // Night: direct night rows.
-            Env_CopyLightPreset(mUnkE0, tbl + 0x50);
-            Env_CopyLightPreset(mUnkE4, tbl + 0x40);
-            copyWord4(&this->field_0x90,
-                      reinterpret_cast<const u32*>(tbl + 0x80));
+            mLightGrp0->setColor(tbl[5]);
+            mLightGrp1->setColor(tbl[4]);
+            copyCol4(&mFogColor, &tbl[8]);
             field_0xA0 = 0.1f;
             field_0xA4 = 10000.0f;
-            copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
-                            reinterpret_cast<const u32*>(tbl + 0x40));
-            Env_CopyLightGate(mLgtB8, tbl + 0x20);
+            mLgtB8->setColor(tbl[4]);
+            mLgtB8->setTint(tbl[2]);
         } else if (getField68(this) == 5) {
             // Dawn blend at hour 5 (no FCC scaling on the factor).
             float& k = sunAngle;
             k = DayFraction();
-            float vb0[4], vc0[4], vd0[4];
-            Env_ScaleVec4((ml::CVec4*)vb0,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x20), k);
-            Env_ScaleVec4((ml::CVec4*)vc0,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x50),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)vd0, (const ml::CVec4*)vc0,
-                          (const ml::CVec4*)vb0);
-            Env_CopyLightPreset(mUnkE0, vd0);
-            float v80[4], v90[4], va0[4];
-            Env_ScaleVec4((ml::CVec4*)v80,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x50), k);
-            Env_ScaleVec4((ml::CVec4*)v90,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x40),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)va0, (const ml::CVec4*)v90,
-                          (const ml::CVec4*)v80);
-            Env_CopyLightPreset(mUnkE4, va0);
-            float v50[4], v60[4], v70[4];
-            Env_ScaleVec4((ml::CVec4*)v50,
-                          reinterpret_cast<const ml::CVec4*>(Env_GetSub64(getSubField78(mScene))),
-                          k);
-            Env_ScaleVec4((ml::CVec4*)v60, reinterpret_cast<const ml::CVec4*>(tbl + 0x80),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)v70, (const ml::CVec4*)v60,
-                          (const ml::CVec4*)v50);
-            copyWord4(&this->field_0x90, reinterpret_cast<const u32*>(v70));
+            ml::CCol4 vd0 = tbl[5] * (1.0f - k) + tbl[2] * k;
+            mLightGrp0->setColor(vd0);
+            ml::CCol4 va0 = tbl[4] * (1.0f - k) + tbl[5] * k;
+            mLightGrp1->setColor(va0);
+            ml::CCol4 v70 = tbl[8] * (1.0f - k) + *Env_GetSub64(getSubField78(mScene)) * k;
+            copyCol4(&mFogColor, &v70);
             field_0xA0 = 0.1f * (1.0f - k) +
                          k * Env_GetFloat54(getSubField78(mScene));
             field_0xA4 = 10000.0f * (1.0f - k) +
                          k * Env_GetFloat58(getSubField78(mScene));
-            float v20b[4], v30b[4], v40b[4];
-            Env_ScaleVec4((ml::CVec4*)v20b,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x90), k);
-            Env_ScaleVec4((ml::CVec4*)v30b,
-                          reinterpret_cast<const ml::CVec4*>(tbl + 0x40),
-                          1.0f - k);
-            Env_AddVec4((ml::CVec4*)v40b, (const ml::CVec4*)v30b,
-                          (const ml::CVec4*)v20b);
-            copyWord4Offset(reinterpret_cast<u32*>(mLgtB8),
-                            reinterpret_cast<const u32*>(v40b));
-            Env_CopyLightGate(mLgtB8, tbl + 0x20);
+            ml::CCol4 v40b = tbl[4] * (1.0f - k) + tbl[9] * k;
+            mLgtB8->setColor(v40b);
+            mLgtB8->setTint(tbl[2]);
         }
     }
 
 postUpdate:
-    TimeLightApplyScaledColor(static_cast<CTimeLightGrp*>(mUnkE0));
-    TimeLightApplyScaledColor(static_cast<CTimeLightGrp*>(mUnkE4));
+    TimeLightApplyScaledColor(mLightGrp0);
+    TimeLightApplyScaledColor(mLightGrp1);
     FogManSetNearFar(getSubField78(mScene),
                   field_0xA0, field_0xA4);
 
     if (checkBitFlag(getSubField7C(mScene)) == 0) {
         if (field_0xA8 != 0) {
-            ml::CCol4 fogColour(field_0x90, field_0x90, field_0x90, field_0x9C);
+            ml::CCol4 fogColour(mFogColor.r, mFogColor.r, mFogColor.r, mFogColor.a);
             FogManCopyFogWords(getSubField78(mScene),
                           &fogColour);
         } else {
             FogManCopyFogWords(getSubField78(mScene),
-                          &this->field_0x90);
+                          &mFogColor);
         }
     }
 }
+#pragma dont_inline reset
 
 
 // Retail 0x80059C74 is the out-of-line ml::CMat33 default ctor: Move's
@@ -663,40 +575,32 @@ u32 checkBitFlag(CScnEnvLgtCtrlResList* list) { return (list->flags >> 1) & 0x1u
 
 // Converted to inline member function in header
 
-struct _S16 { u32 a, b, c, d; };
+void CTimeLightGrp::setColor(const ml::CCol4& color) { mColor = color; }
 
-void Env_CopyLightPreset(void* dst, const void* src) {
-    *(_S16*)((u8*)dst + 0x28) = *(const _S16*)((const u8*)src);
+// Locked lights (mByte19) keep their tint.
+void CVirtualLightObj::setTint(const ml::CCol4& tint) {
+    if (mByte19 != 0) return;
+    mTint = tint;
 }
 
-struct _S16b { u32 a, b, c, d; };
-
-void Env_CopyLightGate(void* light, const void* src) {
-    if (((u8*)light)[0x19] != 0) return;
-    *(_S16b*)((u8*)light + 0x1C) = *(const _S16b*)src;
+// Colour add. The four sums are computed in a,b,g,r order but stored
+// b,g,r,a; temps are declared b,a,g,r so MWCC allocates b to f4 and a to f5
+// like retail.
+ml::CCol4 ml::CCol4::operator+(const CCol4& o) const {
+    CCol4 out;
+    float bl, al, gl, rl;
+    al = a + o.a;
+    bl = b + o.b;
+    gl = g + o.g;
+    rl = r + o.r;
+    out.b = bl;
+    out.g = gl;
+    out.r = rl;
+    out.a = al;
+    return out;
 }
 
-// Vector add: out = a + b (component-wise). The four sums are computed in
-// w,z,y,x order but stored z,y,x,w; temps are declared z,w,y,x so MWCC
-// allocates z to f4 and w to f5 like retail.
-void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a, const ml::CVec4* b) {
-    float z, w, y, x;
-    w = a->w + b->w;
-    z = a->z + b->z;
-    y = a->y + b->y;
-    x = a->x + b->x;
-    out->z = z;
-    out->y = y;
-    out->x = x;
-    out->w = w;
-}
-
-void copyWord4Offset(u32* dst, const u32* src) {
-    dst[1] = src[0];
-    dst[2] = src[1];
-    dst[3] = src[2];
-    dst[4] = src[3];
-}
+void CVirtualLightObj::setColor(const ml::CCol4& color) { mColor = color; }
 void CTaskEnvironment::Draw() {}
 
 // Set clock time. Hour >= 24 and minute >= 60 reset to 0; seconds arrive as
@@ -807,18 +711,18 @@ template<> void CTTask<CTaskEnvironment>::Draw() {
     }
 }
 // Retail .bss light-preset table (dynamic init: each element runs the
-// ml::CVec4 ctor in the TU's __sinit). Rows 3 (sun colour) and 9 (ambient
-// colour) are read directly by Env_BuildLights.
-ml::CVec4 sCTaskEnvLightPresets[10] = {
-    ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
-    ml::CVec4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
-    ml::CVec4(1.0f, 1.0f, 1.0f, 1.0f),
-    ml::CVec4(0.8f, 0.68235296f, 0.5882353f, 1.0f),
-    ml::CVec4(0.34509805f, 0.40784314f, 0.59607846f, 1.0f),
-    ml::CVec4(0.0f, 0.0f, 0.0f, 1.0f),
-    ml::CVec4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
-    ml::CVec4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
-    ml::CVec4(0.09803922f, 0.101960786f, 0.14901961f, 1.0f),
-    ml::CVec4(0.5019608f, 0.5019608f, 0.5019608f, 1.0f),
+// ml::CCol4 ctor in the TU's __sinit). Rows 3 (sun colour) and 9 (ambient
+// colour) are read directly by BuildLights.
+ml::CCol4 sCTaskEnvLightPresets[10] = {
+    ml::CCol4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
+    ml::CCol4(0.99607843f, 0.7607843f, 0.57254905f, 1.0f),
+    ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f),
+    ml::CCol4(0.8f, 0.68235296f, 0.5882353f, 1.0f),
+    ml::CCol4(0.34509805f, 0.40784314f, 0.59607846f, 1.0f),
+    ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+    ml::CCol4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
+    ml::CCol4(0.6f, 0.35686275f, 0.35686275f, 1.0f),
+    ml::CCol4(0.09803922f, 0.101960786f, 0.14901961f, 1.0f),
+    ml::CCol4(0.5019608f, 0.5019608f, 0.5019608f, 1.0f),
 };
 

@@ -253,7 +253,6 @@ void pageDownPartySelect(CPartyState*);
 void pageUpPartySelect(CPartyState*);
 void confirmPartySelect(CPartyState*);
 void startPartyPanelClose(CPartyState*);
-void ModelDispStartFadeIn(CModelDisp*);
 
 // C-linkage imports for the embedded CTitleAHelp sub-object (retail unmangled
 // names; CTitleAHelp.cpp defines the same symbols). isInitialized is a real
@@ -365,7 +364,6 @@ struct CPartyStateWinRectSrc {
 // Sub-object teardown helpers used by CPartyStateWin::TeardownWindow (retail unmangled; the
 // embedded CTitleAHelp/CModelDisp/CPartyState/CEquipChange/CSysWin headers
 // cannot be included here). ModelDispEquip_ResetDisplay is declared above.
-void ModelDispTeardownAll(CModelDisp*);
 void termPartyState(CPartyState*);
 
 // Effect-task scene unregister helper (retail unmangled; defined in
@@ -378,7 +376,6 @@ void unregisterEffectScene(CScn*);
 
 // Per-frame sub-object update helpers used by CPartyStateWin::FrameStep's tail (retail
 // unmangled; the embedded sub-object headers cannot be included here).
-void ModelDispTickState(CModelDisp*);
 void advancePartyPanel(CPartyState*);
 
 // C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
@@ -610,7 +607,6 @@ struct PartyGaugeRecord {
 // Factory imports (retail unmangled names; the embedded sub-object headers
 // cannot be included here - see the forward-decl note at the top).
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-void ModelDispInitPoseSlots(CModelDisp* self);
 void loadPartyLayoutArc(CPartyState* self);
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);

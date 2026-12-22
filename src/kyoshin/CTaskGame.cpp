@@ -29,8 +29,6 @@
 // (non-mangled) symbol names, so they must carry C linkage. Declaring C
 // linkage first makes CLoad.hpp's plain redeclarations inherit it.
 class CLoad;
-extern "C" void CLoadBeginFileRequest(CLoad* loader);
-extern "C" void CLoadTeardownLayout(CLoad* loader);
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/CBattery.hpp"
 
@@ -293,7 +291,7 @@ void CTaskGame::Term() {
         }
     }
     if (gLoadScreen != nullptr) {
-        CLoadTeardownLayout(gLoadScreen);
+        gLoadScreen->teardownLayout();
         if (gLoadScreen != nullptr) {
             delete gLoadScreen;
             gLoadScreen = nullptr;
@@ -1243,7 +1241,7 @@ int CTaskGame_hasLoadScreen() {
 void CTaskGame_deleteLoad() {
     if (gLoadScreen != nullptr) {
         gLoadStep = 0;
-        CLoadTeardownLayout(gLoadScreen);
+        gLoadScreen->teardownLayout();
         // Virtual deleting-dtor dispatch (vt+8, flag 1); the delete expansion
         // supplies the redundant pointer test (two beq).
         if (gLoadScreen != nullptr) {
@@ -1274,23 +1272,23 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         // Pure if/else-if chain (no gotos): MWCC compiles each failed test
         // as a direct branch to the next test label, matching retail.
         if (gLoadStep == 0) {
-            if (CLoadIsLoaded(gLoadScreen) != 0) {
+            if (gLoadScreen->isLoaded() != 0) {
                 gLoadStep++;
-                CLoadStartFadeInStep(gLoadScreen);
+                gLoadScreen->startFadeInStep();
             }
         } else if (gLoadStep == 1) {
-            if (CLoadIsAnimSettled(gLoadScreen) != 0) {
+            if (gLoadScreen->isAnimSettled() != 0) {
                 if (scene->getFadeColor()->a < 0.9f) {
                     gLoadStep++;
-                    CLoadStartRetryStep(gLoadScreen);
+                    gLoadScreen->startRetryStep();
                 }
             }
         } else if (gLoadStep == 2) {
-            if (CLoadIsAnimSettled(gLoadScreen) != 0) {
+            if (gLoadScreen->isAnimSettled() != 0) {
                 gLoadStep++;
             }
         } else if (gLoadStep == 3) {
-            CLoadTeardownLayout(gLoadScreen);
+            gLoadScreen->teardownLayout();
             gLoadStep++;
         } else if (gLoadStep == 4) {
             if (gLoadScreen != 0) {
@@ -1327,7 +1325,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
             if (CGame::getInstance() == 0 ||
                 (reinterpret_cast<CTaskGame*>(CGame::getInstance()))->checkBusy7C() == 0) {
-                CLoadUpdateLayout(gLoadScreen);
+                gLoadScreen->updateLayout();
             }
         }
         // Camera at idle pose with non-origin x -> skip the draw.
@@ -1345,7 +1343,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         {
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
-            CLoadDrawIfVisible(gLoadScreen, &drawInfo);
+            gLoadScreen->drawIfVisible(&drawInfo);
             gLoadIdleCounter = 1;
         }
     }
@@ -1530,13 +1528,13 @@ void CTaskGame_setLoadScreen(int a, int b) {
                 mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM1();
                 gLoadScreen = new (handle, -0x20) CLoad(0);
             }
-            CLoadBeginFileRequest(gLoadScreen);
+            gLoadScreen->beginFileRequest();
             gLoadStep = 0;
         }
     } else {
         // Teardown path.
         if (gLoadScreen != nullptr) {
-            CLoadTeardownLayout(gLoadScreen);
+            gLoadScreen->teardownLayout();
             // The clearing store stays inside the recheck: if the stop
             // helper released the loader itself, nothing is stored (retail
             // branches straight to the epilogue).

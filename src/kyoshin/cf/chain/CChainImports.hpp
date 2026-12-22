@@ -73,82 +73,22 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/CfCamSymbols.hpp"
 extern "C" {
 
-
-
-
-
-
-
-
     int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2);
-    extern "C++" void func_802B48A0(CErrMesEntry* self);
     // Same-TU voice reset helper (defined in CChain.cpp); C linkage keeps
     // the call reloc from CChain_UpdatePerFrame verbatim.
     void CChain_RetireVoiceId();
-    // Chain-actor-list helpers (CChainActorList.cpp). C linkage keeps the
-    // call reloc names verbatim (MWCC otherwise mangles global functions).
-
-
-
-
-
-
-
-
-    // Chain-start helpers used by CChain::TryActivateChain / CChain::AdvanceChainLink
-    // (CChainActorList.cpp / CMenuBattleChain.cpp).
-
-
-
-
-
-
     // Presentation/event flag-bit probe (code_800F42AC.cpp; retail symbol
     // carries the Fi suffix) and battle-manager sub-check (CBattleManager).
     bool func_8006EF04__Fi(int mask);
-
-    // decl on kyoshin/cf/CBattleManager.hpp (extern "C", retail-unmangled
-    // symbol); the C++-linkage copy here clashed with it (10197).
-    // Voice-act / chain arts-combo helpers. aiRebootAction lives in
-    // CVision.hpp (same signature, no clash); aiRingCompact has no header
-    // declaration, so it is declared here.
-
-    // Same-TU helper (defined in CChain.cpp after its first caller).
     // Same-TU chain-voice reset (defined in CChain.cpp); used by the ctor.
-
-    // Chain-menu / err-mes helpers (CMenuBattleChain.cpp / CUIErrMesWin.cpp).
-
-    extern "C++" void func_802B48B8(CErrMesEntry* self);
-    // Error-message record register helpers (CUIErrMesWin.cpp) - same family
-    // as func_802B48A0 / func_802B48B8 above (chain-state codes 1/2/3).
-    // Battle-chain menu helpers (CMenuBattleChain.cpp).
-
-
-    // Chain-state-machine helpers used by CChain::TickChain (same-TU or
-    // CChainActorList.cpp / CUIErrMesWin.cpp / CMenuBattleChain.cpp).
     void CChain_ResetVoiceMgr();
-
-
-
-
-
-
-
 
 }
 void Chain_EmitThresholdEvents(cf::CfObjectActor* actor);
 void Chain_EmitCountEvents(cf::CfObjectActor* actor);
-void trackChainPlayer(CBattleChainMenuState* self);
-void reinitChainPlayer(CBattleChainMenuState* self);
-void consumeChainToggles(CBattleChainMenuState* self);
-int isChainReady(CBattleChainMenuState* self, u8* out);
-void updateChainPlayer(CBattleChainMenuState* self);
-bool isChainMenuBusy(CBattleChainMenuState* self);
 void CCharVoiceMan_FlushAll();
 void CCharVoiceMan_PlayNodeById(u32 arg);
 int CCharVoiceMan_IsNodeActive(u32 arg);
 int CCharVoiceMan_AllocChainVoiceId();
-void requestAnimReset(CBattleChainMenuState* self);
-void requestArtsRef(CBattleChainMenuState* self);
 void fillChainStock();
 void CChain_DiscardVoiceId();

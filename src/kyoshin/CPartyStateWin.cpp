@@ -397,7 +397,7 @@ void CPartyStateWin::OpenWindow() {
         PartyStateWin_CopyWinBlob(reinterpret_cast<CPartyStateWinCopy*>(&mModelDisp),
                       reinterpret_cast<CPartyStateWinCopy*>(&tmp));
     }
-    ModelDispInitPoseSlots(&mModelDisp);
+    mModelDisp.initPoseSlots();
 
     {
         CPartyState tmp;
@@ -441,7 +441,7 @@ void CPartyStateWin::TeardownWindow() {
         scene->removeRenderCB(this);
     }
     mTitleHelp.teardown();
-    ModelDispTeardownAll(&mModelDisp);
+    mModelDisp.teardownAll();
     termPartyState(&mPartyState);
     mModelDispEquip.ResetDisplay();
     mEquipChange.CleanupFiles();
@@ -527,7 +527,7 @@ void CPartyStateWin::FrameStep() {
     case PARTY_STATE_MARK_EQUIP_ACTIVE: StateMarkEquipActive(); break;
     }
     mTitleHelp.updateHelp();
-    ModelDispTickState(&mModelDisp);
+    mModelDisp.tickState();
     advancePartyPanel(&mPartyState);
     mModelDispEquip.StepStateDispatch();
     if (field_6BE4 != PARTY_STATE_EQUIP_DISPLAY) {
@@ -585,7 +585,7 @@ void CPartyStateWin::StateOpen() {
         mPartyState.isPartySettled()) {
         mTitleHelp.func_801C412C();
         setupPartySelect(&mPartyState);
-        ModelDispStartFadeOut(&mModelDisp);
+        mModelDisp.startFadeOut();
         field_6BE4 = PARTY_STATE_GATE_OPEN;
         RefreshTitleHelp();
         playUISound(0x6D);
@@ -598,7 +598,7 @@ void CPartyStateWin::StateOpen() {
 void CPartyStateWin::StateGateOpen() {
     if (mTitleHelp.func_801C4124() &&
         mPartyState.isPartyIdle() &&
-        ModelDispGetDoneFlag(&mModelDisp)) {
+        mModelDisp.getDoneFlag()) {
         field_6BE4 = PARTY_STATE_PARTY_INPUT;
     }
 }
@@ -638,7 +638,7 @@ void CPartyStateWin::StatePartyInput() {
             BuildSlotItemLists(0);
             mTitleHelp.markReplayClose();
             startPartyPanelClose(&mPartyState);
-            ModelDispStartFadeIn(&mModelDisp);
+            mModelDisp.startFadeIn();
             field_6BE4 = PARTY_STATE_REFRESH;
         }
     } else if (b) {
@@ -648,7 +648,7 @@ void CPartyStateWin::StatePartyInput() {
         } else if (cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
             mTitleHelp.beginClose();
             startPartyPanelClose(&mPartyState);
-            ModelDispStartFadeIn(&mModelDisp);
+            mModelDisp.startFadeIn();
             field_6BE4 = PARTY_STATE_SETTLE;
         }
     } else if (up) {
@@ -682,7 +682,7 @@ void CPartyStateWin::StatePartyInput() {
 void CPartyStateWin::StateSettle() {
     if (mTitleHelp.func_801C4124() &&
         mPartyState.isPartyIdle() &&
-        ModelDispGetDoneFlag(&mModelDisp)) {
+        mModelDisp.getDoneFlag()) {
         if (field_6BE5 == 0) {
             if (mPartyState.isPartyReady()) {
                 UIBattleReleaseAll();
@@ -701,10 +701,10 @@ void CPartyStateWin::StateSettle() {
 void CPartyStateWin::StateRefresh() {
     if (mTitleHelp.func_801C4124() &&
         mPartyState.isPartyIdle() &&
-        ModelDispGetDoneFlag(&mModelDisp) &&
+        mModelDisp.getDoneFlag() &&
         mEquipChange.GetSelWhenReady() &&
         mSysWin.isReady()) {
-        ModelDispTeardownAll(&mModelDisp);
+        mModelDisp.teardownAll();
         char* name =
             BdatTouchStringCell("MNU_item", "name", 0x6b);
         mTitleHelp.setNameText(name);
@@ -1005,7 +1005,7 @@ void CPartyStateWin::StateRebuild() {
         RefreshTitleHelp();
         mTitleHelp.reopenFromClose();
         setupPartySelect(&mPartyState);
-        ModelDispStartFadeOut(&mModelDisp);
+        mModelDisp.startFadeOut();
         field_6BE4 = PARTY_STATE_GATE_REOPEN;
     }
 }
@@ -1014,7 +1014,7 @@ void CPartyStateWin::StateRebuild() {
 void CPartyStateWin::StateGateReopen() {
     if (mTitleHelp.func_801C4124() &&
         mPartyState.isPartyIdle() &&
-        ModelDispGetDoneFlag(&mModelDisp)) {
+        mModelDisp.getDoneFlag()) {
         field_6BE4 = PARTY_STATE_PARTY_INPUT;
     }
 }
@@ -1302,10 +1302,10 @@ CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CP
 
 // Copies 4 u32 from src into the object's 0x444 region. Retail: 4x lwz + 4x stw.
 void PartyStateWin_StoreVec4Quad(CPartyStateWin* win, const u32* src) {
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[0] = src[0];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[1] = src[1];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[2] = src[2];
-    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].mObj0C.mVec3D8.z)[3] = src[3];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[0] = src[0];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[1] = src[1];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[2] = src[2];
+    reinterpret_cast<u32*>(&win->mModelDisp.mSubs[0].actParam.mVec3D8.z)[3] = src[3];
 }
 
 // us-801fb410 | PartyStateWin_PushRingRecord

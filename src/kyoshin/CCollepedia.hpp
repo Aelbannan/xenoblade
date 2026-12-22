@@ -63,7 +63,7 @@ struct CLPPage {
     /* 0x10C */ u8 _10C[0x34];
 }; // sizeof == 0x140
 
-// The 0x2800-byte page table, copied member-wise in clpStartLoads.
+// The 0x2800-byte page table, copied member-wise in startLoads.
 struct CLPPageTable {
     CLPPage mPages[32];
 }; // sizeof == 0x2800
@@ -76,6 +76,28 @@ struct CLPCatalog {
     /* 0x00 */ u8 mCount;
     /* 0x01 */ s8 mCurrentPage;
     /* 0x04 */ CLPPageTable mPageTable;
+    void prevPageIx();
+    u8 getPageCat();
+    u32 getPageRowCnt();
+    u16 getCelSortKey(u32, u32);
+    u8 getCellCnt(u32, u32);
+    void updateProg();
+    void fillEntry(int a, int b, int c, u16 itemId);
+    u32 getRowDone(u32 index);
+    u8 getRowSubc(u32 index);
+    CLPCatalog* initEStore();
+    void buildPages();
+    bool isClaimable(u32 arg1, u32 arg2);
+    void selectItem(u32 row, u32 col);
+    void nextPageIx();
+    char* getPageNam();
+    char* getRowName(u32 index);
+    u8 getCelStat(u32 arg2, u32 arg3);
+    u16 getCelIcon(u32 arg2, u32 arg3);
+    float getPagePrg();
+    char* getEntryStr(u32 arg1, u32 arg2);
+    char* getItemName(u32 arg2, u32 arg3);
+    bool isPageDone();
 }; // sizeof == 0x2804
 
 // Stack temporary used to initialize the entry storage (matches retail frame layout)
@@ -101,6 +123,10 @@ public:
     nw4r::lyt::AnimTransform* mpAnimTrans1;     // +0x10
     u8 mActive;                                 // +0x14
     u8 mVisible;                                // +0x15
+    void rebindAnim();
+    void animate();
+    void drawLyt(nw4r::lyt::DrawInfo* drawInfo);
+    void cleanup();
 };
 
 // Texture size header reachable from a lyt texture resource's +0x08 pointer.
@@ -120,8 +146,8 @@ struct CLPSize {
 };
 
 
-// Detail-page record at CCollepedia+0x28EC (built by clpInitPgInfo, finished
-// by clpSetupDetPg): accessor, detail layout, its open/close animation, then
+// Detail-page record at CCollepedia+0x28EC (built by initPgInfo, finished
+// by setupDetPg): accessor, detail layout, its open/close animation, then
 // the open/close state machine bytes.
 struct CLPPageInfo {
     ~CLPPageInfo();
@@ -138,6 +164,18 @@ struct CLPPageInfo {
         CLP_PAGE_STATE_OPEN = 2,
         CLP_PAGE_STATE_CLOSING = 3
     };
+    void pgOpenDone();
+    void pgCloseEnd();
+    void initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor);
+    void setupDetPg();
+    void delPageLyt();
+    void updPgState();
+    void openDetail();
+    void closeDetPg();
+    void setPageNum(unsigned char arg);
+    void setSysMessage01Pane();
+    void setPageTex(char* arg2, char* arg3);
+    nw4r::math::VEC3 calcCurPos(int arg3);
 };
 
 // CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.
@@ -173,26 +211,41 @@ struct CCollepedia : public IWorkEvent {
 
     ~CCollepedia();
     CCollepedia();
+    void startLoads();
+    void freeAllRes();
+    void reqCloseVw();
+    void cursorLeft();
+    void cursorRight();
+    void cursorUp();
+    void cursorDown();
+    void onCancel();
+    int canClaim();
+    int winIsReady();
+    void beginOpenS();
+    void drawWindow(nw4r::lyt::DrawInfo* drawInfo);
+    void setPageVis();
+    void refreshPage();
+    void setSelTxt();
+    void refreshCur();
+    void nextCatPg();
+    void prevCatPg();
+    void enterBrows();
+    void waitOutro();
+    void enterIdle();
+    void enabDetCur();
+    void enterDetail();
+    void openComplete();
+    void playTblSe();
+    void waitIntro();
+    void doFrameUpd();
+    int getInputOk();
+    void onConfirm();
+    int isOverlay();
+    u32 isBusy();
+    void tryShow();
+    void setSlotTex(const char* name, int mode);
+    void setSlotIcn(const char* name, u32 mode, int id);
 };
-
-
-
-
-// CCollepedia logic functions (C++ linkage, mangled retail symbols).
-void clpStartLoads(CCollepedia* self);
-void clpFreeAllRes(CCollepedia* self);
-void clpReqCloseVw(CCollepedia* self);
-void clpCursorLeft(CCollepedia* self);
-void clpCursorRght(CCollepedia* self);
-void clpCursorUp(CCollepedia* self);
-void clpCursorDown(CCollepedia* self);
-void clpOnCancel(CCollepedia* self);
-int clpCanClaim(CCollepedia* this_);
-// int (not u8): callers test the flag with a full-word cmpwi.
-int clpWinIsReady(CCollepedia* this_);
-void clpBeginOpenS(u8* p);
-void clpDrawWindow(CCollepedia* self, nw4r::lyt::DrawInfo* drawInfo);
-void clpSetPageVis(CCollepedia* self);
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -208,7 +261,7 @@ extern "C" void* gpClpItemMsgTable;
 
 
 
-// Imports used by OnFileEvent / clpBuildPages
+// Imports used by OnFileEvent / buildPages
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
 #include "kyoshin/cf/CItemBlockApi.hpp"
 extern "C" u32 gCurFldMapRow;                          // default category id

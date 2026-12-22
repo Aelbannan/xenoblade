@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/CErrMesEntry.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -54,30 +55,6 @@ bool IntersectionCapsule(const CAPSULE* pCapsule0, const CAPSULE* pCapsule1);
 // Global window-active flags cleared by the Term functions (.sbss words).
 extern u32 sErrMesWinActiveFlag;
 
-// Sub-object embedded at CErrMesEntry +0x09, managed by the
-// ErrWin_ClearSubIfActive / ErrWin_UpdateSub_515C /
-// ErrWin_ClearAllLists_58A4 family. Its first byte is an active flag;
-// the rest of the layout is opaque to this TU.
-struct CErrMesSub {
-    u8 isActive;  // +0x00 - active flag (cleared by Win_ClearAllLists)
-    void Win_UpdateSub(int flag);
-    void Win_ClearAllLists();
-    void clearSubIfActive();
-    void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, void* d80);
-};
-
-// Error-message record (func_802B48A0 / func_802B48B8 family).
-struct CErrMesEntry {
-    /* 0x00 */ u32 field_0;
-    /* 0x04 */ s32 field_4;   // state word (retail compares it signed: cmpwi)
-    /* 0x08 */ u8 field_8;
-    /* 0x09 */ CErrMesSub sub;  // embedded sub-object
-
-    void resetRecord();
-    void regEntryS1(cf::CfObjectActor* owner);
-    void regEntryS2(cf::CfObjectActor* owner);
-    void regEntryS3(cf::CfObjectActor* owner);
-};
 
 // Layout DrawInfo setup helper - retail emits the mangled name
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.

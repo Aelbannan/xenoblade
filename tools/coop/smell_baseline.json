@@ -48,8 +48,9 @@
   "include/harness_catalog.h": {},
   "include/kyoshin/CCur.hpp": {},
   "include/kyoshin/CTimeLightGrp.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 3
+   "extern_c_nonlbl_decl": 4,
+   "self_params": 1,
+   "void_ptr": 2
   },
   "include/kyoshin/ObjListAccess.hpp": {},
   "include/kyoshin/cf/CItem.hpp": {
@@ -396,6 +397,7 @@
   },
   "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {},
   "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp": {
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp": {},
@@ -1254,7 +1256,7 @@
    "extern_c_nonlbl_def": 2
   },
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_prim_ptr_cast": 27,
+   "c_style_prim_ptr_cast": 23,
    "c_style_ptr_cast": 23,
    "extern_c_nonlbl_decl": 3,
    "extern_c_nonlbl_def": 3,
@@ -1849,16 +1851,12 @@
   "src/kyoshin/CCol6SystemApi.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "c_style_prim_ptr_cast": 10,
-   "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_decl": 6,
-   "extern_c_nonlbl_def": 2,
+   "c_style_ptr_cast": 4,
    "ptr_arith": 2,
    "reinterpret_cast": 4,
-   "self_params": 1,
    "void_ptr": 9
   },
   "src/kyoshin/CCollepedia.hpp": {
-   "self_params": 10,
    "void_ptr": 4
   },
   "src/kyoshin/CCur.cpp": {
@@ -1894,6 +1892,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/CErrMes.hpp": {},
+  "src/kyoshin/CErrMesEntry.hpp": {
+   "void_ptr": 1
+  },
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1,
@@ -1974,10 +1975,7 @@
   "src/kyoshin/CLoad.cpp": {
    "extern_cpp_decl": 1
   },
-  "src/kyoshin/CLoad.hpp": {
-   "extern_c_nonlbl_decl": 9,
-   "self_params": 12
-  },
+  "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 24,
@@ -2009,20 +2007,13 @@
    "void_ptr": 5
   },
   "src/kyoshin/CModelDisp.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 15,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "cpp_undef": 1,
-   "ptr_arith": 2,
-   "ptr_to_int_cast": 3,
-   "reg_local": 3,
-   "reinterpret_cast": 11,
-   "self_params": 13,
-   "void_ptr": 3
+   "ptr_to_int_cast": 2,
+   "reinterpret_cast": 5
   },
-  "src/kyoshin/CModelDisp.hpp": {
-   "self_params": 2,
-   "void_ptr": 4
-  },
+  "src/kyoshin/CModelDisp.hpp": {},
   "src/kyoshin/CNandData.cpp": {},
   "src/kyoshin/CNandData.hpp": {},
   "src/kyoshin/CNumSelect.cpp": {
@@ -2061,7 +2052,7 @@
   "src/kyoshin/CPartyStateWin.hpp": {
    "extern_c_nonlbl_decl": 11,
    "reg_local": 1,
-   "self_params": 9,
+   "self_params": 8,
    "void_ptr": 2
   },
   "src/kyoshin/CPassiveSkill.cpp": {
@@ -2083,14 +2074,10 @@
    "void_ptr": 5
   },
   "src/kyoshin/CPcKizunagram.hpp": {
-   "extern_c_nonlbl_decl": 5,
-   "self_params": 15,
+   "self_params": 1,
    "void_ptr": 3
   },
-  "src/kyoshin/CPcKizunagramHelpers.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "self_params": 8
-  },
+  "src/kyoshin/CPcKizunagramHelpers.hpp": {},
   "src/kyoshin/CPresentWin.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 13,
@@ -2234,7 +2221,6 @@
   "src/kyoshin/CTalkWindow.hpp": {},
   "src/kyoshin/CTaskEnvironment.hpp": {},
   "src/kyoshin/CTaskGame.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 3,
    "goto_count": 14,
@@ -2282,13 +2268,10 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/CTimeLightGrp.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 1,
    "extern_c_nonlbl_def": 5,
-   "ptr_arith": 2,
-   "ptr_pun_deref": 8,
+   "reinterpret_cast": 2,
    "self_params": 2,
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/CTitle.cpp": {
    "pseudo_member": 1,
@@ -2356,7 +2339,7 @@
   },
   "src/kyoshin/CUIErrMesWin.hpp": {
    "extern_c_nonlbl_decl": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/CUIWindowManager.cpp": {
    "c_style_prim_ptr_cast": 7,
@@ -2522,22 +2505,17 @@
    "self_params": 4
   },
   "src/kyoshin/cf/CTaskEnvironment.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "deref_arith": 2,
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
    "extern_cpp_decl": 1,
    "goto_count": 8,
-   "pseudo_member": 2,
-   "ptr_arith": 2,
-   "reinterpret_cast": 44,
-   "self_params": 1,
-   "void_ptr": 5
+   "reinterpret_cast": 7,
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskEnvironment.hpp": {
-   "extern_c_nonlbl_decl": 13,
-   "self_params": 8,
-   "void_ptr": 8
+   "extern_c_nonlbl_decl": 8,
+   "self_params": 6,
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CTaskGameCf.cpp": {
    "c_style_ptr_cast": 1,
@@ -3036,7 +3014,6 @@
    "pseudo_member": 1,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/chain/CChain.hpp": {},
@@ -3079,8 +3056,7 @@
    "void_ptr": 4
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {
-   "extern_c_nonlbl_decl": 6,
-   "self_params": 10
+   "extern_c_nonlbl_decl": 4
   },
   "src/kyoshin/cf/chain/CChainMember.hpp": {
    "c_style_ptr_cast": 1
@@ -3794,6 +3770,7 @@
    "extern_c_nonlbl_decl": 1,
    "void_ptr": 2
   },
+  "src/kyoshin/menu/CBattleChainMenuState.hpp": {},
   "src/kyoshin/menu/CMenuArtsSelect.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
@@ -3854,12 +3831,11 @@
   },
   "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {},
   "src/kyoshin/menu/CMenuCollepedia.cpp": {
-   "extern_cpp_decl": 1,
-   "self_params": 1
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuCollepedia.hpp": {
-   "extern_c_nonlbl_decl": 3,
-   "self_params": 7
+   "extern_c_nonlbl_decl": 2,
+   "self_params": 1
   },
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "const_cast": 1,
@@ -3924,10 +3900,9 @@
   },
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
   "src/kyoshin/menu/CMenuKizunagram.cpp": {
-   "extern_c_nonlbl_decl": 4,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
-   "goto_count": 4,
-   "self_params": 3
+   "goto_count": 4
   },
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
   "src/kyoshin/menu/CMenuLandTelop.cpp": {
@@ -6949,6 +6924,38 @@
    "to": 19,
    "date": "2026-12-22",
    "reason": "CBdat static member decls carry the untyped bdat blob param"
+  },
+  {
+   "tu": "include/kyoshin/CTimeLightGrp.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 1,
+   "to": 4,
+   "date": "2026-12-22",
+   "reason": "MONO-64 light-cluster fold moved CTimeLightGrp/CScnVirtualLight decls into the real headers (view structs gone, -129 tree-wide); CTimeLightGrp real-class carve (MONO-65) removes them"
+  },
+  {
+   "tu": "include/kyoshin/CTimeLightGrp.hpp",
+   "metric": "self_params",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-22",
+   "reason": "MONO-64 light-cluster fold moved CTimeLightGrp/CScnVirtualLight decls into the real headers (view structs gone, -129 tree-wide); CTimeLightGrp real-class carve (MONO-65) removes them"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "MONO-64 light-cluster fold moved CTimeLightGrp/CScnVirtualLight decls into the real headers (view structs gone, -129 tree-wide); CTimeLightGrp real-class carve (MONO-65) removes them"
+  },
+  {
+   "tu": "src/kyoshin/CTimeLightGrp.cpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "MONO-64 light-cluster fold moved CTimeLightGrp/CScnVirtualLight decls into the real headers (view structs gone, -129 tree-wide); CTimeLightGrp real-class carve (MONO-65) removes them"
   }
  ]
 }

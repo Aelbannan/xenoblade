@@ -292,24 +292,23 @@ template<> void CTTask<CUIErrMesWin>::Draw() {
         (static_cast<CUIErrMesWin*>(this)->*mDrawFunc)();
     }
 }
-// func_802B48A0 (us-802b7310) - reset an error-message record, then hand the
-// embedded sub-object to ErrWin_ClearSubIfActive.
-void func_802B48A0(CErrMesEntry* entry) {
-    entry->field_0 = 0;
-    entry->field_4 = 0;
-    entry->field_8 = 0;
-    entry->sub.clearSubIfActive();
+// us-802b7310 - reset an error-message record, then hand the embedded
+// sub-object to ErrWin_ClearSubIfActive.
+void CErrMesEntry::clear() {
+    field_0 = 0;
+    field_4 = 0;
+    field_8 = 0;
+    sub.clearSubIfActive();
 }
 
-// func_802B48B8 (us-802b7328) - forward the record's sub-object to
-// ErrWin_UpdateSub_515C, passing 1 if the record is marked active (byte 8) in state 2
-// (word 4), else 0.
-void func_802B48B8(CErrMesEntry* entry) {
+// us-802b7328 - forward the record's sub-object to ErrWin_UpdateSub_515C,
+// passing 1 if the record is marked active (byte 8) in state 2 (word 4), else 0.
+void CErrMesEntry::refreshSub() {
     int flag = 0;
-    if (entry->field_8 != 0 && entry->field_4 == 2) {
+    if (field_8 != 0 && field_4 == 2) {
         flag = 1;
     }
-    entry->sub.Win_UpdateSub(flag);
+    sub.Win_UpdateSub(flag);
 }
 // ErrWin_RegEntryS1_48E4 (us-802b7354) - (re)register an error-message entry against
 // `owner`: keep the record untouched when it is already registered for the

@@ -46,7 +46,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     mTitleAHelp.teardown();
     mModelDisp.CleanupFiles();
     mCrystalBox.teardownCrystalBox();
-    CLoadTeardownLayout(&mLoad);
+    mLoad.teardownLayout();
 
     CScn* scene2 = mScene;
     if (scene2 != 0) {
@@ -103,7 +103,7 @@ void CMakeCrystalWin::mkCrystalTick() {
     mTitleAHelp.updateHelp();
     mModelDisp.TickAll();
     mCrystalBox.updateCrystalBoxState();
-    CLoadUpdateLayout(&mLoad);
+    mLoad.updateLayout();
 }
 
 u32 CMakeCrystalWin::mkCrystalGetFlag4361() { return field_4361; }
@@ -133,7 +133,7 @@ u32 CMakeCrystalWin::mkCrystalGetWord10() { return (u32)mScene; }
 void CMakeCrystalWin::mkCrystalDismissToState1() {
     if (mTitleAHelp.isInitialized() != 0) {
         if (mCrystalBox.isCrystalBoxReady() != 0) {
-            if (CLoadIsLoadReady(&mLoad) != 0) {
+            if (mLoad.isLoadReady() != 0) {
                 mTitleAHelp.func_801C412C();
                 mCrystalBox.openCrystalBox();
                 field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_IDLE;
@@ -325,7 +325,7 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
             u8 b = mCrystalBox.getCrystalBoxKindB();
             mModelDisp.UnlinkFileSlot(a, b);
             if ((u32)a >= 3 || (u32)b >= 3) {
-                CLoadStartFadeInStep(&mLoad);
+                mLoad.startFadeInStep();
             }
             field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_MODEL_READY;
         }
@@ -338,7 +338,7 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
 void CMakeCrystalWin::mkCrystalToState9Ready() {
     if (mModelDisp.CheckReady() != 0) {
         mModelDisp.StartCharge();
-        CLoadStartRetryStep(&mLoad);
+        mLoad.startRetryStep();
         field_4360 = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_START;
     }
 }
@@ -403,6 +403,6 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mModelDisp.DrawAll(&drawInfo);
     mCrystalBox.drawCrystalBox(&drawInfo);
-    CLoadDrawIfVisible(&mLoad, &drawInfo);
+    mLoad.drawIfVisible(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }

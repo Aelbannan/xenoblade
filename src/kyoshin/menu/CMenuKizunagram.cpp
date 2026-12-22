@@ -10,7 +10,6 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CKizunagram.hpp"
-#include "kyoshin/CPcKizunagramHelpers.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CPadManager.hpp"   // CPad flag words (getCurrentPad)
@@ -65,8 +64,6 @@ class CTaskGame;
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 
 // CLoad draw/reset helpers.
-extern "C" void CLoadTeardownLayout(CLoad* self);
-extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
 
 // Kizuna-chart sub-object helpers (retail-unmangled; CKizunagram unit).
 // memberized: extern "C" void kizOpenWinNop(CKizunagram* self);
@@ -84,7 +81,6 @@ extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
 
 // Move() per-frame sub-object refresh helpers (retail-unmangled).
 // memberized: extern "C" void tickKizMain(CKizunagram* self);
-extern "C" void CLoadUpdateLayout(CLoad* self);
 
 // Sound helpers used by Move() (retail-unmangled).
 // Declared by kyoshin/CMainMenu.hpp.
@@ -145,7 +141,7 @@ void CMenuKizunagram::Init() {
     mFade.StartLoad();
 
     mLoad = CLoad(0);
-    CLoadBeginFileRequest(&mLoad);
+    mLoad.beginFileRequest();
 
     mKizunagram = CKizunagram(field_0x21E);
     mKizunagram.loadKizBindFiles();
@@ -155,7 +151,7 @@ void CMenuKizunagram::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     mPcKizunagram = CPcKizunagram();
-    KizunagramBeginFileRead(&mPcKizunagram);
+    mPcKizunagram.beginFileRead();
 
     mScene->addRenderCB(this, 0xd, 1);
     mScene->setPauseFlag(0);
@@ -169,8 +165,8 @@ void CMenuKizunagram::Term() {
 
     mTitleAHelp.teardown();
     mKizunagram.teardownKizuna();
-    KizunagramTerm(&mPcKizunagram);
-    CLoadTeardownLayout(&mLoad);
+    mPcKizunagram.term();
+    mLoad.teardownLayout();
     mFade.Unload();
 
     sKizunaInstance = 0;
@@ -231,8 +227,8 @@ body:
     }
     mTitleAHelp.updateHelp();
     mKizunagram.tickKizMain();
-    KizunagramUpdateMainState(&mPcKizunagram);
-    CLoadUpdateLayout(&mLoad);
+    mPcKizunagram.updateMainState();
+    mLoad.updateLayout();
     mFade.Update();
 }
 
@@ -246,14 +242,14 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mKizunagram.drawKizLayouts(&drawInfo);
-    KizunagramDraw(&mPcKizunagram, &drawInfo);
+    mPcKizunagram.draw(&drawInfo);
     // Draw the title/help bar once the per-character window is past the
     // opening phase (state >= 8) or when its visibility flag is set.
     if (mHelpVisible != 0 || mState >= 8) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
     mFade.Draw(&drawInfo);
-    CLoadDrawIfVisible(&mLoad, &drawInfo);
+    mLoad.drawIfVisible(&drawInfo);
 }
 
 // ---------------------------------------------------------------------------
@@ -290,11 +286,11 @@ void CMenuKizunagram::KizunagramBeginFadeIn() {
 // ---------------------------------------------------------------------------
 // KizunagramBeginLoadFadeIn (us-8025959c) - when the loading overlay and the fade are
 // both ready, begin the loading overlay's fade-in step and advance to state 2.
-// name-guess: named for CLoadStartFadeInStep, the call it makes.
+// name-guess: named for startFadeInStep, the call it makes.
 void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
-    if (CLoadIsLoadReady(&mLoad) != 0 && mFade.IsVisible() != 0) {
+    if (mLoad.isLoadReady() != 0 && mFade.IsVisible() != 0) {
         mState = 2;
-        CLoadStartFadeInStep(&mLoad);
+        mLoad.startFadeInStep();
     }
 }
 
@@ -308,7 +304,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.func_801C412C();
         mKizunagram.kizStartChart();
-        CLoadStartRetryStep(&mLoad);
+        mLoad.startRetryStep();
         mFade.FadeOut();
         mState = 3;
         playUISound(0x6d);
@@ -445,12 +441,12 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     // animate it, dismiss the chart and advance to state 8.
     if (mTitleAHelp.func_801C4124() != 0 &&
         mKizunagram.kizChartOpen() != 0 &&
-        KizunagramIsHidden(&mPcKizunagram) != 0) {
+        mPcKizunagram.isHidden() != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(0x59);
         mTitleAHelp.reopenFromClose();
-        KizunagramOpen((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.open();
         mState = 8;
     }
 }
@@ -462,7 +458,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramAdvanceToState9() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) != 0) {
+        mPcKizunagram.isOpen() != 0) {
         mState = 9;
     }
 }
@@ -475,7 +471,7 @@ void CMenuKizunagram::KizunagramAdvanceToState9() {
 // helpers on the PC window.
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramHandleCharInput() {
-    if (KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) == 0) {
+    if (mPcKizunagram.isOpen() == 0) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -508,16 +504,16 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
     }
     if (a) {
         mTitleAHelp.markReplayClose();
-        KizunagramClose((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.close();
         mState = 0xa;
     } else if (f1) {
-        KizunagramCursorUp((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.cursorUp();
     } else if (f2) {
-        KizunagramCursorDown((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.cursorDown();
     } else if (f3) {
-        KizunagramCursorPageUp((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.cursorPageUp();
     } else if (f4) {
-        KizunagramCursorPageDown((CPcKizunagram*)&mPcKizunagram);
+        mPcKizunagram.cursorPageDown();
     }
 }
 
@@ -528,7 +524,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 // ---------------------------------------------------------------------------
 void CMenuKizunagram::KizunagramAdvanceToState7() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        KizunagramIsOpen((CPcKizunagram*)&mPcKizunagram) != 0) {
+        mPcKizunagram.isOpen() != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());

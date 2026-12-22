@@ -351,7 +351,7 @@ void CSysWin::applyKind(u8 kind) {
 // us-8022e0ac - format a pane name (idx+1), find two panes in the
 // second window's layout, and compute the second pane's absolute screen
 // position into out (ancestor translate sum via ScalePaneWorldPos). Same shape as
-// getShopWinPanePos / clpCalcCurPos: each GetRootPane() is a fresh load (retail
+// getShopWinPanePos / calcCurPos: each GetRootPane() is a fresh load (retail
 // reloads window->mLayout per use).
 nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     char buf[0x28];

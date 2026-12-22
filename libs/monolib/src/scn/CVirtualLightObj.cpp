@@ -17,17 +17,17 @@ void CLightEnv::setEnable(u8 enable) {
 // intensity, disabled slot index (-1).
 // ---------------------------------------------------------------------------
 CVirtualLightObj::CVirtualLightObj() {
-    mField04 = 1.0f;
-    mField08 = 1.0f;
-    mField0C = 1.0f;
-    mField10 = 1.0f;
-    mField14 = 1.0f;
+    mColor.r = 1.0f;
+    mColor.g = 1.0f;
+    mColor.b = 1.0f;
+    mColor.a = 1.0f;
+    mIntensity = 1.0f;
     mByte18 = 1;
     mByte19 = 0;
-    mField1C = 1.0f;
-    mField20 = 1.0f;
-    mField24 = 1.0f;
-    mField28 = 1.0f;
+    mTint.r = 1.0f;
+    mTint.g = 1.0f;
+    mTint.b = 1.0f;
+    mTint.a = 1.0f;
     mField2C = 0;
     mField30 = -1;
 }
@@ -42,9 +42,9 @@ ml::CCol4 CVirtualLightObj::getColor() {
     if (mByte18 == 0) {
         return ml::CCol4::black;
     }
-    ml::CCol4 col(mField04 * mField1C, mField08 * mField20,
-                  mField0C * mField24, mField10 * mField28);
-    f32 s = mField14;
+    ml::CCol4 col(mColor.r * mTint.r, mColor.g * mTint.g,
+                  mColor.b * mTint.b, mColor.a * mTint.a);
+    f32 s = mIntensity;
     return ml::CCol4(col.r * s, col.g * s, col.b * s, col.a);
 }
 
@@ -54,17 +54,17 @@ ml::CCol4 CVirtualLightObj::getColor() {
 // the "white" sentinel once any field has been customized.
 // ---------------------------------------------------------------------------
 f32 CVirtualLightObj::getSentinel() {
-    if (mField14 <= 0.0f) {
+    if (mIntensity <= 0.0f) {
         return 0.0f;
     }
-    if (0.0f == mField1C &&
-        0.0f == mField20 &&
-        0.0f == mField24) {
+    if (0.0f == mTint.r &&
+        0.0f == mTint.g &&
+        0.0f == mTint.b) {
         return 0.0f;
     }
-    if (0.0f == mField04 &&
-        0.0f == mField08 &&
-        0.0f == mField0C) {
+    if (0.0f == mColor.r &&
+        0.0f == mColor.g &&
+        0.0f == mColor.b) {
         return 0.0f;
     }
     return 1.0f;

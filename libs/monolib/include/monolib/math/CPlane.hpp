@@ -11,7 +11,7 @@ namespace ml {
         }
 
         CPlane* set(const CVec3& pos, const CVec3& p1, const CVec3& p2);
-        static void getCross(CVec3& outVec, const CPlane& plane, const CVec3& rayOrigin, const CVec3& rayDir);
+        CVec3 getCross(const CVec3& rayOrigin, const CVec3& rayDir);
 
         void normalize(){
             mNormal.normalizeSub();

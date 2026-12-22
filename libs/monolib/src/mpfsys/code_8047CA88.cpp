@@ -22,18 +22,21 @@ UnkClass_8047CA88* UnkClass_8047CA88::getInstance(){
     return (UnkClass_8047CA88*)&sUnkClass8047CA88Storage;
 }
 
-void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
-    nw4r::math::VEC3 tmp;
-    f32 t = field_14 * projectOnDir(&tmp, &node->pos);
+void UnkClass_8047CA88::mpfQueryRadiusNodes(UnkParam_8047CA88* node) {
+    // Project the node centre onto the segment, clamped to its end points.
+    ml::CVec3 tmp;
+    nw4r::math::VEC3Sub(tmp, node->pos, getOrigin());
+    f32 t = field_14 * ml::CVec3::dot(field_08, tmp);
     if (0.0f > t) t = 0.0f;
     if (1.0f < t) t = 1.0f;
-    nw4r::math::VEC3Scale(&tmp, &field_08, t);
-    nw4r::math::VEC3Add(&tmp, field_04, &tmp);
+    nw4r::math::VEC3Scale(tmp, field_08, t);
+    nw4r::math::VEC3Add(tmp, *field_04, tmp);
 
     f32 radius = field_18 * (t * sBillboardProbeScaleB) + node->radius;
 
-    nw4r::math::VEC3Sub(&tmp, &node->pos, &tmp);
-    if (nw4r::math::VEC3Dot(&tmp, &tmp) < radius * radius) {
+    // Distance from the node centre to that closest point.
+    nw4r::math::VEC3Sub(tmp, node->pos, tmp);
+    if (ml::CVec3::dot(tmp, tmp) < radius * radius) {
         if (node->type != 0) {
             const u16* idx = (u16*)field_24 + node->index;
             int count = node->count;
@@ -49,27 +52,14 @@ void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
 }
 
 void UnkClass_8047CA88::mpfRunDescQuery(
-    u8* desc, nw4r::math::VEC3* dataPtr, nw4r::math::VEC3* vec, f32 scale)
+    u8* desc, ml::CVec3* dataPtr, ml::CVec3* vec, f32 scale)
 {
     u32 off = *(u32*)(desc + 0x24);
     field_04 = dataPtr;
     u8* base = desc + off;
 
-    nw4r::math::VEC3 raw;
-    nw4r::math::VEC3 v;
-    nw4r::math::VEC3Scale(&v, vec, scale);
-
-    raw.x = v.x;
-    raw.y = v.y;
-    raw.z = v.z;
-
-    *(u32*)&field_08.x = *(u32*)&raw.x;
-    *(u32*)&field_08.y = *(u32*)&raw.y;
-    *(u32*)&field_08.z = *(u32*)&raw.z;
-
-    f32 dot = ml::CVec3::dot(*(ml::CVec3*)&field_08,
-                             *(ml::CVec3*)&field_08);
-    field_14 = 1.0f / dot;
+    field_08 = *vec * scale;
+    field_14 = 1.0f / ml::CVec3::dot(field_08, field_08);
 
     field_20 = desc + *(u32*)(base + 4);
     field_24 = desc + *(u32*)(base + 8);

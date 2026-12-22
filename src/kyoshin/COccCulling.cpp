@@ -268,12 +268,9 @@ bool COccCulling::isRayOccluded(const CVec3& rayStartPos, const CVec3& rayEndPos
         if(frustum->mFlags & flagBits){
             //Check if the ray intersects the plane (start/end point are on opposide sides)
             if(frustum->mPlane0.isDifferentSide(rayStartPos, rayEndPos)){
-                //TODO: Why does this use two CVec3 variables? Maybe used an inline?
-                CVec3 intersectPoint;
-                CVec3 r1_14;
                 //Find the intersection point of the first plane
-                CPlane::getCross(r1_14, frustum->mPlane0, rayStartPos, rayDir);
-                intersectPoint = r1_14;
+                CVec3 intersectPoint;
+                intersectPoint = frustum->mPlane0.getCross(rayStartPos, rayDir);
 
                 //If the point is in front of all four other planes of the current entry, return true?
                 if(frustum->mPlane1.isOnNegativeSide(intersectPoint) || frustum->mPlane2.isOnNegativeSide(intersectPoint)

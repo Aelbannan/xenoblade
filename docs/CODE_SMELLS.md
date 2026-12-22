@@ -27,7 +27,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 876 |
 | C-style class-pointer casts `(CFoo*)x` (project C++) | 1314 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 1178 |
-| inline pointer-cast type-punning (`*(u32*)&x`) | 223 |
+| inline pointer-cast type-punning (`*(u32*)&x`) | 217 |
 | manual vtable / indirect fn-ptr call casts | 2 |
 | pointer-to-integer casts (`(u32)&fn`, `(u32)ptr`) | 262 |
 | `const_cast` | 98 |
@@ -86,8 +86,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | goto | 58 |
 | const-cast | 45 |
 | extCpp-decl | 39 |
-| ptr-pun | 37 |
 | pseudo-member | 36 |
+| ptr-pun | 36 |
 | ptr-arith | 32 |
 | extC-decl | 25 |
 | asm | 17 |
@@ -344,7 +344,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 0 | 0 | 8 | 0 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 7 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 |
 | libs/monolib/src/mpfsys/code_804774D0.cpp | 0 | 0 | 18 | 0 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/mpfsys/code_8047BB54.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 25 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 |
-| libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 5 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
+| libs/monolib/src/mpfsys/code_8047CA88.cpp | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 3 |
 | libs/monolib/src/nand/CNBanner.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtaskCheck.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -9640,7 +9640,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_arith": 3,
-  "ptr_pun_deref": 6,
+  "ptr_pun_deref": 0,
   "ptr_sites": 4,
   "ptr_sites_accepted": 3,
   "ptr_to_int_cast": 0,

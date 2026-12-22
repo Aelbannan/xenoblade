@@ -494,7 +494,7 @@ void UnkClass_8047BB54::mpfDrawLayerOpa(
     }
     UnkClass_8047CA88::getInstance()->mpfRunDescQuery(
         (u8*)obj->field_0x0,
-        (nw4r::math::VEC3*)sMpfProbeRefVec3, (nw4r::math::VEC3*)sColiProbeCoefVec, slot->field_0x10);
+        (ml::CVec3*)sMpfProbeRefVec3, (ml::CVec3*)sColiProbeCoefVec, slot->field_0x10);
     if (desc->field_0x10) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
         dl->setPlainDrawNode((MPFDrawNode*)((u8*)obj->field_0x0 + desc->field_0x10));

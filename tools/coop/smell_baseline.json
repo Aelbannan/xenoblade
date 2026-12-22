@@ -983,8 +983,7 @@
   "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 2,
-   "ptr_arith": 3,
-   "ptr_pun_deref": 6
+   "ptr_arith": 3
   },
   "libs/monolib/src/nand/CNBanner.cpp": {
    "c_style_ptr_cast": 8,

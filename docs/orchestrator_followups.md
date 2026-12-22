@@ -6945,3 +6945,12 @@ land it on its own with a snapshot refresh.
 - Open: COption's source looks right (relink identical), but `data diff` drops a zeroed 0x8C hole that mwld keeps where a weak vtable was stripped. Needs a tool fix.
 - Lead: per-function `optimize_for_size` pragmas may mean the whole TU is `-O4,s`, as in CTitle. Try CSaveLoad, CPartyStateWin, CArtsInfo, CTagProcessor, CPassiveSkill, CQstLogList, CMCCrystalSupport.
 - MFCI's version banner moved from lsc to mfci, as in the JP splits. `mfci_version_string` is our name.
+
+## 2026-12-22 — B4-RETRY (CPlane, code_8047CA88 promoted; CVec3::scale changed)
+- `CVec3::scale` copies through a `Vec*` local like `add` and `sub`. Whole-tree build: no exact function lost, three gained elsewhere (`VecMath_LerpVec`, `CollObjLerpVecPair`,
+  `CETrail::updateGeom`). Six inexact functions moved slightly away. Allowance: `ban:cast_addr_alias` +1 in CVec3.hpp.
+- `CPlane::getCross` is a non-const member returning by value, which its caller's code supports. `mpfQueryRadiusNodes` takes a non-const node.
+- `getOrigin()` in code_8047CA88 is a single-use const accessor with our name; retail loads that pointer twice and only a mixed const read explains it.
+- Declined: the CAttrTransform patch. It needs an accessor spelling found by about 270 trials plus `-ipa off`, and the natural form of that accessor breaks three matched functions.
+- Open, all order-only with an exact forced trace: CfGimmickLock `Refresh`, CfGimmickElv `moveLift`, code_8016F2E0 `reloadInRange`, `VER2_IsSfdHeader`. `sftst_CalcSub` needs a graph change.
+- Lead: CfObjectColl is now 78/78 but fails text order on five functions (weak accessor groups come out reversed).

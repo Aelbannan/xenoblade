@@ -1830,7 +1830,7 @@ config.libs = [
             Object(Matching, "monolib/src/math/CCol4.cpp"),
             Object(Matching, "monolib/src/math/CMat34.cpp"),
             Object(Matching, "monolib/src/math/CMat44.cpp"),
-            Object(NonMatching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off keeps getCross 65.3% (default 55.1%); keep flag
+            Object(Matching, "monolib/src/math/CPlane.cpp", extra_cflags=["-ipa off"]),  # default file IPA breaks getCross
             Object(Matching, "monolib/src/math/CQuat.cpp"),
             Object(Matching, "monolib/src/work/CWorkThreadSystem.cpp"),
             Object(NonMatching, "monolib/src/work/CWorkThread.cpp"),
@@ -1952,7 +1952,7 @@ config.libs = [
             Object(Matching, "monolib/src/mpfsys/MPFDrawCross.cpp"),
             Object(NonMatching, "monolib/src/mpfsys/MPFDrawBillLayTex.cpp"),
             Object(NonMatching, "monolib/src/mpfsys/code_8047BB54.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/mpfsys/code_8047CA88.cpp"),
+            Object(Matching, "monolib/src/mpfsys/code_8047CA88.cpp"),
             Object(Matching, "monolib/src/scn/UnkClass_8047CD0C.cpp", extra_cflags=["-ipa off"]),  # re-verified after the concurrent retail reloc refresh: -ipa off 16/16, default 10/16; keep the flag
             Object(NonMatching, "monolib/src/scn/code_8047D2AC.cpp"),
             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),

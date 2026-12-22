@@ -2054,13 +2054,19 @@ kyoshin/CPcKizunaChart.cpp:
 	.sdata2     start:0x8066B158 end:0x8066B168
 
 kyoshin/code_8025FB10.cpp:
-	extab       start:0x80017738 end:0x800177E8
-	extabindex  start:0x8002FF9C end:0x80030038
-	.text       start:0x8025FB10 end:0x80263158
+	extab       start:0x80017738 end:0x80017778
+	extabindex  start:0x8002FF9C end:0x8002FFFC
+	.text       start:0x8025FB10 end:0x802618D8
+	.sdata2     start:0x8066B168 end:0x8066B170
+
+kyoshin/code_802618D8.cpp:
+	extab       start:0x80017778 end:0x800177E8
+	extabindex  start:0x8002FFFC end:0x80030038
+	.text       start:0x802618D8 end:0x80263158
 	.data       start:0x8053AE70 end:0x8053B068
 	.sdata      start:0x80665278 end:0x80665280
 	.sbss       start:0x80667150 end:0x80667168
-	.sdata2     start:0x8066B168 end:0x8066B1A0
+	.sdata2     start:0x8066B170 end:0x8066B1A0
 
 kyoshin/menu/CMenuPassiveSkill.cpp:
 	extab       start:0x800177E8 end:0x8001791C

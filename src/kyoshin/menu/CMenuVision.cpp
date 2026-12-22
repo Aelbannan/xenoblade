@@ -947,28 +947,27 @@ void driveVisionUpdate(int flags) {
             PaneSetColorFieldPair(entry.mLayout, "txt_damage_g", color1, color2);
             PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", (const GXColorS10*)&first, (const GXColorS10*)&second);
 
-            u32 current = battle->field_828[0];
-            u32 previous = battle->field_828[1];
-            if (current == previous) {
-                previous = 0;
+            u32 buffIds[2] = {battle->field_828[0], battle->field_828[1]};
+            if (buffIds[0] == buffIds[1]) {
+                buffIds[1] = 0;
             }
             u8 ids[4] = {0x0F, 0x09, 0x10, 0x12};
             bool known = false;
-            if (previous == ids[0]) {
+            if (buffIds[1] == ids[0]) {
                 known = true;
-            } else if (previous == ids[1]) {
+            } else if (buffIds[1] == ids[1]) {
                 known = true;
-            } else if (previous == ids[2]) {
+            } else if (buffIds[1] == ids[2]) {
                 known = true;
-            } else if (previous == ids[3]) {
+            } else if (buffIds[1] == ids[3]) {
                 known = true;
             }
             if (known) {
-                if (previous != 0) {
+                if (buffIds[1] != 0) {
                     const char* images[4] = {"mf71_btl00_pnmk00.tpl", "mf71_btl00_pnmk01.tpl",
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
-                        if (previous == ids[i]) {
+                        if (buffIds[1] == ids[i]) {
                             TPLPalette* image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0));
                             if (image != 0) {
                                 PaneSetTexPalette(panic, image);
@@ -978,24 +977,24 @@ void driveVisionUpdate(int flags) {
                         }
                     }
                     if (!panic->IsVisible()) {
-                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", previous);
+                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", buffIds[1]);
                         if (id != 0) {
                             menuVisionReplacePaneImage(status, menuVisionResource(MakeTplNameSysFile(id)));
                         }
                     }
                 }
-                if (current != 0) {
-                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", current);
+                if (buffIds[0] != 0) {
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", buffIds[0]);
                     if (id != 0) {
                         menuVisionReplacePaneImage(statusAlt, menuVisionResource(MakeTplNameSysFile(id)));
                     }
                 }
             } else {
-                if (current != 0) {
+                if (buffIds[0] != 0) {
                     const char* images[4] = {"mf71_btl00_pnmk00.tpl", "mf71_btl00_pnmk01.tpl",
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
-                        if (current == ids[i]) {
+                        if (buffIds[0] == ids[i]) {
                             TPLPalette* image = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, images[i], 0));
                             if (image != 0) {
                                 PaneSetTexPalette(panic, image);
@@ -1005,14 +1004,14 @@ void driveVisionUpdate(int flags) {
                         }
                     }
                     if (!panic->IsVisible()) {
-                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", current);
+                        u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", buffIds[0]);
                         if (id != 0) {
                             menuVisionReplacePaneImage(status, menuVisionResource(MakeTplNameSysFile(id)));
                         }
                     }
                 }
-                if (previous != 0) {
-                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", previous);
+                if (buffIds[1] != 0) {
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", buffIds[1]);
                     if (id != 0) {
                         menuVisionReplacePaneImage(statusAlt, menuVisionResource(MakeTplNameSysFile(id)));
                     }

@@ -2575,7 +2575,7 @@
   "src/kyoshin/cf/CfMapItemManager.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
-   "extern_cpp_decl": 3
+   "extern_cpp_decl": 2
   },
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {
@@ -3020,7 +3020,6 @@
    "c_style_ptr_cast": 1,
    "goto_count": 4,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 1,
    "void_ptr": 5
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
@@ -3395,11 +3394,15 @@
   },
   "src/kyoshin/code_802405F4.hpp": {},
   "src/kyoshin/code_8025FB10.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 3,
-   "extern_cpp_decl": 1
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 2
   },
   "src/kyoshin/code_8025FB10.hpp": {},
+  "src/kyoshin/code_802618D8.cpp": {
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 1
+  },
+  "src/kyoshin/code_802618D8.hpp": {},
   "src/kyoshin/code_80274B20.cpp": {
    "extern_c_nonlbl_def": 2
   },
@@ -3680,7 +3683,6 @@
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
    "reinterpret_cast": 3,
    "void_ptr": 2
   },
@@ -3765,7 +3767,6 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/menu/CMenuPlayAward.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuQstCnt.cpp": {
@@ -3833,8 +3834,7 @@
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
   "src/kyoshin/menu/CMenuUpdate.cpp": {
    "c_style_ptr_cast": 1,
-   "char_literal_cast": 2,
-   "pre_include_define": 1
+   "char_literal_cast": 2
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {
    "extern_c_nonlbl_decl": 5,
@@ -3881,9 +3881,7 @@
   "src/kyoshin/menu/code_80272AD8.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
-   "pseudo_member": 1,
-   "ptr_to_int_cast": 2,
-   "reinterpret_cast": 10,
+   "reinterpret_cast": 7,
    "void_ptr": 5
   },
   "src/kyoshin/menu/code_802ADB08.cpp": {},
@@ -4004,8 +4002,7 @@
   },
   "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
-   "c_style_ptr_cast": 9,
-   "ptr_pun_deref": 13,
+   "c_style_ptr_cast": 6,
    "void_ptr": 4
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {

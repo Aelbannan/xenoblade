@@ -99,8 +99,10 @@ void CSkipTimer2HoldRelease(CSkipTimer2* timer, u8 arg) {
 }
 
 void CSkipTimerStampSlotText(CSkipTimer2* timer, int arg1, int arg2) {
+    int hour = arg1;
+    int minute = arg2;
     char buf[0x20];
-    sprintf(buf, "%d:%02d", arg1, arg2);
+    sprintf(buf, "%d:%02d", hour, minute);
     LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(timer->mField18),
                          "txt_time", buf, 0);
 }

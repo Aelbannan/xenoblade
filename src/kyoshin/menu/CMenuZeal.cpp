@@ -422,16 +422,11 @@ int CMenuZeal::getZealResult() {
 
         mField_94 = 0.0f;
         if (mField_C4 == 3) {
-            // Stage-3 timing: result 2 while 0x98 sits in
-            // [100.0, 1.5 * 0xB4 + 100.0], else 1. The sound id is
-            // Named float temps keep MWCC's retail FPR allocation.
-            f32 minGauge = 100.0f;
-            f32 gauge = mField_98;
+            // Stage-3 timing: result 2 while the gauge sits in
+            // [100, 100 + 1.5 * speed], else 1.
             int result;
             u32 sound;
-            if (minGauge <= gauge &&
-                gauge <=
-                    mField_B4 * 1.5f + minGauge) {
+            if (100.0f <= mField_98 && mField_98 <= 100.0f + 1.5f * getAnimSpeed()) {
                 result = 2;
                 sound = 0xa9;
             } else {

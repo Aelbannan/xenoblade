@@ -1081,6 +1081,7 @@ kyoshin/cf/CfMapItemManager.cpp:
 	.data        start:0x805316d0 end:0x80531710
 	.rodata        start:0x80503390 end:0x80503438
 	.sdata        start:0x80662420 end:0x80662440
+	.sbss        start:0x80664298 end:0x806642A0
 	.sdata2        start:0x80667780 end:0x806677E0
 kyoshin/cf/object/CActorParam.cpp:
 	extab       start:0x8000E3C0 end:0x8000E5C0
@@ -1097,7 +1098,7 @@ kyoshin/menu/CMenuZeal.cpp:
 
 	.data        start:0x80531BE8 end:0x80531ce8
 	.rodata        start:0x80503448 end:0x805036c8
-	.sbss        start:0x80664298 end:0x806642a8
+	.sbss        start:0x806642A0 end:0x806642A8
 	.sdata        start:0x80662440 end:0x80662448
 	.sdata2        start:0x80667870 end:0x80667898
 kyoshin/realtimeevt/CREvtCamera.cpp:
@@ -2060,14 +2061,19 @@ kyoshin/CPcKizunaChart.cpp:
 	.rodata        start:0x8050db18 end:0x8050db38
 	.sdata2        start:0x806688a8 end:0x806688b8
 kyoshin/code_8025FB10.cpp:
-	extab       start:0x800177E0 end:0x80017890
-	extabindex  start:0x80030238 end:0x800302D4
-	.text       start:0x80261C5C end:0x802655C8
+	extab       start:0x800177E0 end:0x80017820
+	extabindex  start:0x80030238 end:0x80030298
+	.text       start:0x80261C5C end:0x80263B68
+	.sdata2     start:0x806688B8 end:0x806688C0
+kyoshin/code_802618D8.cpp:
+	extab       start:0x80017820 end:0x80017890
+	extabindex  start:0x80030298 end:0x800302D4
+	.text       start:0x80263B68 end:0x802655C8
 
 	.data        start:0x805376b8 end:0x805378b0
 	.sbss        start:0x80664860 end:0x80664878
 	.sdata        start:0x80662980 end:0x80662988
-	.sdata2     start:0x806688b8 end:0x806688f0
+	.sdata2     start:0x806688C0 end:0x806688F0
 kyoshin/menu/CMenuPassiveSkill.cpp:
 	extab       start:0x80017890 end:0x800179C4
 	extabindex  start:0x800302D4 end:0x8003037C

@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/code_802618D8.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 
 #include <types.h>
@@ -13,7 +14,6 @@
 #include <revolution/cx/CXStreamingUncompression.h>
 #include "monolib/util/resvector.hpp"
 
-void TextState_DrawStaged();
 float MaruShadowLoadGlobalFloat();
 u8* getGlobalSda(void);
 void MaruShadowStoreGlobalFloat(float v);
@@ -355,10 +355,9 @@ u32 Env_RegionCode();
 
 
 // Imports for EvtSeqUpdateEvtTable (event-sequence update): minimap/event gates
-// (CMiniMap.cpp / CMenuKizunagram.cpp), tag-processor notify (code_8025FB10.cpp)
+// (CMiniMap.cpp / CMenuKizunagram.cpp), tag-processor notify (code_802618D8.cpp)
 // and the menu BGM/voice helpers (code_80187F14.cpp / code_801A929C.cpp).
 void MiniMapSetActiveFlag();
-void IdTable_SeekIndex(int index);
 
 
 // Imports for EvtSeqUpdateSequence (event-sequence update): scene fade helpers
@@ -381,8 +380,6 @@ const char* evtGetBaseNameAddr();
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;
 void CTaskGame_resetStream();
-// Static shutdown for the shared menu-text state (code_8025FB10.cpp).
-void __dt__80261B1C();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
 
 

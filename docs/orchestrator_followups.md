@@ -7028,3 +7028,12 @@ land it on its own with a snapshot refresh.
 - CScnItemPool uses the real `reslist` members and `std::find`; its `-inline noauto` flag became `dont_inline`, because retail emits each member right after its first caller.
 - The template form of `removeExt` is supported by retail: it keeps one weak `"."` per FixStr size (32 and 128), and CWorkSystemPack's reference resolves to the 32-byte copy in
   another unit. The two string symbols carry the template spelling now; before, the 128 copy was a hand-made `sExtensionSeparator`.
+
+## 2026-12-22 — B11-KYOSHIN1
+- Finished: CMenuZeal, CMenuVision, CMenuKizunaTalk, code_8025FB10 and the new code_802618D8 split from it, CMenuUpdate, CSkipTimer, CfObjectMap, CMenuBattleEnd, code_80272AD8.
+- The split of code_8025FB10 at US 0x80263B68 rests on the `.sdata2` pool restarting 8-aligned at 0x806688C0; the old file forced both pools into one hand-made struct.
+- Weak evidence, kept because it matches: CSkipTimer's `hour`/`minute` locals (only sign is the larger JP body) and `setMessage` in code_802618D8 (our name; retail tests the pointer twice).
+- OPEN BUG: CREvtEffect `updateEffects` has two inverted frame-delta tests (`< 0.001f`, retail `>=`), marked FIXME. Correcting them gives 90.6% but makes the function 8 bytes too long, so the
+  unit's extab stops matching and the land gate refuses it (there is no extab allowance, and none was added). Fix them together with the rest, which looks like the IR optimizer being off in
+  retail; no trigger is attested. The type cleanup from the same patch landed. CfCamEvent `frameDriver` used ray mask 0x04000000 where retail has 0x00040000 (now 93.3%).
+- CMenuLvUp `create`/`registerAction` also look IRO-off. `data diff` passed CMenuKizunaTalk while `sKizunaBdatTable` was undefined; only the link gate noticed. Notes: `docs/handoff/lanes-2026-12-22/B11-NOTES.md`.

@@ -37,13 +37,6 @@
 #include "kyoshin/CTagProcessor.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-CPlayAwardEntry::CPlayAwardEntry() {
-    word0 = 0;
-    word1 = 0;
-}
-
-CPlayAwardEntry::~CPlayAwardEntry() {}
-
 // Entry-array constructor: the 512 award entries are constructed by the
 // compiler (array helper), then the trailing state fields are initialised.
 CPlayAwardEntryArray::CPlayAwardEntryArray() {
@@ -57,6 +50,8 @@ CPlayAwardEntryArray::CPlayAwardEntryArray() {
     field_1008[1] = 0;
 }
 
+CPlayAwardEntryArray::~CPlayAwardEntryArray() {}
+
 // Rebuild the award-list entry array from the BDAT award table: count the
 // present award types, sort their indices by sort key, then append each
 // award's text binding to the page indexed by its type key. Skips entirely
@@ -66,10 +61,8 @@ void CPlayAwardEntryArray::buildEntries() {
         return;
     }
 
-    const char* const s = "JNL_playaward";
-    void* fp;
     void* bdat = sPlayAwardBdat;
-    fp = getFP(s);
+    void* fp = getFP("JNL_playaward");
     field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     // Count the award types present in the BDAT award table (row 0x312c +
@@ -81,32 +74,30 @@ void CPlayAwardEntryArray::buildEntries() {
     }
 
     // Page-progress ratio: present / total, scaled.
-    field_1004 =
-        (float)field_1000 / (float)field_1001 * 100.0f;
+    f32 present = field_1000;
+    f32 total = field_1001;
+    field_1004 = present / total * 100.0f;
 
     u8 buf[0x100];
     // Fill the sort buffer with the award indices 1..count.
-    u8 count = field_1001;
-    for (u8 j = 0; j < count; j++) {
+    for (u8 j = 0; j < field_1001; j++) {
         buf[j] = j + 1;
     }
 
     // Bubble-sort the indices by their BDAT "order" column (XOR swap).
     for (u8 outer = 0; outer < field_1001 - 1; outer++) {
-        int swapped = 0;
+        bool swapped = false;
         for (u8 inner = 0; inner < (field_1001 - 1) - outer; inner++) {
-            u8* p = &buf[inner];
-            u8 oa = BdatGetU8Direct(bdat, "order", p[0]);
-            u8 b = p[1];
-            u8 ob = BdatGetU8Direct(bdat, "order", b);
+            u8 oa = BdatGetU8Direct(bdat, "order", buf[inner]);
+            u8 ob = BdatGetU8Direct(bdat, "order", buf[inner + 1]);
             if (oa > ob) {
-                swapped = 1;
-                p[0] ^= b;
-                p[1] ^= p[0];
-                p[0] ^= p[1];
+                swapped = true;
+                buf[inner] ^= buf[inner + 1];
+                buf[inner + 1] ^= buf[inner];
+                buf[inner] ^= buf[inner + 1];
             }
         }
-        if (swapped == 0) break;
+        if (!swapped) break;
     }
 
     // Build the per-page award entries: bind the text for each award and
@@ -119,10 +110,7 @@ void CPlayAwardEntryArray::buildEntries() {
 
         u8 key2 = BdatGetU8Direct((const void*)bdat, "com1_terms1", val);
         u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
-        int flag = 0;
-        if (key2 <= field_1000 && key3 <= CtrlRemote_TouchBitByArg(0x20)) {
-            flag = 1;
-        }
+        bool flag = key2 <= field_1000 && key3 <= CtrlRemote_TouchBitByArg(0x20);
 
         char* s1;
         char* s2;
@@ -138,12 +126,7 @@ void CPlayAwardEntryArray::buildEntries() {
             }
         }
 
-        CPlayAwardEntry entry;
-        entry.word0 = (u32)s1;
-        entry.word1 = (u32)s2;
-        u8 cnt = field_1008[page];
-        field_1008[page] = cnt + 1;
-        PlayAward_CopyEntry(&mEntries[page][cnt], &entry);
+        mEntries[page][field_1008[page]++] = CPlayAwardEntry(s1, s2);
 
         // Remember the scroll position for the entry the player is on.
         u8 cur = code80135FDC_getByte_6407F();
@@ -160,13 +143,10 @@ void CPlayAwardEntryArray::buildEntries() {
     }
 }
 
-// Copy an 8-byte award entry (load both words before storing, like entries[i] = src).
-void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src) { *dst = *src; }
-
 // Entry lookup on the current page; returns 0 when param >= 0x100.
-u8* CPlayAwardEntryArray::findEntry(int param) {
+CPlayAwardEntry* CPlayAwardEntryArray::findEntry(int param) {
     if (param >= 256) return 0;
-    return (u8*)&mEntries[mPageIndex][param & 0xFF];
+    return &mEntries[mPageIndex][param & 0xFF];
 }
 
 CPlayAwardList::CPlayAwardList(int)
@@ -505,12 +485,11 @@ void CPlayAwardList::BindOpenAnims() {
 void CPlayAwardList::RefreshEntryPanes() {
     char buf[0x20];
     for (u8 i = 0; i < 9; i++) {
-        CPlayAwardEntry* entry = reinterpret_cast<CPlayAwardEntry*>(
-            mEntryArray.findEntry((u8)(i + field_0x8E)));
+        CPlayAwardEntry* entry = mEntryArray.findEntry((u8)(i + field_0x8E));
         sprintf(buf, "txt_tit%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout20, buf, reinterpret_cast<char*>(entry->word0), 0);
+        LayoutSetTextBoxFmtValue(mLayout20, buf, entry->mTitle, 0);
         sprintf(buf, "txt_exp%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout20, buf, reinterpret_cast<char*>(entry->word1),
+        LayoutSetTextBoxFmtValue(mLayout20, buf, entry->mComment,
                       reinterpret_cast<CTagProcessorBase*>(field_0x2C));
     }
 }

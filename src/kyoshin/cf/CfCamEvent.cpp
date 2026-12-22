@@ -128,11 +128,6 @@ float CfCamEvent::getFov() {
 void CfCamEvent::frameDriver() {
     // All locals declared at function top: MWCC's allocation order for this
     // function matches the original TU's C-style declaration layout.
-    ml::CVec3 aim;
-    ml::CVec3 pos;
-    ml::CVec3 diff;
-    ml::CVec3 probe1;
-    ml::CVec3 probe2;
     ml::CMat34 srcBlock;
     reslist<CfObject*>* nodeList;
     _reslist_node<CfObject*>* node;
@@ -161,10 +156,9 @@ void CfCamEvent::frameDriver() {
     // Refresh the position/aim copies and recompute the error-checked
     // direction vector from the last lookat target.
     mEye = mState.pos;
-    aim = mEye;
-    pos = mState.lookat;
-    diff = pos - field_0x58;
-    field_0x18C = diff;
+    ml::CVec3 aim(mEye);
+    ml::CVec3 pos(mState.lookat);
+    field_0x18C = pos - field_0x58;
     if (field_0x18C.isErr()) {
         field_0x18C = ml::CVec3::zero;
     }
@@ -192,19 +186,22 @@ void CfCamEvent::frameDriver() {
             // Follow path: keep the aim point on-screen by clamping it
             // against the ground-probe results, then forward to the
             // follow hook.
-            if (ScnRes_VertRayForward_E398(&pos, 0, 0x04000000, 0, 2.0f,
+            if (ScnRes_VertRayForward_E398(&pos, 0, 0x00040000, 0, 2.0f,
                               0.0f) != 0) {
+                ml::CVec3 probe1;
                 ScnRes_CopyEntryHead(&probe1, 0);
-                if (pos.y < probe1.y + sCamGroundProbeOffsetY) {
-                    pos.y = probe1.y + sCamGroundProbeOffsetY;
+                f32 minY = probe1.y + sCamGroundProbeOffsetY;
+                if (pos.y < minY) {
+                    pos.y = minY;
                 }
             }
-            ml::CVec3 probe2_unused;
-            if (ScnRes_VertRayForward_E398(&aim, 0, 0x04000000, 0, 3.0f,
+            if (ScnRes_VertRayForward_E398(&aim, 0, 0x00040000, 0, 3.0f,
                               0.0f) != 0) {
+                ml::CVec3 probe2;
                 ScnRes_CopyEntryHead(&probe2, 0);
-                if (aim.y < 0.1f + probe2.y) {
-                    aim.y = 0.1f + probe2.y;
+                f32 minY = 0.1f + probe2.y;
+                if (aim.y < minY) {
+                    aim.y = minY;
                 }
             }
             nop07C0(&aim, &pos);
@@ -212,9 +209,7 @@ void CfCamEvent::frameDriver() {
             // Non-follow path: pull the aim point part-way toward the
             // camera position.
             if (correctCamGround(&mState.lookat, &aim, &field_0x34, 0) != 0) {
-                diff = aim - field_0x34;
-                probe1 = diff * 0.5f;
-                aim = field_0x34 + probe1;
+                aim = field_0x34 + (aim - field_0x34) * 0.5f;
                 unk1DC = 0.0f;
             }
         }

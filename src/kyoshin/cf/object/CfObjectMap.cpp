@@ -147,12 +147,19 @@ void* cf::CfObjectMap::CfObjectModel_checkTargetNode(void* packedId) {
 }
 
 void cf::CfObjectMap::updateEvents() {
-    ResInfoEntry* resA = CfRes_getInstPtrBC();
-    ResInfoEntry* resB = CfRes_getInstPtr80();
-    ResInfoEntry* resC = CfRes_getInstPtrF8();
+    ResInfoEntry* resA;
+    u32 field1;
+    u32 field2;
+    ml::CVec3* pDir1;
+    ml::CVec3* pDir2;
+    ResInfoEntry* resB;
+    ResInfoEntry* resC;
+    resA = CfRes_getInstPtrBC();
+    resB = CfRes_getInstPtr80();
+    resC = CfRes_getInstPtrF8();
     u32 packed = this->field_0x2F38;
-    u32 field1 = (packed >> 20) & 0x7F;
-    u32 field2 = (packed >> 10) & 0x3FF;
+    field1 = (packed >> 20) & 0x7F;
+    field2 = (packed >> 10) & 0x3FF;
 
     if ((resB->field_0x00 & 0x10) != 0) {
         // Per-frame map event processing (model-space delegate list).
@@ -163,9 +170,9 @@ void cf::CfObjectMap::updateEvents() {
                 u32 type;
                 u32 fieldC;
                 u32 field10;
-                char* delegate = CfRes_extType(static_cast<char*>(iter), (s16)i, &type, &fieldC, &field10);
                 void* obj = 0;
                 u32 flag = 0;
+                char* delegate = CfRes_extType(static_cast<char*>(iter), (s16)i, &type, &fieldC, &field10);
                 if (type == 1) {
                     KyoshinHeap_AllocFld10(field10);
                     obj = resB->field_0x2C->getResourceBase(resB, 0);
@@ -220,19 +227,17 @@ void cf::CfObjectMap::updateEvents() {
         goto done;
     }
     {
-        char buf[0x40];
-        u32 len = 0;
-        this->field_0x8E += 1;
-        buf[0] = 0;
-        Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), resB->field_0x04, 1, 0);
+        this->field_0x8E++;
+        ml::FixStr<64> buf;
+        Tok_FormatStr(buf, resB->field_0x04, 1, 0);
         this->field_0x90 = (u8*)resB->field_0x2C->getLazyField10(resB);
         this->field_0xDC = resC->field_0x2C->getLazyField20(resC);
         CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->field_0x90, 5, 1, 0, 0x30);
         this->installSub(sub);
         this->field_0x2F2C.clearPoolData();
         if (this->field_0xDC != 0) {
-            this->field_0xEC = gmScene->createItemId(this->field_0xDC, buf);
-            this->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
+            this->field_0xEC = gmScene->createItemId(this->field_0xDC, buf.c_str());
+            this->field_0x2F2C.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
             this->field_0x2F2C.initFromConfig((u8*)this->field_0xDC);
         }
         if (this->field_0xE0 != 0) {
@@ -247,37 +252,29 @@ void cf::CfObjectMap::updateEvents() {
             CTaskLOD::notifyLODTick(0.0f);
         }
         if (this->field_0xE8 != 0) {
-            IScnEnvCtl* fx = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->field_0xE8, 7);
-            this->mEnvLgtCtrl = fx;
-            if (fx != 0) {
-                fx->scnLgtSetSlotBits(1, 1);
+            this->mEnvLgtCtrl = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->field_0xE8, 7);
+            if (this->mEnvLgtCtrl != 0) {
+                this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 1);
 
                 ml::CVec3 dir1(0.0f, 1.0f, 1.0f);
-                f32 len1 = dir1.y * dir1.y + dir1.x * dir1.x + dir1.z * dir1.z;
-                if (dir1.x == len1) {
-                    dir1 = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(dir1, dir1);
-                }
+                pDir1 = &dir1;
+                pDir1->normalizeSub();
                 ml::CVec3 scale1(0.5f, 0.5f, 0.5f);
-                fx->scnLgtWriteSlotVecs(1, 0, &dir1, &scale1);
+                this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 0, pDir1, &scale1);
 
                 ml::CVec3 dir2(0.0f, 1.0f, -1.0f);
-                f32 len2 = dir2.y * dir2.y + dir2.x * dir2.x + dir2.z * dir2.z;
-                if (dir2.x == len2) {
-                    dir2 = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(dir2, dir2);
-                }
+                pDir2 = &dir2;
+                pDir2->normalizeSub();
                 ml::CVec3 scale2(0.5f, 0.5f, 0.5f);
-                fx->scnLgtWriteSlotVecs(1, 1, &dir2, &scale2);
+                this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 1, pDir2, &scale2);
 
-                u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
-                if ((bdat & 1) == 0) {
-                    fx->scnLgtSetSlotBits(1, 0);
+                BdatValue attr;
+                attr.w = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
+                if ((attr.b & 1) == 0) {
+                    this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 0);
                     ml::CVec3 dir3(0.15f, 0.15f, 0.15f);
-                    fx->scnLgtWriteSlotScale(0, 0, &dir3, 46.0f);
-                    fx->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
+                    this->mEnvLgtCtrl->scnLgtWriteSlotScale(0, 0, &dir3, 46.0f);
+                    this->mEnvLgtCtrl->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 this->field_0x2F41 = 0;
             }
@@ -403,13 +400,6 @@ u32 cf::CfObjectModel::CfObjectModel_getAnimFlags() { return 0; }
 void* cf::CfObjectModel::CfObjectModel_getAnimState() { return 0; }
 
 
-
-void cf::CfObjectMap::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {}
-
-cf::CfObjectMap::~CfObjectMap() {
-    CfObject_releaseMoveTargets();
-}
-
 void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {
     // Retail forwarder at 0xD4 -> slot 0xD0 (virtual CfObject_syncMoveHead).
     this->CfObject_syncMoveHead(value);
@@ -418,4 +408,10 @@ void cf::CfObjectModel::CfObject_applyMoveYaw(float value) {
 void cf::CfObjectModel::CfObject_setMoveYaw(float value) {
     // Retail forwarder at 0xC8 -> slot 0xC4 (virtual CfObject_setMoveHeadAngle).
     this->CfObject_setMoveHeadAngle(value);
+}
+
+void cf::CfObjectMap::CfObject_UnkVirtualFunc7(const ml::CVec3* vec) {}
+
+cf::CfObjectMap::~CfObjectMap() {
+    CfObject_releaseMoveTargets();
 }

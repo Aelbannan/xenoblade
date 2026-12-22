@@ -5,6 +5,8 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "monolib/core/CSchedule.hpp"
+#include "monolib/math/CCol4.hpp"
+#include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 class IEffectAct;
@@ -13,27 +15,6 @@ class IEffectAct;
 // Opaque helper objects touched by this TU (only the fields used here are
 // declared; the rest of each object is unknown).
 // ---------------------------------------------------------------------------
-
-// Effect instance created by EffRoot_AddSchedReq. The rotation/scale params at
-// 0x1C-0x4C are raw 32-bit word copies of the CREvtEffect anim fields
-// (retail copies them with lwz/stw, so they are declared s32 here).
-struct CEffectInst {
-    /* 0x00 */ u16 mFlags;         // bit 0x4000 = parent-bound
-    /* 0x02 */ u8 mPad2[0x12];
-    /* 0x14 */ IEffectAct* mParent;
-    /* 0x18 */ u8 mPad18[0x4];
-    /* 0x1C */ s32 mRot[3];        // rotation params (mAnm2Translate raw copy)
-    /* 0x28 */ s32 mRotScaled[3];  // rotation * frame-rate divisor
-    /* 0x34 */ s32 mScale[3];      // mAnm2Scale raw copy
-    /* 0x40 */ s32 mScale2[3];     // mAnm3Scale raw copy
-    /* 0x4C */ s32 mFloat4C;       // mFloat12C raw copy
-    /* 0x50 */ f32 mPosX;
-    /* 0x54 */ u8 mPad54[0x4];
-    /* 0x58 */ u8 mPriority;
-    /* 0x59 */ u8 mField59;
-    /* 0x5A */ u8 mPad5A[0x2];
-    /* 0x5C */ s32 mMode;
-};
 
 // Minimal view of the layout model object created by scnImN4BuildByIdx
 // (only the fields touched by this TU are declared).
@@ -97,12 +78,11 @@ public:
     /* 0xCC */ nw4r::math::VEC3 mAnm1Translate;
     /* 0xD8 */ nw4r::math::VEC3 mAnm1Rotate;
     /* 0xE4 */ nw4r::math::VEC3 mAnm1Scale;
-    /* 0xF0 */ nw4r::math::VEC3 mAnm2Scale;
-    /* 0xFC */ nw4r::math::VEC3 mAnm2Rotate;
-    /* 0x108 */ nw4r::math::VEC3 mAnm2Translate;
+    /* 0xF0 */ ml::CVec3 mAnm2Scale;
+    /* 0xFC */ ml::CVec3 mAnm2Rotate;
+    /* 0x108 */ ml::CVec3 mAnm2Translate;
     /* 0x114 */ nw4r::math::VEC3 mAnm3Translate;
-    /* 0x120 */ nw4r::math::VEC3 mAnm3Scale;
-    /* 0x12C */ f32 mFloat12C;
+    /* 0x120 */ ml::CCol4 mColor;
     /* 0x130 */ s32 mLastFrame;
     /* 0x134 */ u8 mFlag134;
     /* 0x138 */ void* mBdatData;

@@ -1,7 +1,4 @@
 // High-level C++ reconstruction for kyoshin/menu/CMenuUpdate
-// ~IScnRender stays out of line here: retail's ~CMenuUpdate calls
-// __dt__10IScnRenderFv (the inline-empty header form would elide it).
-#define ISCN_RENDER_OUT_OF_LINE_DTOR
 // Retail compiled this TU without inlining (configure.py: -inline off):
 // every trivial inline it uses (the IUIWindow / CTTask<IUIWindow> /
 // IWorkEvent / IScnRender / entry ctors, Layout::GetRootPane,
@@ -206,12 +203,6 @@ void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
 // Resource/pane names are string literals (pooled in @stringBase0); mLayout is
 // reloaded from the object before every use.
 void CMenuUpdate::RebindLayout() {
-    u32 width;
-    u32 height;
-    nw4r::lyt::Pane* paneA;
-    nw4r::lyt::Pane* paneB;
-    nw4r::lyt::Pane* paneC;
-    nw4r::lyt::Pane* paneD;
     CMenuUpdate* obj = this;
 
     obj->mLayout->UnbindAllAnimation();
@@ -230,9 +221,8 @@ void CMenuUpdate::RebindLayout() {
         PaneSetTexPaletteByName(obj->mLayout, "pic_button_b", tex);
 
         // Size the button panes to the first texture of the palette.
-        // u32 locals so the int->float conversion uses the 0x4330 double trick.
-        width = tex->descriptorArray->textureHeader->width;
-        height = tex->descriptorArray->textureHeader->height;
+        u32 width = tex->descriptorArray->textureHeader->width;
+        u32 height = tex->descriptorArray->textureHeader->height;
 
         nw4r::lyt::Pane* pane = obj->mLayout->GetRootPane()->FindPaneByName("pic_button_q", true);
         if (pane != NULL) {
@@ -256,10 +246,10 @@ void CMenuUpdate::RebindLayout() {
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_g", animName, 0);
     LayoutSetTextBoxFmtValue(obj->mLayout, "txt_kakunin_b", animName, 0);
 
-    paneA = obj->mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
-    paneB = obj->mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
-    paneC = obj->mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
-    paneD = obj->mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
+    nw4r::lyt::Pane* paneA = obj->mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
+    nw4r::lyt::Pane* paneB = obj->mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
+    nw4r::lyt::Pane* paneC = obj->mLayout->GetRootPane()->FindPaneByName("nul_gram", true);
+    nw4r::lyt::Pane* paneD = obj->mLayout->GetRootPane()->FindPaneByName("nul_buf", true);
     setPaneVisible(paneA, 0);
     setPaneVisible(paneB, 0);
     setPaneVisible(paneC, 0);
@@ -381,12 +371,14 @@ void CMenuUpdate::RebindLayout() {
         // Face-texture columns of JNL_PClinelist, narrow/wide variant per slot.
         const char* face1Cols[2] = {"face_n01", "face_m01"};
         const char* face2Cols[2] = {"face_n02", "face_m02"};
-        u16 face1 = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], obj->mCurrent.mArg2);
-        u16 face2 = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mCurrent.mArg2);
-        char* s1 = BdatTouchStringCell("SYS_filelist", "filename", face1);
-        char* s2 = BdatTouchStringCell("SYS_filelist", "filename", face2);
-        obj->FormatNotifyText("pic_face00", s1);
-        obj->FormatNotifyText("pic_face01", s2);
+        u16 faces[2];
+        faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], obj->mCurrent.mArg2);
+        faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], obj->mCurrent.mArg2);
+        char* names[2];
+        names[0] = BdatTouchStringCell("SYS_filelist", "filename", faces[0]);
+        names[1] = BdatTouchStringCell("SYS_filelist", "filename", faces[1]);
+        obj->FormatNotifyText("pic_face00", names[0]);
+        obj->FormatNotifyText("pic_face01", names[1]);
         PaneSetVtxColorByName(obj->mLayout, "pic_face00", -1);
 
         if (obj->mCurrent.mArg3 < 0) {

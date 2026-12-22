@@ -25,6 +25,8 @@ class CEventFile;
 
 // One entry of the internal message/queue array (stride 8).
 struct UnkBattleEntry {
+    UnkBattleEntry() : flag(0), param(0) {}
+
     u8 flag;   // +0x00
     u8 _pad[3];
     u32 param; // +0x04

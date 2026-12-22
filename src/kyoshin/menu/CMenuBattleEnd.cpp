@@ -23,28 +23,14 @@
 // ---------------------------------------------------------------------------
 CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
     : mScene(scene), mMemRegion(), mAnim88(0), mAnim8C(0), mAnim90(0) {
-    mEntries[0].flag = 0;
-    mEntries[0].param = 0;
-    // Pointer loop over entries[1..3]: retail computes the trip count from the
-    // end/start addresses and guards with a redundant cmplw/bge pair.
-    for (UnkBattleEntry* p = &mEntries[1]; p < &mEntries[4]; p++) {
-        p->flag = 0;
-        p->param = 0;
-    }
-
     mState = 1;
     mMode = mode;
     mParam = param;
 
-    // Retail re-clears the whole queue unrolled after setting the state fields.
-    mEntries[0].flag = 0;
-    mEntries[0].param = 0;
-    mEntries[1].flag = 0;
-    mEntries[1].param = 0;
-    mEntries[2].flag = 0;
-    mEntries[2].param = 0;
-    mEntries[3].flag = 0;
-    mEntries[3].param = 0;
+    for (int i = 0; i < 4; i++) {
+        mEntries[i].flag = 0;
+        mEntries[i].param = 0;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -218,19 +204,8 @@ void advanceBattleEndQueue(CMenuBattleEnd* obj) {
 // ---------------------------------------------------------------------------
 void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
     UnkBattleEntry packed[4];
-    packed[0].flag = 0;
-    packed[0].param = 0;
-    packed[1].flag = 0;
-    packed[1].param = 0;
-    packed[2].flag = 0;
-    packed[2].param = 0;
-    packed[3].flag = 0;
-    packed[3].param = 0;
     u8 count = 0;
 
-    // Retail is this 4-iteration loop unrolled by MWCC: entry[0]'s copy
-    // constant-folds to `packed[0]` / `count = 1` (no clrlslwi index math),
-    // while entries[1..3] use the general computed-index form.
     for (int i = 0; i < 4; i++) {
         if (obj->mEntries[i].flag != 0) {
             packed[count].flag = obj->mEntries[i].flag;
@@ -239,9 +214,11 @@ void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
         }
     }
 
-    if (count < 4) {
-        for (u32 i = 0; i < 4; i++) {
-            if (i >= count) {
+    // Compared as unsigned words: retail uses cmplw, not the s16 counter's cmpw.
+    u32 used = count;
+    if (used < 4) {
+        for (s16 i = 0; i < 4; i++) {
+            if (i >= used) {
                 obj->mEntries[i].flag = 0;
                 obj->mEntries[i].param = 0;
             } else {
@@ -261,4 +238,3 @@ void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
 // name-guess: 0x80664898 is the 8-byte .sbss singleton slot between
 // sInstance__17CMenuPassiveSkill and sInstance__14CMenuPlayAward.
 CMenuBattleEnd* CMenuBattleEnd::sInstance;
-u32 battleEnd_sbss_pad9C = 0; // (retail .sbss is 8B; content ignored by gate)

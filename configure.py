@@ -499,7 +499,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/object/CfObjectEff.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
             Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.
-            Object(NonMatching, "kyoshin/cf/object/CfObjectMap.cpp"),
+            Object(Matching, "kyoshin/cf/object/CfObjectMap.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectModel.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectMove.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectNpc.cpp"),
@@ -543,7 +543,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_80135FDC.cpp"),
             Object(NonMatching, "kyoshin/CUIWindowManager.cpp"),
             Object(NonMatching, "kyoshin/cf/CfBdat.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
+            Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGetItem.cpp"),
@@ -569,7 +569,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModel.cpp"),
             Object(NonMatching, "kyoshin/cf/CfMapItemManager.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CActorParam.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuZeal.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuZeal.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtCamera.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtModelMap.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModelObj.cpp"),
@@ -603,12 +603,12 @@ config.libs = [
             Object(NonMatching, "kyoshin/code_801A929C.cpp"),
             Object(Matching, "kyoshin/plugin/pluginSnd.cpp"),
             Object(Matching, "kyoshin/plugin/pluginGame.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuVision.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuVision.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleCommu.cpp"),
             Object(Matching, "kyoshin/cf/CPcEffect07.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGetItemMulti.cpp"),
             Object(NonMatching, "kyoshin/cf/CSuddenCommu.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/CMenuKizunaTalk.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuItemExchange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfSoundMan.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CfPadTask.cpp"),
@@ -690,16 +690,17 @@ config.libs = [
             Object(NonMatching, "kyoshin/CKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i A/B after removing the two C++ dummy twins: default 70/83, +`-ipa off` 70/83, +`-inline noauto` 70/83 (all identical); no extra flag
             Object(NonMatching, "kyoshin/CPcKizunagram.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CPcKizunaChart.cpp"),
-            Object(NonMatching, "kyoshin/code_8025FB10.cpp"),
+            Object(Matching, "kyoshin/code_8025FB10.cpp"),
+            Object(Matching, "kyoshin/code_802618D8.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CPassiveSkill.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without any noinline/pragma scaffolding
             Object(Matching, "kyoshin/cf/CfGimmickEne.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuBattleEnd.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuBattleEnd.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPlayAward.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),  # -func_align 4 after -O4,s: retail tiles this unit's functions at 4 bytes (-O4,s alone re-aligns them to 16)
             # Retail CMenuPlayAward .text ends after its @88@ MI adjusting thunks
             # at 0x80272AD8; the CPlayAwardEntry/EntryArray/List widget that
             # follows is the next TU.
-            Object(NonMatching, "kyoshin/menu/code_80272AD8.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/menu/code_80272AD8.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/CMenuKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSysWinBuff.cpp"),
@@ -749,7 +750,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuOption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/COption.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # wave-i follow-up: retail is a size TU; -O4,s alone reproduces the three #pragma optimize_for_size bodies byte-for-byte (object SHA-256 identical). A/B: pragma-free -inline noauto 19/48, -func_align 4 alone 17/48, -O4,s (+ -func_align 4 / -inline noauto) 22/48 with byte-identical objects; no codegen pragmas needed
             Object(Matching, "kyoshin/menu/CMenuSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
+            Object(Matching, "kyoshin/CSkipTimer.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # default -ipa file folds the natural CSysWin/CSkipTimer2 assignments; -ipa off loses BeginLoad/OnFileEvent, -inline noauto is identical here
             Object(Matching, "kyoshin/cf/chain/CChainEffect.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoice.cpp"),
             Object(NonMatching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),

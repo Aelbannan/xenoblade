@@ -34,6 +34,7 @@
 void checkKizunaGate(CMenuKizunaTalk* window);
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
+u8* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
 
 // ---------------------------------------------------------------------------
 // Constructor: the inlined CTTask<IUIWindow> / IUIWindow bases write the
@@ -459,47 +460,45 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         Class_8045F858 regionHandle(&this->mMemRegion);
         void* data = this->mFile1->getData();
         mtl::MemManager::setMemInitFlag(false);
-        nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
-        this->mArcAccessor = acc;
-        acc->Attach(data, "arc");
-        buildLayout(&this->mLayout, acc, "mf70_cf60_syswin04.brlyt");
-        bindLayoutAnimTransform(this->mLayout, &this->mAnim, acc, "mf70_cf60_syswin04_in.brlan");
+        this->mArcAccessor = CLibLayout::createArcResourceAccessor();
+        this->mArcAccessor->Attach(data, "arc");
+        buildLayout(&this->mLayout, this->mArcAccessor, "mf70_cf60_syswin04.brlyt");
+        bindLayoutAnimTransform(this->mLayout, &this->mAnim, this->mArcAccessor, "mf70_cf60_syswin04_in.brlan");
 
-        nw4r::lyt::Layout* layout = this->mLayout;
-        nw4r::lyt::Pane* rootPane = layout->GetRootPane();
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, layout));
+        nw4r::lyt::Pane* rootPane = this->mLayout->GetRootPane();
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, this->mLayout));
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        u32 charName = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_01", this->mCharId);
-        u32 charName2 = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_02", this->mCharId);
+        u8 charName = BdatGetU8Direct(sKizunaBdatTable, "chara_01", this->mCharId);
+        u8 charName2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", this->mCharId);
         u16 rank = BdatGetU16Direct(sKizunaBdatTable, "friendly", this->mCharId);
-        u32 affinity = BdatGetU8Direct((const void*)sKizunaBdatTable, "time", this->mCharId);
+        u8 affinity = BdatGetU8Direct(sKizunaBdatTable, "time", this->mCharId);
 
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes01",
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes01",
                       BdatTouchStringCell("MNU_sysmes", "name", 0x25), 0);
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02",
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes02",
                       BdatTouchStringCell("MNU_sysmes", "name", 0x26), 0);
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes03",
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes03",
                       BdatTouchStringCell("MNU_sysmes", "name", 0x28), 0);
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes04",
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes04",
                       BdatTouchStringCell("MNU_sysmes", "name", 0x27), 0);
-        char* pcName = BdatTouchStringCell("BTL_pclist", "name", (u8)charName);
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02_00", pcName, 0);
-        char* pcName2 = BdatTouchStringCell("BTL_pclist", "name", (u8)charName2);
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes02_01", pcName2, 0);
+        char* text = BdatTouchStringCell("BTL_pclist", "name", charName);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes02_00", text, 0);
+        text = BdatTouchStringCell("BTL_pclist", "name", charName2);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes02_01", text, 0);
 
         // Rank text ladder: pick the portrait texture by the rank value.
         TPLPalette* rankTex;
-        if ((u32)(u16)rank < 0x3e8) {
+        if (rank < 0x3e8) {
             rankTex = static_cast<TPLPalette*>(
                 this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0));
-        } else if ((u32)(u16)rank < 0x7d0) {
+        } else if (rank < 0x7d0) {
             rankTex = static_cast<TPLPalette*>(
                 this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0));
-        } else if ((u32)(u16)rank < 0xbb8) {
+        } else if (rank < 0xbb8) {
             rankTex = static_cast<TPLPalette*>(
                 this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0));
-        } else if ((u32)(u16)rank < 0x1388) {
+        } else if (rank < 0x1388) {
             rankTex = static_cast<TPLPalette*>(
                 this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0));
         } else {
@@ -507,35 +506,34 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
                 this->mArcAccessor->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0));
         }
         if (rankTex != 0) {
-            PaneSetTexPaletteByName(layout, "pic_kizicon", rankTex);
+            PaneSetTexPaletteByName(this->mLayout, "pic_kizicon", rankTex);
         }
 
         // Affinity rank name text.
-        char* rankName;
-        switch ((u8)affinity) {
-        case 0: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x23); break;
-        case 1: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x1f); break;
-        case 2: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x20); break;
-        case 3: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x21); break;
-        case 4: rankName = BdatTouchStringCell("MNU_sysmes", "name", 0x22); break;
+        switch (affinity) {
+        case 0: text = BdatTouchStringCell("MNU_sysmes", "name", 0x23); break;
+        case 1: text = BdatTouchStringCell("MNU_sysmes", "name", 0x1f); break;
+        case 2: text = BdatTouchStringCell("MNU_sysmes", "name", 0x20); break;
+        case 3: text = BdatTouchStringCell("MNU_sysmes", "name", 0x21); break;
+        case 4: text = BdatTouchStringCell("MNU_sysmes", "name", 0x22); break;
         }
-        LayoutSetTextBoxFmtValue(layout, "txt_sysmes04_00", rankName, 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_sysmes04_00", text, 0);
 
         char* talkText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-        LayoutSetTextBoxFmtValue(layout, "txt_close00", talkText, 0);
+        LayoutSetTextBoxFmtValue(this->mLayout, "txt_close00", talkText, 0);
 
         // Character portrait texture: name differs per player in co-op.
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x2c);
         char* texName = MakeTplNameSysFile((u32)msgId);
         nw4r::lyt::ArcResourceAccessor* sys = CUICfManager_getArcResourceAccessor();
-        TPLDescriptor* tex = static_cast<TPLDescriptor*>(
+        TPLPalette* tex = static_cast<TPLPalette*>(
             sys->GetResource(0x74696d67, texName, 0));
         if (tex != 0) {
-            PaneSetTexPaletteByName(layout, "pic_btn00", (TPLPalette*)tex);
-            u16 w = tex->textureHeader->width;
-            u16 h = tex->textureHeader->height;
-            nw4r::lyt::Pane* picPane = layout->GetRootPane()->FindPaneByName("pic_btn00", true);
+            PaneSetTexPaletteByName(this->mLayout, "pic_btn00", tex);
+            u16 w = tex->descriptorArray[0].textureHeader->width;
+            u16 h = tex->descriptorArray[0].textureHeader->height;
+            nw4r::lyt::Pane* picPane = this->mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (picPane != NULL) {
                 // Size the picture pane from the texture's u16 dimensions.
                 nw4r::lyt::Size size;

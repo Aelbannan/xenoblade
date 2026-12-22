@@ -53,10 +53,10 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mAnm3Translate.y = 0.0f;
     mAnm3Translate.z = 0.0f;
 
-    mAnm3Scale.x = 1.0f;
-    mAnm3Scale.y = 1.0f;
-    mAnm3Scale.z = 1.0f;
-    mFloat12C = 1.0f;
+    mColor.r = 1.0f;
+    mColor.g = 1.0f;
+    mColor.b = 1.0f;
+    mColor.a = 1.0f;
 
     mLastFrame = -1;
     mFlag134 = 0;
@@ -133,9 +133,9 @@ void cf::CREvtEffect::refreshChrAnim() {
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
         scnImN4AnimFn(model, eff, (f32)EvtSeqGetCounter100());
-    resultEff->GetTranslate(&mAnm2Translate);
-    resultEff->GetRotateDeg(&mAnm2Rotate);
-    resultEff->GetScale(&mAnm2Scale);
+    resultEff->GetTranslate(mAnm2Translate);
+    resultEff->GetRotateDeg(mAnm2Rotate);
+    resultEff->GetScale(mAnm2Scale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
         scnImN4AnimFn(model, effAtr, (f32)EvtSeqGetCounter100());
@@ -155,11 +155,11 @@ void cf::CREvtEffect::refreshChrAnim() {
         mAnm1Scale.z = (f32)(int)mAnm1Scale.z + fracPart;
     }
 
-    // Copy rotate into mAnm3Scale and translate.z into mFloat12C
-    mAnm3Scale.x = mAnm1Rotate.x;
-    mAnm3Scale.y = mAnm1Rotate.y;
-    mAnm3Scale.z = mAnm1Rotate.z;
-    mFloat12C = mAnm1Translate.z;
+    // Copy rotate into mColor.rgb and translate.z into mColor.a
+    mColor.r = mAnm1Rotate.x;
+    mColor.g = mAnm1Rotate.y;
+    mColor.b = mAnm1Rotate.z;
+    mColor.a = mAnm1Translate.z;
 
     // "effTgt" animation -> mAnm3Translate
     nw4r::g3d::ChrAnmResult* resultTgt =
@@ -205,7 +205,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Create the effect instance and register it in the slot array
-    CEffectInst* effect = (CEffectInst*)gEffectSystem.EffRoot_AddSchedReq(mBdatData, gmScene, 0, 1, 0);
+    CSchedule* effect = gEffectSystem.EffRoot_AddSchedReq(mBdatData, gmScene, 0, 1, 0);
     if (effect == 0) {
         return 0;
     }
@@ -213,7 +213,7 @@ bool cf::CREvtEffect::spawnEffect() {
     mEffects[mEffectCount++] = effect;
 
     // Bind to the callback sub-object (self+0x14), null-guarded like retail
-    ((CSchedule*)effect)->AttachChild(static_cast<CScheduleChild*>(this));
+    effect->AttachChild(static_cast<CScheduleChild*>(this));
 
     // Scale: mAnm1Scale.y clamped below 0.5 to 1.0
     f32 scale = mAnm1Scale.y;
@@ -223,14 +223,14 @@ bool cf::CREvtEffect::spawnEffect() {
 
     // Culling mode forces effect state 7
     if (EvtSeqIsSlotIndexFour()) {
-        effect->mField59 = 7;
+        effect->mChannel = 7;
     }
 
-    ((CSchedule*)effect)->SetStepIntervals(mAnm1Scale.x, scale);
+    effect->SetStepIntervals(mAnm1Scale.x, scale);
 
     // Priority from the bdat entry
     if (mBind->mPriority >= 0) {
-        effect->mPriority = (u8)mBind->mPriority;
+        effect->field_0x58 = (u8)mBind->mPriority;
     }
 
     // Copy the entry's name into a local buffer
@@ -248,17 +248,17 @@ bool cf::CREvtEffect::spawnEffect() {
     if (mTime == 1) {
         switch (mType) {
         case 0:
-            effect->mMode = 1;
+            effect->field_0x5c = 1;
             break;
         case 1:
-            effect->mMode = 2;
+            effect->field_0x5c = 2;
             break;
         case 2:
-            effect->mMode = 3;
+            effect->field_0x5c = 3;
             break;
         }
     } else {
-        effect->mMode = 0;
+        effect->field_0x5c = 0;
     }
 
     return 1;
@@ -281,53 +281,33 @@ void cf::CREvtEffect::updateEffects() {
         f32 half = 0.1f;
 
         // Push the current anim state into every running effect.
-        int i = 0;
-        while (i < mEffectCount) {
-            CEffectInst* effect = (CEffectInst*)mEffects[i];
+        for (int i = 0; i < mEffectCount; i++) {
+            CSchedule* effect = (CSchedule*)mEffects[i];
 
-            effect->mPosX = mAnm1Translate.x;
-
-            // Rotation params: raw word copies of mAnm2Translate.
-            effect->mRot[0] = *(s32*)&mAnm2Translate.x;
-            effect->mRot[1] = *(s32*)&mAnm2Translate.y;
-            effect->mRot[2] = *(s32*)&mAnm2Translate.z;
-
-            // Rotation scaled by the frame-rate divisor. VEC3Scale is an nw4r
-            // inline whose ASM emits the retail psq_l/ps_muls0/psq_st sequence.
-            nw4r::math::VEC3 rot;
-            VEC3Scale(&rot, &mAnm2Rotate, fpsDiv);
-            f32 rot0 = rot.x;
-            f32 rot1 = rot.y;
-            f32 rot2 = rot.z;
-            effect->mRotScaled[0] = *(s32*)&rot0;
-            effect->mRotScaled[1] = *(s32*)&rot1;
-            effect->mRotScaled[2] = *(s32*)&rot2;
-
-            effect->mScale[0] = *(s32*)&mAnm2Scale.x;
-            effect->mScale[1] = *(s32*)&mAnm2Scale.y;
-            effect->mScale[2] = *(s32*)&mAnm2Scale.z;
-            effect->mScale2[0] = *(s32*)&mAnm3Scale.x;
-            effect->mScale2[1] = *(s32*)&mAnm3Scale.y;
-            effect->mScale2[2] = *(s32*)&mAnm3Scale.z;
-            effect->mFloat4C = *(s32*)&mFloat12C;
+            effect->field_0x50 = mAnm1Translate.x;
+            effect->mPos = mAnm2Translate;
+            effect->mRot = mAnm2Rotate * fpsDiv;
+            effect->mScale = mAnm2Scale;
+            effect->mColor = mColor;
 
             // Alpha byte, rounded up by 0.5.
             if (mAnm1Scale.z > half) {
-                effect->mField59 = (u8)(int)(half + mAnm1Scale.z);
+                effect->mChannel = (u8)(int)(half + mAnm1Scale.z);
             }
 
             // Bind the effect to the name object's model when it accepts it.
-            if (effect->mParent == 0 && nameObj != 0) {
+            if (effect->field_0x14 == 0 && nameObj != 0) {
                 if (nameObj->EffectActNw4rHasDirectAct()) {
-                    effect->mFlags |= 0x4000;
-                    effect->mParent = nameObj;
+                    effect->field_0x00.b14 = 1;
+                    effect->field_0x14 = nameObj;
                 } else {
-                    effect->mFlags &= ~0x4000;
+                    effect->field_0x00.b14 = 0;
                 }
             }
-            i++;
         }
 
+        // FIXME: retail tests `>= 0.001f` here and in the next condition. The corrected
+        // function is 8 bytes too long until the rest of updateEffects matches.
         // Random chance to clear the spawn flag.
         if (mFlag134 != 0 &&
             gmScene->getFrameDelta() < 0.001f) {

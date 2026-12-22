@@ -9,5 +9,3 @@ class CView;
 
 // The IdTable_* / Counter_* accessors are members of
 // cf::CActorParamStatusTable (cf/object/CActorParamStatusTable.hpp).
-void TextState_Init(CView* arg);
-void TextState_Reset(const u8* messages);

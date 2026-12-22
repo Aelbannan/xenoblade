@@ -28,11 +28,12 @@ class CScn;
 // 8-byte award list entry (array element).
 class CPlayAwardEntry {
 public:
-    CPlayAwardEntry();
-    ~CPlayAwardEntry();
+    CPlayAwardEntry() : mTitle(NULL), mComment(NULL) {}
+    CPlayAwardEntry(char* title, char* comment) : mTitle(title), mComment(comment) {}
+    ~CPlayAwardEntry() {}
 
-    u32 word0;
-    u32 word1;
+    char* mTitle;   // 0x0
+    char* mComment; // 0x4
 };
 
 // Entry-array region of CPlayAwardList (+0x94): 2 pages x 256 entries (0x1000 bytes)
@@ -40,6 +41,7 @@ public:
 class CPlayAwardEntryArray {
 public:
     CPlayAwardEntryArray();
+    ~CPlayAwardEntryArray();
 
     CPlayAwardEntry mEntries[2][0x100]; // 0x00-0xFFF: [page][entry]
     u8 field_1000;                   // 0x1000
@@ -50,7 +52,7 @@ public:
     s16 field_100C;                  // 0x100C (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
     s16 field_100E;                  // 0x100E (s16; CPlayAwardList::RequestOpen reads it via a u16 cast)
     void buildEntries();
-    u8* findEntry(int param);
+    CPlayAwardEntry* findEntry(int param);
 };
 
 // Minimal mirror of cf::CfPadData (see kyoshin/cf/CfPadData.hpp; the real
@@ -254,7 +256,6 @@ extern u32 gmPauseFlags;
 
 // Per-frame list update (retail-unmangled name; same C-linkage scheme as
 // the rest of this unit).
-extern "C" void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry* src);
 
 // Award-list state handlers / helpers (retail-unmangled names; see above).
 

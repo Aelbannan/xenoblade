@@ -13,9 +13,8 @@ class CScn;
 //                          empty base-dtor call (retail shape everywhere);
 //                          MWCC also emits the usual link-deduped weak copy.
 //   ISCN_RENDER_OUT_OF_LINE_DTOR
-//                          declaration only: the derived destructor calls
-//                          __dt__10IScnRenderFv out of line, which is what
-//                          retail's CMenuUpdate destructor does.
+//                          declaration only, for the TU that defines the
+//                          destructor (CTaskGame.cpp).
 class IScnRender {
 public:
 #if defined(ISCN_RENDER_OUT_OF_LINE_DTOR)

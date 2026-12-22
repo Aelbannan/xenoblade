@@ -61,8 +61,10 @@ int CMainMenu_CheckOpenState();
 extern u32 gmGameFlags;
 
 // External data (retail linker symbols)
-extern u8 gFixedMapItemFlag;
 extern u32 gCurFldMapRow;
+
+// Set by CfGameManager; read by updateMapItems.
+u8 gFixedMapItemFlag;
 
 // Buffer filled by the +0x10 virtual (rollItemLottery / placeValueItem).
 // Layout is identical to CfMapItem - callers copy it record-wise.

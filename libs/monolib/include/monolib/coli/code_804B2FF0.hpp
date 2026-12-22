@@ -47,12 +47,15 @@ struct CColiSphereOb {
 };
 
 // Types 2/3: ellipsoid with separate horizontal (x/z) and vertical (y) radii.
+// The column-1 sweep handlers (code_804A7878) treat it as a y-banded
+// cylinder: +0x14 and +0x18 are the band's upper and lower y offsets from
+// pos, and SweepPointPair reads +0x10..+0x1b as one vector.
 struct CColiEllipsoidOb {
     CColiHead hd;     //0x0
     f32 pos[3];       //0x4
     f32 radiusXZ;     //0x10
-    f32 radiusY;      //0x14
-    f32 extentZ;          //0x18
+    f32 radiusY;      //0x14 (handlers: upper y offset)
+    f32 extentZ;      //0x18 (handlers: lower y offset)
 };
 
 // Types 4/5: capsule (segment swept by a radius). Primary bone index in the

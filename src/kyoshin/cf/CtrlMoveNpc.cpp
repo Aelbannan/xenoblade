@@ -134,7 +134,7 @@ void NpcMove_ClearRowBmp() {
 // ---------------------------------------------------------------------------
 int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7) {
-    BdatFileData* bdat = ::cf::CfBdat::spCurMapLodListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     // Column values are BdatValue words (full-word stores after each call);
     // the narrow reads at each use site lower to lbz/lhz +0.
     BdatValue v0;
@@ -240,7 +240,7 @@ void tickNpcMove(CtrlMoveNpc* ths) {
 // ---------------------------------------------------------------------------
 void refreshNpcRowFlags() {
     Bdat_GetTable_AA34();
-    BdatFileData* bdat = ::cf::CfBdat::spCurMapLodListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getGameSubManager();
 
     s32 base = (s32)Bdat_GetRowBase_B41C(bdat);

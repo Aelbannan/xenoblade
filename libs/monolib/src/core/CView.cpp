@@ -124,7 +124,7 @@ void CView::setCurrent() {
 
 void CView::setRect(const ml::CRect16& rect) {
     if ((unk278 & 1) != 0) {
-        *(ml::CPnt16*)&mFrame.mContentX = -mFrame.getFrame2ViewOffset();
+        mFrame.mContent = -mFrame.getFrame2ViewOffset();
         CWorkThread* parentSnap = mParent;
 
         CView* sourceParent;
@@ -144,7 +144,7 @@ void CView::setRect(const ml::CRect16& rect) {
         ml::CPnt16 normalPos = mFrame.getFrame2ViewOffset();
         normalSize.x = rect.mPos.x - normalPos.x;
         normalSize.y = rect.mPos.y - normalPos.y;
-        *(u32*)&mFrame.mContentX = *(u32*)&normalSize;
+        mFrame.mContent = normalSize;
         mRectData.updateScrollForSize(rect.mSize);
     }
 
@@ -165,10 +165,9 @@ bool CView::attachRenderWork(CWorkThread* pThread) {
     s32 sumSigned;
     s32 capSigned;
     s32 slotIndex;
-    u32 byteOff;
     u32 sum;
     u32 slot;
-    u8* slotPtr;
+    CMsgParamEntry* slotPtr;
     u32 workId;
     u32 newIdx;
 
@@ -178,20 +177,19 @@ bool CView::attachRenderWork(CWorkThread* pThread) {
     capSigned = (s32)mContextMsg.mRing.mCapacity;
     sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
     slotIndex = sumSigned % capSigned;
-    byteOff = (u32)slotIndex * 0x24u;
-    u8* entry = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr);
-    entry += byteOff;
-    *(u32*)entry = 0; // tag 0
-    *(u32*)(entry + 0x4) = (u32)msgWork.wid;
-    *(u32*)(entry + 0x8) = msgWork.unk8;
-    *(u32*)(entry + 0xC) = msgWork.unkC;
-    *(u32*)(entry + 0x10) = msgWork.unk10;
-    *(u32*)(entry + 0x14) = msgWork.unk14;
-    *(u32*)(entry + 0x18) = msgWork.unk18;
-    *(u32*)(entry + 0x1C) = msgWork.unk1C;
-    *(u16*)(entry + 0x20) = msgWork.unk20;
-    entry[0x22] = msgWork.unk22;
-    entry[0x23] = 0;
+    CMsgParamEntry* entry = mContextMsg.mRing.mArrayPtr;
+    entry += slotIndex;
+    entry->command = 0; // tag 0
+    entry->wid = msgWork.wid;
+    entry->unk8 = msgWork.unk8;
+    entry->unkC = msgWork.unkC;
+    entry->unk10 = msgWork.unk10;
+    entry->unk14 = msgWork.unk14;
+    entry->unk18 = msgWork.unk18;
+    entry->unk1C = msgWork.unk1C;
+    entry->unk20 = msgWork.unk20;
+    entry->unk22 = msgWork.unk22;
+    entry->unk23 = 0;
 
     newIdx = mContextMsg.mRing.mSize + 1;
     mContextMsg.mRing.mSize = newIdx;
@@ -199,32 +197,31 @@ bool CView::attachRenderWork(CWorkThread* pThread) {
 
     sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    slotPtr[0x23] = 3;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->unk23 = 3;
 
     sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    *(u32*)(slotPtr + 0x4) = workId;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->wid = workId;
 
     // Enqueue tag 1: attach the thread pointer to mEventList.
     capSigned = (s32)mContextMsg.mRing.mCapacity;
     sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
     slotIndex = sumSigned % capSigned;
-    byteOff = (u32)slotIndex * 0x24u;
-    entry = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr);
-    entry += byteOff;
-    *(u32*)entry = 1; // tag 1
-    *(u32*)(entry + 0x4) = (u32)msgThread.wid;
-    *(u32*)(entry + 0x8) = msgThread.unk8;
-    *(u32*)(entry + 0xC) = msgThread.unkC;
-    *(u32*)(entry + 0x10) = msgThread.unk10;
-    *(u32*)(entry + 0x14) = msgThread.unk14;
-    *(u32*)(entry + 0x18) = msgThread.unk18;
-    *(u32*)(entry + 0x1C) = msgThread.unk1C;
-    *(u16*)(entry + 0x20) = msgThread.unk20;
-    entry[0x22] = msgThread.unk22;
-    entry[0x23] = 0;
+    entry = mContextMsg.mRing.mArrayPtr;
+    entry += slotIndex;
+    entry->command = 1; // tag 1
+    entry->wid = msgThread.wid;
+    entry->unk8 = msgThread.unk8;
+    entry->unkC = msgThread.unkC;
+    entry->unk10 = msgThread.unk10;
+    entry->unk14 = msgThread.unk14;
+    entry->unk18 = msgThread.unk18;
+    entry->unk1C = msgThread.unk1C;
+    entry->unk20 = msgThread.unk20;
+    entry->unk22 = msgThread.unk22;
+    entry->unk23 = 0;
 
     newIdx = mContextMsg.mRing.mSize + 1;
     mContextMsg.mRing.mSize = newIdx;
@@ -232,13 +229,13 @@ bool CView::attachRenderWork(CWorkThread* pThread) {
 
     sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    slotPtr[0x23] = 3;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->unk23 = 3;
 
     sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    *(u32*)(slotPtr + 0x4) = (u32)pThread;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->wid = (u32)pThread;
 
     return true;
 }
@@ -260,8 +257,7 @@ bool CView::enqueueContextMsg(u32 param) {
     s32 sumSigned;
     s32 capSigned;
     s32 slotIndex;
-    u32 byteOff;
-    u8* slotPtr;
+    CMsgParamEntry* slotPtr;
     u32 prevIdx;
     u32 writeIdx;
     u32 sum;
@@ -270,22 +266,20 @@ bool CView::enqueueContextMsg(u32 param) {
     capSigned = (s32)mContextMsg.mRing.mCapacity;
     sumSigned = (s32)mContextMsg.mRing.mFront + (s32)mContextMsg.mRing.mSize;
     slotIndex = sumSigned % capSigned;
-    byteOff = (u32)slotIndex * 0x24u;
     // Update-form pointer: advancing the pointer itself makes MWCC emit the
     // retail stwux (base+=offset) for the first payload store.
-    u8* entry = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr);
-    entry += byteOff;
-    *(u32*)entry = 1; // tag 1
-    *(u32*)(entry + 0x4) = msg.wid;
-    *(u32*)(entry + 0x8) = msg.unk8;
-    *(u32*)(entry + 0xC) = msg.unkC;
-    *(u32*)(entry + 0x10) = msg.unk10;
-    *(u32*)(entry + 0x14) = msg.unk14;
-    *(u32*)(entry + 0x18) = msg.unk18;
-    *(u32*)(entry + 0x1C) = msg.unk1C;
-    *(u16*)(entry + 0x20) = (u16)msg.unk20;
-    entry[0x22] = msg.unk22;
-    entry[0x23] = 0;
+    CMsgParamEntry* entry = &mContextMsg.mRing.mArrayPtr[slotIndex];
+    entry->command = 1; // tag 1
+    entry->wid = msg.wid;
+    entry->unk8 = msg.unk8;
+    entry->unkC = msg.unkC;
+    entry->unk10 = msg.unk10;
+    entry->unk14 = msg.unk14;
+    entry->unk18 = msg.unk18;
+    entry->unk1C = msg.unk1C;
+    entry->unk20 = msg.unk20;
+    entry->unk22 = msg.unk22;
+    entry->unk23 = 0;
 
     writeIdx = mContextMsg.mRing.mSize + 1;
     prevIdx = writeIdx - 1;
@@ -294,13 +288,13 @@ bool CView::enqueueContextMsg(u32 param) {
 
     sum = mContextMsg.mRing.mFront + prevIdx;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    slotPtr[0x23] = 3;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->unk23 = 3;
 
     sum = mContextMsg.mRing.mFront + mContextMsg.mRing.field6;
     slot = sum % mContextMsg.mRing.mCapacity;
-    slotPtr = reinterpret_cast<u8*>(mContextMsg.mRing.mArrayPtr) + slot * 0x24;
-    *(u32*)(slotPtr + 0x4) = param;
+    slotPtr = &mContextMsg.mRing.mArrayPtr[slot];
+    slotPtr->wid = param;
     return true;
 }
 
@@ -681,7 +675,7 @@ void CView::wkUpdate() {
     updateMsg();
 
     if (isSplitView()) {
-        ((CSplitFrame*)unk45C)->apply();
+        unk45C->apply();
     }
 
     if (mChildren.empty() && mWorkIDList.empty() && !isSplitView()) {
@@ -809,19 +803,19 @@ void CView::renderView() {
     home30 = mFrame.getFrame2ViewOffset();
     savedSizeX = mRectData.mViewSize.x;
     savedSizeY = mRectData.mViewSize.y;
-    yAccum = mFrame.mContentY;
+    yAccum = mFrame.mContent.y;
     for (parentView = updateViewState(); parentView != nullptr;
          parentView = parentView->updateViewState()) {
         home30 = parentView->mFrame.getFrame2ViewOffset();
-        yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContentY + home30.y));
+        yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContent.y + home30.y));
     }
     home08.y = yAccum;
 
     home34 = mFrame.getFrame2ViewOffset();
     home28 = mFrame.getFrame2ViewOffset();
 
-    viewRect.mPos.y = (s16)(mFrame.mContentY + home28.y);
-    viewRect.mPos.x = (s16)(mFrame.mContentX + home28.x);
+    viewRect.mPos.y = (s16)(mFrame.mContent.y + home28.y);
+    viewRect.mPos.x = (s16)(mFrame.mContent.x + home28.x);
     viewRect.mSize.x = mRectData.mViewSize.x;
     viewRect.mSize.y = mRectData.mViewSize.y;
     if (mRectData.mViewSize.x > 0 && mRectData.mViewSize.y > 0 &&
@@ -844,8 +838,8 @@ void CView::renderView() {
             draw.setGXCacheId(mGXCacheId);
             draw.begin(PRIM_QUADS, 1);
             home30 = mFrame.getFrame2ViewOffset();
-            clearRect.mPos.y = (s16)(mFrame.mContentY + home30.y);
-            clearRect.mPos.x = (s16)(mFrame.mContentX + home30.x);
+            clearRect.mPos.y = (s16)(mFrame.mContent.y + home30.y);
+            clearRect.mPos.x = (s16)(mFrame.mContent.x + home30.x);
             clearRect.mSize.x = mRectData.mViewSize.x;
             clearRect.mSize.y = mRectData.mViewSize.y;
             draw.add(clearRect);
@@ -858,34 +852,34 @@ void CView::renderView() {
         if (crossRootFlag == 0) {
             // Screen-space rect of this view (offsets accumulated up the parents).
             home18 = mFrame.getFrame2ViewOffset();
-            accumRect.mPos.y = (s16)(mFrame.mContentY + home18.y);
-            accumRect.mPos.x = (s16)(mFrame.mContentX + home18.x);
+            accumRect.mPos.y = (s16)(mFrame.mContent.y + home18.y);
+            accumRect.mPos.x = (s16)(mFrame.mContent.x + home18.x);
             accumRect.mSize.x = mRectData.mViewSize.x;
             accumRect.mSize.y = mRectData.mViewSize.y;
-            accumX = mFrame.mContentX;
-            accumY = mFrame.mContentY;
+            accumX = mFrame.mContent.x;
+            accumY = mFrame.mContent.y;
             for (parentView = updateViewState(); parentView != nullptr;
                  parentView = parentView->updateViewState()) {
                 home14 = parentView->mFrame.getFrame2ViewOffset();
-                accumX += (s16)(parentView->mFrame.mContentX + home14.x);
-                accumY += (s16)(parentView->mFrame.mContentY + home14.y);
+                accumX += (s16)(parentView->mFrame.mContent.x + home14.x);
+                accumY += (s16)(parentView->mFrame.mContent.y + home14.y);
             }
             home18 = mFrame.getFrame2ViewOffset();
             accumRect.mPos.x = (s16)(accumX + home18.x);
             accumRect.mPos.y = (s16)(accumY + home18.y);
 
             home08 = mFrame.getFrame2ViewOffset();
-            parentAccumX = mFrame.mContentX;
-            parentAccumY = mFrame.mContentY;
-            parentAccumRect.mPos.x = (s16)(mFrame.mContentX + home08.x);
-            parentAccumRect.mPos.y = (s16)(mFrame.mContentY + home08.y);
+            parentAccumX = mFrame.mContent.x;
+            parentAccumY = mFrame.mContent.y;
+            parentAccumRect.mPos.x = (s16)(mFrame.mContent.x + home08.x);
+            parentAccumRect.mPos.y = (s16)(mFrame.mContent.y + home08.y);
             parentAccumRect.mSize.x = mRectData.mViewSize.x;
             parentAccumRect.mSize.y = mRectData.mViewSize.y;
             for (parentView = updateViewState(); parentView != nullptr;
                  parentView = parentView->updateViewState()) {
                 home14 = parentView->mFrame.getFrame2ViewOffset();
-                parentAccumX += (s16)(parentView->mFrame.mContentX + home14.x);
-                parentAccumY += (s16)(parentView->mFrame.mContentY + home14.y);
+                parentAccumX += (s16)(parentView->mFrame.mContent.x + home14.x);
+                parentAccumY += (s16)(parentView->mFrame.mContent.y + home14.y);
             }
             home08 = mFrame.getFrame2ViewOffset();
             parentAccumRect.mPos.x = (s16)(parentAccumX + home08.x);
@@ -903,8 +897,8 @@ void CView::renderView() {
                 }
             } else {
                 home14 = mFrame.getFrame2ViewOffset();
-                scissorSrc.mPos.y = (s16)(mFrame.mContentY + home14.y);
-                scissorSrc.mPos.x = (s16)(mFrame.mContentX + home14.x);
+                scissorSrc.mPos.y = (s16)(mFrame.mContent.y + home14.y);
+                scissorSrc.mPos.x = (s16)(mFrame.mContent.x + home14.x);
                 scissorSrc.mSize.x = mRectData.mViewSize.x;
                 scissorSrc.mSize.y = mRectData.mViewSize.y;
             }
@@ -1011,7 +1005,7 @@ s16 CView::getSplitLine() {
 
 void CView::setSplitLine(s16 line) {
     if (isSplitView()) {
-        ((CSplitFrame*)unk45C)->setSplitLine(line);
+        unk45C->setSplitLine(line);
     }
 }
 
@@ -1043,7 +1037,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     unk45C = nullptr;
     unk460 = 0xb;
     mType = THREAD_CVIEW;
-    mFrame.setViewFrameMode((u32)this);
+    mFrame.setOwner(this);
 
     mWorkIDList.reserve(mAllocHandle, 0x10);
     mEventList.reserve(mAllocHandle, 0x10);
@@ -1188,8 +1182,8 @@ s32 CView::hasSplitViews() const {
 void CView::accumRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
     CWorkThread* parentSnap;
-    rect.mPos.x = other->mFrame.mContentX;
-    rect.mPos.y = other->mFrame.mContentY;
+    rect.mPos.x = other->mFrame.mContent.x;
+    rect.mPos.y = other->mFrame.mContent.y;
     parentSnap = other->mParent;
 
     // Walk init: root parent terminates the chain; otherwise cast via
@@ -1201,8 +1195,8 @@ void CView::accumRectToView(ml::CRect& rect, CView* other) {
     }
     while (cur != nullptr) {
         ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
-        s16 dy = cur->mFrame.mContentY + off.y;
-        s16 dx = cur->mFrame.mContentX + off.x;
+        s16 dy = cur->mFrame.mContent.y + off.y;
+        s16 dx = cur->mFrame.mContent.x + off.x;
         parentSnap = cur->mParent;
         rect.mPos.x += dx;
         rect.mPos.y += dy;
@@ -1307,8 +1301,8 @@ void CView::fitRectToView(ml::CRect& rect, CView* other) {
 // us-80440f24: accumulated content origin + final frame's view-offset size.
 void CView::clipRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
-    s16 x = other->mFrame.mContentX;
-    s16 y = other->mFrame.mContentY;
+    s16 x = other->mFrame.mContent.x;
+    s16 y = other->mFrame.mContent.y;
     ml::CRect16 tailOff;
 
     cur = other->updateViewState();
@@ -1330,8 +1324,8 @@ void CView::clipRectToView(ml::CRect& rect, CView* other) {
 // offset (position only, no size).
 void CView::adjustRectForView(ml::CRect& rect, CView* other) {
     CView* cur;
-    s16 x = other->mFrame.mContentX;
-    s16 y = other->mFrame.mContentY;
+    s16 x = other->mFrame.mContent.x;
+    s16 y = other->mFrame.mContent.y;
 
     cur = other->updateViewState();
     while (cur != nullptr) {
@@ -1353,22 +1347,22 @@ void CView::adjustRectForView(ml::CRect& rect, CView* other) {
 void CView::applyRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
     ml::CPnt16 initOff = other->mFrame.getFrame2ViewOffset();
-    s16 py = other->mFrame.mContentY + initOff.y;
-    s16 px = other->mFrame.mContentX + initOff.x;
+    s16 py = other->mFrame.mContent.y + initOff.y;
+    s16 px = other->mFrame.mContent.x + initOff.x;
     rect.mPos.x = px;
     rect.mPos.y = py;
     rect.mSize.x = other->mRectData.mViewSize.x;
     rect.mSize.y = other->mRectData.mViewSize.y;
     // Retail hoists these loads after the provisional stores.
-    s16 x = other->mFrame.mContentX;
-    s16 y = other->mFrame.mContentY;
+    s16 x = other->mFrame.mContent.x;
+    s16 y = other->mFrame.mContent.y;
 
     cur = other->updateViewState();
     while (cur != nullptr) {
         ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
-        s16 dx = cur->mFrame.mContentX + off.x;
+        s16 dx = cur->mFrame.mContent.x + off.x;
         x += dx;
-        s16 dy = cur->mFrame.mContentY + off.y;
+        s16 dy = cur->mFrame.mContent.y + off.y;
         y += dy;
         cur = cur->updateViewState();
     }
@@ -1384,8 +1378,8 @@ void CView::applyRectToView(ml::CRect& rect, CView* other) {
 // the origin shifted by the left/top insets.
 void CView::insetRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
-    s16 x = other->mFrame.mContentX;
-    s16 y = other->mFrame.mContentY;
+    s16 x = other->mFrame.mContent.x;
+    s16 y = other->mFrame.mContent.y;
 
     cur = other->updateViewState();
     while (cur != nullptr) {
@@ -1420,7 +1414,7 @@ void CView::updateViewRect(ml::CRect16* rect) {
     ml::CRect16 tmp = this->mFrame.getFrame2ViewRect(*rect);
 
     if ((this->unk278 & 1) != 0) {
-        *(ml::CPnt16*)&this->mFrame.mContentX = -this->mFrame.getFrame2ViewOffset();
+        *(ml::CPnt16*)&this->mFrame.mContent.x = -this->mFrame.getFrame2ViewOffset();
         CWorkThread* parentSnap = this->mParent;
 
         CView* parentView;
@@ -1440,7 +1434,7 @@ void CView::updateViewRect(ml::CRect16* rect) {
         ml::CPnt16 elsePos = this->mFrame.getFrame2ViewOffset();
         elseOff.x = tmp.mPos.x - elsePos.x;
         elseOff.y = tmp.mPos.y - elsePos.y;
-        *(u32*)&this->mFrame.mContentX = *(u32*)&elseOff;
+        this->mFrame.mContent = elseOff;
         // NOTE: passes tmp.mSize (first-call rect), not the computed extent.
         this->mRectData.updateScrollForSize(tmp.mSize);
     }

@@ -10,7 +10,6 @@
 
 // Forward declarations for the C-linkage imports below.
 class UnkClass_805764CC;
-struct BdatFileData;
 namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
 // Container whose first member (0x00) is a registered-object pointer used by
@@ -76,15 +75,15 @@ public:
     // Bdat area loaders: read this gimmick's row (field_64) from the file
     // data in *holder. The second argument is the Bdat_GetTable_AA34()
     // singleton, passed through but unused.
-    void LoadBdatAreaPos(f32* out, void* bdat, BdatFileData** holder);
-    void LoadBdatAreaExtents(CfGimmickCollider* out, void* bdat, BdatFileData** holder);
-    void LoadBdatClAreaExtents(CfGimmickCollider* out, void* bdat, BdatFileData** holder);
-    void LoadBdatAreaRotation(f32* out, void* bdat, BdatFileData** holder);
+    void LoadBdatAreaPos(f32* out, void* bdat, BdatHeader** holder);
+    void LoadBdatAreaExtents(CfGimmickCollider* out, void* bdat, BdatHeader** holder);
+    void LoadBdatClAreaExtents(CfGimmickCollider* out, void* bdat, BdatHeader** holder);
+    void LoadBdatAreaRotation(f32* out, void* bdat, BdatHeader** holder);
     // Indexed variants: stamp the area letter ('A' + index) into the shared
     // column names first.
-    void LoadBdatAreaPosIndexed(f32* out, void* bdat, BdatFileData** holder, int index);
-    void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void* bdat, BdatFileData** holder, int index);
-    void LoadBdatAreaRotationIndexed(f32* out, void* bdat, BdatFileData** holder, int index);
+    void LoadBdatAreaPosIndexed(f32* out, void* bdat, BdatHeader** holder, int index);
+    void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void* bdat, BdatHeader** holder, int index);
+    void LoadBdatAreaRotationIndexed(f32* out, void* bdat, BdatHeader** holder, int index);
     // Detach and release the bound effect object (field_78).
     void clearManagerBinding();
     void PushRefreshValue(float value);

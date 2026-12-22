@@ -163,39 +163,25 @@ public:
 // Imports used by walkListByItemId / func_800B7214 (retail symbol names).
 u32 getGlobalU32_40F4();
 
-// Selection-sort entry: 8-byte {pointer, sort-value} pair.
-// The value is accessed both as float (comparators/copies) and as a raw word
-// (the sort's swap moves it through GPRs), hence the union.
-union SortEntryValue {
-    float mValue;    // +0x04
-    u32 mWord;       // +0x04
-};
-
+// Sort record of the speed pass: 8-byte {object, weight} pair, ordered by
+// weight (cmpFloatAt4). The swaps copy the weight through lfs/stfs.
 struct SortEntry {
-    void* mPointer;       // +0x00
-    SortEntryValue mValue; // +0x04
+    cf::CfObject* mPointer; // +0x00
+    float mValue;           // +0x04
 };
 typedef int (*SortEntryCompare)(SortEntry*, SortEntry*);
-
-// Float-field view of SortEntry: retail's swap copies route the value word
-// through lfs/stfs (float view), which the union-typed field does not
-// reproduce.
-struct SortEntryF {
-    cf::CfObject* mPointer; // +0x00
-    float mValue;   // +0x04
-};
 
 // Stack scratch of the speed pass, owned by tickSpeedPass: 0xE0 (object,
 // weight) records with the count at +0x700. A fixed container with no ctor:
 // retail declares it and calls clear() (never a constructor), and calls its
 // accessors out of line.
 struct SpeedSortBuffer {
-    SortEntryF mRecords[0xE0];  // 0x000..0x6FF
+    SortEntry mRecords[0xE0];  // 0x000..0x6FF
     int mCount;                 // 0x700
     void clear();
-    SortEntryF* begin();
-    SortEntryF* end();
-    void push_back(const SortEntryF& rec);
+    SortEntry* begin();
+    SortEntry* end();
+    void push_back(const SortEntry& rec);
 };
 
 // Dedup list of object keys built by processSortedBuffer (count at +0x380).
@@ -212,7 +198,7 @@ struct SpeedIdBuffer {
 // The sort helpers take the comparator by reference: every call loads the
 // function word through the argument pointer (lwz r12,0(rN); bctrl), and the
 // plain-pointer driver qsortEntries passes its parameter's home slot.
-void qsortEntriesIndirect(void** first, void** last, SortEntryCompare& cmp);
+void qsortEntriesIndirect(SortEntry* first, SortEntry* last, SortEntryCompare& cmp);
 s32 removeRingEntry(UnkClass_800B0AD8* ring, cf::CfObject** itemPtr);
 
 // Pivot-jitter statics rotated by the sort drivers (retail .data).
@@ -301,8 +287,8 @@ extern float sReslistGaugeBSq;
 
 // Scratch entry-array accessors over the temp buffer built by func_800B5994
 // (retail names; begin/end/iterator primitives used by func_800B4D84).
-int cmpFloatAt4(const void* a, const void* b);
-void qsortEntries(void** first, void** last, int (*cmp)(const void*, const void*));
+int cmpFloatAt4(SortEntry* a, SortEntry* b);
+void qsortEntries(SortEntry* first, SortEntry* last, SortEntryCompare cmp);
 unsigned short getGlobalU16_4314();
 void CfRes_callFunc_68078();
 

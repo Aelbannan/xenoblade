@@ -412,13 +412,13 @@ extern const u8 sPassiveSkillCharRows[0x40];
 // gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
 // CPassiveSkillInfo::setSlotNamePanes; CPassiveSkillLine::refreshLearnGrid reads all three (80664880 name lookup,
 // 80664888 slot-category lookup, 8066488C learned-slot lookup).
-struct BdatFileData;
-extern BdatFileData* gpPassiveSkillBdat;
-extern BdatFileData* gpPassiveSkillHelpBdat;
-extern BdatFileData* gpPassiveSkillIconBdat;
-extern BdatFileData* gpPassiveSkillValueBdat;
-extern BdatFileData* gpPassiveSkillCharBdat;
-extern BdatFileData* gpPassiveSkillEffectBdat;
+struct BdatHeader;
+extern BdatHeader* gpPassiveSkillBdat;
+extern BdatHeader* gpPassiveSkillHelpBdat;
+extern BdatHeader* gpPassiveSkillIconBdat;
+extern BdatHeader* gpPassiveSkillValueBdat;
+extern BdatHeader* gpPassiveSkillCharBdat;
+extern BdatHeader* gpPassiveSkillEffectBdat;
 
 // +0x28 sub-object update (retail func_80269B68, 0x410 bytes). C linkage so the
 // call reloc from CPassiveSkill_open matches retail's plain `CPassiveSkillLine_openRefresh` name

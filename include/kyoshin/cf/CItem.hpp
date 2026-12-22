@@ -20,7 +20,7 @@
 
 // BDAT handle used by CItem_createBoxContents's item-box creation lookups.
 
-// BDAT handle used by CItem_rollWeighted4B's random-roll lookups.
+// BDAT handle used by CItemFour::rollWeighted4B's random-roll lookups.
 
 // BDAT handles used by CItem_buildSortName's per-family item-name lookups (a==2
 // path picks one of the three by the c argument).
@@ -33,7 +33,7 @@
 
 // BDAT handle used by CItem_refRow2's slot refresh lookups.
 
-// BDAT handle used by CItem_rollWeighted4's weighted random-roll lookups.
+// BDAT handle used by CItemFour::rollWeighted4's weighted random-roll lookups.
 
 
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
@@ -325,13 +325,14 @@ struct CItemFour {
         memcpy(dst, rec, (u32)CItem_catSize(rec->mWord.mKind));
     }
 
-    s32 rollTwoColPick(u32 a, u32 unused, BdatFileData* c, u32 d, u32 e);
-    s32 rollThreeCol(u32 a, u32 unused, BdatFileData* c, u32 d);
-    s32 rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d);
-    s32 rollTwoCol(u32 a, u32 unused, BdatFileData* c, u32 d);
-    s32 rollTwoColAlt(u32 a, u32 unused, BdatFileData* c, u32 d);
-    s32 rollSubColumns(u32 item, u32 count, BdatFileData* handle, u32 x);
+    s32 rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e);
+    s32 rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d);
+    s32 rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d);
+    s32 rollTwoCol(u32 a, u32 unused, BdatHeader* c, u32 d);
+    s32 rollTwoColAlt(u32 a, u32 unused, BdatHeader* c, u32 d);
+    s32 rollSubColumns(u32 item, u32 count, BdatHeader* handle, u32 x);
     void rollForced(u32 row, s32 maxCount, u32 forceA, u32 randomize, u32 forceB);
+    void rollWeighted4(u32 item, u32 count, u32 row);
     void rollWeighted4B(u32 item, u32 count);
     void refreshFourRec();
 };
@@ -354,14 +355,14 @@ struct CItemScratch {
     /* 0x06 */ u8 field_06[46];
 };
 
-// Scratch buffer allocated by __dt__801589BC (0x644 bytes): up to 0x190
+// Scratch buffer allocated by CItem_rerankKind (0x644 bytes): up to 0x190
 // collected record pointers, then the count word at 0x640.
 struct CItemAgeSortBuf {
     /* 0x000 */ CItemData* mRecs[0x190];
     /* 0x640 */ s32 mCount;
 };
 
-// Comparator used by __dt__801589BC's sort: 1 when a's age (the u16 at
+// Comparator used by CItem_rerankKind's sort: 1 when a's age (the u16 at
 // record+4) is lower than b's.
 int CItem_cmpAge(CItemData* const& a, CItemData* const& b);
 
@@ -504,13 +505,14 @@ namespace cf { struct CtrlObjectParamEquipStats; }
 // plain C-linkage identifiers.
 
 // Item record / slot helpers (CItem.cpp).
-void CItem_lookupItemIdColumns(BdatFileData* h, u32 row);
-void CItem_lookupNameColumns(BdatFileData* h, u32 row);
+void CItem_lookupItemIdColumns(BdatHeader* h, u32 row);
+void CItem_lookupNameColumns(BdatHeader* h, u32 row);
 void CItemBlock_addSlotCount(u32 x);
 s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
 // Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
 void CItemBlock_free();
 extern "C" void __dt__801570F0();
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
+s32 CItem_rerankKind(u32 kind);
 void CItem_rerankAllKinds();
 

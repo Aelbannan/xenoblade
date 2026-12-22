@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 
-struct BdatFileData;
+struct BdatHeader;
 struct CfHikariItemRecord;
 
 namespace cf { class CActorState; }
@@ -63,7 +63,7 @@ public:
     virtual void collectItems();                    // +0x08
     virtual int isEventActive();                    // +0x0C
     virtual int placeItem(u32 row, CfMapItem* item);     // +0x10 lottery + place
-    virtual BdatFileData* getItemTable();           // +0x14 bdat table
+    virtual BdatHeader* getItemTable();           // +0x14 bdat table
 
     void clearMapItems();
     int placeMapItemPick(u32 row, CfMapItem* item, int pick);
@@ -86,7 +86,7 @@ public:
     virtual void collectItems();
     virtual int isEventActive();
     virtual int placeItem(u32 row, CfMapItem* item);
-    virtual BdatFileData* getItemTable();
+    virtual BdatHeader* getItemTable();
 };
 
 } // namespace cf

@@ -231,7 +231,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
-    BdatFileData* bdat;
+    BdatHeader* bdat;
     BdatValue v1;
     u32 v2;
     u32 v3;
@@ -277,7 +277,7 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
 // [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
 // the requested index, or the slot itself is absent.
 cf::CfObject* cf::CfMapObjList::getEntry(int id) {
-    BdatFileData* bdat;
+    BdatHeader* bdat;
     cf::CfObject** entries;
     int rowBase;
     int rowCount;
@@ -333,7 +333,7 @@ void cf::CfMapObjList::notifyAll(int enable) {
    then optionally apply a state id read from the bdat columns, gated on the
    global flag words gmGameFlags/28 and a second availability window. */
 void cf::CfMapObjList::syncRows() {
-    BdatFileData* bdat = ::cf::CfBdat::spCurMapObjListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     s32 row;
     s32 end;
     const char* cols;

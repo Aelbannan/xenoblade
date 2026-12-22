@@ -122,7 +122,7 @@ void CfMapMineManager::ReleasePoints() {
 
 int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt,
                              int isNew) {
-    BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
     const char* cols = lbl_eu_80508424;
 
     // Row scratch: retail keeps every bdat-derived value memory-resident.
@@ -174,7 +174,7 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt,
         pt->mCounter1A = 0;
         if (isNew != 0) {
             // Retail re-reads the bdat handle global into a fresh local here.
-            BdatFilePointer* file2 = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+            BdatHeader* file2 = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
             u8 lo = (u8)getBdatStringColumnValue(file2, cols + 0x00, rowId);
             u8 hi = (u8)getBdatStringColumnValue(file2, cols + 0x08, rowId);
             int r = ml::math::mtRand((hi - lo) + 1);
@@ -217,7 +217,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
             ::cf::CfBdat::spCurMineListFileData, cols + 0x45, id);
         name.mText[0] = 0;
         const char* nm = (const char*)getBdatStringColumnValue(
-            (BdatFilePointer*)fp, cols + 0x4E, (u16)resId);
+            (BdatHeader*)fp, cols + 0x4E, (u16)resId);
         name.mLen = strlen(nm);
         strcpy(name.mText, nm);
         ObjPoint_SetName_13FC(obj, &name, 0xC);
@@ -322,7 +322,7 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     if (area != pt->mArea1E) return;
     if (sub != pt->mAreaSub1F) return;
 
-    BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
     const char* cols = lbl_eu_80508424;
     u32 id = fl >> 22;
     u8 lo = (u8)getBdatStringColumnValue(file, cols, id);
@@ -398,7 +398,7 @@ void CfMapMineManager::UpdateMsgRing() {
 // an absolute threshold of 50).
 void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
                               reslist<MinePoint>* list, f32* pos) {
-    BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
     u16 area = gmGlobalFlag42;
     u16 sub = gmGlobalFlag44;
     u32 playerId = cf::CfGameManager::getQueuedFileEventCount();
@@ -471,7 +471,7 @@ void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
 // mineScanPoints - main per-frame point scan: spawn/despawn and insert new.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::ScanPoints() {
-    BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
     u32 rowBegin = Bdat_GetRowBase_B41C(file);
     u32 rowEnd = rowBegin + Bdat_GetMaxRow_B1EC(file);
     u16 area = gmGlobalFlag42;
@@ -573,7 +573,7 @@ int CfMapMineManager::DropItem(MinePoint* pt,
         sMineNameInitialized = 1;
     }
 
-    BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
+    BdatHeader* file = (BdatHeader*)::cf::CfBdat::spCurMineListFileData;
     *outFlag = 0;
     memset(item, 0, 0x34);
     const char* cols = lbl_eu_80508424;
@@ -777,7 +777,7 @@ void CfMapMineManager::UpdateAll() {
     if (drop.lookupOrAlloc(0) == 0) {
         const char* cols = lbl_eu_80508424;
         u32 msg = getBdatStringColumnValue(
-            (BdatFilePointer*)getFP(cols + 0x77), cols + 0x4E, 0x1B);
+            getFP(cols + 0x77), cols + 0x4E, 0x1B);
         UIWin_CreateSysWin0((const char*)msg, 0, 0);
         return;
     }

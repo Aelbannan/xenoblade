@@ -179,14 +179,14 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
     }
 
     ml::CVec3 pos;
-    pos.x = ctx->value2DC;
-    pos.y = ctx->value2E0 + 0.1f;
-    pos.z = ctx->value2E4;
-    float fscale = 2.0f * ctx->value2E8;
+    pos.x = ctx->mBoundCenter.x;
+    pos.y = ctx->mBoundCenter.y + 0.1f;
+    pos.z = ctx->mBoundCenter.z;
+    float fscale = 2.0f * ctx->mBoundRadius;
 
     float anchorY = 0.0f;
     if ((field_0x28 & 0x10) != 0) {
-        fscale = 1.0f + ctx->value2E8;
+        fscale = 1.0f + ctx->mBoundRadius;
         anchorY = field_0x14;
         field_0x28 &= ~0x40;
     } else {
@@ -211,7 +211,7 @@ void CScnMaruShadowNw4r::update(CScnItemModelNw4r* ctx) {
     // Ground offset fades the shadow with height above the anchor plane.
     field_0x20 = 1.0f;
     float lim = 0.7f * fscale;
-    float d = ctx->value2E0 - anchorY;
+    float d = ctx->mBoundCenter.y - anchorY;
     if (d > lim) {
         float t = (d - 0.7f * fscale) / (0.3f * fscale);
         field_0x20 = 1.0f - t;

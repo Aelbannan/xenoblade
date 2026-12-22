@@ -8,6 +8,7 @@
 
 class CScn;
 struct LodTexSel;
+struct LodStateRec;
 struct LodDrawParam;
 struct LodPickObj;
 
@@ -144,7 +145,7 @@ struct UnkClass_804645CC {
     static void setupLodTexFog(CScn* item, LodDrawObj* obj);
     static void buildLodTexObj(LodTexSel* sel, GXTexMapID map, f32 lodBias);
     static void setLodDepthScale(s16 value);
-    static void setupLodTev(void* rec);
+    static void setupLodTev(LodStateRec* rec);
 };
 
 // Live LOD record dispatch function pointer (set by selectCubicLookup/69C).

@@ -79,8 +79,9 @@ void CMenuSkipTimer::Move() {
 
     if (pressed) {
         if (CSkipTimerIsEngaged(&mTimerData) == 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
                 playUISound(6);
             }
             mFlag3 = SKIP_TIMER_STATE_CLOSED;

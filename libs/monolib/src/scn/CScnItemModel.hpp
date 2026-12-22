@@ -159,10 +159,8 @@ public:
 
     CScn80496B0C mChrAnim;         // 0x0C..0x1F8 chr-anim binding root (scn80496* helpers)
     ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by getLeafActData)
-    f32 value2DC;                  // 0x2DC
-    f32 value2E0;                  // 0x2E0
-    f32 value2E4;                  // 0x2E4
-    f32 value2E8;                  // 0x2E8 (value7AC * mScale.x, see update)
+    ml::CVec3 mBoundCenter;        // 0x2DC bounding-sphere centre (world space)
+    f32 mBoundRadius;              // 0x2E8 bounding-sphere radius (value7AC * mScale.x, see update)
     f32 value2EC;                  // 0x2EC
     f32 value2F0;                  // 0x2F0
     f32 value2F4;                  // 0x2F4

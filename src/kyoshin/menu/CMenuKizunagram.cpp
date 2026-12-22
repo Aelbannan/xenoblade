@@ -32,8 +32,6 @@ class CScn;
 class CTaskGame;
 
 // Sound helpers used by Move() (retail-unmangled).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 // Ctor tail helpers (retail-unmangled).
 void CTaskGame_deleteLoad();
@@ -150,8 +148,9 @@ body:
             bit = (pad->mPressedButtonFlags >> 10) & 1;
         }
         if (bit != 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
             }
             playUISound(6);
             mState = 8;

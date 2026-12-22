@@ -125,20 +125,7 @@ extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id) {
 // ---------------------------------------------------------------------------
 void SysWinLog_PollBattleEnd() {
     if (sSysWinLogBattleActive != 0) {
-        // Walk the battle-manager ring until we're back at the sentinel and
-        // count how many active battle entries there are. (Declaration order
-        // mirrors the matched SysWinLog_PollBattleStart loop so MWCC colors the node r3 /
-        // sentinel r5 like retail.)
-        CSysWinListNode* node;
-        s32 count;
-        CSysWinListNode* sentinel =
-            ((CSysWinBattleMgrView*)cf::CBattleManager::getInstance())->mListSentinel;
-        count = 0;
-        node = sentinel->next;
-        while (node != sentinel) {
-            node = node->next;
-            ++count;
-        }
+        s32 count = cf::CBattleManager::getInstance()->mActorList3.size();
         if (count <= 0) {
             if (sSysWinLogSequenceShown == 0) {
                 bool booting = cf::CfGameManager::getQueuedFileEventCount() <= 3;

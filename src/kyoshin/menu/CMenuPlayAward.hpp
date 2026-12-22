@@ -278,7 +278,6 @@ extern "C" void PlayAward_CopyEntry(CPlayAwardEntry* dst, const CPlayAwardEntry*
 // CfGameManager controller-type query + save/skip busy queries (retail
 // pre-mangled / unmangled C symbols; same scheme as CMenuTutorialList.hpp).
 // CMainMenu_GetInstancePtr is declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 // Shared layout-arc resource manager (retail-unmangled; ArcResourceAccessor
 // with GetResource at vtable +0x0C, used by CPlayAwardList::RefreshPageTitles).

@@ -523,7 +523,7 @@ void CScn::initSubsystems(u32 handle, u32 arg, UNKTYPE* str, u32 param) {
     mItemPool = new (group) CScnItemPool(this, 0x180, unkB2, 1, 10, 8);
     mVirtualLight = new (group) CScnVirtualLight(this);
     mCamWork = new (group) CScnCameraMan(this);
-    mFogMan = new (group) CScnFogMan((u32)this);
+    mFogMan = new (group) CScnFogMan(this);
     mLgtCtrl = new (group) CScnEnvLgtCtrlResList(this);
     mFadeMan = new (group) CScnFadeMan(this);
     mLightMan = new (group) CScnLightMan(this);

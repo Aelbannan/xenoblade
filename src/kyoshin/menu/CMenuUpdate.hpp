@@ -105,6 +105,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
 void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager);
 cf::CHelpManager* getGlobalA10();
-BdatFileData* getGlobal0E0();
+BdatHeader* getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
 f32 getSceneFadeRemain(CScn* scene);

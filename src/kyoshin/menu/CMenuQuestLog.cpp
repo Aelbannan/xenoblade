@@ -89,8 +89,9 @@ void CMenuQuestLog::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        if (CMainMenu_GetInstancePtr()) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
         }
         playUISound(6);
         mState = QUEST_LOG_STATE_CLOSE_REQUEST;

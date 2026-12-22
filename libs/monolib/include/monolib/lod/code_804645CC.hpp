@@ -9,7 +9,6 @@ typedef void (*LodTexCoordSetup)(s32, s32);
 void setLodFadeAlpha(s32 value);
 void scaleLodFadeAlpha(f32 scale);
 void setLodColorFactor(s32 value);
-extern "C" LodTexCoordSetup sLodTexCoordSetupTable[];
 
 // LOD material/vertex-format state setters (defined in code_804645CC.cpp).
 namespace LOD {

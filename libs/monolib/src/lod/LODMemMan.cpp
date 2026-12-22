@@ -137,15 +137,15 @@ struct LODLinkNode {
     s16 mLinks[3];       // 0x10, 0x12, 0x14 (one per chain slot)
 };
 
-// 0x48-byte LOD descriptor.  The u16 fields at 0x40/0x42/0x44 gate the
-// per-element updates; the floats at 0x0/0x4/0x8 are the element's base
-// position and the byte at 0x46 a per-element parameter.
+// 0x48-byte LOD descriptor: the element's base position, its local matrix
+// (the +0x38 word, mMtx[11], doubles as the culling radius), then the u16
+// fields at 0x40/0x42/0x44 that gate the per-element updates and the byte
+// parameter at 0x46.
 struct LODElem48 {
     f32 field_0x0;                 // 0x00 base position x
     f32 field_0x4;                 // 0x04 base position y
     f32 field_0x8;                 // 0x08 base position z
-    u8  mPad_0C[0x38 - 0xC];       // 0x0c..0x37
-    f32 field_0x38;                // 0x38 culling radius (shared-buffer data)
+    f32 mMtx[12];                  // 0x0c..0x3b local matrix (mMtx[11]: culling radius)
     u8  mPad_3C[0x40 - 0x3C];      // 0x3c..0x3f
     u16 field_0x40;                // 0x40 element id
     u16 field_0x42;                // 0x42 enabled flag (nonzero)
@@ -199,20 +199,6 @@ struct LODOutRec {
     f32 mOutput;               // 0x44
 };
 
-// Float-matrix view of the 0x48-byte element descriptor (updateElementsByDesc):
-// three base-position floats followed by a local matrix.
-struct LODElem48Full {
-    f32 field_0x0;             // 0x00
-    f32 field_0x4;             // 0x04
-    f32 field_0x8;             // 0x08 radius
-    f32 mMtx[12];              // 0x0c..0x3b local matrix
-    u16 field_0x40;            // 0x40
-    u16 field_0x42;            // 0x42
-    u16 field_0x44;            // 0x44
-    u8  field_0x46;            // 0x46
-    u8  field_0x47;            // 0x47
-    u8  mPad_48[4];             // 0x48..0x4b trailing pad (0x48 stride)
-};
 
 
 // View frame returned by Scn_HasCamItem; +0x9C is handed to the LOD layer
@@ -389,7 +375,7 @@ struct LOLDBufHdr {
     u32 field_0x64;            // 0x64 record-table offset
     u32 field_0x68;            // 0x68 descriptor-array offset
     u32 field_0x6C;            // 0x6C descriptor count
-    u32 field_0x70;            // 0x70 (loaded, unused)
+    u32 field_0x70;            // 0x70 texture-name group offset (refreshPaletteBinding)
 };
 
 
@@ -795,8 +781,8 @@ void LOD::UnkClass_8046D144::updateLodTick() {
             // Body runs when the shrink accumulator reaches the limit.
             if (field_0x88 >= field_0x8C) {
                 if (flags2 & 0x400) {
-                    if (field_0x54 != 0) *(u32*)field_0x54 |= 0x10;
-                    if (field_0x58 != 0) *(u32*)field_0x58 |= 0x10;
+                    if (mShrinkElems[0] != 0) mShrinkElems[0]->field_0x0 |= 0x10;
+                    if (mShrinkElems[1] != 0) mShrinkElems[1]->field_0x0 |= 0x10;
                 }
                 // Cleared whenever the limit check passes, even without bit 0x400.
                 field_0x6C &= ~0x600u;
@@ -1151,8 +1137,8 @@ void LOD::UnkClass_8046D144::configureShrinkTargets(f32 val, int task, int flag)
     u32 flags = field_0x6C;
     if (!(flags & 1)) return;
     if (flags & 0x400) {
-        if (field_0x54 != 0) *(u32*)field_0x54 |= 0x10;
-        if (field_0x58 != 0) *(u32*)field_0x58 |= 0x10;
+        if (mShrinkElems[0] != 0) mShrinkElems[0]->field_0x0 |= 0x10;
+        if (mShrinkElems[1] != 0) mShrinkElems[1]->field_0x0 |= 0x10;
     }
     f32 zero = 0.0f;
     // Reloaded after the aliasing |0x10 stores above.
@@ -1179,21 +1165,17 @@ void LOD::UnkClass_8046D144::configureShrinkTargets(f32 val, int task, int flag)
         }
     } else {
         // Positive value: store the pair and remember up to two matches.
-        u32* slot = (u32*)this;
         int found = 0;
         LODElem48* p48 = field_0x90;
         LODElem20* p20 = field_0x4;
         int i = 0;
         field_0x88 = zero;
         field_0x8C = val;
-        field_0x54 = 0;
-        field_0x58 = 0;
+        mShrinkElems[0] = 0;
+        mShrinkElems[1] = 0;
         while (i < mCount_18) {
             if (p48->field_0x40 == task) {
-                // Cached-slot pair at +0x54/+0x58; the walker stays based at
-                // the manager so the store keeps its 0x54 displacement.
-                slot[0x15] = (u32)p20;
-                slot++;
+                mShrinkElems[found] = p20;
                 found++;
                 p20->field_0x0 &= ~0x10u;
                 if (found >= 2) break;
@@ -1653,7 +1635,7 @@ void LOD::UnkClass_8046D144::refreshGroupFromList(u16 value, u8* data) {
             rec->field_0x0 &= ~1u;
         }
         field_0x64[idx >> 5] |= (1u << (idx & 31));
-        f32 rad = ed->field_0x38;
+        f32 rad = ed->mMtx[11];
         f32 rad2 = rad * rad;
         if (rad2 < distSq) {
             f32 proj = nw4r::math::VEC3Dot(
@@ -1729,7 +1711,7 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
             if (rec->field_0x0 & 2) {
                 continue;
             }
-            LODElem48Full* ed = (LODElem48Full*)field_0x90 + idx;
+            LODElem48* ed = field_0x90 + idx;
 
             // Delta between the output position and the manager position.
             LODVec3f delta;
@@ -1767,7 +1749,7 @@ void LOD::UnkClass_8046D144::updateElementsByDesc() {
                 }
 
                 // Plane culling against the manager's radius planes.
-                // The culling radius sits at ed+0x38 (mMtx[11] in this view).
+                // The culling radius sits at ed+0x38 (mMtx[11]).
                 f32 rad = ed->mMtx[11];
                 f32 rad2 = rad * rad;
                 if (rad2 < distSq) {
@@ -1896,7 +1878,7 @@ void LOD::UnkClass_8046D144::refreshPaletteBinding() {
         // Texture-name table resolved ahead of the downcast (both pointers
         // stay live across the RTTI helper call).
         u8* buf = field_0x5C;
-        LODTexGroup* group = (LODTexGroup*)(buf + *(u32*)(buf + 0x70));
+        LODTexGroup* group = (LODTexGroup*)(buf + ((LOLDBufHdr*)buf)->field_0x70);
         u32* entries = group->mOffsets;
         // Downcast the scene item to the nw4r model wrapper.
         CScnItemModelNw4r* mdlItem =

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <monolib/scn/CScn.hpp>
@@ -36,6 +37,7 @@
 #include "libs/monolib/src/scn/CMdlLook.hpp"
 #include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
+#include <monolib/scn/ICulling.hpp>
 #include <nw4r/g3d/g3d_scnmdlexpand.hpp>
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
@@ -228,11 +230,11 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         ((nw4r::g3d::FrameCtrl*)((u8*)anmScnRes + 0xC))
             ->SetPlayPolicy(nw4r::g3d::PlayPolicy_Loop);
         nw4r::g3d::ScnRoot* root =
-            (nw4r::g3d::ScnRoot*)(uintptr_t)getScnRootSlot10(pParent);
-        if (((CScnItemModelNw4rRoot2888*)root)->field_0x2888 != 0) {
+            getScnG3dRoot(pParent);
+        if (root->mpAnmScn != 0) {
             root->RemoveAnmScn();
         }
-        root->SetAnmScn((nw4r::g3d::AnmScn*)this->field_0x1484);
+        root->SetAnmScn(this->field_0x1484);
         if (anmScnRes->GetNumFog() != 0) {
             nw4r::g3d::FogData fogData;
             nw4r::g3d::Fog fog(&fogData);
@@ -267,7 +269,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         nw4r::g3d::ResMdl bindMdl(mdl.ptr());
         obj->Bind(bindMdl);
         this->field_0x147C->SetAnmObj(
-            (nw4r::g3d::AnmObj*)obj,
+            obj,
             (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
     }
     if (resFile.HasResAnmTexSrt()) {
@@ -282,7 +284,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             nw4r::g3d::ResMdl bindMdl(mdl.ptr());
             obj->Bind(bindMdl);
             this->field_0x147C->SetAnmObj(
-                (nw4r::g3d::AnmObj*)obj,
+                obj,
                 (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
         }
     }
@@ -298,7 +300,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
             nw4r::g3d::ResMdl bindMdl(mdl.ptr());
             obj->Bind(bindMdl);
             this->field_0x147C->SetAnmObj(
-                (nw4r::g3d::AnmObj*)obj,
+                obj,
                 (nw4r::g3d::ScnMdlSimple::AnmObjType)6);
         }
     }
@@ -750,7 +752,7 @@ void CScnItemModelNw4r::update() {
             f = 1.0f;
         }
         if (this->field_0x1484 != 0) {
-            ((CScnItemModelNw4rAnimV24*)this->field_0x1484)->v07(fade);
+            this->field_0x1484->SetUpdateRate(fade);
         }
         // Fade-latch state machine: when the fade walks (non-zero) while the
         // base value f is held at zero, remember it; otherwise fold a
@@ -773,10 +775,10 @@ void CScnItemModelNw4r::update() {
             f = 1.0f;
         }
         if (this->field_0x1488 != 0) {
-            ((CScnItemModelNw4rAnimV28*)this->field_0x1488)->v08(f);
+            this->field_0x1488->SetUpdateRate(f);
         }
         if (this->field_0x148C != 0) {
-            ((CScnItemModelNw4rAnimV28*)this->field_0x148C)->v08(f);
+            this->field_0x148C->SetUpdateRate(f);
         }
     }
     if (!(this->flags7A4 & 0x20) && this->field_854 == 0) {
@@ -788,7 +790,7 @@ void CScnItemModelNw4r::update() {
         this->mDynamics.updateAnimSpeed();
     }
     if (!(this->flags7A4 & 0x1000)) {
-        if (((CScnItemModelNw4rV74*)this)->v27() == 0 &&
+        if (this->vfunc74() == 0 &&
             !(GetLeafFlagBit9() != 0 && QueryLeafAnim() != 0)) {
             // Re-evaluate the +0x7A4 bit-16 hidden flag from the owner's
             // nodelist distance checks and notify on change.
@@ -796,20 +798,18 @@ void CScnItemModelNw4r::update() {
             if (this->flags7A8 & 0x80) {
                 this->flags7A4 &= ~0x10000;
             } else {
-                void* obj = this->mParent->findCamera(-1);
-                if (((CScnItemModelNw4rV20*)obj)
-                        ->v06(&this->value2DC) == 0) {
+                CScnItemCamera* cam = this->mParent->findCamera(-1);
+                if (cam->testSphere(&this->mBoundCenter) == 0) {
                     this->flags7A4 |= 0x10000;
                 } else {
                     this->flags7A4 &= ~0x10000;
                 }
                 u32 flags = this->flags7A4;
                 if (!(flags & 0x400000) && !(flags & 0x10000)) {
-                    CScnItemModelNw4rB4V10* b4 =
-                        (CScnItemModelNw4rB4V10*)this->mParent->unkB4;
+                    ICulling* b4 = this->mParent->unkB4;
                     if (b4 != 0) {
-                        if (b4->v02(&this->value2DC,
-                                    this->value2E8) != 0) {
+                        if (b4->isOccluded(this->mBoundCenter,
+                                           this->mBoundRadius) != 0) {
                             this->flags7A4 |= 0x10000;
                         } else {
                             this->flags7A4 &= ~0x10000;
@@ -900,12 +900,12 @@ void CScnItemModelNw4r::apply() {
     this->field_0x16C2 = 0;
     if (this->flags7A4 & 0x04000000) {
         if (this->field_0x14AC != 0) {
-            this->value2DC = this->field_0x14B4.x;
-            this->value2E0 = this->field_0x14B4.y;
-            this->value2E4 = this->field_0x14B4.z;
+            this->mBoundCenter.x = this->field_0x14B4.x;
+            this->mBoundCenter.y = this->field_0x14B4.y;
+            this->mBoundCenter.z = this->field_0x14B4.z;
             PSMTXMultVec(getLeafActData()->mLocalMat.m,
-                         (const Vec*)&this->value2DC,
-                         (Vec*)&this->value2DC);
+                         this->mBoundCenter,
+                         this->mBoundCenter);
         } else {
             // Halve the summed bbox extents, scale by the per-axis scale
             // triple, then track the max scale for the radius.
@@ -915,18 +915,18 @@ void CScnItemModelNw4r::apply() {
                     (0.5f * (this->value2FC + this->value2F0));
             f32 Z = this->mScale.z *
                     (0.5f * (this->value300 + this->value2F4));
-            this->value2DC = X;
-            this->value2E0 = Y;
-            this->value2E4 = Z;
+            this->mBoundCenter.x = X;
+            this->mBoundCenter.y = Y;
+            this->mBoundCenter.z = Z;
             f32 mx = this->mScale.y > this->mScale.x ? this->mScale.y
                                                             : this->mScale.x;
             if (this->mScale.z > mx) {
                 mx = this->mScale.z;
             }
-            this->value2E8 = this->value7AC * mx;
+            this->mBoundRadius = this->value7AC * mx;
             PSMTXMultVec(getLeafActData()->mLocalMat.m,
-                         (const Vec*)&this->value2DC,
-                         (Vec*)&this->value2DC);
+                         this->mBoundCenter,
+                         this->mBoundCenter);
         }
     }
     // Pre-read of the +0x7A4 bit-16 hidden state for the change-notify below.
@@ -934,18 +934,16 @@ void CScnItemModelNw4r::apply() {
     if (this->member824.mCount != 0) {
         if (!(this->flags7A8 & 0x400)) {
             if (!(this->flags7A8 & 0x80)) {
-                if (!((CScnItemModelNw4rV20*)this->mParent->findCamera(-1))
-                          ->v06(&this->value2DC)) {
+                if (!this->mParent->findCamera(-1)->testSphere(&this->mBoundCenter)) {
                     this->flags7A4 |= 0x10000;
                 } else {
                     this->flags7A4 &= ~0x10000;
                 }
                 u32 f3 = this->flags7A4;
                 if (!(f3 & 0x400000) && !(f3 & 0x10000)) {
-                    CScnItemModelNw4rB4V10* b4 =
-                        (CScnItemModelNw4rB4V10*)this->mParent->unkB4;
+                    ICulling* b4 = this->mParent->unkB4;
                     if (b4 != 0) {
-                        if (b4->v02(&this->value2DC, this->value2E8) != 0) {
+                        if (b4->isOccluded(this->mBoundCenter, this->mBoundRadius) != 0) {
                             this->flags7A4 |= 0x10000;
                         } else {
                             this->flags7A4 &= ~0x10000;
@@ -1176,29 +1174,27 @@ void CScnItemModelNw4r::vfuncCC() {
     }
     vfuncB8();
     if (this->field_0x1490 != 0) {
-        ((nw4r::g3d::G3dObj*)this->field_0x1490)->Destroy();
+        this->field_0x1490->Destroy();
         this->field_0x1490 = 0;
     }
     if (this->field_0x1488 != 0) {
         this->field_0x147C->RemoveAnmObj(
-            (nw4r::g3d::AnmObj*)this->field_0x1488);
-        ((nw4r::g3d::G3dObj*)this->field_0x1488)->Destroy();
+            this->field_0x1488);
+        this->field_0x1488->Destroy();
     }
     if (this->field_0x148C != 0) {
         this->field_0x147C->RemoveAnmObj(
-            (nw4r::g3d::AnmObj*)this->field_0x148C);
-        ((nw4r::g3d::G3dObj*)this->field_0x148C)->Destroy();
+            this->field_0x148C);
+        this->field_0x148C->Destroy();
     }
-    // Owner handle kept in a local (retail r28) across both getScnRootSlot10
+    // Owner handle kept in a local (retail r28) across both getScnG3dRoot
     // calls.
     CScn* owner = this->mParent;
     if (this->field_0x1484 != 0) {
-        CScnItemModelNw4rRoot2888* root =
-            (CScnItemModelNw4rRoot2888*)getScnRootSlot10(owner);
-        if (root->field_0x2888 == (u32)this->field_0x1484) {
-            static_cast<nw4r::g3d::ScnRoot*>(getScnRootSlot10(owner))->RemoveAnmScn();
+        if (getScnG3dRoot(owner)->mpAnmScn == this->field_0x1484) {
+            getScnG3dRoot(owner)->RemoveAnmScn();
         }
-        ((nw4r::g3d::G3dObj*)this->field_0x1484)->Destroy();
+        this->field_0x1484->Destroy();
     }
     if (!(this->field_85C & 2)) {
         if (this->field_0x17C8 != 0) {
@@ -1571,11 +1567,11 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
     }
     nw4r::math::MTX34* src = this->field_0x14AC;
     if (src != 0) {
-        this->value2DC = src->_03;
-        this->value2E0 = src->_13;
-        this->value2E4 = src->_23;
+        this->mBoundCenter.x = src->_03;
+        this->mBoundCenter.y = src->_13;
+        this->mBoundCenter.z = src->_23;
         f32 mag = PSVECMag((const Vec*)src);
-        this->value2E8 = this->value7AC * mag;
+        this->mBoundRadius = this->value7AC * mag;
         if (this->field_854 != 0) {
             ml::CAttrTransform* t = getLeafActData();
             t->mMtx1 = *(const ml::CMat34*)src;
@@ -1583,13 +1579,13 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
             getLeafActData()->update();
         }
     } else {
-        this->value2DC =
+        this->mBoundCenter.x =
             this->mScale.x *
             (0.5f * (this->value2F8 + this->value2EC));
-        this->value2E0 =
+        this->mBoundCenter.y =
             this->mScale.y *
             (0.5f * (this->value2FC + this->value2F0));
-        this->value2E4 =
+        this->mBoundCenter.z =
             this->mScale.z *
             (0.5f * (this->value300 + this->value2F4));
         f32 mx = this->mScale.x;
@@ -1599,10 +1595,10 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         if (this->mScale.z > mx) {
             mx = this->mScale.z;
         }
-        this->value2E8 = this->value7AC * mx;
+        this->mBoundRadius = this->value7AC * mx;
         ml::CAttrTransform* t = getLeafActData();
-        PSMTXMultVec(t->mLocalMat.m, (const Vec*)&this->value2DC,
-                     (Vec*)&this->value2DC);
+        PSMTXMultVec(t->mLocalMat.m, this->mBoundCenter,
+                     this->mBoundCenter);
     }
     u32 newf = this->flags7A4 | 0x80000000;
     this->flags7A4 = newf;
@@ -1610,11 +1606,11 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
         this->field_854 == 0) {
         int mode = ((newf & 2) && !(newf & 0x10000)) ? 1 : 0;
         ml::CVec3 pos;
-        pos.x = this->value2DC;
-        pos.y = this->value2E0;
-        pos.z = this->value2E4;
+        pos.x = this->mBoundCenter.x;
+        pos.y = this->mBoundCenter.y;
+        pos.z = this->mBoundCenter.z;
         this->mParent->mVirtualLight->update(&this->mEnvLight, &pos, mode,
-                      this->value2E8);
+                      this->mBoundRadius);
         PropagateEnvLgt(0);
         this->mEnvLight.applyFalloff();
     }
@@ -1666,7 +1662,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* out, nw4r::g3d::R
         return;
     }
     if (this->field_0x1730.PushPairSRT(frame->GetCallbackNodeID(), out) == 0) {
-        if (((CScnItemModelNw4rV74*)this)->v27() == 0) {
+        if (this->vfunc74() == 0) {
             this->field_0x1700.pollAnim(frame->GetCallbackNodeID(), out);
         }
     }
@@ -2447,22 +2443,22 @@ void CScnItemModelNw4r::updateShadowPos() {
         node.CalcChrAnmResult(&result);
         nw4r::math::MTX34 mtx;
         result.GetMtx(&mtx);
-        value2DC = mtx.m[0][3];
-        value2E0 = mtx.m[1][3];
-        value2E4 = mtx.m[2][3];
-        value2E8 = 0.0f;
+        mBoundCenter.x = mtx.m[0][3];
+        mBoundCenter.y = mtx.m[1][3];
+        mBoundCenter.z = mtx.m[2][3];
+        mBoundRadius = 0.0f;
     } else {
         f32 c = 0.5f;
-        value2DC =
+        mBoundCenter.x =
             (value2F8 + value2EC) * c;
-        value2E0 =
+        mBoundCenter.y =
             (value2FC + value2F0) * c;
-        value2E4 =
+        mBoundCenter.z =
             (value300 + value2F4) * c;
-        value2E8 = 0.0f;
+        mBoundRadius = 0.0f;
     }
     ml::CAttrTransform* t = getLeafActData();
-    *(nw4r::math::VEC3*)&value2DC += *(nw4r::math::VEC3*)&t->mPrevPos;
+    *static_cast<nw4r::math::VEC3*>(mBoundCenter) += *(nw4r::math::VEC3*)&t->mPrevPos;
     f32 maxDist = 0.0f;
     // Each candidate mixes components from the two stored vec3s: x from
     // tbl[(i>>2)&1], y from tbl[(i>>1)&1], z from tbl[i&1] (the 8 corners
@@ -2473,14 +2469,14 @@ void CScnItemModelNw4r::updateShadowPos() {
         v.y = ((const nw4r::math::VEC3*)&value2EC)[(i >> 1) & 1].y;
         v.z = ((const nw4r::math::VEC3*)&value2EC)[i & 1].z;
         nw4r::math::VEC3 d;
-        d = *(const nw4r::math::VEC3*)&value2DC - v;
+        d = *static_cast<const nw4r::math::VEC3*>(mBoundCenter) - v;
         f32 mag2 = d.x * d.x + d.y * d.y + d.z * d.z;
         if (maxDist < mag2) {
             maxDist = mag2;
         }
     }
     f32 len = nw4r::math::FSqrt(maxDist);
-    value2E8 = len;
+    mBoundRadius = len;
     value7AC = (f64)len;
 }
 

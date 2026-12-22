@@ -97,7 +97,7 @@ void CfMapItemManager::clearMapItems() {
 
 int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 
-    BdatFileData* table = this->getItemTable();
+    BdatHeader* table = this->getItemTable();
     // Build the "itm<pick>Per" weight-column key for this lottery slot.
     char* key = sMapItemIdScratchKey;
     key[3] = '1' + pick;
@@ -226,7 +226,7 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     // ordering reproduces retail's r26-r31 allocation.
     int pick;
     int rnd;
-    BdatFileData* table;
+    BdatHeader* table;
     int i;
     int total;
     // Column values are consumed as their low byte; keeping the raw return
@@ -259,10 +259,10 @@ int CfValueItemManager::placeItem(u32 row, CfMapItem* item) {
 }
 
 // cf::CfMapItemManager +0x14: bdat table handle cached by CfBdat at 806640C0.
-BdatFileData* CfMapItemManager::getItemTable() { return ::cf::CfBdat::spCurLItemListFileData; }
+BdatHeader* CfMapItemManager::getItemTable() { return ::cf::CfBdat::spCurLItemListFileData; }
 
 // cf::CfValueItemManager +0x14 override: table handle at 806640D0.
-BdatFileData* CfValueItemManager::getItemTable() { return ::cf::CfBdat::spFldValPopListFileData; }
+BdatHeader* CfValueItemManager::getItemTable() { return ::cf::CfBdat::spFldValPopListFileData; }
 
 // cf::CfMapItemManager +0x08 slot: collect the current map's item entries
 // into mItems.  When gFixedMapItemFlag (fixed-position flag) is set, synthesize
@@ -272,7 +272,7 @@ void CfMapItemManager::collectItems() {
     // Declaration order drives callee-saved coloring (first -> highest reg):
     // retail maps zeroW>r30, cols>r29, table>r28, end>r27, row>r26,
     // count>r25, i>r24.
-    BdatFileData* table = getItemTable();
+    BdatHeader* table = getItemTable();
     s32 end;
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
     end = row + (s32)Bdat_GetMaxRow_B1EC(table);
@@ -323,7 +323,7 @@ void CfMapItemManager::collectItems() {
 // the map's item-type column and the flag table at row + 0x2b9c.
 void CfValueItemManager::collectItems() {
     Bdat_GetTable_AA34();
-    BdatFileData* table = getItemTable();
+    BdatHeader* table = getItemTable();
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
     u32 cnt = Bdat_GetMaxRow_B1EC(table);
     this->mCount = 1;
@@ -366,7 +366,7 @@ void CfMapItemManager::setItemEnable(u32 enable) {
 // singleton-getter call, matching retail's callee-saved handle register.
 int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     Bdat_GetTable_AA34();
-    BdatFileData* table = this->getItemTable();
+    BdatHeader* table = this->getItemTable();
     u32 clock = getReloadParam0();
     u16 curArea = cf::CfGameManager::getCurrentSlotIndex();
     u16 curMap = cf::CfGameManager::getQueuedFileEventCount();

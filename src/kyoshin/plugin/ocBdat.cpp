@@ -1,5 +1,5 @@
-// Auto-scaffolded catalog TU for kyoshin/plugin/ocBdat
-// Replace stubs with high-level C/C++ during decomp.
+// kyoshin/plugin/ocBdat: bdat table registry, column queries and the "bdat"
+// script object.
 
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_801862C0.hpp"
@@ -21,8 +21,8 @@ BdatNameIndexHdr* sBdatTables[8];
 // (retail signature u32 (void*, const char*, s32)).
 u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
-    BdatColEntry* colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col));
+    char* base = static_cast<char*>(bdat);
+    BdatColEntry* colEntry = CBdat::findColumnEntry(hdr, col);
     if (colEntry == 0) {
         return 0;
     }
@@ -41,99 +41,69 @@ u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) {
         return 0;
     }
     u16 colRel = colEntry->colHdrRel;
-    char* colHdr = base + colRel;
-    if (static_cast<u8>(colHdr[0]) != 1) {
+    BdatColHdrValue* colHdr = reinterpret_cast<BdatColHdrValue*>(base + colRel);
+    if (colHdr->type != 1) {
         return 0;
     }
     u16 stride = hdr->stride;
     u16 dataOff = hdr->dataOff;
     s32 rowBytes = index * stride;
-    u16 colDataOff = *reinterpret_cast<u16*>(colHdr + 0x2);
-    u8 elemType = static_cast<u8>(colHdr[1]);
+    u16 colDataOff = colHdr->dataOff;
+    u8 elemType = colHdr->elemType;
     char* dataPtr = base + dataOff;
     dataPtr += rowBytes;
     dataPtr += colDataOff;
     return CBdat::decodeValue(hdr, dataPtr, elemType);
 }
 
-// decodeEntries: decode obfuscated BDAT entries. Each flagged entry holds
-// two running-XOR key bytes at +0x16 and two [start,end) byte ranges (+0x18/
-// +0x1C relative to the entry, and +0x06/+0x0A u16 ranges); bytes are XORed
-// with alternating key bytes which advance by the original byte value. The
-// second range uses the complemented seeds. Clears the flag when done.
+// decodeEntries: unscramble every table of a loaded bdat file that still has
+// the scrambled flag. Each byte pair is XORed with two running key bytes
+// seeded from the complemented scramble key; each key byte then advances by
+// the scrambled byte it just consumed. The string block is unscrambled first,
+// then the name/hash block, each starting from the seed again.
 void CBdat::decodeEntries(void* tblVoid) {
-    char* base = static_cast<char*>(tblVoid);
-    u32 count = *reinterpret_cast<u32*>(base);
-    u32* offsets = reinterpret_cast<u32*>(base + 8);
+    BdatNameIndexHdr* file = static_cast<BdatNameIndexHdr*>(tblVoid);
+    u8* base = static_cast<u8*>(tblVoid);
+    u32 count = file->count;
+    u32* offsets = file->offsets;
     for (u32 i = 0; i < count; i++) {
-        char* entry = base + offsets[i];
-        if ((entry[4] & 2) == 0) {
+        u8* data = base + offsets[i];
+        BdatHeader* table = reinterpret_cast<BdatHeader*>(data);
+        if ((table->flags & 2) == 0) {
             continue;
         }
+        int pos;
+        u16 key = table->scrambleKey;
+        u8 seedHi = (key >> 8) & 0xFF;
+        u8 seedLo = key & 0xFF;
 
-        u16 keySeed = *reinterpret_cast<u16*>(entry + 0x16);
-        u8 keyHi = keySeed >> 8;
-        u8 keyLo = keySeed & 0xFF;
-        u8 keyHi2 = ~keyHi;
-        u8 keyLo2 = ~keyLo;
-        s16 start = *reinterpret_cast<u32*>(entry + 0x18);
-        s16 end = *reinterpret_cast<u32*>(entry + 0x1C);
-        int total = start + end;
-
-        s16 pos = start;
-        if (start < total) {
-            if ((end + 1) / 2 > 8) {
-                u32 n = (u32)(end - 1) >> 4;
-                while (n != 0) {
-                    u8 b0 = entry[pos];
-                    entry[pos] = b0 ^ keyHi;
-                    keyHi += b0;
-                    u8 b1 = entry[pos + 1];
-                    entry[pos + 1] = b1 ^ keyLo;
-                    keyLo += b1;
-                    pos += 16;
-                    n--;
-                }
-            }
-            while (pos < total) {
-                u8 b0 = entry[pos];
-                entry[pos] = b0 ^ keyHi;
-                keyHi += b0;
-                u8 b1 = entry[pos + 1];
-                entry[pos + 1] = b1 ^ keyLo;
-                keyLo += b1;
-                pos += 2;
-            }
+        int start = table->strOff;
+        int size = table->strLen;
+        u8 keyHi = ~seedHi;
+        u8 keyLo = ~seedLo;
+        for (pos = start; pos < start + size; pos += 2) {
+            u8 b0 = data[pos];
+            data[pos] = b0 ^ keyHi;
+            keyHi += b0;
+            u8 b1 = data[pos + 1];
+            data[pos + 1] = b1 ^ keyLo;
+            keyLo += b1;
         }
 
-        int pos2 = *reinterpret_cast<u16*>(entry + 6);
-        int end2 = *reinterpret_cast<u16*>(entry + 0xA);
-        if (pos2 < end2) {
-            if ((end2 - pos2 + 1) / 2 > 8) {
-                u32 n = (u32)(end2 - pos2 - 1) >> 4;
-                while (n != 0) {
-                    u8 b0 = entry[pos2];
-                    entry[pos2] = b0 ^ keyHi2;
-                    keyHi2 += b0;
-                    u8 b1 = entry[pos2 + 1];
-                    entry[pos2 + 1] = b1 ^ keyLo2;
-                    keyLo2 += b1;
-                    pos2 += 16;
-                    n--;
-                }
-            }
-            while (pos2 < end2) {
-                u8 b0 = entry[pos2];
-                entry[pos2] = b0 ^ keyHi2;
-                keyHi2 += b0;
-                u8 b1 = entry[pos2 + 1];
-                entry[pos2 + 1] = b1 ^ keyLo2;
-                keyLo2 += b1;
-                pos2 += 2;
-            }
+        start = table->nameOff;
+        int end = table->hashBaseOff;
+        keyHi = ~seedHi;
+        keyLo = ~seedLo;
+        for (pos = start; pos < end; pos += 2) {
+            u8 b0 = data[pos];
+            data[pos] = b0 ^ keyHi;
+            keyHi += b0;
+            u8 b1 = data[pos + 1];
+            data[pos + 1] = b1 ^ keyLo;
+            keyLo += b1;
         }
 
-        entry[4] &= static_cast<char>(~2);
+        table->flags &= ~2;
     }
 }
 
@@ -166,11 +136,12 @@ void CBdat::getEntry(u32 idx) {
     sBdatTables[idx] = 0;
 }
 
-void* getFP(const char* pName) {
+BdatHeader* getFP(const char* pName) {
     BdatNameIndexHdr** tableSlot;
     BdatNameIndexHdr* hdr;
     s32 tableIdx;
     char* entry;
+    BdatHeader* table;
     s32 lo;
     s32 hi;
     s32 mid;
@@ -190,13 +161,14 @@ void* getFP(const char* pName) {
                 // add rD, scaled, base (retail operand order); hdr->offsets[mid]
                 // would emit add rD, base, scaled (one-byte diff).
                 entry = base + *(u32*)(base + (mid * 4 + 8));
-                cmp = strcmp(entry + *reinterpret_cast<u16*>(entry + 6), pName);
+                table = reinterpret_cast<BdatHeader*>(entry);
+                cmp = strcmp(entry + table->nameOff, pName);
                 if (cmp < 0) {
                     lo = static_cast<s32>(mid + 1);
                 } else if (cmp > 0) {
                     hi = static_cast<s32>(mid);
                 } else {
-                    return entry;
+                    return table;
                 }
             }
         }
@@ -209,57 +181,59 @@ void* getFP(const char* pName) {
 // decodeValue: read one BDAT column element of the given type from data,
 // widening to u32. Type 6 is an offset resolved against the BDAT base.
 u32 CBdat::decodeValue(void* bdat, void* data, u32 elemType) {
-    u32 val = 0;
+    const BdatValue* cell = static_cast<const BdatValue*>(data);
+    BdatValue val;
+    val.w = 0;
     switch (elemType) {
     case 0:
-        *(u8*)&val = *(u8*)data;
+        val.b = cell->b;
         break;
     case 1:
-        *(u16*)&val = *(u16*)data;
+        val.h = cell->h;
         break;
     case 2:
-        *(&val) = *(u32*)data;
+        val.w = cell->w;
         break;
     case 3:
-        *(u8*)&val = *(u8*)data;
+        val.b = cell->b;
         break;
     case 4:
-        *(s16*)&val = *(s16*)data;
+        val.s = cell->s;
         break;
     case 5:
-        *(&val) = *(u32*)data;
+        val.w = cell->w;
         break;
     case 6:
-        *(&val) = reinterpret_cast<uintptr_t>(bdat) + *static_cast<u32*>(data);
+        val.w = reinterpret_cast<uintptr_t>(bdat) + cell->w;
         break;
     case 7:
     case 8:
-        *(&val) = *(u32*)data;
+        val.w = cell->w;
         break;
     }
-    return val;
+    return val.w;
 }
 
-void* CBdat::findColumnEntry(void* bdat, const char* col){
+BdatColEntry* CBdat::findColumnEntry(void* bdat, const char* col){
     const char* colArg;
     u16 bucketCount;
-    char* hashBase;
+    u16* buckets;
     s32 hashLen;
     s32 pos;
     s32 hash;
     u32 rem;
     u16 bucketOff;
-    char* entry;
+    BdatColEntry* entry;
     u16 nextOff;
 
     if (bdat == 0) {
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(bdat);
     colArg = col;
     bucketCount = hdr->bucketCount;
-    hashBase = base + hdr->hashBaseOff;
+    buckets = reinterpret_cast<u16*>(base + hdr->hashBaseOff);
     hashLen = static_cast<s32>(strlen(colArg));
     if (hashLen > 8) {
         hashLen = 8;
@@ -272,20 +246,20 @@ void* CBdat::findColumnEntry(void* bdat, const char* col){
     }
     rem = static_cast<u32>(hash);
     rem %= bucketCount;
-    bucketOff = *reinterpret_cast<u16*>(hashBase + rem * 2);
+    bucketOff = buckets[rem];
     if (bucketOff == 0) {
         return 0;
     }
-    entry = base + bucketOff;
+    entry = reinterpret_cast<BdatColEntry*>(base + bucketOff);
     while (1) {
-        if (strcmp(colArg, entry + 4) == 0) {
+        if (strcmp(colArg, entry->name) == 0) {
             return entry;
         }
-        nextOff = *reinterpret_cast<u16*>(entry + 2);
+        nextOff = entry->nextOff;
         if (nextOff == 0) {
             break;
         }
-        entry = base + nextOff;
+        entry = reinterpret_cast<BdatColEntry*>(base + nextOff);
     }
     return 0;
 }
@@ -307,7 +281,7 @@ u32 CBdat::queryCell(void* bdat, const char* col, s32 row, s32 index){
     colArg = col;
     rowArg = row;
     indexArg = index;
-    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
+    colEntry = CBdat::findColumnEntry(hdr, colArg);
     if (colEntry == 0) {
         return 0;
     }
@@ -332,15 +306,15 @@ u32 CBdat::queryCell(void* bdat, const char* col, s32 row, s32 index){
 u32 CBdat::getArrayCount(void* bdat, const char* col) {
     const char* colArg;
     BdatColEntry* colEntry;
-    char* colHdr;
+    BdatColHdrArray* colHdr;
 
     if (bdat == 0) {
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(bdat);
     colArg = col;
-    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
+    colEntry = CBdat::findColumnEntry(hdr, colArg);
     if (colEntry == 0) {
         return 0;
     }
@@ -348,11 +322,11 @@ u32 CBdat::getArrayCount(void* bdat, const char* col) {
         return 0;
     }
     u16 colRel = colEntry->colHdrRel;
-    colHdr = base + colRel;
-    if (static_cast<u8>(colHdr[0]) != 2) {
+    colHdr = reinterpret_cast<BdatColHdrArray*>(base + colRel);
+    if (colHdr->type != 2) {
         return 0;
     }
-    return *reinterpret_cast<u16*>(colHdr + 0x4);
+    return colHdr->count;
 }
 
 u32 Bdat_GetMaxRow_B1EC(void* p) {
@@ -368,7 +342,7 @@ u32 CBdat::readCell(void* bdat, const char*, BdatColEntry* col, s32 row) {
     s32 rowIdx;
     s32 ok;
     u16 colRel;
-    char* colHdr;
+    BdatColHdrValue* colHdr;
     u16 stride;
     u16 dataOff;
     s32 rowBytes;
@@ -381,7 +355,7 @@ u32 CBdat::readCell(void* bdat, const char*, BdatColEntry* col, s32 row) {
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(bdat);
     colArg = col;
     rowArg = row;
     rowIdx = rowArg - hdr->rowBase;
@@ -395,16 +369,16 @@ u32 CBdat::readCell(void* bdat, const char*, BdatColEntry* col, s32 row) {
         return 0;
     }
     colRel = colArg->colHdrRel;
-    colHdr = base + colRel;
-    if (static_cast<u8>(colHdr[0]) != 1) {
+    colHdr = reinterpret_cast<BdatColHdrValue*>(base + colRel);
+    if (colHdr->type != 1) {
         return 0;
     }
     stride = hdr->stride;
     dataOff = hdr->dataOff;
     rowBytes = rowArg * stride;
-    colDataOff = *reinterpret_cast<u16*>(colHdr + 0x2);
+    colDataOff = colHdr->dataOff;
     dataBase = base + dataOff;
-    elemType = static_cast<u8>(colHdr[1]);
+    elemType = colHdr->elemType;
     dataBase += rowBytes;
     dataPtr = dataBase + colDataOff;
     return CBdat::decodeValue(hdr, dataPtr, elemType);
@@ -413,15 +387,15 @@ u32 CBdat::readCell(void* bdat, const char*, BdatColEntry* col, s32 row) {
 u32 CBdat::getElemType(void* bdat, const char* col) {
     const char* colArg;
     BdatColEntry* colEntry;
-    char* colHdr;
+    BdatColHdrValue* colHdr;
 
     if (bdat == 0) {
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(bdat);
     colArg = col;
-    colEntry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, colArg));
+    colEntry = CBdat::findColumnEntry(hdr, colArg);
     if (colEntry == 0) {
         return 0;
     }
@@ -429,8 +403,8 @@ u32 CBdat::getElemType(void* bdat, const char* col) {
         return 0;
     }
     u16 colRel = colEntry->colHdrRel;
-    colHdr = base + colRel;
-    return static_cast<u8>(colHdr[1]);
+    colHdr = reinterpret_cast<BdatColHdrValue*>(base + colRel);
+    return colHdr->elemType;
 }
 
 u32 Bdat_GetRowBase_B41C(void* p) {
@@ -445,7 +419,7 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
         return 0;
     }
     BdatHeader* hdr = static_cast<BdatHeader*>(bdat);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(bdat);
     s32 rowBase = hdr->rowBase;
     s32 maxRow = hdr->maxRow;
     s32 rowIdx = row - rowBase;
@@ -459,11 +433,11 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
     if (ok == 0) {
         return 0;
     }
-    BdatColEntry* col1Entry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col1));
+    BdatColEntry* col1Entry = CBdat::findColumnEntry(hdr, col1);
     if (col1Entry == 0) {
         return 0;
     }
-    BdatColEntry* col2Entry = static_cast<BdatColEntry*>(CBdat::findColumnEntry(hdr, col2));
+    BdatColEntry* col2Entry = CBdat::findColumnEntry(hdr, col2);
     if (col2Entry == 0) {
         return 0;
     }
@@ -471,7 +445,7 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
     BdatColHdrFlag* flagHdr = reinterpret_cast<BdatColHdrFlag*>(base + col2Rel);
     do {
         if (flagHdr->type == 3) {
-            u16 off = (u16)((char*)col1Entry - base);
+            u16 off = reinterpret_cast<char*>(col1Entry) - base;
             if (off == flagHdr->colEntryRel) {
                 break;
             }
@@ -481,16 +455,16 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
     u32 val;
     char* dataBase;
     u16 col1Rel = col1Entry->colHdrRel;
-    char* col1Hdr = base + col1Rel;
-    if (static_cast<u8>(col1Hdr[0]) != 1) {
+    BdatColHdrValue* col1Hdr = reinterpret_cast<BdatColHdrValue*>(base + col1Rel);
+    if (col1Hdr->type != 1) {
         val = 0;
     } else {
         u16 stride = hdr->stride;
         u16 dataOff = hdr->dataOff;
         s32 rowBytes = row * stride;
-        u16 colDataOff = *reinterpret_cast<u16*>(col1Hdr + 0x2);
+        u16 colDataOff = col1Hdr->dataOff;
         dataBase = base + dataOff;
-        u8 elemType = static_cast<u8>(col1Hdr[1]);
+        u8 elemType = col1Hdr->elemType;
         dataBase += rowBytes;
         char* dataPtr = dataBase + colDataOff;
         val = CBdat::decodeValue(hdr, dataPtr, elemType);
@@ -503,22 +477,22 @@ u32 CBdat::getFlagValue(void* bdat, const char* col1, s32 row, const char* col2)
 
 u32 func_8003B748(void* table, void* col, s32 row, s32 index){
     BdatHeader* hdr = static_cast<BdatHeader*>(table);
-    char* base = reinterpret_cast<char*>(hdr);
+    char* base = static_cast<char*>(table);
     u16 colOff = static_cast<BdatColEntry*>(col)->colHdrRel;
-    u8* colHdr = reinterpret_cast<u8*>(base) + colOff;
-    if (colHdr[0] != 2) {
+    BdatColHdrArray* colHdr = reinterpret_cast<BdatColHdrArray*>(base + colOff);
+    if (colHdr->type != 2) {
         return 0;
     }
-    s32 count = *reinterpret_cast<u16*>(colHdr + 0x4);
+    s32 count = colHdr->count;
     if (count <= index) {
         return 0;
     }
     u16 stride = hdr->stride;
     u16 dataOff = hdr->dataOff;
     s32 rowStride = row * stride;
-    s32 elemType = static_cast<s32>(colHdr[1]);
+    s32 elemType = colHdr->elemType;
     char* dataBase = base + dataOff;
-    u16 colDataOff = *reinterpret_cast<u16*>(colHdr + 0x2);
+    u16 colDataOff = colHdr->dataOff;
     dataBase += rowStride;
     dataBase += colDataOff;
     switch (elemType) {
@@ -542,45 +516,45 @@ u32 func_8003B748(void* table, void* col, s32 row, s32 index){
 }
 
 
-void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
+void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type){
     VMArg* outArg;
-    u8* dataArg;
+    BdatValue* valueArg;
     s32 typeArg;
     u32 local;
 
     outArg = out;
-    dataArg = static_cast<u8*>(data);
+    valueArg = value;
     typeArg = static_cast<s32>(type);
     local = 0;
     switch (typeArg) {
     case 0:
         break;
     case 1:
-        local = *dataArg;
+        local = valueArg->b;
         break;
     case 2:
-        local = *reinterpret_cast<u16*>(dataArg);
+        local = valueArg->h;
         break;
     case 3:
-        local = *reinterpret_cast<u32*>(dataArg);
+        local = valueArg->w;
         break;
     case 4:
-        local = static_cast<u32>(*reinterpret_cast<s8*>(dataArg));
+        local = static_cast<u32>(valueArg->sb);
         break;
     case 5:
-        local = static_cast<u32>(static_cast<s32>(*reinterpret_cast<s16*>(dataArg)));
+        local = static_cast<u32>(static_cast<s32>(valueArg->s));
         break;
     case 6:
-        local = *reinterpret_cast<u32*>(dataArg);
+        local = valueArg->w;
         break;
     case 7:
         outArg->type = VM_TYPE_STRING;
-        outArg->unk2 = static_cast<u16>(strlen(*reinterpret_cast<const char* const*>(dataArg)));
-        outArg->value.pointerVal = *reinterpret_cast<char* const*>(dataArg);
+        outArg->unk2 = static_cast<u16>(strlen(valueArg->str));
+        outArg->value.pointerVal = valueArg->str;
         break;
     case 8:
         outArg->type = VM_TYPE_FIXED;
-        outArg->value.uintVal = *reinterpret_cast<u32*>(dataArg);
+        outArg->value.uintVal = valueArg->w;
         break;
     default:
         break;
@@ -615,7 +589,7 @@ int getVal(VMThread* t, void* bdat){
     u32 dataSlot;
     u32 type;
     VMArg result;
-    u32 value;
+    BdatValue value;
 
     thread = t;
     bdatTbl = bdat;
@@ -623,7 +597,7 @@ int getVal(VMThread* t, void* bdat){
     idx = vmArgIntGet(3, vmArgPtrGet(thread, 2));
     dataSlot = getBdatStringColumnValue(bdatTbl, col, idx);
     type = CBdat::getElemType(bdatTbl, col);
-    value = dataSlot;
+    value.w = dataSlot;
     Bdat_WriteVmArg_B800(&result, &value, type);
     vmRetValSet(thread, &result);
     return 1;
@@ -638,7 +612,7 @@ int getArrayVal(VMThread* t, void* bdat){
     u32 dataSlot;
     u32 type;
     VMArg result;
-    u32 value;
+    BdatValue value;
 
     thread = t;
     bdatTbl = bdat;
@@ -647,7 +621,7 @@ int getArrayVal(VMThread* t, void* bdat){
     index = vmArgIntGet(4, vmArgPtrGet(thread, 3));
     dataSlot = CBdat::queryCell(bdatTbl, col, row, index);
     type = CBdat::getElemType(bdatTbl, col);
-    value = dataSlot;
+    value.w = dataSlot;
     Bdat_WriteVmArg_B800(&result, &value, type);
     vmRetValSet(thread, &result);
     return 1;

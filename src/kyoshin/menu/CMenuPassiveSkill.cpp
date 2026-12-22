@@ -337,8 +337,9 @@ void tryOpenPassiveSkill(CMenuPassiveSkill* menu) {
 // stopping the movie player first if one is active.
 void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
     if (menu->mPassiveSkill.thunk1b8_CSysWin_getUnk34() == 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
             playUISound(6);
         }
         menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_CLOSED;

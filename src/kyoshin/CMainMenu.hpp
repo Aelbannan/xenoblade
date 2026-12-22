@@ -55,6 +55,9 @@ public:
     void moveWaitLoad();
     void moveMain();
     static int isAnyMenuOpen();
+    // Sub-menus call this on the live main menu when they close (sets the
+    // IUICf close-request flag the CUICfManager sweep acts on).
+    void requestClose();
 
     UnkClass_8045F564 mMemRegion;              // 0x60
     CScn* field_0x70;                          // 0x70 - owning scene (from ctor param)

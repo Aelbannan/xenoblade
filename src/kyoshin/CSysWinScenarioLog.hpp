@@ -72,11 +72,6 @@ public:
 // SysWinLog_GateDevice vtable view on the device object: with -RTTI, index N sits at
 // vtable offset (N+2)*4, so mAt9C (index 37) lands on 0x9c and mAt2BC (index
 // 173) on 0x2bc. The slab virtuals are padding to reach those indices.
-// Minimal intrusive singly-linked list node used by the battle-list scans
-// in this unit (next pointer at +0x00).
-struct CSysWinListNode {
-    CSysWinListNode* next; // +0x00
-};
 
 
 // SysWinLog_CheckOpenGate view: the owner's +0x4 sub-object carries a virtual at vtable
@@ -110,12 +105,6 @@ union CSysWinF64Conv {
     double d;
 };
 
-// Battle-manager view used by SysWinLog_PollBattleEnd: the list sentinel node lives at
-// +0x48 and the iteration counts nodes until it reaches the sentinel again.
-struct CSysWinBattleMgrView {
-    u8 _0[0x48];
-    CSysWinListNode* mListSentinel; // +0x48
-};
 
 // Layout vtable hook: lets Move() call the nw4r Layout virtual at vtable
 // offset 0x38 (14 slab padding virtuals then the slot-14 method).

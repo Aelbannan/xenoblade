@@ -177,7 +177,7 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
 
 void MenuUpdate_MarkByte15Ready(cf::CHelpManager* helpManager) { helpManager->mField15 = 1; }
 cf::CHelpManager* getGlobalA10() { return cf::CHelpManager::sInstance; }
-BdatFileData* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
+BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
 void MenuUpdate_SignalGlobalField64() {
     if (lbl_eu_80664198) {
         lbl_eu_80664198->setField64(1);

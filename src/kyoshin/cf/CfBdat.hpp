@@ -5,9 +5,6 @@
 #include "monolib/util.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// Opaque bdat file-data table type (actual layout handled by ocBdat helpers).
-struct BdatFileData;
-
 // Tok_ParseFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
 // the CfBdat.hpp users that read bdat "resource" tokens.
 extern "C" u32 Tok_ParseFile(const char* path);
@@ -22,7 +19,7 @@ extern "C" int lookupExwpTag(const char* tag);
 // The CfBdat static members are kept for the file-data assignment functions.
 extern u32 gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
-extern BdatFileData* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
+extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
 extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
 extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
@@ -44,72 +41,72 @@ namespace cf{
         static const char* getBdatStringEntry(u16 index);
 
         //Pointers to file data for bdat files
-        static BdatFileData* spBtlPcListFileData;
-        static BdatFileData* spBtlEneListFileData;
-        static BdatFileData* spFldNpcListFileData;
-        static BdatFileData* lbl_8066698C;
-        static BdatFileData* spLandmarkListFileData;
+        static BdatHeader* spBtlPcListFileData;
+        static BdatHeader* spBtlEneListFileData;
+        static BdatHeader* spFldNpcListFileData;
+        static BdatHeader* lbl_8066698C;
+        static BdatHeader* spLandmarkListFileData;
 
-        static BdatFileData* spCurRouteListFileData;
-        static BdatFileData* spFldMapListFileData;
-        static BdatFileData* spCurMapEffListFileData;
-        static BdatFileData* spCurMapObjListFileData;
-        static BdatFileData* spCurMapLodListFileData;
-        static BdatFileData* spCurMapSeListFileData;
-        static BdatFileData* spCurFldGimCamListFileData;
-        static BdatFileData* spCurLItemListFileData;
-        static BdatFileData* spCurExTalkListFileData;
-        static BdatFileData* spCurMineListFileData;
-        static BdatFileData* spCurBtlEneListFileData;
+        static BdatHeader* spCurRouteListFileData;
+        static BdatHeader* spFldMapListFileData;
+        static BdatHeader* spCurMapEffListFileData;
+        static BdatHeader* spCurMapObjListFileData;
+        static BdatHeader* spCurMapLodListFileData;
+        static BdatHeader* spCurMapSeListFileData;
+        static BdatHeader* spCurFldGimCamListFileData;
+        static BdatHeader* spCurLItemListFileData;
+        static BdatHeader* spCurExTalkListFileData;
+        static BdatHeader* spCurMineListFileData;
+        static BdatHeader* spCurBtlEneListFileData;
 
-        static BdatFileData* spFldValPopListFileData;
-        static BdatFileData* spFldDmObjListFileData;
-        static BdatFileData* spBtlSkillListFileData;
-        static BdatFileData* spBtlGrowListFileData;
-        static BdatFileData* spBtlBuffListFileData;
-        static BdatFileData* spFldPointListFileData;
-        static BdatFileData* spFldTboxListFileData;
-        static BdatFileData* spItmItemListFileData;
-        static BdatFileData* spItmNullListFileData;
+        static BdatHeader* spFldValPopListFileData;
+        static BdatHeader* spFldDmObjListFileData;
+        static BdatHeader* spBtlSkillListFileData;
+        static BdatHeader* spBtlGrowListFileData;
+        static BdatHeader* spBtlBuffListFileData;
+        static BdatHeader* spFldPointListFileData;
+        static BdatHeader* spFldTboxListFileData;
+        static BdatHeader* spItmItemListFileData;
+        static BdatHeader* spItmNullListFileData;
 
         //Item bdat files
-        static BdatFileData* spItmWpnListFileData;
-        static BdatFileData* spItmEquipListFileData;
-        static BdatFileData* spItmCrystalListFileData;
-        static BdatFileData* spItmDropCrystalListFileData;
-        static BdatFileData* spItmCollectListFileData;
-        static BdatFileData* spItmMaterialListFileData;
-        static BdatFileData* spItmValuableListFileData;
-        static BdatFileData* spItmArtsListFileData;
-        static BdatFileData* spItmHeadListFileData;
-        static BdatFileData* spItmBodyListFileData;
-        static BdatFileData* spItmArmListFileData;
-        static BdatFileData* spItmWaistListFileData;
-        static BdatFileData* spItmLeggListFileData;
+        static BdatHeader* spItmWpnListFileData;
+        static BdatHeader* spItmEquipListFileData;
+        static BdatHeader* spItmCrystalListFileData;
+        static BdatHeader* spItmDropCrystalListFileData;
+        static BdatHeader* spItmCollectListFileData;
+        static BdatHeader* spItmMaterialListFileData;
+        static BdatHeader* spItmValuableListFileData;
+        static BdatHeader* spItmArtsListFileData;
+        static BdatHeader* spItmHeadListFileData;
+        static BdatHeader* spItmBodyListFileData;
+        static BdatHeader* spItmArmListFileData;
+        static BdatHeader* spItmWaistListFileData;
+        static BdatHeader* spItmLeggListFileData;
 
-        static BdatFileData* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurFieldLockFileData;
-        static BdatFileData* spCurElvGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurWarpGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurJumpGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurItemGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurGimSvOffFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurGimEneFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurGimMessFileData;
-        static BdatFileData* spCurDropNmlListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurDropRarListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spCurDropSprListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurFieldLockFileData;
+        static BdatHeader* spCurElvGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurWarpGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurJumpGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurItemGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurGimSvOffFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurGimEneFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurGimMessFileData;
+        static BdatHeader* spCurDropNmlListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurDropRarListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spCurDropSprListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
 
-        static BdatFileData* spBtlPsvSkillFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spBtlPsvLinkFileData;
-        static BdatFileData* spBtlPssListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spBtlCamListFileData;
-        static BdatFileData* spBtlCamDataListFileData;
-        static BdatFileData* spBtlCrystalNameListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spBtlPsvSkillFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spBtlPsvLinkFileData;
+        static BdatHeader* spBtlPssListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spBtlCamListFileData;
+        static BdatHeader* spBtlCamDataListFileData;
+        static BdatHeader* spBtlCrystalNameListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
 
-        static BdatFileData* spMnuItemFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spMnuEveStartFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
-        static BdatFileData* spMnuEveTableFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spMnuItemFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spMnuEveStartFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
+        static BdatHeader* spMnuEveTableFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
 
         static CFileHandle* spEveBdatHandle;
         static CfBdat* spInstance;

@@ -1073,7 +1073,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
     f32 thresh = param->field_40;
     if (0.0f == thresh) {
         CScnItemModelNw4r* cur = mActor->mSubObj98;
-        thresh = lbl_eu_80666C68 * cur->value2E8;
+        thresh = lbl_eu_80666C68 * cur->mBoundRadius;
     }
     if (dist > thresh) {
         return;
@@ -2041,7 +2041,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
     ScnRes_CopyEntryMid(&nrm, 0);
 
     f32 scale =
-        mDriver->mSubObj98->value2E8;   // f26
+        mDriver->mSubObj98->mBoundRadius;   // f26
     f32 timer = mDriver->mTarget[0]->field4F8;
     // NOTE: retail only initializes t on the short-timer path; the long path
     // reads the stack slot stale and adds its offsets to garbage.

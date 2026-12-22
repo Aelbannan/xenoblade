@@ -126,7 +126,9 @@
   "libs/monolib/include/monolib/core/CRsrcData.hpp": {
    "void_ptr": 4
   },
-  "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {},
+  "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
+   "c_style_ptr_cast": 2
+  },
   "libs/monolib/include/monolib/core/CSchedule.hpp": {
    "void_ptr": 1
   },
@@ -137,7 +139,7 @@
   "libs/monolib/include/monolib/core/CToken.hpp": {},
   "libs/monolib/include/monolib/core/CView.hpp": {},
   "libs/monolib/include/monolib/core/CViewFrame.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
@@ -208,7 +210,7 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {
-   "void_ptr": 11
+   "void_ptr": 8
   },
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
   "libs/monolib/include/monolib/effect/code_804CC2B8.hpp": {
@@ -505,8 +507,8 @@
    "void_ptr": 1
   },
   "libs/monolib/src/coli/code_804A7878.cpp": {
-   "c_style_prim_ptr_cast": 20,
-   "c_style_ptr_cast": 109,
+   "c_style_prim_ptr_cast": 17,
+   "c_style_ptr_cast": 66,
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
@@ -578,10 +580,7 @@
    "void_ptr": 3
   },
   "libs/monolib/src/core/CSchedAnimItem.cpp": {
-   "c_style_prim_ptr_cast": 61,
-   "c_style_ptr_cast": 34,
-   "extern_cpp_decl": 1,
-   "ptr_arith": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 6,
@@ -604,22 +603,16 @@
    "reinterpret_cast": 6
   },
   "libs/monolib/src/core/CView.cpp": {
-   "c_style_prim_ptr_cast": 30,
-   "c_style_ptr_cast": 3,
-   "ptr_arith": 27,
-   "ptr_pun_deref": 5,
+   "c_style_ptr_cast": 1,
+   "ptr_pun_deref": 1,
    "ptr_to_int_cast": 2,
-   "reinterpret_cast": 13,
+   "reinterpret_cast": 4,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CViewFrame.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 5,
-   "deref_arith": 1,
+   "c_style_ptr_cast": 4,
    "goto_count": 15,
-   "ptr_arith": 1,
-   "ptr_pun_deref": 4,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {
@@ -768,7 +761,7 @@
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 42,
+   "c_style_ptr_cast": 25,
    "extern_c_nonlbl_decl": 6,
    "extern_cpp_decl": 1,
    "ptr_arith": 1,
@@ -892,13 +885,12 @@
    "reinterpret_cast": 4
   },
   "libs/monolib/src/lod/code_804645CC.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 13,
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 9,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 6,
+   "extern_c_nonlbl_def": 1,
+   "extern_cpp_decl": 6,
    "goto_count": 7,
-   "ptr_arith": 1,
-   "ptr_to_int_cast": 60,
+   "ptr_to_int_cast": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/lod/code_80468434.cpp": {
@@ -1767,7 +1759,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/CArtsInfo.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CBaseCur.hpp": {
@@ -1917,15 +1908,9 @@
   },
   "src/kyoshin/CLoad.hpp": {},
   "src/kyoshin/CMainMenu.cpp": {
-   "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 24,
    "extern_c_nonlbl_decl": 5,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 2,
-   "goto_count": 9,
-   "pseudo_member": 1,
-   "ptr_arith": 6,
-   "ptr_pun_deref": 2
+   "extern_cpp_decl": 1,
+   "goto_count": 9
   },
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
@@ -2359,10 +2344,10 @@
   "src/kyoshin/cf/CItem.cpp": {
    "c_style_prim_ptr_cast": 29,
    "c_style_ptr_cast": 17,
-   "extern_c_nonlbl_def": 2,
+   "extern_c_nonlbl_def": 1,
    "goto_count": 1,
    "pseudo_member": 3,
-   "raw_hex_escape_str": 2,
+   "raw_hex_escape_str": 1,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
@@ -3445,7 +3430,7 @@
   },
   "src/kyoshin/code_8025FB10.hpp": {},
   "src/kyoshin/code_8028130C.cpp": {
-   "c_style_ptr_cast": 5,
+   "c_style_ptr_cast": 4,
    "extern_c_nonlbl_def": 4,
    "goto_count": 3,
    "pre_include_define": 2,
@@ -3527,12 +3512,8 @@
   "src/kyoshin/help/CHelp_ShopSel.hpp": {},
   "src/kyoshin/help/CHelp_Sp.cpp": {},
   "src/kyoshin/help/CHelp_Sp.hpp": {},
-  "src/kyoshin/help/CHelp_Talk.cpp": {
-   "c_style_ptr_cast": 2
-  },
-  "src/kyoshin/help/CHelp_Talk.hpp": {
-   "void_ptr": 48
-  },
+  "src/kyoshin/help/CHelp_Talk.cpp": {},
+  "src/kyoshin/help/CHelp_Talk.hpp": {},
   "src/kyoshin/help/CHelp_Target.cpp": {},
   "src/kyoshin/help/CHelp_Target.hpp": {},
   "src/kyoshin/help/CHelp_ToAttack.cpp": {},
@@ -3589,7 +3570,6 @@
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 13,
@@ -3674,9 +3654,7 @@
   "src/kyoshin/menu/CMenuCollepedia.cpp": {
    "extern_cpp_decl": 1
   },
-  "src/kyoshin/menu/CMenuCollepedia.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
    "const_cast": 1,
    "extern_c_nonlbl_def": 2,
@@ -3734,13 +3712,11 @@
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
   "src/kyoshin/menu/CMenuKizunagram.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "goto_count": 4
   },
@@ -3771,7 +3747,7 @@
   "src/kyoshin/menu/CMenuMapSelectSC.hpp": {},
   "src/kyoshin/menu/CMenuOption.cpp": {
    "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 2
@@ -3793,13 +3769,13 @@
   "src/kyoshin/menu/CMenuPTGauge.hpp": {},
   "src/kyoshin/menu/CMenuPTState.cpp": {
    "cpp_undef": 2,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "reinterpret_cast": 6
   },
   "src/kyoshin/menu/CMenuPTState.hpp": {},
   "src/kyoshin/menu/CMenuPassiveSkill.cpp": {},
   "src/kyoshin/menu/CMenuPassiveSkill.hpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuPause.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -3814,7 +3790,7 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/menu/CMenuPlayAward.hpp": {
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuQstCnt.cpp": {
@@ -3831,10 +3807,9 @@
    "reinterpret_cast": 2
   },
   "src/kyoshin/menu/CMenuQuestLog.hpp": {
-   "extern_c_nonlbl_decl": 2
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/menu/CMenuSave.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 1,
    "reinterpret_cast": 2
   },
@@ -3878,7 +3853,6 @@
   },
   "src/kyoshin/menu/CMenuTutorial.hpp": {},
   "src/kyoshin/menu/CMenuTutorialList.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 2
   },
@@ -6906,6 +6880,14 @@
    "to": 9,
    "date": "2026-12-22",
    "reason": "commit 15b19df84 (class2 .sdata2 pool restore): sEnemyHighlightThreshold is defined as an external-linkage const array so the 60.0f slot is a direct SDA load at retail offset 0x50; retail-forced"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CSchedAnimItem.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 2,
+   "date": "2026-12-22",
+   "reason": "MONO-72: two blob accessors (SchedEntryParamsOf<T>, SchedEntryAt) replace 34 c-ptr + 61 c-prim casts in CSchedAnimItem.cpp; effect-file blobs are byte offsets with a runtime stride, so one cast each remains until CEffectObj blob pointers are typed"
   }
  ]
 }

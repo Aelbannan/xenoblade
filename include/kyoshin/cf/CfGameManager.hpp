@@ -25,7 +25,7 @@ class CSysWinBuff;
 struct Unk87588Data;
 struct BdatTextEntry;
 struct ResInfoEntry;
-struct BdatFileData;
+struct BdatHeader;
 namespace ml { struct CVec3; struct CCol4; }
 
 namespace cf {
@@ -365,7 +365,7 @@ public:
     static reslist<CfObject*>* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
     static u32 getGlobalWord64184Dup();
-    static BdatFileData* getGlobalPtr6409C();
+    static BdatHeader* getGlobalPtr6409C();
     static u32 getGlobalPtr640A8();
     static u32 getGlobalWord640A4();
     static u32 getGlobalWord640F4();

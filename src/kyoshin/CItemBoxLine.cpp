@@ -582,7 +582,7 @@ extern "C" u32 __cvt_fp2unsigned(double);
 // rank rate for collectables (kind 3) or by 0.2 per jewel slot for
 // equipment (kinds 2..8); kind 9 has no price.
 u32 CIBLTab::calcCountKey(unsigned int item) {
-    BdatFileData* table = LookupItemTypeTable(item);
+    BdatHeader* table = LookupItemTypeTable(item);
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     u32 price = 0;
@@ -2369,7 +2369,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 // arrays at index i+8 (guarded to 12) and refresh the pane hierarchy.
 // ============================================================================
 void CItemBoxLine::BuildPageData(u32 itemData) {
-    BdatFileData* table = LookupItemTypeTable(itemData);
+    BdatHeader* table = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
     int n = BdatGetU8Direct(table, "jwl_slot", (u16)kind);
     for (u8 i = 0; i < 3; i++) {

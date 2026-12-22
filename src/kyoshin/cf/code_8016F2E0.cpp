@@ -434,7 +434,7 @@ const char* sWeatherColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N",
 // BDAT when it is loaded; the column is selected by sReloadType (0 -> weather
 // column for the current frame-count dispatch slot, 1 -> "wind_WA",
 // 2 -> "wind_WB").
-static inline void readReloadParam1(BdatFileData* bdat, u16 row) {
+static inline void readReloadParam1(BdatHeader* bdat, u16 row) {
     if (bdat != 0) {
         u16 p = sReloadType;
         if (p == 0) {

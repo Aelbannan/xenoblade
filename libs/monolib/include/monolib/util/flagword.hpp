@@ -10,4 +10,4 @@
 // The first two keep flat C names until their retail mangled names are known.
 extern "C" int testFlagMask(u32* flags, u32 mask);
 extern "C" void clearFlagMask(u32* flags, u32 mask);
-void zeroFirstWord(void* word);
+void zeroFirstWord(u32* word);

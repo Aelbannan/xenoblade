@@ -7,6 +7,7 @@
 #include <new>
 #include <monolib/coli/code_804A6C60.hpp>
 #include <monolib/coli/CColiProc.hpp> // CColiProc/CColiObjCall/CColiWork hierarchy
+#include <monolib/coli/code_804B2FF0.hpp> // partner shape records
 #include <monolib/lod/CLODCacheManagerS.hpp>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/util/MemManager.hpp>
@@ -71,15 +72,17 @@ u32 sColiVisitedIds[0x100 / 4];
 // Registered-collision globals written by ColiRegisterSubObjects /
 // ColiLinkSweepRecord / ColiSetDispatchIndex: the current collision object
 // plus its sub-objects.
-ml::coli::CColiObject* sColiVertices;
-ml::coli::CColiObject* sColiPartnerVertices;
-ml::coli::CColiObject* sColiDirections;
-ml::coli::CColiObject* sColiQuads;
-ml::coli::CColiObject* sColiTrianglesBase;
-ml::coli::CColiObject* sColiCurrentTriangle;
-ml::coli::CColiObject* sColiExtraVertices;
-ml::coli::CColiObject* sColiRecords;
-ml::coli::CColiObject* sColiCurrentObject;
+struct CColiRec14;
+
+VEC3* sColiVertices;          // vertex positions
+VEC3* sColiPartnerVertices;   // partner vertex positions
+VEC3* sColiDirections;        // triangle plane normals
+VEC3* sColiQuads;             // per-triangle edge-normal triples
+CColiRec14* sColiTrianglesBase;   // triangle records
+CColiRec14* sColiCurrentTriangle; // triangle records re-based by the sweep control
+VEC3* sColiExtraVertices;
+CColiRec16* sColiRecords;     // record tree
+const u8* sColiCurrentObject; // spec header (byte-offset base for group member ids)
 CColiSweepCtrl* sColiSweepControl;
 u32 sColiDispatchIndex[2];
 
@@ -128,34 +131,9 @@ CColiObject::SweepFn sColiSweepDispatch[35] = {
 // argument after the normal is written.
 
 
-// Partner cylinder geometry reached through CColiObject::field_0x00: the
-// centre point at +0x04, the radius at +0x10 and the y-extent bounds at
-// +0x14 (upper) / +0x18 (lower). ClipClampedSegment uses the +0x14/+0x18 values
-// as y-offsets added to the centre instead.
-struct CColiCylinder804ABA68 {
-    u8 _00[0x04];
-    VEC3 field_0x04;   // +0x04 centre
-    f32 field_0x10;    // +0x10 radius
-    f32 field_0x14;    // +0x14 y upper bound / offset
-    f32 field_0x18;    // +0x18 y lower bound / offset
-    u8 _1c[0x28 - 0x1c];   // +0x1c .. +0x27
-    f32 field_0x28;    // +0x28 scalar (TestSpherePointPair radius term)
-};
 
 // Segment-sphere test with contact write-back (defined at the end of the file).
 
-// Partner transform view used by ClassifyXfrmRadius / TestPointInXfrmBox: the +0x34
-// matrix maps self's point into the local frame, +0x64/+0x68/+0x6c are the
-// half-extents, +0x04 the partner point.
-struct CColiXfrm804ABBF4 {
-    u8 _00[0x04];        // +0x00
-    VEC3 field_0x04;     // +0x04..+0x0f partner point (ClassifyXfrmRadius arg)
-    u8 _10[0x34 - 0x10]; // +0x10..+0x33
-    Mtx field_0x34;      // +0x34..+0x63 transform
-    f32 field_0x64;      // +0x64 half-extent x
-    f32 field_0x68;      // +0x68 half-extent y
-    f32 field_0x6c;      // +0x6c half-extent z
-};
 
 // 16-byte collision registration record (definition just below).
 struct CColiRec16;
@@ -195,27 +173,9 @@ struct CColiPointPairView {
 
 // Two-point clip sweep with contact write-back (defined at the end of the file).
 
-// Partner geometry for TestSegmentCapsule: centre at +0x04 and radius at +0x10
-// (subset of the CColiCylinder804ABA68 fields used here).
-struct CColiCyl804AA870 {
-    u8 _00[0x04];
-    VEC3 field_0x04;   // +0x04 centre
-    f32 field_0x10;    // +0x10 radius
-};
 
 // Cylinder clip with contact write-back (defined at the end of the file).
 
-// Partner capped segment reached through CColiObject::field_0x00 for the
-// capsule-vs-capsule resolver SweepCapsulePair: base point +0x04, end point
-// +0x10, sweep direction +0x1c, radius +0x28, squared direction length +0x2c.
-struct CColiSegObj804AAD90 {
-    u8 _00[0x04];
-    VEC3 field_0x04;   // +0x04 base point Q
-    VEC3 field_0x10;   // +0x10 end point R
-    VEC3 field_0x1c;   // +0x1c sweep direction
-    f32 field_0x28;    // +0x28 radius
-    f32 field_0x2c;    // +0x2c squared sweep direction length
-};
 
 // Segment-vs-segment clip (defined at the end of the file): passes the
 // partner's +0x64 scalar list, +4 AABB matrix and +0x34 transform matrix.
@@ -226,25 +186,7 @@ struct CColiSegObj804AAD90 {
 // Sibling record handlers used by the sweep pass below.
 
 
-// Segment/capsule partner geometry for TestCapsule: base point at +0x04,
-// direction vector at +0x1c, radius at +0x28 and the direction length^2 at
-// +0x2c (used to normalise the projection parameter).
-struct CColiSegment804ABAF0 {
-    u8 _00[0x04];
-    VEC3 field_0x04;       // +0x04 base point
-    u8 _10[0x1c - 0x10];   // +0x10..+0x1b
-    VEC3 field_0x1c;       // +0x1c direction
-    f32 field_0x28;        // +0x28 radius
-    f32 field_0x2c;        // +0x2c direction length^2
-};
 
-// Partner collision record reached through CColiObject::field_0x00: the
-// point at +0x04 and the radius at +0x10.
-struct CColiSphere804ABCA4 {
-    u8 _00[0x04];
-    VEC3 field_0x04;   // +0x04 centre
-    f32 field_0x10;    // +0x10 radius
-};
 
 // Random horizontal contact normal (y = 0) for coincident centres: pick x/z
 // in [-100, 100) and normalise, falling back to +z when both come out zero.
@@ -277,18 +219,6 @@ inline bool CColiObject::TestPointCone(const VEC3* p, f32 r) {
     return false;
 }
 
-// Row-sampled partner geometry (TestPartnerRows / TestPartnerCone /
-// ClipSampledRows): point rows at +0x10/+0x20/+0x30 and the scalar at +0x70.
-struct CColiRowPartner {
-    u8 _00[0x10];            // +0x00 .. +0x10
-    f32 field_0x10;          // +0x10
-    u8 _14[0x20 - 0x14];     // +0x14 .. +0x20
-    f32 field_0x20;          // +0x20
-    u8 _24[0x30 - 0x24];     // +0x24 .. +0x30
-    f32 field_0x30;          // +0x30
-    u8 _34[0x70 - 0x34];     // +0x34 .. +0x70
-    f32 field_0x70;          // +0x70
-};
 
 
 
@@ -319,15 +249,6 @@ struct CColiRec14 {
     u16 field_0x12;   // +0x12
 };
 
-// Partner geometry for SweepClipSegment: two points at +0x04/+0x10 and the
-// radius scalar at +0x28 (the segment the sweep is tested against).
-struct CColiSeg2Pt804AA504 {
-    u8 _00[0x04];
-    VEC3 field_0x04;       // +0x04 point A
-    VEC3 field_0x10;       // +0x10 point B
-    u8 _1c[0x28 - 0x1c];   // +0x1c..+0x27
-    f32 field_0x28;        // +0x28 radius
-};
 
 // Defined later in this unit.
 void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA, VEC3* pB, VEC3* pC, VEC3* pD);
@@ -404,7 +325,7 @@ CColiObject::CColiObject(const VEC3* a, const VEC3* v, CColiProc* proc) {
     // mag stays double-modeled: the frsp feeds only the division (f0), the
     // const load lands in f2, and the +0x308 store folds the double->float
     // conversion into stfs straight from the call-result register (f1).
-    double mag = PSVECMag((const Vec*)&field_0x68);
+    double mag = PSVECMag(field_0x68);
     f32 inv = 1.0f / (f32)mag;
     field_0x308 = mag;
     VEC3Scale(&field_0x68, &field_0x68, inv);
@@ -471,15 +392,15 @@ CColiObject::CColiObject(const VEC3* a, const VEC3* b, f32 f) {
 // as absolute pointers, and the spec header itself is always registered last.
 void CColiObject::RegisterSubObjects(const CColiSpecHead* spec) {
     if (spec->verticesOff != 0) {
-        sColiVertices = (CColiObject*)((const u8*)spec + spec->verticesOff);
-        sColiPartnerVertices = (CColiObject*)((const u8*)spec + spec->partnerVerticesOff);
-        sColiTrianglesBase = (CColiObject*)((const u8*)spec + spec->trianglesOff);
-        sColiDirections = (CColiObject*)((const u8*)spec + spec->directionsOff);
-        sColiQuads = (CColiObject*)((const u8*)spec + spec->quadsOff);
-        sColiExtraVertices = (CColiObject*)((const u8*)spec + spec->extraVerticesOff);
-        sColiRecords = (CColiObject*)((const u8*)spec + spec->recordsOff);
+        sColiVertices = (VEC3*)((const u8*)spec + spec->verticesOff);
+        sColiPartnerVertices = (VEC3*)((const u8*)spec + spec->partnerVerticesOff);
+        sColiTrianglesBase = (CColiRec14*)((const u8*)spec + spec->trianglesOff);
+        sColiDirections = (VEC3*)((const u8*)spec + spec->directionsOff);
+        sColiQuads = (VEC3*)((const u8*)spec + spec->quadsOff);
+        sColiExtraVertices = (VEC3*)((const u8*)spec + spec->extraVerticesOff);
+        sColiRecords = (CColiRec16*)((const u8*)spec + spec->recordsOff);
     }
-    sColiCurrentObject = (CColiObject*)spec;
+    sColiCurrentObject = (const u8*)spec;
 }
 
 void CColiObject::LinkSweepRecord(u32 v, u8* p) {
@@ -525,10 +446,10 @@ int CColiObject::DispatchByIndex(u8* shape) {
 // calls (retail re-loads them instead of keeping callee-saved copies).
 // ---------------------------------------------------------------------------
 int CColiObject::SweepSphere() {
-    CColiCyl804AA870* partner = (CColiCyl804AA870*)field_0x00_obj;
+    CColiSphereOb* partner = field_0x00_sphere;
     VEC3 diff;
-    VEC3Sub(&diff, &field_0x44, &partner->field_0x04);
-    f32 rsum = field_0x5c + partner->field_0x10;
+    VEC3Sub(&diff, &field_0x44, (VEC3*)partner->pos);
+    f32 rsum = field_0x5c + partner->radius;
     f32 dist2 = VEC3LenSq(&diff);
     if (rsum * rsum >= dist2) {
         f32 pen = rsum;
@@ -537,18 +458,18 @@ int CColiObject::SweepSphere() {
             pen = rsum - dist;
             f32 inv = 1.0f / dist;
             CColiProc* proc = field_0x3c_p;
-            VEC3Scale((VEC3*)&proc->field_0x18, &diff, inv);
+            VEC3Scale(proc->field_0x18, &diff, inv);
         } else {
             // Random horizontal direction (y = 0) when the centres coincide.
             SetRandomNormalXZ(&field_0x3c_p->field_0x18);
         }
         // Contact point: normal * partner radius + partner centre; the
         // normal scaled by the penetration goes to +0x24.
-        VEC3Scale((VEC3*)&field_0x3c_p->pos, (const VEC3*)&field_0x3c_p->field_0x18,
-                  ((CColiCyl804AA870*)field_0x00_obj)->field_0x10);
-        VEC3Add((VEC3*)&field_0x3c_p->pos, (VEC3*)&field_0x3c_p->pos,
-                &((CColiCyl804AA870*)field_0x00_obj)->field_0x04);
-        VEC3Scale((VEC3*)&field_0x3c_p->off, (const VEC3*)&field_0x3c_p->field_0x18, pen);
+        nw4r::math::VEC3Scale(field_0x3c_p->pos, field_0x3c_p->field_0x18,
+                  field_0x00_sphere->radius);
+        VEC3Add(field_0x3c_p->pos, field_0x3c_p->pos,
+                (VEC3*)field_0x00_sphere->pos);
+        nw4r::math::VEC3Scale(field_0x3c_p->off, field_0x3c_p->field_0x18, pen);
         field_0x3c_p->Update(field_0x314);
         return 1;
     }
@@ -566,18 +487,18 @@ void CColiProc::Update(u32) {}
 // the contact point (+0x0c), the normal (+0x18) and the normal scaled by the
 // penetration (+0x24), then its contact callback fires.
 int CColiObject::SweepSphereSegment() {
-    CColiCylinder804ABA68* partner =
-        (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* partner =
+        field_0x00_ellip;
     VEC3 diff;
-    VEC3Sub(&diff, &field_0x44, &partner->field_0x04);
-    if (diff.y <= partner->field_0x14 + field_0x5c &&
-        diff.y >= partner->field_0x18 - field_0x5c) {
+    VEC3Sub(&diff, &field_0x44, (VEC3*)partner->pos);
+    if (diff.y <= partner->radiusY + field_0x5c &&
+        diff.y >= partner->extentZ - field_0x5c) {
         f32 dist2 = diff.x * diff.x + diff.z * diff.z;
-        f32 pen = field_0x5c + partner->field_0x10;
+        f32 pen = field_0x5c + partner->radiusXZ;
         if (pen * pen >= dist2) {
             CColiProc* proc = field_0x3c_p;
             ml::CVec3* n = &proc->field_0x18;
-            if (diff.y <= partner->field_0x14 && diff.y >= partner->field_0x18) {
+            if (diff.y <= partner->radiusY && diff.y >= partner->extentZ) {
                 // Centre within the band: horizontal normal off the axis.
                 if (dist2) {
                     f32 dist = nw4r::math::FSqrt(dist2);
@@ -589,21 +510,21 @@ int CColiObject::SweepSphereSegment() {
                     SetRandomNormalXZ(n);
                 }
                 n->y = 0.0f;
-                proc->pos.x = n->x * partner->field_0x10 + partner->field_0x04.x;
-                proc->pos.z = n->z * partner->field_0x10 + partner->field_0x04.z;
+                proc->pos.x = n->x * partner->radiusXZ + partner->pos[0];
+                proc->pos.z = n->z * partner->radiusXZ + partner->pos[2];
                 proc->pos.y = field_0x44.y;
             } else if (field_0x5c * field_0x5c >= dist2) {
                 // Above or below the band, over the cap: vertical normal.
                 n->x = 0.0f;
                 n->z = 0.0f;
                 if (diff.y > 0.0f) {
-                    pen = partner->field_0x14 + field_0x5c - diff.y;
+                    pen = partner->radiusY + field_0x5c - diff.y;
                     n->y = 1.0f;
-                    proc->pos.y = partner->field_0x04.y + partner->field_0x14;
+                    proc->pos.y = partner->pos[1] + partner->radiusY;
                 } else {
-                    pen = diff.y + (-partner->field_0x18 + field_0x5c);
+                    pen = diff.y + (-partner->extentZ + field_0x5c);
                     n->y = -1.0f;
-                    proc->pos.y = partner->field_0x04.y + partner->field_0x18;
+                    proc->pos.y = partner->pos[1] + partner->extentZ;
                 }
                 proc->pos.x = field_0x44.x;
                 proc->pos.z = field_0x44.z;
@@ -614,12 +535,12 @@ int CColiObject::SweepSphereSegment() {
                 f32 inv = 1.0f / dist;
                 f32 nx = diff.x * inv;
                 f32 nz = diff.z * inv;
-                proc->pos.x = partner->field_0x10 * nx + partner->field_0x04.x;
-                proc->pos.z = partner->field_0x10 * nz + partner->field_0x04.z;
+                proc->pos.x = partner->radiusXZ * nx + partner->pos[0];
+                proc->pos.z = partner->radiusXZ * nz + partner->pos[2];
                 if (diff.y > 0.0f) {
-                    proc->pos.y = partner->field_0x04.y + partner->field_0x14;
+                    proc->pos.y = partner->pos[1] + partner->radiusY;
                 } else {
-                    proc->pos.y = partner->field_0x04.y + partner->field_0x18;
+                    proc->pos.y = partner->pos[1] + partner->extentZ;
                 }
                 VEC3Sub(&diff, &field_0x44, proc->pos);
                 f32 rimDist2 = VEC3LenSq(&diff);
@@ -656,17 +577,17 @@ int CColiObject::SweepSphereSegment() {
 // callback fires. The partner pointer is re-read where retail re-loads it.
 // ---------------------------------------------------------------------------
 int CColiObject::SweepSegmentSphere() {
-    CColiSegment804ABAF0* partner = (CColiSegment804ABAF0*)field_0x00_obj;
+    CColiCapsuleNode* partner = field_0x00_capsule;
     VEC3 diff;
     VEC3 v;
-    VEC3Sub(&diff, &field_0x44, &partner->field_0x04);
-    f32 t = clamp01(VEC3Dot(&partner->field_0x1c, &diff) / partner->field_0x2c);
-    VEC3Scale(&v, &partner->field_0x1c, t);
-    VEC3Add(&v, &v, &partner->field_0x04);
+    VEC3Sub(&diff, &field_0x44, (VEC3*)partner->posA);
+    f32 t = clamp01(VEC3Dot((VEC3*)partner->dir, &diff) / partner->lenSq);
+    VEC3Scale(&v, (VEC3*)partner->dir, t);
+    VEC3Add(&v, &v, (VEC3*)partner->posA);
     VEC3Sub(&diff, &field_0x44, &v);
     f32 dist2 = VEC3LenSq(&diff);
     f32 rsum = field_0x5c +
-               ((CColiSegment804ABAF0*)field_0x00_obj)->field_0x28;
+               field_0x00_capsule->radius;
     if (rsum * rsum >= dist2) {
         f32 pen = rsum;
         if (dist2) {
@@ -674,7 +595,7 @@ int CColiObject::SweepSegmentSphere() {
             pen = rsum - dist;
             f32 inv = 1.0f / dist;
             CColiProc* proc = field_0x3c_p;
-            VEC3Scale((VEC3*)&proc->field_0x18, &diff, inv);
+            VEC3Scale(proc->field_0x18, &diff, inv);
         } else {
             // Random horizontal direction (y = 0) when the points coincide.
             CColiProc* proc = field_0x3c_p;
@@ -684,18 +605,16 @@ int CColiObject::SweepSegmentSphere() {
         // Contact point: normal * partner radius + closest point; the normal
         // scaled by the penetration goes to +0x24.  The partner/proc pointers
         // are re-derived per statement so MWCC reloads them like retail.
-        VEC3Scale(
-            (VEC3*)&(field_0x3c_p)->pos,
-            (const VEC3*)&(field_0x3c_p)
-                             ->field_0x18,
-            ((CColiSegment804ABAF0*)field_0x00_obj)->field_0x28);
-        VEC3Add((VEC3*)&(field_0x3c_p)->pos,
-                (VEC3*)&(field_0x3c_p)->pos,
+        nw4r::math::VEC3Scale(
+            (field_0x3c_p)->pos,
+            (field_0x3c_p)->field_0x18,
+            field_0x00_capsule->radius);
+        VEC3Add((field_0x3c_p)->pos,
+                (field_0x3c_p)->pos,
                 &v);
-        VEC3Scale(
-            (VEC3*)&(field_0x3c_p)->off,
-            (const VEC3*)&(field_0x3c_p)
-                             ->field_0x18,
+        nw4r::math::VEC3Scale(
+            (field_0x3c_p)->off,
+            (field_0x3c_p)->field_0x18,
             pen);
         if (field_0x8c & 0x2) {
             field_0x8c |= 0x8000;
@@ -720,15 +639,10 @@ int CColiObject::ClassifyXfrmRadius() {
     v.x = field_0x5c;
     v.y = 0.0f;
     v.z = 0.0f;
-    nw4r::math::VEC3TransformNormal(
-        &v,
-        (const nw4r::math::MTX34*)
-            ((CColiXfrm804ABBF4*)field_0x00_obj)->field_0x34,
-        &v);
-    f32 len = PSVECMag((const Vec*)&v);
-    CColiXfrm804ABBF4* xf = (CColiXfrm804ABBF4*)field_0x00_obj;
-    int result = SweepPointBox(&xf->field_0x64, &xf->field_0x04,
-                               xf->field_0x34, len);
+    nw4r::math::VEC3TransformNormal(&v, &field_0x00_xfrm->invW, &v);
+    f32 len = PSVECMag(v);
+    CColiXformShape* xf = field_0x00_xfrm;
+    int result = SweepPointBox(xf->vec, &xf->mtxW, xf->invW.mtx, len);
     if (result != 0) {
         return result;
     }
@@ -736,10 +650,9 @@ int CColiObject::ClassifyXfrmRadius() {
         // Retry with this's +0x48 y temporarily swapped to +0x310.
         f32 save = field_0x44.y;
         field_0x44.y = field_0x310;
-        len = PSVECMag((const Vec*)&v);
-        xf = (CColiXfrm804ABBF4*)field_0x00_obj;
-        result = SweepPointBox(&xf->field_0x64, &xf->field_0x04,
-                               xf->field_0x34, len);
+        len = PSVECMag(v);
+        xf = field_0x00_xfrm;
+        result = SweepPointBox(xf->vec, &xf->mtxW, xf->invW.mtx, len);
         field_0x44.y = save;
     } else {
         result = 0;
@@ -762,23 +675,22 @@ int CColiObject::ResolveContacts() {
     v.y = 0.0f;
     v.z = 0.0f;
     nw4r::math::VEC3TransformNormal(
-        &v, (const nw4r::math::MTX34*)field_0x00_xfrm->field_0x34, &v);
-    field_0x308 = PSVECMag((const Vec*)&v);
+        &v, &field_0x00_mtxnode->invW, &v);
+    field_0x308 = PSVECMag(v);
     field_0x30c = field_0x308 * field_0x308;
-    PSMTXMultVec(field_0x00_xfrm->field_0x34,
-                 (const Vec*)&field_0x44, (Vec*)&field_0x2d8);
+    PSMTXMultVec(field_0x00_mtxnode->invW.mtx,
+                 field_0x44, (Vec*)&field_0x2d8);
 
     // Phase 2: registered-record traversal over ctrl's top record.
     CColiSweepCtrl* ctrl = sColiSweepControl;
     u32* visited = sColiVisitedIds;
     memset(visited, 0, ((ctrl->field_0x08 >> 5) + 1) * 4);
-    sColiCurrentTriangle =
-        (ml::coli::CColiObject*)((u8*)sColiTrianglesBase + ctrl->field_0x00 * 0x14);
+    sColiCurrentTriangle = sColiTrianglesBase + ctrl->field_0x00;
     field_0x80 = 0;
     field_0x84 = field_0x210;
     field_0x88 = field_0x2d4;
 
-    TraverseRecordRadius(&((CColiRec16*)sColiRecords)[ctrl->field_0x04]);
+    TraverseRecordRadius(&sColiRecords[ctrl->field_0x04]);
     if (field_0x80 != 0) {
         if (!(field_0x8c & 1)) {
             // Phase 3: average the gathered contacts into the proc object and push
@@ -873,10 +785,10 @@ int CColiObject::ResolveContacts() {
 // (point +0x0c, normal +0x18, scaled normal +0x24) and its vtable slot-2
 // callback fires with the +0x314 argument; returns 1.
 int CColiObject::SweepSphereCylinder() {
-    CColiCylinder804ABA68* cyl = ((CColiCylinder804ABA68*)field_0x00_obj);
+    CColiSphereOb* cyl = field_0x00_sphere;
     VEC3 diff;
-    VEC3Sub(&diff, &cyl->field_0x04, &field_0x50);
-    f32 r = cyl->field_0x10;
+    VEC3Sub(&diff, (VEC3*)cyl->pos, &field_0x50);
+    f32 r = cyl->radius;
     if (diff.y <= field_0x60 + r && diff.y >= -r) {
         f32 dist2 = diff.x * diff.x + diff.z * diff.z;
         f32 pen = field_0x5c + r;
@@ -894,21 +806,21 @@ int CColiObject::SweepSphereCylinder() {
                 } else {
                     SetRandomNormalXZ(n);
                 }
-                point->x = n->x * ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 + cyl->field_0x04.x;
-                point->z = n->z * ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 + cyl->field_0x04.z;
-                point->y = cyl->field_0x04.y;
+                point->x = n->x * field_0x00_sphere->radius + cyl->pos[0];
+                point->z = n->z * field_0x00_sphere->radius + cyl->pos[2];
+                point->y = cyl->pos[1];
                 n->y = 0.0f;
             } else if (field_0x5c * field_0x5c >= dist2) {
                 // Sphere centre within its own radius of the axis: cap contact.
-                point->x = cyl->field_0x04.x;
-                point->z = cyl->field_0x04.z;
+                point->x = cyl->pos[0];
+                point->z = cyl->pos[2];
                 if (field_0x8c & 0x2) {
                     if (diff.y > 0.5f * field_0x60) {
-                        pen = field_0x60 + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 - diff.y;
+                        pen = field_0x60 + field_0x00_sphere->radius - diff.y;
                         n->set(0.0f, -1.0f, 0.0f);
-                        point->y = cyl->field_0x04.y - ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+                        point->y = cyl->pos[1] - field_0x00_sphere->radius;
                     } else {
-                        if (((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 * ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 <= dist2) {
+                        if (field_0x00_sphere->radius * field_0x00_sphere->radius <= dist2) {
                             if (dist2) {
                                 f32 dist = nw4r::math::FSqrt(dist2);
                                 f32 inv = 1.0f / dist;
@@ -922,8 +834,8 @@ int CColiObject::SweepSphereCylinder() {
                         } else {
                             n->set(0.0f, 1.0f, 0.0f);
                         }
-                        pen = diff.y + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
-                        point->y = cyl->field_0x04.y + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+                        pen = diff.y + field_0x00_sphere->radius;
+                        point->y = cyl->pos[1] + field_0x00_sphere->radius;
                         field_0x8c |= 0x8000;
                     }
                 } else {
@@ -940,11 +852,11 @@ int CColiObject::SweepSphereCylinder() {
                         n->z *= s;
                     }
                     if (diff.y > 0.5f * field_0x60) {
-                        n->y = -(field_0x60 + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 - diff.y);
-                        point->y = cyl->field_0x04.y - ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+                        n->y = -(field_0x60 + field_0x00_sphere->radius - diff.y);
+                        point->y = cyl->pos[1] - field_0x00_sphere->radius;
                     } else {
-                        n->y = diff.y + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
-                        point->y = cyl->field_0x04.y + ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+                        n->y = diff.y + field_0x00_sphere->radius;
+                        point->y = cyl->pos[1] + field_0x00_sphere->radius;
                     }
                     pen = PSVECMag(*n);
                     nw4r::math::VEC3Scale(*n, *n, 1.0f / pen);
@@ -970,19 +882,19 @@ int CColiObject::SweepSphereCylinder() {
                 }
                 diff.x += field_0x50.x;
                 diff.z += field_0x50.z;
-                VEC3Sub(&diff, &cyl->field_0x04, &diff);
+                VEC3Sub(&diff, (VEC3*)cyl->pos, &diff);
                 dist2 = VEC3LenSq(&diff);
-                pen = ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+                pen = field_0x00_sphere->radius;
                 if (pen * pen >= dist2) {
                     if (dist2) {
                         f32 dist = nw4r::math::FSqrt(dist2);
                         nw4r::math::VEC3Scale(*n, &diff, -(1.0f / dist));
-                        pen = ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10 - dist;
+                        pen = field_0x00_sphere->radius - dist;
                     } else {
                         SetRandomNormalXZ(n);
                     }
-                    nw4r::math::VEC3Scale(&diff, *n, ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10);
-                    nw4r::math::VEC3Add(*point, &diff, &cyl->field_0x04);
+                    nw4r::math::VEC3Scale(&diff, *n, field_0x00_sphere->radius);
+                    nw4r::math::VEC3Add(*point, &diff, (VEC3*)cyl->pos);
                     if (field_0x8c & 0x2) field_0x8c |= 0x8000;
                 } else {
                     return 0;
@@ -1027,10 +939,10 @@ int CColiObject::SweepClipSegment() {
     VEC3 outA;
     VEC3 outB;
     VEC3 diff;
-    CColiSeg2Pt804AA504* partner = (CColiSeg2Pt804AA504*)field_0x00_obj;
-    ColiClipSegmentStrip(&outA, &outB, &partner->field_0x10, &partner->field_0x04, a, b);
+    CColiCapsuleNode* partner = field_0x00_capsule;
+    ColiClipSegmentStrip(&outA, &outB, (VEC3*)partner->posB, (VEC3*)partner->posA, a, b);
     nw4r::math::VEC3Sub(&diff, &outB, &outA);
-    f32 pen = field_0x5c + ((CColiSeg2Pt804AA504*)field_0x00_obj)->field_0x28;
+    f32 pen = field_0x5c + field_0x00_capsule->radius;
     f32 dist2 = nw4r::math::VEC3LenSq(&diff);
     if (pen * pen >= dist2) {
         ml::CVec3* n = &field_0x3c_p->field_0x18;
@@ -1045,7 +957,7 @@ int CColiObject::SweepClipSegment() {
         // Penetration-scaled normal first, then the contact point.
         nw4r::math::VEC3Scale(field_0x3c_p->off, *n, pen);
         nw4r::math::VEC3Scale(field_0x3c_p->pos, *n,
-                              ((CColiSeg2Pt804AA504*)field_0x00_obj)->field_0x28);
+                              field_0x00_capsule->radius);
         nw4r::math::VEC3Add(field_0x3c_p->pos, field_0x3c_p->pos, &outA);
         if (field_0x8c & 0x2) {
             field_0x8c |= 0x8000;
@@ -1064,11 +976,11 @@ int CColiObject::SweepClipSegment() {
 // callback (vtable slot 2). The t parameter is the root of
 // |point + dir*t - centre|^2 == r^2 along the segment.
 int CColiObject::TestSegmentCapsule() {
-    CColiCyl804AA870* partner = (CColiCyl804AA870*)field_0x00_obj;
+    CColiSphereOb* partner = field_0x00_sphere;
     VEC3 diff;
-    VEC3Sub(&diff, &field_0x44, &partner->field_0x04);
+    VEC3Sub(&diff, &field_0x44, (VEC3*)partner->pos);
     f32 dot = VEC3Dot(&diff, &field_0x68);
-    f32 r = partner->field_0x10;
+    f32 r = partner->radius;
     f32 c = VEC3Dot(&diff, &diff) - r * r;
     // Outside the sphere and heading away from it: no contact.
     if (c >= 0.0f && dot >= 0.0f) return false;
@@ -1081,10 +993,10 @@ int CColiObject::TestSegmentCapsule() {
     // Contact point: point + dir * t, written into the proc object (reuses
     // the dead diff local, so it keeps the single sp+0x8 slot).
     VEC3Scale(&diff, &field_0x68, t);
-    VEC3Add((VEC3*)&(field_0x3c_p)->pos, &diff, &field_0x44);
-    VEC3Sub((VEC3*)&(field_0x3c_p)->field_0x18,
-            (VEC3*)&(field_0x3c_p)->pos,
-            &((CColiCyl804AA870*)field_0x00_obj)->field_0x04);
+    VEC3Add((field_0x3c_p)->pos, &diff, &field_0x44);
+    VEC3Sub((field_0x3c_p)->field_0x18,
+            (field_0x3c_p)->pos,
+            (VEC3*)field_0x00_sphere->pos);
     ml::CVec3* n = &(field_0x3c_p)->field_0x18;
     n->normalizeSub();
     CColiProc* proc = field_0x3c_p;
@@ -1102,24 +1014,23 @@ int CColiObject::TestSegmentCapsule() {
 // randomized when degenerate) and the vtable slot-2 callback fires.
 // ---------------------------------------------------------------------------
 int CColiObject::SweepCylinderClip() {
-    CColiCylinder804ABA68* c = (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* c = field_0x00_ellip;
     // Two clip points: the cylinder centre raised by the upper/lower y
     // bounds. Component-wise assignment in x/y/z order keeps each value in
     // a register so both vectors are stored straight from them (retail).
     VEC3 clipA;
     VEC3 clipB;
-    clipA.x = c->field_0x04.x;
-    clipA.y = c->field_0x04.y;
-    clipA.z = c->field_0x04.z;
+    clipA.x = c->pos[0];
+    clipA.y = c->pos[1];
+    clipA.z = c->pos[2];
     clipB.x = clipA.x;
     clipB.y = clipA.y;
     clipB.z = clipA.z;
-    clipA.y += c->field_0x14;
-    clipB.y += c->field_0x18;
+    clipA.y += c->radiusY;
+    clipB.y += c->extentZ;
     if (ColiClipStripRadius(&field_0x44, &field_0x50, &clipA, &clipB,
-                      (VEC3*)&(field_0x3c_p)
-                           ->pos,
-                      c->field_0x10) == 0) {
+                      (field_0x3c_p)->pos,
+                      c->radiusXZ) == 0) {
         return 0;
     }
     CColiProc* proc = field_0x3c_p;
@@ -1161,10 +1072,10 @@ int CColiObject::SweepCylinderClip() {
 // own normal basis; interior hits measure penetration along the partner
 // sweep direction instead.
 int CColiObject::SweepCapsulePair() {
-    CColiSegObj804AAD90* o = (CColiSegObj804AAD90*)field_0x00_obj;
+    CColiCapsuleNode* o = field_0x00_capsule;
     VEC3 B, A, C;
-    VEC3Sub(&A, &field_0x44, &o->field_0x04);
-    VEC3Sub(&B, &o->field_0x10, &o->field_0x04);
+    VEC3Sub(&A, &field_0x44, (VEC3*)o->posA);
+    VEC3Sub(&B, (VEC3*)o->posB, (VEC3*)o->posA);
     VEC3Sub(&C, &field_0x50, &field_0x44);
     f32 AB = VEC3Dot(&A, &B);
     f32 BB = VEC3Dot(&B, &B);
@@ -1175,7 +1086,7 @@ int CColiObject::SweepCapsulePair() {
     f32 AA = VEC3Dot(&A, &A);
     f32 AC = VEC3Dot(&A, &C);
 
-    f32 rad = ((CColiSegObj804AAD90*)field_0x00_obj)->field_0x28;
+    f32 rad = field_0x00_capsule->radius;
     // Infinite-line closest approach; near-parallel axes are rejected.
     f32 denom = BB * CC - CB * CB;
     f32 discBase = BB * (AA - rad * rad) - AB * AB;
@@ -1189,10 +1100,10 @@ int CColiObject::SweepCapsulePair() {
     if (proj < 0.0f) {
         // ---- Q-endcap resolution
         VEC3 v;
-        VEC3Sub(&v, &field_0x44, &((CColiSegObj804AAD90*)field_0x00_obj)->field_0x04);
+        VEC3Sub(&v, &field_0x44, (VEC3*)field_0x00_capsule->posA);
         f32 vn = VEC3Dot(&v, &field_0x68);
-        f32 c0 = VEC3Dot(&v, &v) - ((CColiSegObj804AAD90*)field_0x00_obj)->field_0x28 *
-                                     ((CColiSegObj804AAD90*)field_0x00_obj)->field_0x28;
+        f32 c0 = VEC3Dot(&v, &v) - field_0x00_capsule->radius *
+                                     field_0x00_capsule->radius;
         // Inside, or outside but approaching.
         if (c0 < 0.0f || vn < 0.0f) {
             f32 d2 = vn * vn - c0;
@@ -1203,7 +1114,7 @@ int CColiObject::SweepCapsulePair() {
                 nw4r::math::VEC3Scale(&v, &field_0x68, k);
                 nw4r::math::VEC3Add(field_0x3c_p->pos, &v, &field_0x44);
                 nw4r::math::VEC3Sub(field_0x3c_p->field_0x18, field_0x3c_p->pos,
-                                    &((CColiSegObj804AAD90*)field_0x00_obj)->field_0x04);
+                                    (VEC3*)field_0x00_capsule->posA);
                 field_0x3c_p->field_0x18.normalizeSub();
                 field_0x3c_p->Update(field_0x314);
                 return 1;
@@ -1212,10 +1123,10 @@ int CColiObject::SweepCapsulePair() {
     } else if (proj > BB) {
         // ---- R-endcap resolution (mirror of the Q case)
         VEC3 v;
-        VEC3Sub(&v, &field_0x44, &((CColiSegObj804AAD90*)field_0x00_obj)->field_0x10);
+        VEC3Sub(&v, &field_0x44, (VEC3*)field_0x00_capsule->posB);
         f32 vn = VEC3Dot(&v, &field_0x68);
-        f32 c0 = VEC3Dot(&v, &v) - ((CColiSegObj804AAD90*)field_0x00_obj)->field_0x28 *
-                                     ((CColiSegObj804AAD90*)field_0x00_obj)->field_0x28;
+        f32 c0 = VEC3Dot(&v, &v) - field_0x00_capsule->radius *
+                                     field_0x00_capsule->radius;
         // Inside, or outside but approaching.
         if (c0 < 0.0f || vn < 0.0f) {
             f32 d2 = vn * vn - c0;
@@ -1226,7 +1137,7 @@ int CColiObject::SweepCapsulePair() {
                 nw4r::math::VEC3Scale(&v, &field_0x68, k);
                 nw4r::math::VEC3Add(field_0x3c_p->pos, &v, &field_0x44);
                 nw4r::math::VEC3Sub(field_0x3c_p->field_0x18, field_0x3c_p->pos,
-                                    &((CColiSegObj804AAD90*)field_0x00_obj)->field_0x10);
+                                    (VEC3*)field_0x00_capsule->posB);
                 field_0x3c_p->field_0x18.normalizeSub();
                 field_0x3c_p->Update(field_0x314);
                 return 1;
@@ -1239,11 +1150,11 @@ int CColiObject::SweepCapsulePair() {
         VEC3 q;
         nw4r::math::VEC3Scale(field_0x3c_p->pos, &C, t);
         nw4r::math::VEC3Add(field_0x3c_p->pos, field_0x3c_p->pos, &field_0x44);
-        CColiSegObj804AAD90* o = (CColiSegObj804AAD90*)field_0x00_obj;
-        nw4r::math::VEC3Sub(&d, field_0x3c_p->pos, &o->field_0x04);
-        f32 s = clamp01(nw4r::math::VEC3Dot(&o->field_0x1c, &d) / o->field_0x2c);
-        nw4r::math::VEC3Scale(&q, &o->field_0x1c, s);
-        nw4r::math::VEC3Add(&q, &q, &((CColiSegObj804AAD90*)field_0x00_obj)->field_0x04);
+        CColiCapsuleNode* o = field_0x00_capsule;
+        nw4r::math::VEC3Sub(&d, field_0x3c_p->pos, (VEC3*)o->posA);
+        f32 s = clamp01(nw4r::math::VEC3Dot((VEC3*)o->dir, &d) / o->lenSq);
+        nw4r::math::VEC3Scale(&q, (VEC3*)o->dir, s);
+        nw4r::math::VEC3Add(&q, &q, (VEC3*)field_0x00_capsule->posA);
         nw4r::math::VEC3Sub(field_0x3c_p->field_0x18, field_0x3c_p->pos, &q);
         field_0x3c_p->field_0x18.normalizeSub();
         field_0x3c_p->Update(field_0x314);
@@ -1253,8 +1164,8 @@ int CColiObject::SweepCapsulePair() {
 }
 
 int CColiObject::ClipPartnerBox() {
-    CColiXformPartner* partner = field_0x00_xfrm;
-    return CastRayAabb(&partner->field_0x64, partner->field_0x04, partner->field_0x34);
+    CColiXformShape* partner = field_0x00_xfrm;
+    return CastRayAabb(partner->vec, partner->mtxW.mtx, partner->invW.mtx);
 }
 
 // Sweep pass (retail ProcessBoxTree): transform both self points into the
@@ -1264,10 +1175,10 @@ int CColiObject::ClipPartnerBox() {
 // VisitGroupMember, other records recurse via ColiTraverseRecordTree). Returns 2 when
 // the sweep registered a hit (+0x80 counter), else 0.
 int CColiObject::ProcessBoxTree() {
-    PSMTXMultVec(field_0x00_xfrm->field_0x34,
-                 (const Vec*)&field_0x44, (Vec*)&field_0x2d8);
-    PSMTXMultVec(field_0x00_xfrm->field_0x34,
-                 (const Vec*)&field_0x50, (Vec*)&field_0x2e4);
+    PSMTXMultVec(field_0x00_mtxnode->invW.mtx,
+                 field_0x44, (Vec*)&field_0x2d8);
+    PSMTXMultVec(field_0x00_mtxnode->invW.mtx,
+                 field_0x50, (Vec*)&field_0x2e4);
 
     // Fold the transformed point pair into per-axis max (0x2f0) / min
     // (0x2fc) bounds.
@@ -1284,13 +1195,12 @@ int CColiObject::ProcessBoxTree() {
     CColiSweepCtrl* ctrl = sColiSweepControl;
     u32* visited = sColiVisitedIds;
     memset(visited, 0, ((ctrl->field_0x08 >> 5) + 1) * 4);
-    sColiCurrentTriangle =
-        (ml::coli::CColiObject*)((u8*)sColiTrianglesBase + ctrl->field_0x00 * 0x14);
+    sColiCurrentTriangle = sColiTrianglesBase + ctrl->field_0x00;
     field_0x80 = 0;
     VEC3Sub(&field_0x68, (const VEC3*)field_0x2e4,
             (const VEC3*)field_0x2d8);
 
-    TraverseRecordTree(&((CColiRec16*)sColiRecords)[ctrl->field_0x04]);
+    TraverseRecordTree(&sColiRecords[ctrl->field_0x04]);
     return field_0x80 != 0 ? 2 : 0;
 }
 
@@ -1299,13 +1209,12 @@ int CColiObject::ProcessBoxTree() {
 // squared radius (+0x10) - no self-radius term. Same VEC3Sub/VEC3LenSq
 // paired-single lowering as TestSphereOverlap.
 int CColiObject::TestSphereContains() {
-    CColiSphere804ABCA4* o = (CColiSphere804ABCA4*)field_0x00_obj;
+    CColiSphereOb* o = field_0x00_sphere;
     VEC3 diff;
-    VEC3Sub(&diff, &field_0x44, &o->field_0x04);
-    return o->field_0x10 * o->field_0x10 >= VEC3LenSq(&diff);
+    VEC3Sub(&diff, &field_0x44, (const VEC3*)o->pos);
+    return o->radius * o->radius >= VEC3LenSq(&diff);
 }
 
-// (TestSphereContains defined below, after CColiSphere804ABCA4)
 
 // Cylinder-overlap test: true when the horizontal squared distance from
 // self's point (+0x44) to the partner's centre (+0x04) is within the
@@ -1313,15 +1222,15 @@ int CColiObject::TestSphereContains() {
 // the partner's y bounds (+0x14 upper, +0x18 lower). VEC3Sub lowers to
 // the retail paired-single (psq_l/ps_sub/psq_st) sequence.
 int CColiObject::TestCylinderContains() {
-    CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* other = field_0x00_ellip;
     VEC3 diff;
-    VEC3Sub(&diff, &field_0x44, &other->field_0x04);
-    if (diff.y <= other->field_0x14 && diff.y >= other->field_0x18) {
+    VEC3Sub(&diff, &field_0x44, (VEC3*)other->pos);
+    if (diff.y <= other->radiusY && diff.y >= other->extentZ) {
         // Squared horizontal distance vs squared radius; the dist
         // expression is evaluated first so the r^2 fmuls lands between the
         // dx^2 and the fmadds (retail's schedule).
         f32 dist = diff.x * diff.x + diff.z * diff.z;
-        if (other->field_0x10 * other->field_0x10 >= dist) {
+        if (other->radiusXZ * other->radiusXZ >= dist) {
             return true;
         }
     }
@@ -1334,18 +1243,18 @@ int CColiObject::TestCylinderContains() {
 // radius (+0x28). VEC3Sub/VEC3Dot/VEC3Scale/VEC3Add/VEC3LenSq lower to the
 // retail paired-single sequences.
 int CColiObject::TestCapsule() {
-    CColiSegment804ABAF0* o = (CColiSegment804ABAF0*)field_0x00_obj;
+    CColiCapsuleNode* o = field_0x00_capsule;
     VEC3 d;
     VEC3 v;
-    VEC3Sub(&d, &field_0x44, &o->field_0x04);
-    f32 t = VEC3Dot(&o->field_0x1c, &d) / o->field_0x2c;
+    VEC3Sub(&d, &field_0x44, (VEC3*)o->posA);
+    f32 t = VEC3Dot((VEC3*)o->dir, &d) / o->lenSq;
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
-    o = (CColiSegment804ABAF0*)field_0x00_obj;
-    VEC3Scale(&v, &o->field_0x1c, t);
-    VEC3Add(&v, &v, &o->field_0x04);
+    o = field_0x00_capsule;
+    VEC3Scale(&v, (VEC3*)o->dir, t);
+    VEC3Add(&v, &v, (VEC3*)o->posA);
     VEC3Sub(&d, &field_0x44, &v);
-    if (o->field_0x28 * o->field_0x28 >= VEC3LenSq(&d)) return true;
+    if (o->radius * o->radius >= VEC3LenSq(&d)) return true;
     return false;
 }
 
@@ -1353,13 +1262,13 @@ int CColiObject::TestCapsule() {
 // (+0x44) into the local frame, then each axis of the result is checked
 // against the partner's half-extents at +0x64/+0x68/+0x6c (|axis| <= extent).
 int CColiObject::TestPointInXfrmBox() {
-    CColiXfrm804ABBF4* obj = (CColiXfrm804ABBF4*)field_0x00_obj;
+    CColiXformShape* obj = field_0x00_xfrm;
     VEC3 out;
-    PSMTXMultVec(obj->field_0x34, field_0x44, out);
-    obj = (CColiXfrm804ABBF4*)field_0x00_obj;
-    if (obj->field_0x64 < out.x || -obj->field_0x64 > out.x) return false;
-    if (obj->field_0x68 < out.y || -obj->field_0x68 > out.y) return false;
-    if (obj->field_0x6c < out.z || -obj->field_0x6c > out.z) return false;
+    PSMTXMultVec(obj->invW.mtx, field_0x44, out);
+    obj = field_0x00_xfrm;
+    if (obj->vec[0] < out.x || -obj->vec[0] > out.x) return false;
+    if (obj->vec[1] < out.y || -obj->vec[1] > out.y) return false;
+    if (obj->vec[2] < out.z || -obj->vec[2] > out.z) return false;
     return true;
 }
 
@@ -1368,13 +1277,13 @@ int CColiObject::TestPointInXfrmBox() {
 // two radii (+0x10, +0x5c). VEC3Sub/VEC3LenSq lower to the retail
 // paired-single sequence (psq_l/ps_sub/psq_st, ps_mul/ps_madd/ps_sum0).
 int CColiObject::TestSphereOverlap() {
-    CColiSphere804ABCA4* o = (CColiSphere804ABCA4*)field_0x00_obj;
+    CColiSphereOb* o = field_0x00_sphere;
     // `f32 r = o->field_0x10 + field_0x5c;` makes MWCC coalesce the load
     // with r and colour r into f1 (retail keeps the sum in f4 and the load in
     // f2); computing the sum in two statements moves it to f4 like retail and
     // leaves only the paired-single work registers rotated (12/32 insns).
-    VEC3 diff = field_0x44 - o->field_0x04;
-    f32 r = o->field_0x10;
+    VEC3 diff = field_0x44 - *(const VEC3*)o->pos;
+    f32 r = o->radius;
     f32 rs = r + field_0x5c;
     return rs * rs >= VEC3LenSq(&diff);
 }
@@ -1385,13 +1294,13 @@ int CColiObject::TestSphereOverlap() {
 // self's scalar (+0x5c). Mirrors TestSphereOverlap with the clamped point;
 // VEC3Sub/VEC3LenSq lower to the retail paired-single sequence.
 int CColiObject::TestCappedSphere() {
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* obj = field_0x00_ellip;
     VEC3 v;
-    v = obj->field_0x04;
-    if (v.y + obj->field_0x14 <= field_0x44.y) {
-        v.y = v.y + obj->field_0x14;
+    v = *(const VEC3*)obj->pos;
+    if (v.y + obj->radiusY <= field_0x44.y) {
+        v.y = v.y + obj->radiusY;
     } else {
-        f32 lo = v.y + obj->field_0x18;
+        f32 lo = v.y + obj->extentZ;
         if (lo >= field_0x44.y) {
             v.y = lo;
         } else {
@@ -1399,10 +1308,10 @@ int CColiObject::TestCappedSphere() {
         }
     }
     VEC3 diff = field_0x44 - v;
-    CColiSphere804ABCA4* sphere =
-        (CColiSphere804ABCA4*)field_0x00_obj;
-    return (sphere->field_0x10 + field_0x5c) *
-               (sphere->field_0x10 + field_0x5c) >=
+    CColiEllipsoidOb* sphere =
+        field_0x00_ellip;
+    return (sphere->radiusXZ + field_0x5c) *
+               (sphere->radiusXZ + field_0x5c) >=
            VEC3LenSq(&diff);
 }
 
@@ -1416,15 +1325,15 @@ int CColiObject::TestCappedSphere() {
 // point, each within the squared sum of the partner +0x28 scalar and
 // self's +0x5c radius. Mirrors TestSphereOverlap with the second point.
 int CColiObject::TestSpherePointPair() {
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)field_0x00_obj;
-    f32 r = obj->field_0x28 + field_0x5c;
+    CColiCapsuleNode* obj = field_0x00_capsule;
+    f32 r = obj->radius + field_0x5c;
     VEC3 diff1;
     VEC3 diff2;
-    VEC3Sub(&diff1, &field_0x44, &obj->field_0x04);
+    VEC3Sub(&diff1, &field_0x44, (VEC3*)obj->posA);
     if (r * r >= VEC3LenSq(&diff1)) {
         return true;
     }
-    VEC3Sub(&diff2, &field_0x44, (VEC3*)&obj->field_0x10);
+    VEC3Sub(&diff2, &field_0x44, (VEC3*)(VEC3*)obj->posB);
     return r * r >= VEC3LenSq(&diff2);
 }
 
@@ -1433,11 +1342,11 @@ int CColiObject::TestSpherePointPair() {
 // within the squared sum of the partner scalar (+0x70) and self's radius
 // (+0x5c). Mirrors TestSphereOverlap with the v built from the partner rows.
 int CColiObject::TestPartnerRows() {
-    CColiRowPartner* obj = (CColiRowPartner*)field_0x00_obj;
+    CColiXformShape* obj = field_0x00_xfrm;
     // Scalars named up-front so their loads schedule early (retail keeps
     // +0x70 in f4 across the sub/len-sequence).
-    f32 pr = obj->field_0x70;
-    VEC3 v(obj->field_0x10, obj->field_0x20, obj->field_0x30);
+    f32 pr = obj->radius;
+    VEC3 v(obj->mtxW._03, obj->mtxW._13, obj->mtxW._23);
     VEC3 diff = field_0x44 - v;
     // VEC3::operator- (inlined VEC3Sub) gives retail's paired-single FPR order.
     f32 r = pr + field_0x5c;
@@ -1451,9 +1360,9 @@ int CColiObject::TestPartnerRows() {
 // offset vector (Atan2FIdx of x/z) scaled by the FIdx constant, offset by
 // +0x64 and wrapped into [-pi, pi], lies within the +0x60 bound.
 int CColiObject::TestSphereCone() {
-    CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)field_0x00_obj;
-    VEC3 diff = other->field_0x04 - field_0x44;
-    f32 r = other->field_0x10;
+    CColiSphereOb* other = field_0x00_sphere;
+    VEC3 diff = *(const VEC3*)other->pos - field_0x44;
+    f32 r = other->radius;
     f32 dist2 = VEC3LenSq(&diff);
     if (r * r >= dist2) return true;
     f32 rs = r + field_0x5c;
@@ -1480,15 +1389,15 @@ int CColiObject::TestSphereCone() {
 // by the FIdx constant, offset by +0x64, wrapped into [-pi, pi]) lies within
 // the +0x60 bound. Mirrors TestSphereCone with the clamped point.
 int CColiObject::TestCappedCone() {
-    CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* other = field_0x00_ellip;
     VEC3 v;
-    v.x = other->field_0x04.x;
-    v.y = other->field_0x04.y;
-    v.z = other->field_0x04.z;
-    if (v.y + other->field_0x14 <= field_0x44.y) {
-        v.y = v.y + other->field_0x14;
+    v.x = other->pos[0];
+    v.y = other->pos[1];
+    v.z = other->pos[2];
+    if (v.y + other->radiusY <= field_0x44.y) {
+        v.y = v.y + other->radiusY;
     } else {
-        f32 lo = v.y + other->field_0x18;
+        f32 lo = v.y + other->extentZ;
         if (lo >= field_0x44.y) {
             v.y = lo;
         } else {
@@ -1499,7 +1408,7 @@ int CColiObject::TestCappedCone() {
     VEC3Sub(&diff, &v, &field_0x44);
     f32 dist2 = VEC3LenSq(&diff);
     // Partner pointer re-read so it does not survive across the block.
-    f32 r = ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10;
+    f32 r = field_0x00_ellip->radiusXZ;
     if (r * r >= dist2) return true;
     f32 rs = r + field_0x5c;
     if (rs * rs >= dist2) {
@@ -1522,10 +1431,10 @@ int CColiObject::TestCappedCone() {
 // The partner pointer is re-read from self->field_0x00 for each point so it
 // never survives the Atan2FIdx call (retail reloads it in block 2).
 int CColiObject::TestDualPointCone() {
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)field_0x00_obj;
-    if (TestPointCone(&obj->field_0x04, obj->field_0x28)) return true;
-    obj = (CColiCylinder804ABA68*)field_0x00_obj;
-    return TestPointCone((const VEC3*)&obj->field_0x10, obj->field_0x28);
+    CColiCapsuleNode* obj = field_0x00_capsule;
+    if (TestPointCone((VEC3*)obj->posA, obj->radius)) return true;
+    obj = field_0x00_capsule;
+    return TestPointCone((const VEC3*)(VEC3*)obj->posB, obj->radius);
 }
 
 // Sphere/cone test against the contact partner: returns true when the
@@ -1536,11 +1445,11 @@ int CColiObject::TestDualPointCone() {
 // FIdx constant, offset by +0x64 and wrapped into [-pi, pi], lies within
 // the +0x60 bound.
 int CColiObject::TestPartnerCone() {
-    CColiRowPartner* obj = (CColiRowPartner*)field_0x00_obj;
-    VEC3 v(obj->field_0x10, obj->field_0x20, obj->field_0x30);
+    CColiXformShape* obj = field_0x00_xfrm;
+    VEC3 v(obj->mtxW._03, obj->mtxW._13, obj->mtxW._23);
     // r hoisted to right after the fill so its load lands where retail's
     // lfs f4 sits (between the partner stores and the paired reload).
-    f32 r = obj->field_0x70;
+    f32 r = obj->radius;
     VEC3 diff;
     VEC3Sub(&diff, &v, &field_0x44);
     // rSq computed here so the fmuls still lands after the xy reload
@@ -1566,9 +1475,9 @@ int CColiObject::TestPartnerCone() {
 // Delegates to the contact clip helper, describing the partner object's
 // segment from its centre (+4) and radius (+0x10) fields.
 int CColiObject::ClipCentreRadius() {
-    CColiCylinder804ABA68* partner = (CColiCylinder804ABA68*)field_0x00_obj;
-    f32 radius = partner->field_0x10;
-    const VEC3* seg = &partner->field_0x04;
+    CColiSphereOb* partner = field_0x00_sphere;
+    f32 radius = partner->radius;
+    const VEC3* seg = (const VEC3*)partner->pos;
     return this->ClipContactPoint(seg, radius);
 }
 
@@ -1578,15 +1487,15 @@ int CColiObject::ClipCentreRadius() {
 // (+0x10). The VEC3 fields are written component-wise so MWCC keeps v.y
 // live in a register for the clamping adds (retail's f2).
 int CColiObject::ClipClampedSegment() {
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)field_0x00_obj;
+    CColiEllipsoidOb* obj = field_0x00_ellip;
     VEC3 v;
-    v.x = obj->field_0x04.x;
-    v.y = obj->field_0x04.y;
-    v.z = obj->field_0x04.z;
-    if (v.y + obj->field_0x14 <= field_0x44.y) {
-        v.y = v.y + obj->field_0x14;
+    v.x = obj->pos[0];
+    v.y = obj->pos[1];
+    v.z = obj->pos[2];
+    if (v.y + obj->radiusY <= field_0x44.y) {
+        v.y = v.y + obj->radiusY;
     } else {
-        f32 hi = v.y + obj->field_0x18;
+        f32 hi = v.y + obj->extentZ;
         if (hi >= field_0x44.y) {
             v.y = hi;
         } else {
@@ -1594,7 +1503,7 @@ int CColiObject::ClipClampedSegment() {
         }
     }
     return this->ClipContactPoint(&v,
-                  ((CColiCylinder804ABA68*)field_0x00_obj)->field_0x10);
+                  field_0x00_ellip->radiusXZ);
 }
 
 // Point-pair clip gate: run the contact clip helper (ClipContactPoint) against
@@ -1603,23 +1512,23 @@ int CColiObject::ClipClampedSegment() {
 // helper's radius argument both times, re-read through a fresh cast so the
 // partner pointer is reloaded per call (retail's two lwz r4, 0(r31)).
 int CColiObject::ClipDualSegment() {
-    CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)field_0x00_obj;
-    if (this->ClipContactPoint(&obj->field_0x04,
-                      obj->field_0x28) != 0) {
+    CColiCapsuleNode* obj = field_0x00_capsule;
+    if (this->ClipContactPoint((VEC3*)obj->posA,
+                      obj->radius) != 0) {
         return 1;
     }
-    obj = (CColiCylinder804ABA68*)field_0x00_obj;
-    return this->ClipContactPoint((const VEC3*)&obj->field_0x10,
-                         obj->field_0x28);
+    obj = field_0x00_capsule;
+    return this->ClipContactPoint((const VEC3*)(VEC3*)obj->posB,
+                         obj->radius);
 }
 
 int CColiObject::ClipSampledRows() {
     // Sample the partner's point rows (+0x10/+0x20/+0x30) plus the scalar at
     // +0x70, then ask the clip helper to classify the segment. The VEC3
     // 3-float ctor inlines to loads z,y,x into f2,f1,f0 then ascending stores.
-    CColiRowPartner* obj = (CColiRowPartner*)field_0x00_obj;
-    VEC3 v(obj->field_0x10, obj->field_0x20, obj->field_0x30);
-    return this->ClipContactPoint(&v, obj->field_0x70);
+    CColiXformShape* obj = field_0x00_xfrm;
+    VEC3 v(obj->mtxW._03, obj->mtxW._13, obj->mtxW._23);
+    return this->ClipContactPoint(&v, obj->radius);
 }
 
 // Default false-return handler. Used as a placeholder in collision method
@@ -1633,7 +1542,7 @@ int CColiObject::ReturnZeroStub() { return 0; }
 inline void CColiObject::TraverseRecordRadius(CColiRec16* obj) {
     if (obj->field_0x0c == 3) {
         // Group: mark each member id as visited and process it.
-        u16* arr = (u16*)((u8*)sColiCurrentObject + obj->field_0x00_off);
+        const u16* arr = (const u16*)(sColiCurrentObject + obj->field_0x00_off);
         u16 count = obj->field_0x0e;
         int i;
         for (i = 0; i < count; i++, arr++) {
@@ -1650,7 +1559,7 @@ inline void CColiObject::TraverseRecordRadius(CColiRec16* obj) {
         this->field_0x2d8[obj->field_0x0c] <=
             obj->field_0x04 + obj->field_0x08 + this->field_0x5c &&
         obj->field_0x00 != 0) {
-        TraverseRecordRadius(&((CColiRec16*)sColiRecords)[obj->field_0x00]);
+        TraverseRecordRadius(&sColiRecords[obj->field_0x00]);
     }
     // B: the record's point within the shrunken box at its kind index.
     if (this->field_0x2d8[obj->field_0x0c] <=
@@ -1658,7 +1567,7 @@ inline void CColiObject::TraverseRecordRadius(CColiRec16* obj) {
         this->field_0x2d8[obj->field_0x0c] >=
             obj->field_0x04 - obj->field_0x08 - this->field_0x5c &&
         obj->field_0x02 != 0) {
-        TraverseRecordRadius(&((CColiRec16*)sColiRecords)[obj->field_0x02]);
+        TraverseRecordRadius(&sColiRecords[obj->field_0x02]);
     }
 }
 
@@ -1671,7 +1580,7 @@ inline void CColiObject::TraverseRecordRadius(CColiRec16* obj) {
 inline void CColiObject::TraverseRecordTree(CColiRec16* obj) {
     if (obj->field_0x0c == 3) {
         // Group: mark each member id as visited and process it.
-        u16* arr = (u16*)((u8*)sColiCurrentObject + obj->field_0x00_off);
+        const u16* arr = (const u16*)(sColiCurrentObject + obj->field_0x00_off);
         u16 count = obj->field_0x0e;
         int i;
         for (i = 0; i < count; i++, arr++) {
@@ -1685,13 +1594,13 @@ inline void CColiObject::TraverseRecordTree(CColiRec16* obj) {
     // A: the record's sphere within this's box at the record's kind index.
     if (this->field_0x2fc[obj->field_0x0c] <= obj->field_0x04 + obj->field_0x08 &&
         this->field_0x2f0[obj->field_0x0c] >= obj->field_0x04 && obj->field_0x00 != 0) {
-        TraverseRecordTree(&((CColiRec16*)sColiRecords)[obj->field_0x00]);
+        TraverseRecordTree(&sColiRecords[obj->field_0x00]);
     }
     // B: the record's point within the shrunken box at its kind index.
     if (this->field_0x2fc[obj->field_0x0c] <= obj->field_0x04 &&
         this->field_0x2f0[obj->field_0x0c] >= obj->field_0x04 - obj->field_0x08 &&
         obj->field_0x02 != 0) {
-        TraverseRecordTree(&((CColiRec16*)sColiRecords)[obj->field_0x02]);
+        TraverseRecordTree(&sColiRecords[obj->field_0x02]);
     }
 }
 
@@ -1702,8 +1611,8 @@ inline void CColiObject::TraverseRecordTree(CColiRec16* obj) {
 // appending the transformed contact point/normal into the self lists.
 // Axis reads go through self directly; no axis pointer local.
 void CColiObject::SweepTriangle(u16 id) {
-    CColiRec14* rec = &((CColiRec14*)sColiCurrentTriangle)[id];
-    const VEC3* dir = &((const VEC3*)sColiDirections)[rec->field_0x10];
+    CColiRec14* rec = &sColiCurrentTriangle[id];
+    const VEC3* dir = &sColiDirections[rec->field_0x10];
     // Signed distance of this's axis point from the triangle's plane.
     f32 d = VEC3Dot(dir, (const VEC3*)field_0x2d8) - rec->field_0x00;
     if ((f32)__fabs(d) < field_0x308) {
@@ -1714,10 +1623,10 @@ void CColiObject::SweepTriangle(u16 id) {
                field_0x2d8[1] - dir->y * d,
                field_0x2d8[2] - dir->z * d);
         const VEC3* pts[4];
-        const VEC3* edges = (const VEC3*)sColiQuads + rec->field_0x0a * 3;
+        const VEC3* edges = sColiQuads + rec->field_0x0a * 3;
         int i;
         for (i = 0; i < 3; i++) {
-            pts[i] = &((const VEC3*)sColiVertices)[rec->vertex[i]];
+            pts[i] = &sColiVertices[rec->vertex[i]];
             VEC3Sub(&o[i], &P, pts[i]);
         }
         // Count the edge half-spaces the projected point lies inside.
@@ -1740,8 +1649,8 @@ void CColiObject::SweepTriangle(u16 id) {
                 VEC3Sub(&toSelf, (const VEC3*)field_0x2d8, &P);
                 if (VEC3Dot(&toSelf, &toSelf) < field_0x30c) {
                     if (field_0x2d4 < 0x10) {
-                        PSMTXMultVec(field_0x00_xfrm->field_0x04,
-                                     (const Vec*)&P,
+                        PSMTXMultVec(field_0x00_mtxnode->mtxW.mtx,
+                                     P,
                                      (Vec*)&field_0x214[field_0x2d4]);
                         field_0x2d4++;
                         field_0x80++;
@@ -1751,11 +1660,11 @@ void CColiObject::SweepTriangle(u16 id) {
             }
         } else if (field_0x210 < 0x10) {
             // Inside: append the transformed point and normal.
-            PSMTXMultVec(field_0x00_xfrm->field_0x04, (const Vec*)&P,
+            PSMTXMultVec(field_0x00_mtxnode->mtxW.mtx, P,
                          (Vec*)&field_0x90[field_0x210]);
             VEC3TransformNormal(
                 &field_0x150[field_0x210],
-                (const nw4r::math::MTX34*)field_0x00_xfrm->field_0x04, dir);
+                &field_0x00_mtxnode->mtxW, dir);
             ((ml::CVec3*)&field_0x150[field_0x210])->normalizeSub();
             field_0x210++;
             field_0x80++;
@@ -1769,8 +1678,8 @@ void CColiObject::SweepTriangle(u16 id) {
 // point and normal go to the proc object in world space and its contact
 // callback fires.
 void CColiObject::VisitGroupMember(u16 id) {
-    CColiRec14* rec = &((CColiRec14*)sColiCurrentTriangle)[id];
-    const VEC3* normal = &((const VEC3*)sColiDirections)[rec->field_0x10];
+    CColiRec14* rec = &sColiCurrentTriangle[id];
+    const VEC3* normal = &sColiDirections[rec->field_0x10];
     f32 denom = VEC3Dot(normal, &field_0x68);
     if (denom == 0.0f)
         return;
@@ -1783,18 +1692,18 @@ void CColiObject::VisitGroupMember(u16 id) {
     VEC3 hit(field_0x2d8[0] + field_0x68.x * t,
              field_0x2d8[1] + field_0x68.y * t,
              field_0x2d8[2] + field_0x68.z * t);
-    const VEC3* edges = (const VEC3*)sColiQuads + rec->field_0x0a * 3;
+    const VEC3* edges = sColiQuads + rec->field_0x0a * 3;
     for (int i = 0; i < 3; i++) {
         VEC3 diff;
-        VEC3Sub(&diff, &hit, &((const VEC3*)sColiVertices)[rec->vertex[i]]);
+        VEC3Sub(&diff, &hit, &sColiVertices[rec->vertex[i]]);
         if (VEC3Dot(&diff, &edges[i]) <= ml::epsilon)
             return;
     }
-    PSMTXMultVec(field_0x00_xfrm->field_0x04, (const Vec*)&hit,
-                 (Vec*)&(field_0x3c_p)->pos);
+    PSMTXMultVec(field_0x00_mtxnode->mtxW.mtx, hit,
+                 (field_0x3c_p)->pos);
     VEC3TransformNormal(
-        (VEC3*)&(field_0x3c_p)->field_0x18,
-        (const nw4r::math::MTX34*)field_0x00_xfrm->field_0x04, normal);
+        (field_0x3c_p)->field_0x18,
+        &field_0x00_mtxnode->mtxW, normal);
     ml::CVec3* n = &(field_0x3c_p)->field_0x18;
     n->normalizeSub();
     CColiProc* proc = field_0x3c_p;
@@ -1809,11 +1718,11 @@ void CColiObject::VisitGroupMember(u16 id) {
 // the contact along the sphere of reach f. The contact point and the
 // axis-aligned/radial normal (scaled by self's +0x5c radius) are written
 // into the proc object (+0x0c/+0x18) and its contact callback fires.
-int CColiObject::SweepPointBox(const f32* a, const VEC3* b, const Mtx m, f32 f) {
+int CColiObject::SweepPointBox(const f32* a, const nw4r::math::MTX34* b, const Mtx m, f32 f) {
     VEC3 local;          // sp+0x20 transformed this point
     f32 clamped[3];      // sp+0x14 point clamped into the box
     VEC3 out;            // sp+0x08 contact offset
-    PSMTXMultVec(m, (const Vec*)&field_0x44, (Vec*)&local);
+    PSMTXMultVec(m, field_0x44, local);
 
     int count = 0;
     for (int i = 0; i < 3; i++) {
@@ -1875,7 +1784,7 @@ int CColiObject::SweepPointBox(const f32* a, const VEC3* b, const Mtx m, f32 f) 
     // into +0x18, then write this point - (normal * radius - +0x24) into
     // the +0x0c contact slot.
     ml::CVec3* off = &field_0x3c_p->off;
-    VEC3TransformNormal(*off, (const nw4r::math::MTX34*)(const void*)b, &out);
+    VEC3TransformNormal(*off, b, &out);
     PSVECNormalize(*off, field_0x3c_p->field_0x18);
     nw4r::math::VEC3Scale(&out, field_0x3c_p->field_0x18, field_0x5c);
     nw4r::math::VEC3Sub(&out, &out, *off);
@@ -1974,7 +1883,7 @@ int CColiObject::CastSegmentSphere(const _VEC3* a, const _VEC3* b) {
                 proc->pos.y = field_0x44.y;
                 proc->pos.x = n->x * b->x + a->x;
                 proc->pos.z = n->z * b->x + a->z;
-                nw4r::math::VEC3Scale((VEC3*)&proc->off, (const VEC3*)n,
+                nw4r::math::VEC3Scale(proc->off, (const VEC3*)n,
                                       depth);
                 proc->Update(field_0x314);
                 return 1;
@@ -1994,11 +1903,11 @@ int CColiObject::CastSegmentSphere(const _VEC3* a, const _VEC3* b) {
 int CColiObject::CastRayAabb(const f32* a, const Mtx b, const Mtx c) {
     VEC3 v1;
     VEC3 v2;
-    PSMTXMultVec(c, (const Vec*)&field_0x44, (Vec*)&v1);
-    PSMTXMultVec(c, (const Vec*)&field_0x50, (Vec*)&v2);
+    PSMTXMultVec(c, field_0x44, v1);
+    PSMTXMultVec(c, field_0x50, v2);
     VEC3 diff;
     VEC3Sub(&diff, &v2, &v1);
-    f32 mag = PSVECMag((const Vec*)&diff);
+    f32 mag = PSVECMag(diff);
     VEC3Scale(&diff, &diff, 1.0f / mag);
     f32 vals[3];
     int any = 0;
@@ -2065,9 +1974,8 @@ int CColiObject::CastRayAabb(const f32* a, const Mtx b, const Mtx c) {
     cp.z = v1.z;
     VEC3Scale(&cp, &diff, tmax);
     VEC3Add(&cp, &cp, &v1);
-    PSMTXMultVec(b, (const Vec*)&cp,
-                 (Vec*)&(field_0x3c_p)
-                      ->pos);
+    PSMTXMultVec(b, cp,
+                 (field_0x3c_p)->pos);
 
     // Axis-aligned normal: +/-1 on the hit axis, transformed by b.
     cp.x = 0.0f;
@@ -2075,7 +1983,7 @@ int CColiObject::CastRayAabb(const f32* a, const Mtx b, const Mtx c) {
     cp.z = 0.0f;
     ((f32*)&cp)[idx] = sign;
     nw4r::math::VEC3TransformNormal(
-        (VEC3*)&(field_0x3c_p)->field_0x18,
+        (field_0x3c_p)->field_0x18,
         (const nw4r::math::MTX34*)b, &cp);
 
     // Normalise the transformed normal (or zero it when degenerate).
@@ -2248,7 +2156,7 @@ int CColiObject::SweepSphereClip(const _VEC3* vec, f32 x, f32 y) {
     VEC3 base(vec->x, vec->y, vec->z);
     VEC3 top(vec->x, vec->y + y, vec->z);
     if (ColiClipStripRadius(&field_0x44, &field_0x50, &base, &top,
-                      (VEC3*)&proc->pos, x) == 0) {
+                      proc->pos, x) == 0) {
         return 0;
     }
     proc = field_0x3c_p;
@@ -2325,8 +2233,7 @@ int CColiObject::SweepCylinderPair(const _VEC3* vec, f32 x, f32 y) {
     }
     cpB.y += y;
     if (ColiClipStripRadius(pa, pb, &cpA, &cpB,
-                      (VEC3*)&(field_0x3c_p)
-                           ->pos,
+                      (field_0x3c_p)->pos,
                       x) == 0) {
         return 0;
     }
@@ -2369,7 +2276,7 @@ int CColiObject::BoxSweepClassify(const VEC3* extents, const Mtx m1, const Mtx m
     CColiProc* proc = field_0x3c_p;
     proc->field_0x8 = sColiBaseName[0];
     field_0x8c &= ~0x2u;
-    return this->SweepPointBox((const f32*)extents, (const VEC3*)m1, m2,
+    return this->SweepPointBox((const f32*)extents, (const nw4r::math::MTX34*)m1, m2,
                          field_0x5c);
 }
 
@@ -2387,14 +2294,14 @@ int CColiObject::SweepBoxContact(const VEC3* extents, const Mtx m1, const Mtx m2
     (field_0x3c_p)->field_0x8 = sColiBaseName[0];
     Vec out;
     if (field_0x8c & 0x10) {
-        PSMTXMultVec(m2, (const Vec*)&field_0x74, &out);
+        PSMTXMultVec(m2, field_0x74, &out);
         int c = 0;
         if (extents->x >= out.x && -extents->x <= out.x) c++;
         if (extents->y >= out.y && -extents->y <= out.y) c++;
         if (extents->z >= out.z && -extents->z <= out.z) c++;
         if (c == 3) bound = 20.0f;
     }
-    PSMTXMultVec(m2, (const Vec*)&field_0x44, &out);
+    PSMTXMultVec(m2, field_0x44, &out);
     Vec res;
     const f32* ep = &extents->x;
     f32* op = &out.x;
@@ -2445,7 +2352,7 @@ int CColiObject::FrameSweepClassify(const _VEC3* a, const _VEC3* b, const _VEC3*
     CColiProc* proc = field_0x3c_p;
     proc->field_0x8 = sColiBaseName[0];
     field_0x8c &= ~0x2u;
-    return this->SweepPointBox((const f32*)a, (const VEC3*)b,
+    return this->SweepPointBox((const f32*)a, (const nw4r::math::MTX34*)b,
                          (const f32(*)[4])c, field_0x5c);
 }
 
@@ -2619,7 +2526,7 @@ int CColiObject::TestPointInBoxHalf(const VEC3* half, const Mtx m, const VEC3* b
     if (boxA->x >= field_0x44.x && boxB->x <= field_0x44.x &&
         boxA->z >= field_0x44.z && boxB->z <= field_0x44.z &&
         boxA->y >= field_0x44.y && boxB->y <= field_0x44.y) {
-        PSMTXMultVec(m, (const Vec*)&field_0x44, &out);
+        PSMTXMultVec(m, field_0x44, &out);
         if (half->x < out.x || -half->x > out.x) return 0;
         if (half->y < out.y || -half->y > out.y) return 0;
         if (half->z < out.z || -half->z > out.z) return 0;

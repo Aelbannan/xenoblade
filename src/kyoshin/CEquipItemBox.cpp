@@ -192,7 +192,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
 general:
         if ((u32)v < 2 || (u32)v > 8) goto tail;
         if (b != 0) {
-            BdatFileData* g2 = 0;
+            BdatHeader* g2 = 0;
             switch (v) {
             case 2: g2 = ::cf::CfBdat::spItmWpnListFileData; break;
             case 4:
@@ -1263,7 +1263,7 @@ void CEquipItemGrid::sortEIBByVf90() {
 // make MWCC emit its own 0x4330/lfd/fsubs s32->f32 magic.
 double CEquipItemGrid::getEIBProgress(CItemData* item) {
     u32 word = item->field_00;
-    BdatFileData* g = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
     u8 v2 = BdatGetU8Direct(g, "flag", kind);
@@ -1295,7 +1295,7 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
 // result. A miss falls back to 0xB when the kind is at most 0x4C, else 0.
 u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
     u32 word = item->field_00;
-    BdatFileData* v = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* v = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
     for (u8 i = 1; i <= 10; i++) {
         char buf[0x28];
@@ -3362,7 +3362,7 @@ void CEquipItemBox::rebuildEIBEquipPage(int a, CItemData* b) {
     // small table ids so no value ever exceeds u16 range).
     u16 rateB;
     u16 rateA;
-    BdatFileData* g;
+    BdatHeader* g;
     u16 kind2;
     u8 name72;
     u8 name7a;
@@ -3490,7 +3490,7 @@ void CEquipItemBox::rebuildEIBKind48Page(int kind, CItemData* item) {
     setPaneVisible(field_38->GetRootPane()->FindPaneByName("txt_ethvalue03", true), 1);
     // Loaded into a register only here (retail keeps it live across the
     // bdat-name lookups below).
-    BdatFileData* g = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(kind);
     kind2 = BdatGetItemId(kind);
     nameA = BdatGetU8Direct(g, "arm_phy", kind2);
@@ -3650,7 +3650,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
                            ->getSlotGemId(b, (u8)idx);
             if (slot != -1) {
                 CItemData* item = CItem_kindPtr(3, slot);
-                BdatFileData* g = ::cf::CfBdat::spBtlSkillListFileData;
+                BdatHeader* g = ::cf::CfBdat::spBtlSkillListFileData;
                 u16 kind = (u16)CItem_initItemImplInstances(item)->getSkillId(item);
                 storeKind = kind;
                 char* name = BdatTouchStringCell("MNU_item", "name",
@@ -3703,7 +3703,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(int a, CItemData* b) {
                                            ->getSlotGem(b, (u8)idx);
                 if (entry != 0 && (entry->field_04 & 1)) {
                     u16 kind2 = (u16)((entry->field_00 >> 16) & 0xFFF);
-                    BdatFileData* g2 = ::cf::CfBdat::spBtlSkillListFileData;
+                    BdatHeader* g2 = ::cf::CfBdat::spBtlSkillListFileData;
                     u32 bits3 = (entry->field_00 >> 22) & 7;
                     storeKind = kind2;
                     char* name2 = BdatTouchStringCell("MNU_item", "name", 0x1e - (bits3 - 1));

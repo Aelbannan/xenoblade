@@ -53,7 +53,6 @@ extern u8 sSceneIsActiveRoot[4];
 extern "C" {
 // Scene-root accessor (see CScnMem.cpp); single-argument signature keeps
 // MWCC's IPA register info intact so r4/r5 constants survive across the calls.
-void* getScnRootSlot10(void* scene);
 }
 
 
@@ -64,6 +63,9 @@ struct ScnRoot {
 };
 } // namespace g3d
 } // namespace nw4r
+// Scene-root accessor (CScnNw4r.cpp). This TU still uses its local
+// ScnRoot/FogData view (fog-global fold pending), so it cannot include CScnMem.hpp.
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
 
 struct CResHolder {
     u8 m_pad00[0x5C];
@@ -158,11 +160,11 @@ void Trail_SnapFog(CScn* scene) {
     sFogFadeFrames = 0;
     sSceneIsActiveRoot[0] = 1;
 
-    nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(scene);
+    nw4r::g3d::ScnRoot* root = getScnG3dRoot(scene);
     *(FogData*)&sTrailFogBackup = *root->GetFog(0);
 
     // Retail re-reads the global for the second lookup.
-    nw4r::g3d::ScnRoot* root2 = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);
+    nw4r::g3d::ScnRoot* root2 = getScnG3dRoot(sActiveSceneRoot);
     *(FogData*)&sTrailFogCur = *root2->GetFog(0);
 }
 

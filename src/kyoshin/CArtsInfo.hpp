@@ -160,9 +160,6 @@ public:
     /* 0x5C */ CCur18 mCursor;
 };
 
-// Defined in CMainMenu.cpp with the retail (unmangled) symbol. Callers keep
-// the live CArtsInfo in r3, so the declaration intentionally has no argument.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 
 // Stat block returned by the vtable[0x224] dispatch.

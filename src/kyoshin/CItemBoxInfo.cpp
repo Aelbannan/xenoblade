@@ -120,8 +120,8 @@ CColorS10 itemBoxInfo_nameValueBottom(0x80, 0x80, 0x80, 0);
 // inline's result temp (numbered after the optimizer's CSE temps), which is
 // what gives it the retail callee-saved register (BuildSlotFlags) and the
 // retail early load slot (CItemBoxInfo::BuildCmpRecord).
-static inline BdatFileData* ItemBoxEquipListBdat() { return ::cf::CfBdat::spItmEquipListFileData; }
-static inline BdatFileData* ItemBoxWpnListBdat() { return static_cast<BdatFileData*>(::cf::CfBdat::spItmWpnListFileData); }
+static inline BdatHeader* ItemBoxEquipListBdat() { return ::cf::CfBdat::spItmEquipListFileData; }
+static inline BdatHeader* ItemBoxWpnListBdat() { return static_cast<BdatHeader*>(::cf::CfBdat::spItmWpnListFileData); }
 // --- Forward declarations ---
 namespace nw4r { namespace lyt { class Layout; class DrawInfo; class AnimTransform; } }
 
@@ -151,7 +151,7 @@ static inline u8 ItemBoxSpacedPercentLang() {
 char* CItemBoxPage::GetItemName(u8 index) {
     if (index >= 12) return NULL;
     u8 is_jp;
-    BdatFileData* skills;
+    BdatHeader* skills;
     u16 item_id = mItemIds[index];
     if (item_id == 0) return NULL;
     u8 category = mBytesB4[index];
@@ -541,7 +541,7 @@ void CItemBoxInfo::ClosePhase2() {
 CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u32 itemId) {
     // Scratch doubles for MWCC's int->float magic (2^52 unsigned repair,
     // 2^63 sign-repair); retail materializes both high words up front.
-    BdatFileData* global = ItemBoxWpnListBdat();
+    BdatHeader* global = ItemBoxWpnListBdat();
     CItemBoxCompRecord rec;
     BdatGetItemType(itemId);
     // v2 is a narrow-typed local: MWCC keeps it zero-extended and re-applies
@@ -608,7 +608,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    BdatFileData* global = ItemBoxEquipListBdat();
+    BdatHeader* global = ItemBoxEquipListBdat();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct(global, "arm_phy", id);
@@ -669,7 +669,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u32 itemId, CItemData* arg3) {
     u32 count;
     u32 wide;
     CItemData* item = arg3 != NULL ? arg3 : NULL;
-    BdatFileData* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
     if (arg3 == NULL) {
         BdatGetItemType(itemId);
     }
@@ -769,7 +769,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u32 itemId, CItemData* arg3) {
 // four results to stack slots, reloading them for the final four output-word stores.
 CItemBoxLabelRec CItemBoxInfo::GetLabelRec(u32 item) {
     CItemBoxLabelRec r;
-    BdatFileData* tbl = ::cf::CfBdat::spItmCollectListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(item);
     // cat stays a raw u16 in a register; each call site re-applies the
     // u16->u32 argument conversion (retail clrlwi per site, no shared temp).
@@ -791,7 +791,7 @@ CItemBoxLabelRec CItemBoxInfo::GetLabelRec(u32 item) {
 }
 
 CItemBoxSelRec CItemBoxInfo::BuildSelRec(u32 item) {
-    BdatFileData* global = ::cf::CfBdat::spItmArtsListFileData;
+    BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
     u16 v1 = BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
@@ -962,7 +962,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, CItemData* record, u32 arg4) {
     setLayoutTextBoxNumber(mpLayout, "txt_value08", flags.v[0]);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", flags.v[1]);
     setLayoutTextBoxNumber(mpLayout, "txt_value22", flags.v[2]);
-    BdatFileData* equipList = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* equipList = ::cf::CfBdat::spItmEquipListFileData;
     u8 v1 = BdatGetU8Direct(equipList, "arm_type", (u16)BdatGetItemId(itemId));
     char* s1;
     switch (v1) {
@@ -1140,7 +1140,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
                     if (sub != NULL && sub->mSlot.lo != 0) {
                         char* label;
                         itemVal = sub->mSlot.hi;
-                        BdatFileData* skillBdat = ::cf::CfBdat::spBtlSkillListFileData;
+                        BdatHeader* skillBdat = ::cf::CfBdat::spBtlSkillListFileData;
                         label = BdatTouchStringCell("MNU_item", "name", 0x1e - (sub->mWord.mC - 1));
                         u8 st = BdatGetU8Direct(skillBdat, "atr_type", itemVal);
                         switch (st) {
@@ -1210,7 +1210,7 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, CItemData* record) {
         }
     } else {
         // No candidate record: plain item-name list driven by the name table.
-        BdatFileData* obj = LookupItemTypeTable(itemId);
+        BdatHeader* obj = LookupItemTypeTable(itemId);
         u16 cat = BdatGetItemId(itemId);
         int sel = (u8)BdatGetU8Direct(obj, "jwl_slot", cat);
         u32 tag = 0x74696D67;
@@ -3254,13 +3254,13 @@ u32 CItemBoxInfo::TestBdatFlag(u32 arg1, CItemData* arg2) {
     if (arg1 == 0 || arg2 == 0) return 0;
     char buf[0x20];
     sprintf(buf, "pc%d", arg1);
-    BdatFileData* g = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     u8 result = BdatGetU8Direct(g, buf, (u16)BdatGetItemId(arg2->mWord.mId));
     return result != 0;
 }
 u32 CItemBoxInfo::SumTypeCounts(u16 arg2, u32 arg3) {
     if (arg2 == 0) return 0;
-    BdatFileData* g = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     u16 v1 = arg3 ? (u16)BdatGetItemType((u32)arg3) : 0;
     u16 v2 = arg3 ? (u16)BdatGetItemId((u32)arg3) : 0;
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(arg2);
@@ -3876,7 +3876,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
         memset(&rec, 0, 0x1C);
         return rec;
     }
-    BdatFileData* global = ItemBoxEquipListBdat();
+    BdatHeader* global = ItemBoxEquipListBdat();
     u16 type = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     rec.v[0] = (u8)BdatGetU8Direct(global, "arm_phy", id);
@@ -3937,7 +3937,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u32 itemId, CItemData* arg3) {
     u32 count;
     u32 wide;
     CItemData* item = arg3 != NULL ? arg3 : NULL;
-    BdatFileData* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
     if (arg3 == NULL) {
         BdatGetItemType(itemId);
     }
@@ -4040,7 +4040,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u32 itemId, CItemData* arg3) {
 // Twin of getItemBoxLabelRec (see comment there).
 CItemBoxLabelRec CItemBoxInfo2::GetLabelRec(u32 item) {
     CItemBoxLabelRec r;
-    BdatFileData* tbl = ::cf::CfBdat::spItmCollectListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(item);
     // cat stays a raw u16 in a register; each call site re-applies the
     // u16->u32 argument conversion (retail clrlwi per site, no shared temp).
@@ -4065,7 +4065,7 @@ CItemBoxLabelRec CItemBoxInfo2::GetLabelRec(u32 item) {
 // 8-byte slot table (flag byte + per-slot selected flags) and a flag2 result from the
 // item-table lookup, then writes all three to the info block.
 CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u32 item) {
-    BdatFileData* global = ::cf::CfBdat::spItmArtsListFileData;
+    BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
     u16 v1 = BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
@@ -5673,7 +5673,7 @@ u32 CItemBoxInfo2::GetCondStat2D(u32 arg1) {
 // id==-1 slot only runs the name lookup. Result is clamped by the table cap.
 s32 CItemBoxInfo2::GetEffect(u32 b, u32 c, u32 d) {
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(b);
-    BdatFileData* nameObj = LookupItemTypeTable(d);
+    BdatHeader* nameObj = LookupItemTypeTable(d);
     // u16 local: MWCC saves the raw callee return and re-extracts per
     // argument site (see testItemBox2Equip note).
     u16 nameId = BdatGetItemId((u32)d);
@@ -5772,12 +5772,12 @@ u32 CItemBoxInfo2::TestBdatFlag(u32 arg1, u32 arg2) {
     if (arg1 == 0 || arg2 == 0) return 0;
     char buf[0x20];
     sprintf(buf, "pc%d", arg1);
-    BdatFileData* g = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     return (u8)BdatGetU8Direct(g, buf, (u16)BdatGetItemId(arg2)) != 0;
 }
 u32 CItemBoxInfo2::SumTypeCounts(u16 arg2, u32 arg3) {
     if (arg2 == 0) return 0;
-    BdatFileData* g = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     u16 v1 = arg3 ? (u16)BdatGetItemType((u32)arg3) : (u16)0;
     u16 v2 = arg3 ? (u16)BdatGetItemId((u32)arg3) : (u16)0;
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(arg2);
@@ -5811,7 +5811,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u32 c) {
     // resolve (when the slot holds the equipped item) or no indexed entry may
     // be occupied/in-use.
     cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(b);
-    BdatFileData* nameObj = LookupItemTypeTable(c);
+    BdatHeader* nameObj = LookupItemTypeTable(c);
     // u16 local: MWCC saves the raw callee return (or-copy) and re-extracts
     // (u16) per argument site, matching retail's def-then-per-site rlwinm.
     u16 nameId = BdatGetItemId((u32)c);

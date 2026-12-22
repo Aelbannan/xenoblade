@@ -63,7 +63,7 @@ CSymbolMarkLayout::~CSymbolMarkLayout() {}
 // lookup returns 1.
 int CSymbolMarkLayout::isNew() {
     const char* str;
-    BdatFileData** tbl;
+    BdatHeader** tbl;
     tbl = gQuestBdatTables;
     str = (const char*)&sSymbolMarkStrings[0];
     for (u32 rank = 1; rank < 0x1b; rank++) {
@@ -150,9 +150,9 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
     u32 mapIdx = mapId - 1;
     if (sQuestLogMarkerNames[mapIdx] != 0) {
         Bdat_GetTable_AA34();
-        mArchiveFP = static_cast<BdatFileData*>(getFP(S + 0x39));
+        mArchiveFP = getFP(S + 0x39);
         Bdat_GetTable_AA34();
-        mSomeFP = static_cast<BdatFileData*>(getFP(S + 0x46));
+        mSomeFP = getFP(S + 0x46);
         mSomeValue2 = Bdat_GetMaxRow_B1EC(mArchiveFP);
         mSomeValue3 = GetU16PairEntry((u16)mapId);
         mSomeValue = gQuestBdatTables[mapIdx];
@@ -649,7 +649,7 @@ void CMenuSymbolMark::SymMark_RebuildEntryBuf() {
     memset(mBuffer, 0, sizeof(mBuffer));
     // Archive pointer and string base are hoisted into nonvolatile regs.
     const char* names = (const char*)&sSymbolMarkStrings[0];
-    BdatFileData* archive = this->mArchiveFP;
+    BdatHeader* archive = this->mArchiveFP;
     for (u32 id = 1; id <= this->mSomeValue2; id++) {
         if (func_80138574(archive, id) == 0) {
             continue;
@@ -1148,7 +1148,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
     // Loaded before the distance limit so MWCC pins the magic double into
     // f31 ahead of the f30 limit load (retail pool order).
     const f64 convBias = sS16ToF64Bias;
-    BdatFileData* archive = this->mArchiveFP;
+    BdatHeader* archive = this->mArchiveFP;
     const f32 distLimit = sMarkRangeLimitSq;
     for (u32 i = 0; i < this->mBufferCount; i++) {
         u32 id = this->mBuffer[i];

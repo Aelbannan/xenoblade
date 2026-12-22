@@ -74,8 +74,8 @@ static inline void SchedAnim_RateMulPS(register const CSchedAnimColor* item,
 
 // Lerp entry u16 colour pair a[0..1] / b[0..1] at `rate` and quantise to two
 // u8 item bytes: GQR3 pair load, ps_sub, ps_madds0, GQR2 pair store.
-static inline void SchedAnim_AdvanceColor10PS(register const CEntryColor10* a,
-                                              register const CEntryColor10* b,
+static inline void SchedAnim_AdvanceColor10PS(register const CSchedEntryColor* a,
+                                              register const CSchedEntryColor* b,
                                               register f32 rate,
                                               CSchedAnimColor* item) {
     u8 tmp[4];
@@ -124,8 +124,8 @@ static inline void SchedAnim_RateMulPS(const CSchedAnimColor* item, ml::CCol4* o
     out->a = item->mKey.mRgba.a * item->mKey.mRate.a;
 }
 
-static inline void SchedAnim_AdvanceColor10PS(const CEntryColor10* a,
-                                              const CEntryColor10* b, f32 rate,
+static inline void SchedAnim_AdvanceColor10PS(const CSchedEntryColor* a,
+                                              const CSchedEntryColor* b, f32 rate,
                                               CSchedAnimColor* item) {
     item->mKey.mRgba.r = (u8)(a->mChannel[0] + rate * (b->mChannel[0] - a->mChannel[0]));
     item->mKey.mRgba.g = (u8)(a->mChannel[1] + rate * (b->mChannel[1] - a->mChannel[1]));

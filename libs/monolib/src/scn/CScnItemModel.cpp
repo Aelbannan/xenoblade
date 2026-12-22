@@ -32,8 +32,8 @@ void simToggleWordBits(u8* itemModel, u32 flags, u32 enable);
 // env at 0x31C, the model fields, clears the embedded transform, then zeroes
 // both reference lists.
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
-    : CScnItem(pParent, 1), value2DC(0.0f), value2E0(0.0f), value2E4(0.0f),
-      value2E8(0.0f), value2EC(0.0f), value2F0(0.0f), value2F4(0.0f),
+    : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f),
+      mBoundRadius(0.0f), value2EC(0.0f), value2F0(0.0f), value2F4(0.0f),
       value2F8(0.0f), value2FC(0.0f), value300(0.0f), mScale(1.0f, 1.0f, 1.0f),
       mPos(0.0f, 0.0f, 0.0f), flags7A4(0), flags7A8(0), value7AC(0.0f), value7B0(1.0f),
       field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),

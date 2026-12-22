@@ -511,7 +511,7 @@ void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     if (id1 == 0 || id2 == 0) {
         return;
     }
-    const BdatFileData* table = ::cf::CfBdat::spBtlPcListFileData;
+    const BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
@@ -3765,17 +3765,17 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         fh2->mData = 0;
         CBdat::setBdatEntry(2, data);
         Bdat_GetTable_AA34();
-        gpPassiveSkillHelpBdat = static_cast<BdatFileData*>(getFP("MNU_PSskil"));
+        gpPassiveSkillHelpBdat = getFP("MNU_PSskil");
         Bdat_GetTable_AA34();
-        gpPassiveSkillCharBdat = static_cast<BdatFileData*>(getFP("MNU_PSlink"));
+        gpPassiveSkillCharBdat = getFP("MNU_PSlink");
         Bdat_GetTable_AA34();
-        gpPassiveSkillIconBdat = static_cast<BdatFileData*>(getFP("MNU_PSset"));
+        gpPassiveSkillIconBdat = getFP("MNU_PSset");
         Bdat_GetTable_AA34();
-        gpPassiveSkillBdat = static_cast<BdatFileData*>(getFP("BTL_PSVskill"));
+        gpPassiveSkillBdat = getFP("BTL_PSVskill");
         Bdat_GetTable_AA34();
-        gpPassiveSkillValueBdat = static_cast<BdatFileData*>(getFP("BTL_PSVlink"));
+        gpPassiveSkillValueBdat = getFP("BTL_PSVlink");
         Bdat_GetTable_AA34();
-        gpPassiveSkillEffectBdat = static_cast<BdatFileData*>(getFP("BTL_PSSlist"));
+        gpPassiveSkillEffectBdat = getFP("BTL_PSSlist");
         field_1C = 0;
         this->learnAllSkills();
         return 1;
@@ -3785,11 +3785,11 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
 
 // Retail .sbss block (0x18 bytes) owned by this TU: BDAT file handles filled
 // by the on-file-event loader above and read by the skill-pane refreshers.
-BdatFileData* gpPassiveSkillHelpBdat;
-BdatFileData* gpPassiveSkillCharBdat;
-BdatFileData* gpPassiveSkillIconBdat;
-BdatFileData* gpPassiveSkillBdat;
-BdatFileData* gpPassiveSkillValueBdat;
-BdatFileData* gpPassiveSkillEffectBdat;
+BdatHeader* gpPassiveSkillHelpBdat;
+BdatHeader* gpPassiveSkillCharBdat;
+BdatHeader* gpPassiveSkillIconBdat;
+BdatHeader* gpPassiveSkillBdat;
+BdatHeader* gpPassiveSkillValueBdat;
+BdatHeader* gpPassiveSkillEffectBdat;
 
 

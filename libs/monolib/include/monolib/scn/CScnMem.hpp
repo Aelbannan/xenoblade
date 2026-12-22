@@ -40,6 +40,8 @@ nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx);
 class CScnRootNw4r;
 // The scene root (CScn::mRoot) as its real CScnRootNw4r type (CScnNw4r.cpp).
 CScnRootNw4r* getScnRootPtr(CScn* scn);
+// The scene's nw4r::g3d::ScnRoot (CScnRootNw4r::mScnRoot; CScnNw4r.cpp).
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
 
 // Scene-root allocator getters (CScnNw4r.cpp): each resolves one of the
 // CScnRootNw4r MEMAllocator slots for the scene.

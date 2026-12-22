@@ -116,8 +116,6 @@ extern u32 gmPauseFlags;
 // CfGameManager helpers (retail pre-mangled names).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Save/skip system busy queries (retail unmangled).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 // Frame counter post-increment helper (code_80135FDC.cpp).
 
 // Quest-log menu factory (us-8011d7bc), queued by CUICfManager_queueQuestLogMenu.

@@ -56,7 +56,7 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     field_82 = 2;
 
     void* bdat = Bdat_GetTable_AA34();
-    BdatFileData* holder = cf::CfBdat::spCurFieldLockFileData;
+    BdatHeader* holder = cf::CfBdat::spCurFieldLockFileData;
     field_64 = row;
 
     LoadBdatAreaPos(&field_04.x, bdat, &holder);

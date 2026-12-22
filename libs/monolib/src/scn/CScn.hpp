@@ -63,10 +63,10 @@ struct CScnFrame {
 
 class CScnFogMan {
 public:
-    CScnFogMan(u32 param);
+    CScnFogMan(CScn* scene);
     virtual ~CScnFogMan();
     virtual void release(int flag);
-    u32 field_0x04;
+    CScn* mScene;
     s32 value08;
     ml::CCol4 mColor;
     f32 field_0x1c;

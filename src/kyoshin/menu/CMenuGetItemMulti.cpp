@@ -379,7 +379,7 @@ void CMenuGetItemMulti::Init() {
                 case 9: textureName = "mf00_reg20_cat06.tpl"; break;
                 case 10: textureName = "mf00_reg20_cat09.tpl"; break;
                 case 11: {
-                    BdatFileData* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
+                    BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                     bool rare = BdatGetU8Direct(materialTbl, "rare",
                                                 BdatGetItemId((u16)(entry->field_00 >> 20))) != 0;
                     textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
@@ -485,7 +485,7 @@ void CMenuGetItemMulti::Init() {
         initialItems[3] = mInitialItem3;
         for (u8 sourceIndex = 0; sourceIndex < 4; ++sourceIndex) {
             u16 itemId = (u16)initialItems[sourceIndex];
-            BdatFileData* itemTable = LookupItemTypeTable(itemId);
+            BdatHeader* itemTable = LookupItemTypeTable(itemId);
             u16 category = (u8)BdatGetItemType(itemId);
             u16 tableId = BdatGetItemId(itemId);
             if (itemId != 0) {
@@ -530,7 +530,7 @@ void CMenuGetItemMulti::Init() {
             case 9: textureName = "mf00_reg20_cat06.tpl"; break;
             case 10: textureName = "mf00_reg20_cat09.tpl"; break;
             case 11: {
-                BdatFileData* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
+                BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                 bool rare = BdatGetU8Direct(materialTbl, "rare", tableId) != 0;
                 textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                 break;
@@ -1068,7 +1068,7 @@ void CMenuGetItemMulti::RefreshList() {
             case 9: textureName = "mf00_reg20_cat06.tpl"; break;
             case 10: textureName = "mf00_reg20_cat09.tpl"; break;
             case 11: {
-                BdatFileData* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
+                BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                 bool rare = BdatGetU8Direct(materialTbl, "rare",
                                             BdatGetItemId((u16)(entry->field_00 >> 20))) != 0;
                 textureName = "mf00_reg20_cat10.tpl";
@@ -1155,7 +1155,7 @@ void CMenuGetItemMulti::RefreshList() {
 
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
             u16 itemId = mVisibleItemIds[i];
-            BdatFileData* itemTable = LookupItemTypeTable(itemId);
+            BdatHeader* itemTable = LookupItemTypeTable(itemId);
             u8 category = (u8)BdatGetItemType(itemId);
             u16 tableId = BdatGetItemId(itemId);
             char nameBuf[32];
@@ -1510,7 +1510,7 @@ void CMenuGetItemMulti::ShowEquipped(int arg2,
     // Item-window font pointer + id -> table id (retail keeps both in saved
     // regs across all the lookups; results stay full-width u32 with masks
     // only at the use sites).
-    BdatFileData* font = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* font = ::cf::CfBdat::spItmWpnListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
 
@@ -1644,7 +1644,7 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(int arg2, CItemData* arg3) {
     // in r24 across the pane calls); the rank block below re-reads the global.
     // Results stay full-width (retail saves each with a plain mr; the byte
     // mask happens only when passed as the u8 arg of setLayoutTextBoxNumber).
-    BdatFileData* itemFont = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* itemFont = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
     u8 v1 = BdatGetU8Direct(itemFont, "arm_phy", (u16)tableId);
@@ -1658,7 +1658,7 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(int arg2, CItemData* arg3) {
     // raw lookup result in a saved reg AND takes a byte view once: the
     // comparison chain runs on the byte view (unsigned range test), while the
     // suffix switch below re-masks the raw value.
-    BdatFileData* rankFont = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* rankFont = ::cf::CfBdat::spItmEquipListFileData;
     u8 rankVal = BdatGetU8Direct(rankFont, "arm_type",
                                 BdatGetItemId(arg2));
     // Signed local: MWCC rewrites the 4..13 range test as an unsigned
@@ -1825,7 +1825,7 @@ void CMenuGetItemMulti::ShowIdCategoryPanes(int arg2) {
     pane->SetVisible(true);
 
     // Item id -> table id, then fill the rank-name and description panes.
-    BdatFileData* tbl = ::cf::CfBdat::spItmCollectListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
     // Separate statement: retail keeps the lookup result live in r0 across
@@ -1919,7 +1919,7 @@ void CMenuGetItemMulti::ShowCat13(int arg2) {
         "nul_para_80", true);
     pane->SetVisible(true);
 
-    BdatFileData* tbl = ::cf::CfBdat::spItmArtsListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
     u8 kind = BdatGetU8Direct(tbl, "memory_type", tableId);
@@ -1982,7 +1982,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
                     CItem_initItemImplInstances(arg3)->getSlotGem(arg3, i);
                 if (slot != 0 && (slot->field_04 & 1) != 0) {
                     slotItemId = (slot->field_04 >> 4) & 0xFFF;
-                    BdatFileData* fontTbl = ::cf::CfBdat::spBtlSkillListFileData;
+                    BdatHeader* fontTbl = ::cf::CfBdat::spBtlSkillListFileData;
                     slotRank = (slot->field_00 >> 7) & 7;
                     slotVal = (s16)((slot->field_00 >> 10) & 0x7FF);
                     char* rankStr = BdatTouchStringCell(
@@ -2068,7 +2068,7 @@ void CMenuGetItemMulti::FillRankSlots(int arg2, CItemData* arg3) {
             mPage.SetPos(idx, pos);
         }
     } else {
-        BdatFileData* itemTable = LookupItemTypeTable(arg2);
+        BdatHeader* itemTable = LookupItemTypeTable(arg2);
         u16 tableId = BdatGetItemId(arg2);
         u16 count =
             BdatGetU8Direct(itemTable, "jwl_slot", (u16)tableId);

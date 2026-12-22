@@ -28,10 +28,10 @@ CViewFrame::CViewFrame() {
     this->mColor28.g = 0.5f;
     this->mColor28.b = 0.6f;
     this->mColor28.a = 1.0f;
-    this->unk50 = 0;
-    this->unk52 = 0;
-    this->mContentX = 0;
-    this->mContentY = 0;
+    this->mDragPos.x = 0;
+    this->mDragPos.y = 0;
+    this->mContent.x = 0;
+    this->mContent.y = 0;
 }
 
 // Opaque pointer-item layout shared by the frame layout functions: the retail
@@ -110,8 +110,8 @@ bool CViewFrame::render(CView* pParent) {
         CView* view = owner->mFrame.mOwner;
         ml::CRect16* r = &rect;
         // Direct stores keep the 0x230/232/1c8/1ca read order.
-        r->mPos.x = view->mFrame.mContentX;
-        r->mPos.y = view->mFrame.mContentY;
+        r->mPos.x = view->mFrame.mContent.x;
+        r->mPos.y = view->mFrame.mContent.y;
         r->mSize.x = view->mRectData.mViewSize.x;
         r->mSize.y = view->mRectData.mViewSize.y;
 
@@ -396,8 +396,7 @@ void CViewFrame::drawFrameBorder(CDrawGX* d, ml::CRect16* r) {
 // line at y=mBorder and a lighter one at y=mBorder+0x16, spanning the
 // expanded width) using mColor28, then refresh the owner's font layer and
 // hand the rect to drawFrameBorder for the outer border.
-void CViewFrame::drawSplitBorder(void* draw) {
-    CDrawGX* d = (CDrawGX*)draw;
+void CViewFrame::drawSplitBorder(CDrawGX* d) {
     CView* view = this->mOwner->mFrame.mOwner;
     // Kept as int: retail widens via lha and adds border*2 without a final
     // extsh; the only (s16) truncation points are the add() args and rect.
@@ -493,10 +492,11 @@ void CViewFrame::drawSplitBorder(void* draw) {
 // Draw one edge of the frame border (outer rect + 1px highlight line) at the
 // pointer position, expanding around the owner's border and adjusting for the
 // split line when the owner view is in split mode.
-void CViewFrame::drawBorderEdge(void* draw, void* pos) {
+void CViewFrame::drawBorderEdge(void* draw, ml::CPnt16* p) {
     CView* owner = this->mOwner;
-    ml::CPnt16* p = (ml::CPnt16*)pos;
     CViewFrame* frm = this;
+    // Kept void*: a typed CDrawGX* param recolours the prologue copies
+    // (80.71 -> 80.60); the body is not yet close enough to pin the type.
     CDrawGX* d = (CDrawGX*)draw;
     CView* view = owner->mFrame.mOwner;
     u32 flags = view->unk27C;
@@ -726,8 +726,8 @@ void CViewFrame_ComputeContentRect(
     CView* view = frame->mOwner;
     int expand = 0;
 
-    out->mPos.x = view->mFrame.mContentX;
-    out->mPos.y = view->mFrame.mContentY;
+    out->mPos.x = view->mFrame.mContent.x;
+    out->mPos.y = view->mFrame.mContent.y;
     out->mSize.x = view->mRectData.mViewSize.x;
     out->mSize.y = view->mRectData.mViewSize.y;
 
@@ -774,8 +774,8 @@ void CViewFrame::detachRenderWork(CWorkThread* pThread) {
     }
 }
 
-void CViewFrame::setViewFrameMode(u32 val) {
-    *(u32*)((u8*)this + 4) = val;
+void CViewFrame::setOwner(CView* owner) {
+    mOwner = owner;
 }
 
 // CViewFrame::CView_UnkVirtualFunc1(CWorkThread*) - the retail symbol is Fv
@@ -813,9 +813,9 @@ int CViewFrame::CView_UnkVirtualFunc1(CWorkThread* pThread) {
         CView* owner = this->mOwner;
         int expand = 0;
         CView* frameOwner = owner->mFrame.mOwner;
-        rect2.mPos.x = frameOwner->mFrame.mContentX;
+        rect2.mPos.x = frameOwner->mFrame.mContent.x;
         rect.mSize.x = pos->mPos.x - rect.mPos.x;
-        rect2.mPos.y = frameOwner->mFrame.mContentY;
+        rect2.mPos.y = frameOwner->mFrame.mContent.y;
         rect2.mSize.x = frameOwner->mRectData.mViewSize.x;
         rect.mSize.y = pos->mPos.y - rect.mPos.y;
         rect2.mSize.y = frameOwner->mRectData.mViewSize.y;
@@ -848,8 +848,8 @@ int CViewFrame::CView_UnkVirtualFunc1(CWorkThread* pThread) {
 
     // Mode 9: the rect tracks the pointer delta from its last spot.
     if ((this->mOwner->unk27C & 0x200) == 0 && this->unk38 == 9) {
-        rect2.mPos.x = (s16)(rect2.mPos.x + (s16)(pos->mPos.x - this->unk50));
-        rect2.mPos.y = (s16)(rect2.mPos.y + (s16)(pos->mPos.y - this->unk52));
+        rect2.mPos.x = (s16)(rect2.mPos.x + (s16)(pos->mPos.x - this->mDragPos.x));
+        rect2.mPos.y = (s16)(rect2.mPos.y + (s16)(pos->mPos.y - this->mDragPos.y));
     }
 
     // Resize handles: only active when the 0x100 flag is clear. Each axis
@@ -914,7 +914,7 @@ int CViewFrame::CView_UnkVirtualFunc1(CWorkThread* pThread) {
         }
     }
 
-    *(u32*)&this->unk50 = *(u32*)&pos->mPos;
+    this->mDragPos = pos->mPos;
     return 1;
 }
 
@@ -1034,7 +1034,7 @@ int CViewFrame::CView_UnkVirtualFunc9(CWorkThread* pThread) {
         }
     }
 
-    *(u32*)&this->unk50 = *(u32*)&pos->mPos;
+    this->mDragPos = pos->mPos;
     // Split indicator: sign of ((type^8)>>1 - (type^8)&0x10).
     int v = (int)(this->unk38 ^ 8u);
     return ((v >> 1) - (v & 0x10)) < 0;
@@ -1070,7 +1070,7 @@ int CViewFrame::hitTestFrame(CWorkThread* pThread) {
     const CFrameWorkPos* wp = (const CFrameWorkPos*)pThread;
 
     // One distinct rect local per retail stack slot (no overlap between blocks).
-    ml::CRect16 rectA; // view content rect (clipRectToView)
+    ml::CRect rectA; // view content rect (clipRectToView)
     ml::CRect16 splitRect;
     ml::CRect16 trV;
     ml::CRect16 trH;
@@ -1085,15 +1085,15 @@ int CViewFrame::hitTestFrame(CWorkThread* pThread) {
     ml::CRect16 edgeT;
     ml::CRect16 edgeB;
     ml::CRect16 splitRect2;
-    ml::CRect16 curRect;
-    ml::CRect16 othRect;
+    ml::CRect curRect;
+    ml::CRect othRect;
     ml::CRect16 nSplitRect;
     ml::CRect16 nCurRect;
     ml::CRect16 nOthRect;
-    ml::CRect16 parentRect; // adjustRectForView result (unused afterwards)
+    ml::CRect parentRect; // adjustRectForView result (unused afterwards)
 
-    CView::clipRectToView(*(ml::CRect*)&rectA, this->mOwner);
-    CView::adjustRectForView(*(ml::CRect*)&parentRect, this->mOwner);
+    CView::clipRectToView(rectA, this->mOwner);
+    CView::adjustRectForView(parentRect, this->mOwner);
 
     CView* owner = this->mOwner;
     u32 flags = owner->unk27C;
@@ -1261,7 +1261,7 @@ int CViewFrame::hitTestFrame(CWorkThread* pThread) {
         if (this->mOwner->hasSplitViews() != 0) {
             if (this->mOwner->getSplitFrameFlag() != 0) {
                 if ((this->mOwner->unk278 & 0x20) == 0) {
-                    CView::applyRectToView(*(ml::CRect*)&curRect, this->mOwner->checkSplitActive());
+                    CView::applyRectToView(curRect, this->mOwner->checkSplitActive());
                     curRect.mSize.y = this->mBorder;
                     curRect.mPos.y = curRect.mPos.y - this->mBorder;
                     hit = curRect.isInside(wp->mPos);
@@ -1278,7 +1278,7 @@ int CViewFrame::hitTestFrame(CWorkThread* pThread) {
         if (this->mOwner->hasSplitViews() != 0) {
             if (this->mOwner->getSplitFrameFlag() == 0) {
                 if ((this->mOwner->unk278 & 0x20) == 0) {
-                    CView::applyRectToView(*(ml::CRect*)&othRect, this->mOwner->checkSplitActive());
+                    CView::applyRectToView(othRect, this->mOwner->checkSplitActive());
                     othRect.mSize.y = this->mBorder;
                     othRect.mPos.y = othRect.mPos.y - this->mBorder;
                     hit = othRect.isInside(wp->mPos);

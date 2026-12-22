@@ -37,8 +37,6 @@ void NandTeardown();
 
 
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 void NandAllocBufs();
 
 // DrawInfo helper - retail emits the mangled nw4r form
@@ -229,8 +227,9 @@ void CMenuSave::handleSaveMenuInput() {
     }
 
     if (mSaveLoad.getDone() != 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
         }
         mState = MENU_SAVE_STATE_CLOSED;
         mField54 = 1;
@@ -289,8 +288,9 @@ void CMenuSave::handleSaveMenuInput() {
         mSaveLoad.pageDown();
     } else if (finish) {
         if (mField209 == 0 && mSaveLoad.isBusy() == 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
             }
             playUISound(6);
             mState = MENU_SAVE_STATE_CLOSED;

@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <nw4r/db/db_assert.h>            // nw4r::db::Panic
 #include <nw4r/g3d/g3d_anmclr.h>
@@ -24,7 +25,7 @@
 #include <new>
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / CScn::getFrameDelta queries
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnG3dRoot / CScn::getFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScnBloom.hpp"
@@ -276,7 +277,7 @@ struct CScnFogManByteView {
 };
 // scnLgtApplyFogByte (us-804c57d0): set +0x00 bit 0x20 and clear bit 0x10, then
 // walk the light-object ring; every active item (vtable 0x64) receives the
-// scene root (getScnRootSlot10) plus the fog-manager byte at +0x28 through
+// scene root (getScnG3dRoot) plus the fog-manager byte at +0x28 through
 // vtable slot 0x34.
 void CScnEnvLgtCtrlResList::scnLgtApplyFogByte() {
     this->flags = (this->flags & ~0x10) | 0x20;
@@ -285,7 +286,7 @@ void CScnEnvLgtCtrlResList::scnLgtApplyFogByte() {
     while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
             owner = this->mOwner;
-            node->mItem->scnLgtRefreshFogList((nw4r::g3d::ScnRoot*)getScnRootSlot10(owner),
+            node->mItem->scnLgtRefreshFogList(getScnG3dRoot(owner),
                                               owner->mFogMan->field_0x28);
         }
         node = node->mNext;
@@ -309,7 +310,7 @@ inline void scnLgtFogSetNearFar(nw4r::g3d::Fog& fog, f32 nearZ, f32 farZ) {
 // scnLgtRefreshLightMan (us-804c5888): refresh the scene's light manager
 // (LightManDeactivateArmedLight on the owner's +0x64 slot), then clear +0x00 bit 0x40;
 // unless bit 0x20 was set, walk the light-object ring and hand every active
-// item (vtable 0x64) the scene root (getScnRootSlot10) through vtable slot
+// item (vtable 0x64) the scene root (getScnG3dRoot) through vtable slot
 // 0x4C, then set bit 0x20 and clear bit 0x10 in +0x00. Finally, when bit
 // 0x400 is set, push the fog constants into scene-root fog slot 0x1E: reset
 // the type, copy the AFE0 color word byte-wise into FogData::color, and set
@@ -322,7 +323,7 @@ void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
         CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
         while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
+                node->mItem->scnLgtPushFogView1(getScnG3dRoot(this->mOwner));
             }
             node = node->mNext;
         }
@@ -334,7 +335,7 @@ void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
         // into FogData::color through a stack spill.
         GXColor col = sLgtFogColorWhite;
         nw4r::g3d::Fog fog =
-            ((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner))
+            getScnG3dRoot(this->mOwner)
                 ->GetFog(0x1e);
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
@@ -371,7 +372,7 @@ void CScnEnvLgtCtrlResList::scnLgtEnterMode10() {
         CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
         while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView0((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
+                node->mItem->scnLgtPushFogView0(getScnG3dRoot(this->mOwner));
             }
             node = node->mNext;
         }
@@ -390,7 +391,7 @@ void CScnEnvLgtCtrlResList::scnLgtEnterMode20() {
         CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
         while (node != this->base.mStartNodePtr) {
             if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner));
+                node->mItem->scnLgtPushFogView1(getScnG3dRoot(this->mOwner));
             }
             node = node->mNext;
         }
@@ -407,7 +408,7 @@ void CScnEnvLgtCtrlResList::scnLgtPushFogNone() {
     if (!(flags & 0x40)) {
         this->flags |= 0x40;
         nw4r::g3d::ScnRoot* root =
-            (nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner);
+            getScnG3dRoot(this->mOwner);
         nw4r::g3d::Fog fog = root->GetFog(0);
         if (fog.ptr() == NULL) {
             nw4r::db::Panic(sCScnEnvLgtCtrlFogPanicFile, 0x41, sScnFogManFileName);
@@ -421,13 +422,13 @@ void CScnEnvLgtCtrlResList::scnLgtPushFogNone() {
 
 // scnLgtScaleLgtRing (us-804c5c58): clear the +0x00 flag bits 0x70, then walk
 // the light-object ring; every active item (vtable 0x64) gets the scene
-// root (getScnRootSlot10) plus this function's float through vtable slot 0x50.
+// root (getScnG3dRoot) plus this function's float through vtable slot 0x50.
 void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
     this->flags &= ~0x70;
     CScnEnvLgtCtrlListNode* node = this->base.mStartNodePtr->mNext;
     while (node != this->base.mStartNodePtr) {
         if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtPushFogSlot0((nw4r::g3d::ScnRoot*)getScnRootSlot10(this->mOwner), f);
+            node->mItem->scnLgtPushFogSlot0(getScnG3dRoot(this->mOwner), f);
         }
         node = node->mNext;
     }

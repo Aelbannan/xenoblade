@@ -191,8 +191,7 @@ public:
     /* 0x038 */ f32 field_0x38;                   // plane distance scale
     /* 0x03C */ LODElem20* mHeadClr[3];           // chain heads of bit0-clear elements
     /* 0x048 */ LODElem20* mHeadSet[3];           // chain heads of bit0-set elements
-    /* 0x054 */ u32 field_0x54;                   // cached element slot 0
-    /* 0x058 */ u32 field_0x58;                   // cached element slot 1
+    /* 0x054 */ LODElem20* mShrinkElems[2];      // configureShrinkTargets matches
     /* 0x05C */ u8* field_0x5C;                   // shared buffer base
     /* 0x060 */ LODBoxElem* field_0x60;           // 0x20-strided box elements
     /* 0x064 */ u32* field_0x64;                  // used-element bitmap

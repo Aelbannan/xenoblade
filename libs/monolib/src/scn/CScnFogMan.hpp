@@ -5,26 +5,17 @@
 
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScnEnvLgtCtrl.hpp)
 
-// Scene-view object behind CScnFogMan+0x04: getScnRootSlot10 resolves the owning
-// nw4r::g3d::ScnRoot from it, and +0x7C holds the fog-controller pointer
-// consumed by fog mode 2.
-struct SFogRootView {
-    u8 pad_0x00[0x7c];
-    CScnEnvLgtCtrlResList* field_0x7c;
-};
+class CScn;
 
 class CScnFogMan {
 public:
-    CScnFogMan(u32 param);
+    CScnFogMan(CScn* scene);
     virtual ~CScnFogMan();
     // Retail vtable word 3 (+0x0C) is null: a pure virtual that nothing calls
     // (CScn::Term deletes through the dtor slot). Name and signature are guesses.
     virtual void release(int flag) = 0;
 
-    union {                           // 0x4 scene-view object
-        u32 field_0x04;               // raw view (ctor param)
-        SFogRootView* rootView;       // typed view
-    };
+    CScn* mScene;     // 0x4  owning scene (fog root + env-light controller)
     s32 value08;      // 0x8  (fog mode)
     ml::CCol4 mColor; // 0xc  current fog colour (FogManCopyFogWords)
     f32 field_0x1c;   // 0x1c

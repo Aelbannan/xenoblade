@@ -1876,7 +1876,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     if (mode == 5) this->mMoveFlags |= 0x200;
     if ((obj->unk3374 & 0x10000u) != 0) this->mMoveFlags |= 0x40;
-    BdatFileData* fp = static_cast<BdatFileData*>(getFP(obj->mObjectName));
+    BdatHeader* fp = getFP(obj->mObjectName);
     u32 bval = getBdatStringColumnValue(fp, "avoid",
                                         obj->unk8C_3);
     BdatValue rowC;

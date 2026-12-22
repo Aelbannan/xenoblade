@@ -473,8 +473,8 @@ char* sLoadEneNumKey = "ene?num";
 // 0xBD000-byte blocks those files take (each file counted once per record).
 void cf::CPartsChangeMan::LoadBdatTables() {
     Bdat_GetTable_AA34();
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
-    BdatFileData* eneList = CfBdat::spBtlEneListFileData;
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* eneList = CfBdat::spBtlEneListFileData;
     void* curEneList = CfBdat::spCurBtlEneListFileData;
     FlushChangeList();
     if (bdat == 0) {
@@ -651,7 +651,7 @@ u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int m
 cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem) {
     f32 dist;
     bool shown;
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     BdatValue pv;
     pv.w = getBdatStringColumnValue(bdat, sPartsChangeColumnNames + 0x4F, row);
     ml::CVec3 pos;
@@ -759,7 +759,7 @@ int CPartsChange_CheckReloadGate(s32 slotId, u32 flags) {
 // S_FLG_MIN / S_FLG_MAX of the column-name block).
 //
 // The scenario window holds while the scenario flag lies in [S_FLG_MIN, S_FLG_MAX].
-inline bool cf::CPartsChangeMan::inScenarioWindow(BdatFileData* bdat, u16 row) {
+inline bool cf::CPartsChangeMan::inScenarioWindow(BdatHeader* bdat, u16 row) {
     u16 now = cf::CfGameManager::getQueuedFileEventCount();
     u16 lo = BdatValue::toU16(getBdatStringColumnValue(bdat, sPartsChangeColumnNames + 0x80, row));
     u16 hi = BdatValue::toU16(getBdatStringColumnValue(bdat, sPartsChangeColumnNames + 0x8a, row));
@@ -768,7 +768,7 @@ inline bool cf::CPartsChangeMan::inScenarioWindow(BdatFileData* bdat, u16 row) {
 
 // The quest gate holds when the row has no quest, or its quest is at a
 // matching step -- any step 1..0xFC, or exactly quest_STFLG when set.
-inline bool cf::CPartsChangeMan::isQuestStepOk(BdatFileData* bdat, u16 row) {
+inline bool cf::CPartsChangeMan::isQuestStepOk(BdatHeader* bdat, u16 row) {
     u16 questId = BdatValue::toU16(getBdatStringColumnValue(bdat, sPartsChangeColumnNames + 0x6c, row));
     u16 last = 0xFC;
     u16 first = 1;
@@ -789,7 +789,7 @@ inline bool cf::CPartsChangeMan::isQuestStepOk(BdatFileData* bdat, u16 row) {
     return questOk;
 }
 // A row is live when both its quest gate and its scenario window hold.
-inline bool cf::CPartsChangeMan::isRowActive(BdatFileData* bdat, u16 row) {
+inline bool cf::CPartsChangeMan::isRowActive(BdatHeader* bdat, u16 row) {
     if (!isQuestStepOk(bdat, row)) {
         return false;
     }
@@ -805,7 +805,7 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
     if (list->empty()) {
         return 0;
     }
-    BdatFileData* bdat = cf::CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = cf::CfGameManager::getGlobalPtr6409C();
     int changed = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
@@ -842,7 +842,7 @@ u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int m
 void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     int paused;
     u32 frame = CfT_DispatchFrameCounts();
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfGameManager::getPlayer(0);
     mFieldB272 = frame;
     paused = (gmPauseFlags >> 4) & 1;
@@ -1026,7 +1026,7 @@ char sSpawnNumKey[] = "ene?num";
 // the slot is returned. outSpawned reports whether anything spawned.
 cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force) {
     CfPartyInfo* slot = 0;
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfT_DispatchFrameCounts();
     *outSpawned = 0;
     bool spawned = false;
@@ -1304,7 +1304,7 @@ static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
 s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     int count = 0;
     f32 zero = sPartsChangeZeroF;
-    BdatFileData* bdat = cf::CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = cf::CfGameManager::getGlobalPtr6409C();
     cf::CPartsChangeMan* mgr = spPartsActorTable;
     if (gmGameFlags & 0x4000000) return 0;
     for (int i = 1; i <= 8; i++) {
@@ -1349,7 +1349,7 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
 extern u32 gEventSequenceFlags;
 void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     Bdat_GetTable_AA34();
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     u32 table = CfGameManager::getGlobalWord640A4();
     CfObjectMove* player = CfGameManager::getPlayer(0);
     mFieldB268 = radius;
@@ -1491,7 +1491,7 @@ inline bool cf::CfPartyInfo::hasActor() {
 // ran out), tie them to the record's work slot, and stop after the first
 // record that spawned anything.
 void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
-    BdatFileData* bdat = CfGameManager::getGlobalPtr6409C();
+    BdatHeader* bdat = CfGameManager::getGlobalPtr6409C();
     CfT_DispatchFrameCounts();
     u32 count = mNearCount;
     f32 zero = sPartsChangeZeroF;

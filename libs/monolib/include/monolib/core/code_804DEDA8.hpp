@@ -49,6 +49,10 @@ extern "C" CScheduleItemPool sScheduleItemPool;
 // code_804C8718.cpp includes this header instead of redeclaring it locally.
 u8* SchedNode_AllocPool(u32 size, s32 count);
 
+// Scratch colour returned by CSchedAnimColor::TintColor ([.sbss], defined in
+// code_804DEDA8.cpp with the effect work areas).
+extern u8 sSchedScratch[8];
+
 // Per-node render record (0x34 bytes; spEffectNodeWork holds one per effect
 // node): the node's position matrix and its RGBA colour, read by the
 // quad-render functions (EffFxRenderSceneQuad / EffFxRenderChainStrip).

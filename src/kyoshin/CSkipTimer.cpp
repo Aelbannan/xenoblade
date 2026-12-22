@@ -363,8 +363,9 @@ void CSkipTimerConfirmSkip(CSkipTimer* timer) {
         (&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
                                          (u32)(u16)timer->mField2E, 1);
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
         }
         playUISound(3);
     } else {
@@ -387,8 +388,9 @@ void CSkipTimerEngageSkip(CSkipTimer* timer) {
         (&timer->mSysWin)->advancePhase3();
         cf::CfGameManager::func_80086B5C((u32)(u16)timer->mField2C,
                                          (u32)(u16)timer->mField2E, 1);
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
         }
         playUISound(3);
     } else {

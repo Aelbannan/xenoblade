@@ -207,8 +207,9 @@ void artsMenuInput(CMenuArtsSet* menu) {
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 menu->mList.CMenuArtsSet_armSysWin();
             } else if (menu->mList.CMenuArtsSet_isWindowBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
+                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                if (mainMenu != 0) {
+                    mainMenu->requestClose();
                     playUISound(6);
                 }
                 menu->mState = 4;
@@ -272,8 +273,9 @@ void artsMenuInput(CMenuArtsSet* menu) {
             if (menu->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 menu->mList.CMenuArtsSet_armSysWin();
             } else if (menu->mList.CMenuArtsSet_isWindowBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
+                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                if (mainMenu != 0) {
+                    mainMenu->requestClose();
                     playUISound(6);
                 }
                 menu->mState = 4;

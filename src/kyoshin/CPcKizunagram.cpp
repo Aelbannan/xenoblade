@@ -310,7 +310,7 @@ void CPcKizunagram::refreshRows() {
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
 void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
-    BdatFileData* table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
+    BdatHeader* table = getFP("JNL_PCrelatelist");
     u8 count;
     u8 i;
     u32 k;
@@ -387,7 +387,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
 void CPcKizunagram::stepRow(u32 arg) {
     u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     Bdat_GetTable_AA34();
-    BdatFileData* table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
+    BdatHeader* table = getFP("JNL_PCrelatelist");
     int count = Bdat_GetMaxRow_B1EC(table);
     // Locate the current character row inside the 8-entry order list.
     // Constant-bound for-loop lets MWCC drive the trip count with mtctr/bdnz
@@ -453,8 +453,8 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     u8 count;
     u8 i;
     u32 k;
-    BdatFileData* table;
-    table = static_cast<BdatFileData*>(getFP("JNL_PCrelatelist"));
+    BdatHeader* table;
+    table = getFP("JNL_PCrelatelist");
     count = (u8)Bdat_GetMaxRow_B1EC(table);
     for (i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);

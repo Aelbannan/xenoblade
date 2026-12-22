@@ -309,7 +309,7 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (action == 1) {
         eff->setChild34Sc_(&mManager->mSubObj98->mScale);
     } else if (action == 2) {
-        eff->CfObject_setObjScale(0.25f * mManager->mSubObj98->value2E8);
+        eff->CfObject_setObjScale(0.25f * mManager->mSubObj98->mBoundRadius);
     }
 
     eff->setChildF50G_(mManager->mSubObj98->getLeafDist7B0());

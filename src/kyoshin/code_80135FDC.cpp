@@ -1235,7 +1235,7 @@ u32 MapSexFlagGroup(u32 row) {
 char* MakeTplNameSysFile(u32 row) {
     if (gSysFileListBdat == 0) {
         Bdat_GetTable_AA34();
-        gSysFileListBdat = static_cast<BdatHeader*>(getFP("SYS_filelist"));
+        gSysFileListBdat = getFP("SYS_filelist");
     }
     const char* col = "filename";
     BdatHeader* fp = gSysFileListBdat;
@@ -1255,7 +1255,7 @@ char* MakeTplNameSysFile(u32 row) {
 char* MakeIconTplName1(u32 row) {
     if (gSysIconListBdat == 0) {
         Bdat_GetTable_AA34();
-        gSysIconListBdat = static_cast<BdatHeader*>(getFP("SYS_iconlist"));
+        gSysIconListBdat = getFP("SYS_iconlist");
     }
     const char* col = "filename_1";
     void* fp = gSysIconListBdat;
@@ -1273,7 +1273,7 @@ char* MakeIconTplName1(u32 row) {
 char* MakeIconTplName(u32 row) {
     if (gSysIconListBdat == 0) {
         Bdat_GetTable_AA34();
-        gSysIconListBdat = static_cast<BdatHeader*>(getFP("SYS_iconlist"));
+        gSysIconListBdat = getFP("SYS_iconlist");
     }
     const char* col = "filename_2";
     void* fp = gSysIconListBdat;
@@ -1382,10 +1382,10 @@ u16 BdatGetItemId(u32 row) {
     return result.h;
 }
 
-BdatFileData* LookupItemTypeTable(u32 row) {
+BdatHeader* LookupItemTypeTable(u32 row) {
     const char* column = "itemType";
     void* data = ::cf::CfBdat::spItmItemListFileData;
-    BdatFileData* result = 0;
+    BdatHeader* result = 0;
     u16 type;
     if (data == NULL) {
         type = 0;
@@ -1416,7 +1416,7 @@ BdatFileData* LookupItemTypeTable(u32 row) {
 }
 
 char* BuildItemNameStr(u32 row) {
-    BdatFileData* table = LookupItemTypeTable(row);
+    BdatHeader* table = LookupItemTypeTable(row);
     const char* idColumn = "itemID";
     void* items = ::cf::CfBdat::spItmItemListFileData;
     u16 id;
@@ -2081,7 +2081,7 @@ void RevealMinimapArea() {
     u8 flag = (u8)gCurFldMapRow;
     if (flag == 0) return;
 
-    BdatFileData* bdat = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = 0;
     if (bdat != NULL) {
         Bdat_GetTable_AA34();
@@ -2188,7 +2188,7 @@ void RevealMinimapArea() {
 u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     char col[16];
     Bdat_GetTable_AA34();
-    BdatHeader* fp = static_cast<BdatHeader*>(getFP("CL6_materiallist"));
+    BdatHeader* fp = getFP("CL6_materiallist");
     u32 money = getBdatStringColumnValue(fp, "money", row);
     sprintf(col, "material%d", slot);
     BdatValue m;

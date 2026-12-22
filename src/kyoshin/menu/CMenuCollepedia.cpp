@@ -270,8 +270,9 @@ void CMenuCollepedia::Colle_NavigateBack() {
 // sequence (save prompt + close sound) and set state 4.
 void CMenuCollepedia::Colle_CloseMenu() {
     if ((&this->mCollepedia)->isBusy() == 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
             playUISound(6);
         }
         this->mState = COLLEPEDIA_STATE_CLOSED;

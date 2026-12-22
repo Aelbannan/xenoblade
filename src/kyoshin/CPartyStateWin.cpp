@@ -1275,11 +1275,11 @@ void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc*
     CPartyStateS16Pair origin;
     ml::CPnt16 local = obj->mFrame1DC.getFrame2ViewOffset();
     const CViewFrame& frame = obj->mFrame1DC;
-    // Retail loads the y chain first (mContentY, local.y, mContentX, ...)
+    // Retail loads the y chain first (mContent.y, local.y, mContent.x, ...)
     // interleaved with the stores; the frame reloads off the saved obj ptr.
-    s16 cx = frame.mContentX;
+    s16 cx = frame.mContent.x;
     s16 px = local.x;
-    s16 cy = frame.mContentY;
+    s16 cy = frame.mContent.y;
     s16 py = local.y;
     origin.x = cx + px;
     origin.y = cy + py;

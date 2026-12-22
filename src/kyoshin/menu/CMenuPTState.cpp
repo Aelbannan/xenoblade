@@ -407,8 +407,6 @@ int UIBattleGetFlagE8();
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // System-window open query + sound helpers (Move, state 3).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 // CBgTex per-frame helpers - retail dispatches them under plain unmangled
 // names (free functions taking the embedded sub-object), not member calls.
@@ -1063,8 +1061,9 @@ void CMenuPTState::Move() {
                 }
                 if (accept != 0) {
                     mPartyStateWin.StepPartySub();
-                    if (CMainMenu_GetInstancePtr() != 0) {
-                        ArtsInfo_SetReadyFlag();
+                    CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                    if (mainMenu != 0) {
+                        mainMenu->requestClose();
                         playUISound(6);
                     }
                     mPhase = MENU_PT_PHASE_DONE;

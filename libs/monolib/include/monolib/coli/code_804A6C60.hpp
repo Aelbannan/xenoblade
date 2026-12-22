@@ -31,15 +31,12 @@ using nw4r::math::_VEC3;
 class CColiProc;
 struct CColiRec16;
 
-// Transformed partner shape reached through CColiObject::field_0x00: the
-// local->world matrix at +0x04 (group members map hits through it), its
-// inverse at +0x34 and the ray scalar at +0x64 (ClipPartnerBox).
-struct CColiXformPartner {
-    u32 field_0x00;   // 0x00
-    Mtx field_0x04;   // 0x04..0x33 local->world
-    Mtx field_0x34;   // 0x34..0x63 world->local
-    f32 field_0x64;   // 0x64
-};
+// Partner shape records (code_804B2FF0.hpp) reached through CColiObject::field_0x00.
+struct CColiSphereOb;
+struct CColiEllipsoidOb;
+struct CColiCapsuleNode;
+struct CColiXformShape;
+struct CColiMtxNode;
 
 // Collision query object: a shape (kind at +0x40, points at +0x44/+0x50,
 // scalars from +0x5c) swept/tested against the node tree. Hits are reported
@@ -49,7 +46,12 @@ struct CColiXformPartner {
 struct CColiObject {
     union {
         CColiObject* field_0x00_obj;        // 0x00 partner-object pointer
-        CColiXformPartner* field_0x00_xfrm; // 0x00 transformed partner shape
+        // Partner shape record, by dispatch column (ColiSpecDispatchClass):
+        CColiSphereOb* field_0x00_sphere;      // 0x00 column 0
+        CColiEllipsoidOb* field_0x00_ellip;    // 0x00 column 1
+        CColiCapsuleNode* field_0x00_capsule;  // 0x00 column 2
+        CColiXformShape* field_0x00_xfrm;      // 0x00 column 3
+        CColiMtxNode* field_0x00_mtxnode;      // 0x00 column 4 (node tree)
     };
     CColiProc mProc;          // 0x04 default contact proc
     union {
@@ -151,7 +153,7 @@ struct CColiObject {
     bool TestPointColumn(const VEC3* other, f32 a, f32 b);
     int TestPointInBoxHalf(const VEC3* half, const Mtx m, const VEC3* boxA, const VEC3* boxB);
 
-    int SweepPointBox(const f32* a, const VEC3* b, const Mtx m, f32 f);
+    int SweepPointBox(const f32* extents, const nw4r::math::MTX34* world, const Mtx local, f32 f);
     void SweepTriangle(u16 id);
     void VisitGroupMember(u16 id);
     int CastSegmentSphere(const _VEC3* a, const _VEC3* b);

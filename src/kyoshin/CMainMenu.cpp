@@ -16,23 +16,6 @@
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 
-// Minimal layout-identical view of CArtsInfo (only field_0x54 is used here).
-// Full definition in kyoshin/CArtsInfo.hpp, which cannot be included from
-// this TU (extern "C" BdatGetU16ByTableKey signature clash with code_80135FDC.hpp).
-class CArtsInfo {
-public:
-    u8 _00[0x54];
-    u8 field_0x54;
-};
-
-// Gameplay-input gate for the menu-frame dispatch (defined in this TU).
-// Takes the owner like retail (the caller emits mr r3,r31 before the call).
-
-// Per-frame menu handlers (defined in this TU). extern "C" so every
-// referencing reloc carries the exact retail (unmangled) symbol.
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 // Menu singleton/state guards (defined in their owning menu TUs)
 // Defined in CMenuItem.cpp with C++ linkage.
 unsigned long ItemMenu_IsPresent();
@@ -48,25 +31,12 @@ extern "C" int CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager
 u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
 u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 
-// Gameplay-input gate helpers (cf::CfGameManager / cf::CBattleManager)
-
 // Presentation/mode bitfield (sibling of gmGameFlags; split1 .sbss).
 extern u32 gmPauseFlags;
 
 // Resource/flag getter (resource id -> value; defined in CMiniMap.cpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// UnkClass_8045F564 embedded-object lifecycle (defined in split1; normally
-// declared via kyoshin/CArtsInfo.hpp, which this TU cannot include).
-
-// Mangled-identifier call forms previously supplied by CArtsInfo.hpp.
-
-// Cursor constructors (defined in kyoshin/CCur.cpp)
-// Font binding imports (CDeviceFont / CLibLayout)
-
-// Menu pane-position/color helper (defined in code_80135FDC.cpp).
-// Menu open/close gate (defined in code_80135FDC.cpp).
-// System-window busy gate (defined in code_80135FDC.cpp).
 // Another menu-open gate (kizuna-talk-list / message-log family).
 u32 hasPassiveSkillMenu();
 // Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
@@ -75,73 +45,14 @@ CSysWinScenarioLog* SysWinLog_GetInstance();
 // System window buffer singleton gate (CSysWinBuff.cpp).
 class CSysWinBuff;
 
-// Window focus gates (CUICfManager.cpp).
-// Pad-enable/disable and mode gates (cf::CfGameManager).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 #include "kyoshin/cf/CfGameManager.hpp"
 
-
-// Cursor activate helper (defined in CCur.cpp).
-// Cursor draw helper (defined in CCur.cpp; retail symbol is unmangled C linkage).
-
 #include "kyoshin/CTaskGame.hpp"
-// Cursor per-frame update helper (defined in CCur.cpp).
-// Pane-config finish gate (defined in CUICfManager.cpp).
 
-// Sub-menu pane-name table (14 words).
-struct CMainMenuNameTable {
-    const char* name[14];
-};
-extern u32 lbl_eu_804FCE50[];
-// CBaseCur runtime vtable (stored over the stack temp after construction).
-// Constructor data symbols (see __ct__CMainMenu in CMainMenu.cpp).
-// CProcess base constructor (abstract class, out-of-line in retail).
-
-// Player view structs for CMainMenu_IsInputBlocked (mirror CfGimmick.hpp layouts).
-// getPlayer returns the +0x3E9C embedded spot object; the player base is the
-// de-biased pointer (base = spot - 0x3E9C).
-struct CMainMenuPlayerSub {
-    u8 _00[0x3B4];
-    u8 field_0x3B4[0x4EC - 0x3B4];  // 0x3B4 - sub-object passed to the spot vfn
-    u32 field_4EC;              // 0x4EC - state flags
-    u8 _4F0[0x530 - 0x4F0];
-    u16 field_530;              // 0x530 - action flags
-};
-
-struct CMainMenuPlayerSpot {
-    void** vtable;              // 0x00 - embedded +0x3E9C sub-object
-    u8 _04[0xC4 - 0x04];
-    CMainMenuPlayerSub* field_0xC4;   // 0xC4 - battle-state sub-object
-};
-struct CMainMenuPlayer {
-    void** vtable;              // 0x00 - slot 0x128 yields HP (float)
-    u8 _04[0x3E9C - 0x04];
-    CMainMenuPlayerSpot spot;   // 0x3E9C (0xC8 bytes; field_0xC4 == player+0x3F60)
-};
-// cf::CfGameManager::getPlayer(int) is declared in CfGameManager.hpp.
-
-// Typed head views for the raw back-adjust thunks/recoveries in CMainMenu.cpp:
-// the +0x58/+0x5C sub-objects and the +0x3E9C player spot are addressed
-// through sized byte-head pointer arithmetic ((Head*)p - 1) instead of raw
-// (char*)-offset. Layout matches CMainMenu / CMainMenuPlayer exactly.
-struct CMainMenuPlayerHead {
-    u8 head_00[0x3E9C];              // bytes preceding CMainMenuPlayer::spot
-};
-
-// cf::CBattleManager battle-list view (sentinel node at +0x8, nodes at +0x0).
-struct CMainMenuBattleNode {
-    CMainMenuBattleNode* next;  // 0x00
-};
-struct CMainMenuBattleMgr {
-    u8 _0[0x8];
-    CMainMenuBattleNode* list;  // 0x8 - sentinel node
-};
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/code_801F3BE0.hpp"
-
-// CSubCur view at +0xA8 (CBaseCur layout, 0x16 bytes). Cast-only iface for
-// the vtable+0x10 dispatch (setRootPaneTranslate, takes a translate VEC3).
 
 // Menu dispatch handlers (defined in CUICfManager.cpp / menu TUs)
 extern "C" void CUICfManager_queueSkipTimerMenu();
@@ -161,52 +72,8 @@ extern "C" void CUICfManager_openSaveMenu();
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/math/math_types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-// Real player base/spot types are in CfGimmick.hpp (CfPlayerBase::getHP at 0x128,
-// CfPlayerSpot::partyOpen at 0x9C). Define minimal forward views here to avoid
-// pulling the full CfGimmick header which conflicts on several extern "C" globals
-// (CtrlRemote_TouchBitByArg/SysWinGetSingleton) already declared with different
-// view structs in the menu headers.
-class CfPlayerSpotReal {
-public:
-    virtual ~CfPlayerSpotReal();
-    virtual void d01(); virtual void d02(); virtual void d03(); virtual void d04();
-    virtual void d05(); virtual void d06(); virtual void d07(); virtual void d08();
-    virtual void d09(); virtual void d10(); virtual void d11(); virtual void d12();
-    virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16();
-    virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24();
-    virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32();
-    virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
-    virtual void partyOpen(u8* arg); // 0x9C
-};
-class CfPlayerBaseReal {
-public:
-    virtual ~CfPlayerBaseReal();
-    virtual void d01(); virtual void d02(); virtual void d03(); virtual void d04();
-    virtual void d05(); virtual void d06(); virtual void d07(); virtual void d08();
-    virtual void d09(); virtual void d10(); virtual void d11(); virtual void d12();
-    virtual void d13(); virtual void d14(); virtual void d15(); virtual void d16();
-    virtual void d17(); virtual void d18(); virtual void d19(); virtual void d20();
-    virtual void d21(); virtual void d22(); virtual void d23(); virtual void d24();
-    virtual void d25(); virtual void d26(); virtual void d27(); virtual void d28();
-    virtual void d29(); virtual void d30(); virtual void d31(); virtual void d32();
-    virtual void d33(); virtual void d34(); virtual void d35(); virtual void d36();
-    virtual void d37(); virtual void d38(); virtual void d39(); virtual void d40();
-    virtual void d41(); virtual void d42(); virtual void d43(); virtual void d44();
-    virtual void d45(); virtual void d46(); virtual void d47(); virtual void d48();
-    virtual void d49(); virtual void d50(); virtual void d51(); virtual void d52();
-    virtual void d53(); virtual void d54(); virtual void d55(); virtual void d56();
-    virtual void d57(); virtual void d58(); virtual void d59(); virtual void d60();
-    virtual void d61(); virtual void d62(); virtual void d63(); virtual void d64();
-    virtual void d65(); virtual void d66(); virtual void d67(); virtual void d68();
-    virtual void d69(); virtual void d70(); virtual void d71();
-    virtual float getHP(); // 0x128
-};
-
-// C-linkage import (retail unmangled symbol).
-
-// CBaseCur shared helpers (defined in CCur.cpp)
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 
 CMainCur::~CMainCur() {}
 
@@ -215,7 +82,7 @@ void CMainCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf01_main21_cursor_roop.brlan");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf01_main21_cursor_on.brlan");
     mpLayout->UnbindAllAnimation();
-    ((CBaseCur*)(this))->DeactivateTail();
+    DeactivateTail();
 }
 
 // Moves the "Param" pane to the cursor position.
@@ -565,8 +432,8 @@ u32 CMainMenu_CheckOpenState() {
     return (menu->field_0xE0 == 8) ? 1 : 0;
 }
 
-extern "C" void ArtsInfo_SetReadyFlag(CArtsInfo* artsInfo) {
-    artsInfo->field_0x54 = 1;
+void CMainMenu::requestClose() {
+    mField54 = 1;
 }
 
 // Pane-flag setter used by the sub-menu open blocks: find the named pane
@@ -837,10 +704,10 @@ void CMainMenu::advanceIdle() {
         } else if (gmPauseFlags & 0x40000000) {
             cond = 1;
         } else {
-            CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
-            if (spot == 0) goto math;
-            if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
-            u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
+            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+            if (player == 0) goto math;
+            if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
+            u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
             if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                 cond = 1;
             } else {
@@ -959,17 +826,7 @@ void CMainMenu::handleSubInput() {
             if (--menu->field_0xC4 < 0) menu->field_0xC4 = 2;
             break;
         }
-        char buf[0x20];
-        sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
-        // Raw +0x10 root-pane loads like retail (no accessor call).
-        nw4r::lyt::Pane* pane1 =
-            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))->FindPaneByName(buf, true);
-        nw4r::lyt::Pane* pane2 =
-            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
-                ->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
-                      *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
-        menu->mSubCur.setRootPaneTranslate(&vec);
+        updateSubCursorPos(menu);
         playUISound(0x6a);
         goto tail;
     }
@@ -992,16 +849,7 @@ void CMainMenu::handleSubInput() {
             if (++menu->field_0xC4 > 2) menu->field_0xC4 = 0;
             break;
         }
-        char buf[0x20];
-        sprintf(buf, "pic_base%02d_%02d", menu->field_0xC0 + 1, menu->field_0xC4 + 1);
-        nw4r::lyt::Pane* pane1 =
-            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))->FindPaneByName(buf, true);
-        nw4r::lyt::Pane* pane2 =
-            (*(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10))
-                ->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 vec = ScalePaneWorldPos(pane1, pane2,
-                      *(nw4r::lyt::Pane**)((u8*)menu->field_0x7C + 0x10));
-        menu->mSubCur.setRootPaneTranslate(&vec);
+        updateSubCursorPos(menu);
         playUISound(0x6a);
         goto tail;
     }
@@ -1027,13 +875,10 @@ void CMainMenu::handleSubInput() {
             // before the null check and dispatches slot 0x9C with the address
             // of the sub-object's 0x3B4 region.
             cf::CfGameManager::setPresentationFlag(true);
-            CMainMenuPlayer* player =
-                (CMainMenuPlayer*)cf::CfGameManager::getPlayer(0);
-            if (player != 0) {
-                player = (CMainMenuPlayer*)((char*)player - 0x3E9C);
-            }
-            if (player != 0 && player->spot.field_0xC4 != 0) {
-                ((CfPlayerSpotReal*)&player->spot)->partyOpen(&player->spot.field_0xC4->field_0x3B4[0]);
+            cf::CfObjectActor* player =
+                static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+            if (player != 0 && player->mAnimTarget != 0) {
+                player->CfObject_setMoveTargetVec(&player->mAnimTarget->mVec3B4);
             }
         }
         playUISound(0x6b);
@@ -1074,10 +919,10 @@ tail:
             } else if (gmPauseFlags & 0x40000000) {
                 cond = 1;
             } else {
-                CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
-                if (spot == 0) goto math;
-                if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
-                u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
+                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+                if (player == 0) goto math;
+                if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
+                u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
                 if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                     cond = 1;
                 } else {
@@ -1158,49 +1003,29 @@ int CMainMenu::isInputBlocked() {
     (void)menu;
     // Gameplay-input gate: returns 1 while input should be blocked (dead
     // player, active battle list, closing menus, or presentation flags).
-    CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
-    CMainMenuPlayer* player = (CMainMenuPlayer*)spot;
-    if (spot != 0) {
-        // De-bias the embedded +0x3E9C spot object back to the player base.
-        player = (CMainMenuPlayer*)((CMainMenuPlayerHead*)spot - 1);
-    }
+    cf::CfObjectActor* player =
+        static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        float hp = ((CfPlayerBaseReal*)player)->getHP();
+        float hp = player->CActorParam_getHp();
         if (0.0f == hp) return 1;
-        CMainMenuPlayerSub* sub = player->spot.field_0xC4;
-        if (sub != 0) {
-            int cond = (sub->field_4EC >> 15) & 1;
+        cf::CActParamAnimGame* anim = player->mAnimTarget;
+        if (anim != 0) {
+            int cond = (anim->field4EC >> 15) & 1;
             if ((int)cf::CfGameManager::isSceneLoading() != 0) cond = 1;
-            if ((cond == 0 && (sub->field_4EC & 2) == 0) ||
-                (sub->field_530 & 1) != 0 ||
-                (sub->field_4EC & 0x100) != 0) {
+            if ((cond == 0 && (anim->field4EC & 2) == 0) ||
+                (anim->field530 & 1) != 0 ||
+                (anim->field4EC & 0x100) != 0) {
                 return 1;
             }
         }
     }
-    // Active battle objects (non-empty manager list). Declaration order
-    // mirrors the matched SysWinLog_PollBattleStart loop so MWCC colors node r3 /
-    // sentinel r5 like retail.
-    CMainMenuBattleMgr* bm = (CMainMenuBattleMgr*)cf::CBattleManager::getInstance();
-    CMainMenuBattleNode* node;
-    int count;
-    CMainMenuBattleNode* sentinel = bm->list;
-    count = 0;
-    node = sentinel->next;
-    while (node != sentinel) {
-        node = node->next;
-        count++;
-    }
-    if (count != 0) return 1;
+    // Active battle objects (non-empty manager list).
+    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 1;
     if (hasQuestWindow()) return 1;
     if (SysWinGetSingleton()) return 1;
     if (getUnk80664658()->mFlags & 0x80000) return 1;
-    // Presentation-flag / close gates: the volatile reads defeat MWCC's
-    // load CSE and keep both loads hoisted before the masks (retail lwz
-    // r0 + lwz r3).
-    u32 ev0 = *(volatile u32*)&gmGameFlags;
-    u32 ev1 = *(volatile u32*)&gmGameFlags;
-    if ((ev0 & 0x4) != 0 || (ev1 & 0x400000) != 0 ||
+    // Presentation-flag / close gates.
+    if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||
         cf::CfGameManager::isAnyFieldFlagSet() != 0) {
         return 1;
     }
@@ -1251,10 +1076,10 @@ void CMainMenu::refreshFlags() {
     } else if (gmPauseFlags & 0x40000000) {
         cond = 1;
     } else {
-        CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
-        if (spot == 0) goto math;
-        if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
-        u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
+        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+        if (player == 0) goto math;
+        if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
+        u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->field4EC;
         if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
             cond = 1;
         } else {
@@ -1276,41 +1101,45 @@ void CMainMenu::refreshFlags() {
     for (u32 i = 0; i < 7; i++) {
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         if (menu->field_0xC8[(u8)i] != 0) {
-            s16 pos[4];
-            pos[3] = 0xff;
-            pos[2] = 0x1e;
-            pos[1] = 0x32;
-            pos[0] = 0x3c;
-            PaneMatSetS16QuadByName(menu->field_0x7C, buf, (const GXColorS10*)pos, 1);
+            GXColorS10 color;
+            color.a = 0xff;
+            color.b = 0x1e;
+            color.g = 0x32;
+            color.r = 0x3c;
+            PaneMatSetS16QuadByName(menu->field_0x7C, buf, &color, 1);
         } else {
-            s16 pos[4];
-            pos[3] = 0xff;
-            pos[2] = 0xff;
-            pos[1] = 0xff;
-            pos[0] = 0xff;
-            PaneMatSetS16QuadByName(menu->field_0x7C, buf, (const GXColorS10*)pos, 1);
+            GXColorS10 color;
+            color.a = 0xff;
+            color.b = 0xff;
+            color.g = 0xff;
+            color.r = 0xff;
+            PaneMatSetS16QuadByName(menu->field_0x7C, buf, &color, 1);
         }
     }
 
     // Sub-menu items 0..13: fixed pane names copied into a stack table;
     // availability flag bytes live at 0xCF+i (field_0xC8[7+i]).
-    const char* names[14];
-    *(CMainMenuNameTable*)names = *(CMainMenuNameTable*)lbl_eu_804FCE50;
+    const char* names[14] = {
+        "pic_icon02_01", "pic_icon02_02", "pic_icon02_03", "pic_icon03_01",
+        "pic_icon03_02", "pic_icon05_01", "pic_icon05_02", "pic_icon05_03",
+        "pic_icon05_04", "pic_icon06_01", "pic_icon06_02", "pic_icon07_01",
+        "pic_icon07_02", "pic_icon07_03",
+    };
     for (u32 i = 0; i < 14; i++) {
         if (menu->field_0xC8[(u8)i + 7] != 0) {
-            s16 pos[4];
-            pos[3] = 0xff;
-            pos[2] = 0x1e;
-            pos[1] = 0x32;
-            pos[0] = 0x3c;
-            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
+            GXColorS10 color;
+            color.a = 0xff;
+            color.b = 0x1e;
+            color.g = 0x32;
+            color.r = 0x3c;
+            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], &color, 1);
         } else {
-            s16 pos[4];
-            pos[3] = 0xff;
-            pos[2] = 0xff;
-            pos[1] = 0xff;
-            pos[0] = 0xff;
-            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], (const GXColorS10*)pos, 1);
+            GXColorS10 color;
+            color.a = 0xff;
+            color.b = 0xff;
+            color.g = 0xff;
+            color.r = 0xff;
+            PaneMatSetS16QuadByName(menu->field_0x7C, names[(u8)i], &color, 1);
         }
     }
 }

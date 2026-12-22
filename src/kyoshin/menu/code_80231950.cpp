@@ -800,7 +800,7 @@ u8 SArts3042C::getSelectedId() {
             }
             // Item word top 12 bits -> category; BDAT row keyed by category.
             // tbl is loaded ahead of the category lookup (retail schedule).
-            BdatFileData* tbl = ::cf::CfBdat::spItmEquipListFileData;
+            BdatHeader* tbl = ::cf::CfBdat::spItmEquipListFileData;
             u16 cat = (u16)BdatGetItemId(entry->field_00 >> 20);
             u8 row = BdatGetU8Direct(tbl, lbl_eu_8050AC70 + 0x1df, cat);
             switch (row) {

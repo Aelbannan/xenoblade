@@ -16,6 +16,9 @@ struct CEffectObj;
 struct CSchedule;
 struct SrcMtx;       // source packet (code_804CC2B8.cpp)
 class CFBC8Target;   // EffFxApplySceneMatrix target (code_804CC2B8.cpp)
+class CETrail;
+struct CETrailLight;
+class CERandomizerSimple;
 
 // Bitfield views of the u16 flag word at offset 0x06. MWCC allocates bitfields
 // MSB-first, so the first declared member is bit 15 (0x8000). Reads emit the
@@ -88,10 +91,10 @@ struct EffectScene {
     CSchedAnimPosDir mPosDir;   // 0x2a8: mPos = rotation (radians) for EffFxSetupAxisRotation
     CSchedAnimColor mColor;     // 0x2e8
     CSchedAnimScale mScale;     // 0x310
-    void* field_0x328;
+    CETrail* field_0x328;            // trail (type 8)
     void* field_0x32c;
-    void* field_0x330;
-    void* field_0x334;
+    CETrailLight* field_0x330;       // attached light (type 0xd)
+    CERandomizerSimple* field_0x334; // randomizer (type 4)
     void EffFxSceneTickDispatch();
     void EffFxSetupSceneXforms(const SrcMtx* src);
     void EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, Vec* d, const f32* c, bool flag);
@@ -108,9 +111,9 @@ struct EffectScene {
     void EffFxDriveAttachedLight(Vec* p);
     void EffFxArmNodeFlag40();
     void EffFxTransformStoredDir(Vec* out);
-    void EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3);
+    void EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3);
     void EffFxComputeInheritDir(Vec* out, u32 type);
-    void EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1, Mtx* spA, Vec* spB);
+    void EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, Vec* p1, ml::CMat34* spA, Vec* spB);
     void EffFxUpdateLightColor(f32* out, Vec* p1);
     void EffFxBuildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 

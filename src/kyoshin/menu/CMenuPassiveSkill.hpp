@@ -62,8 +62,6 @@ extern "C" void setPassiveSkillReady(CMenuPassiveSkill* menu);
 void advancePassiveSkillState(CMenuPassiveSkill* menu);
 void tryOpenPassiveSkill(CMenuPassiveSkill* menu);
 void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 
 

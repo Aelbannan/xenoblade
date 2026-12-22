@@ -40,7 +40,7 @@ nw4r::g3d::ScnGroup* getScnGroupChild(CScn* scn, u32 idx) {
 
 CScnRootNw4r* getScnRootPtr(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot); }
 
-extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot; }
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->mScnRoot; }
 
 MEMAllocator* getScnRoot44C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc0(); }
 

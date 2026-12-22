@@ -86,8 +86,9 @@ void CMenuPlayAward::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
             playUISound(6);
         }
         mPhaseState = 4;

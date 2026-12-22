@@ -981,8 +981,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                 ml::CPnt16 rc = vf->mFrame.getFrame2ViewOffset();
                 s16 ox = vf->mRectData.mViewSize.x;
                 s16 oy = vf->mRectData.mViewSize.y;
-                s16 sx = vf->mFrame.mContentX;
-                s16 sy = vf->mFrame.mContentY;
+                s16 sx = vf->mFrame.mContent.x;
+                s16 sy = vf->mFrame.mContent.y;
                 SRect16 clip;
                 clip.x = sx + rc.x;
                 clip.y = sy + rc.y;

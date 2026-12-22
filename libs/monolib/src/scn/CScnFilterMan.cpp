@@ -18,7 +18,7 @@
 // zeroFirstWord does not reproduce that). The retail zeroFirstWord copy that
 // survives linking is code_800B06A4's.
 inline void ScnFilterZeroWord(void* word) { *(u32*)word = 0; }
-inline void zeroFirstWord(void* word) { *(u32*)word = 0; }
+inline void zeroFirstWord(u32* word) { *word = 0; }
 inline void ScnFilterMan_setFlags(u32* word, u32 flags) { *word |= flags; }
 
 CScnFilterMan::CScnFilterMan(CScn* scene) : mScene(scene) {

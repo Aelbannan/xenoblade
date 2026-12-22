@@ -67,10 +67,10 @@ using namespace cf;
 
 // Column fetch helpers mirroring retail's (u16)/(u8) truncation round-trip
 // through the ctor frame (same shape as the matched CfGimmickItem ctor).
-static inline u16 ctorCol16(BdatFileData* table, const char* col, s32 row) {
+static inline u16 ctorCol16(BdatHeader* table, const char* col, s32 row) {
     return BdatValue::toU16(getBdatStringColumnValue(table, col, row));
 }
-static inline u8 ctorCol8(BdatFileData* table, const char* col, s32 row) {
+static inline u8 ctorCol8(BdatHeader* table, const char* col, s32 row) {
     return BdatValue::toU8(getBdatStringColumnValue(table, col, row));
 }
 
@@ -90,7 +90,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     field_194 = 0;
 
     void* mgr = Bdat_GetTable_AA34();
-    BdatFileData* holder = CfBdat::spCurGimListFileData;
+    BdatHeader* holder = CfBdat::spCurGimListFileData;
     field_64 = row;
 
     // Scalar columns (pooled literals) and the gGimmickBdatColumns pointer

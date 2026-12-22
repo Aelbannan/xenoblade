@@ -1,5 +1,6 @@
 // Auto-scaffolded catalog TU for monolib/src/scn/CScnFogMan
 #include <harness_catalog.h>
+#include "monolib/scn/CScnMem.hpp"
 #include "revolution/GX.h"
 #include "nw4r/db/db_assert.h"  // nw4r::db::Panic
 #include "nw4r/g3d/g3d_anmclr.h"
@@ -17,8 +18,9 @@
 #include "nw4r/math/math_arithmetic.h"
 #include "nw4r/math/math_triangular.h"
 #include "revolution/MTX.h"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnG3dRoot
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 // NW4R assert strings living in this TU's blob (see data below):
@@ -45,8 +47,8 @@ extern char sScnFogColorFileName[];
 // (retired DECOMP_FORCEACTIVE keep-alives: assert-blob and RTTI name are
 // section-defined globals that survive linking without text refs.)
 
-CScnFogMan::CScnFogMan(u32 param) {
-    this->field_0x04 = param;
+CScnFogMan::CScnFogMan(CScn* scene) {
+    this->mScene = scene;
     this->value08 = 0;
     this->mColor.r = 0.0f;
     this->mColor.g = 0.0f;
@@ -148,7 +150,7 @@ bool CScnFogMan::ApplyFog() {
     }
 
     nw4r::g3d::ScnRoot* root =
-        (nw4r::g3d::ScnRoot*)getScnRootSlot10(this->rootView);
+        getScnG3dRoot(this->mScene);
     nw4r::g3d::Fog fog = root->GetFog(0);
 
     // Comparison order matches the retail branch chain (1, 2, 0, 3).
@@ -176,7 +178,7 @@ bool CScnFogMan::ApplyFog() {
         setFogColor(fog, packFogColor(this->mMode1Color));
         return true;
     } else if (this->value08 == 2) {
-        this->rootView->field_0x7c->scnLgtApplyFogByte();
+        this->mScene->mLgtCtrl->scnLgtApplyFogByte();
     } else if (this->value08 == 0) {
         GXFogType newType = (GXFogType)this->field_0x50;
         if (fog.ptr() == NULL) {

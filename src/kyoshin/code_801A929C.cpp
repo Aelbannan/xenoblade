@@ -182,7 +182,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             // Nearest-position scan: rows m30 of the shared bdat table,
             // columns built from the name blob + index suffix (signed words
             // converted with a 32-bit sign reinterpretation).
-            BdatFileData* tbl = cf::CfBdat::spCurMapSeListFileData;
+            BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
             f32 best = 1e+07f;
             f32 scale = 0.01f;
             f32 thr = ml::epsilon;
@@ -359,7 +359,7 @@ union ColVal {
 
 
 void CtrlWork::fill() {
-    BdatFileData* tbl = cf::CfBdat::spCurMapSeListFileData;
+    BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
     s32 i = Bdat_GetRowBase_B41C(tbl);   // first row of the range
     s32 end = i + Bdat_GetMaxRow_B1EC(tbl);
 
@@ -419,7 +419,7 @@ void CtrlWork::tick() {
     if (CfSoundMan_IsRecordActive(1) == 0) {
         return;
     }
-    BdatFileData* tbl = cf::CfBdat::spCurMapSeListFileData;
+    BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
     if (tbl == NULL) {
         return;
     }
@@ -437,7 +437,7 @@ void CtrlWork::tick() {
     int keyFlag = 0;
     if (cf::CfGameManager::getEffectFlagState() != 0) {
         CtrlWork* work = spInstance;
-        BdatFileData* table = cf::CfBdat::spCurMapSeListFileData;
+        BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
             s32 e = r + Bdat_GetMaxRow_B1EC(table);
@@ -453,7 +453,7 @@ void CtrlWork::tick() {
     }
     if (keyFlag == 0 && cf::CfGameManager::getEffectFlagState() != 0) {
         CtrlWork* work = spInstance;
-        BdatFileData* table = cf::CfBdat::spCurMapSeListFileData;
+        BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
             s32 e = r + Bdat_GetMaxRow_B1EC(table);
@@ -489,18 +489,18 @@ void CtrlWork::tick() {
     // Resolve all column handles once up front (retail spills these to a
     // contiguous stack block, highest slot first).
     BdatColEntry* colH[12];
-    colH[11] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "weather"));
-    colH[10] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "in_out"));
-    colH[9] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime1"));
-    colH[8] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime2"));
-    colH[7] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "playtime3"));
+    colH[11] = CBdat::findColumnEntry(tbl, "weather");
+    colH[10] = CBdat::findColumnEntry(tbl, "in_out");
+    colH[9] = CBdat::findColumnEntry(tbl, "playtime1");
+    colH[8] = CBdat::findColumnEntry(tbl, "playtime2");
+    colH[7] = CBdat::findColumnEntry(tbl, "playtime3");
     colH[6] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_questID"));
-    colH[5] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_qst_sflg"));
-    colH[4] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_qst_eflg"));
-    colH[3] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_sflg1"));
-    colH[2] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_eflg1"));
-    colH[1] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_sflg2"));
-    colH[0] = static_cast<BdatColEntry*>(CBdat::findColumnEntry(tbl, "pos_eflg2"));
+    colH[5] = CBdat::findColumnEntry(tbl, "pos_qst_sflg");
+    colH[4] = CBdat::findColumnEntry(tbl, "pos_qst_eflg");
+    colH[3] = CBdat::findColumnEntry(tbl, "pos_sflg1");
+    colH[2] = CBdat::findColumnEntry(tbl, "pos_eflg1");
+    colH[1] = CBdat::findColumnEntry(tbl, "pos_sflg2");
+    colH[0] = CBdat::findColumnEntry(tbl, "pos_eflg2");
 
     // Entries visited this frame: full range once the row span exceeds 15,
     // otherwise a third of it.
@@ -683,7 +683,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return false;
     }
-    BdatFileData* table = cf::CfBdat::spCurMapSeListFileData;
+    BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
     if (spInstance == nullptr || table == nullptr) {
         return false;
     }
@@ -714,7 +714,7 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
-    BdatFileData* table = cf::CfBdat::spCurMapSeListFileData;
+    BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
     if (spInstance == nullptr || table == nullptr) {
         return;
     }

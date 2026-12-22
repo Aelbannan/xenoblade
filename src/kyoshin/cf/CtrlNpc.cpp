@@ -339,14 +339,14 @@ void cf::CtrlNpc::updateTalk() {
 
         Bdat_GetTable_AA34();
         Bdat_GetTable_AA34();
-        BdatHeader* fp1 = static_cast<BdatHeader*>(getFP("FLD_npclist"));
+        BdatHeader* fp1 = getFP("FLD_npclist");
         // Zeroed here (not at function top) so the 8-word inline clear lands
         // between the getFP call and sprintf, like retail.
         char sbuf[0x20] = {0};
         sprintf(sbuf, "autotalklist%02d%02d", gmGlobalFlag42,
                 gmGlobalFlag44);
         Bdat_GetTable_AA34();
-        BdatHeader* fp2 = static_cast<BdatHeader*>(getFP(sbuf));
+        BdatHeader* fp2 = getFP(sbuf);
 
         if (this->mField28->setStateBitMask0(0x2000, 1) != 0) {
             this->mBdatRowIndex = 0;

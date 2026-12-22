@@ -375,7 +375,7 @@ extern const SArts320C0Block lbl_eu_8050ABFC;
 u32 MenuTutorialIsCreated();
 // Dispatch helpers (defined in code_80231950.cpp).
 // Scene/fade helpers (imports).
-#include "kyoshin/CArtsInfo.hpp" // ArtsInfo_SetReadyFlag
+#include "kyoshin/CArtsInfo.hpp"
 // Title/help bar close + mode-set (CTitleAHelp.cpp; free C symbols - the
 // member declarations in CTitleAHelp.hpp mangle differently).
 // Member thunks called through their retail unmangled free-symbol forms by

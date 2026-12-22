@@ -43,8 +43,6 @@ extern u32 gmPauseFlags;
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 // Option-menu input-handler callees (retail-unmangled func_ names).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // isIdle/COptionGetLiveFlag are declared int (not u8) so callers compare with
@@ -254,8 +252,9 @@ void CMenuOption::handleOptionInput() {
 
     if (mOption.getConfirmGate() != 0) {
         if (mOption.getSecondConfirm() != 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
             }
             mState = MENU_OPTION_STATE_CLOSED;
             mField54 = 1;

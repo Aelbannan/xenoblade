@@ -49,8 +49,6 @@ extern "C" void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3* v, const 
 // Cross-TU imports (flat retail names).
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args after the four GPR args
 // (same shape as CtrlMoveBase.hpp / CfCamEvent.hpp).
-// C++ free function; MWCC mangles it to the retail getFP__FPCc.
-void* getFP(const char* name);
 // In-TU definitions further down this file.
 extern "C" void cfCam_copyBlock48(nw4r::math::MTX34* dst, const nw4r::math::MTX34* src);
 // extern "C": retail symbol is flat cfCam_pickFollowAim (CfCamEvent.hpp declares

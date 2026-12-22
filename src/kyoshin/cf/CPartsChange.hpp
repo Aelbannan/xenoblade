@@ -26,7 +26,7 @@ int CPartsChange_SpawnById(u32 id);
 void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene);
 // Reload-parameter gate for a spawn slot (1..4) and the row's flag byte.
 int CPartsChange_CheckReloadGate(s32 slotId, u32 flags);
-struct BdatFileData;
+struct BdatHeader;
 
 // One spawn-point record of the parts-change manager (0x4C bytes): its
 // position, reload radius and flag words, filled from a BDAT row.
@@ -180,9 +180,9 @@ public:
     void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
 
     // Spawn-row gates read from the BDAT row (quest step and scenario window).
-    static bool isQuestStepOk(BdatFileData* bdat, u16 row);
-    static bool inScenarioWindow(BdatFileData* bdat, u16 row);
-    static bool isRowActive(BdatFileData* bdat, u16 row);
+    static bool isQuestStepOk(BdatHeader* bdat, u16 row);
+    static bool inScenarioWindow(BdatHeader* bdat, u16 row);
+    static bool isRowActive(BdatHeader* bdat, u16 row);
     // Whether a drop box with this id is already out (TboxInfo list scan).
     static bool isDropBoxSpawned(u32 id);
 

@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectNpc.hpp"
 
 
 namespace cf {
@@ -47,13 +48,13 @@ UNKWORD CHelp_Talk::isTriggered() {
         if (mConditionMet && mTalkTargetId != 0) {
             cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
-            // The embedded CfObjectMove's CObjectParam slot yields the actor id.
-            CTalkActor* targetObj = targetResult != nullptr
-                ? (CTalkActor*)((cf::CfObjectMove*)findObjectById(
-                    targetResult->CObjectParam_getSelfObjectId()))->getSelfIfActive()
+            // The player's talk target, compared by its object id.
+            CfObjectNpc* targetObj = targetResult != nullptr
+                ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
+                    targetResult->CObjectParam_getSelfObjectId()))->getSelfIfActive())
                 : nullptr;
 
-            mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->mActorId;
+            mConditionMet = targetObj != nullptr && mTalkTargetId == targetObj->unk8C_3;
         }
 
         // If the condition is still met and mCheckTouchBit7D0 is set, check a global flag.
@@ -61,17 +62,16 @@ UNKWORD CHelp_Talk::isTriggered() {
             mConditionMet = CtrlRemote_TouchBitByArg(0x7D0) != 0;
         }
 
-        // If the condition is still met and mCheckActorState is set, check the actor's state id.
+        // If the condition is still met and mCheckActorState is set, check the talk NPC's icon type.
         if (mConditionMet && mCheckActorState != 0) {
             cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
                 MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
-            // vtable 0x228: current state id; success when it equals 3.
-            CTalkActor* stateObj = actorResult != nullptr
-                ? (CTalkActor*)((cf::CfObjectMove*)findObjectById(
-                    actorResult->CObjectParam_getSelfObjectId()))->getSelfIfActive()
+            CfObjectNpc* stateObj = actorResult != nullptr
+                ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
+                    actorResult->CObjectParam_getSelfObjectId()))->getSelfIfActive())
                 : nullptr;
             bool stateOk = false;
-            if (stateObj != nullptr && stateObj->vf228() == 3) {
+            if (stateObj != nullptr && stateObj->getIconType() == 3) {
                 stateOk = true;
             }
             mConditionMet = stateOk;

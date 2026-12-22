@@ -11,8 +11,8 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/IUICf.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"  // BdatHeader, getFP (owner)
 
-struct BdatFileData;
 
 class CProcess;
 class CScn;
@@ -56,8 +56,8 @@ public:
     u8 mEntryCount; // 0x275
     u8 _pad276[2]; // 0x276
     f32 mTimer; // 0x278
-    BdatFileData* mArchiveFP; // 0x27C
-    BdatFileData* mSomeFP; // 0x280
+    BdatHeader* mArchiveFP; // 0x27C
+    BdatHeader* mSomeFP; // 0x280
     u8* mAnotherFP; // 0x284
     void* mSomeValue; // 0x288
     u32 mSomeValue2; // 0x28C
@@ -256,9 +256,5 @@ struct ArrowDLEntry {
     u16 pltIdx;     // 0x0A: palette index
     u32 flags;      // 0x0C: bit0 selects the per-entry Z mode (second pass)
 };
-
-
-// Naturally mangled retail helpers (global scope: no extern "C" needed).
-void* getFP(const char* name);
 
 // Scene camera-item lookup (monolib CScn.cpp; unified on void*(void*, int)).

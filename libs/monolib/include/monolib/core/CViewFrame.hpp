@@ -23,9 +23,9 @@ public:
     int CView_UnkVirtualFunc8();
     int CView_UnkVirtualFunc9(CWorkThread* pThread);
     void drawFrameBorder(CDrawGX* draw, ml::CRect16* rect);
-    void drawSplitBorder(void* draw);
-    void drawBorderEdge(void* draw, void* pos);
-    void setViewFrameMode(u32 val);
+    void drawSplitBorder(CDrawGX* d);
+    void drawBorderEdge(void* draw, ml::CPnt16* p);
+    void setOwner(CView* owner);
     int updateViewFrameRect(int threadType);
     int hitTestFrame(CWorkThread* pThread);
     ml::CRect16 getFrame2ViewRect(const ml::CRect16& rect) const;
@@ -34,8 +34,8 @@ public:
     ml::CPnt16 getViewPos() const {
         ml::CPnt16 off = getFrame2ViewOffset();
         ml::CPnt16 pos;
-        pos.x = mContentX + off.x;
-        pos.y = mContentY + off.y;
+        pos.x = mContent.x + off.x;
+        pos.y = mContent.y + off.y;
         return pos;
     }
 
@@ -51,10 +51,8 @@ public:
     float unk44; // 0x44 - unused alignment padding
     float unk48; // 0x48 - unused alignment padding
     float unk4C; // 0x4C - unused alignment padding
-    s16 unk50; // 0x50 - unused padding
-    s16 unk52; // 0x52 - unused padding
-    s16 mContentX; // 0x54 - client-area origin X (pixels from frame left edge to content)
-    s16 mContentY; // 0x56 - client-area origin Y (pixels from frame top edge to content)
+    ml::CPnt16 mDragPos; // 0x50 - pointer position recorded by the last drag/hit update
+    ml::CPnt16 mContent; // 0x54 - client-area origin (pixels from frame left/top edge to content)
     s16 mBorder; // 0x58 - frame border thickness in pixels (used for expand/split sizing)
     s16 unk5A; // 0x5A - unused trailing padding; satisfies 0x5C sizeof
 };

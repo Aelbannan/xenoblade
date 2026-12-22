@@ -43,8 +43,6 @@ CMenuTutorialList* CMenuTutorialList::sInstance;
 // UI sound playback (retail unmangled C symbol; id + param).
 
 // Save/skip system busy queries (retail unmangled).
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 /* Constructor: IUICf base (flags 0x54/0x55) is built by its own ctor; the
  * widget sub-objects are constructed in declaration order, then the
@@ -110,8 +108,9 @@ void CMenuTutorialList::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
         }
         playUISound(6);
         mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;

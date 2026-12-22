@@ -69,7 +69,7 @@ CfGimmickJump::CfGimmickJump(int row) {
     field_82 = 5;
 
     void* bdat = Bdat_GetTable_AA34();
-    BdatFileData* holder = CfBdat::spCurJumpGmFileData;
+    BdatHeader* holder = CfBdat::spCurJumpGmFileData;
     field_64 = row;
 
     LoadBdatAreaPos(&field_04.x, bdat, &holder);

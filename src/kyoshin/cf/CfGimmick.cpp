@@ -254,7 +254,7 @@ void CfGimmick::clearManagerBinding() {
     }
 }
 
-void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatFileData** holder) {
+void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatHeader** holder) {
     // Read three adjacent bdat columns starting at each +2 prefix, converting
     // each integer cell to a scaled float written into the output vector.
     const char** col = gGimmickBdatColumns;
@@ -266,7 +266,7 @@ void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatFileData** holder) {
         *holder, &col[2][2], field_64);
 }
 
-void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatFileData** holder) {
+void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
     const char** col = gGimmickBdatColumns;
     BdatValue rawA;
     rawA.w = getBdatStringColumnValue(
@@ -286,7 +286,7 @@ void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatFileData*
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatFileData** holder) {
+void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
     // Retail truncates through memory (stw + lhz, not rlwinm): each cell
     // word is read back through the BdatValue union.
     BdatValue rawA;
@@ -303,7 +303,7 @@ void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatFileDat
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatFileData** table) {
+void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatHeader** table) {
     // The BdatValue union spills the call result; the s16 member read emits
     // retail's stw + lha memory truncation idiom.
     const char** col = gGimmickBdatColumns;
@@ -321,7 +321,7 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatFileData** table) {
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatHeader** holder, int v) {
     // The column names are string literals; patching the area letter casts
     // away const at the write (a char** view of the table spilled its base
     // into r30 vs retail's r5).
@@ -341,7 +341,7 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatFileData** holder, i
         *holder, col[2], field_64);
 }
 
-void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[6][0] = c;
@@ -362,7 +362,7 @@ void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatFi
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatFileData** holder, int v) {
+void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[9][0] = c;

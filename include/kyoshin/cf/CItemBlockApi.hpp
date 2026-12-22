@@ -3,7 +3,7 @@
 #include <types.h>
 
 struct CItemData;
-struct BdatFileData;
+struct BdatHeader;
 
 // Owner of a gem socketed for a party member (one per member sub-slot):
 // the equipment slot holding it (+1; 0 = empty) and the gem index inside it.
@@ -37,7 +37,7 @@ s32 CItemBlock_countEmpty(u32 arg);
 CItemData* CItem_kindPtr(u32 kind, s16 idx);
 // Item-family BDAT resolver: returns the family's BDAT handle and writes the
 // kind/row sub-ids into outA/outB.
-BdatFileData* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB);
+BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB);
 u32 CItem_sumFamilyByte6(u32 family);
 CItemData* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2);
 CItemData* CItem_thunkAllocRecord(u32 a, u32 b);

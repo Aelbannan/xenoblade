@@ -44,7 +44,7 @@ CfGimmickEne::CfGimmickEne(int row) {
     field_82 = 7;
 
     void* bdat = Bdat_GetTable_AA34();
-    BdatFileData* holder = CfBdat::spCurGimEneFileData;
+    BdatHeader* holder = CfBdat::spCurGimEneFileData;
     field_64 = row;
     LoadBdatAreaPos(&field_04.x, bdat, &holder);
 

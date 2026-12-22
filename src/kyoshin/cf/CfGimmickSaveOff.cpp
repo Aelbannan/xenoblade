@@ -12,7 +12,7 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
     field_82 = 8;
 
     UnkClass_8003AA34* mgr = (UnkClass_8003AA34*)Bdat_GetTable_AA34();
-    BdatFileData* holder = ::cf::CfBdat::spCurGimSvOffFileData;
+    BdatHeader* holder = ::cf::CfBdat::spCurGimSvOffFileData;
     field_64 = (u16)row;
 
     LoadBdatAreaPos(&field_04.x, mgr, &holder);

@@ -25,7 +25,6 @@ extern "C" {
 // BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
-void ArtsInfo_SetReadyFlag();
 // CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
 // BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
@@ -195,8 +194,9 @@ void CMenuMakeCrystal::Move() {
             btn = (pad->mPressedButtonFlags >> 10) & 1;
         }
         if (btn != 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
                 playUISound(6);
             }
             st->state = MAKE_CRYSTAL_STATE_3;

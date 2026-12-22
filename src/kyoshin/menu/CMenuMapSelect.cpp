@@ -167,8 +167,7 @@ void CMenuMapSelect::Move() {
         cf::CfGameManager::warpToLandmark(mFloorMap.GetU16Field5A(), 0);
         mState = MAP_SELECT_STATE_COMPLETE;
         if (CMainMenu_IsOpen()) {
-            CMainMenu_GetInstancePtr();
-            ArtsInfo_SetReadyFlag();
+            CMainMenu_GetInstancePtr()->requestClose();
         }
         break;
 
@@ -284,8 +283,9 @@ void CMenuMapSelect::handleWorldMapInput() {
         mMapSel.movePageDown();
     } else if (select) {
         // Confirm selection.
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
             playUISound(6);
         }
         mState = MAP_SELECT_STATE_COMPLETE;
@@ -393,8 +393,9 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
             menu->mFloorMap.Log2Field333C();
         } else if ((pressed & 0x800000) != 0) {
             if (menu->mFloorMap.IsSysWinBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
+                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                if (mainMenu != 0) {
+                    mainMenu->requestClose();
                     playUISound(6);
                 }
                 menu->mState = CMenuMapSelect::MAP_SELECT_STATE_COMPLETE;
@@ -489,8 +490,9 @@ void handleFloorMapInput(CMenuMapSelect* menu) {
             menu->mFloorMap.Log2Field333C();
         } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
             if (menu->mFloorMap.IsSysWinBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
+                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                if (mainMenu != 0) {
+                    mainMenu->requestClose();
                     playUISound(6);
                 }
                 menu->mState = CMenuMapSelect::MAP_SELECT_STATE_COMPLETE;

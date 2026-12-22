@@ -38,7 +38,7 @@
 
 // Menu/task-flow imports previously pulled in via CSkipTimer.hpp (that header
 // carries a conflicting __ct__7CSysWinFUc declaration, so they are declared here).
-#include "kyoshin/CArtsInfo.hpp" // ArtsInfo_SetReadyFlag
+#include "kyoshin/CArtsInfo.hpp"
 extern void playUISound(u32);
 
 
@@ -142,8 +142,9 @@ void CMenuItem::Move() {
     if (pressed != 0) {
         // Close a pending item-box interaction, then mark the menu done.
         if (mItemBoxGrid.IsSubWinActive() == 0) {
-            if (CMainMenu_GetInstancePtr() != 0) {
-                ArtsInfo_SetReadyFlag();
+            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mainMenu != 0) {
+                mainMenu->requestClose();
             }
             playUISound(6);
             mState = MENU_ITEM_STATE_CLOSED;

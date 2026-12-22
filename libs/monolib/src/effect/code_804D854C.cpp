@@ -90,6 +90,9 @@ struct ScnRoot {
 };
 } // namespace g3d
 } // namespace nw4r
+// Scene-root accessor (CScnNw4r.cpp). This TU still uses its local
+// ScnRoot/FogData view (fog-global fold pending), so it cannot include CScnMem.hpp.
+nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
 
 // Scn object returned by CScn::findCamera (field_0x0c selects a view).
 struct ScnObj {
@@ -99,7 +102,6 @@ struct ScnObj {
 
 
 
-extern "C" void* getScnRootSlot10(void* sceneEnv);
 
 // resolveEffectFog: resolve the active fog into sTrailFogCur. While a fade is
 // running (sFogFadeFrames > 0) the saved fog (sTrailFogBackup) is blended
@@ -107,13 +109,13 @@ extern "C" void* getScnRootSlot10(void* sceneEnv);
 void resolveEffectFog() {
     if (sFogFadeFrames <= 0) {
         s32 idx = sTrailFogIndex;
-        nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);
+        nw4r::g3d::ScnRoot* root = getScnG3dRoot(sActiveSceneRoot);
         *(FogData*)&sTrailFogCur = *root->GetFog(idx);
         return;
     }
 
     s32 idx = sTrailFogIndex;
-    nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);
+    nw4r::g3d::ScnRoot* root = getScnG3dRoot(sActiveSceneRoot);
 
     // GetFog only fills the leading 0x18 bytes; widening tmp to a full
     // FogState leaves its tail fields untouched (matching retail).

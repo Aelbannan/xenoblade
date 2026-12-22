@@ -75,8 +75,6 @@ extern u32 gmPauseFlags;
 // (memberized: updateTalkList -> CKizunaTalkList::updateTalkList; declaration moved into class CKizunaTalkList)
 
 // Skip-timer helpers used by the cancel handler in Move().
-// Declared by kyoshin/CMainMenu.hpp.
-extern "C" void ArtsInfo_SetReadyFlag();
 
 // CfGameManager one-arg controller-type query: declared extern "C" int(int)
 // in CMenuTutorial.hpp-style headers; do NOT redeclare here with a different
@@ -156,8 +154,9 @@ void CMenuKizunaTalkList::Move() {
     }
 
     if (cancel != 0) {
-        if (CMainMenu_GetInstancePtr() != 0) {
-            ArtsInfo_SetReadyFlag();
+        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        if (mainMenu != 0) {
+            mainMenu->requestClose();
             playUISound(6);
         }
         mState = KIZUNA_TALK_LIST_STATE_CLOSED;

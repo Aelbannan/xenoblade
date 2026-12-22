@@ -109,15 +109,6 @@ inline f32 u16ToF_b0e8(u16 v) {
 }
 
 
-// Sub-object referenced by field_0x328: its dispatch pointer sits at
-// +0x184 (base padding followed by the derived object's own vptr).
-struct EffectSubBase {
-    u8 pad_0x00[0x184];
-};
-
-struct EffectVirtObj : EffectSubBase {
-    virtual void release(int);
-};
 
 
 
@@ -204,12 +195,6 @@ struct SrcMtx {
     ml::CMat34 field_0x54;
 };
 
-// 48-byte copyable wrapper over a matrix as six named u64 members; MWCC
-// emits per-pair lwz/stw chunks (hi-before-lo) for member-wise 64-bit copies.
-typedef union MtxCopy {
-    Mtx m;
-    u64 w0, w1, w2, w3, w4, w5;
-} MtxCopy;
 
 // Rotation-matrix builders used by EffFxUpdateSceneAim's aim-matrix step.
 extern "C" void CERotXMatrix(Mtx mtx, f32 rad);
@@ -483,12 +468,12 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
     case 11:
     case 12:
         if (!EffFxSubScreenSpace(scene->field_0x0c) && !EffFxSubHasTarget(scene->field_0x0c)) {
-            Mtx world;
-            Mtx view;
+            ml::CMat34 world;
+            ml::CMat34 view;
             CScnCameraItem* cam = (CScnCameraItem*)scene->mSchedule->field_0x10->findCamera(-1);
-            PSMTXConcat(cam->mMtx, node->mtx.mtx, view);
-            *(MtxCopy*)&world = *(MtxCopy*)&view;
-            *(MtxCopy*)&node->mtx = *(MtxCopy*)&world;
+            PSMTXConcat(cam->mMtx, node->mtx.mtx, view.mtx);
+            world = view;
+            node->mtx = world;
         } else if (EffFxSubScreenSpace(scene->field_0x0c)) {
             if (EffResParam(scene->field_0x0c->mAnimAData, -0x10, 0) == 0x10) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
@@ -639,13 +624,11 @@ void EffFxReleaseScene(EffectScene* scene) {
         scene->field_0x32c = 0;
     }
     if (scene->field_0x328) {
-        if (scene->field_0x328) {
-            ((EffectVirtObj*)scene->field_0x328)->release(1);
-        }
+        delete scene->field_0x328;
         scene->field_0x328 = 0;
     }
     if (scene->field_0x330) {
-        delete (CETrailLight*)scene->field_0x330;
+        delete scene->field_0x330;
         scene->field_0x330 = 0;
     }
     if (scene->field_0x334) {
@@ -1233,16 +1216,16 @@ void EffectScene::EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b)
 // name-guess: sets up axis rotation, inherit dir, light colour and the matrix pair.
 void EffectScene::EffFxSetupSceneMatrices(Vec* p1, Vec* p3) {
     u32 type = this->field_0x0c->GetBlendMode();
-    nw4r::math::MTX34 stackA;
+    ml::CMat34 stackA;
     Vec stackB;
-    cfCam_nopCtorSlot(&stackA);
+    cfCam_nopCtorSlot(stackA);
     noopAnimVec3(&stackB);
-    this->EffFxSetupAxisRotation(&stackA.mtx, type, p3);
+    this->EffFxSetupAxisRotation(&stackA, type, p3);
     this->EffFxComputeInheritDir(&stackB, type);
     this->EffFxUpdateLightColor(&this->field_0x1cc, p1);
     this->flags.b10 = this->field_0x1d8 != lbl_eu_8066B0DC;
-    this->EffFxSetupMatrixPair(&this->field_0x19c.mtx, &this->field_0x1dc.mtx, type, p1,
-                  &stackA.mtx, &stackB);
+    this->EffFxSetupMatrixPair(&this->field_0x19c, &this->field_0x1dc, type, p1,
+                  &stackA, &stackB);
     if (this->field_0x32c) {
         this->EffFxApplySceneMatrix((CFBC8Target*)this->field_0x32c, &this->field_0x19c, &stackB, (const f32*)&this->field_0x1cc, (this->mSchedule)->GetField5C() != 0);
     }
@@ -1261,7 +1244,7 @@ u32 CSchedule::GetField5C() const { return field_0x5c; }
 // type-punned floats; 0x2a4 is truncated to an int mode.
 void EffectScene::EffFxDriveAttachedLight(Vec* p) {
     if (this->field_0x330 != 0 && this->field_0x0c->mRandVecData != 0) {
-        ((CETrailLight*)this->field_0x330)->Drive(p, (s32)this->mRandVec.mVec.z, (CETrailLightParam*)&this->field_0x1cc, this->mRandVec.mVec.x, this->mRandVec.mVec.y);
+        this->field_0x330->Drive(p, (s32)this->mRandVec.mVec.z, (CETrailLightParam*)&this->field_0x1cc, this->mRandVec.mVec.x, this->mRandVec.mVec.y);
     }
 }
 
@@ -1291,29 +1274,28 @@ void EffectScene::EffFxTransformStoredDir(Vec* out) {
 }
 
 // out = m * out, through a temporary (PSMTXConcat cannot write its input).
-static inline void EffFxPreConcat(Mtx out, const Mtx m) {
-    Mtx conc;
-    PSMTXConcat(m, out, conc);
-    *(MtxCopy*)out = *(MtxCopy*)conc;
+static inline void EffFxPreConcat(ml::CMat34& out, const ml::CMat34& m) {
+    ml::CMat34 conc;
+    PSMTXConcat(m.mtx, out.mtx, conc.mtx);
+    out = conc;
 }
 
 // Target 2: identity-fill then per-type axis/rotation setup from the sub-object.
-void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
-    Mtx& out = *a;
-    // Direct global→out copy; retail emits the chunked lwz/stw pair pattern.
-    *(ml::CMat34*)&out = ml::CMat34::identity;
+void EffectScene::EffFxSetupAxisRotation(ml::CMat34* a, u32 type, Vec* p3) {
+    ml::CMat34& out = *a;
+    out = ml::CMat34::identity;
     switch (type) {
     case 0:
     case 1:
     case 6:
     case 7:
-        if (this->mPosDir.mPos.z) CERotZMatrix(out, this->mPosDir.mPos.z);
+        if (this->mPosDir.mPos.z) CERotZMatrix(out.mtx, this->mPosDir.mPos.z);
         break;
     case 2:
     case 3:
     case 8:
     case 9:
-        CERotEulerOrder(&out, this->mPosDir.mPos, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out.mtx, this->mPosDir.mPos, this->field_0x0c->mRotOrder);
         break;
     case 4:
     case 10: {
@@ -1321,7 +1303,7 @@ void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
         v.x = this->mPosDir.mPos.x;
         v.y = 1.57f + this->mPosDir.mPos.y;
         v.z = this->mPosDir.mPos.z;
-        CERotEulerOrder(&out, &v, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out.mtx, &v, this->field_0x0c->mRotOrder);
         f32 yaw = atan2f(p3->x, p3->z);
         f32 lenSq = p3->x * p3->x + p3->z * p3->z;
         v.y = yaw;
@@ -1331,13 +1313,13 @@ void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
         v.x = -pitch;
         ml::CMat34 m2;
         CERotEulerXYZ(&m2, &v);
-        EffFxPreConcat(out, m2.mtx);
+        EffFxPreConcat(out, m2);
         break;
     }
     case 5: {
         ml::CVec3 v;
         v = this->mPosDir.mPos;
-        CERotEulerOrder(&out, v, this->field_0x0c->mRotOrder);
+        CERotEulerOrder(&out.mtx, v, this->field_0x0c->mRotOrder);
         f32 yaw = atan2f(p3->x, p3->z);
         f32 lenSq = p3->x * p3->x + p3->z * p3->z;
         v.y = yaw;
@@ -1347,7 +1329,7 @@ void EffectScene::EffFxSetupAxisRotation(Mtx* a, u32 type, Vec* p3) {
         v.x = -pitch;
         ml::CMat34 m2;
         CERotEulerXYZ(&m2, v);
-        EffFxPreConcat(out, m2.mtx);
+        EffFxPreConcat(out, m2);
         break;
     }
     }
@@ -1414,8 +1396,8 @@ void EffectScene::EffFxComputeInheritDir(Vec* out, u32 type) {
 static inline bool EffFxIsOriented(BOOL grounded, BOOL faceCamera) {
     return grounded || faceCamera;
 }
-void EffectScene::EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1,
-                   Mtx* spA, Vec* spB) {
+void EffectScene::EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, Vec* p1,
+                   ml::CMat34* spA, Vec* spB) {
     // Builds the node's local matrix `a` (basis * scale, parent, ground tilt,
     // camera basis, this-local inverse, offset) and the parent-combined `b`.
     EffObjFlags fb = this->field_0x0c->mObjFlags;
@@ -1440,17 +1422,17 @@ void EffectScene::EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1,
     case 6:
     case 7:
     case 8:
-        SysCacheStoreIdentityMat((ml::CMat34*)a);
+        SysCacheStoreIdentityMat(a);
         break;
     case 3:
     case 4:
     case 5:
     case 9:
     case 10:
-        cerandRotateX90Wrapper(*a);
+        cerandRotateX90Wrapper(a->mtx);
         break;
     }
-    PSMTXScaleApply(*a, *a, spB->x, spB->y, spB->z);
+    PSMTXScaleApply(a->mtx, a->mtx, spB->x, spB->y, spB->z);
     if (this->mScale.mFlags.mMode != 0) {
         Vec ofs;
         ofs.x = this->mScale.mVecScale.x;
@@ -1469,56 +1451,56 @@ void EffectScene::EffFxSetupMatrixPair(Mtx* a, Mtx* b, s32 type, Vec* p1,
             ofs.y *= spB->y;
             ofs.z *= spB->z;
         }
-        (*a)[0][3] += ofs.x;
-        (*a)[1][3] += ofs.y;
-        (*a)[2][3] += ofs.z;
+        a->mtx[0][3] += ofs.x;
+        a->mtx[1][3] += ofs.y;
+        a->mtx[2][3] += ofs.z;
     }
-    if (!EffFxMtxIsIdentity(*spA)) {
-        Mtx tmp;
-        PSMTXConcat(*spA, *a, tmp);
-        *(MtxCopy*)a = *(MtxCopy*)&tmp;
+    if (!EffFxMtxIsIdentity(spA->mtx)) {
+        ml::CMat34 tmp;
+        PSMTXConcat(spA->mtx, a->mtx, tmp.mtx);
+        *a = tmp;
     }
     if (grounded && !EffFxMtxIsIdentity(ground.mtx)) {
-        Mtx tmp;
-        PSMTXConcat(ground.mtx, *a, tmp);
-        *(MtxCopy*)a = *(MtxCopy*)&tmp;
+        ml::CMat34 tmp;
+        PSMTXConcat(ground.mtx, a->mtx, tmp.mtx);
+        *a = tmp;
     }
     if (faceCamera) {
-        Mtx tmp;
-        PSMTXConcat(camBasis, *a, tmp);
-        *(MtxCopy*)a = *(MtxCopy*)&tmp;
+        ml::CMat34 tmp;
+        PSMTXConcat(camBasis, a->mtx, tmp.mtx);
+        *a = tmp;
     }
     if (local) {
         // Rotate into the this-local frame (inverse of field_0x130's basis).
-        Mtx tmp;
-        Mtx rot;
-        *(MtxCopy*)&rot = *(MtxCopy*)&this->field_0x130;
-        rot[0][3] = rot[1][3] = rot[2][3] = 0.0f;
-        PSMTXInverse(rot, rot);
-        PSMTXConcat(rot, *a, tmp);
-        *(MtxCopy*)a = *(MtxCopy*)&tmp;
+        ml::CMat34 tmp;
+        ml::CMat34 rot;
+        rot = this->field_0x130;
+        rot.mtx[0][3] = rot.mtx[1][3] = rot.mtx[2][3] = 0.0f;
+        PSMTXInverse(rot.mtx, rot.mtx);
+        PSMTXConcat(rot.mtx, a->mtx, tmp.mtx);
+        *a = tmp;
     }
-    (*a)[0][3] += this->field_0xac.x;
-    (*a)[1][3] += this->field_0xac.y;
-    (*a)[2][3] += this->field_0xac.z;
-    Mtx world;
-    PSMTXConcat(this->field_0x130.mtx, *a, world);
-    *(MtxCopy*)a = *(MtxCopy*)&world;
-    (*a)[0][3] += this->field_0xb8.x;
-    (*a)[1][3] += this->field_0xb8.y;
-    (*a)[2][3] += this->field_0xb8.z;
+    a->mtx[0][3] += this->field_0xac.x;
+    a->mtx[1][3] += this->field_0xac.y;
+    a->mtx[2][3] += this->field_0xac.z;
+    ml::CMat34 world;
+    PSMTXConcat(this->field_0x130.mtx, a->mtx, world.mtx);
+    *a = world;
+    a->mtx[0][3] += this->field_0xb8.x;
+    a->mtx[1][3] += this->field_0xb8.y;
+    a->mtx[2][3] += this->field_0xb8.z;
     // A this-local node already carries the this basis in `a`, so the parent
     // matrix is taken as is; otherwise it is moved into the this frame.
     if (!local) {
-        Mtx parent;
-        PSMTXConcat(this->field_0x130.mtx, *spA, parent);
-        *(MtxCopy*)b = *(MtxCopy*)&parent;
+        ml::CMat34 parent;
+        PSMTXConcat(this->field_0x130.mtx, spA->mtx, parent.mtx);
+        *b = parent;
     } else {
-        *(MtxCopy*)b = *(MtxCopy*)spA;
+        *b = *spA;
     }
-    (*b)[0][3] = ((ml::CMat34*)a)->getTranslation().x;
-    (*b)[1][3] = ((ml::CMat34*)a)->getTranslation().y;
-    (*b)[2][3] = ((ml::CMat34*)a)->getTranslation().z;
+    b->mtx[0][3] = a->getTranslation().x;
+    b->mtx[1][3] = a->getTranslation().y;
+    b->mtx[2][3] = a->getTranslation().z;
 }
 void EffectScene::EffFxUpdateLightColor(f32* out, Vec* p1) {
     // Final RGBA (0..1) for the node: base colour, tinted by the light under
@@ -1911,8 +1893,8 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
         f32 y = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -3, 1) - lbl_eu_8066B0D8;
         f32 x = (f32)(u8)EffResParam(this->field_0x0c->mQuadData, -4, 1) - lbl_eu_8066B0D8;
         ml::CVec4 v(x, y, z, w);
-        ((CETrail*)this->field_0x328)->releaseLinks();
-        ((CETrail*)this->field_0x328)->updateGeom(&this->field_0x19c.mtx,
+        this->field_0x328->releaseLinks();
+        this->field_0x328->updateGeom(&this->field_0x19c.mtx,
                          &this->mQuad.mQuad, &v, this->mRandVec.mVec.x);
         this->flags.b6 = 0;
     }
@@ -1987,7 +1969,7 @@ void EffectScene::EffFxRenderType8Trail(void* arg) {
     }
 
     RenderNode* node2 = SchedNode_FetchSlotPtr(this->mIndex);
-    ((CETrail*)this->field_0x328)->drawStrip(texgens, &node2->col.r);
+    this->field_0x328->drawStrip(texgens, &node2->col.r);
 }
 void EffectScene::EffFxRenderTypeCWalk(void* res) {
     if (!EffFxSceneCanDraw(this)) return;
@@ -2083,7 +2065,7 @@ void EffectScene::EffFxRenderType4Walk(void* res) {
         if (lbl_eu_8066B0DC < this->mRandVec.mVec.z) {
             t = t / this->mRandVec.mVec.z;
         }
-        ((CERandomizerSimple*)this->field_0x334)->execute(t);
+        this->field_0x334->execute(t);
     }
 
     RenderNode* node = SchedNode_FetchSlotPtr(this->mIndex);

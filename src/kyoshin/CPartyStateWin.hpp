@@ -318,13 +318,13 @@ CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst,
                                                const CPartyStateS16Pair* srcB);
 
 // Source view of PartyStateWin_BuildRectQuad's second argument: an embedded CViewFrame at
-// 0x1DC whose content origin (mContentX/Y at frame +0x54/0x56) doubles as the
+// 0x1DC whose content origin (mContent.x/y at frame +0x54/0x56) doubles as the
 // s16 pair at 0x230/0x232 read by the offset computation.
 struct CPartyStateWinRectSrc {
     u8 _pad00[0x1c8];              // 0x000..0x1C8
     CPartyStateS16Pair mPair1C8;   // 0x1C8
     u8 _pad1CC[0x1dc - 0x1cc];     // 0x1CC..0x1DC
-    CViewFrame mFrame1DC;          // 0x1DC (mContentX@0x230, mContentY@0x232)
+    CViewFrame mFrame1DC;          // 0x1DC (mContent.x@0x230, mContent.y@0x232)
 };
 
 // Title-help idle check. The retail symbol is the C++-mangled member name, so

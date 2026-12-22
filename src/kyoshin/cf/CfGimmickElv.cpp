@@ -37,7 +37,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     field_82 = 3;
 
     void* bdat = Bdat_GetTable_AA34();
-    BdatFileData* holder = CfBdat::spCurElvGmFileData;
+    BdatHeader* holder = CfBdat::spCurElvGmFileData;
     field_64 = row;
 
     BdatValue gimId;

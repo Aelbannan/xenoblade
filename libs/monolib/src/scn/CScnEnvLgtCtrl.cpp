@@ -22,7 +22,7 @@
 #include <new>
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / CScn::getFrameDelta queries
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnG3dRoot / CScn::getFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScnBloom.hpp"
 #include "monolib/scn/CScnBloomView.hpp"

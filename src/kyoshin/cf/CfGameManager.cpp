@@ -502,7 +502,6 @@ cf::CfObject* gmSpawnMask8000();
 
 
 
-class BdatFilePointer;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueFaintVoice
@@ -720,7 +719,7 @@ void cf::CfGameManager::func_8007C198(u32 mode, u32 first, u32 second,
     gmBdatTextEntries[mode].value = value;
     gmBdatTextEntries[mode].enabled = enabled;
     if (first != 0) {
-        BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
+        BdatHeader* file = getFP(lbl_eu_804FB824);
         const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
         const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
         if (mode == 0) {
@@ -759,7 +758,7 @@ void cf::CfGameManager::func_8007C374(u32 first, u32 second, f32 value, u8 enabl
     gmBdatNameEntry.value = value;
     gmBdatNameEntry.enabled = enabled;
     if (first != 0) {
-        BdatFilePointer* file = (BdatFilePointer*)getFP(lbl_eu_804FB824);
+        BdatHeader* file = getFP(lbl_eu_804FB824);
         const char* val_a = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, first);
         const char* val_b = (const char*)getBdatStringColumnValue(file, lbl_eu_804FB824 + 8, second);
         if (gmBdatNameEntry.textDiffers(val_a) || gmBdatNameEntry.secondaryDiffers(val_b)) {
@@ -2599,7 +2598,7 @@ cf::CfObjectMove* cf::CfGameManager::func_8007FF6C(u16 objectId, const ml::CVec3
     cf::CfObjectMove* result = static_cast<cf::CfObjectMove*>(cf::CfGameManager::createMapObjectInstance(
         &lbl_eu_804FB824[0x6F], objectId, 0, 1));
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(objectId);
-    BdatFilePointer* file = (BdatFilePointer*)cf::CfGameManager::getGlobalWord640F4();
+    BdatHeader* file = (BdatHeader*)cf::CfGameManager::getGlobalWord640F4();
     getBdatStringColumnValue(
         file, &lbl_eu_804FB824[0x7A],
         ((cf::CfGameManager*)entry)->getField18Value());
@@ -2669,7 +2668,7 @@ void cf::CfObject::clearFlags(u32 mask) {
 cf::CfObject* cf::CfGameManager::loadMapObjectByName(const char* name, u32 index) {
     Bdat_GetTable_AA34();
     const char* value;
-    BdatFilePointer* file = (BdatFilePointer*)getFP(name);
+    BdatHeader* file = getFP(name);
     value = (const char*)getBdatStringColumnValue(file, &lbl_eu_804FB824[0x84], index);
     Bdat_GetMaxRow_B1EC(file);
     Bdat_GetRowBase_B41C(file);
@@ -4819,7 +4818,7 @@ int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtA
 
 u32 cf::CfGameManager::getGlobalWord64184Dup() { return gCurFldMapRow; }
 
-BdatFileData* cf::CfGameManager::getGlobalPtr6409C() { return static_cast<BdatFileData*>(gpBdatFetchCache); }
+BdatHeader* cf::CfGameManager::getGlobalPtr6409C() { return static_cast<BdatHeader*>(gpBdatFetchCache); }
 
 u32 cf::CfGameManager::getGlobalPtr640A8() { return (u32)::cf::CfBdat::spFldMapListFileData; }
 

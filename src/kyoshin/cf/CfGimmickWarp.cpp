@@ -46,7 +46,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     field_82 = 4;
 
     void* bdat = Bdat_GetTable_AA34();
-    BdatFileData* holder = CfBdat::spCurWarpGmFileData;
+    BdatHeader* holder = CfBdat::spCurWarpGmFileData;
     field_64 = row;
 
     BdatValue gimId;

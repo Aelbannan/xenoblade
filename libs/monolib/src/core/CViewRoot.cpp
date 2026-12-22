@@ -609,8 +609,8 @@ CView* CViewRoot::getFullScreenView() {
         {
             ml::CPnt16 frameOffset = childView->mFrame.getFrame2ViewOffset();
 
-            posSumY = childView->mFrame.mContentX + frameOffset.x;
-            posSumX = childView->mFrame.mContentY + frameOffset.y;
+            posSumY = childView->mFrame.mContent.x + frameOffset.x;
+            posSumX = childView->mFrame.mContent.y + frameOffset.y;
             viewWidth = childView->mRectData.mViewSize.x;
             viewHeight = childView->mRectData.mViewSize.y;
         }

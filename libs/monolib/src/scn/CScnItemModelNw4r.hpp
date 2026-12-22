@@ -18,6 +18,10 @@
 #include <nw4r/g3d/g3d_scnobj.h>
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 #include <nw4r/g3d/g3d_scnmdl.h>
+#include <nw4r/g3d/g3d_anmscn.h>
+#include <nw4r/g3d/g3d_anmclr.h>
+#include <nw4r/g3d/g3d_anmtexsrt.h>
+#include <nw4r/g3d/g3d_anmtexpat.h>
 
 class CScnVirtualLight;  // full definition in CScnVirtualLight.hpp (scnVlUpdate arg)
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScnEnvLgtCtrl.hpp)
@@ -66,68 +70,6 @@ struct CScnItemModelNw4rFrameOut {
 };
 
 
-// Virtual-dispatch view for the vtable-0x74 slot of the model's primary
-// vtable (declared virtual N lands at 8+4*N, so v27 -> 0x74). Used by
-// scnImN4PoseHook to query the model's own "handled" state; the real virtual
-// is CScnItemModel::vfunc74 (declared void in the shared header, so a local
-// int-returning view is required for the call-site test).
-struct CScnItemModelNw4rV74 {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08() = 0;
-    virtual void v09() = 0;
-    virtual void v10() = 0;
-    virtual void v11() = 0;
-    virtual void v12() = 0;
-    virtual void v13() = 0;
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual void v25() = 0;
-    virtual void v26() = 0;
-    virtual int v27() = 0;   // vtable 0x74
-};
-
-// Virtual-dispatch views for the anim-object handles at +0x1484 / +0x1488 /
-// +0x148C: vtable-0x24 (f32 arg) on the +0x1484 handle and vtable-0x28 on
-// the +0x1488/+0x148C handles, used by scnImN4UpdateVis's fade push.
-struct CScnItemModelNw4rAnimV24 {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07(f32 f) = 0;   // vtable 0x24
-};
-
-struct CScnItemModelNw4rAnimV28 {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual void v06() = 0;
-    virtual void v07() = 0;
-    virtual void v08(f32 f) = 0;   // vtable 0x28
-};
-
 // Virtual-dispatch view for the scene-root handle returned by getScnRootPtr:
 // the vtable-0x2C slot returns the MemManager handle used for the CMdlLook
 // fallback allocation (declared virtual N lands at 8+4*N, so v09 -> 0x2C).
@@ -158,36 +100,6 @@ struct CScnItemModelNw4rAnimC {
     void* field_0x0;   // +0x00 owner (CScn*)
 };
 
-// Virtual-dispatch view for the vtable-0x20 slot of the CScn::findCamera result
-// (declared virtual N lands at 8+4*N, so v06 -> 0x20). Used by scnImN4UpdateXform
-// to query the owner's node at the -1 index.
-struct CScnItemModelNw4rV20 {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual void v02() = 0;
-    virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
-    virtual u32 v06(void* arg) = 0;   // vtable 0x20 (scnImN4UpdateXform distance check)
-    virtual void v07() = 0;
-};
-
-// Virtual-dispatch view for the vtable-0x10 slot of the owner's +0xB4
-// distance-check object (v02 -> 0x10). scnImN4UpdateXform passes the +0x2DC vec
-// and the +0x2E8 radius; a non-zero return re-hides the model (bit 16).
-struct CScnItemModelNw4rB4V10 {
-    virtual void v00() = 0;
-    virtual void v01() = 0;
-    virtual u32 v02(void* arg, f32 f) = 0;   // vtable 0x10
-    virtual void v03() = 0;
-};
-
-// View of the getScnRootSlot10 scene-root result: only the +0x2888 slot that
-// scnImN4Teardown compares against the +0x1484 anm-scene object is known.
-struct CScnItemModelNw4rRoot2888 {
-    u8 _00[0x2888];     // 0x00..0x2888
-    u32 field_0x2888;   // 0x2888
-};
 
 // 4-byte node-name handle returned by the scnImN4SetNodeHid name-resolve helper
 // (mirrors the nw4r ResName wrapper shape: a single const char*).
@@ -322,10 +234,10 @@ public:
     /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by vfuncB0)
     /* 0x147C */ nw4r::g3d::ScnMdl* field_0x147C;    // g3d scene model (ScnMdl::Construct)
     /* 0x1480 */ nw4r::g3d::ScnMdlExpand* field_0x1480;  // expand group (ScnMdlExpand::Construct)
-    /* 0x1484 */ void* field_0x1484;                 // G3dObj (anm scene; released via ScnRoot::RemoveAnmScn)
-    /* 0x1488 */ void* field_0x1488;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
-    /* 0x148C */ void* field_0x148C;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
-    /* 0x1490 */ void* field_0x1490;                 // G3dObj (Destroy by vfuncCC)
+    /* 0x1484 */ nw4r::g3d::AnmScnRes* field_0x1484;       // scene animation (set on / removed from the ScnRoot)
+    /* 0x1488 */ nw4r::g3d::AnmObjTexSrtRes* field_0x1488; // tex-srt animation bound to the ScnMdl
+    /* 0x148C */ nw4r::g3d::AnmObjTexPatRes* field_0x148C; // tex-pattern animation bound to the ScnMdl
+    /* 0x1490 */ nw4r::g3d::AnmObjMatClrRes* field_0x1490; // material-colour animation bound to the ScnMdl
     /* 0x1494 */ void* field_0x1494;                 // node table buffer (static pool or heap)
     /* 0x1498 */ void* field_0x1498;                 // second node table buffer (static pool or heap)
     /* 0x149C */ u16 field_0x149C;                    // cleared by the ctor
@@ -404,7 +316,6 @@ void scnImN4DynStop(CScnItemModelNw4r* model, const nw4r::math::VEC3* vec);
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
-extern "C" void* getScnRootSlot10(void* self);
 
 // .sbss byte: one-shot allocator-path switch read/cleared by the ctor (the
 // first constructed model uses the getScnRoot49C path, later ones

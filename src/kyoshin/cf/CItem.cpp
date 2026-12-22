@@ -41,7 +41,7 @@ s32 CItem_rollBoxContents(u32 row, u32 flag) {
             sum2 += cf::CfGameManager::sumPlayerSkillValues(i, 0x94);
         }
     }
-    BdatFileData* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     s32 weights[4];
     u16 entries[4];
     BdatValue t0;
@@ -118,7 +118,7 @@ void CItemRec::packFromBdat(u32 a, u16 b, u32 c, u32 d) {
 
     // Default value from the fixed column; empty -> random in the rank's
     // [lower, upper] range from the skill table.
-    BdatFileData* hD8 = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* hD8 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 val = BdatValue::toU8(getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "percent", a));
     if (val == 0) {
         u8 lo = BdatValue::toU8(getBdatStringColumnValue(hD8, sItemNameTableA[rec->mWord.mC], b));
@@ -141,7 +141,7 @@ char* sItemSingleColumn = "jwl_skill1";
 
 // name-guess: dead-stripped BDAT item-id helper; these two literals precede
 // the TU's first jwl_slot use in the retail pool.
-void CItem_lookupItemIdColumns(BdatFileData* h, u32 row) {
+void CItem_lookupItemIdColumns(BdatHeader* h, u32 row) {
     getBdatStringColumnValue(h, "itemID", row);
     getBdatStringColumnValue(h, "rankType", row);
 }
@@ -149,7 +149,7 @@ void CItem_lookupItemIdColumns(BdatFileData* h, u32 row) {
 // ITM itemList lookups by item id: the item's per-category row ("itemID",
 // 0 for the empty id) and its rank type.
 static inline u16 CItem_itemRowOf(u32 id) {
-    BdatFileData* h = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* h = ::cf::CfBdat::spItmItemListFileData;
     if (id != 0) {
         return BdatValue::toU16(getBdatStringColumnValue(h, "itemID", id));
     }
@@ -164,7 +164,7 @@ void CItemData::reCount() {
     mCount = 0;
     if (mWord.mId != 0) {
         u32 cat = mWord.mKind;
-        BdatFileData* h = 0;
+        BdatHeader* h = 0;
         if (cat == 2) {
             h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
@@ -214,7 +214,7 @@ static inline bool CItem_isKindState(u32 kind, const CItemData* item, u32 k, u32
     return r;
 }
 
-__declspec(noinline) CItemImpl* CItem_initItemImplInstances(CItemData* rec) {
+CItemImpl* CItem_initItemImplInstances(CItemData* rec) {
     static cf::ItemDummyImpl sDummy;
     static cf::ItemConsImpl sCons;
     static cf::ItemEquipImpl sEquip;
@@ -248,7 +248,7 @@ void cf::ItemImpl::setRank(CItemData* item, u32 rank) {
 // caller-supplied column for the record's row id (bits 16-26).
 u32 CItemData::lookupBdatCol(const char* colName) {
     u16 kind, row;
-    BdatFileData* h = CItem_resolveFamilyBdat(field_00 >> 20, &kind, &row);
+    BdatHeader* h = CItem_resolveFamilyBdat(field_00 >> 20, &kind, &row);
     return getBdatStringColumnValue(h, colName, (field_00 >> 5) & 0x7FF);
 }
 
@@ -263,7 +263,7 @@ const char* cf::ItemConsImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -283,7 +283,7 @@ const char* cf::ItemConsImpl::getQuestName(CItemData* rec) {
     // lwz r31, sItemNameColumnB@sda21(r0) - d-form r0 is literal zero).
     const char* col = sItemNameColumnB;
     u16 a, b;
-    BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     // Eager default-string address + conditional select (retail: lis/cmpi/
@@ -298,7 +298,7 @@ const char* cf::ItemEquipImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -315,7 +315,7 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
     if (((v >> 16) & 0xF) == 2) {
         const char* col = sItemNameColumnB;
         u16 kind, row;
-        BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &row, &kind);
+        BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &row, &kind);
         // Volatile re-read after the call (retail reloads the packed word).
         u32 v2 = rec->field_00;
         const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
@@ -400,7 +400,7 @@ const char* cf::ItemKessyouImpl::getName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnA;
     u16 a, b;
-    BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -413,7 +413,7 @@ const char* cf::ItemKessyouImpl::getQuestName(CItemData* rec) {
     u32 v = rec->field_00;
     const char* col = sItemNameColumnB;
     u16 a, b;
-    BdatFileData* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
+    BdatHeader* h = CItem_resolveFamilyBdat(v >> 20, &b, &a);
     u32 v2 = rec->field_00;
     const char* s = (const char*)getBdatStringColumnValue(h, col, (v2 >> 5) & 0x7FF);
     const char* result = "";
@@ -435,7 +435,7 @@ void cf::ItemEquipImpl::setup(CItemData* data) {
     item->mEntries[3] = -1;
     item->mCount = 0;
     if ((w1 >> 20) != 0) {
-        BdatFileData* h = 0;
+        BdatHeader* h = 0;
         u32 kind = (w1 >> 16) & 0xF;
         s32 flag = 0;
         if (kind == 2) {
@@ -468,7 +468,7 @@ void cf::ItemEquipImpl::setup(CItemData* data) {
         u32 w2 = item->field_00;
         u32 kind = (w2 >> 16) & 0xF;
         u32 row = (w2 >> 5) & 0x7FF;
-        BdatFileData* handle = 0;
+        BdatHeader* handle = 0;
         s32 bound = 0;
         s32 flag = 0;
         if (kind == 2) {
@@ -531,7 +531,7 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     BdatValue t6;  // 0x0c
     u16 kind;   // 0x0a
     u16 row;    // 0x08
-    BdatFileData* handle = CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
+    BdatHeader* handle = CItem_resolveFamilyBdat(rec->field_00 >> 20, &kind, &row);
     t1.w = getBdatStringColumnValue(handle, "crs_type", row);
     u32 byte1 = t1.b;
     rec->field_08[0xE] = (u8)byte1;
@@ -621,7 +621,7 @@ void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     // Declared in retail register-color order (r30..r27).
     s32 i;
     u32 n;
-    BdatFileData* handle;
+    BdatHeader* handle;
     u32 row;
     u32 word = rec->field_00;
     handle = ::cf::CfBdat::spItmDropCrystalListFileData;
@@ -687,7 +687,7 @@ u8 cf::ItemDropCrystalImpl::getCrystalType(CItemData* item) { return item->mCrys
 // CItem_rankVal rank).
 void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
     u32 word = rec->field_00;
-    BdatFileData* handle = ::cf::CfBdat::spBtlSkillListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spBtlSkillListFileData;
     u32 v = (word >> 5) & 0x7FF;
     if (v == 0) v = 1;
     rec->mCrystal.mDropRow = 0;
@@ -842,19 +842,14 @@ void CItemBlock_setMoney(u32 value) {
     blk->mMoney = idx;
 }
 
-// Add to the party's money, saturating at 999999999.
-// 64-bit arithmetic keeps the retail addc/addze + two-stage compare
-// (high-word subfe chain, then low-word cmplw).
+// Add to the party's money, saturating at 999999999 (the 64-bit sum keeps
+// the retail addc/addze + two-stage compare; CItemBlock_setMoney inlines
+// with its own clamp).
 void CItemBlock_addMoney(u32 value) {
-    CItemBlock* blk = spItemBlock;
-    u32* w = &blk->mMoney;
-    unsigned long long sum = (unsigned long long)*w + value;
+    unsigned long long sum = (unsigned long long)spItemBlock->mMoney + value;
     if (sum > 999999999ULL)
         sum = 999999999ULL;
-    // Second clamp mirrors the inlined store helper's own 32-bit guard
-    // (retail re-compares before storing).
-    u32 v = (u32)sum;
-    *w = v > 999999999 ? 999999999 : v;
+    CItemBlock_setMoney((u32)sum);
 }
 
 u32 CItemBlock_getMoney() { return spItemBlock->mMoney; }
@@ -1160,7 +1155,7 @@ u32 CItemBlock_countKindSlots(u16 arg) {
 // list base stepped by the stride CItemBlock_getKindList reports. Retail keeps
 // one case per kind (a 14-entry jump table); every case and the default pick
 // the same record index, so all table slots land on the shared step.
-__declspec(noinline) CItemData* CItem_kindPtr(u32 a, s16 b) {
+CItemData* CItem_kindPtr(u32 a, s16 b) {
     if (b == -1) return 0;
     s32 out1;
     u32 stride;
@@ -1298,14 +1293,11 @@ CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family) {
     return 0;
 }
 
-// Retail signature recovered from the CItemRec_lookup8C/CItemRec_twin88b call
-// sites: family/row id in r3, two out pointers, BDAT handle in r3. Body not
-// yet recovered (not a target); noinline keeps the retail `bl` at the two
-// call sites above (MWCC would fold the trivial body). C linkage to match
-// the header declaration (plain-name reloc). The first param is u32 so call
-// sites pass the id unmasked (retail mr, not clrlwi).
-__declspec(noinline) BdatFileData* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB) {
-    BdatFileData* handle = ::cf::CfBdat::spItmItemListFileData;
+// Resolve an item family/row id to its itemType/itemID columns (the item
+// family BDAT table is returned). The first param is u32 so call sites pass
+// the id unmasked (retail mr, not clrlwi).
+BdatHeader* CItem_resolveFamilyBdat(u32 v, u16* outA, u16* outB) {
+    BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
     BdatValue t1, t2;
     t1.w = getBdatStringColumnValue(handle, "itemType", v);
     *outA = t1.h;
@@ -1313,7 +1305,7 @@ __declspec(noinline) BdatFileData* CItem_resolveFamilyBdat(u32 v, u16* outA, u16
     *outB = t2.h;
     // Dispatch on the category written to outA (re-read through the pointer:
     // the intervening call may alias it).
-    BdatFileData* result = 0;
+    BdatHeader* result = 0;
     switch (*outA) {
     case 0: result = ::cf::CfBdat::spItmWpnListFileData; break;
     case 1: result = ::cf::CfBdat::spItmEquipListFileData; break;
@@ -1349,7 +1341,7 @@ u16 CItem_getKindFromFamily(int param) {
 // result in a stack slot (retail stw + lhz round-trip).
 u16 CItem_getNameIdFromFam(u16 value) {
     // Retail loads the BDAT handle before the zero-check branch.
-    BdatFileData* handle = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spItmItemListFileData;
     if (value != 0) {
         BdatValue tmp;
         tmp.w = getBdatStringColumnValue(handle, "itemID",
@@ -1381,14 +1373,11 @@ u32 CItem_sumFamilyByte6(u32 family) {
     return result;
 }
 
-// stub body not yet recovered; noinline keeps the retail `bl` at call sites.
-// extern "C": retail symbol is unmangled, so the call-site reloc must reference
-// the plain name (same rationale as CItemRec_packFromBdat's documented comment).
 // Initialise an item slot record: resolve the kind/row ids for the family
 // via CItem_resolveFamilyBdat, clear a kind-sized record, pack the family/kind/row
 // ids into the record word, restore the u16 at +0x04, then dispatch on the
 // kind to set the +0x06 count byte and refresh the category impl state.
-void __declspec(noinline) CItemData::initFromFamily(u32 a, u32 b) {
+void CItemData::initFromFamily(u32 a, u32 b) {
     u16 kind;
     u16 row;
     CItem_resolveFamilyBdat(a, &kind, &row);
@@ -1479,7 +1468,7 @@ static inline void CItem_bumpKindRanks() {
 }
 
 
-__declspec(noinline) CItemData* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2) {
+CItemData* CItem_findOrCreateRec(u32 a, s16* pOut1, u32 b, u32* pOut2) {
     *pOut1 = -1;
     *pOut2 = 0;
     if (a == 0) return 0;
@@ -1626,7 +1615,7 @@ int CItem_cmpAge(CItemData* const& a, CItemData* const& b) {
 // from CItemBlock_getKindList's list into a scratch buffer, std::sort them by
 // age (CItem_cmpAge) and renumber the ages 1..n in that order. Returns one past
 // the highest age (1 when the list is empty, 2 when a single record was found).
-extern "C" s32 __dt__801589BC(u32 arg) {
+s32 CItem_rerankKind(u32 arg) {
     s32 i;
     CItemData* list;        // r31
     s32 result = 1;         // r30
@@ -1670,7 +1659,7 @@ extern "C" s32 __dt__801589BC(u32 arg) {
 void CItem_rerankAllKinds() {
     s32 best = 1;
     for (s32 i = 2; i < 14; i++) {
-        s32 r = __dt__801589BC(i);
+        s32 r = CItem_rerankKind(i);
         u16 bb = (u16)best;
         if (bb < (u16)r)
             best = r;
@@ -1987,13 +1976,13 @@ char* sForcedColumnB = "materia1Per";
 
 // name-guess: dead-stripped name-column helper; SJIS/name/qst_name fill the
 // retail pool gap between itemType and cylinder_name.
-void CItem_lookupNameColumns(BdatFileData* h, u32 row) {
-    getBdatStringColumnValue(h, "\x83\x47\x81\x5b\x83\x65\x83\x8b\x8d\x7a\x90\xce", row);
+void CItem_lookupNameColumns(BdatHeader* h, u32 row) {
+    getBdatStringColumnValue(h, "エーテル鉱石", row);
     getBdatStringColumnValue(h, "name", row);
     getBdatStringColumnValue(h, "qst_name", row);
 }
 
-__declspec(noinline) void CItemSortBuf::buildSortName(u32 a,
+void CItemSortBuf::buildSortName(u32 a,
                                                     u32 b, u32 c, u32 d,
                                                     u32 e, u32 f) {
     CItemSortBuf* buf = this;
@@ -2020,7 +2009,7 @@ __declspec(noinline) void CItemSortBuf::buildSortName(u32 a,
     strcpy(prefix.mStr, sItemSortNamePrefix);
     if (b - 1 > 5) b = 1;
     if (d < 4 || b >= 11) d = 4;
-    BdatFileData* h170 = ::cf::CfBdat::spMnuItemFileData;
+    BdatHeader* h170 = ::cf::CfBdat::spMnuItemFileData;
     const char* s = (const char*)getBdatStringColumnValue(h170, "name", b + 0x94);
     s1.mLen = (s32)strlen(s);
     strcpy(s1.mStr, s);
@@ -2174,7 +2163,7 @@ void CItemData::initSlot(u32 family, u32 row, u16 kind) {
 // strings with the iteration digit, roll against the percent column, and on
 // success build a kind-9 scratch record, refresh it via the impl vtable,
 // append it to block's record array and copy it out. Returns 1 on success.
-s32 CItemFour::rollTwoColPick(u32 a, u32 unused, BdatFileData* c, u32 d, u32 e) {
+s32 CItemFour::rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e) {
     CItemFour* block = this;
     CItemData local;
     if (sTwoColPickLenInit == 0) {
@@ -2221,7 +2210,7 @@ void cf::ItemImpl::setDropRow(CItemData* item, u32 row) {}
 // percent columns, and on a successful roll initialise the 52-byte scratch
 // record, refresh the kind-impl state (setup/setSlotNum), append it to block's
 // record array and copy the record out. Returns 1 on success.
-s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatFileData* c, u32 d) {
+s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
     if (sThreeColLenInit == 0) {
@@ -2265,7 +2254,7 @@ s32 CItemFour::rollThreeCol(u32 a, u32 unused, BdatFileData* c, u32 d) {
 // percent columns, and on a successful roll initialise the 52-byte scratch
 // record, refresh the kind-impl state (setup/setSlotNum), append it to block's
 // record array and copy the record out. Returns 1 on success.
-s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
+s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
     if (sThreeColAltLenInit == 0) {
@@ -2308,7 +2297,7 @@ s32 CItemFour::rollThreeColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
 // with the iteration digit, read the BDAT name columns for the family/row,
 // and on a successful roll initialise the 52-byte scratch record, append it
 // to block's record array and copy the record out. Returns 1 on success.
-s32 CItemFour::rollTwoCol(u32 a, u32 unused, BdatFileData* c, u32 d) {
+s32 CItemFour::rollTwoCol(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
     if (sTwoColLenInit == 0) {
@@ -2343,7 +2332,7 @@ s32 CItemFour::rollTwoCol(u32 a, u32 unused, BdatFileData* c, u32 d) {
 // Same item-roll helper as CItem_rollTwoCol but operating on the
 // sTwoColAltColumnA/sTwoColAltColumnB column strings and the
 // sTwoColAltLen/sTwoColAltLenInit cache pair.
-s32 CItemFour::rollTwoColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
+s32 CItemFour::rollTwoColAlt(u32 a, u32 unused, BdatHeader* c, u32 d) {
     CItemFour* block = this;
     CItemData local;
     if (sTwoColAltLenInit == 0) {
@@ -2380,8 +2369,8 @@ s32 CItemFour::rollTwoColAlt(u32 a, u32 unused, BdatFileData* c, u32 d) {
 // BDAT name/percent columns, and on a passing roll build a 52-byte item
 // record (CItemData_initFromFamily + setup), tag its low flag bits, append it to block's
 // record array, and stop. Returns 1 when a record was appended.
-__declspec(noinline) s32 CItemFour::rollSubColumns(u32 item,
-                                                  u32 count, BdatFileData* handle, u32 x) {
+s32 CItemFour::rollSubColumns(u32 item,
+                                                  u32 count, BdatHeader* handle, u32 x) {
     CItemFour* block = this;
     CItemData local;
     s32 len = strlen(sSubColumnsColumnA) - 1;
@@ -2415,7 +2404,7 @@ __declspec(noinline) s32 CItemFour::rollSubColumns(u32 item,
 void CItemFour::rollForced(u32 row, s32 maxCount,
                               u32 forceA, u32 randomize, u32 forceB) {
     CItemFour* block = this;
-    BdatFileData* handle = ::cf::CfBdat::spCurDropNmlListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spCurDropNmlListFileData;
     s32 len = strlen(sForcedColumnA) - 1;
     CItemData local;   // 0x10
     BdatValue r1v;                // 0x0C
@@ -2466,8 +2455,8 @@ static inline s32 CItemFour_pickWeighted(const u16* probs) {
 // roll (retrying up to 100 times), roll the matching kind's record
 // (CItem_rollThreeColAlt / CItem_rollThreeCol / CItem_rollTwoColPick / CItem_rollSubColumns), and
 // dedupe the last two records when they share the same family id.
-void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 count, u32 row) {
-    BdatFileData* handle = ::cf::CfBdat::spCurDropRarListFileData;
+void CItemFour::rollWeighted4(u32 item, u32 count, u32 row) {
+    BdatHeader* handle = ::cf::CfBdat::spCurDropRarListFileData;
     BdatValue t1;
     BdatValue t2;
     BdatValue t3;
@@ -2488,20 +2477,20 @@ void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 co
     while (added < (s32)count) {
         s32 pick = CItemFour_pickWeighted(probs);
         if (pick == 0) {
-            added += block->rollThreeColAlt(item, count, handle, 1);
+            added += rollThreeColAlt(item, count, handle, 1);
         } else if (pick == 1) {
-            added += block->rollThreeCol(item, count, handle, 1);
+            added += rollThreeCol(item, count, handle, 1);
         } else if (pick == 2) {
-            added += block->rollTwoColPick(item, count, handle, 1, row);
+            added += rollTwoColPick(item, count, handle, 1, row);
         } else if (pick == 3) {
-            added += block->rollSubColumns(item, count, handle, 1);
+            added += rollSubColumns(item, count, handle, 1);
         }
         // Two picks of the same item family in a row: drop the newer one.
         if ((s32)count > 1 && added > 1) {
-            s32 last = (s32)block->mCount - 1;
-            if (last >= 1 && block->mItems[last].mWord.mId == block->mItems[last - 1].mWord.mId) {
+            s32 last = (s32)mCount - 1;
+            if (last >= 1 && mItems[last].mWord.mId == mItems[last - 1].mWord.mId) {
                 added--;
-                block->mCount--;
+                mCount--;
             }
         }
     }
@@ -2512,7 +2501,7 @@ void __declspec(noinline) CItem_rollWeighted4(CItemFour* block, u32 item, u32 co
 // to 100 times), roll the matching kind's record, and dedupe the last two
 // records when they share the same family id.
 void CItemFour::rollWeighted4B(u32 item, u32 count) {
-    BdatFileData* handle = ::cf::CfBdat::spCurDropSprListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spCurDropSprListFileData;
     u16 probs[4];
     BdatValue t1;
     BdatValue t2;
@@ -2571,7 +2560,7 @@ void CItemFour::refreshFourRec() {
 
 // Byte-read helper for item-box BDAT columns (inlined at each call site;
 // retail keeps the union spill + high-byte reload pattern per site).
-static u32 ItemColByte(BdatFileData* handle, const char* col, u32 row) {
+static u32 ItemColByte(BdatHeader* handle, const char* col, u32 row) {
     BdatValue t;
     t.w = getBdatStringColumnValue(handle, col, row);
     return t.b;
@@ -2582,7 +2571,7 @@ static u32 ItemColByte(BdatFileData* handle, const char* col, u32 row) {
 // dispatch on the event kind (1: roll up to 2 items; 2: roll 1 + one more;
 // 3: roll 1 + one more + a third item).
 void CItem_openAreaEventBox(s32 kind, u32 row) {
-    BdatFileData* handle = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spCurBtlEneListFileData;
     u32 item1 = ItemColByte(handle, "drop_nml", row);
     u32 item2 = ItemColByte(handle, "drop_rar", row);
     u32 item3 = ItemColByte(handle, "drop_spr", row);
@@ -2596,10 +2585,10 @@ void CItem_openAreaEventBox(s32 kind, u32 row) {
         block->rollForced(item1, 2, 0, 0, 0);
     } else if (kind == 2) {
         block->rollForced(item1, 1, 1, 0, (u16)flag != 0);
-        CItem_rollWeighted4(block, item2, 2, row);
+        block->rollWeighted4(item2, 2, row);
     } else if (kind == 3) {
         block->rollForced(item1, 1, 1, 0, (u16)flag != 0);
-        CItem_rollWeighted4(block, item2, 1, row);
+        block->rollWeighted4(item2, 1, row);
         block->rollWeighted4B(item3, 2);
     }
 }
@@ -2609,7 +2598,7 @@ void CItem_clearSharedBox() {
 }
 
 // Roll one item-box entry (type 1: fixed pick via CItem_rollForced, type 2:
-// weighted dispatch via CItem_rollWeighted4, type 3: random via CItem_rollWeighted4B)
+// weighted dispatch via CItemFour::rollWeighted4, type 3: random via CItemFour::rollWeighted4B)
 // into the shared four-record block, gated on three non-zero BDAT columns
 // and a free slot. Returns whether the block's record count changed.
 s32 CItem_rollBoxEntry(s32 type, u32 row) {
@@ -2630,7 +2619,7 @@ s32 CItem_rollBoxEntry(s32 type, u32 row) {
     if (type == 1) {
         blk->rollForced(a, 1, 0, 1, 0);
     } else if (type == 2) {
-        CItem_rollWeighted4(blk, b, 1, row);
+        blk->rollWeighted4(b, 1, row);
     } else if (type == 3) {
         blk->rollWeighted4B(c, 1);
     }
@@ -2650,7 +2639,7 @@ s32 CItem_createBoxContents(u32 id) {
     block->mCount = 0;
     CItemData scratch;       // 0x20
     memset(&scratch, 0, 0x34);
-    BdatFileData* handle = ::cf::CfBdat::spFldTboxListFileData;
+    BdatHeader* handle = ::cf::CfBdat::spFldTboxListFileData;
     s32 base = (s32)Bdat_GetRowBase_B41C(handle);
     s32 total = (s32)Bdat_GetMaxRow_B1EC(handle);
     for (s32 i = 0; i < total; i++) {

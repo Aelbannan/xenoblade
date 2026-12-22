@@ -157,7 +157,7 @@ void cf::CtrlObjectParamEquipStats::refresh(u32 index, cf::CtrlObjectParamEntry*
     }
     if (artsId != 0) {
         if (index == 5) {
-            BdatFileData* bdat = ::cf::CfBdat::spItmWpnListFileData;
+            BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
             char* col = lbl_eu_804FBCB0;
             // Every column result passes through one reusable word and is
             // narrowed on read (retail stw-home + typed reload shape).
@@ -196,7 +196,7 @@ void cf::CtrlObjectParamEquipStats::refresh(u32 index, cf::CtrlObjectParamEntry*
             work.c61 = getBdatStringColumnValue(bdat, col + 0x61, artsId);
             blk->field_1D = (u8)work.c61;
         } else {
-            BdatFileData* bdat = ::cf::CfBdat::spItmEquipListFileData;
+            BdatHeader* bdat = ::cf::CfBdat::spItmEquipListFileData;
             char* col = lbl_eu_804FBCB0;
             u32 colV;
             struct { u32 c48, c50, c66, c6F; } work;
@@ -267,7 +267,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(u32 index, s32 value) {
         if (index == 5 && field_00 == 1) {
             u32 newSlot = item->mWord.mId;
             const char* strBase = lbl_eu_804FBCB0;
-            BdatFileData* bdat = ::cf::CfBdat::spItmWpnListFileData;
+            BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
             u32 col1 = getBdatStringColumnValue(bdat, &strBase[0x58], oldSlot);
             u32 col2 = getBdatStringColumnValue(bdat, &strBase[0x58], newSlot);
             if ((u8)col1 != (u8)col2) {
@@ -764,7 +764,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
     cf::CfObjectActor* actor = findObjB28ById(field_00);
     mStatusTable.field_0x86C = field_00;
     if (arg2 == 0) {
-        BdatFileData* bdat = ::cf::CfBdat::spBtlPcListFileData;
+        BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         int result = mParam.CActorParam_getActorLevel();
         if (result > 0) {
             const char* strBase = lbl_eu_804FBCB0;
@@ -977,7 +977,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
     cf::CAttackSet* v125 = mParam.CActorParam_getArtsSlotIds();
     v125->resetAttackSetArts();
     if (artsKey == 0) {
-        BdatFileData* bdat = ::cf::CfBdat::spBtlPcListFileData;
+        BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         const char* strBase = lbl_eu_804FBCB0;
         u32 c1 = getBdatStringColumnValue(bdat, &strBase[0x228], field_00);
         cf::CAttackSet* data = mParam.CActorParam_getArtsSlotIds();
@@ -995,7 +995,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
         data = mParam.CActorParam_getArtsSlotIds();
         data->mArtsIds[5] = 0;
     } else {
-        BdatFileData* bdat = ::cf::CfBdat::spItmWpnListFileData;
+        BdatHeader* bdat = ::cf::CfBdat::spItmWpnListFileData;
         int loop = 0;
         do {
             if (loop >= 3) {
@@ -1090,7 +1090,7 @@ u32 cf::CtrlObjectParamEntry::getArtsDataWord() {
 // when the E6 bit-2 flag is set, and finally copy the record to the
 // slot-0x224 result and repeat the D4/D6 refresh for the (new) item.
 void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
-    BdatFileData* statBdat = ::cf::CfBdat::spBtlPcListFileData;
+    BdatHeader* statBdat = ::cf::CfBdat::spBtlPcListFileData;
     const char* cols = lbl_eu_804FBCB0;
     cf::CActorParam_UnkStruct3* stats = mParam.CActorParam_getArtsDataBlock();
 
@@ -1207,7 +1207,7 @@ void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
     cf::CActorParam_UnkStruct3* param;
     u32 value = valueArg;
     const char* const* pCol;
-    BdatFileData* statBdat;
+    BdatHeader* statBdat;
     int i;
     param = mParam.CActorParam_getArtsDataBlock();
     if (param->field_00 == value) return;
@@ -1218,7 +1218,7 @@ void cf::CtrlObjectParamEntry::rampArtsStatStep(u16 valueArg) {
     // conversion doubles and converts the float result back with
     // __cvt_fp2unsigned.
     pCol = sCtrlObjParamStatNames;
-    statBdat = static_cast<BdatFileData*>(::cf::CfBdat::spBtlPcListFileData);
+    statBdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
     i = 0;
     do {
         // Retail stores the raw column word to a stack slot and reloads the
@@ -1333,7 +1333,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     const char* strBase = lbl_eu_804FBCB0;
     void* fp = getFP(&strBase[0x101]);
     u16 rowKey = field_02[5];
-    BdatFileData* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
     u32 colv = getBdatStringColumnValue(itemBdat, &strBase[0x58], rowKey);
     u8 rowIdx = BdatValue::toU8(colv);
     // Snapshot the two slot offset tables through walking bases (retail
@@ -1370,7 +1370,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             cf::CtrlObjectParamArtsState* slotRow = &row->arts[col2];
             if (field_00 == 8 && gridRow == 2) {
                 u16 level = CItem_getNameIdFromFam(field_02[4]);
-                BdatFileData* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
+                BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
                 if (level == 0) {
                     row->palette[2][0] = artsId;
                     row->dirty = 1;
@@ -1463,7 +1463,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     u16 rowKey = field_02[5];
     rows = artsRows;
     Bdat_GetTable_AA34();
-    BdatFileData* fp = static_cast<BdatFileData*>(getFP(&strBase[0x101]));
+    BdatHeader* fp = getFP(&strBase[0x101]);
     union { u32 w; u8 b[4]; } v;
     v.w = getBdatStringColumnValue(
         ::cf::CfBdat::spItmWpnListFileData, &strBase[0x58], rowKey);
@@ -1546,7 +1546,7 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     int repeat = 0;
     int cap = 0x3E7;
     for (;;) {
-        BdatFileData* artsBdat = ::cf::CfBdat::spBtlGrowListFileData;
+        BdatHeader* artsBdat = ::cf::CfBdat::spBtlGrowListFileData;
         u32 level = mParam.CActorParam_getArtsLevel();
         int deficit;
         if ((level + 1) > 0x63) {
@@ -1662,7 +1662,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
         if (diff > 0x15) {
             result += 20;
             if (result > 0x63) result = 0x63;
-            BdatFileData* bdat = ::cf::CfBdat::spBtlGrowListFileData;
+            BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
             const char* strBase = lbl_eu_804FBCB0;
             v1v = getBdatStringColumnValue(bdat, &strBase[0x256], result);
             *v1 = (u16)v1v;
@@ -1899,7 +1899,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     //   rowSlotBase(r30) learned(r29) g(r25) s(r21)
     u32 row = mStatusTable.field_0x89C;
     const char* strBase = lbl_eu_804FBCB0;
-    BdatFileData* table = ::cf::CfBdat::spBtlPsvSkillFileData;
+    BdatHeader* table = ::cf::CfBdat::spBtlPsvSkillFileData;
     CPcKizunaSlot* grpCursor = mStatusTable.slots;
     int cap = mStatusTable.data888[row];
     u32 rowSlotBase = row * 4 + row;
@@ -1964,7 +1964,7 @@ void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateArtsTable* table,
     u8 v4;
     const char* strBase;
     u32 type;
-    BdatFileData* bdat;
+    BdatHeader* bdat;
     u16 id;
     u8 v5;
     u8 v6;

@@ -62,7 +62,6 @@ int CfRes_acquireSlot(int id, int incRef, int incCount);
 #include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern void* func_800B61FFC();
 
 
 // us-800b0f70 - Store float and its square to several globals.
@@ -146,8 +145,8 @@ void UnkClass_805764CC::ensureFactoryPool() {
     }
 }
 #pragma dont_inline reset  // noinline-ok: closes the block above
-// zeroFirstWord: zero the u32 at self (retail: li r0,0; stw r0,0x0(r3))
-void zeroFirstWord(void* obj) { *(u32*)obj = 0; }
+// zeroFirstWord: zero a flag word (retail: li r0,0; stw r0,0x0(r3))
+void zeroFirstWord(u32* word) { *word = 0; }
 // gflagClearAll: zero the global flag word (retail: li r0,0; stw r0,gEventSequenceFlags@sda21)
 void gflagClearAll() { extern u32 gEventSequenceFlags; gEventSequenceFlags = 0; }
 void gflag_setBits(unsigned long flags){extern unsigned long gEventSequenceFlags;gEventSequenceFlags |= flags;}
@@ -1025,9 +1024,9 @@ UnkClass_805764CC::~UnkClass_805764CC() {
 
 // Entry swap through a float-view temp: the value word moves via lfs/stfs.
 static inline void swapSortEntries(SortEntry* x, SortEntry* y) {
-    SortEntryF tmp = *(SortEntryF*)x;
-    *(SortEntryF*)x = *(SortEntryF*)y;
-    *(SortEntryF*)y = tmp;
+    SortEntry tmp = *x;
+    *x = *y;
+    *y = tmp;
 }
 
 // us-800b6178 - selectSortEntries
@@ -2239,7 +2238,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
                         cfObj->setObj6Cbit0();
                     }
                 }
-                SortEntryF rec;
+                SortEntry rec;
                 rec.mPointer = cfObj;
                 if (bit8Flag != 0 || bit2Flag != 0) {
                     rec.mValue = 0.1f;
@@ -2429,8 +2428,8 @@ void scanTboxByXY() {
 // dedup list unless already present; the count accumulates the per-entry
 // weight from CfObjectMove::relaySubB0Slot68.
 void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
-    SortEntryF* end = buf->end();
-    qsortEntries((void**)buf->begin(), (void**)end, cmpFloatAt4);
+    SortEntry* end = buf->end();
+    qsortEntries(buf->begin(), end, cmpFloatAt4);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
     if (getUnk80664658() != 0) {
@@ -2452,7 +2451,7 @@ void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
     u32 count = 0;
     itBuf.clear();
     KyoshinHeap_GetMaxSize38();
-    SortEntryF* cur = buf->begin();
+    SortEntry* cur = buf->begin();
     while (cur != buf->end()) {
         cf::CfObject* obj = cur->mPointer;
         if (obj->testFlags(0x100000)) {
@@ -2486,7 +2485,7 @@ void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
         cur++;
     }
 }
-SortEntryF* SpeedSortBuffer::begin() { return mRecords; }
+SortEntry* SpeedSortBuffer::begin() { return mRecords; }
 // Inlined by probeReadyLists once per list (retail emits four copies).
 static inline bool listReady45A0(reslist<cf::CfObject*>* list) {
     _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
@@ -2889,8 +2888,8 @@ void UnkClass_805764CC::tickObjectLists(cf::CfObjectMove* arg, int other) {
     }
     // Count nodes in the BEC list head (sentinel-terminated circular chain).
     u32 count = 0;
-    u32 becHead = (u32)field_0xBE8.mStartNodePtr;
-    for (u32 p = *(u32*)becHead; p != becHead; p = *(u32*)p) {
+    _reslist_node<cf::CfObject*>* becHead = field_0xBE8.mStartNodePtr;
+    for (_reslist_node<cf::CfObject*>* p = becHead->mNext; p != becHead; p = p->mNext) {
         count++;
     }
     sBecListNodeCount = count;
@@ -3071,25 +3070,23 @@ found:
 // ranges of <=20 entries fall back to the insertion-sort finisher.
 // Retail prologue calls _savegpr_25/_restgpr_25 runtime helpers (MSL-style
 // object compiled without -use_lmw_stmw).
-void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
-    SortEntryF* first = (SortEntryF*)firstV;
-    SortEntryF* last = (SortEntryF*)lastV;
+void qsortEntriesIndirect(SortEntry* first, SortEntry* last, SortEntryCompare& cmp) {
     for (;;) {
         s32 count = last - first;
         if (count <= 1) {
             return;
         }
         if (count <= 20) {
-            selectSortEntries((SortEntry*)first, (SortEntry*)last, cmp);
+            selectSortEntries(first, last, cmp);
             return;
         }
         int j = sQsortIndirectPivotJitter;
-        SortEntryF* p1 = first + (count / 4 + j % 5);
+        SortEntry* p1 = first + (count / 4 + j % 5);
         int k = j + 1;
         if (k >= 5) {
             k -= 5;
         }
-        SortEntryF* p2 = first + (3 * count / 4 + k % 5);
+        SortEntry* p2 = first + (3 * count / 4 + k % 5);
         int nextJ = k + 1;
         if (nextJ >= 5) {
             sQsortIndirectPivotJitter = -4;
@@ -3098,14 +3095,14 @@ void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
         }
         // Median-of-3 anchor: the slot just below `last`, reused as the
         // partition sentinel.
-        SortEntryF* end = last - 1;
-        insertSortTriple((SortEntry*)p1, (SortEntry*)p2, (SortEntry*)end, cmp);
+        SortEntry* end = last - 1;
+        insertSortTriple(p1, p2, end, cmp);
 
         // Hoare partition with the median element parked at last-1.
-        SortEntryF* piv = end;
-        SortEntryF* hi = end;
-        SortEntryF* lo = first;
-        while (cmp((SortEntry*)lo, (SortEntry*)piv) != 0) {
+        SortEntry* piv = end;
+        SortEntry* hi = end;
+        SortEntry* lo = first;
+        while (cmp(lo, piv) != 0) {
             ++lo;
         }
         do {
@@ -3113,51 +3110,51 @@ void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
             if (lo == hi) {
                 break;
             }
-        } while (cmp((SortEntry*)hi, (SortEntry*)piv) == 0);
+        } while (cmp(hi, piv) == 0);
         if (lo < hi) {
             // First partition iteration peeled; the trailing loop shares one
             // scan-pair copy (matches retail's two swap bodies / two scans).
             {
-                swapSortEntries((SortEntry*)lo, (SortEntry*)hi);
+                swapSortEntries(lo, hi);
             }
             for (;;) {
                 do {
                     ++lo;
-                } while (cmp((SortEntry*)lo, (SortEntry*)piv) != 0);
+                } while (cmp(lo, piv) != 0);
                 do {
                     --hi;
-                } while (cmp((SortEntry*)hi, (SortEntry*)piv) == 0);
+                } while (cmp(hi, piv) == 0);
                 if (lo >= hi) {
                     break;
                 }
-                swapSortEntries((SortEntry*)lo, (SortEntry*)hi);
+                swapSortEntries(lo, hi);
             }
         }
 
         if (lo == first) {
             // Nothing sorted below lo: swap the stuck first element with
             // the pivot slot, then re-scan comparing everything to *first.
-            swapSortEntries((SortEntry*)lo, (SortEntry*)piv);
+            swapSortEntries(lo, piv);
             ++lo;
             hi = last - 1;
-            while (lo != last && cmp((SortEntry*)first, (SortEntry*)lo) == 0) {
+            while (lo != last && cmp(first, lo) == 0) {
                 ++lo;
             }
             if (lo < hi) {
-                swapSortEntries((SortEntry*)lo, (SortEntry*)hi);
+                swapSortEntries(lo, hi);
             }
             while (lo < hi) {
                 // Unguarded rescan: retail drops the lo!=last check here.
-                while (cmp((SortEntry*)first, (SortEntry*)lo) == 0) {
+                while (cmp(first, lo) == 0) {
                     ++lo;
                 }
                 do {
                     --hi;
-                } while (cmp((SortEntry*)first, (SortEntry*)hi) != 0);
+                } while (cmp(first, hi) != 0);
                 if (lo >= hi) {
                     break;
                 }
-                swapSortEntries((SortEntry*)lo, (SortEntry*)hi);
+                swapSortEntries(lo, hi);
                 ++lo;
             }
             first = lo;
@@ -3166,10 +3163,10 @@ void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
             s32 leftCnt = lo - first;
             s32 rightCnt = last - lo;
             if (leftCnt >= rightCnt) {
-                qsortEntriesIndirect((void**)lo, (void**)last, cmp);
+                qsortEntriesIndirect(lo, last, cmp);
                 last = lo;
             } else {
-                qsortEntriesIndirect((void**)first, (void**)lo, cmp);
+                qsortEntriesIndirect(first, lo, cmp);
                 first = lo;
             }
         }
@@ -3181,30 +3178,28 @@ void qsortEntriesIndirect(void** firstV, void** lastV, SortEntryCompare& cmp) {
 // Same driver as qsortEntriesIndirect but with a plain function-pointer compare;
 // the callee takes its address (a stack slot) instead of the value.
 // Floor: this group (qsortEntries, qsortEntriesIndirect, insertSortTriple,
-// selectSortEntries) is retail's MSL std::sort<SortEntryF*, cmp> instantiation
+// selectSortEntries) is retail's MSL std::sort<SortEntry*, cmp> instantiation
 // (sort<F>, sort<F&>, __sort132, __selection_sort). Written out by hand because
 // retail calls __selection_sort out of line here while CPartsChange (same
 // -inline noauto flags) inlines it, and no single stl/algorithm header lets
 // both TUs match. std::sort with this header is otherwise instruction-identical.
-void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const void*)) {
-    SortEntryF* first = (SortEntryF*)firstV;
-    SortEntryF* last = (SortEntryF*)lastV;
+void qsortEntries(SortEntry* first, SortEntry* last, SortEntryCompare cmp) {
     for (;;) {
         s32 count = last - first;
         if (count <= 1) {
             return;
         }
         if (count <= 20) {
-            selectSortEntries((SortEntry*)first, (SortEntry*)last, reinterpret_cast<SortEntryCompare&>(cmp));
+            selectSortEntries(first, last, cmp);
             return;
         }
         int j = sQsortDirectPivotJitter;
-        SortEntryF* p1 = first + (count / 4 + j % 5);
+        SortEntry* p1 = first + (count / 4 + j % 5);
         int k = j + 1;
         if (k >= 5) {
             k -= 5;
         }
-        SortEntryF* p2 = first + (3 * count / 4 + k % 5);
+        SortEntry* p2 = first + (3 * count / 4 + k % 5);
         int nextJ = k + 1;
         if (nextJ >= 5) {
             sQsortDirectPivotJitter = -4;
@@ -3213,11 +3208,11 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
         }
         // Median-of-3 anchor: the slot just below `last`, reused as both
         // the partition pivot and the descending cursor.
-        SortEntryF* end = last - 1;
-        insertSortTriple((SortEntry*)p1, (SortEntry*)p2, (SortEntry*)end, reinterpret_cast<SortEntryCompare&>(cmp));
+        SortEntry* end = last - 1;
+        insertSortTriple(p1, p2, end, cmp);
 
-        SortEntryF* hi = end;
-        SortEntryF* lo = first;
+        SortEntry* hi = end;
+        SortEntry* lo = first;
         while (cmp(lo, end) != 0) {
             ++lo;
         }
@@ -3228,7 +3223,7 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
             }
         } while (cmp(hi, end) == 0);
         while (lo < hi) {
-            SortEntryF t = *lo;
+            SortEntry t = *lo;
             *lo = *hi;
             *hi = t;
             do {
@@ -3242,7 +3237,7 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
         if (lo == first) {
             // Nothing sorted below lo: swap the stuck first element with
             // the pivot slot, then re-scan comparing everything to *first.
-            SortEntryF t = *lo;
+            SortEntry t = *lo;
             *lo = *end;
             *end = t;
             ++lo;
@@ -3251,7 +3246,7 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
                 ++lo;
             }
             if (lo < hi) {
-                SortEntryF t2 = *lo;
+                SortEntry t2 = *lo;
                 *lo = *hi;
                 *hi = t2;
             }
@@ -3265,7 +3260,7 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
                 if (lo >= hi) {
                     break;
                 }
-                SortEntryF t3 = *lo;
+                SortEntry t3 = *lo;
                 *lo = *hi;
                 *hi = t3;
                 ++lo;
@@ -3275,10 +3270,10 @@ void qsortEntries(void** firstV, void** lastV, int (*cmp)(const void*, const voi
             s32 leftCnt = lo - first;
             s32 rightCnt = last - lo;
             if (leftCnt >= rightCnt) {
-                qsortEntriesIndirect((void**)lo, (void**)last, reinterpret_cast<SortEntryCompare&>(cmp));
+                qsortEntriesIndirect(lo, last, cmp);
                 last = lo;
             } else {
-                qsortEntriesIndirect((void**)first, (void**)lo, reinterpret_cast<SortEntryCompare&>(cmp));
+                qsortEntriesIndirect(first, lo, cmp);
                 first = lo;
             }
         }
@@ -3667,14 +3662,14 @@ u32 UnkClass_800B0AD8::workBufSize() {
 void clearFixStrBuf(ml::FixStr<64>* str) {
     str->clear();
 }
-SortEntryF* SpeedSortBuffer::end() {
+SortEntry* SpeedSortBuffer::end() {
     return mRecords + mCount;
 }
 u32& SpeedIdBuffer::operator[](u32 index) {
     return mItems[index];
 }
-int cmpFloatAt4(const void* a, const void* b) {
-    return ((const float*)a)[1] < ((const float*)b)[1];
+int cmpFloatAt4(SortEntry* a, SortEntry* b) {
+    return a->mValue < b->mValue;
 }
 
 int scaleAboveZero() {
@@ -3708,7 +3703,7 @@ void unlinkMatchingNode(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
 int cf::CfObject::testObj68mask(u32 mask) {
     return (mFlags68 & mask) != 0;
 }
-void SpeedSortBuffer::push_back(const SortEntryF& rec) {
+void SpeedSortBuffer::push_back(const SortEntry& rec) {
     mRecords[mCount++] = rec;
 }
 

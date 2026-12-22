@@ -66,8 +66,6 @@ u16 CItem_getNameIdFromFam(u16 value);                                        //
 
 
 // CtrlObjectParam_ReapplyArtsSet helpers (code_8025F2E8.cpp / code_80280F44.cpp).
-extern "C" void KizunagramStoreTotalEntry(cf::CActorParamStatusTable* artsSet, u32 row, u32 slot, u32 idx);   // slot fill
-extern "C" void KizunagramStoreChartEntry(cf::CActorParamStatusTable* artsSet, u32 row, u32 slot);            // slot clear
 void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
 

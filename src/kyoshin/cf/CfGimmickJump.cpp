@@ -40,27 +40,27 @@ static inline f32 wrapRad(f32 angle) {
 
 // Lift sound position: the pad's position, at the leading player's height
 // clamped to the lift's travel.
-static inline void calcLiftSoundPos(CfGimmickJump* self, ml::CVec3* pos) {
+inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
     CfObjectMove* player = CfGameManager::getPlayer(0);
     if (player != 0) {
         pos->y = player->CfObject_getPosVector()->y;
     }
-    if (pos->y > self->mTop + self->field_04.y) {
-        pos->y = self->mTop + self->field_04.y;
-    } else if (pos->y < self->field_04.y) {
-        pos->y = self->field_04.y;
+    if (pos->y > mTop + field_04.y) {
+        pos->y = mTop + field_04.y;
+    } else if (pos->y < field_04.y) {
+        pos->y = field_04.y;
     }
 }
 
-static inline void updateLiftSound(CfGimmickJump* self) {
-    if (self->field_80 != 0) {
-        if (CfSoundMan_TouchSlotById(self->field_80) != 0) {
+inline void CfGimmickJump::updateLiftSound() {
+    if (field_80 != 0) {
+        if (CfSoundMan_TouchSlotById(field_80) != 0) {
             ml::CVec3 pos;
-            pos.set(self->field_04);
-            calcLiftSoundPos(self, &pos);
-            CfSoundMan_WriteSlotParam(self->field_80, &pos);
+            pos.set(field_04);
+            calcLiftSoundPos(&pos);
+            CfSoundMan_WriteSlotParam(field_80, &pos);
         } else {
-            self->field_80 = 0;
+            field_80 = 0;
         }
     }
 }
@@ -294,7 +294,7 @@ void CfGimmickJump::startLift() {
         if (mJumpSe != 0) {
             ml::CVec3 pos;
             pos.set(field_04);
-            calcLiftSoundPos(this, &pos);
+            calcLiftSoundPos(&pos);
             field_80 = CfGimmick_PlaySoundAtPosScaled(mJumpSe, &pos, 150.0f);
         }
         field_74 &= ~1;
@@ -304,7 +304,7 @@ void CfGimmickJump::startLift() {
 
 // State 2: hold before the rise.
 void CfGimmickJump::waitLift() {
-    updateLiftSound(this);
+    updateLiftSound();
     if (mTimer >= (f32)(mJumpS + mWait * 30)) {
         mState = 3;
         mTimer = 0.0f;
@@ -316,7 +316,7 @@ void CfGimmickJump::waitLift() {
 void CfGimmickJump::runLift() {
     CActParamAnimGame* anim;
     bool finished = false;
-    updateLiftSound(this);
+    updateLiftSound();
 
     f32 step = mRiseSpeed * gmScene->getFrameDelta();
     if (mTimer <= mRiseFrames) {

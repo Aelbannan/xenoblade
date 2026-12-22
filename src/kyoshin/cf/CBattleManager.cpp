@@ -5014,7 +5014,7 @@ target->CActorParam_resetGaugesAndRefresh();                            // slot 
             if (cnt <= 1) {
                 CCharVoiceMan_FlagBattleActiveVoice();
                 SysWinLog_PollBattleStart();
-                dispatchScenarioHelp(cf::CHelpManager::sInstance);
+                cf::CHelpManager::sInstance->dispatchScenarioHelp();
             } else if (attacker->unk64 & 0x2) {
                 // ---- 0x800EA854: enum-list walk ----
                 CfEnumListHolder holder;
@@ -5066,7 +5066,7 @@ target->CActorParam_resetGaugesAndRefresh();                            // slot 
     } else {
         // 0x800EAA88: target is a player -- rescue via the help manager
         if (target->unk64 & 0x2) {
-            updateBattleHelpState(cf::CHelpManager::sInstance, target);
+            cf::CHelpManager::sInstance->updateBattleHelpState(target);
         }
     }
 

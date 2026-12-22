@@ -152,7 +152,7 @@ void CSysWinScenarioLog::Move() {
     {
         switch (mState) {
         case 0:
-            SysWinLog_OpenContent(this);
+            openContent();
             break;
         case 1:
             if (advanceAnimTransform(mpAnim, 1.0f) != 0) {
@@ -244,21 +244,21 @@ CSysWinScenarioLog* SysWinLog_GetInstance() {
 }
 
 // ---------------------------------------------------------------------------
-// SysWinLog_OpenContent (us-80280ef0)
+// CSysWinScenarioLog::openContent (us-80280ef0)
 // Open the scenario-log window content (Move state 0): guard on the layout
 // being loaded and the BDAT file pointer being set, mark the window busy,
 // pick the first message row whose id reaches the message-count threshold,
 // stamp the four text fields, resolve the texture for the current game mode
 // and size the picture pane from its dims.
 // ---------------------------------------------------------------------------
-void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
-    if (self->mpLayout == 0) {
+void CSysWinScenarioLog::openContent() {
+    if (mpLayout == 0) {
         return;
     }
     if (sSysWinScenarioLogBdat == 0) {
         return;
     }
-    self->mState = 1;
+    mState = 1;
     playUISound(0xd);
     // (u32) cast pins the extern "C" decl (pluginUi.hpp's C++ int overload
     // would otherwise mangle the reloc to CtrlRemote_TouchBitByArg__Fi).
@@ -276,12 +276,12 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
         i++;
     }
     char* s = BdatTouchStringCell("MNU_main", "name", 0x19);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_titlemes", s, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", s, 0);
     char* t = BdatGetPtrDirect(sSysWinScenarioLogBdat, "help",
                             (u16)chosen);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_sysmes01", t, self->mpTagProcessor);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", t, mpTagProcessor);
     char* u = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-    LayoutSetTextBoxFmtValue(self->mpLayout, "txt_close00", u, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, 0);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                           ? "fileID_2"
                           : "fileID_1";
@@ -292,12 +292,12 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     if (mat == 0) {
         return;
     }
-    PaneSetTexPaletteByName(self->mpLayout, "pic_btn00", (TPLPalette*)mat);
+    PaneSetTexPaletteByName(mpLayout, "pic_btn00", (TPLPalette*)mat);
     TPLPalette* pal = (TPLPalette*)mat;
     u16 w = pal->descriptorArray->textureHeader->width;
     u16 h = pal->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =
-        self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
+        mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
     if (pane == 0) {
         return;
     }

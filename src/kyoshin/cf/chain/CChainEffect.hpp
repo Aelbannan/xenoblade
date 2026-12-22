@@ -15,6 +15,16 @@ namespace cf {
         virtual void releaseEffect(CfObjectEff* eff);
         virtual ~CChainEffect() {}
 
+        // Clears the two link words (+0x04/+0x08).
+        void clearLink();
+        // Unbinds the current link, then clears.
+        void teardownLink();
+        // Binds (a != 0) the effect to the resolved owner/target, or tears the
+        // current link down (a == 0).
+        void bindLink(int a, int b, CChainActor* c, CChainActor* d, int e);
+        // Unbinds the effect when its owner is @p obj.
+        void unlinkOnOwnerMatch(u32 obj);
+
         //0x0: vtable
         //0x0-4: IObjectInfo
         CfObjectEff* unk4;   // bound effect (its mFieldB0 points back here)
@@ -22,18 +32,12 @@ namespace cf {
     };
 }
 
-void chainBindEffectLink(cf::CChainEffect*, int a, int b, cf::CChainActor* c, cf::CChainActor* d, int e);
-
 // Real C++ linkage helpers defined in CChainEffect.cpp (retail symbols carry
 // these manglings). Callers include this owning header instead of keeping
 // per-TU extern "C" copies.
 void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
 void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
-void chainClearTwoWords(cf::CChainEffect* self);
-void chainTeardownLinkClear(cf::CChainEffect* self);
-// Unbinds the effect when its owner is @p obj (retail C-linkage symbol).
-extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj);
 
 
 // ---------------------------------------------------------------------------

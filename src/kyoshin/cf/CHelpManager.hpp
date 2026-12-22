@@ -15,19 +15,15 @@ class CfObjectActor;
 struct CHelpListHolder {
     CHelpListHolder();
 
+    // Binds a NULL-terminated CHelp array and resets each item.
+    void bindItems(void** items, u8 flag);
+    // Dispatches triggered items; drops the list once every item has fired.
+    void clear();
+
     void** mItems; // 0x0
     u8 mFlag;      // 0x4
     u8 pad_5[3];   // 0x5..0x7
 };
-
-} // namespace cf
-
-// List helpers (defined in CHelpListHolder.cpp; retail calls them with real
-// `bl`s from CHelpManager.o).
-void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 flag);
-void clearHelpList(cf::CHelpListHolder* self);
-
-namespace cf {
 
 // Tutorial-help manager (size 0x20). The vptr follows the members (+0x1C);
 // ~CHelpManager is the key function, so CHelpManager.o emits the vtable.
@@ -59,6 +55,19 @@ public:
     // Builds the singleton in MEM2 (called once from CfGameManager's first boot).
     static void create();
 
+    void reset();
+    void update();
+    // Scenario-specific battle hints (CBattleManager).
+    void dispatchScenarioHelp();
+    void updateBattleHelpState(CfObjectActor* obj);
+    // Help-popup gate (also called by CHelp_GameOver).
+    int isPopupReady();
+
+private:
+    inline void bindScenarioHelp();
+
+public:
+
     // name-guess: retail .sbss singleton (US/EU lbl_eu_80664A10; JP unnamed),
     // set by the creator and cleared by destroyHelpManager.
     static CHelpManager* sInstance;
@@ -77,15 +86,10 @@ struct CHelpTableEntry {
 
 } // namespace cf
 
-// Help-popup gate (CHelpManager.cpp; also called by CHelp_GameOver).
-extern "C" int isHelpPopupReady(cf::CHelpManager* self);
-
 // Battle-manager hooks (retail-unmangled).
 namespace cf { class CfObjectActor; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern u32 gmPauseFlags; // menu-open flag (bit 24)
 u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)
-void dispatchScenarioHelp(cf::CHelpManager* manager);
-void updateBattleHelpState(cf::CHelpManager* manager, cf::CfObjectActor* obj);
 extern "C" void destroyHelpManager();

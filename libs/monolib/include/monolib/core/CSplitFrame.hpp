@@ -42,8 +42,8 @@ public:
     WORK_ID mView2; // 0x14
 
     // Compute the scissor rectangle for the first pane.
-    static void getScissorRect1(ml::CRect16& out, const CSplitFrame* self);
+    static void getScissorRect1(ml::CRect16& out, const CSplitFrame* frame);
 
     // Compute the scissor rectangle for the second pane (beyond the border).
-    static void getScissorRect2(ml::CRect16& out, const CSplitFrame* self);
+    static void getScissorRect2(ml::CRect16& out, const CSplitFrame* frame);
 };

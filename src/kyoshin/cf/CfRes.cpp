@@ -307,7 +307,7 @@ char* CfRes_lookupStrTable(char* table, int index, void** out) {
 
 // CfRes_getNameRecCount: return the +4 count of a string-keyed record when its
 // inline key matches the global name key (gResKeyDap1), else 0.
-extern "C" int CfRes_getNameRecCount(CfResNameRec* rec) {
+int CfRes_getNameRecCount(CfResNameRec* rec) {
     if (rec != 0) {
         int same = strcmp(gResKeyDap1, rec->mKey) == 0;
         if (same) {
@@ -324,7 +324,7 @@ extern "C" int CfRes_getNameRecCount(CfResNameRec* rec) {
 // matched class id is stored to *outType. Returns the resolved path pointer
 // (null when base is missing or carries the manager key). Retail re-checks
 // the key condition redundantly before selecting the record.
-extern "C" char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10) {
+char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10) {
     u32* rec;
     char* result = 0;
     *outType = 0;
@@ -398,7 +398,7 @@ extern "C" int CfRes_lookupNameTable(int a, int b, int* out) {
 
 // CfRes_tryResolveLink: forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveAndLinkB8) when the CfRes manager exists; 0 otherwise.
-extern "C" int CfRes_tryResolveLink(int a, int b, int c) {
+int CfRes_tryResolveLink(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
         ret = CfRes_getInstance()->resolveAndLinkB8(a, b, c);
@@ -450,7 +450,7 @@ int CfRes_checkFlags_2000400() {
 
 // CfRes_tryResolveSlotF4: forward (a, b, c) into the manager's resource resolver
 // (CfRes_resolveSlotF4) when the CfRes manager exists; 0 otherwise.
-extern "C" int CfRes_tryResolveSlotF4(int a, int b, int c) {
+int CfRes_tryResolveSlotF4(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
         ret = CfRes_getInstance()->resolveSlotF4(a, b, c);
@@ -460,7 +460,7 @@ extern "C" int CfRes_tryResolveSlotF4(int a, int b, int c) {
 
 // CfRes_tryResolveSlot130: forward (a, b, c, d) into the manager's resource resolver
 // (CfRes_resolveSlot130) when the CfRes manager exists; 0 otherwise.
-extern "C" int CfRes_tryResolveSlot130(int a, int b, int c, int d) {
+int CfRes_tryResolveSlot130(int a, int b, int c, int d) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
         ret = CfRes_getInstance()->resolveSlot130(a, b, c, d);
@@ -489,7 +489,7 @@ int CfRes_tryRefreshSlot16C(int a, int b) {
 }
 
 // CfRes_tryUpdateSlot16C: register the resource with the CfRes manager if it exists
-extern "C" void CfRes_tryUpdateSlot16C(u32 size) {
+void CfRes_tryUpdateSlot16C(u32 size) {
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance()->updateSlot16C(size);
     }
@@ -584,7 +584,7 @@ int CfRes_lookupLocalIndex(u32 handle) {
 
 // CfRes_tryResolveToken: forward (a, b) into the manager's resource resolver
 // (resolveTokenEntry) when the CfRes manager exists; 0 otherwise.
-extern "C" void* CfRes_tryResolveToken(u32 packed, int* out) {
+void* CfRes_tryResolveToken(u32 packed, int* out) {
     void* ret = 0;
     if (CfRes_getInstance() != 0) {
         ret = CfRes_getInstance()->resolveTokenEntry(packed, out);
@@ -639,7 +639,7 @@ extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, IWorkEve
 // catalog stub keeps the call relocs resolvable until its own target is
 // worked. The unit's -inline noauto keeps callers (CfRes_isGridLoadIdle) from
 // inlining the body.
-extern "C" ResInfoEntry* CfRes_getPcGridEntry(int id, int a) {
+ResInfoEntry* CfRes_getPcGridEntry(int id, int a) {
     if (!CfRes_getInstance())
         return 0;
     return CfRes_getInstance()->getPcGridEntryAt(id, a);
@@ -687,7 +687,7 @@ ResInfoEntry* cf::CfRes::getArrayElem22(int idx) {
 }
 
 // CfRes_getArrayElem18Idx: return the manager's array-elem-18 slot if the manager exists
-extern "C" ResInfoEntry* CfRes_getArrayElem18Idx(int arg) {
+ResInfoEntry* CfRes_getArrayElem18Idx(int arg) {
     if (CfRes_getInstance() != 0) {
         return CfRes_getInstance()->getArrayElem18(arg);
     }

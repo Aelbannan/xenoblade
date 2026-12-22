@@ -136,9 +136,7 @@
   },
   "libs/monolib/include/monolib/core/CScheduleItem.hpp": {},
   "libs/monolib/include/monolib/core/CScriptCode.hpp": {},
-  "libs/monolib/include/monolib/core/CSplitFrame.hpp": {
-   "self_params": 2
-  },
+  "libs/monolib/include/monolib/core/CSplitFrame.hpp": {},
   "libs/monolib/include/monolib/core/CTaskManager.hpp": {},
   "libs/monolib/include/monolib/core/CToken.hpp": {},
   "libs/monolib/include/monolib/core/CView.hpp": {},
@@ -609,9 +607,7 @@
    "c_style_prim_ptr_cast": 5,
    "ptr_to_int_cast": 1
   },
-  "libs/monolib/src/core/CSplitFrame.cpp": {
-   "self_params": 2
-  },
+  "libs/monolib/src/core/CSplitFrame.cpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
    "extern_c_nonlbl_decl": 1,
@@ -1185,17 +1181,16 @@
    "reg_local": 4
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
-   "c_style_prim_ptr_cast": 12,
+   "c_style_prim_ptr_cast": 11,
    "c_style_ptr_cast": 31,
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 4,
-   "ptr_arith": 4,
+   "ptr_arith": 3,
    "ptr_pun_deref": 6,
    "ptr_to_int_cast": 2,
    "reg_local": 2,
    "reinterpret_cast": 2,
-   "self_params": 2,
-   "void_ptr": 10
+   "void_ptr": 12
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -2041,8 +2036,7 @@
   },
   "src/kyoshin/CPassiveSkill.hpp": {},
   "src/kyoshin/CPcKizunaChart.cpp": {
-   "extern_c_nonlbl_def": 4,
-   "self_params": 3,
+   "extern_c_nonlbl_def": 2,
    "void_ptr": 4
   },
   "src/kyoshin/CPcKizunagram.cpp": {
@@ -2051,7 +2045,6 @@
    "void_ptr": 5
   },
   "src/kyoshin/CPcKizunagram.hpp": {
-   "self_params": 1,
    "void_ptr": 3
   },
   "src/kyoshin/CPcKizunagramHelpers.hpp": {},
@@ -2158,12 +2151,10 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
    "pre_include_define": 2,
-   "self_params": 1,
    "void_ptr": 3
   },
   "src/kyoshin/CSysWinScenarioLog.hpp": {
    "extern_c_nonlbl_decl": 3,
-   "self_params": 3,
    "void_ptr": 2
   },
   "src/kyoshin/CSysWinSelect.hpp": {
@@ -2414,8 +2405,7 @@
    "void_ptr": 33
   },
   "src/kyoshin/cf/CHelpManager.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "self_params": 3
+   "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/cf/CInfoCf.cpp": {},
   "src/kyoshin/cf/CInfoCf.hpp": {
@@ -2468,10 +2458,7 @@
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/cf/CTaskCulling.hpp": {
-   "rn_params": 4,
-   "self_params": 4
-  },
+  "src/kyoshin/cf/CTaskCulling.hpp": {},
   "src/kyoshin/cf/CTaskEnvironment.cpp": {
    "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 2,
@@ -2503,13 +2490,11 @@
    "c_style_ptr_cast": 1,
    "goto_count": 1,
    "pre_include_define": 1,
-   "reinterpret_cast": 7,
-   "self_params": 3
+   "reinterpret_cast": 7
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {
-   "extern_c_nonlbl_decl": 20,
+   "extern_c_nonlbl_decl": 17,
    "reinterpret_cast": 1,
-   "self_params": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
@@ -2633,7 +2618,6 @@
    "c_style_ptr_cast": 3,
    "extern_c_nonlbl_decl": 2,
    "ptr_pun_deref": 1,
-   "self_params": 3,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfGimmickJump.hpp": {},
@@ -2754,7 +2738,7 @@
   "src/kyoshin/cf/CfRes.cpp": {
    "c_style_prim_ptr_cast": 11,
    "c_style_ptr_cast": 12,
-   "extern_c_nonlbl_def": 13,
+   "extern_c_nonlbl_def": 4,
    "extern_cpp_decl": 4,
    "goto_count": 1,
    "pseudo_member": 6,
@@ -2763,7 +2747,7 @@
    "void_ptr": 22
   },
   "src/kyoshin/cf/CfRes.hpp": {
-   "extern_c_nonlbl_decl": 17,
+   "extern_c_nonlbl_decl": 2,
    "void_ptr": 7
   },
   "src/kyoshin/cf/CfResBuffer.hpp": {},
@@ -2786,7 +2770,7 @@
    "reinterpret_cast": 6
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {
-   "extern_c_nonlbl_decl": 5,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
@@ -2908,7 +2892,7 @@
    "void_ptr": 8
   },
   "src/kyoshin/cf/CtrlObjectParam.hpp": {
-   "extern_c_nonlbl_decl": 6,
+   "extern_c_nonlbl_decl": 4,
    "void_ptr": 6
   },
   "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
@@ -2988,8 +2972,7 @@
   },
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "self_params": 2
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {
    "c_style_prim_ptr_cast": 2,
@@ -3007,8 +2990,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/chain/CChainEffect.hpp": {
-   "extern_c_nonlbl_decl": 1,
-   "self_params": 3,
    "void_ptr": 4
   },
   "src/kyoshin/cf/chain/CChainImports.hpp": {
@@ -3441,12 +3422,10 @@
    "extern_c_nonlbl_def": 1,
    "extern_cpp_decl": 9,
    "reinterpret_cast": 5,
-   "self_params": 5,
    "void_ptr": 1
   },
   "src/kyoshin/code_800A3B24.hpp": {
-   "extern_c_nonlbl_decl": 2,
-   "self_params": 5
+   "extern_c_nonlbl_decl": 2
   },
   "src/kyoshin/code_800A75FC.cpp": {
    "c_style_prim_ptr_cast": 6,
@@ -4063,10 +4042,7 @@
   "src/kyoshin/plugin/ocBuiltin.cpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "src/kyoshin/plugin/ocBuiltin.hpp": {
-   "rn_params": 3,
-   "self_params": 3
-  },
+  "src/kyoshin/plugin/ocBuiltin.hpp": {},
   "src/kyoshin/plugin/ocCfp.cpp": {
    "c_style_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1
@@ -6925,6 +6901,14 @@
    "to": 7,
    "date": "2026-12-22",
    "reason": "LEAF-48b moved 6 CfRes_* extern C decls (+1 void*) from CfObjectMap.hpp to their owner header; net -39 across touched files; C++ naming of CfRes_* is a follow-up"
+  },
+  {
+   "tu": "libs/monolib/src/scn/CScnItemModelNw4r.cpp",
+   "metric": "void_ptr",
+   "from": 10,
+   "to": 12,
+   "date": "2026-12-22",
+   "reason": "POOL-01: scnImN4AllocFree decl+def now take the RVL SDK MEMAllocatorFreeFunc signature (MEMAllocator*, void* block) - SDK-forced, retail-faithful"
   }
  ]
 }

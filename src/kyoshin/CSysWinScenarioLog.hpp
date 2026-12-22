@@ -43,6 +43,9 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
+    // Move state 0: fills the window text/picture and starts the open anim.
+    void openContent();
+
     CFileHandle* mFileHandle74;  // 0x74 (released by closeFileHandle in Term)
     CFileHandle* mFileHandle78;  // 0x78 (released by closeFileHandle in Term)
     /* 0x7c: UnkClass_8045F564 embedded region (dtor calls ~UnkClass_8045F564) */
@@ -169,11 +172,11 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 // Float thresholds used by SysWinLog_PollBattleEnd's player-range check.
 
 // Scenario-log unit imports (SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate / SysWinLog_BuildLayout /
-// SysWinLog_OpenContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.
+// CSysWinScenarioLog::openContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"         // message-count lookup
 // BdatGetU16Direct / BdatGetPtrDirect return wider-than-u16 values in retail; the
-// call sites truncate with an explicit (u16) cast (see SysWinLog_OpenContent).
+// call sites truncate with an explicit (u16) cast (see CSysWinScenarioLog::openContent).
 // BdatGetPtrDirect's third arg is the u16 row key; declared int so call sites
 // control the clrlwi with an explicit cast.
 
@@ -181,7 +184,6 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 // CSysWinScenarioLog::Move helpers.
 u32  MenuTutorialIsCreated();
 extern "C" u32  gmPauseFlags;
-void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 
 // Retail-unmangled scenario-counter entry points defined in code_8028130C:
 // their one canonical declaration lives in SysWinLogCounterApi.hpp.
@@ -190,8 +192,8 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 // Bottom-of-file helper definitions
 // here so callers below emit a direct `bl` to the retail symbol instead of an
 // inline body at each call site (retail calls them out-of-line).
-extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 self, u32 arg);
-extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 self);
+extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 id, u32 amount);
+extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 id);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"

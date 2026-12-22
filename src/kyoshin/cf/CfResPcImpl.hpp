@@ -193,7 +193,7 @@ extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2
 // C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
 void CfRes_decTblRefByIdx(int idx);
-extern "C" void CfRes_setTblHandle(int a, int b);
+void CfRes_setTblHandle(int a, int b);
 extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 #include "kyoshin/cf/object/CfObjectModel.hpp"  // CfModel_ReleaseAll / CfModel_ReattachTrg
 

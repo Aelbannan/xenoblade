@@ -69,9 +69,9 @@ bool CSplitFrame::isActive() {
 }
 
 // static member: CSplitFrame::getScissorRect1(ml::CRect16&, const CSplitFrame*)
-void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
+void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* frame) {
     ml::CRect16 split;
-    CView* view = self->mParent;
+    CView* view = frame->mParent;
     view->mFrame.getFrame2ViewOffset();
 
     split.mPos.x = 0;
@@ -81,10 +81,10 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
     split.mSize.x = view->mRectData.mBoundsSize.x;
     split.mSize.y = view->mRectData.mBoundsSize.y;
     ml::CRect16& r = split;
-    if (self->mVertical != 0) {
-        r.mSize.y = self->mSplitY;
+    if (frame->mVertical != 0) {
+        r.mSize.y = frame->mSplitY;
     } else {
-        r.mSize.x = self->mSplitX;
+        r.mSize.x = frame->mSplitX;
     }
 
     // Pane 1 covers the view from the origin to the split line. An axis is
@@ -143,13 +143,13 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
 // Same validity/clamp idiom as getScissorRect1, but the split rect is offset
 // by the frame-to-view offset and shifted past the border along the split
 // axis before the check.
-void CSplitFrame::getScissorRect2(ml::CRect16& out, const CSplitFrame* self) {
+void CSplitFrame::getScissorRect2(ml::CRect16& out, const CSplitFrame* frame) {
     ml::CRect16 split;
-    CView* view = self->mParent;
+    CView* view = frame->mParent;
     view->mFrame.getFrame2ViewOffset();
 
     s16 boundsX = view->mRectData.mBoundsSize.x;
-    CView* v = self->mParent; // rebirth of the parent web (retail r8 copy)
+    CView* v = frame->mParent; // rebirth of the parent web (retail r8 copy)
     s16 boundsY = view->mRectData.mBoundsSize.y;
     s16 viewW = view->mRectData.mViewSize.x;
     s16 viewH = view->mRectData.mViewSize.y;
@@ -157,12 +157,12 @@ void CSplitFrame::getScissorRect2(ml::CRect16& out, const CSplitFrame* self) {
     split.mPos.y = 0;
     split.mSize.x = boundsX;
     split.mSize.y = boundsY;
-    if (self->mVertical != 0) {
-        s16 y = (s16)(self->mSplitY + v->mFrame.mBorder);
+    if (frame->mVertical != 0) {
+        s16 y = (s16)(frame->mSplitY + v->mFrame.mBorder);
         split.mPos.y = y;
         split.mSize.y = (s16)(boundsY - y);
     } else {
-        s16 x = (s16)(self->mSplitX + v->mFrame.mBorder);
+        s16 x = (s16)(frame->mSplitX + v->mFrame.mBorder);
         split.mPos.x = x;
         split.mSize.x = (s16)(boundsX - x);
     }

@@ -260,12 +260,10 @@ extern const float lbl_eu_80666548;
 // MiniMapResetLayoutAnims: declared (s32()) by CfGameManager.hpp - local void form conflicts (10505)
 // Retail C-linkage imports (signatures verbatim from the defining TUs /
 // CfGameManager.ctx.c; kept file-local so no shared header is pulled in).
-void updateHelpManager(cf::CHelpManager* object);
 void refreshNpcRowFlags();
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
 // calling RefreshCharEntry the same way); signatures match the defining TU.
 void mineResetAll();
-void resetHelpManager(cf::CHelpManager* object);
 
 // The queueSceneEventA wrapper body is visible in UnityHelpers and -inline auto
 // would inline it at call sites, but retail calls it as a real function
@@ -915,7 +913,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     // the implicit void* conversion.
     ((cf::CBattleManager*)cf::CBattleManager::getInstance())->updateBattleManager();
     if (gmGameFlags & 0x80) {
-        updateHelpManager(cf::CHelpManager::sInstance);
+        cf::CHelpManager::sInstance->update();
     }
     CCharVoiceMan_Tick();
     if (gmScene != nullptr &&
@@ -1930,7 +1928,7 @@ void cf::CfGameManager::func_8007E514(int mapId, int mapSub, const char* name, i
     ml::CVec3 pos(0.0f, 1.5f, 1.0f);
     spawnPartyActor(&pos, 0.0f);
     cf::CfGameManager::queueCameraRequest(0xF, 0, 0, 0, 0);
-    resetHelpManager(cf::CHelpManager::sInstance);
+    cf::CHelpManager::sInstance->reset();
 }
 
 void cf::CfGameManager::loadPlayerResources(u32 first, u32 second) {
@@ -4290,7 +4288,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     sFieldResetFloat = 0.0f;
     mineResetAll();
     evtTeardownActive();
-    resetHelpManager(cf::CHelpManager::sInstance);
+    cf::CHelpManager::sInstance->reset();
     CCharVoiceMan_ClearFieldFlag();
     if (NandQueueBusy() != 0) {
         cf::CfGameManager::queueCameraRequest(0x1E, 0, 0, 0, 0);

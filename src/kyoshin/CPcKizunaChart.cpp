@@ -120,7 +120,7 @@ cf::CActorParamStatusTable::CActorParamStatusTable() {
 void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
     if (this->field_0x89C != slotIdx) {
         this->field_0x89C = slotIdx;
-        KizunagramRebuildSlotList(this);
+        KizunagramRebuildSlotList();
     }
 }
 
@@ -128,15 +128,15 @@ void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
 // of the five link slots, then load the active slot's head entry from the
 // link BDAT row. Its "valN" column is the first free entry (1-5), or 6 when
 // the slot is full.
-void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self) {
+void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
     for (int i = 0; i < 5; i++) {
-        self->ClearEntry(self->slots, i, 0);
+        ClearEntry(slots, i, 0);
     }
 
-    int active = self->field_0x89C;
+    int active = field_0x89C;
     void* bdat = cf::CfBdat::spBtlPsvLinkFileData;
-    int row = active + (self->field_0x86C - 1) * 5 + 1;
-    CPcKizunaSlot* slot = &self->slots[active];
+    int row = active + (field_0x86C - 1) * 5 + 1;
+    CPcKizunaSlot* slot = &slots[active];
 
     int idx = slot->FindFreeEntry();
 
@@ -152,8 +152,8 @@ void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self) {
     slot->entries[0].byte14 |= 2;
 
     u32 id = slot->entries[0].field04;
-    self->idBits[id >> 5] |= 1 << (id & 0x1f);
-    self->PersistSlotEntry(&slot->entries[0]);
+    idBits[id >> 5] |= 1 << (id & 0x1f);
+    PersistSlotEntry(&slot->entries[0]);
 }
 
 // Persist an affinity entry (KizunagramPersistSlotEntry). If the entry's id is not yet in
@@ -192,41 +192,41 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
 
 // (Re)load the chart entry at (slot a, entry b) from the passive-skill BDAT:
 // clear it, then repopulate its runtime columns and re-persist it.
-extern "C" void KizunagramStoreChartEntry(cf::CActorParamStatusTable* self, int a, int b, int value) {
+void cf::CActorParamStatusTable::KizunagramStoreChartEntry(int a, int b, int value) {
     BdatValue flag, time, val2, val1, skill;
-    self->ClearEntry(self->slots, a, b);
+    ClearEntry(slots, a, b);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    self->slots[a].entries[b].word = value;
+    slots[a].entries[b].word = value;
     skill.w = getBdatStringColumnValue(bdat, "skill", value);
-    self->slots[a].entries[b].field04 = skill.b;
+    slots[a].entries[b].field04 = skill.b;
     val1.w = getBdatStringColumnValue(bdat, "val1", value);
-    self->slots[a].entries[b].field08 = val1.b;
+    slots[a].entries[b].field08 = val1.b;
     val2.w = getBdatStringColumnValue(bdat, "val2", value);
-    self->slots[a].entries[b].field0C = val2.b;
+    slots[a].entries[b].field0C = val2.b;
     time.w = getBdatStringColumnValue(bdat, "time", value);
-    self->slots[a].entries[b].field10 = time.b;
+    slots[a].entries[b].field10 = time.b;
     flag.w = getBdatStringColumnValue(bdat, "flag", value);
-    self->slots[a].entries[b].byte14 |= flag.b;
-    self->PersistSlotEntry(&self->slots[a].entries[b]);
+    slots[a].entries[b].byte14 |= flag.b;
+    PersistSlotEntry(&slots[a].entries[b]);
 }
 
 // Same (re)load as KizunagramStoreChartEntry.
-extern "C" void KizunagramStoreTotalEntry(cf::CActorParamStatusTable* self, int a, int b, int value) {
+void cf::CActorParamStatusTable::KizunagramStoreTotalEntry(int a, int b, int value) {
     BdatValue flag, time, val2, val1, skill;
-    self->ClearEntry(self->slots, a, b);
+    ClearEntry(slots, a, b);
     void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    self->slots[a].entries[b].word = value;
+    slots[a].entries[b].word = value;
     skill.w = getBdatStringColumnValue(bdat, "skill", value);
-    self->slots[a].entries[b].field04 = skill.b;
+    slots[a].entries[b].field04 = skill.b;
     val1.w = getBdatStringColumnValue(bdat, "val1", value);
-    self->slots[a].entries[b].field08 = val1.b;
+    slots[a].entries[b].field08 = val1.b;
     val2.w = getBdatStringColumnValue(bdat, "val2", value);
-    self->slots[a].entries[b].field0C = val2.b;
+    slots[a].entries[b].field0C = val2.b;
     time.w = getBdatStringColumnValue(bdat, "time", value);
-    self->slots[a].entries[b].field10 = time.b;
+    slots[a].entries[b].field10 = time.b;
     flag.w = getBdatStringColumnValue(bdat, "flag", value);
-    self->slots[a].entries[b].byte14 |= flag.b;
-    self->PersistSlotEntry(&self->slots[a].entries[b]);
+    slots[a].entries[b].byte14 |= flag.b;
+    PersistSlotEntry(&slots[a].entries[b]);
 }
 
 // Same (re)load on a per-character slot.

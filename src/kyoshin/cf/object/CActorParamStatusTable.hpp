@@ -122,5 +122,8 @@ public:
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
     void KizunagramClearChartEntry(int a, int b);
     void KizunagramStoreWorkEntry(int a, int b, int value);
+    void KizunagramRebuildSlotList();
+    void KizunagramStoreChartEntry(int a, int b, int value);
+    void KizunagramStoreTotalEntry(int a, int b, int value);
 };
 } // namespace cf

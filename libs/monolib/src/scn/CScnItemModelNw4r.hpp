@@ -339,8 +339,7 @@ public:
     /* 0x14C0 */ IEffectAct* field_0x14C0;          // &mEffectAct (set after model build)
     /* 0x14C4 */ CScnEffectActNw4r mEffectAct;       // effect-act sub-object
     /* 0x1650 */ CScnMaruShadowNw4r mMaruShadow;     // round-shadow sub-object
-    /* 0x16A4 */ void* field_0x16A4;                 // allocator alloc fn (scnImN4AllocFromBuf, ctor)
-    /* 0x16A8 */ void* field_0x16A8;                 // allocator free fn (scnImN4AllocFree, ctor)
+    /* 0x16A4 */ MEMAllocatorFuncs mAllocFuncs;      // allocator funcs (scnImN4AllocFromBuf / scnImN4AllocFree)
     /* 0x16AC */ MEMAllocator allocator;             // nw4r MEMAllocator (funcs=&field_0x16A4, heap=0, heapParam1=this)
     /* 0x16BC */ f32 field_0x16BC;                   // fade latch (update state machine)
     /* 0x16C0 */ s16 field_0x16C0;                   // param u16 (ctor; -1 default -> 7)

@@ -44,7 +44,7 @@ namespace cf {
 // Resets the actor (base attach) and clears the chain effect link.
 void CChainActorPc::attach(CfObjectActor* obj) {
     CChainActor::attach(obj);
-    chainClearTwoWords(&mEffect);
+    mEffect.clearLink();
 }
 
 // Main per-frame update for chain actor PC.
@@ -104,7 +104,7 @@ tail_check:
 }
 // Resets the chain effect, then the base detach.
 void CChainActorPc::detach() {
-    chainTeardownLinkClear(&mEffect);
+    mEffect.teardownLink();
     CChainActor::detach();
 }
 
@@ -175,7 +175,7 @@ int CChainActorPc::checkReady(int target) {
 }
 
 void CChainActorPc::bindEffect(int link, CChainActor* next, int arg) {
-    chainBindEffectLink(&mEffect, link, 0xAA, this, next, (arg != 0) ? 0x5F : 0);
+    mEffect.bindLink(link, 0xAA, this, next, (arg != 0) ? 0x5F : 0);
 }
 
 void CChainActorPc::makeEffect() {

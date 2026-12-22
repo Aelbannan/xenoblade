@@ -23,7 +23,7 @@ void cf::CChainTime::resetChainTime() {
     bm->refreshBattleActors(lbl_eu_80668A88, 0x13);
 
     int effId = (mLoop != 0) ? 0xB4 : 0xBB;
-    chainBindEffectLink(&mChainEffect, 0, effId, 0, 0, 0);
+    mChainEffect.bindLink(0, effId, 0, 0, 0);
 
     mTimer = lbl_eu_80668A88;
     mEnabled = 0;
@@ -36,7 +36,7 @@ void startChainTimer(cf::CChainTime* chainTime, u8 val) {
     bm->refreshBattleActors(lbl_eu_80668A88, 0x13);
 
     int effId = (chainTime->mLoop != 0) ? 0xB4 : 0xBB;
-    chainBindEffectLink(&chainTime->mChainEffect, 0, effId, 0, 0, 0);
+    chainTime->mChainEffect.bindLink(0, effId, 0, 0, 0);
 
     chainTime->mTimer = lbl_eu_80668A88;
     chainTime->mEnabled = 0;
@@ -77,7 +77,7 @@ void tickChainTimer(cf::CChainTime* chainTime) {
         }
 
         int effId = (chainTime->mLoop != 0) ? 0xB4 : 0xBB;
-        chainBindEffectLink(&chainTime->mChainEffect, chainTime->mEnabled, effId, 0, 0, 0);
+        chainTime->mChainEffect.bindLink(chainTime->mEnabled, effId, 0, 0, 0);
     } else {
         if (chainTime->mPaused != 0) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
@@ -85,7 +85,7 @@ void tickChainTimer(cf::CChainTime* chainTime) {
         }
 
         int effId = (chainTime->mLoop != 0) ? 0xB4 : 0xBB;
-        chainBindEffectLink(&chainTime->mChainEffect, 0, effId, 0, 0, 0);
+        chainTime->mChainEffect.bindLink(0, effId, 0, 0, 0);
     }
 
     chainTime->mPaused = 0;

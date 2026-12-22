@@ -30,6 +30,10 @@ public:
     void waitLift();
     void runLift();
 
+    // Lift sound helpers (inlined into the state functions).
+    void calcLiftSoundPos(ml::CVec3* pos);
+    void updateLiftSound();
+
     /* 0x84 */ u16 mEventFlag;     // gimID column: event flag that arms the pad
     /* 0x86 */ u16 mJumpSe;        // jpSE: lift sound id
     /* 0x88 */ u8 mJumpEffect;     // jpEF: work object spawned at launch

@@ -1915,8 +1915,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                     int cost = (int)BdatValue::toU8(getBdatStringColumnValue(table, &strBase[0x26D], idx)) * 100;
                     if (cost <= cap) {
                         mStatusTable.AddRowSp(mStatusTable.field_0x89C, -cost);
-                        KizunagramStoreTotalEntry(&mStatusTable,
-                                      row, s + 1, (u32)idx);
+                        mStatusTable.KizunagramStoreTotalEntry(row, s + 1, idx);
                         reapplyArtsSet();
                         cap = mStatusTable.data888[mStatusTable.field_0x89C];
                         learned = 1;
@@ -1924,7 +1923,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                     break;
                 }
             } else if (rec[1].field04 == 0) {
-                KizunagramStoreChartEntry(&mStatusTable, g, s + 1);
+                mStatusTable.KizunagramStoreChartEntry(g, s + 1, rec[1].word);
             }
             s++;
             rec++;
@@ -1933,7 +1932,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
         grpCursor++;
     } while (g < 11);
     if (mStatusTable.slots[mStatusTable.field_0x89C].entries[0].field04 != 0 || learned != 0) {
-        KizunagramRebuildSlotList(&mStatusTable);
+        mStatusTable.KizunagramRebuildSlotList();
     }
     // Characters 3 and 8 share one chart: mirror it into the other's entry
     // and restamp that copy's character row key.

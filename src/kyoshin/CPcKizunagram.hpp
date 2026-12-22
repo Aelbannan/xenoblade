@@ -88,7 +88,7 @@ public:
 // Support types for the free functions in this TU (not part of CPcKizunagram).
 // ---------------------------------------------------------------------------
 
-// Large object KizunagramSetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
+// Large object SetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
 
 // Compact per-slot form (stride 0xD) produced by KizunagramPackChart from a
 // cf::CActorParamStatusTable, inverted by KizunagramUnpackChart. Byte order matches the packing
@@ -132,8 +132,6 @@ struct CPcKizunaTreeRoot {
 // "fix" the mangled forms, and keep extern "C" linkage.
 // ---------------------------------------------------------------------------
 
-// Intra-TU callees defined in CPcKizunagram.cpp (free unmangled functions).
-void KizunagramRebuildSlotList(cf::CActorParamStatusTable* self);
 
 
 // BDAT / random / pane-text helpers with unmangled retail names.

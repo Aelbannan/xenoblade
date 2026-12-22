@@ -133,7 +133,7 @@ cf::CTaskREvent* evtGetManagerAddr() { return gEventMgr; }
 void setAutoSleep(u32 arg) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
-    evtSetAutoSleepFlag(mgr, arg);
+    mgr->setAutoSleepFlag(arg);
 }
 
 // evtFillCharEntry: called with a table index by FlagEvent1; stub for an
@@ -606,16 +606,16 @@ void cf::CTaskREvent::Term() {
 // Subtitle entry setup shared by the event-active path and state 4: loads
 // the pointer-table entry for the current sequence index, resets the
 // per-subtitle floats and derives the scroll rate from the +8/+C words.
-static inline void evtSubtitleSetup(cf::CTaskREvent* self) {
+inline void cf::CTaskREvent::setupSubtitle() {
     u32* entry = reinterpret_cast<u32*>(
-        sCTaskREventSubtitleTable + sCTaskREventSubtitleTable[0x130 + self->field_0x1D8] * 4);
+        sCTaskREventSubtitleTable + sCTaskREventSubtitleTable[0x130 + this->field_0x1D8] * 4);
     double d0 = (double)entry[0];
-    self->field_0x1EC = 0;
-    self->field_0x1E8 = 0.0f;
-    self->field_0x1EC = 1;
-    self->field_0x1E4 = (f32)d0;
+    this->field_0x1EC = 0;
+    this->field_0x1E8 = 0.0f;
+    this->field_0x1EC = 1;
+    this->field_0x1E4 = (f32)d0;
     if ((s32)entry[3] > 0) {
-        self->field_0x1E8 = (f32)(((double)entry[2] - (double)entry[3]) /
+        this->field_0x1E8 = (f32)(((double)entry[2] - (double)entry[3]) /
                                   (double)entry[3]);
     }
 }
@@ -623,8 +623,8 @@ static inline void evtSubtitleSetup(cf::CTaskREvent* self) {
 // Subtitle clock decomposition: converts the accumulated subtitle time into
 // an index/whole/fraction triple and pushes it through the presentation
 // helpers. Retail keeps the conversion in 64-bit form.
-static inline void evtSubtitlePush(cf::CTaskREvent* self) {
-    s32 t = (s32)self->field_0x1E4;
+inline void cf::CTaskREvent::pushSubtitle() {
+    s32 t = (s32)this->field_0x1E4;
     s32 sec = t / 1000;
     s32 idx = sec - (sec / 384) * 24;
     // Both scaled products stay live across the presenter calls (retail
@@ -728,8 +728,8 @@ void cf::CTaskREvent::Move() {
             if (!cf::CfGameManager::isSceneLoading()) {
                 this->field_0x1E4 = this->field_0x1E4 + this->field_0x1E8;
             }
-            evtSubtitleSetup(this);
-            evtSubtitlePush(this);
+            setupSubtitle();
+            pushSubtitle();
         }
     }
 
@@ -768,8 +768,8 @@ void cf::CTaskREvent::Move() {
             if ((gmPauseFlags & 0x01000000) != 0) {
                 evtStartSeqFromPath(this->mNameBuf, 1, (this->field_0x6C >> 1) & 1);
                 this->field_0x6C = this->field_0x6C & 7;
-                evtSubtitleSetup(this);
-                evtSubtitlePush(this);
+                setupSubtitle();
+                pushSubtitle();
             } else {
                 evtStartSeqFromPath(this->mNameBuf, 1, 0);
                 this->field_0x1BC = 1;
@@ -911,15 +911,15 @@ cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionOb
 }
 
 void cf::CTaskREvent::Draw() {
-    evtUpdateBusyDimming(this, 0);
-    evtSyncBusyDimming(this, 0);
+    updateBusyDimming(0);
+    syncBusyDimming(0);
 }
 
 // Event busy/dimming driver: recomputes the busy state from the global event
 // bitfields (and the task game state), syncs the task's +0x6C bit5 to it,
 // then runs the dimming/auto-sleep countdowns and refreshes the camera
 // object's position when the game manager is idle.
-void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
+void cf::CTaskREvent::updateBusyDimming(int arg) {
     int busy = (gmGameFlags & 0x02440000) != 0;
     if ((gmPauseFlags & 0x00001000) != 0) {
         busy = 0;
@@ -941,16 +941,16 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             busy = 0;
         }
     }
-    if (((busy ^ ((self->field_0x6C >> 5) & 1)) != 0) || arg != 0) {
+    if (((busy ^ ((this->field_0x6C >> 5) & 1)) != 0) || arg != 0) {
         if (busy != 0) {
-            self->field_0x6C |= 0x20;
+            this->field_0x6C |= 0x20;
         } else {
-            self->field_0x6C &= ~0x20;
+            this->field_0x6C &= ~0x20;
         }
         if (busy != 0) {
-            if ((self->field_0x6C & 0xC0) == 0) {
+            if ((this->field_0x6C & 0xC0) == 0) {
                 VIEnableDimming(0);
-                self->field_0x6C &= ~0x800;
+                this->field_0x6C &= ~0x800;
                 if (CTaskGame::isMoveFuncActive() != 0) {
                     WPADSetAutoSleepTime(5);
                 } else {
@@ -963,16 +963,16 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             }
         }
     }
-    if ((self->field_0x6C & 0x20) == 0 || arg != 0) {
+    if ((this->field_0x6C & 0x20) == 0 || arg != 0) {
         if (gAutoSleepState > 0) {
             gAutoSleepState -= 1;
             if (gAutoSleepState == 0) {
                 if (CTaskGame::isMoveFuncActive() == 0 &&
-                    (self->field_0x6C & 0x800) == 0) {
+                    (this->field_0x6C & 0x800) == 0) {
                     VIEnableDimming(1);
                     VISetTimeToDimming(0);
                     VIResetDimmingCount();
-                    self->field_0x6C |= 0x800;
+                    this->field_0x6C |= 0x800;
                 }
             }
         }
@@ -1005,34 +1005,34 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
 
 // Event-busy kick: while the game-manager state flag disagrees with the
 // task's +0x6C bit7, push bit7 to match, and when bit6 (auto-sleep) is clear
-// reset the frame target and bump the task manager (evtUpdateBusyDimming). The
+// reset the frame target and bump the task manager (updateBusyDimming). The
 // manager-idle branch only bumps when bit6 is set. The two bit6-guarded
-// blocks share the flag re-test shape (see evtSetAutoSleepFlag).
-void evtSyncBusyDimming(cf::CTaskREvent* task, int arg) {
+// blocks share the flag re-test shape (see setAutoSleepFlag).
+void cf::CTaskREvent::syncBusyDimming(int arg) {
     bool flag = cf::CfGameManager::isSceneLoading();
-    u32 flags = task->field_0x6C;
+    u32 flags = this->field_0x6C;
     // Retail tests with xor. (flag ^ bit7); branch when different.
     if ((flag ^ ((flags >> 7) & 1)) != 0 || arg != 0) {
         if (flag != 0) {
-            task->field_0x6C |= 0x80;
+            this->field_0x6C |= 0x80;
         } else {
-            task->field_0x6C &= ~0x80;
+            this->field_0x6C &= ~0x80;
         }
         // if/else-if with the shared bit6 condition reproduces the retail
         // cross-jump: the then-branch's bit6 failure branches into the
         // else-if's entry, whose flag re-test bails that path.
-        if (flag != 0 && (task->field_0x6C & 0x40) == 0) {
+        if (flag != 0 && (this->field_0x6C & 0x40) == 0) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-            evtUpdateBusyDimming(task, 1);
-        } else if (flag == 0 && (task->field_0x6C & 0x40) == 0) {
+            updateBusyDimming(1);
+        } else if (flag == 0 && (this->field_0x6C & 0x40) == 0) {
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-            evtUpdateBusyDimming(task, 1);
+            updateBusyDimming(1);
         }
     } else {
         if (flag != 0 || (flags & 0x40) != 0) {
-            evtUpdateBusyDimming(task, 1);
+            updateBusyDimming(1);
         }
     }
 }
@@ -1040,17 +1040,17 @@ void evtSyncBusyDimming(cf::CTaskREvent* task, int arg) {
 // Sets the +0x6C bit6 auto-sleep flag to match `arg` and reconfigures the
 // dimming/frame-target state. When bit6 already equals `arg` nothing is done.
 // While `arg` is set, bit8 (0x100) gates the sleep/dimming reset; the two
-// bit8-guarded tails share the arg re-test shape (see evtSyncBusyDimming).
-void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg) {
+// bit8-guarded tails share the arg re-test shape (see syncBusyDimming).
+void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
     // Retail compares with xor. (arg ^ bit6); the whole body is skipped when
     // they are equal (retail `beq` to the epilogue).
-    if ((arg ^ ((mgr->field_0x6C >> 6) & 1)) != 0) {
+    if ((arg ^ ((this->field_0x6C >> 6) & 1)) != 0) {
         if (arg != 0) {
-            u32 v = mgr->field_0x6C;
-            mgr->field_0x6C = v | 0x40;
+            u32 v = this->field_0x6C;
+            this->field_0x6C = v | 0x40;
         } else {
-            u32 v = mgr->field_0x6C;
-            mgr->field_0x6C = v & ~0x40;
+            u32 v = this->field_0x6C;
+            this->field_0x6C = v & ~0x40;
         }
         if (arg == 0) {
             gAutoSleepState = 2;
@@ -1059,17 +1059,17 @@ void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg) {
         // if/else-if with the shared bit7 (0x80) condition reproduces the
         // retail cross-jump (then-branch bit7 failure branches into the
         // else-if entry).
-        if (arg != 0 && (mgr->field_0x6C & 0x80) == 0) {
+        if (arg != 0 && (this->field_0x6C & 0x80) == 0) {
             WPADSetAutoSleepTime(5);
-            if ((mgr->field_0x6C & 0x800) == 0) {
+            if ((this->field_0x6C & 0x800) == 0) {
                 VIEnableDimming(1);
                 VISetTimeToDimming(0);
-                mgr->field_0x6C |= 0x800;
+                this->field_0x6C |= 0x800;
             }
             gAutoSleepState = 2;
             gEventFrameCounter[0] = CDeviceVI::getTargetFramerate() * 300;
-        } else if (arg == 0 && (mgr->field_0x6C & 0x80) == 0) {
-            evtUpdateBusyDimming(mgr, 1);
+        } else if (arg == 0 && (this->field_0x6C & 0x80) == 0) {
+            updateBusyDimming(1);
         }
     }
 }

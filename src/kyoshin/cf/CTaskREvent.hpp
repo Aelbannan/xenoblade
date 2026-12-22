@@ -92,7 +92,7 @@ extern u8 sCTaskREventSubtitleTable[];
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern u32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
-// Frame-target word: getTargetFramerate() * 300 (ctor + evtSyncBusyDimming/80166150).
+// Frame-target word: getTargetFramerate() * 300 (ctor + syncBusyDimming/80166150).
 extern u32 gEventFrameCounter[2];
 extern u32 gmPauseFlags; // event flag word (bit7 tested by isEventPending)
 extern const char lbl_eu_80503008[];  // Init: base string copied into each entry
@@ -108,11 +108,8 @@ extern "C" {
     void evtClearMoviePause();
     float evtCalcStreamVolume();
     int evtIsMoviePaused();
-    void evtSetAutoSleepFlag(cf::CTaskREvent* mgr, u32 arg);
     // Value-returning tail call through the CRI movie controller: CLibCri.hpp
     void evtStopMoviePlayback();
-    void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg);
-    void evtSyncBusyDimming(cf::CTaskREvent* task, int arg);
     void evtFillCharEntry(u32 index);
     void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
     int evtIsFullyIdle();
@@ -137,7 +134,7 @@ extern "C" {
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
 
-    // Imports for evtUpdateBusyDimming
+    // Imports for CTaskREvent::updateBusyDimming
 
     // (Class_80296898::getInstance() is declared in its own header.)
     bool TalkWin_IsActive_CD24();
@@ -187,10 +184,19 @@ namespace cf{
         virtual void cbRenderBefore(CScn* scene);
         virtual void viBeginFrame();
 
+        // Busy/dimming and auto-sleep state machine on the +0x6C flag word
+        // (retail 0x80166F90 / 0x801671EC / 0x801672EC, called with r3 = task).
+        void updateBusyDimming(int arg);
+        void syncBusyDimming(int arg);
+        void setAutoSleepFlag(u32 arg);
+        // Subtitle entry setup / clock push, inlined into Move.
+        void setupSubtitle();
+        void pushSubtitle();
+
         u32 field_0x64;             //0x064
         u32 field_0x68;             //0x068
         // 0x06C flag word. viBeginFrame (VI callback) sets/clears 0x100. Volatile:
-        // retail evtSetAutoSleepFlag reloads +0x6C in each set/clear arm, which
+        // retail setAutoSleepFlag reloads +0x6C in each set/clear arm, which
         // no non-volatile shape reproduces (residual: the ctor schedule then
         // misses by one hoisted addi; see orchestrator_followups "trereal").
         volatile u32 field_0x6C;    //0x06C

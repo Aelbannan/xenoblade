@@ -43,8 +43,8 @@
 
 
 // Defined later in this TU (retail text order puts the ctor first).
-void* scnImN4AllocFromBuf(u8* self, unsigned int size);
-void scnImN4AllocFree(void);
+void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size);
+void scnImN4AllocFree(MEMAllocator* allocator, void* block);
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -98,9 +98,9 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     // followed by the nw4r MEMAllocator whose funcs point back at the table
     // and whose heapParam1 carries the model (scnImN4AllocFromBuf reads
     // allocator+8 == this, then this->field_860).
-    this->field_0x16A4 = (void*)&scnImN4AllocFromBuf;
-    this->field_0x16A8 = (void*)&scnImN4AllocFree;
-    this->allocator.funcs = (const MEMAllocatorFuncs*)&this->field_0x16A4;
+    this->mAllocFuncs.allocFunc = &scnImN4AllocFromBuf;
+    this->mAllocFuncs.freeFunc = &scnImN4AllocFree;
+    this->allocator.funcs = &this->mAllocFuncs;
     this->allocator.heap = 0;
     this->allocator.heapParam1 = (u32)this;
     this->allocator.heapParam2 = 0;
@@ -2628,8 +2628,9 @@ void CScnItemModelNw4r::vfunc88(int enable) {
     CScnItemModel::vfunc88(enable);
 }
 
-void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
-    CScnItemModelNw4rAlloc* alloc = *(CScnItemModelNw4rAlloc**)((char*)self + 8);
+// MEMAllocator alloc callback: heapParam1 carries the owning model.
+void* scnImN4AllocFromBuf(MEMAllocator* allocator, u32 size) {
+    CScnItemModelNw4rAlloc* alloc = (CScnItemModelNw4rAlloc*)allocator->heapParam1;
     if (size >= 0xC00u - alloc->used) return 0;
     u32 used = alloc->used;
     u8* p = &alloc->data[used];
@@ -2638,7 +2639,7 @@ void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
     return p;
 }
 
-void scnImN4AllocFree(void) {}
+void scnImN4AllocFree(MEMAllocator* allocator, void* block) {}
 
 
 // scnImN4BindParent: adopt `other`'s model resource as this model's parent

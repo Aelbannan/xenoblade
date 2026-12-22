@@ -37,7 +37,7 @@ int CfRes_getE30();
 int CfRes_isPackedMarker(u32 packed);
 void CfRes_tryReregisterSlot(int index, u32 packed);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-extern "C" void* CfRes_tryResolveToken(u32 packed, int* out);
+void* CfRes_tryResolveToken(u32 packed, int* out);
 int CfRes_isGridLoadIdle();
 void CfRes_callFunc_67FE0();
 int CfRes_checkFlags_2000400();
@@ -223,18 +223,18 @@ cf::CfRes* CfRes_getInstance();
 
 // Map-archive record helpers (defined in CfRes.cpp; used by CfObjectMap).
 struct CfResNameRec;
-extern "C" int CfRes_getNameRecCount(CfResNameRec* rec);
-extern "C" char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10);
+int CfRes_getNameRecCount(CfResNameRec* rec);
+char* CfRes_extType(char* base, int index, u32* outType, u32* outFieldC, u32* outField10);
 void CfRes_delegateOp2(void* a, void* b, void* c);
-extern "C" int CfRes_tryResolveLink(int a, int b, int c);
-extern "C" int CfRes_tryResolveSlotF4(int a, int b, int c);
-extern "C" int CfRes_tryResolveSlot130(int a, int b, int c, int d);
-extern "C" void CfRes_tryUpdateSlot16C(u32 size);
+int CfRes_tryResolveLink(int a, int b, int c);
+int CfRes_tryResolveSlotF4(int a, int b, int c);
+int CfRes_tryResolveSlot130(int a, int b, int c, int d);
+void CfRes_tryUpdateSlot16C(u32 size);
 
 // Resource-table slots of the singleton (null when no CfRes exists):
 // entries[idx * 11 + NN] rows, column 0 of a group, and fixed slots.
 ResInfoEntry* CfRes_getArrayElem12Idx(int arg);
-extern "C" ResInfoEntry* CfRes_getArrayElem18Idx(int arg);
+ResInfoEntry* CfRes_getArrayElem18Idx(int arg);
 ResInfoEntry* CfRes_getArrayElem19Idx(int arg);
 ResInfoEntry* CfRes_getArrayElem20Idx(int arg);
 ResInfoEntry* CfRes_getArrayElem21Idx(int arg);
@@ -297,7 +297,7 @@ extern "C" long __ptmf_test(void* ptmf);
 
 
 // CfRes_setTblHandle (0x8006415C): table-entry handle registration/refcount bump.
-extern "C" void CfRes_setTblHandle(int a, int b);
+void CfRes_setTblHandle(int a, int b);
 
 // CfRes_rolloverResFields (0x80063C64): per-entry field_04/field_08 leftover rollover.
 void CfRes_rolloverResFields();
@@ -313,8 +313,8 @@ void CfRes_rolloverResFields();
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
-extern "C" int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
-extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
+int CfRes_tryResolvePackedAB(u16 a, u16 b, int c);
+int CfRes_lookupNameByType(int a, int b, int* out);
 
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
@@ -325,7 +325,7 @@ CfResSlot* CfRes_getTblEntry(CfResSlot* slots, u32 idx);
 
 // Same-unit resource-table accessor (stub defined in CfRes.cpp; C linkage so
 // call relocs carry the retail unmangled name).
-extern "C" ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
+ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
 
 // Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
 // carry the retail unmangled names; the unit's -inline noauto keeps them
@@ -336,9 +336,8 @@ extern "C" ResInfoEntry* CfRes_getPcGridEntry(int id, int a);
 // the retail unmangled names). int-returning so callers capture r3.
 unsigned long CfRes_packShift27(unsigned long a, unsigned long b);
 
-// Packed-name hash (kyoshin/code_800AA008.cpp - retail C symbol name; the
-// plain C++ declaration in code_800AA008.hpp would mangle the call reloc).
-extern "C" u32 Tok_ParseFile(const char* path);
+// Packed-token helpers (Tok_ParseFile / Tok_GetPrefix): owner header.
+#include "kyoshin/code_800AA008.hpp"
 
 
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
@@ -352,7 +351,7 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // call relocs carry the retail symbol names).
 int CfRes_registerTblHandle(int handle);
 int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
-extern "C" int CfRes_getDeviceFileSize(const char* path);
+int CfRes_getDeviceFileSize(const char* path);
 ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 
 // Work-cache list helpers (defined in monolib/src/work/CWorkSystemCache.cpp
@@ -374,8 +373,6 @@ int CfRes_streq(const char* s1, const char* s2);
 // the retail unmangled name.
 char* CfRes_strcatAppend(char* buffer, const char* suffix);
 
-// Packed-token formatter (kyoshin/code_800AA008.cpp) - retail C symbol name.
-extern "C" u32 Tok_GetPrefix(const char* str);
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 

@@ -47,13 +47,13 @@ struct EneOwnerObj {
 // Resets chain state and clears the chain effect.
 void cf::CChainActorEne::attach(cf::CfObjectActor* obj) {
     CChainActor::attach(obj);
-    chainClearTwoWords(&mEffect);
+    mEffect.clearLink();
 }
 
 // Drops any stock on the enemy, resets the chain effect, then the base detach.
 void cf::CChainActorEne::detach() {
     clearStock();
-    chainTeardownLinkClear(&mEffect);
+    mEffect.teardownLink();
     CChainActor::detach();
 }
 
@@ -73,7 +73,7 @@ int cf::CChainActorEne::checkReady(int arg) {
 // 4-arg effect bind: fills the constant 0xb9 class slot, forwards the other
 // three args, and drives the 6th param from a non-zero flag sentinel.
 void cf::CChainActorEne::bindEffect(int link, CChainActor* next, int arg) {
-    chainBindEffectLink(&mEffect, link, 0xb9, this, next, arg != 0 ? 0x5f : 0);
+    mEffect.bindLink(link, 0xb9, this, next, arg != 0 ? 0x5f : 0);
 }
 
 // Tail-calls chainResolveMemberFromSrc binding the actor to the 0xba effect class.

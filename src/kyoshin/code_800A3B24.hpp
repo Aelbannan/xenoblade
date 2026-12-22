@@ -26,13 +26,13 @@ namespace cf { class CfObject; }
 
 // Collision-shape tests against an object's raised centre (pos + (0,1,0)):
 // each writes the pushed-out point to out (when given) and returns hit.
-int VecMath_SegSphereProbe(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
+int VecMath_SegSphereProbe(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
                                       float radius);
-int VecMath_PushOutCircleXZ(cf::CfObject* self, nw4r::math::VEC3* point, float radius, ml::CVec3* out);
-int VecMath_PushOutSphere(cf::CfObject* self, ml::CVec3* point, float radius, ml::CVec3* out);
-int VecMath_PushOutCylinder(cf::CfObject* self, const ml::CVec3& point, ml::CVec3* out, float radius,
+int VecMath_PushOutCircleXZ(cf::CfObject* obj, nw4r::math::VEC3* point, float radius, ml::CVec3* out);
+int VecMath_PushOutSphere(cf::CfObject* obj, ml::CVec3* point, float radius, ml::CVec3* out);
+int VecMath_PushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, float radius,
                                        float h);
-int VecMath_PushOutBoxMtx(cf::CfObject* self, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
+int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const Mtx mat,
                                      ml::CVec3* out);
 int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2);
 // Downward ground probe from a (raised 1.5): writes the snapped point to b, returns

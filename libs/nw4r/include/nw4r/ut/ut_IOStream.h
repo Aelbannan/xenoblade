@@ -18,7 +18,7 @@ public:
 
 public:
     IOStream() : mAvailable(false), mCallback(NULL), mArg(NULL) {}
-    virtual ~IOStream(); // at 0xC
+    virtual ~IOStream() {} // at 0xC
 
     virtual void Close() = 0; // at 0x10
 

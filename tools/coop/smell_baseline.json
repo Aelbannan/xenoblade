@@ -1514,12 +1514,11 @@
   },
   "libs/nw4r/src/snd/snd_AxManager.cpp": {
    "ptr_to_int_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "libs/nw4r/src/snd/snd_AxVoice.cpp": {
-   "extern_cpp_decl": 1,
    "ptr_to_int_cast": 6,
-   "void_ptr": 19
+   "void_ptr": 16
   },
   "libs/nw4r/src/snd/snd_AxVoiceManager.cpp": {
    "manual_dtor_call": 1,

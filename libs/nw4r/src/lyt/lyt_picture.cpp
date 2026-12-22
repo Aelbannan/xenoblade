@@ -133,11 +133,5 @@ void Picture::DrawSelf(const DrawInfo& rInfo) {
                      mGlbAlpha);
 }
 
-const nw4r::ut::detail::RuntimeTypeInfo* Picture::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
 } // namespace lyt
 } // namespace nw4r
-
-

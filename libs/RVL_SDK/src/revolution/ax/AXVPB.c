@@ -609,6 +609,13 @@ void AXSetVoiceRmtOn(AXVPB *vpb, u16 on) {
     OSRestoreInterrupts(old);
 }
 
+// dead-stripped: SOUE01 0x8039F270 / RSPE01_01 0x80107598 (size 0x8, between
+// AXGetLpfCoefs and AXGetMaxVoices). Called by the dead-stripped
+// AxManager::PrepareReset.
+void AXSetMaxDspCycles(u32 num) {
+    __AXMaxDspCycles = num;
+}
+
 s32 AXGetMaxVoices(void) {
     return __AXMaxVoices;
 }

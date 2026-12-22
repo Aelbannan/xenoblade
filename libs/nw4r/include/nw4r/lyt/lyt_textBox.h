@@ -177,6 +177,7 @@ protected:
 
 private:
     void Init(u16 len);
+    u16 SetStringImpl(const wchar_t* pStr, u16 pos, u32 len);
 };
 
 } // namespace lyt

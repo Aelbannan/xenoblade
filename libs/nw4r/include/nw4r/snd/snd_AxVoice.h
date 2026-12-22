@@ -124,6 +124,8 @@ public:
     void SetVoiceAdpcmLoop(const AXPBADPCMLOOP& rLoop);
     void SetVoiceLpf(const AXPBLPF& rLpf);
     void SetVoiceLpfCoefs(u16 a0, u16 b0);
+    void SetVoiceBiquad(const AXPBBIQUAD& rBiquad);
+    void SetVoiceBiquadCoefs(u16 b0, u16 b1, u16 b2, u16 a1, u16 a2);
     void SetVoiceRmtOn(u16 on);
     void SetVoiceRmtMix(const AXPBRMTMIX& rMix);
     void SetVoiceRmtIIR(const AXPBRMTIIR& rIir);

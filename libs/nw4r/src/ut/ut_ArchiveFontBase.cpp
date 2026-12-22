@@ -155,6 +155,36 @@ ArchiveFontBase::~ArchiveFontBase() {}
 
 /******************************************************************************
  *
+ * Glyph queries
+ *
+ ******************************************************************************/
+
+// ArchiveFontBase::GetCharWidths(u16) const - remaps the glyph index through
+// the archive width sheet (inlined AdjustIndex: an unmapped sheet yields
+// 0xFFFF), falls back to the alternate char, then forwards to
+// ResFontBase::GetCharWidthsFromIndex.
+CharWidths ArchiveFontBase::GetCharWidths(u16 ch) const {
+    u16 index = GetGlyphIndex(ch);
+
+    if (AdjustIndex(index) == 0xFFFF) {
+        index = GetFontInfo()->alterCharIndex;
+    }
+    return GetCharWidthsFromIndex(index);
+}
+
+// A glyph exists when its sheet-remapped index is valid.
+bool ArchiveFontBase::HasGlyph(u16 ch) const {
+    u16 index = FindGlyphIndex(ch);
+
+    if (index != 0xFFFF) {
+        return AdjustIndex(index) != 0xFFFF;
+    }
+
+    return false;
+}
+
+/******************************************************************************
+ *
  * Resource management
  *
  ******************************************************************************/
@@ -168,6 +198,61 @@ void ArchiveFontBase::SetResourceBuffer(void* pBuffer, FontInformation* pInfo,
 void* ArchiveFontBase::RemoveResourceBuffer() {
     mWidth = NULL;
     return ResFontBase::RemoveResourceBuffer();
+}
+
+// Remaps a glyph index through the archive width table; returns 0xFFFF when
+// the glyph's sheet is not resident.
+u16 ArchiveFontBase::AdjustIndex(u16 index) const {
+    const FontTextureGlyph* pGlyph = GetFontInfo()->pGlyph;
+    int cellsInASheet = pGlyph->sheetRow * pGlyph->sheetLine;
+
+    u16 mapped = mWidth[index / cellsInASheet];
+    if (mapped == 0xFFFF) {
+        return 0xFFFF;
+    }
+
+    return index - mapped;
+}
+
+// Returns true if pName appears in the comma-separated pList (entries may be
+// padded with spaces on either side of the name).
+bool ArchiveFontBase::IncludeName(const char* pList, const char* pName) {
+    u32 len = strlen(pName);
+    const char* pIt = pList - 1;
+
+    while (true) {
+        pIt = strstr(pIt + 1, pName);
+        if (pIt == NULL) {
+            return false;
+        }
+
+        // The match must start at a list boundary: either the very start of
+        // the list or right after a comma (skipping back over spaces).
+        const char* pCheck = pIt;
+        if (pCheck != pList) {
+            pCheck--;
+            while (pCheck > pList && *pCheck == ' ') {
+                pCheck--;
+            }
+            if (*pCheck != ',') {
+                continue;
+            }
+        }
+
+        // The match must also end at a boundary: skip spaces after the name
+        // and require the next character to be the entry terminator.
+        const char* pEnd = strchr(pIt, ',');
+        u32 entryLen =
+            (pEnd != NULL) ? (u32)(pEnd - pIt) : strlen(pIt);
+        const char* pAfter = pIt + len;
+        const char* pStop = pIt + entryLen;
+        while (pAfter < pStop && *pAfter == ' ') {
+            pAfter++;
+        }
+        if (pAfter == pStop) {
+            return true;
+        }
+    }
 }
 
 /******************************************************************************
@@ -223,47 +308,6 @@ int ArchiveFontBase::RequestData(ConstructContext* pCtx,
         ret = 0;
     }
     return ret;
-}
-
-int ArchiveFontBase::ConstructOpAnalyzeFINF(ConstructContext* pCtx,
-                                            CachedStreamReader* pReader) {
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
-        return 2;
-    }
-
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0x0 =
-        *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C);
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
-    return 3;
-}
-
-int ArchiveFontBase::CachedStreamReader::RequestData(ConstructContext* pCtx,
-                                                     u32 size) {
-    u32 remain = GetRemain();
-    if (remain == 0) {
-        mBufferStart = 0;
-        mBufferPos = 0;
-        mBufferEnd = 0;
-        mLastSize = 0;
-    } else {
-        if (pCtx->field_0x48 - pCtx->field_0x4C < size * 2) {
-            return 0;
-        }
-
-        u8* pDst = reinterpret_cast<u8*>(
-                       *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C)) +
-                   size;
-
-        CopyToMove(pDst, remain);
-
-        mBufferStart = pDst;
-        mBufferPos = pDst;
-        mBufferEnd = pDst + remain;
-        mLastSize = size;
-    }
-    return 1;
 }
 
 int ArchiveFontBase::ConstructOpDispatch(ConstructContext* pCtx,
@@ -401,6 +445,62 @@ int ArchiveFontBase::ConstructOpAnalyzeFileHeader(ConstructContext* pCtx,
     return 3;
 }
 
+int ArchiveFontBase::ConstructOpAnalyzeFINF(ConstructContext* pCtx,
+                                            CachedStreamReader* pReader) {
+    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+        return 2;
+    }
+
+    pCtx->field_0x54 = pCtx->field_0x14 - 8;
+    pCtx->field_0x0 =
+        *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C);
+    pCtx->field_0xC = 9;
+    pCtx->field_0x50 = 0;
+    return 3;
+}
+
+int ArchiveFontBase::ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
+                                            CachedStreamReader* pReader) {
+    // Link the new code map after the previous one (or as the font's first).
+    FontCodeMap* pMap = reinterpret_cast<FontCodeMap*>(pCtx->field_0x4C);
+    if (pCtx->field_0x8 != 0) {
+        reinterpret_cast<FontCodeMap*>(pCtx->field_0x8)->pNext = pMap;
+    } else {
+        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pMap = pMap;
+    }
+    pCtx->field_0x8 = reinterpret_cast<u32>(pMap);
+
+    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+        return 2;
+    }
+
+    pCtx->field_0x54 = pCtx->field_0x14 - 8;
+    pCtx->field_0xC = 9;
+    pCtx->field_0x50 = 0;
+    return 3;
+}
+
+int ArchiveFontBase::ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
+                                            CachedStreamReader* pReader) {
+    // Link the new width block after the previous one (or as the font's first).
+    FontWidth* pWidth = reinterpret_cast<FontWidth*>(pCtx->field_0x4C);
+    if (pCtx->field_0x4 != 0) {
+        reinterpret_cast<FontWidth*>(pCtx->field_0x4)->pNext = pWidth;
+    } else {
+        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pWidth = pWidth;
+    }
+    pCtx->field_0x4 = reinterpret_cast<u32>(pWidth);
+
+    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
+        return 2;
+    }
+
+    pCtx->field_0x54 = pCtx->field_0x14 - 8;
+    pCtx->field_0xC = 9;
+    pCtx->field_0x50 = 0;
+    return 3;
+}
+
 int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
                                             CachedStreamReader* pReader) {
     // Need at least a full 0x18-byte TGLP header available across the stream
@@ -485,140 +585,8 @@ int ArchiveFontBase::ConstructOpAnalyzeTGLP(ConstructContext* pCtx,
     return 3;
 }
 
-} // namespace detail
-} // namespace ut
-} // namespace nw4r
-
-namespace nw4r {
-namespace ut {
-namespace detail {
-
-// ArchiveFontBase::GetCharWidths(u16) const - remaps the glyph index through
-// the archive width sheet (inlined AdjustIndex: an unmapped sheet yields
-// 0xFFFF), falls back to the alternate char, then forwards to
-// ResFontBase::GetCharWidthsFromIndex.
-CharWidths ArchiveFontBase::GetCharWidths(u16 ch) const {
-    u16 index = GetGlyphIndex(ch);
-
-    if (AdjustIndex(index) == 0xFFFF) {
-        index = GetFontInfo()->alterCharIndex;
-    }
-    return GetCharWidthsFromIndex(index);
-}
-
-} // namespace detail
-} // namespace ut
-} // namespace nw4r
-// A glyph exists when its sheet-remapped index is valid.
-bool nw4r::ut::detail::ArchiveFontBase::HasGlyph(u16 ch) const {
-    u16 index = FindGlyphIndex(ch);
-
-    if (index != 0xFFFF) {
-        return AdjustIndex(index) != 0xFFFF;
-    }
-
-    return false;
-}
-
-// Remaps a glyph index through the archive width table; returns 0xFFFF when
-// the glyph's sheet is not resident.
-u16 nw4r::ut::detail::ArchiveFontBase::AdjustIndex(u16 index) const {
-    const FontTextureGlyph* pGlyph = GetFontInfo()->pGlyph;
-    int cellsInASheet = pGlyph->sheetRow * pGlyph->sheetLine;
-
-    u16 mapped = mWidth[index / cellsInASheet];
-    if (mapped == 0xFFFF) {
-        return 0xFFFF;
-    }
-
-    return index - mapped;
-}
-
-// Returns true if pName appears in the comma-separated pList (entries may be
-// padded with spaces on either side of the name).
-bool nw4r::ut::detail::ArchiveFontBase::IncludeName(const char* pList, const char* pName) {
-    u32 len = strlen(pName);
-    const char* pIt = pList - 1;
-
-    while (true) {
-        pIt = strstr(pIt + 1, pName);
-        if (pIt == NULL) {
-            return false;
-        }
-
-        // The match must start at a list boundary: either the very start of
-        // the list or right after a comma (skipping back over spaces).
-        const char* pCheck = pIt;
-        if (pCheck != pList) {
-            pCheck--;
-            while (pCheck > pList && *pCheck == ' ') {
-                pCheck--;
-            }
-            if (*pCheck != ',') {
-                continue;
-            }
-        }
-
-        // The match must also end at a boundary: skip spaces after the name
-        // and require the next character to be the entry terminator.
-        const char* pEnd = strchr(pIt, ',');
-        u32 entryLen =
-            (pEnd != NULL) ? (u32)(pEnd - pIt) : strlen(pIt);
-        const char* pAfter = pIt + len;
-        const char* pStop = pIt + entryLen;
-        while (pAfter < pStop && *pAfter == ' ') {
-            pAfter++;
-        }
-        if (pAfter == pStop) {
-            return true;
-        }
-    }
-}
-
-int nw4r::ut::detail::ArchiveFontBase::ConstructOpAnalyzeCMAP(ConstructContext* pCtx,
-                                                              CachedStreamReader* pReader) {
-    // Link the new code map after the previous one (or as the font's first).
-    FontCodeMap* pMap = reinterpret_cast<FontCodeMap*>(pCtx->field_0x4C);
-    if (pCtx->field_0x8 != 0) {
-        reinterpret_cast<FontCodeMap*>(pCtx->field_0x8)->pNext = pMap;
-    } else {
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pMap = pMap;
-    }
-    pCtx->field_0x8 = reinterpret_cast<u32>(pMap);
-
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
-        return 2;
-    }
-
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
-    return 3;
-}
-
-int nw4r::ut::detail::ArchiveFontBase::ConstructOpAnalyzeCWDH(ConstructContext* pCtx,
-                                                              CachedStreamReader* pReader) {
-    // Link the new width block after the previous one (or as the font's first).
-    FontWidth* pWidth = reinterpret_cast<FontWidth*>(pCtx->field_0x4C);
-    if (pCtx->field_0x4 != 0) {
-        reinterpret_cast<FontWidth*>(pCtx->field_0x4)->pNext = pWidth;
-    } else {
-        reinterpret_cast<FontInformation*>(pCtx->field_0x0)->pWidth = pWidth;
-    }
-    pCtx->field_0x4 = reinterpret_cast<u32>(pWidth);
-
-    if (pCtx->field_0x48 - pCtx->field_0x4C < pCtx->field_0x14 - 8) {
-        return 2;
-    }
-
-    pCtx->field_0x54 = pCtx->field_0x14 - 8;
-    pCtx->field_0xC = 9;
-    pCtx->field_0x50 = 0;
-    return 3;
-}
-
-int nw4r::ut::detail::ArchiveFontBase::ConstructOpCopy(ConstructContext* pCtx,
-                                                       CachedStreamReader* pReader) {
+int ArchiveFontBase::ConstructOpCopy(ConstructContext* pCtx,
+                                     CachedStreamReader* pReader) {
     // Copy as much as the stream cache holds, bounded by the op's remaining
     // byte count. The second clamp re-reads the remaining count like retail
     // (the compiler does not know the first clamp capped it).
@@ -653,8 +621,8 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpCopy(ConstructContext* pCtx,
     return 3;
 }
 
-int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
-                                                       CachedStreamReader* pReader) {
+int ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
+                                     CachedStreamReader* pReader) {
     // Skip up to what the stream cache holds, bounded by the op's remaining
     // byte count (field_0x54). Retail re-reads the remaining count around the
     // cursor updates, so each clamp/subtract performs its own reload.
@@ -683,13 +651,19 @@ int nw4r::ut::detail::ArchiveFontBase::ConstructOpSkip(ConstructContext* pCtx,
     return 3;
 }
 
-int nw4r::ut::detail::ArchiveFontBase::ConstructOpFatalError(ConstructContext* pCtx,
-                                                             CachedStreamReader* pReader) {
+int ArchiveFontBase::ConstructOpFatalError(ConstructContext* pCtx,
+                                           CachedStreamReader* pReader) {
     pCtx->field_0xC = 12;
     return 2;
 }
 
-void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::Init() {
+/******************************************************************************
+ *
+ * CachedStreamReader
+ *
+ ******************************************************************************/
+
+void ArchiveFontBase::CachedStreamReader::Init() {
     u32* p = reinterpret_cast<u32*>(this);
     p[0] = 0;
     p[1] = 0;
@@ -700,7 +674,7 @@ void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::Init() {
     p[6] = 0;
 }
 
-void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::Attach(
+void ArchiveFontBase::CachedStreamReader::Attach(
     const void* pStream, u32 size) {
     u32* p = reinterpret_cast<u32*>(this);
     p[0] = (unsigned int)pStream;
@@ -708,12 +682,12 @@ void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::Attach(
     p[2] = (unsigned int)pStream + size;
 }
 
-u32 nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::GetRemain() const {
+u32 ArchiveFontBase::CachedStreamReader::GetRemain() const {
     return (u32)(mStreamEnd - mStreamPos) +
            (u32)(mBufferEnd - mBufferPos);
 }
 
-void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::CopyTo(
+void ArchiveFontBase::CachedStreamReader::CopyTo(
     void* pDst, u32 size) {
     u32 buffered = mBufferEnd - mBufferPos;
     u8* dst = static_cast<u8*>(pDst);
@@ -729,3 +703,33 @@ void nw4r::ut::detail::ArchiveFontBase::CachedStreamReader::CopyTo(
     }
 }
 
+int ArchiveFontBase::CachedStreamReader::RequestData(ConstructContext* pCtx,
+                                                     u32 size) {
+    u32 remain = GetRemain();
+    if (remain == 0) {
+        mBufferStart = 0;
+        mBufferPos = 0;
+        mBufferEnd = 0;
+        mLastSize = 0;
+    } else {
+        if (pCtx->field_0x48 - pCtx->field_0x4C < size * 2) {
+            return 0;
+        }
+
+        u8* pDst = reinterpret_cast<u8*>(
+                       *reinterpret_cast<volatile u32*>(&pCtx->field_0x4C)) +
+                   size;
+
+        CopyToMove(pDst, remain);
+
+        mBufferStart = pDst;
+        mBufferPos = pDst;
+        mBufferEnd = pDst + remain;
+        mLastSize = size;
+    }
+    return 1;
+}
+
+} // namespace detail
+} // namespace ut
+} // namespace nw4r

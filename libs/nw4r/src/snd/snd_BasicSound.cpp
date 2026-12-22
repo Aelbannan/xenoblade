@@ -658,18 +658,3 @@ void BasicSound::SetId(u32 id) {
 } // namespace detail
 } // namespace snd
 } // namespace nw4r
-
-namespace nw4r {
-namespace snd {
-namespace detail {
-
-const nw4r::ut::detail::RuntimeTypeInfo* BasicSound::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
-} // namespace detail
-} // namespace snd
-} // namespace nw4r
-
-
-

@@ -6890,3 +6890,17 @@ land it on its own with a snapshot refresh.
   CfGimmickJump match, but CfCam loses 4 functions because retail calls it out of line there. `-inline off` and `-O4,s` are both worse for CfCam. Declaration shape still open.
 - Last function open: CfGimmickLock `Refresh` 99.90% (load order of gmCurrentView/gmScene), CfGimmickElv `moveLift` 99.19%, code_8016F2E0 `reloadInRange` 99.84%
   (a volatile read matches but has no evidence, so it was not used).
+
+## 2026-12-22 — B2-NW4R (8 units promoted, lyt_material left)
+- `FileStream::Seek` is pure virtual (defined nowhere; same reasoning as `AnmObj::Release`). ogws/SS declare it non-pure, also without a definition.
+- `snd_SoundArchiveLoader` is linked through `link_order_callback` in configure.py: retail linked that TU and dead-stripped all of it, so splits.txt has no range.
+- `MidiSeqPlayer` is named after its file only. ogws and SS use the class the same way.
+- lyt_material (78/78) is blocked at link by `lbl_eu_80669DA0`. Using 0.0f for it, or moving the helpers in-class, makes MWCC inline them into `Material(res)` and
+  loses 7 functions. Skyward Sword uses `dont_inline`, which we don't allow. Open: what kept those helpers out of line in retail.
+
+## 2026-12-22 — B2-MONOLIB (CScriptCode, code_804B06FC, CDeviceFontInfoExt promoted)
+- `CColiAabb::SetMinMax` returns `this`: retail keeps r3 live to both returns, though no caller uses it. `CPlane::set` does the same.
+- `convertUtf8ToUtf16` in CDeviceFontInfoExt is a single-use helper with our name (allowance recorded; retail's frame layout shows an inlined callee).
+- Open: CAttrTransform `update` is order-only. With `-ipa off` the three rotation copies match and only the translation load registers are wrong.
+- Open lead: if `CVec3::scale` copies through a cast `Vec*` local, as add/sub do, every register in `CPlane::getCross` matches and only the first ~14
+  instructions are out of order. Not measured on the header's other users. `mpfQueryRadiusNodes` shows the same entry-schedule problem.

@@ -2,6 +2,8 @@
 #define NW4R_SND_AX_MANAGER_H
 #include <nw4r/types_nw4r.h>
 
+#include <nw4r/snd/snd_BiquadFilterCallback.h>
+#include <nw4r/snd/snd_BiquadFilterPreset.h>
 #include <nw4r/snd/snd_FxBase.h>
 #include <nw4r/snd/snd_MoveValue.h>
 #include <nw4r/snd/snd_Types.h>
@@ -62,6 +64,12 @@ public:
     void ClearEffect(AuxBus bus, int frame);
     void ShutdownEffect(AuxBus bus);
 
+    const BiquadFilterCallback* GetBiquadFilterCallback(int type) {
+        return sBiquadFilterCallbackTable[static_cast<u8>(type)];
+    }
+    void SetBiquadFilterCallback(int type,
+                                 const BiquadFilterCallback* pCallback);
+
     FxBaseList& GetEffectList(AuxBus bus) {
         return mFxList[bus];
     }
@@ -74,6 +82,7 @@ private:
     static const int FX_BUFFER_SIZE = AX_FRAME_SIZE;
 
     static const int ZERO_BUFFER_SIZE = 256;
+    static const int BIQUAD_FILTER_TYPE_NUM = 128;
 
 private:
     AxManager();
@@ -104,6 +113,15 @@ private:
     u32 mAuxCallbackTick[AUX_BUS_NUM];               // at 0xF4 (OSGetTick delta)
 
     static u8 sZeroBuffer[ZERO_BUFFER_SIZE];
+
+    // Indexed by filter type; type 0 (filter off) has no callback.
+    static const BiquadFilterCallback*
+        sBiquadFilterCallbackTable[BIQUAD_FILTER_TYPE_NUM];
+    static BiquadFilterLpf sBiquadFilterLpf;
+    static BiquadFilterHpf sBiquadFilterHpf;
+    static BiquadFilterBpf512 sBiquadFilterBpf512;
+    static BiquadFilterBpf1024 sBiquadFilterBpf1024;
+    static BiquadFilterBpf2048 sBiquadFilterBpf2048;
 };
 
 } // namespace detail

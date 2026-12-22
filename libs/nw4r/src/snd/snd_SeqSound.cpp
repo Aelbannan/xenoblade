@@ -268,9 +268,3 @@ const nw4r::snd::detail::BasicPlayer& nw4r::snd::detail::SeqSound::GetBasicPlaye
 bool nw4r::snd::detail::SeqSound::IsPrepared() const {
     return mPreparedFlag;
 }
-
-const nw4r::ut::detail::RuntimeTypeInfo*
-nw4r::snd::detail::SeqSound::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-

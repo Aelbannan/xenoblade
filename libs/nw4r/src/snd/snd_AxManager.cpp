@@ -15,17 +15,14 @@ NW4R_UT_LINKLIST_TYPEDEF_FORCE(FxBase);
 
 u8 AxManager::sZeroBuffer[AxManager::ZERO_BUFFER_SIZE];
 
-// Retail .bss provider table indexed by the raw biquad selector. Slot 0 stays
-// null (filter disabled); slots 1..5 are filled with the five preset filter
-// objects by AxManager::Init. The following coefficient blocks are emitted by
-// the static preset instances below.
-static void* sBiquadProviderTable[128];
+const BiquadFilterCallback*
+    AxManager::sBiquadFilterCallbackTable[AxManager::BIQUAD_FILTER_TYPE_NUM];
 
-static BiquadFilterLpf sLpf;
-static BiquadFilterHpf sHpf;
-static BiquadFilterBpf512 sBpf512;
-static BiquadFilterBpf1024 sBpf1024;
-static BiquadFilterBpf2048 sBpf2048;
+BiquadFilterLpf AxManager::sBiquadFilterLpf;
+BiquadFilterHpf AxManager::sBiquadFilterHpf;
+BiquadFilterBpf512 AxManager::sBiquadFilterBpf512;
+BiquadFilterBpf1024 AxManager::sBiquadFilterBpf1024;
+BiquadFilterBpf2048 AxManager::sBiquadFilterBpf2048;
 
 // NOTE (matching residual): retail constructs the six MoveValue members from
 // the ctor init list with 1.0f, emitting the 1.0 member-init stores and the
@@ -82,14 +79,13 @@ void AxManager::Init() {
 
     mNextAxRegisterCallback = AXRegisterCallback(AxCallbackFunc);
 
-    // Publish the five preset biquad providers. The table's first slot is
-    // deliberately left null (biquad selector 0 disables the filter).
-    std::memset(sBiquadProviderTable, 0, sizeof(sBiquadProviderTable));
-    sBiquadProviderTable[1] = (void*)&sLpf;
-    sBiquadProviderTable[2] = (void*)&sHpf;
-    sBiquadProviderTable[3] = (void*)&sBpf512;
-    sBiquadProviderTable[4] = (void*)&sBpf1024;
-    sBiquadProviderTable[5] = (void*)&sBpf2048;
+    std::memset(sBiquadFilterCallbackTable, 0,
+                sizeof(sBiquadFilterCallbackTable));
+    SetBiquadFilterCallback(1, &sBiquadFilterLpf);
+    SetBiquadFilterCallback(2, &sBiquadFilterHpf);
+    SetBiquadFilterCallback(3, &sBiquadFilterBpf512);
+    SetBiquadFilterCallback(4, &sBiquadFilterBpf1024);
+    SetBiquadFilterCallback(5, &sBiquadFilterBpf2048);
 
     mInitialized = true;
 }
@@ -390,6 +386,13 @@ void AxManager::ShutdownEffect(AuxBus bus) {
         break;
     }
     }
+}
+
+// dead-stripped: retail inlines this into Init and keeps no copy. Declared and
+// called with this name in the Skyward Sword decomp's AxManager.
+void AxManager::SetBiquadFilterCallback(int type,
+                                        const BiquadFilterCallback* pCallback) {
+    sBiquadFilterCallbackTable[type] = pCallback;
 }
 
 void AxManager::AuxCallbackFunc(void* pChans, void* pContext) {

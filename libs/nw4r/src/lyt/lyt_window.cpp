@@ -644,9 +644,5 @@ Material* Window::GetFrameMaterial(u32 idx) const {
     return mFrames[idx].pMaterial;
 }
 
-const nw4r::ut::detail::RuntimeTypeInfo* Window::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
 } // namespace lyt
 } // namespace nw4r

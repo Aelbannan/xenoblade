@@ -4,45 +4,45 @@
 #include <cstring>
 
 namespace nw4r {
-namespace ut {
-
-// Retail never emits a standalone ~IOStream symbol; the destructor is
-// inline-empty so MWCC elides the base-dtor call in derived destructors
-// (retail MemoryFileStream dtor has no base call). The definition must be
-// visible in this TU; without it MWCC emits a `bl ~FileStream` in the
-// derived destructor (retail has none).
-inline IOStream::~IOStream() {}
-
-} // namespace ut
-} // namespace nw4r
-
-namespace nw4r {
 namespace snd {
 
-// MemoryFileStream is a private stream adapter over a caller-supplied
-// buffer. The trivial query virtuals (CanSeek/CanCancel/CanAsync/CanRead/
-// CanWrite/Tell/GetSize) and GetRuntimeTypeInfo are defined out-of-line
-// below so they become strong symbols matching the retail split (inline
-// in-class bodies would instead be emitted as extra weak vtable copies).
 class MemorySoundArchive::MemoryFileStream : public ut::FileStream {
 public:
     MemoryFileStream(const void* pBuffer, u32 size)
         : mData(pBuffer), mSize(size), mOffset(0) {}
-    virtual ~MemoryFileStream(); // at 0xC
+    virtual ~MemoryFileStream() {} // at 0xC
 
     virtual void Close();                      // at 0x10
     virtual s32 Read(void* pDst, u32 size);    // at 0x14
     virtual void Seek(s32 offset, u32 origin); // at 0x44
 
-    virtual bool CanSeek() const;   // at 0x50
-    virtual bool CanCancel() const; // at 0x54
+    virtual bool CanSeek() const {
+        return true;
+    } // at 0x50
 
-    virtual bool CanAsync() const; // at 0x28
-    virtual bool CanRead() const;  // at 0x2C
-    virtual bool CanWrite() const; // at 0x30
+    virtual bool CanCancel() const {
+        return true;
+    } // at 0x54
 
-    virtual u32 Tell() const;    // at 0x58
-    virtual u32 GetSize() const; // at 0x40
+    virtual bool CanAsync() const {
+        return false;
+    } // at 0x28
+
+    virtual bool CanRead() const {
+        return true;
+    } // at 0x2C
+
+    virtual bool CanWrite() const {
+        return false;
+    } // at 0x30
+
+    virtual u32 Tell() const {
+        return mOffset;
+    } // at 0x58
+
+    virtual u32 GetSize() const {
+        return mSize;
+    } // at 0x40
 
 private:
     const void* mData; // at 0x14
@@ -191,40 +191,6 @@ void MemorySoundArchive::MemoryFileStream::Seek(s32 offset, u32 origin) {
     }
     }
 }
-
-const nw4r::ut::detail::RuntimeTypeInfo* nw4r::ut::FileStream::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
-u32 MemorySoundArchive::MemoryFileStream::GetSize() const {
-    return mSize;
-}
-
-u32 MemorySoundArchive::MemoryFileStream::Tell() const {
-    return mOffset;
-}
-
-bool MemorySoundArchive::MemoryFileStream::CanWrite() const {
-    return false;
-}
-
-bool MemorySoundArchive::MemoryFileStream::CanRead() const {
-    return true;
-}
-
-bool MemorySoundArchive::MemoryFileStream::CanAsync() const {
-    return false;
-}
-
-bool MemorySoundArchive::MemoryFileStream::CanCancel() const {
-    return true;
-}
-
-bool MemorySoundArchive::MemoryFileStream::CanSeek() const {
-    return true;
-}
-
-MemorySoundArchive::MemoryFileStream::~MemoryFileStream() {}
 
 } // namespace snd
 } // namespace nw4r

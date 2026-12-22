@@ -96,10 +96,6 @@ bool StrmSound::IsPrepared() const {
     return mStrmPlayer.IsPrepared();
 }
 
-const nw4r::ut::detail::RuntimeTypeInfo* StrmSound::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
 } // namespace detail
 } // namespace snd
 } // namespace nw4r

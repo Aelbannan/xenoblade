@@ -325,32 +325,6 @@ TextBox::TextBox(const res::TextBox* pRes, const ResBlockSet& rBlockSet)
     mpMaterial = Layout::NewObj<Material>(pResMaterial, rBlockSet);
 }
 
-const ut::Font* TextBox::GetFont() const {
-    return mpFont;
-}
-
-void TextBox::SetFont(const ut::Font* pFont) {
-    if (mBits.bAllocFont) {
-        // Old font kept in a local so it stays live across the dtor call.
-        ut::Font* pOldFont = const_cast<ut::Font*>(mpFont);
-
-        if (pOldFont != NULL) {
-            pOldFont->~Font();
-            Layout::FreeMemory(pOldFont);
-        }
-
-        mBits.bAllocFont = false;
-    }
-
-    mpFont = pFont;
-
-    if (mpFont != NULL) {
-        SetFontSize(Size(mpFont->GetWidth(), mpFont->GetHeight()));
-    } else {
-        SetFontSize(Size(0.0f, 0.0f));
-    }
-}
-
 TextBox::~TextBox() {
     SetFont(NULL);
 
@@ -480,7 +454,18 @@ void TextBox::FreeStringBuffer() {
     }
 }
 
+u16 TextBox::SetString(const wchar_t* pStr, u16 pos) {
+    return SetStringImpl(pStr, pos, std::wcslen(pStr));
+}
+
 u16 TextBox::SetString(const wchar_t* pStr, u16 pos, u16 len) {
+    return SetStringImpl(pStr, pos, len);
+}
+
+// dead-stripped: retail inlines this into both SetString overloads and keeps no
+// copy. The Skyward Sword decomp records it as
+// SetStringImpl__Q34nw4r3lyt7TextBoxFPCwUsUl.
+u16 TextBox::SetStringImpl(const wchar_t* pStr, u16 pos, u32 len) {
     if (mTextBuf == NULL) {
         return 0;
     }
@@ -506,35 +491,48 @@ u16 TextBox::SetString(const wchar_t* pStr, u16 pos, u16 len) {
     return chars;
 }
 
-// Defined after the 3-arg overload so MWCC inlines it here (retail shape).
-// The 3-arg overload is virtual, so delegating would emit a vtable dispatch -
-// the body is spelled out instead.
-u16 TextBox::SetString(const wchar_t* pStr, u16 pos) {
-    const size_t len = std::wcslen(pStr);
+const ut::Font* TextBox::GetFont() const {
+    return mpFont;
+}
 
-    if (mTextBuf == NULL) {
-        return 0;
+void TextBox::SetFont(const ut::Font* pFont) {
+    if (mBits.bAllocFont) {
+        // Old font kept in a local so it stays live across the dtor call.
+        ut::Font* pOldFont = const_cast<ut::Font*>(mpFont);
+
+        if (pOldFont != NULL) {
+            pOldFont->~Font();
+            Layout::FreeMemory(pOldFont);
+        }
+
+        mBits.bAllocFont = false;
     }
 
-    // Retail inlines GetStringBufferLength() here.
-    const u16 maxlen = GetStringBufferLength();
-    if (pos >= maxlen) {
-        return 0;
+    mpFont = pFont;
+
+    if (mpFont != NULL) {
+        SetFontSize(Size(mpFont->GetWidth(), mpFont->GetHeight()));
+    } else {
+        SetFontSize(Size(0.0f, 0.0f));
+    }
+}
+
+void TextBox::LoadMtx(const DrawInfo& rInfo) {
+    math::MTX34 mtx;
+
+    if (rInfo.IsMultipleViewMtxOnDraw()) {
+        PSMTXConcat(rInfo.GetViewMtx(), GetGlobalMtx(), mtx);
+    } else {
+        PSMTXCopy(GetGlobalMtx(), mtx);
     }
 
-    // Retail computes the clamp bound first, then copies len.
-    const u32 diff = maxlen - pos;
-    u32 chars = len;
-    if (chars > diff) {
-        chars = diff;
-    }
+    // Flip the Y axis - text is drawn from a Y-down origin.
+    mtx._01 = -mtx._01;
+    mtx._11 = -mtx._11;
+    mtx._21 = -mtx._21;
 
-    memcpy(&mTextBuf[pos], pStr, chars * sizeof(wchar_t));
-
-    mTextLen = pos + chars;
-    mTextBuf[mTextLen] = L'\0';
-
-    return chars;
+    GXLoadPosMtxImm(mtx, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
 }
 
 ut::Rect TextBox::GetTextDrawRect(ut::WideTextWriter* pWriter) const {
@@ -643,32 +641,7 @@ u32 TextBox::MakeDrawFlag() const {
     return flag;
 }
 
-void TextBox::LoadMtx(const DrawInfo& rInfo) {
-    math::MTX34 mtx;
-
-    if (rInfo.IsMultipleViewMtxOnDraw()) {
-        PSMTXConcat(rInfo.GetViewMtx(), GetGlobalMtx(), mtx);
-    } else {
-        PSMTXCopy(GetGlobalMtx(), mtx);
-    }
-
-    // Flip the Y axis - text is drawn from a Y-down origin.
-    mtx._01 = -mtx._01;
-    mtx._11 = -mtx._11;
-    mtx._21 = -mtx._21;
-
-    GXLoadPosMtxImm(mtx, GX_PNMTX0);
-    GXSetCurrentMtx(GX_PNMTX0);
-}
-
 NW4R_UT_RTTI_DEF_DERIVED(TextBox, Pane);
-
-const nw4r::ut::detail::RuntimeTypeInfo* TextBox::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
 
 } // namespace lyt
 } // namespace nw4r
-
-
-

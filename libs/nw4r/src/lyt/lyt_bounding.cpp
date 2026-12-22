@@ -19,13 +19,3 @@ void Bounding::DrawSelf(const DrawInfo& rInfo) {
 
 } // namespace lyt
 } // namespace nw4r
-
-namespace nw4r {
-namespace lyt {
-
-const nw4r::ut::detail::RuntimeTypeInfo* Bounding::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
-} // namespace lyt
-} // namespace nw4r

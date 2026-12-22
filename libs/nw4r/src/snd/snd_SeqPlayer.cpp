@@ -563,9 +563,6 @@ Channel* SeqPlayer::NoteOn(int bankNo, const NoteOnInfo& rInfo) {
     return mParserParam.callback->NoteOn(this, bankNo, rInfo);
 }
 
-
-void SeqPlayer::ChannelCallback(Channel* /* pChannel */) {}
-
 } // namespace detail
 } // namespace snd
 } // namespace nw4r

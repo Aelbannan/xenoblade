@@ -496,13 +496,3 @@ Material* Pane::GetMaterial(u32 index) const {
 
 } // namespace lyt
 } // namespace nw4r
-
-namespace nw4r {
-namespace lyt {
-
-const nw4r::ut::detail::RuntimeTypeInfo* Pane::GetRuntimeTypeInfo() const {
-    return &typeInfo;
-}
-
-} // namespace lyt
-} // namespace nw4r

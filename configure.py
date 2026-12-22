@@ -1689,7 +1689,7 @@ config.libs = [
             Object(Matching, "nw4r/src/lyt/lyt_group.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_layout.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_picture.cpp"),
-            Object(NonMatching, "nw4r/src/lyt/lyt_textBox.cpp"),
+            Object(Matching, "nw4r/src/lyt/lyt_textBox.cpp"),
             Object(NonMatching, "nw4r/src/lyt/lyt_window.cpp"),
             Object(Matching, "nw4r/src/lyt/lyt_bounding.cpp"),
             Object(NonMatching, "nw4r/src/lyt/lyt_material.cpp"),
@@ -1707,21 +1707,21 @@ config.libs = [
         [
             Object(NonMatching, "nw4r/src/math/math_arithmetic.cpp"),
             Object(Matching, "nw4r/src/math/math_triangular.cpp"),
-            Object(NonMatching, "nw4r/src/math/math_types.cpp"),
+            Object(Matching, "nw4r/src/math/math_types.cpp"),
             Object(Matching, "nw4r/src/math/math_geometry.cpp"),
         ],
     ),
     nw4rLib(
         "libnw4r_snd",
         [
-            Object(NonMatching, "nw4r/src/snd/snd_AxManager.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_AxManager.cpp"),
             Object(Matching, "nw4r/src/snd/snd_AxVoice.cpp"),
             Object(Matching, "nw4r/src/snd/snd_AxVoiceManager.cpp"),
             Object(Matching, "nw4r/src/snd/snd_AxfxImpl.cpp"),
             Object(Matching, "nw4r/src/snd/snd_Bank.cpp"),
             Object(Matching, "nw4r/src/snd/snd_BankFile.cpp"),
             Object(Matching, "nw4r/src/snd/snd_BasicPlayer.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_BasicSound.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_BasicSound.cpp"),
             Object(Matching, "nw4r/src/snd/snd_BiquadFilterPreset.cpp"),
             Object(Matching, "nw4r/src/snd/snd_Channel.cpp"),
             Object(Matching, "nw4r/src/snd/snd_DisposeCallbackManager.cpp"),
@@ -1733,8 +1733,8 @@ config.libs = [
             Object(Matching, "nw4r/src/snd/snd_InstancePool.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_Lfo.cpp"),
             Object(Matching, "nw4r/src/snd/snd_McsSoundArchive.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_MemorySoundArchive.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_MidiSeqPlayer.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_MemorySoundArchive.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_MidiSeqPlayer.cpp"),
             Object(Matching, "nw4r/src/snd/snd_MmlParser.cpp"),
             Object(Matching, "nw4r/src/snd/snd_MmlSeqTrack.cpp"),
             Object(Matching, "nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp"),
@@ -1748,7 +1748,8 @@ config.libs = [
             Object(Matching, "nw4r/src/snd/snd_SeqTrack.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundArchive.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundArchiveFile.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_SoundArchivePlayer.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_SoundArchiveLoader.cpp"), # Fully dead-stripped (see link_order_callback)
+            Object(Matching, "nw4r/src/snd/snd_SoundArchivePlayer.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundHandle.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundPlayer.cpp"),
             # Alloc* / CheckPlayable / ambient helpers — outside SoundPlayer split.
@@ -1790,7 +1791,7 @@ config.libs = [
             Object(Matching, "nw4r/src/ut/ut_RomFont.cpp"),
             Object(Matching, "nw4r/src/ut/ut_ResFontBase.cpp", extra_cflags=["-sdata", "0", "-sdata2", "0", "-align", "4"]),
             Object(Matching, "nw4r/src/ut/ut_ResFont.cpp"),
-            Object(NonMatching, "nw4r/src/ut/ut_ArchiveFontBase.cpp"),
+            Object(Matching, "nw4r/src/ut/ut_ArchiveFontBase.cpp"),
             Object(NonMatching, "nw4r/src/ut/ut_PackedFont.cpp"),
             Object(Matching, "nw4r/src/ut/ut_CharWriter.cpp"),
             Object(Matching, "nw4r/src/ut/ut_TextWriterBase.cpp"),
@@ -1837,7 +1838,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/core/CScriptCode.cpp"),
+            Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(NonMatching, "monolib/src/core/CToken.cpp"),
             Object(Matching, "monolib/src/work/CEvent1.cpp"),
             Object(NonMatching, "monolib/src/core/CSplitFrame.cpp"),
@@ -1901,7 +1902,7 @@ config.libs = [
             Object(Matching, "monolib/src/device/CDeviceFileJob.cpp"),  # vtable + __RTTI__14CDeviceFileJob emitted natively from the real virtual members
             Object(NonMatching, "monolib/src/device/CDeviceFileJobReadDvd.cpp"),  # cat2 residual: linked data/extab/code PASS, but retail CDeviceFont.o references @stringBase0_80522D68 defined only in retail object (link-gate new missing) — cat5
             Object(NonMatching, "monolib/src/device/CDeviceFont.cpp"),
-            Object(NonMatching, "monolib/src/device/CDeviceFontInfoExt.cpp"),
+            Object(Matching, "monolib/src/device/CDeviceFontInfoExt.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontInfoRom.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceFontLayer.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFontLoader.cpp"),
@@ -1994,7 +1995,7 @@ config.libs = [
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/coli/code_804A7878.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/coli/code_804B0924.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(NonMatching, "monolib/src/coli/CColiProc.cpp"),
@@ -2077,19 +2078,23 @@ config.libs = [
 # Optional callback to adjust link order. This can be used to add, remove, or reorder objects.
 # This is called once per module, with the module ID and the current link order.
 #
-# For example, this adds "dummy.c" to the end of the DOL link order if configured with --non-matching.
-# "dummy.c" *must* be configured as a Matching (or Equivalent) object in order to be linked.
+# Units that retail linked but mwld dead-stripped completely, so splits.txt has no
+# range for them: (unit, unit it precedes in the link order).
+DEAD_STRIPPED_UNITS = [
+    # Only used by the (also dead-stripped) SoundArchivePlayer::LoadGroup.
+    ("nw4r/src/snd/snd_SoundArchiveLoader.cpp", "nw4r/src/snd/snd_SoundArchivePlayer.cpp"),
+]
+
+
 def link_order_callback(module_id: int, objects: List[str]) -> List[str]:
-    # Don't modify the link order for matching builds
-    if not config.non_matching:
-        return objects
     if module_id == 0:  # DOL
-        return objects + ["dummy.c"]
+        objects = list(objects)
+        for unit, successor in DEAD_STRIPPED_UNITS:
+            objects.insert(objects.index(successor), unit)
     return objects
 
 
-# Uncomment to enable the link order callback.
-# config.link_order_callback = link_order_callback
+config.link_order_callback = link_order_callback
 
 
 # Optional extra categories for progress tracking

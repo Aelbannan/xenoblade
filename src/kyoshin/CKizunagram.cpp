@@ -171,7 +171,7 @@ void CKizunaLine::buildKizLineLayout() {
     nw4r::lyt::Pane* rootPane =
         (field0C)->GetRootPane();
     const nw4r::ut::Font* font = static_cast<IDeviceFontInfo*>(
-        CDeviceFont::getFontInfo(1, field0C))->getFont();
+        CDeviceFont::getFontInfo(1))->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
     field0C->SetAnimationEnable(field10, true);
@@ -1301,7 +1301,7 @@ void CKizunaInfo::buildInfoLayout() {
     bindLayoutAnimTransform(mField08, &mField10, mArcResAcc, "mf40_kiz_win_info_in.brlan");
     nw4r::lyt::Pane* rootPane = mField08->GetRootPane();
     const nw4r::ut::Font* font =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mField08))->getFont();
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont();
     ApplyFontToTxtPanes(rootPane, font);
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     setLayoutTextBoxFont(mField08, "txt_info03_00", font9C);

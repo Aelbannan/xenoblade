@@ -447,7 +447,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         // keeps it live across ApplyFontToTxtPanes.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         const nw4r::ut::Font* fontHandle = static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1, mLayout))->getFont();
+            CDeviceFont::getFontInfo(1))->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
 
         mLayout->SetAnimationEnable(mAnimTrans24, false);

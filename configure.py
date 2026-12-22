@@ -1844,7 +1844,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4", "-inline noauto"]),  # whole-TU -O4,s (was per-function optimize_for_size pragmas); noauto keeps convertToRsrcData out of line
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
-            Object(NonMatching, "monolib/src/core/CToken.cpp"),
+            Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/work/CEvent1.cpp"),
             Object(NonMatching, "monolib/src/core/CSplitFrame.cpp"),
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
@@ -1961,7 +1961,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/code_8047D2AC.cpp"),
             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnItemId.cpp"),
+            Object(Matching, "monolib/src/scn/CScnItemId.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemModel.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B after twin removal: -ipa off 64/69, default 62/69
@@ -1976,16 +1976,16 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CScnTexWorkMan.cpp"),
             Object(Matching, "monolib/src/scn/CScnUtilNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnVirtualLight.cpp", extra_cflags=["-inline off"]),
-            Object(NonMatching, "monolib/src/scn/code_8049431C.cpp"),
+            Object(Matching, "monolib/src/scn/code_8049431C.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightAmb.cpp"),
             Object(Matching, "monolib/src/scn/CVirtualLightDir.cpp"),
             Object(NonMatching, "monolib/src/scn/CVirtualLightObj.cpp"),
             Object(Matching, "monolib/src/scn/CScn.cpp"),  # -O4,p (default): Draw needs separate r29-r31 spills; -O4,s emits stmw
             Object(NonMatching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
+            Object(Matching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnCameraMan.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
             Object(Matching, "monolib/src/scn/CScnFadeMan.cpp"),
@@ -2024,7 +2024,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces 50 never_inline/DECOMP_DONT_INLINE attributes (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/effect/code_804D3F60.cpp", extra_cflags=["-inline noauto"]),  # split from code_804CC2B8: retail .sdata2 pool restarts at 0x8066B140
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
-            Object(NonMatching, "monolib/src/effect/CETrailLight.cpp"),
+            Object(Matching, "monolib/src/effect/CETrailLight.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),
             Object(Matching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),

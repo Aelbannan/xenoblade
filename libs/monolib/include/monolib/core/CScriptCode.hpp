@@ -10,7 +10,7 @@
 // command string, `handler` an optional work-event object whose WorkEvent1
 // receives (token, key) when a script command segment matches the key.
 struct CScriptCodeEntry {
-    const char* key;               //0x0
+    char* key;                     //0x0
     IWorkEvent* handler;           //0x4
 };
 
@@ -36,7 +36,7 @@ public:
     s16 splitSegments(u8* pOut, u8* pIn);
     static int dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSecondary);
     static void unregisterCmd(const char* pKey);
-    static void registerCmd(const char* pKey, IWorkEvent* pHandler);
+    static void registerCmd(char* pKey, IWorkEvent* pHandler);
 
     static CScriptCode* sInstance;
 

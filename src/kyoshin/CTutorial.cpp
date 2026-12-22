@@ -325,7 +325,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         // before fetching the font handle from vtable slot 9).
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(
-                             CDeviceFont::getFontInfo(1, mpLayout))->getFont();
+                             CDeviceFont::getFontInfo(1))->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
         nw4r::ut::PackedFont* font = getPackedFont();

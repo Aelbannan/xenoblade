@@ -23,7 +23,24 @@ ExtendedTexObj::ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u8* cursor) {
 
 ExtendedTexObj::~ExtendedTexObj() {}
 
-void ExtendedTexObj::copyRect(ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear) {
+void ExtendedTexObj::blitViewRect(GXBool mipmap, GXBool clear) {
+    CView* view = CView::getCurrentView();
+    if (view != 0) {
+        ml::CRect rect;
+        CView::insetRectToView(rect, view);
+        if (rect.mPos.x & 1) { rect.mPos.x++; rect.mSize.x--; }
+        if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }
+        if (rect.mSize.x & 1) { rect.mSize.x--; }
+        if (rect.mSize.y & 1) { rect.mSize.y--; }
+        copyRect(&rect, GXGetTexObjWidth(&mTexObj), GXGetTexObjHeight(&mTexObj), mipmap, clear);
+    }
+}
+
+void ExtendedTexObj::blitRect(ml::CRect* rect, GXBool mipmap, GXBool clear) {
+    copyRect(rect, GXGetTexObjWidth(&mTexObj), GXGetTexObjHeight(&mTexObj), mipmap, clear);
+}
+
+void ExtendedTexObj::copyRect(const ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear) {
     s16 x = rect->mPos.x;
     s16 y = rect->mPos.y;
     s16 rw = rect->mSize.x;
@@ -48,21 +65,4 @@ void ExtendedTexObj::copyRect(ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBo
     GXPixModeSync();
     GXInvalidateTexAll();
     DCFlushRange((void*)mField20, mField24);
-}
-
-void ExtendedTexObj::blitRect(ml::CRect* rect, GXBool mipmap, GXBool clear) {
-    copyRect(rect, GXGetTexObjWidth(&mTexObj), GXGetTexObjHeight(&mTexObj), mipmap, clear);
-}
-
-void ExtendedTexObj::blitViewRect(GXBool mipmap, GXBool clear) {
-    CView* view = CView::getCurrentView();
-    if (view != 0) {
-        ml::CRect rect;
-        CView::insetRectToView(rect, view);
-        if (rect.mPos.x & 1) { rect.mPos.x++; rect.mSize.x--; }
-        if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }
-        if (rect.mSize.x & 1) { rect.mSize.x--; }
-        if (rect.mSize.y & 1) { rect.mSize.y--; }
-        copyRect(&rect, GXGetTexObjWidth(&mTexObj), GXGetTexObjHeight(&mTexObj), mipmap, clear);
-    }
 }

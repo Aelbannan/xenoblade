@@ -136,7 +136,9 @@
   "libs/monolib/include/monolib/core/CScriptCode.hpp": {},
   "libs/monolib/include/monolib/core/CSplitFrame.hpp": {},
   "libs/monolib/include/monolib/core/CTaskManager.hpp": {},
-  "libs/monolib/include/monolib/core/CToken.hpp": {},
+  "libs/monolib/include/monolib/core/CToken.hpp": {
+   "void_ptr": 1
+  },
   "libs/monolib/include/monolib/core/CView.hpp": {},
   "libs/monolib/include/monolib/core/CViewFrame.hpp": {
    "void_ptr": 1
@@ -595,10 +597,9 @@
   "libs/monolib/src/core/CSplitFrame.cpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
-   "extern_c_nonlbl_decl": 1,
+   "c_style_prim_ptr_cast": 3,
    "goto_count": 2,
-   "ptr_arith": 5,
-   "reinterpret_cast": 6
+   "reinterpret_cast": 22
   },
   "libs/monolib/src/core/CView.cpp": {
    "c_style_ptr_cast": 1,
@@ -684,7 +685,7 @@
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 20,
+   "c_style_ptr_cast": 15,
    "goto_count": 12,
    "void_ptr": 3
   },
@@ -1059,7 +1060,7 @@
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 14,
-   "extern_c_nonlbl_decl": 2,
+   "extern_c_nonlbl_decl": 1,
    "extern_c_nonlbl_def": 1,
    "ptr_pun_deref": 3,
    "ptr_to_int_cast": 1
@@ -1262,9 +1263,7 @@
   "libs/monolib/src/util/CErrorWii.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/util/CPathUtil.cpp": {
-   "goto_count": 1
-  },
+  "libs/monolib/src/util/CPathUtil.cpp": {},
   "libs/monolib/src/util/CStopwatchUtil.cpp": {},
   "libs/monolib/src/util/MemManager.cpp": {
    "c_style_prim_ptr_cast": 8,
@@ -6923,6 +6922,30 @@
    "to": 2,
    "date": "2026-12-22",
    "reason": "CollObjHasFlag64Bit5(void*) moved here from CfObjectColl.cpp with the corrected unit boundary; that ceiling falls by the same 1"
+  },
+  {
+   "tu": "libs/monolib/src/core/CToken.cpp",
+   "metric": "reinterpret_cast",
+   "from": 6,
+   "to": 22,
+   "date": "2026-12-22",
+   "reason": "matchKeyWords (0x9A0 bytes, was a stub) writes typed values into byte slots; a union for the slots gives 97.25% and 8 extra bytes, the casts give retail code"
+  },
+  {
+   "tu": "libs/monolib/src/core/CToken.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-22",
+   "reason": "extractWordAt and getFormatWord read characters through a u8 pointer; static_cast<u8>(*p) drops the masks retail has and loses both functions"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CToken.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-22",
+   "reason": "m_data holds pointers to values of different types (was declared u32)"
   }
  ]
 }

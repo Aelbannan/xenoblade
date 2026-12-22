@@ -76,7 +76,7 @@ void CFloorMapWinLayout::BuildLayoutBaseArc() {
     buildLayout(&mpLayout, mpArcResAcc, "mf03_map01_win01.brlyt");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -111,7 +111,7 @@ void CFloorCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -141,7 +141,7 @@ void CFloorMarker::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -162,7 +162,7 @@ void CLandCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -182,7 +182,7 @@ void CTargetCur::initLayout() {
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -212,7 +212,7 @@ void CFloorMapCursor::Init() {
 
     // Font bind onto the loaded layout's root pane.
     nw4r::lyt::Pane* rootPane = mData->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mData));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
@@ -699,7 +699,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         slots[i].posY = 0;
         buildLayout(&slots[i].layout, accessor, "mf03_map01_area.brlyt");
         nw4r::lyt::Pane* root = slots[i].layout->GetRootPane();
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, slots[i].layout));
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(root, fontObj->getFont());
     }
 

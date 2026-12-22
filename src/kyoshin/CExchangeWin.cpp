@@ -185,7 +185,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     // Bind the shared font: root pane first (retail loads it into r29 before
     // the CDeviceFont call), then fetch the font handle from vtable slot 9.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mLayout);
+    void* fontObj = CDeviceFont::getFontInfo(1);
     u32 fontResult = static_cast<CExchangeWinFontView*>(fontObj)->sf9();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 

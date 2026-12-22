@@ -36,49 +36,20 @@ namespace ml{
         return nullptr;
     }
 
-    /* Gets the file name w/o the extension from the given path, and copies it to the
-    given fixed string. */
-    void CPathUtil::getNoPathExtName(FixStr<64>& outStr, const char* pPath){
+    //Returns the file name w/o the extension from the given path.
+    FixStr<64> CPathUtil::getNoPathExtName(const char* pPath){
         FixStr<64> temp;
-        int strLength;
-        int length;
-
         const char* pFilename = getFilePtrFromPath(pPath);
 
-        if (pFilename == nullptr) {
-            outStr = temp;
-        }else{
-            temp = pFilename;
-            const char* pNeedle = ".";
-            int len = temp.mLength;
-            if (len == 0) {
-                length = -1;
-            }else{
-                strLength = std::strlen(pNeedle);
+        if(pFilename == nullptr) return temp;
 
-                char* p;
-                for (p = (temp.mString - 1) + len; p != temp.mString - 1; p--) {
-                    if (!std::strncmp(p, pNeedle, strLength)) {
-                        length = p - temp.mString;
-                        goto found;
-                    }
-                }
-                length = -1;
-            }
-found:
+        temp = pFilename;
+        int length = temp.rfind(".");
 
-            if ((u32)length + 1 <= 1) {
-                outStr = temp;
-            }else{
-                outStr.clear();
-                if (temp.mLength != 0) {
-                    if (length == -1) length = temp.size();
-                    std::strncpy(outStr.mString, temp.mString, length);
-                    outStr.mString[length] = 0;
-                    outStr.mLength = std::strlen(outStr.mString);
-                }
-            }
-        }
+        //Nothing to strip if there is no extension (or nothing in front of it)
+        if((u32)length + 1 <= 1) return temp;
+
+        return FixStr<64>(temp, 0, length);
     }
 
     void CPathUtil::itoa(FixStr<16>& outStr, int num, int digits) {

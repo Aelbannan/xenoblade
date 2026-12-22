@@ -25,10 +25,6 @@ namespace ml{
         }
 
         FixStr(FixStr<N>& str, int pos, int length){
-            copy(str, pos, length);
-        }
-
-        void copy(FixStr<N>& str, int pos, int length){
             clear();
             if (str.empty()) return;
 

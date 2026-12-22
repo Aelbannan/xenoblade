@@ -2772,8 +2772,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
 
         // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(
-            1, mLayout);
+        void* fontObj = CDeviceFont::getFontInfo(1);
         nw4r::ut::Font* font = ((IDeviceFontInfo*)fontObj)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
         // Row/column count labels from the two shared counters.

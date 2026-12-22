@@ -36,7 +36,7 @@ extern "C" {
     // Imports whose retail prototype still needs an out-of-scope fix.
     // CDeviceFont::getFontInfo takes only the font id (retail never sets r4);
     // the shared declaration still carries a layout parameter.
-    IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 id);
+    IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(u32 id);
 
     // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
     // The stack object uses the real declarations.
@@ -315,12 +315,12 @@ void CException::drawExceptionText(const char* message) {
     if (smallFont) {
         writer.SetCharSpace(1.0f);
         writer.SetScale(0.8f, 1.0126582f);
-        if (getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(0)->getFont() == nullptr) {
+        if (getFontInfo__11CDeviceFontFUl(0)->getFont() == nullptr) {
             return;
         }
-        writer.SetFont(*getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(0)->getFont());
+        writer.SetFont(*getFontInfo__11CDeviceFontFUl(0)->getFont());
     } else {
-        writer.SetFont(*getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1)->getFont());
+        writer.SetFont(*getFontInfo__11CDeviceFontFUl(1)->getFont());
     }
 
     f32 width;

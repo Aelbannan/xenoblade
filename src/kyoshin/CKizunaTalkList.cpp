@@ -662,7 +662,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         // Bind the font pane onto the layout.
         nw4r::lyt::Pane* rootPane = this->mpLayout20->GetRootPane();
         nw4r::ut::Font* font = static_cast<IDeviceFontInfo*>(
-                             CDeviceFont::getFontInfo(1, this->mpLayout20))->getFont();
+                             CDeviceFont::getFontInfo(1))->getFont();
         ApplyFontToTxtPanes(rootPane, font);
 
         bindScrollOutAnims();

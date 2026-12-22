@@ -4892,7 +4892,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     bindLayoutAnimTransform(layout, &field_50, arcRes, "mf02_box01_box_slct.brlan");
     // Pane lookups go through the layout's root pane.
     nw4r::lyt::Pane* paneHost = layout->GetRootPane();
-    void* font = CDeviceFont::getFontInfo(1, layout);
+    void* font = CDeviceFont::getFontInfo(1);
     nw4r::ut::Font* fontData = static_cast<IDeviceFontInfo*>(font)->getFont();
     ApplyFontToTxtPanes(paneHost, fontData);
     nw4r::ut::PackedFont* font60 = getPackedFont();

@@ -18,8 +18,8 @@ public:
     static CScnItemId* create(CScn* pScn, void* data, const char* name);
     virtual ~CScnItemId();
 
-    virtual const char* getName() { return mName.c_str(); } // 0x18
     virtual void* getResData() { return mResData; }         // 0x1C
+    virtual const char* getName() { return mName.c_str(); } // 0x18
 
     ml::FixStr<64> mName; // 0x0C
     void* mResData;       // 0x50 - chunked map data ("WPOI"-wrapped "IDDE" file)

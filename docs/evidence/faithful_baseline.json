@@ -493,7 +493,6 @@
   "main/monolib/src/core/CException": 1,
   "main/monolib/src/core/CSchedAnimItem": 1,
   "main/monolib/src/core/CSchedule": 14,
-  "main/monolib/src/core/CToken": 1,
   "main/monolib/src/core/CView": 14,
   "main/monolib/src/core/CViewFrame": 3,
   "main/monolib/src/core/CViewRoot": 5,

@@ -442,10 +442,8 @@ u32 CDeviceFont::createLayer(CFontLayer* owner) {
 // Find the font-info provider for this device: first pass looks for the info
 // whose identity query (0xC slot) matches this device and that is available
 // (0x34 slot returns 0); second pass falls back to the first available info
-// regardless of identity. Returns the matching provider or null. (The fontId
-// and layout parameters are unused in the body, as in retail.)
-void* CDeviceFont::getFontInfo(u32 fontId,
-                                            nw4r::lyt::Layout* layout) {
+// regardless of identity. Returns the matching provider or null.
+void* CDeviceFont::getFontInfo(u32 fontId) {
     CDeviceFont* font = spDeviceFont;
     if (font == 0) return 0;
 
@@ -502,71 +500,39 @@ u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
 
 // ---- wkUpdate (0x80455AE8) ----
 void CDeviceFont::wkUpdate() {
-    CDeviceFontLoader* loader;
-    const char* name;
-    CDeviceFontInfoListNode* node;
-
-    // First pass: run the per-frame update hook (vtable 0x2C) on every
-    // font-info provider still in the list.
-    node = mInfoList.mStartNodePtr->mNext;
-    while (node != mInfoList.mStartNodePtr) {
-        node->mItem->advanceState();
-        node = node->mNext;
+    for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
+        (*it)->advanceState();
     }
-
-    // Second pass: drop the first provider whose 0x38 slot reports done.
-    node = mInfoList.mStartNodePtr->mNext;
-    while (node != mInfoList.mStartNodePtr) {
-        if (node->mItem->isStateReady() != 0) {
-            IDeviceFontInfo* item = (IDeviceFontInfo*)node->mItem;
-            if (item != 0) {
-                delete item;
-                node->mItem = 0;
+    for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
+        if ((*it)->isStateReady() != 0) {
+            if (*it != nullptr) {
+                delete *it;
+                *it = nullptr;
             }
-            CDeviceFontInfoListNode* prev = node->mPrev;
-            CDeviceFontInfoListNode* next = node->mNext;
-            prev->mNext = next;
-            next->mPrev = prev;
-            node->mNext = 0;
+            mInfoList.erase(it);
             break;
         }
-        node = node->mNext;
     }
 
     switch (field_0x1EC) {
     case 0:
-        // Not started: once the file device is up, spin up the font-loader
-        // work thread ("FontLoader", the shared name + 0x11) and give it the
-        // MenuFont path (JP) or the EU font path, then mark the state 1.
-        if (CDeviceFile::getInstance() != 0) {
-            if (CDeviceFile::isInitialized()) {
-                name = "CDeviceFontLoader";
-                loader = new (CWorkThreadSystem::getWorkMem())
-                    CDeviceFontLoader(name, this);
-                CWorkUtil::entryWork((CWorkThread*)loader, (CWorkThread*)this,
-                                     false);
-                if (func_eu_8044A600()) {
-                    loader->setFontPath(1, sMenuFontPath);
-                } else {
-                    loader->setFontPath(1, sEuFontPath);
-                }
-                field_0x1EC = 1;
+        if (CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()) {
+            CDeviceFontLoader* loader = CDeviceFontLoader::create("CDeviceFontLoader", this);
+            if (func_eu_8044A600()) {
+                loader->setFontPath(1, sMenuFontPath);
+            } else {
+                loader->setFontPath(1, sEuFontPath);
             }
+            field_0x1EC = 1;
         }
         break;
     case 2:
-        // Info-list handoff pending: once the exception clears, hand the
-        // list to the first provider that accepts it (0xC slot returns 0)
-        // and mark the state 3.
-        if (CWorkRoot::getException() == 0) {
-            CDeviceFontInfoListNode* infoNode =
-                spDeviceFont->mInfoList.mStartNodePtr->mNext;
-            while (infoNode != spDeviceFont->mInfoList.mStartNodePtr) {
-                if (infoNode->mItem->getFlags() == 0) {
-                    infoNode->mItem->initState();
+        if (CWorkRoot::getException() == nullptr) {
+            for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
+                if ((*it)->getFlags() == 0) {
+                    (*it)->initState();
                     break;
                 }
-                infoNode = infoNode->mNext;
             }
             field_0x1EC = 3;
         }
@@ -593,7 +559,7 @@ void CDeviceFont::wkRender() {
         }
     }
 
-    if (spDeviceFont == 0) {
+    if (spDeviceFontSharedText == 0) {
         return;
     }
 
@@ -606,20 +572,14 @@ void CDeviceFont::wkRender() {
     }
 
     // Fade-in alpha ramp over the first 1000 counted frames.
-    f32 fade = 0.6f *
-                   static_cast<f32>(static_cast<f64>(static_cast<s32>(
-                       sDeviceFontFrameCount - 1000)) /
-                                   1000.0f) +
-               0.4f;
+    f32 fade = 0.6f * (static_cast<s32>(sDeviceFontFrameCount - 1000) / 1000.0f) + 0.4f;
     if (fade < 0.0f) {
-        fade = 0.4f - fade;
+        fade = 1.0f - fade;
     }
-    if (fade >= 0.3f) {
-        if (fade > 0.4f) {
-            fade = 0.4f;
-        }
-    } else {
+    if (fade < 0.3f) {
         fade = 0.3f;
+    } else if (fade > 1.0f) {
+        fade = 1.0f;
     }
 
     // Convert the shared UTF-8 source into the UTF-16 render buffer.
@@ -640,23 +600,13 @@ void CDeviceFont::wkRender() {
     writer.SetScale(0.8f, 1.0126582f);
 
     // Fetch the bound font twice like retail (null check + use).
-    nw4r::lyt::Layout* layout;  // unused second argument, uninitialized in retail
-    if (((IDeviceFontInfo*)getFontInfo(0, layout))->getFont() == NULL) {
+    if (static_cast<IDeviceFontInfo*>(getFontInfo(0))->getFont() == NULL) {
         return;
     }
-    const nw4r::ut::Font* font = static_cast<const nw4r::ut::Font*>(
-        ((IDeviceFontInfo*)getFontInfo(0, layout))->getFont());
+    writer.SetFont(*static_cast<IDeviceFontInfo*>(getFontInfo(0))->getFont());
 
-    writer.SetFont(*font);
-
-    GXRenderModeObj* rmo;
-    f32 scaledW;
-    f32 scaledH;
-
-    rmo = CDeviceVI::getRenderModeObj();
-    scaledW = 0.5f * static_cast<f32>(static_cast<f64>(rmo->fbWidth));
-    rmo = CDeviceVI::getRenderModeObj();
-    scaledH = 0.5f * static_cast<f32>(static_cast<f64>(rmo->efbHeight));
+    f32 scaledW = 0.5f * CDeviceVI::getRenderModeObj()->fbWidth;
+    f32 scaledH = 0.5f * CDeviceVI::getRenderModeObj()->efbHeight;
 
     writer.SetupGX();
 
@@ -667,13 +617,8 @@ void CDeviceFont::wkRender() {
     GXLoadPosMtxImm(mtx, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
 
-    f32 width;
-    rmo = CDeviceVI::getRenderModeObj();
-    width = static_cast<f32>(static_cast<f64>(rmo->fbWidth));
-    rmo = CDeviceVI::getRenderModeObj();
-    C_MTXOrtho(mtx, 0.0f,
-               static_cast<f32>(static_cast<f64>(rmo->efbHeight)),
-               0.0f, width, 0.0f, -16777216.0f);
+    f32 width = CDeviceVI::getRenderModeObj()->fbWidth;
+    C_MTXOrtho(mtx, 0.0f, CDeviceVI::getRenderModeObj()->efbHeight, 0.0f, width, 0.0f, -16777216.0f);
     GXSetProjection(mtx, GX_ORTHOGRAPHIC);
 
     // Shadow pass: four black copies around the final position.
@@ -697,8 +642,14 @@ void CDeviceFont::wkRender() {
     writer.Print(sDeviceFontUtf16Buf);
 
     // Center pass: gray level and alpha both follow the fade ramp.
-    u8 gray = static_cast<u8>(255.0f * fade);
-    writer.SetTextColor(nw4r::ut::Color(gray, gray, gray, 255));
+    // Written blue first, as retail converts them.
+    u8 r;
+    u8 g;
+    u8 b;
+    b = 255.0f * fade;
+    g = 255.0f * fade;
+    r = 255.0f * fade;
+    writer.SetTextColor(nw4r::ut::Color(r, g, b, 255));
 
     writer.SetCursor(scaledW, scaledH, 0.0f);
     writer.Print(sDeviceFontUtf16Buf);

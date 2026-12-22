@@ -2157,7 +2157,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout1, &mpAnimTrans4, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup_in.brlan");
 
         nw4r::lyt::Pane* root1 = mpLayout1->GetRootPane();
-        IDeviceFontInfo* fontObj1 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout1));
+        IDeviceFontInfo* fontObj1 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
@@ -2219,7 +2219,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mpLayout2, &mpAnimTrans6, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup.brlan");
 
         nw4r::lyt::Pane* root2 = mpLayout2->GetRootPane();
-        IDeviceFontInfo* fontObj2 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout2));
+        IDeviceFontInfo* fontObj2 = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(root2,
                       (const nw4r::ut::Font*)((u32)fontObj2->getFont()));
 

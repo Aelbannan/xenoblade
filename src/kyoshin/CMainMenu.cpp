@@ -317,7 +317,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
             // and push it onto the layout root.
             nw4r::lyt::Pane* rootPane = field_0x7C->GetRootPane();
             IDeviceFontInfo* fontInfo =
-                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x7C));
+                static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
             ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
             LayoutSetTextBoxFmtValue(field_0x7C, "txt_suject", "", 0);

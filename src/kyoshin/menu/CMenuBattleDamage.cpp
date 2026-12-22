@@ -84,8 +84,7 @@ void CMenuBattleDamage::Init() {
             nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
             CMenuBattleDamageFontView* fontObj =
                 static_cast<CMenuBattleDamageFontView*>(
-                    CDeviceFont::getFontInfo(
-                        1, e.mLayout1));
+                    CDeviceFont::getFontInfo(1));
             ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)fontObj->sf7());
         }
 

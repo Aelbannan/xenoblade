@@ -45,7 +45,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     bindLayoutAnimTransform(mLayout, &mAnimDefault, mAccessor, "mf70_cf60_syswin07_in.brlan");
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout))->getFont());
+                        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
 
     nw4r::ut::PackedFont* font = getPackedFont();
     setLayoutTextBoxFont(mLayout, "txt_point", font);

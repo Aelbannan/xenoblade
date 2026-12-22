@@ -150,27 +150,23 @@ void CScnBloomView::renderCached() {
     }
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
-    ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
     ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
+    ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
 
     // Tile counts: viewport / mUnk44 rounded up to even, as in CScnBloom::drawFilter.
     s32 div = mUnk44;
     u16 tileW = rect.mSize.x / div;
+    u16 tileH = rect.mSize.y / div;
     if (tileW & 1)
         tileW += 1;
-    u16 tileH = rect.mSize.y / div;
     if (tileH & 1)
         tileH += 1;
 
     // Half-resolution screen texture (format 4).
-    u32 w = (u32)rect.mSize.x;
-    u32 h = (u32)rect.mSize.y;
-    ExtendedTexObj* tex = texWork->allocBuffer((u16)((w + (w >> 31)) >> 1),
-                                  (u16)((h + (h >> 31)) >> 1), 4);
+    ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), 4);
     if (tex == NULL)
         return;
 
-    CGXCache* cache = CDeviceGX::getCacheInstance();
     GXInitTexObjFilter(&tex->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
     tex->blitRect(&rect, 1, 0);
     setupLightVtxFormat(GX_VTXFMT0, 1);
@@ -181,19 +177,17 @@ void CScnBloomView::renderCached() {
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-    cache->updateOrthoGX();
-    cache->setZCompareMD(0, 0);
-    cache->setZWriteMode(0, 0);
-    cache->setAlphaBlend(0, 0);
-    cache->updateCmd1Words(0, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->updateOrthoGX();
+    CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
+    CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
+    CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
     GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
     GXSetCurrentMtx(0);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
     ml::CRect rect2;
-    rect2.mPos = rect.mPos;
-    rect2.mSize.x = tileW;
-    rect2.mSize.y = tileH;
+    rect2.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
     drawTexturedQuad(&rect2, &col2, &col3);
     GXPixModeSync();
     texWork->release(tex);
@@ -201,27 +195,21 @@ void CScnBloomView::renderCached() {
     ExtendedTexObj* bufs[10];
     memset(bufs, 0, sizeof(bufs));
     ml::CRect rc;
-    rc.mPos = rect.mPos;
-    rc.mSize.x = tileW;
-    rc.mSize.y = tileH;
+    rc.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
     int count = extractBright(texWork, bufs, 10, &rc, 0);
 
     setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTevStages(1);
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-    cache->updateCmd1Words(0, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
     GXInitTexObjFilter(&mTexture->mTexObj, (GXTexFilter)1, (GXTexFilter)1);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
-    cache->updateCmd1Words(mUnk34, mUnk38, mUnk3C,
+    CDeviceGX::getCacheInstance()->updateCmd1Words(mUnk34, mUnk38, mUnk3C,
                                mUnk40, 0);
 
-    ml::CCol4 col;
-    col.r = mColor.r;
-    col.g = mColor.g;
-    col.b = mColor.b;
-    col.a = mColor.a / count;
+    ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 
     for (int i = 0; i < count; i++) {
         GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mUnk2C, (GXTexFilter)mUnk30);
@@ -235,9 +223,9 @@ void CScnBloomView::renderCached() {
         texWork->release(bufs[i]);
     }
     texWork->release(mTexture);
-    texWork->snapCursor();
+    texWork->restoreCursor();
     mTexture = NULL;
-    cache->updateCmd2Color(mClearColor, 0);
+    CDeviceGX::getCacheInstance()->updateCmd2Color(mClearColor, 0);
 }
 
 // ============================================================================

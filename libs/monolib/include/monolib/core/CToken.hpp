@@ -2,20 +2,35 @@
 
 #include <types.h>
 
+// Token types; the order is that of the format identifiers in CToken.cpp.
+enum ETokenType {
+    TOKEN_FLOAT = 1,  // %f
+    TOKEN_INT = 2,    // %d
+    TOKEN_HEX = 3,    // %x
+    TOKEN_VEC3 = 4,   // %v3
+    TOKEN_VA = 5,     // %va
+    TOKEN_VEC4 = 6,   // %v4
+    TOKEN_INT3 = 7,   // %i3
+    TOKEN_INT4 = 8,   // %i4
+    TOKEN_RECT = 9,   // %rect
+    TOKEN_STRING = 10 // %s
+};
+
 class CToken {
 public:
     CToken();
     virtual ~CToken();
 
-    u32 parseHexToken();
+    static u32 parseHexToken(const char* pStr);
     void clear();
     void findTokenName(char* pOutBuffer, int bufferLen, const char* pName);
-    char* extractWordAt(char* pInput, int tokenIndex);
-    bool matchKeyWords(const char* pInput, const char* mode);
+    char* extractWordAt(const char* pInput, int tokenIndex);
+    bool matchKeyWords(char* pFormat, const char* pText);
 
     //0x0: vtable
-    u8 field_0x4[0x1100];     //0x4
-    u32 m_data[16];           //0x1104
-    u16 field_0x1144[16];     //0x1144
-    u16 m_fieldCount;         //0x1164
+    char m_word[0x100];       //0x4: last word returned by extractWordAt
+    u8 m_values[16][0x100];   //0x104: parsed value of each format field
+    void* m_data[16];         //0x1104: pointers into m_values
+    s16 m_types[16];          //0x1144: token type of each value (ETokenType)
+    s16 m_count;              //0x1164: number of parsed values
 };

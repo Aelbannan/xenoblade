@@ -193,7 +193,7 @@ void CMenuGetItemMulti::Init() {
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObject = static_cast<IDeviceFontInfo*>(
-        CDeviceFont::getFontInfo(1, mLayout));
+        CDeviceFont::getFontInfo(1));
     ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

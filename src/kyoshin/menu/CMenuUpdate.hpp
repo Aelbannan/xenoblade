@@ -84,7 +84,7 @@ public:
 // One-arg form: retail emits 'li r3,1; bl' with no r4 setup - the second
 // (Layout*) argument arrives as the &mAnim2 pointer the preceding
 // bindLayoutAnimTransform call left in r4.
-extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32);
+extern "C" void* getFontInfo__11CDeviceFontFUl(u32);
 // BdatGetPtrDirect: declared with char* return in code_80135FDC.hpp
 // BdatTouchStringCell: declared with char* return in code_80135FDC.hpp (caller-tuned)
 extern "C" bool CUICfManager_hasInUseSlot();

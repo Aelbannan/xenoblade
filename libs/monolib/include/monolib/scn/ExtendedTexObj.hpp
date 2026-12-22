@@ -14,7 +14,7 @@ struct ExtendedTexObj {
     ~ExtendedTexObj();
 
     // Copy the EFB rect (rounded to even pixels) into the texture image.
-    void copyRect(ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear);
+    void copyRect(const ml::CRect* rect, u16 w, u16 h, GXBool mipmap, GXBool clear);
     void blitRect(ml::CRect* rect, GXBool mipmap, GXBool clear);
     void blitViewRect(GXBool mipmap, GXBool clear);
 

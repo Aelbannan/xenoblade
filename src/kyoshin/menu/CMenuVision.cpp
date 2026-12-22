@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/ut/ut_PackedFont.h>
-extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
+extern "C" void* getFontInfo__11CDeviceFontFUl(u32 arg);
 
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
@@ -293,7 +293,7 @@ void CMenuVision::Init() {
         // Per-index special setup
         if (i == 1) {
             IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-                getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1));
+                getFontInfo__11CDeviceFontFUl(1));
             nw4r::ut::Font* devFont = fontObj->getFont();
 
             setLayoutTextBoxFont(e.mLayout, "txt_action_u", devFont);

@@ -29,14 +29,6 @@ namespace cf {
 // Forward declarations
 class CfScriptManager;
 
-// FixStr<64>-compatible extension buffer WITHOUT a constructor.  Retail does
-// not zero it before getNoPathExtName fills it (a FixStr ctor would emit extra
-// stb/stw init stores in the prologue).
-struct CfScriptNameBuffer {
-    char mString[0x40];   // 0x00
-    u32 mLength;          // 0x40
-};
-
 // CfScript - per-script state, 0x58 bytes each.  The retail class is a real
 // IWorkEvent subclass (the .data 0x80526E70 descriptor names IWorkEvent as
 // its base), so MWCC emits __vt__Q22cf8CfScript, cf_CfScript_hierarchy and

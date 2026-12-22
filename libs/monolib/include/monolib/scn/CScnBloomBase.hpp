@@ -17,7 +17,7 @@ public:
     ~CScnBloomBase();
 
     void initParams();
-    int extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs, ml::CRect* rect,
+    int extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, int maxBufs, const ml::CRect* rect,
                       u32 flag);
 
     ml::CCol4 mColor;       // 0x00

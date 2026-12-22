@@ -76,7 +76,7 @@ void CMenuUpdate::Init() {
 
     // One-arg call: retail carries &mAnim2 into r4 from the preceding
     // bindLayoutAnimTransform argument setup instead of recomputing it here.
-    IDeviceFontInfo* fontInfo = (IDeviceFontInfo*)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
+    IDeviceFontInfo* fontInfo = (IDeviceFontInfo*)getFontInfo__11CDeviceFontFUl(1);
     ApplyFontToTxtPanes(mLayout->GetRootPane(), fontInfo->getFont());
 
     // Disable the alt animation, enable the main one, then tick the layout.

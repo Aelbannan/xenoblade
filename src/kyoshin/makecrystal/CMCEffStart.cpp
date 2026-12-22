@@ -419,7 +419,7 @@ void CMCEffCrystal::MCCrystal_BuildLayouts(){
 
     nw4r::lyt::Pane* rootPane = mLayout18->GetRootPane();
     CFontPanel* fontObj =
-        static_cast<CFontPanel*>(CDeviceFont::getFontInfo(1, mLayout18));
+        static_cast<CFontPanel*>(CDeviceFont::getFontInfo(1));
     // Virtual slot 9 (offset 0x24) on the font object yields the u32 the
     // crystal's font pane is set from.
     u32 result = fontObj->sf9();

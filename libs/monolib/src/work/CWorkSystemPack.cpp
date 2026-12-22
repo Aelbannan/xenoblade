@@ -400,8 +400,7 @@ void CPackItem::update(){
         }
 
         // Extract base name (without path or extension)
-        ml::FixStr<64> tempString(false);
-        ml::CPathUtil::getNoPathExtName(tempString, mFilePath);
+        ml::FixStr<64> tempString = ml::CPathUtil::getNoPathExtName(mFilePath);
         mBaseName = tempString.c_str();
 
         mPkbFilename = mFilePath;
@@ -602,8 +601,7 @@ mFileReadFailed(0),
 mFilePath(pFilename),
 mFileBuffer(nullptr){
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), pFilename, this, 0, 0);
-    ml::FixStr<64> string = ml::FixStr<64>(false);
-    ml::CPathUtil::getNoPathExtName(string, pFilename);
+    ml::FixStr<64> string = ml::CPathUtil::getNoPathExtName(pFilename);
     //This line gets included in the DESTROYBASE extab PC action range
     mBaseName = string.c_str();
 }

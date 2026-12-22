@@ -615,7 +615,7 @@ void CMenuEnemyState::Init() {
 
     // Bind the font: root pane + font object slot 0x24, push back onto root.
     nw4r::lyt::Pane* rootPane = unk74->GetRootPane();
-    ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, unk74))->getFont());
+    ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
 
     setLayoutTextBoxFont(unk74, "txt_lv00", CUICfManager_getPackedFontD8());
     setLayoutTextBoxFont(unk74, "txt_lv01", CUICfManager_getPackedFontD8());

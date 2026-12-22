@@ -634,7 +634,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         // the root-pane fetch (+0x10 raw field) above the font lookup.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1, mLayout))->getFont();
+            CDeviceFont::getFontInfo(1))->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
         TutorialList_EnableOpenAnims();

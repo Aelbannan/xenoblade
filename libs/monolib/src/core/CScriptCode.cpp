@@ -206,7 +206,7 @@ void CScriptCode::unregisterCmd(const char* pKey) {
 // Registers a (key, handler) pair in the global ScriptCode
 // singleton's primary slot array. Does nothing if the key is already
 // registered.
-void CScriptCode::registerCmd(const char* pKey, IWorkEvent* pValue) {
+void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
     // Search for an existing entry whose key matches `pKey`
     CScriptCode* inst = CScriptCode::sInstance;
     for (s16 i = 0; i < inst->m_cnt0; i++) {

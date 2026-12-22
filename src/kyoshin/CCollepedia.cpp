@@ -151,7 +151,7 @@ void CLPPageInfo::setupDetPg() {
     // Bind the device font: root pane first (retail loads it before the
     // CDeviceFont call), then fetch the font handle from vtable slot 9.
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
     u32 fontHandle = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
 
@@ -1551,7 +1551,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(field_38, &field_44, field_30, "mf55_sys01_cl00_compall.brlan");
 
         // Bind the device font into every text pane via the root pane.
-        void* fontObj = CDeviceFont::getFontInfo(1, field_38);
+        void* fontObj = CDeviceFont::getFontInfo(1);
         u32 fontHandle = (u32)((IDeviceFontInfo*)fontObj)->getFont();
         ApplyFontToTxtPanes(field_38->GetRootPane(), (const nw4r::ut::Font*)fontHandle);
 

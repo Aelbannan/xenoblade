@@ -68,7 +68,7 @@ public:
     static u32 destroyLayer(CFontLayer* owner);
     static void* getFontSlotData(CFontLayer* owner, u32 index);
 
-    static void* getFontInfo(u32 fontId, nw4r::lyt::Layout* layout);
+    static void* getFontInfo(u32 fontId);
     static IDeviceFontInfo* findFontByDevice(u32 id);
     static void setSharedText(const char* text);
     static u32 createFontInfo(u32 id, void* pData);

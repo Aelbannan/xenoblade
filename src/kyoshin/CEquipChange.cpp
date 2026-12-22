@@ -1269,8 +1269,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         bindLayoutAnimTransform(field_34, &field_3C, field_2C, &base[0x221]);
         bindLayoutAnimTransform(field_34, &field_40, field_2C, &base[0x239]);
         nw4r::lyt::Pane* root = field_34->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(
-            1, field_34);
+        void* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(static_cast<IDeviceFontInfo*>(fontObj)->getFont()));
 
         // Seed the label textboxes with the shared text object.

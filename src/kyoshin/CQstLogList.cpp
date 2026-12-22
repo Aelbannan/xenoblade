@@ -546,7 +546,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
     // Bind the font handle into the layout's root pane.
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    void* fontObj = CDeviceFont::getFontInfo(1);
     u32 fontResult = ((u32 (*)(void*))(((void**)fontObj)[0x24 / 4]))(fontObj);
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 

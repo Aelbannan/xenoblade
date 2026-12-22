@@ -178,12 +178,11 @@ void CScnEnvLgtData::applyLightRig() {
 // Per-frame virtual-light shape update: casts a ray down from just above pos
 // to pick up the ground light colour (mDirColorMul) and the indoor/outdoor
 // state, then eases mAmbMul toward it and steps the day/night blend.
-// OPEN ITEM (11%, 0x42C/0x444): retail tests one mFlags load but reloads it
-// for every `mFlags &= ...`, and its `outdoor = flags & 1` uses neg/or/srwi;
-// a local snapshot, inline flag helpers and bool did not reproduce either.
+// OPEN ITEM: retail builds `outdoor` from flag 1 with neg/or/srwi, ours with
+// clrlwi; the squared-length registers differ too.
 void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 height) {
     int outdoor;
-    if (!reset || !(mFlags & 8)) {
+    if (!reset || !isFlag(8)) {
         mFlags &= ~0x67;
         mAmbMul.x = 0.5f;
         mAmbMul.y = 0.5f;
@@ -194,33 +193,34 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
         mLerpSpeed = 0.0f;
         return;
     }
-    if (mFlags & 0x10) {
+    if (isFlag(0x10)) {
         mFlags &= ~0x61;
         mDirColorMul.x = 0.5f;
         mDirColorMul.y = 0.5f;
         mDirColorMul.z = 0.5f;
         mLerpSpeed = 0.0f;
     } else {
-        if (mFlags & 0x180) {
-            outdoor = !(mFlags & 0x80);
+        if (isFlag(0x180)) {
+            outdoor = isFlag(0x80) == 0;
             mDirColorMul.x = 0.5f;
             mDirColorMul.y = 0.5f;
             mDirColorMul.z = 0.5f;
             mFlags &= ~0x40;
         } else {
             int cast = 1;
-            if (mFlags & 0x40) {
+            if (isFlag(0x40)) {
                 nw4r::math::VEC3 d;
                 nw4r::math::VEC3Sub(&d, mDirColorBase2, *pos);
                 if (nw4r::math::VEC3LenSq(&d) <= 0.0025f) {
-                    outdoor = (mFlags & 1) != 0;
+                    outdoor = isFlag(1);
                     cast = 0;
                 } else {
                     mFlags &= ~0x40;
                 }
             }
             if (cast) {
-                if (ScnRes_MoverRayProject(&mDirColorMul, &ml::CVec3(*pos + ml::CVec3(0.0f, 1.0f, 0.0f)), 0x6a01, 0, -height, 0.0f)) {
+                ml::CVec3 top = *pos + ml::CVec3(0.0f, 1.0f, 0.0f);
+                if (ScnRes_MoverRayProject(&mDirColorMul, &top, 0x6a01, 0, -height, 0.0f)) {
                     outdoor = ScnRes_HasHighFlagEntry_E5AC();
                     if (mDirColorMul.x == 0.0f && mDirColorMul.y == 0.0f &&
                         mDirColorMul.z == 0.0f) {
@@ -243,7 +243,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
             }
         }
         if (outdoor) {
-            if (!(mFlags & 1)) {
+            if (!isFlag(1)) {
                 mLerpT = 1.0f;
                 mDirColorBase[0] = mAmbColorBase[0];
                 mDirColorBase[1] = mAmbColorBase[1];
@@ -251,7 +251,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
             }
             mFlags |= 1;
         } else {
-            if (mFlags & 1) {
+            if (isFlag(1)) {
                 mLerpT = 1.0f;
                 mDirColorBase[0] = mAmbColorBase[0];
                 mDirColorBase[1] = mAmbColorBase[1];
@@ -260,11 +260,11 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
             mFlags &= ~1;
         }
     }
-    if ((mFlags & 4) && mode) {
+    if (isFlag(4) && mode) {
         mAmbMul.x = 0.2f * (mDirColorMul.x - mAmbMul.x) + mAmbMul.x;
         mAmbMul.y = 0.2f * (mDirColorMul.y - mAmbMul.y) + mAmbMul.y;
         mAmbMul.z = 0.2f * (mDirColorMul.z - mAmbMul.z) + mAmbMul.z;
-        if (mFlags & 1) {
+        if (isFlag(1)) {
             mLerpSpeed += 0.05f;
             if (mLerpSpeed > 1.0f) {
                 mLerpSpeed = 1.0f;
@@ -277,7 +277,7 @@ void CScnEnvLgtData::updateShape(const ml::CVec3* pos, int mode, int reset, f32 
         }
     } else {
         mLerpT = 0.0f;
-        if (mFlags & 1) {
+        if (isFlag(1)) {
             mLerpSpeed = 1.0f;
         } else {
             mLerpSpeed = 0.0f;

@@ -328,7 +328,7 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mpLayout, &mpAnim, mpAccessor, "mf70_cf60_syswin14_in.brlan");
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj =
-            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout));
+            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         nw4r::ut::Font* fontHandle = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, fontHandle);
         mpLayout->SetAnimationEnable(mpAnim, true);

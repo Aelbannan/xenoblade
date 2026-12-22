@@ -2511,7 +2511,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
                       this->field38,
                       "mf02_box01_boxsh_info_in.brlan");
         nw4r::lyt::Pane* root = this->field40->GetRootPane();
-        IDeviceFontInfo* fontObj = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->field40);
+        IDeviceFontInfo* fontObj = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
 
         // Seed the seven slot-name textboxes with the line text.

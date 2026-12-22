@@ -459,7 +459,7 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
     "mf70_cf60_syswin00.brlyt\0"
     "mf70_cf60_syswin00_in.brlan");
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+        IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(rootPane, font->getFont());
         mLayout->SetAnimationEnable(mAnimTrans, true);
         mLayout->Animate(0);

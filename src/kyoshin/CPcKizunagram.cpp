@@ -577,7 +577,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
 
         // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        IDeviceFontInfo* font = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout);
+        IDeviceFontInfo* font = (IDeviceFontInfo*)CDeviceFont::getFontInfo(1);
         u32 fontResult = (u32)font->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
         CUICfManager_getPackedFont9C();

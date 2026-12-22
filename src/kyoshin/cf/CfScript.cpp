@@ -245,9 +245,6 @@ void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* 
 
 // CfScript::LoadScript - main script loading function
 bool CfScript::LoadScript(const char* name) {
-    // Ctor-less raw storage laid out by declaration order (sp+0x08/0x4C/0xD0);
-    // retail inlines the FixStr ctors/clear() rather than calling them.
-    CfScriptNameBuffer extBuffer;   // 0x08: FixStr<64>-shaped
     ml::FixStr<128> path(false);
 
     path.clear();
@@ -267,8 +264,8 @@ bool CfScript::LoadScript(const char* name) {
     ml::CPathUtil::removeExt(path);
 
     // Build "dir + bare-name" into path (format varargs).
-    ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&extBuffer, path.mString);
-    path.format("%s%s", cf::CfScriptManager::sPathBuffer.c_str(), extBuffer.mString);
+    ml::FixStr<64> extBuffer = ml::CPathUtil::getNoPathExtName(path.c_str());
+    path.format("%s%s", cf::CfScriptManager::sPathBuffer.c_str(), extBuffer.c_str());
 
     path += ".sb";
 
@@ -358,8 +355,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
         if (event->unk0 == 1 && event->field_14 != 0) {
             // Loaded: remember the extension-less name.
             mFlags |= 0x2;
-            CfScriptNameBuffer tmp;
-            ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&tmp, event->mName);
+            ml::FixStr<64> tmp = ml::CPathUtil::getNoPathExtName(event->mName);
             mNameLen = strlen(tmp.mString);
             strcpy(mName, tmp.mString);
         } else {

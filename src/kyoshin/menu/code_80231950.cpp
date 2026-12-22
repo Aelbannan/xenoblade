@@ -2647,7 +2647,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
                   lbl_eu_8050AC70 + 0x314);
     nw4r::lyt::Pane* pane = field_0x1C->GetRootPane();
     nw4r::ut::Font* font =
-        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, field_0x1C))->getFont();
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont();
     ApplyFontToTxtPanes(pane, font);
     nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();
     if (font9C != 0) {

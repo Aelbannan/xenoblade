@@ -29,30 +29,15 @@ CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
-    CScnItemList* slot = pScn->mItemPool->lookupSubPool(5);
-    CScnItemNode* node;
-    u32 count;
-    CScnItemNode* anchor;
-    anchor = slot->mStartNodePtr;
-    count = 0;
-    node = anchor->mNext;
-    while (node != anchor) {
-        node = node->mNext;
-        count++;
-    }
-    if (count != 0) {
+    if (pScn->mItemPool->lookupSubPool(5)->size() != 0) {
         return 0;
     }
 
     if (name != NULL) {
-        // Retail does not default-construct the FixStr before getNoPathExtName
-        // fills it (no ctor call in the retail body).
-        u8 nameBuf[0x44];
-        ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
         item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle())
-            CScnItemId(pScn, ((ml::FixStr<64>*)nameBuf)->mString, data);
+            CScnItemId(pScn, ml::CPathUtil::getNoPathExtName(name).c_str(), data);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, name, data);
+        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, NULL, data);
     }
 
     pScn->mItemPool->registerOtherList(item, data);

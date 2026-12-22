@@ -19,7 +19,7 @@ struct CETrailLight {
     CResHolder* m_parent; // 0x0
     CLight* m_light;      // 0x4
     ~CETrailLight();
-    void Drive(void* arg, s32 mode, CETrailLightParam* p, f32 refDist, f32 refBright);
+    void Drive(void* arg, s32 mode, const CETrailLightParam* p, f32 refDist, f32 refBright);
     CETrailLight* Init(CResHolder* parent);
 };
 

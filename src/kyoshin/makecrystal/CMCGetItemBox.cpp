@@ -1167,7 +1167,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         rootPane = this->layout40->GetRootPane();
         ApplyFontToTxtPanes(
             rootPane,
-            (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, this->layout40))->getFont()));
+            (const nw4r::ut::Font*)((u32)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1))->getFont()));
 
         font = getPackedFont();
         setLayoutTextBoxFont(this->layout40, "txt_pg00", font);

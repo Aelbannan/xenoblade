@@ -57,7 +57,7 @@ typedef _reslist_node<const LAYER_QUE*> LayerQueNode;
 
 // CDeviceFont::getFontInfo(u32) - font-info lookup by index. Declared with
 // the exact retail name; callers pass only the index (see file header note).
-extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(
     u32 index);
 
 // ---- CDeviceFontLayer constructor (0x80457908) ----
@@ -105,7 +105,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
             memcpy(buf, str, count);
             buf[count] = '\0';
             const char* p = buf;
-            info = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
+            info = getFontInfo__11CDeviceFontFUl(fontId);
             if (info == 0) {
                 cur = 0;
             } else {
@@ -130,7 +130,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
         }
     }
 
-    info = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
+    info = getFontInfo__11CDeviceFontFUl(fontId);
     if (info == 0) {
         cur = 0;
     } else {
@@ -189,7 +189,7 @@ void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
 // The float conversions follow the retail double-trick (u16->f32 via 2^52
 // lfd) and __cvt_fp2unsigned for the final (u32) cast.
 u32 CDeviceFontLayer::getScaledTextHeight() {
-    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUl(
         mFontId);
     if (info == 0) {
         return 0;
@@ -374,7 +374,7 @@ void CDeviceFontLayer::queueLineMode(u32 arg) {
 
 // Font-info lookup + slot-9 dispatch for the given font index.
 void* CDeviceFontLayer::getFontSlotData(u32 index) {
-    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+    IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUl(
         index);
     if (info == 0)
         return 0;
@@ -393,7 +393,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                                     s16 x, s16 y, f32 scaleX, f32 scaleY,
                                     const ml::CCol4* col, u8 flag) {
     IDeviceFontInfo* info =
-        getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
+        getFontInfo__11CDeviceFontFUl(fontId);
     if (info == 0) {
         return;
     }
@@ -408,7 +408,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
             // measured text width and the scaled line height.
             u32 w = measureTextWidth(str, fontId, scaleX);
             IDeviceFontInfo* info2 =
-                getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
+                getFontInfo__11CDeviceFontFUl(fontId);
             u32 h;
             if (info2 == 0) {
                 h = 0;

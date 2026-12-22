@@ -602,7 +602,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout20->GetRootPane();
         IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-            CDeviceFont::getFontInfo(1, mLayout20));
+            CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
         setLayoutTextBoxFont(mLayout20, "txt_val01", CUICfManager_getPackedFont9C());

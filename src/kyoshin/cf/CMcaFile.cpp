@@ -30,12 +30,8 @@ extern "C" CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
     }
 
     if (hasMagic != 0) {
-        u8 buf[68];
-        ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        return scene->createItemAnim((nw4r::g3d::ResFileData*)dataAdj, ((ml::FixStr<64>*)buf)->c_str());
+        return scene->createItemAnim((nw4r::g3d::ResFileData*)dataAdj, ml::CPathUtil::getNoPathExtName(name).c_str());
     } else {
-        u8 buf[68];
-        ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)buf, name);
-        return scene->createItemAnim((nw4r::g3d::ResFileData*)data, ((ml::FixStr<64>*)buf)->c_str());
+        return scene->createItemAnim((nw4r::g3d::ResFileData*)data, ml::CPathUtil::getNoPathExtName(name).c_str());
     }
 }

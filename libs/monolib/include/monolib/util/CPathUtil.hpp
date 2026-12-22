@@ -14,8 +14,8 @@ namespace ml{
         /// Returns a pointer to the file extension portion (past the last '.') of the given filename.
         static const char* getFileExtPtr(const char* pFilename);
 
-        /// Strips the extension from the filename in the given path and copies the result to outStr.
-        static void getNoPathExtName(FixStr<64>& outStr, const char* pPath);
+        /// Returns the filename portion of the given path without its extension.
+        static FixStr<64> getNoPathExtName(const char* pPath);
 
         /// Converts an integer to a left-padded zero-digit string, stored in outStr.
         static void itoa(FixStr<16>& outStr, int num, int digits);

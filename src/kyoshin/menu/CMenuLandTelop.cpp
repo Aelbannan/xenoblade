@@ -487,8 +487,7 @@ void CMenuLandTelop::buildTelopLayout() {
     // (CEquipChange.cpp idiom).
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                    (const nw4r::ut::Font*)((u32)static_cast<IDeviceFontInfo*>(
-                       CDeviceFont::getFontInfo(
-                           1, mLayout))->getFont()));
+                       CDeviceFont::getFontInfo(1))->getFont()));
 
     mAnimTransform->SetFrame(0.0f);
     mLayout->Animate();

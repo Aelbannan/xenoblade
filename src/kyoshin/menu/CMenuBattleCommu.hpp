@@ -54,7 +54,7 @@ public:
 
 // CDeviceFont font handle (retail called with a single argument; the second
 // layout parameter is left unset at this call site).
-extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
+extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUl(u32 arg);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern CMenuBattleCommu* spMenuBattleCommuInstance;   // singleton instance pointer (.sbss)

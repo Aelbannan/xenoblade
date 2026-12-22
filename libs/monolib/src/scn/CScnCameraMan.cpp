@@ -11,14 +11,8 @@
 #include "monolib/core/CScriptCode.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
-// [.rodata] 0x805240D8: camera-select script command format string. Retail
-// keeps a pointer to it in .sdata (lbl_eu_80663A08); the shipped code never
-// dereferences that pointer, but the file-scope string object survives.
-extern "C" __declspec(align(4)) const char camSetCmdFormat[0x1E] =
-    "camset %d %v3 %v3 %f %f %f %f";
-
-// name-guess: retail .sdata 0x80663A08 holds the camera-select command key.
-const char* sCamSetCmdKey = camSetCmdFormat;
+// Key of the camera-select script command (name-guess).
+char* sCamSetCmdKey = "camset %d %v3 %v3 %f %f %f %f";
 
 // name-guess: retail .sdata 0x80663A0C holds the no-view sentinel.
 u32 sNoViewId = 0xFFFFFFFF;

@@ -572,7 +572,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
 
         // Bind the font: root pane + font object slot 7, push back onto root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+        IDeviceFontInfo* font = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

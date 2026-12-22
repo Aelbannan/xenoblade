@@ -637,7 +637,7 @@ long double __strtold(int max_width, int (*ReadProc)(void*, int, int), void* Rea
 //void strtold(){
 //}
 
-double strtod(const char* str, char** end) {
+double atof(const char* str) {
     double value;
     int overflow, count;
 

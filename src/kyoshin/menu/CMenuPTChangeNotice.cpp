@@ -124,7 +124,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         buildLayout(&mLayout90, mAccessor, "mf70_cf60_syswin15.brlyt");
         bindLayoutAnimTransform(mLayout90, &mAnim94, mAccessor, "mf70_cf60_syswin15_in.brlan");
         nw4r::lyt::Pane* rootPane = mLayout90->GetRootPane();
-        ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout90))->getFont());
+        ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1))->getFont());
 
         mLayout90->SetAnimationEnable(mAnim94, true);
         mAnim94->SetFrame(0.0f);

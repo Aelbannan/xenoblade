@@ -58,7 +58,7 @@ CETrailLight::~CETrailLight() {
 // TrailLight_Drive: drive the attached light
 // ---------------------------------------------------------------------------
 
-void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 refDist, f32 refBright) {
+void CETrailLight::Drive(void* arg, s32 mode, const CETrailLightParam* p, f32 refDist, f32 refBright) {
     // NOTE: this->m_light is re-read for every call (never cached in a local)
     // so MWCC keeps it in a volatile register like retail.
     if (this->m_light == nullptr) {
@@ -78,9 +78,7 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 refDist,
         refBright = 0.99f;
     }
 
-    // Clamp the light index through a float round-trip (retail does the same);
-    // the int conversion stays inline at the call site so its stack round-trip
-    // lands between the C08C8 and C09E0 calls like retail.
+    // Clamp the light index through a float round-trip (retail does the same).
     f32 fm = (f32)mode;
     if (fm < 1.0f) {
         fm = 1.0f;
@@ -88,18 +86,14 @@ void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 refDist,
     if (3.0f < fm) {
         fm = 3.0f;
     }
-    s32 m = (s32)fm;
+    mode = (s32)fm;
 
     this->m_light->setEnable(1);
     this->m_light->setPos((const ml::CVec3*)arg);
-    this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)m);
+    this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)mode);
 
-    ml::CCol4 out;
     this->m_light->unk3C = 99999.0f;
-    out.b = p->m_b * p->m_intensity;
-    out.g = p->m_g * p->m_intensity;
-    out.r = p->m_r * p->m_intensity;
-    out.a = 1.0f;
+    ml::CCol4 out(p->m_r * p->m_intensity, p->m_g * p->m_intensity, p->m_b * p->m_intensity, 1.0f);
     this->m_light->setColor(&out);
 }
 

@@ -1017,7 +1017,7 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-                                CDeviceFont::getFontInfo(1, mLayout))->getFont());
+                                CDeviceFont::getFontInfo(1))->getFont());
         setupSubAnim20();
         mCur78 = CCur18(CUICfManager_getArcResourceAccessor());
         mCur78.initLayout();

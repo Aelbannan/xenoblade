@@ -466,7 +466,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         bindLayoutAnimTransform(this->mLayout, &this->mAnim, this->mArcAccessor, "mf70_cf60_syswin04_in.brlan");
 
         nw4r::lyt::Pane* rootPane = this->mLayout->GetRootPane();
-        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, this->mLayout));
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
         u8 charName = BdatGetU8Direct(sKizunaBdatTable, "chara_01", this->mCharId);

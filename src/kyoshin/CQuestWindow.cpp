@@ -120,7 +120,7 @@ bool CQuestWindow::onQuestFileEvent(CEventFile* event) {
         // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* fontInfo =
-            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1));
         ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
         nw4r::ut::PackedFont* font9C = CUICfManager_getPackedFont9C();

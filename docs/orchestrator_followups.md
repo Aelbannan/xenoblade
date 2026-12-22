@@ -7037,3 +7037,12 @@ land it on its own with a snapshot refresh.
   unit's extab stops matching and the land gate refuses it (there is no extab allowance, and none was added). Fix them together with the rest, which looks like the IR optimizer being off in
   retail; no trigger is attested. The type cleanup from the same patch landed. CfCamEvent `frameDriver` used ray mask 0x04000000 where retail has 0x00040000 (now 93.3%).
 - CMenuLvUp `create`/`registerAction` also look IRO-off. `data diff` passed CMenuKizunaTalk while `sKizunaBdatTable` was undefined; only the link gate noticed. Notes: `docs/handoff/lanes-2026-12-22/B11-NOTES.md`.
+
+## 2026-12-22 — B10 (second part)
+- Finished: CToken (`matchKeyWords` written from scratch), CScnItemId, code_8049431C, CScnBloom, CScnBloomBase, CScnBloomView, CETrailLight.
+- `CDeviceFont::getFontInfo` takes one argument; the layout callers "passed" only what `mLayout->GetRootPane()` had left in r4.
+- `CPathUtil::getNoPathExtName` returns the FixStr by value. The strtold function "strtod" at US 0x802C66AC is `atof` (one argument, its only caller is CToken).
+- Guessed names in CToken: the `ETokenType` constants and the inline `getFormatWord` (retail shows an inlined bool helper).
+- CDeviceFont: all code matches; its `.sdata2` starts with both int-to-float constants, so a stripped earlier function used them. Its name is not attested and it was not added.
+- HELD, 006 CScnVirtualLight (89/89, data and extab match): it needs hand-mangled `extern "C"` names for CVec3/CCol4 members, which the faithful gate counts. The way in is out-of-line
+  members of the real classes. Patches: `docs/handoff/lanes-2026-12-22/B10-held-006/`; everything else tried: `B10-NOTES.md` there.

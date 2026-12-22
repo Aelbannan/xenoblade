@@ -6,7 +6,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/menu/CMenuArtsSelect.hpp"  // lbl_eu_80663F24 (arts-select ref effect)
+#include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
@@ -1640,311 +1640,262 @@ void refreshPartyStatus() {
 // npc/pc resource-slot lookup, then register the object with the manager
 // (flags at +0x64/+0x70/+0x74, fileObjectIntoPools filing, slot 0x58 init hook)
 // and notify every queued factory event (field_0xC80 list, slot 3).
-
-
-
-// Npc/pc deep fields filled after construction.
-
-// Eff (kind 0x20) uses cf::CfObjectEff's real name/id fields.
-
-
-// ObjectModel (kind 0x200): CfObjectMap's real embedded fields.
-
-
-
-
-// Npc/pc common field-setup: seven payload setters through CfObject slot
-// 0x144 (+ optional eighth when h1E is set), then the manager counter
-// snapshot and the deep halfword row.
-#define B20B4_SET_FIELDS(obj) \
-    (obj)->CfObject_setAnimSlotEntry(0, w00); \
-    (obj)->CfObject_setAnimSlotEntry(1, w04); \
-    (obj)->CfObject_setAnimSlotEntry(2, payload->w08); \
-    (obj)->CfObject_setAnimSlotEntry(4, payload->w0C); \
-    (obj)->CfObject_setAnimSlotEntry(3, payload->w10); \
-    (obj)->CfObject_setAnimSlotEntry(5, payload->w14); \
-    (obj)->CfObject_setAnimSlotEntry(6, payload->w18); \
-    if (payload->h1E != 0) { \
-        (obj)->CfObject_setAnimSlotEntry(7, payload->w18); \
+// Serial number for the next spawned object; never zero.
+static inline void advanceObjectSerial(UnkClass_805764CC* manager) {
+    u32 serial = manager->field_0xD08 + 1;
+    if ((serial & 0x80000000) || serial == 0) {
+        serial = 1;
     }
+    manager->field_0xD08 = serial;
+}
 
-// Manager counter bump: increments D08 with a wrap guard keeping it non-zero.
-#define B20B4_BUMP(field74) \
-    do { \
-        field74 = field_0xD08; \
-        u32 c = field_0xD08 + 1; \
-        if ((c & 0x7fffffff) == 0) { \
-            if (c == 0) { \
-                c = 1; \
-            } \
-        } \
-        field_0xD08 = c; \
-    } while (0)
+// Hands the record's model parts to a player or human npc.
+static inline void setSpawnParts(cf::CfObject* obj, const CfSpawnRecord* record) {
+    obj->CfObject_setAnimSlotEntry(0, record->w00);
+    obj->CfObject_setAnimSlotEntry(1, record->w04);
+    obj->CfObject_setAnimSlotEntry(2, record->w08);
+    obj->CfObject_setAnimSlotEntry(4, record->w0C);
+    obj->CfObject_setAnimSlotEntry(3, record->w10);
+    obj->CfObject_setAnimSlotEntry(5, record->w14);
+    obj->CfObject_setAnimSlotEntry(6, record->w18);
+    if (record->h1E != 0) {
+        obj->CfObject_setAnimSlotEntry(7, record->w18);
+    }
+}
 
-cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask,
-                    const CfSpawnRecord* payload, cf::CfObjectImpl* impl) {
-    cf::CfObject* obj = 0;
+cf::CfObject* UnkClass_805764CC::spawnMaskedObject(u32 mask, const CfSpawnRecord* record,
+                                                   cf::CfObjectImpl* impl) {
+    cf::CfObject* obj = NULL;
     ResInfoTable* res = CfRes_getInstanceField();
-    u32 w00 = 0;
-    u32 w04 = 0;
-    if (payload != 0) {
-        w00 = payload->w00;
-        w04 = payload->w04;
+    u16 kind = mask;
+    u32 resourceId = 0;
+    u32 dataId = 0;
+    if (record != NULL) {
+        resourceId = record->w00;
+        dataId = record->w04;
     }
 
-    switch ((u16)mask) {
-    case 0x200: {
-        // ObjectModel: flat ctor then a hand-inlined finisher over the block.
-        cf::CfObjectMap* map = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectMap();
-        obj = map;
-        if (obj == 0) {
-            break;
-        }
-        {
-            map->mTarget70 = w04;
-            B20B4_BUMP(map->field_0x74);
+    switch (kind) {
+    case 0x200:
+        obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectMap();
+        if (obj != NULL) {
+            obj->mTarget70 = dataId;
+            obj->field_0x74 = field_0xD08;
+            advanceObjectSerial(this);
         }
         break;
-    }
-    case 0x02: {
-        // Npc/Pc pair: h24 selects compact npc vs big pc container.
-        cf::CfObjectMove* move;
-        if (res == 0) {
-            break;
-        }
-        if (payload->h24 != 0) {
-            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
-        } else {
-            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
-        }
-        if (obj == 0) {
-            break;
-        }
-        {
-            // Slot family from payload bits 5..11 drives the scenario-gated
-            // skip or the resource-slot allocation.
-            s32 sel = (s32)((w04 >> 5) & 0x7f);
-            s32 slot = -1;
-            int ok = 1;
-            if (sel == 3) {
-                if (cf::CfGameManager::getQueuedFileEventCount() >= 0x2a) {
-                    ok = 0;
-                }
-            } else if (sel == 8) {
-                if (cf::CfGameManager::getQueuedFileEventCount() < 0x2a) {
-                    ok = 0;
-                }
+
+    case 0x2: {
+        cf::CfObjectMove* move = NULL;
+        if (res != NULL) {
+            if (record->h24 != 0) {
+                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(1);
             } else {
-                slot = CfRes_acquireSlot(sel, 1, 0);
-                if (slot < 0) {
-                    cfResNopValueSink(0);
-                }
+                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectPc();
             }
+        }
+        u32 pcId = (dataId >> 20) & 0x7f;
+        if (move == NULL) break;
 
-            s32 resId = -1;
-            s32 handle = -1;
-            u32 first = 0;
-            if (res != 0 && slot >= 0 && payload->h24 == 0) {
-                first = CfRes_hasTblHandle(w00);
-                handle = CfRes_registerTblHandle(w00);
-                if (handle >= 0) {
-                    resId = CfRes_getInstanceField()->hashIndex11(slot);
-                }
-                if (handle < 0) {
-                    slot = -1;
-                }
+        // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
+        int slot = -1;
+        bool needSlot = true;
+        if (pcId == 3 && cf::CfGameManager::getQueuedFileEventCount() >= 0x2a) {
+            needSlot = false;
+        } else if (pcId == 8 && cf::CfGameManager::getQueuedFileEventCount() < 0x2a) {
+            needSlot = false;
+        } else {
+            slot = CfRes_acquireSlot(pcId, 1, 0);
+            if (slot < 0) {
+                cfResNopValueSink(0);
             }
+        }
 
-            if (slot < 0 && ok != 0) {
-                // No slot available and the scenario gate says fail:
-                // tear the fresh object down and return nothing.
-                delete obj;
-                return 0;
+        int hash = -1;
+        int handle = -1;
+        int wasLoaded = 0;
+        if (res != NULL && slot >= 0 && record->h24 == 0) {
+            wasLoaded = CfRes_hasTblHandle(resourceId);
+            handle = CfRes_registerTblHandle(resourceId);
+            if (handle >= 0) {
+                hash = CfRes_getInstanceField()->hashIndex11(slot);
             }
-            static_cast<cf::CfObjectMove*>(obj)->setSubB0FieldC((u16)resId);
-            static_cast<cf::CfObjectMove*>(obj)->setSubB0FieldA((s16)slot);
-            static_cast<cf::CfObjectMove*>(obj)->setSubB0FieldE((s16)handle);
-            B20B4_SET_FIELDS(obj)
-            {
-                // Deep fields: counter snapshot then the halfword row.
-                move = static_cast<cf::CfObjectMove*>(obj);
-                move->field_0x74 = field_0xD08;
-                move->field_70C[0] = payload->h1C;
-                move->field_70C[1] = payload->h1E;
-                move->field_710[0] = payload->h20;
-                move->field_710[1] = payload->h22;
+            if (handle < 0) {
+                slot = -1;
             }
-            if (slot >= 0 && handle >= 0) {
-                // Claim the slot: stamp our handle into this entry set,
-                // then clear earlier duplicates when it was free.
-                ResInfoEntry* e1 = CfRes_getArrayElem12Idx(slot);
-                ResInfoEntry* e2 = CfRes_getArrayElem19Idx(slot);
-                ResInfoEntry* e3 = CfRes_getArrayElem20Idx(slot);
-                ResInfoEntry* e4 = CfRes_getArrayElem21Idx(slot);
-                ResInfoEntry* e5 = CfRes_getArrayElem22Idx(slot);
-                e1->field_0x34 = (s16)handle;
-                e2->field_0x34 = (s16)handle;
-                e3->field_0x34 = (s16)handle;
-                e4->field_0x34 = (s16)handle;
-                e5->field_0x34 = (s16)handle;
-                mask = 2;
-                if (first == 0) {
-                    CfRes_releaseCachedBase(e5, true);
-                    // resId doubles as the shared zero constant here.
-                    resId = 0;
-                    e1->field_0x04 = resId;
-                    e2->field_0x04 = resId;
-                    e3->field_0x04 = resId;
-                    e5->field_0x04 = resId;
-                    e4->field_0x04 = resId;
-                    // Clear stale duplicates across the lower slots.
-                    for (first = 0; first != (u32)slot && first < 7; first++) {
-                        ResInfoEntry* entry12 = CfRes_getArrayElem12Idx((s32)first);
-                        if (entry12->field_0x34 != (s16)handle) {
-                            break;
-                        }
-                        ResInfoEntry* entry19 = CfRes_getArrayElem19Idx((s32)first);
-                        ResInfoEntry* entry20 = CfRes_getArrayElem20Idx((s32)first);
-                        ResInfoEntry* entry21 = CfRes_getArrayElem21Idx((s32)first);
-                        ResInfoEntry* entry22 = CfRes_getArrayElem22Idx((s32)first);
-                        CfRes_releaseCachedBase(entry22, true);
-                        entry12->field_0x04 = resId;
-                        entry19->field_0x04 = resId;
-                        entry20->field_0x04 = resId;
-                        entry21->field_0x04 = resId;
-                        entry22->field_0x04 = resId;
-                        entry12->field_0x34 = 0;
-                        entry19->field_0x34 = 0;
-                        entry20->field_0x34 = 0;
-                        entry21->field_0x34 = 0;
-                        entry22->field_0x34 = 0;
+        }
+
+        if (slot >= 0) {
+            move->setSubB0FieldC(hash);
+            move->setSubB0FieldA(slot);
+            move->setSubB0FieldE(handle);
+            setSpawnParts(move, record);
+            move->field_0x74 = field_0xD08;
+            move->field_70C[0] = record->h1C;
+            move->field_70C[1] = record->h1E;
+            move->field_710[0] = record->h20;
+            move->field_710[1] = record->h22;
+            if (handle >= 0) {
+                ResInfoEntry* entry12 = CfRes_getArrayElem12Idx(slot);
+                ResInfoEntry* entry19 = CfRes_getArrayElem19Idx(slot);
+                ResInfoEntry* entry20 = CfRes_getArrayElem20Idx(slot);
+                ResInfoEntry* entry21 = CfRes_getArrayElem21Idx(slot);
+                ResInfoEntry* entry22 = CfRes_getArrayElem22Idx(slot);
+                entry12->field_0x34 = handle;
+                entry19->field_0x34 = handle;
+                entry20->field_0x34 = handle;
+                entry21->field_0x34 = handle;
+                entry22->field_0x34 = handle;
+                mask = 0x2;
+                if (!wasLoaded) {
+                    CfRes_releaseCachedBase(entry22, true);
+                    entry12->field_0x04 = 0;
+                    entry19->field_0x04 = 0;
+                    entry20->field_0x04 = 0;
+                    entry22->field_0x04 = 0;
+                    entry21->field_0x04 = 0;
+                    // Take the handle away from every other slot.
+                    for (int i = 0; i < 7; i++) {
+                        if (i == slot) continue;
+                        ResInfoEntry* other12 = CfRes_getArrayElem12Idx(i);
+                        if (other12->field_0x34 != handle) continue;
+                        ResInfoEntry* other19 = CfRes_getArrayElem19Idx(i);
+                        ResInfoEntry* other20 = CfRes_getArrayElem20Idx(i);
+                        ResInfoEntry* other21 = CfRes_getArrayElem21Idx(i);
+                        ResInfoEntry* other22 = CfRes_getArrayElem22Idx(i);
+                        CfRes_releaseCachedBase(other22, true);
+                        other12->field_0x04 = 0;
+                        other19->field_0x04 = 0;
+                        other20->field_0x04 = 0;
+                        other22->field_0x04 = 0;
+                        other21->field_0x04 = 0;
+                        other12->field_0x34 = 0;
+                        other19->field_0x34 = 0;
+                        other20->field_0x34 = 0;
+                        other21->field_0x34 = 0;
+                        other22->field_0x34 = 0;
                     }
                 }
             } else {
                 mask = 0x80000008;
             }
-            B20B4_BUMP(move->field_0x74);
-        }
-        break;
-    }
-    case 0x04:
-    case 0x05:
-    case 0x08: {
-        // Enemy / generic npc spawns (kind 4 uses the big enemy container).
-        if (res == 0) {
-            break;
-        }
-        if ((u16)mask == 0x04) {
-            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectEne();
+            advanceObjectSerial(this);
+        } else if (needSlot) {
+            if (move != NULL) {
+                delete move;
+                move = NULL;
+            }
         } else {
-            obj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(0);
+            move->setSubB0FieldC(hash);
+            move->setSubB0FieldA(slot);
+            move->setSubB0FieldE(handle);
+            setSpawnParts(move, record);
+            move->field_0x74 = field_0xD08;
+            mask = 0x80000008;
+            advanceObjectSerial(this);
         }
-        if (obj == 0) {
-            break;
-        }
-        static_cast<cf::CfObjectMove*>(obj)->setSubB0FieldC(0);
-        static_cast<cf::CfObjectMove*>(obj)->setSubB0FieldA(-1);
-        obj->CfObject_setAnimSlotEntry(0, w00);
-        obj->CfObject_setAnimSlotEntry(1, w04);
-        B20B4_BUMP(obj->field_0x74);
+        obj = move;
         break;
     }
-    case 0x80: {
-        if (res == 0) {
-            break;
-        }
-        cf::CfObjectObj* objObj = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectObj();
-        obj = objObj;
-        if (obj == 0) {
-            break;
-        }
-        objObj->setup(w04, w00);
-        B20B4_BUMP(obj->field_0x74);
-        break;
-    }
-    case 0x100: {
-        if (res == 0) {
-            break;
-        }
-        cf::CfObjectTbox* tbox = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectTbox();
-        obj = tbox;
-        if (obj == 0) {
-            break;
-        }
-        tbox->setup(w04, w00);
-        B20B4_BUMP(obj->field_0x74);
-        break;
-    }
-    case 0x20: {
-        // Effect object: only spawned while the BE8 pool has spare capacity.
-        if (res == 0) {
-            break;
-        }
-        {
-            if (field_0xBE8.size() < field_0xBE8.capacity()) {
-                obj = new ((unsigned long)CfRes_getAllocHandle()) cf::CfObjectEff();
+
+    case 0x4:
+    case 0x8:
+        if (res != NULL) {
+            cf::CfObjectMove* move;
+            if (kind == 0x4) {
+                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectEne();
+            } else {
+                move = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectNpc(0);
+            }
+            obj = move;
+            if (move != NULL) {
+                move->setSubB0FieldC(0);
+                move->setSubB0FieldA(-1);
+                move->CfObject_setAnimSlotEntry(0, resourceId);
+                move->CfObject_setAnimSlotEntry(1, dataId);
+                move->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
             }
         }
-        if (obj == 0) {
-            break;
-        }
-        {
-            const char* name = "";
-            cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
-            eff->mObjectNameLen = (u32)strlen(name);
-            strcpy(eff->mObjectName, name);
-            eff->unk8C_3 = (u16)(w00 & 0x3ff);
-            eff->mTarget70 = w04;
-            B20B4_BUMP(eff->field_0x74);
+        break;
+
+    case 0x80:
+        if (res != NULL) {
+            cf::CfObjectObj* object = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectObj();
+            obj = object;
+            if (object != NULL) {
+                object->setup(dataId, resourceId);
+                object->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
+            }
         }
         break;
-    }
-    case 0x18000: {
-        if (res == 0) {
-            break;
+
+    case 0x100:
+        if (res != NULL) {
+            cf::CfObjectTbox* tbox = new ((unsigned long)CfRes_getHeapHandle()) cf::CfObjectTbox();
+            obj = tbox;
+            if (tbox != NULL) {
+                tbox->setup(dataId, resourceId);
+                tbox->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
+            }
         }
-        cf::CfObjectColl* coll = new (CfRes_getAllocHandle()) cf::CfObjectColl();
-        obj = coll;
-        if (coll == 0) {
-            break;
-        }
-        B20B4_BUMP(coll->field_0x74);
-        coll->setPointEnabled(1);
         break;
-    }
-    case 0x4000: {
-        if (res == 0) {
-            break;
+
+    case 0x20:
+        if (res != NULL) {
+            cf::CfObjectEff* effect = NULL;
+            if (field_0xBE8.size() < field_0xBE8.capacity()) {
+                effect = new ((unsigned long)CfRes_getAllocHandle()) cf::CfObjectEff();
+            }
+            obj = effect;
+            if (effect != NULL) {
+                const char* name = "";
+                effect->mObjectNameLen = strlen(name);
+                strcpy(effect->mObjectName, name);
+                effect->unk8C_3 = resourceId & 0x3ff;
+                effect->mTarget70 = dataId;
+                effect->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
+            }
         }
-        cf::CfObjectPoint* point = new (CfRes_getAllocHandle()) cf::CfObjectPoint();
-        obj = point;
-        if (point == 0) {
-            break;
-        }
-        B20B4_BUMP(point->field_0x74);
-        point->setPointEnabled(1);
         break;
-    }
-    default:
+
+    case 0x8000:
+        if (res != NULL) {
+            cf::CfObjectColl* coll = new (CfRes_getAllocHandle()) cf::CfObjectColl();
+            obj = coll;
+            if (coll != NULL) {
+                coll->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
+                coll->setPointEnabled(1);
+            }
+        }
+        break;
+
+    case 0x4000:
+        if (res != NULL) {
+            cf::CfObjectPoint* point = new (CfRes_getAllocHandle()) cf::CfObjectPoint();
+            obj = point;
+            if (point != NULL) {
+                point->field_0x74 = field_0xD08;
+                advanceObjectSerial(this);
+                point->setPointEnabled(1);
+            }
+        }
         break;
     }
 
-    // Tail: optional flag bit from the global gate, registration, init hook,
-    // then notify every queued factory event.
-    if ((gmGameFlags & 0x40000) != 0) {
+    if (gmGameFlags & 0x40000) {
         mask |= 0x10000;
     }
-    if (obj == 0) {
-        return 0;
-    }
-    {
+    if (obj != NULL) {
         obj->unk64 = mask;
+        obj->mTarget70 = dataId;
         fileObjectIntoPools(obj);
-        obj->mTarget70 = w04;
         obj->CfObject_initialize(impl);
-
-        for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin();
-             it != field_0xC80.end(); ++it) {
+        for (reslist<cf::IFactoryEvent*>::iterator it = field_0xC80.begin(); it != field_0xC80.end(); ++it) {
             (*it)->FactoryEvent1(obj);
         }
     }

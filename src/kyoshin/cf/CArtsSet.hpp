@@ -129,6 +129,9 @@ namespace cf {
 
         CAttackParam();
 
+        // Help text of the art, or an empty string when it has none.
+        const char* getHelpText() const { return mpNameStr != NULL ? mpNameStr : ""; }
+
         virtual void clearArtsRecord();      // +0x08
         // +0x0C returns full-word: both retail callers use the bctrl result
         // with no rlwinm extend (CtrlAct.s getArtsGaugeMax subi/mullw direct;

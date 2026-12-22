@@ -93,6 +93,8 @@ public:
 // IScnRender subobject at +0x5C, then the menu fields.
 class CMenuEnemyState : public IUICf, public IWorkEvent, public IScnRender {
 public:
+    void setSelectTarget(u8 target) { selectCursor.setByte41(target); }
+
     // ---- fields ----
     // 0x060
     CScn* unk60;

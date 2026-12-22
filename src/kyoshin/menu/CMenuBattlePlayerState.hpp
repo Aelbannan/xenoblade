@@ -163,7 +163,7 @@ public:
     void activate();
     void toState3();
     void toState4();
-    u8 getFlag();
+    int getFlag();
     void setFlag(u8 value);
     void reset();
 }; // size 0x30
@@ -195,6 +195,7 @@ public:
     u8 mFullHpSoundPlayed; // 0x7c8: once-guard for playUISound(0x9a)
     u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
     CPcSelectCursor01 mCursor; // 0x7cc
+    void setSelectTarget(u8 target) { mCursor.setFlag(target); }
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);

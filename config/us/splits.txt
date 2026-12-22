@@ -288,7 +288,7 @@ kyoshin/cf/CfScript.cpp:
 	.text       start:0x80069430 end:0x8006A124
 	.ctors      start:0x804F9FD4 end:0x804F9FD8
 
-	.bss        start:0x805708d0 end:0x80570a2c
+	.bss        start:0x805708d0 end:0x80570a20
 	.data        start:0x80526dd0 end:0x80526e80
 	.rodata        start:0x804fb388 end:0x804fb3d8
 	.sbss        start:0x80663d88 end:0x80663d90
@@ -328,7 +328,7 @@ kyoshin/cf/CfCam.cpp:
 	.text       start:0x8006C178 end:0x800758E8
 	.ctors      start:0x804F9FDC end:0x804F9FE0
 
-	.bss        start:0x80570a2c end:0x80570c90
+	.bss        start:0x80570a20 end:0x80570c90
 	.data        start:0x80527160 end:0x805273C8
 	.rodata        start:0x804fb4f0 end:0x804fb5d0
 	.sbss        start:0x80663dc8 end:0x80663df8
@@ -673,7 +673,7 @@ kyoshin/menu/CMenuArtsSelect.cpp:
 
 	.data        start:0x8052bfb0 end:0x8052c200
 	.rodata        start:0x804fd0d0 end:0x804fd510
-	.sbss        start:0x80663f20 end:0x80663f24
+	.sbss        start:0x80663f20 end:0x80663f28
 	.sdata        start:0x80661df0 end:0x80661e10
 	.sdata2     start:0x80666f28 end:0x80666f68
 kyoshin/menu/CMenuBattleDamage.cpp:
@@ -683,7 +683,7 @@ kyoshin/menu/CMenuBattleDamage.cpp:
 
 	.data        start:0x8052c200 end:0x8052c330
 	.rodata        start:0x804fd510 end:0x804fd6e0
-	.sbss        start:0x80663f24 end:0x80663f30
+	.sbss        start:0x80663f28 end:0x80663f30
 	.sdata        start:0x80661e10 end:0x80661e18
 	.sdata2        start:0x80666f68 end:0x80666f90
 kyoshin/menu/CMenuBattlePlayerState.cpp:

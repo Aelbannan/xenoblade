@@ -133,7 +133,7 @@ public:
     f32 unk208;
     f32 unk20C;
     f32 unk210;
-    u32 unk214;
+    s32 unk214;
     f32 unk218;
     f32 unk21C;
     f32 unk220;
@@ -212,6 +212,8 @@ public:
 // +0x10 onward packed without the vtable, scene camera and target links.
 // Filled by CfCamFollow::copySavedState, replayed by pushStateToActive.
 struct CfCamSaveState {
+    CfCamSaveState() : mFlags(0), unk1D4(0), unk1D8(0) {}
+
     Vec        mLookatSrc; // 0x000
     Vec        mTarget; // 0x00C
     Vec        mEye; // 0x018
@@ -247,7 +249,7 @@ struct CfCamSaveState {
     f32        unk208; // 0x1B8
     f32        unk20C; // 0x1BC
     f32        unk210; // 0x1C0
-    u32        unk214; // 0x1C4
+    s32        unk214; // 0x1C4
     f32        unk218; // 0x1C8
     f32        unk21C; // 0x1CC
     f32        unk220; // 0x1D0

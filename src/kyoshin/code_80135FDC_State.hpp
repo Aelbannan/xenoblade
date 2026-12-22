@@ -53,7 +53,7 @@ u8 DecMenuCounter64080();
 bool GetSysStateFlag10();
 int GetSysStateFlag11();
 int GetSysStateFlag20();
-int GetSysStateFlag21();
+bool GetSysStateFlag21();
 int GetSysStateFlag22();
 int GetSysStateFlag23();
 int GetSysStateFlag24();

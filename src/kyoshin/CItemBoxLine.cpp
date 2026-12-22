@@ -44,9 +44,9 @@ extern u32 gCurFldMapRow;
 
 // Item-box guard words and the fourteen static colour objects defined at the
 // foot of this TU (retail .sbss 0x806645D8..0x80664640).
-extern u32 gItemBoxLineMnuItemMesATable;
-extern u32 gItemBoxLineMnuItemMesBTable;
-extern u32 gItemBoxLineMnuSkillTable;
+extern BdatHeader* gItemBoxLineMnuItemMesATable;
+extern BdatHeader* gItemBoxLineMnuItemMesBTable;
+extern BdatHeader* gItemBoxLineMnuSkillTable;
 extern CColorS10 itemBoxLine_tabLabelNeutralTop;
 extern CColorS10 itemBoxLine_tabLabelNeutralBottom;
 extern CColorS10 itemBoxLine_tabLabelSelectedTop;
@@ -64,53 +64,6 @@ extern CColorS10 itemBoxLine_pageValueSelectedBottom;
 
 int sprintf(char*, const char*, ...);
 
-
-// ============================================================================
-// ItemBoxLine_GetSelectReady: busy-guard chain - only read the selector byte when every
-// sub-system (info2 state, num-select, scrollbar, syswin) reports active/ready.
-// ============================================================================
-int CItemBoxLine::GetSelectReady() {
-    if (mInfo2.GetState() == 0) return 0;
-    if (mNumSel.IsLoaded() == 0) return 0;
-    if (mScrollBar.isVisible() == 0) return 0;
-    if (mSysWin.isReady() != 0) return field58;
-    return 0;
-}
-
-// ============================================================================
-// ItemBoxLine_LeaveState3: leave state-3 - store 4, reset byte flag, quiet cursors,
-// advance the item-box state machine, refresh scrollbar, and beep if armed.
-// ============================================================================
-void CItemBoxLine::LeaveState3() {
-    if (field50 != 3) return;
-    field50 = 4;
-    unk59 = 0;
-    mCurB8.SetVisible(0);
-    mCur70.SetVisible(0);
-    mCurA0.SetVisible(0);
-    mInfo2.Close();
-    mScrollBar.requestScrollOut();
-    if (!unk39E) playUISound(6);
-}
-
-// ============================================================================
-// ItemBoxLine_RefreshTabSelect: invoke the tab-left selection refresh if nothing is busy.
-// ============================================================================
-void CItemBoxLine::RefreshTabSelect() {
-    if (unk38C == -1) return;
-    if (mNumSel.IsOpen()) return;
-    if (mSysWin.isOpened()) return;
-    if (field3A0) return;
-    unk38C = -1;
-    unk38E = 0;
-    RefreshLineRows();
-    RefreshTabPanes();
-    RefreshPageList();
-    mScrollBar.PlaceThumb((u16)unk38E);
-    playUISound(2);
-}
-
-int CItemBoxLine::IsReadyFlag() { return unk59; }
 
 // ============================================================================
 // CIBLTab: the item-box tab list. The ctor builds every entry, clears the
@@ -294,11 +247,6 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
     }
 }
 
-
-// ============================================================================
-// Tab entry accessors (array of 12-byte CIBLTabEntry behind a halfword count)
-// ============================================================================
-
 // ItemBoxLine_GetTabEntryLock: locked flag at +0x8
 bool CIBLTab::getTabEntryLock(unsigned int index) const {
     const CIBLTab* tab = this;
@@ -363,32 +311,10 @@ u16 CIBLTab::getTabEntryItem(unsigned int index) const {
     return 0;
 }
 
-// ItemBoxLine_GetTabEntryReady: ready flag at +0x9 (default true)
-// Retail calls this accessor out-of-line from ItemBoxLine_OpenLine/ItemBoxLine_RefreshPageList.
-bool CIBLTab::getTabEntryReady(unsigned int index) const {
-    const CIBLTab* tab = this;
-    if (index < tab->count) {
-        return tab->entries[index].isReady;
-    }
-    return true;
-}
 
 // ============================================================================
-// CIBLTabCur vtable plumbing (retail ctor/dtor symbols are plain names)
+// Tab entry accessors (array of 12-byte CIBLTabEntry behind a halfword count)
 // ============================================================================
-
-CIBLTabCur::CIBLTabCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
-
-CIBLTabCur::~CIBLTabCur() {}
-
-// ============================================================================
-// ItemBoxLine_ResetTabBytes: reset tab byte entries + two counters
-// ============================================================================
-void CItemBoxLine::ResetTabBytes() {
-    memset(tabEntries, 0, 9);
-    tabCount = 0;
-    field6D = 0;
-}
 
 // ============================================================================
 // ItemBoxLine_FormatTabEntryName: format the entry index's name into the trailing FixStr<32>
@@ -403,10 +329,6 @@ ml::FixStr<32>* CIBLTab::formatTabEntryName(unsigned int index) {
     return 0;
 }
 
-static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail .rodata table at 0x80507140
-    "", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S",
-};
-
 // ============================================================================
 // ItemBoxLine_FormatDisplayName
 // ============================================================================
@@ -419,84 +341,94 @@ static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail
 // through the kind-owner tables directly.
 // ============================================================================
 char* CIBLTab::formatDisplayName(u16 index) {
-    if (index >= count) return NULL;
-    u16 itemId = entries[index].itemId;
-    if (itemId == 0) return NULL;
-    u8 sel = field92;
-    if (sel == 3) {
-        BdatGetItemType(itemId);
-        u16 kind = BdatGetItemId(itemId);
-        u8 n = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
-        u8 pct = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, sItemBoxLinePercentColumns[n], kind);
-        ml::FixStr<32> partName(true);
-        partName.format("%s", BdatTouchStringCell("MNU_shop", "name", n));
-        u8 sub = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", kind);
-        char* base = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "rvs_caption", kind);
-        strB8.format("%s", base);
-        // Only some languages keep the full-width decoration around $-parts.
-        int full = 1;
-        if (CDeviceSC::getLanguage() == 3 || CDeviceSC::getLanguage() == 2) {
-            full = 0;
-        }
-        // Placeholder rewrite pass over a stack copy of the composed name.
-        // NOTE: the exact per-sub-case sprintf format offsets are reconstructed;
-        // the retail loop shuffles in-buffer pointers instead of concatenating.
-        char work[0x20];
-        strcpy(work, strB8.mString);
-        char out[0x20];
-        char tmp[0x20];
-        out[0] = '\0';
-        char* w = work;
-        while (*w != '\0') {
-            signed char c = *w;
-            if (c == '$') {
-                w++;
-                signed char d = *w++;
-                tmp[0] = '\0';
-                if (d == '1') {
-                    switch (sub) {
-                    case 1:
-                    case 2:
-                        sprintf(tmp, "<col=red>%s<col=def2>", partName.mString);
+    if (index < count) {
+        u16 itemId = entries[index].itemId;
+        if (itemId == 0) return NULL;
+        if (field92 == ITEM_TAB_KIND_CRYSTAL) {
+            BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+            BdatGetItemType(itemId);
+            u16 skill = BdatGetItemId(itemId);
+            u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", itemId);
+            ml::FixStr<32> value(true);
+            value.format("%s", BdatTouchStringCell("MNU_shop", "name", 15));
+            u8 valueType = BdatGetU8Direct(skills, "rvs_type", skill);
+            strB8.format("%s", BdatGetPtrDirect(skills, "rvs_caption", skill));
+            // German and French put a space before the percent sign.
+            bool spacedPercent = CDeviceSC::getLanguage() == SC_LANG_FR || CDeviceSC::getLanguage() == SC_LANG_DE;
+
+            // Expand "$1" (the value's range text) and "$2" (the rank's percentage) in place.
+            ml::FixStr<128> text = strB8;
+            char* p = text.mString;
+            char rest[128];
+            while (*p != '\0') {
+                if (*p == '$') {
+                    char part[32];
+                    memset(part, 0, sizeof(part));
+                    switch (*++p) {
+                    case '1':
+                        p++;
+                        switch (valueType) {
+                        case 1:
+                            sprintf(part, "<col=red>%s<col=def2>", value);
+                            break;
+                        case 2:
+                            sprintf(part, "<col=red>%s<col=def2>", value);
+                            break;
+                        case 3:
+                            if (spacedPercent) {
+                                sprintf(part, "<col=red>%s %%<col=def2>", value);
+                            } else {
+                                sprintf(part, "<col=red>%s%%<col=def2>", value);
+                            }
+                            break;
+                        case 4:
+                            if (spacedPercent) {
+                                sprintf(part, "<col=red>%s %%<col=def2>", value);
+                            } else {
+                                sprintf(part, "<col=red>%s%%<col=def2>", value);
+                            }
+                            break;
+                        }
                         break;
-                    case 3:
-                    case 4:
-                        if (full) {
-                            sprintf(tmp, "<col=red>%s %%<col=def2>", partName.mString);
+                    case '2': {
+                        p++;
+                        const char* percentColumns[7] = {
+                            "", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S",
+                        };
+                        u8 percent = BdatGetU8Direct(skills, percentColumns[rank], skill);
+                        if (spacedPercent) {
+                            sprintf(part, "<col=red>%d %%<col=def2>", percent);
                         } else {
-                            sprintf(tmp, "<col=red>%s%%<col=def2>", partName.mString);
+                            sprintf(part, "<col=red>%d%%<col=def2>", percent);
                         }
                         break;
                     }
-                } else if (d == '2') {
-                    if (full) {
-                        sprintf(tmp, "<col=red>%d %%<col=def2>", pct);
-                    } else {
-                        sprintf(tmp, "<col=red>%d%%<col=def2>", pct);
                     }
+                    int size = 0;
+                    while (part[size++] != '\0') {}
+                    sprintf(rest, "%s", p);
+                    p -= 2;
+                    sprintf(p, "%s", part);
+                    p += size - 1;
+                    sprintf(p, "%s", rest);
+                } else if ((0x81 <= *p && *p <= 0x9F) || (0xE0 <= *p && *p <= 0xEF)) {
+                    p += 2; // Shift-JIS lead byte
+                } else {
+                    p++;
                 }
-                strcat(out, tmp);
-            } else {
-                // Shift-JIS lead-byte pair advance.
-                int adv = (((u8)c >= 0x81 && (u8)c <= 0x9f) || ((u8)c >= 0xe0 && (u8)c <= 0xef)) ? 2 : 1;
-                strncat(out, w, adv);
-                w += adv;
             }
+            strB8 = text;
+        } else {
+            BdatHeader* messages = gItemBoxLineMnuItemMesBTable;
+            if ((field92 >= ITEM_TAB_KIND_HEAD && field92 <= 9) || field92 == ITEM_TAB_KIND_WEAPON) {
+                messages = gItemBoxLineMnuItemMesATable;
+            }
+            u16 comment = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
+            strB8.format("%s", BdatGetPtrDirect(messages, "comment", comment));
         }
-        strcpy(strB8.mString, out);
-        strB8.mLength = strlen(out);
-    } else {
-        // Non-composed selectors: resolve the name through the kind-owner
-        // tables (a guarded alternate table pair when the selector exceeds 5).
-        u32 table = gItemBoxLineMnuItemMesBTable;
-        if ((u8)(sel + 0xfc) > 5 && sel != 2) {
-            table = gItemBoxLineMnuItemMesATable;
-        }
-        u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
-        char* name = BdatGetPtrDirect((const void*)table, "comment", v);
-        strB8.format("%s", name);
+        return strB8.mString;
     }
-    return &strB8.mString[0];
+    return NULL;
 }
 
 void CIBLTab::allocEntryStock(u32 index, u32 count) {
@@ -514,6 +446,16 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
         CItem_thunkAllocRecord(entry->itemId, count);
     }
     CItemBlock_setMoney(CItemBlock_getMoney() - entry->price * count);
+}
+
+// ItemBoxLine_GetTabEntryReady: ready flag at +0x9 (default true)
+// Retail calls this accessor out-of-line from ItemBoxLine_OpenLine/ItemBoxLine_RefreshPageList.
+bool CIBLTab::getTabEntryReady(unsigned int index) const {
+    const CIBLTab* tab = this;
+    if (index < tab->count) {
+        return tab->entries[index].isReady;
+    }
+    return true;
 }
 
 // ============================================================================
@@ -568,16 +510,9 @@ int CIBLTab::probeNameSlot(u32 index) {
 }
 
 // ============================================================================
-// CIBLTab::calcCountKey: per-item display-count key (same shape as the equip item
-// box's calcEIBCountKey). Category band selects the computation - cat 3 scales
-// the bdat count by a per-item float record, cats 2-8 accumulate a per-count
-// increment from two sdata2 floats, everything else passes the raw count
-// through. Result is returned *10.
+// CIBLTabCur vtable plumbing (retail ctor/dtor symbols are plain names)
 // ============================================================================
-extern "C" u32 __cvt_fp2unsigned(double);
-/* RankType-indexed float multipliers from retail .rodata:0x8050715C; CalcCountKey
-   indexes them with the owner lookup byte (mask allows past the end on
-   purpose, same as the equip item box's F32Record idiom). */
+
 // Item price in shop units: the item table's money column, scaled by the
 // rank rate for collectables (kind 3) or by 0.2 per jewel slot for
 // equipment (kinds 2..8); kind 9 has no price.
@@ -590,22 +525,27 @@ u32 CIBLTab::calcCountKey(unsigned int item) {
         u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", item);
         u32 money = BdatGetU16Direct(table, "money", id);
         float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
-        price = (float)money * rates[rank];
+        float rate = rates[rank];
+        price = money * rate;
     } else if (kind != 9) {
-        if (kind >= 2 && 8 >= kind) {
-            u32 money = BdatGetU16Direct(table, "money", id);
+        if (2 <= kind && kind <= 8) {
+            price = BdatGetU16Direct(table, "money", id);
             u8 slots = BdatGetU8Direct(table, "jwl_slot", id);
             float rate = 1.0f;
             while (slots-- != 0) {
                 rate += 0.2f;
             }
-            price = (float)money * rate;
+            price *= rate;
         } else {
             price = BdatGetU16Direct(table, "money", id);
         }
     }
     return price * 10;
 }
+
+CIBLTabCur::CIBLTabCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
+
+CIBLTabCur::~CIBLTabCur() {}
 
 // ============================================================================
 // ItemBoxLine_BuildLineLayout: build the item-box line layout - load the layout arc, bind
@@ -619,7 +559,6 @@ void CIBLTabCur::initLayout() {
     mpLayout->UnbindAllAnimation();
     ((CBaseCur*)(this))->DeactivateTail();
 }
-
 
 // CItemBoxLine constructor (retail __ct__12CItemBoxLineFUsUc). After the member
 // initialisation the retail body re-initialises mInfo2, mNumSel, mScrollBar,
@@ -678,6 +617,17 @@ void CItemBoxLine::LoadFiles() {
     mSysWin.loadSystemArc();
 }
 
+// ============================================================================
+// CIBLTab::calcCountKey: per-item display-count key (same shape as the equip item
+// box's calcEIBCountKey). Category band selects the computation - cat 3 scales
+// the bdat count by a per-item float record, cats 2-8 accumulate a per-count
+// increment from two sdata2 floats, everything else passes the raw count
+// through. Result is returned *10.
+// ============================================================================
+extern "C" u32 __cvt_fp2unsigned(double);
+/* RankType-indexed float multipliers from retail .rodata:0x8050715C; CalcCountKey
+   indexes them with the owner lookup byte (mask allows past the end on
+   purpose, same as the equip item box's F32Record idiom). */
 void CItemBoxLine::UpdateStates() {
     if (field4C == 0) return;
     // EnterState1-3 are numbered in text order; they run in states 1, 2, 4 and 5.
@@ -734,6 +684,7 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
+
 // ============================================================================
 // ItemBoxLine_UnloadFiles: teardown of the loaded item-box line. Stop the two UI sounds,
 // release the four file handles, free the scratch buffer and the two heap
@@ -776,6 +727,19 @@ void CItemBoxLine::UnloadFiles() {
     mSysWin.termLayout();
 }
 
+// ============================================================================
+// ItemBoxLine_GetSelectReady: busy-guard chain - only read the selector byte when every
+// sub-system (info2 state, num-select, scrollbar, syswin) reports active/ready.
+// ============================================================================
+int CItemBoxLine::GetSelectReady() {
+    if (mInfo2.GetState() == 0) return 0;
+    if (mNumSel.IsLoaded() == 0) return 0;
+    if (mScrollBar.isVisible() == 0) return 0;
+    if (mSysWin.isReady() != 0) return field58;
+    return 0;
+}
+
+int CItemBoxLine::IsReadyFlag() { return unk59; }
 
 // ============================================================================
 // ItemBoxLine_IsBusy: busy-check - a CSysWin or num-select member is active, else return byte.
@@ -809,6 +773,32 @@ void CItemBoxLine::OpenLine() {
     mScrollBar.InitRootPane(&nw4r::math::VEC3(276.0f, 53.0f, 0.0f));
     mScrollBar.UpdateThumb(7, tabs->count);
     mScrollBar.requestScrollIn();
+}
+
+// ============================================================================
+// ItemBoxLine_LeaveState3: leave state-3 - store 4, reset byte flag, quiet cursors,
+// advance the item-box state machine, refresh scrollbar, and beep if armed.
+// ============================================================================
+void CItemBoxLine::LeaveState3() {
+    if (field50 != 3) return;
+    field50 = 4;
+    unk59 = 0;
+    mCurB8.SetVisible(0);
+    mCur70.SetVisible(0);
+    mCurA0.SetVisible(0);
+    mInfo2.Close();
+    mScrollBar.requestScrollOut();
+    if (!unk39E) playUISound(6);
+}
+
+
+// ============================================================================
+// ItemBoxLine_ResetTabBytes: reset tab byte entries + two counters
+// ============================================================================
+void CItemBoxLine::ResetTabBytes() {
+    memset(tabEntries, 0, 9);
+    tabCount = 0;
+    field6D = 0;
 }
 
 void CItemBoxLine::PushTabByte(unsigned char val) {
@@ -1338,6 +1328,49 @@ void CItemBoxLine::ResolveEntry() {
     }
 }
 
+int CItemBoxLine::GetArmedFlag() { return unk39E; }
+
+u16 CItemBoxLine::TouchTabEntryItem() {
+    return unk3A4.getTabEntryItem((unsigned char)(unk38C + unk38E));
+}
+
+void CItemBoxLine::ResetCursorB8(bool show) { mCurB8.ShowTwoSubPanes(show); }
+
+// ============================================================================
+// ItemBoxLine_Info2SelectPrev: step the tab cursor down one slot (wrap to count-1 when it
+// underflows), re-format the tab name overlay, then refresh the whole line.
+// ============================================================================
+void CItemBoxLine::Info2SelectPrev() {
+    u8 b = code80135FDC_getByte_64077();
+    u8 n = field39F - 1;
+    field39F = n;
+    if ((s8)n < 0) {
+        field39F = b - 1;
+    }
+    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
+    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    RefreshLineState();
+    playUISound(0xa);
+}
+
+// ============================================================================
+// ItemBoxLine_Info2SelectNext: bump a cursor-position counter, format the tab name into a
+// temp buffer, push it to the item-box-info2 overlay (via its vtable[4]), then
+// refresh the whole line and beep.
+// ============================================================================
+void CItemBoxLine::Info2SelectNext() {
+    unsigned char maxPos = code80135FDC_getByte_64077();
+    unsigned char n = (unsigned char)(field39F + 1);
+    field39F = n;
+    if ((signed char)n >= (int)maxPos) {
+        field39F = 0;
+    }
+    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
+    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    RefreshLineState();
+    playUISound(0xa);
+}
+
 // ============================================================================
 // ItemBoxLine_ShowDetailWin: item-box line syswin/tab interaction. When the tab cursor is
 // active and the syswin overlay is open, advance the syswin; otherwise open
@@ -1394,6 +1427,192 @@ void CItemBoxLine::ShowDetailWin() {
     } else {
         playUISound(5);
     }
+}
+
+// ============================================================================
+// ItemBoxLine_RefreshTabSelect: invoke the tab-left selection refresh if nothing is busy.
+// ============================================================================
+void CItemBoxLine::RefreshTabSelect() {
+    if (unk38C == -1) return;
+    if (mNumSel.IsOpen()) return;
+    if (mSysWin.isOpened()) return;
+    if (field3A0) return;
+    unk38C = -1;
+    unk38E = 0;
+    RefreshLineRows();
+    RefreshTabPanes();
+    RefreshPageList();
+    mScrollBar.PlaceThumb((u16)unk38E);
+    playUISound(2);
+}
+
+// ItemBoxLine_ResolveFocusId: item-box focus resolver. Returns a cursor/focus id based on
+// the current navigation state and tab position.
+// ============================================================================
+u8 CItemBoxLine::ResolveFocusId() {
+    if (field50 >= 6) return 0;
+    if (mNumSel.IsOpen()) return 0;
+    if (mSysWin.isOpened()) return 0;
+    if (mCurB8.BothSubPanesOn()) return 0xa;
+    bool flag = code80135FDC_getByte_64077() > 1;
+    if (field3A0 != 0) return 0xb;
+    if (unk38C == -1) {
+        if (tabCount > 1) {
+            if (flag) return 0xc;
+            return 0xe;
+        }
+        if (flag) return 0xd;
+        return 0xf;
+    }
+    s32 result = 9;
+    if (flag) result = 8;
+    return result;
+}
+
+// ============================================================================
+// ItemBoxLine_RefreshTabPanes: refresh the seven tab-slot panes.
+// palette entries, then for each slot: pick the lit/unlit color pair from the
+// palette by slot occupancy, refresh the pane texture/name/visibility, and for
+// named tabs bind the tab name + per-pane animation colors (alpha from the
+// PaneMatGetS16QuadByName animation vector) to the layout panes.
+// ============================================================================
+static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name, int idx) {
+    return PaneMatGetS16QuadByName(lyt, name, idx);
+}
+
+// ============================================================================
+// ItemBoxLine_EnterState0: when the animation transform at +0x44 has finished, disable
+// animation on it and enable it on +0x48 (intro -> loop), entering state 2.
+// ============================================================================
+void CItemBoxLine::EnterState1() {
+    if (advanceAnimTransform(field44, 1.0f) != 0) {
+        field40->SetAnimationEnable(field44, false);
+        field40->SetAnimationEnable(field48, true);
+        field50 = 2;
+    }
+}
+
+// ============================================================================
+// ItemBoxLine_EnterState1: animate the item-box intro (0x48), store state 3, prime cursors
+// and re-format/push the tab name overlay.
+// ============================================================================
+void CItemBoxLine::EnterState2() {
+    if (advanceAnimTransform(field48, 1.0f) == 0) return;
+    field50 = 3;
+    unk59 = 1;
+    RefreshPageList();
+    mCur70.SetVisible(1);
+    mCurB8.SetVisible(1);
+    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
+    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
+    RefreshLineRows();
+}
+
+// ============================================================================
+// ItemBoxLine_EnterState2: when the animation transform at +0x48 has finished, disable
+// animation on it and re-enable it on +0x44 (outro -> intro), entering state 5.
+// ============================================================================
+void CItemBoxLine::EnterState4() {
+    if (AnimRewindFrame(field48, 1.0f) != 0) {
+        field40->SetAnimationEnable(field48, false);
+        field40->SetAnimationEnable(field44, true);
+        field50 = 5;
+    }
+}
+
+// ============================================================================
+// ItemBoxLine_EnterState3: on animation (+0x44) completion, set the busy byte, clear the
+// navigation state, silence both cursors (+0x70/+0xA0) and clear the visible
+// flag so the line stops rendering.
+// ============================================================================
+void CItemBoxLine::EnterState5() {
+    if (AnimRewindFrame(field44, 1.0f) != 0) {
+        unk59 = 1;
+        field50 = 0;
+        mCur70.SetVisible(0);
+        mCurA0.SetVisible(0);
+        field4C = 0;
+    }
+}
+
+// ============================================================================
+// ItemBoxLine_PushSyswinCursor: when the syswin overlay is active, enter state 10, prime the
+// cursor at +0x70, build the syswin selection buffer and push it through the
+// cursor's vtable[2] virtual.
+// ============================================================================
+void CItemBoxLine::PushSyswinCursor() {
+    if (mSysWin.isActive()) {
+        field50 = 0xa;
+        mCur70.SetVisible(1);
+        mCur70.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, field3A3));
+    }
+}
+
+// ============================================================================
+// ItemBoxLine_CommitOverlayState: refresh the active tab - select from num-select, set the name,
+// and advance to state 6. csvtab index = (0x38c + 0x38e) & 0xFF.
+// ============================================================================
+void CItemBoxLine::CommitOverlayState() {
+    if (!mSysWin.isActive()) return;
+    field50 = 3;
+    if ((s8)field3A3 != 0) return;
+    u8 tabidx = (u8)(unk38C + unk38E);
+    field392 = 1;
+    // tabs pointer is CSE'd into one callee-saved register (retail r30).
+    CIBLTab* tabs = &unk3A4;
+    mNumSel.SetItemName((char*)tabs->formatTabEntryName(tabidx));
+    mNumSel.SetCount((u8)field392);
+    mNumSel.SetTotal(field392 * tabs->getTabEntryValue(tabidx));
+    mNumSel.Open();
+    field50 = 6;
+}
+
+
+// ============================================================================
+// ItemBoxLine_CompactTabList: refresh the tab list - re-register each tab entry with the
+// layout, compact empty slots (bubble-shift), recount, re-register, then
+// refresh the line and its slot panes.
+// ============================================================================
+void CItemBoxLine::CompactTabList() {
+    if (field40 == 0 || field3C == 0 || gItemBoxLineMnuItemMesATable == 0
+        || gItemBoxLineMnuItemMesBTable == 0 || gItemBoxLineMnuSkillTable == 0) {
+        return;
+    }
+    BuildSlotItemLists(0);
+    if (field390 == 2) unk3A4.field93 = 1;
+    CIBLTab* tabs = &unk3A4;
+    for (u8 i = 0; i < tabCount; i++) {
+        tabs->buildTabEntries(tabEntries[i], field394, 0);
+        unk64[i] = (tabs->count != 0);
+    }
+    for (u8 j = 0; j < tabCount; j++) {
+        if (unk64[j] == 0) tabEntries[j] = 0;
+    }
+    for (u8 k = 0; k < tabCount - 1; k++) {
+        u8 moved = 0;
+        for (u8 m = 0; m < (tabCount - 1) - k; m++) {
+            u8 cur = tabEntries[m];
+            u8 next = tabEntries[m + 1];
+            if (cur == 0) {
+                tabEntries[m] = next;
+                tabEntries[m + 1] = 0;
+                moved = 1;
+            }
+        }
+        if (!moved) break;
+    }
+    tabCount = 0;
+    for (u8 n = 0; n < 9; n++) {
+        if (tabEntries[n] == 0) break;
+        tabCount++;
+    }
+    for (u8 i = 0; i < tabCount; i++) {
+        tabs->buildTabEntries(tabEntries[i], field394, 0);
+        unk64[i] = (tabs->count != 0);
+    }
+    RefreshLineState();
+    RebuildTabList();
+    field58 = 1;
 }
 
 // ============================================================================
@@ -1578,15 +1797,22 @@ void CItemBoxLine::RebuildTabList() {
 }
 
 // ============================================================================
-// ItemBoxLine_RefreshTabPanes: refresh the seven tab-slot panes.
-// palette entries, then for each slot: pick the lit/unlit color pair from the
-// palette by slot occupancy, refresh the pane texture/name/visibility, and for
-// named tabs bind the tab name + per-pane animation colors (alpha from the
-// PaneMatGetS16QuadByName animation vector) to the layout panes.
+// ItemBoxLine_RefreshLineState: refresh the item-box line - push the current tab entry (tab
+// type byte, page id, selection cursor) into the tab layout, re-run the
+// focus/page refresh, then poll the info2 overlay state. The tab-buffer,
+// focus and page helpers are external retail symbols (same merged unit,
+// different retail objects), so they are called through their C-linkage
+// declarations to keep the relocs external.
 // ============================================================================
-static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name, int idx) {
-    return PaneMatGetS16QuadByName(lyt, name, idx);
+u32 CItemBoxLine::RefreshLineState() {
+    u8 sel = GetCollectedFlagByte(field39F);
+    unk3A4.buildTabEntries(tabEntries[(s8)field6D],
+                  field394, (u8)sel);
+    RefreshTabPanes();
+    RefreshPageList();
+    return mInfo2.GetState();
 }
+
 
 void CItemBoxLine::RefreshTabPanes() {
     CIBLTab* tabs = &unk3A4;
@@ -1648,225 +1874,6 @@ void CItemBoxLine::RefreshTabPanes() {
             PaneMatSetTevColorsByName(field40, nameBuf1, &value0, &value1);
         }
     }
-}
-
-int CItemBoxLine::GetArmedFlag() { return unk39E; }
-
-u16 CItemBoxLine::TouchTabEntryItem() {
-    return unk3A4.getTabEntryItem((unsigned char)(unk38C + unk38E));
-}
-
-void CItemBoxLine::ResetCursorB8(bool show) { mCurB8.ShowTwoSubPanes(show); }
-
-// ============================================================================
-// ItemBoxLine_Info2SelectPrev: step the tab cursor down one slot (wrap to count-1 when it
-// underflows), re-format the tab name overlay, then refresh the whole line.
-// ============================================================================
-void CItemBoxLine::Info2SelectPrev() {
-    u8 b = code80135FDC_getByte_64077();
-    u8 n = field39F - 1;
-    field39F = n;
-    if ((s8)n < 0) {
-        field39F = b - 1;
-    }
-    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
-    RefreshLineState();
-    playUISound(0xa);
-}
-
-// ============================================================================
-// ItemBoxLine_Info2SelectNext: bump a cursor-position counter, format the tab name into a
-// temp buffer, push it to the item-box-info2 overlay (via its vtable[4]), then
-// refresh the whole line and beep.
-// ============================================================================
-void CItemBoxLine::Info2SelectNext() {
-    unsigned char maxPos = code80135FDC_getByte_64077();
-    unsigned char n = (unsigned char)(field39F + 1);
-    field39F = n;
-    if ((signed char)n >= (int)maxPos) {
-        field39F = 0;
-    }
-    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
-    RefreshLineState();
-    playUISound(0xa);
-}
-
-
-// ItemBoxLine_ResolveFocusId: item-box focus resolver. Returns a cursor/focus id based on
-// the current navigation state and tab position.
-// ============================================================================
-u8 CItemBoxLine::ResolveFocusId() {
-    if (field50 >= 6) return 0;
-    if (mNumSel.IsOpen()) return 0;
-    if (mSysWin.isOpened()) return 0;
-    if (mCurB8.BothSubPanesOn()) return 0xa;
-    bool flag = code80135FDC_getByte_64077() > 1;
-    if (field3A0 != 0) return 0xb;
-    if (unk38C == -1) {
-        if (tabCount > 1) {
-            if (flag) return 0xc;
-            return 0xe;
-        }
-        if (flag) return 0xd;
-        return 0xf;
-    }
-    s32 result = 9;
-    if (flag) result = 8;
-    return result;
-}
-
-// ============================================================================
-// ItemBoxLine_EnterState0: when the animation transform at +0x44 has finished, disable
-// animation on it and enable it on +0x48 (intro -> loop), entering state 2.
-// ============================================================================
-void CItemBoxLine::EnterState1() {
-    if (advanceAnimTransform(field44, 1.0f) != 0) {
-        field40->SetAnimationEnable(field44, false);
-        field40->SetAnimationEnable(field48, true);
-        field50 = 2;
-    }
-}
-
-// ============================================================================
-// ItemBoxLine_EnterState1: animate the item-box intro (0x48), store state 3, prime cursors
-// and re-format/push the tab name overlay.
-// ============================================================================
-void CItemBoxLine::EnterState2() {
-    if (advanceAnimTransform(field48, 1.0f) == 0) return;
-    field50 = 3;
-    unk59 = 1;
-    RefreshPageList();
-    mCur70.SetVisible(1);
-    mCurB8.SetVisible(1);
-    nw4r::math::VEC3 tmp = mInfo2.GetSlotPos(field39F);
-    ((CBaseCur*)&mCurB8)->setRootPaneTranslate(&tmp);
-    RefreshLineRows();
-}
-
-// ============================================================================
-// ItemBoxLine_EnterState2: when the animation transform at +0x48 has finished, disable
-// animation on it and re-enable it on +0x44 (outro -> intro), entering state 5.
-// ============================================================================
-void CItemBoxLine::EnterState4() {
-    if (AnimRewindFrame(field48, 1.0f) != 0) {
-        field40->SetAnimationEnable(field48, false);
-        field40->SetAnimationEnable(field44, true);
-        field50 = 5;
-    }
-}
-
-// ============================================================================
-// ItemBoxLine_EnterState3: on animation (+0x44) completion, set the busy byte, clear the
-// navigation state, silence both cursors (+0x70/+0xA0) and clear the visible
-// flag so the line stops rendering.
-// ============================================================================
-void CItemBoxLine::EnterState5() {
-    if (AnimRewindFrame(field44, 1.0f) != 0) {
-        unk59 = 1;
-        field50 = 0;
-        mCur70.SetVisible(0);
-        mCurA0.SetVisible(0);
-        field4C = 0;
-    }
-}
-
-// ============================================================================
-// ItemBoxLine_PushSyswinCursor: when the syswin overlay is active, enter state 10, prime the
-// cursor at +0x70, build the syswin selection buffer and push it through the
-// cursor's vtable[2] virtual.
-// ============================================================================
-void CItemBoxLine::PushSyswinCursor() {
-    if (mSysWin.isActive()) {
-        field50 = 0xa;
-        mCur70.SetVisible(1);
-        mCur70.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, field3A3));
-    }
-}
-
-// ============================================================================
-// ItemBoxLine_CommitOverlayState: refresh the active tab - select from num-select, set the name,
-// and advance to state 6. csvtab index = (0x38c + 0x38e) & 0xFF.
-// ============================================================================
-void CItemBoxLine::CommitOverlayState() {
-    if (!mSysWin.isActive()) return;
-    field50 = 3;
-    if ((s8)field3A3 != 0) return;
-    u8 tabidx = (u8)(unk38C + unk38E);
-    field392 = 1;
-    // tabs pointer is CSE'd into one callee-saved register (retail r30).
-    CIBLTab* tabs = &unk3A4;
-    mNumSel.SetItemName((char*)tabs->formatTabEntryName(tabidx));
-    mNumSel.SetCount((u8)field392);
-    mNumSel.SetTotal(field392 * tabs->getTabEntryValue(tabidx));
-    mNumSel.Open();
-    field50 = 6;
-}
-
-// ============================================================================
-// ItemBoxLine_CompactTabList: refresh the tab list - re-register each tab entry with the
-// layout, compact empty slots (bubble-shift), recount, re-register, then
-// refresh the line and its slot panes.
-// ============================================================================
-void CItemBoxLine::CompactTabList() {
-    if (field40 == 0 || field3C == 0 || gItemBoxLineMnuItemMesATable == 0
-        || gItemBoxLineMnuItemMesBTable == 0 || gItemBoxLineMnuSkillTable == 0) {
-        return;
-    }
-    BuildSlotItemLists(0);
-    if (field390 == 2) unk3A4.field93 = 1;
-    CIBLTab* tabs = &unk3A4;
-    for (u8 i = 0; i < tabCount; i++) {
-        tabs->buildTabEntries(tabEntries[i], field394, 0);
-        unk64[i] = (tabs->count != 0);
-    }
-    for (u8 j = 0; j < tabCount; j++) {
-        if (unk64[j] == 0) tabEntries[j] = 0;
-    }
-    for (u8 k = 0; k < tabCount - 1; k++) {
-        u8 moved = 0;
-        for (u8 m = 0; m < (tabCount - 1) - k; m++) {
-            u8 cur = tabEntries[m];
-            u8 next = tabEntries[m + 1];
-            if (cur == 0) {
-                tabEntries[m] = next;
-                tabEntries[m + 1] = 0;
-                moved = 1;
-            }
-        }
-        if (!moved) break;
-    }
-    tabCount = 0;
-    for (u8 n = 0; n < 9; n++) {
-        if (tabEntries[n] == 0) break;
-        tabCount++;
-    }
-    for (u8 i = 0; i < tabCount; i++) {
-        tabs->buildTabEntries(tabEntries[i], field394, 0);
-        unk64[i] = (tabs->count != 0);
-    }
-    RefreshLineState();
-    RebuildTabList();
-    field58 = 1;
-}
-
-
-// ============================================================================
-// ItemBoxLine_RefreshLineState: refresh the item-box line - push the current tab entry (tab
-// type byte, page id, selection cursor) into the tab layout, re-run the
-// focus/page refresh, then poll the info2 overlay state. The tab-buffer,
-// focus and page helpers are external retail symbols (same merged unit,
-// different retail objects), so they are called through their C-linkage
-// declarations to keep the relocs external.
-// ============================================================================
-u32 CItemBoxLine::RefreshLineState() {
-    u8 sel = GetCollectedFlagByte(field39F);
-    unk3A4.buildTabEntries(tabEntries[(s8)field6D],
-                  field394, (u8)sel);
-    RefreshTabPanes();
-    RefreshPageList();
-    return mInfo2.GetState();
 }
 
 // ============================================================================
@@ -2665,9 +2672,9 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
             CBdat::setBdatEntry(2, data2C);
         }
         Bdat_GetTable_AA34();
-        gItemBoxLineMnuItemMesATable = (u32)getFP("MNU_item_mes_a");
+        gItemBoxLineMnuItemMesATable = getFP("MNU_item_mes_a");
         Bdat_GetTable_AA34();
-        gItemBoxLineMnuItemMesBTable = (u32)getFP("MNU_item_mes_b");
+        gItemBoxLineMnuItemMesBTable = getFP("MNU_item_mes_b");
         CompactTabList();
         this->field2C = 0;
         return true;
@@ -2681,7 +2688,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         if (fpB == 0) {
             CBdat::setBdatEntry(5, this->field34);
         }
-        gItemBoxLineMnuSkillTable = (u32)getFP("MNU_skill");
+        gItemBoxLineMnuSkillTable = getFP("MNU_skill");
         CompactTabList();
         this->field30 = 0;
         return true;
@@ -2705,3 +2712,8 @@ CColorS10 itemBoxLine_pageLabelSelectedTop(0x12, 0xa3, 0xe7, 0);
 CColorS10 itemBoxLine_pageLabelSelectedBottom(0xff, 0xff, 0xff, 0);
 CColorS10 itemBoxLine_pageValueSelectedTop(0xb3, 0x9, 0xc0, 0);
 CColorS10 itemBoxLine_pageValueSelectedBottom(0xff, 0xff, 0xff, 0);
+
+// Message and skill tables of the menu BDAT files, set when the files load.
+BdatHeader* gItemBoxLineMnuItemMesATable;
+BdatHeader* gItemBoxLineMnuItemMesBTable;
+BdatHeader* gItemBoxLineMnuSkillTable;

@@ -110,6 +110,12 @@ namespace ml{
             return result;
         }
 
+        FixStr<N> operator+(const char* str) const {
+            FixStr<N> result = *this;
+            result += str;
+            return result;
+        }
+
         char operator[](int index) {
             return mString[index];
         }

@@ -121,7 +121,7 @@ void CPcSelectCursor01::toState4() {
 }
 
 // Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
-u8 CPcSelectCursor01::getFlag() {
+int CPcSelectCursor01::getFlag() {
     return mAnimDoneFlag;
 }
 

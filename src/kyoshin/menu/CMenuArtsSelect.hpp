@@ -14,35 +14,6 @@ struct CTagProcessor;
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 
-// Gauge highlight box passed to PaneMatSetS16QuadByName (us-801079b0): three window
-// coords, a fourth filled from the gauge quad's last short, then the whole
-// quad copied verbatim (MWCC lowers the initializer to a word-pair copy of
-// the GXColorS10 plus an lha readback for .w).
-struct ArtsGaugeBox {
-    GXColorS10 color; // x/y/z window coords + the gauge quad's .a
-    GXColorS10 quad;
-};
-
-// Per-mode arts name/gauge-id rodata tables (refreshPaneTextures copies them
-// by value into locals, indexed by unk328).
-struct ArtsModeIds {
-    u16 id[8];
-};
-extern const ArtsModeIds artsSelectNameIds;
-extern const ArtsModeIds artsSelectGaugeIds;
-
-// name-guess: 0x804FD0D0 is the contiguous posX/posY/scale table read by Init,
-// func_80104454 and updateSlotStates; 0x804FD11C/128/138/148 are the adjacent
-// mode, enum-id and texture-id tables read by the same UI code.
-struct ArtsSelectTutorialLayout {
-    s16 posX[10];
-    s16 posY[10];
-    f32 scale[9];
-};
-extern const ArtsSelectTutorialLayout artsSelectTutorialLayout;
-extern const s16 artsSelectModeTable[6];
-extern const u32 artsSelectEnumIds[4];
-
 namespace cf { class CfObjectModel; class CfObjectEff; }
 
 // Arts-select battle menu. Retail vtable lbl_eu_8052C084 / RTTI base list
@@ -59,12 +30,15 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    // The spawned arts-select ref object (lbl_eu_80663F24) reports its own
+    // The spawned arts-select ref object (spGaugeEffect) reports its own
     // teardown through its owner-interface link (+0xB0).
     virtual void releaseEffect(cf::CfObjectEff* eff);
 
     void func_80104454();
     void updatePageMode();
+    void placeCursor(nw4r::lyt::Pane* pane);
+    bool isTalentGaugeReady();
+    void cancelSelect();
     void handleConfirm();
     void advanceConfirmState();
     void driveArtsGauge();
@@ -126,13 +100,13 @@ public:
     u32 unk310; // 0x310 - per-slot (unk104) latch bits 0..8
     u32 unk314; // 0x314 - per-slot (unk170) latch bits 0..8
     u32 unk318; // 0x318 - per-slot (unkA4) latch bits 0..7
-    u32 unk31C; // 0x31C
+    s32 unk31C; // 0x31C
     u8 unk320; // 0x320
     u8 unk321[0x324 - 0x321];
     s32 unk324; // 0x324 - compared to 4 after refreshPaneTextures
     s32 unk328; // 0x328 - render mode (unk98 draw gate == 4)
     u32 unk32C; // 0x32C
-    u32 unk330; // 0x330
+    s32 unk330; // 0x330
     u8 unk334; // 0x334
     u8 unk335; // 0x335
     u8 unk336; // 0x336
@@ -141,11 +115,11 @@ public:
     u8 unk342[0x344 - 0x342];
     f32 unk344; // 0x344
     u8 unk348; // 0x348 - party-target latch
-};
 
-extern CMenuArtsSelect* lbl_eu_80663F20;
-// The spawned arts-select ref effect (npc actor 0xB5); Term unlinks it.
-extern cf::CfObjectEff* lbl_eu_80663F24;
+    static CMenuArtsSelect* spInstance;
+    // The spawned arts-select ref effect (npc actor 0xB5); Term unlinks it.
+    static cf::CfObjectEff* spGaugeEffect;
+};
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

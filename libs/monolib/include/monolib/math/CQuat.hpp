@@ -13,6 +13,29 @@ namespace ml {
             set(x,y,z,w);
         }
 
+        CQuat(Quaternion quat){
+            x = quat.x;
+            y = quat.y;
+            z = quat.z;
+            w = quat.w;
+        }
+
+        CQuat operator-() const {
+            return CQuat(-x, -y, -z, -w);
+        }
+
+        CQuat operator*(float scale) const {
+            Quaternion quat;
+            PSQUATScale(*this, &quat, scale);
+            return quat;
+        }
+
+        CQuat operator+(const CQuat& other) const {
+            Quaternion quat;
+            PSQUATAdd(*this, other, &quat);
+            return quat;
+        }
+
         operator Quaternion*(){
             return reinterpret_cast<Quaternion*>(this);
         }

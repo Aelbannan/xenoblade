@@ -540,16 +540,12 @@ cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoa
 
 // NOTE: no aligned() attribute on the path/manager buffers: an alignment
 // attribute on the definition perturbs MWCC's scheduling of the users
-// (the TU __sinit, CfScript::LoadScript) away from retail. Section align 8
-// is held by the camera vector below (0x150 is 8-aligned, so it is free).
+// (the TU __sinit, CfScript::LoadScript) away from retail.
 // name-guess: current script path buffer, rewritten by InitPath and
 // constructed from spDirPointer by the TU's __sinit.
 ml::FixStr<64> cf::CfScriptManager::sPathBuffer(cf::CfScriptManager::spDirPointer);
 __attribute__((used))
 char sCfScriptManagerStorage[0x108];
-// Camera-default vector (copied as 3 words into CfCam's 80570A2C).
-__attribute__((used, aligned(8)))
-f32 sCameraDefaults[3];
 
 // --- .sbss (retail 0x8): singleton-init flag + section-fill reservation ---
 // The file-static sort experiment showed MWCC emits sbss statics ahead of

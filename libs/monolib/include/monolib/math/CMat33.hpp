@@ -28,6 +28,56 @@ namespace ml {
             m[2][2] = m22;
         }
 
+        static void mul(CMat33& outMat, const CMat33& mat1, const CMat33& mat2){
+            CMat33 mat;
+            mat.set(
+            mat2.m[0][0]*mat1.m[0][0] + mat2.m[0][1]*mat1.m[1][0] + mat2.m[0][2]*mat1.m[2][0],
+            mat2.m[0][0]*mat1.m[0][1] + mat2.m[0][1]*mat1.m[1][1] + mat2.m[0][2]*mat1.m[2][1],
+            mat2.m[0][0]*mat1.m[0][2] + mat2.m[0][1]*mat1.m[1][2] + mat2.m[0][2]*mat1.m[2][2],
+            mat2.m[1][0]*mat1.m[0][0] + mat2.m[1][1]*mat1.m[1][0] + mat2.m[1][2]*mat1.m[2][0],
+            mat2.m[1][0]*mat1.m[0][1] + mat2.m[1][1]*mat1.m[1][1] + mat2.m[1][2]*mat1.m[2][1],
+            mat2.m[1][0]*mat1.m[0][2] + mat2.m[1][1]*mat1.m[1][2] + mat2.m[1][2]*mat1.m[2][2],
+            mat2.m[2][0]*mat1.m[0][0] + mat2.m[2][1]*mat1.m[1][0] + mat2.m[2][2]*mat1.m[2][0],
+            mat2.m[2][0]*mat1.m[0][1] + mat2.m[2][1]*mat1.m[1][1] + mat2.m[2][2]*mat1.m[2][1],
+            mat2.m[2][0]*mat1.m[0][2] + mat2.m[2][1]*mat1.m[1][2] + mat2.m[2][2]*mat1.m[2][2]
+            );
+            outMat = mat;
+        }
+
+        void setRotX(float x){
+            float sinX = math::sin(x);
+            float cosX = math::cos(x);
+
+            set(
+            1, 0,    0,
+            0, cosX, -sinX,
+            0, sinX, cosX
+            );
+        }
+
+        void setRotZ(float z){
+            float sinZ = math::sin(z);
+            float cosZ = math::cos(z);
+
+            set(
+            cosZ, -sinZ, 0,
+            sinZ, cosZ,  0,
+            0,    0,     1
+            );
+        }
+
+        void addRotX(float x){
+            CMat33 mat;
+            mat.setRotX(x);
+            mul(*this, *this, mat);
+        }
+
+        void addRotY(float y){
+            CMat33 mat;
+            mat.setRotY(y);
+            mul(*this, *this, mat);
+        }
+
         void setRotY(float y){
             float sinY = math::sin(y);
             float cosY = math::cos(y);

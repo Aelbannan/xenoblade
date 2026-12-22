@@ -24,7 +24,7 @@ float cfCam_acosF32(float x);
 void cfCam_applyBasis(ml::CVec3* a, const ml::CVec3* b, ml::CVec3* c, float f);
 int cfCam_artsGateClr(cf::CfObject* obj);
 void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // CCol4 copy
-void cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir);
+ml::CMat33* cfCam_buildDirFrame(ml::CMat33* out, const ml::CVec3* dir);
 f32* cfCam_getColiAabbMax(CTaskColiManager* coli);
 int cfCam_getE24Bit6();
 f32 cfCam_getScnFovY(CScnItemCamera* cam);
@@ -41,7 +41,7 @@ void cfCam_posFromLookat(ml::CVec3* out, ml::CVec3* lookat, const ml::CVec3* dir
 void cfCam_posMinusOff(ml::CVec3* out, ml::CVec3* pos, const ml::CVec3* dir, f32 speed);
 int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg);
 void cfCam_pullFollowD(ml::CVec3* pos, f32* out);
-void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t);
+ml::CQuat cfCam_quatSlerp(const ml::CQuat& a, const ml::CQuat& b, float t);
 void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q);
 void cfCam_refreshBA8();
 void cfCam_reloadDefaults(int arg1, int arg2);

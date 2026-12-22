@@ -7112,3 +7112,7 @@ Counts are from that day's source. Don't change these without new evidence.
   function bodies explain. Rename leads from the JP map: fn_803C99C8 = sfmpv_SetStartTtu, lbl_eu_8051C4E0 = SFD_tr_ad_adxt.
 - w3 (kyoshin): code_800AA008, CREvtEffect, CMapSel finished. checkArtsFull and mkCrystalBuildWin have the exact size but do not match yet. Leads: CQstLogList and
   code_80228DE4 look like one TU; CPartyStateWin mixes size- and speed-optimised code. `CMsgParam::enqueue` copies an uninitialised entry.
+- w5 (kyoshin rewrites): RTTI names are emitted in reverse class declaration order, so header order fixes .rodata/.sdata (8 functions in CMenuArtsSelect). Close:
+  handleConfirm, Move, updateSlotStates, updatePageMode, refreshPaneTextures (98.9-99.8%). Leads: CUIWindowManager is two TUs (US .text 0x8013FC48-0x80141E90 is a
+  separate CFlagBuffer file); CSuddenCommu sinit_801BC86C is the initialiser of a 14-entry member-function table; CfGameManager func_80080888 is
+  `CfObjectMove* (u16, u32)`. CQuat operator bodies and several names are reconstructions.

@@ -71,151 +71,90 @@ void UIBattleReleaseAll();
 // Batch 1: Plugin functions (pluginCfs.cpp)
 // ============================================================================
 
+// Optional trailing arguments: read the one at idx, or take the default when the script leaves it
+// out. idx steps past it either way.
+static inline int getOptInt(VMThread* pThread, int& idx, int def) {
+    int value;
+    if (vmArgOmitChk(pThread, idx)) {
+        value = def;
+        idx++;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        value = vmArgIntGet(idx, arg);
+    }
+    return value;
+}
+
+static inline const char* getOptString(VMThread* pThread, int& idx, const char* def) {
+    const char* value;
+    if (vmArgOmitChk(pThread, idx)) {
+        value = def;
+        idx++;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        value = vmArgStringGet(idx, arg);
+    }
+    return value;
+}
+
 // --- setMapJumpArea (us-8004785c) ---
-// Two ids, four fixed-point corner triples plus an extra radius fixed, an
-// optional fade (default 0x168 frames), a name string, a flag int, one
-// fetched-but-discarded int and a final optional int. Retail passes the
-// final call's first int argument from a register its own code never writes
-// (stale r16), so optC below is deliberately left uninitialized.
+// Two ids, the box corners, the two return positions and a radius, then an optional fade
+// (default 0x168), name, enable flag and the two text ids queued when the jump triggers.
 int setMapJumpArea(VMThread* pThread) {
-    // Scalar declarations up front: MWCC reserves callee-saved registers for
-    // the whole block at entry in declaration order, and retail's pool runs
-    // out exactly at aX (the 10th corner value).
-    // Scalar declarations up front: MWCC colors this long-lived set in
-    // descending declaration order from the top of the free callee-saved
-    // range; retail's layout (fade r22 .. name/optC low) fixes this order.
-    int fade;
-    int flag;
-    int idx;
-    int idA; // first id read
-    int idB; // second id read
-    const char* name;
-    int optC;
-    int dX, dY, dZ, cX, cY, cZ, bX, bY, bZ, aX, aY, aZ, radius;
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int minX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int minY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int minZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int maxX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int maxY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    int maxZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
+    int posAX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int posAY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
+    int posAZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
+    int posBX = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
+    int posBY = vmArgFixedGet(14, vmArgPtrGet(pThread, 13));
+    int posBZ = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
+    int radius = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
 
-    idA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    idB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    dX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    dY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    dZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    cX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    cY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
-    cZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
-    bX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
-    bY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
-    bZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
-    aX = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
-    aY = vmArgFixedGet(14, vmArgPtrGet(pThread, 13));
-    aZ = vmArgFixedGet(15, vmArgPtrGet(pThread, 14));
-    radius = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
+    int idx = 16;
+    int fade = getOptInt(pThread, idx, 0x168);
+    const char* name = getOptString(pThread, idx, NULL);
+    int flag = getOptInt(pThread, idx, 0);
+    int textA = getOptInt(pThread, idx, 0);
+    int textB = getOptInt(pThread, idx, 0);
 
-    // Optional fade frames (default 0x168)
-    idx = 16;
-    if (vmArgOmitChk(pThread, idx)) {
-        fade = 0x168;
-        idx = 17;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx);
-        idx = 17;
-        fade = vmArgIntGet(idx, arg);
-    }
+    ml::CVec3 min;
+    min.x = (float)minX / 4096.0f;
+    min.y = (float)minY / 4096.0f;
+    min.z = (float)minZ / 4096.0f;
+    ml::CVec3 max;
+    max.x = (float)maxX / 4096.0f;
+    max.y = (float)maxY / 4096.0f;
+    max.z = (float)maxZ / 4096.0f;
+    ml::CVec3 posA;
+    posA.x = (float)posAX / 4096.0f;
+    posA.y = (float)posAY / 4096.0f;
+    posA.z = (float)posAZ / 4096.0f;
+    ml::CVec3 posB;
+    posB.x = (float)posBX / 4096.0f;
+    posB.y = (float)posBY / 4096.0f;
+    posB.z = (float)posBZ / 4096.0f;
+    float r = (float)radius / 4096.0f;
 
-    if (vmArgOmitChk(pThread, idx)) {
-        name = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx);
-        idx++;
-        name = vmArgStringGet(idx, arg);
-    }
-
-    if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx);
-        idx++;
-        flag = vmArgIntGet(idx, arg);
-    }
-
-    // Fourth optional: its present-path value reaches the final call.
-    // optC is deliberately never written on the omitted path (retail reads
-    // a stale register there).
-    if (vmArgOmitChk(pThread, idx)) {
-        idx++;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx);
-        idx++;
-        optC = vmArgIntGet(idx, arg);
-    }
-
-    // Last optional: the omitted branch does not bump the rolling index.
-    int optD;
-    if (vmArgOmitChk(pThread, idx)) {
-        optD = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx);
-        idx++;
-        optD = vmArgIntGet(idx, arg);
-    }
-
-    // All vectors declared up front so the stack layout matches retail
-    // (scaled/center/copy chain low, corner triples high).
-    ml::CVec3 scaledV;
-    ml::CVec3 center;
-    ml::CVec3 centerCopy;
-    ml::CVec3 scaledCopy;
-    ml::CVec3 cornerA;
-    ml::CVec3 cornerB;
-    ml::CVec3 cornerMax;
-    ml::CVec3 cornerMin;
-
-    // Fixed-point -> float conversions in retail store order: min triple,
-    // max triple, B triple, A triple, radius last. Radius stays live across
-    // the manager fetch so MWCC colors it into callee-saved f31.
-    cornerMin.x = (float)(s32)dX / 4096.0f;
-    cornerMin.y = (float)(s32)dY / 4096.0f;
-    cornerMin.z = (float)(s32)dZ / 4096.0f;
-    cornerMax.x = (float)(s32)cX / 4096.0f;
-    cornerMax.y = (float)(s32)cY / 4096.0f;
-    cornerMax.z = (float)(s32)cZ / 4096.0f;
-    cornerB.x = (float)(s32)bX / 4096.0f;
-    cornerB.y = (float)(s32)bY / 4096.0f;
-    cornerB.z = (float)(s32)bZ / 4096.0f;
-    cornerA.x = (float)(s32)aX / 4096.0f;
-    cornerA.y = (float)(s32)aY / 4096.0f;
-    cornerA.z = (float)(s32)aZ / 4096.0f;
-    float warpH = (float)(s32)radius / 4096.0f;
-
-    cf::CfObjectColl* mgr =
-        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        mgr->setupVecPair(&cornerB, &cornerA, warpH, 360.0f);
-        mgr->setupVecsState1(&cornerMin, &cornerMax, warpH);
+        mgr->setupVecPair(&posA, &posB, r, 360.0f);
+        mgr->setupVecsState1(&min, &max, r);
 
-        // Center of the min/max pair, duplicated, scaled, duplicated again.
-        center.x = cornerMin.x + cornerMax.x;
-        center.y = cornerMin.y + cornerMax.y;
-        center.z = cornerMin.z + cornerMax.z;
-        centerCopy = center;
-        scaledV.x = centerCopy.x * 0.5f;
-        scaledV.y = centerCopy.y * 0.5f;
-        scaledV.z = centerCopy.z * 0.5f;
-        scaledCopy = scaledV;
-
-        // Party-position dispatch through CfGameManager vtable slot 0x9C.
-        mgr->CfObject_setMoveTargetVec(&scaledCopy);
-
-        mgr->setResIdPairName(idA, idB, name);
-
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
+        ml::CVec3 center = (min + max) * 0.5f;
+        mgr->CfObject_setMoveTargetVec(&center);
+        mgr->setResIdPairName(mapId, jumpId, name);
         mgr->setPointEnabled(flag != 0);
-
-        mgr->field_0x148 = (float)(s32)fade;
+        mgr->field_0x148 = fade;
     }
 
-    // Called unconditionally.
-    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
+    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
     return 0;
 }
 
@@ -224,116 +163,89 @@ void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 }
 
 // --- setMapJumpAreaBox (us-80047e18) ---
-// Nine fixed-point corners plus two ids, an optional fade (default 0x168
-// frames), a name string and two trailing optional ints. Retail reuses the
-// first corner-x register for the final optional int (both fold into r16),
-// so the overwrite below is intentional.
+// setMapJumpArea for a box: two ids, box position, return position and box size, then the same
+// optional arguments.
 int setMapJumpAreaBox(VMThread* pThread) {
-    // Three constant-indexed int triples: MWCC promotes fully-enregistered
-    // small arrays as blocks, matching retail's contiguous callee-saved
-    // groups r16-r18 (low), r19-r21 (high), r29-r31 (mid).
-    int idx;
-    int lowV[3];
-    int highV[3];
-    VMThread* th;
-    int ids[2];
-    int opt2;
-    int flag;
-    const char* name;
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int boxX = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int boxY = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int boxZ = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int posX = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int posY = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    int posZ = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
+    int sizeX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int sizeY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
+    int sizeZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
+
+    int idx = 12;
     int fade;
-    int midV[3];
-
-    // One contiguous 9-float block (retail sp+0x8..0x28): [0..2] low
-    // corner triple, [3..5] mid, [6..8] high.
-    float corners[9];
-
-    th = pThread;
-    ids[1] = vmArgIntGet(2, vmArgPtrGet(th, 1));
-    ids[0] = vmArgIntGet(3, vmArgPtrGet(th, 2));
-    lowV[0] = vmArgFixedGet(4, vmArgPtrGet(th, 3));
-    lowV[1] = vmArgFixedGet(5, vmArgPtrGet(th, 4));
-    lowV[2] = vmArgFixedGet(6, vmArgPtrGet(th, 5));
-    midV[0] = vmArgFixedGet(7, vmArgPtrGet(th, 6));
-    midV[1] = vmArgFixedGet(8, vmArgPtrGet(th, 7));
-    midV[2] = vmArgFixedGet(9, vmArgPtrGet(th, 8));
-    highV[0] = vmArgFixedGet(10, vmArgPtrGet(th, 9));
-    highV[1] = vmArgFixedGet(11, vmArgPtrGet(th, 10));
-    highV[2] = vmArgFixedGet(12, vmArgPtrGet(th, 11));
-
-    // Optional fade frames (default 0x168)
-    if (vmArgOmitChk(th, 12)) {
+    if (vmArgOmitChk(pThread, idx)) {
         fade = 0x168;
-        idx = 13;
-    } else {
-        idx = 13;
-        fade = vmArgIntGet(idx, vmArgPtrGet(th, 12));
-    }
-
-    // Optional name string
-    if (vmArgOmitChk(th, idx)) {
-        name = 0;
         idx++;
     } else {
-        VMArg* arg = vmArgPtrGet(th, idx++);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        fade = vmArgIntGet(idx, arg);
+    }
+
+    const char* name;
+    if (vmArgOmitChk(pThread, idx)) {
+        name = NULL;
+        idx++;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
         name = vmArgStringGet(idx, arg);
     }
 
-    // Two more optional ints sharing the rolling index
-    if (vmArgOmitChk(th, idx)) {
+    int flag;
+    if (vmArgOmitChk(pThread, idx)) {
         flag = 0;
         idx++;
     } else {
-        VMArg* arg = vmArgPtrGet(th, idx++);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
         flag = vmArgIntGet(idx, arg);
     }
 
-    if (vmArgOmitChk(th, idx)) {
-        opt2 = 0;
+    int textA;
+    if (vmArgOmitChk(pThread, idx)) {
+        textA = 0;
         idx++;
     } else {
-        VMArg* arg = vmArgPtrGet(th, idx++);
-        opt2 = vmArgIntGet(idx, arg);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        textA = vmArgIntGet(idx, arg);
     }
 
-    // Last optional int overwrites the first corner-x value (retail folds
-    // both into r16); its omitted branch leaves the rolling index untouched.
-    {
-        int val = 0;
-        if (!vmArgOmitChk(th, idx)) {
-            VMArg* arg = vmArgPtrGet(th, idx++);
-            val = vmArgIntGet(idx, arg);
-        }
-        lowV[0] = val;
+    int textB;
+    if (vmArgOmitChk(pThread, idx)) {
+        textB = 0;
+    } else {
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        textB = vmArgIntGet(idx, arg);
     }
 
-    // Fixed-point -> float corners in retail store order: high triple,
-    // mid triple, low triple.
-    corners[6] = (float)(s32)lowV[0] / 4096.0f;
-    corners[7] = (float)(s32)lowV[1] / 4096.0f;
-    corners[8] = (float)(s32)lowV[2] / 4096.0f;
-    corners[3] = (float)(s32)midV[0] / 4096.0f;
-    corners[4] = (float)(s32)midV[1] / 4096.0f;
-    corners[5] = (float)(s32)midV[2] / 4096.0f;
-    corners[0] = (float)(s32)highV[0] / 4096.0f;
-    corners[1] = (float)(s32)highV[1] / 4096.0f;
-    corners[2] = (float)(s32)highV[2] / 4096.0f;
+    ml::CVec3 box;
+    box.x = (float)boxX / 4096.0f;
+    box.y = (float)boxY / 4096.0f;
+    box.z = (float)boxZ / 4096.0f;
+    ml::CVec3 pos;
+    pos.x = (float)posX / 4096.0f;
+    pos.y = (float)posY / 4096.0f;
+    pos.z = (float)posZ / 4096.0f;
+    ml::CVec3 size;
+    size.x = (float)sizeX / 4096.0f;
+    size.y = (float)sizeY / 4096.0f;
+    size.z = (float)sizeZ / 4096.0f;
 
-    cf::CfObjectColl* mgr =
-        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        mgr->setupVecPair((const ml::CVec3*)&corners[3], (const ml::CVec3*)&corners[3], 0.1f, 360.0f);
-        mgr->setupRotBoxFromAVec((ml::CVec3*)&corners[6],
-                                   (const ml::CVec3*)&corners[0], 0.0f);
-        mgr->setResIdPairName(ids[1], ids[0], name);
-
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
+        mgr->setupVecPair(&pos, &pos, 0.1f, 360.0f);
+        mgr->setupRotBoxFromAVec(&box, &size, 0.0f);
+        mgr->setResIdPairName(mapId, jumpId, name);
         mgr->setPointEnabled(flag != 0);
-
-        mgr->field_0x148 = (float)(s32)fade;
+        mgr->field_0x148 = fade;
     }
 
-    // Called unconditionally, even without a manager.
-    cf::CfGameManager::queueBdatTextB(opt2, lowV[0], 4.0f);
+    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
     return 0;
 }
 
@@ -341,141 +253,61 @@ int setMapJumpAreaBox(VMThread* pThread) {
 // Builds a warp region from a base point plus two y-offset corners and a
 // mirrored corner pair, hands it to the manager, then stores the optional
 // fade timer and notifies through vtable slot 0x158.
-// Declaration order drives MWCC's callee-saved coloring (descending from
-// r31): retail wants hTop=r31 .. fx=r27, fade=r26, flag=r25, idx=r24,
-// id0=r23, id1=r22, g0..g3=r21..r18, name=r17, optC=r16 and mid=r14.
 int setWarpArea(VMThread* pThread) {
-    int hTop;
-    int fw;
-    int fz;
-    int fy;
-    int fx;
-    int fade;
-    int flag;
-    int idx;
-    int id0;
-    int id1;
-    int g0;
-    int g1;
-    int g2;
-    int g3;
-    const char* name;
-    int optC;
-    // Arg 9 feeds only cornerMin.y; its register is recycled by the final
-    // optional int (both land in retail r14).
-    int mid;
-    int optD;
+    int mapId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int jumpId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int x = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int y = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int z = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int radius = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int top = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    int bottom = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
+    int posX = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
+    int posY = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
+    int posZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
+    int resA = vmArgIntGet(13, vmArgPtrGet(pThread, 12));
+    int resB = vmArgIntGet(14, vmArgPtrGet(pThread, 13));
+    int resC = vmArgIntGet(15, vmArgPtrGet(pThread, 14));
+    int resD = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
 
-    id0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    id1 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    fx = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    fy = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    fz = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    fw = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    hTop = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
-    mid = vmArgFixedGet(9, vmArgPtrGet(pThread, 8));
-    // Retail spills these three contiguously (sp+0x78..0x80); the array
-    // gives them deterministic stack homes out of the coloring pool.
-    int b[3];
-    b[0] = vmArgFixedGet(10, vmArgPtrGet(pThread, 9));
-    b[1] = vmArgFixedGet(11, vmArgPtrGet(pThread, 10));
-    b[2] = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
-    g0 = vmArgIntGet(13, vmArgPtrGet(pThread, 12));
-    g1 = vmArgIntGet(14, vmArgPtrGet(pThread, 13));
-    g2 = vmArgIntGet(15, vmArgPtrGet(pThread, 14));
-    g3 = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
+    int idx = 16;
+    int fade = getOptInt(pThread, idx, 0x168);
+    const char* name = getOptString(pThread, idx, NULL);
+    int flag = getOptInt(pThread, idx, 0);
+    int textA = getOptInt(pThread, idx, 0);
+    int textB = getOptInt(pThread, idx, 0);
 
-    idx = 16;
-    if (vmArgOmitChk(pThread, idx)) {
-        fade = 0x168;
-        idx++;
-    } else {
-        fade = vmArgIntGet(idx + 1, vmArgPtrGet(pThread, idx));
-        idx++;
-    }
+    float h = (float)top / 4096.0f;
+    float r = (float)radius / 4096.0f;
 
-    if (vmArgOmitChk(pThread, idx)) {
-        name = 0;
-        idx++;
-    } else {
-        name = vmArgStringGet(idx, vmArgPtrGet(pThread, idx++));
-    }
+    ml::CVec3 min;
+    min.x = (float)x / 4096.0f;
+    min.y = (float)y / 4096.0f - (float)bottom / 4096.0f;
+    min.z = (float)z / 4096.0f;
+    ml::CVec3 max;
+    max.x = (float)x / 4096.0f;
+    max.y = (float)y / 4096.0f + h;
+    max.z = (float)z / 4096.0f;
+    ml::CVec3 posA;
+    posA.x = (float)posX / 4096.0f;
+    posA.y = (float)posY / 4096.0f;
+    posA.z = (float)posZ / 4096.0f;
+    ml::CVec3 posB;
+    posB = posA;
 
-    if (vmArgOmitChk(pThread, idx)) {
-        flag = 0;
-        idx++;
-    } else {
-        flag = vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
-    }
-
-    if (vmArgOmitChk(pThread, idx)) {
-        optC = 0;
-        idx++;
-    } else {
-        optC = vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
-    }
-
-    // Last optional: the omitted branch does not bump the rolling index.
-    if (vmArgOmitChk(pThread, idx)) {
-        optD = 0;
-    } else {
-        optD = vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
-    }
-
-    // Fixed-point -> float corners. Each conversion is written as an
-    // independent expression in retail's store order (min.x, B.z, min.z,
-    // max.x, B.x, max.z, max.y, B.y, min.y, warp height last); duplicating
-    // the fx/fz/fy expressions keeps MWCC from CSE-ing the divisions.
-    // All eight 12-byte vectors are declared up front so the stack layout
-    // matches retail (scaled/center/copy chain low, corners high).
-    ml::CVec3 scaledV;
-    ml::CVec3 center;
-    ml::CVec3 centerCopy;
-    ml::CVec3 scaledCopy;
-    ml::CVec3 cornerA;
-    ml::CVec3 cornerB;
-    ml::CVec3 cornerMax;
-    ml::CVec3 cornerMin;
-
-    cornerMin.x = (float)(s32)fx / 4096.0f;
-    cornerB.z = (float)(s32)b[2] / 4096.0f;
-    cornerMin.z = (float)(s32)fz / 4096.0f;
-    cornerMax.x = (float)(s32)fx / 4096.0f;
-    cornerB.x = (float)(s32)b[0] / 4096.0f;
-    cornerMax.z = (float)(s32)fz / 4096.0f;
-    cornerA = cornerB;
-    cornerMax.y = (float)(s32)fy / 4096.0f +
-                  (float)(s32)hTop / 4096.0f;
-    cornerB.y = (float)(s32)b[1] / 4096.0f;
-    cornerMin.y = (float)(s32)fy / 4096.0f -
-                  (float)(s32)mid / 4096.0f;
-    float warpH = (float)(s32)fw / 4096.0f;
-
-    cf::CfObjectColl* mgr =
-        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        mgr->setupVecsState6(&cornerMin, &cornerMax, g0, g1, g2, g3, warpH);
-        mgr->setupVecPair(&cornerB, &cornerA, warpH, 360.0f);
+        mgr->setupVecsState6(&min, &max, resA, resB, resC, resD, r);
+        mgr->setupVecPair(&posA, &posB, r, 360.0f);
 
-        // Center of the min/max pair, duplicated, scaled, duplicated again.
-        center.x = cornerMin.x + cornerMax.x;
-        center.y = cornerMin.y + cornerMax.y;
-        center.z = cornerMin.z + cornerMax.z;
-        centerCopy = center;
-        scaledV.x = centerCopy.x * 0.5f;
-        scaledV.y = centerCopy.y * 0.5f;
-        scaledV.z = centerCopy.z * 0.5f;
-        scaledCopy = scaledV;
-
-        mgr->setResIdPairName(id0, id1, name);
-
-        // Preload notifier dispatch through CfGameManager vtable slot 0x158.
+        ml::CVec3 center = (min + max) * 0.5f;
+        mgr->CfObject_setMoveTargetVec(&center);
+        mgr->setResIdPairName(mapId, jumpId, name);
         mgr->setPointEnabled(flag != 0);
-
-        mgr->field_0x148 = (float)(s32)fade;
+        mgr->field_0x148 = fade;
     }
 
-    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
+    cf::CfGameManager::queueBdatTextB(textA, textB, 4.0f);
     return 0;
 }
 
@@ -538,29 +370,31 @@ int mapJump(VMThread* pThread) {
     int fz = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
     int rot = vmArgIntGet(7, vmArgPtrGet(pThread, 6));
 
-    int optIdx = 8;
+    int idx = 7;
     const char* name;
-    if (vmArgOmitChk(pThread, 7)) {
-        name = 0;
+    if (vmArgOmitChk(pThread, idx)) {
+        name = NULL;
+        idx++;
     } else {
-        name = vmArgStringGet(8, vmArgPtrGet(pThread, 7));
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        name = vmArgStringGet(idx, arg);
     }
 
-    // Optional warp-flag then fade-frames args share the rolling index
     int flag;
-    if (vmArgOmitChk(pThread, optIdx)) {
+    if (vmArgOmitChk(pThread, idx)) {
         flag = 0;
+        idx++;
     } else {
-        flag = vmArgIntGet(optIdx + 1, vmArgPtrGet(pThread, optIdx));
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        flag = vmArgIntGet(idx, arg);
     }
-    optIdx++;
 
-    int frames;
-    if (vmArgOmitChk(pThread, optIdx)) {
-        frames = 0;
+    // The fade frames end up in the index itself, like makeGuestParty's last argument.
+    if (vmArgOmitChk(pThread, idx)) {
+        idx = 0;
     } else {
-        frames = vmArgIntGet(optIdx + 1, vmArgPtrGet(pThread, optIdx));
-        optIdx++;
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        idx = vmArgIntGet(idx, arg);
     }
 
     // Fixed-point -> float position (MWCC 0x4330/xoris conversion idiom);
@@ -572,13 +406,45 @@ int mapJump(VMThread* pThread) {
 
     cf::CfGameManager::queueSceneEventA(areaId & 0xFFFF, subId & 0xFFFF,
                                            &pt, name,
-                                           (float)(s32)rot / 4096.0f);
-    cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
+                                           (float)rot);
+    cf::CfGameManager::func_8007C374(flag, idx, 4.0f, 1);
     return 0;
 }
 
 // --- setMapPreloadArea2 (us-80048c84) ---
 int setMapPreloadArea2(VMThread* pThread) {
+    int argA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int argB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int x = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int y = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int z = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    int radius = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    int height = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+
+    int flag;
+    if (vmArgOmitChk(pThread, 8)) {
+        flag = 0;
+    } else {
+        flag = vmArgIntGet(9, vmArgPtrGet(pThread, 8));
+    }
+
+    ml::CVec3 bottom;
+    bottom.x = (float)x / 4096.0f;
+    bottom.y = (float)y / 4096.0f;
+    bottom.z = (float)z / 4096.0f;
+    float r = (float)radius / 4096.0f;
+    float h = (float)height / 4096.0f;
+
+    cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
+    if (area != NULL) {
+        ml::CVec3 top;
+        top = bottom;
+        top.y += h;
+        area->setupVecsState0(&bottom, &top, r);
+        area->setResIdPairName(argA, argB, NULL);
+        area->setPointEnabled(flag != 0);
+    }
+
     return 0;
 }
 
@@ -654,43 +520,25 @@ int delEventArea(VMThread* pThread) {
 }
 
 // --- setTownArea (us-80049190) ---
-// Reads five fixed-point coords plus an optional name/flag pair, converts
-// the coords around a manager fetch (height/top-offset stay in callee-saved
-// f31/f30 across it), builds "<name><ext>" tags for two script-string slots
-// (extension literal advanced by 3 for the second tag), then fires the
-// preload notifier (vtable slot 0x158).
-// Tag scratch: each record is a 0x20-char buffer followed by its u32 length.
-struct TownTag {
-    char buf[0x20];
-    u32 len;
-};
-
-extern char lbl_eu_804FB040[];  // pooled ".xxx" extension literal
-
+// Adds a town area: a cylinder from three coordinates, a radius and a height, with the resource
+// name for the day ("<name>am") and for the night ("<name>pm").
 int setTownArea(VMThread* pThread) {
-    // Declaration order drives MWCC's callee-saved coloring: flag=r31,
-    // the five fixed-point values as a block r26-r30, name=r24 (see
-    // setEventArea); the rolling optional index lands in r25 and the
-    // manager pointer reuses it once the index dies.
     int flag;
     int idx;
-    const char* name;
+    int x = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
+    int y = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    int z = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int radius = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    int height = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    const char* name = vmArgStringGet(7, vmArgPtrGet(pThread, 6));
 
-    // Five fixed-point reads as one multi-declarator group.
-    int a0 = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-    int a1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    int a2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    int fh = vmArgFixedGet(5, vmArgPtrGet(pThread, 4)),
-        ft = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    name = vmArgStringGet(7, vmArgPtrGet(pThread, 6));
-
-    if (vmArgOmitChk(pThread, 7)) {
+    idx = 7;
+    if (vmArgOmitChk(pThread, idx)) {
         flag = 0;
-        idx = 8;
+        idx++;
     } else {
-        VMArg* arg = vmArgPtrGet(pThread, 7);
-        idx = 8;
-        flag = vmArgIntGet(8, arg);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        flag = vmArgIntGet(idx, arg);
     }
 
     // Two trailing optional ints fetched and discarded. The rolling-index
@@ -707,59 +555,30 @@ int setTownArea(VMThread* pThread) {
         vmArgIntGet(idx, arg);
     }
 
-    // Fixed-point -> float conversions in retail store order; the height
-    // param and top offset survive the manager fetch in callee-saved FPRs.
-    ml::CVec3 box;
-    float height;
-    float topOff;
-    box.x = (float)(s32)a0 / 4096.0f;
-    box.y = (float)(s32)a1 / 4096.0f;
-    box.z = (float)(s32)a2 / 4096.0f;
-    height = (float)(s32)fh / 4096.0f;
-    topOff = (float)(s32)ft / 4096.0f;
+    ml::CVec3 bottom;
+    bottom.x = (float)x / 4096.0f;
+    bottom.y = (float)y / 4096.0f;
+    bottom.z = (float)z / 4096.0f;
+    float r = (float)radius / 4096.0f;
+    float h = (float)height / 4096.0f;
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createBdatCollisionObj());
     if (mgr != NULL) {
-        // Struct copy from box then y-patch: reproduces retail's integer
-        // lwz/stw bit-copy triple plus the lfs/fadds/stfs y update.
-        ml::CVec3 pt = box;
-        pt.y = pt.y + topOff;
-        mgr->setupVecsState3(&box, &pt, height);
+        ml::CVec3 top;
+        top = bottom;
+        top.y += h;
+        mgr->setupVecsState3(&bottom, &top, r);
 
         if (name != NULL) {
-        // Declared highest-first: MWCC puts the first local at the top of
-        // the frame, retail order is d:0x8c, c:0x68, b:0x44, a:0x20.
-        const char* ext = lbl_eu_804FB040;
-        TownTag d;
-        TownTag c;
-        TownTag b;
-        TownTag a;
+            // The town has one resource name for the day and one for the night.
+            ml::FixStr<32> resName;
+            ml::FixStr<32> townName(name);
 
-            d.buf[0] = '\0';
-            d.len = 0;
-            c.len = strlen(name);
-            strcpy(c.buf, name);
+            resName = townName + "am";
+            mgr->setNameSlot(resName.c_str(), 0);
 
-            // First tag: name + ext
-            b.len = strlen(c.buf);
-            strcpy(b.buf, c.buf);
-            u32 extLen = strlen(ext);
-            strcat(b.buf, ext);
-            b.len += extLen;
-            d.len = strlen(b.buf);
-            strcpy(d.buf, b.buf);
-            mgr->setNameSlot(d.buf, 0);
-
-            // Second tag: name + (ext + 3)
-            ext += 3;
-            a.len = strlen(c.buf);
-            strcpy(a.buf, c.buf);
-            extLen = strlen(ext);
-            strcat(a.buf, ext);
-            a.len += extLen;
-            d.len = strlen(a.buf);
-            strcpy(d.buf, a.buf);
-            mgr->setNameSlot(d.buf, 1);
+            resName = townName + "pm";
+            mgr->setNameSlot(resName.c_str(), 1);
         } else {
             mgr->setNameSlot(name, 0);
             mgr->setNameSlot(name, 1);
@@ -823,7 +642,7 @@ int eventStart(VMThread* pThread) {
     return 0;
 }
 
-unsigned long battleEventStart() {
+int battleEventStart(VMThread* pThread) {
     gmGameFlags |= 0x40000;
     return 0;
 }
@@ -986,77 +805,22 @@ int addParty(VMThread* pThread) {
 // 18-byte u16 party record, snapshots each player's position/scale, applies
 // the party, then restores positions/scales through the player vtable.
 int makeParty(VMThread* pThread) {
-        VMArg* arg = vmArgPtrGet(pThread, 1);
-    int id0 = vmArgIntGet(2, arg);
-    int id1, id2, id3, id4, id5, id6;
-    int warpFlag;
+    int id0 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+
     int idx = 2;
-
-    // Optional args 2..8 share a rolling index; each omitted arg defaults
-    // to 0 except the final bool which defaults to true.
-    if (vmArgOmitChk(pThread, 2)) {
-        id1 = 0;
-        idx = 3;
-    } else {
-        VMArg* a = vmArgPtrGet(pThread, 2);
-        idx = 3;
-        id1 = vmArgIntGet(3, a);
-    }
-
+    int id1 = getOptInt(pThread, idx, 0);
+    int id2 = getOptInt(pThread, idx, 0);
+    int id3 = getOptInt(pThread, idx, 0);
+    int id4 = getOptInt(pThread, idx, 0);
+    int id5 = getOptInt(pThread, idx, 0);
+    int id6 = getOptInt(pThread, idx, 0);
+    BOOL warpFlag;
     if (vmArgOmitChk(pThread, idx)) {
-        id2 = 0;
+        warpFlag = TRUE;
         idx++;
     } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        id2 = vmArgIntGet(idx, a);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        id3 = 0;
-        idx++;
-    } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        id3 = vmArgIntGet(idx, a);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        id4 = 0;
-        idx++;
-    } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        id4 = vmArgIntGet(idx, a);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        id5 = 0;
-        idx++;
-    } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        id5 = vmArgIntGet(idx, a);
-    }
-    if (vmArgOmitChk(pThread, idx)) {
-        id6 = 0;
-        idx++;
-    } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        id6 = vmArgIntGet(idx, a);
-    }
-
-    // Final optional bool defaults to true when omitted.
-    if (vmArgOmitChk(pThread, idx)) {
-        warpFlag = 1;
-    } else {
-        int cur = idx;
-        idx++;
-        VMArg* a = vmArgPtrGet(pThread, cur);
-        warpFlag = vmArgBoolGet(idx, a);
+        VMArg* arg = vmArgPtrGet(pThread, idx++);
+        warpFlag = vmArgBoolGet(idx, arg);
     }
 
     // 18-byte party record: seven u16 ids then zero tail
@@ -1207,59 +971,36 @@ int totalItem(VMThread* pThread) {
 // Reads a character id plus five optional slot ids (rolling omitted-index,
 // defaults -1), then for each equip slot 0..4 syncs the character record and
 // (for party characters 1-11) the inventory entry.
-// The five optionals stay in scalars until after the CtrlRemote_TouchBitByArg gate;
-// only then are they spilled into the stack array (retail stores the block
-// at sp+0x10 right before CtrlObjectParam_GetCharEntry).
 int equipItem(VMThread* vmThread) {
-    // Same rolling-optional idiom as the matched makeGuestParty above:
-    // index starts at the first omitted arg; each fetch is
-    // vmArgPtrGet(thread, idx++) / vmArgIntGet(idx, arg). The fifth value
-    // lands back in the index variable itself (retail folds both into r29).
-    int s0, s1, s2, s3;
-    int idx;
-    int changed;
-    int slot;
-    int outInt;
-    short outShort;
-    s16 scratch;
-
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
-    idx = 2;
 
-    if (vmArgOmitChk(vmThread, idx)) { s0 = -1; idx++; }
-    else { VMArg* a = vmArgPtrGet(vmThread, idx++); s0 = vmArgIntGet(idx, a); }
-
-    if (vmArgOmitChk(vmThread, idx)) { s1 = -1; idx++; }
-    else { VMArg* a = vmArgPtrGet(vmThread, idx++); s1 = vmArgIntGet(idx, a); }
-    if (vmArgOmitChk(vmThread, idx)) { s2 = -1; idx++; }
-    else { VMArg* a = vmArgPtrGet(vmThread, idx++); s2 = vmArgIntGet(idx, a); }
-    if (vmArgOmitChk(vmThread, idx)) { s3 = -1; idx++; }
-    else { VMArg* a = vmArgPtrGet(vmThread, idx++); s3 = vmArgIntGet(idx, a); }
-    if (vmArgOmitChk(vmThread, idx)) { idx = -1; }
-    else { VMArg* a = vmArgPtrGet(vmThread, idx++); idx = vmArgIntGet(idx, a); }
+    int idx = 2;
+    int id0 = getOptInt(vmThread, idx, -1);
+    int id1 = getOptInt(vmThread, idx, -1);
+    int id2 = getOptInt(vmThread, idx, -1);
+    int id3 = getOptInt(vmThread, idx, -1);
+    int id4 = getOptInt(vmThread, idx, -1);
 
     if (CtrlRemote_TouchBitByArg(0x3508)) {
         return 0;
     }
 
     int slots[5];
-    slots[0] = s0;
-    changed = 0;
-    slots[1] = s1;
-    slots[2] = s2;
-    slots[3] = s3;
-    slots[4] = idx;
+    slots[0] = id0;
+    slots[1] = id1;
+    slots[2] = id2;
+    slots[3] = id3;
+    slots[4] = id4;
 
     cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
     cf::CtrlObjectParamSlots* mgrData = CtrlObjectParam_GetSlotTableBase();
-    // Note: full (unmasked) char id passed here, unlike EC9C above.
-    // The E284 result reuses the rolling-index variable (retail folds both
-    // into r29).
-    idx = mgrData->hasValue(charId);
+    int inParty = mgrData->hasValue(charId);
+    int changed = 0;
 
-    for (slot = 0; slot <= 4; slot++) {
+    for (int slot = 0; slot <= 4; slot++) {
         CItemData* slotRec = charData->equip.getItem(slot);
         int itemId = slots[slot];
+        int requested = itemId;
         int act = 0;
 
         if (slotRec != NULL) {
@@ -1271,21 +1012,25 @@ int equipItem(VMThread* vmThread) {
                 act = 1;
             }
         } else {
-            if (itemId < 0) {
+            bool keepCurrent = itemId < 0;
+            if (keepCurrent) {
                 // Negative id: read back the currently equipped id
                 itemId = charData->field_02[(u16)slot];
-            } else {
+            }
+            if (!keepCurrent) {
                 act = 1;
             }
             changed = 1;
         }
 
         if (act) {
-            if (idx != 0) {
-                CItem_findOrCreateRec(itemId & 0xFFFF, &outShort, 1, (u32*)&outInt);
+            if (inParty) {
+                s16 outShort;
+                u32 outInt;
+                CItem_findOrCreateRec((u16)itemId, &outShort, 1, &outInt);
                 charData->writeEquipSlot(slot, outShort);
             } else {
-                charData->setSlotRowId(slot & 0xFFFF, itemId & 0xFFFF);
+                charData->setSlotRowId(slot, itemId);
             }
 
             // Equip-slot index -> item-type id
@@ -1299,16 +1044,18 @@ int equipItem(VMThread* vmThread) {
 
             if (1 <= charId && charId <= 11) {
                 CItemData* invSlot = CItemBlock_getKindSlot(type, charId, 0);
-                if (itemId == 0) {
-                    // Empty equip: refresh the inventory entry's item view
-                    CItem_initItemImplInstances(invSlot)->clear(invSlot);
+                if (itemId != 0) {
+                    if (requested >= 0) {
+                        invSlot->initFromFamily((u16)itemId, 1);
+                    }
                 } else {
-                    invSlot->initFromFamily(itemId & 0xFFFF, 1);
+                    CItem_initItemImplInstances(invSlot)->clear(invSlot);
                 }
 
                 for (int k = 0; k < 8; k++) {
                     CItemGemOwner* ref = CItemBlock_getGemOwner(charId, k);
                     if (ref->mSlot == slot + 1) {
+                        s16 scratch;
                         CItem_clearCharSubSlot(charId, k, &scratch);
                     }
                 }
@@ -1325,53 +1072,37 @@ int equipItem(VMThread* vmThread) {
 
 // --- equipWeapon (us-8004a608) ---
 int equipWeapon(VMThread* pThread) {
-    int charId;
-    int weaponId;
-    cf::CtrlObjectParamEntry* charData;
-    CItemData* weaponSlot;
-
-    {
-        VMArg* arg = vmArgPtrGet(pThread, 1);
-        charId = vmArgIntGet(2, arg);
-    }
-
-    {
-        VMArg* arg = vmArgPtrGet(pThread, 2);
-        weaponId = vmArgIntGet(3, arg);
-    }
+    int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int weaponId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
     if (CtrlRemote_TouchBitByArg(0x3508)) {
         return 0;
     }
 
-    charData = CtrlObjectParam_GetCharEntry(charId & 0xFFFF);
-    weaponSlot = charData->equip.getItem(5);
+    cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)charId);
+    CItemData* weaponSlot = charData->equip.getItem(5);
 
     if (weaponSlot != NULL) {
-        // Already equipped with this type: nothing to do
-        if (weaponId == (int)(weaponSlot->field_00 >> 20)) {
-            return 0;
+        if (weaponId != (int)(weaponSlot->field_00 >> 20)) {
+            CItem_initItemImplInstances(weaponSlot)->clear(weaponSlot);
+            u32 created;
+            s16 slotVal;
+            CItem_findOrCreateRec((u16)weaponId, &slotVal, 1, &created);
+            charData->setEquipSlot5(slotVal);
+            walkListByItemId(charId, 0);
+            gmPauseFlags |= 0x08000000;
         }
-        // Item-type probe via the item implementation singleton (result unused)
-        CItem_initItemImplInstances(weaponSlot)->clear(weaponSlot);
-        short slotVal;
-        int unkVal;
-        CItem_findOrCreateRec(weaponId & 0xFFFF, &slotVal, 1, (u32*)&unkVal);
-        charData->setEquipSlot5(slotVal);
-        walkListByItemId(charId, 0);
-        gmPauseFlags |= 0x08000000;
     } else {
-        CtrlObjectParam_GetCharEntry(charId & 0xFFFF)->setSlotRowId(5, weaponId & 0xFFFF);
+        CtrlObjectParam_GetCharEntry((u16)charId)->setSlotRowId(5, weaponId);
 
-        if (charId >= 1 && charId <= 11) {
+        if (1 <= charId && charId <= 11) {
             s16 syncId;
             CItemData* invSlot = CItemBlock_getKindSlot(2, charId, 0);
-            if (weaponId == 0) {
-                // Empty equip: refresh the inventory entry's item view (discarded)
-                CItem_initItemImplInstances(invSlot)->clear(invSlot);
+            if (weaponId != 0) {
+                invSlot->initFromFamily((u16)weaponId, 1);
+                invSlot->reCount();
             } else {
-                invSlot->initFromFamily(weaponId & 0xFFFF, 1);
-                (invSlot)->reCount();
+                CItem_initItemImplInstances(invSlot)->clear(invSlot);
             }
 
             for (int k = 0; k < 8; k++) {
@@ -1924,39 +1655,108 @@ u16 cf::ItemImpl::getSlotNum(CItemData* item) {
 
 void cf::ItemImpl::setSlotNum(CItemData* item, u32 num) {}
 
-int clearTbox() {
+int clearTbox(VMThread* pThread) {
     UnkClass_805764CC* ptr = getInstance();
     if (ptr) ptr->resetTboxThenMask();
     return 0;
 }
 
-int returnTitle() {
+int returnTitle(VMThread* pThread) {
     CTaskGame_callCGameInit();
     return 0;
 }
 
-int dispLoading() {
+int dispLoading(VMThread* pThread) {
     CTaskGame_setLoadScreen(1, 0);
     return 0;
 }
 
-int clearItemLimit() {
+int clearItemLimit(VMThread* pThread) {
     CItemBlock_clearSlotCnt();
     return 0;
 }
 
-int clearEquipGem() {
+int clearEquipGem(VMThread* pThread) {
     CtrlObjectParam_RefreshAllEquipImpls();
     return 0;
 }
 
-unsigned long setFieldVision() {
+int setFieldVision(VMThread* pThread) {
     gmPauseFlags |= 0x20000000;
     return 0;
 }
 
+static PluginFuncData sPluginCfsFuncDataTable[] = {
+    { "mapJump", mapJump },
+    { "setMapJumpArea", setMapJumpArea },
+    { "setMapJumpAreaBox", setMapJumpAreaBox },
+    { "setWarpArea", setWarpArea },
+    { "setMapPreloadArea", setMapPreloadArea },
+    { "setMapPreloadArea2", setMapPreloadArea2 },
+    { "setEventArea", setEventArea },
+    { "delEventArea", delEventArea },
+    { "setTownArea", setTownArea },
+    { "setPopSheet", setPopSheet },
+    { "addPopID", addPopID },
+    { "setTimeSpeed", setTimeSpeed },
+    { "changeWalker", changeWalker },
+    { "eventStart", eventStart },
+    { "eventEnd", eventEnd },
+    { "battleEventStart", battleEventStart },
+    { "delAttr", delAttr },
+    { "setMono", setMono },
+    { "setMapDispID", setMapDispID },
+    { "loadCfEvent", loadCfEvent },
+    { "addItem", addItem },
+    { "delItem", delItem },
+    { "totalItem", totalItem },
+    { "equipItem", equipItem },
+    { "equipWeapon", equipWeapon },
+    { "getWeaponSlot", getWeaponSlot },
+    { "setWeaponSlot", setWeaponSlot },
+    { "waitEventRes", waitEventRes },
+    { "waitCfEvent", waitCfEvent },
+    { "isMainParty", isMainParty },
+    { "isResvParty", isResvParty },
+    { "addParty", addParty },
+    { "delParty", delParty },
+    { "makeParty", makeParty },
+    { "makeGuestParty", makeGuestParty },
+    { "setFade", setFade },
+    { "applyPcPrm", applyPcPrm },
+    { "setDispOffArea", setDispOffArea },
+    { "setWeather", setWeather },
+    { "setWeatherArea", setWeatherArea },
+    { "setGimmick", setGimmick },
+    { "setElvGim", setElvGim },
+    { "setActMapObj", setActMapObj },
+    { "getMapID", getMapID },
+    { "clearGimmickJump", clearGimmickJump },
+    { "partyMember", partyMember },
+    { "clearPartyGauge", clearPartyGauge },
+    { "waitPop", waitPop },
+    { "partyWarp", partyWarp },
+    { "setMoney", setMoney },
+    { "addMoney", addMoney },
+    { "isTimeSkip", isTimeSkip },
+    { "delHoldBox", delHoldBox },
+    { "getWeaponID", getWeaponID },
+    { "clearTbox", clearTbox },
+    { "setScheduleType", setScheduleType },
+    { "returnTitle", returnTitle },
+    { "dispLoading", dispLoading },
+    { "addItemLimit", addItemLimit },
+    { "clearItemLimit", clearItemLimit },
+    { "clearEquipGem", clearEquipGem },
+    { "setPcCtrl", setPcCtrl },
+    { "setFieldVision", setFieldVision },
+    { "saveNamedCount", saveNamedCount },
+    { "isPal", isPal },
+    { "setIgnorePal", setIgnorePal },
+    { "isVoiceJP", isVoiceJP },
+    { 0, 0 },
+};
+
 void pluginCfsRegist(){
-    extern char lbl_eu_804FB040[];
-    extern PluginFuncData sPluginCfsFuncDataTable[];
-    vmPluginRegist(&lbl_eu_804FB040[6], sPluginCfsFuncDataTable);
+    vmPluginRegist("cfs", sPluginCfsFuncDataTable);
 }

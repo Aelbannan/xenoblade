@@ -2496,8 +2496,8 @@ bool GetSysStateFlag10() {
     return Class_80296898::getInstance()->mConfigData[0x00] != 0;
 }
 
-int GetSysStateFlag21() {
-    return Class_80296898::getInstance()->mConfigData[0x11] != 0 ? 1 : 0;
+bool GetSysStateFlag21() {
+    return Class_80296898::getInstance()->mConfigData[0x11] != 0;
 }
 
 int GetSysStateFlag20() {

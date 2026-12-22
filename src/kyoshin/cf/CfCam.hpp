@@ -35,15 +35,15 @@ class CfObjectActor;
 // its first arg in r3). C linkage so call relocs keep the unmangled retail
 // symbol name (MWCC mangles plain C++ global declarations).
 extern "C" void* copyVec3Words(void* dst, const void* src);
-extern "C" float cfCamTuneRatesC[];
-extern "C" float cfCamFollowDistance;     // .sbss float (retail 0x80663DE4)
-extern "C" float cfCamFollowDistanceMirror;     // .sbss float (retail 0x80663DE8)
-extern "C" float cfCamFollowRelativePos[3];  // .bss vec3 (retail 0x80570A38)
+extern float cfCamTuneRatesC[];
+extern float cfCamFollowDistance;     // .sbss float (retail 0x80663DE4)
+extern float cfCamFollowDistanceMirror;     // .sbss float (retail 0x80663DE8)
+extern ml::CVec3 cfCamFollowRelativePos;  // .bss vec3 (retail 0x80570A38)
 // .bss float (retail 0x80570A44). Sized >8B so MWCC uses full lis/@l addressing
 // (SDA threshold) - only [0] is ever referenced.
-extern "C" float cfCamFollowRelativePosMirror[3];
-extern "C" ml::CVec3 cfCamProbeVec;  // .bss vec3 (retail 0x80570A50)
-extern "C" ml::CVec3 cfCamProbeWeights[2];  // .bss (retail 0x80570A5C, size 0x18): probe hit normal; only [0] is referenced
+extern ml::CVec3 cfCamFollowRelativePosMirror;
+extern ml::CVec3 cfCamProbeVec;  // .bss vec3 (retail 0x80570A50)
+extern ml::CVec3 cfCamProbeNormal;  // .bss (retail 0x80570A5C): probe hit normal
 extern "C" ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* src); // owner: kyoshin/action/CActParamAnim.hpp
 float scaleByGlobal(float val);
 u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
@@ -56,11 +56,11 @@ extern "C" int cfCam_getE28Bit24();
 extern "C" void cfCam_storeZeroU32(u32* p);
 // .data lookup tables (retail 0x80527208 / 0x8052721C, 20 bytes each). Sized
 // >8B so MWCC uses full lis/@l addressing (SDA threshold).
-extern "C" float cfCamTuneRatesA[5];
-extern "C" float cfCamTuneRatesB[5];
+extern float cfCamTuneRatesA[5];
+extern float cfCamTuneRatesB[5];
 // .sdata floats (retail 0x80661B3C, 0x80661B40, 0x80661B44, 0x80661B48,
 // 0x80661B74). Scalar stores - only the .data tables below are indexed.
-extern "C" u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
+extern u8 cfCamInitGate;        // .sdata byte gate (retail 0x80663DE0)
 extern "C" ml::CMat33* Env_BuildRotY(ml::CMat33*, float);        // retail 0x80059C78
 extern "C" void cfCam_nopCtorSlot(nw4r::math::MTX34* mtx);                    // CfCam sibling no-op (retail 0x8006BEC0)
 extern "C" void cfCam_getFollowSrc(ml::CVec3* out, cf::CfCamFollow* cam); // CfCam sibling (retail 0x8006CA1C); same signature as the in-TU def so call sites keep the unmangled bl
@@ -139,19 +139,10 @@ extern "C" void cfCam_psAddVec3(ml::CVec3* out,
 // In-TU definition (CfCam.cpp) whose nw4r VEC3LenSq body MWCC would inline;
 // noinline keeps the retail `bl cfCam_vecLenSq` at call sites.
 extern "C" f32 cfCam_vecLenSq(const ml::CVec3* vector);
-// .bss camera-defaults block (retail 0x80570A20): nine vec3 slots followed by
-// trailing state words zeroed by the sinit.
-struct CamDefaultsBlock {
-    ml::CVec3 dir[9]; // 0x00..0x6c
-    u8 rest[0x194];   // 0x6c..0x200
-};
-// Owned by another TU (CfScript.o defines the 0xC bss instance); this TU
-// only references it, so declare extern (a tentative here would wrongly
-// emit 0x200 into this TU's .bss).
-extern CamDefaultsBlock sCameraDefaults;
+extern ml::CVec3 sCameraDefaults; // default look-at offset (0x80570A20)
 extern const char* cfCamJointNamePtrTable[7];               // .data joint-name table (retail 0x80527244)
-float cfCamDebugVecA[3];                            // .bss vec3 (retail 0x80570A74)
-float cfCamDebugVecB[3];                            // .bss vec3 (retail 0x80570A80)
+extern ml::CVec3 cfCamDebugVecA;                            // .bss vec3 (retail 0x80570A74)
+extern ml::CVec3 cfCamDebugVecB;                            // .bss vec3 (retail 0x80570A80)
 // cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
 // Per-camera-id default shake parameters (retail .data 0x80527160, stride 0x34). The
 // vec3s are filled by the sinit; the scalars are static.
@@ -176,7 +167,7 @@ void cfCam_copyWordB(u32* dst, const u32* src);         // CfCam sibling word co
 void cfCam_copyHalf(u16* dst, const u16* src);         // CfCam sibling halfword copy (dst, src)
 
 void noopAnimQuat(void* v);              // vec helper
-float cfCamTuneScaledVec[3];                 // .bss vec3 (retail 0x80570A2C)
+extern ml::CVec3 cfCamTuneScaledVec;                 // .bss vec3 (retail 0x80570A2C)
 extern cf::CfCamSaveState cfCamStateBackupBuffer;                   // .bss fallback camera-state buffer
 // In-TU definitions (CfCam.cpp) whose differing signatures keep the bl at
 // call sites (see the extern-C-only-views pattern above).

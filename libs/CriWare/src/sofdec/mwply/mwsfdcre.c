@@ -1,761 +1,562 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/mwply/mwsfdcre
-// Replace stubs with high-level C/C++ during decomp.
+// mwsfdcre.c - creation and destruction of a movie player
 
 #include <harness_catalog.h>
-
-/* ---- Shared types for the Sofdec creator (MWSFCRE) ---- */
-
-typedef struct TraceCb TraceCb;
-typedef struct TraceCbVtable {
-    u8 pad_0x00[0x24];
-    void (*trace)(TraceCb* self, void* rec); /* 0x24 */
-} TraceCbVtable;
-struct TraceCb {
-    const TraceCbVtable* vtable;
-};
-
-/* Per-function trace record (lbl_eu_80566*); entry sub-record at +0x04,
- * exit sub-record at +0x6c. */
-typedef struct TraceRec {
-    const char* name;   /* 0x00 */
-    u32 field_0x04;     /* 0x04 */
-    u32 field_0x08;     /* 0x08 */
-    u32 self;           /* 0x0c */
-    u32 field_0x10;     /* 0x10 */
-    u32 field_0x14;     /* 0x14 */
-    u32 arg;            /* 0x18 */
-    u8 pad_0x1c[0x50];  /* 0x1c..0x6b */
-    u32 field_0x6c;     /* 0x6c */
-    u8 pad_0x70[0x4];   /* 0x70..0x73 */
-    u32 field_0x74;     /* 0x74 */
-} TraceRec;
-
 #include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/adx/sj/sj.h"
 
-/* SFD creation parameter block shared by the frame-buffer allocators. */
-typedef struct MWSFCRE_Para {
-    s32 fmt;                /* 0x00 stream format code (2/3/6/7/8/0xa...) */
-    u8 pad_0x04[0x04];
-    s32 width;              /* 0x08 */
-    s32 height;             /* 0x0c */
-    s32 frameCount;         /* 0x10 */
-    u8 pad_0x14[0x10];      /* 0x14..0x23 */
-    s32 mode;               /* 0x24 */
-    s32 outer;              /* 0x28 (outer frame pool mode) */
-    s32 poolSize;           /* 0x2c */
-    void* pool;             /* 0x30 */
-    u32 field_0x34;         /* 0x34 */
-    u8 pad_0x38[0x08];      /* 0x38..0x3f */
-    void* field_0x40;       /* 0x40 */
-} MWSFCRE_Para;
+#define ALIGN16(n) (((n) + 15) / 16 * 16)
+#define ALIGN32(n) (((n) + 31) / 32 * 32)
 
-/* Geometry info consumed by SFD_SetMpvParaTbl. */
-typedef struct MpvInfo {
-    u32 yStride;            /* 0x00 */
-    u32 chromaHeight;       /* 0x04 */
-    u32 width;              /* 0x08 */
-    u32 height;             /* 0x0c */
-    u32 field_0x10;         /* 0x10 */
-    u32 width2;             /* 0x14 */
-    u32 height2;            /* 0x18 */
-    u32 frameCount;         /* 0x1c */
-    u32 field_0x20;         /* 0x20 */
-} MpvInfo;
+/* work of the SFX layer when additional information is read from the stream */
+#define MWSFCRE_AINF_SIZ 0x20000
 
-/* ADX decoder configuration (two entries patched per stream). */
-typedef struct AdxtCfg {
-    u8 pad_0x00[0x08];      /* 0x00..0x07 */
-    u32 field_0x08;         /* 0x08 */
-    u8 pad_0x0c[0x0c];      /* 0x0c..0x17 */
-    u32 field_0x18;         /* 0x18 */
-} AdxtCfg;
-
-/* SFD_SetMpvParaTbl argument block sub-table: 10 default condition/value
- * pairs copied from the mode-specific template in .data. */
-typedef struct SfdCondTbl {
-    u32 field_0x00;  /* 0x00 */
-    u32 field_0x04;  /* 0x04 */
-    u32 field_0x08;  /* 0x08 */
-    u32 field_0x0c;  /* 0x0c */
-    u32 field_0x10;  /* 0x10 */
-    u32 field_0x14;  /* 0x14 */
-    u32 field_0x18;  /* 0x18 */
-    u32 field_0x1c;  /* 0x1c */
-    u32 field_0x20;  /* 0x20 */
-    u32 field_0x24;  /* 0x24 */
-    u32 field_0x28;  /* 0x28 */
-    u32 field_0x2c;  /* 0x2c */
-    u32 field_0x30;  /* 0x30 */
-    u32 field_0x34;  /* 0x34 */
-    u32 field_0x38;  /* 0x38 */
-    u32 field_0x3c;  /* 0x3c */
-    u32 field_0x40;  /* 0x40 */
-    u32 field_0x44;  /* 0x44 */
-    u32 field_0x48;  /* 0x48 */
-    u32 field_0x4c;  /* 0x4c */
-} SfdCondTbl;
-
-/* SFD_SetSupplySj argument block. */
-typedef struct MWSFCRE_SjArg {
-    u32 a;                  /* 0x00 */
-    u32 b;                  /* 0x04 */
-    u32 c;                  /* 0x08 */
-    u32 d;                  /* 0x0c */
-    u32 e;                  /* 0x10 */
-    u32 f;                  /* 0x14 */
-} MWSFCRE_SjArg;
-
-/* ---- External symbols / helpers ---- */
-
-extern TraceCb* gpMwPlyTraceCb;
-extern TraceRec sTraceCreateSofdec;
-extern TraceRec sTraceDestroy;
-
+extern SfdTrcRec sTraceCreateSofdec;
+extern SfdTrcRec sTraceDestroy;
 
 /* .bss globals (retail 0x805FF2E0..0x805FF398, 0xB8 bytes). */
-u32 sSfdWorkArea = 0;       /* +0x00 */
-u32 sSfdStmBufPos = 0;      /* +0x04 */
-u32 sSfdStmBufEnd = 0;      /* +0x08 */
+s32 sSfdWorkArea = 0;       /* +0x00 */
+u8* sSfdStmBufPos = 0;      /* +0x04 */
+s32 sSfdStmBufEnd = 0;      /* +0x08 */
 /* Work-buffer sizes from mwsfcre_CalcWorkStmBuf and the outer frame pool. */
-u32 sSfdStmBufSize = 0;     /* +0x0c */
-u32 sSfdWorkOutC = 0;       /* +0x10 */
-u32 sSfdWorkOutD = 0;       /* +0x14 */
-u32 sSfdWorkOutE = 0;       /* +0x18 */
-u32 sSfdWorkOutF = 0;       /* +0x1c */
-u32 sSfdFrmPoolSize0 = 0;   /* +0x20 */
-u32 sSfdFrmPoolSize1 = 0;   /* +0x24 */
+s32 sSfdStmBufSize = 0;     /* +0x0c */
+s32 sSfdWorkOutC = 0;       /* +0x10 */
+s32 sSfdWorkOutD = 0;       /* +0x14 */
+s32 sSfdWorkOutE = 0;       /* +0x18 */
+s32 sSfdWorkOutF = 0;       /* +0x1c */
+s32 sSfdFrmPoolSize0 = 0;   /* +0x20 */
+s32 sSfdFrmPoolSize1 = 0;   /* +0x24 */
 /* +0x28..+0xb8: no retained code refers to the rest, so its variables are unknown. */
-extern u32 sSfdBufAlign;
-extern MpvInfo sMpvInfo;
-extern AdxtCfg sAdxtConfig;
-extern const SfdCondTbl sSfdCondTblMode1;
-extern const SfdCondTbl sSfdCondTblMode2;
-extern const SfdCondTbl sSfdCondTblMode3;
+extern s32 sSfdBufAlign;
+extern SfdMpvPara sMpvInfo;
+extern SfdAdxtPara sAdxtConfig;
+extern SfdCreateCfg sSfdCondTblMode1;
+extern SfdCreateCfg sSfdCondTblMode2;
+extern SfdCreateCfg sSfdCondTblMode3;
 
 extern void MWSFSVM_Error(const char* message, ...);
-extern s32 MWSFLIB_SetErrCode(s32 code);
-extern void* MWSFLIB_GetLibWorkPtr(void);
+extern u32 MWSFLIB_SetErrCode(u32 code);
+extern MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void);
 extern s32 MWSFD_GetUsePicUsr(void);
 extern void MWSFD_SetProhibitServer(s32 val);
-extern void MWSFLIB_SfdErrFunc(u32 a, u32 b);
+extern void MWSFLIB_SfdErrFunc(u32 hndl, u32 err);
 
-extern s32 SFD_Stop(void* sfd);
-extern s32 SFD_Destroy(void* sfd);
-extern s32 SFD_SetSupplySj(void* sfd, MWSFCRE_SjArg* arg);
-extern void SFD_SetPicUsrBuf(void* sfd, void* buf, s32 height, s32 count);
-extern void SFD_SetCond(void* sfd, u32 cond, u32 val);
-extern void SFD_SetMpvCond(void* sfd, u32 cond, u32 val);
+extern s32 SFD_Stop(SfdHandle* sfd);
+extern s32 SFD_Destroy(SfdHandle* sfd);
+extern s32 SFD_SetSupplySj(SfdHandle* sfd, SfdSupplySj* sup);
+extern void SFD_SetPicUsrBuf(SfdHandle* sfd, void* buf, s32 height, s32 siz1);
+extern void SFD_SetCond(SfdHandle* sfd, u32 cond, u32 val);
+extern void SFD_SetMpvCond(SfdHandle* sfd, u32 cond, u32 val);
+extern void SFD_SetMpvParaTbl(SfdMpvPara* para, u8** rfb, u8** ta);
+extern void SFD_SetAdxtPara(SfdAdxtPara* para);
+extern SfdHandle* SFD_Create(SfdCreateCfg* cfg, void* extra);
+extern s32 SFD_GetSofdecHeader(SfdHandle* sfd, s32 arg, u32* out);
+/* SFD_SetErrFn() in the error texts */
+extern s32 criware_803C0D94(SfdHandle* sfd, void (*errFn)(u32, u32), u32 errArg);
 
-extern s32 criware_803C0D94(void* handle, void (*errFn)(u32, u32), u32 errArg);
-extern void criware_803A3A48(void* pool);
-extern void* criware_803A3AE4(void* pool, u32 size);
-extern s32 fn_803A537C(void* self);
-extern s32 fn_803A7320(void* self);
-extern s32 fn_803A7328(void);
-extern s32 mwSfdStopDec(void* self);
+extern void fn_803A537C(MWSFDPLY* self);
+extern s32 mwSfdStopDec(MWSFDPLY* self);
 
-extern s32 MWSFSFX_CalcHnWorkSiz(u32 a, u32 b);
-extern void MWSFSFX_Destroy(void* sfx);
-extern s32 MWSFTAG_IsUseAinfSj(void* self);
-extern void MWSFTAG_DestroyAinfSj(void* self);
-extern void LSC_Destroy(void* lsc);
-extern void MWSTM_Destroy(void* stm);
-extern void MWSST_Destroy(void* sst);
-
-extern int sprintf(char* buf, const char* fmt, ...);
-extern void* memset(void* dst, int val, size_t n);
-
-extern void SFD_SetAdxtPara(AdxtCfg* cfg);
-extern void* SFD_Create(SfdCreateCfg* cfg, s32 arg);
-extern s32 SFD_GetSofdecHeader(void* sfd, s32 arg, u32* out);
-extern void* SJRBF_Create(u32 a, u32 b, u32 c);
-extern void* SJUNI_Create(s32 a, u32 b, u32 c);
-extern void* MWSTM_Create(HnObj* rbf);
-extern void* LSC_Create(HnObj* rbf);
-extern void LSC_SetStmHndl(void* lsc, void* stm);
-extern void MWSFPLY_SetFlowLimit(MWSFDPLY* self);
-extern void* MWSFSFX_Create(void* work, u32 size, s32 w, s32 h);
-extern void MWSFSFX_SetCompoMode(MWSFDPLY* self, u32 mode);
-extern void* MWSFTAG_CreateAinfSj(MWSFDPLY* self);
+extern s32 MWSFSFX_CalcHnWorkSiz(s32 width, s32 height);
+extern struct SFXHandle* MWSFSFX_Create(void* work, u32 size, s32 width, s32 height);
+extern void MWSFSFX_Destroy(struct SFXHandle* sfx);
+extern void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 mode);
+extern s32 MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm);
+extern SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self);
+extern void MWSFTAG_DestroyAinfSj(MWSFDPLY* self);
 extern s32 MWSFTAG_SetAinfSj(MWSFDPLY* self);
 extern void MWSFTAG_InitTagInf(MWSFDPLY* self);
+extern void LSC_Destroy(void* lsc);
+extern void* LSC_Create(SJ sj);
+extern void LSC_SetStmHndl(void* lsc, void* stm);
+extern void MWSTM_Destroy(void* stm);
+extern void* MWSTM_Create(SJ sj);
+extern void MWSST_Destroy(MwsfSstHn* sst);
+extern SJ SJRBF_Create(u8* buf, s32 siz, s32 ext);
+extern SJ SJUNI_Create(s32 mode, u8* work, s32 siz);
+extern void MWSFPLY_SetFlowLimit(MWSFDPLY* self);
 extern void MWSFFRM_InitSfhInfTable(MWSFDPLY* self);
 extern void MWSFFRM_SetShfCbFn(MWSFDPLY* self);
 extern void MWSFSVR_SetHnMwplySvrFlg(MWSFDPLY* self, s32 flg);
 extern void MWSFSVR_SetHnSfdSvrFlg(MWSFDPLY* self, s32 flg);
-extern void criware_803A3B98(MWSFDPLY* self);
 
-void* mwPlyCreateSofdec(PlyCprm* cprm);
-void mwply_Destroy(MWSFDPLY* self);
-void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para);
-void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MWSFDPLY* user, u32 a, u32 b);
-// name-guess: the leading retail pool error text names the parameter-format check.
-void mwsfcre_CheckSfdPrmFormat(s32 fmt) {
-    if ((u32)(fmt - 6) > 4) {
-        MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
-    }
-}
+extern int sprintf(char* buf, const char* fmt, ...);
+extern void* memset(void* dst, int val, size_t n);
 
-void mwsfcre_CalcWorkStmBuf(void* stm, u32* outA, u32* outB, u32* outC,
-    u32* outD, u32* outE, u32* outF);
-
-/* ---- Forward declarations in retail definition order ---- */
-void mwsfcre_CalcWorkStmBuf(void* stm, u32* outA, u32* outB, u32* outC,
-    u32* outD, u32* outE, u32* outF);
-s32 mwPlyCalcWorkCprmSfd(PlyCprm* self);
-s32 mwsfcre_IsOuterFrmPoolUsed(PlyCprm* self);
-void MWSFCRE_SetSupplySj(MWSFDPLY* self);
-s32 mwsfcre_MallocRfb(void* pool, MWSFCRE_Para* para, void** out);
-s32 mwsfcre_MallocTab(void* pool, MWSFCRE_Para* para, void** out);
-void criware_eu_803A29E0(s32 mode, u32 unused, SfdCondTbl* dest, MWSFDPLY* self);
-void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para);
-void mwsfcre_AttachPicUsrBuf(MWSFDPLY* self);
-void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MWSFDPLY* user, u32 a, u32 b);
-s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self);
-void* criware_8039FF34(MWSFDPLY* self);
-void* mwPlyCreateSofdec(PlyCprm* cprm);
+s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm);
+MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm);
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self);
 void criware_803A09B4(MWSFDPLY* self);
 void mwply_Destroy(MWSFDPLY* self);
-uint32_t criware_803A0BA8(MWSFDPLY* self, uint32_t r4);
-void criware_803A0BDC(void* self);
-void criware_803A0C1C();
-void criware_803A0C20(void* self);
 
-/* ---- Compiler-pooled constants retained at the retail addresses ---- */
+/* One 4:2:0 picture: luma lines and chroma lines are padded to 32 bytes */
+static s32 mwsfcre_CalcFrmSiz(s32 width, s32 height) {
+    s32 h;
+    s32 w;
 
+    w = ALIGN16(width);
+    h = ALIGN16(height);
+    return h * ALIGN32(w) + h / 2 * ALIGN32(w / 2) * 2 + 32;
+}
 
-void mwsfcre_CalcWorkStmBuf(void* stm, u32* outA, u32* outB, u32* outC,
-    u32* outD, u32* outE, u32* outF) {
-    u8* s = (u8*)stm;
-    s32 fmt = *(s32*)(s + 0x00);
-    s32 size = *(s32*)(s + 0x04);
-    s32 n = *(s32*)(s + 0x14);
-
-    if (n <= 0)
-        n = 1;
-
-    if (*(u32*)(s + 0x38) != 0) {
-        if (size != 0) {
-            /* Int->float conversion plus sample-rate scale; clamped to the
-             * 0x8000 minimum stream-buffer size. */
-            f32 rate = *(f32*)(s + 0x3C);
-            s32 lim = (s32)(rate * (f32)size);
-            size = 0x8000;
-            if (lim > 0x8000)
-                size = lim;
-        }
-        n = 1;
+/* The same for a buffer format of the creation parameters */
+static s32 mwsfcre_CalcFrmSizByFmt(s32 width, s32 height, s32 buffmt) {
+    if ((u32)buffmt > 3) {
+        MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
     }
+    return mwsfcre_CalcFrmSiz(width, height);
+}
 
-    if (fmt == 2 || fmt == 6 || fmt == 8 || fmt == 0xA) {
-        *outA = (u32)(n * ((size / 8 / 2048) << 11));
-        *outB = 0;
-        *outC = 0;
-        *outD = 0;
-        *outE = 0;
-        *outF = 0;
-    } else if (fmt == 3 || fmt == 7) {
-        s32 d = size / 8 / 2048;
-        s32 base = d << 11;
-        *outA = (u32)(n * base);
-        *outB = 0;
-        *outC = (u32)(base / 2) + 0x800;
-        *outD = 0;
-        *outE = 0;
-        *outF = 0;
+/* Sizes of the reference frames and of the display frames, nothing when the
+ * caller supplies them */
+static void mwsfcre_CalcWorkFrmBuf(MwsfdCrePrm* prm, s32* rfbSiz, s32* tabSiz) {
+    if (mwsfcre_IsOuterFrmPoolUsed(prm) == 1) {
+        *rfbSiz = 0;
+        *tabSiz = 0;
     } else {
-        s32 d = size / 8 / 2048;
-        s32 base = d << 11;
-        *outA = (u32)(n * base);
-        *outB = 0;
-        *outC = (u32)(base / 2) + 0x800;
-        *outD = 0x5DCC;
-        *outE = 0x5F0C;
-        *outF = 0x10000 - 0x3E40;
+        s32 numFrm = prm->numFrm;
+        s32 width = prm->width;
+        s32 height = prm->height;
+        s32 siz;
+
+        siz = mwsfcre_CalcFrmSizByFmt(width, height, prm->buffmt);
+        *rfbSiz = siz * 2;
+        *tabSiz = numFrm * siz;
     }
 }
 
+/* Whether streams of the format can hold ADX sound */
+static s32 mwsfcre_IsUseAdxt(s32 fmt) {
+    if ((u32)(fmt - 6) <= 2 || (u32)(fmt - 2) <= 1 || fmt == 10) {
+        return 0;
+    }
+    return 1;
+}
 
-/* Computes the total work-buffer size needed for one SFD player slot:
- * stream buffers + frame buffers (+ SFX handler block + optional AINF SJ
- * block of 0x20000 bytes). */
-s32 mwPlyCalcWorkCprmSfd(PlyCprm* self) {
-    u32 frames;
-    s32 siz1;
-    s32 siz0;
-    u32 out[6];
-    s32 sfxSize;
-    s32 result;
-    s32 total;
-    s32 half;
+void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* audSiz, s32* field3,
+                            s32* adxtSiz, s32* adxtWorkSiz) {
+    s32 fmt = prm->fmt;
+    s32 maxBps = prm->maxBps;
+    s32 maxStm = prm->maxStm;
 
-    if (self == NULL) {
+    if (maxStm <= 0) {
+        maxStm = 1;
+    }
+    if (prm->field_0x38 != 0) {
+        if (maxBps != 0) {
+            f32 sec = prm->field_0x3c;
+            s32 lim = (s32)(sec * (f32)maxBps);
+
+            maxBps = 0x8000;
+            if (lim > 0x8000) {
+                maxBps = lim;
+            }
+        }
+        maxStm = 1;
+    }
+
+    if (fmt == 2 || fmt == 6 || fmt == 8 || fmt == 10) {
+        *stmSiz = (maxStm * ((maxBps / 8 / 2048) << 11));
+        *vidSiz = 0;
+        *audSiz = 0;
+        *field3 = 0;
+        *adxtSiz = 0;
+        *adxtWorkSiz = 0;
+    } else if (fmt == 3 || fmt == 7) {
+        s32 d = maxBps / 8 / 2048;
+        s32 base = d << 11;
+        *stmSiz = (maxStm * base);
+        *vidSiz = 0;
+        *audSiz = (base / 2) + 0x800;
+        *field3 = 0;
+        *adxtSiz = 0;
+        *adxtWorkSiz = 0;
+    } else {
+        s32 d = maxBps / 8 / 2048;
+        s32 base = d << 11;
+        *stmSiz = (maxStm * base);
+        *vidSiz = 0;
+        *audSiz = (base / 2) + 0x800;
+        *field3 = 0x5DCC;
+        *adxtSiz = 0x5F0C;
+        *adxtWorkSiz = 0xC1C0;
+    }
+}
+
+/* Work size a player needs for the parameters */
+s32 mwPlyCalcWorkCprmSfd(MwsfdCrePrm* prm) {
+    s32 adxtWorkSiz;
+    s32 adxtSiz;
+    s32 siz3;
+    s32 audSiz;
+    s32 vidSiz;
+    s32 stmSiz;
+    s32 rfbSiz;
+    s32 tabSiz;
+    s32 siz;
+    s32 sfxSiz;
+
+    if (prm == NULL) {
         MWSFSVM_Error("E1122613 mwPlyCalcWorkCprmSfd: cprm is NULL.");
         return 0;
     }
-    s32 mode = self->field_0x00;
-    if (mode == 7 || mode == 6 || mode == 0xa) {
+    if (prm->fmt == 7 || prm->fmt == 6 || prm->fmt == 10) {
         MWSFSVM_Error("E7092501 mwPlyCalcWorkCprmSfd: M4V is not support.");
         return 0;
     }
-    if (mode == 9 || mode == 8 || mode == 0xb) {
-        /* EU-only modes require the extra server probe to pass. */
-        if (fn_803A7328() == 0) {
-            MWSFSVM_Error("E7092502 mwPlyCalcWorkCprmSfd: H264 is not support.");
-            return 0;
-        }
+    if ((prm->fmt == 9 || prm->fmt == 8 || prm->fmt == 11) && fn_803A7328() == 0) {
+        MWSFSVM_Error("E7092502 mwPlyCalcWorkCprmSfd: H264 is not support.");
+        return 0;
     }
-
-    mwsfcre_CalcWorkStmBuf(self, &out[0], &out[1], &out[2], &out[3], &out[4], &out[5]);
-
-    if (mwsfcre_IsOuterFrmPoolUsed(self) == 1) {
-        /* Frames come from the caller-supplied pool: no library allocation. */
-        siz0 = 0;
-        siz1 = 0;
-    } else {
-        /* Width/frame-count cache lives in callee-saved regs in retail:
-         * the loads sit before the mode check, so they stay live across the
-         * MWSFSVM_Error call below. */
-        s32 h;
-        s32 w;
-        frames = self->frameCount;
-        w = self->width;
-        h = self->height;
-        if ((u32)self->mode > 3) {
-            MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
-        }
-        s32 w16 = (w + 15) / 16;
-        s32 h16 = (h + 15) / 16;
-        s32 W = w16 * 16;
-        s32 H = h16 * 16;
-        s32 luma = ((w16 >> 27) & 1) + W;
-        s32 chroma = ((h16 >> 27) & 1) + H;
-        s32 blkW = (((W + 0x1f) / 32) * 32);
-        s32 frameSize = ((chroma >> 1) * ((((luma >> 1) + 0x1f) / 32) * 32)) * 2 +
-                        H * blkW;
-        s32 unit = frameSize + 0x20;
-        siz1 = frames * unit;
-        siz0 = unit * 2;
+    mwsfcre_CalcWorkStmBuf(prm, &stmSiz, &vidSiz, &audSiz, &siz3, &adxtSiz, &adxtWorkSiz);
+    mwsfcre_CalcWorkFrmBuf(prm, &rfbSiz, &tabSiz);
+    siz = adxtWorkSiz + ((vidSiz + audSiz + siz3) + (stmSiz + rfbSiz + tabSiz + adxtSiz)) + 0x5060;
+    sfxSiz = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
+    if (MWSFTAG_IsUseAinfSj(prm) == 1) {
+        sfxSiz += MWSFCRE_AINF_SIZ;
     }
-
-    total = out[0] + siz0;
-    total += siz1;
-    total += out[4];
-    half = out[1] + out[2];
-    half += out[3];
-    total = half + total;
-    total = out[5] + total;
-    result = total + 0x5060;
-
-    sfxSize = MWSFSFX_CalcHnWorkSiz(self->width, self->height);
-    if (MWSFTAG_IsUseAinfSj(self) == 1) {
-        sfxSize += 0x20000;
-    }
-    return result + sfxSize;
+    return siz + sfxSiz;
 }
 
-
-/* ---- Target implementations ---- */
-
-s32 mwsfcre_IsOuterFrmPoolUsed(PlyCprm* self) {
-    s32 ok = 1;
-    void** pool;
-    s32 poolCount = self->poolCount;
-    s32 w;
-    s32 poolSize = self->poolSize;
-    s32 h;
-    pool = self->pool;
-    w = self->width;
-    h = self->height;
-    if (poolCount > 0 || poolSize > 0 || pool != NULL) {
-        s32 w16 = (w + 15) / 16;
-        s32 h16 = (h + 15) / 16;
-        s32 W = w16 * 16;
-        s32 H = h16 * 16;
-        s32 luma = ((w16 >> 27) & 1) + W;
-        s32 chroma = ((h16 >> 27) & 1) + H;
-        s32 frameSize = ((chroma >> 1) * (((luma >> 1) + 0x1f) / 32 * 32)) * 2 +
-                        H * (((W + 0x1f) / 32) * 32) + 0x20;
-        if (poolSize < frameSize) {
-            MWSFSVM_Error("E6081102 outer_frmpool_size error");
-            ok = 0;
-        }
-        if (pool == NULL) {
-            MWSFSVM_Error("E9102201 outer_frmpool_ptr error");
-            ok = 0;
-        }
-        for (s32 i = 0; i < poolCount; i++) {
-            if (pool[i] == NULL) {
-                MWSFSVM_Error("E6081103 outer_frmpool_ptr error");
-                ok = 0;
-            }
-        }
-    } else {
-        ok = 0;
-    }
-    return ok;
-}
-
-
-void MWSFCRE_SetSupplySj(MWSFDPLY* self) {
-    u32 sj = self->sj;
-    void* sfd = self->sfd;
-    MWSFCRE_SjArg arg;
-    if (sj != 0) {
-        if (sj == (u32)self->uni) {
-            arg.a = 2;
-            arg.b = sj;
-            arg.c = 0;
-            arg.d = 0;
-            arg.e = 0;
-            arg.f = 0;
-        } else {
-            if (sj == (u32)self->rbf) {
-                arg.a = 0;
-                arg.b = sj;
-                arg.c = self->field_0x508;
-                arg.d = self->field_0x50c;
-                arg.e = self->field_0x510;
-                arg.f = 0;
-            } else {
-                arg.a = self->field_0x514, arg.b = sj;
-                arg.c = self->field_0x518;
-                arg.d = self->field_0x51c;
-                arg.e = self->field_0x520;
-                arg.f = 0;
-            }
-        }
-        if (self->sj == (u32)self->uni) {
-            SFD_SetCond(self->sfd, 0x55, 1);
-            SFD_SetCond(self->sfd, 0x56, 0x800);
-        } else {
-            SFD_SetCond(self->sfd, 0x55, 0);
-            SFD_SetCond(self->sfd, 0x56, 4);
-        }
-        if (SFD_SetSupplySj(sfd, &arg)) {
-            MWSFLIB_SetErrCode(-0x138);
-            MWSFSVM_Error("E20010703B MWSFCRE_SetSupplySj");
-        }
-    }
-}
-
-
-s32 mwsfcre_MallocRfb(void* pool, MWSFCRE_Para* para, void** out) {
-    s32 outer = para->outer;
-    /* Round width/height up to macroblock multiples and size one RGB565 +
-     * double-pitch-chroma frame (+0x20 header). */
-    s32 w16 = (para->width + 15) / 16;
-    s32 h16 = (para->height + 15) / 16;
-    s32 W = w16 * 16;
-    s32 H = h16 * 16;
-    s32 luma = ((w16 >> 27) & 1) + W;
-    s32 chroma = ((h16 >> 27) & 1) + H;
-    s32 frameSize = ((chroma >> 1) * (((luma >> 1) + 0x1f) / 32 * 32)) * 2 +
-                    H * (((W + 0x1f) / 32) * 32) + 0x20;
-    s32 rc = 0;
-    if (outer != 0) {
-        if (outer < 2)
-            goto fail;
-        if (para->poolSize < frameSize)
-            goto fail;
-        /* Negated second test (not `else goto`) emits retail's blt/bge pair. */
-        if (para->poolSize >= frameSize)
-            goto good;
-
-    fail:
-        out[0] = NULL;
-        rc = -1;
-        out[1] = NULL;
-        goto join;
-    good:
-        out[0] = ((void**)para->pool)[0];
-        out[1] = ((void**)para->pool)[1];
-        goto join;
-    } else {
-        out[0] = criware_803A3AE4(pool, frameSize);
-        out[1] = criware_803A3AE4(pool, frameSize);
-    }
-join:
-    if (out[0] == NULL || out[1] == NULL) {
-        rc = -1;
-    }
-    return rc;
-}
-
-
-s32 mwsfcre_MallocTab(void* pool, MWSFCRE_Para* para, void** out) {
-    s32 frames = para->frameCount;
-    s32 rc = 0;
-    s32 i;
-    s32 frameSize;
-    s32 w = para->width;
-    s32 h = para->height;
-    if ((u32)para->mode > 3) {
-        MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
-    }
-    s32 w16 = (w + 15) / 16;
-    s32 h16 = (h + 15) / 16;
-    s32 W = w16 * 16;
-    s32 H = h16 * 16;
-    s32 luma = ((w16 >> 27) & 1) + W;
-    s32 chroma = ((h16 >> 27) & 1) + H;
-    frameSize = H * (((W + 0x1f) / 32) * 32) +
-                ((chroma >> 1) * (((luma >> 1) + 0x1f) / 32 * 32)) * 2 + 0x20;
-    if (para->outer != 0) {
-        if (para->outer < frames + 2 || para->poolSize < frameSize) {
-            rc = -1;
-        } else {
-            for (i = 0; i < frames; i++) {
-                if ((out[i] = ((void**)para->pool)[i + 2]) == NULL)
-                    rc = -1;
-            }
-        }
-    } else {
-        for (i = 0; i < frames; i++) {
-            if ((out[i] = criware_803A3AE4(pool, frameSize)) == NULL)
-                rc = -1;
-        }
-    }
-    return rc;
-}
-
-
-void criware_eu_803A29E0(s32 mode, u32 unused, SfdCondTbl* dest, MWSFDPLY* self) {
-    /* Sparse mode dispatch: equality chain, case bodies appended after. */
-    if (mode == 1) goto case1;
-    if (mode == 2) goto case2;
-    if (mode == 3) goto case3;
-    if (mode == 8) goto case8;
-    if (mode == 9) goto case9;
-    if (mode == 0xb) goto case0xb;
-    return;
-case1:
-    /* Copy the default SFD condition table and set the rbf supply params. */
-    *dest = sSfdCondTblMode1;
-    self->field_0x508 = sSfdStmBufPos;
-    self->field_0x50c = sSfdStmBufEnd - sSfdBufAlign;
-    self->field_0x510 = sSfdBufAlign;
-    return;
-case2:
-    *dest = sSfdCondTblMode2;
-    self->field_0x508 = sSfdStmBufPos;
-    /* Ordered stores keep the retail 50c-before-510 shape. */
-    self->field_0x50c = sSfdStmBufEnd - 0x800;
-    self->field_0x510 = 0x800;
-    return;
-case3:
-    *dest = sSfdCondTblMode3;
-    self->field_0x508 = sSfdStmBufPos;
-    self->field_0x50c = sSfdStmBufEnd - sSfdBufAlign;
-    self->field_0x510 = sSfdBufAlign;
-    return;
-case8:
-    MWSFSVM_Error("E09101602 ENV_ASVD_H264 is not support.");
-    return;
-case9:
-    MWSFSVM_Error("E09101601 ENV_ASVD_H264 is not support.");
-    return;
-case0xb:
-    MWSFSVM_Error("E09101601 ENV_H264_TS is not support.");
-    return;
-}
-
-
-/* Creates the SFD decoder handle for one player slot: allocates every work
- * buffer from the player heap and fills the SFD_Create parameter block.
- * Returns NULL (after releasing the heap) on any allocation/config failure. */
-void* mwsfcre_CreateSfd(MWSFDPLY* ply, MWSFCRE_Para* para) {
-    SfdCreateCfg cfg;
-    void* rbfOut[2];
-    void* tabOut[16];
-    u32 frames;
+s32 mwsfcre_IsOuterFrmPoolUsed(MwsfdCrePrm* prm) {
+    s32 ret = 1;
+    u8** ptr;
+    s32 num;
+    s32 siz;
     s32 width;
     s32 height;
-    s32 rbfRc;
-    s32 tabRc;
-    void *ex0, *ex1;
-    void *stmBuf, *adxtBuf, *buf800, *buf4000, *buf4e0, *buf100b, *buf120;
-    u32* buf100;
-    void* sfd;
+    s32 i;
 
-    frames = para->frameCount;
-    width = para->width;
-    height = para->height;
-
-    /* Stream-buffer sizing; results land in the shared scratch block.
-     * Width/height/count are cached before the call and stay live in
-     * callee-saved regs through the tail (cfg + MpvInfo fills). */
-    mwsfcre_CalcWorkStmBuf(para, &sSfdStmBufEnd, &sSfdStmBufSize,
-        &sSfdWorkOutC, &sSfdWorkOutD, &sSfdWorkOutE, &sSfdWorkOutF);
-
-    if (mwsfcre_IsOuterFrmPoolUsed((PlyCprm*)para) != 1) {
-        sSfdFrmPoolSize0 = 0;
-        sSfdFrmPoolSize1 = 0;
-    } else {
-        s32 mode = para->mode;
-        u32 cnt = para->frameCount;
-        s32 pw = para->width;
-        s32 ph = para->height;
-        if ((u32)mode > 3) {
-            MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
+    num = prm->outerFrmPoolNum;
+    siz = prm->outerFrmPoolSiz;
+    ptr = prm->outerFrmPoolPtr;
+    width = prm->width;
+    height = prm->height;
+    if (num > 0 || siz > 0 || ptr != NULL) {
+        if (siz < mwsfcre_CalcFrmSiz(width, height)) {
+            MWSFSVM_Error("E6081102 outer_frmpool_size error");
+            ret = 0;
         }
-        /* Round up to macroblocks; one frame slot carries a 0x20 header. */
-        s32 w16 = (pw + 15) / 16;
-        s32 h16 = (ph + 15) / 16;
-        s32 W = w16 * 16;
-        s32 H = h16 * 16;
-        s32 luma = ((w16 >> 27) & 1) + W;
-        s32 chroma = ((h16 >> 27) & 1) + H;
-        s32 unit = H * (((W + 0x1f) / 32) * 32) +
-                   ((chroma >> 1) * (((luma >> 1) + 0x1f) / 32 * 32)) * 2 + 0x20;
-        sSfdFrmPoolSize0 = unit * 2;
-        sSfdFrmPoolSize1 = cnt * unit;
-    }
-
-    stmBuf = criware_803A3AE4(ply,
-        sSfdStmBufSize + sSfdWorkOutC + sSfdWorkOutD + 0x20);
-    adxtBuf = criware_803A3AE4(ply, sSfdStmBufEnd + 0x40);
-    rbfRc = mwsfcre_MallocRfb(ply, para, rbfOut);
-    tabRc = mwsfcre_MallocTab(ply, para, tabOut);
-
-    /* Formats 2/3/6/7/8/0xa pull frames from the caller's outer pool, so the
-     * two extra work buffers are skipped. */
-    if ((u32)(para->fmt - 6) <= 2 || (u32)(para->fmt - 2) <= 1 || para->fmt == 10) {
-        ex0 = NULL;
-        ex1 = NULL;
+        if (ptr == NULL) {
+            MWSFSVM_Error("E9102201 outer_frmpool_ptr error");
+            ret = 0;
+        }
+        for (i = 0; i < num; i++) {
+            if (ptr[i] == NULL) {
+                MWSFSVM_Error("E6081103 outer_frmpool_ptr error");
+                ret = 0;
+            }
+        }
     } else {
-        ex0 = criware_803A3AE4(ply, sSfdWorkOutE);
-        ex1 = criware_803A3AE4(ply, sSfdWorkOutF);
+        ret = 0;
     }
+    return ret;
+}
 
-    buf800 = criware_803A3AE4(ply, 0x800);
-    buf4000 = criware_803A3AE4(ply, 0x4000);
-    buf100 = (u32*)criware_803A3AE4(ply, 0x100);
-    buf4e0 = criware_803A3AE4(ply, 0x4e0);
-    buf100b = criware_803A3AE4(ply, 0x100);
-    ply->field_0x52c = 0x120;
-    buf120 = criware_803A3AE4(ply, 0x120);
-    ply->field_0x528 = (u32)buf120;
+void MWSFCRE_SetSupplySj(MWSFDPLY* self) {
+    SJ sj = self->sj;
+    SfdHandle* sfd = self->sfd;
+    SfdSupplySj sup;
 
-    if (stmBuf == NULL || adxtBuf == NULL || rbfRc != 0 || tabRc != 0 ||
-        buf4000 == NULL || buf100 == NULL || buf800 == NULL ||
-        buf100b == NULL || buf120 == NULL || buf4e0 == NULL) {
-        MWSFSVM_Error("E2053002 not enough work");
-        criware_803A3A48(ply);
-        return NULL;
+    if (sj == NULL) {
+        return;
     }
-    if (!((u32)(para->fmt - 6) <= 2 || (u32)(para->fmt - 2) <= 1 || para->fmt == 10) &&
-        (ex0 == NULL || ex1 == NULL)) {
-        MWSFSVM_Error("E4041301 not enough work");
-        criware_803A3A48(ply);
-        return NULL;
+    if (sj == self->uni) {
+        sup.type = SFD_SJ_UNI;
+        sup.sj = sj;
+        sup.base = NULL;
+        sup.size = 0;
+        sup.extra = 0;
+        sup.field_0x14 = 0;
+    } else if (sj == self->rbf) {
+        sup.type = SFD_SJ_RBF;
+        sup.sj = sj;
+        sup.base = self->rbfBuf;
+        sup.size = self->rbfSiz;
+        sup.extra = self->rbfExt;
+        sup.field_0x14 = 0;
+    } else {
+        sup.type = self->usrSjType;
+        sup.sj = sj;
+        sup.base = self->usrSjBuf;
+        sup.size = self->usrSjSiz;
+        sup.extra = self->usrSjExt;
+        sup.field_0x14 = 0;
     }
-
-    /* Publish the geometry the MPV decoder works from. */
-    sSfdStmBufPos = ((u32)adxtBuf + 0x3f) & ~0x3fu;
-    sMpvInfo.height = para->height;
-    sMpvInfo.width = para->width;
-    sMpvInfo.field_0x10 = 0;
-    sMpvInfo.yStride = ((para->width / 2 + 0x1f) / 32) * 32;
-    sMpvInfo.chromaHeight = para->height / 2;
-    sMpvInfo.width2 = para->width;
-    sMpvInfo.height2 = para->height;
-    sMpvInfo.frameCount = frames;
-    sMpvInfo.field_0x20 = 0;
-    sAdxtConfig.field_0x08 = (u32)ex0;
-    sAdxtConfig.field_0x18 = (u32)ex1;
-    criware_eu_803A29E0(para->fmt, (u32)para->field_0x40,
-        (SfdCondTbl*)&cfg, ply);
-
-    cfg.field_0x2c = sSfdBufAlign;
-    if (sSfdStmBufSize != 0) {
-        sSfdStmBufSize = sSfdStmBufSize - sSfdStmBufSize % sSfdBufAlign;
+    if (self->sj == self->uni) {
+        SFD_SetCond(self->sfd, 0x55, 1);
+        SFD_SetCond(self->sfd, 0x56, 0x800);
+    } else {
+        SFD_SetCond(self->sfd, 0x55, 0);
+        SFD_SetCond(self->sfd, 0x56, 4);
     }
+    if (SFD_SetSupplySj(sfd, &sup) != 0) {
+        MWSFLIB_SetErrCode(-0x138);
+        MWSFSVM_Error("E20010703B MWSFCRE_SetSupplySj");
+    }
+}
 
-    switch (para->mode) {
-    case 0:
-    case 3:
-        cfg.modeIdx = 3;
-        break;
+/* The two reference frames */
+s32 mwsfcre_MallocRfb(MWSFDPLY* self, MwsfdCrePrm* prm, u8** rfb) {
+    s32 num = prm->outerFrmPoolNum;
+    s32 siz = mwsfcre_CalcFrmSiz(prm->width, prm->height);
+    s32 ret = 0;
+
+    if (num != 0) {
+        if (num < 2) {
+            goto fail;
+        }
+        if (prm->outerFrmPoolSiz < siz) {
+            goto fail;
+        }
+        if (prm->outerFrmPoolSiz >= siz) {
+            goto good;
+        }
+    fail:
+        rfb[0] = NULL;
+        ret = -1;
+        rfb[1] = NULL;
+        goto check;
+    good:
+        rfb[0] = prm->outerFrmPoolPtr[0];
+        rfb[1] = prm->outerFrmPoolPtr[1];
+    } else {
+        rfb[0] = criware_803A3AE4(self, siz);
+        rfb[1] = criware_803A3AE4(self, siz);
+    }
+check:
+    if (rfb[0] == NULL || rfb[1] == NULL) {
+        ret = -1;
+    }
+    return ret;
+}
+
+/* The display frames */
+s32 mwsfcre_MallocTab(MWSFDPLY* self, MwsfdCrePrm* prm, u8** tab) {
+    s32 numFrm = prm->numFrm;
+    s32 ret = 0;
+    s32 i;
+    s32 siz;
+    s32 width = prm->width;
+    s32 height = prm->height;
+
+    siz = mwsfcre_CalcFrmSizByFmt(width, height, prm->buffmt);
+    if (prm->outerFrmPoolNum != 0) {
+        if (prm->outerFrmPoolNum < numFrm + 2 || prm->outerFrmPoolSiz < siz) {
+            ret = -1;
+        } else {
+            for (i = 0; i < numFrm; i++) {
+                tab[i] = prm->outerFrmPoolPtr[i + 2];
+                if (tab[i] == NULL) {
+                    ret = -1;
+                }
+            }
+        }
+    } else {
+        for (i = 0; i < numFrm; i++) {
+            tab[i] = criware_803A3AE4(self, siz);
+            if (tab[i] == NULL) {
+                ret = -1;
+            }
+        }
+    }
+    return ret;
+}
+
+/* Creation parameters for the format and the ring buffer of the reader */
+void criware_eu_803A29E0(s32 fmt, s32 arg1, SfdCreateCfg* cfg, MWSFDPLY* self) {
+    switch (fmt) {
     case 1:
-        cfg.modeIdx = 1;
+        *cfg = sSfdCondTblMode1;
+        self->rbfBuf = sSfdStmBufPos;
+        self->rbfSiz = sSfdStmBufEnd - sSfdBufAlign;
+        self->rbfExt = sSfdBufAlign;
         break;
     case 2:
-        cfg.modeIdx = 2;
+        *cfg = sSfdCondTblMode2;
+        self->rbfBuf = sSfdStmBufPos;
+        self->rbfSiz = sSfdStmBufEnd - 0x800;
+        self->rbfExt = 0x800;
+        break;
+    case 3:
+        *cfg = sSfdCondTblMode3;
+        self->rbfBuf = sSfdStmBufPos;
+        self->rbfSiz = sSfdStmBufEnd - sSfdBufAlign;
+        self->rbfExt = sSfdBufAlign;
+        break;
+    case 8:
+        MWSFSVM_Error("E09101602 ENV_ASVD_H264 is not support.");
+        break;
+    case 9:
+        MWSFSVM_Error("E09101601 ENV_ASVD_H264 is not support.");
+        break;
+    case 11:
+        MWSFSVM_Error("E09101601 ENV_H264_TS is not support.");
+        break;
+    }
+}
+
+/* The parameters of the MPV decoder */
+static void mwsfcre_SetMpvPara(MwsfdCrePrm* prm, s32 numFrm) {
+    sMpvInfo.height = prm->height;
+    sMpvInfo.width = prm->width;
+    sMpvInfo.rfbAdr = 0;
+    sMpvInfo.field_0x00 = ALIGN32(prm->width / 2);
+    sMpvInfo.field_0x04 = prm->height / 2;
+    sMpvInfo.field_0x14 = prm->width;
+    sMpvInfo.field_0x18 = prm->height;
+    sMpvInfo.numFrm = numFrm;
+    sMpvInfo.frmAdr = 0;
+}
+
+/* Mode of the decoder for a buffer format of the creation parameters */
+static s32 mwsfcre_CnvBufFmt(s32 buffmt) {
+    s32 ret;
+
+    switch (buffmt) {
+    case 0:
+        ret = 3;
+        break;
+    case 1:
+        ret = 1;
+        break;
+    case 2:
+        ret = 2;
+        break;
+    case 3:
+        ret = 3;
         break;
     default:
         MWSFSVM_Error("E206011 MwsfdCrePrm: illigal buffmt.");
-        cfg.modeIdx = 3;
+        ret = 3;
         break;
     }
+    return ret;
+}
 
-    cfg.stmBuf = stmBuf;
-    cfg.field_0x08 = sSfdStmBufSize;
-    cfg.field_0x0c = sSfdWorkOutC;
-    cfg.field_0x10 = sSfdWorkOutD;
+/* Allocates the memory of the decoder and creates it */
+SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
+    SfdCreateCfg cfg;
+    u8* tab[16];
+    u8* rfb[2];
+    s32 numFrm = prm->numFrm;
+    s32 width = prm->width;
+    s32 height = prm->height;
+    s32 modeIdx;
+    s32 rfbErr;
+    s32 tabErr;
+    u8* bufs;
+    u8* stm;
+    u8* adxtBuf;
+    u8* adxtWork;
+    u8* picUsr;
+    u8* work;
+    s32* skg;
+    u8* work4e0;
+    u8* work100;
+    SfdHandle* sfd;
+
+    mwsfcre_CalcWorkStmBuf(prm, &sSfdStmBufEnd, &sSfdStmBufSize, &sSfdWorkOutC, &sSfdWorkOutD,
+                           &sSfdWorkOutE, &sSfdWorkOutF);
+    mwsfcre_CalcWorkFrmBuf(prm, &sSfdFrmPoolSize0, &sSfdFrmPoolSize1);
+    bufs = criware_803A3AE4(self, sSfdStmBufSize + sSfdWorkOutC + sSfdWorkOutD + 0x20);
+    stm = criware_803A3AE4(self, sSfdStmBufEnd + 0x40);
+    rfbErr = mwsfcre_MallocRfb(self, prm, rfb);
+    tabErr = mwsfcre_MallocTab(self, prm, tab);
+    if (mwsfcre_IsUseAdxt(prm->fmt) == 1) {
+        adxtBuf = criware_803A3AE4(self, sSfdWorkOutE);
+        adxtWork = criware_803A3AE4(self, sSfdWorkOutF);
+    } else {
+        adxtBuf = NULL;
+        adxtWork = NULL;
+    }
+    picUsr = criware_803A3AE4(self, 0x800);
+    work = criware_803A3AE4(self, 0x4000);
+    skg = (s32*)criware_803A3AE4(self, 0x100);
+    work4e0 = criware_803A3AE4(self, 0x4e0);
+    work100 = criware_803A3AE4(self, 0x100);
+    self->uniWorkSiz = 0x120;
+    self->uniWork = criware_803A3AE4(self, 0x120);
+    if (bufs == NULL || stm == NULL || rfbErr != 0 || tabErr != 0 || work == NULL || skg == NULL ||
+        picUsr == NULL || work100 == NULL || self->uniWork == NULL || work4e0 == NULL) {
+        MWSFSVM_Error("E2053002 not enough work");
+        criware_803A3A48(self);
+        return NULL;
+    }
+    if (mwsfcre_IsUseAdxt(prm->fmt) == 1 && (adxtBuf == NULL || adxtWork == NULL)) {
+        MWSFSVM_Error("E4041301 not enough work");
+        criware_803A3A48(self);
+        return NULL;
+    }
+
+    sSfdStmBufPos = (u8*)(((u32)stm + 0x3f) & ~0x3f);
+    mwsfcre_SetMpvPara(prm, numFrm);
+    sAdxtConfig.buf = adxtBuf;
+    sAdxtConfig.work = adxtWork;
+    criware_eu_803A29E0(prm->fmt, prm->field_0x40, &cfg, self);
+    cfg.packSiz = sSfdBufAlign;
+    if (sSfdStmBufSize != 0) {
+        sSfdStmBufSize = sSfdStmBufSize - sSfdStmBufSize % sSfdBufAlign;
+    }
+    modeIdx = mwsfcre_CnvBufFmt(prm->buffmt);
+    cfg.stmBuf = bufs;
+    cfg.bufSiz[0] = sSfdStmBufSize;
+    cfg.bufSiz[1] = sSfdWorkOutC;
+    cfg.bufSiz[2] = sSfdWorkOutD;
     cfg.field_0x28 = sSfdStmBufEnd;
-    cfg.field_0x30 = frames;
-    cfg.field_0x34 = para->field_0x34;
+    cfg.field_0x30 = numFrm;
+    cfg.field_0x34 = prm->field_0x34;
     cfg.width = width;
     cfg.height = height;
-    cfg.work = buf4000;
+    cfg.modeIdx = modeIdx;
+    cfg.work = work;
     cfg.workSize = 0x4000;
     cfg.field_0x4c = 0;
-
-    SFD_SetMpvParaTbl((u32*)&sMpvInfo, (u32*)rbfOut, (u32*)tabOut);
-    if (para->fmt == 1 || para->fmt == 9) {
+    SFD_SetMpvParaTbl(&sMpvInfo, rfb, tab);
+    if (prm->fmt == 1 || prm->fmt == 9) {
         SFD_SetAdxtPara(&sAdxtConfig);
     }
 
-    sfd = SFD_Create(&cfg, 0);
+    sfd = SFD_Create(&cfg, NULL);
     if (sfd == NULL) {
         MWSFLIB_SetErrCode(-0x131);
         MWSFSVM_Error("E20010703C mwPlyCreateSofdec: create error");
-        criware_803A3A48(ply);
         return NULL;
     }
-    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, (u32)ply)) {
+    if (criware_803C0D94(sfd, MWSFLIB_SfdErrFunc, (u32)self) != 0) {
         MWSFLIB_SetErrCode(-0x12f);
         MWSFSVM_Error("E20010703D mwPlyCreateSofdec: set errcb");
-        criware_803A3A48(ply);
         return NULL;
     }
-
-    *(u32*)buf100 = 1;
-    ply->field_0x634 = (u32*)buf100;
-    if (buf100 == NULL) {
+    skg[0] = 1;
+    self->skg = skg;
+    if (skg == NULL) {
         MWSFSVM_Error("E410142 mwPlyCreateSofdec: can't skghn.");
-        criware_803A3A48(ply);
         return NULL;
     }
-
-    ply->field_0x4e8 = buf100b;
-    ply->field_0x4ec = 0x100;
-    ply->picUsr.buf = buf800;
-    ply->picUsr.size = 0x800;
-    ply->picUsr.count = 0x40;
-    ply->picUsrTgt = &ply->picUsr;
-    ply->field_0x638 = 0;
-    ply->field_0x678 = 0;
-    ply->field_0x67c = 0;
-    ply->field_0x680 = 0;
+    self->field_0x4e8 = work100;
+    self->field_0x4ec = 0x100;
+    self->picUsr.buf = picUsr;
+    self->picUsr.size = 0x800;
+    self->picUsr.count = 0x40;
+    self->picUsrTgt = &self->picUsr;
+    self->field_0x638 = 0;
+    self->field_0x678 = 0;
+    self->field_0x67c = 0;
+    self->field_0x680 = 0;
     return sfd;
 }
-
 
 #pragma push
 #pragma auto_inline off  // noinline-ok: retail keeps these helpers out of line; -inline noauto loses MWSFCRE_ResetSfdHn
 void mwsfcre_AttachPicUsrBuf(MWSFDPLY* self) {
-    MwsfPicUsrBuf* tgt = (MwsfPicUsrBuf*)self->picUsrTgt;
+    MwsfPicUsrBuf* tgt = self->picUsrTgt;
     if (tgt == NULL) {
         MWSFSVM_Error("E02120501 Internal Error: mwsfcre_AttachPicUsrBuf().");
     } else {
         void* buf;
         s32 count;
         s32 size;
-        s32 h = self->prm.field_0x14;
+        s32 h = self->prm.numFrm;
         count = tgt->count;
         size = tgt->size;
         buf = tgt->buf;
@@ -770,12 +571,12 @@ void mwsfcre_AttachPicUsrBuf(MWSFDPLY* self) {
 
 // name-guess: retail string E02120503 names mwPlyAttachPicUsrBuf().
 void mwPlyAttachPicUsrBuf(MWSFDPLY* self) {
-    MwsfPicUsrBuf* tgt = (MwsfPicUsrBuf*)self->picUsrTgt;
-    if (tgt == NULL || tgt->size < (self->prm.field_0x14 + 3) * tgt->count) {
+    MwsfPicUsrBuf* tgt = self->picUsrTgt;
+    if (tgt == NULL || tgt->size < (self->prm.numFrm + 3) * tgt->count) {
         MWSFSVM_Error("E02120503 mwPlyAttachPicUsrBuf(): bufsize is short.");
         return;
     }
-    SFD_SetPicUsrBuf(self->sfd, tgt->buf, self->prm.field_0x14 + 3, tgt->count);
+    SFD_SetPicUsrBuf(self->sfd, tgt->buf, self->prm.numFrm + 3, tgt->count);
 }
 
 // name-guess: retail string E20010703E names MWSFCRE_DestroySfd.
@@ -787,8 +588,8 @@ void MWSFCRE_DestroySfd(MWSFDPLY* self) {
 }
 
 
-void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MWSFDPLY* user, u32 a, u32 b) {
-    void* sfd = ply->sfd;
+void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MwsfdCrePrm* prm, u32 a, u32 b) {
+    SfdHandle* sfd = ply->sfd;
     SFD_SetCond(sfd, 8, 0);
     SFD_SetCond(sfd, 1, 1);
     SFD_SetCond(sfd, 0, 0);
@@ -817,7 +618,7 @@ void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MWSFDPLY* user, u32 a, u32 b) {
 
 
 s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
-    void* sfd = self->sfd;
+    SfdHandle* sfd = self->sfd;
     self->sfd = NULL;
     if (SFD_Stop(sfd)) {
         MWSFSVM_Error("E0203261 MWSFCRE_ResetSfdHn: SFD_Stop() failed.");
@@ -834,52 +635,61 @@ s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self) {
 }
 
 
-void* criware_8039FF34(MWSFDPLY* self) {
+MWSFDPLY* criware_8039FF34(MwsfdCrePrm* prm) {
+    MWSFDPLY* ply;
+
     if (gpMwPlyTraceCb != NULL) {
         char buf[0x200];
-        sprintf(buf, "%ld, %ld, %ld, %ld, %ld, %ld, %p, %ld, %ld, %d, %ld, %ld, %p", self->enable,
-                self->prm.field_0x00, self->prm.field_0x04, self->prm.width,
-                self->prm.height, self->prm.frameCount, self->prm.field_0x14,
-                self->prm.field_0x18, self->prm.field_0x1c,
-                self->prm.field_0x20, self->prm.mode, self->prm.poolCount,
-                self->prm.poolSize);
-        TraceCb* cb = gpMwPlyTraceCb;
-        if (cb != NULL) {
-            sTraceCreateSofdec.self = (u32)buf;
-            cb->vtable->trace(cb, &sTraceCreateSofdec.field_0x04);
+
+        sprintf(buf, "%ld, %ld, %ld, %ld, %ld, %ld, %p, %ld, %ld, %d, %ld, %ld, %p", prm->fmt,
+                prm->maxBps, prm->width, prm->height, prm->numFrm, prm->maxStm, prm->work,
+                prm->workSiz, prm->compoMode, prm->buffmt, prm->outerFrmPoolNum,
+                prm->outerFrmPoolSiz, prm->outerFrmPoolPtr);
+        if (gpMwPlyTraceCb != NULL) {
+            sTraceCreateSofdec.entry.args[0].value = buf;
+            gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceCreateSofdec.entry);
         }
     }
-    {
-        void* hn = mwPlyCreateSofdec((PlyCprm*)self);
-        TraceCb* cb = gpMwPlyTraceCb;
-        if (cb != NULL) {
-            sTraceCreateSofdec.field_0x74 = (u32)hn;
-            cb->vtable->trace(cb, &sTraceCreateSofdec.field_0x6c);
-        }
-        return hn;
+    ply = mwPlyCreateSofdec(prm);
+    if (gpMwPlyTraceCb != NULL) {
+        sTraceCreateSofdec.exit.args[0].value = ply;
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceCreateSofdec.exit);
     }
+    return ply;
 }
 
+/* Destroys a player, traced */
+static void mwsfcre_Destroy(MWSFDPLY* self) {
+    fn_803A537C(self);
+    if (gpMwPlyTraceCb != NULL) {
+        sTraceDestroy.entry.args[0].value = self;
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceDestroy.entry);
+    }
+    mwply_Destroy(self);
+    if (gpMwPlyTraceCb != NULL) {
+        gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceDestroy.exit);
+    }
+    MWSFLIB_GetLibWorkPtr()->numPly--;
+}
 
 #pragma push
 #pragma auto_inline off  // noinline-ok: retail keeps these helpers out of line; -inline noauto loses MWSFCRE_ResetSfdHn
 /* Creates a full movie player in a free library slot: allocates the slot,
  * copies the user parameters in, then brings up the SFD core, ring buffers,
  * stream/sound handlers and tag/SFX layers. */
-void* mwPlyCreateSofdec(PlyCprm* cprm) {
-    u8* lib;
-    MWSFDPLY* p;
+MWSFDPLY* mwPlyCreateSofdec(MwsfdCrePrm* prm) {
+    MWSFDLibWork* lib;
     MWSFDPLY* ply;
-    void* sfd;
+    SfdHandle* sfd;
     void* stm;
     void* lsc;
-    void* sfx;
-    u32 outA, outB, outC, outD, outE, outF;
+    struct SFXHandle* sfx;
+    s32 outA, outB, outC, outD, outE, outF;
     u32 hdr;
     s32 slot;
     s32 i;
 
-    if (cprm == NULL) {
+    if (prm == NULL) {
         MWSFSVM_Error("E1122612 mwPlyCreateSofdec : cprm is NULL.");
         return NULL;
     }
@@ -887,11 +697,11 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
      * the second error path falls through to the same exit test. */
     {
         s32 ok = 1;
-        if (cprm->mode != 0 && cprm->mode != 3) {
+        if (prm->buffmt != 0 && prm->buffmt != 3) {
             MWSFSVM_Error("E3012102 Buffer format is invalid.");
             ok = 0;
         }
-        if (cprm->frameCount > 0xe) {   /* signed compare in retail */
+        if (prm->numFrm > 0xe) {   /* signed compare in retail */
             MWSFSVM_Error("E4110901 Number of frame pool exceeds 14.");
             ok = 0;
         }
@@ -900,10 +710,9 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
         }
     }
 
-    lib = (u8*)MWSFLIB_GetLibWorkPtr();
-    p = (MWSFDPLY*)(lib + 0x70);
+    lib = MWSFLIB_GetLibWorkPtr();
     for (slot = 0; slot < 8; slot++) {
-        ply = &p[slot];
+        ply = &lib->ply[slot];
         if (ply->enable != 1) {
             break;
         }
@@ -915,13 +724,13 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     }
 
     {
-        u8* lib2 = (u8*)MWSFLIB_GetLibWorkPtr();
+        MWSFDLibWork* lib2 = MWSFLIB_GetLibWorkPtr();
         s32 ok = 0;
-        if (cprm->field_0x18 == 0) {
-            if (*(u32*)(lib2 + 0x28) == 0) {
+        if (prm->work == NULL) {
+            if (lib2->mallocFn == NULL) {
                 ok = -1;
             }
-            if (*(u32*)(lib2 + 0x2c) == 0) {
+            if (lib2->freeFn == NULL) {
                 ok = -1;
             }
         }
@@ -934,80 +743,52 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     if (ply != NULL) {
         memset(ply, 0, 0x690);
     }
-    ply->field_0x540 = cprm->field_0x18;
-    ply->field_0x544 = cprm->field_0x1c;
-    ply->field_0x548 = cprm->field_0x18;
-    ply->field_0x54c = 0;
+    ply->heapTop = prm->work;
+    ply->heapSiz = prm->workSiz;
+    ply->heapPos = prm->work;
+    ply->heapUsed = 0;
     criware_803A3B98(ply);
-    ply->field_0x558 = 0;
-    for (i = 0; i < 31; i++) {
-        ply->zeros[i] = 0;
+    for (i = 0; i < 32; i++) {
+        ply->mallocAdr[i] = NULL;
     }
-    *(PlyCprm*)((u8*)ply + 8) = *cprm;   /* 19-word parameter copy */
-    if (mwsfcre_IsOuterFrmPoolUsed(cprm) == 1) {
-        ply->prm.field_0x14 = (u32)(ply->prm.poolSize - 2);
+    ply->prm = *prm;
+    if (mwsfcre_IsOuterFrmPoolUsed(prm) == 1) {
+        ply->prm.numFrm = ply->prm.outerFrmPoolNum - 2;
     }
 
-    sfd = mwsfcre_CreateSfd(ply, (MWSFCRE_Para*)&ply->prm.field_0x04);
+    sfd = mwsfcre_CreateSfd(ply, &ply->prm);
     ply->sfd = sfd;
     if (sfd == NULL) {
         MWSFSVM_Error("E2012 mwPlyCreate:can't create SFD");
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
     mwsfcre_AttachPicUsrBuf(ply);
-    mwsfcre_CalcWorkStmBuf(cprm, &outA, &outB, &outC, &outD,
+    mwsfcre_CalcWorkStmBuf(prm, &outA, &outB, &outC, &outD,
         &outE, &outF);
-    MWSFCRE_SetCondSfd(ply, (MWSFDPLY*)cprm, *(u32*)(lib + 0x8), *(u32*)(lib + 0xc));
+    MWSFCRE_SetCondSfd(ply, prm, lib->dispCycle, lib->dispLatency);
 
-    ply->rbf = SJRBF_Create(ply->field_0x508, ply->field_0x50c, ply->field_0x510);
+    ply->rbf = SJRBF_Create(ply->rbfBuf, ply->rbfSiz, ply->rbfExt);
     if (ply->rbf == NULL) {
         MWSFSVM_Error("E2013 mwPlyCreate:can't create SJ");
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
-    ply->uni = SJUNI_Create(1, ply->field_0x528, ply->field_0x52c);
+    ply->uni = SJUNI_Create(1, ply->uniWork, ply->uniWorkSiz);
     if (ply->uni == NULL) {
         MWSFSVM_Error("E08102901 mwPlyCreate:can't create uniSJ");
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
     ply->field_0x74 = outA;
     ply->field_0x54 = 1;
     ply->field_0x84 = 0;
-    ply->prm.field_0x00 = 0;
-    ply->field_0x68 = cprm->field_0x20;
-    ply->field_0x6c = cprm->field_0x20;
+    ply->stat = 0;
+    ply->compoMode = prm->compoMode;
+    ply->curCompoMode = prm->compoMode;
     if (SFD_GetSofdecHeader(sfd, 3, &hdr)) {
         ply->field_0x60 = 0;
     } else {
@@ -1015,10 +796,10 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     }
     ply->field_0x88 = 1;
     ply->field_0x8c = 1;
-    ply->field_0x90[0] = 0;
-    ply->field_0x90[1] = 0;
-    ply->field_0x90[2] = 0;
-    ply->field_0x90[3] = 0;
+    ply->field_0x90 = 0;
+    ply->field_0x91 = 0;
+    ply->field_0x92 = 0;
+    ply->field_0x93 = 0;
     ply->field_0x78 = 0;
     MWSFSVR_SetHnMwplySvrFlg(ply, 0);
     MWSFSVR_SetHnSfdSvrFlg(ply, 0);
@@ -1028,16 +809,7 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     stm = MWSTM_Create(ply->rbf);
     ply->stm = stm;
     if (stm == NULL) {
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
@@ -1047,51 +819,24 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     ply->field_0x94 = 0;
     LSC_SetStmHndl(lsc, ply->stm);
     if (mwsfcre_MallocCompoWork(ply) == -1) {
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
     sfx = MWSFSFX_Create(ply->compoWork, ply->compoWorkSize,
-        cprm->width, cprm->height);
+        prm->width, prm->height);
     if (sfx == NULL) {
         MWSFSVM_Error("E201185 can't create SfxHn");
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
     ply->sfx = sfx;
-    MWSFSFX_SetCompoMode(ply, ply->prm.mode);
+    MWSFSFX_SetCompoMode(ply, ply->prm.compoMode);
 
     ply->ainfSj = MWSFTAG_CreateAinfSj(ply);
     if (MWSFTAG_SetAinfSj(ply)) {
         MWSFSVM_Error("E201212 mwPlyCreate: can't set AddInfSJ");
-        fn_803A537C(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            sTraceDestroy.self = (u32)ply;
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-        }
-        mwply_Destroy(ply);
-        if (gpMwPlyTraceCb != NULL) {
-            gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-        }
-        *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34f4) -= 1;
+        mwsfcre_Destroy(ply);
         return NULL;
     }
 
@@ -1109,19 +854,16 @@ void* mwPlyCreateSofdec(PlyCprm* cprm) {
     ply->field_0x66c = 0;
     ply->field_0x670 = 0;
     ply->field_0x674 = 0;
-    (*(u32*)(lib + 0x34f4))++;
+    lib->numPly++;
     return ply;
 }
 #pragma pop
 
 
 s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
-    void* tag = (u8*)self + 8;
-    /* NB: the tag object is the handle's parameter image at +8; reading the
-     * word through it keeps retail's argument colour (self->prm.field_0x14
-     * costs 1 reg swap). */
-    s32 size = MWSFSFX_CalcHnWorkSiz(self->prm.height, *(u32*)((u8*)tag + 0x0C));
-    void* work = criware_803A3AE4(self, size);
+    MwsfdCrePrm* prm = &self->prm;
+    s32 size = MWSFSFX_CalcHnWorkSiz(prm->width, prm->height);
+    u8* work = criware_803A3AE4(self, size);
     if (work == NULL) {
         MWSFSVM_Error("E2053003 not enough work: sfx_wk");
         criware_803A3A48(self);
@@ -1129,15 +871,15 @@ s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
     }
     self->compoWork = work;
     self->compoWorkSize = size;
-    if (MWSFTAG_IsUseAinfSj(tag) == 1) {
-        void* ainf = criware_803A3AE4(self, 0x20000);
+    if (MWSFTAG_IsUseAinfSj(prm) == 1) {
+        u8* ainf = criware_803A3AE4(self, MWSFCRE_AINF_SIZ);
         if (ainf == NULL) {
             MWSFSVM_Error("E2053004 not enough work: ainfsj_buf");
             criware_803A3A48(self);
             return -1;
         }
         self->ainfBuf = ainf;
-        self->ainfBufSize = 0x20000;
+        self->ainfBufSize = MWSFCRE_AINF_SIZ;
     } else {
         self->ainfBuf = NULL;
         self->ainfBufSize = 0;
@@ -1146,18 +888,7 @@ s32 mwsfcre_MallocCompoWork(MWSFDPLY* self) {
 }
 
 
-void criware_803A09B4(MWSFDPLY* self) {
-    fn_803A537C(self);
-    if (gpMwPlyTraceCb != NULL) {
-        sTraceDestroy.self = (u32)self;
-        gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x04);
-    }
-    mwply_Destroy(self);
-    if (gpMwPlyTraceCb != NULL) {
-        gpMwPlyTraceCb->vtable->trace(gpMwPlyTraceCb, &sTraceDestroy.field_0x6c);
-    }
-    *(u32*)((u8*)MWSFLIB_GetLibWorkPtr() + 0x34F4) -= 1;
-}
+void criware_803A09B4(MWSFDPLY* self) { mwsfcre_Destroy(self); }
 
 
 void mwply_Destroy(MWSFDPLY* self) {
@@ -1179,13 +910,13 @@ void mwply_Destroy(MWSFDPLY* self) {
         MWSTM_Destroy(self->stm);
     }
     if (self->rbf != NULL) {
-        self->rbf->vtable->destroy(self->rbf);
+        self->rbf->vtbl->Destroy(self->rbf);
     }
     if (self->uni != NULL) {
-        self->uni->vtable->destroy(self->uni);
+        self->uni->vtbl->Destroy(self->uni);
     }
-    if (self->field_0x634 != NULL) {
-        *self->field_0x634 = 0;
+    if (self->skg != NULL) {
+        self->skg[0] = 0;
     }
     if (self->sfd != NULL) {
         if (SFD_Destroy(self->sfd)) {
@@ -1241,37 +972,31 @@ void* mwPlyGetHdrInf(void* sfd, void* dst, u32 size) {
 }
 
 
-uint32_t criware_803A0BA8(MWSFDPLY* self, uint32_t r4) {
-    uint32_t a = self->field_0x54c;
-    uint32_t limit = self->field_0x544;
-    uint32_t sum = a + r4;
-    uint32_t ret;
-    if (sum > limit) {
-        ret = 0;
+/* Cuts size bytes off the work area of the player */
+u8* criware_803A0BA8(MWSFDPLY* self, u32 size) {
+    u32 used = self->heapUsed + size;
+    u8* ptr;
+
+    if (used > self->heapSiz) {
+        ptr = NULL;
     } else {
-        uint32_t b = self->field_0x548;
-        self->field_0x54c = sum;
-        self->field_0x548 = b + r4;
-        ret = b;
+        ptr = self->heapPos;
+        self->heapUsed = used;
+        self->heapPos = ptr + size;
     }
-    return ret;
+    return ptr;
 }
 
+u8* criware_803A0BDC(s32 size) {
+    MWSFDLibWork* lib = MWSFLIB_GetLibWorkPtr();
 
-void criware_803A0BDC(void* self) {
-    void* work = MWSFLIB_GetLibWorkPtr();
-    void (*cb)(void*, void*) = (void(*)(void*, void*))*(void**)((u8*)work + 0x28);
-    void* param = *(void**)((u8*)work + 0x30);
-    cb(param, self);
+    return lib->mallocFn(lib->mallocObj, size);
 }
 
+void criware_803A0C1C(MWSFDPLY* self, u8* ptr) {}
 
-void criware_803A0C1C() {}
+void criware_803A0C20(u8* ptr) {
+    MWSFDLibWork* lib = MWSFLIB_GetLibWorkPtr();
 
-
-void criware_803A0C20(void* self) {
-    void* work = MWSFLIB_GetLibWorkPtr();
-    void (*cb)(void*, void*) = (void(*)(void*, void*))*(void**)((u8*)work + 0x2C);
-    void* param = *(void**)((u8*)work + 0x30);
-    cb(param, self);
+    lib->freeFn(lib->mallocObj, ptr);
 }

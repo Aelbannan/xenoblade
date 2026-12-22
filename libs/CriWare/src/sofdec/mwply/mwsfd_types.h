@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
 /*
  * Layout of the mwPly (MWSFD) movie-player handle, shared by the mwply
@@ -41,12 +42,21 @@ typedef struct MwsfPicUsrBuf {
  * from the SFD stream header (mwl_convFrmInfFromSFD) and hands it to the SFX
  * layer, which reads the frame slot at +0x38 and the SUD data pointer/size at
  * +0xA0/+0xA4. */
+typedef struct MwsfdYccPlane {
+    u8* y;                  /* 0x00 plane addresses */
+    u8* cb;                 /* 0x04 */
+    u8* cr;                 /* 0x08 */
+    s32 ypitch;             /* 0x0c line pitches */
+    s32 cbpitch;            /* 0x10 */
+    s32 crpitch;            /* 0x14 */
+} MwsfdYccPlane;            /* 0x18 */
+
 typedef struct MwlSfdFrmInf {
-    s32 field_0x00;         /* 0x00 */
+    u8* bufAdr;             /* 0x00 frame buffer */
     s32 field_0x04;         /* 0x04 */
-    s32 field_0x08;         /* 0x08 */
-    s32 field_0x0c;         /* 0x0c */
-    s32 field_0x10;         /* 0x10 */
+    s32 bufFmt;             /* 0x08 MwsfdBufFmt, 1-3 */
+    s32 width;              /* 0x0c */
+    s32 height;             /* 0x10 */
     s32 field_0x14;         /* 0x14 */
     s32 field_0x18;         /* 0x18 */
     s32 field_0x1c;         /* 0x1c */
@@ -88,47 +98,46 @@ typedef struct MwsfSstHn {
     u8  field_0x20[0x08];  /* 0x20..0x27 */
 } MwsfSstHn;               /* 0x28 */
 
-typedef struct HnObjVtable {
-    u8 pad_0x00[0x0C];
-    void (*destroy)(void* self);
-} HnObjVtable;
-typedef struct HnObj {
-    HnObjVtable* vtable;
-} HnObj;
-
-/* Caller parameter block for player creation. Passed as-is to
- * mwPlyCreateSofdec and embedded (copied wholesale) in the player handle at
- * offset 4. */
-typedef struct PlyCprm {
-    u32 field_0x00;         /* 0x00 */
-    u32 field_0x04;         /* 0x04 */
-    s32 width;              /* 0x08 */
-    s32 height;             /* 0x0c */
-    s32 frameCount;         /* 0x10 */
-    u32 field_0x14;         /* 0x14 */
-    s32 field_0x18;         /* 0x18 */
-    u32 field_0x1c;         /* 0x1c */
-    u32 field_0x20;         /* 0x20 */
-    s32 mode;               /* 0x24 */
-    s32 poolCount;          /* 0x28 */
-    s32 poolSize;           /* 0x2c */
-    void** pool;            /* 0x30 */
-    u8 pad_0x34[0x18];      /* 0x34..0x4b */
-} PlyCprm;
+/* Creation parameters of a player, given to mwPlyCreateSofdec() and copied
+ * into the handle.  The type and the names of the buffmt and outer_frmpool
+ * members come from the texts of the checks in mwsfdcre. */
+typedef struct MwsfdCrePrm {
+    s32 fmt;                /* 0x00 stream format (1-3, 6-11) */
+    s32 maxBps;             /* 0x04 highest bit rate of the streams */
+    s32 width;              /* 0x08 largest picture width */
+    s32 height;             /* 0x0c largest picture height */
+    s32 numFrm;             /* 0x10 frame buffers besides the two reference frames */
+    s32 maxStm;             /* 0x14 streams the ring buffer has to hold */
+    u8* work;               /* 0x18 work area, NULL to use the malloc function */
+    s32 workSiz;            /* 0x1c its size */
+    s32 compoMode;          /* 0x20 MWSFSFX_SetCompoMode() */
+    s32 buffmt;             /* 0x24 frame buffer format, 0-3 */
+    s32 outerFrmPoolNum;    /* 0x28 frame buffers given by the caller */
+    s32 outerFrmPoolSiz;    /* 0x2c size of each */
+    u8** outerFrmPoolPtr;   /* 0x30 their addresses */
+    s32 field_0x34;         /* 0x34 */
+    s32 field_0x38;         /* 0x38 nonzero: size the ring buffer by the time below */
+    f32 field_0x3c;         /* 0x3c seconds of stream to buffer */
+    s32 field_0x40;         /* 0x40 */
+    s32 field_0x44;         /* 0x44 */
+    s32 field_0x48;         /* 0x48 */
+} MwsfdCrePrm;              /* 0x4c */
 
 /* MWSFDPLY movie-player handle (one slot per 0x690 bytes). Partial layout
  * covering the fields touched by the creator helpers in this TU. */
+struct SFXHandle;
+
 typedef struct MWSFDPLY {
     s32 enable;             /* 0x000 */
-    PlyCprm prm;            /* 0x004..0x04f: copied-in parameter image */
-    u8 pad_0x50[0x04];      /* 0x050..0x053 */
+    s32 stat;               /* 0x004 player state, see mwPlyGetRareStat() */
+    MwsfdCrePrm prm;        /* 0x008 parameters it was created with */
     u32 field_0x54;         /* 0x054 */
-    void* sfd;              /* 0x058 */
+    SfdHandle* sfd;         /* 0x058 */
     void* stm;              /* 0x05c */
     u32 field_0x60;         /* 0x060 */
     void* lsc;              /* 0x064 */
-    u32 field_0x68;         /* 0x068 */
-    u32 field_0x6c;         /* 0x06c */
+    s32 compoMode;          /* 0x068 composition mode, 0 = take it from the stream */
+    s32 curCompoMode;       /* 0x06c the one in use */
     u32 field_0x70;         /* 0x070 */
     u32 field_0x74;         /* 0x074 */
     u32 field_0x78;         /* 0x078 */
@@ -136,14 +145,24 @@ typedef struct MWSFDPLY {
     u32 field_0x84;         /* 0x084 */
     u32 field_0x88;         /* 0x088 */
     u32 field_0x8c;         /* 0x08c */
-    u8 field_0x90[0x04];    /* 0x090..0x093 */
+    s8 field_0x90;          /* 0x090 concat-play flag */
+    s8 field_0x91;          /* 0x091 */
+    s8 field_0x92;          /* 0x092 pause/seek flag */
+    s8 field_0x93;          /* 0x093 */
     u32 field_0x94;         /* 0x094 */
     void* field_0x98;        /* 0x098 current frame (passed to SFD_RelFrm) */
     s32 field_0x9c;          /* 0x09c */
     s32 field_0xa0;          /* 0x0a0 */
     u32 field_0xa4;         /* 0x0a4 */
-    u8 pad_0xa8[0x20];      /* 0x0a8..0x0c7 */
-    void* sfx;              /* 0x0c8 */
+    s32 picStruct;          /* 0x0a8 picture structure, 1-3 */
+    s32 chromaFmt;          /* 0x0ac chroma format, 1-3 */
+    s32 field_0xb0;         /* 0x0b0 */
+    s32 field_0xb4;         /* 0x0b4 */
+    s32 field_0xb8;         /* 0x0b8 */
+    s32 chromaPosX;         /* 0x0bc chroma sample position, 0 or 1 */
+    s32 chromaPosY;         /* 0x0c0 */
+    s32 field_0xc4;         /* 0x0c4 */
+    struct SFXHandle* sfx;  /* 0x0c8 */
     void* compoWork;        /* 0x0cc */
     u32 compoWorkSize;      /* 0x0d0 */
     u8 field_0xd4[0x04];    /* 0x0d4..0x0d7 */
@@ -154,43 +173,42 @@ typedef struct MWSFDPLY {
     MwsfSndInf audInf[32];  /* 0x2a4..0x4a3 32 stream descriptions */
     MwsfPicUsrBuf picUsr;   /* 0x4a4 picture user buffer description */
     u8 pad_0x4b0[0x0c];     /* 0x4b0..0x4bb */
-    void* picUsrTgt;        /* 0x4bc */
-    HnObj* ainfSj;          /* 0x4c0 AddIn file SJ object */
-    void* ainfBuf;          /* 0x4c4 AddIn file SJ work buffer */
+    MwsfPicUsrBuf* picUsrTgt; /* 0x4bc the one in use, &picUsr or the caller's */
+    SJ ainfSj;              /* 0x4c0 AddIn file SJ object */
+    u8* ainfBuf;            /* 0x4c4 AddIn file SJ work buffer */
     u32 ainfBufSize;        /* 0x4c8 its byte size */
-    void* tagBuf;           /* 0x4cc CRITAGS copy destination */
+    u8* tagBuf;             /* 0x4cc CRITAGS copy destination */
     u8 field_0x4d0[0x04];   /* 0x4d0 */
     s32 tagState;           /* 0x4d4 -1 until MWSFTAG_InitTagInf */
     s32 tagValid;           /* 0x4d8 1 = tag information available */
-    u32 tagData;            /* 0x4dc tag data pointer */
-    u32 tagSize;            /* 0x4e0 tag data size */
+    SJCK tag;               /* 0x4dc CRITAGS block, a zero address when there is none */
     u8 field_0x4e4[0x04];   /* 0x4e4 */
     void* field_0x4e8;      /* 0x4e8 */
     u32 field_0x4ec;        /* 0x4ec */
     u8 pad_0x4f0[0x10];     /* 0x4f0..0x4ff */
-    u32 sj;                 /* 0x500 */
-    HnObj* rbf;             /* 0x504 */
-    u32 field_0x508;        /* 0x508 */
-    u32 field_0x50c;        /* 0x50c */
-    u32 field_0x510;        /* 0x510 */
-    u32 field_0x514;        /* 0x514 */
-    u32 field_0x518;        /* 0x518 */
-    u32 field_0x51c;        /* 0x51c */
-    u32 field_0x520;        /* 0x520 */
-    HnObj* uni;             /* 0x524 */
-    u32 field_0x528;        /* 0x528 */
-    u32 field_0x52c;        /* 0x52c */
+    SJ sj;                  /* 0x500 stream supply in use: rbf, uni or the caller's */
+    SJ rbf;                 /* 0x504 ring buffer filled by the stream reader */
+    u8* rbfBuf;             /* 0x508 its memory */
+    s32 rbfSiz;             /* 0x50c its size */
+    s32 rbfExt;             /* 0x510 its mirrored tail */
+    s32 usrSjType;          /* 0x514 SFD_SJ_* of the caller's supply */
+    u8* usrSjBuf;           /* 0x518 */
+    s32 usrSjSiz;           /* 0x51c */
+    s32 usrSjExt;           /* 0x520 */
+    SJ uni;                 /* 0x524 chunk pool for playback from memory */
+    u8* uniWork;            /* 0x528 its work area */
+    s32 uniWorkSiz;         /* 0x52c its size */
     u8 pad_0x530[0x10];     /* 0x530..0x53f */
-    u32 field_0x540;        /* 0x540 */
-    u32 field_0x544;        /* 0x544 */
-    u32 field_0x548;        /* 0x548 */
-    u32 field_0x54c;        /* 0x54c */
-    u8 pad_0x550[0x08];     /* 0x550..0x557 */
-    u32 field_0x558;        /* 0x558 */
-    u32 zeros[31];          /* 0x55c..0x5d4 */
+    u8* heapTop;            /* 0x540 prm.work, cut up by criware_803A0BA8() */
+    s32 heapSiz;            /* 0x544 its size */
+    u8* heapPos;            /* 0x548 first free byte */
+    u32 heapUsed;           /* 0x54c bytes handed out */
+    u8 pad_0x550[0x04];     /* 0x550..0x553 */
+    s32 mallocNum;          /* 0x554 blocks allocated by criware_803A3AE4() */
+    u8* mallocAdr[32];      /* 0x558 */
     MwsfSstHn sst[2];       /* 0x5d8 stereo stream sub-objects */
     u8 field_0x628[0x0C];   /* 0x628..0x633 */
-    u32* field_0x634;       /* 0x634 */
+    s32* skg;               /* 0x634 key generator work, its first word is the used flag */
     s32 field_0x638;        /* 0x638 */
     u32 field_0x63c;        /* 0x63c */
     u32 field_0x640;        /* 0x640 */
@@ -211,3 +229,40 @@ typedef struct MWSFDPLY {
     s32 field_0x688;        /* 0x688 frame count */
     s32 field_0x68c;        /* 0x68c computed frame duration */
 } MWSFDPLY;             /* 0x690 */
+
+/* Library work area returned by MWSFLIB_GetLibWorkPtr() */
+typedef struct MWSFDLibWork {
+    u8 field_0x00[0x04];     /* 0x00 */
+    f32 fps;                 /* 0x04 vertical sync rate */
+    u32 dispCycle;           /* 0x08 vertical syncs per server call */
+    u32 dispLatency;         /* 0x0c */
+    u32 field_0x10;          /* 0x10 */
+    u8 field_0x14[0x28 - 0x14];
+    void* (*mallocFn)(void* obj, s32 size); /* 0x28 mwPlySetMallocFunc() */
+    void (*freeFn)(void* obj, void* ptr);   /* 0x2c */
+    void* mallocObj;         /* 0x30 */
+    u8 field_0x34[0x04];     /* 0x34 */
+    u32 usePicUsr;           /* 0x38 */
+    u32 pauseBdr;            /* 0x3c */
+    u8 field_0x40[0x5c - 0x40];
+    u32 field_0x5c;          /* 0x5c */
+    u8 field_0x60[0x68 - 0x60];
+    u32 errCode;             /* 0x68 */
+    u8 field_0x6c[0x04];     /* 0x6c */
+    MWSFDPLY ply[8];         /* 0x70 the players */
+    u32 field_0x34f0;        /* 0x34f0 */
+    s32 numPly;              /* 0x34f4 players created */
+} MWSFDLibWork;              /* 0x34f8 */
+
+extern SfdTraceCtx* gpMwPlyTraceCb;
+
+/* memory of a player (mwsfd_mem part of code_803A3AE4) */
+void criware_803A3A48(MWSFDPLY* self);
+u8* criware_803A3AE4(MWSFDPLY* self, s32 size);
+void criware_803A3B98(MWSFDPLY* self);
+s32 fn_803A7320(MWSFDPLY* self);
+int fn_803A7328(void);
+u8* criware_803A0BA8(MWSFDPLY* self, u32 size);
+u8* criware_803A0BDC(s32 size);
+void criware_803A0C1C(MWSFDPLY* self, u8* ptr);
+void criware_803A0C20(u8* ptr);

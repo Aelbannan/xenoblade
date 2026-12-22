@@ -5,6 +5,8 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 #include <string.h>
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_pts.h"
 /* JP map: SFPLY_cond_dfl */
 const s32 SFPLY_cond_dfl[101] = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, -3, 1, -4, 1, 0, 4, 4096, 0, 1, 60, 1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 0, -30000, -14000, 8000, 59940, 4000, 4000, 41, 0, 0, 0, 0, 5, 0, 5, -1, 0, 0, 0, 2147483647, 0, 0, 1, 10, 16683, 200000, 0, 0, 1, 66732, 133464, 512000, 1, 1, 0, 0, -1, -1, -1, 1, 1, 1, -1, -1, 0, 0, 0, 4, 0, 1515870810, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
@@ -13,10 +15,6 @@ const s32 SFPLY_cond_dfl[101] = {1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 1,
 typedef struct SfdBlk5C {
     u32 w[0x17];
 } SfdBlk5C;
-
-typedef struct SfdBlkC {
-    u32 w[3];
-} SfdBlkC;
 
 typedef struct SfdBlk10 {
     u32 w[4];
@@ -51,14 +49,6 @@ extern u64 SFTMR_GetTmr(void* hn);
 extern u64 SFTMR_GetTmrUnit(void* hn);
 extern void SFTMR_AddTsum(SfdTsum* tsum, s64 delta);
 extern void SFTMR_InitTsum(SfdTsum* tsum);
-extern int SFBUF_GetTermFlg(void* hn, int id);
-extern int SFBUF_SetTermFlg(void* hn, int id, int val);
-extern int SFBUF_GetWTot(void* hn, int type);
-extern int SFBUF_GetRTot(void* hn, int type);
-extern int SFBUF_RingGetDataSiz(void* hn, int type);
-extern int SFBUF_InitHn(void* hn, void* area, void* cfg);
-extern void SFBUF_DestroySj(void* hn);
-extern void SFBUF_SetSupplySj(void* hn, void* sj);
 extern SfdErr SFTRN_CallTrtTrif(void* hn, int a, int b, void* c, void* d);
 extern int SFTRN_CallTrSetup(void* hn, int type);
 extern int SFTRN_GetPrepFlg(void* hn, int track);
@@ -87,7 +77,6 @@ extern void SFD_SetByteRate(void* hn, int rate);
 extern void SFD_SetFileSize(void* hn, int size);
 extern void SFD_SetTotTime(void* hn, int sec, int frac);
 extern void SFD_SetSeekPos(void* hn, int pos);
-extern void SFD_SetVideoPts(void* hn, int pts, int type);
 extern int SFMPV_SaveCond(void* hn, void* buf, int size);
 extern void SFMPV_RestoreCond(void* hn, void* buf, int result);
 extern void SFSEE_FixAvPlay(void* hn, int videoFlag, int audioFlag);
@@ -105,8 +94,8 @@ extern int sprintf(char* str, const char* fmt, ...);
 // Global data
 void (*SFPLY_recordgetfrm)(void*, void*);
 u32 sfply_last_hnctrl_wksiz;
-void (*SFPLY_ResetPtsm)(void*);
-s32 (*SFPLY_SetPtsInfo)(void*, void*);
+void (*SFPLY_ResetPtsm)(SfdPtsBlk* blk);
+s32 (*SFPLY_SetPtsInfo)(SfdPtsBlk* blk, SfdPtsInf* inf);
 extern void* gpSfdCoreTraceCb;
 extern u8 sSfdGlob[];
 extern SfdTrcRec sTraceSfdExecOne;
@@ -1162,11 +1151,11 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
     u32 skTotSec;
     u32 skTotFrac;
     u32 skPos;
-    u32 vPts;
-    u32 vPtsType;
+    SfdPtsEntry* vPts;
+    s32 vPtsType;
     SfdBlk5C blkD38;
-    SfdBlkC cbGrp1;
-    SfdBlkC cbGrp2;
+    SfdPtsBlk cbGrp1;
+    SfdPtsBlk cbGrp2;
     SfdBlk10 cycGrp;
     SfdBlk10 tfGrp;
 
@@ -1199,8 +1188,8 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
         pDB0 = hn->tim.field_0x018;
         spdNum = hn->tim.speedNum;
         spdDen = hn->tim.speedDen;
-        cbGrp1 = *(SfdBlkC*)&hn->tim.ptsBlk0[0];
-        cbGrp2 = *(SfdBlkC*)&hn->tim.ptsBlk1[0];
+        cbGrp1 = hn->tim.ptsBlk0;
+        cbGrp2 = hn->tim.ptsBlk1;
         limitTime = hn->tim.limitTime;
         seekData = hn->see.avplay;
         cycGrp = *(SfdBlk10*)&hn->tim.field_0x5e8;
@@ -1217,8 +1206,8 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
             skFileSize = 0;
             skByRate = 0;
         }
-        vPts = FIELD(u32, hn, 0x1464);
-        vPtsType = FIELD(u32, hn, 0x1468) << 4;
+        vPts = hn->buf[1].u.ring.pts.entries;
+        vPtsType = hn->buf[1].u.ring.pts.maxIdx * sizeof(SfdPtsEntry);
         tfGrp = *(SfdBlk10*)&hn->writeNotify;
         mpvRet = SFMPV_SaveCond(hn, mpvCond, 0x40);
         SFLIB_LockCs(&cs);
@@ -1304,14 +1293,14 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
             if (pDB0 != NULL) SFD_SetUsrIsSkipFn(hn, pDB0);
             if (spdNum != spdDen) SFD_SetSpeedRational(hn, spdNum, spdDen);
 
-            if (cbGrp1.w[0] != 0) {
-                *(SfdBlkC*)&hn->tim.ptsBlk0[0] = cbGrp1;
-                void (*fp)(void*) = SFPLY_ResetPtsm;
+            if (cbGrp1.field_0x00 != 0) {
+                hn->tim.ptsBlk0 = cbGrp1;
+                void (*fp)(SfdPtsBlk* blk) = SFPLY_ResetPtsm;
                 if (fp != NULL) fp(&cbGrp1);
             }
-            if (cbGrp2.w[0] != 0) {
-                *(SfdBlkC*)&hn->tim.ptsBlk1[0] = cbGrp2;
-                void (*fp)(void*) = SFPLY_ResetPtsm;
+            if (cbGrp2.field_0x00 != 0) {
+                hn->tim.ptsBlk1 = cbGrp2;
+                void (*fp)(SfdPtsBlk* blk) = SFPLY_ResetPtsm;
                 if (fp != NULL) fp(&cbGrp2);
             }
 
@@ -1324,7 +1313,7 @@ SfdErr sfply_ResetHn(SfdHandle* hn) {
                 SFD_SetTotTime(hn, skTotSec, skTotFrac);
                 SFD_SetSeekPos(hn, skPos);
             }
-            if (vPts != 0) SFD_SetVideoPts(hn, vPts, vPtsType);
+            if (vPts != NULL) SFD_SetVideoPts(hn, vPts, vPtsType);
             if (tfGrp.w[0] != 0) criware_803C1570(hn, (void*)tfGrp.w[0], tfGrp.w[1]);
         }
     }
@@ -1508,10 +1497,9 @@ int SFD_RelFrm(void* self, void* frm) {
 // ---------------------------------------------------------------------------
 // SFD_SetSupplySj
 // ---------------------------------------------------------------------------
-void SFD_SetSupplySj(void* self, void* sj) {
+s32 SFD_SetSupplySj(SfdHandle* self, SfdSupplySj* sup) {
     if (SFLIB_CheckHn(self)) {
-        SFLIB_SetErr(0, 0xff000139);
-        return;
+        return SFLIB_SetErr(NULL, 0xff000139);
     }
-    SFBUF_SetSupplySj(self, sj);
+    return SFBUF_SetSupplySj(self, sup);
 }

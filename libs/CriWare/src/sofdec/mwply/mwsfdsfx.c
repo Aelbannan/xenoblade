@@ -10,92 +10,197 @@
 
 
 
-extern void SFX_Init(void);
-extern void SFX_SetErrFn(u32 a, u32 b);
-void mwsfsfx_SfxErrCbFn(void* context, int code);
-void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* a, MwlSfdFrmInf* src, SFXStmInf* sfx);
-extern int MWSFD_IsEnableHndl(void*);
+/* mwsfdsvr.c, mwsfdsvm.c, mwsfdcre.c, sfd_uo.c, sj_rbf.c */
+int MWSFD_IsEnableHndl(MWSFDPLY* self);
+void MWSFSVM_Error(const char* msg, ...);
+void criware_803A09B4(MWSFDPLY* self);
+s32 SFD_SetUsrSj(SfdHandle* self, s32 ch, SJ sj, void (*fn)(SfdHandle* self, s32 ch));
+SJ SJRBF_Create(u8* buf, s32 size, s32 extra);
+
+void mwsfsfx_SfxErrCbFn(void* obj, const char* msg);
+void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf);
 
 void MWSFSFX_Init(void) {
     SFX_Init();
-    SFX_SetErrFn((u32)mwsfsfx_SfxErrCbFn, 0);
+    SFX_SetErrFn(mwsfsfx_SfxErrCbFn, NULL);
 }
 
-extern void MWSFSVM_Error(const char*, ...);
-void mwsfsfx_SfxErrCbFn(void* context, int code) { MWSFSVM_Error((const char*)code); }
+void mwsfsfx_SfxErrCbFn(void* obj, const char* msg) {
+    MWSFSVM_Error(msg);
+}
 
-int MWSFSFX_CalcHnWorkSiz(void) { return 0x301f; }
+int MWSFSFX_CalcHnWorkSiz(s32 width, s32 height) {
+    return 0x301f;
+}
 
-void MWSFSFX_Create(void) { SFX_Create(); }
+SFXHandle* MWSFSFX_Create(u8* work, s32 workSiz, s32 width, s32 height) {
+    return SFX_Create(work, workSiz);
+}
 
-void MWSFSFX_Destroy(void) { SFX_Destroy(); }
+void MWSFSFX_Destroy(SFXHandle* sfx) {
+    SFX_Destroy(sfx);
+}
 
-void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* sfx) {
-    s32 mode;
-    s32 v;
+static s32 mwsfsfx_CnvBufFmt(s32 bufFmt) {
+    s32 fmt;
 
-    switch (frm->field_0x08) {
+    switch (bufFmt) {
     case 1:
-        mode = 1;
+        fmt = 1;
         break;
     case 2:
-        mode = 2;
+        fmt = 2;
         break;
     case 3:
-        mode = 3;
+        fmt = 3;
         break;
     default:
         MWSFSVM_Error("E201184 MwsfdBufFmt value is invalid.");
-        mode = 3;
+        fmt = 3;
         break;
     }
-    frm->field_0x00 = mode;
-    mwsfsfx_SetYcc420plnInfToSfx(self, frm, sfx);
+    return fmt;
+}
 
-    switch (frm->field_0x0c) {
+static s32 mwsfsfx_CnvPicStruct(s32 picStruct) {
+    s32 ret = 3;
+
+    switch (picStruct) {
     case 1:
+        ret = 1;
+        break;
     case 2:
+        ret = 2;
+        break;
     case 3:
-        v = frm->field_0x0c;
+        ret = 3;
         break;
     default:
         MWSFSVM_Error("E301272 picture_structure is invalid.");
-        v = 3;
         break;
     }
-    frm->field_0x04 = v;
+    return ret;
+}
 
-    switch (frm->field_0x10) {
+static s32 mwsfsfx_CnvChromaFmt(s32 chromaFmt) {
+    s32 ret = 1;
+
+    switch (chromaFmt) {
     case 1:
+        ret = 1;
+        break;
     case 2:
+        ret = 2;
+        break;
     case 3:
-        v = frm->field_0x10;
+        ret = 3;
         break;
     default:
         MWSFSVM_Error("E301273 chroma_format is invalid.");
-        v = 3;
         break;
     }
-    frm->field_0x08 = v;
+    return ret;
+}
 
-    v = frm->field_0x14;
-    if (v != 0 && v != 1) {
-        MWSFSVM_Error("E301274 chromapos is invalid.");
-        v = 0;
-    }
-    frm->field_0x14 = v;
+static s32 mwsfsfx_CnvChromaPos(s32 chromaPos) {
+    s32 ret = 1;
 
-    v = frm->field_0x18;
-    if (v != 0 && v != 1) {
+    switch (chromaPos) {
+    case 0:
+        ret = 0;
+        break;
+    case 1:
+        ret = 1;
+        break;
+    default:
         MWSFSVM_Error("E301274 chromapos is invalid.");
-        v = 0;
+        break;
     }
-    frm->field_0x18 = v;
-    frm->field_0x1c = mode;
+    return ret;
+}
+
+static s32 mwsfsfx_GetColAdj(MWSFDPLY* self, s32 frmNo) {
+    MwlSfdFrame* entry = &self->frmFx[frmNo % 8];
+
+    if (entry->state != 1) {
+        return 0;
+    }
+    return entry->colAdj;
+}
+
+static s32 mwsfsfx_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    s32 ret = mwsfsfx_GetColAdj(self, frm->field_0x38) == 1;
+
+    if (frm->sudDat != NULL) {
+        ret = SUD_AnalyTypeCcs(frm->sudDat, frm->sudLen) == 1;
+    }
+    return ret;
+}
+
+static s32 mwsfsfx_GetFxType(MWSFDPLY* self, s32 frmNo) {
+    MwlSfdFrame* entry = &self->frmFx[frmNo % 8];
+
+    if (entry->state != 1) {
+        return 0x11;
+    }
+    return entry->fxType;
+}
+
+static s32* mwsfsfx_SetCurCompoMode(MWSFDPLY* self, s32 fxType) {
+    if (fxType != -1) {
+        self->curCompoMode = fxType;
+        return &self->curCompoMode;
+    }
+    self->curCompoMode = 0x11;
+    return &self->curCompoMode;
+}
+
+/* The composition mode to use for the frame */
+static s32 mwsfsfx_GetCompoMode(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    s32 compoMode = self->compoMode;
+
+    if (compoMode == 0) {
+        compoMode = *mwsfsfx_SetCurCompoMode(self, mwsfsfx_GetFxType(self, frm->field_0x38));
+    }
+    return compoMode;
+}
+
+/* Describes the frame frm to the SFX library */
+static inline void mwsfsfx_CnvFrmInf(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
+    s32 tagSize;
+    u8* tagData;
+
+    memset(inf, 0, sizeof(*inf));
+    inf->bufFmt = mwsfsfx_CnvBufFmt(frm->bufFmt);
+    mwsfsfx_SetYcc420plnInfToSfx(self, frm, inf);
+    inf->frmNo = frm->field_0x3c;
+    SFX_GetTagInf(self->sfx, &tagData, &tagSize);
+    inf->tag.data = tagData;
+    inf->tag.len = tagSize;
+    inf->field_0x58 = 0;
+    inf->field_0x5c = 0;
+    inf->picStruct = mwsfsfx_CnvPicStruct(self->picStruct);
+    inf->chromaFmt = mwsfsfx_CnvChromaFmt(self->chromaFmt);
+    inf->field_0x68 = self->field_0xb0;
+    inf->field_0x6c = self->field_0xb4;
+    inf->field_0x70 = self->field_0xb8;
+    inf->chromaPosX = mwsfsfx_CnvChromaPos(self->chromaPosX);
+    inf->chromaPosY = mwsfsfx_CnvChromaPos(self->chromaPosY);
+    inf->sudDat = frm->sudDat;
+    inf->sudLen = frm->sudLen;
+    inf->colAdj = mwsfsfx_IsColAdjFrame(self, frm);
+    inf->fxType = mwsfsfx_GetFxType(self, frm->field_0x38);
+    SFX_SetCompoMode(self->sfx, mwsfsfx_GetCompoMode(self, frm));
+}
+
+void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
+    mwsfsfx_CnvFrmInf(self, frm, inf);
 }
 
 // name-guess: pool text "E2011911 mwPlyFxCnvFrmZ16: ..." names this API.
 void mwPlyFxCnvFrmZ16(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    SFXStmInf inf;
+
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E2011911 mwPlyFxCnvFrmZ16: handle is invalid.");
         return;
@@ -104,11 +209,13 @@ void mwPlyFxCnvFrmZ16(MWSFDPLY* self, MwlSfdFrmInf* frm) {
         MWSFSVM_Error("E2011912 mwPlyFxCnvFrmZ16: getfrm is failed.");
         return;
     }
-    MWSFD_CnvFrmInfToSfx(self, frm, self->sfx);
+    MWSFD_CnvFrmInfToSfx(self, frm, &inf);
 }
 
 // name-guess: pool text "E2011913 mwPlyFxCnvFrmZ32: ..." names this API.
 void mwPlyFxCnvFrmZ32(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    SFXStmInf inf;
+
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E2011913 mwPlyFxCnvFrmZ32: handle is invalid.");
         return;
@@ -117,7 +224,7 @@ void mwPlyFxCnvFrmZ32(MWSFDPLY* self, MwlSfdFrmInf* frm) {
         MWSFSVM_Error("E2011914 mwPlyFxCnvFrmZ32: getfrm is failed.");
         return;
     }
-    MWSFD_CnvFrmInfToSfx(self, frm, self->sfx);
+    MWSFD_CnvFrmInfToSfx(self, frm, &inf);
 }
 
 // name-guess: pool text "E201214 mwPlyFxSetCompoMode: ..." names this API.
@@ -132,90 +239,76 @@ void mwPlyFxSetCompoMode(MWSFDPLY* self, s32 mode) {
     if (mode == 3) {
         MWSFSVM_Error("E204012 mwPlyFxSetCompoMode: COMPO_AUTO needs setting in MWPLY Creation.");
     }
-    self->field_0x68 = mode;
+    self->compoMode = mode;
 }
 
 int MWSFD_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
-    MwlSfdFrame* entry = &self->frmFx[frm->field_0x38 % 8];
-    int v;
-    if (entry->state != 1)
-        v = 0;
-    else
-        v = entry->colAdj;
-    int r = v == 1;
-    if (frm->sudDat)
-        r = SUD_AnalyTypeCcs(frm->sudDat, frm->sudLen) == 1;
-    return r;
+    return mwsfsfx_IsColAdjFrame(self, frm);
 }
 
-int MWSFD_IsColAdjFile(MWSFDPLY* self, int idx) {
-    MwlSfdFrame* entry = &self->frmFx[idx % 8];
-    if (entry->state != 1) return 0;
+int MWSFD_IsColAdjFile(MWSFDPLY* self, int frmNo) {
+    MwlSfdFrame* entry = &self->frmFx[frmNo % 8];
+
+    if (entry->state != 1) {
+        return 0;
+    }
     return entry->colAdjFile;
 }
 
-int MWSFD_GetFxType(MWSFDPLY* self, int idx) {
-    MwlSfdFrame* entry = &self->frmFx[idx % 8];
-    if (entry->state != 1) return 0x11;
-    return entry->fxType;
+int MWSFD_GetFxType(MWSFDPLY* self, int frmNo) {
+    return mwsfsfx_GetFxType(self, frmNo);
 }
 
-extern void mwPlyCalcYccPlane(s32 a, s32 b, s32 c, s32* out);
+/* mwsfdfrm.c */
+void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out);
 
-void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* a, MwlSfdFrmInf* src, SFXStmInf* sfx) {
-    s32 h = src->field_0x0c;
-    s32 v = src->field_0x10;
-    sfx->bytesPerLine = v;
-    sfx->width = h;
-    if (src->field_0x08 != 3) {
-        sfx->_04 = src->field_0x00;
-        sfx->_08 = h;
-        sfx->_0C = v;
+void mwsfsfx_SetYcc420plnInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
+    s32 width = frm->width;
+    s32 height = frm->height;
+
+    inf->height = height;
+    inf->width = width;
+    if (frm->bufFmt != 3) {
+        inf->y.ptr = frm->bufAdr;
+        inf->y.pitch = width;
+        inf->y.height = height;
     } else {
-        s32 plane[6];
-        s32 w3;
-        s32 w0;
-        s32 t1;
-        s32 t4;
-        s32 t5;
-        s32 t2;
-        mwPlyCalcYccPlane(src->field_0x00, h, v, plane);
-        w3 = plane[3];
-        w0 = plane[0];
-        sfx->_04 = w0;
-        w0 = v / 2;
-        sfx->_08 = w3;
-        sfx->_0C = v;
-        t1 = plane[1];
-        t4 = plane[4];
-        sfx->_18 = t4;
-        sfx->_14 = t1;
-        sfx->_1C = w0;
-        t5 = plane[5];
-        t2 = plane[2];
-        sfx->_24 = t2;
-        sfx->_28 = t5;
-        sfx->_2C = w0;
+        MwsfdYccPlane plane;
+        u8* ptr;
+        u8* cbptr;
+        s32 pitch;
+        s32 cbpitch;
+
+        mwPlyCalcYccPlane(frm->bufAdr, width, height, &plane);
+        pitch = plane.ypitch;
+        ptr = plane.y;
+        inf->y.ptr = ptr;
+        inf->y.pitch = pitch;
+        inf->y.height = height;
+        cbptr = plane.cb;
+        cbpitch = plane.cbpitch;
+        inf->cb.pitch = cbpitch;
+        inf->cb.ptr = cbptr;
+        inf->cb.height = height / 2;
+        pitch = plane.crpitch;
+        ptr = plane.cr;
+        inf->cr.ptr = ptr;
+        inf->cr.pitch = pitch;
+        inf->cr.height = height / 2;
     }
 }
 
-void SFX_SetCompoMode(void* a);
-void MWSFSFX_SetCompoMode(MWSFDPLY* self) {
-    SFX_SetCompoMode(self->sfx);
+void MWSFSFX_SetCompoMode(MWSFDPLY* self, s32 compoMode) {
+    SFX_SetCompoMode(self->sfx, compoMode);
 }
 
-extern int MWSFD_IsEnableHndl(void*);
-extern void MWSFSVM_Error(const char*, ...);
-extern int SUD_AnalyTypeCcs(const char *, s32);
-extern void SFX_SetOutBufSize(void *, u32, u32);
-extern void SFX_SetUnitWidth(void *, u32);
 
 u32 mwPlyFxGetCompoMode(MWSFDPLY* self) {
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E2011915 mwPlyFxGetCompoMode: handle is invalid.");
         return 0;
     }
-    return self->field_0x68;
+    return self->compoMode;
 }
 
 void mwPlyFxSetOutBufPitchHeight(MWSFDPLY *self, u32 width, u32 height) {
@@ -223,7 +316,7 @@ void mwPlyFxSetOutBufPitchHeight(MWSFDPLY *self, u32 width, u32 height) {
         MWSFSVM_Error("E306091 MWSFSFX_SetOutBufSize: handle is invalid.");
         return;
     }
-    void *sfx = self->sfx;
+    SFXHandle* sfx = self->sfx;
     SFX_SetOutBufSize(sfx, width, height);
     SFX_SetUnitWidth(sfx, 0);
 }
@@ -234,8 +327,8 @@ void mwPlyFxGetOutBufPitchHeight(MWSFDPLY* self, u32* width, u32* height) {
         MWSFSVM_Error("E307092 mwPlyFxGetOutBufPitchHeight: handle is invalid.");
         return;
     }
-    *width = self->prm.width;
-    *height = self->prm.height;
+    *width = self->prm.maxBps;
+    *height = self->prm.width;
 }
 
 // name-guess: the pool text "E2011918 mwPlyFxSetOutZscale: ..." names this API.
@@ -244,7 +337,7 @@ void mwPlyFxSetOutZscale(MWSFDPLY* self, u32 scale) {
         MWSFSVM_Error("E2011918 mwPlyFxSetOutZscale: handle is invalid.");
         return;
     }
-    self->field_0x6c = scale;
+    self->curCompoMode = scale;
 }
 
 // name-guess: the pool text "E2011919 mwPlyFxGetOutZscale: ..." names this API.
@@ -253,7 +346,7 @@ u32 mwPlyFxGetOutZscale(MWSFDPLY* self) {
         MWSFSVM_Error("E2011919 mwPlyFxGetOutZscale: handle is invalid.");
         return 0;
     }
-    return self->field_0x6c;
+    return self->curCompoMode;
 }
 
 // name-guess: the pool text "E2011920 mwPlyFxSetOutZoffset: ..." names this API.
@@ -274,147 +367,138 @@ u32 mwPlyFxGetOutZoffset(MWSFDPLY* self) {
     return self->field_0x70;
 }
 
-int MWSFTAG_IsUseAinfSj(MWSFDPLY* self) {
-    int v = (s32)self->prm.field_0x1c;
-    if (v == 0 || v == 0x101) {
+int MWSFTAG_IsUseAinfSj(MwsfdCrePrm* prm) {
+    s32 compoMode = prm->compoMode;
+
+    if (compoMode == 0 || compoMode == 0x101) {
         return 1;
     }
     return 0;
 }
 
-extern void* SJRBF_Create(void* pool_mem, u32 buf_size, u32 xtr_size);
-extern void criware_803A09B4(void* self);
 
-s32 MWSFTAG_CreateAinfSj(MWSFDPLY* self) {
-    s32 ok;
-    s32 f = self->prm.mode;
-    if (f == 0 || f == 0x101) {
-        ok = 1;
-    } else {
-        ok = 0;
+SJ MWSFTAG_CreateAinfSj(MWSFDPLY* self) {
+    SJ sj;
+
+    if (MWSFTAG_IsUseAinfSj(&self->prm) != 1) {
+        return NULL;
     }
-    if (ok != 1)
-        return 0;
-    {
-        s32 sj = (s32)SJRBF_Create(self->ainfBuf, self->ainfBufSize, 0);
-        if (sj == 0) {
-            MWSFSVM_Error("E201211 mwPlyCreate: can't create AddInfSJ");
-            criware_803A09B4(self);
-            return 0;
-        }
-        return sj;
+    sj = SJRBF_Create(self->ainfBuf, self->ainfBufSize, 0);
+    if (sj == NULL) {
+        MWSFSVM_Error("E201211 mwPlyCreate: can't create AddInfSJ");
+        criware_803A09B4(self);
+        return NULL;
     }
+    return sj;
 }
 
 void MWSFTAG_DestroyAinfSj(MWSFDPLY* self) {
-    void* p = self->ainfSj;
-    if (p == NULL) return;
-    SfdSjObj* sj = p;
-    sj->vtbl->destroy(sj);
+    SJ sj = self->ainfSj;
+
+    if (sj != NULL) {
+        sj->vtbl->Destroy(sj);
+    }
 }
 
-extern s32 SFD_SetUsrSj(void* sst, s32 a, s32 b, s32 c);
+/* Formats without a Sofdec system header carry no added information */
+static s32 mwsftag_IsVideoOnly(MWSFDPLY* self) {
+    if (self->prm.fmt == 2 || self->prm.fmt == 6 || self->prm.fmt == 8 || self->prm.fmt == 0xa) {
+        return 1;
+    }
+    return 0;
+}
 
 s32 MWSFTAG_SetAinfSj(MWSFDPLY* self) {
-    s32 ok;
-    if ((s32)self->prm.field_0x04 == 2 ||
-        (s32)self->prm.field_0x04 == 6 ||
-        (s32)self->prm.field_0x04 == 8 ||
-        (s32)self->prm.field_0x04 == 0xa) {
-        ok = 1;
-    } else {
-        ok = 0;
-    }
-    if (ok == 1)
+    if (mwsftag_IsVideoOnly(self) == 1) {
         return 0;
-    if (self->ainfSj == NULL)
-        return 0;
-    {
-        s32 r = SFD_SetUsrSj(self->sfd, 2, (s32)self->ainfSj, 0);
-        return (-r | r) >> 31;
     }
+    if (self->ainfSj == NULL) {
+        return 0;
+    }
+    return (SFD_SetUsrSj(self->sfd, 2, self->ainfSj, NULL) != 0) ? -1 : 0;
 }
 
 void MWSFTAG_InitTagInf(MWSFDPLY* self) {
     self->tagValid = 0;
-    self->tagData = 0;
-    self->tagSize = 0;
+    self->tag.data = NULL;
+    self->tag.len = 0;
     self->tagState = -1;
 }
 
 void MWSFTAG_ResetAinfSj(MWSFDPLY* self) {
-    void* p = self->ainfSj;
-    if (p == NULL) return;
-    SfdSjObj* sj = p;
-    sj->vtbl->reset(sj);
+    SJ sj = self->ainfSj;
+
+    if (sj != NULL) {
+        sj->vtbl->Reset(sj);
+    }
 }
 
-extern void mwsftag_GetAinfFromSj(MWSFDPLY* self);
-extern void SFX_SetTagInf(void* tag, u32 a, u32 b);
-extern s32 SJ_SearchTag(u32* a, char* b, char* c, u32* out);
+
+void mwsftag_GetAinfFromSj(MWSFDPLY* self);
 
 void MWSFTAG_UpdateTagInf(MWSFDPLY* self) {
-    if (self->ainfSj == NULL)
+    SFXHandle* sfx;
+    u8* data;
+    SJCK tag;
+    SJCK ck;
+
+    if (self->ainfSj == NULL) {
         return;
+    }
     mwsftag_GetAinfFromSj(self);
-    {
-        void* tag = self->sfx;
-        u32 out[2];
-        u32 buf[2];
-        u32 a = self->tagData;
-        if (a == 0) {
-            SFX_SetTagInf(tag, 0, 0);
-            return;
-        }
-        buf[0] = a;
-        buf[1] = self->tagSize;
-        if (SJ_SearchTag(buf, "SFXINFS", "SFXINFE", out) == 0) {
-            SFX_SetTagInf(tag, 0, 0);
-        } else {
-            SFX_SetTagInf(tag, out[0], out[1]);
-        }
+    sfx = self->sfx;
+    data = self->tag.data;
+    if (data == NULL) {
+        SFX_SetTagInf(sfx, NULL, 0);
+        return;
+    }
+    ck.data = data;
+    ck.len = self->tag.len;
+    if (SJ_SearchTag(&ck, "SFXINFS", "SFXINFE", &tag) == NULL) {
+        SFX_SetTagInf(sfx, NULL, 0);
+    } else {
+        SFX_SetTagInf(sfx, tag.data, tag.len);
     }
 }
 
+static void mwsftag_SetTag(MWSFDPLY* self, u8* data, s32 size) {
+    self->tag.data = data;
+    self->tag.len = size;
+    self->tagValid = 1;
+}
+
+/* Looks for the CRITAGS block in the added information received so far */
 void mwsftag_GetAinfFromSj(MWSFDPLY* self) {
-    void* sj = self->ainfSj;
-    SfdSjObj* sjObj = sj;
-    u32 buf[2];
-    u32 out[2];
-    s32 ret;
-    buf[0] = (u32)self->ainfBuf;
-    ret = sjObj->vtbl->getAvail(sjObj, 1);
-    if (ret == 0) {
-        self->tagData = 0;
-        self->tagSize = 0;
-        self->tagValid = 1;
+    SJ sj = self->ainfSj;
+    SJCK src;
+    SJCK tag;
+    SJCK ck;
+    s32 len = sj->vtbl->GetNumData(sj, SJ_DATA);
+
+    if (len == 0) {
+        mwsftag_SetTag(self, NULL, 0);
         return;
     }
-    buf[1] = (u32)ret;
-    if (SJ_SearchTag(buf, "CRITAGS", "CRITAGE", out) == 0) {
-        self->tagData = 0;
-        self->tagSize = 0;
-        self->tagValid = 1;
+    src.data = self->ainfBuf;
+    src.len = len;
+    if (SJ_SearchTag(&src, "CRITAGS", "CRITAGE", &tag) == 0) {
+        mwsftag_SetTag(self, NULL, 0);
         return;
     }
     if (self->tagBuf != NULL) {
-        s32 t;
-        memcpy(self->tagBuf, (void*)out[0], out[1]);
-        self->tagData = (u32)self->tagBuf;
-        self->tagSize = 0x7fffffff;
+        memcpy(self->tagBuf, tag.data, tag.len);
+        self->tag.data = self->tagBuf;
+        self->tag.len = tag.len;
         self->tagValid = 1;
-        ((void (*)(void*, s32, s32*))*(void**)((u8*)*(void**)((u8*)sj) + 0x18))(sj, 1, &t);
-        sjObj->vtbl->putChunk(sjObj, 0, &t);
-        sjObj->vtbl->reset(sjObj);
+        sj->vtbl->GetChunk(sj, SJ_DATA, 0x7fffffff, &ck);
+        sj->vtbl->PutChunk(sj, SJ_FREE, &ck);
+        sj->vtbl->Reset(sj);
     } else {
-        self->tagData = out[0];
-        self->tagSize = out[1];
+        self->tag.data = tag.data;
+        self->tag.len = tag.len;
         self->tagValid = 1;
-        if (!((s32)self->prm.field_0x04 == 2 || (s32)self->prm.field_0x04 == 6 ||
-              (s32)self->prm.field_0x04 == 8 || (s32)self->prm.field_0x04 == 0xa)) {
-            if (self->ainfSj != NULL) {
-                SFD_SetUsrSj(self->sfd, 2, 0, 0);
-            }
+        if (mwsftag_IsVideoOnly(self) != 1 && self->ainfSj != NULL) {
+            SFD_SetUsrSj(self->sfd, 2, NULL, NULL);
         }
     }
 }
@@ -432,6 +516,8 @@ void mwPlyAttachAddInfBuf(MWSFDPLY* self, void* buf, u32 size) {
 
 // name-guess: the pool texts "E202283/E202284 MWSFD_MakeTblZ16: ..." name this API.
 void MWSFD_MakeTblZ16(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    SFXStmInf inf;
+
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E202283 MWSFD_MakeTblZ16: handle is invalid.");
         return;
@@ -440,11 +526,13 @@ void MWSFD_MakeTblZ16(MWSFDPLY* self, MwlSfdFrmInf* frm) {
         MWSFSVM_Error("E202284 MWSFD_MakeTblZ16: getfrm is failed.");
         return;
     }
-    MWSFD_CnvFrmInfToSfx(self, frm, self->sfx);
+    MWSFD_CnvFrmInfToSfx(self, frm, &inf);
 }
 
 // name-guess: the pool texts "E202285/E202286 MWSFD_MakeTblZ32: ..." name this API.
 void MWSFD_MakeTblZ32(MWSFDPLY* self, MwlSfdFrmInf* frm) {
+    SFXStmInf inf;
+
     if (MWSFD_IsEnableHndl(self) != 1) {
         MWSFSVM_Error("E202285 MWSFD_MakeTblZ32: handle is invalid.");
         return;
@@ -453,7 +541,7 @@ void MWSFD_MakeTblZ32(MWSFDPLY* self, MwlSfdFrmInf* frm) {
         MWSFSVM_Error("E202286 MWSFD_MakeTblZ32: getfrm is failed.");
         return;
     }
-    MWSFD_CnvFrmInfToSfx(self, frm, self->sfx);
+    MWSFD_CnvFrmInfToSfx(self, frm, &inf);
 }
 
 // name-guess: the pool text "E404010 mwPlySetCnvBottomUp: ..." names this API.
@@ -474,4 +562,10 @@ u32 mwPlyGetCnvBottomUp(MWSFDPLY* self) {
     return self->field_0x74;
 }
 
-void MWSFD_GetZfrmRange() {}
+void MWSFD_GetZfrmRange(MWSFDPLY* self, MwlSfdFrmInf* frm, s32* zmin, s32* zmax) {
+    SFXHandle* sfx = self->sfx;
+    SFXStmInf inf;
+
+    mwsfsfx_CnvFrmInf(self, frm, &inf);
+    SFX_GetZfrmRange(sfx, &inf, zmin, zmax);
+}

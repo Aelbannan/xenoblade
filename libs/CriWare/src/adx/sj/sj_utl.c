@@ -2,25 +2,23 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
+#include "libs/CriWare/src/adx/sj/sj.h"
 
-typedef struct SJ_CHUNK {
-    unsigned char *ptr;
-    int size;
-} SJ_CHUNK;
+/* Splits ck after size bytes at most */
+void SJ_SplitChunk(SJCK* ck, s32 size, SJCK* ck1, SJCK* ck2) {
+    s32 len = ck->len;
+    u8* data = ck->data;
 
-void SJ_SplitChunk(SJ_CHUNK *src, int size, SJ_CHUNK *dst1, SJ_CHUNK *dst2) {
-    int sz = src->size;
-    unsigned char *p = src->ptr;
-    dst1->size = sz;
-    dst1->ptr = p;
-    dst2->size = sz;
-    if (dst1->size > size) {
-        dst1->size = size;
+    ck1->len = len;
+    ck1->data = data;
+    ck2->len = len;
+    if (ck1->len > size) {
+        ck1->len = size;
     }
-    if ((dst2->size -= dst1->size) == 0) {
-        dst2->ptr = (unsigned char *)0;
+    if ((ck2->len -= ck1->len) == 0) {
+        ck2->data = NULL;
     } else {
-        dst2->ptr = dst1->ptr + dst1->size;
+        ck2->data = ck1->data + ck1->len;
     }
 }
 
@@ -29,7 +27,7 @@ s32 sj_val_to_hexstr_tbl[0x70] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000002, 0x00000003, 0x00000004, 0x00000005, 0x00000006, 0x00000007, 0x00000008, 0x00000009, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x0000000A, 0x0000000B, 0x0000000C, 0x0000000D, 0x0000000E, 0x0000000F, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x0000000A, 0x0000000B, 0x0000000C, 0x0000000D, 0x0000000E, 0x0000000F, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
 };
 
-static inline s32 sj_tag_hash(const signed char* s) {
+static inline s32 sj_hexstr_to_val(const signed char* s) {
     s32 h;
     h = sj_val_to_hexstr_tbl[s[0]];
     h = (h << 4) + sj_val_to_hexstr_tbl[s[1]];
@@ -41,26 +39,29 @@ static inline s32 sj_tag_hash(const signed char* s) {
     return h;
 }
 
-void* SJ_SearchTag(const u8** list, const char* tag, const char* tag2, u32* out) {
+/* Finds the block named tag; every block starts with a 16-byte header of its
+ * name and its size in hexadecimal digits.  Stops at a block named endTag. */
+u8* SJ_SearchTag(SJCK* ck, const char* tag, const char* endTag, SJCK* out) {
     u8* p;
     u8* end;
-    u8* found;
-    out[0] = 0;
-    out[1] = 0;
-    p = (u8*)list[0];
-    end = p + (s32)list[1];
+
+    out->data = NULL;
+    out->len = 0;
+    p = ck->data;
+    end = p + ck->len;
     while (p < end) {
         if (strncmp((const char*)p, tag, 7) == 0) {
-            found = p + 16;
-            out[0] = (u32)found;
-            out[1] = (u32)sj_tag_hash((const signed char*)(p + 8));
+            out->data = p + 16;
+            out->len = sj_hexstr_to_val((const signed char*)(p + 8));
             break;
         }
-        if (tag2 != NULL && strncmp((const char*)p, tag2, 7) == 0)
+        if (endTag != NULL && strncmp((const char*)p, endTag, 7) == 0) {
             return NULL;
-        p += sj_tag_hash((const signed char*)(p + 8)) + 16;
+        }
+        p += sj_hexstr_to_val((const signed char*)(p + 8)) + 16;
     }
-    if (p < end)
-        return (void*)p;
+    if (p < end) {
+        return p;
+    }
     return NULL;
 }

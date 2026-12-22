@@ -1,16 +1,15 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_mem
-// Replace stubs with high-level C/C++ during decomp.
+// sfd_mem.c - Sofdec memory-input transfer module
 
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 int SFMEM_Init(void) { return 0x0; }
 
 int SFMEM_Finish(void) { return 0x0; }
 
 int SFMEM_ExecServer(SfdHandle* p) {
-    unsigned int val = p->trn[0].termIdx;
-    SFBUF_SetPrepFlg(p, val, 1);
+    SFBUF_SetPrepFlg(p, p->trn[0].termIdx, 1);
     return 0;
 }
 
@@ -26,14 +25,12 @@ int SFMEM_Stop(void) { return 0x0; }
 
 int SFMEM_Pause(void) { return 0x0; }
 
-void* SFBUF_RingGetWrite(void* self, u32 field, u32 param);
-void* SFMEM_GetWrite(SfdHandle* self, u32 param) {
-    return SFBUF_RingGetWrite(self, self->trn[0].termIdx, param);
+s32 SFMEM_GetWrite(SfdHandle* self, SfdRingInf* inf) {
+    return SFBUF_RingGetWrite(self, self->trn[0].termIdx, inf);
 }
 
-void SFBUF_RingAddWrite(void* self, u32 a, u32 b, u32 c);
-void SFMEM_AddWrite(SfdHandle* self, u32* a, u32* b) {
-    SFBUF_RingAddWrite(self, self->trn[0].termIdx, *a, *b);
+void SFMEM_AddWrite(SfdHandle* self, s32* size, s32* arg) {
+    SFBUF_RingAddWrite(self, self->trn[0].termIdx, *size, *arg);
 }
 
 s32 SFLIB_SetErr(void* h, u32 err_code);

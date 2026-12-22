@@ -7,81 +7,34 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 // Absorbed from criware_data (retail bytes) - generated
-__attribute__((aligned(8))) void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
-void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
+__attribute__((aligned(8))) const void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
+const void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
 
 /* External function declarations */
-extern void *SJRBF_Create(void *pool_mem, u32 buf_size, u32 xtr_size);
-extern void *SJMEM_Create(void *pool_mem, u32 flags);
-extern int SJRBF_GetFlowCnt(void *self, int mode, int reset);
-extern int SJMEM_GetBufSize(void *self);
-extern u32 SFTRN_IsSetup(void *self, u32 idx);
-extern void SFPTS_InitPtsQue(void *self);
-extern void SFPTS_ResetPtsQue(void *self);
-extern s32 SFLIB_SetErr(void *h, u32 err_code);
+extern SJ SJRBF_Create(void *pool_mem, s32 buf_size, s32 xtr_size);
+extern SJ SJMEM_Create(void *pool_mem, s32 size);
+extern s32 SJRBF_GetFlowCnt(SJ sj, s32 id, s32 reset);
+extern s32 SJMEM_GetBufSize(SJ sj);
+extern s32 SFTRN_IsSetup(SfdHandle *self, s32 idx);
+extern void SFPTS_InitPtsQue(SfdPtsQue *q);
+extern void SFPTS_ResetPtsQue(SfdPtsQue *q);
+extern s32 SFLIB_SetErr(SfdHandle *h, u32 err_code);
 extern void SFLIB_LockCs(void *cs);
 extern void SFLIB_UnlockCs(void *cs);
-extern s32 SFTRN_CallTrtTrif(void *self, int idx, int funcIdx, int *arg4, int arg5);
-
-/* Global buffer object pointers (set by SFBUF_Init) */
+extern s32 SFTRN_CallTrtTrif(SfdHandle *self, s32 idx, s32 funcIdx, s32 *arg4, s32 arg5);
 
 /* Forward declarations for internal functions */
-static int sfbuf_InitRingSj(SfdBuf *area, u32 *cumulative, u32 *sizes,
-                              int idx, u32 extraSize);
-void sfbuf_InitVfrmBuf(void *hn, void *area, u32 *cumulative,
-                        u32 *sizes, int idx);
-void sfbuf_InitAringBuf(void *self, u32 *cumulative, u32 *sizes, int idx);
-s32 sfbuf_RingGetSub(void *self, int idx, u32 *out, int mode);
-s32 sfbuf_RingAddSub(void *self, int idx, u32 size, int mode);
+s32 sfbuf_InitRingSj(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx, s32 extra);
+void sfbuf_InitVfrmBuf(SfdHandle *hn, SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx);
+void sfbuf_InitAringBuf(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx);
+s32 sfbuf_RingGetSub(SfdHandle *self, s32 idx, SfdRingInf *inf, s32 id);
+s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id);
 
 /* Buffer constants */
 #define SFBUF_MAX_IDX   8
-#define SFBUF_BUF_STRIDE 0x74
 #define SFBUF_STATE_ACTIVE 5
 #define SFBUF_STATE_READY  4
 #define SFBUF_ERR_BASE     0xFF000400
-
-/* Per-buffer field offsets (relative to buffer base + idx*0x74) */
-#define OFF_STATE       0x00
-#define OFF_ACTIVE      0x04
-#define OFF_BUFOBJ      0x1C
-#define OFF_BUFSIZ      0x18
-#define OFF_WTOT        0x20
-#define OFF_RTOT        0x24
-#define OFF_DLM_PTR     0x28
-#define OFF_DLM_SIZE    0x2C
-
-/* SJ object vtable - the first word of every SJRBF/SJMEM object points to
- * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
- * Slot names come from the retail vtable relocations: slot 3 = Destroy,
- * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
- * 9 = get-avail (SJRBF_GetNumData / SJMEM GetNumData), 10 = IsGetChunk,
- * 11 = EntryErrFunc. Slots 0-2 are NULL in retail (reserved base-object
- * methods). The transport supply objects (ringObj) share the layout.
- * Slots 6/7/8/9 are also invoked with narrower arg lists at some call
- * sites (retail passes fewer args there). */
-struct SjObjVtbl {
-    void (*reserved0)(void *self);                               /* 0x00 NULL in retail */
-    void (*reserved1)(void *self);                               /* 0x04 NULL in retail */
-    void (*reserved2)(void *self);                               /* 0x08 NULL in retail */
-    void (*destroy)(void *self);                                 /* 0x0C SJRBF_Destroy */
-    void *(*getUuid)(void *self);                                /* 0x10 SJRBF_GetUuid */
-    void (*reset)(void *self);                                   /* 0x14 SJRBF_Reset */
-    int (*getChunk)(void *self, int mode, int size, void *out);  /* 0x18 SJRBF_GetChunk */
-    int (*ungetChunk)(void *self, int mode, void *chunk);        /* 0x1C SJRBF_UngetChunk */
-    int (*putChunk)(void *self, int mode, void *chunk);          /* 0x20 SJRBF_PutChunk */
-    int (*getAvail)(void *self, int mode);                       /* 0x24 SJRBF_GetNumData */
-    int (*isGetChunk)(void *self, int mode, int size, int *out); /* 0x28 SJRBF_IsGetChunk */
-    void (*entryErrFunc)(void *self, void *cb, void *arg);       /* 0x2C SJRBF_EntryErrFunc */
-};
-
-/* Fetch an SJ object's method table (its first word). */
-#define SJ_VT(obj) (*(struct SjObjVtbl **)(obj))
-
-/* Helper: get one buffer slot of the player handle */
-static inline SfdBuf *sfbuf_slot(void *self, int idx) {
-    return &((SfdHandle *)self)->buf[idx];
-}
 
 /*
  * SFBUF_Init - Initialize global buffer allocators
@@ -90,125 +43,32 @@ static inline SfdBuf *sfbuf_slot(void *self, int idx) {
  * internal buffer handles, stores them in globals, then destroys
  * the temporary objects.
  */
-void SFBUF_Init(void) {
+void SFBUF_Init(void *work) {
     void *pool[2];
-    void *obj;
+    SJ obj;
 
     /* Create ring buffer and get its handle */
     obj = SJRBF_Create(pool, 8, 0);
-    sfbuf_sjrbf_uuid = SJ_VT(obj)->getUuid(obj);
-    SJ_VT(obj)->destroy(obj);
+    sfbuf_sjrbf_uuid = obj->vtbl->GetUuid(obj);
+    obj->vtbl->Destroy(obj);
 
     /* Create memory buffer and get its handle */
     obj = SJMEM_Create(pool, 8);
-    sfbuf_sjmem_uuid = SJ_VT(obj)->getUuid(obj);
-    SJ_VT(obj)->destroy(obj);
+    sfbuf_sjmem_uuid = obj->vtbl->GetUuid(obj);
+    obj->vtbl->Destroy(obj);
 }
 
-/*
- * sfbuf_InitRingSj - Initialize a single ring buffer slot
- *
- * Sets up the ring buffer at the given index with the specified
- * buffer size, extra size, and PTS queue initialization.
- */
-static int sfbuf_InitRingSj(SfdBuf *area, u32 *cumulative, u32 *sizes,
-                              int idx, u32 extraSize) {
-    u32 err;
-    int active;
-    int state;
-    SfdBuf *b;
-    u32 bufSize;
-    struct RingHead {
-        u32 f10, f14, f18, f1c, f20, f24;
-    } head;
-    u32 cs;
-    void *ringObj;
-
-    b = &area[idx];
-    bufSize = sizes[idx];
-
-    if (bufSize == 0) {
-        /* Buffer not allocated - mark inactive */
-        active = 0;
-        state = 4; /* not active */
-        goto store;
-    }
-
-    err = 0;
-
-    head.f10 = err;
-    active = 1;
-    state = 5; /* active */
-    head.f18 = cumulative[idx]; /* buffer memory pointer */
-    head.f1c = bufSize - extraSize;
-
-    /* Allocate ring buffer */
-    if ((s32)(bufSize - extraSize) <= 0) {
-        err = SFLIB_SetErr(NULL, SFBUF_ERR_BASE + 0x0C);
-    } else {
-        head.f20 = extraSize;
-        head.f24 = err;
-        ringObj = SJRBF_Create((void *)cumulative[idx], bufSize - extraSize, extraSize);
-        head.f14 = (u32)ringObj;
-        if (ringObj == NULL) {
-            err = SFLIB_SetErr(NULL, SFBUF_ERR_BASE + 0x0A);
-        } else {
-            err = 0;
-        }
-    }
-
-    if (err != 0) {
-        return err;
-    }
-
-    /* Lock and initialize buffer fields */
-    SFLIB_LockCs(&cs);
-    b->valid = 1;
-    *(struct RingHead *)&b->sup.memPtr = head;
-    b->sup.dlmPos = 0;
-    b->sup.dlmSize = 0;
-    b->sup.wTot = 0;
-    b->sup.rTot = 0;
-    SFLIB_UnlockCs(&cs);
-
-    /* Initialize PTS queue */
-    SFPTS_InitPtsQue(&b->pts);
-
-store:
-    /* Set buffer metadata */
-    b->state = state;
-    b->valid = active;
-    b->prepFlg = 0;
-    b->termFlg = 0;
-    b->inTrn = 9;
-    b->outTrn = 9;
-    return 0;
-}
-
-/*
- * SFBUF_InitHn - Initialize buffer handle with all ring buffers
- *
- * Sets up the complete buffer system: initializes ring buffers,
- * configures video frame buffers and audio ring buffers, and
- * sets initial state.
- *
- * @param self   Buffer handle pointer
- * @param idx    Buffer group index
- * @param config Configuration array with sizes and metadata
- */
-int SFBUF_InitHn(void *hn, void *area, u32 *cfg) {
-    /* Base of the buffer area; kept live through the final state stores */
-    SfdBuf *base = (SfdBuf *)area;
-    u32 cumulative[8];
-    /* Size table starts at cfg[2]: sizes[i] == cfg[2 + i] */
-    u32 *sizes = cfg + 2;
+/* Sets up all buffer slots of a player from its creation parameters */
+s32 SFBUF_InitHn(SfdHandle *hn, SfdBuf *base, SfdCreateCfg *cfg) {
+    u8 *cumulative[8];
+    s32 *sizes = cfg->bufSiz;
     s32 extraSize;
     s32 r;
-    u32 sum;
+    s32 i;
+    u8 *sum;
 
-    /* Build cumulative offset array: starts at cfg[1], each entry adds
-     * the previous size from the size table. */
-    sum = cfg[1];
+    /* The slots follow each other in the stream buffer */
+    sum = cfg->stmBuf;
     cumulative[0] = sum;
     sum += sizes[0]; cumulative[1] = sum;
     sum += sizes[1]; cumulative[2] = sum;
@@ -218,8 +78,7 @@ int SFBUF_InitHn(void *hn, void *area, u32 *cfg) {
     sum += sizes[5]; cumulative[6] = sum;
     sum += sizes[6]; cumulative[7] = sum;
 
-    /* Extra per-slot size = sizes[0] modulo the slot-count field */
-    extraSize = (s32)sizes[0] % (s32)cfg[11];
+    extraSize = sizes[0] % cfg->packSiz;
 
     /* Initialize the three ring buffer slots, returning on first failure.
      * Slot 1 uses a fixed 0x800 extra size. */
@@ -245,18 +104,77 @@ int SFBUF_InitHn(void *hn, void *area, u32 *cfg) {
     base[7].termFlg = 0;
     base[7].inTrn = 9;
     base[7].outTrn = 9;
-    base[7].sup.memPtr = 0;
-    base[7].sup.sj = NULL;
-    base[7].sup.base = 0;
-    base[7].sup.size = 0;
-    base[7].sup.extra = 0;
-    base[7].sup.field_0x14 = 0;
-    base[7].sup.dlmPos = 0;
-    base[7].sup.dlmSize = 0;
-    base[7].sup.wTot = 0;
-    base[7].sup.rTot = 0;
-    base[7].pts.entries = NULL;
-    base[7].pts.maxIdx = 0;
+    for (i = 0; i < 3; i++) {
+        base[7].u.uoch[i].sj = NULL;
+        base[7].u.uoch[i].fn = NULL;
+        base[7].u.uoch[i].usrFn = NULL;
+        base[7].u.uoch[i].usrArg = NULL;
+    }
+    return 0;
+}
+
+/* Creates the ring buffer over size bytes; the last extra bytes repeat its
+ * start. */
+static s32 sfbuf_CreateRingSj(SfdSupplySj *sup, u8 *adr, s32 size, s32 extra) {
+    sup->type = SFD_SJ_RBF;
+    sup->base = adr;
+    sup->size = size - extra;
+    if (sup->size <= 0) {
+        return SFLIB_SetErr(NULL, SFBUF_ERR_BASE + 0x0C);
+    }
+    sup->extra = extra;
+    sup->field_0x14 = 0;
+    sup->sj = SJRBF_Create(adr, sup->size, extra);
+    if (sup->sj == NULL) {
+        return SFLIB_SetErr(NULL, SFBUF_ERR_BASE + 0x0A);
+    }
+    return 0;
+}
+
+/*
+ * sfbuf_InitRingSj - Initialize a single ring buffer slot
+ *
+ * Sets up the ring buffer at the given index with the specified
+ * buffer size, extra size, and PTS queue initialization.
+ */
+s32 sfbuf_InitRingSj(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx, s32 extra) {
+    s32 size = sizes[idx];
+    s32 active;
+    s32 state;
+    s32 err;
+    SfdSupplySj sup;
+    u32 cs;
+    SfdBuf *b;
+
+    b = &buf[idx];
+    if (size == 0) {
+        /* Buffer not allocated - mark inactive */
+        active = 0;
+        state = SFBUF_STATE_READY;
+    } else {
+        active = 1;
+        state = SFBUF_STATE_ACTIVE;
+        err = sfbuf_CreateRingSj(&sup, adr[idx], size, extra);
+        if (err != 0) {
+            return err;
+        }
+
+        SFLIB_LockCs(&cs);
+        b->valid = 1;
+        b->u.ring.sup = sup;
+        b->u.ring.dlmPos = NULL;
+        b->u.ring.dlmEnd = NULL;
+        b->u.ring.wTot = 0;
+        b->u.ring.rTot = 0;
+        SFLIB_UnlockCs(&cs);
+        SFPTS_InitPtsQue(&b->u.ring.pts);
+    }
+    b->state = state;
+    b->valid = active;
+    b->prepFlg = 0;
+    b->termFlg = 0;
+    b->inTrn = 9;
+    b->outTrn = 9;
     return 0;
 }
 
@@ -269,18 +187,18 @@ int SFBUF_InitHn(void *hn, void *area, u32 *cfg) {
 /* Destroys the SJ object of one buffer slot and clears it. Kept out of
  * SFBUF_DestroySj's dataflow so the record address stays materialized
  * across the virtual call. */
-static void sfbuf_DestroySlot(SfdSupply *slot) {
-    if (slot->sj != NULL) {
-        SJ_VT(slot->sj)->destroy(slot->sj);
-        slot->sj = NULL;
+static void sfbuf_DestroySlot(SfdRingBuf *slot) {
+    if (slot->sup.sj != NULL) {
+        slot->sup.sj->vtbl->Destroy(slot->sup.sj);
+        slot->sup.sj = NULL;
     }
 }
 
 /* The supply record address is kept in its own local: retail materialises the
  * slot base once and indexes the SJ object off it. */
-void SFBUF_DestroySj(void *self) {
-    SfdBuf *slots = sfbuf_slot(self, 0);
-    SfdSupply *rec = &slots[0].sup;
+void SFBUF_DestroySj(SfdHandle *self) {
+    SfdBuf *slots = self->buf;
+    SfdRingBuf *rec = &slots[0].u.ring;
 
     /* Ring buffer */
     if (slots[0].state == SFBUF_STATE_ACTIVE) {
@@ -288,13 +206,13 @@ void SFBUF_DestroySj(void *self) {
     }
 
     /* Vfrm buffer */
-    rec = &slots[1].sup;
+    rec = &slots[1].u.ring;
     if (slots[1].state == SFBUF_STATE_ACTIVE) {
         sfbuf_DestroySlot(rec);
     }
 
     /* Aring buffer */
-    rec = &slots[2].sup;
+    rec = &slots[2].u.ring;
     if (slots[2].state == SFBUF_STATE_ACTIVE) {
         sfbuf_DestroySlot(rec);
     }
@@ -306,31 +224,25 @@ void SFBUF_DestroySj(void *self) {
  * Sets up a video frame buffer at the given index with the specified
  * sizes and pointers. Initializes the VFRM frame queue structure.
  */
-void sfbuf_InitVfrmBuf(void *hn, void *area, u32 *cumulative,
-                        u32 *sizes, int idx) {
-    u8 *p = (u8 *)area + idx * SFBUF_BUF_STRIDE;
-    u32 ptrVal = sizes[idx];
-    u32 valid = (u32)(-(s32)ptrVal | ptrVal) >> 31; /* non-zero check */
-    SfdVfrm *vfrm = ((SfdHandle *)hn)->vfrm;
-    int i;
+void sfbuf_InitVfrmBuf(SfdHandle *hn, SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx) {
+    SfdVfrm *vfrm = hn->vfrm;
+    SfdBuf *b = &buf[idx];
+    s32 valid = (sizes[idx] != 0);
+    s32 i;
 
-    *(u32 *)(p + 0x00) = 1; /* VFRM type */
-    *(u32 *)(p + 0x04) = valid;
-    *(u32 *)(p + 0x08) = 0;
-    *(u32 *)(p + 0x0C) = 0;
-    *(u32 *)(p + 0x4C) = 9;
-    *(u32 *)(p + 0x50) = 9;
-    *(u32 *)(p + 0x10) = cumulative[idx];
-    *(u32 *)(p + 0x14) = sizes[idx];
-    *(u32 *)(p + 0x18) = 0;
-    *(u32 *)(p + 0x1C) = 0;
-
-    /* Set up VFRM frame queue at offset 0x20 */
-    *(u32 *)(p + 0x20) = (u32)vfrm;
-
-    /* Clear the 16 frame slots of the VFRM queue (stride 0x88) */
+    b->state = 1;
+    b->valid = valid;
+    b->prepFlg = 0;
+    b->termFlg = 0;
+    b->inTrn = 9;
+    b->outTrn = 9;
+    b->u.vfrm.memPtr = adr[idx];
+    b->u.vfrm.size = sizes[idx];
+    b->u.vfrm.field_0x08 = 0;
+    b->u.vfrm.field_0x0c = 0;
+    b->u.vfrm.vfrm = vfrm;
     for (i = 0; i < 16; i++) {
-        *(u32 *)(*(u32 *)(p + 0x20) + i * 0x88) = 0;
+        b->u.vfrm.vfrm[i].state = 0;
     }
 }
 
@@ -340,116 +252,91 @@ void sfbuf_InitVfrmBuf(void *hn, void *area, u32 *cumulative,
  * Sets up an audio ring buffer at the given index with the specified
  * sizes and pointers. Clears all ring control fields.
  */
-void sfbuf_InitAringBuf(void *self, u32 *cumulative, u32 *sizes, int idx) {
-    u8 *p = (u8 *)self + idx * SFBUF_BUF_STRIDE;
-    u32 valid = (u32)(sizes[idx] != 0); /* non-zero check - local forces early load */
+void sfbuf_InitAringBuf(SfdBuf *buf, u8 **adr, s32 *sizes, s32 idx) {
+    SfdBuf *b = &buf[idx];
+    s32 valid = (sizes[idx] != 0);
+    s32 i;
 
-    *(u32 *)(p + 0x00) = 2; /* ARING type */
-    *(u32 *)(p + 0x04) = valid;
-    *(u32 *)(p + 0x08) = 0;
-    *(u32 *)(p + 0x0C) = 0;
-    *(u32 *)(p + 0x4C) = 9;
-    *(u32 *)(p + 0x50) = 9;
-    *(u32 *)(p + 0x10) = cumulative[idx];
-    *(u32 *)(p + 0x14) = sizes[idx];
-    *(u32 *)(p + 0x18) = 0;
-    *(u32 *)(p + 0x1C) = 0;
-    *(u32 *)(p + 0x20) = 0;
-    *(u32 *)(p + 0x24) = 0;
-    *(u32 *)(p + 0x28) = 0;
-    *(u32 *)(p + 0x2C) = 0;
-    *(u32 *)(p + 0x30) = 0;
-    *(u32 *)(p + 0x34) = 0;
-    *(u32 *)(p + 0x38) = 0;
-    *(u32 *)(p + 0x3C) = 0;
+    b->state = 2;
+    b->valid = valid;
+    b->prepFlg = 0;
+    b->termFlg = 0;
+    b->inTrn = 9;
+    b->outTrn = 9;
+    b->u.aring.memPtr = adr[idx];
+    b->u.aring.size = sizes[idx];
+    for (i = 0; i < 10; i++) {
+        b->u.aring.field_0x08[i] = 0;
+    }
 }
 
-/*
- * SFBUF_SetSupplySj - Set supply buffer configuration
- *
- * Validates the supply configuration and copies it into the
- * appropriate ring buffer's supply section. Also resets the PTS queue.
- *
- * @param self    Buffer handle
- * @param idx     Transport index (1=video, 2=audio, 3=subtitle)
- * @param supply  Supply configuration (ptr, size, readLen, writeLen, ...)
- * @return 0 on success, -1 on error
- */
-s32 SFBUF_SetSupplySj(void *self, u32 *supply) {
-    SfdHandle *hn = (SfdHandle *)self;
-    SfdBuf *b;
-    s32 res;
-    int idx;
-    u32 cs;
-    u32 flag;
-
-    /* Validate supply configuration */
-    res = 0;
-    if (supply[1] == 0) {
-        res = -1;
-    } else if (supply[0] == 0) {
-        if (supply[2] == 0) {
-            res = -1;
-        } else if ((s32)supply[3] <= 0) {
-            res = -1;
-        } else if ((s32)supply[5] > 0) {
-            res = -1;
+/* Checks what the application passed to SFBUF_SetSupplySj(). */
+static s32 sfbuf_ChkSupplySj(SfdSupplySj *sup) {
+    if (sup->sj == NULL) {
+        return -1;
+    }
+    if (sup->type == SFD_SJ_RBF) {
+        if (sup->base == NULL) {
+            return -1;
+        }
+        if (sup->size <= 0) {
+            return -1;
+        }
+        if (sup->field_0x14 > 0) {
+            return -1;
         }
     }
+    return 0;
+}
 
-    if (res != 0) {
-        return SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x08);
-    }
+/* Ring buffer the first set-up transport reads from. */
+static s32 sfbuf_GetSupplyIdx(SfdHandle *self) {
+    s32 idx;
 
-    /* Determine buffer index from transport type */
     if (SFTRN_IsSetup(self, 1)) {
         idx = 0;
     } else if (SFTRN_IsSetup(self, 2)) {
         idx = 1;
     } else {
-        /* No video/audio transport: a set-up subtitle transport selects
-         * buffer 2, otherwise the default index 0 is used. */
-        s32 sub = SFTRN_IsSetup(self, 3);
+        s32 isSetup = SFTRN_IsSetup(self, 3);
+
         idx = 0;
-        if (sub) {
+        if (isSetup) {
             idx = 2;
         }
     }
+    return idx;
+}
 
-    b = &hn->buf[idx];
+/*
+ * SFBUF_SetSupplySj - Install the stream joint supplied by the application
+ *
+ * @return 0 on success, error code on failure
+ */
+s32 SFBUF_SetSupplySj(SfdHandle *self, SfdSupplySj *sup) {
+    s32 valid;
+    SfdBuf *b;
+    SfdRingBuf *ring;
+    u32 cs;
 
-    /* Check that buffer is in ready state */
+    if (sfbuf_ChkSupplySj(sup) != 0) {
+        return SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x08);
+    }
+    b = &self->buf[sfbuf_GetSupplyIdx(self)];
+    ring = &b->u.ring;
     if (b->state != SFBUF_STATE_READY) {
         return SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x09);
     }
-
-    /* Compute non-zero flag for supply size */
-    flag = (u32)(-(s32)supply[1] | supply[1]) >> 31;
-
+    valid = (sup->sj != NULL);
     SFLIB_LockCs(&cs);
-
-    /* Store active flag */
-    b->valid = flag;
-
-    /* Copy the supply block (memory, SJ object, ring geometry) */
-    b->sup.memPtr = supply[0];
-    b->sup.sj = (void *)supply[1];
-    b->sup.base = supply[2];
-    b->sup.size = supply[3];
-    b->sup.extra = supply[4];
-    b->sup.field_0x14 = supply[5];
-
-    /* Clear counters and state */
-    b->sup.dlmPos = 0;
-    b->sup.dlmSize = 0;
-    b->sup.wTot = 0;
-    b->sup.rTot = 0;
-
+    b->valid = valid;
+    ring->sup = *sup;
+    ring->dlmPos = NULL;
+    ring->dlmEnd = NULL;
+    ring->wTot = 0;
+    ring->rTot = 0;
     SFLIB_UnlockCs(&cs);
-
-    /* Reset PTS queue */
-    SFPTS_ResetPtsQue(&b->pts);
-
+    SFPTS_ResetPtsQue(&ring->pts);
     return 0;
 }
 
@@ -462,27 +349,10 @@ s32 SFBUF_SetSupplySj(void *self, u32 *supply) {
  * @param self  Buffer handle
  * @return 1 if supply available, 0 otherwise
  */
-int fn_803C1CAC(void *self) {
-    int bufIdx;
-    SfdBuf *slot;
+s32 fn_803C1CAC(SfdHandle *self) {
+    SfdBuf *b = &self->buf[sfbuf_GetSupplyIdx(self)];
 
-    if (SFTRN_IsSetup(self, 1)) {
-        bufIdx = 0;
-    } else if (SFTRN_IsSetup(self, 2)) {
-        bufIdx = 1;
-    } else {
-        /* No video/audio transport: a set-up subtitle transport selects
-         * buffer 2, otherwise the default index 0 is used. */
-        s32 sub = SFTRN_IsSetup(self, 3);
-        bufIdx = 0;
-        if (sub) {
-            bufIdx = 2;
-        }
-    }
-
-    slot = sfbuf_slot(self, bufIdx);
-
-    if (slot->valid == 0 || slot->sup.sj == 0) {
+    if (b->valid == 0 || b->u.ring.sup.sj == NULL) {
         return 0;
     }
     return 1;
@@ -498,8 +368,8 @@ int fn_803C1CAC(void *self) {
  * @param sub_idx Sub-index (UOCH slot)
  * @param src     Source UOCH data (4 x u32)
  */
-void SFBUF_SetUoch(void *self, int idx, int sub_idx, u32 *src) {
-    ((SfbufUoch *)((u8 *)self + idx * SFBUF_BUF_STRIDE + 0x13C8))[sub_idx] = *(SfbufUoch *)src;
+void SFBUF_SetUoch(SfdHandle *self, s32 idx, s32 sub_idx, SfdUoch *src) {
+    self->buf[idx].u.uoch[sub_idx] = *src;
 }
 
 /*
@@ -507,189 +377,150 @@ void SFBUF_SetUoch(void *self, int idx, int sub_idx, u32 *src) {
  *
  * Reads a 4-field UOCH structure from the buffer's UOCH slot.
  */
-void SFBUF_GetUoch(void *self, int idx, int sub_idx, u32 *dst) {
-    *(SfbufUoch *)dst = ((SfbufUoch *)((u8 *)self + idx * SFBUF_BUF_STRIDE + 0x13C8))[sub_idx];
+void SFBUF_GetUoch(SfdHandle *self, s32 idx, s32 sub_idx, SfdUoch *dst) {
+    *dst = self->buf[idx].u.uoch[sub_idx];
 }
 
-/*
- * sfbuf_RingGetSub - Internal ring buffer get operation
- *
- * Retrieves data from the ring buffer at the specified index.
- * Mode 0 = write access, Mode 1 = read access.
- *
- * @param self  Buffer handle
- * @param idx   Buffer index (passed as pointer value)
- * @param out   Output data structure
- * @param mode  Access mode (0=write, 1=read)
- */
-s32 sfbuf_RingGetSub(void *self, int idx, u32 *out, int mode) {
-    SfdBuf *b = sfbuf_slot(self, idx);
-    u32 zero = 0;
-    u32 maxCnt = 0x7FFFFFFF;
-    u32 avail;
-    u32 info[2];
-    u32 chunk[2];
-    u32 active;
-    void *ringObj;
-    s32 i;
+/* Looks at everything on one line of a stream joint without taking it: two
+ * pieces when it wraps around. */
+static void sfbuf_PeekChunk(SJ sj, s32 id, SJCK *ck, SJCK *ck2) {
+    s32 num = sj->vtbl->GetNumData(sj, id);
 
-    /* Clear output structure */
-    for (i = 0; i < 7; i++) {
-        out[i] = zero;
-    }
-
-    /* Check if buffer is active */
-    active = b->valid;
-    ringObj = b->sup.sj;
-    if (active == 0 || ringObj == NULL) {
-        return 0;
-    }
-
-    /* Query available size and take a chunk covering the whole ring */
-    avail = (u32)SJ_VT(ringObj)->getAvail(ringObj, mode);
-    SJ_VT(ringObj)->getChunk(ringObj, mode, maxCnt, info);
-
-    if ((s32)info[1] < (s32)avail) {
-        /* Data wraps: take and return the second (pre-wrap) chunk */
-        SJ_VT(ringObj)->getChunk(ringObj, mode, maxCnt, chunk);
-        SJ_VT(ringObj)->ungetChunk(ringObj, mode, chunk);
+    sj->vtbl->GetChunk(sj, id, 0x7FFFFFFF, ck);
+    if (ck->len < num) {
+        sj->vtbl->GetChunk(sj, id, 0x7FFFFFFF, ck2);
+        sj->vtbl->UngetChunk(sj, id, ck2);
     } else {
-        chunk[0] = zero;
-        chunk[1] = zero;
+        ck2->data = NULL;
+        ck2->len = 0;
     }
-
-    /* Undo the initial chunk reservation */
-    SJ_VT(ringObj)->ungetChunk(ringObj, mode, info);
-
-    out[0] = info[0];
-    out[1] = info[1];
-    out[2] = chunk[0];
-    out[3] = chunk[1];
-    return 0;
+    sj->vtbl->UngetChunk(sj, id, ck);
 }
 
 /*
  * SFBUF_RingGetWrite - Get write access to ring buffer
  */
-void SFBUF_RingGetWrite(void *self, int idx, u32 *out) {
-    sfbuf_RingGetSub(self, idx, out, 0);
+s32 SFBUF_RingGetWrite(SfdHandle *self, s32 idx, SfdRingInf *inf) {
+    return sfbuf_RingGetSub(self, idx, inf, SJ_FREE);
 }
 
 /*
  * SFBUF_RingGetRead - Get read access to ring buffer
  */
-void SFBUF_RingGetRead(void *self, int idx, u32 *out) {
-    sfbuf_RingGetSub(self, idx, out, 1);
+s32 SFBUF_RingGetRead(SfdHandle *self, s32 idx, SfdRingInf *inf) {
+    return sfbuf_RingGetSub(self, idx, inf, SJ_DATA);
 }
 
 /*
- * sfbuf_RingAddSub - Internal ring buffer add operation
- *
- * Adds data to the ring buffer at the specified index.
- * Handles write pointer advancement and PTS tracking.
- *
- * @param self   Buffer handle
- * @param idx    Buffer index
- * @param size   Data size to add
- * @param mode   Access mode (0=write, 1=read)
- * @return 0 on success, error code on failure
+ * sfbuf_RingGetSub - Describe the readable or writable part of a ring buffer
  */
-s32 sfbuf_RingAddSub(void *self, int idx, u32 size, int mode) {
-    SfdBuf *b = sfbuf_slot(self, idx);
-    s32 result = 0;
-    void *rb = b->sup.sj;
+s32 sfbuf_RingGetSub(SfdHandle *self, s32 idx, SfdRingInf *inf, s32 id) {
+    SfdBuf *b = &self->buf[idx];
+    SJ sj;
+    SJCK ck;
+    SJCK ck2;
 
-    if (size == 0) {
+    inf->ck[0].data = NULL;
+    inf->ck[0].len = 0;
+    inf->ck[1].data = NULL;
+    inf->ck[1].len = 0;
+    inf->field_0x10[0] = 0;
+    inf->field_0x10[1] = 0;
+    inf->field_0x10[2] = 0;
+    sj = b->u.ring.sup.sj;
+    if (b->valid == 0 || sj == NULL) {
         return 0;
     }
-    if (b->valid == 0 || rb == NULL) {
-        return 0;
+    sfbuf_PeekChunk(sj, id, &ck, &ck2);
+    inf->ck[0].data = ck.data;
+    inf->ck[0].len = ck.len;
+    inf->ck[1].data = ck2.data;
+    inf->ck[1].len = ck2.len;
+    return 0;
+}
+
+/* The recorded DLM no longer points at live data once it was read. */
+static void sfbuf_UpdateDlm(SfdRingBuf *ring) {
+    SJCK ck;
+    SJCK ck2;
+    u8 *pos;
+
+    sfbuf_PeekChunk(ring->sup.sj, SJ_DATA, &ck, &ck2);
+    pos = ring->dlmPos;
+    if (pos >= ck.data && pos < ck.data + ck.len) {
+        return;
     }
-
-    {
-        u32 info[2];
-
-        /* Reserve space for the incoming data. Note: retail passes the raw
-         * access-mode word as the size argument of this first call. */
-        SJ_VT(rb)->getChunk(rb, mode, size, info);
-        SJ_VT(rb)->putChunk(rb, (mode == 0), info);
-
-        if ((s32)info[1] < (s32)size) {
-            /* Ring wraps: reserve the pre-wrap remainder too */
-            u32 chunk[2];
-            u32 remain = size - info[1];
-
-            SJ_VT(rb)->getChunk(rb, mode, remain, chunk);
-            SJ_VT(rb)->putChunk(rb, (mode == 0), chunk);
-
-            if ((s32)chunk[1] < (s32)remain) {
-                result = SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x0B);
-            }
-        }
-
-        /* Track DLM (decode latency marker) position validity for reads
-         * on the video ring only. */
-        if (mode == 1 && idx == 1) {
-            void *sj = b->sup.sj;
-            u32 avail;
-            u32 buf2[2];
-            u32 buf[2];
-            u32 pos;
-
-            avail = SJ_VT(sj)->getAvail(sj, 1);
-            SJ_VT(sj)->getChunk(sj, 1, 0x7FFFFFFF, buf);
-
-            if ((s32)buf[1] < (s32)avail) {
-                /* Data wraps: fetch and inspect the second segment */
-                SJ_VT(sj)->getChunk(sj, 1, 0x7FFFFFFF, buf2);
-                SJ_VT(sj)->ungetChunk(sj, 1, buf2);
-            } else {
-                buf2[0] = 0;
-                buf2[1] = 0;
-            }
-
-            SJ_VT(sj)->ungetChunk(sj, 1, buf);
-
-            /* If the recorded DLM position lies in neither segment,
-             * it no longer points at live data - clear it. */
-            pos = b->sup.dlmPos;
-            if (!((pos >= buf[0] && pos < buf[0] + buf[1]) ||
-                  (pos >= buf2[0] && pos < buf2[0] + buf2[1]))) {
-                b->sup.dlmPos = 0;
-                b->sup.dlmSize = 0;
-            }
-        }
-
-        /* Advance the running total (read total for reads, write total
-         * for writes) unless it is disabled (negative). */
-        if (mode == 1) {
-            if ((s32)b->sup.rTot >= 0) {
-                b->sup.rTot += size;
-            }
-        } else {
-            if ((s32)b->sup.wTot >= 0) {
-                b->sup.wTot += size;
-            }
-        }
+    if (pos >= ck2.data && pos < ck2.data + ck2.len) {
+        return;
     }
-
-    /* Mark handle as updated */
-    ((SfdHandle *)self)->field_0x0050 = 1;
-    return result;
+    ring->dlmPos = NULL;
+    ring->dlmEnd = NULL;
 }
 
 /*
  * SFBUF_RingAddWrite - Add data to ring buffer (write mode)
  */
-void SFBUF_RingAddWrite(void *self, int idx, u32 size) {
-    sfbuf_RingAddSub(self, idx, size, 0);
+s32 SFBUF_RingAddWrite(SfdHandle *self, s32 idx, s32 size, s32 arg3) {
+    return sfbuf_RingAddSub(self, idx, size, 0);
 }
 
 /*
  * SFBUF_RingAddRead - Add data to ring buffer (read mode)
  */
-void SFBUF_RingAddRead(void *self, int idx, u32 size) {
-    sfbuf_RingAddSub(self, idx, size, 1);
+s32 SFBUF_RingAddRead(SfdHandle *self, s32 idx, s32 size) {
+    return sfbuf_RingAddSub(self, idx, size, 1);
+}
+
+/* Hands up to nbyte bytes over to the other line. */
+static void sfbuf_MoveChunk(SJ sj, s32 id, s32 nbyte, SJCK *ck) {
+    s32 dst = (id == SJ_FREE) ? SJ_DATA : SJ_FREE;
+
+    sj->vtbl->GetChunk(sj, id, nbyte, ck);
+    sj->vtbl->PutChunk(sj, dst, ck);
+}
+
+/*
+ * sfbuf_RingAddSub - Move size bytes from one line of a ring buffer to the other
+ *
+ * @return 0 on success, error code on failure
+ */
+s32 sfbuf_RingAddSub(SfdHandle *self, s32 idx, s32 size, s32 id) {
+    s32 ret = 0;
+    SfdBuf *b = &self->buf[idx];
+    SfdRingBuf *ring = &b->u.ring;
+    SJ sj = ring->sup.sj;
+    SJCK ck;
+
+    if (size == 0) {
+        return 0;
+    }
+    if (b->valid == 0 || sj == NULL) {
+        return 0;
+    }
+    sfbuf_MoveChunk(sj, id, size, &ck);
+    if (ck.len < size) {
+        SJCK ck2;
+        s32 rest = size - ck.len;
+
+        sfbuf_MoveChunk(sj, id, rest, &ck2);
+        if (ck2.len < rest) {
+            ret = SFLIB_SetErr(self, SFBUF_ERR_BASE + 0x0B);
+        }
+    }
+    if (id == SJ_DATA && idx == 1) {
+        sfbuf_UpdateDlm(ring);
+    }
+    if (id == SJ_DATA) {
+        if (ring->rTot >= 0) {
+            ring->rTot += size;
+        }
+    } else {
+        if (ring->wTot >= 0) {
+            ring->wTot += size;
+        }
+    }
+    self->field_0x0050 = 1;
+    return ret;
 }
 
 /*
@@ -700,15 +531,15 @@ void SFBUF_RingAddRead(void *self, int idx, u32 size) {
  * @param self  Buffer handle
  * @param idx   Buffer index
  * @param dlm   Output: DLM pointer
- * @param size  Output: DLM size
+ * @param end   Output: end of the searched data
  */
-void SFBUF_RingGetDlm(void *self, int idx, u32 *dlm, u32 *size) {
-    SfdBuf *b = sfbuf_slot(self, idx);
+void SFBUF_RingGetDlm(SfdHandle *self, s32 idx, u8 **dlm, u8 **end) {
+    SfdBuf *b = &self->buf[idx];
     u32 cs;
 
     SFLIB_LockCs(&cs);
-    *dlm = b->sup.dlmPos;
-    *size = b->sup.dlmSize;
+    *dlm = b->u.ring.dlmPos;
+    *end = b->u.ring.dlmEnd;
     SFLIB_UnlockCs(&cs);
 }
 
@@ -720,15 +551,15 @@ void SFBUF_RingGetDlm(void *self, int idx, u32 *dlm, u32 *size) {
  * @param self  Buffer handle
  * @param idx   Buffer index
  * @param dlm   DLM pointer value
- * @param size  DLM size value
+ * @param end   End of the searched data
  */
-void SFBUF_RingSetDlm(void *self, int idx, u32 dlm, u32 size) {
-    SfdBuf *b = sfbuf_slot(self, idx);
+void SFBUF_RingSetDlm(SfdHandle *self, s32 idx, u8 *dlm, u8 *end) {
+    SfdBuf *b = &self->buf[idx];
     u32 cs;
 
     SFLIB_LockCs(&cs);
-    b->sup.dlmPos = dlm;
-    b->sup.dlmSize = size;
+    b->u.ring.dlmPos = dlm;
+    b->u.ring.dlmEnd = end;
     SFLIB_UnlockCs(&cs);
 }
 
@@ -739,8 +570,8 @@ void SFBUF_RingSetDlm(void *self, int idx, u32 dlm, u32 size) {
  * @param idx   Buffer index
  * @return Buffer size in bytes
  */
-u32 SFBUF_GetRingBufSiz(void *self, u32 idx) {
-    return sfbuf_slot(self, idx)->sup.size;
+s32 SFBUF_GetRingBufSiz(SfdHandle *self, s32 idx) {
+    return self->buf[idx].u.ring.sup.size;
 }
 
 /*
@@ -750,8 +581,8 @@ u32 SFBUF_GetRingBufSiz(void *self, u32 idx) {
  * @param idx   Buffer index
  * @return Read total
  */
-u32 SFBUF_GetRTot(void *self, u32 idx) {
-    return sfbuf_slot(self, idx)->sup.rTot;
+s32 SFBUF_GetRTot(SfdHandle *self, s32 idx) {
+    return self->buf[idx].u.ring.rTot;
 }
 
 /*
@@ -764,23 +595,23 @@ u32 SFBUF_GetRTot(void *self, u32 idx) {
  * @param idx   Buffer index
  * @return Write total (clamped to 0x7FFFFFFF)
  */
-u32 SFBUF_GetWTot(void *self, int idx) {
-    SfdBuf *b = sfbuf_slot(self, idx);
+s32 SFBUF_GetWTot(SfdHandle *self, s32 idx) {
+    SfdBuf *b = &self->buf[idx];
     u32 cs;
-    u32 wtot;
-    u32 rtot;
+    s32 wtot;
+    s32 rtot;
 
     SFLIB_LockCs(&cs);
 
-    wtot = b->sup.wTot;
-    rtot = b->sup.rTot;
+    wtot = b->u.ring.wTot;
+    rtot = b->u.ring.rTot;
 
     if (wtot == 0 && rtot != 0) {
-        void *ringObj = b->sup.sj;
-        wtot = rtot + (u32)SJ_VT(ringObj)->getAvail(ringObj, 1);
+        SJ sj = b->u.ring.sup.sj;
+        wtot = rtot + sj->vtbl->GetNumData(sj, SJ_DATA);
     }
 
-    if ((s32)wtot < 0) {
+    if (wtot < 0) {
         wtot = 0x7FFFFFFF;
     }
 
@@ -797,8 +628,8 @@ u32 SFBUF_GetWTot(void *self, int idx) {
  * @param out   Output: pointer to store SJ object
  * @return 0 on success, error code on failure
  */
-s32 SFBUF_RingGetSj(void *self, s32 idx, void **out) {
-    SfdBuf *b = sfbuf_slot(self, idx);
+s32 SFBUF_RingGetSj(SfdHandle *self, s32 idx, SJ *out) {
+    SfdBuf *b = &self->buf[idx];
 
     *out = NULL;
 
@@ -808,7 +639,7 @@ s32 SFBUF_RingGetSj(void *self, s32 idx, void **out) {
     }
 
     /* Return the SJ object */
-    *out = b->sup.sj;
+    *out = b->u.ring.sup.sj;
     return 0;
 }
 
@@ -822,9 +653,9 @@ s32 SFBUF_RingGetSj(void *self, s32 idx, void **out) {
  * @param idx     Buffer index
  * @param addend  Value to add to read total
  */
-void SFBUF_AddRtotSj(void *self, int idx, int addend) {
-    u32 *ptr = &sfbuf_slot(self, idx)->sup.rTot;
-    if ((s32)*ptr < 0) return;
+void SFBUF_AddRtotSj(SfdHandle *self, s32 idx, s32 addend) {
+    s32 *ptr = &self->buf[idx].u.ring.rTot;
+    if (*ptr < 0) return;
     *ptr += addend;
 }
 
@@ -840,8 +671,8 @@ void SFBUF_AddRtotSj(void *self, int idx, int addend) {
  * @param size  Requested size
  * @return Result from transport layer, or 0 if active
  */
-int SFBUF_VfrmGetRead(void *self, int idx, int *out, int size) {
-    SfdBuf *b = sfbuf_slot(self, idx);
+int SFBUF_VfrmGetRead(SfdHandle *self, s32 idx, s32 *out, s32 size) {
+    SfdBuf *b = &self->buf[idx];
 
     if (b->valid == 0) {
         return SFTRN_CallTrtTrif(self, b->inTrn, 0x0B, out, size);
@@ -860,17 +691,17 @@ int SFBUF_VfrmGetRead(void *self, int idx, int *out, int size) {
  * @param size  Data size to add
  * @param flags Additional flags
  */
-int SFBUF_VfrmAddRead(void *self, int idx, u32 size, u32 flags) {
-    SfdBuf *b = sfbuf_slot(self, idx);
-    u32 savedFlags = flags;
+int SFBUF_VfrmAddRead(SfdHandle *self, s32 idx, s32 size, s32 flags) {
+    SfdBuf *b = &self->buf[idx];
+    s32 savedFlags = flags;
     s32 result = 0;
 
     if (b->valid == 0) {
         result = SFTRN_CallTrtTrif(self, b->inTrn, 0x0C,
-                                   (int *)(u32)size, (int)savedFlags);
+                                   (s32 *)size, savedFlags);
     }
 
-    ((SfdHandle *)self)->field_0x0050 = 1;
+    self->field_0x0050 = 1;
     return result;
 }
 
@@ -881,9 +712,9 @@ int SFBUF_VfrmAddRead(void *self, int idx, u32 size, u32 flags) {
  * @param idx   Buffer index (8 = skip)
  * @param val   Flag value
  */
-void SFBUF_SetPrepFlg(void *self, s32 idx, u32 val) {
+void SFBUF_SetPrepFlg(SfdHandle *self, s32 idx, u32 val) {
     if (idx == SFBUF_MAX_IDX) return;
-    sfbuf_slot(self, idx)->prepFlg = val;
+    self->buf[idx].prepFlg = val;
 }
 
 /*
@@ -893,9 +724,9 @@ void SFBUF_SetPrepFlg(void *self, s32 idx, u32 val) {
  * @param idx   Buffer index (8 = return 0)
  * @return Flag value
  */
-int SFBUF_GetPrepFlg(void *self, int idx) {
+int SFBUF_GetPrepFlg(SfdHandle *self, s32 idx) {
     if (idx == SFBUF_MAX_IDX) return 0;
-    return sfbuf_slot(self, idx)->prepFlg;
+    return self->buf[idx].prepFlg;
 }
 
 /*
@@ -905,9 +736,9 @@ int SFBUF_GetPrepFlg(void *self, int idx) {
  * @param idx   Buffer index (8 = skip)
  * @param val   Flag value
  */
-void SFBUF_SetTermFlg(void *self, s32 idx, u32 val) {
+void SFBUF_SetTermFlg(SfdHandle *self, s32 idx, u32 val) {
     if (idx == SFBUF_MAX_IDX) return;
-    sfbuf_slot(self, idx)->termFlg = val;
+    self->buf[idx].termFlg = val;
 }
 
 /*
@@ -917,9 +748,9 @@ void SFBUF_SetTermFlg(void *self, s32 idx, u32 val) {
  * @param idx   Buffer index (8 = return 1)
  * @return Flag value
  */
-int SFBUF_GetTermFlg(void *self, int idx) {
+int SFBUF_GetTermFlg(SfdHandle *self, s32 idx) {
     if (idx == SFBUF_MAX_IDX) return 1;
-    return sfbuf_slot(self, idx)->termFlg;
+    return self->buf[idx].termFlg;
 }
 
 /*
@@ -932,10 +763,10 @@ int SFBUF_GetTermFlg(void *self, int idx) {
  * @param idx   Buffer index
  * @return Total data size available
  */
-s32 SFBUF_RingGetDataSiz(void *self, int idx) {
-    u32 result[7];
-    sfbuf_RingGetSub(self, idx, result, 1);
-    return (s32)(result[1] + result[3]);
+s32 SFBUF_RingGetDataSiz(SfdHandle *self, s32 idx) {
+    SfdRingInf inf;
+    sfbuf_RingGetSub(self, idx, &inf, SJ_DATA);
+    return inf.ck[0].len + inf.ck[1].len;
 }
 
 /*
@@ -944,26 +775,26 @@ s32 SFBUF_RingGetDataSiz(void *self, int idx) {
  * Queries the flow control state from the appropriate buffer
  * object (ring buffer or memory buffer) and stores the results.
  *
- * @param self      Buffer handle
+ * @param sj        Stream joint
  * @param readCnt   Output: read flow count
  * @param writeCnt  Output: write flow count
  */
-void SFBUF_GetFlowCnt(void *self, u32 *readCnt, u32 *writeCnt) {
+void SFBUF_GetFlowCnt(SJ sj, u32 *readCnt, u32 *writeCnt) {
     u32 *w = writeCnt;
     u32 *r = readCnt;
     int flag;
 
     /* Identify the buffer object by its UUID (virtual slot 0x10) and
      * query flow counters through the matching concrete API. */
-    flag = (SJ_VT(self)->getUuid(self) == sfbuf_sjrbf_uuid);
+    flag = (sj->vtbl->GetUuid(sj) == sfbuf_sjrbf_uuid);
     if (flag) {
-        *r = SJRBF_GetFlowCnt(self, 1, 1);
-        *w = SJRBF_GetFlowCnt(self, 0, 1);
+        *r = SJRBF_GetFlowCnt(sj, 1, 1);
+        *w = SJRBF_GetFlowCnt(sj, 0, 1);
     } else {
-        flag = (SJ_VT(self)->getUuid(self) == sfbuf_sjmem_uuid);
+        flag = (sj->vtbl->GetUuid(sj) == sfbuf_sjmem_uuid);
         if (flag) {
-            *r = SJMEM_GetBufSize(self);
-            *w = *r - (u32)SJ_VT(self)->getAvail(self, 1);
+            *r = SJMEM_GetBufSize(sj);
+            *w = *r - sj->vtbl->GetNumData(sj, SJ_DATA);
         } else {
             *r = 0;
             *w = 0;

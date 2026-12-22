@@ -7123,3 +7123,5 @@ Counts are from that day's source. Don't change these without new evidence.
 - w2 round 2 (CtrlAct/actor), Wii/1.3 findings: `f(a + b)` with a const reference parameter schedules differently from `f(&(a + b))`; `if (x)` on a float gives
   `fcmpu x,0`, every written comparison gives `fcmpu 0,x`; const on pointer parameters decides load order. Leads: CfObject_getPosSample should return ml::CMat34*;
   tickTargetAct wants reference-taking wrappers around the segment queries. Walker sweepMoveEffects keeps `(int)targetId == 0`: no evidence for a better form.
+- w6 round 2 (CriWare): sfx_cnv and sfx_zmv finished. Close: sfmpv_DecodeFrm (3), sfmpv_DecodePicAtr (5), lsc_StatWait (1, retail loads the constant 1 twice),
+  adxsjd_decode_prep (4). mwsfcre_CreateSfd has the right length and instructions, registers only. SFD_Create's definition in sfd_ply.c is still untyped.

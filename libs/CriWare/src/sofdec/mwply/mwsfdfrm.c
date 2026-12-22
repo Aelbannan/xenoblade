@@ -219,10 +219,10 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, MwlSfdInfo* info, MwlSfdFrmInf* out) 
         }
     }
 
-    out->field_0x00 = f20;
-    out->field_0x08 = picKind;
-    out->field_0x0c = picW0;
-    out->field_0x10 = picH0;
+    out->bufAdr = (u8*)f20;
+    out->bufFmt = picKind;
+    out->width = picW0;
+    out->height = picH0;
     out->field_0x14 = picW;
     out->field_0x18 = picH;
     out->field_0x1c = f08;
@@ -322,27 +322,19 @@ void mwsffrm_SetSudDatInf(MWSFDPLY* a, MwlSfdInfo* b, MwlSfdFrmInf* out) {
     }
 }
 
-typedef struct {
-    u32 a, b, c;
-    s32 d, e, f;
-} MwSfdYccPlane;
+/* sfd_mpvf.c */
+void SFD_CalcYccPlane(u8* base, s32 width, s32 height, SfdYccPlane* ycc);
 
-typedef struct {
-    u32 a, b, c;
-    s16 d, e;
-} MwSfdYccPlaneTmp;
+void mwPlyCalcYccPlane(u8* bufAdr, s32 width, s32 height, MwsfdYccPlane* out) {
+    SfdYccPlane ycc;
 
-extern void SFD_CalcYccPlane(void *, void *, void *, void *);
-
-void mwPlyCalcYccPlane(void *a, void *b, void *c, MwSfdYccPlane *out) {
-    MwSfdYccPlaneTmp tmp;
-    SFD_CalcYccPlane(a, b, c, &tmp);
-    out->a = tmp.c;
-    out->b = tmp.a;
-    out->c = tmp.b;
-    out->d = tmp.e;
-    out->e = tmp.d;
-    out->f = tmp.d;
+    SFD_CalcYccPlane(bufAdr, width, height, &ycc);
+    out->y = ycc.y;
+    out->cb = ycc.cb;
+    out->cr = ycc.cr;
+    out->ypitch = ycc.ypitch;
+    out->cbpitch = ycc.cpitch;
+    out->crpitch = ycc.cpitch;
 }
 
 extern s32 MWSFD_IsEnableHndl(MWSFDPLY* self);

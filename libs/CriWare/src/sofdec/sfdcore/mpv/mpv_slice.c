@@ -4,11 +4,6 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_types.h"
 
-typedef struct MpvSjChunk {
-    const u8* p;
-    s32 size;
-} MpvSjChunk;
-
 /* DecSliceOne output: per-slice statistics written into the caller's struct. */
 typedef struct MpvSliceOut {
     s32 field_0x00;  /* 0x00 */
@@ -43,7 +38,7 @@ typedef struct MpvSlice {
     s32 ce0;                    /* 0xCE0 */
     s32 ce4;                    /* 0xCE4 */
     u8  padCE8[0xD2C - 0xCE8];
-    MpvSjChunk chunk;           /* 0xD2C */
+    SJCK chunk;           /* 0xD2C */
     s32 d34;                    /* 0xD34 */
     u8  padD38[0xD48 - 0xD38];
     s32 d48;                    /* 0xD48 */
@@ -53,22 +48,20 @@ typedef struct MpvSlice {
 } MpvSlice;
 
 extern s32 MPV_CheckDelim(const u8* p);
-extern s32 MPVHDEC_RecoverSj(void* self, s32 mask, void* sj);
+extern s32 MPVHDEC_RecoverSj(void* self, s32 mask, SJ sj);
 extern s32 MPVERR_SetCode(void* self, u32 code);
 extern void MPVDEC_ResetMv(void* self);
 extern void MPVDEC_ResetDc(void* self);
-extern void SJ_SplitChunk(const MpvSjChunk* src, s32 size, MpvSjChunk* dst1,
-                          MpvSjChunk* dst2);
 
-void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out);
+void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out);
 
 void MPVSL_Init(void) {}
 void MPVSL_Finish(void) {}
 void MPVSL_Create(void *self) { (void)self; }
 void MPVSL_Destroy(void *self) { (void)self; }
 
-s32 MPVSL_DecPicture(MpvSlice* self, void* sj) {
-    MpvSjChunk st;
+s32 MPVSL_DecPicture(MpvSlice* self, SJ sj) {
+    SJCK st;
     MpvSliceOut out;
     s32 total = 0;
     u32 maxCode = 257;
@@ -81,12 +74,12 @@ s32 MPVSL_DecPicture(MpvSlice* self, void* sj) {
         ret = MPVHDEC_RecoverSj(self, -1, sj);
         if (ret != 0)
             return MPVERR_SetCode(self, ret);
-        ((void (*)(void*, s32, s32, MpvSjChunk*))*(void**)((char*)*(void**)sj + 0x18))(
+        sj->vtbl->GetChunk(
             sj, 1, 0x7FFFFFFF, &st);
-        ((void (*)(void*, s32, MpvSjChunk*))*(void**)((char*)*(void**)sj + 0x1C))(
+        sj->vtbl->UngetChunk(
             sj, 1, &st);
-        if (st.size >= 4 && (MPV_CheckDelim(st.p) & 1)) {
-            u32 code = (u32)st.p[3] | 0x100;
+        if (st.len >= 4 && (MPV_CheckDelim(st.data) & 1)) {
+            u32 code = (u32)st.data[3] | 0x100;
             if (maxCode <= code) {
                 maxCode = code;
             } else {
@@ -109,8 +102,8 @@ s32 MPVSL_DecPicture(MpvSlice* self, void* sj) {
     return 0;
 }
 
-void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
-    MpvSjChunk rest;
+void MPVSL_DecSliceOne(MpvSlice* self, SJ sj, MpvSliceOut* out) {
+    SJCK rest;
     u32 buf;
     u32 cur;
     s32 bitoff;
@@ -129,11 +122,11 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
     be8 = self->be8;
     bec = self->bec;
 
-    ((void (*)(void*, s32, s32, MpvSjChunk*))*(void**)((char*)*(void**)sj + 0x18))(
+    sj->vtbl->GetChunk(
         sj, 1, 0x7FFFFFFF, &self->chunk);
 
     {
-        const u8* p8 = (const u8*)self->chunk.p;
+        const u8* p8 = self->chunk.data;
         const u8* qa = (const u8*)(uintptr_t)((u32)(uintptr_t)p8 & ~3u);
         bitoff = (s32)(p8 - qa) << 3;
         const u32* q = (const u32*)(uintptr_t)qa;
@@ -201,8 +194,8 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
         } else {
             buf <<= 9;
         }
-    } while (self->chunk.size >
-             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p);
+    } while (self->chunk.len >
+             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.data);
     return;
 
     /* Slice end: split the remainder, hand it back to the job, decode a row. */
@@ -212,11 +205,11 @@ slice_end:
         s32 used = (bitoff - byte_off + 7) >> 3;
         self->d34 = byte_off;
         SJ_SplitChunk(&self->chunk,
-                      (s32)(wp + used - 8) - (s32)(uintptr_t)self->chunk.p,
+                      (s32)(wp + used - 8) - (s32)(uintptr_t)self->chunk.data,
                       &self->chunk, &rest);
-        ((void (*)(void*, s32, MpvSjChunk*))*(void**)((char*)*(void**)sj + 0x20))(
+        sj->vtbl->PutChunk(
             sj, 0, &self->chunk);
-        ((void (*)(void*, s32, MpvSjChunk*))*(void**)((char*)*(void**)sj + 0x1C))(
+        sj->vtbl->UngetChunk(
             sj, 1, &rest);
         ((void (*)(void*, void*))*(void**)((char*)self + 0xC60))(self, sj);
         if (self->cd8 >= self->ce4)

@@ -1,86 +1,76 @@
-// CriWare/src/sofdec/sfx/sfx_set - stream attribute setters/getters.
-// These wrap simple field stores on the SFX set/handle state plus tag lookup
-// against the shared Sofdec SDK tag table ("SFXZ" / "SFXINFE").
+// sfx_set.c - settings of an SFX conversion handle
+
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
-/* SJ tag scanner (libs/CriWare/src/adx/sj/sj_utl.c) */
-extern int SJ_SearchTag(u32*, const char*, const char*, u32*);
-
-void SFX_SetCompoMode(SFXSetState* self, u32 val) {
-    self->compoMode = val;
+void SFX_SetCompoMode(SFXHandle* self, s32 compoMode) {
+    self->compoMode = compoMode;
 }
 
-void SFX_SetOutBufSize(SFXSetState* self, u32 w, u32 h) {
-    *(u32*)((u8*)self + 0x08) = w;
-    *(u32*)((u8*)self + 0x0C) = h;
+void SFX_SetOutBufSize(SFXHandle* self, s32 pitch, s32 height) {
+    self->outPitch = pitch;
+    self->outHeight = height;
 }
 
-void SFX_SetUnitWidth(SFXSetState* self, u32 val) {
-    self->unitWidth = val;
+void SFX_SetUnitWidth(SFXHandle* self, s32 unitWidth) {
+    self->unitWidth = unitWidth;
 }
 
-void SFX_SetTagInf(SFXHandleState* self, u32 val1, u32 val2) {
-    void* zmv;
-    u32 input[2];
-    u32 output[2];
-    self->tagVal1 = val1;
-    zmv = self->zmv;
-    self->tagVal2 = val2;
-    input[0] = val1;
-    input[1] = val2;
-    s32 ret = SJ_SearchTag(input, "SFXZ", "SFXINFE", output);
-    if (ret == 0) {
-        SFXZ_SetTagInf(zmv, 0, 0);
+static void sfx_SetZmvTag(SFXZmvSlot* zmv, u8* data, s32 size) {
+    SJCK tag;
+    SJCK ck;
+
+    ck.data = data;
+    ck.len = size;
+    if (SJ_SearchTag(&ck, "SFXZ", "SFXINFE", &tag) == NULL) {
+        SFXZ_SetTagInf(zmv, NULL, 0);
     } else {
-        SFXZ_SetTagInf(zmv, output[0], output[1]);
-    }
-    /* volatile final store forces MWCC's scheduler to emit the retail LR-first
-       epilogue restore order (see MWCC_CASES adx_mwii note) */
-    *(volatile u32*)&self->tagFlag = 1;
-}
-
-void SFX_GetTagInf(SFXHandleState* self, u32* out1, u32* out2) {
-    if ((s32)self->tagFlag != 1) {
-        *out1 = 0;
-        *out2 = 0;
-    } else {
-        *out1 = self->tagVal1;
-        *out2 = self->tagVal2;
+        SFXZ_SetTagInf(zmv, tag.data, tag.len);
     }
 }
 
-/* ZMV frame-range query (libs/CriWare/src/sofdec/sfx/sfx_zmv.c) */
-extern u32 SFXZ_GetZfrmRange(u32, u32);
-
-void SFX_GetZfrmRange(SFXHandleState* self, SFXSetState* other) {
-    SFXZ_GetZfrmRange((u32)self->zmv, *(u32*)((u8*)other + 0x4C));
+void SFX_SetTagInf(SFXHandle* self, u8* data, s32 size) {
+    self->tag.data = data;
+    self->tag.len = size;
+    sfx_SetZmvTag(self->zmv, data, size);
+    self->tagValid = 1;
 }
 
-u32 SFX_GetSplitField(SFXSetState* self) {
+void SFX_GetTagInf(SFXHandle* self, u8** data, s32* size) {
+    if (self->tagValid != 1) {
+        *data = NULL;
+        *size = 0;
+    } else {
+        *data = self->tag.data;
+        *size = self->tag.len;
+    }
+}
+
+void SFX_GetZfrmRange(SFXHandle* self, SFXStmInf* inf, s32* zmin, s32* zmax) {
+    SFXZ_GetZfrmRange(self->zmv, inf->frmNo, zmin, zmax);
+}
+
+s32 SFX_GetSplitField(SFXHandle* self) {
     return self->splitField;
 }
 
-u32 SFX_GetProgOut(SFXSetState* self) {
+s32 SFX_GetProgOut(SFXHandle* self) {
     return self->progOut;
 }
 
-u32 SFX_GetCnvBottomUp(SFXSetState* self) {
+s32 SFX_GetCnvBottomUp(SFXHandle* self) {
     return self->cnvBottomUp;
 }
 
-/* Advance the Y/Cb/Cr plane pointers by a pixel offset. Offsets are rounded
-   toward zero and down to an even value so pointers move by whole 2x2 blocks:
-   each plane gains evenOffset * stride + evenOffset elements, while the chroma
-   line counts shrink by half the (rounded) Y offset. */
-void SFX_ShiftYccPtrByPix(SFXStmInf* self, s32 pixX, s32 pixY) {
-    s32 y = (pixY / 2) * 2;
-    s32 x = (pixX / 2) * 2;
+/* Moves the start of the frame by whole 2x2 pixel blocks */
+void SFX_ShiftYccPtrByPix(SFXStmInf* inf, s32 pixX, s32 pixY) {
+    s32 y = pixY / 2 * 2;
+    s32 x = pixX / 2 * 2;
 
-    self->_04 = y * self->_08 + (x + self->_04);
-    self->_0C -= y;
-    self->_14 = (y / 2) * self->_18 + (x / 2 + self->_14);
-    self->_1C -= y / 2;
-    self->_24 = (y / 2) * self->_28 + (x / 2 + self->_24);
-    self->_2C -= y / 2;
+    inf->y.ptr = inf->y.ptr + x + y * inf->y.pitch;
+    inf->y.height -= y;
+    inf->cb.ptr = inf->cb.ptr + x / 2 + y / 2 * inf->cb.pitch;
+    inf->cb.height -= y / 2;
+    inf->cr.ptr = inf->cr.ptr + x / 2 + y / 2 * inf->cr.pitch;
+    inf->cr.height -= y / 2;
 }

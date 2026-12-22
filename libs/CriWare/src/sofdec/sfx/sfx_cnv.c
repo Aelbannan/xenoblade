@@ -1,95 +1,82 @@
-// CriWare/src/sofdec/sfx/sfx_cnv
+// sfx_cnv.c - conversion of a decoded frame through the pixel converters (CFT)
+
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
-/* Forward declarations */
-int SFX_GetForceSplitField(void);
-int SFX_GetSplitField(void* self);
-int SFX_GetProgOut(void* self);
-int SUD_AnalyTypeDivField(u32 a, u32 b);
-int SFXA_IsNeedUpdateLumiTbl(SFXAlphaState* alpha);
-void SFXA_MakeAlpLumiTbl(SFXAlphaState* alpha, u32 a, u32 b);
-void SFXA_MakeAlp3110Tbl(SFXAlphaState* alpha, u32 a, u32 b);
-void SFXA_MakeAlp3211Tbl(SFXAlphaState* alpha, u32 a, u32 b);
-void SFXZ_MakeCnvZTbl(void* zmvState, u32 a, u32 b);
-void SFXCNV_MakeCcirFromY(u8* table);
+void sfxcnv_ExecCnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst, BOOL useTbl);
+void sfxcnv_ExecCopyAlphaByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst);
+void sfxcnv_MakeCftSrcBuf(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* src);
 
-void SFXCNV_MakeCcirFromY(u8* table) {
-    s32 i;
-    for (i = 0; i < 16; i++) {
-        table[i] = 0;
-    }
-    /* Y-to-RGB luma ramp: 1.164*(y-16)+0.5 rounded to nearest. The int->
-     * float conversion bias and the two scale constants are read from the
-     * shared literal pool (lbl_eu_8051CF38/3C/40) by the postprocess
-     * pool_patterns mapping. */
-    for (i = 16; i < 0xEC; i++) {
-        table[i] = (u8)(s32)(1.164f * (i - 16) + 0.5f);
-    }
-    for (i = 0xEC; i < 0x100; i++) {
-        table[i] = 0xFF;
-    }
-}
-void SFXLIB_Error(void* self, void* stmInf, const char* msg);
+/* Whether the converted picture has half the lines of the frame: these modes
+ * put the alpha picture into the lower half of the frame */
+static s32 sfxcnv_IsCnvUpHalf(s32 compoMode) {
+    s32 ret;
 
-// dead-stripped: retail pool string "E201312: sfxcnv_IsCnvUpHalf : compo is invalid." (pool +0x0)
-void sfxcnv_IsCnvUpHalf(void) {
-    SFXLIB_Error(NULL, NULL, "E201312: sfxcnv_IsCnvUpHalf : compo is invalid.");
+    switch (compoMode) {
+    case 0x11:
+    case 0x31:
+    case 0x41:
+    case 0x51:
+    case 0x61:
+    case 0x71:
+    case 0xF1:
+    case 0x111:
+    case 0x1001:
+        ret = 0;
+        break;
+    case 0x21:
+    case 0x101:
+        ret = 1;
+        break;
+    default:
+        SFXLIB_Error(NULL, NULL, "E201312: sfxcnv_IsCnvUpHalf : compo is invalid.");
+        ret = 0;
+        break;
+    }
+    return ret;
 }
 
-int SFXINF_GetStmInf(void* stmInf, const char* name);
-int SFX_GetCnvBottomUp(void* self);
-int SFX_SetCcirFx(void);
-void SFX_ShiftYccPtrByPix(void* stmInf, int xOfs, int yOfs);
-
-BOOL SFX_IsMergeField(SFXConvertState* self, SFXStmInf* stmInf) {
-    int splitField;
-    BOOL mergeField;
+BOOL SFX_IsMergeField(SFXHandle* self, SFXStmInf* inf) {
+    BOOL ret;
+    s32 splitField;
 
     if (SFX_GetForceSplitField() == 1) {
         return FALSE;
     }
-
     splitField = SFX_GetSplitField(self);
-
-    if (splitField == -1) goto caseNeg1;
-    if (splitField == 0) goto case0;
-    if (splitField == 1) goto case1;
-    goto caseDefault;
-
-caseNeg1: {
-    u32 v0 = stmInf->_88;
-    mergeField = FALSE;
-    if (v0 == 0) goto done;
-    if (SUD_AnalyTypeDivField(v0, stmInf->_8C) != 1) goto done;
-    if (SFX_GetProgOut(self) != 0) goto done;
-    mergeField = TRUE;
-    goto done;
-}
-case0:
-    mergeField = FALSE;
-    goto done;
-case1:
-    mergeField = TRUE;
-    goto done;
-caseDefault:
-    mergeField = FALSE;
-done:
-    return mergeField;
+    switch (splitField) {
+    case -1:
+        ret = FALSE;
+        if (inf->sudDat != NULL && SUD_AnalyTypeDivField(inf->sudDat, inf->sudLen) == 1 &&
+            SFX_GetProgOut(self) == 0) {
+            ret = TRUE;
+        }
+        break;
+    case 0:
+        ret = FALSE;
+        break;
+    case 1:
+        ret = TRUE;
+        break;
+    default:
+        ret = FALSE;
+        break;
+    }
+    return ret;
 }
 
-void sfxcnv_MakeTable(SFXConvertState* self, SFXStmInf* stmInf, s32 tableType) {
+void sfxcnv_MakeTable(SFXHandle* self, SFXStmInf* inf, s32 tblType) {
     BOOL needUpdate = TRUE;
-    s32 compoMode = (s32)self->compoMode;
+    s32 curType = self->tblType;
 
     /* Rebuild the composition table unless the mode is unchanged and the
      * table type needs no refresh (4/5 -> static, 2 -> alpha-dependent). */
-    if (compoMode == 0x64) {
+    if (curType == 0x64) {
         needUpdate = FALSE;
-    } else if (compoMode == tableType) {
-        switch (tableType) {
+    } else if (curType == tblType) {
+        switch (tblType) {
         case 2:
-            if (SFXA_IsNeedUpdateLumiTbl(self->alphaState) != 1) {
+            if (SFXA_IsNeedUpdateLumiTbl(self->alpha) != 1) {
                 needUpdate = FALSE;
             }
             break;
@@ -108,36 +95,37 @@ void sfxcnv_MakeTable(SFXConvertState* self, SFXStmInf* stmInf, s32 tableType) {
         return;
     }
 
-    self->compoMode = tableType;
+    self->tblType = tblType;
 
     /* Retail dispatches with a compare chain (no address jumptable). */
-    switch (tableType) {
+    switch (tblType) {
     case 0x0B:
     case 0x0D:
-        SFXZ_MakeCnvZTbl((void*)self->_24, stmInf->_4C, self->_38);
+        SFXZ_MakeCnvZTbl(self->zmv, inf->frmNo, self->tbl[0]);
         break;
     case 0x02:
-        SFXA_MakeAlpLumiTbl(self->alphaState, stmInf->_4C, self->_38);
+        SFXA_MakeAlpLumiTbl(self->alpha, inf->frmNo, self->tbl[0]);
         break;
     case 0x04:
-        SFXA_MakeAlp3110Tbl(self->alphaState, stmInf->_4C, self->_38);
+        SFXA_MakeAlp3110Tbl(self->alpha, inf->frmNo, self->tbl[0]);
         break;
     case 0x05:
-        SFXA_MakeAlp3211Tbl(self->alphaState, stmInf->_4C, self->_38);
+        SFXA_MakeAlp3211Tbl(self->alpha, inf->frmNo, self->tbl[0]);
         break;
     case 0x15: {
-        void (*cb)(u32) = (void (*)(u32))self->makeColorAdjustCallback;
-        u32 arg = self->_38;
-        if (cb != NULL) {
-            cb(arg);
+        void (*fn)(u8* tbl) = self->makeColAdjTable;
+        u8* tbl = self->tbl[0];
+
+        if (fn != NULL) {
+            fn(tbl);
         }
         break;
     }
     case 0x01:
-        SFXCNV_MakeCcirFromY((u8*)self->_38);
+        SFXCNV_MakeCcirFromY(self->tbl[0]);
         break;
     default:
-        SFXLIB_Error(self, stmInf, "E201311: sfxcnv_MakeTable : compo is not support.");
+        SFXLIB_Error(self, inf, "E201311: sfxcnv_MakeTable : compo is not support.");
         break;
     }
 }
@@ -152,291 +140,250 @@ void SFX_MakeTblZ32(void) {
     SFXLIB_Error(NULL, NULL, "E202281: SFX_MakeTblZ32 : zclip is not set.");
 }
 
-void sfxcnv_ExecCnvFrmByCbFunc(SFXConvertState* self, SFXStmInf* stmInf,
-                                SFXDstBufInf* dstBuf, BOOL useTable);
-void sfxcnv_ExecCopyAlphaByCbFunc(SFXConvertState* self, SFXStmInf* stmInf,
-                                   SFXDstBufInf* dstBuf);
+/* Level of each luma value 16-235 stretched to 0-255 */
+void SFXCNV_MakeCcirFromY(u8* tbl) {
+    s32 i;
+    for (i = 0; i < 16; i++) {
+        tbl[i] = 0;
+    }
+    for (i = 16; i < 0xEC; i++) {
+        tbl[i] = (u8)(s32)(1.164f * (i - 16) + 0.5f);
+    }
+    for (i = 0xEC; i < 0x100; i++) {
+        tbl[i] = 0xFF;
+    }
+}
 
-void SFX_CnvFrmByCbFunc(SFXConvertState* self, SFXStmInf* stmInf,
-                         SFXDstBufInf* dstBuf) {
-    s32 fmt;
+void SFX_SetCnvFrmCbFunc(SFXHandle* self, void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para)) {
+    self->cnvFrm = fn;
+}
 
-    fmt = (s32)self->formatType;
-    if (fmt == 0) {
-        fmt = (s32)SFXINF_GetStmInf(stmInf, "COMPO");
-        self->formatType = (u32)fmt;
+void SFX_SetCopyAlphaCbFunc(SFXHandle* self, void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para)) {
+    self->copyAlpha = fn;
+}
+
+void SFX_SetMakeLumiTableCbFunc(SFXHandle* self, void (*fn)(s32 arg0, s32 arg1, s32 arg2, u8* tbl)) {
+    self->alpha->makeLumiTable = fn;
+}
+
+void SFX_SetMakeAlp3TableCbFunc(SFXHandle* self, void (*fn)(u8* tbl, s32 alp0, s32 alp1, s32 alp2)) {
+    self->alpha->makeAlp3211Table = fn;
+}
+
+void SFX_SetMakeAlp3110TableCbFunc(SFXHandle* self, void (*fn)(u8* tbl, s32 alp0, s32 alp1, s32 alp2)) {
+    self->alpha->makeAlp3110Table = fn;
+}
+
+void SFX_SetMakeColAdjTableCbFunc(SFXHandle* self, void (*fn)(u8* tbl)) {
+    self->makeColAdjTable = fn;
+}
+
+void SFX_CnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst) {
+    s32 compoMode;
+
+    compoMode = self->compoMode;
+    if (compoMode == 0) {
+        compoMode = SFXINF_GetStmInf(inf, "COMPO");
+        self->compoMode = compoMode;
     }
 
-    switch (fmt) {
+    switch (compoMode) {
     case 0x11:
-        if ((s32)stmInf->_90 == 1) {
+        if (inf->colAdj == 1) {
             goto cnvByLumiTable;
         }
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, FALSE);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, FALSE);
         break;
     case 0x1001:
     cnvByLumiTable:
-        sfxcnv_MakeTable(self, stmInf, 0x15);
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, TRUE);
+        sfxcnv_MakeTable(self, inf, 0x15);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, TRUE);
         break;
     case 0x21:
-        sfxcnv_MakeTable(self, stmInf, 1);
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, FALSE);
-        sfxcnv_ExecCopyAlphaByCbFunc(self, stmInf, dstBuf);
+        sfxcnv_MakeTable(self, inf, 1);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, FALSE);
+        sfxcnv_ExecCopyAlphaByCbFunc(self, inf, dst);
         break;
     case 0x31:
-        sfxcnv_MakeTable(self, stmInf, 2);
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, TRUE);
+        sfxcnv_MakeTable(self, inf, 2);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, TRUE);
         break;
     case 0x41:
     case 0x51:
     case 0x61: {
-        s32 tableType;
-        if (fmt == 0x51) {
-            tableType = 4;
-        } else if (fmt == 0x61) {
-            tableType = 5;
+        s32 tblType;
+        if (compoMode == 0x51) {
+            tblType = 4;
+        } else if (compoMode == 0x61) {
+            tblType = 5;
         } else {
-            tableType = 5;
-            if ((s32)stmInf->_94 == 0x51) {
-                tableType = 4;
+            tblType = 5;
+            if (inf->fxType == 0x51) {
+                tblType = 4;
             }
         }
-        sfxcnv_MakeTable(self, stmInf, tableType);
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, TRUE);
+        sfxcnv_MakeTable(self, inf, tblType);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, TRUE);
         break;
     }
     case 0x101:
-        sfxcnv_ExecCnvFrmByCbFunc(self, stmInf, dstBuf, FALSE);
+        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, FALSE);
         break;
     default:
-        SFXLIB_Error(self, stmInf, "E4111902: sfxcnv_ChkCompoByCbFunc : compo is not support.");
+        SFXLIB_Error(self, inf, "E4111902: sfxcnv_ChkCompoByCbFunc : compo is not support.");
         break;
     }
 }
 
-void sfxcnv_MakeCftSrcBuf(SFXConvertState* self, SFXStmInf* stmInf,
-                          SFXCnvSrcBuf* srcBuf);
+void sfxcnv_ExecCnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst, BOOL useTbl) {
+    SFXCftBuf src;
+    SFXCnvPara para;
+    void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para);
 
-/* Parameter block handed to the frame-conversion callback (0x20 bytes). */
-typedef struct SFXCnvCbParam {
-    u32 table;       /* +0x00: color-adjust table no. (0 when unused) */
-    u32 _04;         /* +0x04: copy of SFXConvertState::_50 */
-    u8 _08[0x10];
-    u32 _18;         /* +0x18: src height check value */
-    u32 mergeField;  /* +0x1c: 1 when field-merge conversion */
-} SFXCnvCbParam;
-
-void sfxcnv_ExecCnvFrmByCbFunc(SFXConvertState* self, SFXStmInf* stmInf,
-                                SFXDstBufInf* dstBuf, BOOL useTable) {
-    SFXCnvSrcBuf srcBuf;
-    SFXCnvCbParam param;
-    void (*cb)(SFXCnvSrcBuf*, SFXDstBufInf*, SFXCnvCbParam*);
-
-    memset(&srcBuf, 0, sizeof(SFXCnvSrcBuf));
-
-    sfxcnv_MakeCftSrcBuf(self, stmInf, &srcBuf);
-
-    if (useTable == TRUE) {
-        param.table = self->_38;
+    memset(&src, 0, sizeof(src));
+    sfxcnv_MakeCftSrcBuf(self, inf, &src);
+    if (useTbl == TRUE) {
+        para.tbl = self->tbl[0];
     } else {
-        param.table = 0;
+        para.tbl = NULL;
     }
-
-    param._04 = self->_50;
-
-    /* Zero source height: fall back to the line size and report. */
-    if (self->_0C == 0) {
-        param._18 = stmInf->bytesPerLine;
-        SFXLIB_Error(self, stmInf, "E05070806: please set pitch by mwPlyFxSetOutBufPitchHeight().");
-        goto heightDone;
-    }
-    param._18 = self->_0C;
-heightDone:;
-
-    if (SFX_IsMergeField(self, stmInf) == TRUE) {
-        param.mergeField = 1;
+    para.work = self->work;
+    if (self->outHeight == 0) {
+        para.outHeight = inf->height;
+        SFXLIB_Error(self, inf, "E05070806: please set pitch by mwPlyFxSetOutBufPitchHeight().");
     } else {
-        param.mergeField = 0;
+        para.outHeight = self->outHeight;
     }
-
+    if (SFX_IsMergeField(self, inf) == TRUE) {
+        para.mergeField = 1;
+    } else {
+        para.mergeField = 0;
+    }
     if (SFX_GetCnvBottomUp(self) == 1) {
-        /* Bottom-up output: negate the line pitch and point the plane at
-         * the last line instead of the first. */
-        dstBuf->_04 += dstBuf->_10 * ((s32)dstBuf->_0C - 1);
-        dstBuf->_10 = (u32)(-(s32)dstBuf->_10);
+        /* start at the last line and go up */
+        dst->plane[0].ptr += dst->plane[0].pitch * (dst->plane[0].height - 1);
+        dst->plane[0].pitch = -dst->plane[0].pitch;
     }
-
-    cb = (void (*)(SFXCnvSrcBuf*, SFXDstBufInf*, SFXCnvCbParam*))self->makeCnvFrameCallback;
-    if (cb != NULL) {
-        cb(&srcBuf, dstBuf, &param);
+    fn = self->cnvFrm;
+    if (fn != NULL) {
+        fn(&src, dst, &para);
     }
 }
 
-void sfxcnv_MakeCftSrcBuf(SFXConvertState* self, SFXStmInf* stmInf,
-                          SFXCnvSrcBuf* srcBuf) {
-    /* Retail dispatches on the source plane count with a compare chain
-     * (no jumptable); planes 1 and 2 share the same fill-out. */
-    if ((s32)stmInf->srcType == 1) {
-        srcBuf->type = 1;
-        srcBuf->_04 = stmInf->_04;
-        srcBuf->_08 = stmInf->width;
-        srcBuf->_0C = stmInf->_0C;
-        srcBuf->_10 = stmInf->_08;
-    } else if ((s32)stmInf->srcType == 2) {
-        srcBuf->type = 1;
-        srcBuf->_04 = stmInf->_04;
-        srcBuf->_08 = stmInf->width;
-        srcBuf->_0C = stmInf->_0C;
-        srcBuf->_10 = stmInf->_08;
-    } else if ((s32)stmInf->srcType == 3) {
-        srcBuf->type = 3;
-        srcBuf->_04 = stmInf->_04;
-        srcBuf->_08 = stmInf->width;
-        srcBuf->_0C = stmInf->_0C;
-        srcBuf->_10 = stmInf->_08;
-        srcBuf->_14 = stmInf->_14;
-        srcBuf->_18 = (u32)((s32)stmInf->width / 2);
-        srcBuf->_1C = stmInf->_1C;
-        srcBuf->_20 = stmInf->_18;
-        srcBuf->_24 = stmInf->_24;
-        srcBuf->_28 = (u32)((s32)stmInf->width / 2);
-        srcBuf->_2C = stmInf->_2C;
-        srcBuf->_30 = stmInf->_28;
-    } else {
-        SFXLIB_Error(self, stmInf, "E4111901: sfxcnv_MakeCftSrcBuf : frame format is invalid.");
-    }
-}
-
-void sfxcnv_ExecCopyAlphaByCbFunc(SFXConvertState* self, SFXStmInf* stmInf,
-                                   SFXDstBufInf* dstBuf) {
-    SFXCnvSrcBuf srcBuf;
-    SFXDstBufInf dstInfo;
-    u32 table[8];
-    void (*cb)(SFXCnvSrcBuf*, u32*, u32*);
-
-    sfxcnv_MakeCftSrcBuf(self, stmInf, &srcBuf);
-
-    /* 1- or 2-plane source: nothing to adjust (dstInfo stays stale). */
-    if (stmInf->srcType - 1 <= 1) {
-        /* skip plane adjustment */
-    } else if ((s32)stmInf->srcType == 3) {
-        /* 3-plane: luma pointer skips a half plane, each chroma pointer a
-         * quarter plane; dstInfo._04.._0C are plane buffers, _10 the height. */
-        u32 halfPlane = (u32)((s32)(srcBuf._10 * srcBuf._0C) / 2);
-
-        srcBuf._04 += halfPlane;
-
-        u32 quarterPlane = (u32)((s32)halfPlane / 2);
-        srcBuf._14 += quarterPlane;
-        srcBuf._24 += quarterPlane;
-
-        dstInfo._04 = dstBuf->_04;
-        dstInfo._08 = dstBuf->_08;
-        dstInfo._0C = dstBuf->_0C;
-
-        if ((s32)self->_08 == 0) {
-            ((u32*)&dstInfo)[4] = srcBuf._08 << 2;
-            SFXLIB_Error(self, stmInf, "E05070807: please set pitch by mwPlyFxSetOutBufPitchHeight().");
-        } else if ((s32)self->_10 == 0 && (s32)self->bytesPerPixelOut != 0) {
-            ((u32*)&dstInfo)[4] = (u32)((s32)self->_08 / (s32)self->bytesPerPixelOut);
-        } else {
-            ((u32*)&dstInfo)[4] = self->_08;
-        }
-    } else {
-        SFXLIB_Error(self, stmInf, "E4011801: sfxcnv_ExecCopyAlphaByCbFunc : frame format is invalid.");
-    }
-
-    if (SFX_SetCcirFx() == 1) {
-        table[0] = self->_38;
-    } else {
-        table[0] = 0;
-    }
-
-    cb = (void (*)(SFXCnvSrcBuf*, u32*, u32*))self->copyAlphaCallback;
-    if (cb != NULL) {
-        cb(&srcBuf, (u32*)&dstInfo, table);
-    }
-}
-
-void SFX_SetBytePerPixelOutBuf(void* self, u32 val) {
-    ((SFXConvertState*)self)->bytesPerPixelOut = val;
-}
-
-void sfxcnv_MakeDstBufInf(SFXConvertState* self, SFXStmInf* stmInf,
-                          void* bufPtr, SFXDstBufInf* dstArray, u32 idx) {
-    s32 bpp;
-    u32 ofs = idx * 16;
-    SFXDstBufInf* dstEntry = (SFXDstBufInf*)((u8*)dstArray + ofs);
-
-    /* Destination entries are 16-byte plane records.  The first two stores use
-     * dstEntry (dies before the switch).  The later sites re-derive the entry
-     * pointer as a u32* so MWCC keeps the per-block address adds (retail
-     * recomputes `add r3, r31, r29` at every later site). */
-    dstEntry->_04 = (u32)bufPtr;
-    dstEntry->_08 = stmInf->width;
-
-    switch ((s32)self->formatType) {
-    case 0x11:
-    case 0x31:
-    case 0x41:
-    case 0x51:
-    case 0x61:
-    case 0x71:
-    case 0xF1:
-    case 0x111:
-    case 0x1001:
-        bpp = 0;
+void sfxcnv_MakeCftSrcBuf(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* src) {
+    memset(src, 0, sizeof(*src));
+    switch (inf->bufFmt) {
+    case 1:
+        src->numPlane = 1;
+        src->plane[0].ptr = inf->y.ptr;
+        src->plane[0].width = inf->width;
+        src->plane[0].height = inf->y.height;
+        src->plane[0].pitch = inf->y.pitch;
         break;
-    case 0x21:
-    case 0x101:
-        bpp = 1;
+    case 2:
+        src->numPlane = 1;
+        src->plane[0].ptr = inf->y.ptr;
+        src->plane[0].width = inf->width;
+        src->plane[0].height = inf->y.height;
+        src->plane[0].pitch = inf->y.pitch;
+        break;
+    case 3:
+        src->numPlane = 3;
+        src->plane[0].ptr = inf->y.ptr;
+        src->plane[0].width = inf->width;
+        src->plane[0].height = inf->y.height;
+        src->plane[0].pitch = inf->y.pitch;
+        src->plane[1].ptr = inf->cb.ptr;
+        src->plane[1].width = inf->width / 2;
+        src->plane[1].height = inf->cb.height;
+        src->plane[1].pitch = inf->cb.pitch;
+        src->plane[2].ptr = inf->cr.ptr;
+        src->plane[2].width = inf->width / 2;
+        src->plane[2].height = inf->cr.height;
+        src->plane[2].pitch = inf->cr.pitch;
         break;
     default:
-        SFXLIB_Error(NULL, NULL, "E201312: sfxcnv_IsCnvUpHalf : compo is invalid.");
-        bpp = 0;
+        SFXLIB_Error(self, inf, "E4111901: sfxcnv_MakeCftSrcBuf : frame format is invalid.");
         break;
     }
+}
 
-    if (bpp == 1) {
-        ((u32*)((u8*)dstArray + ofs))[3] = (u32)((s32)stmInf->bytesPerLine / 2);
-    } else {
-        ((u32*)((u8*)dstArray + ofs))[3] = stmInf->bytesPerLine;
+/* The alpha picture is in the lower half of the frame */
+void sfxcnv_ExecCopyAlphaByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst) {
+    SFXCftBuf src;
+    SFXCftBuf alp;
+    SFXCnvPara para;
+    void (*fn)(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para);
+    s32 ofs;
+
+    sfxcnv_MakeCftSrcBuf(self, inf, &src);
+    switch (inf->bufFmt) {
+    case 1:
+    case 2:
+        break;
+    case 3:
+        ofs = src.plane[0].pitch * src.plane[0].height / 2;
+        src.plane[0].ptr += ofs;
+        src.plane[1].ptr += ofs / 2;
+        src.plane[2].ptr += ofs / 2;
+        alp.plane[0].ptr = dst->plane[0].ptr;
+        alp.plane[0].width = dst->plane[0].width;
+        alp.plane[0].height = dst->plane[0].height;
+        if (self->outPitch == 0) {
+            alp.plane[0].pitch = src.plane[0].width * 4;
+            SFXLIB_Error(self, inf, "E05070807: please set pitch by mwPlyFxSetOutBufPitchHeight().");
+        } else if (self->unitWidth == 0 && self->bytePerPixelOut != 0) {
+            alp.plane[0].pitch = self->outPitch / self->bytePerPixelOut;
+        } else {
+            alp.plane[0].pitch = self->outPitch;
+        }
+        break;
+    default:
+        SFXLIB_Error(self, inf, "E4011801: sfxcnv_ExecCopyAlphaByCbFunc : frame format is invalid.");
+        break;
     }
-
-    if ((s32)self->_08 == 0) {
-        ((u32*)((u8*)dstArray + ofs))[4] = stmInf->width;
-        SFXLIB_Error(self, stmInf, "E05070809: please set pitch by mwPlyFxSetOutBufPitchHeight().");
-    } else if ((s32)self->_10 == 0 && (s32)self->bytesPerPixelOut != 0) {
-        ((u32*)((u8*)dstArray + ofs))[4] =
-            (u32)((s32)self->_08 / (s32)self->bytesPerPixelOut);
+    if (SFX_SetCcirFx() == 1) {
+        para.tbl = self->tbl[0];
     } else {
-        ((u32*)((u8*)dstArray + ofs))[4] = self->_08;
+        para.tbl = NULL;
+    }
+    fn = self->copyAlpha;
+    if (fn != NULL) {
+        fn(&src, &alp, &para);
     }
 }
 
-void SFX_Make2PlaneCftDstBuf(SFXConvertState* self, SFXStmInf* stmInf,
-                             void* buf0, void* buf1, SFXDstBufInf* dstArray,
-                             int xOfs, int yOfs, u32 width, u32 bytesPerLine) {
-    stmInf->width = width;
-    stmInf->bytesPerLine = bytesPerLine;
-
-    SFX_ShiftYccPtrByPix(stmInf, xOfs, yOfs);
-
-    memset(dstArray, 0, sizeof(SFXDstBufInf));
-
-    sfxcnv_MakeDstBufInf(self, stmInf, buf0, dstArray, 0);
-    sfxcnv_MakeDstBufInf(self, stmInf, buf1, dstArray, 1);
-
-    dstArray->numPlanes = 2;
+void SFX_SetBytePerPixelOutBuf(SFXHandle* self, s32 num) {
+    self->bytePerPixelOut = num;
 }
 
-// --- restored from git history (base:gone); do not expand beyond these functions ---
-// Deduped empty stubs (history restore produced multiple conflicting copies).
+void sfxcnv_MakeDstBufInf(SFXHandle* self, SFXStmInf* inf, u8* buf, SFXCftBuf* dst, s32 idx) {
+    s32 pitch;
 
-void SFX_SetCnvFrmCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->makeCnvFrameCallback = cb; }
-void SFX_SetCopyAlphaCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->copyAlphaCallback = cb; }
-void SFX_SetMakeLumiTableCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->alphaState->makeLumiTable = (SFXAlphaCallback)cb; }
-void SFX_SetMakeAlp3TableCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->alphaState->makeAlpTable = (SFXAlphaTableCallback)cb; }
-void SFX_SetMakeAlp3110TableCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->alphaState->makeAlp3110Table = (SFXAlphaTableCallback)cb; }
-void SFX_SetMakeColAdjTableCbFunc(void *ctx, void *cb) { ((SFXConvertState*)ctx)->makeColorAdjustCallback = cb; }
+    dst->plane[idx].ptr = buf;
+    dst->plane[idx].width = inf->width;
+    if (sfxcnv_IsCnvUpHalf(self->compoMode) == 1) {
+        dst->plane[idx].height = inf->height / 2;
+    } else {
+        dst->plane[idx].height = inf->height;
+    }
+    pitch = self->outPitch;
+    if (pitch == 0) {
+        pitch = inf->width;
+        SFXLIB_Error(self, inf, "E05070809: please set pitch by mwPlyFxSetOutBufPitchHeight().");
+    } else if (self->unitWidth == 0 && self->bytePerPixelOut != 0) {
+        pitch = pitch / self->bytePerPixelOut;
+    }
+    dst->plane[idx].pitch = pitch;
+}
+
+void SFX_Make2PlaneCftDstBuf(SFXHandle* self, SFXStmInf* inf, u8* buf0, u8* buf1, SFXCftBuf* dst,
+                             s32 xOfs, s32 yOfs, s32 width, s32 height) {
+    inf->width = width;
+    inf->height = height;
+    SFX_ShiftYccPtrByPix(inf, xOfs, yOfs);
+    memset(dst, 0, sizeof(*dst));
+    sfxcnv_MakeDstBufInf(self, inf, buf0, dst, 0);
+    sfxcnv_MakeDstBufInf(self, inf, buf1, dst, 1);
+    dst->numPlane = 2;
+}

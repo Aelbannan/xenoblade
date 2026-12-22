@@ -1,9 +1,9 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfdcore/sfd/sfd_aoap
-// Replace stubs with high-level C/C++ during decomp.
+// sfd_aoap.c - audio output transfer module (SFAOAP)
 
 #include <harness_catalog.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 s32 SFLIB_CheckHn(void* h);
 s32 SFLIB_SetErr(void* h, u32 err_code);
@@ -13,8 +13,6 @@ s32 SFTRN_GetPrepFlg(void* self, u32 idx);
 void SFTRN_SetPrepFlg(void* self, u32 idx, u32 val);
 s32 SFTRN_GetTermFlg(void* self, u32 idx);
 void SFTRN_SetTermFlg(void* self, u32 idx, u32 val);
-int SFBUF_GetPrepFlg(void* self, int idx);
-int SFBUF_GetTermFlg(void* self, int idx);
 
 /* Set the audio-out volume of the AOAP player. */
 void SFD_SetOutVol(SfdHandle* self, s32 vol) {
@@ -24,8 +22,7 @@ void SFD_SetOutVol(SfdHandle* self, s32 vol) {
     }
     if (SFSET_GetCond(self, 6)) {
         SfdAoapIf* t = self->trn[7].hdr;
-        void (*fn)(void*, s32) = t->setOutVol;
-        fn(self, vol);
+        t->setOutVol(self, vol);
     }
 }
 
@@ -40,18 +37,17 @@ s32 SFD_GetOutVol(SfdHandle* self) {
     }
     {
         SfdAoapIf* t = self->trn[7].hdr;
-        s32 (*fn)(void*) = t->getOutVol;
-        return fn(self);
+        return t->getOutVol(self);
     }
 }
 
 /* Set the playback speed of the AOAP player. */
-void SFAOAP_SetSpeed(SfdHandle* self, s32 a, s32 b) {
+void SFAOAP_SetSpeed(SfdHandle* self, s32 num, s32 den) {
     if (SFSET_GetCond(self, 6)) {
         SfdAoapIf* t = self->trn[7].hdr;
-        void (*fn)(void*, s32, s32) = t->setSpeed;
+        void (*fn)(SfdHandle* self, s32 num, s32 den) = t->setSpeed;
         if (fn != NULL) {
-            fn(self, a, b);
+            fn(self, num, den);
         }
     }
 }
@@ -84,12 +80,12 @@ int SFAOAP_Create(SfdHandle* self) {
 }
 int SFAOAP_Destroy(void) { return 0x0; }
 
-int SFAOAP_RequestStop(void* param_1) {
-    SFSET_GetCond(param_1, 6);
+int SFAOAP_RequestStop(SfdHandle* self) {
+    SFSET_GetCond(self, 6);
     return 0;
 }
 
-int SFAOAP_Start(void* self) {
+int SFAOAP_Start(SfdHandle* self) {
     if (SFSET_GetCond(self, 6) == 0) {
         return 0;
     }
@@ -102,7 +98,7 @@ int SFAOAP_Start(void* self) {
     }
 }
 
-int SFAOAP_Stop(void* self) {
+int SFAOAP_Stop(SfdHandle* self) {
     if (SFSET_GetCond(self, 6) == 0) {
         return 0;
     }
@@ -115,7 +111,7 @@ int SFAOAP_Stop(void* self) {
     }
 }
 
-int SFAOAP_Pause(void* self, s32 flag) {
+int SFAOAP_Pause(SfdHandle* self, s32 flag) {
     if (SFSET_GetCond(self, 6) == 0) {
         return 0;
     }
@@ -128,64 +124,28 @@ int SFAOAP_Pause(void* self, s32 flag) {
     }
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFAOAP_GetWrite(void* h) {
-    return SFLIB_SetErr(h, 0xff000a01);
+s32 SFAOAP_GetWrite(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000a01);
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFAOAP_AddWrite(void* h) {
-    return SFLIB_SetErr(h, 0xff000a01);
+s32 SFAOAP_AddWrite(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000a01);
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFAOAP_GetRead(void* h) {
-    return SFLIB_SetErr(h, 0xff000a01);
+s32 SFAOAP_GetRead(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000a01);
 }
 
-s32 SFLIB_SetErr(void* h, u32 err_code);
-s32 SFAOAP_AddRead(void* h) {
-    return SFLIB_SetErr(h, 0xff000a01);
+s32 SFAOAP_AddRead(SfdHandle* self) {
+    return SFLIB_SetErr(self, 0xff000a01);
 }
 
 int SFAOAP_Seek(void) { return 0x0; }
 
-/* name-guess: the only map name for the retail .rodata object at 0x8051C550
- * is the generic lbl_eu_8051C550.  Its fourteen ADDR32 relocations name the
- * SFAOAP service functions below, followed by two zero slots. */
-typedef struct SfdAoapFuncTable {
-    int (*init)(void);                  /* 0x00 */
-    int (*finish)(void);                /* 0x04 */
-    int (*execServer)(SfdHandle*);      /* 0x08 */
-    int (*create)(SfdHandle*);          /* 0x0C */
-    int (*destroy)(void);               /* 0x10 */
-    int (*requestStop)(void*);          /* 0x14 */
-    int (*start)(void*);                /* 0x18 */
-    int (*stop)(void*);                 /* 0x1C */
-    int (*pause)(void*, s32);           /* 0x20 */
-    s32 (*getWrite)(void*);             /* 0x24 */
-    s32 (*addWrite)(void*);             /* 0x28 */
-    s32 (*getRead)(void*);              /* 0x2C */
-    s32 (*addRead)(void*);              /* 0x30 */
-    int (*seek)(void);                  /* 0x34 */
-    void* reserved[2];                  /* 0x38 */
-} SfdAoapFuncTable;
-
-__attribute__((aligned(8), used)) const SfdAoapFuncTable sSfdAoapFuncTable = {
-    SFAOAP_Init,
-    SFAOAP_Finish,
-    SFAOAP_ExecServer,
-    SFAOAP_Create,
-    SFAOAP_Destroy,
-    SFAOAP_RequestStop,
-    SFAOAP_Start,
-    SFAOAP_Stop,
-    SFAOAP_Pause,
-    SFAOAP_GetWrite,
-    SFAOAP_AddWrite,
-    SFAOAP_GetRead,
-    SFAOAP_AddRead,
-    SFAOAP_Seek,
-    NULL,
-    NULL,
+/* Audio output transfer module interface */
+const SfdTrIf SFD_tr_ao_auto_p = {
+    SFAOAP_Init, SFAOAP_Finish, SFAOAP_ExecServer, SFAOAP_Create,
+    SFAOAP_Destroy, SFAOAP_RequestStop, SFAOAP_Start, SFAOAP_Stop,
+    SFAOAP_Pause, SFAOAP_GetWrite, SFAOAP_AddWrite, SFAOAP_GetRead,
+    SFAOAP_AddRead, SFAOAP_Seek, NULL,
 };

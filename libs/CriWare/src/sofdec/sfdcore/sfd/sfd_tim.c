@@ -168,12 +168,12 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     tim->extClockArg = NULL;
 
     /* Block 12 - tail */
-    *(s32 *)&tim->ptsBlk0[0] = 0;
-    *(s32 *)&tim->ptsBlk0[4] = 0;
-    *(s32 *)&tim->ptsBlk0[8] = 0;
-    *(s32 *)&tim->ptsBlk1[0] = 0;
-    *(s32 *)&tim->ptsBlk1[4] = 0;
-    *(s32 *)&tim->ptsBlk1[8] = 0;
+    tim->ptsBlk0.field_0x00 = 0;
+    tim->ptsBlk0.field_0x04 = 0;
+    tim->ptsBlk0.field_0x08 = 0;
+    tim->ptsBlk1.field_0x00 = 0;
+    tim->ptsBlk1.field_0x04 = 0;
+    tim->ptsBlk1.field_0x08 = 0;
     tim->field_0x5e8 = 0;
     tim->field_0x5ec = 0;
     tim->field_0x5f0 = 0;

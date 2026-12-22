@@ -11,7 +11,7 @@ s32 SFLIB_SetErr(void* h, u32 err_code);
 // PTS queue descriptor lives in SfdBuf::pts (handle+0x13f0 + idx*0x74); the
 // queue record the demuxer hands in is the same shape as SfdPtsEntry.
 
-s32 sfpts_SearchPtsQue(SfdPtsQue* q, u32 target, u32 win_start, u32 win_len);
+s32 sfpts_SearchPtsQue(SfdPtsQue* q, u8* target, u8* win_start, s32 win_len);
 
 void SFPTS_InitPtsQue(SfdPtsQue* q) {
     q->entries = NULL;
@@ -38,120 +38,121 @@ s32 SFD_SetVideoPts(SfdHandle* self, void* pts, s32 size) {
     aligned = (u8*)(((u32)pts + 7) & ~7);
     count = size - (s32)(aligned - (u8*)pts);
     memset(aligned, 0, count);
-    self->buf[1].pts.entries = (SfdPtsEntry*)aligned;
-    self->buf[1].pts.maxIdx = count / 16;
-    self->buf[1].pts.count = 0;
-    self->buf[1].pts.wr = 0;
-    self->buf[1].pts.rd = 0;
+    self->buf[1].u.ring.pts.entries = (SfdPtsEntry*)aligned;
+    self->buf[1].u.ring.pts.maxIdx = count / 16;
+    self->buf[1].u.ring.pts.count = 0;
+    self->buf[1].u.ring.pts.wr = 0;
+    self->buf[1].u.ring.pts.rd = 0;
     return 0;
 }
 
-s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, void* data, u32* o) {
-    u32* d = (u32*)data;
-    s32 uc;
-    SfdPtsQue* q;
-    s32 r;
-    SfdPtsEntry* entries;
-    o[0] = 0;
-    if (((SfdPtsEntry*)data)->u.pts < 0)
-        return 0;
-    q = (SfdPtsQue*)((u8*)self + idx * 0x74 + 0x13f0);
-    entries = q->entries;
-    if (entries == 0)
-        return 0;
+/* Appends an entry; full tells the caller there is no room for another. */
+static s32 sfpts_PutPtsQue(SfdPtsQue* q, SfdPtsEntry* ent, s32* full) {
+    s32 wr;
+    s32 next;
+    SfdPtsEntry* e;
+
     if (q->count == q->maxIdx) {
-        o[0] = 1;
-        r = -1;
-    } else {
-        /* NOTE: halves + lo temp are load-bearing for MWCC scheduling:
-           hi-first halves let the first store use indexed stwx (base+index
-           stay live when e takes a fresh reg); pre-loading lo avoids an
-           alias-kill reload of d[1] after the hi store. */
-        uc = q->wr;
-        entries[uc] = *(SfdPtsEntry*)data;
-        /* wrap write index: speculative subtract, override when no wrap */
-        s32 nn = (uc + 1 < q->maxIdx) ? uc + 1 : uc + 1 - q->maxIdx;
-        s32 c2 = q->count + 1;
-        q->count = c2;
-        q->wr = nn;
-        if (c2 >= q->maxIdx)
-            o[0] = 1;
-        else
-            o[0] = 0;
-        r = 0;
+        *full = 1;
+        return -1;
     }
-    if (r == -1)
+    wr = q->wr;
+    e = &q->entries[wr];
+    *e = *ent;
+    next = (wr + 1 < q->maxIdx) ? wr + 1 : wr + 1 - q->maxIdx;
+    q->count++;
+    q->wr = next;
+    if (q->count >= q->maxIdx) {
+        *full = 1;
+    } else {
+        *full = 0;
+    }
+    return 0;
+}
+
+s32 SFPTS_WritePtsQue(SfdHandle* self, s32 idx, SfdPtsEntry* ent, s32* full) {
+    SfdPtsQue* q;
+
+    *full = 0;
+    if (ent->pts < 0)
+        return 0;
+    q = &self->buf[idx].u.ring.pts;
+    if (q->entries == NULL)
+        return 0;
+    if (sfpts_PutPtsQue(q, ent, full) == -1)
         return SFLIB_SetErr(self, 0xFF000421);
     return 0;
 }
 
-s32 SFPTS_ReadPtsQue(SfdHandle* self, s32 idx, u32 arg, SfdPtsEntry* out) {
-    u32* o = (u32*)out;
+s32 SFPTS_ReadPtsQue(SfdHandle* self, s32 idx, u8* pos, SfdPtsEntry* out) {
+    SfdRingBuf* ring;
     SfdPtsQue* q;
-    u32 win_start;
-    u32 win_len;
-    o[1] = -1;
-    o[0] = -1;
-    q = (SfdPtsQue*)((u8*)self + idx * 0x74 + 0x13f0);
-    win_start = *(u32*)((u8*)self + idx * 0x74 + 0x13d0);
-    win_len = *(u32*)((u8*)self + idx * 0x74 + 0x13d4);
-    if (q->entries == 0)
+    u8* base;
+    s32 size;
+
+    out->pts = -1;
+    ring = &self->buf[idx].u.ring;
+    q = &ring->pts;
+    base = ring->sup.base;
+    size = ring->sup.size;
+    if (q->entries == NULL)
         return 0;
 
-    if (arg == 0) {
+    if (pos == NULL) {
         if (q->count != 0) {
-            SfdPtsEntry* e = &q->entries[q->rd];
-            *(SfdPtsEntry*)out = *e;
-            /* advance read index with ring wraparound */
-            s32 next = q->rd + 1;
+            s32 next;
+
+            *out = q->entries[q->rd];
+            next = q->rd + 1;
             q->rd = (next < q->maxIdx) ? next : next - q->maxIdx;
             q->count--;
         }
     } else {
-        /* target position past the window end wraps back into it */
-        if (arg >= win_start + win_len)
-            arg -= win_len;
+        /* a position in the mirrored tail belongs to the start of the ring */
+        if (pos >= base + size)
+            pos -= size;
         if (q->count != 0) {
-            s32 found = sfpts_SearchPtsQue(q, arg, win_start, win_len);
+            s32 found = sfpts_SearchPtsQue(q, pos, base, size);
+
             if (found != -1) {
-                s32 ns = q->rd + found;
-                ns = (ns < q->maxIdx) ? ns : ns - q->maxIdx;
+                s32 rd = q->rd + found;
+
+                rd = (rd < q->maxIdx) ? rd : rd - q->maxIdx;
                 q->count -= found;
-                q->rd = ns;
-                SfdPtsEntry* e = &q->entries[ns];
-                *(SfdPtsEntry*)out = *e;
+                q->rd = rd;
+                *out = q->entries[rd];
             }
         }
     }
     return 0;
 }
 
-s32 sfpts_SearchPtsQue(SfdPtsQue* q, u32 target, u32 win_start, u32 win_len) {
+s32 sfpts_SearchPtsQue(SfdPtsQue* q, u8* target, u8* win_start, s32 win_len) {
     s32 start;
     s32 i;
     s32 maxIdx;
-    u32 win_end;
+    u8* win_end;
     s32 count;
     win_end = win_start + win_len;
-    count = (s32)q->count;
-    maxIdx = (s32)q->maxIdx;
+    count = q->count;
+    maxIdx = q->maxIdx;
     start = q->rd;
     i = 0;
 
     for (; i < count; i++) {
-        u32 entry_pos = q->entries[start].pos;
-        u32 entry_size = q->entries[start].size;
-        u32 entry_end = entry_pos + entry_size;
+        u8* entry_pos = q->entries[start].pos;
+        s32 entry_size = q->entries[start].size;
+        u8* entry_end = entry_pos + entry_size;
 
         if (entry_end <= win_end) {
             if (entry_pos <= target && target < entry_end)
-                return (s32)i;
+                return i;
         } else {
             if (entry_pos <= target && target < win_end)
                 goto found;
             if (win_start <= target && target < entry_end - win_len) {
             found:
-                return (s32)i;
+                return i;
             }
         }
 
@@ -161,6 +162,6 @@ s32 sfpts_SearchPtsQue(SfdPtsQue* q, u32 target, u32 win_start, u32 win_len) {
 }
 
 int SFPTS_IsPtsQueFull(SfdHandle* self, int idx) {
-    if (self->buf[idx].pts.entries == 0) return 0;
-    return self->buf[idx].pts.count >= self->buf[idx].pts.maxIdx;
+    if (self->buf[idx].u.ring.pts.entries == 0) return 0;
+    return self->buf[idx].u.ring.pts.count >= self->buf[idx].u.ring.pts.maxIdx;
 }

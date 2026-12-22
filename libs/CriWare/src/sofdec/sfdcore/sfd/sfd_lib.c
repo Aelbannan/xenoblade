@@ -4,6 +4,7 @@
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_err.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 
 /* Forward declarations for external functions */
@@ -15,7 +16,6 @@ extern void criware_803BFD20(void);
 extern void UTY_MemsetDword(void* dst, u32 val, u32 count);
 extern void MEM_Copy(void* dst, const void* src, u32 size);
 extern s32 SFTIM_Init(void* ctx, u32 param);
-extern void SFBUF_Init(void* ctx);
 extern SfdErr SFTRN_Init(void* ctx, u32 param);
 extern const s32 SFPLY_cond_dfl[];
 
@@ -274,7 +274,7 @@ SfdErr fn_803C3400(void* cfg) {
     SFBUF_Init(&sys->field_0x1b0);
 
     sys->field_0x1f0 = 0;
-    sys->field_0x1f4 = 0;
+    sys->adxt = NULL;
     sys->hn[0] = 0;
     sys->hn[1] = 0;
     sys->hn[2] = 0;

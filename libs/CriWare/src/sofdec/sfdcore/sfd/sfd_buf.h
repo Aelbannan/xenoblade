@@ -2,13 +2,32 @@
 
 #include <types.h>
 
-/* User-operation channel record: four payload words copied by the buffer
- * unit into the UOCH slot of an SFBUF handle. */
-typedef struct SfbufUoch {
-    u32 w[4];
-} SfbufUoch;
+#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
 
-/* Declared by the owning sfd_buf unit; the data pointer is the four-word
- * record, expressed as u32* at the C ABI boundary. */
-void SFBUF_SetUoch(void* self, int idx, int sub_idx, u32* src);
-void SFBUF_GetUoch(void* self, int idx, int sub_idx, u32* dst);
+/* Buffer slots of a player (sfd_buf.c) */
+void SFBUF_Init(void* work);
+s32 SFBUF_InitHn(SfdHandle* hn, SfdBuf* base, SfdCreateCfg* cfg);
+void SFBUF_DestroySj(SfdHandle* self);
+s32 SFBUF_SetSupplySj(SfdHandle* self, SfdSupplySj* sup);
+void SFBUF_SetUoch(SfdHandle* self, s32 idx, s32 sub_idx, SfdUoch* src);
+void SFBUF_GetUoch(SfdHandle* self, s32 idx, s32 sub_idx, SfdUoch* dst);
+s32 SFBUF_RingGetWrite(SfdHandle* self, s32 idx, SfdRingInf* inf);
+s32 SFBUF_RingGetRead(SfdHandle* self, s32 idx, SfdRingInf* inf);
+s32 SFBUF_RingAddWrite(SfdHandle* self, s32 idx, s32 size, s32 arg3);
+s32 SFBUF_RingAddRead(SfdHandle* self, s32 idx, s32 size);
+void SFBUF_RingGetDlm(SfdHandle* self, s32 idx, u8** dlm, u8** end);
+void SFBUF_RingSetDlm(SfdHandle* self, s32 idx, u8* dlm, u8* end);
+s32 SFBUF_GetRingBufSiz(SfdHandle* self, s32 idx);
+s32 SFBUF_GetRTot(SfdHandle* self, s32 idx);
+s32 SFBUF_GetWTot(SfdHandle* self, s32 idx);
+s32 SFBUF_RingGetSj(SfdHandle* self, s32 idx, SJ* out);
+void SFBUF_AddRtotSj(SfdHandle* self, s32 idx, s32 addend);
+int SFBUF_VfrmGetRead(SfdHandle* self, s32 idx, s32* out, s32 size);
+int SFBUF_VfrmAddRead(SfdHandle* self, s32 idx, s32 size, s32 flags);
+void SFBUF_SetPrepFlg(SfdHandle* self, s32 idx, u32 val);
+int SFBUF_GetPrepFlg(SfdHandle* self, s32 idx);
+void SFBUF_SetTermFlg(SfdHandle* self, s32 idx, u32 val);
+int SFBUF_GetTermFlg(SfdHandle* self, s32 idx);
+s32 SFBUF_RingGetDataSiz(SfdHandle* self, s32 idx);
+void SFBUF_GetFlowCnt(SJ sj, u32* readCnt, u32* writeCnt);
+u64 SFBUF_UpdateFlowCnt(u32 hi, u32 lo, u32 x);

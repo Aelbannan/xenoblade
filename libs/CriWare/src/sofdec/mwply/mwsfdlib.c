@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
-#include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_types.h"
+#include "libs/CriWare/src/sofdec/mwply/mwsfd_types.h"
 
 /* Real CriWare rodata objects (JP map names, global linkage). */
 const struct { char build[0x30]; char append[0x24]; } mwsfd_ver_str = {{"\nMWSFD/WII Ver.4.95 Build:Oct 28 2009 21:13:31\n"}, {"Append: MW4302 WII30Jul2008Patch04\n"}};
@@ -43,137 +43,99 @@ __attribute__((aligned(8))) static const struct { char name[0xC]; } sMwSfdVsyncP
 /* Type definitions                                                    */
 /* ------------------------------------------------------------------ */
 
-/* SFD library work area (0x805FF3A8). */
-typedef struct MWSFDLibWork {
-    u8 _00[0x04];
-    float fps;       /* 0x04 */
-    u32 _08;         /* 0x08 */
-    u32 _0C;         /* 0x0C */
-    u32 _10;         /* 0x10 */
-    u8 _14[0x38 - 0x14];
-    u32 usePicUsr;   /* 0x38 */
-    u32 pauseBdr;    /* 0x3C */
-    u8 _40[0x5C - 0x40];
-    u32 _5C;         /* 0x5C */
-    u8 _60[0x68 - 0x60];
-    u32 errCode;     /* 0x68 */
-    u8 _6C[0x34F0 - 0x6C];
-    u32 _34F0;       /* 0x34F0 */
-    u32 _34F4;       /* 0x34F4 (total 0x34F8 bytes) */
-} MWSFDLibWork;
-
-typedef struct MWSFDTraceArg {
-    u32 _00;
-    u32 type;
-    const char* name;
-} MWSFDTraceArg;
-
-typedef struct MWSFDTracePoint {
-    u32 _00;
-    u32 numArgs;
-    MWSFDTraceArg args[8];
-} MWSFDTracePoint;
-
-/* SVM trace-callback record (0xD4 bytes each; 20 records = 0x1090 bytes). */
-typedef struct MWSFDTraceRec {
-    const char* name;        /* 0x00 */
-    MWSFDTracePoint entry;   /* 0x04 .. 0x6B (0x68 bytes) */
-    MWSFDTracePoint exit;    /* 0x6C .. 0xD3 (0x68 bytes) */
-} MWSFDTraceRec;
-
 /* Real .data trace records (0x805660D8..0x80567168, 20 * 0xD4 = 0x1090 bytes). */
-__attribute__((aligned(8))) MWSFDTraceRec sTraceInitSfdFx = {
+__attribute__((aligned(8))) SfdTrcRec sTraceInitSfdFx = {
     sMwPlyInitSfdFx_09C.s0, {0}, {0}
 };
-MWSFDTraceRec sTraceCreateSofdec = {
+SfdTrcRec sTraceCreateSofdec = {
     sMwPlyCreateSofdec_0C0.s0,
     {0, 1, {{0, 10, sMwPlyCreateSofdec_0C0.s1}}},
     {0, 1, {{0, 11, sMwply_0E4.s0}}}
 };
-MWSFDTraceRec sTraceDestroy = {
+SfdTrcRec sTraceDestroy = {
     sMwply_0E4.s1,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceStartFname = {
+SfdTrcRec sTraceStartFname = {
     sMwPlyStartFname_100.s,
     {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
     {0}
 };
-MWSFDTraceRec sTraceStartFnameLp = {
+SfdTrcRec sTraceStartFnameLp = {
     sFid_190.s1,
     {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
     {0}
 };
-MWSFDTraceRec sTraceReleaseLp = {
+SfdTrcRec sTraceReleaseLp = {
     sMwPlyReleaseLp_1A8.s,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceEntryFname = {
+SfdTrcRec sTraceEntryFname = {
     sMwPlyEntryFname_1E0.s,
     {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 10, sFname_110.s}}},
     {0}
 };
-MWSFDTraceRec sTraceStartSeamless = {
+SfdTrcRec sTraceStartSeamless = {
     sMwPlyStartSeamless_1F0.s0,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceReleaseSeamless = {
+SfdTrcRec sTraceReleaseSeamless = {
     sMwPlyStartSeamless_1F0.s1,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceSetSeamlessLp = {
+SfdTrcRec sTraceSetSeamlessLp = {
     sMwPlySetSeamlessLp_21C.s0,
     {0, 2, {{0, 11, sMwply_0E4.s0}, {0, 4, sMwPlySetSeamlessLp_21C.s1}}},
     {0}
 };
-MWSFDTraceRec sTraceStop = {
+SfdTrcRec sTraceStop = {
     sMwPlyStop_238.s0,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceRequestStop = {
+SfdTrcRec sTraceRequestStop = {
     sMwPlyStop_238.s1,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0}
 };
-MWSFDTraceRec sTraceSvmError = {
+SfdTrcRec sTraceSvmError = {
     sMWSFSVM_Error_258.s,
     {0, 1, {{0, 10, sErrstr_268.s}}},
     {0}
 };
-MWSFDTraceRec sTraceGotoIdleBorder = {
+SfdTrcRec sTraceGotoIdleBorder = {
     sMWSFSVM_GotoIdleBorder_270.s, {0}, {0}
 };
-MWSFDTraceRec mwply_svm_handle_block = {
+SfdTrcRec mwply_svm_handle_block = {
     sMWSFSVR_VsyncThrdProc_288.s,
     {0},
     {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
 };
-MWSFDTraceRec sTraceMainThrd = {
+SfdTrcRec sTraceMainThrd = {
     sRemain_work_flag_2A0.s1,
     {0},
     {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
 };
-MWSFDTraceRec sTraceIdleThrd = {
+SfdTrcRec sTraceIdleThrd = {
     sMWSFSVR_IdleThrdProc_2CC.s0,
     {0},
     {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
 };
-MWSFDTraceRec sTraceDecodeServer = {
+SfdTrcRec sTraceDecodeServer = {
     sMWSFSVR_IdleThrdProc_2CC.s1,
     {0},
     {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
 };
-MWSFDTraceRec sTraceExecSvrHndl = {
+SfdTrcRec sTraceExecSvrHndl = {
     sMWSFSVR_IdleThrdProc_2CC.s2,
     {0, 1, {{0, 11, sMwply_0E4.s0}}},
     {0, 1, {{0, 4, sRemain_work_flag_2A0.s0}}}
 };
-MWSFDTraceRec mwsfdsvr_player_server_slot = {
+SfdTrcRec mwsfdsvr_player_server_slot = {
     sMwSfdVsyncPool.name, {0}, {0}
 };
 
@@ -332,21 +294,21 @@ void mwsflib_InitLibWork(MWSFDINITPRM *prm) {
     MWSFDLibWork *w = &sMwsfdLibWork;
     memset(w, 0, 0x34F8);
     MWSFSVR_SetMwsfdSvrFlg(0);
-    w->_5C = 0;
+    w->field_0x5c = 0;
     if (prm != NULL) {
         w->fps = prm->fps;
-        w->_08 = prm->a;
-        w->_0C = prm->b;
-        w->_10 = prm->c;
+        w->dispCycle = prm->a;
+        w->dispLatency = prm->b;
+        w->field_0x10 = prm->c;
     } else {
         w->fps = 59.94f;
-        w->_08 = 1;
-        w->_0C = 1;
-        w->_10 = 0;
+        w->dispCycle = 1;
+        w->dispLatency = 1;
+        w->field_0x10 = 0;
     }
     w->usePicUsr = 1;
     w->pauseBdr = 0;
-    w->_34F0 = 0;
+    w->field_0x34f0 = 0;
 }
 
 u32 MWSFD_GetUsePicUsr(void) {

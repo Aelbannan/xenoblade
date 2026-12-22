@@ -79,16 +79,16 @@ void CFT_Ycc420plnToArgb8888Init(void) {
  * cache lines.  Loop 2 re-packs the two chroma planes (Cr/Cb) into the Y84C44
  * 4:2:2 word layout using byte-permutation gathers.
  */
-void CFT_Ycc420plnToY84C44(SFXCnvSrcBuf* src, SFXDstBufInf* dst, u32* table) {
+void CFT_Ycc420plnToY84C44(SFXCftBuf* src, SFXCftBuf* dst, SFXCnvPara* para) {
     /* Load the luma-plane parameters and derive the cache-line loop bounds. */
-    s32 oi;    u32 W = src->_10;                  /* luma plane pitch in pixels */
+    s32 oi;    u32 W = src->plane[0].pitch;                  /* luma plane pitch in pixels */
     s32 w3 = 3 * (s32)W;               /* 3W row delta (shared with r3) */
     s32 hRows = w3 / 8;                /* src advance (x8) per outer iter */
-    u32 dstPitch = dst->_10;           /* destination luma stride */
+    u32 dstPitch = dst->plane[0].pitch;           /* destination luma stride */
     s32 inCnt = (s32)W / 8;            /* inner cache-line count */
-    s32 oCnt = (s32)(dst->_0C) / 4;    /* outer row count */
-    u8* yRow = (u8*)(src->_04);        /* source luma plane */
-    u8* dRow = (u8*)(dst->_04) - 8;    /* destination luma base - 8 */
+    s32 oCnt = dst->plane[0].height / 4;    /* outer row count */
+    u8* yRow = src->plane[0].ptr;        /* source luma plane */
+    u8* dRow = dst->plane[0].ptr - 8;    /* destination luma base - 8 */
     s32 dAdv = (s32)((s32)dstPitch - (s32)W) / 8; /* dst advance (x32) per outer iter */
     u32 twoW = 2 * W;                  /* row pointer delta */
     u32 h8 = 8 * hRows;                /* yRow advance per outer iter */
@@ -127,12 +127,12 @@ void CFT_Ycc420plnToY84C44(SFXCnvSrcBuf* src, SFXDstBufInf* dst, u32* table) {
     /* ---- chroma re-pack loop ---- */
     {
         /* fields reloaded in retail order: _10, _0C, _14, _20, _14, _24 */
-        s32 W2 = src->_10;
-        s32 H2 = dst->_0C;
-        u32* d2 = (u32*)(dst->_14);   /* chroma destination */
-        s32 cLen = src->_20;          /* chroma row byte length */
-        u32* cr = (u32*)src->_14;     /* Cr plane */
-        u32* cb = (u32*)src->_24;     /* Cb plane */
+        s32 W2 = src->plane[0].pitch;
+        s32 H2 = dst->plane[0].height;
+        u32* d2 = (u32*)dst->plane[1].ptr;   /* chroma destination */
+        s32 cLen = src->plane[1].pitch;          /* chroma row byte length */
+        u32* cr = (u32*)src->plane[1].ptr;     /* Cr plane */
+        u32* cb = (u32*)src->plane[2].ptr;     /* Cb plane */
         s32 inCnt2 = W2 / 8;                              /* inner word count */
         s32 halfW = W2 / 2;
         s32 bOff = (cLen - halfW) / 4;                    /* dst row advance (x32) */

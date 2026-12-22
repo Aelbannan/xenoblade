@@ -28,19 +28,19 @@ typedef struct MPS_PACKHD {
         };
     };
     u32 flag;    /* 0x20: set when the 2-bit marker is zero */
-    u32 rate;    /* 0x24: 22-bit mux rate */
+    s32 rate;    /* 0x24: 22-bit mux rate */
 } MPS_PACKHD;
 
 /* MPS system header, decoded by mpsdec_DecSysHd (work + 0x28) */
 typedef struct MPS_SYSHDR {
-    u32 w0; /* 0x28 */
-    u32 w1; /* 0x2C */
-    u32 w2; /* 0x30 */
-    u32 w3; /* 0x34 */
-    u32 w4; /* 0x38 */
-    u32 w5; /* 0x3C */
-    u32 w6; /* 0x40 */
-    u32 w7; /* 0x44 */
+    s32 w0; /* 0x28 */
+    s32 w1; /* 0x2C */
+    s32 w2; /* 0x30 */
+    s32 w3; /* 0x34 */
+    s32 w4; /* 0x38 */
+    s32 w5; /* 0x3C */
+    s32 w6; /* 0x40 */
+    s32 w7; /* 0x44 */
 } MPS_SYSHDR;
 
 /* MPS packet header, decoded by mpsdec_DecPketHd (work + 0xA8) */
@@ -64,7 +64,7 @@ typedef struct MPS_PKETHD {
     u32 sub;        /* 0xC0 */
     u32 length;     /* 0xC4 */
     u32 mpeg1_pts;  /* 0xC8 */
-    u32 payload;    /* 0xCC */
+    s32 payload;    /* 0xCC */
 } MPS_PKETHD;
 
 typedef struct MPS_WORK {

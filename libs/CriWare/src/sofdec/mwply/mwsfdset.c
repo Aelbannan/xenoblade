@@ -233,11 +233,11 @@ s32 mwPlyGetRareStat(MWSFDPLY* self) {
         s32 r = SFD_GetHnStat(self->sfd);
         if (r < 0) return 4;
         if (criware_803A2258(self) != 0) return 4;
-        if ((s32)self->prm.field_0x00 == 2) {
+        if (self->stat == 2) {
             if (r == 4 || r == 6) return 2;
             return 1;
         }
-        return (s32)self->prm.field_0x00;
+        return self->stat;
     }
 }
 

@@ -1609,11 +1609,11 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/muldivr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/uty/uty_tmr.c", mw_version = "Wii/1.1"),  # retail: Wii/1.1 — materializes the p2 base (addi r3,r31,8) before both pair stores in UTY_InitTmr; GC/3.0a5.2 folds to 12(r31) displacement stores (MWCC_CASES "UTY_InitTmr p2 base")
             Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_set.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_inf.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_lib.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_alp.c", mw_version = "Wii/1.1"),  # retail sfx_alp is Wii/1.1-built: SFXA_Create constant-store schedule byte-identical only under Wii/1.1
-            Object(NonMatching, "CriWare/src/sofdec/sfx/sfx_zmv.c", mw_version = "Wii/1.1"),  # retail sfx_zmv is Wii/1.1-built: SFXZ_SetTagInf/SFXZ_Destroy/sfxzmv_SetTagGrp byte-identical only under Wii/1.1 (GC/3.0a5.2 reorders the constant store after the first param store); SFXZ_Init stays byte-identical on both
+            Object(Matching, "CriWare/src/sofdec/sfx/sfx_zmv.c", mw_version = "Wii/1.1"),  # retail sfx_zmv is Wii/1.1-built: SFXZ_SetTagInf/SFXZ_Destroy/sfxzmv_SetTagGrp byte-identical only under Wii/1.1 (GC/3.0a5.2 reorders the constant store after the first param store); SFXZ_Init stays byte-identical on both
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_sud.c"),
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv_to_Y84C44.c"),
             Object(Matching, "CriWare/src/sofdec/sud/sud_lib.c", mw_version = "Wii/1.1"),

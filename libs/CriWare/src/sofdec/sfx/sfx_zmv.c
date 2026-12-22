@@ -1,329 +1,284 @@
-// Auto-scaffolded catalog TU for CriWare/src/sofdec/sfx/sfx_zmv
+// sfx_zmv.c - Z movies: tables turning the luma of a frame into Z values
+
 #include <harness_catalog.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
 void* memset(void* s, int c, size_t n);
-
-SFXZmvGlobal sfxz_work_area; /* .bss 0x8061A260 size 0x270 */ // name-guess: TU-owned 0x270 bss arena indexed as 8 x 0x4C SFXZ objects
+int sscanf(const char* str, const char* fmt, ...);
 extern void MWSFSVM_Error(const char* message, ...);
+
+void sfxzmv_SetTagGrp(SFXZmvSlot* self);
+void sfxzmv_MakeOrgZ32TblByDirect(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* org);
+void sfxzmv_MakeOrgZ32TblByCCIR(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* tbl);
+void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* org, u16* tbl);
+void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl);
+
+SFXZmvGlobal sfxz_work_area; // name-guess
 
 void SFXZ_Init(void) {
     memset(&sfxz_work_area, 0, 0x26c);
     sfxz_work_area.maxCount = 8;
-    sfxz_work_area._04 = 0;
+    sfxz_work_area.projMode = 0;
 }
 
-void* SFXZ_Create(void) {
-    SFXZmvSlot* p = sfxz_work_area.slots;
-    s32 cnt = sfxz_work_area.maxCount;
+static SFXZmvSlot* sfxz_SearchFreeSlot(void) {
+    SFXZmvSlot* slot = sfxz_work_area.slots;
+    s32 num = sfxz_work_area.maxCount;
     s32 i;
-    for (i = 0; i < cnt; i++) {
-        if (p->active == 0)
-            goto found;
-        p++;
+
+    for (i = 0; i < num; i++) {
+        if (slot->used == 0) {
+            return slot;
+        }
+        slot++;
     }
-    p = NULL;
-found:
-    if (p == NULL)
-        return p;
-    {
-        float f0 = 0.0f;
-        p->_3C = f0;
-        p->_40 = f0;
+    return NULL;
+}
+
+SFXZmvSlot* SFXZ_Create(void) {
+    SFXZmvSlot* self = sfxz_SearchFreeSlot();
+
+    if (self == NULL) {
+        return self;
     }
-    p->_44 = 0;
-    p->_48 = 0;
-    p->_04 = 0;
+    self->znear = 0.0f;
+    self->zfar = 0.0f;
+    self->makeTbl = NULL;
+    self->field_0x48 = 0;
+    self->zbit = 0;
     sfxz_work_area.count++;
-    p->active = 1;
-    return p;
+    self->used = 1;
+    return self;
 }
 
 void SFXZ_Destroy(SFXZmvSlot* self) {
-    if (self == NULL) return;
-    self->active = 0;
-    sfxz_work_area.count -= 1;
-}
-void sfxzmv_SetTagGrp();
-void SFXZ_SetTagInf(SFXZmvSlot* self, u32 a, u32 b) {
-    self->_08 = 1;
-    self->_0C = a;
-    self->_10 = b;
-    sfxzmv_SetTagGrp();
-}
-extern int SJ_SearchTag(u32* v, const char* a, const char* b, u32* out);
-
-void sfxzmv_SetTagGrp(SFXZmvSlot* self) {
-    struct { u32 a; u32 b; } v;
-    u32 out[2];
-    if (self->_0C == 0) {
-        self->_18 = 1;
-        self->_1C = 0;
-        self->_20 = 0;
-        self->_28 = 1;
-        self->_2C = 0;
-        self->_30 = 0;
+    if (self == NULL) {
         return;
     }
-    v.a = self->_0C;
-    v.b = self->_10;
-    SJ_SearchTag((u32*)&v, "ZMHDR", "SFXINFE", &out[0]);
-    self->_18 = 1;
-    self->_1C = out[0];
-    self->_20 = out[1];
-    SJ_SearchTag((u32*)&v, "ZMVFRM", "SFXINFE", &out[0]);
-    self->_28 = 1;
-    self->_2C = out[0];
-    self->_30 = out[1];
+    self->used = 0;
+    sfxz_work_area.count--;
 }
-extern int sscanf(const char* str, const char* fmt, ...);
 
-// Looks up the "zfrm" tag string for this object, parses the frame offset
-// with sscanf, then seeks to (base + offset*a) and parses "min,max" from it.
-// On any lookup failure: *out1 = 0 / *out2 = 0x7FFFFFFF (empty range).
+void SFXZ_SetTagInf(SFXZmvSlot* self, u8* data, s32 size) {
+    self->tag.valid = 1;
+    self->tag.ck.data = data;
+    self->tag.ck.len = size;
+    sfxzmv_SetTagGrp(self);
+}
 
-// tag-search key pair (group id + sub-key)
-typedef struct SFXZKey {
-    u32 grp;
-    u32 key;
-} SFXZKey;
+void sfxzmv_SetTagGrp(SFXZmvSlot* self) {
+    SJCK ck;
+    SJCK out;
 
-void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 a, s32* out1, s32* out2) {
-    char* fmtB = "SFXINFE";
-    char* fmtA = "ZMFSIZE";
-    s32 p;
-    SFXZKey found1;
-    SFXZKey key1;
-    SFXZKey found2;
-    SFXZKey key2;
-    int base;
-    int v0;
+    if (self->tag.ck.data == NULL) {
+        self->hdr.valid = 1;
+        self->hdr.ck.data = NULL;
+        self->hdr.ck.len = 0;
+        self->frm.valid = 1;
+        self->frm.ck.data = NULL;
+        self->frm.ck.len = 0;
+        return;
+    }
+    ck.data = self->tag.ck.data;
+    ck.len = self->tag.ck.len;
+    SJ_SearchTag(&ck, "ZMHDR", "SFXINFE", &out);
+    self->hdr.valid = 1;
+    self->hdr.ck.data = out.data;
+    self->hdr.ck.len = out.len;
+    SJ_SearchTag(&ck, "ZMVFRM", "SFXINFE", &out);
+    self->frm.valid = 1;
+    self->frm.ck.data = out.data;
+    self->frm.ck.len = out.len;
+}
+
+/* Z range of one frame: ZMFSIZE holds the size of a line of ZMFDATA, each
+ * line the frame number, the nearest and the farthest Z */
+void SFXZ_GetZfrmRange(SFXZmvSlot* self, s32 frmNo, s32* zmin, s32* zmax) {
+    const char* endTag;
+    const char* tag;
+    char* text;
+    int lineSiz;
+    int no;
     int lo;
     int hi;
 
-    if (self->_28 != 1 || self->_2C == 0) {
-        p = 0;
+    endTag = "SFXINFE";
+    tag = "ZMFSIZE";
+    if (self->frm.valid != 1 || self->frm.ck.data == NULL) {
+        text = NULL;
     } else {
-        key1.grp = self->_2C;
-        key1.key = self->_30;
-        SJ_SearchTag((u32*)&key1, fmtA, fmtB, (u32*)&found1);
-        p = found1.grp;
-    }
-    if (p == 0) {
-        *out1 = 0;
-        *out2 = 0x7FFFFFFF;
-    } else {
-        char* fmtB2;
-        char* fmtA2;
-        sscanf((char*)p, "%lx", &base);
-        fmtB2 = "SFXINFE";
-        fmtA2 = "ZMFDATA";
-        if (self->_28 != 1 || self->_2C == 0) {
-            p = 0;
-        } else {
-            key2.grp = self->_2C;
-            key2.key = self->_30;
-            SJ_SearchTag((u32*)&key2, fmtA2, fmtB2, (u32*)&found2);
-            p = found2.grp;
-        }
-        if (p == 0) {
-            *out1 = 0x7FFFFFFF;
-        } else {
-            sscanf((char*)(p + base * a), "%lx %lx %lx", &v0, &lo, &hi);
-            *out1 = lo;
-            *out2 = hi;
-        }
-    }
-}
-extern int sscanf(const char* str, const char* fmt, ...);
-extern s32 SFX_SetCcirFx(void);
-void sfxzmv_MakeOrgZ32TblByDirect(SFXZmvSlot* self, u32 f1, u32 f0, u32* dst);
-void sfxzmv_MakeOrgZ32TblByCCIR(SFXZmvSlot* self, u32 f1, u32 f0, u32* dst);
-void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* src, u16* dst);
-void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* src, u32* dst);
+        SJCK out;
+        SJCK ck;
 
-void SFXZ_MakeCnvZTbl(void* self, s32 a, void* buf) {
-    SFXZmvSlot* slot = self;
-    s32 f1, f0;
-    s32 o1, o0;
-    u8* org;
-    SFXZ_GetZfrmRange(self, a, &o1, &o0);
-    org = (u8*)buf + 0x400;
-    f0 = o0;
-    f1 = o1;
-    memset(buf, 0, 0x400);
-    if (SFX_SetCcirFx() == 1) {
-        sfxzmv_MakeOrgZ32TblByCCIR(self, f1, f0, (u32*)org);
-    } else {
-        sfxzmv_MakeOrgZ32TblByDirect(self, f1, f0, (u32*)org);
+        ck.data = self->frm.ck.data;
+        ck.len = self->frm.ck.len;
+        SJ_SearchTag(&ck, tag, endTag, &out);
+        text = (char*)out.data;
     }
-    if (slot->_44 == NULL) {
-        if (slot->_04 == 16) {
-            sfxzmv_MakeZ16TblFromOrgZ32(self, (u32*)org, (u16*)buf);
-        } else {
-            sfxzmv_MakeZ32TblFromOrgZ32(self, (u32*)org, (u32*)buf);
-        }
-    } else {
-        slot->_44(org, buf, slot->_3C, slot->_40);
+    if (text == NULL) {
+        *zmin = 0;
+        *zmax = 0x7FFFFFFF;
+        return;
     }
+    sscanf(text, "%lx", &lineSiz);
+    endTag = "SFXINFE";
+    tag = "ZMFDATA";
+    if (self->frm.valid != 1 || self->frm.ck.data == NULL) {
+        text = NULL;
+    } else {
+        SJCK out;
+        SJCK ck;
+
+        ck.data = self->frm.ck.data;
+        ck.len = self->frm.ck.len;
+        SJ_SearchTag(&ck, tag, endTag, &out);
+        text = (char*)out.data;
+    }
+    if (text == NULL) {
+        *zmin = 0x7FFFFFFF;
+        return;
+    }
+    sscanf(text + lineSiz * frmNo, "%lx %lx %lx", &no, &lo, &hi);
+    *zmin = lo;
+    *zmax = hi;
 }
-// Fill dst[0..255] with a quantizer ramp: 9 zeros, 8 entries of f1,
-// then a linear ramp from f1 to f0 over entries 17..222 (step = range/207).
-// Clamps are unsigned compares against 0x7FFFFFFF (matches retail codegen).
-// Textual macro: retail inlines this ramp into both callers with no call.
-#define SFXZ_FILL_Z32_RAMP(dPtr) \
+
+/* Luma levels 0-8 are nearest, 9-16 zmin, 224-239 zmax, 240-255 farthest */
+/* The ramp both table makers fill org with; retail holds it twice */
+#define SFXZMV_MAKE_ORG_Z32_TBL(org, zmin, zmax, i) \
     do { \
-        s32 i_; \
-        if (f0 == 0x80000000U) { \
-            f0 = 0x7FFFFFFFU; \
+        if (zmax == 0x80000000) { \
+            zmax = 0x7FFFFFFF; \
         } \
-        if (f1 == 0x80000000U) { \
-            f1 = 0x7FFFFFFFU; \
+        if (zmin == 0x80000000) { \
+            zmin = 0x7FFFFFFF; \
         } \
-        for (i_ = 0; i_ < 9; i_++) { \
-            (dPtr)[i_] = 0; \
+        for (i = 0; i < 9; i++) { \
+            org[i] = 0; \
         } \
-        for (i_ = 9; i_ < 17; i_++) { \
-            (dPtr)[i_] = f1; \
+        for (i = 9; i < 17; i++) { \
+            org[i] = zmin; \
         } \
-        if (f1 == f0) { \
-            for (i_ = 17; i_ < 224; i_++) { \
-                (dPtr)[i_] = f1; \
+        if (zmin == zmax) { \
+            for (i = 17; i < 224; i++) { \
+                org[i] = zmin; \
             } \
         } else { \
-            for (i_ = 17; i_ < 224; i_++) { \
-                (dPtr)[i_] = f1 + (u32)(i_ - 17) * ((f0 - f1) / 207U); \
+            for (i = 17; i < 224; i++) { \
+                org[i] = zmin + (u32)(i - 17) * ((zmax - zmin) / 207U); \
             } \
         } \
-        for (i_ = 224; i_ < 240; i_++) { \
-            (dPtr)[i_] = f0; \
+        for (i = 224; i < 240; i++) { \
+            org[i] = zmax; \
         } \
-        for (i_ = 240; i_ < 256; i_++) { \
-            (dPtr)[i_] = 0x7FFFFFFFU; \
+        for (i = 240; i < 256; i++) { \
+            org[i] = 0x7FFFFFFF; \
         } \
     } while (0)
 
-void sfxzmv_MakeOrgZ32TblByDirect(SFXZmvSlot* self, u32 f1, u32 f0, u32* dst) {
-    SFXZ_FILL_Z32_RAMP(dst);
-}
-// Build a 256-byte CCIR (1.164 scaling) level table at dst+2048, fill the
-// same quantizer ramp at dst+256, then remap the 256 linear entries through
-// the CCIR table into dst[0..255].
-void sfxzmv_MakeOrgZ32TblByCCIR(SFXZmvSlot* self, u32 f1, u32 f0, u32* dst) {
+void sfxzmv_MakeOrgZ32TblByDirect(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* org) {
     s32 i;
-    f32 scale = 1.164f;
-    u8* tbl = (u8*)dst + 2048;
-    u32* d = dst + 256;
 
+    SFXZMV_MAKE_ORG_Z32_TBL(org, zmin, zmax, i);
+}
+
+/* The luma levels were stretched to 0-255 before: undo it.  tbl also holds
+ * the unstretched table and the level of each luma value behind the result. */
+void sfxzmv_MakeOrgZ32TblByCCIR(SFXZmvSlot* self, u32 zmin, u32 zmax, u32* tbl) {
+    u8* level;
+    u32* org;
+    s32 i;
+
+    org = tbl + 256;
+    level = (u8*)(org + 256);
+
+    for (i = 0; i < 16; i++) {
+        level[i] = 0;
+    }
     for (i = 16; i < 236; i++) {
-        tbl[i] = (u8)(scale * (double)(i - 16));
+        level[i] = 1.164f * (i - 16);
     }
     for (i = 236; i < 256; i++) {
-        tbl[i] = 0xFF;
+        level[i] = 255;
     }
-    SFXZ_FILL_Z32_RAMP(d);
+    SFXZMV_MAKE_ORG_Z32_TBL(org, zmin, zmax, i);
     for (i = 0; i < 256; i++) {
-        dst[i] = d[tbl[i]];
-    }
-}
-// zmin/zmax are loaded before the mode test in retail (hoisted lfs), so the
-// field reads sit above the branch here too.
-void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* src, u16* dst) {
-    f32 zmin = self->_3C;
-    f32 zmax = self->_40;
-    if (sfxz_work_area._04 == 1) {
-        u32 i, j;
-        for (i = 0; i < 16; i++) {
-            for (j = 0; j < 16; j++) {
-                dst[j] = (u16)(src[j] >> 15);
-            }
-            src += 16;
-            dst += 16;
-        }
-    } else {
-        double zd = (double)zmax;
-        double range = zd - (double)zmin;
-        double f6 = 1.0 / range;
-        double k0 = 65535.0 * f6 * (double)zmin;
-        double k1 = 65535.0 * zd * f6;
-        double num = zd * k0;
-        u32 i;
-        for (i = 0; i < 256; i++) {
-            u32 value = *src;
-            if (value == 0) {
-                *src = 1;
-                value = *src;
-            }
-            {
-                union {
-                    f64 d;
-                    u32 u[2];
-                } cv;
-                cv.u[0] = 0x43300000;
-                cv.u[1] = value;
-                {
-                    double v = cv.d - 2147483647.0;
-                    double t = zd * v;
-                    double u = t / 4503599627370496.0;
-                    double w = num / u;
-                    double r = k1 - w;
-                    *dst++ = (u16)(s32)r;
-                }
-            }
-            src++;
-        }
+        tbl[i] = org[level[i]];
     }
 }
 
+void SFXZ_MakeCnvZTbl(SFXZmvSlot* self, s32 frmNo, u8* tbl) {
+    s32 lo;
+    s32 hi;
+    s32 zmin;
+    s32 zmax;
+    u32* org;
 
-
-void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* src, u32* dst) {
-    if (sfxz_work_area._04 == 1) {
-        u32 i, j;
-        for (i = 0; i < 16; i++) {
-            for (j = 0; j < 16; j++) {
-                dst[j] = (src[j] << 1) & 0xFFFFFF00;
-            }
-            src += 16;
-            dst += 16;
+    SFXZ_GetZfrmRange(self, frmNo, &lo, &hi);
+    zmax = hi;
+    zmin = lo;
+    org = (u32*)(tbl + 0x400);
+    memset(tbl, 0, 0x400);
+    if (SFX_SetCcirFx() == 1) {
+        sfxzmv_MakeOrgZ32TblByCCIR(self, zmin, zmax, org);
+    } else {
+        sfxzmv_MakeOrgZ32TblByDirect(self, zmin, zmax, org);
+    }
+    if (self->makeTbl == NULL) {
+        if (self->zbit == 16) {
+            sfxzmv_MakeZ16TblFromOrgZ32(self, org, (u16*)tbl);
+        } else {
+            sfxzmv_MakeZ32TblFromOrgZ32(self, org, (u32*)tbl);
         }
     } else {
-        f32 zminf = self->_3C;
-        f32 zmaxf = self->_40;
-        double zmax = (double)zmaxf;
-        double b = 16777215.0;
-        double b1 = b * 1.0;
-        double b2 = b * b1;
-        double b3 = b1 * b1;
-        double b4 = b2 * b3;
-        double zmaxb = zmax * b3;
-        double two52 = 4503599627370496.0;
-        double two31m1 = 2147483647.0;
-        u32 i;
+        self->makeTbl(org, tbl, self->znear, self->zfar);
+    }
+}
+
+/* org holds linear Z values of 31 bits; a perspective projection needs their
+ * reciprocals between the two clip planes */
+void sfxzmv_MakeZ16TblFromOrgZ32(SFXZmvSlot* self, u32* org, u16* tbl) {
+    f64 znear = self->znear;
+    f64 zfar = self->zfar;
+    s32 i;
+
+    if (sfxz_work_area.projMode == 1) {
         for (i = 0; i < 256; i++) {
-            u32 value = *src;
-            if (value == 0) {
-                *src = 1;
-                value = *src;
+            tbl[i] = org[i] >> 15;
+        }
+    } else {
+        f64 scale = 1.0 / (zfar - znear);
+        f64 a = 65535.0 * zfar * scale;
+        f64 b = zfar * (65535.0 * scale * znear);
+
+        for (i = 0; i < 256; i++) {
+            if (org[i] == 0) {
+                org[i] = 1;
             }
-            {
-                union {
-                    f64 d;
-                    u32 u[2];
-                } cv;
-                cv.u[0] = 0x43300000;
-                cv.u[1] = value;
-                {
-                    double v = cv.d - two31m1;
-                    double t = zmax * v;
-                    double u = t / two52;
-                    double w = zmaxb / u;
-                    double r = b4 - w;
-                    *dst = (u32)r;
-                }
+            tbl[i] = a - b / (zfar * org[i] / 2147483647.0);
+        }
+    }
+}
+
+void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl) {
+    f64 znear = self->znear;
+    f64 zfar = self->zfar;
+    s32 i;
+
+    if (sfxz_work_area.projMode == 1) {
+        for (i = 0; i < 256; i++) {
+            tbl[i] = org[i] >> 7 << 8;
+        }
+    } else {
+        f64 scale = 1.0 / (zfar - znear);
+        f64 a = 16777215.0 * zfar * scale;
+        f64 b = zfar * (16777215.0 * scale * znear);
+
+        for (i = 0; i < 256; i++) {
+            if (org[i] == 0) {
+                org[i] = 1;
             }
-            src++;
-            dst++;
+            tbl[i] = a - b / (zfar * org[i] / 2147483647.0);
         }
     }
 }

@@ -22,17 +22,17 @@ void SFMPVF_InitPool(void) {
     memset(sfmpv_ta_adr_tbl, 0, sizeof(sfmpv_ta_adr_tbl));
 }
 
-void SFD_SetMpvParaTbl(SfdMpvPara* para, s32* rfb, s32* ta) {
+void SFD_SetMpvParaTbl(SfdMpvPara* para, u8** rfb, u8** ta) {
     s32 i;
 
     sfmpv_para = *para;
     sfmpv_para.rfbAdr = 0;
     sfmpv_para.frmAdr = 0;
-    sfmpv_rfb_adr_tbl[0] = (rfb[0] + 0x1F) & ~0x1F;
-    sfmpv_rfb_adr_tbl[1] = (rfb[1] + 0x1F) & ~0x1F;
+    sfmpv_rfb_adr_tbl[0] = ((s32)rfb[0] + 0x1F) & ~0x1F;
+    sfmpv_rfb_adr_tbl[1] = ((s32)rfb[1] + 0x1F) & ~0x1F;
     for (i = 0; i < 16; i++) {
         if (i < para->numFrm) {
-            sfmpv_ta_adr_tbl[i] = (ta[i] + 0x1F) & ~0x1F;
+            sfmpv_ta_adr_tbl[i] = ((s32)ta[i] + 0x1F) & ~0x1F;
         } else {
             sfmpv_ta_adr_tbl[i] = 0;
         }
@@ -86,7 +86,7 @@ void SFMPVF_WriteGlobalMpvPara(SfdHandle* self) {
     sfmpv_picusr_buf1siz = self->picUsr.stride;
 }
 
-void SFD_CalcYccPlane(s32 base, s32 width, s32 height, SfdYccPlane* ycc) {
+void SFD_CalcYccPlane(u8* base, s32 width, s32 height, SfdYccPlane* ycc) {
     s32 w = (width + 15) / 16 * 16;
     s32 ypitch = (w + 31) / 32 * 32;
     s32 cpitch = (w / 2 + 31) / 32 * 32;
